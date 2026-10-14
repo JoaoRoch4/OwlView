@@ -4,20 +4,22 @@
 #ifndef FILENAMEPROVIDER_H
 #define FILENAMEPROVIDER_H
 
-#include <QObject>
-#include <QFileInfo>
 #include <qqmlregistration.h>
 
-// Helper class to retrieve the filename from the given path using QFileInfo
-class FileNameProvider: public QObject
-{
-    Q_OBJECT
-    QML_ELEMENT
-    QML_SINGLETON
+#include <QFileInfo>
+#include <QObject>
 
-public:
-    explicit FileNameProvider(QObject* parent = nullptr): QObject(parent) {}
-    Q_INVOKABLE static QString getFileName(const QString &p) { return QFileInfo(p).fileName(); }
+// Helper class to retrieve the filename from the given path using QFileInfo
+class FileNameProvider : public QObject {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  explicit FileNameProvider(QObject* parent = nullptr) : QObject(parent) {}
+  Q_INVOKABLE static QString getFileName(const QString& p) {
+    return QFileInfo(p).fileName();
+  }
 };
 
-#endif // FILENAMEPROVIDER_H
+#endif  // FILENAMEPROVIDER_H
