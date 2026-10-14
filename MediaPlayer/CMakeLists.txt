@@ -20,6 +20,7 @@ qt_add_qml_module(MediaPlayer
         "ThemeInfo.qml"
         "ErrorPopup.qml"
         "TouchMenu.qml"
+        "VideoGestures.qml"
     RESOURCES
         "icons/Shadow.png"
         "icons/Shadow@2x.png"

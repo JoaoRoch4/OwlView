@@ -32,6 +32,47 @@ ApplicationWindow {
         mediaPlayer.play()
     }
 
+    function toggleFullScreen() {
+        if (!mediaPlayer.hasVideo) {
+            return
+        }
+        videoOutput.fullScreen ? root.showNormal() : root.showFullScreen()
+        videoOutput.fullScreen = !videoOutput.fullScreen
+    }
+
+    // Shows the controls if hidden, and (re)starts the timer that hides them.
+    function pokeControls() {
+        if (!seeker.opacity) {
+            if (videoOutput.fullScreen) {
+                showControls.start()
+            } else {
+                seeker.showSeeker.start()
+            }
+        }
+        timer.restart()
+    }
+
+    // A single tap on the video, as in the Image Board Helper: it closes an open
+    // overlay, brings hidden controls back, or else plays or pauses.
+    function tapVideo() {
+        if (settingsInfo.visible || playlistInfo.visible) {
+            closeOverlays()
+            return
+        }
+        if (!seeker.opacity) {
+            pokeControls()
+            return
+        }
+        if (mediaPlayer.playbackState === MediaPlayer.PlayingState) {
+            mediaPlayer.pause()
+            gestures.showBadge("❚❚", false)
+        } else {
+            mediaPlayer.play()
+            gestures.showBadge("▶", false)
+        }
+        pokeControls()
+    }
+
     function closeOverlays() {
         settingsInfo.visible = false
         playlistInfo.visible = false
@@ -139,7 +180,8 @@ ApplicationWindow {
     MediaPlayer {
         id: mediaPlayer
 
-        playbackRate: playbackControl.playbackRate
+        // 2x while a finger holds the video.
+        playbackRate: gestures.held ? 2 : playbackControl.playbackRate
         videoOutput: videoOutput
         audioOutput: AudioOutput {
             id: audio
@@ -192,17 +234,29 @@ ApplicationWindow {
 
         property bool fullScreen: false
 
-        TapHandler {
-            onDoubleTapped: {
-                if (parent.fullScreen) {
-                    root.showNormal()
-                } else {
-                    root.showFullScreen()
+        VideoGestures {
+            id: gestures
+
+            anchors.fill: parent
+            playing: mediaPlayer.playbackState === MediaPlayer.PlayingState
+            // In full screen the controls lie over the bottom of the video.
+            controlsBand: videoOutput.fullScreen && seeker.opacity
+                          ? playbackControl.height + seeker.height : 0
+
+            onSingleTapped: root.tapVideo()
+            onCentreDoubleTapped: root.toggleFullScreen()
+            onSeekRequested: (seconds) => {
+                if (mediaPlayer.seekable) {
+                    mediaPlayer.position = Math.max(0, Math.min(mediaPlayer.duration,
+                                                                mediaPlayer.position + seconds * 1000))
                 }
-                parent.fullScreen = !parent.fullScreen
             }
-            onTapped: {
-                root.closeOverlays()
+            onSwipedNext: playbackControl.playNextFile()
+            onSwipedPrevious: playbackControl.playPreviousFile()
+            onSwipedDown: {
+                if (videoOutput.fullScreen) {
+                    root.toggleFullScreen()
+                }
             }
         }
     }
@@ -239,12 +293,7 @@ ApplicationWindow {
         anchors.bottom: playbackControl.top
         mediaPlayer: mediaPlayer
 
-        fullScreenButton.onClicked: {
-            if (mediaPlayer.hasVideo) {
-                videoOutput.fullScreen ?  root.showNormal() : root.showFullScreen()
-                videoOutput.fullScreen = !videoOutput.fullScreen
-            }
-        }
+        fullScreenButton.onClicked: root.toggleFullScreen()
 
         settingsButton.onClicked: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
     }
@@ -320,6 +369,14 @@ ApplicationWindow {
                 ++root.currentFile
                 root.playMedia()
             }
+        }
+
+        // A tapped file plays at once, even with shuffle on.
+        onItemTapped: (index) => {
+            root.currentFile = index
+            mediaPlayer.source = playlistInfo.sourceAt(index)
+            mediaPlayer.play()
+            root.closeOverlays()
         }
 
         onCurrentFileRemoved: {

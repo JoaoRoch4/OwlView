@@ -25,6 +25,7 @@ Rectangle {
     property alias mediaCount: files.count
     signal playlistUpdated()
     signal currentFileRemoved()
+    signal itemTapped(int index)
 
     function getSource() {
         if (isShuffled && mediaCount > 1) {
@@ -35,6 +36,10 @@ Rectangle {
             currentIndex = randomIndex
         }
         return files.get(currentIndex).path
+    }
+
+    function sourceAt(index) {
+        return files.get(index).path
     }
 
     function addFiles(index, selectedFiles) {
@@ -133,6 +138,11 @@ Rectangle {
                 required property string path
                 required property int index
                 required property bool isMovie
+
+                // A tap on the row plays the file; the trash button takes its own taps.
+                TapHandler {
+                    onTapped: root.itemTapped(row.index)
+                }
 
                 Image {
                     id: mediaIcon
