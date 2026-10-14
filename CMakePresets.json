@@ -1,0 +1,25 @@
+{
+    "version": 6,
+    "configurePresets": [
+        {
+            "name": "android",
+            "displayName": "Android arm64 APK",
+            "description": "Official Qt 6.12.0 for Android in Termux's ~/Qt, Termux's Qt as the host, the patched NDK r29. Native Termux only; build/ is the compile database clangd reads.",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+                "CMAKE_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/Qt/6.12.0/android_arm64_v8a/lib/cmake/Qt6/qt.toolchain.cmake",
+                "ANDROID_SDK_ROOT": "/data/data/com.termux/files/home/android-sdk",
+                "ANDROID_NDK_ROOT": "/data/data/com.termux/files/home/android-sdk/ndk/29.0.14206865",
+                "QT_HOST_PATH": "/data/data/com.termux/files/usr",
+                "QT_HOST_PATH_CMAKE_DIR": "/data/data/com.termux/files/usr/lib/cmake",
+                "QT_ANDROID_ABIS": "arm64-v8a"
+            }
+        }
+    ],
+    "buildPresets": [
+        { "name": "android", "configurePreset": "android", "targets": ["apk"] }
+    ]
+}

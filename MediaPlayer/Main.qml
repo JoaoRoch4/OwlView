@@ -16,7 +16,7 @@ ApplicationWindow {
     minimumHeight: 460
     minimumWidth: 640
     visible: true
-    color: Config.mainColor
+    color: videoOutput.fullScreen ? "black" : Config.mainColor
     title: qsTr("Multimedia Player")
     required property url source
     required property list<string> nameFilters
@@ -221,7 +221,7 @@ ApplicationWindow {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.top: seeker.opacity ? seeker.top : playbackControl.top
-        color: Config.mainColor
+        color: videoOutput.fullScreen ? "black" : Config.mainColor
         opacity: videoOutput.fullScreen ? 0.75 : 0.5
     }
 
@@ -303,6 +303,9 @@ ApplicationWindow {
     PlaylistInfo {
         id: playlistInfo
 
+        // At most the window's width less the margins: a phone is narrower
+        // than the popup's implicit 380.
+        width: Math.min(implicitWidth, parent.width - 10)
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: seeker.opacity ? seeker.top : playbackControl.top
@@ -333,6 +336,9 @@ ApplicationWindow {
     SettingsInfo {
         id: settingsInfo
 
+        // At most the window's width less the margins: a phone is narrower
+        // than the popup's implicit 380.
+        width: Math.min(implicitWidth, parent.width - 10)
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: seeker.opacity ? seeker.top : playbackControl.top
