@@ -187,8 +187,6 @@ ApplicationWindow {
             id: audio
             volume: playbackControl.volume
         }
-        source: new URL("https://download.qt.io/learning/videos/media-player-example/Qt_LogoMergeEffect.mp4")
-
         function updateMetadata() {
             root.metadataInfo.clear()
             root.metadataInfo.read(mediaPlayer.metaData)
@@ -454,10 +452,10 @@ ApplicationWindow {
         }
     }
 
+    // No opening video (the demo streamed Qt's sample from download.qt.io):
+    // without a URL on the command line, it starts empty.
     Component.onCompleted: {
         if (source.toString().length > 0)
             openFile(source)
-        else
-            mediaPlayer.play()
     }
 }
