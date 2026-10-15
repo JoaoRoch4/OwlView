@@ -29,6 +29,8 @@ constexpr int kSaveIntervalMs = 3000;
 // android.content.pm.ActivityInfo.SCREEN_ORIENTATION_*.
 constexpr int kPortrait = 1;
 constexpr int kSensorLandscape = 6;  // Either way round, as the sensor says.
+// android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON.
+constexpr int kKeepScreenOn = 0x80;
 
 QString keyOf(const QUrl& url) { return url.toString(QUrl::FullyEncoded); }
 
@@ -125,6 +127,7 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                 &PlayerSession::applyResume),
         connect(player_, &QMediaPlayer::playbackStateChanged, this,
                 [this](QMediaPlayer::PlaybackState state) {
+                  updateKeepScreenOn();
                   if (state == QMediaPlayer::PlayingState) {
                     save_timer_.start();
                     if (offered_) {
@@ -140,7 +143,10 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
         connect(player_, &QMediaPlayer::metaDataChanged, this,
                 &PlayerSession::readMetaData),
         connect(player_, &QMediaPlayer::hasVideoChanged, this,
-                &PlayerSession::readMetaData),
+                [this] {
+                  readMetaData();
+                  updateKeepScreenOn();
+                }),
     };
   }
   emit playerChanged();
@@ -331,6 +337,24 @@ void PlayerSession::requestOrientation() {
   QNativeInterface::QAndroidApplication::runOnAndroidMainThread([value] {
     QNativeInterface::QAndroidApplication::context().callMethod<void>(
         "setRequestedOrientation", jint(value));
+  });
+#endif
+}
+
+void PlayerSession::updateKeepScreenOn() {
+  // The screen sleeps as usual for audio, and when paused or stopped.
+  const bool keep = player_ && player_->hasVideo() &&
+                    player_->playbackState() == QMediaPlayer::PlayingState;
+  if (keep == keep_screen_on_) return;
+  keep_screen_on_ = keep;
+#ifdef Q_OS_ANDROID
+  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([keep] {
+    const QJniObject window =
+        QJniObject(QNativeInterface::QAndroidApplication::context().object())
+            .callObjectMethod("getWindow", "()Landroid/view/Window;");
+    if (!window.isValid()) return;
+    window.callMethod<void>(keep ? "addFlags" : "clearFlags", "(I)V",
+                            jint(kKeepScreenOn));
   });
 #endif
 }

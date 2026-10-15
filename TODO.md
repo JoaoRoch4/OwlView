@@ -18,6 +18,7 @@ A versão do commit `f79ac92` (mais as opções de desenvolvedor) está instalad
 - [ ] O botão `<<` aparece por 4 s quando um vídeo retomado começa a tocar, e volta ao começo. *(Visto aparecendo em 2026-10-15; falta tocar nele.)*
 - [ ] Painel da playlist: visual em retrato e em paisagem, miniaturas, duração, arrastar pela alça `≡`.
 - [ ] Vídeo em pé não gira; em tela cheia continua em retrato.
+- [ ] A tela não apaga enquanto um vídeo toca (antes apagava no meio, pela inatividade); pausado, volta a apagar normalmente.
 - [ ] Depois dos testes: push dos commits para o `qtmobilemedia`.
 
 ## Depois

@@ -28,7 +28,8 @@
 //   resumedPlaying() marks when to offer going back to the start;
 // - the video's shape comes from its metadata (rotation tag included) or else
 //   from its first frame; a wide video opened to play asks once for full
-//   screen, and in full screen the phone turns to the video's shape.
+//   screen, and in full screen the phone turns to the video's shape;
+// - while a video plays, the screen stays on.
 class PlayerSession : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -89,6 +90,7 @@ class PlayerSession : public QObject {
   void watchFrames();
   void setShape(Shape shape);
   void requestOrientation();
+  void updateKeepScreenOn();
 
   QPointer<QMediaPlayer> player_;
   QPointer<PlaylistModel> playlist_;
@@ -107,6 +109,7 @@ class PlayerSession : public QObject {
   bool full_screen_ = false;
   Shape shape_ = Shape::kUnknown;
   int orientation_ = -2;  // The last one requested from Android; -2: none.
+  bool keep_screen_on_ = false;
 };
 
 #endif  // PLAYERSESSION_H

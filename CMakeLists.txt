@@ -9,14 +9,16 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedi
 qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
-    main.cpp
-    playersession.h
-    playersession.cpp
-    playlistmodel.h
-    playlistmodel.cpp
-    thumbnailer.h
-    thumbnailer.cpp
+    src/main.cpp
+    src/playersession.h
+    src/playersession.cpp
+    src/playlistmodel.h
+    src/playlistmodel.cpp
+    src/thumbnailer.h
+    src/thumbnailer.cpp
 )
+# The generated QML type registrations include the headers by name.
+target_include_directories(MediaPlayerApp PRIVATE src)
 
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
 set_target_properties(MediaPlayerApp PROPERTIES
