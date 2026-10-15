@@ -39,7 +39,10 @@ QML lint: `native cmake --build build --target all_qmllint`, from this directory
 ## Claude Code in the repo
 
 - `.claude/settings.json` enables, for every session in this repo, the `design` plugin (`anthropic-plugin-directory`; it takes precedence over the copy synced from claude.ai, same version) and `clangd-lsp`. `qmlls-lsp@local` stays at user scope: its marketplace and Termux's `qmlls6` exist only on this phone.
-- `.github/workflows/claude.yml` (from `anthropics/claude-code-action`'s example): `@claude` in an issue, PR or review runs Claude Code on GitHub's runners. It needs the Claude GitHub App installed on the repo and the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`); `/install-github-app` does both.
+- GitHub Actions, set up by `/install-github-app` (PR #1), both on the `CLAUDE_CODE_OAUTH_TOKEN` secret (the subscription token) and the Claude GitHub App installed on the repo:
+  - `claude.yml`: `@claude` in an issue, PR or review runs Claude Code on GitHub's runners. The job's own permissions are read-only; writes go through the app's token.
+  - `claude-code-review.yml`: every PR opened or updated gets an automatic review (`code-review` plugin) with inline comments. It spends subscription usage and Actions minutes (2,000 free a month on a private repo).
+  - The action only trusts workflow files identical to `main`'s, so a PR that changes them fails its own check until merged.
 
 ## Changes from the demo
 
