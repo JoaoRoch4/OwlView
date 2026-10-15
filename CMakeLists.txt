@@ -10,7 +10,12 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
     main.cpp
-    filenameprovider.h
+    playersession.h
+    playersession.cpp
+    playlistmodel.h
+    playlistmodel.cpp
+    thumbnailer.h
+    thumbnailer.cpp
 )
 
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
@@ -24,6 +29,8 @@ set_target_properties(MediaPlayerApp PROPERTIES
 
 qt_add_qml_module(MediaPlayerApp
     URI "io.qt.filenameprovider"
+    # PlayerSession's player property is a QMediaPlayer.
+    DEPENDENCIES QtMultimedia
 )
 
 qt_add_ios_ffmpeg_libraries(MediaPlayerApp)

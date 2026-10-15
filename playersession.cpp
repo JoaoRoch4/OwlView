@@ -1,0 +1,286 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "playersession.h"
+
+#include <QGuiApplication>
+#include <QMediaMetaData>
+#include <QSize>
+#include <QVariantMap>
+#include <QVideoFrame>
+#include <QVideoSink>
+#include <utility>
+
+#ifdef Q_OS_ANDROID
+#include <QCoreApplication>
+#include <QJniObject>
+#endif
+
+namespace {
+
+// Positions in the first 3 s or the last 5 s count as the start.
+constexpr qint64 kMinPositionMs = 3000;
+constexpr qint64 kEndMarginMs = 5000;
+constexpr int kSaveIntervalMs = 3000;
+
+// android.content.pm.ActivityInfo.SCREEN_ORIENTATION_*.
+constexpr int kPortrait = 1;
+constexpr int kSensorLandscape = 6;  // Either way round, as the sensor says.
+
+QString keyOf(const QUrl& url) { return url.toString(QUrl::FullyEncoded); }
+
+// Turned by 90° or 270°: phones store tall video wide, tagged like this.
+bool isTurned(int degrees) { return (degrees / 90) % 2 != 0; }
+
+void disconnectAll(QList<QMetaObject::Connection>& connections) {
+  for (const QMetaObject::Connection& connection : std::as_const(connections)) {
+    QObject::disconnect(connection);
+  }
+  connections.clear();
+}
+
+}  // namespace
+
+PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
+  settings_.beginGroup("session");
+  const QVariantMap saved = settings_.value("positions").toMap();
+  for (auto it = saved.cbegin(); it != saved.cend(); ++it) {
+    positions_.insert(it.key(), it.value().toLongLong());
+  }
+
+  save_timer_.setInterval(kSaveIntervalMs);
+  connect(&save_timer_, &QTimer::timeout, this, [this] {
+    notePosition();
+    savePositions();
+  });
+  // Android may kill the app at any time once it leaves the screen.
+  connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+          [this](Qt::ApplicationState state) {
+            if (state == Qt::ApplicationActive) return;
+            notePosition();
+            savePositions();
+            settings_.sync();
+          });
+  requestOrientation();
+}
+
+void PlayerSession::setPlayer(QMediaPlayer* player) {
+  if (player == player_) return;
+  disconnectAll(player_connections_);
+  player_ = player;
+  if (player_) {
+    player_connections_ = {
+        connect(player_, &QMediaPlayer::mediaStatusChanged, this,
+                [this](QMediaPlayer::MediaStatus status) {
+                  if (status == QMediaPlayer::LoadedMedia ||
+                      status == QMediaPlayer::BufferedMedia) {
+                    applyResume();
+                  } else if (status == QMediaPlayer::EndOfMedia &&
+                             player_->loops() != QMediaPlayer::Infinite) {
+                    next();
+                  }
+                }),
+        connect(player_, &QMediaPlayer::seekableChanged, this,
+                &PlayerSession::applyResume),
+        connect(player_, &QMediaPlayer::playbackStateChanged, this,
+                [this](QMediaPlayer::PlaybackState state) {
+                  if (state == QMediaPlayer::PlayingState) {
+                    save_timer_.start();
+                    if (offered_) {
+                      offered_ = false;
+                      emit resumedPlaying();
+                    }
+                    return;
+                  }
+                  save_timer_.stop();
+                  notePosition();
+                  savePositions();
+                }),
+        connect(player_, &QMediaPlayer::metaDataChanged, this,
+                &PlayerSession::readMetaData),
+        connect(player_, &QMediaPlayer::hasVideoChanged, this,
+                &PlayerSession::readMetaData),
+    };
+  }
+  emit playerChanged();
+}
+
+void PlayerSession::setPlaylist(PlaylistModel* playlist) {
+  if (playlist == playlist_) return;
+  disconnectAll(playlist_connections_);
+  playlist_ = playlist;
+  if (playlist_) {
+    playlist_connections_ = {
+        connect(playlist_, &PlaylistModel::currentRemoved, this,
+                [this] {
+                  if (!player_) return;
+                  player_->stop();
+                  if (playlist_->currentIndex() >= 0) {
+                    play(playlist_->currentIndex());
+                  } else {
+                    key_.clear();
+                    player_->setSource(QUrl());
+                  }
+                }),
+        connect(playlist_, &PlaylistModel::rowsRemoved, this,
+                &PlayerSession::forgetRemoved),
+    };
+  }
+  emit playlistChanged();
+}
+
+void PlayerSession::setFullScreen(bool full_screen) {
+  if (full_screen == full_screen_) return;
+  full_screen_ = full_screen;
+  emit fullScreenChanged();
+  requestOrientation();
+}
+
+void PlayerSession::play(int index) {
+  if (!playlist_ || index < 0 || index >= playlist_->count()) return;
+  playlist_->setCurrentIndex(index);
+  load(playlist_->source(index), true);
+}
+
+void PlayerSession::next() {
+  if (playlist_) play(playlist_->nextIndex());
+}
+
+void PlayerSession::previous() {
+  if (playlist_) play(playlist_->previousIndex());
+}
+
+void PlayerSession::open(const QUrl& source) {
+  if (playlist_) play(playlist_->insertAfterCurrent(source));
+}
+
+void PlayerSession::add(const QList<QUrl>& sources) {
+  if (!playlist_) return;
+  const int first = playlist_->append(sources);
+  if (first >= 0 && player_ &&
+      player_->playbackState() == QMediaPlayer::StoppedState) {
+    play(first);
+  }
+}
+
+void PlayerSession::resume() {
+  if (playlist_ && playlist_->currentIndex() >= 0) {
+    load(playlist_->source(playlist_->currentIndex()), false);
+  }
+}
+
+void PlayerSession::load(const QUrl& source, bool play) {
+  if (!player_) return;
+  notePosition();  // The entry being left.
+  key_ = keyOf(source);
+  if (player_->source() == source) {  // Already loaded: go on from here.
+    seek_to_ = 0;
+    if (play) player_->play();
+    return;
+  }
+  offered_ = false;
+  seek_to_ = positions_.value(key_, 0);
+  play_after_seek_ = play;
+  auto_full_screen_ = play;
+  setShape(Shape::kUnknown);
+  player_->setSource(source);
+  watchFrames();
+  if (seek_to_ == 0 && play) player_->play();
+}
+
+void PlayerSession::notePosition() {
+  // While a seek is pending, the saved position still stands.
+  if (!player_ || key_.isEmpty() || seek_to_ > 0) return;
+  const qint64 position = player_->position();
+  const qint64 duration = player_->duration();
+  if (position > kMinPositionMs &&
+      (duration <= 0 || position < duration - kEndMarginMs)) {
+    positions_.insert(key_, position);
+  } else {
+    positions_.remove(key_);
+  }
+}
+
+void PlayerSession::savePositions() {
+  QVariantMap map;
+  for (auto it = positions_.cbegin(); it != positions_.cend(); ++it) {
+    map.insert(it.key(), it.value());
+  }
+  settings_.setValue("positions", map);
+}
+
+void PlayerSession::forgetRemoved() {
+  positions_.removeIf([this](QHash<QString, qint64>::iterator it) {
+    return !playlist_ || !playlist_->contains(QUrl(it.key()));
+  });
+  savePositions();
+}
+
+void PlayerSession::applyResume() {
+  if (!player_ || seek_to_ <= 0 || !player_->isSeekable()) return;
+  player_->setPosition(seek_to_);
+  seek_to_ = 0;
+  offered_ = true;
+  if (play_after_seek_) {
+    player_->play();
+  } else {
+    player_->pause();  // Shows the frame there.
+  }
+}
+
+void PlayerSession::readMetaData() {
+  if (!player_ || !player_->hasVideo()) return;
+  const QMediaMetaData meta = player_->metaData();
+  const QSize size = meta.value(QMediaMetaData::Resolution).toSize();
+  if (size.isEmpty()) return;  // The first frame will tell (watchFrames).
+  const bool turned = isTurned(meta.value(QMediaMetaData::Orientation).toInt());
+  const int width = turned ? size.height() : size.width();
+  const int height = turned ? size.width() : size.height();
+  setShape(width > height ? Shape::kWide : Shape::kTall);
+}
+
+void PlayerSession::watchFrames() {
+  disconnect(frame_connection_);
+  QVideoSink* sink = player_ ? player_->videoSink() : nullptr;
+  if (!sink) return;
+  frame_connection_ = connect(
+      sink, &QVideoSink::videoFrameChanged, this,
+      [this](const QVideoFrame& frame) {
+        if (!frame.isValid()) return;
+        disconnect(frame_connection_);
+        if (shape_ != Shape::kUnknown) return;
+        const QtVideo::Rotation rotation = frame.rotation();
+        const bool turned = rotation == QtVideo::Rotation::Clockwise90 ||
+                            rotation == QtVideo::Rotation::Clockwise270;
+        const QSize size = frame.size();
+        const int width = turned ? size.height() : size.width();
+        const int height = turned ? size.width() : size.height();
+        setShape(width > height ? Shape::kWide : Shape::kTall);
+      });
+}
+
+void PlayerSession::setShape(Shape shape) {
+  if (shape != Shape::kUnknown) disconnect(frame_connection_);
+  if (shape == shape_) return;
+  shape_ = shape;
+  emit videoShapeChanged();
+  if (shape_ != Shape::kUnknown && auto_full_screen_) {
+    auto_full_screen_ = false;
+    if (shape_ == Shape::kWide) emit wideVideoOpened();
+  }
+  requestOrientation();
+}
+
+void PlayerSession::requestOrientation() {
+  // Between two videos in full screen, keep the phone as it is.
+  if (full_screen_ && shape_ == Shape::kUnknown) return;
+  const int value =
+      full_screen_ && shape_ == Shape::kWide ? kSensorLandscape : kPortrait;
+  if (value == orientation_) return;
+  orientation_ = value;
+#ifdef Q_OS_ANDROID
+  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([value] {
+    QNativeInterface::QAndroidApplication::context().callMethod<void>(
+        "setRequestedOrientation", jint(value));
+  });
+#endif
+}

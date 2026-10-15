@@ -8,6 +8,7 @@ import QtMultimedia
 import QtQuick.Effects
 import MediaControls
 import Config
+import io.qt.filenameprovider
 
 ApplicationWindow {
     id: root
@@ -22,22 +23,19 @@ ApplicationWindow {
     required property list<string> nameFilters
     required property int selectedNameFilter
 
-    property alias currentFile: playlistInfo.currentIndex
-    property alias playlistLooped: playbackControl.isPlaylistLooped
     property alias metadataInfo: settingsInfo.metadataInfo
     property alias tracksInfo: settingsInfo.tracksInfo
 
-    function playMedia() {
-        mediaPlayer.source = playlistInfo.getSource()
-        mediaPlayer.play()
+    function setFullScreen(on) {
+        if (on === videoOutput.fullScreen || (on && !mediaPlayer.hasVideo)) {
+            return
+        }
+        on ? root.showFullScreen() : root.showNormal()
+        videoOutput.fullScreen = on
     }
 
     function toggleFullScreen() {
-        if (!mediaPlayer.hasVideo) {
-            return
-        }
-        videoOutput.fullScreen ? root.showNormal() : root.showFullScreen()
-        videoOutput.fullScreen = !videoOutput.fullScreen
+        root.setFullScreen(!videoOutput.fullScreen)
     }
 
     // Shows the controls if hidden, and (re)starts the timer that hides them.
@@ -55,7 +53,7 @@ ApplicationWindow {
     // A single tap on the video, as in the Image Board Helper: it closes an open
     // overlay, brings hidden controls back, or else plays or pauses.
     function tapVideo() {
-        if (settingsInfo.visible || playlistInfo.visible) {
+        if (settingsInfo.visible || playlistInfo.open) {
             closeOverlays()
             return
         }
@@ -75,7 +73,7 @@ ApplicationWindow {
 
     function closeOverlays() {
         settingsInfo.visible = false
-        playlistInfo.visible = false
+        playlistInfo.open = false
     }
 
     function showOverlay(overlay) {
@@ -83,11 +81,9 @@ ApplicationWindow {
         overlay.visible = true
     }
 
-    function openFile(path) {
-        ++currentFile
-        playlistInfo.addFile(currentFile, path)
-        mediaPlayer.source = path
-        mediaPlayer.play()
+    function showPlaylist() {
+        closeOverlays()
+        playlistInfo.open = true
     }
 
     MouseArea {
@@ -148,7 +144,7 @@ ApplicationWindow {
 
         visible: !videoOutput.fullScreen
 
-        onFileOpened: (path) => root.openFile(path)
+        onFileOpened: (path) => session.open(path)
 
         nameFilters : root.nameFilters
         selectedNameFilter : root.selectedNameFilter
@@ -174,6 +170,30 @@ ApplicationWindow {
         id: mediaDevices
         onAudioOutputsChanged: {
             mediaPlayer.audioOutput.device = defaultAudioOutput
+        }
+    }
+
+    // The playlist (C++), saved across runs.
+    PlaylistModel {
+        id: playlistModel
+
+        shuffle: playbackControl.isPlaylistShuffled
+        loop: playbackControl.isPlaylistLooped
+    }
+
+    // Plays the playlist, remembers each entry's position and turns the phone
+    // (C++); QML only shows things and passes the user's taps on.
+    PlayerSession {
+        id: session
+
+        player: mediaPlayer
+        playlist: playlistModel
+        fullScreen: videoOutput.fullScreen
+
+        onWideVideoOpened: root.setFullScreen(true)
+        onResumedPlaying: {
+            restartButton.visible = true
+            restartTimer.restart()
         }
     }
 
@@ -204,19 +224,6 @@ ApplicationWindow {
             settingsInfo.tracksInfo.selectedSubtitleTrack = mediaPlayer.activeSubtitleTrack
             updateMetadata()
         }
-
-        onMediaStatusChanged: {
-            if ((MediaPlayer.EndOfMedia === mediaStatus && mediaPlayer.loops !== MediaPlayer.Infinite) &&
-                    ((root.currentFile < playlistInfo.mediaCount - 1) || playlistInfo.isShuffled)) {
-                if (!playlistInfo.isShuffled) {
-                    ++root.currentFile
-                }
-                root.playMedia()
-            } else if (MediaPlayer.EndOfMedia === mediaStatus && root.playlistLooped && playlistInfo.mediaCount) {
-                root.currentFile = 0
-                root.playMedia()
-            }
-        }
     }
 
     VideoOutput {
@@ -244,6 +251,7 @@ ApplicationWindow {
             onSingleTapped: root.tapVideo()
             onCentreDoubleTapped: root.toggleFullScreen()
             onSeekRequested: (seconds) => {
+                restartButton.visible = false
                 if (mediaPlayer.seekable) {
                     mediaPlayer.position = Math.max(0, Math.min(mediaPlayer.duration,
                                                                 mediaPlayer.position + seconds * 1000))
@@ -304,88 +312,73 @@ ApplicationWindow {
         anchors.right: parent.right
 
         mediaPlayer: mediaPlayer
-        isPlaylistVisible: playlistInfo.visible
+        isPlaylistVisible: playlistInfo.open
 
-        onPlayNextFile: {
-            if (playlistInfo.mediaCount) {
-                if (!playlistInfo.isShuffled){
-                    ++root.currentFile
-                    if (root.currentFile > playlistInfo.mediaCount - 1 && root.playlistLooped) {
-                        root.currentFile = 0
-                    } else if (root.currentFile > playlistInfo.mediaCount - 1 && !root.playlistLooped) {
-                        --root.currentFile
-                        return
-                    }
-                }
-                root.playMedia()
-            }
-        }
+        onPlayNextFile: session.next()
+        onPlayPreviousFile: session.previous()
 
-        onPlayPreviousFile: {
-            if (playlistInfo.mediaCount) {
-                if (!playlistInfo.isShuffled){
-                    --root.currentFile
-                    if (root.currentFile < 0 && isPlaylistLooped) {
-                        root.currentFile = playlistInfo.mediaCount - 1
-                    } else if (root.currentFile < 0 && !root.playlistLooped) {
-                        ++root.currentFile
-                        return
-                    }
-                }
-                root.playMedia()
-            }
-        }
-
-        playlistButton.onClicked: !playlistInfo.visible ? root.showOverlay(playlistInfo) : root.closeOverlays()
+        playlistButton.onClicked: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()
         menuButton.onClicked: menuPopup.open()
+    }
+
+    // Back to the start: offered for 4 s when an entry that resumed where it
+    // was left starts playing. Above the gestures, so its tap stays its own.
+    RoundButton {
+        id: restartButton
+
+        anchors.right: videoOutput.right
+        anchors.bottom: videoOutput.bottom
+        anchors.rightMargin: 16
+        // Clear of the seek bar, and in full screen of the controls too.
+        anchors.bottomMargin: 16 + (!seeker.opacity ? 0
+                                    : videoOutput.fullScreen ? playbackControl.height + seeker.height
+                                                             : seeker.height)
+        width: 64
+        height: 64
+        visible: false
+        text: "<<"
+        font.pixelSize: 22
+        font.bold: true
+        palette.buttonText: "white"
+        background: Rectangle {
+            radius: width / 2
+            color: Qt.rgba(0, 0, 0, 0.6)
+        }
+        onClicked: {
+            mediaPlayer.position = 0
+            visible = false
+        }
+
+        Timer {
+            id: restartTimer
+            interval: 4000
+            onTriggered: restartButton.visible = false
+        }
     }
 
     MultiEffect {
         source: settingsInfo
         anchors.fill: settingsInfo
-        shadowEnabled: settingsInfo.visible || playlistInfo.visible
-        visible: settingsInfo.visible || playlistInfo.visible
+        shadowEnabled: settingsInfo.visible
+        visible: settingsInfo.visible
     }
 
     PlaylistInfo {
         id: playlistInfo
 
-        // At most the window's width less the margins: a phone is narrower
-        // than the popup's implicit 380.
-        width: Math.min(implicitWidth, parent.width - 10)
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.bottom: seeker.opacity ? seeker.top : playbackControl.top
-        anchors.topMargin: 10
-        anchors.rightMargin: 5
-
-        visible: false
-        isShuffled: playbackControl.isPlaylistShuffled
-
-        onPlaylistUpdated: {
-            if (mediaPlayer.playbackState == MediaPlayer.StoppedState && root.currentFile < playlistInfo.mediaCount - 1) {
-                ++root.currentFile
-                root.playMedia()
-            }
-        }
+        // It places itself: a bottom sheet in portrait, a side panel in
+        // landscape.
+        playlist: playlistModel
+        loopLabel: mediaPlayer.loops === MediaPlayer.Infinite ? qsTr("Repeat one")
+                   : playbackControl.isPlaylistLooped ? qsTr("Repeat all") : qsTr("No repeat")
+        onLoopTapped: playbackControl.changeLoopMode()
 
         // A tapped file plays at once, even with shuffle on.
         onItemTapped: (index) => {
-            root.currentFile = index
-            mediaPlayer.source = playlistInfo.sourceAt(index)
-            mediaPlayer.play()
+            session.play(index)
             root.closeOverlays()
         }
-
-        onCurrentFileRemoved: {
-            mediaPlayer.stop()
-            if (root.currentFile < playlistInfo.mediaCount - 1) {
-                root.playMedia()
-            } else if (playlistInfo.mediaCount) {
-                --root.currentFile
-                root.playMedia()
-            }
-        }
+        onFilesChosen: (files) => session.add(files)
     }
 
     SettingsInfo {
@@ -452,10 +445,14 @@ ApplicationWindow {
         }
     }
 
-    // No opening video (the demo streamed Qt's sample from download.qt.io):
-    // without a URL on the command line, it starts empty.
+    // No opening video (the demo streamed Qt's sample from download.qt.io).
+    // The saved playlist comes back, its current entry paused where it was;
+    // a URL on the command line is added after it and played.
     Component.onCompleted: {
-        if (source.toString().length > 0)
-            openFile(source)
+        if (source.toString().length > 0) {
+            session.open(source)
+        } else {
+            session.resume()
+        }
     }
 }
