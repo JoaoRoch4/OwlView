@@ -1,0 +1,6 @@
+{
+  "enabledPlugins": {
+    "design@anthropic-plugin-directory": true,
+    "clangd-lsp@claude-plugins-official": true
+  }
+}

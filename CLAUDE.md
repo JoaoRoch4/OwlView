@@ -35,6 +35,11 @@ QML lint: `native cmake --build build --target all_qmllint`, from this directory
 - **Theme:** the `Config` singleton has `activeTheme` (dark by default), the colors and `isMobileTarget`. Icons come in pairs, `X.svg` and `X_Dark.svg`, chosen by `Config.iconName()`.
 - **Adding QML or icons:** list the file in its module's `CMakeLists.txt` (`QML_FILES` / `RESOURCES`). CMake generates each module's `qmldir` in `build/`. The `qmldir` files in the source tree came with the demo, the build doesn't read them, and they are stale (`MediaPlayer/qmldir` lacks `VideoGestures`).
 
+## Claude Code in the repo
+
+- `.claude/settings.json` enables, for every session in this repo, the `design` plugin (`anthropic-plugin-directory`; it takes precedence over the copy synced from claude.ai, same version) and `clangd-lsp`. `qmlls-lsp@local` stays at user scope: its marketplace and Termux's `qmlls6` exist only on this phone.
+- `.github/workflows/claude.yml` (from `anthropics/claude-code-action`'s example): `@claude` in an issue, PR or review runs Claude Code on GitHub's runners. It needs the Claude GitHub App installed on the repo and the `CLAUDE_CODE_OAUTH_TOKEN` secret (from `claude setup-token`); `/install-github-app` does both.
+
 ## Changes from the demo
 
 - **Launcher icon:** the Qt logo (`android/res/drawable-nodpi/qt_logo.png`, from qtdeclarative's Gallery example) over a white backing in its outline, so its transparent letters come out white, with a play badge on its bottom-right corner, on the app's navy (`#09102B`). It is an adaptive icon (`mipmap-anydpi/ic_launcher.xml`, minSdk 28), and the themed (monochrome) layer is a ring around a play triangle. Set through `QT_ANDROID_PACKAGE_SOURCE_DIR` and `QT_ANDROID_APP_ICON`. The Qt logo is The Qt Company's trademark: fine on the user's own phone, but check Qt's trademark guidelines before publishing.
