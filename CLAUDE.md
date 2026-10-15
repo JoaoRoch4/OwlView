@@ -25,6 +25,7 @@ To only build: `native sh -c 'cmake --preset android && cmake --build --preset a
 QML lint: `native cmake --build build --target all_qmllint`, from this directory, after a configure. It runs Termux's `qmllint` on each module; `.qmllint.ini` sets `MaxWarnings=0`, so any warning fails (only `IdShadowsMember` is off). Clean on 2026-10-15. There are no tests.
 
 - The APK is about 90 MB, mostly FFmpeg's libraries from the Qt Multimedia archive.
+- **OpenSSL:** FFmpeg's https (and Qt's TLS) loads OpenSSL 3 at run time, and Qt for Android doesn't ship it, so every https URL, Qt's own sample video included, failed with `Couldn't load ssl library` and then `Could not open media. FFmpeg error description: I/O error`. `CMakeLists.txt` bundles KDAB's prebuilt `libssl_3.so` and `libcrypto_3.so` (`add_android_openssl_libraries`) from a sparse clone of `github.com/KDAB/android_openssl` in Termux's `~/android_openssl` (commit `b71f147`, only `ssl_3/arm64-v8a`, `ssl_3/include` and `android_openssl.cmake`), passed in as `ANDROID_OPENSSL_ROOT` by the preset. Termux's own OpenSSL (`pkg`) won't do: its libraries are named `libssl.so.3`, which an APK can't load, and they look for Termux's paths; Fedora's (`dnf`) is glibc. Fixed 2026-10-15: the sample video streams again.
 - Logs: `adb -s "$(native --adb)" logcat -s Qt qt.multimedia`, or `rish -c 'logcat -s Qt qt.multimedia'` (needs Shizuku).
 
 ## Architecture
