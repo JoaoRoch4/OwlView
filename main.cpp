@@ -9,6 +9,10 @@
 #include <QQmlApplicationEngine>
 #include <algorithm>
 
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#endif
+
 using namespace Qt::Literals::StringLiterals;
 
 struct NameFilters {
@@ -56,7 +60,51 @@ int main(int argc, char* argv[]) {
   parser.addVersionOption();
   parser.addPositionalArgument(
       "url", QCoreApplication::translate("main", "The URL(s) to open."));
-  parser.process(app);
+  // Developer options, for tests. A release build ignores am start's
+  // applicationArguments extra, so they come in an extra of their own:
+  //   am start -n ... --es devArgs "--scratch --rhi=vulkan <url>"
+  const QCommandLineOption rhi_option(
+      "rhi",
+      QCoreApplication::translate("main",
+                                  "Qt Quick's graphics API (QSG_RHI_BACKEND), "
+                                  "such as vulkan or opengl."),
+      "api");
+  const QCommandLineOption sw_decode_option(
+      "sw-decode", QCoreApplication::translate(
+                       "main", "Decode in software, without MediaCodec."));
+  const QCommandLineOption scratch_option(
+      "scratch",
+      QCoreApplication::translate("main",
+                                  "Keep a separate saved session (playlist and "
+                                  "positions), leaving the usual one alone."));
+  parser.addOptions({rhi_option, sw_decode_option, scratch_option});
+  QStringList arguments = QCoreApplication::arguments();
+#ifdef Q_OS_ANDROID
+  const QJniObject intent =
+      QJniObject(QNativeInterface::QAndroidApplication::context().object())
+          .callObjectMethod("getIntent", "()Landroid/content/Intent;");
+  if (intent.isValid()) {
+    const QJniObject extra = intent.callObjectMethod(
+        "getStringExtra", "(Ljava/lang/String;)Ljava/lang/String;",
+        QJniObject::fromString(QStringLiteral("devArgs")).object<jstring>());
+    if (extra.isValid()) {
+      arguments += extra.toString().split(u' ', Qt::SkipEmptyParts);
+    }
+  }
+#endif
+  parser.process(arguments);
+
+  if (parser.isSet(rhi_option)) {
+    qputenv("QSG_RHI_BACKEND", parser.value(rhi_option).toUtf8());
+  }
+  if (parser.isSet(sw_decode_option)) {
+    // Set but empty: Qt's FFmpeg backend then uses no hardware device.
+    qputenv("QT_FFMPEG_DECODING_HW_DEVICE_TYPES", "");
+  }
+  if (parser.isSet(scratch_option)) {
+    // QSettings (PlaylistModel, PlayerSession) files are per application name.
+    QCoreApplication::setApplicationName("MediaPlayer Scratch");
+  }
 
   QQmlApplicationEngine engine;
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,
