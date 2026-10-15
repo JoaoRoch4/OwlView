@@ -12,13 +12,14 @@ Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir
 
 ## Testar no celular
 
-A versão do commit `f79ac92` (mais as opções de desenvolvedor) está instalada. Confirmado: a rotação de vídeo deitado e o `<<` aparecendo.
+A versão do commit da aba Info (2026-10-15) está instalada. Confirmado: a rotação de vídeo deitado e o `<<` aparecendo.
 
 - [ ] A playlist volta ao reabrir o app, pausada na posição em que parou.
 - [ ] O botão `<<` aparece por 4 s quando um vídeo retomado começa a tocar, e volta ao começo. *(Visto aparecendo em 2026-10-15; falta tocar nele.)*
 - [ ] Painel da playlist: visual em retrato e em paisagem, miniaturas, duração, arrastar pela alça `≡`.
 - [ ] Vídeo em pé não gira; em tela cheia continua em retrato.
 - [ ] A tela não apaga enquanto um vídeo toca (antes apagava no meio, pela inatividade); pausado, volta a apagar normalmente.
+- [ ] Aba **Info** (engrenagem → Info): decodificador, quadros, codec, resolução, taxa de bits com unidade, tags, API gráfica; painel translúcido como o da playlist, legível também no tema claro. Abrir o mesmo vídeo normal e com `--es devArgs "--scratch --sw-decode <url>"`: o Decoder deve dizer "Hardware (MediaCodec c2.qti…)" no primeiro e "Software (FFmpeg)" no segundo; se o segundo disser hardware, tirar a condição `handleType()` de `MediaInfo::watchFrames()`.
 - [ ] Depois dos testes: push dos commits para o `qtmobilemedia`.
 
 ## Depois
@@ -27,5 +28,5 @@ A versão do commit `f79ac92` (mais as opções de desenvolvedor) está instalad
 - [ ] **`yt-dlp` embutido no app** (`youtubedl-android`): resolver e baixar links de páginas (YouTube etc.). O APK pode crescer, mas não pode ficar lento: o Python é extraído uma vez e os links são resolvidos em segundo plano.
 - [ ] **Miniaturas de links `http`:** o Android bloqueia o download sem criptografia que o `MediaMetadataRetriever` faz (o FFmpeg toca normalmente). Liberar cleartext no manifest ou tirar a miniatura pelo FFmpeg.
 - [ ] **Vídeos em pé:** a barra de controles é empurrada para baixo e a última linha fica cortada (problema conhecido, de antes do projeto).
-- [ ] **Queda silenciosa para software:** se o decodificador por hardware estiver ocupado na abertura (reinício logo depois de fechar o app à força), o FFmpeg decodifica por software sem avisar e o vídeo engasga. Ver se dá para detectar (pelo log do MediaCodec ou pelo formato dos quadros) e tentar de novo.
+- [ ] **Queda silenciosa para software:** se o decodificador por hardware estiver ocupado na abertura (reinício logo depois de fechar o app à força), o FFmpeg decodifica por software sem avisar e o vídeo engasga. Ver se dá para detectar (pelo log do MediaCodec ou pelo formato dos quadros, como a aba Info já faz em `MediaInfo`) e tentar de novo.
 - [ ] **Emacs e ranger do Termux** configurados para a pasta do projeto.

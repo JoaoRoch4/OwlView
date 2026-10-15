@@ -8,20 +8,29 @@ import QtQuick.Layouts
 import QtQuick.Controls.Fusion
 import QtMultimedia
 import Config
+import io.qt.filenameprovider
 
+// Info, tracks and theme, over the video: translucent and dark like the
+// playlist panel, whatever the theme.
 Rectangle {
     id: root
     implicitWidth: 380
-    color: Config.mainColor
-    border.color: "lightgrey"
-    radius: 10
+    color: Qt.rgba(0.07, 0.07, 0.09, 0.72)
+    radius: 16
 
     property alias tracksInfo: tracksInfo
-    property alias metadataInfo: metadataInfo
     required property MediaPlayer mediaPlayer
+    required property MediaInfo mediaInfo
     required property int selectedAudioTrack
     required property int selectedVideoTrack
     required property int selectedSubtitleTrack
+
+    // The renderer's details exist only once the window has drawn.
+    onVisibleChanged: {
+        if (visible) {
+            mediaInfo.refresh()
+        }
+    }
 
     MouseArea {
         anchors.fill: root
@@ -31,24 +40,29 @@ Rectangle {
     TabBar {
         id: bar
         width: root.width
-        contentHeight: 60
+        contentHeight: 56
+        background: null
 
         Repeater {
-            model: [qsTr("Metadata"), qsTr("Tracks"), qsTr("Theme")]
+            model: [qsTr("Info"), qsTr("Tracks"), qsTr("Theme")]
 
             TabButton {
                 id: tab
                 required property int index
                 required property string modelData
-                property color shadowColor:  bar.currentIndex === index ? Config.highlightColor : "black"
-                property color textColor:  bar.currentIndex === index ? Config.highlightColor : Config.secondaryColor
+                readonly property bool current: bar.currentIndex === index
 
+                // The current tab is underlined in green.
                 background: Rectangle {
-                    opacity: 0.15
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 0.5; color: "transparent" }
-                        GradientStop { position: 1.0; color: tab.shadowColor }
+                    color: "transparent"
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: parent.width - 24
+                        height: 3
+                        radius: 1.5
+                        color: tab.current ? Config.highlightColor : Qt.rgba(1, 1, 1, 0.12)
                     }
                 }
 
@@ -56,8 +70,8 @@ Rectangle {
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
                     text: tab.modelData
-                    font.pixelSize: 20
-                    color: tab.textColor
+                    font.pixelSize: 18
+                    color: tab.current ? Config.highlightColor : "#bbbbbb"
                 }
             }
         }
@@ -69,7 +83,9 @@ Rectangle {
         anchors.bottom: root.bottom
         currentIndex: bar.currentIndex
 
-        MetadataInfo { id: metadataInfo }
+        MetadataInfo {
+            sections: root.mediaInfo.sections
+        }
 
         TracksInfo {
             id: tracksInfo

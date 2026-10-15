@@ -10,6 +10,8 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
     src/main.cpp
+    src/mediainfo.h
+    src/mediainfo.cpp
     src/playersession.h
     src/playersession.cpp
     src/playlistmodel.h

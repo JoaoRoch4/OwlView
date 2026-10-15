@@ -5,7 +5,6 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls.Fusion
 import QtMultimedia
-import QtQuick.Effects
 import MediaControls
 import Config
 import io.qt.filenameprovider
@@ -23,7 +22,6 @@ ApplicationWindow {
     required property list<string> nameFilters
     required property int selectedNameFilter
 
-    property alias metadataInfo: settingsInfo.metadataInfo
     property alias tracksInfo: settingsInfo.tracksInfo
 
     function setFullScreen(on) {
@@ -197,6 +195,14 @@ ApplicationWindow {
         }
     }
 
+    // What plays and how (C++), for the settings panel's info tab.
+    MediaInfo {
+        id: mediaInfo
+
+        player: mediaPlayer
+        window: root
+    }
+
     MediaPlayer {
         id: mediaPlayer
 
@@ -207,13 +213,6 @@ ApplicationWindow {
             id: audio
             volume: playbackControl.volume
         }
-        function updateMetadata() {
-            root.metadataInfo.clear()
-            root.metadataInfo.read(mediaPlayer.metaData)
-        }
-
-        onMetaDataChanged: updateMetadata()
-        onActiveTracksChanged: updateMetadata()
         onErrorOccurred: {
             errorPopup.errorMsg = mediaPlayer.errorString
             errorPopup.open()
@@ -222,7 +221,6 @@ ApplicationWindow {
             settingsInfo.tracksInfo.selectedAudioTrack = mediaPlayer.activeAudioTrack
             settingsInfo.tracksInfo.selectedVideoTrack = mediaPlayer.activeVideoTrack
             settingsInfo.tracksInfo.selectedSubtitleTrack = mediaPlayer.activeSubtitleTrack
-            updateMetadata()
         }
     }
 
@@ -356,13 +354,6 @@ ApplicationWindow {
         }
     }
 
-    MultiEffect {
-        source: settingsInfo
-        anchors.fill: settingsInfo
-        shadowEnabled: settingsInfo.visible
-        visible: settingsInfo.visible
-    }
-
     PlaylistInfo {
         id: playlistInfo
 
@@ -395,6 +386,7 @@ ApplicationWindow {
         anchors.rightMargin: 5
 
         mediaPlayer: mediaPlayer
+        mediaInfo: mediaInfo
         selectedAudioTrack: mediaPlayer.activeAudioTrack
         selectedVideoTrack: mediaPlayer.activeVideoTrack
         selectedSubtitleTrack: mediaPlayer.activeSubtitleTrack

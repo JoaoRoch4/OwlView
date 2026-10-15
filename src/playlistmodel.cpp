@@ -149,14 +149,18 @@ bool PlaylistModel::contains(const QUrl& source) const {
   return false;
 }
 
-PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
-                                             qint64 duration_ms) {
+QString PlaylistModel::nameOf(const QUrl& source) {
   // A content:// URI ends in an encoded document id, such as
   // "primary%3AMovies%2Fclip.mp4": decoded, its last segment is the name.
   const QString path =
       QUrl::fromPercentEncoding(source.path(QUrl::FullyEncoded).toUtf8());
-  QString name = QFileInfo(path).fileName();
-  if (name.isEmpty()) name = source.toString();
+  const QString name = QFileInfo(path).fileName();
+  return name.isEmpty() ? source.toString() : name;
+}
+
+PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
+                                             qint64 duration_ms) {
+  const QString name = nameOf(source);
   const QMimeType type =
       QMimeDatabase().mimeTypeForFile(name, QMimeDatabase::MatchExtension);
 

@@ -7,7 +7,6 @@ import QtQuick
 import QtQuick.Controls.Fusion
 import QtMultimedia
 import MediaControls
-import Config
 
 Item {
     id: root
@@ -52,7 +51,8 @@ Item {
             text: elements.count ? qsTr(root.headerText) : qsTr("No " + root.headerText + " present")
             font.pixelSize: 18
             font.bold: true
-            color: Config.secondaryColor
+            // The settings panel is dark in either theme.
+            color: "white"
         }
 
         Column {

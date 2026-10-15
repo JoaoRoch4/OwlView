@@ -1,0 +1,337 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "mediainfo.h"
+
+#include <QFileInfo>
+#include <QLocale>
+#include <QMediaFormat>
+#include <QMediaMetaData>
+#include <QSGRendererInterface>
+#include <QSize>
+#include <QUrl>
+#include <QVariantMap>
+#include <QVideoFrame>
+#include <QVideoFrameFormat>
+#include <QVideoSink>
+#include <utility>
+
+#include "playlistmodel.h"
+
+#ifdef Q_OS_ANDROID
+#include <QCoreApplication>
+#include <QJniEnvironment>
+#include <QJniObject>
+#endif
+
+namespace {
+
+QVariantMap row(const QString& label, const QString& value) {
+  return {{"label", label}, {"value", value}};
+}
+
+QVariantMap section(const QString& title, const QVariantList& rows) {
+  return {{"title", title}, {"rows", rows}};
+}
+
+QString clock(qint64 ms) {
+  const qint64 seconds = ms / 1000;
+  const QString rest = QStringLiteral("%1:%2")
+                           .arg(seconds / 60 % 60, 2, 10, QLatin1Char('0'))
+                           .arg(seconds % 60, 2, 10, QLatin1Char('0'));
+  return seconds >= 3600 ? QStringLiteral("%1:%2").arg(seconds / 3600).arg(rest)
+                         : rest;
+}
+
+QString bitRate(qint64 bits_per_second) {
+  if (bits_per_second >= 1000000) {
+    return QStringLiteral("%1 Mb/s").arg(bits_per_second / 1e6, 0, 'f', 1);
+  }
+  return QStringLiteral("%1 kb/s").arg(qRound64(bits_per_second / 1e3));
+}
+
+// The MIME type Android's MediaCodec knows a codec by.
+QString mimeFor(QMediaFormat::VideoCodec codec) {
+  switch (codec) {
+    case QMediaFormat::VideoCodec::H264:
+      return QStringLiteral("video/avc");
+    case QMediaFormat::VideoCodec::H265:
+      return QStringLiteral("video/hevc");
+    case QMediaFormat::VideoCodec::VP8:
+      return QStringLiteral("video/x-vnd.on2.vp8");
+    case QMediaFormat::VideoCodec::VP9:
+      return QStringLiteral("video/x-vnd.on2.vp9");
+    case QMediaFormat::VideoCodec::AV1:
+      return QStringLiteral("video/av01");
+    case QMediaFormat::VideoCodec::MPEG4:
+      return QStringLiteral("video/mp4v-es");
+    case QMediaFormat::VideoCodec::MPEG2:
+      return QStringLiteral("video/mpeg2");
+    default:
+      return {};
+  }
+}
+
+QString graphicsApiName(QSGRendererInterface::GraphicsApi api) {
+  switch (api) {
+    case QSGRendererInterface::OpenGL:
+#ifdef Q_OS_ANDROID
+      return QStringLiteral("OpenGL ES");
+#else
+      return QStringLiteral("OpenGL");
+#endif
+    case QSGRendererInterface::Vulkan:
+      return QStringLiteral("Vulkan");
+    case QSGRendererInterface::Direct3D11:
+      return QStringLiteral("Direct3D 11");
+    case QSGRendererInterface::Direct3D12:
+      return QStringLiteral("Direct3D 12");
+    case QSGRendererInterface::Metal:
+      return QStringLiteral("Metal");
+    case QSGRendererInterface::Software:
+      return QStringLiteral("Software");
+    default:
+      return QStringLiteral("?");
+  }
+}
+
+}  // namespace
+
+MediaInfo::MediaInfo(QObject* parent) : QObject(parent) {}
+
+void MediaInfo::setPlayer(QMediaPlayer* player) {
+  if (player == player_) return;
+  for (const QMetaObject::Connection& connection :
+       std::as_const(player_connections_)) {
+    disconnect(connection);
+  }
+  player_connections_.clear();
+  player_ = player;
+  if (player_) {
+    player_connections_ = {
+        connect(player_, &QMediaPlayer::sourceChanged, this,
+                [this] {
+                  decoding_ = Decoding::kUnknown;
+                  frame_format_.clear();
+                  watchFrames();
+                  refresh();
+                }),
+        connect(player_, &QMediaPlayer::metaDataChanged, this,
+                &MediaInfo::refresh),
+        connect(player_, &QMediaPlayer::durationChanged, this,
+                &MediaInfo::refresh),
+        connect(player_, &QMediaPlayer::hasVideoChanged, this,
+                &MediaInfo::refresh),
+        connect(player_, &QMediaPlayer::hasAudioChanged, this,
+                &MediaInfo::refresh),
+        connect(player_, &QMediaPlayer::tracksChanged, this,
+                &MediaInfo::refresh),
+        connect(player_, &QMediaPlayer::activeTracksChanged, this,
+                &MediaInfo::refresh),
+        // The sink comes with the output, which QML may set after the player.
+        connect(player_, &QMediaPlayer::videoOutputChanged, this,
+                &MediaInfo::watchFrames),
+    };
+    watchFrames();
+  }
+  emit playerChanged();
+  refresh();
+}
+
+void MediaInfo::setWindow(QQuickWindow* window) {
+  if (window == window_) return;
+  window_ = window;
+  emit windowChanged();
+  refresh();
+}
+
+void MediaInfo::refresh() {
+  QVariantList sections;
+  if (player_ && !player_->source().isEmpty()) {
+    const QUrl source = player_->source();
+    const QMediaMetaData meta = player_->metaData();
+
+    QVariantList file{row(tr("Name"), PlaylistModel::nameOf(source))};
+    const QVariant format = meta.value(QMediaMetaData::FileFormat);
+    if (format.isValid()) {
+      file.append(
+          row(tr("Format"), QMediaFormat::fileFormatDescription(
+                                format.value<QMediaFormat::FileFormat>())));
+    }
+    if (player_->duration() > 0) {
+      file.append(row(tr("Duration"), clock(player_->duration())));
+    }
+    if (source.scheme().startsWith(QLatin1String("http"))) {
+      file.append(row(tr("Source"), tr("Link (%1)").arg(source.host())));
+    } else {
+      const qint64 size = QFileInfo(source.isLocalFile() ? source.toLocalFile()
+                                                         : source.toString())
+                              .size();
+      if (size > 0) {
+        file.append(row(tr("Size"), QLocale().formattedDataSize(size)));
+      }
+    }
+    sections.append(section(tr("File"), file));
+
+    QVariantList tags;
+    for (const QMediaMetaData::Key key :
+         {QMediaMetaData::Title, QMediaMetaData::ContributingArtist,
+          QMediaMetaData::AlbumArtist, QMediaMetaData::AlbumTitle,
+          QMediaMetaData::TrackNumber, QMediaMetaData::Genre,
+          QMediaMetaData::Date, QMediaMetaData::Author,
+          QMediaMetaData::Publisher, QMediaMetaData::Copyright,
+          QMediaMetaData::Language, QMediaMetaData::Description,
+          QMediaMetaData::Comment}) {
+      const QString value = meta.stringValue(key);
+      if (!value.isEmpty()) {
+        tags.append(row(QMediaMetaData::metaDataKeyToString(key), value));
+      }
+    }
+    if (!tags.isEmpty()) sections.append(section(tr("Tags"), tags));
+
+    if (player_->hasVideo()) {
+      QVariantList video;
+      const auto codec = meta.value(QMediaMetaData::VideoCodec)
+                             .value<QMediaFormat::VideoCodec>();
+      if (codec != QMediaFormat::VideoCodec::Unspecified) {
+        video.append(
+            row(tr("Codec"), QMediaFormat::videoCodecDescription(codec)));
+      }
+      const QSize size = meta.value(QMediaMetaData::Resolution).toSize();
+      if (!size.isEmpty()) {
+        video.append(row(
+            tr("Resolution"),
+            QStringLiteral("%1 × %2").arg(size.width()).arg(size.height())));
+      }
+      const int rotation = meta.value(QMediaMetaData::Orientation).toInt();
+      if (rotation != 0) {
+        video.append(row(tr("Rotation"), QStringLiteral("%1°").arg(rotation)));
+      }
+      const qreal fps = meta.value(QMediaMetaData::VideoFrameRate).toReal();
+      if (fps > 0) {
+        video.append(row(tr("Frame rate"),
+                         QStringLiteral("%1 fps").arg(fps, 0, 'g', 4)));
+      }
+      const qint64 video_bits =
+          meta.value(QMediaMetaData::VideoBitRate).toLongLong();
+      if (video_bits > 0)
+        video.append(row(tr("Bit rate"), bitRate(video_bits)));
+      const QVariant hdr = meta.value(QMediaMetaData::HasHdrContent);
+      if (hdr.isValid()) {
+        video.append(row(tr("HDR"), hdr.toBool() ? tr("Yes") : tr("No")));
+      }
+
+      QString decoder = tr("Waiting for the first frame");
+      if (decoding_ == Decoding::kSoftware) {
+        decoder = tr("Software (FFmpeg)");
+      } else if (decoding_ == Decoding::kHardware) {
+        const QString name = hardwareDecoder(mimeFor(codec));
+        decoder = name.isEmpty() ? tr("Hardware (MediaCodec)")
+                                 : tr("Hardware (MediaCodec %1)").arg(name);
+      }
+      video.append(row(tr("Decoder"), decoder));
+      if (!frame_format_.isEmpty()) {
+        video.append(row(tr("Frames"), frame_format_));
+      }
+      sections.append(section(tr("Video"), video));
+    }
+
+    if (player_->hasAudio()) {
+      QVariantList audio;
+      const auto codec = meta.value(QMediaMetaData::AudioCodec)
+                             .value<QMediaFormat::AudioCodec>();
+      if (codec != QMediaFormat::AudioCodec::Unspecified) {
+        audio.append(
+            row(tr("Codec"), QMediaFormat::audioCodecDescription(codec)));
+      }
+      const qint64 audio_bits =
+          meta.value(QMediaMetaData::AudioBitRate).toLongLong();
+      if (audio_bits > 0)
+        audio.append(row(tr("Bit rate"), bitRate(audio_bits)));
+      // Qt's FFmpeg backend decodes audio itself.
+      audio.append(row(tr("Decoder"), tr("Software (FFmpeg)")));
+      sections.append(section(tr("Audio"), audio));
+    }
+  }
+
+  if (window_) {
+    QVariantList rendering;
+    if (const QSGRendererInterface* renderer = window_->rendererInterface()) {
+      rendering.append(
+          row(tr("Graphics API"), graphicsApiName(renderer->graphicsApi())));
+    }
+    if (!rendering.isEmpty())
+      sections.append(section(tr("Rendering"), rendering));
+  }
+
+  sections_ = sections;
+  emit sectionsChanged();
+}
+
+void MediaInfo::watchFrames() {
+  disconnect(frame_connection_);
+  QVideoSink* sink = player_ ? player_->videoSink() : nullptr;
+  if (!sink) return;
+  frame_connection_ = connect(
+      sink, &QVideoSink::videoFrameChanged, this,
+      [this](const QVideoFrame& frame) {
+        if (!frame.isValid()) return;
+        disconnect(frame_connection_);
+        // MediaCodec frames stay on the GPU, as an external OES texture;
+        // FFmpeg's software frames come as plain YUV in memory.
+        frame_format_ =
+            QVideoFrameFormat::pixelFormatToString(frame.pixelFormat());
+        decoding_ = frame.pixelFormat() ==
+                                QVideoFrameFormat::Format_SamplerExternalOES ||
+                            frame.handleType() != QVideoFrame::NoHandle
+                        ? Decoding::kHardware
+                        : Decoding::kSoftware;
+        refresh();
+      });
+}
+
+QString MediaInfo::hardwareDecoder(const QString& mime) {
+  if (mime.isEmpty()) return {};
+  const auto cached = decoders_.constFind(mime);
+  if (cached != decoders_.cend()) return *cached;
+  QString found;
+#ifdef Q_OS_ANDROID
+  // Like FFmpeg's MediaCodec wrapper: the first decoder in MediaCodecList
+  // for the type, skipping Android's software ones and secure variants.
+  QJniEnvironment env;
+  const QJniObject list("android/media/MediaCodecList", "(I)V",
+                        jint(0));  // REGULAR_CODECS
+  const QJniObject infos = list.callObjectMethod(
+      "getCodecInfos", "()[Landroid/media/MediaCodecInfo;");
+  if (!env.checkAndClearExceptions() && infos.isValid()) {
+    const auto array = infos.object<jobjectArray>();
+    const jsize count = env->GetArrayLength(array);
+    for (jsize i = 0; i < count && found.isEmpty(); ++i) {
+      const QJniObject info =
+          QJniObject::fromLocalRef(env->GetObjectArrayElement(array, i));
+      if (info.callMethod<jboolean>("isEncoder")) continue;
+      const QString name =
+          info.callObjectMethod("getName", "()Ljava/lang/String;").toString();
+      if (name.startsWith(QLatin1String("OMX.google.")) ||
+          name.startsWith(QLatin1String("c2.android.")) ||
+          name.endsWith(QLatin1String(".secure"))) {
+        continue;
+      }
+      const QJniObject types =
+          info.callObjectMethod("getSupportedTypes", "()[Ljava/lang/String;");
+      const auto type_array = types.object<jobjectArray>();
+      const jsize type_count = env->GetArrayLength(type_array);
+      for (jsize t = 0; t < type_count; ++t) {
+        const QJniObject type =
+            QJniObject::fromLocalRef(env->GetObjectArrayElement(type_array, t));
+        if (type.toString().compare(mime, Qt::CaseInsensitive) == 0) {
+          found = name;
+          break;
+        }
+      }
+    }
+  }
+  env.checkAndClearExceptions();
+#endif
+  decoders_.insert(mime, found);
+  return found;
+}

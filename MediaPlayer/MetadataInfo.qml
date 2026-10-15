@@ -8,69 +8,86 @@ import QtQuick.Layouts
 import QtQuick.Controls.Fusion
 import Config
 
+// The info tab: MediaInfo's sections (C++), a title each and then its
+// label/value rows, already worded.
 Item {
     id: root
 
-    function clear() {
-        elements.clear()
-    }
+    property list<var> sections
 
-    function read(metadata) {
-        if (metadata) {
-            for (const key of metadata.keys()) {
-                if (metadata.stringValue(key)) {
-                    elements.append({
-                        name: metadata.metaDataKeyToString(key),
-                        value: metadata.stringValue(key)
-                    })
-                }
-            }
-        }
-    }
+    Flickable {
+        id: flick
 
-    ListModel {
-        id: elements
-    }
-
-    Item {
         anchors.fill: parent
         anchors.margins: 15
+        contentHeight: column.implicitHeight
+        flickableDirection: Flickable.VerticalFlick
+        boundsBehavior: Flickable.StopAtBounds
+        clip: true
 
-        ListView {
-            id: metadataList
-            anchors.fill: parent
-            model: elements
-            delegate: RowLayout {
-                id: row
-                width: metadataList.width
+        Column {
+            id: column
 
-                required property string name
-                required property string value
+            width: flick.width
+            spacing: 18
 
-                Label {
-                    text: row.name + ":"
-                    font.pixelSize: 16
-                    color: Config.secondaryColor
+            Repeater {
+                model: root.sections
 
-                    Layout.preferredWidth: root.width / 2
-                }
-                Label {
-                    text: row.value
-                    font.pixelSize: 16
-                    wrapMode: Text.WrapAnywhere
-                    color: Config.secondaryColor
+                Column {
+                    id: block
 
-                    Layout.fillWidth: true
+                    required property var modelData
+
+                    width: column.width
+                    spacing: 6
+
+                    Label {
+                        text: block.modelData.title
+                        color: Config.highlightColor
+                        font.pixelSize: 15
+                        font.bold: true
+                    }
+
+                    Repeater {
+                        model: block.modelData.rows
+
+                        RowLayout {
+                            id: line
+
+                            required property var modelData
+
+                            width: block.width
+                            spacing: 12
+
+                            Label {
+                                Layout.preferredWidth: block.width * 0.36
+                                Layout.alignment: Qt.AlignTop
+                                text: line.modelData.label
+                                color: "#aaaaaa"
+                                font.pixelSize: 15
+                                elide: Text.ElideRight
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                text: line.modelData.value
+                                color: "white"
+                                font.pixelSize: 15
+                                wrapMode: Text.Wrap
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
 
-        Label {
-            visible: !elements.count
-            font.pixelSize: 16
-            text: qsTr("No metadata present")
-            anchors.centerIn: parent
-            color: Config.secondaryColor
-        }
+    Label {
+        visible: !root.sections.length
+        anchors.centerIn: parent
+        text: qsTr("Nothing playing")
+        color: "#aaaaaa"
+        font.pixelSize: 16
     }
 }

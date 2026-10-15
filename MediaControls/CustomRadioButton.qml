@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls.Fusion
 import Config
 
+// Only in the settings panel, which is dark in either theme: white.
 RadioButton {
     id: control
 
@@ -17,14 +18,14 @@ RadioButton {
         x: control.leftPadding
         y: control.height / 2 - height / 2
         color: "transparent"
-        border.color: Config.secondaryColor
+        border.color: "white"
         border.width: 2
 
         Rectangle {
             width: 10
             height: 10
             radius: 5
-            color: Config.secondaryColor
+            color: Config.highlightColor
             anchors.centerIn: parent
             visible: control.checked
         }
@@ -35,6 +36,6 @@ RadioButton {
         font.pixelSize: 18
         verticalAlignment: Text.AlignVCenter
         leftPadding: control.indicator.width + control.spacing
-        color: Config.secondaryColor
+        color: "white"
     }
 }
