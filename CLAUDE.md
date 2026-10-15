@@ -1,6 +1,8 @@
 # CLAUDE.md
 
-Media player for Android in Qt Quick (Qt 6.12, Qt Multimedia with its FFmpeg backend). It started as Qt's media player demo, imported unchanged from qtdoc v6.12.0 (`examples/demos/mediaplayer`, first commit), so `git diff 96d3fbe` shows everything changed since. The QML lives in three modules: `MediaPlayer/` (the window, menus, popups), `MediaControls/` (the playback bar) and `Config/` (colors and sizes). `main.cpp` and `filenameprovider.h` are the C++ side. BSD-3-Clause, per the SPDX headers and `LICENSES/BSD-3-Clause.txt`.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Media player for Android in Qt Quick (Qt 6.12, Qt Multimedia with its FFmpeg backend). It started as Qt's media player demo, imported unchanged from qtdoc v6.12.0 (`examples/demos/mediaplayer`, first commit), so `git diff 96d3fbe` shows everything changed since. The QML lives in three modules: `MediaPlayer/` (the window, menus, popups), `MediaControls/` (the playback bar) and `Config/` (theme and colors). `main.cpp` and `filenameprovider.h` are the C++ side. BSD-3-Clause, per the SPDX headers and `LICENSES/BSD-3-Clause.txt`.
 
 The app is `com.example.qtmediaplayer`, named "Media Player" (`QT_ANDROID_PACKAGE_NAME` and `QT_ANDROID_APP_NAME` in `CMakeLists.txt`), so it installs apart from Qt's demo (`org.qtproject.example.MediaPlayerApp`).
 
@@ -20,8 +22,18 @@ It does four things:
 
 To only build: `native sh -c 'cmake --preset android && cmake --build --preset android'`.
 
+QML lint: `native cmake --build build --target all_qmllint`, from this directory, after a configure. It runs Termux's `qmllint` on each module; `.qmllint.ini` sets `MaxWarnings=0`, so any warning fails (only `IdShadowsMember` is off). Clean on 2026-10-15. There are no tests.
+
 - The APK is about 90 MB, mostly FFmpeg's libraries from the Qt Multimedia archive.
-- Logs: `rish -c 'logcat -s Qt qt.multimedia'`, which needs Shizuku.
+- Logs: `adb -s "$(native --adb)" logcat -s Qt qt.multimedia`, or `rish -c 'logcat -s Qt qt.multimedia'` (needs Shizuku).
+
+## Architecture
+
+- **Start:** `main.cpp` builds the file dialog's name filters from `QMediaFormat` and passes them, with the URL given on the command line, as the required properties `source`, `nameFilters` and `selectedNameFilter` of `MediaPlayer/Main.qml` (`loadFromModule("MediaPlayer", "Main")`). With no URL, `Main.qml` streams Qt's sample video from download.qt.io, so the first start needs the network. `FileNameProvider` (`filenameprovider.h`) is a QML singleton in the module `io.qt.filenameprovider`, defined on the executable target itself.
+- **`Main.qml` is the hub:** it owns the only `MediaPlayer`, the `VideoOutput` (with `VideoGestures` inside), the playback bar and the overlays, and hands `mediaPlayer` to the components that need it. Playlist navigation lives in its handlers: next/previous, advancing at end of media, playlist loop. `PlaylistInfo` holds the `ListModel` and `currentIndex` (aliased as `root.currentFile`), and its `getSource()` picks the random file when shuffle is on.
+- **Hidden controls:** `seeker.opacity` is the "controls shown" flag everywhere. A 3 s `Timer` hides them, windowed through `seeker.hideSeeker`/`showSeeker`, in full screen through `Main.qml`'s `hideControls`/`showControls`. `pokeControls()` shows them and restarts the timer.
+- **Theme:** the `Config` singleton has `activeTheme` (dark by default), the colors and `isMobileTarget`. Icons come in pairs, `X.svg` and `X_Dark.svg`, chosen by `Config.iconName()`.
+- **Adding QML or icons:** list the file in its module's `CMakeLists.txt` (`QML_FILES` / `RESOURCES`). CMake generates each module's `qmldir` in `build/`. The `qmldir` files in the source tree came with the demo, the build doesn't read them, and they are stale (`MediaPlayer/qmldir` lacks `VideoGestures`).
 
 ## Changes from the demo
 
@@ -37,9 +49,10 @@ To only build: `native sh -c 'cmake --preset android && cmake --build --preset a
   In full screen, presses on the bottom strip covered by the controls are left to them. The 2× goes through the `playbackRate` binding (`gestures.held`), so the rate picked in the controls comes back on release.
 - **Playlist:** a tap on a file plays it, even with shuffle on, and closes the list. The demo had no tap on its rows, only the trash button.
 
-## Known issue
+## Known issues
 
-With a tall (portrait) video, the playback bar is pushed down and its bottom row is cut off at the screen edge. A wide video fits. Seen on the phone on 2026-10-14 in the demo build, before this project existed.
+- **Vulkan:** tried on 2026-10-14 with `QQuickWindow::setGraphicsApi(QSGRendererInterface::Vulkan)` in `main.cpp`; the official Android Qt has `QT_FEATURE_vulkan`. The interface drew fine, but the video area was solid bright red (screenshots of 2026-10-14 19:18): the video frames never reached Vulkan, which fits the `AHardwareBuffer` errors below. So it went back to the default OpenGL ES; the change was never committed. The log had the Adreno Vulkan driver loading (`/vendor/lib64/hw/vulkan.adreno.so`, "set game api vulkan successfully"), four `AHardwareBuffer: GraphicBuffer(w=4, h=4, lc=1) failed (Unknown error -7)` at start, and no Qt error. A `sceneGraphInitialized` connection made after `loadFromModule` never fired: the scene graph had started already. A next attempt could log through `frameSwapped` with `Qt::SingleShotConnection` and get a screenshot first, to tell a swapped colour channel (navy shown as dark red) from a clear colour with nothing drawn.
+- **Tall videos:** with a tall (portrait) video, the playback bar is pushed down and its bottom row is cut off at the screen edge. A wide video fits. Seen on the phone on 2026-10-14 in the demo build, before this project existed.
 
 ## Formatting and clangd
 
@@ -47,3 +60,4 @@ The C/C++ rule in `~/CLAUDE.md` applies here.
 - **Format:** the C++ is in Google style (`.clang-format`; the reformat is its own commit). Format with `clang-format -i main.cpp filenameprovider.h`.
 - **clangd:** the preset exports `build/compile_commands.json`, which clangd finds by itself. It exists only after a native configure and build, which also generate the AUTOMOC and `qmltyperegistrations` sources.
 - **Check:** `clangd --check=<file> --check-locations=false` must print no diagnostic.
+- **qmlls** (the `qmlls-lsp@local` plugin, see `~/CLAUDE.md`): reads the gitignored `.qmlls.ini` at the root. Its `buildDir` lists `build`, `build/Config` and `build/MediaControls` as rootfs paths (`/data/data/…/rootfs/root/QtMediaPlayer/…`), which also work for native Termux's qmlls (Emacs): those two modules set `OUTPUT_DIRECTORY`, so their `qmldir` sits one level down, and with `build` alone their imports fail. Go-to-definition into another module lands on the build's copy (`build/MediaControls/MediaControls/*.qml`); edit the source file of the same name.
