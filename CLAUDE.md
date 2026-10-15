@@ -11,26 +11,31 @@ The app is `com.example.qtmediaplayer`, named "Media Player" (`QT_ANDROID_PACKAG
 Builds run only in **native Termux** (see the "Qt for Android (APK)" row in `~/CLAUDE.md`). From the Fedora container:
 
 ```sh
-~/QtMediaPlayer/deploy.sh
+~/QtMediaPlayer/buildApk.py            # build, sign, install with adb, open
+~/QtMediaPlayer/buildApk.py --log      # same, then follow the app's log (Ctrl+C)
 ```
 
-It does four things:
-- builds natively through `native`, with the CMake preset `android` (`build/`, target `apk`, via Gradle);
-- signs the release APK with Termux's `apksigner` and the debug key (`build/android-build/MediaPlayerApp-signed.apk`);
-- installs it with `adb install` (Termux's adb, paired over wireless debugging; `native --adb` connects it and finds the port). Without adb it falls back to `rish` (`pm install`), and with Shizuku down too, to Android's installer, waiting up to 3 minutes for the user to tap Install;
-- opens the app (`adb shell am start`, or Termux's `am`).
+`buildApk.py` (Python, stdlib only; `deploy.sh` just calls it) times each step:
+- **checks** the battery temperature (`termux-battery-status`) and stops at 42 °C or more, unless `--force`;
+- **configures** (`cmake --preset android`) only when `build/` has no cache or `CMakePresets.json` changed since; `--clean` deletes `build/` first;
+- **builds** natively through `native`: C++, QML, androiddeployqt and Gradle (target `apk`). It retries once when `ld.lld` dies with Android's random "Pointer tag … was truncated";
+- **signs** with Termux's `apksigner` and the debug key (`build/android-build/MediaPlayerApp-signed.apk`); `--no-install` stops here;
+- **installs** with `adb install -r` (Termux's adb), then prints `versionName` and `lastUpdateTime`. When adb isn't connected it connects it: `native --adb` (an existing connection, or the port found through `rish`), then `--port`, then the ports announced over mDNS (asked of a Fedora adb server of its own on port 5038, since Termux's adb has no mDNS), then, run from a terminal, it opens Developer options on the phone and asks for the port. Without adb it installs through `rish` (`pm install`). It never opens Android's installer, which calls Play Protect, and never switches wireless debugging on (that restarts adbd and drops Shizuku): with neither adb nor Shizuku it stops and says so;
+- **opens** the app (`am start`), unless `--no-run`.
+
+Checked 2026-10-15: after touching `main.cpp`, 179 s from compile to the app open (build 158 s).
 
 To only build: `native sh -c 'cmake --preset android && cmake --build --preset android'`.
 
 QML lint: `native cmake --build build --target all_qmllint`, from this directory, after a configure. It runs Termux's `qmllint` on each module; `.qmllint.ini` sets `MaxWarnings=0`, so any warning fails (only `IdShadowsMember` is off). Clean on 2026-10-15. There are no tests.
 
 - The APK is about 90 MB, mostly FFmpeg's libraries from the Qt Multimedia archive.
-- **OpenSSL:** FFmpeg's https (and Qt's TLS) loads OpenSSL 3 at run time, and Qt for Android doesn't ship it, so every https URL, Qt's own sample video included, failed with `Couldn't load ssl library` and then `Could not open media. FFmpeg error description: I/O error`. `CMakeLists.txt` bundles KDAB's prebuilt `libssl_3.so` and `libcrypto_3.so` (`add_android_openssl_libraries`) from a sparse clone of `github.com/KDAB/android_openssl` in Termux's `~/android_openssl` (commit `b71f147`, only `ssl_3/arm64-v8a`, `ssl_3/include` and `android_openssl.cmake`), passed in as `ANDROID_OPENSSL_ROOT` by the preset. Termux's own OpenSSL (`pkg`) won't do: its libraries are named `libssl.so.3`, which an APK can't load, and they look for Termux's paths; Fedora's (`dnf`) is glibc. Fixed 2026-10-15: the sample video streams again.
-- Logs: `adb -s "$(native --adb)" logcat -s Qt qt.multimedia`, or `rish -c 'logcat -s Qt qt.multimedia'` (needs Shizuku).
+- **OpenSSL:** FFmpeg's https (and Qt's TLS) loads OpenSSL 3 at run time, and Qt for Android doesn't ship it, so every https URL, Qt's own sample video included, failed with `Couldn't load ssl library` and then `Could not open media. FFmpeg error description: I/O error`. `CMakeLists.txt` bundles KDAB's prebuilt `libssl_3.so` and `libcrypto_3.so` (`add_android_openssl_libraries`) from a sparse clone of `github.com/KDAB/android_openssl` in Termux's `~/android_openssl` (commit `b71f147`, only `ssl_3/arm64-v8a`, `ssl_3/include` and `android_openssl.cmake`), passed in as `ANDROID_OPENSSL_ROOT` by the preset. Termux's own OpenSSL (`pkg`) won't do: its libraries are named `libssl.so.3`, which an APK can't load, and they look for Termux's paths; Fedora's (`dnf`) is glibc. Fixed 2026-10-15: Qt's sample video streamed again.
+- Logs: `./buildApk.py --log` after a build, or `adb -s "$(native --adb)" logcat -s Qt qt.multimedia`, or `rish -c 'logcat -s Qt qt.multimedia'` (needs Shizuku).
 
 ## Architecture
 
-- **Start:** `main.cpp` builds the file dialog's name filters from `QMediaFormat` and passes them, with the URL given on the command line, as the required properties `source`, `nameFilters` and `selectedNameFilter` of `MediaPlayer/Main.qml` (`loadFromModule("MediaPlayer", "Main")`). With no URL, `Main.qml` streams Qt's sample video from download.qt.io, so the first start needs the network. `FileNameProvider` (`filenameprovider.h`) is a QML singleton in the module `io.qt.filenameprovider`, defined on the executable target itself.
+- **Start:** `main.cpp` builds the file dialog's name filters from `QMediaFormat` and passes them, with the URL given on the command line, as the required properties `source`, `nameFilters` and `selectedNameFilter` of `MediaPlayer/Main.qml` (`loadFromModule("MediaPlayer", "Main")`). With no URL it starts empty, showing "Click here to open media file." `FileNameProvider` (`filenameprovider.h`) is a QML singleton in the module `io.qt.filenameprovider`, defined on the executable target itself.
 - **`Main.qml` is the hub:** it owns the only `MediaPlayer`, the `VideoOutput` (with `VideoGestures` inside), the playback bar and the overlays, and hands `mediaPlayer` to the components that need it. Playlist navigation lives in its handlers: next/previous, advancing at end of media, playlist loop. `PlaylistInfo` holds the `ListModel` and `currentIndex` (aliased as `root.currentFile`), and its `getSource()` picks the random file when shuffle is on.
 - **Hidden controls:** `seeker.opacity` is the "controls shown" flag everywhere. A 3 s `Timer` hides them, windowed through `seeker.hideSeeker`/`showSeeker`, in full screen through `Main.qml`'s `hideControls`/`showControls`. `pokeControls()` shows them and restarts the timer.
 - **Theme:** the `Config` singleton has `activeTheme` (dark by default), the colors and `isMobileTarget`. Icons come in pairs, `X.svg` and `X_Dark.svg`, chosen by `Config.iconName()`.
@@ -56,6 +61,7 @@ QML lint: `native cmake --build build --target all_qmllint`, from this directory
   - a quick swipe sideways plays the next file (to the left) or the previous one (to the right); a swipe down leaves full screen.
 
   In full screen, presses on the bottom strip covered by the controls are left to them. The 2× goes through the `playbackRate` binding (`gestures.held`), so the rate picked in the controls comes back on release.
+- **No opening video:** the demo streamed Qt's sample (`Qt_LogoMergeEffect.mp4` from download.qt.io) at every start; now it opens empty unless given a URL.
 - **Playlist:** a tap on a file plays it, even with shuffle on, and closes the list. The demo had no tap on its rows, only the trash button.
 
 ## Known issues
