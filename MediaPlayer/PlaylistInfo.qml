@@ -28,6 +28,7 @@ Rectangle {
 
     signal itemTapped(int index)
     signal filesChosen(list<url> files)
+    signal folderChosen(url folder)
     signal loopTapped()
 
     function clock(ms: real): string {
@@ -67,6 +68,14 @@ Rectangle {
         onAccepted: root.filesChosen(folderView.selectedFiles)
     }
 
+    // Its videos and audio files go to the end of the list.
+    FolderDialog {
+        id: folderPicker
+        title: qsTr("Add a folder to playlist")
+        currentFolder: StandardPaths.standardLocations(StandardPaths.MoviesLocation)[0]
+        onAccepted: root.folderChosen(folderPicker.selectedFolder)
+    }
+
     ColumnLayout {
         anchors.fill: root
         anchors.margins: 12
@@ -104,6 +113,11 @@ Rectangle {
                 font.pixelSize: 15
                 palette.buttonText: "white"
                 onClicked: root.loopTapped()
+            }
+
+            CustomButton {
+                icon.source: ControlImages.iconSource("Add_folder")
+                onClicked: folderPicker.open()
             }
 
             CustomButton {

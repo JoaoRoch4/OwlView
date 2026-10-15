@@ -379,6 +379,7 @@ ApplicationWindow {
             root.closeOverlays()
         }
         onFilesChosen: (files) => session.add(files)
+        onFolderChosen: (folder) => session.addFolder(folder)
     }
 
     SettingsInfo {

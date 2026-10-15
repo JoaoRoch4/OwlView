@@ -13,15 +13,16 @@
 #include <QPointer>
 #include <QSettings>
 #include <QString>
+#include <QThreadPool>
 #include <QTimer>
 #include <QUrl>
 
 #include "playlistmodel.h"
 
 // Plays the playlist and remembers where each entry was, out of QML:
-// - play(), next(), previous(), open(), add() and resume() pick and load
-//   entries; at the end of one, the next plays; removing the current one
-//   plays the entry that took its place;
+// - play(), next(), previous(), open(), add(), addFolder() and resume() pick
+//   and load entries; at the end of one, the next plays; removing the current
+//   one plays the entry that took its place;
 // - each entry's position is saved (QSettings): loading an entry seeks there
 //   once the media is loaded, then plays or stays paused, and
 //   resumedPlaying() marks when to offer going back to the start;
@@ -41,6 +42,7 @@ class PlayerSession : public QObject {
 
  public:
   explicit PlayerSession(QObject* parent = nullptr);
+  ~PlayerSession() override;
 
   QMediaPlayer* player() const { return player_; }
   void setPlayer(QMediaPlayer* player);
@@ -58,6 +60,10 @@ class PlayerSession : public QObject {
   Q_INVOKABLE void open(const QUrl& source);
   // Appends sources; plays the first of them when nothing is playing.
   Q_INVOKABLE void add(const QList<QUrl>& sources);
+  // Appends the videos and audio files in folder (a content:// tree from the
+  // folder picker, or a local path), in natural name order; listed in the
+  // background.
+  Q_INVOKABLE void addFolder(const QUrl& folder);
   // Loads the current entry paused at its saved position (app start).
   Q_INVOKABLE void resume();
 
@@ -91,6 +97,7 @@ class PlayerSession : public QObject {
   QMetaObject::Connection frame_connection_;
   QSettings settings_;
   QTimer save_timer_;
+  QThreadPool folder_pool_;           // Lists folders, off the UI thread.
   QHash<QString, qint64> positions_;  // Saved positions (ms), by source.
   QString key_;                       // The loaded source, as in positions_.
   qint64 seek_to_ = 0;                // Where to seek once loaded; 0: done.

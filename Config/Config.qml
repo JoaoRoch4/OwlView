@@ -13,7 +13,8 @@ QtObject {
     property int activeTheme : Config.Theme.Dark
 
     readonly property bool isMobileTarget : Qt.platform.os === "android" || Qt.platform.os === "ios"
-    readonly property color mainColor : activeTheme ? "#09102B" : "#FFFFFF"
+    // Dark: black and dark grey, like the playlist panel (it was the demo's navy).
+    readonly property color mainColor : activeTheme ? "#121212" : "#FFFFFF"
     readonly property color secondaryColor : activeTheme ? "#FFFFFF" : "#09102B"
     readonly property color highlightColor : "#41CD52"
 

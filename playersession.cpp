@@ -2,12 +2,16 @@
 
 #include "playersession.h"
 
+#include <QCollator>
+#include <QDirListing>
 #include <QGuiApplication>
 #include <QMediaMetaData>
+#include <QMimeDatabase>
 #include <QSize>
 #include <QVariantMap>
 #include <QVideoFrame>
 #include <QVideoSink>
+#include <algorithm>
 #include <utility>
 
 #ifdef Q_OS_ANDROID
@@ -30,6 +34,40 @@ QString keyOf(const QUrl& url) { return url.toString(QUrl::FullyEncoded); }
 
 // Turned by 90° or 270°: phones store tall video wide, tagged like this.
 bool isTurned(int degrees) { return (degrees / 90) % 2 != 0; }
+
+// The videos and audio files directly in folder, in natural name order
+// ("ep2" before "ep10"). Android's content engine lists content:// trees.
+QList<QUrl> mediaIn(const QUrl& folder) {
+  const QString root =
+      folder.isLocalFile() ? folder.toLocalFile() : folder.toString();
+  const QMimeDatabase mimes;
+  QList<std::pair<QString, QUrl>> found;
+  for (const QDirListing::DirEntry& entry :
+       QDirListing(root, QDirListing::IteratorFlag::FilesOnly)) {
+    const QString name = entry.fileName();
+    const QString type =
+        mimes.mimeTypeForFile(name, QMimeDatabase::MatchExtension).name();
+    if (!type.startsWith(QLatin1String("video/")) &&
+        !type.startsWith(QLatin1String("audio/"))) {
+      continue;
+    }
+    const QString path = entry.filePath();
+    found.append({name, path.startsWith(QLatin1String("content:"))
+                            ? QUrl(path)
+                            : QUrl::fromLocalFile(path)});
+  }
+  QCollator collator;
+  collator.setNumericMode(true);
+  collator.setCaseSensitivity(Qt::CaseInsensitive);
+  std::sort(found.begin(), found.end(),
+            [&collator](const auto& a, const auto& b) {
+              return collator.compare(a.first, b.first) < 0;
+            });
+  QList<QUrl> sources;
+  sources.reserve(found.size());
+  for (const auto& item : std::as_const(found)) sources.append(item.second);
+  return sources;
+}
 
 void disconnectAll(QList<QMetaObject::Connection>& connections) {
   for (const QMetaObject::Connection& connection : std::as_const(connections)) {
@@ -61,6 +99,10 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
             settings_.sync();
           });
   requestOrientation();
+}
+
+PlayerSession::~PlayerSession() {
+  folder_pool_.waitForDone();  // A listing in progress posts back to this.
 }
 
 void PlayerSession::setPlayer(QMediaPlayer* player) {
@@ -160,6 +202,14 @@ void PlayerSession::add(const QList<QUrl>& sources) {
       player_->playbackState() == QMediaPlayer::StoppedState) {
     play(first);
   }
+}
+
+void PlayerSession::addFolder(const QUrl& folder) {
+  folder_pool_.start([this, folder] {
+    const QList<QUrl> sources = mediaIn(folder);
+    QMetaObject::invokeMethod(
+        this, [this, sources] { add(sources); }, Qt::QueuedConnection);
+  });
 }
 
 void PlayerSession::resume() {
