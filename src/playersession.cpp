@@ -8,6 +8,7 @@
 #include <QMediaMetaData>
 #include <QMimeDatabase>
 #include <QSize>
+#include <QStringList>
 #include <QVariantMap>
 #include <QVideoFrame>
 #include <QVideoSink>
@@ -16,6 +17,7 @@
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
+#include <QJniEnvironment>
 #include <QJniObject>
 #endif
 
@@ -37,26 +39,112 @@ QString keyOf(const QUrl& url) { return url.toString(QUrl::FullyEncoded); }
 // Turned by 90° or 270°: phones store tall video wide, tagged like this.
 bool isTurned(int degrees) { return (degrees / 90) % 2 != 0; }
 
-// The videos and audio files directly in folder, in natural name order
-// ("ep2" before "ep10"). Android's content engine lists content:// trees.
-QList<QUrl> mediaIn(const QUrl& folder) {
-  const QString root =
-      folder.isLocalFile() ? folder.toLocalFile() : folder.toString();
+bool isMedia(const QString& type) {
+  return type.startsWith(QLatin1String("video/")) ||
+         type.startsWith(QLatin1String("audio/"));
+}
+
+#ifdef Q_OS_ANDROID
+// Adds the videos and audio files directly in a content:// tree (the folder
+// picker's) to found, by name, in one query to its provider; false if folder
+// isn't a tree or the query fails. QDirListing would do as well, but Qt's
+// content engine asks the provider again for each file's name, type and
+// permissions: a folder of 100 videos took over 17 s, with nothing to see.
+bool listTree(const QUrl& folder, QList<std::pair<QString, QUrl>>& found) {
+  QJniEnvironment env;
+  const char* const kContract = "android/provider/DocumentsContract";
+  const QJniObject tree = QJniObject::callStaticObjectMethod(
+      "android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;",
+      QJniObject::fromString(folder.toString(QUrl::FullyEncoded))
+          .object<jstring>());
+  const bool is_tree =
+      tree.isValid() &&
+      QJniObject::callStaticMethod<jboolean>(
+          kContract, "isTreeUri", "(Landroid/net/Uri;)Z", tree.object());
+  if (env.checkAndClearExceptions() || !is_tree) return false;
+  const QJniObject root_id = QJniObject::callStaticObjectMethod(
+      kContract, "getTreeDocumentId", "(Landroid/net/Uri;)Ljava/lang/String;",
+      tree.object());
+  const QJniObject children = QJniObject::callStaticObjectMethod(
+      kContract, "buildChildDocumentsUriUsingTree",
+      "(Landroid/net/Uri;Ljava/lang/String;)Landroid/net/Uri;", tree.object(),
+      root_id.object<jstring>());
+  if (env.checkAndClearExceptions() || !children.isValid()) return false;
+
+  // DocumentsContract.Document's COLUMN_DOCUMENT_ID, COLUMN_DISPLAY_NAME and
+  // COLUMN_MIME_TYPE.
+  const QStringList names{QStringLiteral("document_id"),
+                          QStringLiteral("_display_name"),
+                          QStringLiteral("mime_type")};
+  const jobjectArray columns = env->NewObjectArray(
+      jsize(names.size()), env.findClass("java/lang/String"), nullptr);
+  for (jsize i = 0; i < names.size(); ++i) {
+    env->SetObjectArrayElement(
+        columns, i, QJniObject::fromString(names.at(i)).object<jstring>());
+  }
+  const QJniObject resolver =
+      QJniObject(QNativeInterface::QAndroidApplication::context().object())
+          .callObjectMethod("getContentResolver",
+                            "()Landroid/content/ContentResolver;");
+  const QJniObject cursor = resolver.callObjectMethod(
+      "query",
+      "(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;"
+      "[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
+      children.object(), columns, jstring(nullptr), jobjectArray(nullptr),
+      jstring(nullptr));
+  env->DeleteLocalRef(columns);
+  if (env.checkAndClearExceptions() || !cursor.isValid()) return false;
+
   const QMimeDatabase mimes;
-  QList<std::pair<QString, QUrl>> found;
-  for (const QDirListing::DirEntry& entry :
-       QDirListing(root, QDirListing::IteratorFlag::FilesOnly)) {
-    const QString name = entry.fileName();
-    const QString type =
-        mimes.mimeTypeForFile(name, QMimeDatabase::MatchExtension).name();
-    if (!type.startsWith(QLatin1String("video/")) &&
-        !type.startsWith(QLatin1String("audio/"))) {
-      continue;
+  const auto column = [&cursor](jint index) {
+    return cursor.callObjectMethod("getString", "(I)Ljava/lang/String;", index)
+        .toString();
+  };
+  while (cursor.callMethod<jboolean>("moveToNext")) {
+    const QString name = column(1);
+    QString type = column(2);
+    // Some providers only say application/octet-stream.
+    if (!isMedia(type)) {
+      type = mimes.mimeTypeForFile(name, QMimeDatabase::MatchExtension).name();
     }
-    const QString path = entry.filePath();
-    found.append({name, path.startsWith(QLatin1String("content:"))
-                            ? QUrl(path)
-                            : QUrl::fromLocalFile(path)});
+    if (!isMedia(type)) continue;
+    const QJniObject document = QJniObject::callStaticObjectMethod(
+        kContract, "buildDocumentUriUsingTree",
+        "(Landroid/net/Uri;Ljava/lang/String;)Landroid/net/Uri;", tree.object(),
+        QJniObject::fromString(column(0)).object<jstring>());
+    found.append({name, QUrl(document.toString())});
+  }
+  cursor.callMethod<void>("close");
+  return !env.checkAndClearExceptions();
+}
+#endif
+
+// The videos and audio files directly in folder, in natural name order
+// ("ep2" before "ep10").
+QList<QUrl> mediaIn(const QUrl& folder) {
+  QList<std::pair<QString, QUrl>> found;
+#ifdef Q_OS_ANDROID
+  const bool listed = listTree(folder, found);
+#else
+  const bool listed = false;
+#endif
+  if (!listed) {
+    found.clear();
+    const QString root =
+        folder.isLocalFile() ? folder.toLocalFile() : folder.toString();
+    const QMimeDatabase mimes;
+    for (const QDirListing::DirEntry& entry :
+         QDirListing(root, QDirListing::IteratorFlag::FilesOnly)) {
+      const QString name = entry.fileName();
+      if (!isMedia(mimes.mimeTypeForFile(name, QMimeDatabase::MatchExtension)
+                       .name())) {
+        continue;
+      }
+      const QString path = entry.filePath();
+      found.append({name, path.startsWith(QLatin1String("content:"))
+                              ? QUrl(path)
+                              : QUrl::fromLocalFile(path)});
+    }
   }
   QCollator collator;
   collator.setNumericMode(true);
@@ -272,7 +360,13 @@ void PlayerSession::forgetRemoved() {
 }
 
 void PlayerSession::applyResume() {
-  if (!player_ || seek_to_ <= 0 || !player_->isSeekable()) return;
+  // Qt's FFmpeg backend reports a file seekable while it is still loading,
+  // and drops seeks until it is loaded: the seek would be lost, and the pause
+  // that follows would then save position 0 over the saved one.
+  if (!player_ || seek_to_ <= 0 || !player_->isSeekable() ||
+      player_->mediaStatus() == QMediaPlayer::LoadingMedia) {
+    return;
+  }
   player_->setPosition(seek_to_);
   seek_to_ = 0;
   offered_ = true;

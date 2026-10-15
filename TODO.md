@@ -4,7 +4,7 @@ Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir
 
 ## Agora
 
-- [ ] **Adicionar pasta à playlist.** *(Feito em 2026-10-15, falta testar no celular.)* Um botão de pasta no painel da playlist abre o seletor de pastas do Android; os vídeos e áudios da pasta entram no fim da lista, em ordem de nome. A lógica (listar a pasta pelo URI `content://` da árvore, filtrar por tipo) fica em C++ no `PlaylistModel`/`PlayerSession`.
+- [ ] **Adicionar pasta à playlist.** *(Feito em 2026-10-15. Testado: escolher a Movies parecia não fazer nada, porque o Qt levava mais de 17 s para listar 100 vídeos, sem nenhum aviso, e o app foi fechado antes. Agora é uma consulta só ao Android; falta testar de novo.)* Um botão de pasta no painel da playlist abre o seletor de pastas do Android; os vídeos e áudios da pasta entram no fim da lista, em ordem de nome. A lógica (listar a pasta pelo URI `content://` da árvore, filtrar por tipo) fica em C++ no `PlaylistModel`/`PlayerSession`.
 - [ ] **Tema preto e cinza-escuro.** *(Feito em 2026-10-15: `#121212`; falta ver no celular.)* Trocar o azul-marinho (`#09102B`) por preto/cinza-escuro, como nos prints do outro player, combinando com o painel translúcido. Vira o tema padrão (`Config.qml`).
 - [x] **Investigar a tela vermelha com Vulkan** (concluído em 2026-10-15). Com `QQuickWindow::setGraphicsApi(Vulkan)` a interface desenhava, mas a área do vídeo ficava vermelha (2026-10-14).
   - **Causa, pelo código-fonte do Qt Multimedia 6.12** (`ffmpeg/android/qffmpeghwaccel_mediacodec.cpp`): com decodificação por hardware, cada quadro do MediaCodec chega por uma `SurfaceTexture` ligada a uma textura `ExternalOES` (`attachToGLContext`, `updateTexImage`), que só existe em OpenGL ES. No Vulkan não há contexto GL, a textura nunca recebe o quadro e sai lixo (vermelho). O Qt não tem caminho Vulkan para isso (QTBUG-132174).
@@ -12,9 +12,9 @@ Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir
 
 ## Testar no celular
 
-A versão do commit da aba Info (2026-10-15) está instalada. Confirmado: a rotação de vídeo deitado e o `<<` aparecendo.
+A versão com a posição ao reabrir e a pasta numa consulta só (2026-10-15) está instalada. Confirmado: a rotação de vídeo deitado e o `<<` aparecendo.
 
-- [ ] A playlist volta ao reabrir o app, pausada na posição em que parou.
+- [ ] A playlist volta ao reabrir o app, pausada na posição em que parou. *(Não voltava: o seek era feito enquanto o Qt ainda carregava o arquivo e se perdia, e a pausa seguinte apagava a posição salva. Corrigido em 2026-10-15; as posições salvas antes disso foram apagadas pelo bug.)*
 - [ ] O botão `<<` aparece por 4 s quando um vídeo retomado começa a tocar, e volta ao começo. *(Visto aparecendo em 2026-10-15; falta tocar nele.)*
 - [ ] Painel da playlist: visual em retrato e em paisagem, miniaturas, duração, arrastar pela alça `≡`.
 - [ ] Vídeo em pé não gira; em tela cheia continua em retrato.
