@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Media player for Android in Qt Quick (Qt 6.12, Qt Multimedia with its FFmpeg backend). It started as Qt's media player demo, imported unchanged from qtdoc v6.12.0 (`examples/demos/mediaplayer`, first commit), so `git diff 96d3fbe` shows everything changed since. The QML lives in three modules: `MediaPlayer/` (the window, menus, popups), `MediaControls/` (the playback bar) and `Config/` (theme and colors). `main.cpp` and `filenameprovider.h` are the C++ side. BSD-3-Clause, per the SPDX headers and `LICENSES/BSD-3-Clause.txt`.
 
-The app is `com.example.qtmediaplayer`, named "Media Player" (`QT_ANDROID_PACKAGE_NAME` and `QT_ANDROID_APP_NAME` in `CMakeLists.txt`), so it installs apart from Qt's demo (`org.qtproject.example.MediaPlayerApp`).
+The app is `com.example.qtmediaplayer`, named "Media Player" (`QT_ANDROID_PACKAGE_NAME` and `QT_ANDROID_APP_NAME` in `CMakeLists.txt`), so it installs apart from Qt's demo (`org.qtproject.example.MediaPlayerApp`). On GitHub as `JoaoRoch4/qtmobilemedia` (private, `origin`; the folder keeps its name).
 
 ## Build, install and open
 
