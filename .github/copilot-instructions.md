@@ -12,6 +12,10 @@ container.
 # Produce the signed APK without installing or launching it.
 ./buildApk.py --no-install
 
+# Build for Termux:X11 instead (Termux's Qt, Linux, build-termux/) and open it
+# there; run-termux.sh opens an existing build.
+./buildApk.py --termux
+
 # Configure and build only.
 native sh -c 'cmake --preset android && cmake --build --preset android'
 
