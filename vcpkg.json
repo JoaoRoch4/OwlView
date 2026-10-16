@@ -1,0 +1,8 @@
+{
+  "name": "qtmobilemedia",
+  "version": "0.0.1",
+  "dependencies": [
+    "fmt",
+    "reflectcpp"
+  ]
+}

@@ -5,6 +5,8 @@ project(MediaPlayer LANGUAGES CXX)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia)
+# From vcpkg.json, built by Termux's vcpkg for arm64-android (the preset).
+find_package(fmt CONFIG REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -57,6 +59,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Svg
     Qt6::Quick
     Qt6::Multimedia
+    fmt::fmt
     MediaControlsplugin
     MediaPlayerplugin
     Configplugin

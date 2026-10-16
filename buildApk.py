@@ -2,9 +2,17 @@
 """Builds the APK from the C++ and QML sources and updates it on the phone.
 
 Steps, each timed:
+  clean      with --clean, or when build/ was configured with another toolchain
+             than the preset's (CMake ignores a new one on an existing cache);
+  vcpkg      vcpkg.json's libraries, built by Termux's vcpkg for the preset's
+             triplet (arm64-android, with the NDK) into build/vcpkg_installed,
+             when the manifest or the preset changed since the last install.
+             The preset's toolchain (vcpkg.cmake) runs the same install at
+             every CMake run, but only into a log file: here it shows, and
+             CMake then finds everything installed;
   configure  cmake --preset android, only when build/ has no CMake cache yet or
              CMakePresets.json changed since (ninja reruns CMake by itself when
-             a CMakeLists.txt changes);
+             a CMakeLists.txt, vcpkg.json or vcpkg-configuration.json changes);
   build      cmake --build --preset android: C++, QML, androiddeployqt and
              Gradle (target apk). Retried once when ld.lld dies with Android's
              random "Pointer tag ... was truncated" abort;
@@ -52,6 +60,13 @@ SIGNED_APK = Path("build/android-build/MediaPlayerApp-signed.apk")
 KEYSTORE = f"{TERMUX_HOME}/.android/debug.keystore"
 # In Download so that rish's shell can read it.
 SHARED_APK = Path("/storage/emulated/0/Download/_qtmediaplayer.apk")
+
+PRESET = "android"
+CACHE = Path("build/CMakeCache.txt")
+# Where vcpkg.cmake installs the manifest's libraries (${CMAKE_BINARY_DIR}).
+VCPKG_INSTALLED = Path("build/vcpkg_installed")
+VCPKG_STAMP = VCPKG_INSTALLED / ".buildApk-installed"
+VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json")
 
 HOT_CELSIUS = 42.0  # Battery temperature above which no build starts.
 MDNS_ADB_PORT = "5038"  # A Fedora adb server of its own, for mDNS only.
@@ -119,21 +134,91 @@ def check_temperature(force: bool) -> None:
                       "or pass --force")
 
 
-def configure(clean: bool) -> None:
-    """cmake --preset android when needed; with clean, from an empty build/."""
-    cache = Path("build/CMakeCache.txt")
-    if clean:
-        with step("clean"):
-            if stream(native("rm", "-rf", "build"))[0] != 0:
-                raise Failure("could not remove build/")
-    elif (cache.exists() and
-          cache.stat().st_mtime >= Path("CMakePresets.json").stat().st_mtime):
+def preset() -> dict:
+    """The configure preset PRESET from CMakePresets.json."""
+    presets = json.loads(Path("CMakePresets.json").read_text(encoding="utf-8"))
+    for found in presets["configurePresets"]:
+        if found["name"] == PRESET:
+            return found
+    raise Failure(f"CMakePresets.json has no configure preset {PRESET!r}")
+
+
+def cached(name: str) -> str | None:
+    """A variable's value in build/'s CMake cache; None without one."""
+    if not CACHE.exists():
+        return None
+    for line in CACHE.read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith(f"{name}:") and "=" in line:
+            return line.split("=", 1)[1]
+    return None
+
+
+def clean(asked: bool) -> None:
+    """Deletes build/ when asked, or when its toolchain isn't the preset's."""
+    toolchain = preset()["cacheVariables"].get("CMAKE_TOOLCHAIN_FILE")
+    old = cached("CMAKE_TOOLCHAIN_FILE")
+    if not asked:
+        if old is None or old == toolchain:
+            return
+        print(f"\nbuild/ was configured with the toolchain {old}, and the "
+              f"preset now has {toolchain}: CMake keeps the old one on an "
+              "existing cache, so build/ starts over", flush=True)
+    with step("clean"):
+        if stream(native("rm", "-rf", "build"))[0] != 0:
+            raise Failure("could not remove build/")
+
+
+def vcpkg_install() -> None:
+    """vcpkg.json's libraries for the preset's triplet, when needed."""
+    if not Path("vcpkg.json").exists():
+        return
+    settings = preset()
+    variables = settings["cacheVariables"]
+    # CMAKE_TOOLCHAIN_FILE is <vcpkg>/scripts/buildsystems/vcpkg.cmake.
+    root = Path(variables["CMAKE_TOOLCHAIN_FILE"]).parents[2]
+    vcpkg = root / "vcpkg"
+    target = variables["VCPKG_TARGET_TRIPLET"]
+    host = variables["VCPKG_HOST_TRIPLET"]
+    overlay = Path(variables["VCPKG_OVERLAY_TRIPLETS"])
+    if not vcpkg.exists():
+        raise Failure(f"no vcpkg at {vcpkg} (Termux's, built from source: "
+                      "vcpkg_bootstrap in ~/.termux_env.sh)")
+    for triplet in (target, host):
+        if not any((folder / f"{triplet}.cmake").exists()
+                   for folder in (overlay, root / "triplets",
+                                  root / "triplets" / "community")):
+            raise Failure(f"no vcpkg triplet {triplet}: neither in {overlay} "
+                          f"nor among vcpkg's own")
+    inputs = [Path(name) for name in VCPKG_INPUTS if Path(name).exists()]
+    if (VCPKG_STAMP.exists() and
+            all(VCPKG_STAMP.stat().st_mtime >= path.stat().st_mtime
+                for path in inputs)):
+        print("\n==> vcpkg: installed (vcpkg.json, vcpkg-configuration.json "
+              "and the preset unchanged since)")
+        return
+    environment = [f"{name}={value}" for name, value
+                   in settings.get("environment", {}).items()]
+    with step(f"vcpkg ({target})"):
+        code, _ = stream(termux(
+            *environment, str(vcpkg), "install", f"--vcpkg-root={root}",
+            f"--triplet={target}",
+            f"--host-triplet={host}", f"--overlay-triplets={overlay}",
+            "--x-wait-for-lock", f"--x-install-root={VCPKG_INSTALLED}"))
+        if code != 0:
+            raise Failure("vcpkg install failed (see the output above)")
+    VCPKG_STAMP.touch()
+
+
+def configure() -> None:
+    """cmake --preset android, when build/ has no cache or the preset changed."""
+    if (CACHE.exists() and
+            CACHE.stat().st_mtime >= Path("CMakePresets.json").stat().st_mtime):
         print("\n==> configure: build/ is configured (ninja reruns CMake "
-              "when a CMakeLists.txt changes)")
+              "when a CMakeLists.txt or the vcpkg manifest changes)")
         return
     with step("configure"):
-        if stream(native("cmake", "--preset", "android"))[0] != 0:
-            raise Failure("cmake --preset android failed")
+        if stream(native("cmake", "--preset", PRESET))[0] != 0:
+            raise Failure(f"cmake --preset {PRESET} failed")
 
 
 def build() -> None:
@@ -324,7 +409,9 @@ def main() -> int:
     start = time.monotonic()
     try:
         check_temperature(args.force)
-        configure(args.clean)
+        clean(args.clean)
+        vcpkg_install()
+        configure()
         build()
         sign()
         if not args.no_install:

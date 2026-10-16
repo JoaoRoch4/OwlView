@@ -26,10 +26,18 @@ clang-format -i src/*.cpp src/*.h
 ```
 
 `CMakePresets.json` targets the arm64 Android Qt 6.12 toolchain and produces
-`build/compile_commands.json`. `buildApk.py` is the standard device workflow:
-it checks the battery temperature, retries Android's intermittent `ld.lld`
-pointer-tag failure once, signs with the debug key, and installs through adb
-or Shizuku. Use `--force` only to override its 42 C temperature guard.
+`build/compile_commands.json`. Its `CMAKE_TOOLCHAIN_FILE` is the `vcpkg.cmake`
+of Termux's own vcpkg (`~/vcpkg` in Termux's home, not the Fedora container's),
+which chainloads Qt's `qt.toolchain.cmake` and builds the libraries in
+`vcpkg.json` for the `arm64-android` triplet with the NDK into
+`build/vcpkg_installed`. A library from `vcpkg.json` still needs
+`find_package` and `target_link_libraries` in `CMakeLists.txt`.
+`buildApk.py` is the standard device workflow: it checks the battery
+temperature, cleans `build/` when its toolchain is not the preset's, runs
+`vcpkg install` when the manifest changed, retries Android's intermittent
+`ld.lld` pointer-tag failure once, signs with the debug key, and installs
+through adb or Shizuku. Use `--force` only to override its 42 C temperature
+guard.
 
 ## Architecture
 
