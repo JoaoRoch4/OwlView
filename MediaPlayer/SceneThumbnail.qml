@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+import QtQuick
+import QtQuick.Controls.Material
+import Config
+import io.qt.filenameprovider
+
+// A file's thumbnail with the Image Board Helper's scene preview: while a
+// finger holds it, it shows the scenes ScenePreview (C++) steps through, with
+// a bar for the place in the video and the time. Lifting the finger brings
+// the thumbnail back.
+Rectangle {
+    id: root
+
+    required property url source
+    // The thumbnail; empty while there is none.
+    required property url thumbnail
+    required property ScenePreview preview
+    // Shown while there is no thumbnail.
+    property url icon
+    readonly property bool previewing: preview.source.toString() !== ""
+                                       && preview.source.toString() === source.toString()
+
+    radius: 4
+    color: "#202024"
+    clip: true
+
+    Image {
+        anchors.fill: parent
+        source: root.thumbnail
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        visible: status === Image.Ready
+    }
+
+    Image {
+        anchors.centerIn: parent
+        visible: root.thumbnail.toString() === ""
+        source: root.icon
+    }
+
+    Image {
+        anchors.fill: parent
+        // Small JPEGs from the disk: loaded at once, so no blank between scenes.
+        source: root.previewing ? root.preview.frame : ""
+        fillMode: Image.PreserveAspectCrop
+        visible: root.previewing && status === Image.Ready
+    }
+
+    Rectangle {
+        visible: root.previewing
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        width: parent.width * root.preview.position
+        height: 3
+        color: Config.highlightColor
+    }
+
+    Rectangle {
+        visible: root.previewing && timeLabel.text !== ""
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.margins: 4
+        width: timeLabel.implicitWidth + 8
+        height: timeLabel.implicitHeight + 2
+        radius: 3
+        color: Qt.rgba(0, 0, 0, 0.7)
+
+        Label {
+            id: timeLabel
+            anchors.centerIn: parent
+            text: root.preview.time
+            color: "white"
+            font.pixelSize: 11
+        }
+    }
+
+    TapHandler {
+        // A still finger for 200 ms, as the Image Board Helper's HOLD_MS.
+        longPressThreshold: 0.2
+        onLongPressed: root.preview.start(root.source)
+        onPressedChanged: {
+            if (!pressed && root.previewing) {
+                root.preview.stop()
+            }
+        }
+        onCanceled: {
+            if (root.previewing) {
+                root.preview.stop()
+            }
+        }
+    }
+}

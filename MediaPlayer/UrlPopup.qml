@@ -2,137 +2,99 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
 import QtQuick
-import QtQuick.Controls.Fusion
+import QtQuick.Controls.Material
 import QtQuick.Layouts
-import MediaControls
-import Config
+import io.qt.filenameprovider
 
+// A link to open (http, https, rtsp…): PlayerSession checks and opens it. At
+// most the window's width less a margin (a phone is 360 dp wide; the demo's
+// was 500 px, cut off there), dark like the panels.
 Popup {
-    id: urlPopup
-    anchors.centerIn: Overlay.overlay
-    padding: 30
-    width: 500
-    height: column.height + 60
+    id: root
 
-    property url path: ""
-    readonly property color borderColor: urlText.text ? (!errorMsg.visible ? Config.highlightColor : "red") : Config.secondaryColor
+    required property PlayerSession session
+
+    function load() {
+        if (root.session.openLink(field.text)) {
+            root.close()
+        } else {
+            error.visible = true
+        }
+    }
+
+    anchors.centerIn: Overlay.overlay
+    width: Math.min(460, (parent ? parent.width : 460) - 32)
+    padding: 20
+    modal: true
+    focus: true
 
     background: Rectangle {
-        color: Config.mainColor
-        opacity: 0.9
-        radius: 15
-        border.color: "grey"
+        color: Qt.rgba(0.07, 0.07, 0.09, 0.95)
+        radius: 16
     }
 
-    function setUrl(urlPath: url) {
-        path = urlPath
-        urlPopup.close()
-    }
-
-    function validateUrl(urlText: string) : bool {
-        const urlPattern = /^([a-z]+:){1,2}\/\/.+/
-        return urlPattern.test(urlText)
-    }
-
-    Column {
-        id: column
-        spacing: 20
+    ColumnLayout {
+        width: parent.width
+        spacing: 12
 
         Label {
-            text: qsTr("Load from URL")
+            Layout.fillWidth: true
+            text: qsTr("Open a link")
             font.pixelSize: 18
-            anchors.horizontalCenter: parent.horizontalCenter
-            color: Config.secondaryColor
+            color: "white"
+            horizontalAlignment: Text.AlignHCenter
         }
 
-        ColumnLayout {
-            spacing: 0
-            TextField {
-                id: urlText
-                leftPadding: 15
-                verticalAlignment: TextInput.AlignVCenter
-                font.pixelSize: 16
-                placeholderText: qsTr("URL:")
-                placeholderTextColor: Config.secondaryColor
-                color: Config.secondaryColor
-                text: "https://download.qt.io/learning/videos/media-player-example/Qt_LogoMergeEffect.mp4"
+        TextField {
+            id: field
 
-                Layout.preferredHeight: 40
-                Layout.preferredWidth: 440
-
-                background: Rectangle {
-                    color: Config.mainColor
-                    border.color: urlPopup.borderColor
-                }
-            }
-
-            Rectangle {
-                id: errorMsg
-                visible: false
-                color: "#FF3A3A"
-
-                Layout.minimumHeight: 40
-                Layout.minimumWidth: 130
-                Layout.alignment: Qt.AlignLeft
-
-                Row {
-                    anchors.centerIn: parent
-                    spacing: 10
-
-                    Image {
-                        source: Images.iconSource("Warning_Icon", false)
-                    }
-
-                    Label {
-                        text: qsTr("Wrong URL")
-                        font.pixelSize: 16
-                        color: "white"
-                    }
-                }
-
-                onVisibleChanged: showError.start()
-
-                NumberAnimation {
-                    id: showError
-                    target: errorMsg
-                    properties: "opacity"
-                    from: 0
-                    to: 1
-                    duration: 1000
-                }
-            }
+            Layout.fillWidth: true
+            placeholderText: "https://…"
+            font.pixelSize: 16
+            inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase
+                              | Qt.ImhNoPredictiveText
+            onAccepted: root.load()  // Enter on the keyboard.
+            onTextChanged: error.visible = false
         }
 
+        Label {
+            id: error
+
+            Layout.fillWidth: true
+            visible: false
+            text: qsTr("That is not a link.")
+            color: "#FF6B6B"
+            font.pixelSize: 14
+            wrapMode: Text.Wrap
+        }
 
         RowLayout {
-            spacing: 20
-            anchors.horizontalCenter: parent.horizontalCenter
+            Layout.alignment: Qt.AlignRight
+            spacing: 8
 
-            CustomButton {
-                icon.source: ControlImages.iconSource("Cancel_Button", false)
-                onClicked: {
-                    urlText.text = ""
-                    urlPopup.close()
-                }
+            Button {
+                text: qsTr("Cancel")
+                flat: true
+                onClicked: root.close()
             }
 
-            CustomButton {
-                icon.source: ControlImages.iconSource("Load_Button", false)
-                enabled: urlText.text
-                opacity: urlText.text ? 1 : 0.5
-                onClicked: {
-                    if (urlPopup.validateUrl(urlText.text)) {
-                        urlPopup.setUrl(new URL(urlText.text))
-                    } else {
-                        errorMsg.visible = true
-                    }
-                }
+            Button {
+                text: qsTr("Open")
+                highlighted: true
+                enabled: field.text.trim() !== ""
+                onClicked: root.load()
             }
         }
     }
-    onOpened: urlPopup.forceActiveFocus()
+
+    // The cursor in the field and the keyboard up at once.
+    onOpened: {
+        field.forceActiveFocus()
+        // A QInputMethod, which qmllint only knows as a QObject.
+        Qt.inputMethod.show() // qmllint disable missing-property
+    }
     onClosed: {
-        urlText.text = ""
-        errorMsg.visible = false
+        field.text = ""
+        error.visible = false
     }
 }

@@ -22,6 +22,10 @@ class Thumbnailer : public QObject {
 
   // Where source's thumbnail goes; the file may not exist yet.
   static QString fileFor(const QUrl& source);
+  // Where the scene preview (ScenePreview) keeps source's scene number scene.
+  static QString sceneFileFor(const QUrl& source, int scene);
+  // Where the seek bar's preview (SeekPreview) keeps the frame at second.
+  static QString seekFileFor(const QUrl& source, qint64 second);
   void request(const QUrl& source);
 
  signals:

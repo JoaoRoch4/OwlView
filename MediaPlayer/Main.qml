@@ -3,7 +3,7 @@
 
 import QtQuick
 import QtQuick.Window
-import QtQuick.Controls.Fusion
+import QtQuick.Controls.Material
 import QtMultimedia
 import MediaControls
 import Config
@@ -14,18 +14,28 @@ ApplicationWindow {
     width: 1200
     height: 780
     minimumHeight: 460
-    minimumWidth: 640
+    // A phone's width, so Termux:X11 (360 dp wide) shows the phone's layout;
+    // Android ignores it.
+    minimumWidth: 360
     visible: true
     color: videoOutput.fullScreen ? "black" : Config.mainColor
     title: qsTr("Multimedia Player")
+    // The controls' Material style follows the app's theme and its accent.
+    Material.theme: Config.activeTheme === Config.Theme.Dark ? Material.Dark : Material.Light
+    Material.accent: Config.highlightColor
+    Material.foreground: Config.secondaryColor
     required property url source
-    required property list<string> nameFilters
-    required property int selectedNameFilter
+    // --browse (a developer option): the file browser opens at start.
+    required property bool browse
 
     property alias tracksInfo: settingsInfo.tracksInfo
 
+    readonly property bool showingImage: session.image.toString() !== ""
+    // Portrait: the playback bar's narrow layout (wide in landscape).
+    readonly property bool compactControls: width < height
+
     function setFullScreen(on) {
-        if (on === videoOutput.fullScreen || (on && !mediaPlayer.hasVideo)) {
+        if (on === videoOutput.fullScreen || (on && !mediaPlayer.hasVideo && !root.showingImage)) {
             return
         }
         on ? root.showFullScreen() : root.showNormal()
@@ -51,11 +61,11 @@ ApplicationWindow {
     // A single tap on the video, as in the Image Board Helper: it closes an open
     // overlay, brings hidden controls back, or else plays or pauses.
     function tapVideo() {
-        if (settingsInfo.visible || playlistInfo.open) {
+        if (settingsInfo.visible || playlistInfo.open || fileBrowser.open) {
             closeOverlays()
             return
         }
-        if (!seeker.opacity) {
+        if (!seeker.opacity || root.showingImage) {
             pokeControls()
             return
         }
@@ -72,6 +82,7 @@ ApplicationWindow {
     function closeOverlays() {
         settingsInfo.visible = false
         playlistInfo.open = false
+        fileBrowser.open = false
     }
 
     function showOverlay(overlay) {
@@ -82,6 +93,11 @@ ApplicationWindow {
     function showPlaylist() {
         closeOverlays()
         playlistInfo.open = true
+    }
+
+    function showBrowser() {
+        closeOverlays()
+        fileBrowser.open = true
     }
 
     MouseArea {
@@ -122,15 +138,22 @@ ApplicationWindow {
         id: errorPopup
     }
 
+    UrlPopup {
+        id: urlPopup
+
+        session: session
+    }
+
     Label {
-        text: qsTr("Click <font color=\"#41CD52\">here</font> to open media file.")
+        text: qsTr("Click <font color=\"%1\">here</font> to open media file.").arg(Config.highlightColor)
         font.pixelSize: 24
         color: Config.secondaryColor
         anchors.centerIn: parent
         visible: !errorPopup.visible && !videoOutput.visible && !defaultCoverArt.visible
+                 && !fileBrowser.open
 
         TapHandler {
-            onTapped: menuBar.openFileMenu.open()
+            onTapped: root.showBrowser()
         }
     }
 
@@ -142,26 +165,8 @@ ApplicationWindow {
 
         visible: !videoOutput.fullScreen
 
-        onFileOpened: (path) => session.open(path)
-
-        nameFilters : root.nameFilters
-        selectedNameFilter : root.selectedNameFilter
-    }
-
-    TouchMenu {
-        id: menuPopup
-        x: (parent.width - width) / 2
-        y: parent.height - height - 32
-        width: root.width - 64
-        openFileMenuItem.onClicked: {
-            menuPopup.close()
-            menuBar.openFileMenu.open()
-        }
-
-        openUrlMenuItem.onClicked: {
-            menuPopup.close()
-            menuBar.openUrlPopup.open()
-        }
+        onOpenFileRequested: root.showBrowser()
+        onOpenUrlRequested: urlPopup.open()
     }
 
     MediaDevices {
@@ -189,10 +194,24 @@ ApplicationWindow {
         fullScreen: videoOutput.fullScreen
 
         onWideVideoOpened: root.setFullScreen(true)
+        onLeaveFullScreen: root.setFullScreen(false)
         onResumedPlaying: {
             restartButton.visible = true
             restartTimer.restart()
         }
+    }
+
+    // The scene preview of a held video thumbnail (C++), for the playlist and
+    // the file browser.
+    ScenePreview {
+        id: scenePreview
+    }
+
+    // The frame under the finger on the seek bar (C++).
+    SeekPreview {
+        id: seekPreview
+
+        source: mediaPlayer.source
     }
 
     // What plays and how (C++), for the settings panel's info tab.
@@ -233,9 +252,31 @@ ApplicationWindow {
         anchors.right: parent.right
         anchors.leftMargin: fullScreen ? 0 : 20
         anchors.rightMargin: fullScreen ? 0 : 20
-        visible: mediaPlayer.hasVideo
+        // A picture entry shows here too, in place of the video.
+        visible: mediaPlayer.hasVideo || root.showingImage
 
         property bool fullScreen: false
+
+        Image {
+            anchors.fill: parent
+            visible: root.showingImage && !session.imageAnimated
+            source: session.imageAnimated ? "" : session.image
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            autoTransform: true
+            // The screen's pixels at most: a camera photo in full would be a
+            // texture of tens of MB.
+            sourceSize.width: width * Screen.devicePixelRatio
+            sourceSize.height: height * Screen.devicePixelRatio
+        }
+
+        AnimatedImage {
+            anchors.fill: parent
+            visible: session.imageAnimated
+            source: session.imageAnimated ? session.image : ""
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+        }
 
         VideoGestures {
             id: gestures
@@ -296,6 +337,10 @@ ApplicationWindow {
         anchors.right: videoOutput.right
         anchors.bottom: playbackControl.top
         mediaPlayer: mediaPlayer
+        compact: root.compactControls
+        previewFrame: seekPreview.frame
+        onPreviewRequested: (ms) => seekPreview.request(ms)
+        onPreviewEnded: seekPreview.clear()
 
         fullScreenButton.onClicked: root.toggleFullScreen()
 
@@ -310,13 +355,17 @@ ApplicationWindow {
         anchors.right: parent.right
 
         mediaPlayer: mediaPlayer
+        compact: root.compactControls
         isPlaylistVisible: playlistInfo.open
 
         onPlayNextFile: session.next()
         onPlayPreviousFile: session.previous()
 
         playlistButton.onClicked: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()
-        menuButton.onClicked: menuPopup.open()
+        settingsButton.onClicked: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
+        fullScreenButton.onClicked: root.toggleFullScreen()
+        // The ☰ button: the file browser, a drawer from the left.
+        menuButton.onClicked: !fileBrowser.open ? root.showBrowser() : root.closeOverlays()
     }
 
     // Back to the start: offered for 4 s when an entry that resumed where it
@@ -334,10 +383,16 @@ ApplicationWindow {
         width: 64
         height: 64
         visible: false
+        // Material's insets and padding would shrink the circle.
+        padding: 0
+        topInset: 0
+        bottomInset: 0
+        leftInset: 0
+        rightInset: 0
         text: "<<"
         font.pixelSize: 22
         font.bold: true
-        palette.buttonText: "white"
+        Material.foreground: "white"
         background: Rectangle {
             radius: width / 2
             color: Qt.rgba(0, 0, 0, 0.6)
@@ -364,13 +419,28 @@ ApplicationWindow {
                    : playbackControl.isPlaylistLooped ? qsTr("Repeat all") : qsTr("No repeat")
         onLoopTapped: playbackControl.changeLoopMode()
 
+        preview: scenePreview
         // A tapped file plays at once, even with shuffle on.
         onItemTapped: (index) => {
             session.play(index)
             root.closeOverlays()
         }
-        onFilesChosen: (files) => session.add(files)
-        onFolderChosen: (folder) => session.addFolder(folder)
+        onAddTapped: root.showBrowser()
+    }
+
+    FileBrowserPanel {
+        id: fileBrowser
+
+        preview: scenePreview
+        onFileChosen: (file) => {
+            session.open(file)
+            root.closeOverlays()
+        }
+        onAddChosen: (path) => session.addPath(path)
+        onUrlRequested: {
+            root.closeOverlays()
+            urlPopup.open()
+        }
     }
 
     SettingsInfo {
@@ -446,6 +516,9 @@ ApplicationWindow {
             session.open(source)
         } else {
             session.resume()
+        }
+        if (browse) {
+            root.showBrowser()
         }
     }
 }

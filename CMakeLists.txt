@@ -12,12 +12,22 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
     src/main.cpp
+    src/filebrowser.h
+    src/filebrowser.cpp
+    src/framegrabber.h
+    src/framegrabber.cpp
     src/mediainfo.h
     src/mediainfo.cpp
+    src/mediakind.h
+    src/mediakind.cpp
     src/playersession.h
     src/playersession.cpp
     src/playlistmodel.h
     src/playlistmodel.cpp
+    src/scenepreview.h
+    src/scenepreview.cpp
+    src/seekpreview.h
+    src/seekpreview.cpp
     src/thumbnailer.h
     src/thumbnailer.cpp
 )
@@ -48,6 +58,10 @@ qt_add_ios_ffmpeg_libraries(MediaPlayerApp)
 if(ANDROID)
     include(${ANDROID_OPENSSL_ROOT}/android_openssl.cmake)
     add_android_openssl_libraries(MediaPlayerApp)
+    # The in-app file browser (FileBrowser) reads the phone's storage itself,
+    # with "All files access" switched on in Settings.
+    qt_add_android_permission(MediaPlayerApp
+        NAME android.permission.MANAGE_EXTERNAL_STORAGE)
 endif()
 
 add_subdirectory(Config)

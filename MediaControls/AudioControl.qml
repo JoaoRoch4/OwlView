@@ -4,10 +4,15 @@
 import QtQuick
 import QtQuick.Layouts
 
+// The volume as a horizontal slider, in the wide layout. It shows volume and
+// reports the user's moves, so it stays in step with the vertical one of the
+// narrow layout.
 Item {
     id: root
 
-    property real volume: volumeSlider.value / 100
+    // From 0 to 1.
+    property real volume: 1
+    signal volumeEdited(real volume)
 
     Layout.minimumWidth: 50
     Layout.maximumWidth: 200
@@ -23,12 +28,18 @@ Item {
 
         CustomSlider {
             id: volumeSlider
-            enabled: true
+
             to: 100.0
-            value: 100.0
+            value: root.volume * 100
 
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
+
+            onMoved: {
+                root.volumeEdited(value / 100)
+                // Dragging broke the binding: back to following the volume.
+                value = Qt.binding(() => root.volume * 100)
+            }
         }
 
         Image {

@@ -16,7 +16,8 @@ QtObject {
     // Dark: black and dark grey, like the playlist panel (it was the demo's navy).
     readonly property color mainColor : activeTheme ? "#121212" : "#FFFFFF"
     readonly property color secondaryColor : activeTheme ? "#FFFFFF" : "#09102B"
-    readonly property color highlightColor : "#41CD52"
+    // Grey since 2026-10-16 (it was Qt's green, #41CD52), as in the icons.
+    readonly property color highlightColor : "#9E9E9E"
 
     function iconName(fileName, addSuffix = true) {
         return `${fileName}${activeTheme === Config.Theme.Dark && addSuffix ? "_Dark.svg" : ".svg"}`

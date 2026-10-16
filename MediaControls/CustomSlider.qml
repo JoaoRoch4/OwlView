@@ -2,44 +2,63 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
 import QtQuick
-import QtQuick.Controls.Fusion
+import QtQuick.Controls.Material
 import Config
 
+// The app's slider: a thick track filled up to the value and a round handle,
+// sized for a finger (the demo's track was 8 px high, with no handle).
+// Horizontal, or vertical (the volume's popup), filled from the bottom.
 Slider {
     id: slider
 
-    property alias backgroundColor: backgroundRec.color
-    property alias backgroundOpacity: backgroundRec.opacity
+    property alias backgroundColor: track.color
+    property alias backgroundOpacity: track.opacity
+    readonly property real thickness: 10
 
-    background: Rectangle {
-        id: backgroundRec
+    padding: 6
+
+    background: Item {
         x: slider.leftPadding
-        y: slider.topPadding + slider.availableHeight / 2 - height / 2
-        implicitWidth: 120
-        implicitHeight: 8
+        y: slider.topPadding
+        implicitWidth: slider.horizontal ? 120 : 36
+        implicitHeight: slider.horizontal ? 36 : 120
         width: slider.availableWidth
-        height: implicitHeight
-        radius: 10
-        color: Config.highlightColor
-        opacity: 0.2
-        border.color: Config.highlightColor
-        border.width: 1
+        height: slider.availableHeight
+
+        Rectangle {
+            id: track
+
+            anchors.centerIn: parent
+            width: slider.horizontal ? parent.width : slider.thickness
+            height: slider.horizontal ? slider.thickness : parent.height
+            radius: slider.thickness / 2
+            color: Config.highlightColor
+            opacity: 0.25
+        }
+
+        // The part up to the value. visualPosition already runs from the top
+        // for a vertical slider.
+        Rectangle {
+            x: track.x
+            y: slider.horizontal ? track.y : track.y + track.height * slider.visualPosition
+            width: slider.horizontal ? track.width * slider.visualPosition : track.width
+            height: slider.horizontal ? track.height : track.height * (1 - slider.visualPosition)
+            radius: slider.thickness / 2
+            color: Config.highlightColor
+        }
     }
 
     handle: Rectangle {
-        x: slider.leftPadding + slider.visualPosition * (slider.availableWidth - width)
-        y: slider.topPadding + slider.availableHeight / 2 - height / 2
-        implicitWidth: 8
-        implicitHeight: 8
-        color: "transparent"
-    }
-
-    Rectangle {
-        width: slider.visualPosition * slider.availableWidth
-        x: slider.leftPadding
-        y: slider.topPadding + slider.availableHeight / 2 - height / 2
-        height: 8
-        color: Config.highlightColor
+        x: slider.leftPadding + (slider.horizontal
+                                 ? slider.visualPosition * (slider.availableWidth - width)
+                                 : (slider.availableWidth - width) / 2)
+        y: slider.topPadding + (slider.horizontal
+                                ? (slider.availableHeight - height) / 2
+                                : slider.visualPosition * (slider.availableHeight - height))
+        implicitWidth: 20
+        implicitHeight: 20
         radius: 10
+        color: Config.secondaryColor
+        visible: slider.enabled
     }
 }

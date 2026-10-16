@@ -4,48 +4,11 @@
 #include <QCommandLineParser>
 #include <QDir>
 #include <QGuiApplication>
-#include <QMediaFormat>
-#include <QMimeType>
 #include <QQmlApplicationEngine>
-#include <algorithm>
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #endif
-
-using namespace Qt::Literals::StringLiterals;
-
-struct NameFilters {
-  QStringList filters;
-  int preferred = 0;
-};
-
-static NameFilters nameFilters() {
-  QStringList result;
-  QString preferredFilter;
-  const auto formats =
-      QMediaFormat().supportedFileFormats(QMediaFormat::Decode);
-  for (qsizetype m = 0, size = formats.size(); m < size; ++m) {
-    const auto format = formats.at(m);
-    QMediaFormat mediaFormat(format);
-    const QMimeType mimeType = mediaFormat.mimeType();
-    if (mimeType.isValid()) {
-      QString filter = QMediaFormat::fileFormatDescription(format) + " ("_L1;
-      const auto suffixes = mimeType.suffixes();
-      for (qsizetype i = 0, size = suffixes.size(); i < size; ++i) {
-        if (i) filter += u' ';
-        filter += "*."_L1 + suffixes.at(i);
-      }
-      filter += u')';
-      result.append(filter);
-      if (mimeType.name() == "video/mp4"_L1) preferredFilter = filter;
-    }
-  }
-  std::sort(result.begin(), result.end());
-  const int preferred =
-      preferredFilter.isEmpty() ? 0 : int(result.indexOf(preferredFilter));
-  return {result, preferred};
-}
 
 int main(int argc, char* argv[]) {
   QGuiApplication app(argc, argv);
@@ -77,7 +40,11 @@ int main(int argc, char* argv[]) {
       QCoreApplication::translate("main",
                                   "Keep a separate saved session (playlist and "
                                   "positions), leaving the usual one alone."));
-  parser.addOptions({rhi_option, sw_decode_option, scratch_option});
+  const QCommandLineOption browse_option(
+      "browse",
+      QCoreApplication::translate("main", "Open the file browser at start."));
+  parser.addOptions(
+      {rhi_option, sw_decode_option, scratch_option, browse_option});
   QStringList arguments = QCoreApplication::arguments();
 #ifdef Q_OS_ANDROID
   const QJniObject intent =
@@ -115,12 +82,8 @@ int main(int argc, char* argv[]) {
     source = QUrl::fromUserInput(parser.positionalArguments().at(0),
                                  QDir::currentPath());
 
-  const auto filters = nameFilters();
-  QVariantMap initialProperties{{"source", source},
-                                {"nameFilters", filters.filters},
-                                {"selectedNameFilter", filters.preferred}};
-
-  engine.setInitialProperties(initialProperties);
+  engine.setInitialProperties(
+      {{"source", source}, {"browse", parser.isSet(browse_option)}});
   engine.loadFromModule("MediaPlayer", "Main");
 
   return app.exec();

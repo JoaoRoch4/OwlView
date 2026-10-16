@@ -5,7 +5,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls.Fusion
+import QtQuick.Controls.Material
 import Config
 
 // The info tab: MediaInfo's sections (C++), a title each and then its

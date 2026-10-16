@@ -4,9 +4,11 @@
 
 #include <QCollator>
 #include <QDirListing>
+#include <QFileInfo>
 #include <QGuiApplication>
+#include <QImageIOHandler>
+#include <QImageReader>
 #include <QMediaMetaData>
-#include <QMimeDatabase>
 #include <QSize>
 #include <QStringList>
 #include <QVariantMap>
@@ -14,6 +16,8 @@
 #include <QVideoSink>
 #include <algorithm>
 #include <utility>
+
+#include "mediakind.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -39,16 +43,11 @@ QString keyOf(const QUrl& url) { return url.toString(QUrl::FullyEncoded); }
 // Turned by 90° or 270°: phones store tall video wide, tagged like this.
 bool isTurned(int degrees) { return (degrees / 90) % 2 != 0; }
 
-bool isMedia(const QString& type) {
-  return type.startsWith(QLatin1String("video/")) ||
-         type.startsWith(QLatin1String("audio/"));
-}
-
 #ifdef Q_OS_ANDROID
-// Adds the videos and audio files directly in a content:// tree (the folder
-// picker's) to found, by name, in one query to its provider; false if folder
-// isn't a tree or the query fails. QDirListing would do as well, but Qt's
-// content engine asks the provider again for each file's name, type and
+// Adds the videos, audio files and pictures directly in a content:// tree
+// (the folder picker's) to found, by name, in one query to its provider; false
+// if folder isn't a tree or the query fails. QDirListing would do as well, but
+// Qt's content engine asks the provider again for each file's name, type and
 // permissions: a folder of 100 videos took over 17 s, with nothing to see.
 bool listTree(const QUrl& folder, QList<std::pair<QString, QUrl>>& found) {
   QJniEnvironment env;
@@ -95,19 +94,17 @@ bool listTree(const QUrl& folder, QList<std::pair<QString, QUrl>>& found) {
   env->DeleteLocalRef(columns);
   if (env.checkAndClearExceptions() || !cursor.isValid()) return false;
 
-  const QMimeDatabase mimes;
   const auto column = [&cursor](jint index) {
     return cursor.callObjectMethod("getString", "(I)Ljava/lang/String;", index)
         .toString();
   };
   while (cursor.callMethod<jboolean>("moveToNext")) {
     const QString name = column(1);
-    QString type = column(2);
     // Some providers only say application/octet-stream.
-    if (!isMedia(type)) {
-      type = mimes.mimeTypeForFile(name, QMimeDatabase::MatchExtension).name();
+    if (mediaKindOfType(column(2)) == MediaKind::kNone &&
+        mediaKindOf(name) == MediaKind::kNone) {
+      continue;
     }
-    if (!isMedia(type)) continue;
     const QJniObject document = QJniObject::callStaticObjectMethod(
         kContract, "buildDocumentUriUsingTree",
         "(Landroid/net/Uri;Ljava/lang/String;)Landroid/net/Uri;", tree.object(),
@@ -119,8 +116,8 @@ bool listTree(const QUrl& folder, QList<std::pair<QString, QUrl>>& found) {
 }
 #endif
 
-// The videos and audio files directly in folder, in natural name order
-// ("ep2" before "ep10").
+// The videos, audio files and pictures directly in folder, in natural name
+// order ("ep2" before "ep10").
 QList<QUrl> mediaIn(const QUrl& folder) {
   QList<std::pair<QString, QUrl>> found;
 #ifdef Q_OS_ANDROID
@@ -132,14 +129,10 @@ QList<QUrl> mediaIn(const QUrl& folder) {
     found.clear();
     const QString root =
         folder.isLocalFile() ? folder.toLocalFile() : folder.toString();
-    const QMimeDatabase mimes;
     for (const QDirListing::DirEntry& entry :
          QDirListing(root, QDirListing::IteratorFlag::FilesOnly)) {
       const QString name = entry.fileName();
-      if (!isMedia(mimes.mimeTypeForFile(name, QMimeDatabase::MatchExtension)
-                       .name())) {
-        continue;
-      }
+      if (mediaKindOf(name) == MediaKind::kNone) continue;
       const QString path = entry.filePath();
       found.append({name, path.startsWith(QLatin1String("content:"))
                               ? QUrl(path)
@@ -251,7 +244,7 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
                   if (!player_) return;
                   player_->stop();
                   if (playlist_->currentIndex() >= 0) {
-                    play(playlist_->currentIndex());
+                    playEntry(playlist_->currentIndex(), false);
                   } else {
                     key_.clear();
                     player_->setSource(QUrl());
@@ -267,26 +260,41 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
 void PlayerSession::setFullScreen(bool full_screen) {
   if (full_screen == full_screen_) return;
   full_screen_ = full_screen;
+  // QML goes full screen inside the wideVideoOpened handler, or for the user.
+  full_screen_by_app_ = full_screen && full_screen_requested_;
   emit fullScreenChanged();
   requestOrientation();
 }
 
-void PlayerSession::play(int index) {
+void PlayerSession::play(int index) { playEntry(index, true); }
+
+void PlayerSession::playEntry(int index, bool chosen) {
   if (!playlist_ || index < 0 || index >= playlist_->count()) return;
   playlist_->setCurrentIndex(index);
-  load(playlist_->source(index), true);
+  load(playlist_->source(index), true, chosen);
 }
 
 void PlayerSession::next() {
-  if (playlist_) play(playlist_->nextIndex());
+  if (playlist_) playEntry(playlist_->nextIndex(), false);
 }
 
 void PlayerSession::previous() {
-  if (playlist_) play(playlist_->previousIndex());
+  if (playlist_) playEntry(playlist_->previousIndex(), false);
 }
 
 void PlayerSession::open(const QUrl& source) {
   if (playlist_) play(playlist_->insertAfterCurrent(source));
+}
+
+bool PlayerSession::openLink(const QString& text) {
+  // As the demo's test (^([a-z]+:){1,2}//.+): a scheme and an authority, so a
+  // link with a host, or a file:/// path.
+  const QUrl url(text.trimmed(), QUrl::StrictMode);
+  const bool link =
+      url.isValid() && !url.scheme().isEmpty() &&
+      (!url.host().isEmpty() || (url.isLocalFile() && !url.path().isEmpty()));
+  if (link) open(url);
+  return link;
 }
 
 void PlayerSession::add(const QList<QUrl>& sources) {
@@ -294,7 +302,7 @@ void PlayerSession::add(const QList<QUrl>& sources) {
   const int first = playlist_->append(sources);
   if (first >= 0 && player_ &&
       player_->playbackState() == QMediaPlayer::StoppedState) {
-    play(first);
+    playEntry(first, false);
   }
 }
 
@@ -306,15 +314,28 @@ void PlayerSession::addFolder(const QUrl& folder) {
   });
 }
 
+void PlayerSession::addPath(const QUrl& path) {
+  if (path.isLocalFile() && QFileInfo(path.toLocalFile()).isDir()) {
+    addFolder(path);
+  } else {
+    add({path});
+  }
+}
+
 void PlayerSession::resume() {
   if (playlist_ && playlist_->currentIndex() >= 0) {
     load(playlist_->source(playlist_->currentIndex()), false);
   }
 }
 
-void PlayerSession::load(const QUrl& source, bool play) {
+void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   if (!player_) return;
   notePosition();  // The entry being left.
+  if (mediaKindOf(PlaylistModel::nameOf(source)) == MediaKind::kImage) {
+    showImage(source);
+    return;
+  }
+  setImage(QUrl());
   key_ = keyOf(source);
   if (player_->source() == source) {  // Already loaded: go on from here.
     seek_to_ = 0;
@@ -324,11 +345,45 @@ void PlayerSession::load(const QUrl& source, bool play) {
   offered_ = false;
   seek_to_ = positions_.value(key_, 0);
   play_after_seek_ = play;
-  auto_full_screen_ = play;
+  auto_full_screen_ = play && chosen;
   setShape(Shape::kUnknown);
   player_->setSource(source);
   watchFrames();
   if (seek_to_ == 0 && play) player_->play();
+}
+
+void PlayerSession::showImage(const QUrl& source) {
+  // The player lets go of the last video first: its position is not this
+  // picture's.
+  key_.clear();
+  seek_to_ = 0;
+  offered_ = false;
+  auto_full_screen_ = false;
+  player_->stop();
+  player_->setSource(QUrl());
+  key_ = keyOf(source);
+  setImage(source);
+  // Its shape turns the phone in full screen, as a video's does.
+  QImageReader reader(source.isLocalFile() ? source.toLocalFile()
+                                           : source.toString());
+  QSize size = reader.size();
+  if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
+    size.transpose();
+  }
+  setShape(Shape::kUnknown);
+  if (!size.isEmpty()) {
+    setShape(size.width() > size.height() ? Shape::kWide : Shape::kTall);
+  }
+}
+
+void PlayerSession::setImage(const QUrl& image) {
+  if (image == image_) return;
+  image_ = image;
+  emit imageChanged();
+}
+
+bool PlayerSession::imageAnimated() const {
+  return !image_.isEmpty() && isAnimatedImage(PlaylistModel::nameOf(image_));
 }
 
 void PlayerSession::notePosition() {
@@ -398,9 +453,10 @@ void PlayerSession::watchFrames() {
         if (!frame.isValid()) return;
         disconnect(frame_connection_);
         if (shape_ != Shape::kUnknown) return;
-        const QtVideo::Rotation rotation = frame.rotation();
-        const bool turned = rotation == QtVideo::Rotation::Clockwise90 ||
-                            rotation == QtVideo::Rotation::Clockwise270;
+        // Qt's FFmpeg backend puts the stream's rotation on the frame's
+        // format (QFFmpeg::VideoRenderer), not on the frame: they add up.
+        const bool turned = isTurned(int(frame.surfaceFormat().rotation()) +
+                                     int(frame.rotation()));
         const QSize size = frame.size();
         const int width = turned ? size.height() : size.width();
         const int height = turned ? size.width() : size.height();
@@ -415,7 +471,14 @@ void PlayerSession::setShape(Shape shape) {
   emit videoShapeChanged();
   if (shape_ != Shape::kUnknown && auto_full_screen_) {
     auto_full_screen_ = false;
-    if (shape_ == Shape::kWide) emit wideVideoOpened();
+    if (shape_ == Shape::kWide) {
+      full_screen_requested_ = true;
+      emit wideVideoOpened();
+      full_screen_requested_ = false;
+    }
+  }
+  if (shape_ == Shape::kTall && full_screen_ && full_screen_by_app_) {
+    emit leaveFullScreen();
   }
   requestOrientation();
 }

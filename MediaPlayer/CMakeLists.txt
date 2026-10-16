@@ -19,8 +19,9 @@ qt_add_qml_module(MediaPlayer
         "SettingsInfo.qml"
         "ThemeInfo.qml"
         "ErrorPopup.qml"
-        "TouchMenu.qml"
         "VideoGestures.qml"
+        "FileBrowserPanel.qml"
+        "SceneThumbnail.qml"
     RESOURCES
         "icons/Shadow.png"
         "icons/Shadow@2x.png"
@@ -32,6 +33,10 @@ qt_add_qml_module(MediaPlayer
         "icons/Music_Icon_Dark.svg"
         "icons/Music_Icon.svg"
         "icons/Warning_Icon.svg"
+        # From Qt's File System Explorer example (BSD-3-Clause), drawn in
+        # currentColor and colored in FileBrowserPanel.qml.
+        "icons/folder_closed.svg"
+        "icons/folder_open.svg"
     DEPENDENCIES
         TARGET Config
         TARGET MediaControls

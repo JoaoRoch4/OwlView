@@ -2,34 +2,45 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
 import QtQuick
-import QtQuick.Controls.Fusion
+import QtQuick.Controls.Material
+import QtQuick.Layouts
 import MediaControls
 
+// The player's error, for 5 s. At most the window's width less a margin, the
+// text wrapped: FFmpeg's messages are long, and a phone is 360 dp wide.
 Popup {
     id: errorPopup
-    anchors.centerIn: Overlay.overlay
-    padding: 30
 
     property alias errorMsg: label.text
+
+    anchors.centerIn: Overlay.overlay
+    width: Math.min(implicitWidth, (parent ? parent.width : implicitWidth) - 32)
+    padding: 20
 
     onOpened: closeTimer.restart()
 
     background: Rectangle {
-        color: "transparent"
+        color: Qt.rgba(0.07, 0.07, 0.09, 0.95)
+        radius: 16
     }
 
-    Column {
-        spacing: 15
+    ColumnLayout {
+        width: parent.width
+        spacing: 12
 
         Image {
+            Layout.alignment: Qt.AlignHCenter
             source: ControlImages.iconSource("Error", false)
-            anchors.horizontalCenter: parent.horizontalCenter
         }
 
         Label {
             id: label
+
+            Layout.fillWidth: true
             color: "#FFE353"
-            font.pixelSize: 24
+            font.pixelSize: 18
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
         }
     }
 

@@ -40,6 +40,11 @@ class PlayerSession : public QObject {
   Q_PROPERTY(bool fullScreen READ fullScreen WRITE setFullScreen NOTIFY
                  fullScreenChanged)
   Q_PROPERTY(bool videoWide READ videoWide NOTIFY videoShapeChanged)
+  // The current entry when it is a picture, shown instead of played (the
+  // player is then empty); empty otherwise.
+  Q_PROPERTY(QUrl image READ image NOTIFY imageChanged)
+  // Whether that picture moves (GIF, WebP).
+  Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY imageChanged)
 
  public:
   explicit PlayerSession(QObject* parent = nullptr);
@@ -52,6 +57,8 @@ class PlayerSession : public QObject {
   bool fullScreen() const { return full_screen_; }
   void setFullScreen(bool full_screen);
   bool videoWide() const { return shape_ == Shape::kWide; }
+  QUrl image() const { return image_; }
+  bool imageAnimated() const;
 
   // Plays the entry at index, from its saved position.
   Q_INVOKABLE void play(int index);
@@ -59,12 +66,17 @@ class PlayerSession : public QObject {
   Q_INVOKABLE void previous();
   // Adds source after the current entry and plays it.
   Q_INVOKABLE void open(const QUrl& source);
+  // Opens a link typed or pasted in (http, https, rtsp…, or a file:/// path)
+  // as open() does; false, and nothing opens, when text isn't one.
+  Q_INVOKABLE bool openLink(const QString& text);
   // Appends sources; plays the first of them when nothing is playing.
   Q_INVOKABLE void add(const QList<QUrl>& sources);
-  // Appends the videos and audio files in folder (a content:// tree from the
-  // folder picker, or a local path), in natural name order; listed in the
-  // background.
+  // Appends the videos, audio files and pictures in folder (a local path, or
+  // a content:// tree from Android's folder picker), in natural name order;
+  // listed in the background.
   Q_INVOKABLE void addFolder(const QUrl& folder);
+  // Appends a file, or a folder's contents (addFolder).
+  Q_INVOKABLE void addPath(const QUrl& path);
   // Loads the current entry paused at its saved position (app start).
   Q_INVOKABLE void resume();
 
@@ -73,15 +85,25 @@ class PlayerSession : public QObject {
   void playlistChanged();
   void fullScreenChanged();
   void videoShapeChanged();
-  // A video opened to play is wide; once per load.
+  void imageChanged();
+  // A video the user chose to play (play(), open()) is wide; once per load.
+  // Not for next, previous or the end of a video: moving on keeps the screen
+  // as it is.
   void wideVideoOpened();
+  // A tall video or picture came while in the full screen the app chose
+  // (wideVideoOpened): it ends. One the user chose stays.
+  void leaveFullScreen();
   // Playing started from a saved position.
   void resumedPlaying();
 
  private:
   enum class Shape { kUnknown, kWide, kTall };
 
-  void load(const QUrl& source, bool play);
+  // chosen: the user picked this entry, so a wide video goes full screen.
+  void playEntry(int index, bool chosen);
+  void load(const QUrl& source, bool play, bool chosen = false);
+  void showImage(const QUrl& source);
+  void setImage(const QUrl& image);
   void notePosition();
   void savePositions();
   void forgetRemoved();
@@ -102,11 +124,14 @@ class PlayerSession : public QObject {
   QThreadPool folder_pool_;           // Lists folders, off the UI thread.
   QHash<QString, qint64> positions_;  // Saved positions (ms), by source.
   QString key_;                       // The loaded source, as in positions_.
-  qint64 seek_to_ = 0;                // Where to seek once loaded; 0: done.
+  QUrl image_;
+  qint64 seek_to_ = 0;  // Where to seek once loaded; 0: done.
   bool play_after_seek_ = false;
   bool offered_ = false;  // At a saved position, not played since.
   bool auto_full_screen_ = false;
   bool full_screen_ = false;
+  bool full_screen_requested_ = false;  // While wideVideoOpened is handled.
+  bool full_screen_by_app_ = false;     // Not by the user.
   Shape shape_ = Shape::kUnknown;
   int orientation_ = -2;  // The last one requested from Android; -2: none.
   bool keep_screen_on_ = false;

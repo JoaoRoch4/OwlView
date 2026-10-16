@@ -20,6 +20,15 @@ A versão com a posição ao reabrir e a pasta numa consulta só (2026-10-15) es
 - [ ] Vídeo em pé não gira; em tela cheia continua em retrato.
 - [ ] A tela não apaga enquanto um vídeo toca (antes apagava no meio, pela inatividade); pausado, volta a apagar normalmente.
 - [ ] Aba **Info** (engrenagem → Info): decodificador, quadros, codec, resolução, taxa de bits com unidade, tags, API gráfica; painel translúcido como o da playlist, legível também no tema claro. Abrir o mesmo vídeo normal e com `--es devArgs "--scratch --sw-decode <url>"`: o Decoder deve dizer "Hardware (MediaCodec c2.qti…)" no primeiro e "Software (FFmpeg)" no segundo; se o segundo disser hardware, tirar a condição `handleType()` de `MediaInfo::watchFrames()`.
+- [ ] **Navegador de arquivos** (2026-10-16): abrir pelo "Click here", pelo menu ou pelo + da playlist; na primeira vez ligar "Acesso a todos os arquivos" no Android e voltar; atalhos (Storage, Movies…), ↑, tocar numa pasta abre na árvore, segurar uma pasta mostra só ela, + adiciona arquivo ou pasta, tocar num arquivo toca. Miniaturas aparecendo nas linhas.
+- [ ] **Imagens** (GIF, JPEG, PNG, WebP): abrir uma foto (fica no lugar do vídeo, em pé conforme o EXIF), um GIF e um WebP animados; adicionar uma pasta com fotos; passar de imagem para vídeo com o gesto de lado.
+- [ ] **Prévia de cenas** (segurar a miniatura de um vídeo, como no IBH): cenas de 10 em 10% a cada 0,2 s, com a barra e o tempo; soltar volta a miniatura; a segunda vez no mesmo vídeo é instantânea. Na playlist e no navegador.
+- [ ] **Estilo Material**: menus, abas das configurações (linha verde que desliza), botões e barra de controles do mesmo tamanho de antes.
+- [ ] **Barra de controles em pé** (2026-10-16, compilada e instalada pelo usuário): barra de progresso na largura toda com os tempos embaixo; uma linha com ☰, velocidade (lista), anterior, play, próximo, volume (barra vertical ao tocar), ⚙, tela cheia e playlist. Deitado, o layout de antes com barras mais grossas.
+- [ ] **Prévia ao arrastar a barra de progresso:** bolha com o quadro e o tempo acima do dedo; o vídeo só pula ao soltar.
+- [ ] **Janela de URL** cabendo na tela, com o teclado já aberto; Enter abre o link.
+- [ ] **Vídeo em pé não entra em tela cheia sozinho**, e sai dela se a tela cheia tinha sido automática.
+- [ ] Miniaturas pegando o quadro do começo do vídeo (100 ms, mudança do usuário).
 - [ ] Depois dos testes: push dos commits para o `qtmobilemedia`.
 
 ## Depois

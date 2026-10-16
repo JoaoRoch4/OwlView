@@ -6,7 +6,7 @@
 // previous file, and down leaves full screen. Main.qml acts on the signals.
 
 import QtQuick
-import QtQuick.Controls.Fusion
+import QtQuick.Controls.Material
 
 Item {
     id: root

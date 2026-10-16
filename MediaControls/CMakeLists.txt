@@ -48,8 +48,6 @@ qt_add_qml_module(MediaControls
         "icons/Add_folder_Dark.svg"
         "icons/Shuffle_Icon_Dark.svg"
         "icons/Shuffle_Active.svg"
-        "icons/Cancel_Button.svg"
-        "icons/Load_Button.svg"
         "icons/Menu_Icon.svg"
         "icons/Menu_Icon_Dark.svg"
         "icons/Mute_Icon.svg"

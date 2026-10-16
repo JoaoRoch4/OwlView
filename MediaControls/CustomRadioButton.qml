@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
 import QtQuick
-import QtQuick.Controls.Fusion
+import QtQuick.Controls.Material
 import Config
 
 // Only in the settings panel, which is dark in either theme: white.
@@ -10,6 +10,7 @@ RadioButton {
     id: control
 
     height: 20
+    padding: 6  // Fusion's; Material's is 8, and 14 vertically.
 
     indicator: Rectangle {
         width: 20

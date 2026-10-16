@@ -5,7 +5,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Controls.Fusion
+import QtQuick.Controls.Material
 import QtMultimedia
 import Config
 import io.qt.filenameprovider
@@ -52,17 +52,16 @@ Rectangle {
                 required property string modelData
                 readonly property bool current: bar.currentIndex === index
 
-                // The current tab is underlined in green.
+                // A faint line under every tab; Material's TabBar slides its
+                // accent line under the current one.
                 background: Rectangle {
                     color: "transparent"
 
                     Rectangle {
                         anchors.bottom: parent.bottom
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: parent.width - 24
-                        height: 3
-                        radius: 1.5
-                        color: tab.current ? Config.highlightColor : Qt.rgba(1, 1, 1, 0.12)
+                        width: parent.width
+                        height: 2
+                        color: Qt.rgba(1, 1, 1, 0.12)
                     }
                 }
 
@@ -71,7 +70,7 @@ Rectangle {
                     horizontalAlignment: Text.AlignHCenter
                     text: tab.modelData
                     font.pixelSize: 18
-                    color: tab.current ? Config.highlightColor : "#bbbbbb"
+                    color: tab.current ? "white" : Config.highlightColor
                 }
             }
         }

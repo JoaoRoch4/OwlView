@@ -4,10 +4,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls.Fusion
-import QtQuick.Dialogs
+import QtQuick.Controls.Material
 import QtQuick.Layouts
-import QtCore
 import MediaControls
 import Config
 import io.qt.filenameprovider
@@ -19,6 +17,7 @@ Rectangle {
     id: root
 
     required property PlaylistModel playlist
+    required property ScenePreview preview
     // The loop mode's name; a tap on it asks the controls for the next mode.
     property string loopLabel
     property bool open: false
@@ -27,8 +26,8 @@ Rectangle {
     readonly property bool landscape: parent ? parent.width > parent.height : false
 
     signal itemTapped(int index)
-    signal filesChosen(list<url> files)
-    signal folderChosen(url folder)
+    // The "add" button: the file browser opens.
+    signal addTapped()
     signal loopTapped()
 
     function clock(ms: real): string {
@@ -60,22 +59,6 @@ Rectangle {
         preventStealing: true
     }
 
-    FileDialog {
-        id: folderView
-        title: qsTr("Add files to playlist")
-        currentFolder: StandardPaths.standardLocations(StandardPaths.MoviesLocation)[0]
-        fileMode: FileDialog.OpenFiles
-        onAccepted: root.filesChosen(folderView.selectedFiles)
-    }
-
-    // Its videos and audio files go to the end of the list.
-    FolderDialog {
-        id: folderPicker
-        title: qsTr("Add a folder to playlist")
-        currentFolder: StandardPaths.standardLocations(StandardPaths.MoviesLocation)[0]
-        onAccepted: root.folderChosen(folderPicker.selectedFolder)
-    }
-
     ColumnLayout {
         anchors.fill: root
         anchors.margins: 12
@@ -90,7 +73,7 @@ Rectangle {
             ToolButton {
                 text: "←"
                 font.pixelSize: 24
-                palette.buttonText: "white"
+                Material.foreground: "white"
                 onClicked: root.open = false
             }
 
@@ -111,18 +94,13 @@ Rectangle {
             ToolButton {
                 text: root.loopLabel
                 font.pixelSize: 15
-                palette.buttonText: "white"
+                Material.foreground: "white"
                 onClicked: root.loopTapped()
             }
 
             CustomButton {
-                icon.source: ControlImages.iconSource("Add_folder")
-                onClicked: folderPicker.open()
-            }
-
-            CustomButton {
                 icon.source: ControlImages.iconSource("Add_file")
-                onClicked: folderView.open()
+                onClicked: root.addTapped()
             }
         }
 
@@ -144,6 +122,7 @@ Rectangle {
                 id: row
 
                 required property int index
+                required property url source
                 required property string name
                 required property bool isMovie
                 required property url thumbnail
@@ -162,6 +141,9 @@ Rectangle {
                 }
 
                 TapHandler {
+                    // A hold is not a tap: on the thumbnail it previews the
+                    // scenes.
+                    longPressThreshold: 0.2
                     onTapped: root.itemTapped(row.index)
                 }
 
@@ -205,30 +187,19 @@ Rectangle {
                     }
 
                     // The thumbnail, with the duration; the current entry shows
-                    // "playing" bars instead.
-                    Rectangle {
+                    // "playing" bars instead. Held, it previews the scenes.
+                    SceneThumbnail {
+                        id: thumbnail
+
                         Layout.preferredWidth: 112
                         Layout.preferredHeight: 63
-                        radius: 4
-                        color: "#202024"
-                        clip: true
-
-                        Image {
-                            anchors.fill: parent
-                            source: row.thumbnail
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            visible: status === Image.Ready
-                        }
-
-                        Image {
-                            anchors.centerIn: parent
-                            visible: row.thumbnail.toString() === ""
-                            source: Images.iconSource(row.isMovie ? "Movie_Icon" : "Music_Icon")
-                        }
+                        source: row.source
+                        thumbnail: row.thumbnail
+                        preview: root.preview
+                        icon: Images.iconSource(row.isMovie ? "Movie_Icon" : "Music_Icon")
 
                         Rectangle {
-                            visible: !row.current && row.duration > 0
+                            visible: !row.current && row.duration > 0 && !thumbnail.previewing
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
                             anchors.margins: 4
@@ -247,7 +218,7 @@ Rectangle {
                         }
 
                         Row {
-                            visible: row.current
+                            visible: row.current && !thumbnail.previewing
                             anchors.right: parent.right
                             anchors.bottom: parent.bottom
                             anchors.margins: 6
@@ -282,7 +253,7 @@ Rectangle {
                     ToolButton {
                         text: "✕"
                         font.pixelSize: 18
-                        palette.buttonText: "white"
+                        Material.foreground: "white"
                         onClicked: root.playlist.remove(row.index)
                     }
                 }

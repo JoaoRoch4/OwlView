@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef FRAMEGRABBER_H
+#define FRAMEGRABBER_H
+
+#include <QString>
+#include <QUrl>
+
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#endif
+
+// Still frames of one video (or an audio file's cover art), by Android's
+// MediaMetadataRetriever: it opens the source (a content:// or file URL, or an
+// https link) once for any number of frames. Elsewhere it opens nothing. Use
+// it on one thread; it blocks while it reads, so not on the UI thread.
+class FrameGrabber {
+ public:
+  explicit FrameGrabber(const QUrl& source);
+  ~FrameGrabber();
+  FrameGrabber(const FrameGrabber&) = delete;
+  FrameGrabber& operator=(const FrameGrabber&) = delete;
+
+  bool isOpen() const { return open_; }
+  // In ms; -1 when unknown.
+  qint64 durationMs() const { return duration_ms_; }
+  // Writes the key frame nearest at_ms (fast: no decoding up to at_ms),
+  // scaled to fit width × height, to file as a JPEG; false when there is none.
+  bool writeFrame(qint64 at_ms, const QString& file, int width, int height);
+  // Writes the embedded cover art (audio files) as it is stored.
+  bool writeCoverArt(const QString& file);
+
+ private:
+  bool open_ = false;
+  qint64 duration_ms_ = -1;
+#ifdef Q_OS_ANDROID
+  QJniObject retriever_;
+#endif
+};
+
+#endif  // FRAMEGRABBER_H
