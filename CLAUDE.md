@@ -50,6 +50,11 @@ QML lint: `native cmake --build build --target all_qmllint`, from this directory
 
 ## Claude Code in the repo
 
+- **GitHub Copilot CLI:** from the repository root, run `copilot` to start an
+  interactive session after the CLI is installed and authenticated in the
+  agent environment. Use `/help` for commands, `/init` to refresh repository
+  instructions, `/review` for the current changes, and `/autopilot <objective>`
+  for autonomous work.
 - `.claude/settings.json` enables, for every session in this repo, the `design` plugin (`anthropic-plugin-directory`; it takes precedence over the copy synced from claude.ai, same version) and `clangd-lsp`. `qmlls-lsp@local` stays at user scope: its marketplace and Termux's `qmlls6` exist only on this phone.
 - GitHub Actions, set up by `/install-github-app` (PR #1), both on the `CLAUDE_CODE_OAUTH_TOKEN` secret (the subscription token) and the Claude GitHub App installed on the repo:
   - `claude.yml`: `@claude` in an issue, PR or review runs Claude Code on GitHub's runners. The job's own permissions are read-only; writes go through the app's token.
