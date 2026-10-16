@@ -5,6 +5,8 @@ Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir
 ## Agora
 
 - [ ] **Adicionar pasta à playlist.** *(Feito em 2026-10-15. Testado: escolher a Movies parecia não fazer nada, porque o Qt levava mais de 17 s para listar 100 vídeos, sem nenhum aviso, e o app foi fechado antes. Agora é uma consulta só ao Android; falta testar de novo.)* Um botão de pasta no painel da playlist abre o seletor de pastas do Android; os vídeos e áudios da pasta entram no fim da lista, em ordem de nome. A lógica (listar a pasta pelo URI `content://` da árvore, filtrar por tipo) fica em C++ no `PlaylistModel`/`PlayerSession`.
+- [ ] **Tradução para português (pt_BR)** *(pedida em 2026-10-16 junto com o Material; o Material foi feito, a tradução não)*: `qsTr`/`tr` em todos os textos (faltam "No Track", "Track %1" em `TracksOptions.qml` e os nomes das tags em `MediaInfo`, que vêm do `metaDataKeyToString`); `qt_add_translations` + `LinguistTools` no CMake (conferir se acha o lupdate pelo `QT_HOST_PATH` no build Android); preencher o `.ts` por script; `QTranslator` no `main.cpp` antes de carregar o QML, mais o catálogo `qt` do próprio Qt (existe no Termux; no Android falta baixar `qttranslations`); no `run-termux.sh`, `LANG` a partir de `getprop persist.sys.locale`; conferir o idioma do celular.
+- [ ] **Revisão do código das mudanças de 2026-10-16** (navegador, imagens, prévias, layouts): a revisão por agentes não rodou (limite de sessão). Pontos a olhar: threads e JNI do `ScenePreview`/`SeekPreview`/`FrameGrabber`, a regra C++/QML nos QML novos, o volume compartilhado entre as duas barras.
 - [ ] **Tema preto e cinza-escuro.** *(Feito em 2026-10-15: `#121212`; falta ver no celular.)* Trocar o azul-marinho (`#09102B`) por preto/cinza-escuro, como nos prints do outro player, combinando com o painel translúcido. Vira o tema padrão (`Config.qml`).
 - [x] **Investigar a tela vermelha com Vulkan** (concluído em 2026-10-15). Com `QQuickWindow::setGraphicsApi(Vulkan)` a interface desenhava, mas a área do vídeo ficava vermelha (2026-10-14).
   - **Causa, pelo código-fonte do Qt Multimedia 6.12** (`ffmpeg/android/qffmpeghwaccel_mediacodec.cpp`): com decodificação por hardware, cada quadro do MediaCodec chega por uma `SurfaceTexture` ligada a uma textura `ExternalOES` (`attachToGLContext`, `updateTexImage`), que só existe em OpenGL ES. No Vulkan não há contexto GL, a textura nunca recebe o quadro e sai lixo (vermelho). O Qt não tem caminho Vulkan para isso (QTBUG-132174).
@@ -23,7 +25,8 @@ A versão com a posição ao reabrir e a pasta numa consulta só (2026-10-15) es
 - [ ] **Navegador de arquivos** (2026-10-16): abrir pelo "Click here", pelo menu ou pelo + da playlist; na primeira vez ligar "Acesso a todos os arquivos" no Android e voltar; atalhos (Storage, Movies…), ↑, tocar numa pasta abre na árvore, segurar uma pasta mostra só ela, + adiciona arquivo ou pasta, tocar num arquivo toca. Miniaturas aparecendo nas linhas.
 - [ ] **Imagens** (GIF, JPEG, PNG, WebP): abrir uma foto (fica no lugar do vídeo, em pé conforme o EXIF), um GIF e um WebP animados; adicionar uma pasta com fotos; passar de imagem para vídeo com o gesto de lado.
 - [ ] **Prévia de cenas** (segurar a miniatura de um vídeo, como no IBH): cenas de 10 em 10% a cada 0,2 s, com a barra e o tempo; soltar volta a miniatura; a segunda vez no mesmo vídeo é instantânea. Na playlist e no navegador.
-- [ ] **Estilo Material**: menus, abas das configurações (linha verde que desliza), botões e barra de controles do mesmo tamanho de antes.
+- [ ] **Tema cinza** (2026-10-16, no lugar do verde): destaques, ícones, brilho da barra; item atual em branco.
+- [ ] **Estilo Material**: menus, abas das configurações (linha que desliza), botões e barra de controles do mesmo tamanho de antes.
 - [ ] **Barra de controles em pé** (2026-10-16, compilada e instalada pelo usuário): barra de progresso na largura toda com os tempos embaixo; uma linha com ☰, velocidade (lista), anterior, play, próximo, volume (barra vertical ao tocar), ⚙, tela cheia e playlist. Deitado, o layout de antes com barras mais grossas.
 - [ ] **Prévia ao arrastar a barra de progresso:** bolha com o quadro e o tempo acima do dedo; o vídeo só pula ao soltar.
 - [ ] **Janela de URL** cabendo na tela, com o teclado já aberto; Enter abre o link.
@@ -33,9 +36,15 @@ A versão com a posição ao reabrir e a pasta numa consulta só (2026-10-15) es
 
 ## Depois
 
-- [ ] **Preview na barra de busca:** ao arrastar a barra, mostrar uma miniatura do quadro naquele ponto, com o tempo, acima do dedo. Os quadros vêm do C++ (`MediaMetadataRetriever.getScaledFrameAtTime` numa thread, como as miniaturas da playlist, com cache por segundo arredondado); o QML só mostra.
+- [x] **Preview na barra de busca** (feito em 2026-10-16: `SeekPreview`; falta testar no celular, ver acima).
+- [ ] **Aba Info para imagens:** com uma imagem aberta ela diz "Nothing playing"; mostrar nome, formato, resolução e tamanho (`MediaInfo` olha só o player).
+- [ ] **Tocar numa imagem animada** (GIF/WebP) pausar e continuar a animação; hoje o toque só mostra os controles.
+- [ ] **Prévias no build do Termux:** a prévia de cenas e a da barra de busca só existem no Android (`FrameGrabber`); no Termux:X11 a bolha mostra só o tempo.
+- [ ] **GPU no build do Termux:** com VirGL o app aborta ("stack corruption detected"); hoje roda por software.
+- [ ] **`fmt` e `reflectcpp`** (vcpkg): o `fmt` está linkado mas não é usado; o `reflectcpp` é compilado mas não linkado (exige C++20). Usar ou tirar do `vcpkg.json`.
+- [ ] **Ideias da conversa de 2026-10-16, não decididas:** desfoque de verdade atrás dos painéis (`MultiEffect`, medir na GPU), playlist e posições em SQLite (`Qt Sql`) se a lista crescer, Kirigami (KF6; no APK teria de ser compilado com o NDK).
 - [ ] **`yt-dlp` embutido no app** (`youtubedl-android`): resolver e baixar links de páginas (YouTube etc.). O APK pode crescer, mas não pode ficar lento: o Python é extraído uma vez e os links são resolvidos em segundo plano.
 - [ ] **Miniaturas de links `http`:** o Android bloqueia o download sem criptografia que o `MediaMetadataRetriever` faz (o FFmpeg toca normalmente). Liberar cleartext no manifest ou tirar a miniatura pelo FFmpeg.
-- [ ] **Vídeos em pé:** a barra de controles é empurrada para baixo e a última linha fica cortada (problema conhecido, de antes do projeto).
+- [ ] **Vídeos em pé:** a barra de controles é empurrada para baixo e a última linha fica cortada (problema conhecido, de antes do projeto). O layout em pé de 2026-10-16 pode ter resolvido; conferir.
 - [ ] **Queda silenciosa para software:** se o decodificador por hardware estiver ocupado na abertura (reinício logo depois de fechar o app à força), o FFmpeg decodifica por software sem avisar e o vídeo engasga. Ver se dá para detectar (pelo log do MediaCodec ou pelo formato dos quadros, como a aba Info já faz em `MediaInfo`) e tentar de novo.
 - [ ] **Emacs e ranger do Termux** configurados para a pasta do projeto.
