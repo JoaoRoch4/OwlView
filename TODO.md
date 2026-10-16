@@ -28,6 +28,7 @@ A versão com a posição ao reabrir e a pasta numa consulta só (2026-10-15) es
 - [ ] **Tema cinza** (2026-10-16, no lugar do verde): destaques, ícones, brilho da barra; item atual em branco.
 - [ ] **Estilo Material**: menus, abas das configurações (linha que desliza), botões e barra de controles do mesmo tamanho de antes.
 - [ ] **Barra de controles em pé** (2026-10-16, compilada e instalada pelo usuário): barra de progresso na largura toda com os tempos embaixo; uma linha com ☰, velocidade (lista), anterior, play, próximo, volume (barra vertical ao tocar), ⚙, tela cheia e playlist. Deitado, o layout de antes com barras mais grossas.
+- [ ] **Playlist como gaveta da direita** (2026-10-16), com busca, ordenar (nome, duração) e lixeira (pede confirmação). Navegador com busca e ordenar (nome, data, tamanho). Botão "i" no lugar da engrenagem; o painel só tem o Info (abas Tracks e Theme removidas).
 - [ ] **Prévia ao arrastar a barra de progresso:** bolha com o quadro e o tempo acima do dedo; o vídeo só pula ao soltar.
 - [ ] **Janela de URL** cabendo na tela, com o teclado já aberto; Enter abre o link.
 - [ ] **Vídeo em pé não entra em tela cheia sozinho**, e sai dela se a tela cheia tinha sido automática.

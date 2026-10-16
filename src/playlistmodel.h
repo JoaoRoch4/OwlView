@@ -54,6 +54,14 @@ class PlaylistModel : public QAbstractListModel {
   // Inserts source right after the current entry; returns its index.
   Q_INVOKABLE int insertAfterCurrent(const QUrl& source);
   Q_INVOKABLE void remove(int index);
+  // Empties the list (the playlist panel's bin); the player stops.
+  Q_INVOKABLE void clear();
+  // Puts the entries in order (the playlist panel's sort menu); the current
+  // entry stays current.
+  // Not kByName: QML only reaches enum values that start with a capital.
+  enum SortKey { ByName, ByDuration };
+  Q_ENUM(SortKey)
+  Q_INVOKABLE void sort(SortKey key, bool ascending);
   // Moves the entry at from to to (both as they are before the move).
   Q_INVOKABLE void move(int from, int to);
   Q_INVOKABLE QUrl source(int index) const;

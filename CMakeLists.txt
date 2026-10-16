@@ -33,6 +33,8 @@ qt_add_executable(MediaPlayerApp
     src/playersession.cpp
     src/playlistmodel.h
     src/playlistmodel.cpp
+    src/playlistsearch.h
+    src/playlistsearch.cpp
     src/scenepreview.h
     src/scenepreview.cpp
     src/seekpreview.h

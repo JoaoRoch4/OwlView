@@ -81,6 +81,9 @@ FileBrowser::FileBrowser(QObject* parent) : QFileSystemModel(parent) {
   }
   places_ = places;
 
+  sortBy(SortKey(settings_.value("sort", ByName).toInt()),
+         settings_.value("ascending", true).toBool());
+
   const QString saved = settings_.value("folder").toString();
   folder_ = !saved.isEmpty() && QFileInfo(saved).isDir() ? saved : storage_;
   has_access_ = allFilesAccess();
@@ -156,6 +159,43 @@ void FileBrowser::openFolderAt(const QModelIndex& index) {
 
 void FileBrowser::goUp() {
   if (canGoUp()) openFolder(QFileInfo(folder_).absolutePath());
+}
+
+void FileBrowser::setSearch(const QString& search) {
+  const QString text = search.trimmed();
+  if (text == search_) return;
+  search_ = text;
+  emit searchChanged();
+  if (search_.isEmpty()) {
+    setNameFilters(mediaNameFilters());
+    return;
+  }
+  // The media patterns ("*.mp4") with the text before the extension
+  // ("*clip*.mp4"); its wildcard characters taken literally.
+  QString literal;
+  for (const QChar c : search_) {
+    if (c == u'*' || c == u'?' || c == u'[' || c == u']') {
+      literal += u'[' + QString(c) + u']';
+    } else {
+      literal += c;
+    }
+  }
+  QStringList filters;
+  for (const QString& pattern : mediaNameFilters()) {
+    filters.append(pattern.startsWith(u'*')
+                       ? u'*' + literal + u'*' + pattern.mid(1)
+                       : u'*' + literal + u'*' + pattern);
+  }
+  setNameFilters(filters);
+}
+
+void FileBrowser::sortBy(SortKey key, bool ascending) {
+  // QFileSystemModel's columns: 0 name, 1 size, 2 type, 3 date modified. It
+  // puts folders first when sorting by name or size.
+  const int column = key == BySize ? 1 : key == ByDate ? 3 : 0;
+  sort(column, ascending ? Qt::AscendingOrder : Qt::DescendingOrder);
+  settings_.setValue("sort", int(key));
+  settings_.setValue("ascending", ascending);
 }
 
 void FileBrowser::requestAccess() {

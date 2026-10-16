@@ -33,7 +33,7 @@ Item {
     property alias playlistButton: playlistButton
     property alias menuButton: menuButton
     // The narrow layout's own; the seek bar has them in the wide one.
-    property alias settingsButton: settingsButton
+    property alias infoButton: infoButton
     property alias fullScreenButton: fullScreenButton
 
     signal playNextFile()
@@ -210,10 +210,10 @@ Item {
         }
 
         CustomButton {
-            id: settingsButton
+            id: infoButton
             visible: root.compact
             Layout.fillWidth: true
-            icon.source: ControlImages.iconSource("Settings_Icon")
+            icon.source: ControlImages.iconSource("Info_Icon")
         }
 
         CustomButton {

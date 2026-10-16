@@ -258,6 +258,7 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
                     key_.clear();
                     loaded_key_.clear();
                     resolver_.cancel();
+                    setImage(QUrl());
                     player_->setSource(QUrl());
                   }
                 }),
@@ -311,8 +312,11 @@ bool PlayerSession::openLink(const QString& text) {
 void PlayerSession::add(const QList<QUrl>& sources) {
   if (!playlist_) return;
   const int first = playlist_->append(sources);
+  // Nothing on show: a picture or a link being resolved leaves the player
+  // stopped, and must stay.
   if (first >= 0 && player_ &&
-      player_->playbackState() == QMediaPlayer::StoppedState) {
+      player_->playbackState() == QMediaPlayer::StoppedState &&
+      image_.isEmpty() && resolver_.status().isEmpty()) {
     playEntry(first, false);
   }
 }

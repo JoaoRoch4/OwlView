@@ -42,7 +42,8 @@ Rectangle {
     radius: 16
     topLeftRadius: 0
     bottomLeftRadius: 0
-    color: Qt.rgba(0.07, 0.07, 0.09, 0.85)
+    // Nearly opaque: a full-height drawer over the playback bar.
+    color: Qt.rgba(0.07, 0.07, 0.09, 0.94)
 
     Behavior on slideOut {
         NumberAnimation {
@@ -85,12 +86,8 @@ Rectangle {
                 onClicked: browser.goUp()
             }
 
-            Label {
+            Item {
                 Layout.fillWidth: true
-                text: browser.folderName
-                color: "white"
-                font.pixelSize: 20
-                elide: Text.ElideMiddle
             }
 
             ToolButton {
@@ -100,12 +97,62 @@ Rectangle {
                 onClicked: root.urlRequested()
             }
 
+            // The order of the files (FileBrowser::sortBy, kept for the next
+            // run); folders come first.
+            CustomButton {
+                visible: browser.hasAccess
+                icon.source: ControlImages.iconSource("Sort_Icon")
+                onClicked: sortMenu.popup()
+
+                Menu {
+                    id: sortMenu
+
+                    MenuItem {
+                        text: qsTr("Name, A to Z")
+                        onTriggered: browser.sortBy(FileBrowser.ByName, true)
+                    }
+                    MenuItem {
+                        text: qsTr("Name, Z to A")
+                        onTriggered: browser.sortBy(FileBrowser.ByName, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Newest first")
+                        onTriggered: browser.sortBy(FileBrowser.ByDate, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Oldest first")
+                        onTriggered: browser.sortBy(FileBrowser.ByDate, true)
+                    }
+                    MenuItem {
+                        text: qsTr("Largest first")
+                        onTriggered: browser.sortBy(FileBrowser.BySize, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Smallest first")
+                        onTriggered: browser.sortBy(FileBrowser.BySize, true)
+                    }
+                }
+            }
+
             // The whole folder on show goes to the playlist.
             CustomButton {
                 visible: browser.hasAccess
                 icon.source: ControlImages.iconSource("Add_folder")
                 onClicked: root.addChosen(browser.folderUrl)
             }
+        }
+
+        // The folder on show, on a line of its own: the header's buttons left
+        // it no room on a phone.
+        Label {
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            visible: browser.hasAccess
+            text: browser.folderName
+            color: "white"
+            font.pixelSize: 20
+            font.bold: true
+            elide: Text.ElideMiddle
         }
 
         // The storage and its usual folders.
@@ -130,6 +177,14 @@ Rectangle {
                 Material.foreground: "white"
                 onClicked: browser.openFolder(modelData.path)
             }
+        }
+
+        // The files whose name holds the text; folders stay, to look inside.
+        SearchField {
+            Layout.fillWidth: true
+            visible: browser.hasAccess
+            placeholderText: qsTr("Search the files")
+            onTextChanged: browser.search = text
         }
 
         // Until "All files access" is on (Android).

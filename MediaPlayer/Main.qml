@@ -28,7 +28,6 @@ ApplicationWindow {
     // --browse (a developer option): the file browser opens at start.
     required property bool browse
 
-    property alias tracksInfo: settingsInfo.tracksInfo
 
     readonly property bool showingImage: session.image.toString() !== ""
     // Portrait: the playback bar's narrow layout (wide in landscape).
@@ -263,11 +262,6 @@ ApplicationWindow {
             errorPopup.errorMsg = mediaPlayer.errorString
             errorPopup.open()
         }
-        onTracksChanged: {
-            settingsInfo.tracksInfo.selectedAudioTrack = mediaPlayer.activeAudioTrack
-            settingsInfo.tracksInfo.selectedVideoTrack = mediaPlayer.activeVideoTrack
-            settingsInfo.tracksInfo.selectedSubtitleTrack = mediaPlayer.activeSubtitleTrack
-        }
     }
 
     VideoOutput {
@@ -371,7 +365,7 @@ ApplicationWindow {
 
         fullScreenButton.onClicked: root.toggleFullScreen()
 
-        settingsButton.onClicked: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
+        infoButton.onClicked: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
     }
 
     PlaybackControl {
@@ -389,7 +383,7 @@ ApplicationWindow {
         onPlayPreviousFile: session.previous()
 
         playlistButton.onClicked: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()
-        settingsButton.onClicked: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
+        infoButton.onClicked: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
         fullScreenButton.onClicked: root.toggleFullScreen()
         // The ☰ button: the file browser, a drawer from the left.
         menuButton.onClicked: !fileBrowser.open ? root.showBrowser() : root.closeOverlays()
@@ -482,11 +476,7 @@ ApplicationWindow {
         anchors.topMargin: 10
         anchors.rightMargin: 5
 
-        mediaPlayer: mediaPlayer
         mediaInfo: mediaInfo
-        selectedAudioTrack: mediaPlayer.activeAudioTrack
-        selectedVideoTrack: mediaPlayer.activeVideoTrack
-        selectedSubtitleTrack: mediaPlayer.activeSubtitleTrack
         visible: false
     }
 

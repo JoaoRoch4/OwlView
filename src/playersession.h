@@ -74,7 +74,8 @@ class PlayerSession : public QObject {
   // Opens a link typed or pasted in (http, https, rtsp…, or a file:/// path)
   // as open() does; false, and nothing opens, when text isn't one.
   Q_INVOKABLE bool openLink(const QString& text);
-  // Appends sources; plays the first of them when nothing is playing.
+  // Appends sources; plays the first of them when nothing is on show (no
+  // video playing or paused, no picture, no link being resolved).
   Q_INVOKABLE void add(const QList<QUrl>& sources);
   // Appends the videos, audio files and pictures in folder (a local path, or
   // a content:// tree from Android's folder picker), in natural name order;
