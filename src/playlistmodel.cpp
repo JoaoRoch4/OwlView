@@ -19,7 +19,8 @@ PlaylistModel::PlaylistModel(QObject* parent) : QAbstractListModel(parent) {
   for (const QVariant& item : saved) {
     const QVariantMap map = item.toMap();
     entries_.append(entryFor(QUrl(map.value("source").toString()),
-                             map.value("duration", -1).toLongLong()));
+                             map.value("duration", -1).toLongLong(),
+                             map.value("title").toString()));
   }
   current_ =
       entries_.isEmpty()
@@ -38,7 +39,7 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const {
     case kSourceRole:
       return entry.source;
     case kNameRole:
-      return entry.name;
+      return entry.title.isEmpty() ? entry.name : entry.title;
     case kIsMovieRole:
       return entry.movie;
     case kThumbnailRole:
@@ -159,13 +160,15 @@ QString PlaylistModel::nameOf(const QUrl& source) {
 }
 
 PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
-                                             qint64 duration_ms) {
+                                             qint64 duration_ms,
+                                             const QString& title) {
   const QString name = nameOf(source);
   const QMimeType type =
       QMimeDatabase().mimeTypeForFile(name, QMimeDatabase::MatchExtension);
 
-  Entry entry{source, name, !type.name().startsWith(QLatin1String("audio/")),
-              QUrl(), duration_ms};
+  Entry entry{
+      source, name,        !type.name().startsWith(QLatin1String("audio/")),
+      QUrl(), duration_ms, title};
   const QString thumbnail = Thumbnailer::fileFor(source);
   if (QFileInfo::exists(thumbnail)) {
     entry.thumbnail = QUrl::fromLocalFile(thumbnail);
@@ -174,6 +177,18 @@ PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
     thumbnailer_.request(source);
   }
   return entry;
+}
+
+void PlaylistModel::describe(const QUrl& source, const QString& title,
+                             qint64 duration_ms) {
+  for (int row = 0; row < count(); ++row) {
+    Entry& entry = entries_[row];
+    if (entry.source != source) continue;
+    if (!title.isEmpty()) entry.title = title;
+    if (duration_ms >= 0) entry.duration_ms = duration_ms;
+    emit dataChanged(index(row), index(row), {kNameRole, kDurationRole});
+  }
+  save();
 }
 
 void PlaylistModel::thumbnailReady(const QUrl& source, const QString& file,
@@ -205,6 +220,7 @@ void PlaylistModel::save() {
     list.append(QVariantMap{
         {"source", entry.source.toString(QUrl::FullyEncoded)},
         {"duration", entry.duration_ms},
+        {"title", entry.title},
     });
   }
   settings_.setValue("playlist", list);

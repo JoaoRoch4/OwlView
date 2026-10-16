@@ -12,6 +12,7 @@
 #include <QStandardPaths>
 
 #include "framegrabber.h"
+#include "linkresolver.h"
 #include "mediakind.h"
 #include "playlistmodel.h"
 
@@ -105,6 +106,8 @@ QString Thumbnailer::sceneFileFor(const QUrl& source, int scene) {
 }
 
 void Thumbnailer::request(const QUrl& source) {
+  // A page (YouTube…): MediaMetadataRetriever would download its HTML.
+  if (LinkResolver::isPage(source)) return;
   const QString file = fileFor(source);
   pool_.start([this, source, file] {
     Result result;

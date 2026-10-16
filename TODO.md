@@ -43,7 +43,12 @@ A versão com a posição ao reabrir e a pasta numa consulta só (2026-10-15) es
 - [ ] **GPU no build do Termux:** com VirGL o app aborta ("stack corruption detected"); hoje roda por software.
 - [ ] **`fmt` e `reflectcpp`** (vcpkg): o `fmt` está linkado mas não é usado; o `reflectcpp` é compilado mas não linkado (exige C++20). Usar ou tirar do `vcpkg.json`.
 - [ ] **Ideias da conversa de 2026-10-16, não decididas:** desfoque de verdade atrás dos painéis (`MultiEffect`, medir na GPU), playlist e posições em SQLite (`Qt Sql`) se a lista crescer, Kirigami (KF6; no APK teria de ser compilado com o NDK).
-- [ ] **`yt-dlp` embutido no app** (`youtubedl-android`): resolver e baixar links de páginas (YouTube etc.). O APK pode crescer, mas não pode ficar lento: o Python é extraído uma vez e os links são resolvidos em segundo plano.
+- [x] **`yt-dlp` embutido no app, fase 1: tocar links** (2026-10-16, `LinkResolver`): um link do YouTube (e de outros sites) colado na janela de URL é resolvido e toca; título e duração vão para a playlist. Testado no celular: 29,5 s para resolver, tocou.
+- [ ] **YouTube em HD:** hoje vem 360p (formato 18, o único com vídeo e áudio juntos). Opções: uma playlist HLS local juntando as URLs de vídeo e áudio (o FFmpeg do Qt tem HLS, não DASH); ou trocar o player pelo libmpv (sugestão do usuário: o mpv já integra o yt-dlp e toca vídeo e áudio separados).
+- [ ] **Resolver mais rápido:** 29,5 s por link. Ver onde vai o tempo (Python subindo, YouTube, desafios de JavaScript no QuickJS) e se `--extractor-args` ou outro cliente do YouTube ajudam.
+- [ ] **Baixar com o yt-dlp** (fase 2): precisa do AAR `ffmpeg` da biblioteca (+35 MB) para juntar vídeo e áudio; progresso pelo callback do `execute`.
+- [ ] **Miniatura de links:** usar a `thumbnail` que o yt-dlp devolve (baixar com `QNetworkAccessManager` para o cache de miniaturas).
+- [ ] **yt-dlp no build do Termux:** `pkg install yt-dlp` (o `yt-dlp-ejs` já está instalado).
 - [ ] **Miniaturas de links `http`:** o Android bloqueia o download sem criptografia que o `MediaMetadataRetriever` faz (o FFmpeg toca normalmente). Liberar cleartext no manifest ou tirar a miniatura pelo FFmpeg.
 - [ ] **Vídeos em pé:** a barra de controles é empurrada para baixo e a última linha fica cortada (problema conhecido, de antes do projeto). O layout em pé de 2026-10-16 pode ter resolvido; conferir.
 - [ ] **Queda silenciosa para software:** se o decodificador por hardware estiver ocupado na abertura (reinício logo depois de fechar o app à força), o FFmpeg decodifica por software sem avisar e o vídeo engasga. Ver se dá para detectar (pelo log do MediaCodec ou pelo formato dos quadros, como a aba Info já faz em `MediaInfo`) e tentar de novo.

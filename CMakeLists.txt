@@ -12,6 +12,8 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia)
 # From vcpkg.json, built by Termux's vcpkg for arm64-android (the preset).
 find_package(fmt CONFIG REQUIRED)
+# Reads yt-dlp's JSON into a struct (LinkResolver).
+find_package(reflectcpp CONFIG REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -21,6 +23,8 @@ qt_add_executable(MediaPlayerApp
     src/filebrowser.cpp
     src/framegrabber.h
     src/framegrabber.cpp
+    src/linkresolver.h
+    src/linkresolver.cpp
     src/mediainfo.h
     src/mediainfo.cpp
     src/mediakind.h
@@ -46,6 +50,9 @@ set_target_properties(MediaPlayerApp PROPERTIES
     # android/res: the launcher icon (Qt logo with a play badge).
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
     QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
+    # yt-dlp's library (android/build.gradle) runs libpython.so as a process
+    # from the native library dir: the libraries must be extracted there.
+    QT_ANDROID_LEGACY_PACKAGING TRUE
 )
 
 qt_add_qml_module(MediaPlayerApp
@@ -79,6 +86,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Quick
     Qt6::Multimedia
     fmt::fmt
+    reflectcpp::reflectcpp
     MediaControlsplugin
     MediaPlayerplugin
     Configplugin

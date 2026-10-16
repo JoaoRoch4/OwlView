@@ -3,6 +3,7 @@
 #include "playersession.h"
 
 #include <QCollator>
+#include <QDateTime>
 #include <QDirListing>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -162,6 +163,14 @@ void disconnectAll(QList<QMetaObject::Connection>& connections) {
 }  // namespace
 
 PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
+  connect(&resolver_, &LinkResolver::statusChanged, this,
+          &PlayerSession::statusChanged);
+  connect(&resolver_, &LinkResolver::resolved, this,
+          &PlayerSession::streamResolved);
+  connect(&resolver_, &LinkResolver::failed, this,
+          [this](const QUrl& page, const QString& message) {
+            if (keyOf(page) == key_) emit linkFailed(message);
+          });
   settings_.beginGroup("session");
   const QVariantMap saved = settings_.value("positions").toMap();
   for (auto it = saved.cbegin(); it != saved.cend(); ++it) {
@@ -247,6 +256,8 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
                     playEntry(playlist_->currentIndex(), false);
                   } else {
                     key_.clear();
+                    loaded_key_.clear();
+                    resolver_.cancel();
                     player_->setSource(QUrl());
                   }
                 }),
@@ -336,26 +347,66 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     return;
   }
   setImage(QUrl());
-  key_ = keyOf(source);
-  if (player_->source() == source) {  // Already loaded: go on from here.
+  if (keyOf(source) == loaded_key_) {  // Already loaded: go on from here.
+    key_ = loaded_key_;
     seek_to_ = 0;
     if (play) player_->play();
     return;
   }
+  resolver_.cancel();
   offered_ = false;
-  seek_to_ = positions_.value(key_, 0);
   play_after_seek_ = play;
   auto_full_screen_ = play && chosen;
   setShape(Shape::kUnknown);
-  player_->setSource(source);
+  if (LinkResolver::isPage(source)) {
+    constexpr qint64 kStreamLifeMs = 60 * 60 * 1000;
+    const auto cached = streams_.constFind(keyOf(source));
+    if (cached != streams_.cend() &&
+        QDateTime::currentMSecsSinceEpoch() - cached->second < kStreamLifeMs) {
+      key_ = keyOf(source);
+      seek_to_ = positions_.value(key_, 0);
+      startMedia(cached->first.url);
+      return;
+    }
+    // The player lets go of the last entry while yt-dlp works: its position
+    // is not this one's.
+    key_.clear();
+    loaded_key_.clear();
+    player_->stop();
+    player_->setSource(QUrl());
+    key_ = keyOf(source);
+    seek_to_ = positions_.value(key_, 0);
+    resolver_.resolve(source);
+    return;
+  }
+  key_ = keyOf(source);
+  seek_to_ = positions_.value(key_, 0);
+  startMedia(source);
+}
+
+void PlayerSession::startMedia(const QUrl& url) {
+  loaded_key_ = key_;
+  player_->setSource(url);
   watchFrames();
-  if (seek_to_ == 0 && play) player_->play();
+  if (seek_to_ == 0 && play_after_seek_) player_->play();
+}
+
+void PlayerSession::streamResolved(const LinkResolver::Stream& stream) {
+  const QString key = keyOf(stream.page);
+  streams_.insert(key, {stream, QDateTime::currentMSecsSinceEpoch()});
+  if (playlist_) {
+    playlist_->describe(stream.page, stream.title, stream.duration_ms);
+  }
+  if (key != key_ || !player_) return;  // The user moved on.
+  startMedia(stream.url);
 }
 
 void PlayerSession::showImage(const QUrl& source) {
   // The player lets go of the last video first: its position is not this
   // picture's.
+  resolver_.cancel();
   key_.clear();
+  loaded_key_.clear();
   seek_to_ = 0;
   offered_ = false;
   auto_full_screen_ = false;

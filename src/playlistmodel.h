@@ -64,6 +64,9 @@ class PlaylistModel : public QAbstractListModel {
   int nextIndex() const;
   int previousIndex() const;
   bool contains(const QUrl& source) const;
+  // What a link's page says it is (LinkResolver): its title stands for the
+  // name, and the length; both kept.
+  void describe(const QUrl& source, const QString& title, qint64 duration_ms);
   // A source's file name: the last segment of its path, decoded (content://
   // URIs end in an encoded document id), or the whole URL.
   static QString nameOf(const QUrl& source);
@@ -84,9 +87,11 @@ class PlaylistModel : public QAbstractListModel {
     bool movie = true;
     QUrl thumbnail;
     qint64 duration_ms = -1;
+    QString title;  // A link's, from its page; it shows instead of name.
   };
 
-  Entry entryFor(const QUrl& source, qint64 duration_ms = -1);
+  Entry entryFor(const QUrl& source, qint64 duration_ms = -1,
+                 const QString& title = QString());
   void thumbnailReady(const QUrl& source, const QString& file,
                       qint64 duration_ms);
   int randomOther() const;

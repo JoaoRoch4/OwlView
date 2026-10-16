@@ -150,10 +150,33 @@ ApplicationWindow {
         color: Config.secondaryColor
         anchors.centerIn: parent
         visible: !errorPopup.visible && !videoOutput.visible && !defaultCoverArt.visible
-                 && !fileBrowser.open
+                 && !fileBrowser.open && session.status === ""
 
         TapHandler {
             onTapped: root.showBrowser()
+        }
+    }
+
+    // What is under way before playing (yt-dlp resolving a link: the first
+    // time it also unpacks itself), so the wait isn't a blank screen.
+    Column {
+        anchors.centerIn: parent
+        width: Math.min(implicitWidth, root.width - 48)
+        spacing: 16
+        visible: session.status !== ""
+
+        BusyIndicator {
+            anchors.horizontalCenter: parent.horizontalCenter
+            running: parent.visible
+        }
+
+        Label {
+            width: parent.width
+            text: session.status
+            color: Config.secondaryColor
+            font.pixelSize: 18
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
         }
     }
 
@@ -194,6 +217,10 @@ ApplicationWindow {
         fullScreen: videoOutput.fullScreen
 
         onWideVideoOpened: root.setFullScreen(true)
+        onLinkFailed: (message) => {
+            errorPopup.errorMsg = message
+            errorPopup.open()
+        }
         onLeaveFullScreen: root.setFullScreen(false)
         onResumedPlaying: {
             restartButton.visible = true

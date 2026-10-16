@@ -17,6 +17,7 @@
 #include <QTimer>
 #include <QUrl>
 
+#include "linkresolver.h"
 #include "playlistmodel.h"
 
 // Plays the playlist and remembers where each entry was, out of QML:
@@ -45,6 +46,9 @@ class PlayerSession : public QObject {
   Q_PROPERTY(QUrl image READ image NOTIFY imageChanged)
   // Whether that picture moves (GIF, WebP).
   Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY imageChanged)
+  // What is under way before playing (a link being resolved by yt-dlp), for
+  // the user; empty when nothing is.
+  Q_PROPERTY(QString status READ status NOTIFY statusChanged)
 
  public:
   explicit PlayerSession(QObject* parent = nullptr);
@@ -59,6 +63,7 @@ class PlayerSession : public QObject {
   bool videoWide() const { return shape_ == Shape::kWide; }
   QUrl image() const { return image_; }
   bool imageAnimated() const;
+  QString status() const { return resolver_.status(); }
 
   // Plays the entry at index, from its saved position.
   Q_INVOKABLE void play(int index);
@@ -86,6 +91,9 @@ class PlayerSession : public QObject {
   void fullScreenChanged();
   void videoShapeChanged();
   void imageChanged();
+  void statusChanged();
+  // A link couldn't be opened; message says why (yt-dlp's words).
+  void linkFailed(const QString& message);
   // A video the user chose to play (play(), open()) is wide; once per load.
   // Not for next, previous or the end of a video: moving on keeps the screen
   // as it is.
@@ -103,6 +111,9 @@ class PlayerSession : public QObject {
   void playEntry(int index, bool chosen);
   void load(const QUrl& source, bool play, bool chosen = false);
   void showImage(const QUrl& source);
+  // Opens url (the media itself, or a page's stream) for the entry key_.
+  void startMedia(const QUrl& url);
+  void streamResolved(const LinkResolver::Stream& stream);
   void setImage(const QUrl& image);
   void notePosition();
   void savePositions();
@@ -124,6 +135,11 @@ class PlayerSession : public QObject {
   QThreadPool folder_pool_;           // Lists folders, off the UI thread.
   QHash<QString, qint64> positions_;  // Saved positions (ms), by source.
   QString key_;                       // The loaded source, as in positions_.
+  QString loaded_key_;  // The entry on the player (a page's is its stream).
+  LinkResolver resolver_;
+  // A page's stream, by key, with when it was resolved: reused for an hour
+  // (they expire), only for this run.
+  QHash<QString, std::pair<LinkResolver::Stream, qint64>> streams_;
   QUrl image_;
   qint64 seek_to_ = 0;  // Where to seek once loaded; 0: done.
   bool play_after_seek_ = false;
