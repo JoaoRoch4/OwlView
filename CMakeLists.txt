@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.16)
 
 project(MediaPlayer LANGUAGES CXX)
 
+# C++23, the user's standard for their projects (unset, clang used gnu++17).
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia)
