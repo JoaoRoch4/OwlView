@@ -55,6 +55,15 @@ QML lint: `native cmake --build build --target all_qmllint`, from this directory
   agent environment. Use `/help` for commands, `/init` to refresh repository
   instructions, `/review` for the current changes, and `/autopilot <objective>`
   for autonomous work.
+- **Use Copilot as an advisor:** start `copilot`, switch to Plan mode with
+  `Shift+Tab`, then state the decision, relevant files, and requested output.
+  For example: `Act only as an advisor. Do not edit files. Review
+  @src/playersession.cpp and @MediaPlayer/Main.qml; identify lifecycle risks
+  in this proposed playback change and recommend the smallest design.` Include
+  "do not edit files" in the prompt when asking for an architectural or code
+  critique, and do not approve modification commands. Use `/ask` for a
+  side-question or `/rubber-duck` for an independent critique of a
+  non-trivial proposal.
 - `.claude/settings.json` enables, for every session in this repo, the `design` plugin (`anthropic-plugin-directory`; it takes precedence over the copy synced from claude.ai, same version) and `clangd-lsp`. `qmlls-lsp@local` stays at user scope: its marketplace and Termux's `qmlls6` exist only on this phone.
 - GitHub Actions, set up by `/install-github-app` (PR #1), both on the `CLAUDE_CODE_OAUTH_TOKEN` secret (the subscription token) and the Claude GitHub App installed on the repo:
   - `claude.yml`: `@claude` in an issue, PR or review runs Claude Code on GitHub's runners. The job's own permissions are read-only; writes go through the app's token.
