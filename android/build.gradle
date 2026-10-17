@@ -1,7 +1,9 @@
 // QtMediaPlayer: a copy of Qt 6.12.0's template
 // (<Qt>/src/android/templates/build.gradle, AGP 9.2.1) with yt-dlp's library
 // and its FFmpeg added. androiddeployqt uses it instead of the template, so
-// re-sync it when Qt is upgraded.
+// re-sync it when Qt is upgraded. The versions are the latest stable ones
+// (2026-10-17, the user's request): AGP 9.4.1, with Gradle 9.8.1 from
+// gradle/wrapper next to this file, which overrides Qt's 9.5.1.
 
 buildscript {
     repositories {
@@ -11,7 +13,7 @@ buildscript {
 
     dependencies {
         //noinspection AndroidGradlePluginVersion
-        classpath 'com.android.tools.build:gradle:9.2.1'
+        classpath 'com.android.tools.build:gradle:9.4.1'
     }
 }
 
@@ -24,8 +26,8 @@ apply plugin: qtGradlePluginType
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar', '*.aar'])
-    //noinspection GradleDependency
-    implementation 'androidx.core:core:1.17.0'
+    // 1.19 wants compileSdk 37 (QT_ANDROID_COMPILE_SDK_VERSION in CMakeLists.txt).
+    implementation 'androidx.core:core:1.19.1'
     // yt-dlp with its own Python and QuickJS (QtMediaPlayer's LinkResolver):
     // it runs libpython.so as a process, so the native libraries must be
     // extracted (QT_ANDROID_LEGACY_PACKAGING in CMakeLists.txt).
@@ -35,8 +37,8 @@ dependencies {
     // the user's choice, 2026-10-17.
     implementation 'io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1'
     // It asks for kotlin-stdlib-jdk8 1.7, AndroidX for a newer kotlin-stdlib,
-    // which since 1.8 holds the jdk8 classes: one version for all.
-    implementation platform('org.jetbrains.kotlin:kotlin-bom:2.2.0')
+    // which since 1.8 holds the jdk8 classes: one version for all, the latest.
+    implementation platform('org.jetbrains.kotlin:kotlin-bom:2.4.21')
 }
 
 android {

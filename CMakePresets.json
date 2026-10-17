@@ -25,6 +25,7 @@
                 "QT_HOST_PATH_CMAKE_DIR": "/data/data/com.termux/files/usr/lib/cmake",
                 "QT_ANDROID_ABIS": "arm64-v8a",
                 "ANDROID_OPENSSL_ROOT": "/data/data/com.termux/files/home/android_openssl",
+                "QT_ANDROID_SDK_BUILD_TOOLS_REVISION": "37.0.0",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache",
                 "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
             }
@@ -92,6 +93,30 @@
             }
         },
         {
+            "name": "android-ci",
+            "displayName": "Android arm64 APK, on GitHub Actions",
+            "description": "The android preset for the cloud build (.github/workflows/build-apk.yml): the same app and libraries, with every path from the environment the workflow sets (VCPKG_ROOT, QT_ROOT_DIR = the Android Qt, QT_HOST_PATH = the desktop Qt, ANDROID_HOME, ANDROID_NDK_HOME, ANDROID_OPENSSL_ROOT) instead of Termux's, and vcpkg's own x64-linux as the host triplet. The APK comes out unsigned; ./buildApk.py --cloud signs it on the phone with its own key.",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-ci",
+            "environment": {
+                "VCPKG_FORCE_SYSTEM_BINARIES": "1"
+            },
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{QT_ROOT_DIR}/lib/cmake/Qt6/qt.toolchain.cmake",
+                "VCPKG_TARGET_TRIPLET": "arm64-android",
+                "VCPKG_HOST_TRIPLET": "x64-linux",
+                "ANDROID_SDK_ROOT": "$env{ANDROID_HOME}",
+                "ANDROID_NDK_ROOT": "$env{ANDROID_NDK_HOME}",
+                "QT_HOST_PATH": "$env{QT_HOST_PATH}",
+                "QT_ANDROID_ABIS": "arm64-v8a",
+                "ANDROID_OPENSSL_ROOT": "$env{ANDROID_OPENSSL_ROOT}",
+                "QT_HOST_PATH_CMAKE_DIR": "$env{QT_HOST_PATH}/lib/cmake",
+                "QT_ANDROID_SDK_BUILD_TOOLS_REVISION": "37.0.0"
+            }
+        },
+        {
             "name": "linux",
             "displayName": "Linux desktop",
             "description": "A desktop Linux build (Fedora, CachyOS…) with the system's Qt 6.8 or later, or another one given in CMAKE_PREFIX_PATH (a Qt from the online installer or aqt: its FFmpeg backend). fmt and reflect-cpp are the system's, else cloned from GitHub (CMakeLists.txt). The Android-only code is compiled out, as in the termux preset.",
@@ -129,6 +154,13 @@
         {
             "name": "termux-preview",
             "configurePreset": "termux-preview"
+        },
+        {
+            "name": "android-ci",
+            "configurePreset": "android-ci",
+            "targets": [
+                "apk"
+            ]
         },
         {
             "name": "linux",

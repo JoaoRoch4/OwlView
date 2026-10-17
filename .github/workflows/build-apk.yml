@@ -1,0 +1,143 @@
+# Builds the Android APK in the cloud, on GitHub's runners, and leaves it
+# unsigned as an artifact: ./buildApk.py --cloud downloads it, signs it on the
+# phone with the phone's own debug key (which never leaves it, so the app
+# updates in place) and installs it. The phone then does neither the compile
+# nor Gradle: no heat, no low-memory kills.
+#
+# The same app as the phone's build, through the preset android-ci
+# (CMakePresets.json): Qt 6.12.0 for Android with the desktop Qt as its host,
+# NDK r29 (the phone's), vcpkg at the manifest's baseline (fmt, reflectcpp),
+# KDAB's prebuilt OpenSSL.
+name: Build APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'MediaPlayer/**'
+      - 'MediaControls/**'
+      - 'Config/**'
+      - 'android/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'vcpkg.json'
+      - 'vcpkg-configuration.json'
+      - '.github/workflows/build-apk.yml'
+
+# A newer push makes an older build of the same branch pointless.
+concurrency:
+  group: build-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      QT_VERSION: '6.12.0'
+      NDK_VERSION: '29.0.14206865'
+      # vcpkg's built libraries, kept between runs by actions/cache below.
+      VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
+      VCPKG_DISABLE_METRICS: '1'
+      # KDAB/android_openssl at the phone's commit (~/android_openssl).
+      OPENSSL_COMMIT: 'b71f1470962019bd89534a2919f5925f93bc5779'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      # AGP 9 and Gradle 9 want 17 or later; the phone builds with 25 too (buildApk.py's JAVA_HOME).
+      - name: Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+          cache-dependency-path: android/build.gradle
+
+      - name: Ninja
+        run: sudo apt-get install -y --no-install-recommends ninja-build
+
+      # The platform and build-tools CMakeLists.txt and the preset pin, as on
+      # the phone.
+      - name: Android platform 37.1 and NDK r29
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses >/dev/null
+          "$sdk" "platforms;android-37.1" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      # Sets QT_ROOT_DIR to the Android Qt; --autodesktop adds the desktop Qt
+      # (androiddeployqt, qmlcachegen, moc…), which Qt for Android builds with.
+      # Host all_os: since Qt 6.7 the Android packages are published only under
+      # all_os/android (linux_x64/android stops at 6.6), so with host linux aqt
+      # found no 6.12.0. The desktop Qt still comes for the runner (linux).
+      - name: Qt for Android, with the desktop Qt as its host
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: all_os
+          target: android
+          arch: android_arm64_v8a
+          modules: qtmultimedia qtimageformats qtshadertools
+          extra: --autodesktop
+          # One that knows Qt 6.12; the action's own default is older.
+          aqtversion: '>=3.3'
+          cache: true
+
+      - name: The desktop Qt as QT_HOST_PATH
+        run: |
+          # The action picks QT_ROOT_DIR among the installed Qts: make sure it
+          # is the Android one, not the desktop one.
+          [ "$(basename "$QT_ROOT_DIR")" = android_arm64_v8a ] || { echo "QT_ROOT_DIR=$QT_ROOT_DIR"; exit 1; }
+          host="$(dirname "$QT_ROOT_DIR")/gcc_64"
+          test -x "$host/bin/androiddeployqt"
+          echo "QT_HOST_PATH=$host" >> "$GITHUB_ENV"
+          echo "Android Qt: $QT_ROOT_DIR; host Qt: $host"
+
+      # The manifest's builtin-baseline is a commit of vcpkg's own history: a
+      # clone, not the runner's preinstalled copy, which may predate it.
+      - name: vcpkg
+        run: |
+          git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          mkdir -p vcpkg-archives
+
+      - name: vcpkg's binary cache
+        uses: actions/cache@v6
+        with:
+          path: vcpkg-archives
+          key: vcpkg-arm64-android-ndk${{ env.NDK_VERSION }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
+          restore-keys: vcpkg-arm64-android-ndk${{ env.NDK_VERSION }}-
+
+      # FFmpeg's https (and Qt's TLS) loads OpenSSL 3 at run time; Qt for
+      # Android doesn't ship it. As on the phone (~/android_openssl).
+      - name: KDAB's OpenSSL for Android
+        run: |
+          dir="$RUNNER_TEMP/android_openssl"
+          git init -q "$dir"
+          git -C "$dir" remote add origin https://github.com/KDAB/android_openssl
+          git -C "$dir" sparse-checkout set ssl_3/arm64-v8a ssl_3/include
+          git -C "$dir" fetch -q --depth 1 --filter=blob:none origin "$OPENSSL_COMMIT"
+          git -C "$dir" checkout -q FETCH_HEAD
+          test -f "$dir/android_openssl.cmake"
+          echo "ANDROID_OPENSSL_ROOT=$dir" >> "$GITHUB_ENV"
+
+      - name: Configure (preset android-ci)
+        run: cmake --preset android-ci
+
+      - name: Build the APK (C++, QML, androiddeployqt, Gradle)
+        run: cmake --build --preset android-ci
+
+      - name: The unsigned APK, for ./buildApk.py --cloud
+        uses: actions/upload-artifact@v7
+        with:
+          name: MediaPlayerApp-unsigned
+          path: build-ci/android-build/build/outputs/apk/release/android-build-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
