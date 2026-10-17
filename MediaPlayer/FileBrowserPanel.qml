@@ -14,8 +14,9 @@ import io.qt.filenameprovider
 // phone's folders and the files the app opens, from FileBrowser (C++), in a
 // TreeView as in Qt's File System Explorer example (FileSystemView.qml, its
 // folder icons colored the same way). A tap opens a folder in place or plays
-// a file; "+" adds a file or a whole folder to the playlist; holding a folder
-// shows it alone, holding a video's thumbnail previews its scenes. A second
+// a file; "+" adds a file or a whole folder to the playlist; holding a row
+// opens its menu (ItemActions: play next, rename, hide, trash…), holding a
+// video's thumbnail previews its scenes. A second
 // tab saves links (DownloadsView, DownloadManager). Translucent like the
 // playlist panel, it slides in from the left edge, as a drawer (the playback
 // bar's ☰ button).
@@ -23,13 +24,21 @@ Rectangle {
     id: root
 
     required property ScenePreview preview
+    // What a held file or folder offers (the item menu).
+    required property FileActions fileActions
+    // The Downloads tab's (Main.qml's: the item menu downloads too).
+    required property DownloadManager downloads
     // The page link playing and its name (PlayerSession), for the Downloads
     // tab.
     property url playingLink
     property string playingLinkName
     property bool open: false
     // 0 shown, 1 out of the screen.
-    property real slideOut: open ? 0 : 1
+    // A pull from the screen's edge (EdgeDrag): how far the finger has it
+    // out, 0 to 1, while it moves; -1 otherwise.
+    property real dragOpen: -1
+    property bool dragging: false
+    property real slideOut: dragOpen >= 0 ? 1 - dragOpen : open ? 0 : 1
     readonly property bool landscape: parent ? parent.width > parent.height : false
 
     // A file to play now.
@@ -50,7 +59,10 @@ Rectangle {
     // Nearly opaque: a full-height drawer over the playback bar.
     color: Qt.rgba(0.07, 0.07, 0.09, 0.94)
 
+    // Not while a finger moves it: then it follows the finger.
     Behavior on slideOut {
+        enabled: !root.dragging
+
         NumberAnimation {
             duration: 250
             easing.type: Easing.OutCubic
@@ -67,10 +79,26 @@ Rectangle {
         id: browser
     }
 
-    // Lives with the panel, so downloads go on while it is closed.
-    DownloadManager {
-        id: downloadManager
+    // The menu a held row opens; "Show this folder alone" is the browser's.
+    ItemActions {
+        id: itemActions
+
+        fileActions: root.fileActions
+        onFolderAlone: folder => browser.openFolderUrl(folder)
     }
+
+    // The folder on show follows a rename, or goes up after a delete.
+    Connections {
+        target: root.fileActions
+
+        function onMoved(from: url, to: url) {
+            browser.pathMoved(from, to)
+        }
+        function onRemoved(url: url) {
+            browser.pathRemoved(url)
+        }
+    }
+
 
     ColumnLayout {
         anchors.fill: root
@@ -109,6 +137,23 @@ Rectangle {
                 onClicked: root.urlRequested()
             }
 
+            // What was copied or cut goes into the folder on show.
+            BusyIndicator {
+                visible: root.fileActions.busy
+                running: visible
+                Layout.preferredWidth: 32
+                Layout.preferredHeight: 32
+            }
+            ToolButton {
+                visible: root.fileActions.canPaste && !root.fileActions.busy
+                         && tabs.currentIndex === 0 && browser.hasAccess
+                icon.source: "icons/paste.svg"
+                icon.color: "white"
+                ToolTip.visible: pressed
+                ToolTip.text: root.fileActions.clipboardText
+                onClicked: root.fileActions.paste(browser.folderUrl)
+            }
+
             // The order of the files (FileBrowser::sortBy, kept for the next
             // run); folders come first.
             CustomButton {
@@ -116,7 +161,7 @@ Rectangle {
                 icon.source: ControlImages.iconSource("Sort_Icon")
                 onClicked: sortMenu.popup()
 
-                Menu {
+                SmoothMenu {
                     id: sortMenu
 
                     MenuItem {
@@ -143,6 +188,22 @@ Rectangle {
                         text: qsTr("Smallest first")
                         onTriggered: browser.sortBy(FileBrowser.BySize, true)
                     }
+                    MenuItem {
+                        text: qsTr("Type, A to Z")
+                        onTriggered: browser.sortBy(FileBrowser.ByType, true)
+                    }
+                    MenuItem {
+                        text: qsTr("Type, Z to A")
+                        onTriggered: browser.sortBy(FileBrowser.ByType, false)
+                    }
+                    MenuSeparator {}
+                    // What "Hide" made disappear (names starting with a dot).
+                    MenuItem {
+                        text: qsTr("Show hidden files")
+                        checkable: true
+                        checked: browser.showHidden
+                        onTriggered: browser.showHidden = checked
+                    }
                 }
             }
 
@@ -155,9 +216,9 @@ Rectangle {
 
             // The downloads that are over leave the list (not their files).
             CustomButton {
-                visible: tabs.currentIndex === 1 && downloadManager.hasFinished
+                visible: tabs.currentIndex === 1 && root.downloads.hasFinished
                 icon.source: ControlImages.iconSource("Trash_Icon")
-                onClicked: downloadManager.clearFinished()
+                onClicked: root.downloads.clearFinished()
             }
         }
 
@@ -174,7 +235,7 @@ Rectangle {
                 text: qsTr("Files")
             }
             TabButton {
-                text: downloadManager.active > 0 ? qsTr("Downloads (%1)").arg(downloadManager.active)
+                text: root.downloads.active > 0 ? qsTr("Downloads (%1)").arg(root.downloads.active)
                                            : qsTr("Downloads")
             }
         }
@@ -273,7 +334,9 @@ Rectangle {
                     clip: true
                     model: browser
                     rootIndex: browser.rootIndex
-                    boundsBehavior: Flickable.StopAtBounds
+                    boundsBehavior: Flickable.DragAndOvershootBounds
+                    flickDeceleration: Config.flickDeceleration
+                    maximumFlickVelocity: Config.flickVelocity
 
                     delegate: Item {
                         id: entry
@@ -291,9 +354,17 @@ Rectangle {
                         implicitWidth: tree.width
                         implicitHeight: 64
 
+                        // Whether a press at (x, y) of the row fell on item.
+                        function pressedOn(item: Item, x: real, y: real): bool {
+                            const point = item.mapFromItem(entry, x, y)
+                            return item.visible && item.contains(point)
+                        }
+
                         TapHandler {
-                            // A hold is not a tap: it shows a folder alone, or (on a
-                            // video's thumbnail) previews its scenes.
+                            // A hold is not a tap: it opens the item menu, or on a
+                            // video's thumbnail previews its scenes (no more than
+                            // the thumbnail's 0.2 s, or a hold between the two
+                            // would preview, then play on release).
                             longPressThreshold: 0.2
                             onTapped: {
                                 if (entry.folder) {
@@ -303,9 +374,13 @@ Rectangle {
                                 }
                             }
                             onLongPressed: {
-                                if (entry.folder) {
-                                    browser.openFolderAt(entry.treeView.index(entry.row, 0))
+                                const x = point.pressPosition.x
+                                const y = point.pressPosition.y
+                                if ((entry.kind === "video" && entry.pressedOn(thumbnailView, x, y))
+                                        || entry.pressedOn(addButton, x, y)) {
+                                    return
                                 }
+                                itemActions.openFor(entry.url, entry.fileName, -1, entry, x, y)
                             }
                         }
 
@@ -341,6 +416,8 @@ Rectangle {
                                 }
 
                                 SceneThumbnail {
+                                    id: thumbnailView
+
                                     anchors.fill: parent
                                     visible: !entry.folder
                                     source: entry.url
@@ -361,6 +438,8 @@ Rectangle {
                             }
 
                             ToolButton {
+                                id: addButton
+
                                 text: "+"
                                 font.pixelSize: 22
                                 Material.foreground: "white"
@@ -372,7 +451,7 @@ Rectangle {
             }
 
             DownloadsView {
-                downloads: downloadManager
+                downloads: root.downloads
                 playingLink: root.playingLink
                 playingLinkName: root.playingLinkName
                 onFileChosen: file => root.fileChosen(file)

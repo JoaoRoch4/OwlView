@@ -88,6 +88,14 @@ class PlayerSession : public QObject {
   Q_INVOKABLE void addFolder(const QUrl& folder);
   // Appends a file, or a folder's contents (addFolder).
   Q_INVOKABLE void addPath(const QUrl& path);
+  // Right after the current entry, without playing it: a file, or a folder's
+  // media in order ("play next").
+  Q_INVOKABLE void addNext(const QUrl& path);
+  // A file or folder was renamed (FileActions): the playlist, the saved
+  // positions and what plays follow it to its new place.
+  void fileMoved(const QUrl& from, const QUrl& to);
+  // A file or folder is gone: its entries leave the playlist.
+  void fileRemoved(const QUrl& url);
   // Loads the current entry paused at its saved position (app start).
   Q_INVOKABLE void resume();
 

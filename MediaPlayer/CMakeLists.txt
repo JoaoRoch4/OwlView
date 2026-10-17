@@ -21,8 +21,16 @@ qt_add_qml_module(MediaPlayer
         "SceneThumbnail.qml"
         "SearchField.qml"
         "DownloadsView.qml"
+        "ItemActions.qml"
+        "SmoothMenu.qml"
+        "EdgeDrag.qml"
     RESOURCES
         "icons/Shadow.png"
+        # Material Icons (Apache-2.0), white, for the item menu (ItemActions.qml).
+        "icons/cut.svg"
+        "icons/copy.svg"
+        "icons/paste.svg"
+        "icons/download.svg"
         "icons/Shadow@2x.png"
         "icons/Default_CoverArt.svg"
         "icons/Movie_Active.svg"

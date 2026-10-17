@@ -38,6 +38,10 @@ class FileBrowser : public QFileSystemModel {
   // Only the files whose name holds this (any case); folders all stay, so
   // the search goes on inside them.
   Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
+  // Whether hidden files and folders (".name", what "Hide" makes) show;
+  // kept for the next run.
+  Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY
+                 showHiddenChanged)
 
  public:
   enum Role {
@@ -49,7 +53,7 @@ class FileBrowser : public QFileSystemModel {
   };
 
   // Not kByName: QML only reaches enum values that start with a capital.
-  enum SortKey { ByName, ByDate, BySize };
+  enum SortKey { ByName, ByDate, BySize, ByType };
   Q_ENUM(SortKey)
 
   explicit FileBrowser(QObject* parent = nullptr);
@@ -70,20 +74,29 @@ class FileBrowser : public QFileSystemModel {
   bool hasAccess() const { return has_access_; }
   QString search() const { return search_; }
   void setSearch(const QString& search);
+  bool showHidden() const { return show_hidden_; }
+  void setShowHidden(bool show);
 
   // Shows path's contents; it is remembered for the next run.
   Q_INVOKABLE void openFolder(const QString& path);
   Q_INVOKABLE void openFolderAt(const QModelIndex& index);
+  Q_INVOKABLE void openFolderUrl(const QUrl& folder);
   Q_INVOKABLE void goUp();
   Q_INVOKABLE void requestAccess();
   // Folders first, then files by name, date (modified) or size; kept for the
   // next run.
   Q_INVOKABLE void sortBy(SortKey key, bool ascending);
+  // A file or folder was renamed or deleted (FileActions): if it is the
+  // folder on show or one it is in, the browser follows it, or goes up to
+  // the nearest folder left.
+  Q_INVOKABLE void pathMoved(const QUrl& from, const QUrl& to);
+  Q_INVOKABLE void pathRemoved(const QUrl& url);
 
  signals:
   void folderChanged();
   void hasAccessChanged();
   void searchChanged();
+  void showHiddenChanged();
 
  private:
   // Lists folder_ once there is access: before, a listing would be cached
@@ -97,6 +110,7 @@ class FileBrowser : public QFileSystemModel {
   QVariantList places_;
   bool has_access_ = false;
   QString search_;
+  bool show_hidden_ = false;
   QSettings settings_;
   mutable Thumbnailer thumbnailer_;
   mutable QSet<QUrl> asked_;  // Thumbnails requested.

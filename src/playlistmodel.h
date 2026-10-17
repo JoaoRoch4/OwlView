@@ -53,18 +53,29 @@ class PlaylistModel : public QAbstractListModel {
   Q_INVOKABLE int append(const QList<QUrl>& sources);
   // Inserts source right after the current entry; returns its index.
   Q_INVOKABLE int insertAfterCurrent(const QUrl& source);
+  // Inserts sources right after the current entry, in their order.
+  void insertAfterCurrent(const QList<QUrl>& sources);
   Q_INVOKABLE void remove(int index);
   // Empties the list (the playlist panel's bin); the player stops.
   Q_INVOKABLE void clear();
   // Puts the entries in order (the playlist panel's sort menu); the current
   // entry stays current.
   // Not kByName: QML only reaches enum values that start with a capital.
-  enum SortKey { ByName, ByDuration };
+  // ByDate and BySize: a local file's date modified and size; ByType:
+  // videos, audio, pictures, then links; ByFolder: the folder's path. What
+  // can't be known (a link's size) goes last.
+  enum SortKey { ByName, ByDuration, ByDate, BySize, ByType, ByFolder };
   Q_ENUM(SortKey)
   Q_INVOKABLE void sort(SortKey key, bool ascending);
+  // A random order, once (unlike shuffle, which picks what plays next).
+  Q_INVOKABLE void shuffleOrder();
+  // The list upside down.
+  Q_INVOKABLE void reverse();
   // Moves the entry at from to to (both as they are before the move).
   Q_INVOKABLE void move(int from, int to);
   Q_INVOKABLE QUrl source(int index) const;
+  // The entry's name as the list shows it (a link's title, if known).
+  Q_INVOKABLE QString name(int index) const;
 
   // What plays after the current entry (also when it ends) or before it:
   // a random other entry with shuffle on, wrapping around with loop on; -1
@@ -72,12 +83,21 @@ class PlaylistModel : public QAbstractListModel {
   int nextIndex() const;
   int previousIndex() const;
   bool contains(const QUrl& source) const;
+  // The first entry for source; -1 if none.
+  int indexOf(const QUrl& source) const;
+  // Points the entries at from (a file, or anything in that folder) at to,
+  // as after a rename; returns how many moved.
+  int relocate(const QUrl& from, const QUrl& to);
+  // Removes the entries at url (a file, or anything in that folder).
+  void removeAt(const QUrl& url);
   // What a link's page says it is (LinkResolver): its title stands for the
   // name, and the length; both kept.
   void describe(const QUrl& source, const QString& title, qint64 duration_ms);
   // A source's file name: the last segment of its path, decoded (content://
   // URIs end in an encoded document id), or the whole URL.
   static QString nameOf(const QUrl& source);
+  // Whether source is the local file at path, or under that folder.
+  static bool isAt(const QUrl& source, const QString& path);
 
  signals:
   void countChanged();
@@ -104,6 +124,8 @@ class PlaylistModel : public QAbstractListModel {
                       qint64 duration_ms);
   int randomOther() const;
   void save();
+  // After a reorder: the current entry found again, the list saved.
+  void reordered(const QUrl& current);
 
   QList<Entry> entries_;
   int current_ = -1;

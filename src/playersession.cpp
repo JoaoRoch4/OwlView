@@ -343,6 +343,53 @@ void PlayerSession::addPath(const QUrl& path) {
   }
 }
 
+void PlayerSession::addNext(const QUrl& path) {
+  if (!playlist_) return;
+  if (!path.isLocalFile() || !QFileInfo(path.toLocalFile()).isDir()) {
+    playlist_->insertAfterCurrent(path);
+    return;
+  }
+  folder_pool_.start([this, path] {
+    const QList<QUrl> sources = mediaIn(path);
+    QMetaObject::invokeMethod(
+        this,
+        [this, sources] {
+          if (playlist_) playlist_->insertAfterCurrent(sources);
+        },
+        Qt::QueuedConnection);
+  });
+}
+
+void PlayerSession::fileMoved(const QUrl& from, const QUrl& to) {
+  const QString old_path = from.toLocalFile();
+  const QString new_path = to.toLocalFile();
+  const auto moved = [&](const QString& key) {
+    const QUrl url(key);
+    if (!PlaylistModel::isAt(url, old_path)) return key;
+    return keyOf(
+        QUrl::fromLocalFile(new_path + url.toLocalFile().mid(old_path.size())));
+  };
+  QHash<QString, qint64> positions;
+  for (auto it = positions_.cbegin(); it != positions_.cend(); ++it) {
+    positions.insert(moved(it.key()), it.value());
+  }
+  positions_ = positions;
+  // What plays keeps playing (the file stays open); its position is saved
+  // under the new name.
+  key_ = moved(key_);
+  loaded_key_ = moved(loaded_key_);
+  if (!image_.isEmpty() && PlaylistModel::isAt(image_, old_path)) {
+    setImage(QUrl(moved(keyOf(image_))));
+  }
+  if (playlist_) playlist_->relocate(from, to);
+  savePositions();
+}
+
+void PlayerSession::fileRemoved(const QUrl& url) {
+  // Its positions go with its entries (forgetRemoved).
+  if (playlist_) playlist_->removeAt(url);
+}
+
 void PlayerSession::resume() {
   if (playlist_ && playlist_->currentIndex() >= 0) {
     load(playlist_->source(playlist_->currentIndex()), false);

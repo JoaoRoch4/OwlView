@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef FILEACTIONS_H
+#define FILEACTIONS_H
+
+#include <qqmlregistration.h>
+
+#include <QList>
+#include <QObject>
+#include <QString>
+#include <QStringList>
+#include <QThreadPool>
+#include <QUrl>
+#include <QVariantList>
+
+#include "downloadmanager.h"
+#include "playersession.h"
+
+// What a held item offers, for the item menu (ItemActions.qml) of the file
+// browser and of the playlist, and doing it. For a file or folder: play next,
+// add to the end, cut, copy, paste here, info, rename, open in the phone's
+// Files app, hide or show again, move to the trash, delete for good. For a
+// playlist entry also: move to the top or the end, remove from the playlist;
+// a link only gets those, download and info. The playlist and the saved
+// positions follow a rename, a move or a delete (PlayerSession). Copies run on
+// a worker thread: a video can take a minute.
+class FileActions : public QObject {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY
+                 sessionChanged)
+  // For "Download" on a link.
+  Q_PROPERTY(DownloadManager* downloads READ downloads WRITE setDownloads NOTIFY
+                 downloadsChanged)
+  // Something was copied or cut, to paste; and what, for the user.
+  Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged)
+  Q_PROPERTY(QString clipboardText READ clipboardText NOTIFY clipboardChanged)
+  // A paste is copying.
+  Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+
+ public:
+  explicit FileActions(QObject* parent = nullptr);
+  ~FileActions() override;
+
+  PlayerSession* session() const { return session_; }
+  void setSession(PlayerSession* session);
+  DownloadManager* downloads() const { return downloads_; }
+  void setDownloads(DownloadManager* downloads);
+  bool canPaste() const { return !clipboard_.isEmpty(); }
+  QString clipboardText() const;
+  bool busy() const { return busy_; }
+
+  // What was copied or cut, into folder (a name taken gets " (2)").
+  Q_INVOKABLE void paste(const QUrl& folder);
+
+  // The menu for url, in order: [{key, text, icon, ask, question, danger}].
+  // icon names one of the menu's SVGs, or is empty. ask says what the menu
+  // does before run(): "" nothing, "confirm" a yes/no on question, "name" a
+  // new name, "info" shows info(). playlist_row is the entry's row in the
+  // playlist, or -1 for the file browser.
+  Q_INVOKABLE QVariantList actionsFor(const QUrl& url,
+                                      int playlist_row = -1) const;
+  // What info shows: [{label, value}], worded.
+  Q_INVOKABLE QVariantList info(const QUrl& url) const;
+  // The name rename starts from.
+  Q_INVOKABLE QString fileName(const QUrl& url) const;
+  // Does an action of actionsFor(); name is rename's new name. Failures go
+  // to failed().
+  Q_INVOKABLE void run(const QString& key, const QUrl& url,
+                       int playlist_row = -1, const QString& name = QString());
+
+ signals:
+  void sessionChanged();
+  void downloadsChanged();
+  void clipboardChanged();
+  void busyChanged();
+  void failed(const QString& message);
+  // A file or folder was renamed (or hidden), or is gone: for the browser.
+  void moved(const QUrl& from, const QUrl& to);
+  void removed(const QUrl& url);
+
+ private:
+  void playlistAction(const QString& key, const QUrl& url, int row);
+  void rename(const QUrl& url, const QString& name);
+  void trash(const QUrl& url);
+  void deleteForGood(const QUrl& url);
+  void openInFiles(const QUrl& url);
+  void gone(const QUrl& url);
+  // Back on screen: the files Android's trash dialog was asked for, gone if
+  // the user said yes.
+  void checkPendingTrash();
+
+  void setBusy(bool busy);
+
+  PlayerSession* session_ = nullptr;
+  DownloadManager* downloads_ = nullptr;
+  QStringList pending_trash_;  // Paths.
+  QList<QUrl> clipboard_;
+  bool cut_ = false;  // A paste moves what clipboard_ holds.
+  bool busy_ = false;
+  QThreadPool pool_;  // Copies, one paste at a time.
+};
+
+#endif  // FILEACTIONS_H

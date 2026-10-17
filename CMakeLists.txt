@@ -21,10 +21,18 @@ qt_add_executable(MediaPlayerApp
     src/main.cpp
     src/downloadmanager.h
     src/downloadmanager.cpp
+    src/clipboard.h
+    src/fileactions.h
+    src/fileactions.cpp
     src/filebrowser.h
     src/filebrowser.cpp
     src/framegrabber.h
     src/framegrabber.cpp
+    src/haptics.h
+    src/haptics.cpp
+    src/jnicall.h
+    src/systemgestures.h
+    src/systemgestures.cpp
     src/linkresolver.h
     src/linkresolver.cpp
     src/mediainfo.h
@@ -111,6 +119,15 @@ endif()
 add_subdirectory(Config)
 add_subdirectory(MediaControls)
 add_subdirectory(MediaPlayer)
+
+# The QML preview build (preset termux-preview, ./buildApk.py --preview): QML
+# debugging on, so qmlpreview can swap edited .qml files into the running
+# app; the preset also turns qmlcachegen off (QT_QML_NO_CACHEGEN), or the
+# compiled QML in the binary would win over the swapped files.
+option(MEDIAPLAYER_QML_PREVIEW "Let qmlpreview reload QML live" OFF)
+if(MEDIAPLAYER_QML_PREVIEW)
+    target_compile_definitions(MediaPlayerApp PRIVATE QT_QML_DEBUG)
+endif()
 
 # QML compiled to bytecode only, by default: qmlcachegen's ahead-of-time C++
 # for the bindings took 70-120 s a file to compile on the phone (Main.qml

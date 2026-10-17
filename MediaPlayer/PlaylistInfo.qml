@@ -18,11 +18,17 @@ Rectangle {
 
     required property PlaylistModel playlist
     required property ScenePreview preview
+    // What a held entry offers (the item menu).
+    required property FileActions fileActions
     // The loop mode's name; a tap on it asks the controls for the next mode.
     property string loopLabel
     property bool open: false
     // 0 shown, 1 out of the screen.
-    property real slideOut: open ? 0 : 1
+    // A pull from the screen's edge (EdgeDrag): how far the finger has it
+    // out, 0 to 1, while it moves; -1 otherwise.
+    property real dragOpen: -1
+    property bool dragging: false
+    property real slideOut: dragOpen >= 0 ? 1 - dragOpen : open ? 0 : 1
     readonly property bool landscape: parent ? parent.width > parent.height : false
 
     signal itemTapped(int index)
@@ -51,7 +57,10 @@ Rectangle {
     // Nearly opaque: a full-height drawer over the playback bar.
     color: Qt.rgba(0.07, 0.07, 0.09, 0.94)
 
+    // Not while a finger moves it: then it follows the finger.
     Behavior on slideOut {
+        enabled: !root.dragging
+
         NumberAnimation {
             duration: 250
             easing.type: Easing.OutCubic
@@ -62,6 +71,13 @@ Rectangle {
     MouseArea {
         anchors.fill: root
         preventStealing: true
+    }
+
+    // The menu a held entry opens.
+    ItemActions {
+        id: itemActions
+
+        fileActions: root.fileActions
     }
 
     Popup {
@@ -145,7 +161,7 @@ Rectangle {
                 enabled: root.playlist.count > 1
                 onClicked: sortMenu.popup()
 
-                Menu {
+                SmoothMenu {
                     id: sortMenu
 
                     MenuItem {
@@ -163,6 +179,39 @@ Rectangle {
                     MenuItem {
                         text: qsTr("Longest first")
                         onTriggered: root.playlist.sort(PlaylistModel.ByDuration, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Newest first")
+                        onTriggered: root.playlist.sort(PlaylistModel.ByDate, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Oldest first")
+                        onTriggered: root.playlist.sort(PlaylistModel.ByDate, true)
+                    }
+                    MenuItem {
+                        text: qsTr("Largest first")
+                        onTriggered: root.playlist.sort(PlaylistModel.BySize, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Smallest first")
+                        onTriggered: root.playlist.sort(PlaylistModel.BySize, true)
+                    }
+                    MenuItem {
+                        text: qsTr("By type (videos, audio, pictures, links)")
+                        onTriggered: root.playlist.sort(PlaylistModel.ByType, true)
+                    }
+                    MenuItem {
+                        text: qsTr("By folder")
+                        onTriggered: root.playlist.sort(PlaylistModel.ByFolder, true)
+                    }
+                    MenuSeparator {}
+                    MenuItem {
+                        text: qsTr("Shuffle the order")
+                        onTriggered: root.playlist.shuffleOrder()
+                    }
+                    MenuItem {
+                        text: qsTr("Reverse the order")
+                        onTriggered: root.playlist.reverse()
                     }
                 }
             }
@@ -216,6 +265,9 @@ Rectangle {
             }
             // A row being dragged by its handle keeps the list from scrolling.
             interactive: !reordering
+            boundsBehavior: Flickable.DragAndOvershootBounds
+            flickDeceleration: Config.flickDeceleration
+            maximumFlickVelocity: Config.flickVelocity
             property bool reordering: false
 
             Component.onCompleted: positionViewAtIndex(root.playlist.currentIndex, ListView.Center)
@@ -242,11 +294,28 @@ Rectangle {
                     y: handleDrag.active ? row.dragDistance : 0
                 }
 
+                // Whether a press at (x, y) of the row fell on item.
+                function pressedOn(item: Item, x: real, y: real): bool {
+                    const point = item.mapFromItem(row, x, y)
+                    return item.visible && item.contains(point)
+                }
+
                 TapHandler {
-                    // A hold is not a tap: on the thumbnail it previews the
-                    // scenes.
+                    // A hold is not a tap: it opens the item menu, or on a
+                    // video's thumbnail previews its scenes. Not on the drag
+                    // handle or ✕.
                     longPressThreshold: 0.2
                     onTapped: root.itemTapped(row.playlistRow)
+                    onLongPressed: {
+                        const x = point.pressPosition.x
+                        const y = point.pressPosition.y
+                        if ((row.isMovie && row.pressedOn(thumbnail, x, y))
+                                || row.pressedOn(dragHandle, x, y)
+                                || row.pressedOn(removeButton, x, y)) {
+                            return
+                        }
+                        itemActions.openFor(row.source, row.name, row.playlistRow, row, x, y)
+                    }
                 }
 
                 RowLayout {
@@ -258,6 +327,8 @@ Rectangle {
                     // Hold and move it to put the entry elsewhere (not while
                     // searching: the rows between are hidden).
                     Label {
+                        id: dragHandle
+
                         enabled: search.text === ""
                         opacity: enabled ? 1 : 0.3
                         Layout.preferredWidth: 28
@@ -356,6 +427,8 @@ Rectangle {
                     }
 
                     ToolButton {
+                        id: removeButton
+
                         text: "✕"
                         font.pixelSize: 18
                         Material.foreground: "white"

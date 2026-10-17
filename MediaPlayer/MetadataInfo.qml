@@ -7,9 +7,11 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls.Material
 import Config
+import io.qt.filenameprovider
 
 // The info tab: MediaInfo's sections (C++), a title each and then its
-// label/value rows, already worded.
+// label/value rows, already worded. A tap on a row copies its value; "Copy
+// all" copies everything (Clipboard, C++).
 Item {
     id: root
 
@@ -22,7 +24,9 @@ Item {
         anchors.margins: 15
         contentHeight: column.implicitHeight
         flickableDirection: Flickable.VerticalFlick
-        boundsBehavior: Flickable.StopAtBounds
+        boundsBehavior: Flickable.DragAndOvershootBounds
+        flickDeceleration: Config.flickDeceleration
+        maximumFlickVelocity: Config.flickVelocity
         clip: true
 
         Column {
@@ -30,6 +34,44 @@ Item {
 
             width: flick.width
             spacing: 18
+
+            RowLayout {
+                width: column.width
+                visible: root.sections.length > 0
+                spacing: 8
+
+                Label {
+                    id: copied
+
+                    function show() {
+                        copied.opacity = 1
+                        copiedTimer.restart()
+                    }
+
+                    Layout.fillWidth: true
+                    opacity: 0
+                    text: qsTr("Copied")
+                    color: "#aaaaaa"
+                    font.pixelSize: 14
+
+                    Timer {
+                        id: copiedTimer
+
+                        interval: 1500
+                        onTriggered: copied.opacity = 0
+                    }
+                }
+
+                Button {
+                    text: qsTr("Copy all")
+                    flat: true
+                    Material.foreground: "white"
+                    onClicked: {
+                        Clipboard.setSections(root.sections)
+                        copied.show()
+                    }
+                }
+            }
 
             Repeater {
                 model: root.sections
@@ -59,6 +101,13 @@ Item {
 
                             width: block.width
                             spacing: 12
+
+                            TapHandler {
+                                onTapped: {
+                                    Clipboard.setText(line.modelData.value)
+                                    copied.show()
+                                }
+                            }
 
                             Label {
                                 Layout.preferredWidth: block.width * 0.36

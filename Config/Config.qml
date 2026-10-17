@@ -19,6 +19,12 @@ QtObject {
     // Grey since 2026-10-16 (it was Qt's green, #41CD52), as in the icons.
     readonly property color highlightColor : "#9E9E9E"
 
+    // Scrolling with momentum (the user found the lists stiff, 2026-10-17):
+    // a flick glides further (Qt's defaults: 1500 and 2500) and the edges
+    // give a little (DragAndOvershootBounds) instead of stopping dead.
+    readonly property real flickDeceleration : 700
+    readonly property real flickVelocity : 6000
+
     function iconName(fileName, addSuffix = true) {
         return `${fileName}${activeTheme === Config.Theme.Dark && addSuffix ? "_Dark.svg" : ".svg"}`
     }
