@@ -9,6 +9,8 @@ build-termux/
 build-max/
 build-termux-max/
 build-termux-preview/
+build-ci/
+build-cloud/
 .buildApk-boost.json
 __pycache__/
 # Eclipse files jdtls writes when it imports android/ as a Gradle project.

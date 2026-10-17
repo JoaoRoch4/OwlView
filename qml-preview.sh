@@ -37,7 +37,13 @@ RESOURCES=
 for qrc in build-termux-preview/.qt/rcc/*.qrc build-termux-preview/*/.qt/rcc/*.qrc; do
   [ -f "$qrc" ] && RESOURCES="$RESOURCES --resource $qrc"
 done
+# qmlpreview 6.12 reads commands from stdin and quits at its end: with
+# </dev/null it stopped the app at once. A FIFO opened read-write never ends.
+FIFO=$TMPDIR/qmlpreview.in
+if [ ! -p "$FIFO" ]; then
+  rm -f "$FIFO" && mkfifo "$FIFO" || exit 1
+fi
 # shellcheck disable=SC2086
 setsid -f "$P/lib/qt6/bin/qmlpreview" $RESOURCES "$APP" "$@" \
-  >"$TMPDIR/qmlpreview.log" 2>&1 </dev/null
+  >"$TMPDIR/qmlpreview.log" 2>&1 <>"$FIFO"
 echo "QML preview on ${DISPLAY}: save a .qml file and it reloads (log: $TMPDIR/qmlpreview.log)"

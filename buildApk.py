@@ -48,9 +48,15 @@ the adb server both sides share, stays), then runs itself again through
 `native`, which maps the current directory into the rootfs and passes the
 arguments as they are.
 
+With --cloud the phone doesn't build: GitHub Actions does
+(.github/workflows/build-apk.yml, preset android-ci), and this script, in the
+container where gh is, waits for the run of GitHub's main, downloads its
+unsigned APK into build-cloud/, then signs it on the phone with the phone's own
+key, installs and opens it.
+
 Usage: ./buildApk.py [--termux] [--max-optimization] [--clean] [--no-install]
                      [--no-run] [--log] [--no-boost] [--unfreeze] [--force]
-                     [--port PORT]
+                     [--cloud] [--port PORT]
 """
 
 from __future__ import annotations
@@ -169,6 +175,11 @@ APK_MAX = Target("android-max", Path("build-max"), "C++, QML, Gradle")
 TERMUX_MAX = Target("termux-max", Path("build-termux-max"), "C++, QML")
 TERMUX_PREVIEW = Target("termux-preview", Path("build-termux-preview"),
                         "C++, QML")
+# --cloud: the APK GitHub Actions built (.github/workflows/build-apk.yml), its
+# artifact downloaded where unsigned_apk looks.
+CLOUD = Target("android-ci", Path("build-cloud"), "GitHub Actions")
+WORKFLOW = "build-apk.yml"
+ARTIFACT = "MediaPlayerApp-unsigned"
 
 
 @contextmanager
@@ -689,6 +700,81 @@ def boost(enabled: bool) -> Generator[None, None, None]:
             unboost(shell, state)
 
 
+def git_out(*args: str) -> str:
+    """A git command's output in the project, stripped ("" on failure)."""
+    code, out = capture(["git", *args], timeout=120)
+    return out.strip() if code == 0 else ""
+
+
+def cloud_build() -> None:
+    """The APK of the commit on GitHub's main, built by GitHub Actions
+    (WORKFLOW): its run for that commit (the push started one), else one
+    started now; watched to its end, its unsigned APK downloaded into
+    build-cloud/. Runs in the container, where gh is; the phone signs it."""
+    if shutil.which("gh") is None:
+        raise Failure("--cloud needs gh (GitHub's CLI), logged in")
+    with step("cloud: the commit"):
+        capture(["git", "fetch", "-q", "origin"], timeout=120)
+        remote = git_out("rev-parse", "origin/main")
+        local = git_out("rev-parse", "HEAD")
+        if not remote:
+            raise Failure("no origin/main: is the remote there?")
+        if local != remote:
+            print(f"(GitHub's main is {remote[:7]}, here HEAD is {local[:7]}: "
+                  "the cloud builds GitHub's; push to build yours)")
+        if git_out("status", "--porcelain", "--untracked-files=no"):
+            print("(uncommitted changes here are not in the cloud build)")
+        print(f"main = {remote[:7]} "
+              f"{git_out('log', '-1', '--format=%s', remote)}")
+
+    def runs() -> list[dict]:
+        _, out = capture(["gh", "run", "list", "--workflow", WORKFLOW,
+                          "--commit", remote, "--limit", "5", "--json",
+                          "databaseId,status,conclusion"], timeout=60)
+        try:
+            return json.loads(out or "[]")
+        except ValueError:
+            return []
+
+    with step("cloud: the run"):
+        found = [run for run in runs()
+                 if run.get("conclusion") in ("", None, "success")]
+        if not found:
+            # None yet (the push's paths had no app file), or only failed or
+            # cancelled ones: a new one.
+            code, out = capture(["gh", "workflow", "run", WORKFLOW,
+                                 "--ref", "main"], timeout=60)
+            if code != 0:
+                raise Failure(f"gh workflow run failed: {out.strip()}")
+            for _ in range(30):  # It takes a few seconds to be listed.
+                time.sleep(3)
+                found = [run for run in runs()
+                         if run.get("conclusion") in ("", None)]
+                if found:
+                    break
+            if not found:
+                raise Failure("the new run didn't show up; see "
+                              f"`gh run list --workflow {WORKFLOW}`")
+        run_id = str(found[0]["databaseId"])
+        print(f"run {run_id} ({found[0].get('status')})")
+    with step("cloud: the build"):
+        if stream(["gh", "run", "watch", run_id, "--exit-status",
+                   "--interval", "30"])[0] != 0:
+            raise Failure(f"the cloud build failed: `gh run view {run_id} "
+                          "--log-failed` says why")
+    with step("cloud: download"):
+        folder = CLOUD.unsigned_apk.parent
+        shutil.rmtree(folder, ignore_errors=True)
+        folder.mkdir(parents=True)
+        if capture(["gh", "run", "download", run_id, "--name", ARTIFACT,
+                    "--dir", str(folder)], timeout=600)[0] != 0:
+            raise Failure(f"couldn't download {ARTIFACT} of run {run_id}")
+        if not CLOUD.unsigned_apk.exists():
+            raise Failure(f"no {CLOUD.unsigned_apk.name} in the artifact")
+        size_mb = CLOUD.unsigned_apk.stat().st_size / 1e6
+        print(f"{CLOUD.unsigned_apk} ({size_mb:.1f} MB, unsigned)")
+
+
 def install_and_open(args: argparse.Namespace, target: Target) -> None:
     """The APK's steps after the build: sign, install, open, log."""
     sign(target)
@@ -746,14 +832,24 @@ def main() -> int:
                         help="build for Termux:X11 with live QML preview "
                         "(preset termux-preview) and open it under qmlpreview: "
                         "a saved .qml reloads in the running app")
+    parser.add_argument("--cloud", action="store_true",
+                        help="let GitHub Actions build the APK of GitHub's "
+                        "main (.github/workflows/build-apk.yml), then sign it "
+                        "here with the phone's key and install it: no build "
+                        "on the phone")
     parser.add_argument("--port",
                         help="wireless debugging port, when Shizuku is down "
                         "and mDNS finds nothing")
     args = parser.parse_args()
     args.termux = args.termux or args.preview
+    if args.cloud and (args.termux or args.max_optimization or args.clean):
+        parser.error("--cloud builds the APK on GitHub: not with --termux, "
+                     "--preview, --max-optimization or --clean")
     if args.termux and (args.no_install or args.port):
         parser.error("--no-install and --port are for the APK, not --termux")
-    if args.preview:
+    if args.cloud:
+        target = CLOUD
+    elif args.preview:
         target = TERMUX_PREVIEW
     elif args.termux:
         target = TERMUX_MAX if args.max_optimization else TERMUX
@@ -767,6 +863,12 @@ def main() -> int:
             print("buildApk: `native` is not on PATH (see ~/native-run)",
                   file=sys.stderr)
             return 1
+        if args.cloud:
+            try:
+                cloud_build()
+            except Failure as failure:
+                print(f"\nbuildApk: {failure}", file=sys.stderr)
+                return 1
         if not args.termux and not args.no_install:
             adb_serial(args.port)
         sys.stdout.flush()
@@ -785,6 +887,14 @@ def main() -> int:
     try:
         if args.unfreeze:
             restore_leftover_boost(phone_shell())
+            return 0
+        if args.cloud:
+            # Built and downloaded on the container's side (cloud_build).
+            if not target.unsigned_apk.exists():
+                raise Failure("no cloud APK: run it from the container, "
+                              "where gh is")
+            install_and_open(args, target)
+            print(f"\nDone in {time.monotonic() - start:.0f} s.")
             return 0
         check_temperature(args.force)
         with boost(not args.no_boost):
