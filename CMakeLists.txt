@@ -85,6 +85,10 @@ set_target_properties(MediaPlayerApp PROPERTIES
     # yt-dlp's library (android/build.gradle) runs libpython.so as a process
     # from the native library dir: the libraries must be extracted there.
     QT_ANDROID_LEGACY_PACKAGING TRUE
+    # The newest platform, the same on the phone and in the cloud build
+    # (androiddeployqt would otherwise take the newest one installed);
+    # androidx.core 1.19 needs 37 or later. The target SDK is Qt's default, 37.
+    QT_ANDROID_COMPILE_SDK_VERSION "android-37.1"
 )
 
 qt_add_qml_module(MediaPlayerApp
