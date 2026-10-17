@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Media Player
+Name[pt_BR]=Reprodutor de mídia
+GenericName=Media Player
+Comment=Plays videos, music, pictures and links
+Comment[pt_BR]=Toca vídeos, músicas, imagens e links
+Exec=@CMAKE_INSTALL_FULL_BINDIR@/MediaPlayerApp %u
+Icon=com.example.qtmediaplayer
+Terminal=false
+Categories=AudioVideo;Video;Audio;Player;Qt;
+Keywords=video;movie;music;player;youtube;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/ogg;video/3gpp;video/x-flv;video/mp2t;audio/mpeg;audio/mp4;audio/aac;audio/flac;audio/ogg;audio/opus;audio/x-wav;audio/x-matroska;image/gif;image/jpeg;image/png;image/webp;

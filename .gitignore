@@ -6,3 +6,4 @@ build/
 .claude/settings.local.json
 vcpkg_installed/
 build-termux/
+build-linux/

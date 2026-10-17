@@ -6,9 +6,11 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QStandardPaths>
+#include <QStorageInfo>
 #include <QStringList>
 #include <QUrl>
 #include <QVariantMap>
+#include <utility>
 
 #include "mediakind.h"
 
@@ -34,9 +36,9 @@ QString kindName(MediaKind kind) {
   return QString();
 }
 
-// The phone's shared storage (/storage/emulated/0); elsewhere the folder that
-// holds the Movies one (Termux's XDG user dirs put it in that storage too),
-// or the home folder.
+// The phone's shared storage (/storage/emulated/0): Android's, or in Termux the
+// folder that holds the Movies one (Termux's XDG user dirs put it there). On a
+// desktop, the home folder, wherever its Videos folder is.
 QString sharedStorage() {
 #ifdef Q_OS_ANDROID
   const QJniObject dir = QJniObject::callStaticObjectMethod(
@@ -49,7 +51,50 @@ QString sharedStorage() {
 #endif
   const QFileInfo movies(
       QStandardPaths::writableLocation(QStandardPaths::MoviesLocation));
-  return movies.isDir() ? movies.absolutePath() : QDir::homePath();
+  return movies.isDir() &&
+                 movies.absolutePath().startsWith(QLatin1String("/storage/"))
+             ? movies.absolutePath()
+             : QDir::homePath();
+}
+
+// The folders offered above the list after the storage, those that exist.
+QStringList usualFolders(const QString& storage) {
+  QStringList paths;
+#ifndef Q_OS_ANDROID
+  // The XDG user dirs, named in the user's language (Vídeos, Downloads…).
+  for (const QStandardPaths::StandardLocation location :
+       {QStandardPaths::MoviesLocation, QStandardPaths::MusicLocation,
+        QStandardPaths::DownloadLocation, QStandardPaths::PicturesLocation}) {
+    paths.append(QDir::cleanPath(QStandardPaths::writableLocation(location)));
+  }
+#endif
+  for (const char* name : {"Movies", "Music", "Download", "DCIM", "Pictures"}) {
+    paths.append(storage + QLatin1Char('/') + QLatin1String(name));
+  }
+#ifndef Q_OS_ANDROID
+  // Other disks and USB sticks, as the desktop mounts them. Not in Termux,
+  // whose storage is the phone's: Android has its own mounts in /mnt.
+  const bool desktop = storage == QDir::homePath();
+  for (const QStorageInfo& volume :
+       desktop ? QStorageInfo::mountedVolumes() : QList<QStorageInfo>()) {
+    const QString root = volume.rootPath();
+    // Images and memory (squashfs, tmpfs) hold no one's videos.
+    const QByteArray type = volume.fileSystemType();
+    if (volume.isReady() && type != "squashfs" && type != "tmpfs" &&
+        (root.startsWith(QLatin1String("/run/media/")) ||
+         root.startsWith(QLatin1String("/media/")) ||
+         root.startsWith(QLatin1String("/mnt/")))) {
+      paths.append(root);
+    }
+  }
+#endif
+  QStringList found;
+  for (const QString& path : std::as_const(paths)) {
+    if (path != storage && !found.contains(path) && QFileInfo(path).isDir()) {
+      found.append(path);
+    }
+  }
+  return found;
 }
 
 bool allFilesAccess() {
@@ -72,12 +117,11 @@ FileBrowser::FileBrowser(QObject* parent) : QFileSystemModel(parent) {
   setNameFilterDisables(false);
 
   storage_ = QDir::cleanPath(sharedStorage());
-  QVariantList places{QVariantMap{{"name", tr("Storage")}, {"path", storage_}}};
-  for (const char* name : {"Movies", "Music", "Download", "DCIM", "Pictures"}) {
-    const QString path = storage_ + QLatin1Char('/') + QLatin1String(name);
-    if (QFileInfo(path).isDir()) {
-      places.append(QVariantMap{{"name", QLatin1String(name)}, {"path", path}});
-    }
+  QVariantList places{QVariantMap{{"name", storageName()}, {"path", storage_}}};
+  for (const QString& path : usualFolders(storage_)) {
+    const QString name = QFileInfo(path).fileName();
+    places.append(
+        QVariantMap{{"name", name.isEmpty() ? path : name}, {"path", path}});
   }
   places_ = places;
 
@@ -134,13 +178,21 @@ QHash<int, QByteArray> FileBrowser::roleNames() const {
   return names;
 }
 
+QString FileBrowser::storageName() const {
+  return storage_ == QDir::homePath() ? tr("Home") : tr("Storage");
+}
+
 QString FileBrowser::folderName() const {
-  return folder_ == storage_ ? tr("Storage") : QFileInfo(folder_).fileName();
+  if (folder_ == storage_) return storageName();
+  return QDir(folder_).isRoot() ? folder_ : QFileInfo(folder_).fileName();
 }
 
 bool FileBrowser::canGoUp() const {
-  // Above the storage, Android lets apps read nothing (/storage/emulated).
-  return folder_ != storage_ && !QDir(folder_).isRoot();
+  if (QDir(folder_).isRoot()) return false;
+  // Above the phone's storage, Android lets apps read nothing
+  // (/storage/emulated; Termux too). On a desktop the storage is the home
+  // folder, and the disks are above it.
+  return folder_ != storage_ || storage_ == QDir::homePath();
 }
 
 void FileBrowser::openFolder(const QString& path) {

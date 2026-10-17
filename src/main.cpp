@@ -16,6 +16,9 @@ int main(int argc, char* argv[]) {
   QCoreApplication::setApplicationName("MediaPlayer Example");
   QCoreApplication::setOrganizationName("QtProject");
   QCoreApplication::setApplicationVersion(QT_VERSION_STR);
+  // On a Linux desktop, the .desktop file installed with the app (linux/): its
+  // name and icon for the window, under Wayland too.
+  QGuiApplication::setDesktopFileName("com.example.qtmediaplayer");
   QCommandLineParser parser;
   parser.setApplicationDescription(
       QCoreApplication::translate("main", "Qt Quick MediaPlayer Example"));

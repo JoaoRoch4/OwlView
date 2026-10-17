@@ -32,7 +32,8 @@ class FileBrowser : public QFileSystemModel {
   Q_PROPERTY(QString folderName READ folderName NOTIFY folderChanged)
   Q_PROPERTY(QUrl folderUrl READ folderUrl NOTIFY folderChanged)
   Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY folderChanged)
-  // [{name, path}]: the storage and its usual folders that exist.
+  // [{name, path}]: the storage and its usual folders that exist; on a
+  // desktop also the XDG user dirs and the mounted disks.
   Q_PROPERTY(QVariantList places READ places CONSTANT)
   Q_PROPERTY(bool hasAccess READ hasAccess NOTIFY hasAccessChanged)
 
@@ -73,6 +74,8 @@ class FileBrowser : public QFileSystemModel {
   // empty.
   void showFolder();
   void checkAccess();
+  // "Storage" on the phone, "Home" on a desktop.
+  QString storageName() const;
 
   QString storage_;  // The phone's shared storage, or the home folder.
   QString folder_;

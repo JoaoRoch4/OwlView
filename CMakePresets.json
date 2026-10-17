@@ -45,10 +45,22 @@
                 "VCPKG_HOST_TRIPLET": "arm64-termux",
                 "VCPKG_OVERLAY_TRIPLETS": "/data/data/com.termux/files/home/vcpkg-triplets"
             }
+        },
+        {
+            "name": "linux",
+            "displayName": "Linux desktop",
+            "description": "A desktop Linux build (Fedora, CachyOS…) with the system's Qt 6.8 or later, or another one given in CMAKE_PREFIX_PATH (a Qt from the online installer or aqt: its FFmpeg backend). fmt and reflect-cpp are the system's, else cloned from GitHub (CMakeLists.txt). The Android-only code is compiled out, as in the termux preset.",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-linux",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+            }
         }
     ],
     "buildPresets": [
         { "name": "android", "configurePreset": "android", "targets": ["apk"] },
-        { "name": "termux", "configurePreset": "termux" }
+        { "name": "termux", "configurePreset": "termux" },
+        { "name": "linux", "configurePreset": "linux" }
     ]
 }

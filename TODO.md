@@ -34,12 +34,21 @@ A versão com a posição ao reabrir e a pasta numa consulta só (2026-10-15) es
 - [ ] Miniaturas pegando o quadro do começo do vídeo (100 ms, mudança do usuário).
 - [ ] Depois dos testes: push dos commits para o `qtmobilemedia`.
 
+## Testar no PC (versão Linux, 2026-10-17)
+
+Compilada e testada só num container na nuvem, sem GPU (ver "Linux desktop build" no `CLAUDE.md`).
+
+- [ ] Compilar no Fedora ou no CachyOS com o Qt da distro (`cmake --preset linux -DCMAKE_INSTALL_PREFIX=$HOME/.local && cmake --build --preset linux`) e instalar (`cmake --install build-linux`): o app aparece no menu do KDE com o ícone, e a janela no Wayland também.
+- [ ] Vídeo H.264/HEVC tocando (no Fedora precisa do `ffmpeg` do RPM Fusion) e a aba **Info**: decodificador por hardware (VA-API na NVIDIA precisa do `nvidia-vaapi-driver`) ou software.
+- [ ] Navegador de arquivos: atalhos Home, Vídeos, Músicas, Downloads e os discos montados; ↑ sobe acima da home.
+- [ ] Link do YouTube com o `yt-dlp` instalado no sistema.
+
 ## Depois
 
 - [x] **Preview na barra de busca** (feito em 2026-10-16: `SeekPreview`; falta testar no celular, ver acima).
 - [ ] **Aba Info para imagens:** com uma imagem aberta ela diz "Nothing playing"; mostrar nome, formato, resolução e tamanho (`MediaInfo` olha só o player).
 - [ ] **Tocar numa imagem animada** (GIF/WebP) pausar e continuar a animação; hoje o toque só mostra os controles.
-- [ ] **Prévias no build do Termux:** a prévia de cenas e a da barra de busca só existem no Android (`FrameGrabber`); no Termux:X11 a bolha mostra só o tempo.
+- [ ] **Prévias no Termux e no Linux:** as miniaturas de vídeo, a prévia de cenas e a da barra de busca só existem no Android (`FrameGrabber`); no Termux:X11 e no PC a bolha mostra só o tempo e os vídeos ficam sem miniatura. Um `FrameGrabber` de desktop (FFmpeg direto, ou um `QMediaPlayer` com `QVideoSink` numa thread) resolveria os dois.
 - [ ] **GPU no build do Termux:** com VirGL o app aborta ("stack corruption detected"); hoje roda por software.
 - [ ] **`fmt` e `reflectcpp`** (vcpkg): o `fmt` está linkado mas não é usado; o `reflectcpp` é compilado mas não linkado (exige C++20). Usar ou tirar do `vcpkg.json`.
 - [ ] **Ideias da conversa de 2026-10-16, não decididas:** desfoque de verdade atrás dos painéis (`MultiEffect`, medir na GPU), playlist e posições em SQLite (`Qt Sql`) se a lista crescer, Kirigami (KF6; no APK teria de ser compilado com o NDK).

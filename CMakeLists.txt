@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.16)
+cmake_minimum_required(VERSION 3.24)
 
 project(MediaPlayer LANGUAGES CXX)
 
@@ -10,10 +10,26 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia)
-# From vcpkg.json, built by Termux's vcpkg for arm64-android (the preset).
-find_package(fmt CONFIG REQUIRED)
-# Reads yt-dlp's JSON into a struct (LinkResolver).
-find_package(reflectcpp CONFIG REQUIRED)
+# From vcpkg.json, built by Termux's vcpkg for the android and termux presets.
+# Elsewhere (the linux preset) the system's, else cloned from GitHub at the
+# versions of vcpkg's baseline (vcpkg-configuration.json) and built with the
+# app: Fedora and Arch package fmt, not reflect-cpp.
+include(FetchContent)
+FetchContent_Declare(fmt
+    GIT_REPOSITORY https://github.com/fmtlib/fmt.git
+    GIT_TAG 12.2.0
+    GIT_SHALLOW TRUE
+    FIND_PACKAGE_ARGS CONFIG
+)
+# Reads yt-dlp's JSON into a struct (LinkResolver). Built from GitHub, it uses
+# the yyjson and ctre it bundles.
+FetchContent_Declare(reflectcpp
+    GIT_REPOSITORY https://github.com/getml/reflect-cpp.git
+    GIT_TAG v0.25.0
+    GIT_SHALLOW TRUE
+    FIND_PACKAGE_ARGS CONFIG
+)
+FetchContent_MakeAvailable(fmt reflectcpp)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -92,16 +108,42 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Configplugin
 )
 
+# A Linux desktop's menu entry and icon (KDE, GNOME…); main.cpp names the
+# .desktop file, which gives the window its icon under Wayland. The entry runs
+# the app by its full path (CMAKE_INSTALL_PREFIX at configure time): a
+# session's PATH may lack ~/.local/bin.
+if(UNIX AND NOT APPLE AND NOT ANDROID)
+    configure_file(linux/com.example.qtmediaplayer.desktop.in
+        com.example.qtmediaplayer.desktop @ONLY)
+    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/com.example.qtmediaplayer.desktop
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications)
+    install(FILES linux/com.example.qtmediaplayer.png
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/256x256/apps)
+endif()
+
 install(TARGETS MediaPlayerApp
     BUNDLE  DESTINATION .
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
 
-qt_generate_deploy_qml_app_script(
-    TARGET MediaPlayerApp
-    OUTPUT_SCRIPT deploy_script
-    NO_UNSUPPORTED_PLATFORM_ERROR
-    DEPLOY_USER_QML_MODULES_ON_UNSUPPORTED_PLATFORM
-)
-install(SCRIPT ${deploy_script})
+# The install copies Qt next to the app, a folder that runs anywhere: for a Qt
+# of its own (online installer, aqt). A distribution's Qt, in /usr, stays the
+# system's: copies of its plugins and QML modules would break at its next
+# update.
+if(QT6_INSTALL_PREFIX STREQUAL "/usr")
+    set(bundle_qt_default OFF)
+else()
+    set(bundle_qt_default ON)
+endif()
+option(MEDIAPLAYER_BUNDLE_QT "Copy Qt's libraries, plugins and QML into the install"
+    ${bundle_qt_default})
+if(MEDIAPLAYER_BUNDLE_QT)
+    qt_generate_deploy_qml_app_script(
+        TARGET MediaPlayerApp
+        OUTPUT_SCRIPT deploy_script
+        NO_UNSUPPORTED_PLATFORM_ERROR
+        DEPLOY_USER_QML_MODULES_ON_UNSUPPORTED_PLATFORM
+    )
+    install(SCRIPT ${deploy_script})
+endif()
