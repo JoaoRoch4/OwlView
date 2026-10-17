@@ -23,7 +23,7 @@ if [ ! -x "$APP" ]; then
 fi
 # Termux:X11, unless PREVIEW_DISPLAY names another X server (a test Xvfb).
 if [ -z "$PREVIEW_DISPLAY" ]; then
-  bash ../abrir-app.sh x11 || exit 1
+  sh x11.sh || exit 1
 fi
 export DISPLAY=${PREVIEW_DISPLAY:-:0} QT_QPA_PLATFORM=xcb
 export PULSE_SERVER=tcp:127.0.0.1:4713
