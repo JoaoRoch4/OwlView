@@ -82,6 +82,10 @@ TERMUX_HOME = "/data/data/com.termux/files/home"
 # Termux's tools first: am and termux-battery-status call
 # getprop, which breaks when the container's /bin comes first.
 TERMUX_PATH = f"PATH={PREFIX}/bin:/system/bin"
+# The JDK Gradle and androiddeployqt run on (JAVA_HOME): Termux's openjdk-25,
+# the LTS the cloud build uses too, while Termux's default java stays 21 for
+# its other projects. The APK's Java target is still 17 (Qt's template).
+JDK = Path(f"{PREFIX}/lib/jvm/java-25-openjdk")
 
 PACKAGE = "com.example.qtmediaplayer"
 ACTIVITY = f"{PACKAGE}/org.qtproject.qt.android.bindings.QtActivity"
@@ -882,6 +886,12 @@ def main() -> int:
         [f"{TERMUX_HOME}/.local/bin", f"{TERMUX_HOME}/rish", f"{PREFIX}/bin",
          "/system/bin", os.environ.get("PATH", "")])
     os.environ.setdefault("RISH_APPLICATION_ID", "com.termux")
+    if (JDK / "bin/java").exists():
+        os.environ["JAVA_HOME"] = str(JDK)
+        os.environ["PATH"] = f"{JDK}/bin{os.pathsep}{os.environ['PATH']}"
+    else:
+        print(f"buildApk: no {JDK} (pkg install openjdk-25): Gradle runs "
+              "on Termux's default java", file=sys.stderr)
 
     start = time.monotonic()
     try:
