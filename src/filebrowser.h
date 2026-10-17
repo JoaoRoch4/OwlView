@@ -54,6 +54,10 @@ class FileBrowser : public QFileSystemModel {
 
   explicit FileBrowser(QObject* parent = nullptr);
 
+  // The phone's shared storage (/storage/emulated/0); elsewhere the folder
+  // that holds the Movies one, or the home folder.
+  static QString storagePath();
+
   int columnCount(const QModelIndex& parent = QModelIndex()) const override;
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;

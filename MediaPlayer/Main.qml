@@ -453,6 +453,8 @@ ApplicationWindow {
         id: fileBrowser
 
         preview: scenePreview
+        playingLink: session.currentLink
+        playingLinkName: session.currentLinkName
         onFileChosen: (file) => {
             session.open(file)
             root.closeOverlays()

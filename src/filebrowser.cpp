@@ -63,6 +63,8 @@ bool allFilesAccess() {
 
 }  // namespace
 
+QString FileBrowser::storagePath() { return QDir::cleanPath(sharedStorage()); }
+
 FileBrowser::FileBrowser(QObject* parent) : QFileSystemModel(parent) {
   settings_.beginGroup("browser");
   // Folders, and only the files the app opens: the others are hidden, not
@@ -71,7 +73,7 @@ FileBrowser::FileBrowser(QObject* parent) : QFileSystemModel(parent) {
   setNameFilters(mediaNameFilters());
   setNameFilterDisables(false);
 
-  storage_ = QDir::cleanPath(sharedStorage());
+  storage_ = storagePath();
   QVariantList places{QVariantMap{{"name", tr("Storage")}, {"path", storage_}}};
   for (const char* name : {"Movies", "Music", "Download", "DCIM", "Pictures"}) {
     const QString path = storage_ + QLatin1Char('/') + QLatin1String(name);

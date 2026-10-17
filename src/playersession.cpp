@@ -264,9 +264,15 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
                 }),
         connect(playlist_, &PlaylistModel::rowsRemoved, this,
                 &PlayerSession::forgetRemoved),
+        connect(playlist_, &PlaylistModel::currentIndexChanged, this,
+                &PlayerSession::currentLinkChanged),
+        // The name comes later for a link (yt-dlp's title).
+        connect(playlist_, &PlaylistModel::dataChanged, this,
+                &PlayerSession::currentLinkChanged),
     };
   }
   emit playlistChanged();
+  emit currentLinkChanged();
 }
 
 void PlayerSession::setFullScreen(bool full_screen) {
@@ -341,6 +347,20 @@ void PlayerSession::resume() {
   if (playlist_ && playlist_->currentIndex() >= 0) {
     load(playlist_->source(playlist_->currentIndex()), false);
   }
+}
+
+QUrl PlayerSession::currentLink() const {
+  if (!playlist_ || playlist_->currentIndex() < 0) return QUrl();
+  const QUrl source = playlist_->source(playlist_->currentIndex());
+  return LinkResolver::isPage(source) ? source : QUrl();
+}
+
+QString PlayerSession::currentLinkName() const {
+  if (currentLink().isEmpty()) return QString();
+  return playlist_
+      ->data(playlist_->index(playlist_->currentIndex()),
+             PlaylistModel::kNameRole)
+      .toString();
 }
 
 void PlayerSession::load(const QUrl& source, bool play, bool chosen) {

@@ -6,3 +6,12 @@ build/
 .claude/settings.local.json
 vcpkg_installed/
 build-termux/
+build-max/
+build-termux-max/
+.buildApk-boost.json
+__pycache__/
+# Eclipse files jdtls writes when it imports android/ as a Gradle project.
+android/.gradle/
+android/.project
+android/.classpath
+android/.settings/

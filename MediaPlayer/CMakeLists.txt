@@ -20,6 +20,7 @@ qt_add_qml_module(MediaPlayer
         "FileBrowserPanel.qml"
         "SceneThumbnail.qml"
         "SearchField.qml"
+        "DownloadsView.qml"
     RESOURCES
         "icons/Shadow.png"
         "icons/Shadow@2x.png"

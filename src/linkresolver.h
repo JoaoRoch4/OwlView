@@ -4,19 +4,16 @@
 #define LINKRESOLVER_H
 
 #include <QObject>
-#include <QSettings>
 #include <QString>
 #include <QThreadPool>
 #include <QUrl>
 #include <atomic>
 
 // Turns a page link (YouTube and the other sites yt-dlp knows) into one URL
-// the player opens. On Android: youtubedl-android's yt-dlp (its own Python
-// and QuickJS) through JNI; elsewhere: a yt-dlp on PATH, through QProcess.
-// One link at a time, on a worker thread. The first use prepares yt-dlp
-// (Python is extracted once) and updates it from GitHub at most once a day:
-// the bundled one is too old for YouTube. The stream URLs expire and are
-// tied to the address that asked, so they are only kept for this run.
+// the player opens, through yt-dlp (ytdlp.h, which readies it on first use).
+// One link at a time, on a worker thread of its own, apart from the
+// downloads'. The stream URLs expire and are tied to the address that asked,
+// so they are only kept for this run.
 class LinkResolver : public QObject {
   Q_OBJECT
 
@@ -55,7 +52,6 @@ class LinkResolver : public QObject {
   QThreadPool pool_;  // One yt-dlp at a time.
   std::atomic<int> generation_ = 0;
   QString status_;
-  QSettings settings_;  // When yt-dlp was last updated.
 };
 
 #endif  // LINKRESOLVER_H

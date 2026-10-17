@@ -1,7 +1,7 @@
 // QtMediaPlayer: a copy of Qt 6.12.0's template
 // (<Qt>/src/android/templates/build.gradle, AGP 9.2.1) with yt-dlp's library
-// added. androiddeployqt uses it instead of the template, so re-sync it when
-// Qt is upgraded.
+// and its FFmpeg added. androiddeployqt uses it instead of the template, so
+// re-sync it when Qt is upgraded.
 
 buildscript {
     repositories {
@@ -30,6 +30,10 @@ dependencies {
     // it runs libpython.so as a process, so the native libraries must be
     // extracted (QT_ANDROID_LEGACY_PACKAGING in CMakeLists.txt).
     implementation 'io.github.junkfood02.youtubedl-android:library:0.18.1'
+    // FFmpeg for yt-dlp, to join HD video and audio into one MP4 (the
+    // downloads; ytdlp::prepare calls FFmpeg.init). About 36 MB in the APK:
+    // the user's choice, 2026-10-17.
+    implementation 'io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1'
     // It asks for kotlin-stdlib-jdk8 1.7, AndroidX for a newer kotlin-stdlib,
     // which since 1.8 holds the jdk8 classes: one version for all.
     implementation platform('org.jetbrains.kotlin:kotlin-bom:2.2.0')
@@ -71,6 +75,12 @@ android {
 
     tasks.withType(JavaCompile) {
         options.compilerArgs += ['-Xlint:all']
+    }
+
+    // QtMediaPlayer: no lint pass on every release build (lintVitalRelease
+    // and its analysis ran each time, for nothing on a personal app).
+    lint {
+        checkReleaseBuilds = false
     }
 
     compileOptions {

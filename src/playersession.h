@@ -49,6 +49,11 @@ class PlayerSession : public QObject {
   // What is under way before playing (a link being resolved by yt-dlp), for
   // the user; empty when nothing is.
   Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+  // The current entry when it is a page link (YouTube…), for "download what
+  // plays", and its name; empty otherwise.
+  Q_PROPERTY(QUrl currentLink READ currentLink NOTIFY currentLinkChanged)
+  Q_PROPERTY(
+      QString currentLinkName READ currentLinkName NOTIFY currentLinkChanged)
 
  public:
   explicit PlayerSession(QObject* parent = nullptr);
@@ -86,6 +91,9 @@ class PlayerSession : public QObject {
   // Loads the current entry paused at its saved position (app start).
   Q_INVOKABLE void resume();
 
+  QUrl currentLink() const;
+  QString currentLinkName() const;
+
  signals:
   void playerChanged();
   void playlistChanged();
@@ -93,6 +101,7 @@ class PlayerSession : public QObject {
   void videoShapeChanged();
   void imageChanged();
   void statusChanged();
+  void currentLinkChanged();
   // A link couldn't be opened; message says why (yt-dlp's words).
   void linkFailed(const QString& message);
   // A video the user chose to play (play(), open()) is wide; once per load.
