@@ -28,6 +28,7 @@ A versão com a posição ao reabrir e a pasta numa consulta só (2026-10-15) es
 - [ ] **Tema cinza** (2026-10-16, no lugar do verde): destaques, ícones, brilho da barra; item atual em branco.
 - [ ] **Estilo Material**: menus, abas das configurações (linha que desliza), botões e barra de controles do mesmo tamanho de antes.
 - [ ] **Barra de controles em pé** (2026-10-16, compilada e instalada pelo usuário): barra de progresso na largura toda com os tempos embaixo; uma linha com ☰, velocidade (lista), anterior, play, próximo, volume (barra vertical ao tocar), ⚙, tela cheia e playlist. Deitado, o layout de antes com barras mais grossas.
+- [ ] **Playlist como gaveta da direita** (2026-10-16), com busca, ordenar (nome, duração) e lixeira (pede confirmação). Navegador com busca e ordenar (nome, data, tamanho). Botão "i" no lugar da engrenagem; o painel só tem o Info (abas Tracks e Theme removidas).
 - [ ] **Prévia ao arrastar a barra de progresso:** bolha com o quadro e o tempo acima do dedo; o vídeo só pula ao soltar.
 - [ ] **Janela de URL** cabendo na tela, com o teclado já aberto; Enter abre o link.
 - [ ] **Vídeo em pé não entra em tela cheia sozinho**, e sai dela se a tela cheia tinha sido automática.
@@ -55,7 +56,9 @@ Compilada e testada só num container na nuvem, sem GPU (ver "Linux desktop buil
 - [x] **`yt-dlp` embutido no app, fase 1: tocar links** (2026-10-16, `LinkResolver`): um link do YouTube (e de outros sites) colado na janela de URL é resolvido e toca; título e duração vão para a playlist. Testado no celular: 29,5 s para resolver, tocou.
 - [ ] **YouTube em HD:** hoje vem 360p (formato 18, o único com vídeo e áudio juntos). Opções: uma playlist HLS local juntando as URLs de vídeo e áudio (o FFmpeg do Qt tem HLS, não DASH); ou trocar o player pelo libmpv (sugestão do usuário: o mpv já integra o yt-dlp e toca vídeo e áudio separados).
 - [ ] **Resolver mais rápido:** 29,5 s por link. Ver onde vai o tempo (Python subindo, YouTube, desafios de JavaScript no QuickJS) e se `--extractor-args` ou outro cliente do YouTube ajudam.
-- [ ] **Baixar com o yt-dlp** (fase 2): precisa do AAR `ffmpeg` da biblioteca (+35 MB) para juntar vídeo e áudio; progresso pelo callback do `execute`.
+- [x] **Baixar com o yt-dlp** (fase 2, 2026-10-16): aba Downloads na gaveta de arquivos (`DownloadManager`, thread própria, um por vez), progresso pelo callback do `execute` (`YtDlpLines.java`). Falta testar no celular (o callback de progresso e o `--print-to-file` só foram vistos com um yt-dlp falso no Xvfb).
+- [x] **Downloads em HD, serviço, "baixar o que está tocando", lista salva** (2026-10-17). Falta testar no celular: HD com junção pelo FFmpeg, a notificação (pedido de permissão no Android 13+), o download seguindo com a tela apagada, e retomar a fila depois de reabrir o app.
+- [x] **Liberar os Firefox** (feito em 2026-10-17): em 2026-10-16 eu os suspendi à mão (`pm suspend`) durante um build que morreu; conferir com Shizuku/adb e rodar `pm unsuspend` em `org.mozilla.firefox`, `firefox_beta`, `fenix` e `focus`, e voltar `settings put system high_performance_mode_on 0`.
 - [ ] **Miniatura de links:** usar a `thumbnail` que o yt-dlp devolve (baixar com `QNetworkAccessManager` para o cache de miniaturas).
 - [ ] **yt-dlp no build do Termux:** `pkg install yt-dlp` (o `yt-dlp-ejs` já está instalado).
 - [ ] **Miniaturas de links `http`:** o Android bloqueia o download sem criptografia que o `MediaMetadataRetriever` faz (o FFmpeg toca normalmente). Liberar cleartext no manifest ou tirar a miniatura pelo FFmpeg.

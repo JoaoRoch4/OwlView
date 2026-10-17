@@ -15,13 +15,18 @@ import io.qt.filenameprovider
 // TreeView as in Qt's File System Explorer example (FileSystemView.qml, its
 // folder icons colored the same way). A tap opens a folder in place or plays
 // a file; "+" adds a file or a whole folder to the playlist; holding a folder
-// shows it alone, holding a video's thumbnail previews its scenes. Translucent
-// like the playlist panel, it slides in from the left edge, as a drawer (the
-// playback bar's ☰ button).
+// shows it alone, holding a video's thumbnail previews its scenes. A second
+// tab saves links (DownloadsView, DownloadManager). Translucent like the
+// playlist panel, it slides in from the left edge, as a drawer (the playback
+// bar's ☰ button).
 Rectangle {
     id: root
 
     required property ScenePreview preview
+    // The page link playing and its name (PlayerSession), for the Downloads
+    // tab.
+    property url playingLink
+    property string playingLinkName
     property bool open: false
     // 0 shown, 1 out of the screen.
     property real slideOut: open ? 0 : 1
@@ -42,7 +47,8 @@ Rectangle {
     radius: 16
     topLeftRadius: 0
     bottomLeftRadius: 0
-    color: Qt.rgba(0.07, 0.07, 0.09, 0.85)
+    // Nearly opaque: a full-height drawer over the playback bar.
+    color: Qt.rgba(0.07, 0.07, 0.09, 0.94)
 
     Behavior on slideOut {
         NumberAnimation {
@@ -59,6 +65,11 @@ Rectangle {
 
     FileBrowser {
         id: browser
+    }
+
+    // Lives with the panel, so downloads go on while it is closed.
+    DownloadManager {
+        id: downloadManager
     }
 
     ColumnLayout {
@@ -78,6 +89,7 @@ Rectangle {
             }
 
             ToolButton {
+                visible: tabs.currentIndex === 0
                 text: "↑"
                 font.pixelSize: 22
                 enabled: browser.canGoUp
@@ -85,50 +97,85 @@ Rectangle {
                 onClicked: browser.goUp()
             }
 
-            Label {
+            Item {
                 Layout.fillWidth: true
-                text: browser.folderName
-                color: "white"
-                font.pixelSize: 20
-                elide: Text.ElideMiddle
             }
 
             ToolButton {
+                visible: tabs.currentIndex === 0
                 text: qsTr("URL")
                 font.pixelSize: 14
                 Material.foreground: "white"
                 onClicked: root.urlRequested()
             }
 
+            // The order of the files (FileBrowser::sortBy, kept for the next
+            // run); folders come first.
+            CustomButton {
+                visible: browser.hasAccess && tabs.currentIndex === 0
+                icon.source: ControlImages.iconSource("Sort_Icon")
+                onClicked: sortMenu.popup()
+
+                Menu {
+                    id: sortMenu
+
+                    MenuItem {
+                        text: qsTr("Name, A to Z")
+                        onTriggered: browser.sortBy(FileBrowser.ByName, true)
+                    }
+                    MenuItem {
+                        text: qsTr("Name, Z to A")
+                        onTriggered: browser.sortBy(FileBrowser.ByName, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Newest first")
+                        onTriggered: browser.sortBy(FileBrowser.ByDate, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Oldest first")
+                        onTriggered: browser.sortBy(FileBrowser.ByDate, true)
+                    }
+                    MenuItem {
+                        text: qsTr("Largest first")
+                        onTriggered: browser.sortBy(FileBrowser.BySize, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Smallest first")
+                        onTriggered: browser.sortBy(FileBrowser.BySize, true)
+                    }
+                }
+            }
+
             // The whole folder on show goes to the playlist.
             CustomButton {
-                visible: browser.hasAccess
+                visible: browser.hasAccess && tabs.currentIndex === 0
                 icon.source: ControlImages.iconSource("Add_folder")
                 onClicked: root.addChosen(browser.folderUrl)
             }
+
+            // The downloads that are over leave the list (not their files).
+            CustomButton {
+                visible: tabs.currentIndex === 1 && downloadManager.hasFinished
+                icon.source: ControlImages.iconSource("Trash_Icon")
+                onClicked: downloadManager.clearFinished()
+            }
         }
 
-        // The storage and its usual folders.
-        ListView {
+        TabBar {
+            id: tabs
+
             Layout.fillWidth: true
-            Layout.preferredHeight: 36
-            visible: browser.hasAccess
-            orientation: ListView.Horizontal
-            spacing: 6
-            clip: true
-            model: browser.places
+            // The current tab white, the other grey, over the panel's color.
+            Material.background: "transparent"
+            Material.accent: "white"
+            Material.foreground: "#9a9a9a"
 
-            delegate: Button {
-                required property var modelData
-
-                height: 36
-                topInset: 0
-                bottomInset: 0
-                flat: true
-                text: modelData.name
-                font.pixelSize: 14
-                Material.foreground: "white"
-                onClicked: browser.openFolder(modelData.path)
+            TabButton {
+                text: qsTr("Files")
+            }
+            TabButton {
+                text: downloadManager.active > 0 ? qsTr("Downloads (%1)").arg(downloadManager.active)
+                                           : qsTr("Downloads")
             }
         }
 
@@ -164,109 +211,172 @@ Rectangle {
             }
         }
 
-        TreeView {
-            id: tree
-
+        // Once there is access: the files, or the downloads.
+        StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: browser.hasAccess
-            clip: true
-            model: browser
-            rootIndex: browser.rootIndex
-            boundsBehavior: Flickable.StopAtBounds
+            currentIndex: tabs.currentIndex
 
-            delegate: Item {
-                id: entry
+            // Files.
+            ColumnLayout {
+                spacing: 8
 
-                required property TreeView treeView
-                required property bool expanded
-                required property int depth
-                required property int row
-                required property url url
-                required property string kind
-                required property url thumbnail
-                required property string fileName
-                readonly property bool folder: kind === "folder"
-
-                implicitWidth: tree.width
-                implicitHeight: 64
-
-                TapHandler {
-                    // A hold is not a tap: it shows a folder alone, or (on a
-                    // video's thumbnail) previews its scenes.
-                    longPressThreshold: 0.2
-                    onTapped: {
-                        if (entry.folder) {
-                            entry.treeView.toggleExpanded(entry.row)
-                        } else {
-                            root.fileChosen(entry.url)
-                        }
-                    }
-                    onLongPressed: {
-                        if (entry.folder) {
-                            browser.openFolderAt(entry.treeView.index(entry.row, 0))
-                        }
-                    }
+                // The folder on show, on a line of its own: the header's
+                // buttons left it no room on a phone.
+                Label {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 8
+                    text: browser.folderName
+                    color: "white"
+                    font.pixelSize: 20
+                    font.bold: true
+                    elide: Text.ElideMiddle
                 }
 
-                RowLayout {
-                    anchors.fill: entry
-                    anchors.leftMargin: 4 + entry.depth * 20
-                    anchors.rightMargin: 4
-                    spacing: 10
+                // The storage and its usual folders.
+                ListView {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 36
+                    orientation: ListView.Horizontal
+                    spacing: 6
+                    clip: true
+                    model: browser.places
 
-                    Item {
-                        Layout.preferredWidth: 96
-                        Layout.preferredHeight: 54
+                    delegate: Button {
+                        required property var modelData
 
-                        Image {
-                            id: folderIcon
-
-                            anchors.centerIn: parent
-                            visible: false
-                            source: entry.expanded ? "icons/folder_open.svg" : "icons/folder_closed.svg"
-                            sourceSize.width: 40
-                            sourceSize.height: 40
-                        }
-
-                        // The example's way: its icons are drawn in currentColor,
-                        // colored here.
-                        MultiEffect {
-                            anchors.fill: folderIcon
-                            source: folderIcon
-                            visible: entry.folder
-                            colorization: 1.0
-                            brightness: 1.0
-                            colorizationColor: entry.expanded ? "white" : Config.highlightColor
-                        }
-
-                        SceneThumbnail {
-                            anchors.fill: parent
-                            visible: !entry.folder
-                            source: entry.url
-                            thumbnail: entry.thumbnail
-                            preview: root.preview
-                            icon: Images.iconSource(entry.kind === "audio" ? "Music_Icon" : "Movie_Icon")
-                        }
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        text: entry.fileName
-                        color: "white"
-                        font.pixelSize: 15
-                        wrapMode: Text.Wrap
-                        maximumLineCount: 2
-                        elide: Text.ElideRight
-                    }
-
-                    ToolButton {
-                        text: "+"
-                        font.pixelSize: 22
+                        height: 36
+                        topInset: 0
+                        bottomInset: 0
+                        flat: true
+                        text: modelData.name
+                        font.pixelSize: 14
                         Material.foreground: "white"
-                        onClicked: root.addChosen(entry.url)
+                        onClicked: browser.openFolder(modelData.path)
                     }
                 }
+
+                // The files whose name holds the text; folders stay, to look
+                // inside.
+                SearchField {
+                    Layout.fillWidth: true
+                    placeholderText: qsTr("Search the files")
+                    onTextChanged: browser.search = text
+                }
+
+                TreeView {
+                    id: tree
+
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: browser
+                    rootIndex: browser.rootIndex
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    delegate: Item {
+                        id: entry
+
+                        required property TreeView treeView
+                        required property bool expanded
+                        required property int depth
+                        required property int row
+                        required property url url
+                        required property string kind
+                        required property url thumbnail
+                        required property string fileName
+                        readonly property bool folder: kind === "folder"
+
+                        implicitWidth: tree.width
+                        implicitHeight: 64
+
+                        TapHandler {
+                            // A hold is not a tap: it shows a folder alone, or (on a
+                            // video's thumbnail) previews its scenes.
+                            longPressThreshold: 0.2
+                            onTapped: {
+                                if (entry.folder) {
+                                    entry.treeView.toggleExpanded(entry.row)
+                                } else {
+                                    root.fileChosen(entry.url)
+                                }
+                            }
+                            onLongPressed: {
+                                if (entry.folder) {
+                                    browser.openFolderAt(entry.treeView.index(entry.row, 0))
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            anchors.fill: entry
+                            anchors.leftMargin: 4 + entry.depth * 20
+                            anchors.rightMargin: 4
+                            spacing: 10
+
+                            Item {
+                                Layout.preferredWidth: 96
+                                Layout.preferredHeight: 54
+
+                                Image {
+                                    id: folderIcon
+
+                                    anchors.centerIn: parent
+                                    visible: false
+                                    source: entry.expanded ? "icons/folder_open.svg" : "icons/folder_closed.svg"
+                                    sourceSize.width: 40
+                                    sourceSize.height: 40
+                                }
+
+                                // The example's way: its icons are drawn in currentColor,
+                                // colored here.
+                                MultiEffect {
+                                    anchors.fill: folderIcon
+                                    source: folderIcon
+                                    visible: entry.folder
+                                    colorization: 1.0
+                                    brightness: 1.0
+                                    colorizationColor: entry.expanded ? "white" : Config.highlightColor
+                                }
+
+                                SceneThumbnail {
+                                    anchors.fill: parent
+                                    visible: !entry.folder
+                                    source: entry.url
+                                    thumbnail: entry.thumbnail
+                                    preview: root.preview
+                                    icon: Images.iconSource(entry.kind === "audio" ? "Music_Icon" : "Movie_Icon")
+                                }
+                            }
+
+                            Label {
+                                Layout.fillWidth: true
+                                text: entry.fileName
+                                color: "white"
+                                font.pixelSize: 15
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                            }
+
+                            ToolButton {
+                                text: "+"
+                                font.pixelSize: 22
+                                Material.foreground: "white"
+                                onClicked: root.addChosen(entry.url)
+                            }
+                        }
+                    }
+                }
+            }
+
+            DownloadsView {
+                downloads: downloadManager
+                playingLink: root.playingLink
+                playingLinkName: root.playingLinkName
+                onFileChosen: file => root.fileChosen(file)
+                onAddChosen: file => root.addChosen(file)
             }
         }
     }

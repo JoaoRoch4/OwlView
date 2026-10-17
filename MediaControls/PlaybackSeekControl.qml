@@ -21,7 +21,7 @@ Item {
     // The narrow layout.
     property bool compact: false
     property alias fullScreenButton: fullScreenButton
-    property alias settingsButton: settingsButton
+    property alias infoButton: infoButton
     readonly property bool isMediaSliderPressed: wideSlider.pressed || narrowSlider.pressed
     property alias showSeeker: showSeekerAnim
     property alias hideSeeker: hideSeekerAnim
@@ -96,8 +96,8 @@ Item {
         }
 
         CustomButton {
-            id: settingsButton
-            icon.source: ControlImages.iconSource("Settings_Icon")
+            id: infoButton
+            icon.source: ControlImages.iconSource("Info_Icon")
         }
 
         CustomButton {

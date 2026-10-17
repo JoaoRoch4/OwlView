@@ -36,6 +36,9 @@ class FileBrowser : public QFileSystemModel {
   // desktop also the XDG user dirs and the mounted disks.
   Q_PROPERTY(QVariantList places READ places CONSTANT)
   Q_PROPERTY(bool hasAccess READ hasAccess NOTIFY hasAccessChanged)
+  // Only the files whose name holds this (any case); folders all stay, so
+  // the search goes on inside them.
+  Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
 
  public:
   enum Role {
@@ -46,7 +49,15 @@ class FileBrowser : public QFileSystemModel {
     kThumbnailRole,
   };
 
+  // Not kByName: QML only reaches enum values that start with a capital.
+  enum SortKey { ByName, ByDate, BySize };
+  Q_ENUM(SortKey)
+
   explicit FileBrowser(QObject* parent = nullptr);
+
+  // The phone's shared storage (/storage/emulated/0): Android's, or Termux's
+  // (the folder that holds the Movies one); on a desktop the home folder.
+  static QString storagePath();
 
   int columnCount(const QModelIndex& parent = QModelIndex()) const override;
   QVariant data(const QModelIndex& index, int role) const override;
@@ -58,16 +69,22 @@ class FileBrowser : public QFileSystemModel {
   bool canGoUp() const;
   QVariantList places() const { return places_; }
   bool hasAccess() const { return has_access_; }
+  QString search() const { return search_; }
+  void setSearch(const QString& search);
 
   // Shows path's contents; it is remembered for the next run.
   Q_INVOKABLE void openFolder(const QString& path);
   Q_INVOKABLE void openFolderAt(const QModelIndex& index);
   Q_INVOKABLE void goUp();
   Q_INVOKABLE void requestAccess();
+  // Folders first, then files by name, date (modified) or size; kept for the
+  // next run.
+  Q_INVOKABLE void sortBy(SortKey key, bool ascending);
 
  signals:
   void folderChanged();
   void hasAccessChanged();
+  void searchChanged();
 
  private:
   // Lists folder_ once there is access: before, a listing would be cached
@@ -82,6 +99,7 @@ class FileBrowser : public QFileSystemModel {
   QPersistentModelIndex root_index_;  // Rows above it may move.
   QVariantList places_;
   bool has_access_ = false;
+  QString search_;
   QSettings settings_;
   mutable Thumbnailer thumbnailer_;
   mutable QSet<QUrl> asked_;  // Thumbnails requested.

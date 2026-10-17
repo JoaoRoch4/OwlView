@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef DOWNLOADMANAGER_H
+#define DOWNLOADMANAGER_H
+
+#include <qqmlregistration.h>
+
+#include <QAbstractListModel>
+#include <QByteArray>
+#include <QHash>
+#include <QList>
+#include <QModelIndex>
+#include <QMutex>
+#include <QSet>
+#include <QSettings>
+#include <QString>
+#include <QThread>
+#include <QUrl>
+#include <QVariant>
+#include <QWaitCondition>
+#include <functional>
+
+// The file browser's Downloads tab: page links (YouTube and the other sites
+// yt-dlp knows) saved as files in the storage's Download folder, through
+// yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
+// MP4 by youtubedl-android's FFmpeg). One download at a time, on a thread of
+// its own: playing a link (LinkResolver, on another) never waits for one. A
+// list model of the downloads, newest first, with their progress; kept for
+// the next run, which takes up those left unfinished. On Android a foreground
+// service (DownloadService.java) keeps the app alive meanwhile, with the
+// progress in a notification.
+class DownloadManager : public QAbstractListModel {
+  Q_OBJECT
+  QML_ELEMENT
+  // Where the files go, and its name for the user.
+  Q_PROPERTY(QUrl folder READ folder CONSTANT)
+  Q_PROPERTY(QString folderName READ folderName CONSTANT)
+  // The downloads waiting or in progress.
+  Q_PROPERTY(int active READ active NOTIFY countsChanged)
+  // Whether any is over (done, failed or cancelled), to clear.
+  Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged)
+  // For the downloads to come; kept for the next run.
+  Q_PROPERTY(
+      Quality quality READ quality WRITE setQuality NOTIFY qualityChanged)
+
+ public:
+  enum Role {
+    kTitleRole = Qt::UserRole + 1,
+    kStatusRole,    // Status.
+    kProgressRole,  // 0 to 1; -1 while unknown.
+    kDetailRole,    // Under the title: size and speed, the error…
+    kFileRole,      // The saved file, once done.
+  };
+
+  // Not kQueued: QML only reaches enum values that start with a capital.
+  enum Status { Queued, Running, Done, Failed, Cancelled };
+  Q_ENUM(Status)
+  // The tallest video wanted (H.264 and AAC preferred, which the phone
+  // decodes in hardware), or the audio alone.
+  enum Quality { Up1080, Up720, Up480, AudioOnly };
+  Q_ENUM(Quality)
+
+  explicit DownloadManager(QObject* parent = nullptr);
+  ~DownloadManager() override;
+
+  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+  QVariant data(const QModelIndex& index, int role) const override;
+  QHash<int, QByteArray> roleNames() const override;
+
+  QUrl folder() const { return QUrl::fromLocalFile(folder_); }
+  QString folderName() const;
+  int active() const;
+  bool hasFinished() const;
+  Quality quality() const { return quality_; }
+  void setQuality(Quality quality);
+
+  // Queues text if it is an http(s) link; false if it isn't.
+  Q_INVOKABLE bool download(const QString& text);
+  // Stops a download waiting or in progress; its partial file goes.
+  Q_INVOKABLE void cancel(int row);
+  // Takes a download off the list, cancelled first; a saved file stays.
+  Q_INVOKABLE void remove(int row);
+  Q_INVOKABLE void clearFinished();
+
+ signals:
+  void countsChanged();
+  void qualityChanged();
+
+ private:
+  struct Entry {
+    int id = 0;
+    QUrl page;
+    QString title;  // The link's, until yt-dlp names the file.
+    Status status = Queued;
+    Quality quality = Up1080;
+    double progress = -1;
+    QString detail;
+    QUrl file;
+  };
+  struct Job {
+    int id = 0;
+    QUrl page;
+    Quality quality = Up1080;
+  };
+  struct Outcome {
+    QString file;   // The saved file's path.
+    QString error;  // Empty when it worked.
+    bool cancelled = false;
+  };
+
+  void run();  // The download thread.
+  Outcome fetch(const Job& job);
+  // Applies change to download id's entry on the GUI thread, from any thread;
+  // nothing once it is cancelled or off the list.
+  void post(int id, std::function<void(Entry&)> change);
+  void finish(int id, const Outcome& outcome);
+  int rowOf(int id) const;
+  // Hands entry to the download thread.
+  void enqueue(const Entry& entry);
+  // The list, for the next run.
+  void save();
+  void load();
+  // DownloadService: on while any download is waiting or under way, its
+  // notification showing the one under way.
+  void updateService();
+
+  QString folder_;
+  QList<Entry> entries_;
+  int next_id_ = 1;
+  Quality quality_ = Up1080;
+  QSettings settings_;
+  bool service_on_ = false;
+
+  QThread* thread_ = nullptr;
+  QMutex mutex_;  // Guards what follows, shared with the thread.
+  QWaitCondition wake_;
+  QList<Job> queue_;
+  int running_ = 0;  // The job in progress' id; 0 for none.
+  QSet<int> cancelled_;
+  bool quit_ = false;
+};
+
+#endif  // DOWNLOADMANAGER_H

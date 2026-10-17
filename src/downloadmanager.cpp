@@ -1,0 +1,553 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "downloadmanager.h"
+
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QLocale>
+#include <QMetaObject>
+#include <QMutexLocker>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QStringList>
+#include <QTimer>
+#include <QVariantList>
+#include <QVariantMap>
+#include <algorithm>
+#include <utility>
+
+#include "filebrowser.h"
+#include "ytdlp.h"
+
+#ifdef Q_OS_ANDROID
+#include <QCoreApplication>
+#include <QJniEnvironment>
+#include <QJniObject>
+#endif
+
+namespace {
+
+// The file's name in the folder: the title, cut to 150 bytes, and the video's
+// id, so two videos of the same name don't clash.
+constexpr char kOutput[] = "%(title).150B [%(id)s].%(ext)s";
+// Progress at most this often, besides each new percent.
+constexpr qint64 kPostIntervalMs = 500;
+
+QString processId(int id) { return QStringLiteral("download-%1").arg(id); }
+
+// yt-dlp's format for a quality: the best video up to that height in H.264
+// with AAC audio (what the phone decodes in hardware, and what an MP4 holds
+// best), else any codec up to it, else one file with both, else anything.
+// The audio alone: M4A (AAC) first.
+QString formatFor(DownloadManager::Quality quality) {
+  if (quality == DownloadManager::AudioOnly) {
+    return QStringLiteral("ba[ext=m4a]/ba/b");
+  }
+  const int height = quality == DownloadManager::Up1080  ? 1080
+                     : quality == DownloadManager::Up720 ? 720
+                                                         : 480;
+  return QStringLiteral(
+             "bv*[height<=%1][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=%1]+ba/"
+             "b[height<=%1]/b")
+      .arg(height);
+}
+
+#ifdef Q_OS_ANDROID
+
+// android/src/com/example/qtmediaplayer/DownloadService.java.
+constexpr char kService[] = "com/example/qtmediaplayer/DownloadService";
+
+QJniObject context() {
+  return QJniObject(QNativeInterface::QAndroidApplication::context().object());
+}
+
+// Android 13 and later show a foreground service's notification only with
+// POST_NOTIFICATIONS granted: asked once, at the first download.
+void askForNotifications() {
+  static bool asked = false;
+  if (asked || QNativeInterface::QAndroidApplication::sdkVersion() < 33) {
+    return;
+  }
+  asked = true;
+  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
+    const QJniObject activity = context();
+    const QJniObject permission =
+        QJniObject::fromString("android.permission.POST_NOTIFICATIONS");
+    if (activity.callMethod<jint>("checkSelfPermission",
+                                  "(Ljava/lang/String;)I",
+                                  permission.object<jstring>()) == 0) {
+      return;  // PERMISSION_GRANTED.
+    }
+    QJniEnvironment env;
+    const jobjectArray permissions = env->NewObjectArray(
+        1, env.findClass("java/lang/String"), permission.object<jstring>());
+    activity.callMethod<void>("requestPermissions", "([Ljava/lang/String;I)V",
+                              permissions, jint(1));
+    env->DeleteLocalRef(permissions);
+  });
+}
+
+#endif
+
+// The storage's Download folder (the file browser's "Download" place); else
+// the system's.
+QString downloadFolder() {
+  const QString folder =
+      FileBrowser::storagePath() + QLatin1String("/Download");
+  return QFileInfo(folder).isDir() ? folder
+                                   : QStandardPaths::writableLocation(
+                                         QStandardPaths::DownloadLocation);
+}
+
+// What the user calls a file yt-dlp writes ("Title [id].f18.mp4"): its title.
+QString titleOf(const QString& path) {
+  static const QRegularExpression kFormatId(QStringLiteral(R"(\.f[\w-]+$)"));
+  static const QRegularExpression kVideoId(QStringLiteral(R"(\s\[[^\]]+\]$)"));
+  QString name = QFileInfo(path).completeBaseName();
+  name.remove(kFormatId);
+  name.remove(kVideoId);
+  return name;
+}
+
+// The size, speed and time left in a progress line of yt-dlp's
+// ("[download]  12.3% of ~  45.67MiB at  1.23MiB/s ETA 00:30"), worded.
+QString progressText(int percent, const QString& size, const QString& speed,
+                     const QString& eta) {
+  const auto known = [](const QString& value) {
+    return !value.isEmpty() && !value.startsWith(QLatin1String("Unknown"));
+  };
+  QStringList parts{
+      known(size) ? DownloadManager::tr("%1% of %2").arg(percent).arg(size)
+                  : QStringLiteral("%1%").arg(percent)};
+  if (known(speed)) parts.append(speed);
+  if (known(eta)) parts.append(DownloadManager::tr("%1 left").arg(eta));
+  return parts.join(QStringLiteral(" · "));
+}
+
+}  // namespace
+
+DownloadManager::DownloadManager(QObject* parent)
+    : QAbstractListModel(parent), folder_(downloadFolder()) {
+  settings_.beginGroup("downloads");
+  quality_ = Quality(settings_.value("quality", Up1080).toInt());
+  load();
+  thread_ = QThread::create([this] { run(); });
+  thread_->start();
+  // Those left unfinished last time go on: the service, once the window is up.
+  QTimer::singleShot(0, this, &DownloadManager::updateService);
+}
+
+DownloadManager::~DownloadManager() {
+  int running = 0;
+  {
+    const QMutexLocker lock(&mutex_);
+    quit_ = true;
+    queue_.clear();
+    running = running_;
+    if (running) cancelled_.insert(running);
+  }
+  // Or closing the app would wait for the download to end.
+  if (running) ytdlp::cancel(processId(running));
+  wake_.wakeOne();
+  thread_->wait();
+  delete thread_;
+}
+
+int DownloadManager::rowCount(const QModelIndex& parent) const {
+  return parent.isValid() ? 0 : int(entries_.size());
+}
+
+QVariant DownloadManager::data(const QModelIndex& index, int role) const {
+  if (!checkIndex(index, CheckIndexOption::IndexIsValid)) return QVariant();
+  const Entry& entry = entries_.at(index.row());
+  switch (role) {
+    case Qt::DisplayRole:
+    case kTitleRole:
+      return entry.title;
+    case kStatusRole:
+      return int(entry.status);
+    case kProgressRole:
+      return entry.progress;
+    case kDetailRole:
+      return entry.detail;
+    case kFileRole:
+      return entry.file;
+    default:
+      return QVariant();
+  }
+}
+
+QHash<int, QByteArray> DownloadManager::roleNames() const {
+  return {{kTitleRole, "title"},
+          {kStatusRole, "status"},
+          {kProgressRole, "progress"},
+          {kDetailRole, "detail"},
+          {kFileRole, "file"}};
+}
+
+QString DownloadManager::folderName() const {
+  return QFileInfo(folder_).fileName();
+}
+
+int DownloadManager::active() const {
+  return int(
+      std::count_if(entries_.cbegin(), entries_.cend(), [](const Entry& entry) {
+        return entry.status == Queued || entry.status == Running;
+      }));
+}
+
+bool DownloadManager::hasFinished() const { return active() < entries_.size(); }
+
+void DownloadManager::setQuality(Quality quality) {
+  if (quality == quality_) return;
+  quality_ = quality;
+  settings_.setValue("quality", int(quality_));
+  emit qualityChanged();
+}
+
+bool DownloadManager::download(const QString& text) {
+  const QUrl page(text.trimmed(), QUrl::StrictMode);
+  if (!page.isValid() || page.host().isEmpty() ||
+      (page.scheme() != QLatin1String("http") &&
+       page.scheme() != QLatin1String("https"))) {
+    return false;
+  }
+  Entry entry;
+  entry.id = next_id_++;
+  entry.page = page;
+  entry.title = page.toDisplayString();
+  entry.quality = quality_;
+  entry.detail = tr("Waiting");
+  beginInsertRows(QModelIndex(), 0, 0);
+  entries_.prepend(entry);
+  endInsertRows();
+  enqueue(entry);
+  save();
+  emit countsChanged();
+#ifdef Q_OS_ANDROID
+  askForNotifications();
+#endif
+  updateService();
+  return true;
+}
+
+void DownloadManager::enqueue(const Entry& entry) {
+  {
+    const QMutexLocker lock(&mutex_);
+    queue_.append({entry.id, entry.page, entry.quality});
+  }
+  wake_.wakeOne();
+}
+
+void DownloadManager::cancel(int row) {
+  if (row < 0 || row >= entries_.size()) return;
+  Entry& entry = entries_[row];
+  if (entry.status != Queued && entry.status != Running) return;
+  bool running = false;
+  {
+    const QMutexLocker lock(&mutex_);
+    queue_.removeIf([&entry](const Job& job) { return job.id == entry.id; });
+    running = running_ == entry.id;
+    if (running) cancelled_.insert(entry.id);
+  }
+  if (running) ytdlp::cancel(processId(entry.id));
+  entry.status = Cancelled;
+  entry.progress = -1;
+  entry.detail = tr("Cancelled");
+  emit dataChanged(index(row), index(row));
+  save();
+  emit countsChanged();
+  updateService();
+}
+
+void DownloadManager::remove(int row) {
+  if (row < 0 || row >= entries_.size()) return;
+  cancel(row);
+  beginRemoveRows(QModelIndex(), row, row);
+  entries_.removeAt(row);
+  endRemoveRows();
+  save();
+  emit countsChanged();
+}
+
+void DownloadManager::clearFinished() {
+  for (int row = int(entries_.size()) - 1; row >= 0; --row) {
+    const Status status = entries_.at(row).status;
+    if (status == Queued || status == Running) continue;
+    beginRemoveRows(QModelIndex(), row, row);
+    entries_.removeAt(row);
+    endRemoveRows();
+  }
+  save();
+  emit countsChanged();
+}
+
+void DownloadManager::run() {
+  for (;;) {
+    Job job;
+    {
+      QMutexLocker lock(&mutex_);
+      while (!quit_ && queue_.isEmpty()) wake_.wait(&mutex_);
+      if (quit_) return;
+      job = queue_.takeFirst();
+      running_ = job.id;
+    }
+    Outcome outcome = fetch(job);
+    {
+      const QMutexLocker lock(&mutex_);
+      running_ = 0;
+      if (cancelled_.remove(job.id)) outcome.cancelled = true;
+    }
+    QMetaObject::invokeMethod(
+        this, [this, id = job.id, outcome] { finish(id, outcome); },
+        Qt::QueuedConnection);
+  }
+}
+
+DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
+  Outcome outcome;
+  post(job.id, [](Entry& entry) {
+    entry.status = Running;
+    entry.detail = tr("Starting…");
+  });
+  outcome.error = ytdlp::prepare([this, id = job.id](const QString& status) {
+    post(id, [status](Entry& entry) { entry.detail = status; });
+  });
+  if (!outcome.error.isEmpty()) return outcome;
+  {
+    const QMutexLocker lock(&mutex_);
+    if (cancelled_.contains(job.id)) return outcome;  // While yt-dlp got ready.
+  }
+
+  // yt-dlp writes in a folder of its own in the cache, and moves the file to
+  // the Download folder once whole: the folder never holds a partial file.
+  const QString work =
+      QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
+      QStringLiteral("/downloads/%1").arg(job.id);
+  QDir(work).removeRecursively();
+  const QString path_file = work + QLatin1String("/path.txt");
+
+  // On the thread that reads yt-dlp's output. HD comes in two parts, the
+  // video then the audio, each from 0 to 100%, then joined.
+  int posted_percent = -1;
+  int part = 0;
+  QElapsedTimer since_post;
+  const auto on_line = [this, id = job.id, &posted_percent, &part,
+                        &since_post](const QString& line) {
+    static const QRegularExpression kDestination(
+        QStringLiteral(R"(^\[download\] Destination: (.+)$)"));
+    static const QRegularExpression kAlready(
+        QStringLiteral(R"(^\[download\] (.+) has already been downloaded)"));
+    static const QRegularExpression kProgress(
+        QStringLiteral(R"(^\[download\]\s+([\d.]+)%(?:\s+of\s+~?\s*(\S+))?)"
+                       R"((?:\s+at\s+(\S+))?(?:\s+ETA\s+(\S+))?)"));
+    if (const auto destination = kDestination.match(line);
+        destination.hasMatch()) {
+      ++part;
+      posted_percent = -1;
+      post(id, [title = titleOf(destination.captured(1))](Entry& entry) {
+        entry.title = title;
+        entry.progress = 0;
+      });
+    } else if (const auto already = kAlready.match(line); already.hasMatch()) {
+      post(id, [title = titleOf(already.captured(1))](Entry& entry) {
+        entry.title = title;
+        entry.progress = 1;
+      });
+    } else if (line.startsWith(QLatin1String("[Merger]"))) {
+      post(id, [](Entry& entry) {
+        entry.progress = -1;
+        entry.detail = tr("Joining video and audio…");
+      });
+    } else if (line.startsWith(QLatin1String("[MoveFiles]"))) {
+      post(id, [](Entry& entry) {
+        entry.progress = -1;
+        entry.detail = tr("Saving…");
+      });
+    } else if (const auto report = kProgress.match(line); report.hasMatch()) {
+      const double percent = report.captured(1).toDouble();
+      if (int(percent) == posted_percent && since_post.isValid() &&
+          since_post.elapsed() < kPostIntervalMs) {
+        return;
+      }
+      posted_percent = int(percent);
+      since_post.start();
+      QString detail = progressText(int(percent), report.captured(2),
+                                    report.captured(3), report.captured(4));
+      if (part > 1) detail = tr("Part %1: %2").arg(part).arg(detail);
+      post(id, [progress = percent / 100,
+                detail = std::move(detail)](Entry& entry) {
+        entry.progress = progress;
+        entry.detail = detail;
+      });
+    }
+  };
+  const ytdlp::Run run = ytdlp::run(
+      job.page,
+      {QStringLiteral("--no-playlist"), QStringLiteral("-f"),
+       formatFor(job.quality),
+       // Video and audio joined (by FFmpeg) into an MP4, which every player
+       // opens.
+       QStringLiteral("--merge-output-format"), QStringLiteral("mp4"),
+       // Each progress report on a line of its own (QProcess reads lines).
+       QStringLiteral("--newline"),
+       // Dated today, not on the video's upload: newest first in the browser.
+       QStringLiteral("--no-mtime"),
+       // Android's shared storage refuses names with :*?"<>|.
+       QStringLiteral("--windows-filenames"), QStringLiteral("-P"),
+       QStringLiteral("home:") + folder_, QStringLiteral("-P"),
+       QStringLiteral("temp:") + work, QStringLiteral("-o"),
+       QString::fromUtf8(kOutput),
+       // Where it went, once moved. Not --print, which would silence the
+       // progress (it implies --quiet).
+       QStringLiteral("--print-to-file"), QStringLiteral("after_move:filepath"),
+       path_file},
+      processId(job.id), on_line);
+  if (run.error.isEmpty()) {
+    QFile file(path_file);
+    if (file.open(QIODevice::ReadOnly)) {
+      outcome.file = QString::fromUtf8(file.readLine()).trimmed();
+    }
+    if (outcome.file.isEmpty() || !QFileInfo::exists(outcome.file)) {
+      outcome.error = tr("yt-dlp didn't say where it saved the file.");
+    }
+  } else {
+    outcome.error = run.error;
+  }
+  QDir(work).removeRecursively();
+  return outcome;
+}
+
+void DownloadManager::post(int id, std::function<void(Entry&)> change) {
+  QMetaObject::invokeMethod(
+      this,
+      [this, id, change = std::move(change)] {
+        const int row = rowOf(id);
+        if (row < 0 || entries_.at(row).status == Cancelled) return;
+        change(entries_[row]);
+        emit dataChanged(index(row), index(row));
+        updateService();
+      },
+      Qt::QueuedConnection);
+}
+
+void DownloadManager::finish(int id, const Outcome& outcome) {
+  const int row = rowOf(id);
+  Entry* entry = row < 0 ? nullptr : &entries_[row];
+  if (outcome.cancelled || !entry || entry->status == Cancelled) {
+    // Cancelled after yt-dlp had ended: the user doesn't want the file.
+    if (!outcome.file.isEmpty()) QFile::remove(outcome.file);
+    return;
+  }
+  if (outcome.error.isEmpty()) {
+    entry->status = Done;
+    entry->title = titleOf(outcome.file);
+    entry->file = QUrl::fromLocalFile(outcome.file);
+    entry->progress = 1;
+    entry->detail = QLocale().formattedDataSize(QFileInfo(outcome.file).size());
+  } else {
+    entry->status = Failed;
+    entry->progress = -1;
+    entry->detail = outcome.error;
+  }
+  emit dataChanged(index(row), index(row));
+  save();
+  emit countsChanged();
+  updateService();
+}
+
+int DownloadManager::rowOf(int id) const {
+  for (int row = 0; row < entries_.size(); ++row) {
+    if (entries_.at(row).id == id) return row;
+  }
+  return -1;
+}
+
+void DownloadManager::save() {
+  QVariantList list;
+  for (const Entry& entry : std::as_const(entries_)) {
+    // One under way at the end of the run is taken up again next time.
+    const Status status = entry.status == Running ? Queued : entry.status;
+    list.append(QVariantMap{
+        {"page", entry.page.toString(QUrl::FullyEncoded)},
+        {"title", entry.title},
+        {"status", int(status)},
+        {"quality", int(entry.quality)},
+        {"detail", entry.detail},
+        {"file", entry.file.toLocalFile()},
+    });
+  }
+  settings_.setValue("list", list);
+}
+
+void DownloadManager::load() {
+  const QVariantList list = settings_.value("list").toList();
+  for (const QVariant& item : list) {
+    const QVariantMap map = item.toMap();
+    Entry entry;
+    entry.id = next_id_++;
+    entry.page = QUrl(map.value("page").toString());
+    entry.title = map.value("title").toString();
+    entry.status = Status(map.value("status").toInt());
+    entry.quality = Quality(map.value("quality").toInt());
+    entry.detail = map.value("detail").toString();
+    const QString file = map.value("file").toString();
+    if (!file.isEmpty()) entry.file = QUrl::fromLocalFile(file);
+    if (entry.status == Done && !QFileInfo::exists(file)) continue;  // Gone.
+    if (entry.status == Queued) {
+      entry.detail = tr("Waiting");
+    } else if (entry.status == Done) {
+      entry.progress = 1;
+    }
+    entries_.append(entry);
+  }
+  // Newest first on screen; the oldest goes first.
+  for (auto it = entries_.crbegin(); it != entries_.crend(); ++it) {
+    if (it->status == Queued) enqueue(*it);
+  }
+}
+
+void DownloadManager::updateService() {
+  const int waiting = active();
+#ifdef Q_OS_ANDROID
+  if (waiting == 0) {
+    if (service_on_) {
+      QJniObject::callStaticMethod<void>(
+          kService, "stop", "(Landroid/content/Context;)V", context().object());
+      service_on_ = false;
+    }
+    return;
+  }
+  const auto running =
+      std::find_if(entries_.cbegin(), entries_.cend(),
+                   [](const Entry& entry) { return entry.status == Running; });
+  const QString title =
+      waiting > 1 ? tr("Downloading %1 links").arg(waiting) : tr("Downloading");
+  const QString text =
+      running == entries_.cend()
+          ? tr("Waiting")
+          : running->title + QStringLiteral(" · ") + running->detail;
+  const int percent = running == entries_.cend() || running->progress < 0
+                          ? -1
+                          : int(running->progress * 100);
+  const QJniObject title_string = QJniObject::fromString(title);
+  const QJniObject text_string = QJniObject::fromString(text);
+  if (!service_on_) {
+    QJniObject::callStaticMethod<void>(
+        kService, "start",
+        "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V",
+        context().object(), title_string.object<jstring>(),
+        text_string.object<jstring>());
+    service_on_ = true;
+  }
+  QJniObject::callStaticMethod<void>(
+      kService, "update",
+      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;I)V",
+      context().object(), title_string.object<jstring>(),
+      text_string.object<jstring>(), jint(percent));
+#else
+  service_on_ = waiting > 0;  // No service elsewhere.
+#endif
+}

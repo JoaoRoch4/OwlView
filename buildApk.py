@@ -6,6 +6,13 @@ build-termux/: Termux's own Qt, as a Linux app) and opens it there with
 run-termux.sh; sign and install don't apply.
 
 Steps, each timed:
+  boost      unless --no-boost, for the steps up to the build: battery saver
+             off and ColorOS's high performance mode on; the apps running
+             force-stopped and suspended (pm suspend), but for Termux, the
+             security and VPN apps, the home screen, the keyboard and what
+             plays sound; cached processes killed. Undone afterwards (step
+             unboost), even on failure; a run that dies leaves
+             .buildApk-boost.json, which the next run (or --unfreeze) undoes;
   clean      with --clean, or when the build dir was configured with another
              toolchain than the preset's (CMake ignores a new one on an
              existing cache);
@@ -30,12 +37,20 @@ Steps, each timed:
              the script stops;
   open       am start; with --termux, run-termux.sh on Termux:X11.
 
-The heavy steps run in native Termux through `native`, which maps the current
-directory into the rootfs and passes arguments as they are. Run it from the
-Fedora container, or from native Termux, where `native` just execs.
+With --max-optimization it builds from the presets android-max or termux-max
+(ThinLTO, -O3, tuned for the phone's cores) in build-max/ or
+build-termux-max/, leaving the everyday build dir and its compile database
+alone; the first such build compiles everything.
 
-Usage: ./buildApk.py [--termux] [--clean] [--no-install] [--no-run] [--log]
-                     [--force] [--port PORT]
+All of it runs in native Termux. Started in the Fedora container, it connects
+adb there first (the port prompt needs this terminal; the connection, made on
+the adb server both sides share, stays), then runs itself again through
+`native`, which maps the current directory into the rootfs and passes the
+arguments as they are.
+
+Usage: ./buildApk.py [--termux] [--max-optimization] [--clean] [--no-install]
+                     [--no-run] [--log] [--no-boost] [--unfreeze] [--force]
+                     [--port PORT]
 """
 
 from __future__ import annotations
@@ -52,6 +67,10 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+# Parallel compile jobs: one per this much free memory, within these bounds
+# (see build_jobs()).
+JOB_MEMORY_MB = 700
+MIN_JOBS, MAX_JOBS = 2, 4
 PREFIX = "/data/data/com.termux/files/usr"
 TERMUX_HOME = "/data/data/com.termux/files/home"
 # Termux's tools first: am and termux-battery-status call
@@ -60,10 +79,6 @@ TERMUX_PATH = f"PATH={PREFIX}/bin:/system/bin"
 
 PACKAGE = "com.example.qtmediaplayer"
 ACTIVITY = f"{PACKAGE}/org.qtproject.qt.android.bindings.QtActivity"
-UNSIGNED_APK = Path(
-    "build/android-build/build/outputs/apk/release/"
-    "android-build-release-unsigned.apk")
-SIGNED_APK = Path("build/android-build/MediaPlayerApp-signed.apk")
 KEYSTORE = f"{TERMUX_HOME}/.android/debug.keystore"
 # In Download so that rish's shell can read it.
 SHARED_APK = Path("/storage/emulated/0/Download/_qtmediaplayer.apk")
@@ -72,8 +87,40 @@ VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json")
 # run-termux.sh's log, in Termux's $TMPDIR (the container's /tmp too).
 TERMUX_LOG = Path(f"{PREFIX}/tmp/qtmediaplayer.log")
 
-HOT_CELSIUS = 42.0  # Battery temperature above which no build starts.
+# Battery temperature above which no build starts: the user's choice on
+# 2026-10-16 (it was 42), so in practice ColorOS's own thermal limits rule. A
+# lithium battery ages fast above about 60 °C, and the phone shuts down first.
+HOT_CELSIUS = 90.0
 MDNS_ADB_PORT = "5038"  # A Fedora adb server of its own, for mDNS only.
+
+# The boost (see boost()): what it froze and the power settings it changed,
+# kept until restored, so a run that dies is undone by the next one.
+BOOST_STATE = Path(".buildApk-boost.json")
+# Never frozen: Termux and what it needs, the user's security and VPN apps,
+# this app. The home screen, the keyboard and whatever plays sound are kept
+# too, found at run time.
+KEEP_PREFIXES = (
+    "com.termux", "io.github.swiftstagrime.termuxrunner",
+    "com.maazm7d.termuxhub", "moe.shizuku.", "com.anthropic.",
+    "ch.protonvpn.", "proton.android.", "com.x8bit.bitwarden",
+    "call.blacklist.", "com.microsoft.windowsintune.", PACKAGE,
+    # Every app's WebView: suspending it breaks pages inside other apps.
+    "com.google.android.webview", "com.android.webview",
+    "com.google.android.trichromelibrary",
+    # Messages must keep arriving during a build.
+    "com.whatsapp", "org.telegram.", "org.thoughtcrime.securesms",
+)
+# System apps worth freezing besides the user's own (pm list packages -3).
+HEAVY_SYSTEM_APPS = (
+    "com.android.chrome", "com.google.android.youtube",
+    "com.google.android.apps.youtube.music",
+)
+# Frozen whenever installed, running or not, so they can't start mid-build
+# (the user's request: every Firefox).
+ALWAYS_FREEZE = (
+    "org.mozilla.firefox", "org.mozilla.firefox_beta", "org.mozilla.fenix",
+    "org.mozilla.focus",
+)
 
 
 class Failure(Exception):
@@ -101,9 +148,20 @@ class Target:
     def vcpkg_stamp(self) -> Path:
         return self.vcpkg_installed / ".buildApk-installed"
 
+    @property
+    def unsigned_apk(self) -> Path:
+        return (self.build_dir / "android-build/build/outputs/apk/release/"
+                "android-build-release-unsigned.apk")
+
+    @property
+    def signed_apk(self) -> Path:
+        return self.build_dir / "android-build/MediaPlayerApp-signed.apk"
+
 
 APK = Target("android", Path("build"), "C++, QML, Gradle")
 TERMUX = Target("termux", Path("build-termux"), "C++, QML")
+APK_MAX = Target("android-max", Path("build-max"), "C++, QML, Gradle")
+TERMUX_MAX = Target("termux-max", Path("build-termux-max"), "C++, QML")
 
 
 @contextmanager
@@ -140,9 +198,14 @@ def capture(args: list[str], timeout: float = 60) -> tuple[int, str]:
     return done.returncode, done.stdout + done.stderr
 
 
+def running_natively() -> bool:
+    """Whether this is Termux's Python rather than the container's."""
+    return sys.prefix.startswith(PREFIX)
+
+
 def native(*args: str) -> list[str]:
-    """A command for native Termux."""
-    return ["native", *args]
+    """A command for native Termux (as it is, when already there)."""
+    return list(args) if running_natively() else ["native", *args]
 
 
 def termux(*args: str) -> list[str]:
@@ -165,13 +228,29 @@ def check_temperature(force: bool) -> None:
 
 
 def preset(target: Target) -> dict:
-    """The target's configure preset from CMakePresets.json."""
+    """The target's configure preset from CMakePresets.json, with what it
+    inherits (cacheVariables and environment merged, its own last)."""
     presets = json.loads(Path("CMakePresets.json").read_text(encoding="utf-8"))
-    for found in presets["configurePresets"]:
-        if found["name"] == target.preset:
-            return found
-    raise Failure(f"CMakePresets.json has no configure preset "
-                  f"{target.preset!r}")
+    by_name = {found["name"]: found for found in presets["configurePresets"]}
+
+    def resolve(name: str) -> dict:
+        if name not in by_name:
+            raise Failure(f"CMakePresets.json has no configure preset "
+                          f"{name!r}")
+        found = by_name[name]
+        parents = found.get("inherits", [])
+        merged: dict = {}
+        for parent in [parents] if isinstance(parents, str) else parents:
+            merged = merge(merged, resolve(parent))
+        return merge(merged, found)
+
+    def merge(base: dict, over: dict) -> dict:
+        result = {**base, **over}
+        for key in ("cacheVariables", "environment"):
+            result[key] = {**base.get(key, {}), **over.get(key, {})}
+        return result
+
+    return resolve(target.preset)
 
 
 def cached(target: Target, name: str) -> str | None:
@@ -257,10 +336,30 @@ def configure(target: Target) -> None:
             raise Failure(f"cmake --preset {target.preset} failed")
 
 
+def available_mb() -> int:
+    """MemAvailable from /proc/meminfo, in MB (0 if unreadable)."""
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) // 1024
+    except OSError:
+        pass
+    return 0
+
+
+def build_jobs() -> int:
+    """Compile jobs for the free memory: Ninja's default of ten let Android's
+    low-memory killer take Termux down mid-build (2026-10-16)."""
+    return max(MIN_JOBS, min(MAX_JOBS, available_mb() // JOB_MEMORY_MB))
+
+
 def build(target: Target) -> None:
     """C++ and QML, and for the APK androiddeployqt and Gradle, up to the
     unsigned APK."""
-    command = native("cmake", "--build", "--preset", target.preset)
+    jobs = build_jobs()
+    print(f"\n({jobs} compile jobs, {available_mb()} MB free)")
+    command = native("cmake", "--build", "--preset", target.preset,
+                     "-j", str(jobs))
     with step(f"build ({target.parts})"):
         code, lines = stream(command)
         if code != 0 and any("Pointer tag" in line for line in lines):
@@ -287,22 +386,23 @@ def follow_file(path: Path) -> None:
         print()
 
 
-def sign() -> None:
+def sign(target: Target) -> None:
     """Signs the APK with the debug key."""
     with step("sign"):
         code, _ = stream(termux(
             "apksigner", "sign", "--ks", KEYSTORE, "--ks-pass", "pass:android",
-            "--key-pass", "pass:android", "--out", str(SIGNED_APK),
-            str(UNSIGNED_APK)))
+            "--key-pass", "pass:android", "--out", str(target.signed_apk),
+            str(target.unsigned_apk)))
         if code != 0:
             raise Failure("apksigner failed")
-    size_mb = SIGNED_APK.stat().st_size / 1e6
-    print(f"APK: {SIGNED_APK} ({size_mb:.1f} MB)")
+    size_mb = target.signed_apk.stat().st_size / 1e6
+    print(f"APK: {target.signed_apk} ({size_mb:.1f} MB)")
 
 
 def connect(port: str | None = None) -> str | None:
     """`native --adb [port]`: Termux's adb connected; its serial, or None."""
-    code, out = capture(native("--adb", port) if port else native("--adb"),
+    # `native --adb` is native-run's own (also natively), not a command.
+    code, out = capture(["native", "--adb", *([port] if port else [])],
                         timeout=60)
     lines = out.strip().splitlines()
     return lines[-1].strip() if code == 0 and lines else None
@@ -314,8 +414,8 @@ def mdns_ports() -> list[str]:
     Asked of a Fedora adb server of its own on MDNS_ADB_PORT, since the one
     on 5037 may be Termux's, which has no mDNS. Empty when nothing answers.
     """
-    if shutil.which("adb") is None:
-        return []
+    if shutil.which("adb") is None or running_natively():
+        return []  # Natively, adb is Termux's.
     ports: list[str] = []
     try:
         for _ in range(6):  # Discovery takes a moment after the server starts.
@@ -372,10 +472,10 @@ def adb(serial: str, *args: str) -> list[str]:
     return termux("adb", "-s", serial, *args)
 
 
-def install_with_adb(serial: str) -> None:
+def install_with_adb(serial: str, apk: Path) -> None:
     """adb install -r, then the package's version and update time."""
     with step(f"install (adb, {serial})"):
-        if stream(adb(serial, "install", "-r", str(SIGNED_APK)))[0] != 0:
+        if stream(adb(serial, "install", "-r", str(apk)))[0] != 0:
             raise Failure("adb install failed")
     _, out = capture(adb(serial, "shell", "dumpsys", "package", PACKAGE))
     for line in out.splitlines():
@@ -389,10 +489,10 @@ def rish_works() -> bool:
             capture(["rish", "-c", "true"], timeout=20)[0] == 0)
 
 
-def install_with_rish() -> None:
+def install_with_rish(apk: Path) -> None:
     """pm install as the shell user, through rish (Shizuku)."""
     with step("install (rish, pm install)"):
-        shutil.copyfile(SIGNED_APK, SHARED_APK)
+        shutil.copyfile(apk, SHARED_APK)
         tmp = f"/data/local/tmp/{SHARED_APK.name}"
         code, _ = stream(["rish", "-c",
                           f"cp {SHARED_APK} {tmp} && rm {SHARED_APK} && "
@@ -433,17 +533,165 @@ def follow_log(serial: str) -> None:
         print()
 
 
-def install_and_open(args: argparse.Namespace) -> None:
+def notify_no_access(what: str) -> None:
+    """A notification on the phone (Termux:API) when neither adb nor Shizuku
+    answers: the user asked to be told (2026-10-17). A tap opens Developer
+    options; the id is adb-wifi's, so one replaces the other."""
+    capture(termux(
+        "termux-notification", "--id", "adb-wifi", "--priority", "high",
+        "--title", "buildApk: sem Shizuku nem depuração sem fio",
+        "--content", f"{what} Ligue o Shizuku ou a depuração sem fio. "
+        "Toque para abrir as Opções do desenvolvedor.",
+        "--action",
+        "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS"),
+        timeout=30)
+
+
+def phone_shell() -> Callable[[str], str] | None:
+    """A way to run shell commands on the phone as the shell user: adb when
+    connected, else rish; None with neither."""
+    serial = connect()
+    if serial:
+        return lambda command: capture(adb(serial, "shell", command),
+                                       timeout=120)[1]
+    if rish_works():
+        return lambda command: capture(["rish", "-c", command],
+                                       timeout=120)[1]
+    return None
+
+
+def kept_packages(shell: Callable[[str], str]) -> set[str]:
+    """What is never frozen besides KEEP_PREFIXES: the home screen, the
+    keyboard, and the apps playing sound (a media session PLAYING, or audio
+    focus held), so the user's music goes on."""
+    kept: set[str] = set()
+    home = shell("cmd package resolve-activity --brief "
+                 "-a android.intent.action.MAIN "
+                 "-c android.intent.category.HOME").strip().splitlines()
+    if home and "/" in home[-1]:
+        kept.add(home[-1].split("/")[0])
+    keyboard = shell("settings get secure default_input_method").strip()
+    if "/" in keyboard:
+        kept.add(keyboard.split("/")[0])
+    package = None
+    for line in shell("dumpsys media_session").splitlines():
+        if "package=" in line:
+            package = line.split("package=", 1)[1].split()[0]
+        elif "state=PLAYING" in line and package:
+            kept.add(package)
+    for line in shell("dumpsys audio").splitlines():
+        if "-- pack: " in line and "loss: none" in line:
+            kept.add(line.split("-- pack: ", 1)[1].split()[0])
+    return kept
+
+
+def unboost(shell: Callable[[str], str], state: dict) -> None:
+    """Undoes a boost: unsuspends what it froze, puts the power settings
+    back."""
+    for package in state.get("frozen", []):
+        shell(f"pm unsuspend {package}")
+    if state.get("low_power") == "1":
+        shell("cmd power set-mode 1")
+    perf = state.get("high_performance_mode_on")
+    if perf in ("0", "1"):
+        shell(f"settings put system high_performance_mode_on {perf}")
+    BOOST_STATE.unlink(missing_ok=True)
+
+
+def restore_leftover_boost(shell: Callable[[str], str] | None) -> None:
+    """A boost a dead run left behind, undone."""
+    if not BOOST_STATE.exists() or shell is None:
+        return
+    state = json.loads(BOOST_STATE.read_text(encoding="utf-8"))
+    print(f"(undoing the boost of an earlier run: "
+          f"{len(state.get('frozen', []))} apps unfrozen)")
+    unboost(shell, state)
+
+
+def cpu_max_mhz() -> str:
+    """The big cores' current frequency cap, to see the power mode work."""
+    try:
+        khz = Path("/sys/devices/system/cpu/cpu7/cpufreq/scaling_max_freq")
+        return f"{int(khz.read_text()) // 1000} MHz"
+    except (OSError, ValueError):
+        return "?"
+
+
+@contextmanager
+def boost(enabled: bool) -> Generator[None, None, None]:
+    """While the build runs: battery saver off and ColorOS's high
+    performance mode on, the other apps force-stopped and suspended (pm
+    suspend: they can't start again meanwhile), cached processes killed.
+    Everything goes back afterwards, even when the build fails. The shell
+    user can't raise Termux's priority itself (no renice up across uids, no
+    cpuset writes); Termux already runs in top-app or foreground with all
+    eight cores, so the gain is power and memory. Neither lifts thermal
+    throttling: at a skin temperature of 42 °C (thermal status 2) ColorOS
+    capped the big cores at 1804 of 2112 MHz and the little ones at 1612 of
+    2016, whatever the power mode; doing less work (precompiled headers, QML
+    as bytecode, ccache) is what helps there."""
+    shell = phone_shell() if enabled else None
+    restore_leftover_boost(shell)
+    if shell is None:
+        if enabled:
+            print("\n(no adb or Shizuku: building without the boost)")
+            notify_no_access("Compilando sem congelar os outros apps.")
+        yield
+        return
+    with step("boost"):
+        before_mb, before_cap = available_mb(), cpu_max_mhz()
+        state = {
+            "low_power": shell("settings get global low_power").strip(),
+            # ColorOS keeps it in the system table, not global.
+            "high_performance_mode_on":
+                shell("settings get system high_performance_mode_on").strip(),
+            "frozen": [],
+        }
+        third_party = {line.split(":", 1)[1].strip() for line in
+                       shell("pm list packages -3").splitlines()
+                       if line.startswith("package:")}
+        running = {line.strip().split(":")[0] for line in
+                   shell("ps -A -o NAME").splitlines()[1:]}
+        kept = kept_packages(shell)
+        state["frozen"] = sorted(
+            package for package in
+            (running & (third_party | set(HEAVY_SYSTEM_APPS))) |
+            (third_party & set(ALWAYS_FREEZE))
+            if package not in kept and not package.startswith(KEEP_PREFIXES))
+        # Written first: if this run dies, the next one undoes it.
+        BOOST_STATE.write_text(json.dumps(state), encoding="utf-8")
+        shell("cmd power set-mode 0; "
+              "settings put system high_performance_mode_on 1")
+        if state["frozen"]:
+            shell("; ".join(f"am force-stop {package}; "
+                            f"pm suspend {package} >/dev/null"
+                            for package in state["frozen"]))
+        shell("am kill-all")
+        time.sleep(2)
+        print(f"froze {len(state['frozen'])} apps "
+              f"({', '.join(state['frozen']) or 'none'}); kept "
+              f"{', '.join(sorted(kept)) or 'nothing extra'}")
+        print(f"free memory {before_mb} -> {available_mb()} MB; big cores' "
+              f"cap {before_cap} -> {cpu_max_mhz()}")
+    try:
+        yield
+    finally:
+        with step("unboost"):
+            unboost(shell, state)
+
+
+def install_and_open(args: argparse.Namespace, target: Target) -> None:
     """The APK's steps after the build: sign, install, open, log."""
-    sign()
+    sign(target)
     if not args.no_install:
         serial = adb_serial(args.port)
         if serial:
-            install_with_adb(serial)
+            install_with_adb(serial, target.signed_apk)
         elif rish_works():
-            install_with_rish()
+            install_with_rish(target.signed_apk)
         else:
             # Not Android's installer: it calls Play Protect.
+            notify_no_access("O APK está pronto, mas não dá para instalar.")
             raise Failure(
                 "no adb and no Shizuku to install with. Start Shizuku "
                 "(then `native --adb` finds the wireless debugging port "
@@ -466,6 +714,9 @@ def main() -> int:
     parser.add_argument("--termux", action="store_true",
                         help="build for Termux:X11 (preset termux, in "
                         "build-termux/) and open it there, instead of the APK")
+    parser.add_argument("--max-optimization", action="store_true",
+                        help="build with ThinLTO and -O3 (presets android-max "
+                        "and termux-max, in build-max/ and build-termux-max/)")
     parser.add_argument("--clean", action="store_true",
                         help="delete the build dir first, for a full rebuild")
     parser.add_argument("--no-install", action="store_true",
@@ -475,6 +726,11 @@ def main() -> int:
                         "--termux, after building)")
     parser.add_argument("--log", action="store_true",
                         help="follow the app's log after opening it")
+    parser.add_argument("--no-boost", action="store_true",
+                        help="don't freeze the other apps or switch the "
+                        "phone to high performance while building")
+    parser.add_argument("--unfreeze", action="store_true",
+                        help="only undo a boost a dead run left behind")
     parser.add_argument("--force", action="store_true",
                         help="build even when the phone is hot")
     parser.add_argument("--port",
@@ -483,29 +739,50 @@ def main() -> int:
     args = parser.parse_args()
     if args.termux and (args.no_install or args.port):
         parser.error("--no-install and --port are for the APK, not --termux")
-    target = TERMUX if args.termux else APK
+    if args.termux:
+        target = TERMUX_MAX if args.max_optimization else TERMUX
+    else:
+        target = APK_MAX if args.max_optimization else APK
 
     # `native` runs jobs in the current directory, seen through the rootfs.
     os.chdir(Path(__file__).resolve().parent)
-    if shutil.which("native") is None:
-        print("buildApk: `native` is not on PATH (see ~/native-run)",
-              file=sys.stderr)
-        return 1
+    if not running_natively():
+        if shutil.which("native") is None:
+            print("buildApk: `native` is not on PATH (see ~/native-run)",
+                  file=sys.stderr)
+            return 1
+        if not args.termux and not args.no_install:
+            adb_serial(args.port)
+        sys.stdout.flush()
+        # The whole run in native Termux: no proot under Python, no `native`
+        # round trip per command.
+        os.execvp("native", ["native", "python3", "buildApk.py",
+                             *sys.argv[1:]])
+    # A job started by `native` has the container's PATH, which natively
+    # misses Termux's own folders.
+    os.environ["PATH"] = os.pathsep.join(
+        [f"{TERMUX_HOME}/.local/bin", f"{TERMUX_HOME}/rish", f"{PREFIX}/bin",
+         "/system/bin", os.environ.get("PATH", "")])
+    os.environ.setdefault("RISH_APPLICATION_ID", "com.termux")
 
     start = time.monotonic()
     try:
+        if args.unfreeze:
+            restore_leftover_boost(phone_shell())
+            return 0
         check_temperature(args.force)
-        clean(target, args.clean)
-        vcpkg_install(target)
-        configure(target)
-        build(target)
+        with boost(not args.no_boost):
+            clean(target, args.clean)
+            vcpkg_install(target)
+            configure(target)
+            build(target)
         if args.termux:
             if not args.no_run:
                 open_on_x11()
                 if args.log:
                     follow_file(TERMUX_LOG)
         else:
-            install_and_open(args)
+            install_and_open(args, target)
     except Failure as failure:
         print(f"\nbuildApk: {failure}", file=sys.stderr)
         return 1

@@ -18,7 +18,6 @@ qt_add_qml_module(MediaControls
         "PlaybackControl.qml"
         "CustomSlider.qml"
         "CustomButton.qml"
-        "CustomRadioButton.qml"
     RESOURCES
         "icons/Rate_Icon.svg"
         "icons/Rate_Icon_Dark.svg"
@@ -34,8 +33,8 @@ qt_add_qml_module(MediaControls
         "icons/Volume_Icon_Dark.svg"
         "icons/Playlist_Icon.svg"
         "icons/Playlist_Icon_Dark.svg"
-        "icons/Settings_Icon.svg"
-        "icons/Settings_Icon_Dark.svg"
+        "icons/Info_Icon.svg"
+        "icons/Info_Icon_Dark.svg"
         "icons/FullScreen_Icon.svg"
         "icons/FullScreen_Icon_Dark.svg"
         "icons/Stop_Icon.svg"
@@ -55,5 +54,7 @@ qt_add_qml_module(MediaControls
         "icons/Error.svg"
         "icons/Trash_Icon.svg"
         "icons/Trash_Icon_Dark.svg"
+        "icons/Sort_Icon.svg"
+        "icons/Sort_Icon_Dark.svg"
     DEPENDENCIES TARGET Config
 )

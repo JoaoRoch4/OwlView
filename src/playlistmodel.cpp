@@ -2,6 +2,7 @@
 
 #include "playlistmodel.h"
 
+#include <QCollator>
 #include <QFileInfo>
 #include <QMimeDatabase>
 #include <QMimeType>
@@ -9,6 +10,7 @@
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
+#include <algorithm>
 #include <utility>
 
 PlaylistModel::PlaylistModel(QObject* parent) : QAbstractListModel(parent) {
@@ -100,6 +102,51 @@ void PlaylistModel::remove(int index) {
     current_ = entries_.isEmpty() ? -1 : qMin(index, count() - 1);
     emit currentIndexChanged();
     emit currentRemoved();
+  }
+  save();
+}
+
+void PlaylistModel::clear() {
+  if (entries_.isEmpty()) return;
+  beginRemoveRows(QModelIndex(), 0, count() - 1);
+  entries_.clear();
+  endRemoveRows();
+  emit countChanged();
+  current_ = -1;
+  emit currentIndexChanged();
+  emit currentRemoved();
+  save();
+}
+
+void PlaylistModel::sort(SortKey key, bool ascending) {
+  if (count() < 2) return;
+  // Names in natural order ("ep2" before "ep10"), as the folder listing; a
+  // link's title stands for its name. Unknown lengths go last either way.
+  QCollator collator;
+  collator.setNumericMode(true);
+  collator.setCaseSensitivity(Qt::CaseInsensitive);
+  const auto name = [](const Entry& entry) {
+    return entry.title.isEmpty() ? entry.name : entry.title;
+  };
+  const auto before = [&](const Entry& a, const Entry& b) {
+    if (key == ByDuration) {
+      if ((a.duration_ms < 0) != (b.duration_ms < 0)) return b.duration_ms < 0;
+      return ascending ? a.duration_ms < b.duration_ms
+                       : a.duration_ms > b.duration_ms;
+    }
+    const int order = collator.compare(name(a), name(b));
+    return ascending ? order < 0 : order > 0;
+  };
+  const QUrl current = current_ >= 0 ? entries_.at(current_).source : QUrl();
+  beginResetModel();
+  std::stable_sort(entries_.begin(), entries_.end(), before);
+  endResetModel();
+  if (current_ >= 0) {
+    const auto it = std::find_if(
+        entries_.cbegin(), entries_.cend(),
+        [&](const Entry& entry) { return entry.source == current; });
+    current_ = int(it - entries_.cbegin());
+    emit currentIndexChanged();
   }
   save();
 }

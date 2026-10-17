@@ -35,6 +35,8 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
     src/main.cpp
+    src/downloadmanager.h
+    src/downloadmanager.cpp
     src/filebrowser.h
     src/filebrowser.cpp
     src/framegrabber.h
@@ -49,15 +51,37 @@ qt_add_executable(MediaPlayerApp
     src/playersession.cpp
     src/playlistmodel.h
     src/playlistmodel.cpp
+    src/playlistsearch.h
+    src/playlistsearch.cpp
     src/scenepreview.h
     src/scenepreview.cpp
     src/seekpreview.h
     src/seekpreview.cpp
     src/thumbnailer.h
     src/thumbnailer.cpp
+    src/ytdlp.h
+    src/ytdlp.cpp
 )
 # The generated QML type registrations include the headers by name.
 target_include_directories(MediaPlayerApp PRIVATE src)
+# Parsed once instead of in every source: the Qt headers nearly all of
+# src/*.cpp include (each file took 70-120 s to compile on the phone).
+target_precompile_headers(MediaPlayerApp PRIVATE
+    <QAbstractListModel>
+    <QHash>
+    <QList>
+    <QMediaPlayer>
+    <QMutex>
+    <QObject>
+    <QSettings>
+    <QString>
+    <QThread>
+    <QUrl>
+    <QVariant>
+    <qqmlregistration.h>
+    "$<$<PLATFORM_ID:Android>:<QJniEnvironment$<ANGLE-R>>"
+    "$<$<PLATFORM_ID:Android>:<QJniObject$<ANGLE-R>>"
+)
 
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
 set_target_properties(MediaPlayerApp PROPERTIES
@@ -90,11 +114,28 @@ if(ANDROID)
     # with "All files access" switched on in Settings.
     qt_add_android_permission(MediaPlayerApp
         NAME android.permission.MANAGE_EXTERNAL_STORAGE)
+    # DownloadService (android/src/…/DownloadService.java): a foreground
+    # service with a progress notification and a wake lock, while yt-dlp
+    # downloads.
+    foreach(permission FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC
+            WAKE_LOCK POST_NOTIFICATIONS)
+        qt_add_android_permission(MediaPlayerApp
+            NAME android.permission.${permission})
+    endforeach()
 endif()
 
 add_subdirectory(Config)
 add_subdirectory(MediaControls)
 add_subdirectory(MediaPlayer)
+
+# QML compiled to bytecode only, by default: qmlcachegen's ahead-of-time C++
+# for the bindings took 70-120 s a file to compile on the phone (Main.qml
+# became 600 KB of C++). The presets *-max turn it back on.
+option(MEDIAPLAYER_QML_AOT "Compile QML bindings to C++ (slow to build)" OFF)
+if(NOT MEDIAPLAYER_QML_AOT)
+    set_target_properties(Config MediaControls MediaPlayer PROPERTIES
+        QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
+endif()
 
 target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Core

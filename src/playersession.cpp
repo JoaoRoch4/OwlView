@@ -258,14 +258,21 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
                     key_.clear();
                     loaded_key_.clear();
                     resolver_.cancel();
+                    setImage(QUrl());
                     player_->setSource(QUrl());
                   }
                 }),
         connect(playlist_, &PlaylistModel::rowsRemoved, this,
                 &PlayerSession::forgetRemoved),
+        connect(playlist_, &PlaylistModel::currentIndexChanged, this,
+                &PlayerSession::currentLinkChanged),
+        // The name comes later for a link (yt-dlp's title).
+        connect(playlist_, &PlaylistModel::dataChanged, this,
+                &PlayerSession::currentLinkChanged),
     };
   }
   emit playlistChanged();
+  emit currentLinkChanged();
 }
 
 void PlayerSession::setFullScreen(bool full_screen) {
@@ -311,8 +318,11 @@ bool PlayerSession::openLink(const QString& text) {
 void PlayerSession::add(const QList<QUrl>& sources) {
   if (!playlist_) return;
   const int first = playlist_->append(sources);
+  // Nothing on show: a picture or a link being resolved leaves the player
+  // stopped, and must stay.
   if (first >= 0 && player_ &&
-      player_->playbackState() == QMediaPlayer::StoppedState) {
+      player_->playbackState() == QMediaPlayer::StoppedState &&
+      image_.isEmpty() && resolver_.status().isEmpty()) {
     playEntry(first, false);
   }
 }
@@ -337,6 +347,20 @@ void PlayerSession::resume() {
   if (playlist_ && playlist_->currentIndex() >= 0) {
     load(playlist_->source(playlist_->currentIndex()), false);
   }
+}
+
+QUrl PlayerSession::currentLink() const {
+  if (!playlist_ || playlist_->currentIndex() < 0) return QUrl();
+  const QUrl source = playlist_->source(playlist_->currentIndex());
+  return LinkResolver::isPage(source) ? source : QUrl();
+}
+
+QString PlayerSession::currentLinkName() const {
+  if (currentLink().isEmpty()) return QString();
+  return playlist_
+      ->data(playlist_->index(playlist_->currentIndex()),
+             PlaylistModel::kNameRole)
+      .toString();
 }
 
 void PlayerSession::load(const QUrl& source, bool play, bool chosen) {

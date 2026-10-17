@@ -10,9 +10,9 @@ import MediaControls
 import Config
 import io.qt.filenameprovider
 
-// The playlist panel: translucent over the video, it slides up from the
-// bottom in portrait and in from the right in landscape. It only shows the
-// C++ playlist (PlaylistModel) and passes the user's taps on.
+// The playlist panel: translucent over the video, a drawer that slides in from
+// the right edge. It only shows the C++ playlist (PlaylistModel, filtered by
+// PlaylistSearch) and passes the user's taps on.
 Rectangle {
     id: root
 
@@ -38,13 +38,18 @@ Rectangle {
         return hours > 0 ? hours + ":" + rest : rest
     }
 
-    width: !parent ? 0 : landscape ? Math.max(340, parent.width * 0.5) : parent.width
-    height: !parent ? 0 : landscape ? parent.height : Math.round(parent.height * 0.55)
-    x: !parent ? 0 : landscape ? parent.width - width * (1 - slideOut) : 0
-    y: !parent ? 0 : landscape ? 0 : parent.height - height * (1 - slideOut)
+    // A drawer from the right edge, as the file browser is from the left
+    // (2026-10-16, the user's call; it was a bottom sheet in portrait).
+    width: !parent ? 0 : landscape ? Math.max(340, parent.width * 0.5)
+                                   : Math.round(parent.width * 0.9)
+    height: parent ? parent.height : 0
+    x: !parent ? 0 : parent.width - width * (1 - slideOut)
     visible: slideOut < 1
     radius: 16
-    color: Qt.rgba(0.07, 0.07, 0.09, 0.72)
+    topRightRadius: 0
+    bottomRightRadius: 0
+    // Nearly opaque: a full-height drawer over the playback bar.
+    color: Qt.rgba(0.07, 0.07, 0.09, 0.94)
 
     Behavior on slideOut {
         NumberAnimation {
@@ -57,6 +62,52 @@ Rectangle {
     MouseArea {
         anchors.fill: root
         preventStealing: true
+    }
+
+    Popup {
+        id: clearPopup
+
+        anchors.centerIn: Overlay.overlay
+        width: Math.min(320, (root.parent ? root.parent.width : 320) - 32)
+        padding: 20
+        modal: true
+
+        background: Rectangle {
+            color: Qt.rgba(0.07, 0.07, 0.09, 0.95)
+            radius: 16
+        }
+
+        ColumnLayout {
+            width: parent.width
+            spacing: 12
+
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("Clear the playlist?")
+                color: "white"
+                font.pixelSize: 18
+                wrapMode: Text.Wrap
+            }
+
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+
+                Button {
+                    text: qsTr("Cancel")
+                    flat: true
+                    onClicked: clearPopup.close()
+                }
+
+                Button {
+                    text: qsTr("Clear")
+                    highlighted: true
+                    onClicked: {
+                        root.playlist.clear()
+                        clearPopup.close()
+                    }
+                }
+            }
+        }
     }
 
     ColumnLayout {
@@ -77,18 +128,8 @@ Rectangle {
                 onClicked: root.open = false
             }
 
-            Label {
+            Item {
                 Layout.fillWidth: true
-                text: qsTr("Playlist")
-                color: "white"
-                font.pixelSize: 20
-                elide: Text.ElideRight
-            }
-
-            Label {
-                text: "(%1)".arg(root.playlist.count)
-                color: "#aaaaaa"
-                font.pixelSize: 15
             }
 
             ToolButton {
@@ -98,10 +139,64 @@ Rectangle {
                 onClicked: root.loopTapped()
             }
 
+            // Puts the list in order (PlaylistModel::sort).
+            CustomButton {
+                icon.source: ControlImages.iconSource("Sort_Icon")
+                enabled: root.playlist.count > 1
+                onClicked: sortMenu.popup()
+
+                Menu {
+                    id: sortMenu
+
+                    MenuItem {
+                        text: qsTr("Name, A to Z")
+                        onTriggered: root.playlist.sort(PlaylistModel.ByName, true)
+                    }
+                    MenuItem {
+                        text: qsTr("Name, Z to A")
+                        onTriggered: root.playlist.sort(PlaylistModel.ByName, false)
+                    }
+                    MenuItem {
+                        text: qsTr("Shortest first")
+                        onTriggered: root.playlist.sort(PlaylistModel.ByDuration, true)
+                    }
+                    MenuItem {
+                        text: qsTr("Longest first")
+                        onTriggered: root.playlist.sort(PlaylistModel.ByDuration, false)
+                    }
+                }
+            }
+
+            // Empties the list, once confirmed.
+            CustomButton {
+                icon.source: ControlImages.iconSource("Trash_Icon")
+                enabled: root.playlist.count > 0
+                onClicked: clearPopup.open()
+            }
+
             CustomButton {
                 icon.source: ControlImages.iconSource("Add_file")
                 onClicked: root.addTapped()
             }
+        }
+
+        // The title and the count, on a line of their own: the header's
+        // buttons left them no room on a phone.
+        Label {
+            Layout.fillWidth: true
+            Layout.leftMargin: 8
+            text: qsTr("Playlist (%1)").arg(root.playlist.count)
+            color: "white"
+            font.pixelSize: 20
+            font.bold: true
+            elide: Text.ElideRight
+        }
+
+        SearchField {
+            id: searchField
+
+            Layout.fillWidth: true
+            placeholderText: qsTr("Search the playlist")
         }
 
         ListView {
@@ -111,7 +206,14 @@ Rectangle {
             Layout.fillHeight: true
             clip: true
             spacing: 4
-            model: root.playlist
+            // The entries that match the search (C++), each with its place in
+            // the playlist (playlistRow), which is what the taps pass on.
+            model: PlaylistSearch {
+                id: search
+
+                playlist: root.playlist
+                text: searchField.text
+            }
             // A row being dragged by its handle keeps the list from scrolling.
             interactive: !reordering
             property bool reordering: false
@@ -121,13 +223,13 @@ Rectangle {
             delegate: Rectangle {
                 id: row
 
-                required property int index
+                required property int playlistRow
                 required property url source
                 required property string name
                 required property bool isMovie
                 required property url thumbnail
                 required property real duration
-                readonly property bool current: root.playlist.currentIndex === index
+                readonly property bool current: root.playlist.currentIndex === playlistRow
                 property real dragDistance: 0
 
                 width: list.width
@@ -144,7 +246,7 @@ Rectangle {
                     // A hold is not a tap: on the thumbnail it previews the
                     // scenes.
                     longPressThreshold: 0.2
-                    onTapped: root.itemTapped(row.index)
+                    onTapped: root.itemTapped(row.playlistRow)
                 }
 
                 RowLayout {
@@ -153,8 +255,11 @@ Rectangle {
                     anchors.rightMargin: 2
                     spacing: 10
 
-                    // Hold and move it to put the entry elsewhere.
+                    // Hold and move it to put the entry elsewhere (not while
+                    // searching: the rows between are hidden).
                     Label {
+                        enabled: search.text === ""
+                        opacity: enabled ? 1 : 0.3
                         Layout.preferredWidth: 28
                         Layout.fillHeight: true
                         text: "≡"
@@ -175,8 +280,8 @@ Rectangle {
                                     return
                                 }
                                 const steps = Math.round(row.dragDistance / (row.height + list.spacing))
-                                const to = Math.max(0, Math.min(root.playlist.count - 1, row.index + steps))
-                                root.playlist.move(row.index, to)
+                                const to = Math.max(0, Math.min(root.playlist.count - 1, row.playlistRow + steps))
+                                root.playlist.move(row.playlistRow, to)
                             }
                             onActiveTranslationChanged: {
                                 if (active) {
@@ -254,7 +359,7 @@ Rectangle {
                         text: "✕"
                         font.pixelSize: 18
                         Material.foreground: "white"
-                        onClicked: root.playlist.remove(row.index)
+                        onClicked: root.playlist.remove(row.playlistRow)
                     }
                 }
             }
