@@ -3,7 +3,9 @@
 #include "playlistmodel.h"
 
 #include <QCollator>
+#include <QDateTime>
 #include <QFileInfo>
+#include <QHash>
 #include <QMimeDatabase>
 #include <QMimeType>
 #include <QRandomGenerator>
@@ -12,6 +14,8 @@
 #include <QVariantMap>
 #include <algorithm>
 #include <utility>
+
+#include "mediakind.h"
 
 PlaylistModel::PlaylistModel(QObject* parent) : QAbstractListModel(parent) {
   connect(&thumbnailer_, &Thumbnailer::ready, this,
@@ -89,6 +93,13 @@ int PlaylistModel::insertAfterCurrent(const QUrl& source) {
   return index;
 }
 
+void PlaylistModel::insertAfterCurrent(const QList<QUrl>& sources) {
+  // Each goes right after the current entry: the last first keeps the order.
+  for (auto it = sources.crbegin(); it != sources.crend(); ++it) {
+    insertAfterCurrent(*it);
+  }
+}
+
 void PlaylistModel::remove(int index) {
   if (index < 0 || index >= count()) return;
   beginRemoveRows(QModelIndex(), index, index);
@@ -121,26 +132,113 @@ void PlaylistModel::clear() {
 void PlaylistModel::sort(SortKey key, bool ascending) {
   if (count() < 2) return;
   // Names in natural order ("ep2" before "ep10"), as the folder listing; a
-  // link's title stands for its name. Unknown lengths go last either way.
+  // link's title stands for its name. Unknown values go last either way.
   QCollator collator;
   collator.setNumericMode(true);
   collator.setCaseSensitivity(Qt::CaseInsensitive);
   const auto name = [](const Entry& entry) {
     return entry.title.isEmpty() ? entry.name : entry.title;
   };
-  const auto before = [&](const Entry& a, const Entry& b) {
-    if (key == ByDuration) {
-      if ((a.duration_ms < 0) != (b.duration_ms < 0)) return b.duration_ms < 0;
-      return ascending ? a.duration_ms < b.duration_ms
-                       : a.duration_ms > b.duration_ms;
+  // What the files say, read once rather than at every comparison.
+  struct Facts {
+    qint64 size = -1;
+    qint64 modified = -1;
+    QString folder;
+    int kind = 4;  // Video, audio, picture, link, other.
+  };
+  QHash<QUrl, Facts> facts;
+  if (key != ByName && key != ByDuration) {
+    for (const Entry& entry : std::as_const(entries_)) {
+      Facts& fact = facts[entry.source];
+      if (entry.source.isLocalFile()) {
+        const QFileInfo file(entry.source.toLocalFile());
+        if (file.exists()) {
+          fact.size = file.size();
+          fact.modified = file.lastModified().toMSecsSinceEpoch();
+        }
+        fact.folder = file.absolutePath();
+      }
+      switch (mediaKindOf(entry.name)) {
+        case MediaKind::kVideo:
+          fact.kind = 0;
+          break;
+        case MediaKind::kAudio:
+          fact.kind = 1;
+          break;
+        case MediaKind::kImage:
+          fact.kind = 2;
+          break;
+        case MediaKind::kNone:
+          fact.kind =
+              entry.source.scheme().startsWith(QLatin1String("http")) ? 3 : 4;
+          break;
+      }
     }
-    const int order = collator.compare(name(a), name(b));
-    return ascending ? order < 0 : order > 0;
+  }
+  // Compares known numbers, the unknown (< 0) last; 0 when equal.
+  const auto numbers = [ascending](qint64 a, qint64 b) {
+    if ((a < 0) != (b < 0)) return a < 0 ? 1 : -1;
+    if (a == b) return 0;
+    return (a < b) == ascending ? -1 : 1;
+  };
+  const auto before = [&](const Entry& a, const Entry& b) {
+    int order = 0;
+    switch (key) {
+      case ByDuration:
+        order = numbers(a.duration_ms, b.duration_ms);
+        break;
+      case ByDate:
+        order = numbers(facts.value(a.source).modified,
+                        facts.value(b.source).modified);
+        break;
+      case BySize:
+        order = numbers(facts.value(a.source).size, facts.value(b.source).size);
+        break;
+      case ByType:
+        order = numbers(facts.value(a.source).kind, facts.value(b.source).kind);
+        break;
+      case ByFolder: {
+        const QString& x = facts[a.source].folder;
+        const QString& y = facts[b.source].folder;
+        if (x.isEmpty() != y.isEmpty()) return y.isEmpty();  // Links last.
+        order = collator.compare(x, y);
+        if (!ascending) order = -order;
+        break;
+      }
+      case ByName:
+        break;
+    }
+    if (order != 0) return order < 0;
+    // Then by name, which is also ByName itself.
+    const int by_name = collator.compare(name(a), name(b));
+    return key == ByName && !ascending ? by_name > 0 : by_name < 0;
   };
   const QUrl current = current_ >= 0 ? entries_.at(current_).source : QUrl();
   beginResetModel();
   std::stable_sort(entries_.begin(), entries_.end(), before);
   endResetModel();
+  reordered(current);
+}
+
+void PlaylistModel::shuffleOrder() {
+  if (count() < 2) return;
+  const QUrl current = current_ >= 0 ? entries_.at(current_).source : QUrl();
+  beginResetModel();
+  std::shuffle(entries_.begin(), entries_.end(), *QRandomGenerator::global());
+  endResetModel();
+  reordered(current);
+}
+
+void PlaylistModel::reverse() {
+  if (count() < 2) return;
+  const QUrl current = current_ >= 0 ? entries_.at(current_).source : QUrl();
+  beginResetModel();
+  std::reverse(entries_.begin(), entries_.end());
+  endResetModel();
+  reordered(current);
+}
+
+void PlaylistModel::reordered(const QUrl& current) {
   if (current_ >= 0) {
     const auto it = std::find_if(
         entries_.cbegin(), entries_.cend(),
@@ -195,6 +293,48 @@ bool PlaylistModel::contains(const QUrl& source) const {
     if (entry.source == source) return true;
   }
   return false;
+}
+
+QString PlaylistModel::name(int index) const {
+  return data(this->index(index), kNameRole).toString();
+}
+
+int PlaylistModel::indexOf(const QUrl& source) const {
+  for (int row = 0; row < count(); ++row) {
+    if (entries_.at(row).source == source) return row;
+  }
+  return -1;
+}
+
+bool PlaylistModel::isAt(const QUrl& source, const QString& path) {
+  if (!source.isLocalFile() || path.isEmpty()) return false;
+  const QString file = source.toLocalFile();
+  // "Movies" must not match "Movies2/clip.mp4".
+  return file == path || file.startsWith(path + QLatin1Char('/'));
+}
+
+int PlaylistModel::relocate(const QUrl& from, const QUrl& to) {
+  const QString old_path = from.toLocalFile();
+  const QString new_path = to.toLocalFile();
+  int moved = 0;
+  for (int row = 0; row < count(); ++row) {
+    Entry& entry = entries_[row];
+    if (!isAt(entry.source, old_path)) continue;
+    const QUrl source = QUrl::fromLocalFile(
+        new_path + entry.source.toLocalFile().mid(old_path.size()));
+    entry = entryFor(source, entry.duration_ms, entry.title);
+    emit dataChanged(index(row), index(row));
+    ++moved;
+  }
+  if (moved > 0) save();
+  return moved;
+}
+
+void PlaylistModel::removeAt(const QUrl& url) {
+  const QString path = url.toLocalFile();
+  for (int row = count() - 1; row >= 0; --row) {
+    if (isAt(entries_.at(row).source, path)) remove(row);
+  }
 }
 
 QString PlaylistModel::nameOf(const QUrl& source) {

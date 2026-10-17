@@ -2,7 +2,6 @@
 
 #include "ytdlp.h"
 
-#include <QByteArrayView>
 #include <QCoreApplication>
 #include <QDate>
 #include <QElapsedTimer>
@@ -13,6 +12,8 @@
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
+
+#include "jnicall.h"
 #else
 #include <QProcess>
 #include <QSet>
@@ -53,38 +54,14 @@ QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
 }
 
-// Calls a method of object that may throw: yt-dlp's errors come as Java
-// exceptions, which QJniObject's calls would only log and clear. The result
-// (none for a void method), or the exception's message in error.
+// Calls a method of object that may throw (jnicall.h): yt-dlp's errors come
+// as Java exceptions. The result, or yt-dlp's words for the error in error.
 template <typename... Args>
 QJniObject callThrowing(const QJniObject& object, const char* name,
                         const char* signature, QString& error, Args... args) {
-  QJniEnvironment env;
-  const jmethodID method =
-      env.findMethod(object.objectClass(), name, signature);
-  if (!method) {
-    env.checkAndClearExceptions();
-    error = translate("yt-dlp failed.");
-    return QJniObject();
-  }
-  jobject result = nullptr;
-  if (QByteArrayView(signature).endsWith(")V")) {
-    env->CallVoidMethod(object.object(), method, args...);
-  } else {
-    result = env->CallObjectMethod(object.object(), method, args...);
-  }
-  if (env->ExceptionCheck()) {
-    const jthrowable thrown = env->ExceptionOccurred();
-    env->ExceptionClear();
-    const QString message =
-        QJniObject::fromLocalRef(thrown)
-            .callObjectMethod("getMessage", "()Ljava/lang/String;")
-            .toString();
-    error = message.isEmpty() ? translate("yt-dlp failed.") : errorIn(message);
-    return QJniObject();
-  }
-  error.clear();
-  return result ? QJniObject::fromLocalRef(result) : QJniObject();
+  const QJniObject result = jni::call(object, name, signature, error, args...);
+  if (!error.isEmpty()) error = errorIn(error);
+  return result;
 }
 
 // Extracts Python, yt-dlp and FFmpeg the first time (seconds); the error, if

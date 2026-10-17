@@ -81,6 +81,17 @@
             }
         },
         {
+            "name": "termux-preview",
+            "inherits": "termux",
+            "displayName": "Termux:X11 (Linux), live QML preview",
+            "description": "The termux preset with QML debugging and no qmlcachegen, for qmlpreview: edited .qml files reload in the running app without a build (./buildApk.py --preview, qml-preview.sh). In build-termux-preview/.",
+            "binaryDir": "${sourceDir}/build-termux-preview",
+            "cacheVariables": {
+                "MEDIAPLAYER_QML_PREVIEW": "ON",
+                "QT_QML_NO_CACHEGEN": "ON"
+            }
+        },
+        {
             "name": "linux",
             "displayName": "Linux desktop",
             "description": "A desktop Linux build (Fedora, CachyOS…) with the system's Qt 6.8 or later, or another one given in CMAKE_PREFIX_PATH (a Qt from the online installer or aqt: its FFmpeg backend). fmt and reflect-cpp are the system's, else cloned from GitHub (CMakeLists.txt). The Android-only code is compiled out, as in the termux preset.",
@@ -114,6 +125,10 @@
         {
             "name": "termux-max",
             "configurePreset": "termux-max"
+        },
+        {
+            "name": "termux-preview",
+            "configurePreset": "termux-preview"
         },
         {
             "name": "linux",

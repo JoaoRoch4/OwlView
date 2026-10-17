@@ -309,6 +309,40 @@ ApplicationWindow {
                           ? playbackControl.height + seeker.height : 0
 
             onSingleTapped: root.tapVideo()
+            // A drag sideways seeks: the video (and the seek bar) follow the
+            // finger, a seek at most every 150 ms; the last one where it lifts.
+            onScrubbed: (seconds) => {
+                if (!mediaPlayer.seekable) {
+                    return
+                }
+                if (scrubTimer.from < 0) {
+                    scrubTimer.from = mediaPlayer.position
+                }
+                scrubTimer.target = Math.max(0, Math.min(mediaPlayer.duration,
+                                                         scrubTimer.from + seconds * 1000))
+                if (!scrubTimer.running) {
+                    scrubTimer.start()
+                }
+                gestures.showBadge((seconds < 0 ? "−" : "+") + Math.abs(Math.round(seconds))
+                                   + " s · " + seeker.getTime(scrubTimer.target), true)
+                root.pokeControls()
+            }
+            onScrubFinished: (seconds) => {
+                if (scrubTimer.from >= 0) {
+                    scrubTimer.stop()
+                    mediaPlayer.position = Math.max(0, Math.min(mediaPlayer.duration,
+                                                                scrubTimer.from + seconds * 1000))
+                    scrubTimer.from = -1
+                }
+                gestures.showBadge(seeker.getTime(mediaPlayer.position), false)
+            }
+            onHeldWhilePaused: (x, y) => {
+                const row = playlistModel.currentIndex
+                if (row >= 0) {
+                    playingActions.openFor(playlistModel.source(row), playlistModel.name(row),
+                                           row, gestures, x, y)
+                }
+            }
             onCentreDoubleTapped: root.toggleFullScreen()
             onSeekRequested: (seconds) => {
                 restartButton.visible = false
@@ -436,6 +470,7 @@ ApplicationWindow {
         // It places itself: a bottom sheet in portrait, a side panel in
         // landscape.
         playlist: playlistModel
+        fileActions: fileOps
         loopLabel: mediaPlayer.loops === MediaPlayer.Infinite ? qsTr("Repeat one")
                    : playbackControl.isPlaylistLooped ? qsTr("Repeat all") : qsTr("No repeat")
         onLoopTapped: playbackControl.changeLoopMode()
@@ -449,10 +484,105 @@ ApplicationWindow {
         onAddTapped: root.showBrowser()
     }
 
+    // The Downloads tab's, and "Download" in the item menu's.
+    DownloadManager {
+        id: downloadManager
+    }
+
+    // What a held item offers, in the file browser and the playlist.
+    FileActions {
+        id: fileOps
+
+        session: session
+        downloads: downloadManager
+        onFailed: message => {
+            errorPopup.errorMsg = message
+            errorPopup.open()
+        }
+    }
+
+    // Pulls from the side edges: the file browser from the left, the playlist
+    // from the right, following the finger. A 200 dp band in the middle of
+    // each edge, the most Android keeps from its back gesture (SystemGestures);
+    // the rest of the edges still go back.
+    readonly property real edgeBand: Math.min(200, height)
+    readonly property real edgeWidth: 24
+    readonly property bool overlayOpen: settingsInfo.visible || playlistInfo.open
+                                        || fileBrowser.open
+    function excludeEdges() {
+        SystemGestures.excludeSideBands((height - edgeBand) / 2, edgeBand, edgeWidth)
+    }
+    onWidthChanged: Qt.callLater(root.excludeEdges)
+    onHeightChanged: Qt.callLater(root.excludeEdges)
+
+    EdgeDrag {
+        x: 0
+        y: (root.height - root.edgeBand) / 2
+        width: root.edgeWidth
+        height: root.edgeBand
+        enabled: !root.overlayOpen
+        drawer: fileBrowser
+        fromLeft: true
+        onOpening: root.closeOverlays()
+    }
+    EdgeDrag {
+        x: root.width - root.edgeWidth
+        y: (root.height - root.edgeBand) / 2
+        width: root.edgeWidth
+        height: root.edgeBand
+        enabled: !root.overlayOpen
+        drawer: playlistInfo
+        fromLeft: false
+        onOpening: root.closeOverlays()
+    }
+
+    // A pull up from the bottom of the video brings the hidden controls back.
+    // Above Android's home gesture, which owns the very bottom.
+    Item {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: root.edgeWidth
+        anchors.rightMargin: root.edgeWidth
+        anchors.bottomMargin: 24
+        height: 64
+        enabled: !seeker.opacity && !root.overlayOpen
+
+        DragHandler {
+            target: null
+            xAxis.enabled: false
+            onActiveTranslationChanged: {
+                if (active && activeTranslation.y < -24) {
+                    root.pokeControls()
+                }
+            }
+        }
+    }
+
+    // The drag-to-seek's throttle: where the drag began and where it is.
+    Timer {
+        id: scrubTimer
+
+        property real from: -1
+        property real target: 0
+
+        interval: 150
+        onTriggered: mediaPlayer.position = scrubTimer.target
+    }
+
+    // The menu a hold on the paused video opens, for what is on show.
+    ItemActions {
+        id: playingActions
+
+        fileActions: fileOps
+    }
+
     FileBrowserPanel {
         id: fileBrowser
 
         preview: scenePreview
+        fileActions: fileOps
+        downloads: downloadManager
         playingLink: session.currentLink
         playingLinkName: session.currentLinkName
         onFileChosen: (file) => {
@@ -531,6 +661,7 @@ ApplicationWindow {
     // The saved playlist comes back, its current entry paused where it was;
     // a URL on the command line is added after it and played.
     Component.onCompleted: {
+        Qt.callLater(root.excludeEdges)
         if (source.toString().length > 0) {
             session.open(source)
         } else {

@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import Config
 import io.qt.filenameprovider
 
 // The file browser's Downloads tab: a link to save (or the one playing), in
@@ -136,7 +137,9 @@ ColumnLayout {
         Layout.fillHeight: true
         clip: true
         spacing: 4
-        boundsBehavior: Flickable.StopAtBounds
+        boundsBehavior: Flickable.DragAndOvershootBounds
+        flickDeceleration: Config.flickDeceleration
+        maximumFlickVelocity: Config.flickVelocity
         model: root.downloads
 
         Label {

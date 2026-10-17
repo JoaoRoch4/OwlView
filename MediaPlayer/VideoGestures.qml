@@ -3,7 +3,9 @@
 // stays down; a tap shows the controls or plays/pauses once no second tap
 // follows; a double tap on the left or right third jumps seekStep seconds, in
 // the centre it toggles full screen; a quick swipe sideways plays the next or
-// previous file, and down leaves full screen. Main.qml acts on the signals.
+// previous file, and down leaves full screen. A slower drag sideways seeks
+// (the user's request, 2026-10-17): scrubSecondsPerWidth for the video's whole
+// width. Main.qml acts on the signals.
 
 import QtQuick
 import QtQuick.Controls.Material
@@ -16,6 +18,7 @@ Item {
     property real controlsBand: 0
     property bool playing: false
     property bool held: false
+    property real scrubSecondsPerWidth: 90
 
     signal singleTapped()
     signal centreDoubleTapped()
@@ -23,6 +26,11 @@ Item {
     signal swipedNext()
     signal swipedPrevious()
     signal swipedDown()
+    // A still finger on a paused video (or a picture): Main.qml opens its menu.
+    signal heldWhilePaused(real x, real y)
+    // A drag sideways, seconds from where it began: while it moves, and done.
+    signal scrubbed(real seconds)
+    signal scrubFinished(real seconds)
 
     function showBadge(text: string, sticky: bool) {
         badgeLabel.text = text
@@ -42,6 +50,10 @@ Item {
         property real y: 0
         property double time: 0
         property int side: 0  // -1 left third, 0 centre, 1 right third
+        // A drag sideways that seeks: past 20 px and 250 ms, so a quick swipe
+        // still moves to the next file.
+        property bool scrubbing: false
+        property real scrubSeconds: 0
         property int firstTapSide: 0
     }
 
@@ -50,6 +62,9 @@ Item {
         interval: 400
         onTriggered: {
             if (!root.playing) {
+                // Its release is neither a tap nor a swipe.
+                press.active = false
+                root.heldWhilePaused(press.x, press.y)
                 return
             }
             root.held = true
@@ -87,15 +102,31 @@ Item {
         }
 
         onPositionChanged: (mouse) => {
-            if (press.active && !root.held
-                    && Math.hypot(mouse.x - press.x, mouse.y - press.y) > 10) {
+            if (!press.active || root.held) {
+                return
+            }
+            const dx = mouse.x - press.x
+            const dy = mouse.y - press.y
+            if (Math.hypot(dx, dy) > 10) {
                 holdTimer.stop()  // a swipe, not a hold
+            }
+            if (!press.scrubbing && Math.abs(dx) > 20 && Math.abs(dx) > Math.abs(dy) * 1.5
+                    && Date.now() - press.time > 250) {
+                press.scrubbing = true
+            }
+            if (press.scrubbing) {
+                press.scrubSeconds = dx / width * root.scrubSecondsPerWidth
+                root.scrubbed(press.scrubSeconds)
             }
         }
 
         onCanceled: {
             holdTimer.stop()
             press.active = false
+            if (press.scrubbing) {
+                press.scrubbing = false
+                root.scrubFinished(press.scrubSeconds)
+            }
             if (root.held) {
                 root.held = false
                 badge.visible = false
@@ -108,6 +139,11 @@ Item {
             }
             press.active = false
             holdTimer.stop()
+            if (press.scrubbing) {  // a seek: neither a tap nor a swipe
+                press.scrubbing = false
+                root.scrubFinished(press.scrubSeconds)
+                return
+            }
             if (root.held) {  // the end of a 2x hold is neither a tap nor a swipe
                 root.held = false
                 badge.visible = false

@@ -129,6 +129,7 @@ FileBrowser::FileBrowser(QObject* parent) : QFileSystemModel(parent) {
 
   sortBy(SortKey(settings_.value("sort", ByName).toInt()),
          settings_.value("ascending", true).toBool());
+  setShowHidden(settings_.value("showHidden", false).toBool());
 
   const QString saved = settings_.value("folder").toString();
   folder_ = !saved.isEmpty() && QFileInfo(saved).isDir() ? saved : storage_;
@@ -211,8 +212,40 @@ void FileBrowser::openFolderAt(const QModelIndex& index) {
   if (isDir(index)) openFolder(filePath(index));
 }
 
+void FileBrowser::openFolderUrl(const QUrl& folder) {
+  openFolder(folder.toLocalFile());
+}
+
 void FileBrowser::goUp() {
   if (canGoUp()) openFolder(QFileInfo(folder_).absolutePath());
+}
+
+void FileBrowser::setShowHidden(bool show) {
+  if (show == show_hidden_) return;
+  show_hidden_ = show;
+  settings_.setValue("showHidden", show_hidden_);
+  QDir::Filters filters = QDir::AllDirs | QDir::Files | QDir::NoDotAndDotDot;
+  if (show_hidden_) filters |= QDir::Hidden;
+  setFilter(filters);
+  emit showHiddenChanged();
+}
+
+void FileBrowser::pathMoved(const QUrl& from, const QUrl& to) {
+  const QString old_path = from.toLocalFile();
+  if (folder_ == old_path || folder_.startsWith(old_path + QLatin1Char('/'))) {
+    openFolder(to.toLocalFile() + folder_.mid(old_path.size()));
+  }
+}
+
+void FileBrowser::pathRemoved(const QUrl& url) {
+  QString folder = folder_;
+  while (!QFileInfo(folder).isDir() && folder != storage_ &&
+         folder.startsWith(storage_)) {
+    folder = QFileInfo(folder).absolutePath();
+  }
+  Q_UNUSED(url)  // Whatever went, the nearest folder left is shown.
+  if (folder != folder_)
+    openFolder(QFileInfo(folder).isDir() ? folder : storage_);
 }
 
 void FileBrowser::setSearch(const QString& search) {
@@ -246,7 +279,10 @@ void FileBrowser::setSearch(const QString& search) {
 void FileBrowser::sortBy(SortKey key, bool ascending) {
   // QFileSystemModel's columns: 0 name, 1 size, 2 type, 3 date modified. It
   // puts folders first when sorting by name or size.
-  const int column = key == BySize ? 1 : key == ByDate ? 3 : 0;
+  const int column = key == BySize   ? 1
+                     : key == ByType ? 2
+                     : key == ByDate ? 3
+                                     : 0;
   sort(column, ascending ? Qt::AscendingOrder : Qt::DescendingOrder);
   settings_.setValue("sort", int(key));
   settings_.setValue("ascending", ascending);

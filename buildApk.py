@@ -86,6 +86,7 @@ SHARED_APK = Path("/storage/emulated/0/Download/_qtmediaplayer.apk")
 VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json")
 # run-termux.sh's log, in Termux's $TMPDIR (the container's /tmp too).
 TERMUX_LOG = Path(f"{PREFIX}/tmp/qtmediaplayer.log")
+PREVIEW_LOG = Path(f"{PREFIX}/tmp/qmlpreview.log")  # qml-preview.sh's.
 
 # Battery temperature above which no build starts: the user's choice on
 # 2026-10-16 (it was 42), so in practice ColorOS's own thermal limits rule. A
@@ -109,6 +110,10 @@ KEEP_PREFIXES = (
     "com.google.android.trichromelibrary",
     # Messages must keep arriving during a build.
     "com.whatsapp", "org.telegram.", "org.thoughtcrime.securesms",
+    # Mail: a force-stopped app gets no push until it is opened again.
+    "com.microsoft.office.outlook", "com.google.android.gm", "ch.protonmail.",
+    # 2FA codes may be needed meanwhile.
+    "com.azure.authenticator", "com.google.android.apps.authenticator2",
 )
 # System apps worth freezing besides the user's own (pm list packages -3).
 HEAVY_SYSTEM_APPS = (
@@ -162,6 +167,8 @@ APK = Target("android", Path("build"), "C++, QML, Gradle")
 TERMUX = Target("termux", Path("build-termux"), "C++, QML")
 APK_MAX = Target("android-max", Path("build-max"), "C++, QML, Gradle")
 TERMUX_MAX = Target("termux-max", Path("build-termux-max"), "C++, QML")
+TERMUX_PREVIEW = Target("termux-preview", Path("build-termux-preview"),
+                        "C++, QML")
 
 
 @contextmanager
@@ -370,11 +377,13 @@ def build(target: Target) -> None:
             raise Failure("the build failed (see the output above)")
 
 
-def open_on_x11() -> None:
-    """run-termux.sh: the Termux build on Termux:X11."""
+def open_on_x11(preview: bool = False) -> None:
+    """run-termux.sh: the Termux build on Termux:X11; qml-preview.sh: the
+    preview build, under qmlpreview."""
+    script = "qml-preview.sh" if preview else "run-termux.sh"
     with step("open on Termux:X11"):
-        if stream(native("sh", "run-termux.sh"))[0] != 0:
-            raise Failure("run-termux.sh failed (see the output above)")
+        if stream(native("sh", script))[0] != 0:
+            raise Failure(f"{script} failed (see the output above)")
 
 
 def follow_file(path: Path) -> None:
@@ -733,13 +742,20 @@ def main() -> int:
                         help="only undo a boost a dead run left behind")
     parser.add_argument("--force", action="store_true",
                         help="build even when the phone is hot")
+    parser.add_argument("--preview", action="store_true",
+                        help="build for Termux:X11 with live QML preview "
+                        "(preset termux-preview) and open it under qmlpreview: "
+                        "a saved .qml reloads in the running app")
     parser.add_argument("--port",
                         help="wireless debugging port, when Shizuku is down "
                         "and mDNS finds nothing")
     args = parser.parse_args()
+    args.termux = args.termux or args.preview
     if args.termux and (args.no_install or args.port):
         parser.error("--no-install and --port are for the APK, not --termux")
-    if args.termux:
+    if args.preview:
+        target = TERMUX_PREVIEW
+    elif args.termux:
         target = TERMUX_MAX if args.max_optimization else TERMUX
     else:
         target = APK_MAX if args.max_optimization else APK
@@ -778,9 +794,9 @@ def main() -> int:
             build(target)
         if args.termux:
             if not args.no_run:
-                open_on_x11()
+                open_on_x11(args.preview)
                 if args.log:
-                    follow_file(TERMUX_LOG)
+                    follow_file(PREVIEW_LOG if args.preview else TERMUX_LOG)
         else:
             install_and_open(args, target)
     except Failure as failure:
