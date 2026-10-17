@@ -50,12 +50,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # AGP 9 and Gradle 9 want 17 or later; the phone builds with 21.
-      - name: Java 21
+      # AGP 9 and Gradle 9 want 17 or later; the phone builds with 25 too (buildApk.py's JAVA_HOME).
+      - name: Java 25
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
           cache: gradle
           cache-dependency-path: android/build.gradle
 
