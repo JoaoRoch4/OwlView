@@ -71,11 +71,14 @@ jobs:
 
       # Sets QT_ROOT_DIR to the Android Qt; --autodesktop adds the desktop Qt
       # (androiddeployqt, qmlcachegen, moc…), which Qt for Android builds with.
+      # Host all_os: since Qt 6.7 the Android packages are published only under
+      # all_os/android (linux_x64/android stops at 6.6), so with host linux aqt
+      # found no 6.12.0. The desktop Qt still comes for the runner (linux).
       - name: Qt for Android, with the desktop Qt as its host
         uses: jurplel/install-qt-action@v4
         with:
           version: ${{ env.QT_VERSION }}
-          host: linux
+          host: all_os
           target: android
           arch: android_arm64_v8a
           modules: qtmultimedia qtimageformats qtshadertools
@@ -86,6 +89,9 @@ jobs:
 
       - name: The desktop Qt as QT_HOST_PATH
         run: |
+          # The action picks QT_ROOT_DIR among the installed Qts: make sure it
+          # is the Android one, not the desktop one.
+          [ "$(basename "$QT_ROOT_DIR")" = android_arm64_v8a ] || { echo "QT_ROOT_DIR=$QT_ROOT_DIR"; exit 1; }
           host="$(dirname "$QT_ROOT_DIR")/gcc_64"
           test -x "$host/bin/androiddeployqt"
           echo "QT_HOST_PATH=$host" >> "$GITHUB_ENV"
