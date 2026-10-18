@@ -16,7 +16,10 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <algorithm>
+#include <rfl/json.hpp>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "filebrowser.h"
 #include "ytdlp.h"
@@ -28,6 +31,16 @@
 #endif
 
 namespace {
+
+// downloads.json (reflect-cpp): the list, newest first.
+struct SavedDownload {
+  std::string page;
+  std::string title;
+  int status = 0;   // DownloadManager::Status.
+  int quality = 0;  // DownloadManager::Quality.
+  std::string detail;
+  std::string file;  // The saved file's path, once done.
+};
 
 // The file's name in the folder: the title, cut to 150 bytes, and the video's
 // id, so two videos of the same name don't clash.
@@ -129,7 +142,9 @@ QString progressText(int percent, const QString& size, const QString& speed,
 }  // namespace
 
 DownloadManager::DownloadManager(QObject* parent)
-    : QAbstractListModel(parent), folder_(downloadFolder()) {
+    : QAbstractListModel(parent),
+      folder_(downloadFolder()),
+      list_file_(QStringLiteral("downloads.json")) {
   settings_.beginGroup("downloads");
   quality_ = Quality(settings_.value("quality", Up1080).toInt());
   connect(&thumbnailer_, &Thumbnailer::ready, this,
@@ -505,34 +520,54 @@ int DownloadManager::rowOf(int id) const {
 }
 
 void DownloadManager::save() {
-  QVariantList list;
-  for (const Entry& entry : std::as_const(entries_)) {
-    // One under way at the end of the run is taken up again next time.
-    const Status status = entry.status == Running ? Queued : entry.status;
-    list.append(QVariantMap{
-        {"page", entry.page.toString(QUrl::FullyEncoded)},
-        {"title", entry.title},
-        {"status", int(status)},
-        {"quality", int(entry.quality)},
-        {"detail", entry.detail},
-        {"file", entry.file.toLocalFile()},
-    });
-  }
-  settings_.setValue("list", list);
+  // Written within a second, off the GUI thread (StateFile).
+  list_file_.markDirty();
 }
 
 void DownloadManager::load() {
-  const QVariantList list = settings_.value("list").toList();
-  for (const QVariant& item : list) {
-    const QVariantMap map = item.toMap();
+  std::vector<SavedDownload> list;
+  if (list_file_.exists()) {
+    list = rfl::json::read<std::vector<SavedDownload>>(
+               list_file_.load().toStdString())
+               .value_or(std::vector<SavedDownload>{});
+  } else {
+    // Until 2026-10-18 the list was in QSettings: taken out of them.
+    const QVariantList old = StateFile::takeSetting(settings_, "list").toList();
+    for (const QVariant& item : old) {
+      const QVariantMap map = item.toMap();
+      list.push_back({map.value("page").toString().toStdString(),
+                      map.value("title").toString().toStdString(),
+                      map.value("status").toInt(), map.value("quality").toInt(),
+                      map.value("detail").toString().toStdString(),
+                      map.value("file").toString().toStdString()});
+    }
+    list_file_.markDirty();
+  }
+  // A copy on the GUI thread; the JSON is made on the writing thread.
+  list_file_.setSnapshot([this] {
+    std::vector<SavedDownload> state;
+    state.reserve(size_t(entries_.size()));
+    for (const Entry& entry : std::as_const(entries_)) {
+      // One under way at the end of the run is taken up again next time.
+      const Status status = entry.status == Running ? Queued : entry.status;
+      state.push_back({entry.page.toString(QUrl::FullyEncoded).toStdString(),
+                       entry.title.toStdString(), int(status),
+                       int(entry.quality), entry.detail.toStdString(),
+                       entry.file.toLocalFile().toStdString()});
+    }
+    return StateFile::Serializer([state = std::move(state)] {
+      return QByteArray::fromStdString(rfl::json::write(state));
+    });
+  });
+  for (const SavedDownload& item : list) {
     Entry entry;
     entry.id = next_id_++;
-    entry.page = QUrl(map.value("page").toString());
-    entry.title = map.value("title").toString();
-    entry.status = Status(map.value("status").toInt());
-    entry.quality = Quality(map.value("quality").toInt());
-    entry.detail = map.value("detail").toString();
-    const QString file = map.value("file").toString();
+    entry.page = QUrl(QString::fromStdString(item.page));
+    entry.title = QString::fromStdString(item.title);
+    entry.status = Status(item.status);
+    entry.quality = Quality(item.quality);
+    entry.detail = QString::fromStdString(item.detail);
+    const QString file = QString::fromStdString(item.file);
     if (!file.isEmpty()) entry.file = QUrl::fromLocalFile(file);
     if (entry.status == Done && !QFileInfo::exists(file)) continue;  // Gone.
     if (entry.status == Queued) {

@@ -229,6 +229,10 @@ Item {
 
         Label {
             id: badgeLabel
+
+            // Its text follows a drag (seek, 2×): out of accessibility, as
+            // the seek bar (PlaybackSeekControl).
+            Accessible.ignored: true
             anchors.centerIn: parent
             color: "white"
             font.pixelSize: 22

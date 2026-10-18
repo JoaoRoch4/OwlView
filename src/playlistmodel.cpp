@@ -2,6 +2,7 @@
 
 #include "playlistmodel.h"
 
+#include <QByteArray>
 #include <QCollator>
 #include <QDateTime>
 #include <QFileInfo>
@@ -9,30 +10,89 @@
 #include <QMimeDatabase>
 #include <QMimeType>
 #include <QRandomGenerator>
+#include <QSettings>
 #include <QVariant>
 #include <QVariantList>
 #include <QVariantMap>
 #include <algorithm>
+#include <cstdint>
+#include <optional>
+#include <rfl/json.hpp>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "mediakind.h"
 
-PlaylistModel::PlaylistModel(QObject* parent) : QAbstractListModel(parent) {
+namespace {
+
+// playlist.json (reflect-cpp): the entries in order and the current one.
+struct SavedEntry {
+  std::string source;
+  int64_t duration = -1;
+  std::optional<std::string> title;  // A link's, from its page.
+  std::optional<double> aspect;      // The thumbnail's width / height.
+};
+
+struct SavedPlaylist {
+  int current = -1;
+  std::vector<SavedEntry> entries;
+};
+
+}  // namespace
+
+PlaylistModel::PlaylistModel(QObject* parent)
+    : QAbstractListModel(parent), state_(QStringLiteral("playlist.json")) {
   connect(&thumbnailer_, &Thumbnailer::ready, this,
           &PlaylistModel::thumbnailReady);
-  settings_.beginGroup("session");
-  const QVariantList saved = settings_.value("playlist").toList();
-  for (const QVariant& item : saved) {
-    const QVariantMap map = item.toMap();
-    entries_.append(entryFor(QUrl(map.value("source").toString()),
-                             map.value("duration", -1).toLongLong(),
-                             map.value("title").toString(),
-                             map.value("aspect", 0).toDouble()));
+  SavedPlaylist saved;
+  if (state_.exists()) {
+    saved = rfl::json::read<SavedPlaylist>(state_.load().toStdString())
+                .value_or(SavedPlaylist{});
+  } else {
+    // Until 2026-10-18 the playlist was in QSettings: taken out of them.
+    QSettings settings;
+    settings.beginGroup("session");
+    const QVariantList list =
+        StateFile::takeSetting(settings, "playlist").toList();
+    for (const QVariant& item : list) {
+      const QVariantMap map = item.toMap();
+      SavedEntry entry;
+      entry.source = map.value("source").toString().toStdString();
+      entry.duration = map.value("duration", -1).toLongLong();
+      if (const QString title = map.value("title").toString();
+          !title.isEmpty()) {
+        entry.title = title.toStdString();
+      }
+      saved.entries.push_back(std::move(entry));
+    }
+    saved.current = StateFile::takeSetting(settings, "current").toInt();
+    state_.markDirty();
   }
-  current_ =
-      entries_.isEmpty()
-          ? -1
-          : qBound(0, settings_.value("current", 0).toInt(), count() - 1);
+  for (const SavedEntry& item : saved.entries) {
+    entries_.append(entryFor(QUrl(QString::fromStdString(item.source)),
+                             item.duration,
+                             QString::fromStdString(item.title.value_or("")),
+                             item.aspect.value_or(0)));
+  }
+  current_ = entries_.isEmpty() ? -1 : qBound(0, saved.current, count() - 1);
+  // A copy on the GUI thread; the JSON is made on the writing thread.
+  state_.setSnapshot([this] {
+    SavedPlaylist state;
+    state.current = current_;
+    state.entries.reserve(size_t(entries_.size()));
+    for (const Entry& entry : std::as_const(entries_)) {
+      SavedEntry item;
+      item.source = entry.source.toString(QUrl::FullyEncoded).toStdString();
+      item.duration = entry.duration_ms;
+      if (!entry.title.isEmpty()) item.title = entry.title.toStdString();
+      if (entry.aspect > 0) item.aspect = entry.aspect;
+      state.entries.push_back(std::move(item));
+    }
+    return StateFile::Serializer([state = std::move(state)] {
+      return QByteArray::fromStdString(rfl::json::write(state));
+    });
+  });
 }
 
 int PlaylistModel::rowCount(const QModelIndex& parent) const {
@@ -434,17 +494,6 @@ int PlaylistModel::randomOther() const {
 }
 
 void PlaylistModel::save() {
-  QVariantList list;
-  list.reserve(count());
-  for (const Entry& entry : std::as_const(entries_)) {
-    list.append(QVariantMap{
-        {"source", entry.source.toString(QUrl::FullyEncoded)},
-        {"duration", entry.duration_ms},
-        {"title", entry.title},
-        {"aspect", entry.aspect},
-    });
-  }
-  settings_.setValue("playlist", list);
-  settings_.setValue("current", current_);
-  settings_.sync();
+  // Written within a second, off the GUI thread (StateFile).
+  state_.markDirty();
 }

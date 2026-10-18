@@ -79,6 +79,8 @@ Rectangle {
 
         Label {
             id: timeLabel
+
+            Accessible.ignored: true
             anchors.centerIn: parent
             text: root.preview.time
             color: "white"

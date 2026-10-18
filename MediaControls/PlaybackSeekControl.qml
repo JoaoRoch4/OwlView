@@ -47,6 +47,12 @@ Item {
     component MediaSlider: CustomSlider {
         id: mediaSlider
 
+        // Out of Android's accessibility tree: its value changes with every
+        // position, and each change had Android's main thread wait on Qt's
+        // (QtAccessibilityDelegate.populateNode), which with Bitwarden's or
+        // any accessibility service on piled up into "not responding" (ANR,
+        // 2026-10-18). The same for the times below.
+        Accessible.ignored: true
         backgroundColor: !Config.activeTheme ? "white" : Config.highlightColor
         backgroundOpacity: !Config.activeTheme ? 0.8 : 0.25
         enabled: root.mediaPlayer.seekable
@@ -70,6 +76,7 @@ Item {
     }
 
     component TimeLabel: Label {
+        Accessible.ignored: true
         color: Config.secondaryColor
         font.bold: true
     }
@@ -165,6 +172,7 @@ Item {
         Label {
             id: timeLabel
 
+            Accessible.ignored: true
             anchors.bottom: parent.bottom
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottomMargin: 6

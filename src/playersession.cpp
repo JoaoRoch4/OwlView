@@ -2,6 +2,7 @@
 
 #include "playersession.h"
 
+#include <QByteArray>
 #include <QCollator>
 #include <QDateTime>
 #include <QDirListing>
@@ -9,12 +10,17 @@
 #include <QImageIOHandler>
 #include <QImageReader>
 #include <QMediaMetaData>
+#include <QSettings>
 #include <QSize>
 #include <QStringList>
 #include <QVariantMap>
 #include <QVideoFrame>
 #include <QVideoSink>
 #include <algorithm>
+#include <cstdint>
+#include <map>
+#include <rfl/json.hpp>
+#include <string>
 #include <utility>
 
 #include "filebrowser.h"
@@ -166,7 +172,8 @@ void disconnectAll(QList<QMetaObject::Connection>& connections) {
 
 }  // namespace
 
-PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
+PlayerSession::PlayerSession(QObject* parent)
+    : QObject(parent), positions_file_(QStringLiteral("positions.json")) {
   connect(&resolver_, &LinkResolver::statusChanged, this,
           &PlayerSession::statusChanged);
   connect(&resolver_, &LinkResolver::resolved, this,
@@ -175,11 +182,36 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
           [this](const QUrl& page, const QString& message) {
             if (keyOf(page) == key_) emit linkFailed(message);
           });
-  settings_.beginGroup("session");
-  const QVariantMap saved = settings_.value("positions").toMap();
-  for (auto it = saved.cbegin(); it != saved.cend(); ++it) {
-    positions_.insert(it.key(), it.value().toLongLong());
+  // positions.json (reflect-cpp): ms by source.
+  using SavedPositions = std::map<std::string, int64_t>;
+  if (positions_file_.exists()) {
+    const SavedPositions saved =
+        rfl::json::read<SavedPositions>(positions_file_.load().toStdString())
+            .value_or(SavedPositions{});
+    for (const auto& [source, ms] : saved) {
+      positions_.insert(QString::fromStdString(source), ms);
+    }
+  } else {
+    // Until 2026-10-18 the positions were in QSettings: taken out of them.
+    QSettings settings;
+    settings.beginGroup("session");
+    const QVariantMap saved =
+        StateFile::takeSetting(settings, "positions").toMap();
+    for (auto it = saved.cbegin(); it != saved.cend(); ++it) {
+      positions_.insert(it.key(), it.value().toLongLong());
+    }
+    positions_file_.markDirty();
   }
+  // A copy on the GUI thread; the JSON is made on the writing thread.
+  positions_file_.setSnapshot([this] {
+    SavedPositions state;
+    for (auto it = positions_.cbegin(); it != positions_.cend(); ++it) {
+      state.emplace(it.key().toStdString(), it.value());
+    }
+    return StateFile::Serializer([state = std::move(state)] {
+      return QByteArray::fromStdString(rfl::json::write(state));
+    });
+  });
 
   save_timer_.setInterval(kSaveIntervalMs);
   connect(&save_timer_, &QTimer::timeout, this, [this] {
@@ -192,7 +224,7 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
             if (state == Qt::ApplicationActive) return;
             notePosition();
             savePositions();
-            settings_.sync();
+            positions_file_.flush();
           });
   requestOrientation();
 }
@@ -558,11 +590,8 @@ void PlayerSession::notePosition() {
 }
 
 void PlayerSession::savePositions() {
-  QVariantMap map;
-  for (auto it = positions_.cbegin(); it != positions_.cend(); ++it) {
-    map.insert(it.key(), it.value());
-  }
-  settings_.setValue("positions", map);
+  // Written within a second, off the GUI thread (StateFile).
+  positions_file_.markDirty();
 }
 
 void PlayerSession::forgetRemoved() {

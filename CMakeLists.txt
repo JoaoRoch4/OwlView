@@ -64,6 +64,8 @@ qt_add_executable(MediaPlayerApp
     src/scenepreview.cpp
     src/seekpreview.h
     src/seekpreview.cpp
+    src/statefile.h
+    src/statefile.cpp
     src/thumbnailer.h
     src/thumbnailer.cpp
     src/tilelayout.h

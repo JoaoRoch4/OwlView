@@ -20,6 +20,7 @@
 #include <QWaitCondition>
 #include <functional>
 
+#include "statefile.h"
 #include "thumbnailer.h"
 
 // The file browser's Downloads tab: page links (YouTube and the other sites
@@ -150,6 +151,8 @@ class DownloadManager : public QAbstractListModel {
   int next_id_ = 1;
   Quality quality_ = Up1080;
   QSettings settings_;
+  // downloads.json (after entries_: its last write reads them).
+  StateFile list_file_;
   bool service_on_ = false;
 
   QThread* thread_ = nullptr;

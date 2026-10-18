@@ -11,7 +11,6 @@
 #include <QMetaObject>
 #include <QObject>
 #include <QPointer>
-#include <QSettings>
 #include <QString>
 #include <QThreadPool>
 #include <QTimer>
@@ -19,12 +18,14 @@
 
 #include "linkresolver.h"
 #include "playlistmodel.h"
+#include "statefile.h"
 
 // Plays the playlist and remembers where each entry was, out of QML:
 // - play(), next(), previous(), open(), add(), addFolder() and resume() pick
 //   and load entries; at the end of one, the next plays; removing the current
 //   one plays the entry that took its place;
-// - each entry's position is saved (QSettings): loading an entry seeks there
+// - each entry's position is saved (positions.json): loading an entry seeks
+// there
 //   once the media is loaded, then plays or stays paused, and
 //   resumedPlaying() marks when to offer going back to the start;
 // - the video's shape comes from its metadata (rotation tag included) or else
@@ -166,11 +167,12 @@ class PlayerSession : public QObject {
   QList<QMetaObject::Connection> player_connections_;
   QList<QMetaObject::Connection> playlist_connections_;
   QMetaObject::Connection frame_connection_;
-  QSettings settings_;
   QTimer save_timer_;
   QThreadPool folder_pool_;           // Lists folders, off the UI thread.
   QHash<QString, qint64> positions_;  // Saved positions (ms), by source.
-  QString key_;                       // The loaded source, as in positions_.
+  // positions.json (after positions_: its last write reads them).
+  StateFile positions_file_;
+  QString key_;         // The loaded source, as in positions_.
   QString loaded_key_;  // The entry on the player (a page's is its stream).
   LinkResolver resolver_;
   // A page's stream, by key, with when it was resolved: reused for an hour

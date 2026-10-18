@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "statefile.h"
+
+#include <QByteArray>
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QGuiApplication>
+#include <QSaveFile>
+#include <QStandardPaths>
+#include <utility>
+
+namespace {
+
+// Changes this close together are written once.
+constexpr int kWriteDelayMs = 1000;
+
+QString dataFolder() {
+  const QString folder =
+      QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+  QDir().mkpath(folder);
+  return folder;
+}
+
+}  // namespace
+
+StateFile::StateFile(const QString& name, QObject* parent)
+    : QObject(parent), path_(dataFolder() + QLatin1Char('/') + name) {
+  pool_.setMaxThreadCount(1);
+  timer_.setSingleShot(true);
+  timer_.setInterval(kWriteDelayMs);
+  connect(&timer_, &QTimer::timeout, this, &StateFile::write);
+  // Android may kill the app at any time once it leaves the screen.
+  connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+          [this](Qt::ApplicationState state) {
+            if (state != Qt::ApplicationActive) flush();
+          });
+}
+
+StateFile::~StateFile() { flush(); }
+
+bool StateFile::exists() const { return QFile::exists(path_); }
+
+QByteArray StateFile::load() const {
+  QFile file(path_);
+  if (!file.open(QIODevice::ReadOnly)) return QByteArray();
+  return file.readAll();
+}
+
+void StateFile::setSnapshot(std::function<Serializer()> snapshot) {
+  snapshot_ = std::move(snapshot);
+}
+
+void StateFile::markDirty() {
+  dirty_ = true;
+  if (!timer_.isActive()) timer_.start();
+}
+
+void StateFile::flush() {
+  if (dirty_) write();
+  pool_.waitForDone();
+}
+
+void StateFile::write() {
+  timer_.stop();
+  if (!dirty_ || !snapshot_) return;
+  dirty_ = false;
+  QElapsedTimer clock;
+  clock.start();
+  Serializer serialize = snapshot_();
+  const qint64 snapshot_ms = clock.elapsed();
+  pool_.start([path = path_, serialize = std::move(serialize), snapshot_ms] {
+    QElapsedTimer clock;
+    clock.start();
+    const QByteArray json = serialize();
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(json) != json.size() ||
+        !file.commit()) {
+      qWarning("state: couldn't write %s", qPrintable(path));
+      return;
+    }
+    qInfo("state: %s, %lld KB (snapshot %lld ms, written %lld ms, off the GUI)",
+          qPrintable(QDir(path).dirName()), qint64(json.size() / 1024),
+          snapshot_ms, clock.elapsed());
+  });
+}
+
+QVariant StateFile::takeSetting(QSettings& settings, const QString& key) {
+  if (!settings.contains(key)) return QVariant();
+  QVariant value = settings.value(key);
+  settings.remove(key);
+  return value;
+}

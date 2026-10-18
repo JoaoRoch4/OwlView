@@ -9,17 +9,17 @@
 #include <QByteArray>
 #include <QHash>
 #include <QList>
-#include <QSettings>
 #include <QString>
 #include <QUrl>
 
+#include "statefile.h"
 #include "thumbnailer.h"
 
 // The playlist: its entries (local files and links) and the current one,
-// saved across runs (QSettings) at every change, with each entry's name,
-// thumbnail, shape and duration (made in the background by Thumbnailer), and
-// the rules for what plays next with shuffle and loop. QML only shows it and
-// passes the user's taps on.
+// saved across runs (playlist.json, written off the GUI thread a second after
+// a change: StateFile), with each entry's name, thumbnail, shape and duration
+// (made in the background by Thumbnailer), and the rules for what plays next
+// with shuffle and loop. QML only shows it and passes the user's taps on.
 class PlaylistModel : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
@@ -146,7 +146,7 @@ class PlaylistModel : public QAbstractListModel {
   int current_ = -1;
   bool shuffle_ = false;
   bool loop_ = false;
-  QSettings settings_;
+  StateFile state_;
   Thumbnailer thumbnailer_;
 };
 
