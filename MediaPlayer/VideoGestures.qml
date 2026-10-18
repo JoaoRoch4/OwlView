@@ -5,7 +5,9 @@
 // the centre it toggles full screen; a quick swipe sideways plays the next or
 // previous file, and down leaves full screen. A slower drag sideways seeks
 // (the user's request, 2026-10-17): scrubSecondsPerWidth for the video's whole
-// width. Main.qml acts on the signals.
+// width. Zoomed in by a pinch (PinchZoom, 2026-10-18), a drag moves the
+// picture instead (panned) and a double tap anywhere zooms back out. Main.qml
+// acts on the signals.
 
 import QtQuick
 import QtQuick.Controls.Material
@@ -20,6 +22,8 @@ Item {
     property bool playing: false
     property bool held: false
     property real scrubSecondsPerWidth: 90
+    // Zoomed in (PinchZoom): drags move the picture, not the video along.
+    property bool zoomed: false
 
     signal singleTapped()
     signal centreDoubleTapped()
@@ -32,6 +36,9 @@ Item {
     // A drag sideways, seconds from where it began: while it moves, and done.
     signal scrubbed(real seconds)
     signal scrubFinished(real seconds)
+    // Zoomed in: a drag moved the picture by (dx, dy); a double tap.
+    signal panned(real dx, real dy)
+    signal zoomResetRequested()
 
     function showBadge(text: string, sticky: bool) {
         badgeLabel.text = text
@@ -56,6 +63,10 @@ Item {
         property bool scrubbing: false
         property real scrubSeconds: 0
         property int firstTapSide: 0
+        // Where the finger was last, for a pan.
+        property real lastX: 0
+        property real lastY: 0
+        property bool panning: false
     }
 
     Timer {
@@ -99,6 +110,9 @@ Item {
             press.active = true
             press.x = mouse.x
             press.y = mouse.y
+            press.lastX = mouse.x
+            press.lastY = mouse.y
+            press.panning = false
             press.time = Date.now()
             press.side = mouse.x > width * 0.65 ? 1 : mouse.x < width * 0.35 ? -1 : 0
             holdTimer.restart()
@@ -113,6 +127,15 @@ Item {
             if (Math.hypot(dx, dy) > 10) {
                 holdTimer.stop()  // a swipe, not a hold
             }
+            if (root.zoomed) {  // the picture follows the finger
+                if (press.panning || Math.hypot(dx, dy) > 10) {
+                    press.panning = true
+                    root.panned(mouse.x - press.lastX, mouse.y - press.lastY)
+                    press.lastX = mouse.x
+                    press.lastY = mouse.y
+                }
+                return
+            }
             if (!press.scrubbing && Math.abs(dx) > 20 && Math.abs(dx) > Math.abs(dy) * 1.5
                     && Date.now() - press.time > 250) {
                 press.scrubbing = true
@@ -124,8 +147,10 @@ Item {
         }
 
         onCanceled: {
+            // A second finger (a pinch) takes the touch over, among others.
             holdTimer.stop()
             press.active = false
+            press.panning = false
             if (press.scrubbing) {
                 press.scrubbing = false
                 root.scrubFinished(press.scrubSeconds)
@@ -152,6 +177,10 @@ Item {
                 badge.visible = false
                 return
             }
+            if (press.panning) {  // a move of the zoomed picture
+                press.panning = false
+                return
+            }
             const dx = mouse.x - press.x
             const dy = mouse.y - press.y
             const elapsed = Date.now() - press.time
@@ -170,7 +199,9 @@ Item {
             }
             if (tapTimer.running) {
                 tapTimer.stop()
-                if (!press.side && !press.firstTapSide) {
+                if (root.zoomed) {
+                    root.zoomResetRequested()
+                } else if (!press.side && !press.firstTapSide) {
                     root.centreDoubleTapped()
                 } else if (press.side && press.side === press.firstTapSide) {
                     root.seekRequested(press.side * root.seekStep)

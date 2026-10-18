@@ -252,7 +252,7 @@ ApplicationWindow {
 
         // 2x while a finger holds the video.
         playbackRate: gestures.held ? 2 : playbackControl.playbackRate
-        videoOutput: videoOutput
+        videoOutput: videoSurface
         audioOutput: AudioOutput {
             id: audio
             volume: playbackControl.volume
@@ -263,7 +263,10 @@ ApplicationWindow {
         }
     }
 
-    VideoOutput {
+    // The video's frame on screen: the video (or the picture) inside it,
+    // zoomed by a pinch (PinchZoom) and clipped to it, and the gestures over
+    // it, not zoomed. It keeps the id the rest of the window anchors to.
+    Item {
         id: videoOutput
 
         anchors.top: fullScreen || Config.isMobileTarget ? parent.top : menuBar.bottom
@@ -277,40 +280,74 @@ ApplicationWindow {
         anchors.rightMargin: fullScreen ? 0 : 20
         // A picture entry shows here too, in place of the video.
         visible: mediaPlayer.hasVideo || root.showingImage
+        clip: zoom.zoomed
 
         property bool fullScreen: false
 
-        Image {
-            anchors.fill: parent
-            visible: root.showingImage && !session.imageAnimated && !session.imageVector
-            source: session.imageAnimated || session.imageVector ? "" : session.image
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-            autoTransform: true
-            // The screen's pixels at most: a camera photo in full would be a
-            // texture of tens of MB.
-            sourceSize.width: width * Screen.devicePixelRatio
-            sourceSize.height: height * Screen.devicePixelRatio
-        }
+        VideoOutput {
+            id: videoSurface
 
-        AnimatedImage {
             anchors.fill: parent
-            visible: session.imageAnimated
-            source: session.imageAnimated ? session.image : ""
-            fillMode: Image.PreserveAspectFit
-            asynchronous: true
-        }
+            // Scaled about its top left, then moved (PinchZoom keeps the
+            // two so the zoomed video always covers the frame).
+            transform: [
+                Scale {
+                    xScale: zoom.zoom
+                    yScale: zoom.zoom
+                },
+                Translate {
+                    x: zoom.offsetX
+                    y: zoom.offsetY
+                }
+            ]
 
-        // An SVG as a Qt Quick scene: sharp at any size, its animations
-        // playing for as long as it shows.
-        VectorImage {
-            anchors.fill: parent
-            visible: session.imageVector
-            source: session.imageVector ? session.image : ""
-            fillMode: VectorImage.PreserveAspectFit
-            preferredRendererType: VectorImage.CurveRenderer
-            asynchronous: true
-            animations.loops: Animation.Infinite
+            Image {
+                anchors.fill: parent
+                visible: root.showingImage && !session.imageAnimated && !session.imageVector
+                source: session.imageAnimated || session.imageVector ? "" : session.image
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                autoTransform: true
+                // The screen's pixels at most: a camera photo in full would be a
+                // texture of tens of MB.
+                sourceSize.width: width * Screen.devicePixelRatio
+                sourceSize.height: height * Screen.devicePixelRatio
+            }
+
+            // Zoomed in, the picture again at three times the screen's pixels,
+            // over the first once decoded: sharp up close, and loaded only
+            // then (a camera photo in full would be tens of MB).
+            Image {
+                anchors.fill: parent
+                visible: zoom.zoom > 1.5 && status === Image.Ready
+                source: zoom.zoom > 1.5 && !session.imageAnimated && !session.imageVector
+                        ? session.image : ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+                autoTransform: true
+                sourceSize.width: width * Screen.devicePixelRatio * 3
+                sourceSize.height: height * Screen.devicePixelRatio * 3
+            }
+
+            AnimatedImage {
+                anchors.fill: parent
+                visible: session.imageAnimated
+                source: session.imageAnimated ? session.image : ""
+                fillMode: Image.PreserveAspectFit
+                asynchronous: true
+            }
+
+            // An SVG as a Qt Quick scene: sharp at any size, its animations
+            // playing for as long as it shows.
+            VectorImage {
+                anchors.fill: parent
+                visible: session.imageVector
+                source: session.imageVector ? session.image : ""
+                fillMode: VectorImage.PreserveAspectFit
+                preferredRendererType: VectorImage.CurveRenderer
+                asynchronous: true
+                animations.loops: Animation.Infinite
+            }
         }
 
         VideoGestures {
@@ -318,6 +355,10 @@ ApplicationWindow {
 
             anchors.fill: parent
             playing: mediaPlayer.playbackState === MediaPlayer.PlayingState
+            // Zoomed in: one finger moves the picture, a double tap zooms out.
+            zoomed: zoom.zoomed
+            onPanned: (dx, dy) => zoom.pan(dx, dy)
+            onZoomResetRequested: zoom.reset()
             // In full screen the controls lie over the bottom of the video.
             controlsBand: videoOutput.fullScreen && seeker.opacity
                           ? playbackControl.height + seeker.height : 0
@@ -371,6 +412,30 @@ ApplicationWindow {
                 if (videoOutput.fullScreen) {
                     root.toggleFullScreen()
                 }
+            }
+        }
+
+        // Over the gestures: one finger passes through to them, a second one
+        // makes a pinch.
+        PinchZoom {
+            id: zoom
+
+            anchors.fill: parent
+        }
+
+        // Another video or picture starts unzoomed.
+        Connections {
+            target: mediaPlayer
+
+            function onSourceChanged() {
+                zoom.reset()
+            }
+        }
+        Connections {
+            target: session
+
+            function onImageChanged() {
+                zoom.reset()
             }
         }
     }
