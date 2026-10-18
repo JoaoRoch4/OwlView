@@ -210,7 +210,7 @@ Rectangle {
                         if (root.searchOpen) {
                             searchField.forceActiveFocus()
                         } else {
-                            searchField.clear()
+                            searchField.text = ""
                         }
                     }
                 }
