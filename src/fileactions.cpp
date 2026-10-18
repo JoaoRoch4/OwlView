@@ -15,6 +15,7 @@
 #include <QTime>
 #include <QVariantMap>
 
+#include "documents.h"
 #include "filebrowser.h"
 #include "mediakind.h"
 #include "playlistmodel.h"
@@ -206,15 +207,23 @@ void FileActions::setBusy(bool busy) {
 
 void FileActions::paste(const QUrl& folder) {
   if (clipboard_.isEmpty() || busy_) return;
+  const bool into_tree = documents::treeDocumentOf(folder).valid();
   const QString target = folder.toLocalFile();
-  if (!QFileInfo(target).isDir()) return;
+  if (!into_tree && !QFileInfo(target).isDir()) return;
   const QList<QUrl> sources = clipboard_;
+  bool all_local = true;
   for (const QUrl& source : sources) {
     // Not a folder into itself, or into one of its own.
-    if (PlaylistModel::isAt(folder, source.toLocalFile())) {
+    if (source.isLocalFile() &&
+        PlaylistModel::isAt(folder, source.toLocalFile())) {
       emit failed(tr("“%1” can't go inside itself.").arg(fileName(source)));
       return;
     }
+    all_local = all_local && source.isLocalFile();
+  }
+  if (!all_local || into_tree) {
+    pasteAcross(sources, folder);
+    return;
   }
   if (cut_) {
     // A move on the same storage is a rename: at once.
@@ -256,6 +265,60 @@ void FileActions::paste(const QUrl& folder) {
   });
 }
 
+void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
+  // Between the storage and a tree (Termux's home), or within a tree: Termux's
+  // provider can't move or copy, so each file is created in the folder and
+  // written from the other; a cut then deletes the first. Files only.
+  const bool cut = cut_;
+  if (cut) {
+    clipboard_.clear();
+    emit clipboardChanged();
+  }
+  setBusy(true);
+  pool_.start([this, sources, folder, cut] {
+    const bool into_tree = documents::treeDocumentOf(folder).valid();
+    QStringList failures;
+    QList<QUrl> gone;
+    for (const QUrl& source : sources) {
+      const QString name = PlaylistModel::nameOf(source);
+      if (FileBrowser::isFolder(source)) {
+        failures.append(name);  // Folders stay where they are.
+        continue;
+      }
+      const QUrl target =
+          into_tree
+              ? documents::create(folder, name)
+              : QUrl::fromLocalFile(freeTarget(folder.toLocalFile(), name));
+      if (target.isEmpty() || !documents::copyFile(source, target)) {
+        if (into_tree && !target.isEmpty()) documents::remove(target);
+        failures.append(name);
+        continue;
+      }
+      if (!cut) continue;
+      const bool removed = source.isLocalFile()
+                               ? QFile::remove(source.toLocalFile())
+                               : documents::remove(source);
+      if (removed) gone.append(source);
+    }
+    QMetaObject::invokeMethod(
+        this,
+        [this, failures, gone, folder, cut] {
+          setBusy(false);
+          for (const QUrl& source : gone) {
+            if (session_ && source.isLocalFile()) session_->fileRemoved(source);
+            emit removed(source);
+          }
+          emit pasted(folder);
+          if (!failures.isEmpty()) {
+            emit failed(
+                (cut ? tr("Couldn't move “%1”.") : tr("Couldn't copy “%1”."))
+                    .arg(failures.join(QStringLiteral("”, “"))));
+          }
+        },
+        Qt::QueuedConnection);
+  });
+}
+
 void FileActions::setSession(PlayerSession* session) {
   if (session == session_) return;
   session_ = session;
@@ -267,7 +330,9 @@ QVariantList FileActions::actionsFor(const QUrl& url, int playlist_row) const {
   PlaylistModel* playlist = session_ ? session_->playlist() : nullptr;
   const QFileInfo file(url.toLocalFile());
   const bool local = isLocal(url);
-  const bool folder = local && file.isDir();
+  // A content:// folder too (the file browser's Termux place).
+  const bool folder =
+      local ? file.isDir() : playlist_row < 0 && FileBrowser::isFolder(url);
   const bool link = url.scheme() == QLatin1String("http") ||
                     url.scheme() == QLatin1String("https");
   if (playlist_row >= 0 && playlist) {
@@ -288,9 +353,14 @@ QVariantList FileActions::actionsFor(const QUrl& url, int playlist_row) const {
     actions.append(action("next", tr("Play next")));
     actions.append(action("end", tr("Add to the end of the playlist")));
     if (folder) actions.append(action("alone", tr("Show this folder alone")));
-    if (local) {
-      actions.append(withIcon(action("cut", tr("Cut")), "cut"));
-      actions.append(withIcon(action("copy", tr("Copy")), "copy"));
+    // Termux's files too (a tree document): copied by streams; its folders
+    // only take a paste.
+    const bool tree = documents::treeDocumentOf(url).valid();
+    if (local || tree) {
+      if (local || !folder) {
+        actions.append(withIcon(action("cut", tr("Cut")), "cut"));
+        actions.append(withIcon(action("copy", tr("Copy")), "copy"));
+      }
       // Into the folder held, or the held file's folder.
       if (canPaste()) {
         actions.append(withIcon(action("paste", tr("Paste here")), "paste"));
@@ -374,6 +444,17 @@ QString FileActions::fileName(const QUrl& url) const {
 
 void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
                       const QString& name) {
+  // What only a local file offers (actionsFor): for any other URL,
+  // toLocalFile() is "", which QDir takes for the current folder.
+  static const QStringList kLocalOnly{
+      QStringLiteral("rename"), QStringLiteral("hide"),
+      QStringLiteral("unhide"), QStringLiteral("files"),
+      QStringLiteral("trash"),  QStringLiteral("delete")};
+  static const QStringList kFilesOnly{
+      QStringLiteral("cut"), QStringLiteral("copy"), QStringLiteral("paste")};
+  const bool tree = documents::treeDocumentOf(url).valid();
+  if (kLocalOnly.contains(key) && !isLocal(url)) return;
+  if (kFilesOnly.contains(key) && !isLocal(url) && !tree) return;
   const bool row_action = key == QLatin1String("top") ||
                           key == QLatin1String("bottom") ||
                           key == QLatin1String("remove") ||
@@ -389,8 +470,12 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
     cut_ = key == QLatin1String("cut");
     emit clipboardChanged();
   } else if (key == QLatin1String("paste")) {
-    const QFileInfo held(url.toLocalFile());
-    paste(held.isDir() ? url : QUrl::fromLocalFile(held.absolutePath()));
+    if (tree) {
+      paste(FileBrowser::isFolder(url) ? url : documents::parentOf(url));
+    } else {
+      const QFileInfo held(url.toLocalFile());
+      paste(held.isDir() ? url : QUrl::fromLocalFile(held.absolutePath()));
+    }
   } else if (key == QLatin1String("download")) {
     if (downloads_) downloads_->download(url.toString(QUrl::FullyEncoded));
   } else if (key == QLatin1String("rename")) {

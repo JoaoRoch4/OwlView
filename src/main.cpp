@@ -5,10 +5,16 @@
 #include <QDir>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QtPlugin>
+
+#include "openwith.h"
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #endif
+
+// AVIF pictures (src/avifhandler.h), a static image format plugin.
+Q_IMPORT_PLUGIN(AvifPlugin)
 
 int main(int argc, char* argv[]) {
   QGuiApplication app(argc, argv);
@@ -78,9 +84,12 @@ int main(int argc, char* argv[]) {
                    &QGuiApplication::quit);
 
   QUrl source;
-  if (!parser.positionalArguments().isEmpty())
+  if (!parser.positionalArguments().isEmpty()) {
     source = QUrl::fromUserInput(parser.positionalArguments().at(0),
                                  QDir::currentPath());
+  } else {
+    source = OpenWith::startUrl();  // Another app's "Open with".
+  }
 
   engine.setInitialProperties(
       {{"source", source}, {"browse", parser.isSet(browse_option)}});

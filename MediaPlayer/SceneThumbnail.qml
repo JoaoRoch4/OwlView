@@ -15,20 +15,26 @@ Rectangle {
     required property url source
     // The thumbnail; empty while there is none.
     required property url thumbnail
-    required property ScenePreview preview
-    // Shown while there is no thumbnail.
+    // None: no scenes (the downloads).
+    property ScenePreview preview: null
+    // Shown while there is no thumbnail, at iconSize, half see-through.
     property url icon
-    readonly property bool previewing: preview.source.toString() !== ""
+    property int iconSize: 48
+    // Only a video has scenes; the others leave the hold to their row.
+    property bool previewEnabled: true
+    // How the thumbnail fills the frame: cropped (the drawers' frames have
+    // its shape already), or whole inside it (a list line's 64 × 40).
+    property int fillMode: Image.PreserveAspectCrop
+    readonly property bool previewing: preview !== null && preview.source.toString() !== ""
                                        && preview.source.toString() === source.toString()
 
-    radius: 4
-    color: "#202024"
+    color: Config.frameColor
     clip: true
 
     Image {
         anchors.fill: parent
         source: root.thumbnail
-        fillMode: Image.PreserveAspectCrop
+        fillMode: root.fillMode
         asynchronous: true
         visible: status === Image.Ready
     }
@@ -36,6 +42,11 @@ Rectangle {
     Image {
         anchors.centerIn: parent
         visible: root.thumbnail.toString() === ""
+        width: root.iconSize
+        height: root.iconSize
+        sourceSize.width: root.iconSize
+        sourceSize.height: root.iconSize
+        opacity: 0.5
         source: root.icon
     }
 
@@ -76,6 +87,7 @@ Rectangle {
     }
 
     TapHandler {
+        enabled: root.previewEnabled && root.preview !== null
         // A still finger for 200 ms, as the Image Board Helper's HOLD_MS.
         longPressThreshold: 0.2
         onLongPressed: root.preview.start(root.source)

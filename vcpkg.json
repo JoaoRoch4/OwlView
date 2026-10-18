@@ -3,6 +3,27 @@
   "version": "0.0.1",
   "dependencies": [
     "fmt",
-    "reflectcpp"
+    "reflectcpp",
+    {
+      "name": "curl",
+      "default-features": false,
+      "features": [
+        "mbedtls"
+      ]
+    },
+    {
+      "name": "libwebp",
+      "default-features": false,
+      "features": [
+        "simd"
+      ]
+    },
+    {
+      "name": "libavif",
+      "default-features": false,
+      "features": [
+        "dav1d"
+      ]
+    }
   ]
 }

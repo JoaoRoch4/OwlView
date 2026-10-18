@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls.Material
 import QtMultimedia
+import QtQuick.VectorImage
 import MediaControls
 import Config
 import io.qt.filenameprovider
@@ -18,7 +19,8 @@ ApplicationWindow {
     // Android ignores it.
     minimumWidth: 360
     visible: true
-    color: videoOutput.fullScreen ? "black" : Config.mainColor
+    // Very dark grey in full screen too, never OLED black (the user's call).
+    color: Config.mainColor
     title: qsTr("Multimedia Player")
     // The controls' Material style follows the app's theme and its accent.
     Material.theme: Config.activeTheme === Config.Theme.Dark ? Material.Dark : Material.Light
@@ -201,9 +203,6 @@ ApplicationWindow {
     // The playlist (C++), saved across runs.
     PlaylistModel {
         id: playlistModel
-
-        shuffle: playbackControl.isPlaylistShuffled
-        loop: playbackControl.isPlaylistLooped
     }
 
     // Plays the playlist, remembers each entry's position and turns the phone
@@ -268,7 +267,10 @@ ApplicationWindow {
         id: videoOutput
 
         anchors.top: fullScreen || Config.isMobileTarget ? parent.top : menuBar.bottom
+        // Above the seek bar in portrait (its height, not its top: it slides
+        // away when the controls hide, and the video shouldn't follow).
         anchors.bottom: fullScreen ? parent.bottom : playbackControl.top
+        anchors.bottomMargin: !fullScreen && root.compactControls ? seeker.implicitHeight : 0
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: fullScreen ? 0 : 20
@@ -280,8 +282,8 @@ ApplicationWindow {
 
         Image {
             anchors.fill: parent
-            visible: root.showingImage && !session.imageAnimated
-            source: session.imageAnimated ? "" : session.image
+            visible: root.showingImage && !session.imageAnimated && !session.imageVector
+            source: session.imageAnimated || session.imageVector ? "" : session.image
             fillMode: Image.PreserveAspectFit
             asynchronous: true
             autoTransform: true
@@ -297,6 +299,18 @@ ApplicationWindow {
             source: session.imageAnimated ? session.image : ""
             fillMode: Image.PreserveAspectFit
             asynchronous: true
+        }
+
+        // An SVG as a Qt Quick scene: sharp at any size, its animations
+        // playing for as long as it shows.
+        VectorImage {
+            anchors.fill: parent
+            visible: session.imageVector
+            source: session.imageVector ? session.image : ""
+            fillMode: VectorImage.PreserveAspectFit
+            preferredRendererType: VectorImage.CurveRenderer
+            asynchronous: true
+            animations.loops: Animation.Infinite
         }
 
         VideoGestures {
@@ -375,7 +389,7 @@ ApplicationWindow {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.top: seeker.opacity ? seeker.top : playbackControl.top
-        color: videoOutput.fullScreen ? "black" : Config.mainColor
+        color: Config.mainColor
         opacity: videoOutput.fullScreen ? 0.75 : 0.5
     }
 
@@ -396,10 +410,6 @@ ApplicationWindow {
         previewFrame: seekPreview.frame
         onPreviewRequested: (ms) => seekPreview.request(ms)
         onPreviewEnded: seekPreview.clear()
-
-        fullScreenButton.onClicked: root.toggleFullScreen()
-
-        infoButton.onClicked: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
     }
 
     PlaybackControl {
@@ -412,15 +422,18 @@ ApplicationWindow {
         mediaPlayer: mediaPlayer
         compact: root.compactControls
         isPlaylistVisible: playlistInfo.open
+        shuffle: playlistModel.shuffle
+        loopMode: session.loopMode
 
         onPlayNextFile: session.next()
         onPlayPreviousFile: session.previous()
-
-        playlistButton.onClicked: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()
-        infoButton.onClicked: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
-        fullScreenButton.onClicked: root.toggleFullScreen()
+        onShuffleTapped: playlistModel.shuffle = !playlistModel.shuffle
+        onLoopTapped: session.cycleLoopMode()
+        onPlaylistTapped: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()
+        onInfoTapped: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
+        onFullScreenTapped: root.toggleFullScreen()
         // The ☰ button: the file browser, a drawer from the left.
-        menuButton.onClicked: !fileBrowser.open ? root.showBrowser() : root.closeOverlays()
+        onMenuTapped: !fileBrowser.open ? root.showBrowser() : root.closeOverlays()
     }
 
     // Back to the start: offered for 4 s when an entry that resumed where it
@@ -467,13 +480,12 @@ ApplicationWindow {
     PlaylistInfo {
         id: playlistInfo
 
-        // It places itself: a bottom sheet in portrait, a side panel in
-        // landscape.
+        // It places itself: a drawer from the right in portrait, the whole
+        // screen in landscape.
         playlist: playlistModel
         fileActions: fileOps
-        loopLabel: mediaPlayer.loops === MediaPlayer.Infinite ? qsTr("Repeat one")
-                   : playbackControl.isPlaylistLooped ? qsTr("Repeat all") : qsTr("No repeat")
-        onLoopTapped: playbackControl.changeLoopMode()
+        loopMode: session.loopMode
+        onLoopTapped: session.cycleLoopMode()
 
         preview: scenePreview
         // A tapped file plays at once, even with shuffle on.
@@ -498,6 +510,17 @@ ApplicationWindow {
         onFailed: message => {
             errorPopup.errorMsg = message
             errorPopup.open()
+        }
+    }
+
+    // A file or link another app hands over while this one runs ("Open
+    // with"): it plays at once, as one given at the start (main.cpp).
+    Connections {
+        target: OpenWith
+
+        function onOpened(url: url) {
+            root.closeOverlays()
+            session.open(url)
         }
     }
 
@@ -585,6 +608,7 @@ ApplicationWindow {
         downloads: downloadManager
         playingLink: session.currentLink
         playingLinkName: session.currentLinkName
+        playingSource: playlistModel.source(playlistModel.currentIndex)
         onFileChosen: (file) => {
             session.open(file)
             root.closeOverlays()

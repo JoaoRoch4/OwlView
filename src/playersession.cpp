@@ -5,7 +5,6 @@
 #include <QCollator>
 #include <QDateTime>
 #include <QDirListing>
-#include <QFileInfo>
 #include <QGuiApplication>
 #include <QImageIOHandler>
 #include <QImageReader>
@@ -18,6 +17,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "filebrowser.h"
 #include "mediakind.h"
 
 #ifdef Q_OS_ANDROID
@@ -62,9 +62,13 @@ bool listTree(const QUrl& folder, QList<std::pair<QString, QUrl>>& found) {
       QJniObject::callStaticMethod<jboolean>(
           kContract, "isTreeUri", "(Landroid/net/Uri;)Z", tree.object());
   if (env.checkAndClearExceptions() || !is_tree) return false;
+  // A folder inside the tree (the file browser's) names its document; the
+  // picker's tree itself only its root.
+  const bool inside =
+      folder.path(QUrl::FullyEncoded).contains(QLatin1String("/document/"));
   const QJniObject root_id = QJniObject::callStaticObjectMethod(
-      kContract, "getTreeDocumentId", "(Landroid/net/Uri;)Ljava/lang/String;",
-      tree.object());
+      kContract, inside ? "getDocumentId" : "getTreeDocumentId",
+      "(Landroid/net/Uri;)Ljava/lang/String;", tree.object());
   const QJniObject children = QJniObject::callStaticObjectMethod(
       kContract, "buildChildDocumentsUriUsingTree",
       "(Landroid/net/Uri;Ljava/lang/String;)Landroid/net/Uri;", tree.object(),
@@ -239,6 +243,7 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                 }),
     };
   }
+  applyLoopMode();
   emit playerChanged();
 }
 
@@ -271,6 +276,7 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
                 &PlayerSession::currentLinkChanged),
     };
   }
+  applyLoopMode();
   emit playlistChanged();
   emit currentLinkChanged();
 }
@@ -336,7 +342,7 @@ void PlayerSession::addFolder(const QUrl& folder) {
 }
 
 void PlayerSession::addPath(const QUrl& path) {
-  if (path.isLocalFile() && QFileInfo(path.toLocalFile()).isDir()) {
+  if (FileBrowser::isFolder(path)) {
     addFolder(path);
   } else {
     add({path});
@@ -345,7 +351,7 @@ void PlayerSession::addPath(const QUrl& path) {
 
 void PlayerSession::addNext(const QUrl& path) {
   if (!playlist_) return;
-  if (!path.isLocalFile() || !QFileInfo(path.toLocalFile()).isDir()) {
+  if (!FileBrowser::isFolder(path)) {
     playlist_->insertAfterCurrent(path);
     return;
   }
@@ -400,6 +406,22 @@ QUrl PlayerSession::currentLink() const {
   if (!playlist_ || playlist_->currentIndex() < 0) return QUrl();
   const QUrl source = playlist_->source(playlist_->currentIndex());
   return LinkResolver::isPage(source) ? source : QUrl();
+}
+
+void PlayerSession::cycleLoopMode() {
+  loop_mode_ = loop_mode_ == LoopOff   ? LoopOne
+               : loop_mode_ == LoopOne ? LoopAll
+                                       : LoopOff;
+  applyLoopMode();
+  emit loopModeChanged();
+}
+
+void PlayerSession::applyLoopMode() {
+  if (player_) {
+    player_->setLoops(loop_mode_ == LoopOne ? QMediaPlayer::Infinite
+                                            : QMediaPlayer::Once);
+  }
+  if (playlist_) playlist_->setLoop(loop_mode_ == LoopAll);
 }
 
 QString PlayerSession::currentLinkName() const {
@@ -466,7 +488,8 @@ void PlayerSession::streamResolved(const LinkResolver::Stream& stream) {
   const QString key = keyOf(stream.page);
   streams_.insert(key, {stream, QDateTime::currentMSecsSinceEpoch()});
   if (playlist_) {
-    playlist_->describe(stream.page, stream.title, stream.duration_ms);
+    playlist_->describe(stream.page, stream.title, stream.duration_ms,
+                        stream.thumbnail);
   }
   if (key != key_ || !player_) return;  // The user moved on.
   startMedia(stream.url);
@@ -506,6 +529,10 @@ void PlayerSession::setImage(const QUrl& image) {
 
 bool PlayerSession::imageAnimated() const {
   return !image_.isEmpty() && isAnimatedImage(PlaylistModel::nameOf(image_));
+}
+
+bool PlayerSession::imageVector() const {
+  return !image_.isEmpty() && isVectorImage(PlaylistModel::nameOf(image_));
 }
 
 void PlayerSession::notePosition() {

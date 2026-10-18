@@ -18,7 +18,8 @@
 
 // What a held item offers, for the item menu (ItemActions.qml) of the file
 // browser and of the playlist, and doing it. For a file or folder: play next,
-// add to the end, cut, copy, paste here, info, rename, open in the phone's
+// add to the end, cut, copy, paste here (also to and from Termux's home, a
+// content:// tree, file by file), info, rename, open in the phone's
 // Files app, hide or show again, move to the trash, delete for good. For a
 // playlist entry also: move to the top or the end, remove from the playlist;
 // a link only gets those, download and info. The playlist and the saved
@@ -78,8 +79,12 @@ class FileActions : public QObject {
   // A file or folder was renamed (or hidden), or is gone: for the browser.
   void moved(const QUrl& from, const QUrl& to);
   void removed(const QUrl& url);
+  // Something was pasted into folder: for the browser to list it again (a
+  // tree's folder isn't watched).
+  void pasted(const QUrl& folder);
 
  private:
+  void pasteAcross(const QList<QUrl>& sources, const QUrl& folder);
   void playlistAction(const QString& key, const QUrl& url, int row);
   void rename(const QUrl& url, const QString& name);
   void trash(const QUrl& url);

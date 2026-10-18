@@ -3,182 +3,146 @@
 
 import QtQuick
 import QtQuick.Controls.Material
-import QtQuick.Layouts
 import QtMultimedia
-import Config
 
-// The playback buttons, in two layouts. Wide (landscape: a wide video in full
-// screen) is the demo's: rate, shuffle, the transport, loop, a volume slider.
-// Narrow (portrait) fits a phone's 360 dp: ☰, rate, the transport, then a
-// volume button (a vertical slider pops up), settings and full screen, which
-// the seek bar holds in the wide layout, and the playlist.
+// The playback buttons, with play on the screen's centre line (the 2026-10-18
+// redesign). Portrait (compact) has two rows: the transport (shuffle,
+// previous, play, next, loop, in five 72 dp columns) and the utilities (☰ for
+// the file browser on the left edge, rate, volume, info, full screen, the
+// playlist on the right edge, the sides of their drawers). Landscape has one
+// row: ☰ and rate on the left, the transport centred, volume, info, full
+// screen and the playlist on the right. The buttons only report taps; what
+// they change lives in C++ (PlayerSession's loop mode, PlaylistModel's
+// shuffle).
 Item {
     id: root
 
-    implicitHeight: 100
-
     required property MediaPlayer mediaPlayer
-    // The narrow layout.
+    // Portrait's two rows.
     property bool compact: false
-    readonly property int mediaPlayerState: root.mediaPlayer.playbackState
-    property bool isPlaylistShuffled: false
-    property bool isPlaylistLooped: false
+    readonly property bool playing: root.mediaPlayer.playbackState === MediaPlayer.PlayingState
+    property bool shuffle: false
+    // PlayerSession.LoopMode: 0 off, 1 the current entry, 2 the playlist.
+    property int loopMode: 0
     property bool isPlaylistVisible: false
-    property url playlistIcon: !root.isPlaylistVisible ? ControlImages.iconSource("Playlist_Icon") : ControlImages.iconSource("Playlist_Active", false)
-    property url shuffleIcon: !root.isPlaylistShuffled ? ControlImages.iconSource("Shuffle_Icon") : ControlImages.iconSource("Shuffle_Active", false)
-
     // From 0 to 1; both volume sliders show and set it.
     property real volume: 1
-    property alias playbackRate: rate.playbackRate
-    property alias playlistButton: playlistButton
-    property alias menuButton: menuButton
-    // The narrow layout's own; the seek bar has them in the wide one.
-    property alias infoButton: infoButton
-    property alias fullScreenButton: fullScreenButton
+    property int rateIndex: 2
+    readonly property real playbackRate: rateLandscape.rates[root.rateIndex]
+
+    readonly property url shuffleIcon: root.shuffle ? ControlImages.iconSource("Shuffle_Active", false)
+                                                    : ControlImages.iconSource("Shuffle_Icon")
+    readonly property url loopIcon: root.loopMode === 1 ? ControlImages.iconSource("Single_Loop", false)
+                                    : root.loopMode === 2 ? ControlImages.iconSource("Loop_Playlist", false)
+                                                          : ControlImages.iconSource("Loop_Icon")
+    readonly property url playIcon: root.playing ? ControlImages.iconSource("Stop_Icon", false)
+                                                 : ControlImages.iconSource("Play_Icon", false)
+    readonly property url playlistIcon: root.isPlaylistVisible ? ControlImages.iconSource("Playlist_Active", false)
+                                                               : ControlImages.iconSource("Playlist_Icon")
 
     signal playNextFile()
     signal playPreviousFile()
+    signal shuffleTapped()
+    signal loopTapped()
+    signal menuTapped()
+    signal infoTapped()
+    signal fullScreenTapped()
+    signal playlistTapped()
 
-    function changeLoopMode() {
-        if (root.mediaPlayer.loops === 1 && !root.isPlaylistLooped) {
-            root.mediaPlayer.loops = MediaPlayer.Infinite
-        } else if (root.mediaPlayer.loops === MediaPlayer.Infinite) {
-            root.mediaPlayer.loops = 1
-            root.isPlaylistLooped = true
-        } else {
-            root.mediaPlayer.loops = 1
-            root.isPlaylistLooped = false
+    function togglePlay() {
+        root.playing ? root.mediaPlayer.pause() : root.mediaPlayer.play()
+    }
+
+    implicitHeight: root.compact ? 128 : 72
+
+    // Portrait: the transport, play in the middle column, so on the screen's
+    // centre line.
+    Row {
+        visible: root.compact
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: 76
+
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 72
+            height: 48
+            source: root.shuffleIcon
+            iconSize: 26
+            dot: root.shuffle
+            onClicked: root.shuffleTapped()
+        }
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 72
+            height: 48
+            source: ControlImages.iconSource("Previous_Icon")
+            onClicked: root.playPreviousFile()
+        }
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 72
+            height: 64
+            source: root.playIcon
+            iconSize: 64
+            onClicked: root.togglePlay()
+        }
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 72
+            height: 48
+            source: ControlImages.iconSource("Next_Icon")
+            onClicked: root.playNextFile()
+        }
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            width: 72
+            height: 48
+            source: root.loopIcon
+            iconSize: 26
+            dot: root.loopMode !== 0
+            onClicked: root.loopTapped()
         }
     }
 
-    RowLayout {
-        id: playerButtons
-        anchors.fill: parent
-        anchors.leftMargin: root.compact ? 4 : 0
-        anchors.rightMargin: root.compact ? 4 : 0
-        spacing: root.compact ? 0 : 5
+    // Portrait: the utilities, six equal columns.
+    Row {
+        id: utilities
 
+        readonly property real column: width / 6
+
+        visible: root.compact
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 4
+        anchors.rightMargin: 4
+        height: 52
+
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            width: utilities.column
+            source: ControlImages.iconSource("Menu_Icon")
+            iconSize: 22
+            onClicked: root.menuTapped()
+        }
         Item {
-            visible: Config.isMobileTarget || !root.compact
-            Layout.fillWidth: true
-            Layout.preferredWidth: root.compact ? menuButton.implicitWidth : -1
-            Layout.minimumWidth: root.compact ? menuButton.implicitWidth : 40
-            Layout.maximumWidth: 95
+            width: utilities.column
+            height: parent.height
 
-            CustomButton {
-                id: menuButton
-                icon.source: ControlImages.iconSource("Menu_Icon")
-                visible: Config.isMobileTarget
+            PlaybackRateControl {
                 anchors.centerIn: parent
+                rateIndex: root.rateIndex
+                onPicked: index => root.rateIndex = index
             }
         }
-
-        PlaybackRateControl {
-            id: rate
-            Layout.alignment: Qt.AlignVCenter
-        }
-
-        Item {
-            visible: !root.compact
-            Layout.fillWidth: true
-        }
-
-        // In the narrow layout every button gets an equal share of the width,
-        // so the row fits 360 dp and each is as easy to hit as it can be.
-        RowLayout {
-            id: controlButtons
-            spacing: root.compact ? 0 : 25
-
-            Layout.alignment: Qt.AlignHCenter
-            Layout.fillWidth: root.compact
-
-            CustomButton {
-                id: shuffleButton
-                icon.source: root.shuffleIcon
-                visible: !root.compact
-                onClicked: root.isPlaylistShuffled = !root.isPlaylistShuffled
-            }
-
-            CustomButton {
-                id: previousButton
-                Layout.fillWidth: root.compact
-                icon.source: ControlImages.iconSource("Previous_Icon")
-                onClicked: root.playPreviousFile()
-            }
-
-            CustomButton {
-                id: playButton
-                Layout.fillWidth: root.compact
-                icon.source: ControlImages.iconSource("Play_Icon", false)
-                onClicked: root.mediaPlayer.play()
-            }
-
-            CustomButton {
-                id: pausedButton
-                Layout.fillWidth: root.compact
-                icon.source: ControlImages.iconSource("Stop_Icon", false)
-                onClicked: root.mediaPlayer.pause()
-            }
-
-            CustomButton {
-                id: nextButton
-                Layout.fillWidth: root.compact
-                icon.source: ControlImages.iconSource("Next_Icon")
-                onClicked: root.playNextFile()
-            }
-
-            CustomButton {
-                id: loopButton
-                icon.source: ControlImages.iconSource("Loop_Icon")
-                visible: !root.compact
-                onClicked: root.changeLoopMode()
-
-                states: [
-                    State {
-                        name: "noActiveLooping"
-                        when: root.mediaPlayer.loops === 1 && !root.isPlaylistLooped
-                        PropertyChanges {
-                            loopButton.icon.source: ControlImages.iconSource("Loop_Icon")
-                        }
-                    },
-                    State {
-                        name: "singleLoop"
-                        when: root.mediaPlayer.loops === MediaPlayer.Infinite
-                        PropertyChanges {
-                            loopButton.icon.source: ControlImages.iconSource("Single_Loop", false)
-                        }
-                    },
-                    State {
-                        name: "playlistLoop"
-                        when: root.isPlaylistLooped
-                        PropertyChanges {
-                            loopButton.icon.source: ControlImages.iconSource("Loop_Playlist", false)
-                        }
-                    }
-                ]
-            }
-        }
-
-        Item {
-            visible: !root.compact
-            Layout.fillWidth: true
-        }
-
-        AudioControl {
-            id: audio
-            visible: !root.compact
-            Layout.fillHeight: true
-            Layout.fillWidth: true
-            volume: root.volume
-            onVolumeEdited: (volume) => root.volume = volume
-        }
-
-        // The narrow layout's volume: a button, its slider pops up above it.
-        CustomButton {
+        BarButton {
             id: volumeButton
-            visible: root.compact
-            Layout.fillWidth: true
-            icon.source: ControlImages.iconSource("Volume_Icon")
+
+            anchors.verticalCenter: parent.verticalCenter
+            width: utilities.column
+            source: ControlImages.iconSource("Volume_Icon")
+            iconSize: 22
             onClicked: volumePopup.open()
 
             Popup {
@@ -191,12 +155,13 @@ Item {
                 padding: 8
 
                 background: Rectangle {
-                    color: Qt.rgba(0.07, 0.07, 0.09, 0.95)
+                    color: Qt.rgba(18 / 255, 18 / 255, 23 / 255, 0.95)
                     radius: 12
                 }
 
                 CustomSlider {
                     anchors.fill: parent
+                    padding: 0
                     orientation: Qt.Vertical
                     to: 100.0
                     value: root.volume * 100
@@ -208,57 +173,135 @@ Item {
                 }
             }
         }
-
-        CustomButton {
-            id: infoButton
-            visible: root.compact
-            Layout.fillWidth: true
-            icon.source: ControlImages.iconSource("Info_Icon")
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            width: utilities.column
+            source: ControlImages.iconSource("Info_Icon")
+            iconSize: 22
+            onClicked: root.infoTapped()
         }
-
-        CustomButton {
-            id: fullScreenButton
-            visible: root.compact
-            Layout.fillWidth: true
-            icon.source: ControlImages.iconSource("FullScreen_Icon")
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            width: utilities.column
+            source: ControlImages.iconSource("FullScreen_Icon")
+            iconSize: 20
+            onClicked: root.fullScreenTapped()
         }
-
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredWidth: root.compact ? playlistButton.implicitWidth : -1
-            Layout.minimumWidth: root.compact ? playlistButton.implicitWidth : 40
-            Layout.maximumWidth: 95
-
-            CustomButton {
-                id: playlistButton
-                anchors.centerIn: parent
-                icon.source: root.playlistIcon
-            }
+        BarButton {
+            anchors.verticalCenter: parent.verticalCenter
+            width: utilities.column
+            source: root.playlistIcon
+            onClicked: root.playlistTapped()
         }
     }
 
-    states: [
-        State {
-            name: "playing"
-            when: root.mediaPlayerState == MediaPlayer.PlayingState
+    // Landscape: one row, the transport on the centre line between two sides.
+    Item {
+        id: wide
 
-            PropertyChanges {
-                playButton.visible: false
-            }
-            PropertyChanges {
-                pausedButton.visible: true
-            }
-        },
-        State {
-            name: "paused"
-            when: root.mediaPlayerState == MediaPlayer.PausedState || root.mediaPlayerState == MediaPlayer.StoppedState
+        readonly property real sideWidth: (width - transport.width) / 2
 
-            PropertyChanges {
-                playButton.visible: true
+        visible: !root.compact
+        anchors.fill: parent
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+
+        Row {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
+
+            BarButton {
+                source: ControlImages.iconSource("Menu_Icon")
+                iconSize: 22
+                onClicked: root.menuTapped()
             }
-            PropertyChanges {
-                pausedButton.visible: false
+            PlaybackRateControl {
+                id: rateLandscape
+
+                anchors.verticalCenter: parent.verticalCenter
+                listAtLeft: true
+                rateIndex: root.rateIndex
+                onPicked: index => root.rateIndex = index
             }
         }
-    ]
+
+        Row {
+            id: transport
+
+            anchors.centerIn: parent
+            spacing: 24
+
+            BarButton {
+                anchors.verticalCenter: parent.verticalCenter
+                source: root.shuffleIcon
+                iconSize: 26
+                dot: root.shuffle
+                onClicked: root.shuffleTapped()
+            }
+            BarButton {
+                anchors.verticalCenter: parent.verticalCenter
+                source: ControlImages.iconSource("Previous_Icon")
+                onClicked: root.playPreviousFile()
+            }
+            BarButton {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 56
+                height: 56
+                source: root.playIcon
+                iconSize: 56
+                onClicked: root.togglePlay()
+            }
+            BarButton {
+                anchors.verticalCenter: parent.verticalCenter
+                source: ControlImages.iconSource("Next_Icon")
+                onClicked: root.playNextFile()
+            }
+            BarButton {
+                anchors.verticalCenter: parent.verticalCenter
+                source: root.loopIcon
+                iconSize: 26
+                dot: root.loopMode !== 0
+                onClicked: root.loopTapped()
+            }
+        }
+
+        // The slider takes what the side leaves (the buttons 36 dp here, as
+        // the side is narrower than the design's own row).
+        Row {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+
+            AudioControl {
+                anchors.verticalCenter: parent.verticalCenter
+                sliderWidth: Math.max(40, Math.min(96, wide.sideWidth - 160))
+                volume: root.volume
+                onVolumeEdited: volume => root.volume = volume
+            }
+            Item {
+                width: 8
+                height: 1
+            }
+            BarButton {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 36
+                source: ControlImages.iconSource("Info_Icon")
+                iconSize: 22
+                onClicked: root.infoTapped()
+            }
+            BarButton {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 36
+                source: ControlImages.iconSource("FullScreen_Icon")
+                iconSize: 20
+                onClicked: root.fullScreenTapped()
+            }
+            BarButton {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 36
+                source: root.playlistIcon
+                onClicked: root.playlistTapped()
+            }
+        }
+    }
 }

@@ -132,6 +132,8 @@ DownloadManager::DownloadManager(QObject* parent)
     : QAbstractListModel(parent), folder_(downloadFolder()) {
   settings_.beginGroup("downloads");
   quality_ = Quality(settings_.value("quality", Up1080).toInt());
+  connect(&thumbnailer_, &Thumbnailer::ready, this,
+          &DownloadManager::thumbnailReady);
   load();
   thread_ = QThread::create([this] { run(); });
   thread_->start();
@@ -174,8 +176,41 @@ QVariant DownloadManager::data(const QModelIndex& index, int role) const {
       return entry.detail;
     case kFileRole:
       return entry.file;
+    case kThumbnailRole: {
+      if (entry.status != Done || entry.file.isEmpty()) return QUrl();
+      const Picture picture = pictures_.value(entry.file);
+      if ((picture.thumbnail.isEmpty() || picture.duration_ms < 0) &&
+          !asked_.contains(entry.file)) {
+        asked_.insert(entry.file);
+        thumbnailer_.request(entry.file);
+      }
+      return picture.thumbnail;
+    }
+    case kAspectRole:
+      return pictures_.value(entry.file).aspect;
+    case kDurationRole:
+      return pictures_.value(entry.file).duration_ms;
+    case kExtRole:
+      if (!entry.file.isEmpty()) {
+        return QFileInfo(entry.file.toLocalFile()).suffix().toLower();
+      }
+      return entry.quality == AudioOnly ? QStringLiteral("m4a")
+                                        : QStringLiteral("mp4");
     default:
       return QVariant();
+  }
+}
+
+void DownloadManager::thumbnailReady(const QUrl& file, const QString& thumbnail,
+                                     qint64 duration_ms, double aspect) {
+  Picture& picture = pictures_[file];
+  if (!thumbnail.isEmpty()) picture.thumbnail = QUrl::fromLocalFile(thumbnail);
+  if (duration_ms >= 0) picture.duration_ms = duration_ms;
+  if (aspect > 0) picture.aspect = aspect;
+  for (int row = 0; row < entries_.size(); ++row) {
+    if (entries_.at(row).file != file) continue;
+    emit dataChanged(index(row), index(row),
+                     {kThumbnailRole, kAspectRole, kDurationRole});
   }
 }
 
@@ -184,7 +219,11 @@ QHash<int, QByteArray> DownloadManager::roleNames() const {
           {kStatusRole, "status"},
           {kProgressRole, "progress"},
           {kDetailRole, "detail"},
-          {kFileRole, "file"}};
+          {kFileRole, "file"},
+          {kThumbnailRole, "thumbnail"},
+          {kAspectRole, "aspect"},
+          {kDurationRole, "duration"},
+          {kExtRole, "ext"}};
 }
 
 QString DownloadManager::folderName() const {

@@ -141,3 +141,9 @@ jobs:
           path: build-ci/android-build/build/outputs/apk/release/android-build-release-unsigned.apk
           if-no-files-found: error
           retention-days: 7
+
+      # The QML checked as on the phone (.qmllint.ini: MaxWarnings=0, so any
+      # warning fails), with the host Qt's qmllint; after the upload, so a
+      # warning doesn't cost the APK.
+      - name: qmllint
+        run: cmake --build build-ci --target all_qmllint

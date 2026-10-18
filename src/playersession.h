@@ -46,6 +46,8 @@ class PlayerSession : public QObject {
   Q_PROPERTY(QUrl image READ image NOTIFY imageChanged)
   // Whether that picture moves (GIF, WebP).
   Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY imageChanged)
+  // An SVG: drawn by QtQuick.VectorImage, its animations playing.
+  Q_PROPERTY(bool imageVector READ imageVector NOTIFY imageChanged)
   // What is under way before playing (a link being resolved by yt-dlp), for
   // the user; empty when nothing is.
   Q_PROPERTY(QString status READ status NOTIFY statusChanged)
@@ -54,8 +56,16 @@ class PlayerSession : public QObject {
   Q_PROPERTY(QUrl currentLink READ currentLink NOTIFY currentLinkChanged)
   Q_PROPERTY(
       QString currentLinkName READ currentLinkName NOTIFY currentLinkChanged)
+  // What repeats: nothing, the current entry (the player loops it) or the
+  // whole playlist (it wraps around). The playback bar's loop button and the
+  // playlist's header cycle it.
+  Q_PROPERTY(LoopMode loopMode READ loopMode NOTIFY loopModeChanged)
 
  public:
+  // Not kLoopOff: QML only reaches enum values that start with a capital.
+  enum LoopMode { LoopOff, LoopOne, LoopAll };
+  Q_ENUM(LoopMode)
+
   explicit PlayerSession(QObject* parent = nullptr);
   ~PlayerSession() override;
 
@@ -68,6 +78,7 @@ class PlayerSession : public QObject {
   bool videoWide() const { return shape_ == Shape::kWide; }
   QUrl image() const { return image_; }
   bool imageAnimated() const;
+  bool imageVector() const;
   QString status() const { return resolver_.status(); }
 
   // Plays the entry at index, from its saved position.
@@ -102,6 +113,10 @@ class PlayerSession : public QObject {
   QUrl currentLink() const;
   QString currentLinkName() const;
 
+  LoopMode loopMode() const { return loop_mode_; }
+  // Off, then the current entry, then the whole playlist, then off again.
+  Q_INVOKABLE void cycleLoopMode();
+
  signals:
   void playerChanged();
   void playlistChanged();
@@ -110,6 +125,7 @@ class PlayerSession : public QObject {
   void imageChanged();
   void statusChanged();
   void currentLinkChanged();
+  void loopModeChanged();
   // A link couldn't be opened; message says why (yt-dlp's words).
   void linkFailed(const QString& message);
   // A video the user chose to play (play(), open()) is wide; once per load.
@@ -142,6 +158,8 @@ class PlayerSession : public QObject {
   void setShape(Shape shape);
   void requestOrientation();
   void updateKeepScreenOn();
+  // Hands loop_mode_ to the player (LoopOne) and the playlist (LoopAll).
+  void applyLoopMode();
 
   QPointer<QMediaPlayer> player_;
   QPointer<PlaylistModel> playlist_;
@@ -169,6 +187,7 @@ class PlayerSession : public QObject {
   Shape shape_ = Shape::kUnknown;
   int orientation_ = -2;  // The last one requested from Android; -2: none.
   bool keep_screen_on_ = false;
+  LoopMode loop_mode_ = LoopOff;
 };
 
 #endif  // PLAYERSESSION_H

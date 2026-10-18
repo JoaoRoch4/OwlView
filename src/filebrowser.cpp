@@ -2,15 +2,20 @@
 
 #include "filebrowser.h"
 
+#include <QDateTime>
 #include <QDir>
+#include <QDirListing>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QMetaObject>
+#include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QStringList>
-#include <QUrl>
+#include <QTimeZone>
 #include <QVariantMap>
-
-#include "mediakind.h"
+#include <algorithm>
+#include <optional>
+#include <utility>
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -19,6 +24,21 @@
 #endif
 
 namespace {
+
+using documents::TreeDocument;
+using documents::treeDocumentOf;
+using documents::treeDocumentUrl;
+using Node = FileBrowser::Node;
+using Facts = FileBrowser::Facts;
+
+// Termux's documents provider; its document ids are absolute paths, its root
+// Termux's home.
+constexpr char kTermuxAuthority[] = "com.termux.documents";
+constexpr char kTermuxHome[] = "/data/data/com.termux/files/home";
+// DocumentsContract.Document.MIME_TYPE_DIR.
+constexpr char kFolderType[] = "vnd.android.document/directory";
+// A folder the watcher saw change is listed once it settles.
+constexpr int kChangeDelayMs = 300;
 
 QString kindName(MediaKind kind) {
   switch (kind) {
@@ -61,139 +81,423 @@ bool allFilesAccess() {
 #endif
 }
 
+// Whether path is folder or inside it.
+bool isUnder(const QString& path, const QString& folder) {
+  return path == folder || path.startsWith(folder + QLatin1Char('/'));
+}
+
+// What is known of a file's picture before asking Thumbnailer: its
+// thumbnail, if made in an earlier run, and so its shape.
+void noteThumbnail(const QUrl& url, QHash<QUrl, Facts>& facts) {
+  const QString file = Thumbnailer::fileFor(url);
+  if (!QFileInfo::exists(file)) return;
+  Facts& fact = facts[url];
+  fact.thumbnail = QUrl::fromLocalFile(file);
+  fact.aspect = Thumbnailer::aspectOf(file);
+}
+
+// A local folder's folders and media files (hidden ones too: the view
+// filters), each folder with how many media files it holds.
+QList<Node> listLocal(const QString& folder, QHash<QUrl, Facts>& facts) {
+  QList<Node> nodes;
+  using Flag = QDirListing::IteratorFlag;
+  for (const QDirListing::DirEntry& entry :
+       QDirListing(folder, Flag::ExcludeOther | Flag::IncludeHidden)) {
+    Node node;
+    node.name = entry.fileName();
+    node.url = QUrl::fromLocalFile(entry.filePath());
+    node.folder = entry.isDir();
+    if (node.folder) {
+      node.count = 0;
+      for (const QDirListing::DirEntry& inner :
+           QDirListing(entry.filePath(), Flag::FilesOnly)) {
+        if (mediaKindOf(inner.fileName()) != MediaKind::kNone) ++node.count;
+      }
+    } else {
+      node.kind = mediaKindOf(node.name);
+      if (node.kind == MediaKind::kNone) continue;
+      node.size = entry.size();
+      noteThumbnail(node.url, facts);
+    }
+    node.modified = entry.lastModified(QTimeZone::UTC).toMSecsSinceEpoch();
+    nodes.append(node);
+  }
+  return nodes;
+}
+
+#ifdef Q_OS_ANDROID
+
+QJniObject context() {
+  return QJniObject(QNativeInterface::QAndroidApplication::context().object());
+}
+
+QJniObject resolver() {
+  return context().callObjectMethod("getContentResolver",
+                                    "()Landroid/content/ContentResolver;");
+}
+
+QJniObject uriOf(const QUrl& url) {
+  return QJniObject::callStaticObjectMethod(
+      "android/net/Uri", "parse", "(Ljava/lang/String;)Landroid/net/Uri;",
+      QJniObject::fromString(url.toString(QUrl::FullyEncoded))
+          .object<jstring>());
+}
+
+// A content:// tree document's folders and media files, in one query of its
+// provider; nullopt when it fails (the grant gone, the provider missing).
+std::optional<QList<Node>> listContent(const QUrl& folder,
+                                       QHash<QUrl, Facts>& facts) {
+  const TreeDocument at = treeDocumentOf(folder);
+  if (!at.valid()) return std::nullopt;
+  QJniEnvironment env;
+  const QJniObject children = QJniObject::callStaticObjectMethod(
+      "android/provider/DocumentsContract", "buildChildDocumentsUriUsingTree",
+      "(Landroid/net/Uri;Ljava/lang/String;)Landroid/net/Uri;",
+      uriOf(folder).object(),
+      QJniObject::fromString(at.document).object<jstring>());
+  if (env.checkAndClearExceptions() || !children.isValid()) {
+    return std::nullopt;
+  }
+  // DocumentsContract.Document's COLUMN_DOCUMENT_ID, COLUMN_DISPLAY_NAME,
+  // COLUMN_MIME_TYPE, COLUMN_SIZE and COLUMN_LAST_MODIFIED.
+  const QStringList names{QStringLiteral("document_id"),
+                          QStringLiteral("_display_name"),
+                          QStringLiteral("mime_type"), QStringLiteral("_size"),
+                          QStringLiteral("last_modified")};
+  const jobjectArray columns = env->NewObjectArray(
+      jsize(names.size()), env.findClass("java/lang/String"), nullptr);
+  for (jsize i = 0; i < names.size(); ++i) {
+    env->SetObjectArrayElement(
+        columns, i, QJniObject::fromString(names.at(i)).object<jstring>());
+  }
+  const QJniObject cursor = resolver().callObjectMethod(
+      "query",
+      "(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;"
+      "[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
+      children.object(), columns, jstring(nullptr), jobjectArray(nullptr),
+      jstring(nullptr));
+  env->DeleteLocalRef(columns);
+  if (env.checkAndClearExceptions() || !cursor.isValid()) return std::nullopt;
+
+  const auto text = [&cursor](jint column) {
+    return cursor.callObjectMethod("getString", "(I)Ljava/lang/String;", column)
+        .toString();
+  };
+  const auto number = [&cursor](jint column) -> qint64 {
+    if (cursor.callMethod<jboolean>("isNull", "(I)Z", column)) return -1;
+    return cursor.callMethod<jlong>("getLong", "(I)J", column);
+  };
+  QList<Node> nodes;
+  while (cursor.callMethod<jboolean>("moveToNext")) {
+    Node node;
+    node.name = text(1);
+    const QString type = text(2);
+    node.folder = type == QLatin1String(kFolderType);
+    if (!node.folder) {
+      // Some providers only say application/octet-stream.
+      node.kind = mediaKindOfType(type);
+      if (node.kind == MediaKind::kNone) node.kind = mediaKindOf(node.name);
+      if (node.kind == MediaKind::kNone) continue;
+      node.size = number(3);
+    }
+    node.modified = number(4);
+    node.url = treeDocumentUrl(at.authority, at.tree, text(0));
+    if (!node.folder) noteThumbnail(node.url, facts);
+    nodes.append(node);
+  }
+  cursor.callMethod<void>("close");
+  if (env.checkAndClearExceptions()) return std::nullopt;
+  return nodes;
+}
+
+// Termux's home as a tree document, if Android's folder picker granted it
+// for good; empty otherwise.
+QUrl termuxTree() {
+  QJniEnvironment env;
+  const QJniObject grants = resolver().callObjectMethod(
+      "getPersistedUriPermissions", "()Ljava/util/List;");
+  if (env.checkAndClearExceptions() || !grants.isValid()) return QUrl();
+  const jint count = grants.callMethod<jint>("size");
+  for (jint i = 0; i < count; ++i) {
+    const QJniObject grant =
+        grants.callObjectMethod("get", "(I)Ljava/lang/Object;", i);
+    if (!grant.isValid() || !grant.callMethod<jboolean>("isReadPermission")) {
+      continue;
+    }
+    const QUrl url(
+        grant.callObjectMethod("getUri", "()Landroid/net/Uri;").toString());
+    const TreeDocument at = treeDocumentOf(url);
+    if (at.valid() && at.authority == QLatin1String(kTermuxAuthority)) {
+      return treeDocumentUrl(at.authority, at.tree, at.tree);
+    }
+  }
+  env.checkAndClearExceptions();
+  return QUrl();
+}
+
+// Whether Termux, and so its documents provider, is installed.
+bool hasTermux() {
+  QJniEnvironment env;
+  const QJniObject provider =
+      context()
+          .callObjectMethod("getPackageManager",
+                            "()Landroid/content/pm/PackageManager;")
+          .callObjectMethod(
+              "resolveContentProvider",
+              "(Ljava/lang/String;I)Landroid/content/pm/ProviderInfo;",
+              QJniObject::fromString(QLatin1String(kTermuxAuthority))
+                  .object<jstring>(),
+              jint(0));
+  return !env.checkAndClearExceptions() && provider.isValid();
+}
+
+// Android's folder picker, opened at Termux's home (TreePicker.java keeps
+// the grant); the answer is looked for when the app is back on screen.
+void pickTermux() {
+  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
+    QJniEnvironment env;
+    const QJniObject activity = context();
+    const QJniObject initial = QJniObject::callStaticObjectMethod(
+        "android/provider/DocumentsContract", "buildDocumentUri",
+        "(Ljava/lang/String;Ljava/lang/String;)Landroid/net/Uri;",
+        QJniObject::fromString(QLatin1String(kTermuxAuthority))
+            .object<jstring>(),
+        QJniObject::fromString(QLatin1String(kTermuxHome)).object<jstring>());
+    QJniObject intent("android/content/Intent");
+    intent.callObjectMethod(
+        "setClassName",
+        "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
+        activity.object(),
+        QJniObject::fromString(
+            QStringLiteral("com.example.qtmediaplayer.TreePicker"))
+            .object<jstring>());
+    intent.callObjectMethod(
+        "putExtra",
+        "(Ljava/lang/String;Ljava/lang/String;)Landroid/content/Intent;",
+        QJniObject::fromString(QStringLiteral("initial")).object<jstring>(),
+        QJniObject::fromString(initial.toString()).object<jstring>());
+    activity.callMethod<void>("startActivity", "(Landroid/content/Intent;)V",
+                              intent.object());
+    env.checkAndClearExceptions();
+  });
+}
+
+#endif
+
 }  // namespace
 
 QString FileBrowser::storagePath() { return QDir::cleanPath(sharedStorage()); }
 
-FileBrowser::FileBrowser(QObject* parent) : QFileSystemModel(parent) {
+bool FileBrowser::isFolder(const QUrl& url) {
+  if (url.isLocalFile()) return QFileInfo(url.toLocalFile()).isDir();
+#ifdef Q_OS_ANDROID
+  if (treeDocumentOf(url).valid()) {
+    QJniEnvironment env;
+    const QJniObject type = resolver().callObjectMethod(
+        "getType", "(Landroid/net/Uri;)Ljava/lang/String;",
+        uriOf(url).object());
+    return !env.checkAndClearExceptions() && type.isValid() &&
+           type.toString() == QLatin1String(kFolderType);
+  }
+#endif
+  return false;
+}
+
+FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
   settings_.beginGroup("browser");
-  // Folders, and only the files the app opens: the others are hidden, not
-  // greyed out.
-  setFilter(QDir::AllDirs | QDir::Files | QDir::NoDotAndDotDot);
-  setNameFilters(mediaNameFilters());
-  setNameFilterDisables(false);
+  collator_.setNumericMode(true);
+  collator_.setCaseSensitivity(Qt::CaseInsensitive);
+  pool_.setMaxThreadCount(2);  // The folder on show, and one opened in it.
 
   storage_ = storagePath();
-  QVariantList places{QVariantMap{{"name", tr("Storage")}, {"path", storage_}}};
+  QVariantList places{QVariantMap{{"name", tr("Storage")},
+                                  {"url", QUrl::fromLocalFile(storage_)}}};
   for (const char* name : {"Movies", "Music", "Download", "DCIM", "Pictures"}) {
     const QString path = storage_ + QLatin1Char('/') + QLatin1String(name);
     if (QFileInfo(path).isDir()) {
-      places.append(QVariantMap{{"name", QLatin1String(name)}, {"path", path}});
+      places.append(QVariantMap{{"name", QLatin1String(name)},
+                                {"url", QUrl::fromLocalFile(path)}});
     }
   }
+#ifdef Q_OS_ANDROID
+  if (hasTermux()) {
+    places.append(QVariantMap{
+        {"name", QStringLiteral("Termux")}, {"url", QUrl()}, {"termux", true}});
+  }
+#else
+  // The Termux:X11 build runs in Termux: its home is a folder like any.
+  if (QDir::homePath() == QLatin1String(kTermuxHome)) {
+    places.append(QVariantMap{{"name", QStringLiteral("Termux")},
+                              {"url", QUrl::fromLocalFile(kTermuxHome)},
+                              {"termux", true}});
+  }
+#endif
   places_ = places;
 
-  sortBy(SortKey(settings_.value("sort", ByName).toInt()),
-         settings_.value("ascending", true).toBool());
-  setShowHidden(settings_.value("showHidden", false).toBool());
-
-  const QString saved = settings_.value("folder").toString();
-  folder_ = !saved.isEmpty() && QFileInfo(saved).isDir() ? saved : storage_;
+  sort_ = SortKey(std::clamp(settings_.value("sort", ByName).toInt(),
+                             int(ByName), int(Scrambled)));
+  ascending_ = settings_.value("ascending", true).toBool();
+  scramble_seed_ = QRandomGenerator::global()->generate();
+  show_hidden_ = settings_.value("showHidden", false).toBool();
   has_access_ = allFilesAccess();
-  showFolder();
-  connect(&thumbnailer_, &Thumbnailer::ready, this,
-          [this](const QUrl& source, const QString& file) {
-            if (file.isEmpty()) return;
-            const QModelIndex row = index(source.toLocalFile());
-            if (row.isValid()) emit dataChanged(row, row, {kThumbnailRole});
+
+  watcher_.setObjectName(QStringLiteral("browser"));
+  changed_timer_.setSingleShot(true);
+  changed_timer_.setInterval(kChangeDelayMs);
+  connect(&watcher_, &QFileSystemWatcher::directoryChanged, this,
+          [this](const QString& path) {
+            changed_.insert(QUrl::fromLocalFile(path));
+            changed_timer_.start();
           });
-  // Back from Settings, where the user may have granted the access.
+  connect(&changed_timer_, &QTimer::timeout, this, [this] {
+    const QSet<QUrl> changed = std::exchange(changed_, {});
+    for (const QUrl& folder : changed) {
+      if (folder == folder_ || expanded_.contains(folder)) list(folder);
+    }
+  });
+  connect(&thumbnailer_, &Thumbnailer::ready, this,
+          &FileBrowser::thumbnailReady);
+  // Back from Settings, where the user may have granted the access, or from
+  // the folder picker.
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
           [this](Qt::ApplicationState state) {
-            if (state == Qt::ApplicationActive) checkAccess();
+            if (state != Qt::ApplicationActive) return;
+            checkAccess();
+            checkTermux();
           });
+
+  // The folder of the last run: a path before content trees came, a URL
+  // since; a tree only while its grant lasts.
+  const QString saved = settings_.value("folder").toString();
+  QUrl folder = saved.startsWith(u'/') ? QUrl::fromLocalFile(saved)
+                                       : QUrl(saved, QUrl::StrictMode);
+  if (folder.isLocalFile()) {
+    if (!QFileInfo(folder.toLocalFile()).isDir()) folder.clear();
+  } else {
+#ifdef Q_OS_ANDROID
+    const TreeDocument at = treeDocumentOf(folder);
+    const QUrl tree = termuxTree();
+    if (!at.valid() || tree.isEmpty() || treeDocumentOf(tree).tree != at.tree) {
+      folder.clear();
+    }
+#else
+    folder.clear();
+#endif
+  }
+  setFolder(folder.isEmpty() ? QUrl::fromLocalFile(storage_) : folder);
 }
 
-int FileBrowser::columnCount(const QModelIndex& parent) const {
-  Q_UNUSED(parent)
-  return 1;
+FileBrowser::~FileBrowser() {
+  pool_.clear();
+  pool_.waitForDone();  // A listing in progress posts back to this.
+}
+
+int FileBrowser::rowCount(const QModelIndex& parent) const {
+  return parent.isValid() ? 0 : int(rows_.size());
 }
 
 QVariant FileBrowser::data(const QModelIndex& index, int role) const {
+  if (!checkIndex(index, CheckIndexOption::IndexIsValid)) return {};
+  const Node& node = rows_.at(index.row());
   switch (role) {
-    case kKindRole:
-      return isDir(index) ? QStringLiteral("folder")
-                          : kindName(mediaKindOf(fileName(index)));
+    case kNameRole:
+      return node.name;
     case kUrlRole:
-      return QUrl::fromLocalFile(filePath(index));
+      return node.url;
+    case kKindRole:
+      return node.folder ? QStringLiteral("folder") : kindName(node.kind);
+    case kIsFolderRole:
+      return node.folder;
+    case kDepthRole:
+      return node.depth;
+    case kExpandedRole:
+      return node.expanded;
+    case kCountRole:
+      if (node.count < 0) return QString();
+      return node.count == 1 ? tr("1 file") : tr("%1 files").arg(node.count);
     case kThumbnailRole: {
-      if (isDir(index)) return QUrl();
-      const QUrl url = QUrl::fromLocalFile(filePath(index));
-      const QString file = Thumbnailer::fileFor(url);
-      if (QFileInfo::exists(file)) return QUrl::fromLocalFile(file);
-      if (!asked_.contains(url)) {
-        asked_.insert(url);
-        thumbnailer_.request(url);
+      if (node.folder) return QUrl();
+      const Facts facts = facts_.value(node.url);
+      // Asked once per run: a thumbnail made, or the length of one made in
+      // an earlier run (cheap: no frame).
+      const bool wanted =
+          facts.thumbnail.isEmpty() ||
+          (facts.duration_ms < 0 && node.kind != MediaKind::kImage);
+      if (wanted && !asked_.contains(node.url)) {
+        asked_.insert(node.url);
+        thumbnailer_.request(node.url);
       }
-      return QUrl();
+      return facts.thumbnail;
     }
+    case kAspectRole:
+      return facts_.value(node.url).aspect;
+    case kExtRole:
+      return node.folder ? QString() : QFileInfo(node.name).suffix().toLower();
+    case kDurationRole:
+      return facts_.value(node.url).duration_ms;
     default:
-      return QFileSystemModel::data(index, role);
+      return {};
   }
 }
 
 QHash<int, QByteArray> FileBrowser::roleNames() const {
-  QHash<int, QByteArray> names = QFileSystemModel::roleNames();
-  names.insert(kKindRole, "kind");
-  names.insert(kUrlRole, "url");
-  names.insert(kThumbnailRole, "thumbnail");
-  return names;
+  return {{kNameRole, "name"},        {kUrlRole, "url"},
+          {kKindRole, "kind"},        {kIsFolderRole, "isFolder"},
+          {kDepthRole, "depth"},      {kExpandedRole, "expanded"},
+          {kCountRole, "count"},      {kThumbnailRole, "thumbnail"},
+          {kAspectRole, "aspect"},    {kExtRole, "ext"},
+          {kDurationRole, "duration"}};
 }
 
 QString FileBrowser::folderName() const {
-  return folder_ == storage_ ? tr("Storage") : QFileInfo(folder_).fileName();
+  if (folder_.isLocalFile()) {
+    const QString path = folder_.toLocalFile();
+    if (path == storage_) return tr("Storage");
+    if (path == QLatin1String(kTermuxHome)) return QStringLiteral("Termux");
+    return QFileInfo(path).fileName();
+  }
+  const TreeDocument at = treeDocumentOf(folder_);
+  if (at.isRoot() && at.authority == QLatin1String(kTermuxAuthority)) {
+    return QStringLiteral("Termux");
+  }
+  const qsizetype cut =
+      std::max(at.document.lastIndexOf(u'/'), at.document.lastIndexOf(u':'));
+  return at.document.mid(cut + 1);
 }
 
 bool FileBrowser::canGoUp() const {
+  if (!folder_.isLocalFile()) return !documents::parentOf(folder_).isEmpty();
   // Above the storage, Android lets apps read nothing (/storage/emulated).
-  return folder_ != storage_ && !QDir(folder_).isRoot();
+  const QString path = folder_.toLocalFile();
+  return path != storage_ && !QDir(path).isRoot();
 }
 
-void FileBrowser::openFolder(const QString& path) {
-  if (!QFileInfo(path).isDir()) return;
-  folder_ = QDir::cleanPath(path);
-  settings_.setValue("folder", folder_);
-  showFolder();
-}
-
-void FileBrowser::openFolderAt(const QModelIndex& index) {
-  if (isDir(index)) openFolder(filePath(index));
-}
-
-void FileBrowser::openFolderUrl(const QUrl& folder) {
-  openFolder(folder.toLocalFile());
-}
-
-void FileBrowser::goUp() {
-  if (canGoUp()) openFolder(QFileInfo(folder_).absolutePath());
-}
-
-void FileBrowser::setShowHidden(bool show) {
-  if (show == show_hidden_) return;
-  show_hidden_ = show;
-  settings_.setValue("showHidden", show_hidden_);
-  QDir::Filters filters = QDir::AllDirs | QDir::Files | QDir::NoDotAndDotDot;
-  if (show_hidden_) filters |= QDir::Hidden;
-  setFilter(filters);
-  emit showHiddenChanged();
-}
-
-void FileBrowser::pathMoved(const QUrl& from, const QUrl& to) {
-  const QString old_path = from.toLocalFile();
-  if (folder_ == old_path || folder_.startsWith(old_path + QLatin1Char('/'))) {
-    openFolder(to.toLocalFile() + folder_.mid(old_path.size()));
+int FileBrowser::place() const {
+  int best = -1;
+  qsizetype longest = -1;
+  const TreeDocument at = treeDocumentOf(folder_);
+  for (int index = 0; index < places_.size(); ++index) {
+    const QVariantMap place = places_.at(index).toMap();
+    if (at.valid()) {
+      if (place.value("termux").toBool() &&
+          at.authority == QLatin1String(kTermuxAuthority)) {
+        return index;
+      }
+      continue;
+    }
+    // The innermost place holding the folder: Movies, not Storage.
+    const QString path = place.value("url").toUrl().toLocalFile();
+    if (!path.isEmpty() && isUnder(folder_.toLocalFile(), path) &&
+        path.size() > longest) {
+      best = index;
+      longest = path.size();
+    }
   }
+  return best;
 }
 
-void FileBrowser::pathRemoved(const QUrl& url) {
-  QString folder = folder_;
-  while (!QFileInfo(folder).isDir() && folder != storage_ &&
-         folder.startsWith(storage_)) {
-    folder = QFileInfo(folder).absolutePath();
-  }
-  Q_UNUSED(url)  // Whatever went, the nearest folder left is shown.
-  if (folder != folder_)
-    openFolder(QFileInfo(folder).isDir() ? folder : storage_);
+bool FileBrowser::hasAccess() const {
+  return !folder_.isLocalFile() || has_access_;
 }
 
 void FileBrowser::setSearch(const QString& search) {
@@ -201,47 +505,81 @@ void FileBrowser::setSearch(const QString& search) {
   if (text == search_) return;
   search_ = text;
   emit searchChanged();
-  if (search_.isEmpty()) {
-    setNameFilters(mediaNameFilters());
-    return;
-  }
-  // The media patterns ("*.mp4") with the text before the extension
-  // ("*clip*.mp4"); its wildcard characters taken literally.
-  QString literal;
-  for (const QChar c : search_) {
-    if (c == u'*' || c == u'?' || c == u'[' || c == u']') {
-      literal += u'[' + QString(c) + u']';
-    } else {
-      literal += c;
-    }
-  }
-  QStringList filters;
-  for (const QString& pattern : mediaNameFilters()) {
-    filters.append(pattern.startsWith(u'*')
-                       ? u'*' + literal + u'*' + pattern.mid(1)
-                       : u'*' + literal + u'*' + pattern);
-  }
-  setNameFilters(filters);
+  rebuild();
 }
 
-void FileBrowser::sortBy(SortKey key, bool ascending) {
-  // QFileSystemModel's columns: 0 name, 1 size, 2 type, 3 date modified. It
-  // puts folders first when sorting by name or size.
-  const int column = key == BySize   ? 1
-                     : key == ByType ? 2
-                     : key == ByDate ? 3
-                                     : 0;
-  sort(column, ascending ? Qt::AscendingOrder : Qt::DescendingOrder);
-  settings_.setValue("sort", int(key));
-  settings_.setValue("ascending", ascending);
+void FileBrowser::setShowHidden(bool show) {
+  if (show == show_hidden_) return;
+  show_hidden_ = show;
+  settings_.setValue("showHidden", show_hidden_);
+  emit showHiddenChanged();
+  rebuild();
+}
+
+void FileBrowser::openFolderUrl(const QUrl& folder) {
+  if (folder.isLocalFile() ? !QFileInfo(folder.toLocalFile()).isDir()
+                           : !treeDocumentOf(folder).valid()) {
+    return;
+  }
+  setFolder(folder.isLocalFile()
+                ? QUrl::fromLocalFile(QDir::cleanPath(folder.toLocalFile()))
+                : folder);
+}
+
+void FileBrowser::openPlace(int index) {
+  if (index < 0 || index >= places_.size()) return;
+  const QVariantMap place = places_.at(index).toMap();
+#ifdef Q_OS_ANDROID
+  if (place.value("termux").toBool()) {
+    const QUrl tree = termuxTree();
+    if (!tree.isEmpty()) {
+      openFolderUrl(tree);
+    } else {
+      termux_asked_ = true;
+      pickTermux();
+    }
+    return;
+  }
+#endif
+  openFolderUrl(place.value("url").toUrl());
+}
+
+void FileBrowser::goUp() {
+  if (!canGoUp()) return;
+  if (folder_.isLocalFile()) {
+    openFolderUrl(
+        QUrl::fromLocalFile(QFileInfo(folder_.toLocalFile()).absolutePath()));
+  } else {
+    openFolderUrl(documents::parentOf(folder_));
+  }
+}
+
+void FileBrowser::toggle(int row) {
+  if (row < 0 || row >= rows_.size() || !rows_.at(row).folder) return;
+  const QUrl folder = rows_.at(row).url;
+  if (expanded_.remove(folder)) {
+    rebuild();
+  } else {
+    expanded_.insert(folder);
+    rebuild();  // Its icon opens now; its files come with the listing.
+    if (!listings_.contains(folder)) list(folder);
+  }
+  watch();
+}
+
+void FileBrowser::refresh() {
+  if (!hasAccess()) return;
+  list(folder_);
+  for (const QUrl& folder : std::as_const(expanded_)) {
+    if (listings_.contains(folder)) list(folder);
+  }
 }
 
 void FileBrowser::requestAccess() {
 #ifdef Q_OS_ANDROID
   QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
     QJniEnvironment env;
-    const QJniObject activity(
-        QNativeInterface::QAndroidApplication::context().object());
+    const QJniObject activity = context();
     const QString package =
         activity.callObjectMethod("getPackageName", "()Ljava/lang/String;")
             .toString();
@@ -265,10 +603,238 @@ void FileBrowser::requestAccess() {
 #endif
 }
 
-void FileBrowser::showFolder() {
-  if (!has_access_) return;
-  root_index_ = setRootPath(folder_);
+void FileBrowser::sortBy(SortKey key, bool ascending) {
+  sort_ = key;
+  ascending_ = ascending;
+  // Each "Scramble" deals a new order.
+  if (key == Scrambled) scramble_seed_ = QRandomGenerator::global()->generate();
+  settings_.setValue("sort", int(key));
+  settings_.setValue("ascending", ascending);
+  rebuild();
+}
+
+void FileBrowser::pathMoved(const QUrl& from, const QUrl& to) {
+  if (!from.isLocalFile() || !folder_.isLocalFile()) return;
+  const QString old_path = from.toLocalFile();
+  const QString folder = folder_.toLocalFile();
+  if (isUnder(folder, old_path)) {
+    openFolderUrl(
+        QUrl::fromLocalFile(to.toLocalFile() + folder.mid(old_path.size())));
+    return;
+  }
+  // The watcher sees it too, a moment later.
+  refresh();
+}
+
+void FileBrowser::pathRemoved(const QUrl& url) {
+  Q_UNUSED(url)  // Whatever went, the nearest folder left is shown.
+  if (!folder_.isLocalFile()) {
+    refresh();
+    return;
+  }
+  QString folder = folder_.toLocalFile();
+  while (!QFileInfo(folder).isDir() && folder != storage_ &&
+         folder.startsWith(storage_)) {
+    folder = QFileInfo(folder).absolutePath();
+  }
+  if (folder != folder_.toLocalFile()) {
+    openFolderUrl(
+        QUrl::fromLocalFile(QFileInfo(folder).isDir() ? folder : storage_));
+  } else {
+    refresh();
+  }
+}
+
+void FileBrowser::list(const QUrl& folder) {
+  if (listing_.contains(folder)) return;
+  listing_.insert(folder);
+  if (folder == folder_) setBusy(true);
+  const quint64 generation = generation_;
+  pool_.start([this, folder, generation] {
+    QHash<QUrl, Facts> facts;
+    QList<Node> nodes;
+    bool ok = true;
+    if (folder.isLocalFile()) {
+      nodes = listLocal(folder.toLocalFile(), facts);
+    } else {
+#ifdef Q_OS_ANDROID
+      const std::optional<QList<Node>> listed = listContent(folder, facts);
+      ok = listed.has_value();
+      if (ok) nodes = *listed;
+#else
+      ok = false;
+#endif
+    }
+    QMetaObject::invokeMethod(
+        this,
+        [this, folder, ok, nodes, facts, generation] {
+          listed(folder, ok, nodes, facts, generation);
+        },
+        Qt::QueuedConnection);
+  });
+}
+
+void FileBrowser::listed(const QUrl& folder, bool ok, const QList<Node>& nodes,
+                         const QHash<QUrl, Facts>& facts, quint64 generation) {
+  if (generation != generation_) return;  // Another folder is on show now.
+  listing_.remove(folder);
+  if (folder == folder_) setBusy(false);
+  if (!ok && folder == folder_) {
+    // The tree's grant is gone (or Termux): back to the storage.
+    setFolder(QUrl::fromLocalFile(storage_));
+    return;
+  }
+  for (auto it = facts.cbegin(); it != facts.cend(); ++it) {
+    Facts& known = facts_[it.key()];
+    known.thumbnail = it->thumbnail;
+    known.aspect = it->aspect;
+  }
+  listings_.insert(folder, nodes);
+  rebuild();
+  watch();
+}
+
+bool FileBrowser::shows(const Node& node) const {
+  if (!show_hidden_ && node.name.startsWith(u'.')) return false;
+  return node.folder || search_.isEmpty() ||
+         node.name.contains(search_, Qt::CaseInsensitive);
+}
+
+bool FileBrowser::before(const Node& a, const Node& b) const {
+  if (a.folder != b.folder) return a.folder;  // Folders first.
+  int order = 0;
+  if (!a.folder) {
+    const auto numbers = [](qint64 x, qint64 y) {
+      return x == y ? 0 : x < y ? -1 : 1;
+    };
+    switch (sort_) {
+      case ByDate:
+        order = numbers(a.modified, b.modified);
+        break;
+      case BySize:
+        order = numbers(a.size, b.size);
+        break;
+      case ByType:
+        order = collator_.compare(QFileInfo(a.name).suffix(),
+                                  QFileInfo(b.name).suffix());
+        break;
+      case Scrambled:
+        return qHash(a.name, scramble_seed_) < qHash(b.name, scramble_seed_);
+      case ByName:
+        break;
+    }
+  }
+  if (order == 0) order = collator_.compare(a.name, b.name);
+  // Scrambled files apart, folders follow the name's direction.
+  const bool ascending = sort_ == Scrambled || ascending_;
+  return ascending ? order < 0 : order > 0;
+}
+
+void FileBrowser::flatten(const QUrl& folder, int depth,
+                          QList<Node>& rows) const {
+  const auto listing = listings_.constFind(folder);
+  if (listing == listings_.cend()) return;
+  QList<Node> nodes;
+  for (const Node& node : *listing) {
+    if (shows(node)) nodes.append(node);
+  }
+  std::sort(nodes.begin(), nodes.end(),
+            [this](const Node& a, const Node& b) { return before(a, b); });
+  for (Node& node : nodes) {
+    node.depth = depth;
+    node.expanded = node.folder && expanded_.contains(node.url);
+    rows.append(node);
+    if (node.expanded) flatten(node.url, depth + 1, rows);
+  }
+}
+
+void FileBrowser::rebuild() {
+  QList<Node> next;
+  flatten(folder_, 0, next);
+  // The rows alike at both ends stay; the ones between are replaced, so the
+  // view keeps its place and its frames.
+  const auto same = [](const Node& a, const Node& b) {
+    return a.url == b.url && a.depth == b.depth;
+  };
+  const qsizetype old_count = rows_.size();
+  const qsizetype new_count = next.size();
+  qsizetype head = 0;
+  while (head < old_count && head < new_count &&
+         same(rows_.at(head), next.at(head))) {
+    ++head;
+  }
+  qsizetype tail = 0;
+  while (tail < old_count - head && tail < new_count - head &&
+         same(rows_.at(old_count - 1 - tail), next.at(new_count - 1 - tail))) {
+    ++tail;
+  }
+  if (old_count - tail > head) {
+    beginRemoveRows(QModelIndex(), int(head), int(old_count - tail - 1));
+    rows_.remove(head, old_count - tail - head);
+    endRemoveRows();
+  }
+  if (new_count - tail > head) {
+    beginInsertRows(QModelIndex(), int(head), int(new_count - tail - 1));
+    for (qsizetype row = head; row < new_count - tail; ++row) {
+      rows_.insert(row, next.at(row));
+    }
+    endInsertRows();
+  }
+  // The rows kept may have opened, closed or been counted again.
+  for (qsizetype row = 0; row < rows_.size(); ++row) {
+    Node& node = rows_[row];
+    const Node& fresh = next.at(row);
+    if (node.expanded == fresh.expanded && node.count == fresh.count &&
+        node.size == fresh.size && node.modified == fresh.modified) {
+      continue;
+    }
+    node = fresh;
+    emit dataChanged(index(int(row)), index(int(row)),
+                     {kExpandedRole, kCountRole});
+  }
+}
+
+void FileBrowser::setFolder(const QUrl& folder) {
+  ++generation_;
+  folder_ = folder;
+  settings_.setValue("folder", folder_.toString(QUrl::FullyEncoded));
+  listings_.clear();
+  listing_.clear();
+  expanded_.clear();
+  beginResetModel();
+  rows_.clear();
+  endResetModel();
+  setBusy(false);
   emit folderChanged();
+  emit hasAccessChanged();
+  if (hasAccess()) list(folder_);
+  watch();
+}
+
+void FileBrowser::setBusy(bool busy) {
+  if (busy == busy_) return;
+  busy_ = busy;
+  emit busyChanged();
+}
+
+void FileBrowser::watch() {
+  QStringList wanted;
+  const auto add = [&wanted](const QUrl& folder) {
+    if (folder.isLocalFile()) wanted.append(folder.toLocalFile());
+  };
+  add(folder_);
+  for (const QUrl& folder : std::as_const(expanded_)) {
+    if (listings_.contains(folder)) add(folder);
+  }
+  const QStringList watched = watcher_.directories();
+  for (const QString& path : watched) {
+    if (!wanted.contains(path)) watcher_.removePath(path);
+  }
+  for (const QString& path : std::as_const(wanted)) {
+    if (!watched.contains(path) && QFileInfo(path).isDir()) {
+      watcher_.addPath(path);
+    }
+  }
 }
 
 void FileBrowser::checkAccess() {
@@ -276,5 +842,26 @@ void FileBrowser::checkAccess() {
   if (access == has_access_) return;
   has_access_ = access;
   emit hasAccessChanged();
-  showFolder();
+  if (hasAccess()) refresh();
+}
+
+void FileBrowser::checkTermux() {
+#ifdef Q_OS_ANDROID
+  if (!std::exchange(termux_asked_, false)) return;
+  const QUrl tree = termuxTree();
+  if (!tree.isEmpty()) openFolderUrl(tree);
+#endif
+}
+
+void FileBrowser::thumbnailReady(const QUrl& source, const QString& file,
+                                 qint64 duration_ms, double aspect) {
+  Facts& facts = facts_[source];
+  if (!file.isEmpty()) facts.thumbnail = QUrl::fromLocalFile(file);
+  if (duration_ms >= 0) facts.duration_ms = duration_ms;
+  if (aspect > 0) facts.aspect = aspect;
+  for (qsizetype row = 0; row < rows_.size(); ++row) {
+    if (rows_.at(row).url != source) continue;
+    emit dataChanged(index(int(row)), index(int(row)),
+                     {kThumbnailRole, kAspectRole, kDurationRole});
+  }
 }

@@ -9,10 +9,10 @@ import QtQuick.Layouts
 import QtMultimedia
 import Config
 
-// The position in the media, in two layouts. Wide (landscape): the demo's one
-// row, time, slider, duration, settings and full screen. Narrow (portrait,
-// compact): the slider across the whole width, the times under it; the
-// playback bar holds settings and full screen.
+// The position in the media, in two layouts (the 2026-10-18 redesign). Wide
+// (landscape): one row, time, slider, duration. Narrow (portrait, compact):
+// the slider across the whole width, the times under it. Info and full screen
+// are in the playback bar in both.
 Item {
     id: root
     implicitHeight: compact ? 56 : 44
@@ -20,8 +20,6 @@ Item {
     required property MediaPlayer mediaPlayer
     // The narrow layout.
     property bool compact: false
-    property alias fullScreenButton: fullScreenButton
-    property alias infoButton: infoButton
     readonly property bool isMediaSliderPressed: wideSlider.pressed || narrowSlider.pressed
     property alias showSeeker: showSeekerAnim
     property alias hideSeeker: hideSeekerAnim
@@ -79,49 +77,42 @@ Item {
     RowLayout {
         visible: !root.compact
         anchors.fill: root
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
+        anchors.leftMargin: 20
+        anchors.rightMargin: 20
+        spacing: 12
 
         TimeLabel {
             text: root.getTime(root.mediaPlayer.position)
+            font.pixelSize: 14
         }
 
         MediaSlider {
             id: wideSlider
             Layout.fillWidth: true
+            padding: 0
         }
 
         TimeLabel {
             text: root.getTime(root.mediaPlayer.duration)
-        }
-
-        CustomButton {
-            id: infoButton
-            icon.source: ControlImages.iconSource("Info_Icon")
-        }
-
-        CustomButton {
-            id: fullScreenButton
-            icon.source: ControlImages.iconSource("FullScreen_Icon")
+            font.pixelSize: 14
         }
     }
 
     ColumnLayout {
         visible: root.compact
         anchors.fill: root
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
         spacing: 0
 
         MediaSlider {
             id: narrowSlider
             Layout.fillWidth: true
+            Layout.preferredHeight: 40
         }
 
         RowLayout {
             Layout.fillWidth: true
-            Layout.leftMargin: 6
-            Layout.rightMargin: 6
+            Layout.leftMargin: 12
+            Layout.rightMargin: 12
 
             TimeLabel {
                 text: root.getTime(root.mediaPlayer.position)

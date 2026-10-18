@@ -26,7 +26,8 @@ PlaylistModel::PlaylistModel(QObject* parent) : QAbstractListModel(parent) {
     const QVariantMap map = item.toMap();
     entries_.append(entryFor(QUrl(map.value("source").toString()),
                              map.value("duration", -1).toLongLong(),
-                             map.value("title").toString()));
+                             map.value("title").toString(),
+                             map.value("aspect", 0).toDouble()));
   }
   current_ =
       entries_.isEmpty()
@@ -52,17 +53,35 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const {
       return entry.thumbnail;
     case kDurationRole:
       return entry.duration_ms;
+    case kAspectRole:
+      return entry.aspect;
+    case kExtRole:
+      return mediaKindOf(entry.name) == MediaKind::kNone
+                 ? QString()
+                 : QFileInfo(entry.name).suffix().toLower();
+    case kKindRole:
+      switch (mediaKindOf(entry.name)) {
+        case MediaKind::kVideo:
+          return QStringLiteral("video");
+        case MediaKind::kAudio:
+          return QStringLiteral("audio");
+        case MediaKind::kImage:
+          return QStringLiteral("image");
+        case MediaKind::kNone:
+          break;
+      }
+      // A page link (YouTube…), or a stream with no media extension.
+      return QStringLiteral("link");
     default:
       return {};
   }
 }
 
 QHash<int, QByteArray> PlaylistModel::roleNames() const {
-  return {{kSourceRole, "source"},
-          {kNameRole, "name"},
-          {kIsMovieRole, "isMovie"},
-          {kThumbnailRole, "thumbnail"},
-          {kDurationRole, "duration"}};
+  return {{kSourceRole, "source"},     {kNameRole, "name"},
+          {kIsMovieRole, "isMovie"},   {kThumbnailRole, "thumbnail"},
+          {kDurationRole, "duration"}, {kAspectRole, "aspect"},
+          {kExtRole, "ext"},           {kKindRole, "kind"}};
 }
 
 void PlaylistModel::setCurrentIndex(int index) {
@@ -70,6 +89,12 @@ void PlaylistModel::setCurrentIndex(int index) {
   current_ = index;
   emit currentIndexChanged();
   save();
+}
+
+void PlaylistModel::setLoop(bool loop) {
+  if (loop == loop_) return;
+  loop_ = loop;
+  emit loopChanged();
 }
 
 int PlaylistModel::append(const QList<QUrl>& sources) {
@@ -322,7 +347,7 @@ int PlaylistModel::relocate(const QUrl& from, const QUrl& to) {
     if (!isAt(entry.source, old_path)) continue;
     const QUrl source = QUrl::fromLocalFile(
         new_path + entry.source.toLocalFile().mid(old_path.size()));
-    entry = entryFor(source, entry.duration_ms, entry.title);
+    entry = entryFor(source, entry.duration_ms, entry.title, entry.aspect);
     emit dataChanged(index(row), index(row));
     ++moved;
   }
@@ -348,17 +373,20 @@ QString PlaylistModel::nameOf(const QUrl& source) {
 
 PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
                                              qint64 duration_ms,
-                                             const QString& title) {
+                                             const QString& title,
+                                             double aspect) {
   const QString name = nameOf(source);
   const QMimeType type =
       QMimeDatabase().mimeTypeForFile(name, QMimeDatabase::MatchExtension);
 
   Entry entry{
       source, name,        !type.name().startsWith(QLatin1String("audio/")),
-      QUrl(), duration_ms, title};
+      QUrl(), duration_ms, title,
+      aspect};
   const QString thumbnail = Thumbnailer::fileFor(source);
   if (QFileInfo::exists(thumbnail)) {
     entry.thumbnail = QUrl::fromLocalFile(thumbnail);
+    if (entry.aspect <= 0) entry.aspect = Thumbnailer::aspectOf(thumbnail);
   }
   if (entry.thumbnail.isEmpty() || entry.duration_ms < 0) {
     thumbnailer_.request(source);
@@ -367,26 +395,31 @@ PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
 }
 
 void PlaylistModel::describe(const QUrl& source, const QString& title,
-                             qint64 duration_ms) {
+                             qint64 duration_ms, const QUrl& image) {
+  bool pictured = true;
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
     if (entry.source != source) continue;
     if (!title.isEmpty()) entry.title = title;
     if (duration_ms >= 0) entry.duration_ms = duration_ms;
+    pictured = pictured && !entry.thumbnail.isEmpty();
     emit dataChanged(index(row), index(row), {kNameRole, kDurationRole});
   }
+  if (!pictured && image.isValid()) thumbnailer_.requestImage(source, image);
   save();
 }
 
 void PlaylistModel::thumbnailReady(const QUrl& source, const QString& file,
-                                   qint64 duration_ms) {
+                                   qint64 duration_ms, double aspect) {
   const QUrl thumbnail = file.isEmpty() ? QUrl() : QUrl::fromLocalFile(file);
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
     if (entry.source != source) continue;
     if (!thumbnail.isEmpty()) entry.thumbnail = thumbnail;
     if (duration_ms >= 0) entry.duration_ms = duration_ms;
-    emit dataChanged(index(row), index(row), {kThumbnailRole, kDurationRole});
+    if (aspect > 0) entry.aspect = aspect;
+    emit dataChanged(index(row), index(row),
+                     {kThumbnailRole, kDurationRole, kAspectRole});
   }
   save();
 }
@@ -408,6 +441,7 @@ void PlaylistModel::save() {
         {"source", entry.source.toString(QUrl::FullyEncoded)},
         {"duration", entry.duration_ms},
         {"title", entry.title},
+        {"aspect", entry.aspect},
     });
   }
   settings_.setValue("playlist", list);

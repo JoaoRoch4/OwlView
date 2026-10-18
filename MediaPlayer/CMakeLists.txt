@@ -24,6 +24,15 @@ qt_add_qml_module(MediaPlayer
         "ItemActions.qml"
         "SmoothMenu.qml"
         "EdgeDrag.qml"
+        "Icon.qml"
+        "HeaderButton.qml"
+        "ViewButton.qml"
+        "EqualizerBars.qml"
+        "ExtBadge.qml"
+        "MediaTile.qml"
+        "MediaLine.qml"
+        "FolderRow.qml"
+        "TileView.qml"
     RESOURCES
         "icons/Shadow.png"
         # Material Icons (Apache-2.0), white, for the item menu (ItemActions.qml).
@@ -44,6 +53,17 @@ qt_add_qml_module(MediaPlayer
         # currentColor and colored in FileBrowserPanel.qml.
         "icons/folder_closed.svg"
         "icons/folder_open.svg"
+        # Lucide (ISC, LICENSES/ISC.txt), drawn white: the drawers' headers
+        # and the view button.
+        "icons/arrow-left.svg"
+        "icons/arrow-up.svg"
+        "icons/search.svg"
+        "icons/link.svg"
+        "icons/chevron-down.svg"
+        "icons/square.svg"
+        "icons/grid-2x2.svg"
+        "icons/grid-3x3.svg"
+        "icons/list.svg"
     DEPENDENCIES
         TARGET Config
         TARGET MediaControls

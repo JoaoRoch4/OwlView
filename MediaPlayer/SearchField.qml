@@ -2,26 +2,45 @@
 
 import QtQuick
 import QtQuick.Controls.Material
+import Config
 
-// The search box of the playlist and the file browser: what is typed filters
-// the list (in C++); ✕ clears it. Dark, for the translucent panels.
+// The search box of the drawers, opened under the header by its search
+// button: what is typed filters the list (in C++); ✕ clears it. A 40 dp
+// filled field, a faint line under it, as the design's.
 TextField {
     id: root
 
+    implicitHeight: 40
+    topPadding: 0
+    bottomPadding: 0
     leftPadding: 36
     rightPadding: clear.visible ? 40 : 12
+    verticalAlignment: TextInput.AlignVCenter
     font.pixelSize: 15
     color: "white"
-    placeholderTextColor: "#9a9a9a"
+    placeholderTextColor: Config.secondaryTextColor
     inputMethodHints: Qt.ImhNoPredictiveText
-    Material.containerStyle: Material.Filled
+
+    background: Rectangle {
+        color: Config.fieldColor
+        topLeftRadius: 4
+        topRightRadius: 4
+
+        Rectangle {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: root.activeFocus ? 2 : 1
+            color: root.activeFocus ? "white" : Config.secondaryTextColor
+        }
+    }
 
     Label {
         anchors.left: parent.left
         anchors.leftMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         text: "⌕"
-        color: "#9a9a9a"
+        color: Config.secondaryTextColor
         font.pixelSize: 20
     }
 

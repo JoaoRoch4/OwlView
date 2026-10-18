@@ -1,9 +1,10 @@
 <?xml version="1.0"?>
 <!-- QtMediaPlayer: a copy of Qt 6.12.0's template
      (<Qt>/src/android/templates/AndroidManifest.xml) with DownloadService
-     added. androiddeployqt fills in the placeholders (the permissions come
-     from qt_add_android_permission in CMakeLists.txt); re-sync it when Qt is
-     upgraded. -->
+     and TreePicker added, and Qt's activity replaced by PlayerActivity (its
+     subclass), singleTask, with "Open with" filters. androiddeployqt fills in
+     the placeholders (the permissions come from qt_add_android_permission in
+     CMakeLists.txt); re-sync it when Qt is upgraded. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="org.qtproject.example"
     android:installLocation="auto"
@@ -11,6 +12,11 @@
     android:versionName="-- %%INSERT_VERSION_NAME%% --">
     <!-- %%INSERT_PERMISSIONS -->
     <!-- %%INSERT_FEATURES -->
+    <!-- Termux's documents provider, for the file browser's "Termux" place
+         (src/filebrowser.cpp): Android 11+ hides other apps unless named. -->
+    <queries>
+        <provider android:authorities="com.termux.documents" />
+    </queries>
     <supports-screens
         android:anyDensity="true"
         android:largeScreens="true"
@@ -23,15 +29,48 @@
         android:icon="-- %%INSERT_APP_ICON%% --"
         android:enableOnBackInvokedCallback="true">
         <activity
-            android:name="org.qtproject.qt.android.bindings.QtActivity"
+            android:name="com.example.qtmediaplayer.PlayerActivity"
             android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density"
             android:label="-- %%INSERT_APP_NAME%% --"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
             android:screenOrientation="unspecified"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- "Open with" a media player: files from other apps (file
+                 managers, the gallery), as content:// or file:// URIs, of
+                 the kinds the app plays (mediaKindOf: videos, audio, the
+                 four pictures). One activity (singleTask): a file opened
+                 while the app runs reaches PlayerActivity.onNewIntent. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="image/gif" />
+                <data android:mimeType="image/jpeg" />
+                <data android:mimeType="image/png" />
+                <data android:mimeType="image/webp" />
+                <data android:mimeType="image/avif" />
+                <data android:mimeType="image/svg+xml" />
+            </intent-filter>
+
+            <!-- Stream links a browser offers to open elsewhere. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="application/vnd.apple.mpegurl" />
+                <data android:mimeType="application/x-mpegURL" />
             </intent-filter>
 
             <meta-data
@@ -49,6 +88,14 @@
         <service
             android:name="com.example.qtmediaplayer.DownloadService"
             android:foregroundServiceType="dataSync"
+            android:exported="false" />
+
+        <!-- Android's folder picker for the file browser's "Termux" place,
+             kept for good (android/src/com/example/qtmediaplayer/
+             TreePicker.java); invisible. -->
+        <activity
+            android:name="com.example.qtmediaplayer.TreePicker"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:exported="false" />
 
         <provider

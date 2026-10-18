@@ -1,55 +1,102 @@
 // Copyright (C) 2023 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Material
 import Config
 
-// The playback rate, picked from a list (it was a slider from 0.5 to 2.5, too
-// small to hit on a phone). Plain text and an arrow, no box: it sits in the
-// playback bar's row.
-ComboBox {
+// The playback rate: "1.0x ▾" in the bar; a tap opens the rates in a list
+// above it. Both of the bar's layouts show the same rate (rateIndex) and
+// report the pick.
+AbstractButton {
     id: root
 
     readonly property list<real> rates: [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5]
-    readonly property real playbackRate: rates[currentIndex]
+    property int rateIndex: 2
+    // The list opens on the button's left edge (landscape), else centred.
+    property bool listAtLeft: false
 
-    model: rates.map(rate => rate.toFixed(rate * 10 % 1 ? 2 : 1) + "x")
-    currentIndex: 2
-    flat: true
-    font.pixelSize: 15
-    leftPadding: 4
-    rightPadding: arrow.width + 6
-    topInset: 0
-    bottomInset: 0
-    // As wide as the longest rate, so the row doesn't move.
-    implicitWidth: widest.advanceWidth + leftPadding + rightPadding
+    signal picked(int index)
+
+    function label(rate: real): string {
+        return rate.toFixed(rate * 10 % 1 ? 2 : 1) + "x"
+    }
+
+    implicitWidth: content.implicitWidth + 8
     implicitHeight: 40
-    Material.foreground: Config.secondaryColor
+    onClicked: rateList.open()
 
-    TextMetrics {
-        id: widest
-        font: root.font
-        text: "0.75x"
+    contentItem: Item {
+        Row {
+            id: content
+
+            anchors.centerIn: parent
+            spacing: 4
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.label(root.rates[root.rateIndex])
+                color: "white"
+                font.pixelSize: 15
+            }
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "▾"
+                color: "white"
+                font.pixelSize: 14
+            }
+        }
     }
 
-    background: Item {}
+    Popup {
+        id: rateList
 
-    contentItem: Label {
-        text: root.displayText
-        font: root.font
-        color: Config.secondaryColor
-        verticalAlignment: Text.AlignVCenter
-        horizontalAlignment: Text.AlignHCenter
-    }
+        x: root.listAtLeft ? 0 : (root.width - width) / 2
+        y: -height - 4
+        width: 96
+        padding: 0
+        topPadding: 8
+        bottomPadding: 8
 
-    indicator: Label {
-        id: arrow
+        background: Rectangle {
+            color: Config.popupColor
+            radius: 4
+        }
 
-        x: root.width - width - 2
-        y: (root.height - height) / 2
-        text: "▾"
-        font.pixelSize: 14
-        color: Config.secondaryColor
+        contentItem: Column {
+            Repeater {
+                model: root.rates
+
+                Rectangle {
+                    id: rateRow
+
+                    required property int index
+                    required property real modelData
+
+                    width: 96
+                    height: 40
+                    color: index === root.rateIndex ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+
+                    Label {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.label(rateRow.modelData)
+                        color: "white"
+                        font.pixelSize: 15
+                    }
+
+                    TapHandler {
+                        onTapped: {
+                            root.picked(rateRow.index)
+                            rateList.close()
+                        }
+                    }
+                }
+            }
+        }
     }
 }

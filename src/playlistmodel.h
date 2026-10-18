@@ -17,8 +17,8 @@
 
 // The playlist: its entries (local files and links) and the current one,
 // saved across runs (QSettings) at every change, with each entry's name,
-// thumbnail and duration (made in the background by Thumbnailer), and the
-// rules for what plays next with shuffle and loop. QML only shows it and
+// thumbnail, shape and duration (made in the background by Thumbnailer), and
+// the rules for what plays next with shuffle and loop. QML only shows it and
 // passes the user's taps on.
 class PlaylistModel : public QAbstractListModel {
   Q_OBJECT
@@ -27,7 +27,9 @@ class PlaylistModel : public QAbstractListModel {
   Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY
                  currentIndexChanged)
   Q_PROPERTY(bool shuffle MEMBER shuffle_ NOTIFY shuffleChanged)
-  Q_PROPERTY(bool loop MEMBER loop_ NOTIFY loopChanged)
+  // Whether the end of the list wraps to its start (PlayerSession's loop
+  // mode sets it).
+  Q_PROPERTY(bool loop READ loop WRITE setLoop NOTIFY loopChanged)
 
  public:
   enum Role {
@@ -36,6 +38,14 @@ class PlaylistModel : public QAbstractListModel {
     kIsMovieRole,
     kThumbnailRole,  // A file URL, or empty while there is none.
     kDurationRole,   // In ms; -1 while unknown.
+    // The picture's shape, width / height (the thumbnail's, uncropped); 0
+    // while unknown. The drawers' frames take it (TileLayout).
+    kAspectRole,
+    // The file's extension in lower case ("mp4"), for the frame's corner;
+    // empty for a link.
+    kExtRole,
+    // "video", "audio", "image" (mediaKindOf), or "link" for a page.
+    kKindRole,
   };
 
   // Comes back with the saved entries.
@@ -48,6 +58,8 @@ class PlaylistModel : public QAbstractListModel {
   int count() const { return static_cast<int>(entries_.size()); }
   int currentIndex() const { return current_; }
   void setCurrentIndex(int index);
+  bool loop() const { return loop_; }
+  void setLoop(bool loop);
 
   // Appends sources; returns the first new index, or -1 for none.
   Q_INVOKABLE int append(const QList<QUrl>& sources);
@@ -91,8 +103,10 @@ class PlaylistModel : public QAbstractListModel {
   // Removes the entries at url (a file, or anything in that folder).
   void removeAt(const QUrl& url);
   // What a link's page says it is (LinkResolver): its title stands for the
-  // name, and the length; both kept.
-  void describe(const QUrl& source, const QString& title, qint64 duration_ms);
+  // name, and the length; both kept. Its thumbnail, if it has none yet, is
+  // downloaded from image.
+  void describe(const QUrl& source, const QString& title, qint64 duration_ms,
+                const QUrl& image = QUrl());
   // A source's file name: the last segment of its path, decoded (content://
   // URIs end in an encoded document id), or the whole URL.
   static QString nameOf(const QUrl& source);
@@ -116,12 +130,13 @@ class PlaylistModel : public QAbstractListModel {
     QUrl thumbnail;
     qint64 duration_ms = -1;
     QString title;  // A link's, from its page; it shows instead of name.
+    double aspect = 0;
   };
 
   Entry entryFor(const QUrl& source, qint64 duration_ms = -1,
-                 const QString& title = QString());
+                 const QString& title = QString(), double aspect = 0);
   void thumbnailReady(const QUrl& source, const QString& file,
-                      qint64 duration_ms);
+                      qint64 duration_ms, double aspect);
   int randomOther() const;
   void save();
   // After a reorder: the current entry found again, the list saved.

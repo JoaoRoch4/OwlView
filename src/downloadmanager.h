@@ -20,6 +20,8 @@
 #include <QWaitCondition>
 #include <functional>
 
+#include "thumbnailer.h"
+
 // The file browser's Downloads tab: page links (YouTube and the other sites
 // yt-dlp knows) saved as files in the storage's Download folder, through
 // yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
@@ -50,6 +52,13 @@ class DownloadManager : public QAbstractListModel {
     kProgressRole,  // 0 to 1; -1 while unknown.
     kDetailRole,    // Under the title: size and speed, the error…
     kFileRole,      // The saved file, once done.
+    // For the drawer's frames, once the file is saved: its thumbnail (made
+    // when a frame asks), shape (width / height, 0 unknown) and length (ms,
+    // -1 unknown).
+    kThumbnailRole,
+    kAspectRole,
+    kDurationRole,
+    kExtRole,  // "mp4", "m4a" (the audio alone) until the file is known.
   };
 
   // Not kQueued: QML only reaches enum values that start with a capital.
@@ -124,8 +133,20 @@ class DownloadManager : public QAbstractListModel {
   // notification showing the one under way.
   void updateService();
 
+  // The saved files' pictures, by file (Thumbnailer).
+  struct Picture {
+    QUrl thumbnail;
+    double aspect = 0;
+    qint64 duration_ms = -1;
+  };
+  void thumbnailReady(const QUrl& file, const QString& thumbnail,
+                      qint64 duration_ms, double aspect);
+
   QString folder_;
   QList<Entry> entries_;
+  mutable Thumbnailer thumbnailer_;
+  mutable QHash<QUrl, Picture> pictures_;
+  mutable QSet<QUrl> asked_;  // Thumbnails requested.
   int next_id_ = 1;
   Quality quality_ = Up1080;
   QSettings settings_;

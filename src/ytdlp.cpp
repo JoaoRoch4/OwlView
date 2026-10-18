@@ -149,9 +149,15 @@ QString prepare(const StatusHandler& status) {
   const QString error = init();
   if (!error.isEmpty()) return error;
   qInfo("yt-dlp: prepared in %lld ms", clock.restart());
-  // Its own settings object: this runs on a worker thread.
+  // Its own settings object: this runs on a worker thread. At most one try
+  // a day, whatever its result: the date used to be kept only when the
+  // update worked, so one that failed (no network, GitHub's rate limit) was
+  // tried again before every link and download of each new run.
   QSettings settings;
-  if (settings.value("linkresolver/updated").toDate() != QDate::currentDate()) {
+  if (settings.value("linkresolver/updateTried").toDate() !=
+      QDate::currentDate()) {
+    settings.setValue("linkresolver/updateTried", QDate::currentDate());
+    settings.sync();
     status(translate("Updating yt-dlp…"));
     const QString update_error = update();
     qInfo("yt-dlp: update %s in %lld ms, version %s",

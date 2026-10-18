@@ -14,6 +14,13 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedi
 find_package(fmt CONFIG REQUIRED)
 # Reads yt-dlp's JSON into a struct (LinkResolver).
 find_package(reflectcpp CONFIG REQUIRED)
+# Downloads and decodes links' thumbnails (imagefetch): libcurl over mbedTLS,
+# libwebp for YouTube's WebP.
+find_package(CURL CONFIG REQUIRED)
+find_package(WebP CONFIG REQUIRED)
+# AVIF pictures (Qt Image Formats has none): libavif with dav1d, in a static
+# image format plugin of the app's own (qavif below).
+find_package(libavif CONFIG REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -22,6 +29,8 @@ qt_add_executable(MediaPlayerApp
     src/downloadmanager.h
     src/downloadmanager.cpp
     src/clipboard.h
+    src/documents.h
+    src/documents.cpp
     src/fileactions.h
     src/fileactions.cpp
     src/filebrowser.h
@@ -30,7 +39,11 @@ qt_add_executable(MediaPlayerApp
     src/framegrabber.cpp
     src/haptics.h
     src/haptics.cpp
+    src/imagefetch.h
+    src/imagefetch.cpp
     src/jnicall.h
+    src/justify.h
+    src/justify.cpp
     src/systemgestures.h
     src/systemgestures.cpp
     src/linkresolver.h
@@ -39,6 +52,8 @@ qt_add_executable(MediaPlayerApp
     src/mediainfo.cpp
     src/mediakind.h
     src/mediakind.cpp
+    src/openwith.h
+    src/openwith.cpp
     src/playersession.h
     src/playersession.cpp
     src/playlistmodel.h
@@ -51,6 +66,8 @@ qt_add_executable(MediaPlayerApp
     src/seekpreview.cpp
     src/thumbnailer.h
     src/thumbnailer.cpp
+    src/tilelayout.h
+    src/tilelayout.cpp
     src/ytdlp.h
     src/ytdlp.cpp
 )
@@ -142,13 +159,29 @@ if(NOT MEDIAPLAYER_QML_AOT)
         QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
 endif()
 
+# The AVIF reader, as Qt's image format plugins are made; main.cpp imports it
+# (Q_IMPORT_PLUGIN), so QImageReader and QML's Image find it.
+qt_add_plugin(qavif STATIC
+    CLASS_NAME AvifPlugin
+    PLUGIN_TYPE imageformats
+)
+target_sources(qavif PRIVATE
+    src/avifhandler.h
+    src/avifhandler.cpp
+    src/avif.json
+)
+target_link_libraries(qavif PRIVATE Qt6::Gui avif)
+
 target_link_libraries(MediaPlayerApp PRIVATE
+    qavif
     Qt6::Core
     Qt6::Svg
     Qt6::Quick
     Qt6::Multimedia
     fmt::fmt
     reflectcpp::reflectcpp
+    CURL::libcurl
+    WebP::webp
     MediaControlsplugin
     MediaPlayerplugin
     Configplugin

@@ -18,6 +18,7 @@ qt_add_qml_module(MediaControls
         "PlaybackControl.qml"
         "CustomSlider.qml"
         "CustomButton.qml"
+        "BarButton.qml"
     RESOURCES
         "icons/Rate_Icon.svg"
         "icons/Rate_Icon_Dark.svg"
