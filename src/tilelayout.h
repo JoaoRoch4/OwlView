@@ -128,7 +128,7 @@ class TileLayout : public QAbstractListModel {
  private:
   void scheduleLayout();
   // The source's items from row on moved or changed: the rows holding them
-  // are made again, even if their sizes come out the same.
+  // are made again at once, even if their sizes come out the same.
   void sourceMoved(int row);
   void relayout();
   std::vector<Spec> specs() const;

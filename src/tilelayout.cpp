@@ -182,8 +182,11 @@ void TileLayout::scheduleLayout() {
 }
 
 void TileLayout::sourceMoved(int row) {
+  // At once, not after the delay: until then the rows would read the
+  // source's items at their old places (a removed one past its end).
   dirty_from_ = std::min(dirty_from_, row);
-  scheduleLayout();
+  layout_timer_.stop();
+  relayout();
 }
 
 QVariant TileLayout::sourceValue(int row, const QByteArray& name,
@@ -343,6 +346,8 @@ int TileRow::rowCount(const QModelIndex& parent) const {
 QVariant TileRow::data(const QModelIndex& index, int role) const {
   if (!index.isValid() || index.row() >= count() || !source_) return {};
   const int tile = index.row();
+  // A row about to be replaced may outlive its items for a moment.
+  if (spec_.first + tile >= source_->rowCount()) return {};
   const bool sized = spec_.kind == TileLayout::Tiles;
   switch (role) {
     case kTileWidthRole:

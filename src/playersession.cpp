@@ -507,10 +507,14 @@ void PlayerSession::showImage(const QUrl& source) {
   player_->stop();
   player_->setSource(QUrl());
   key_ = keyOf(source);
-  setImage(source);
   // Its shape turns the phone in full screen, as a video's does.
   QImageReader reader(source.isLocalFile() ? source.toLocalFile()
                                            : source.toString());
+  // Only one that moves goes to AnimatedImage, which decodes at full size: a
+  // still WebP or AVIF photo goes to Image, capped at the screen's pixels.
+  image_animated_ = isAnimatedImage(PlaylistModel::nameOf(source)) &&
+                    reader.supportsAnimation();
+  setImage(source);
   QSize size = reader.size();
   if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
     size.transpose();
@@ -522,13 +526,18 @@ void PlayerSession::showImage(const QUrl& source) {
 }
 
 void PlayerSession::setImage(const QUrl& image) {
-  if (image == image_) return;
+  if (image.isEmpty()) image_animated_ = false;
+  if (image == image_) {
+    // The same picture again: its reader may have said otherwise this time.
+    if (!image.isEmpty()) emit imageChanged();
+    return;
+  }
   image_ = image;
   emit imageChanged();
 }
 
 bool PlayerSession::imageAnimated() const {
-  return !image_.isEmpty() && isAnimatedImage(PlaylistModel::nameOf(image_));
+  return !image_.isEmpty() && image_animated_;
 }
 
 bool PlayerSession::imageVector() const {

@@ -44,7 +44,7 @@ class PlayerSession : public QObject {
   // The current entry when it is a picture, shown instead of played (the
   // player is then empty); empty otherwise.
   Q_PROPERTY(QUrl image READ image NOTIFY imageChanged)
-  // Whether that picture moves (GIF, WebP).
+  // Whether that picture moves (an animated GIF, WebP or AVIF).
   Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY imageChanged)
   // An SVG: drawn by QtQuick.VectorImage, its animations playing.
   Q_PROPERTY(bool imageVector READ imageVector NOTIFY imageChanged)
@@ -177,7 +177,8 @@ class PlayerSession : public QObject {
   // (they expire), only for this run.
   QHash<QString, std::pair<LinkResolver::Stream, qint64>> streams_;
   QUrl image_;
-  qint64 seek_to_ = 0;  // Where to seek once loaded; 0: done.
+  bool image_animated_ = false;  // image_ moves (showImage asks its reader).
+  qint64 seek_to_ = 0;           // Where to seek once loaded; 0: done.
   bool play_after_seek_ = false;
   bool offered_ = false;  // At a saved position, not played since.
   bool auto_full_screen_ = false;

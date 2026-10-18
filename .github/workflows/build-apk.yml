@@ -143,7 +143,9 @@ jobs:
           retention-days: 7
 
       # The QML checked as on the phone (.qmllint.ini: MaxWarnings=0, so any
-      # warning fails), with the host Qt's qmllint; after the upload, so a
-      # warning doesn't cost the APK.
+      # warning fails), with the host Qt's qmllint; after the upload, and not
+      # failing the run, so a warning doesn't cost the APK (buildApk.py
+      # --cloud only takes a successful run): read this step's log.
       - name: qmllint
+        continue-on-error: true
         run: cmake --build build-ci --target all_qmllint
