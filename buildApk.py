@@ -181,7 +181,7 @@ TERMUX_PREVIEW = Target("termux-preview", Path("build-termux-preview"),
                         "C++, QML")
 # --cloud: the APK GitHub Actions built (.github/workflows/build-apk.yml), its
 # artifact downloaded where unsigned_apk looks.
-CLOUD = Target("android-ci", Path("build-cloud"), "GitHub Actions")
+CLOUD = Target("android-ci-max", Path("build-cloud"), "GitHub Actions")
 WORKFLOW = "build-apk.yml"
 ARTIFACT = "MediaPlayerApp-unsigned"
 
@@ -334,6 +334,9 @@ def vcpkg_install(target: Target) -> None:
         return
     environment = [f"{name}={value}" for name, value
                    in settings.get("environment", {}).items()]
+    # vcpkg builds nproc + 1 jobs at once (9 here): as many as the build's,
+    # for the memory (Android's low-memory killer).
+    environment.append(f"VCPKG_MAX_CONCURRENCY={build_jobs()}")
     with step(f"vcpkg ({triplet})"):
         code, _ = stream(termux(
             *environment, str(vcpkg), "install", f"--vcpkg-root={root}",
@@ -456,14 +459,14 @@ def mdns_ports() -> list[str]:
     return ports
 
 
-def adb_serial(port: str | None) -> str | None:
+def adb_serial(port: str | None, prompt: bool = True) -> str | None:
     """The phone's adb serial, connecting Termux's adb when it isn't.
 
     In order: the port given; an existing connection, or the port found
     through rish (Shizuku), both by `native --adb`; the ports announced over
-    mDNS; and, run from a terminal, the port the user reads in Developer
-    options, which this opens on the phone. Wireless debugging is never
-    switched on from here: that restarts adbd and drops Shizuku.
+    mDNS; and, run from a terminal (prompt), the port the user reads in
+    Developer options, which this opens on the phone. Wireless debugging is
+    never switched on from here: that restarts adbd and drops Shizuku.
     """
     if port:
         serial = connect(port)
@@ -478,7 +481,10 @@ def adb_serial(port: str | None) -> str | None:
         serial = connect(found)
         if serial:
             return serial
-    if sys.stdin.isatty():
+    # Not in the native re-run: there stdin is the tmux pane of `native`'s
+    # session, a terminal nobody types in, so the prompt hung there (and
+    # opened Developer options on the phone) until the run was killed.
+    if prompt and sys.stdin.isatty():
         capture(termux("am", "start", "-a",
                        "android.settings.APPLICATION_DEVELOPMENT_SETTINGS"))
         typed = input("Wireless debugging port (Developer options > Wireless "
@@ -783,7 +789,7 @@ def install_and_open(args: argparse.Namespace, target: Target) -> None:
     """The APK's steps after the build: sign, install, open, log."""
     sign(target)
     if not args.no_install:
-        serial = adb_serial(args.port)
+        serial = adb_serial(args.port, prompt=not args.native_rerun)
         if serial:
             install_with_adb(serial, target.signed_apk)
         elif rish_works():
@@ -844,11 +850,16 @@ def main() -> int:
     parser.add_argument("--port",
                         help="wireless debugging port, when Shizuku is down "
                         "and mDNS finds nothing")
+    # Added by the container's run when it hands itself to `native`: no
+    # questions there (see adb_serial).
+    parser.add_argument("--native-rerun", action="store_true",
+                        help=argparse.SUPPRESS)
     args = parser.parse_args()
     args.termux = args.termux or args.preview
-    if args.cloud and (args.termux or args.max_optimization or args.clean):
+    # The cloud always builds with maximum optimization (android-ci-max).
+    if args.cloud and (args.termux or args.clean):
         parser.error("--cloud builds the APK on GitHub: not with --termux, "
-                     "--preview, --max-optimization or --clean")
+                     "--preview or --clean")
     if args.termux and (args.no_install or args.port):
         parser.error("--no-install and --port are for the APK, not --termux")
     if args.cloud:
@@ -879,7 +890,7 @@ def main() -> int:
         # The whole run in native Termux: no proot under Python, no `native`
         # round trip per command.
         os.execvp("native", ["native", "python3", "buildApk.py",
-                             *sys.argv[1:]])
+                             *sys.argv[1:], "--native-rerun"])
     # A job started by `native` has the container's PATH, which natively
     # misses Termux's own folders.
     os.environ["PATH"] = os.pathsep.join(

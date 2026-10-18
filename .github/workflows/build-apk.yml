@@ -128,11 +128,13 @@ jobs:
           test -f "$dir/android_openssl.cmake"
           echo "ANDROID_OPENSSL_ROOT=$dir" >> "$GITHUB_ENV"
 
-      - name: Configure (preset android-ci)
-        run: cmake --preset android-ci
+      # android-ci with the maximum optimization (ThinLTO, -O3, QML compiled
+      # to C++): the user's choice for the cloud build, 2026-10-18.
+      - name: Configure (preset android-ci-max)
+        run: cmake --preset android-ci-max
 
       - name: Build the APK (C++, QML, androiddeployqt, Gradle)
-        run: cmake --build --preset android-ci
+        run: cmake --build --preset android-ci-max
 
       - name: The unsigned APK, for ./buildApk.py --cloud
         uses: actions/upload-artifact@v7
