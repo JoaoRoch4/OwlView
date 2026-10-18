@@ -46,15 +46,22 @@ PlaylistModel::PlaylistModel(QObject* parent)
   connect(&thumbnailer_, &Thumbnailer::ready, this,
           &PlaylistModel::thumbnailReady);
   SavedPlaylist saved;
+  bool migrated = false;
   if (state_.exists()) {
-    saved = rfl::json::read<SavedPlaylist>(state_.load().toStdString())
-                .value_or(SavedPlaylist{});
+    // Fields a later version adds are no reason to lose the list.
+    auto read = rfl::json::read<SavedPlaylist, rfl::DefaultIfMissing>(
+        state_.load().toStdString());
+    if (read) {
+      saved = std::move(*read);
+    } else {
+      state_.setAside();
+    }
   } else {
-    // Until 2026-10-18 the playlist was in QSettings: taken out of them.
+    // Until 2026-10-18 the playlist was in QSettings: moved out of them
+    // below, once playlist.json is on the disk.
     QSettings settings;
     settings.beginGroup("session");
-    const QVariantList list =
-        StateFile::takeSetting(settings, "playlist").toList();
+    const QVariantList list = settings.value("playlist").toList();
     for (const QVariant& item : list) {
       const QVariantMap map = item.toMap();
       SavedEntry entry;
@@ -66,8 +73,8 @@ PlaylistModel::PlaylistModel(QObject* parent)
       }
       saved.entries.push_back(std::move(entry));
     }
-    saved.current = StateFile::takeSetting(settings, "current").toInt();
-    state_.markDirty();
+    saved.current = settings.value("current").toInt();
+    migrated = !list.isEmpty();
   }
   for (const SavedEntry& item : saved.entries) {
     entries_.append(entryFor(QUrl(QString::fromStdString(item.source)),
@@ -93,6 +100,14 @@ PlaylistModel::PlaylistModel(QObject* parent)
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });
+  if (migrated) {
+    state_.markDirty();
+    state_.flushAndWait();  // Once, on the first run of this version.
+    QSettings settings;
+    settings.beginGroup("session");
+    settings.remove("playlist");
+    settings.remove("current");
+  }
 }
 
 int PlaylistModel::rowCount(const QModelIndex& parent) const {

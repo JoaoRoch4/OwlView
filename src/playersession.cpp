@@ -184,23 +184,27 @@ PlayerSession::PlayerSession(QObject* parent)
           });
   // positions.json (reflect-cpp): ms by source.
   using SavedPositions = std::map<std::string, int64_t>;
+  bool migrated = false;
   if (positions_file_.exists()) {
-    const SavedPositions saved =
-        rfl::json::read<SavedPositions>(positions_file_.load().toStdString())
-            .value_or(SavedPositions{});
-    for (const auto& [source, ms] : saved) {
-      positions_.insert(QString::fromStdString(source), ms);
+    const auto read =
+        rfl::json::read<SavedPositions>(positions_file_.load().toStdString());
+    if (read) {
+      for (const auto& [source, ms] : *read) {
+        positions_.insert(QString::fromStdString(source), ms);
+      }
+    } else {
+      positions_file_.setAside();
     }
   } else {
-    // Until 2026-10-18 the positions were in QSettings: taken out of them.
+    // Until 2026-10-18 the positions were in QSettings: moved out of them
+    // below, once positions.json is on the disk.
     QSettings settings;
     settings.beginGroup("session");
-    const QVariantMap saved =
-        StateFile::takeSetting(settings, "positions").toMap();
+    const QVariantMap saved = settings.value("positions").toMap();
     for (auto it = saved.cbegin(); it != saved.cend(); ++it) {
       positions_.insert(it.key(), it.value().toLongLong());
     }
-    positions_file_.markDirty();
+    migrated = !saved.isEmpty();
   }
   // A copy on the GUI thread; the JSON is made on the writing thread.
   positions_file_.setSnapshot([this] {
@@ -212,6 +216,13 @@ PlayerSession::PlayerSession(QObject* parent)
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });
+  if (migrated) {
+    positions_file_.markDirty();
+    positions_file_.flushAndWait();  // Once, on the first run of this version.
+    QSettings settings;
+    settings.beginGroup("session");
+    settings.remove("positions");
+  }
 
   save_timer_.setInterval(kSaveIntervalMs);
   connect(&save_timer_, &QTimer::timeout, this, [this] {

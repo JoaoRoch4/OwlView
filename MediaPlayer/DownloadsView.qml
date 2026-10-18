@@ -225,6 +225,9 @@ ColumnLayout {
             id: layout
 
             model: root.downloads
+            // Nothing laid out while hidden (the drawer closed, the files
+            // tab).
+            active: list.visible
             width: list.width
             rowHeight: root.landscape ? 130 : 200
             gap: 4

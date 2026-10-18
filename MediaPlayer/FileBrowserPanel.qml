@@ -86,6 +86,13 @@ Rectangle {
             browser.refresh()
     }
 
+    // Closed: its pictures went with its rows (TileLayout.active); what Qt
+    // and the heap still hold goes back too (the user's request).
+    onVisibleChanged: {
+        if (!visible)
+            MemoryCare.release(root.Window.window)
+    }
+
     // Not while a finger moves it: then it follows the finger.
     Behavior on slideOut {
         enabled: !root.dragging
@@ -438,6 +445,9 @@ Rectangle {
                     id: layout
 
                     model: browser
+                    // Nothing laid out while hidden (the drawer closed, the
+                    // other tab).
+                    active: list.visible
                     width: list.width
                     rowHeight: root.landscape ? 130 : 200
                     gap: 4

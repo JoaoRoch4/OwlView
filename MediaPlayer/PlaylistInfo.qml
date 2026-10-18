@@ -68,9 +68,28 @@ Rectangle {
     bottomRightRadius: 0
     color: landscape ? Config.landscapeDrawerColor : Config.drawerColor
 
-    onOpenChanged: {
-        if (open)
-            Qt.callLater(root.showCurrent)
+    // Once the list is laid out again (it empties while the drawer is
+    // closed), the entry playing in the middle.
+    property bool centerPending: false
+
+    // Closed: its pictures went with its rows (TileLayout.active); what Qt
+    // and the heap still hold goes back too (the user's request).
+    onVisibleChanged: {
+        if (visible)
+            root.centerPending = true
+        else
+            MemoryCare.release(root.Window.window)
+    }
+
+    Connections {
+        target: layout
+
+        function onLaidOut() {
+            if (!root.centerPending)
+                return
+            root.centerPending = false
+            root.showCurrent()
+        }
     }
 
     // Not while a finger moves it: then it follows the finger.
@@ -300,6 +319,7 @@ Rectangle {
             Layout.fillHeight: true
             // A line dragged by its handle keeps the list still.
             interactive: raisedSourceRow < 0
+            restoresScroll: false
             layout: TileLayout {
                 id: layout
 
@@ -311,6 +331,8 @@ Rectangle {
                     playlist: root.playlist
                     text: searchField.text
                 }
+                // Nothing laid out while the drawer is closed.
+                active: root.visible
                 width: list.width
                 rowHeight: root.landscape ? 146 : 200
                 gap: 4

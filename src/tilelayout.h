@@ -56,6 +56,10 @@ class TileLayout : public QAbstractListModel {
   // How far each folder level moves its files in (the file browser).
   Q_PROPERTY(qreal indent READ indent WRITE setIndent NOTIFY layoutChanged)
   Q_PROPERTY(ViewMode mode READ mode WRITE setMode NOTIFY modeChanged)
+  // Off while its drawer is closed (2026-10-18): no rows at all, so the
+  // closed drawers hold no delegates and no pictures, and a rotation or full
+  // screen (a new width) relays nothing out; on again, laid out at once.
+  Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
   // Where the mode is kept for the next run (QSettings "views/<key>"); none
   // when empty.
   Q_PROPERTY(QString settingsKey READ settingsKey WRITE setSettingsKey NOTIFY
@@ -101,6 +105,8 @@ class TileLayout : public QAbstractListModel {
   void setMode(ViewMode mode);
   QString settingsKey() const { return settings_key_; }
   void setSettingsKey(const QString& key);
+  bool active() const { return active_; }
+  void setActive(bool active);
 
   // Large, Medium, Small, List, then Large again (the drawers' view button).
   Q_INVOKABLE void nextMode();
@@ -122,6 +128,7 @@ class TileLayout : public QAbstractListModel {
   void modelChanged();
   void layoutChanged();
   void modeChanged();
+  void activeChanged();
   // The rows were laid out again.
   void laidOut();
 
@@ -152,6 +159,7 @@ class TileLayout : public QAbstractListModel {
   qreal feed_max_height_ = 375;
   qreal indent_ = 20;
   ViewMode mode_ = Large;
+  bool active_ = true;
   QString settings_key_;
   QSettings settings_;
   QTimer layout_timer_;  // Many changes at once lay out once.

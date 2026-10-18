@@ -52,6 +52,8 @@ qt_add_executable(MediaPlayerApp
     src/mediainfo.cpp
     src/mediakind.h
     src/mediakind.cpp
+    src/memorycare.h
+    src/memorycare.cpp
     src/openwith.h
     src/openwith.cpp
     src/playersession.h

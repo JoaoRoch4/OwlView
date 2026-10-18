@@ -159,6 +159,20 @@ void TileLayout::setSettingsKey(const QString& key) {
   emit modeChanged();
 }
 
+void TileLayout::setActive(bool active) {
+  if (active == active_) return;
+  active_ = active;
+  if (!active_) {
+    layout_timer_.stop();
+    beginResetModel();
+    clearRows();
+    endResetModel();
+  } else {
+    layout_timer_.start(0);
+  }
+  emit activeChanged();
+}
+
 void TileLayout::nextMode() { setMode(ViewMode((mode_ + 1) % (List + 1))); }
 
 int TileLayout::rowOf(int source_row) const {
@@ -261,6 +275,7 @@ std::vector<TileLayout::Spec> TileLayout::specs() const {
 }
 
 void TileLayout::relayout() {
+  if (!active_) return;  // Laid out when the drawer opens.
   std::vector<Spec> next = specs();
   const int dirty_from = std::exchange(dirty_from_, kClean);
   // The rows alike before the first change stay, with their delegates; so do

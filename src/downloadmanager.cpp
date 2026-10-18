@@ -526,13 +526,21 @@ void DownloadManager::save() {
 
 void DownloadManager::load() {
   std::vector<SavedDownload> list;
+  bool migrated = false;
   if (list_file_.exists()) {
-    list = rfl::json::read<std::vector<SavedDownload>>(
-               list_file_.load().toStdString())
-               .value_or(std::vector<SavedDownload>{});
+    // Fields a later version adds are no reason to lose the list.
+    auto read =
+        rfl::json::read<std::vector<SavedDownload>, rfl::DefaultIfMissing>(
+            list_file_.load().toStdString());
+    if (read) {
+      list = std::move(*read);
+    } else {
+      list_file_.setAside();
+    }
   } else {
-    // Until 2026-10-18 the list was in QSettings: taken out of them.
-    const QVariantList old = StateFile::takeSetting(settings_, "list").toList();
+    // Until 2026-10-18 the list was in QSettings: moved out of them below,
+    // once downloads.json is on the disk.
+    const QVariantList old = settings_.value("list").toList();
     for (const QVariant& item : old) {
       const QVariantMap map = item.toMap();
       list.push_back({map.value("page").toString().toStdString(),
@@ -541,7 +549,7 @@ void DownloadManager::load() {
                       map.value("detail").toString().toStdString(),
                       map.value("file").toString().toStdString()});
     }
-    list_file_.markDirty();
+    migrated = !old.isEmpty();
   }
   // A copy on the GUI thread; the JSON is made on the writing thread.
   list_file_.setSnapshot([this] {
@@ -580,6 +588,12 @@ void DownloadManager::load() {
   // Newest first on screen; the oldest goes first.
   for (auto it = entries_.crbegin(); it != entries_.crend(); ++it) {
     if (it->status == Queued) enqueue(*it);
+  }
+  // Written from entries_, before the old copy goes.
+  if (migrated) {
+    list_file_.markDirty();
+    list_file_.flushAndWait();  // Once, on the first run of this version.
+    settings_.remove("list");
   }
 }
 

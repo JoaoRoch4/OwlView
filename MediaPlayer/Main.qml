@@ -751,6 +751,8 @@ ApplicationWindow {
     // a URL on the command line is added after it and played.
     Component.onCompleted: {
         Qt.callLater(root.excludeEdges)
+        // Memory back to the system when the app leaves the screen.
+        MemoryCare.watch(root)
         if (source.toString().length > 0) {
             session.open(source)
         } else {

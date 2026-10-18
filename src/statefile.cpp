@@ -38,7 +38,7 @@ StateFile::StateFile(const QString& name, QObject* parent)
           });
 }
 
-StateFile::~StateFile() { flush(); }
+StateFile::~StateFile() { flushAndWait(); }
 
 bool StateFile::exists() const { return QFile::exists(path_); }
 
@@ -59,7 +59,20 @@ void StateFile::markDirty() {
 
 void StateFile::flush() {
   if (dirty_) write();
+}
+
+void StateFile::flushAndWait() {
+  flush();
   pool_.waitForDone();
+}
+
+void StateFile::setAside() {
+  const QString aside = path_ + QStringLiteral(".bad");
+  QFile::remove(aside);
+  if (QFile::rename(path_, aside)) {
+    qWarning("state: %s was unreadable, kept as %s", qPrintable(path_),
+             qPrintable(aside));
+  }
 }
 
 void StateFile::write() {
@@ -84,11 +97,4 @@ void StateFile::write() {
           qPrintable(QDir(path).dirName()), qint64(json.size() / 1024),
           snapshot_ms, clock.elapsed());
   });
-}
-
-QVariant StateFile::takeSetting(QSettings& settings, const QString& key) {
-  if (!settings.contains(key)) return QVariant();
-  QVariant value = settings.value(key);
-  settings.remove(key);
-  return value;
 }

@@ -22,6 +22,31 @@ ListView {
     // The source row whose line is being dragged (reordering): its row is
     // drawn over the others.
     property int raisedSourceRow: -1
+    // Back where it was when its drawer opens again (the layout empties
+    // while the drawer is closed: TileLayout.active). Off for a list that
+    // places itself (the playlist centers the entry playing).
+    property bool restoresScroll: true
+    property real keptY: 0
+    property bool restoring: false
+
+    onContentYChanged: {
+        if (layout.active && count > 0 && !restoring)
+            keptY = contentY
+    }
+
+    Connections {
+        target: view.layout
+
+        function onActiveChanged() {
+            view.restoring = view.layout.active && view.restoresScroll
+        }
+        function onLaidOut() {
+            if (!view.restoring)
+                return
+            view.restoring = false
+            view.contentY = Math.max(0, Math.min(view.keptY, view.contentHeight - view.height))
+        }
+    }
 
     clip: true
     spacing: layout.gap

@@ -5,11 +5,9 @@
 
 #include <QByteArray>
 #include <QObject>
-#include <QSettings>
 #include <QString>
 #include <QThreadPool>
 #include <QTimer>
-#include <QVariant>
 #include <functional>
 
 // A JSON file in the app's data folder for state that changes often (the
@@ -43,13 +41,15 @@ class StateFile : public QObject {
   void setSnapshot(std::function<Serializer()> snapshot);
   // The state changed: written within a second.
   void markDirty();
-  // Written now and waited for: the app leaving the screen (Android may kill
-  // it then) and the owner going away.
+  // Written now, without waiting: the app leaving the screen (Android may
+  // kill it then). Waiting there would put the GUI thread back on the disk.
   void flush();
-
-  // A value of the QSettings that held this state before, taken out of them
-  // so they stay small (the migration); invalid when there is none.
-  static QVariant takeSetting(QSettings& settings, const QString& key);
+  // Written now and waited for: the migration from QSettings (the old copy
+  // goes only once this one is on the disk) and the owner going away.
+  void flushAndWait();
+  // The file couldn't be read: kept aside as <name>.bad (the next write
+  // would replace it with an empty state).
+  void setAside();
 
  private:
   void write();
