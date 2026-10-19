@@ -38,9 +38,13 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
 - O motor de redução `src/reduce/` (menos o `probe.cpp`) não usa JNI, mas usa o MediaCodec pela NDK, e hoje fica fora do Linux pelo CMake (`if(ANDROID)` em volta do `vreduce_core`), não por `#ifdef`. Na fase B se decide se continua assim ou ganha um encoder do FFmpeg no Linux.
 - O yt-dlp no Linux será o yt-dlp em Python (o `ytdlp.cpp` já o roda via `QProcess`) ou o mpv (libmpv com `ytdl_hook`, que traria HD). A escolha se baseia na sessão "Protótipo mpv como engine principal".
 - **Vídeo no PC: Vulkan e NVDEC** (GPU NVIDIA; pedido do usuário). No Android continua OpenGL ES com MediaCodec (o Vulkan lá deixa o vídeo vermelho, ver Known issues). Então a API gráfica é escolhida por plataforma no `main.cpp`, atrás de `#ifdef`. O que se sabe e o que falta saber:
-  - O backend FFmpeg do Qt 6.12 lista `cuda` entre os aceleradores de decodificação e de codificação (`QT_FFMPEG_DECODING_HW_DEVICE_TYPES` / `…_ENCODING_…`), e `vulkan` entre os "não testados pelos mantenedores" (documentação "Advanced FFmpeg Configuration").
+  - O backend FFmpeg do Qt 6.12 lista `cuda` entre os aceleradores de decodificação e de codificação (`QT_FFMPEG_DECODING_HW_DEVICE_TYPES` / `…_ENCODING_…`), e `vulkan` entre os "não testados pelos mantenedores" (documentação "Advanced FFmpeg Configuration"). Esse `cuda` é o nome do tipo de dispositivo no FFmpeg (`AV_HWDEVICE_TYPE_CUDA`), que o hwaccel NVDEC usa. O caminho antigo da NVIDIA são os decodificadores `*_cuvid`.
+  - **FFmpeg nativo no PC** (decisão do usuário): o Qt Multimedia e o motor de redução usam o FFmpeg do sistema (o do RPM Fusion, com NVDEC e NVENC) em vez do que o Qt distribui. O plugin FFmpeg do Qt 6.12 foi compilado contra o FFmpeg 9.0.1 (libavcodec 63).
+    - Se o do sistema for da mesma versão maior (9.x), basta trocar as bibliotecas do Qt pelas do sistema, o que o Qt documenta ("FFmpeg stub libraries": substituir as bibliotecas distribuídas pelas próprias).
+    - Se não for, ou se compila o qtmultimedia contra o FFmpeg do sistema, ou se compila um FFmpeg 9 com NVDEC e NVENC (documentação "Building FFmpeg from source on Linux").
+    - Um FFmpeg só no processo: o `src/reduce/` linka nas mesmas bibliotecas que o Qt Multimedia carrega. O mpv também usaria o FFmpeg do sistema.
   - **A conferir num spike, o primeiro passo da fase B:**
-    - se o FFmpeg que o Qt distribui para Linux vem com NVDEC e NVENC;
+    - a versão do FFmpeg do RPM Fusion e o caminho para o Qt usá-lo (trocar as bibliotecas ou recompilar o qtmultimedia);
     - se o quadro decodificado pelo CUDA chega a uma textura Vulkan sem passar pela CPU, ou se é copiado;
     - como o mesmo vídeo 4K60 se sai no mpv (`--hwdec=nvdec`, `--gpu-api=vulkan`, ambos maduros).
 
