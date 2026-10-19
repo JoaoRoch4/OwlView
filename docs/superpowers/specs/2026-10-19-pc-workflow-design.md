@@ -1,7 +1,7 @@
 # Fase A: o QtMediaPlayer no PC novo
 
 - **Data:** 2026-10-19
-- **Situação:** design aprovado na conversa, seção por seção. Este documento aguarda a revisão do usuário.
+- **Situação:** as seções foram aprovadas na conversa. Alguns detalhes entraram só neste documento (a lista vai no pedido de revisão). O documento todo aguarda a revisão do usuário.
 - **Depois dele:** o plano de implementação, e a execução quando o PC chegar.
 
 ## Objetivo
@@ -34,7 +34,8 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
 | **C** | O ambiente atual (Termux, Fedora e Claude Code) dentro de um emulador no PC | próprio, depois de A |
 
 **Já decidido para B:**
-- Todo uso de JNI fica atrás de `#ifdef Q_OS_ANDROID`. Hoje os 16 arquivos que usam JNI já têm guardas, e o build do Termux, que é Linux sem Java, compila.
+- Todo uso de JNI fica atrás de `#ifdef Q_OS_ANDROID`. Hoje os 16 arquivos de `src/` que usam JNI entram em todo build e já têm guardas (o `framegrabber.cpp` inteiro está num `#ifdef … #else` com uma versão vazia), e o build do Termux, que é Linux sem Java, compila.
+- O motor de redução `src/reduce/` (menos o `probe.cpp`) não usa JNI, mas usa o MediaCodec pela NDK, e hoje fica fora do Linux pelo CMake (`if(ANDROID)` em volta do `vreduce_core`), não por `#ifdef`. Na fase B se decide se continua assim ou ganha um encoder do FFmpeg no Linux.
 - O yt-dlp no Linux será o yt-dlp em Python (o `ytdlp.cpp` já o roda via `QProcess`) ou o mpv (libmpv com `ytdl_hook`, que traria HD). A escolha se baseia na sessão "Protótipo mpv como engine principal".
 
 **Já decidido para C:** o emulador num PC x86_64 só é rápido com imagens x86_64. O Termux e o Fedora serão x86_64, reinstalados pelo `install.sh` do `claude-termux-dnf` (adaptado). O rootfs aarch64 atual não é copiado.
