@@ -37,6 +37,16 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
 - Todo uso de JNI fica atrás de `#ifdef Q_OS_ANDROID`. Hoje os 16 arquivos de `src/` que usam JNI entram em todo build e já têm guardas (o `framegrabber.cpp` inteiro está num `#ifdef … #else` com uma versão vazia), e o build do Termux, que é Linux sem Java, compila.
 - O motor de redução `src/reduce/` (menos o `probe.cpp`) não usa JNI, mas usa o MediaCodec pela NDK, e hoje fica fora do Linux pelo CMake (`if(ANDROID)` em volta do `vreduce_core`), não por `#ifdef`. Na fase B se decide se continua assim ou ganha um encoder do FFmpeg no Linux.
 - O yt-dlp no Linux será o yt-dlp em Python (o `ytdlp.cpp` já o roda via `QProcess`) ou o mpv (libmpv com `ytdl_hook`, que traria HD). A escolha se baseia na sessão "Protótipo mpv como engine principal".
+- **Vídeo no PC: Vulkan e NVDEC** (GPU NVIDIA; pedido do usuário). No Android continua OpenGL ES com MediaCodec (o Vulkan lá deixa o vídeo vermelho, ver Known issues). Então a API gráfica é escolhida por plataforma no `main.cpp`, atrás de `#ifdef`. O que se sabe e o que falta saber:
+  - O backend FFmpeg do Qt 6.12 lista `cuda` entre os aceleradores de decodificação e de codificação (`QT_FFMPEG_DECODING_HW_DEVICE_TYPES` / `…_ENCODING_…`), e `vulkan` entre os "não testados pelos mantenedores" (documentação "Advanced FFmpeg Configuration").
+  - **A conferir num spike, o primeiro passo da fase B:**
+    - se o FFmpeg que o Qt distribui para Linux vem com NVDEC e NVENC;
+    - se o quadro decodificado pelo CUDA chega a uma textura Vulkan sem passar pela CPU, ou se é copiado;
+    - como o mesmo vídeo 4K60 se sai no mpv (`--hwdec=nvdec`, `--gpu-api=vulkan`, ambos maduros).
+
+    O resultado decide entre o Qt Multimedia e o mpv como motor no PC.
+  - O `MediaInfo` nomeia o decodificador pelos nomes do MediaCodec. No PC ele passa a dizer NVDEC/CUDA ou software.
+  - Com o NVENC, o motor de redução poderia rodar no PC (decodificar pelo NVDEC, codificar com `h264_nvenc`) trocando só o `encode_mediacodec.cpp` por um codificador FFmpeg. Fica a pergunta se a redução tem uso no PC, que decodifica 4K60 sem esforço; o uso provável seria converter vídeos para o celular, mais rápido do que no celular.
 
 **Já decidido para C:** o emulador num PC x86_64 só é rápido com imagens x86_64. O Termux e o Fedora serão x86_64, reinstalados pelo `install.sh` do `claude-termux-dnf` (adaptado). O rootfs aarch64 atual não é copiado.
 
@@ -49,7 +59,8 @@ Supõe Fedora, como o container. Outra distro só muda os comandos de pacote.
   - `git`, `gh`, `python3`, `rsync`, `java-25-openjdk-devel`;
   - o grupo `@virtualization`, com o usuário no grupo `kvm`;
   - as regras udev do adb;
-  - `openssh-server` e `samba`.
+  - `openssh-server` e `samba`;
+  - o driver proprietário da NVIDIA (RPM Fusion, `akmod-nvidia`) e o Vulkan. O emulador usa a GPU do PC para desenhar, e a fase B usa NVDEC e Vulkan.
 - **Qt 6.12.0 pelo `aqtinstall`** em `~/Qt`, a mesma ferramenta e os mesmos pacotes da nuvem:
   - `linux_gcc_64`, que serve de host do Android e da fase B;
   - `android_arm64_v8a` e `android_x86_64`, vindos de `all_os/android`;
