@@ -32,6 +32,7 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
 | **A** | Ambiente de trabalho no PC (este documento) | este |
 | **B** | Versão para PC (Linux) do app | próprio, depois de A |
 | **C** | O ambiente atual (Termux, Fedora e Claude Code) dentro de um emulador no PC | próprio, depois de A |
+| **D** | O PC como servidor de vídeo: os vídeos do disco do PC recodificados (NVDEC → NVENC, 1080p H.264) e transmitidos em HLS para o celular | próprio, depois do spike de B |
 
 **Já decidido para B:**
 - Todo uso de JNI fica atrás de `#ifdef Q_OS_ANDROID`. Hoje os 16 arquivos de `src/` que usam JNI entram em todo build e já têm guardas (o `framegrabber.cpp` inteiro está num `#ifdef … #else` com uma versão vazia), e o build do Termux, que é Linux sem Java, compila.
@@ -52,6 +53,8 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
   - O `MediaInfo` nomeia o decodificador pelos nomes do MediaCodec. No PC ele passa a dizer NVDEC/CUDA ou software.
   - **No PC a pergunta "reduzir?" ao abrir um vídeo pesado não aparece.** A RTX 3060 decodifica 4K60 com folga, e o limite de 1080p60 (`vreduce::fits`) é o do decodificador do celular. O `heavyVideoOpened` e o `ReduceManager::shouldAsk` passam a valer só no Android.
   - Com o NVENC, o motor de redução poderia rodar no PC (decodificar pelo NVDEC, codificar com `h264_nvenc`) trocando só o `encode_mediacodec.cpp` por um codificador FFmpeg. O uso seria **converter vídeos para o celular**, muito mais rápido do que no próprio celular, e não tocar no PC. Fica para decidir na fase B.
+
+**Já decidido para D:** os vídeos ficam no disco do PC. O celular os assiste pela rede, recodificados no PC para o que o decodificador do celular toca (1080p60 H.264, cerca de 8 Mbit/s em vez dos 50 ou mais do original) e servidos em HLS, que o FFmpeg do Qt no Android tem (DASH não). Falta escolher entre o Jellyfin no PC (pronto, com transcodificação por NVENC; o app vira um cliente da API dele, com um lugar "PC" no navegador de arquivos) e um servidor próprio pequeno (lista pastas por HTTP e chama o FFmpeg nativo com `h264_nvenc` e `-f hls`). A recomendação inicial é o Jellyfin, porque evita escrever um servidor de transcodificação. Restrito à rede local, com token.
 
 **Já decidido para C:** o emulador num PC x86_64 só é rápido com imagens x86_64. O Termux e o Fedora serão x86_64, reinstalados pelo `install.sh` do `claude-termux-dnf` (adaptado). O rootfs aarch64 atual não é copiado.
 
