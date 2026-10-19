@@ -50,7 +50,8 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
 
     O resultado decide entre o Qt Multimedia e o mpv como motor no PC.
   - O `MediaInfo` nomeia o decodificador pelos nomes do MediaCodec. No PC ele passa a dizer NVDEC/CUDA ou software.
-  - Com o NVENC, o motor de redução poderia rodar no PC (decodificar pelo NVDEC, codificar com `h264_nvenc`) trocando só o `encode_mediacodec.cpp` por um codificador FFmpeg. Fica a pergunta se a redução tem uso no PC, que decodifica 4K60 sem esforço; o uso provável seria converter vídeos para o celular, mais rápido do que no celular.
+  - **No PC a pergunta "reduzir?" ao abrir um vídeo pesado não aparece.** A RTX 3060 decodifica 4K60 com folga, e o limite de 1080p60 (`vreduce::fits`) é o do decodificador do celular. O `heavyVideoOpened` e o `ReduceManager::shouldAsk` passam a valer só no Android.
+  - Com o NVENC, o motor de redução poderia rodar no PC (decodificar pelo NVDEC, codificar com `h264_nvenc`) trocando só o `encode_mediacodec.cpp` por um codificador FFmpeg. O uso seria **converter vídeos para o celular**, muito mais rápido do que no próprio celular, e não tocar no PC. Fica para decidir na fase B.
 
 **Já decidido para C:** o emulador num PC x86_64 só é rápido com imagens x86_64. O Termux e o Fedora serão x86_64, reinstalados pelo `install.sh` do `claude-termux-dnf` (adaptado). O rootfs aarch64 atual não é copiado.
 
