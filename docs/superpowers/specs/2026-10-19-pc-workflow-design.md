@@ -33,6 +33,7 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
 | **B** | Versão para PC (Linux) do app | próprio, depois de A |
 | **C** | O ambiente atual (Termux, Fedora e Claude Code) dentro de um emulador no PC | próprio, depois de A |
 | **D** | O PC como servidor de vídeo: os vídeos do disco do PC recodificados (NVDEC → NVENC, 1080p H.264) e transmitidos em HLS para o celular | próprio, depois do spike de B |
+| **E** | SMB no app, como o VLC: navegar e tocar os compartilhamentos do PC (ou de qualquer servidor SMB) direto pelo celular | próprio; não depende do PC e pode vir antes |
 
 **Já decidido para B:**
 - Todo uso de JNI fica atrás de `#ifdef Q_OS_ANDROID`. Hoje os 16 arquivos de `src/` que usam JNI entram em todo build e já têm guardas (o `framegrabber.cpp` inteiro está num `#ifdef … #else` com uma versão vazia), e o build do Termux, que é Linux sem Java, compila.
@@ -55,6 +56,10 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
   - Com o NVENC, o motor de redução poderia rodar no PC (decodificar pelo NVDEC, codificar com `h264_nvenc`) trocando só o `encode_mediacodec.cpp` por um codificador FFmpeg. O uso seria **converter vídeos para o celular**, muito mais rápido do que no próprio celular, e não tocar no PC. Fica para decidir na fase B.
 
 **Já decidido para D:** os vídeos ficam no disco do PC. O celular os assiste pela rede, recodificados no PC para o que o decodificador do celular toca (1080p60 H.264, cerca de 8 Mbit/s em vez dos 50 ou mais do original) e servidos em HLS, que o FFmpeg do Qt no Android tem (DASH não). Falta escolher entre o Jellyfin no PC (pronto, com transcodificação por NVENC; o app vira um cliente da API dele, com um lugar "PC" no navegador de arquivos) e um servidor próprio pequeno (lista pastas por HTTP e chama o FFmpeg nativo com `h264_nvenc` e `-f hls`). A recomendação inicial é o Jellyfin, porque evita escrever um servidor de transcodificação. Restrito à rede local, com token.
+
+**Já decidido para E:** o app ganha um lugar SMB no navegador de arquivos, para tocar os vídeos de um compartilhamento sem copiar, como o VLC. Vídeos até 1080p60 tocam direto; os mais pesados continuam esbarrando no decodificador do celular, e para eles serve a fase D. Dois caminhos, a decidir no documento de E:
+- **Recomendado: um `DocumentsProvider` em Kotlin** dentro do app, sobre uma biblioteca SMB Java (smbj, Apache-2.0), que expõe o compartilhamento como uma árvore `content://`. Todo o app já trata árvores `content://` (o lugar Termux): listagem numa consulta, reprodução, miniaturas pelo `MediaMetadataRetriever`, redução pelo `QFile`, copiar e colar. Leitura com seek por `StorageManager.openProxyFileDescriptor`. A senha fica no Android Keystore. De quebra, outros apps veem o compartilhamento no seletor do sistema. Seria o primeiro componente em Kotlin.
+- **Alternativa: libsmb2** (LGPL-2.1, a biblioteca do VLC; já existe no vcpkg, versão 6.2) em C++: um `QIODevice` para o `QMediaPlayer::setSourceDevice`, a listagem no `FileBrowser` e um `Reader` para a redução, mais um `MediaDataSource` em Kotlin por JNI para as miniaturas. Funcionaria também no Linux, mas mexe em mais partes do app.
 
 **Já decidido para C:** o emulador num PC x86_64 só é rápido com imagens x86_64. O Termux e o Fedora serão x86_64, reinstalados pelo `install.sh` do `claude-termux-dnf` (adaptado). O rootfs aarch64 atual não é copiado.
 
@@ -198,7 +203,7 @@ Python só com a biblioteca padrão, dentro do projeto, no espírito do `buildAp
   - o Claude Code do celular roda `rsync -a --delete` do clone do celular para **`~/QtMediaPlayer-celular`** no PC, sem `.git`, sem `build*/`, `.cache/`, `.qtcreator/` e sem os arquivos de trava e autosave do Emacs. Depois roda `ssh pc 'cd ~/QtMediaPlayer-celular && ./buildPc.py --phone'`;
   - o PC compila e instala no celular pelo adb Wi-Fi dele;
   - a pasta-espelho não é um clone git e pode ser apagada; o celular nunca escreve onde o usuário edita.
-- **Samba:** um compartilhamento só para o usuário navegar do celular (o File Manager+ fala SMB): uma pasta só de leitura com os APKs e uma pasta de entrada para vídeos de teste, restritas à rede local. O Samba não faz parte do build, porque o Android e o proot não montam SMB sem root.
+- **Samba:** além da biblioteca de vídeos do PC, só leitura, que o SMB do app (fase E) vai tocar, um compartilhamento para o usuário navegar do celular (o File Manager+ fala SMB): uma pasta só de leitura com os APKs e uma pasta de entrada para vídeos de teste, restritas à rede local. O Samba não faz parte do build, porque o Android e o proot não montam SMB sem root.
 - **`CLAUDE.md` do projeto:** ganha uma seção **PC** (presets `pc-*`, Qt Creator e MCP, Android Studio e `srcDirs`, `setupPc.py`, `buildPc.py`, SSH, emulador). As seções do Termux ficam, marcadas como "no celular".
 - **Memória do Claude:**
   - ela é guardada por máquina e por caminho, então a do PC começa vazia;
