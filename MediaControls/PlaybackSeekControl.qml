@@ -73,6 +73,13 @@ Item {
             root.mediaPlayer.setPosition(value * root.mediaPlayer.duration)
             root.previewEnded()
         }
+        // Dropped mid-drag (the layout swapped on a rotation): the preview
+        // ends, and gives ThumbService's decoder back.
+        Component.onDestruction: {
+            if (pressed) {
+                root.previewEnded()
+            }
+        }
     }
 
     component TimeLabel: Label {

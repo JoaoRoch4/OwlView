@@ -29,7 +29,6 @@ using documents::TreeDocument;
 using documents::treeDocumentOf;
 using documents::treeDocumentUrl;
 using Node = FileBrowser::Node;
-using Facts = FileBrowser::Facts;
 
 // Termux's documents provider; its document ids are absolute paths, its root
 // Termux's home.
@@ -86,19 +85,9 @@ bool isUnder(const QString& path, const QString& folder) {
   return path == folder || path.startsWith(folder + QLatin1Char('/'));
 }
 
-// What is known of a file's picture before asking Thumbnailer: its
-// thumbnail, if made in an earlier run, and so its shape.
-void noteThumbnail(const QUrl& url, QHash<QUrl, Facts>& facts) {
-  const QString file = Thumbnailer::fileFor(url);
-  if (!QFileInfo::exists(file)) return;
-  Facts& fact = facts[url];
-  fact.thumbnail = QUrl::fromLocalFile(file);
-  fact.aspect = Thumbnailer::aspectOf(file);
-}
-
 // A local folder's folders and media files (hidden ones too: the view
 // filters), each folder with how many media files it holds.
-QList<Node> listLocal(const QString& folder, QHash<QUrl, Facts>& facts) {
+QList<Node> listLocal(const QString& folder) {
   QList<Node> nodes;
   using Flag = QDirListing::IteratorFlag;
   for (const QDirListing::DirEntry& entry :
@@ -117,7 +106,6 @@ QList<Node> listLocal(const QString& folder, QHash<QUrl, Facts>& facts) {
       node.kind = mediaKindOf(node.name);
       if (node.kind == MediaKind::kNone) continue;
       node.size = entry.size();
-      noteThumbnail(node.url, facts);
     }
     node.modified = entry.lastModified(QTimeZone::UTC).toMSecsSinceEpoch();
     nodes.append(node);
@@ -145,8 +133,7 @@ QJniObject uriOf(const QUrl& url) {
 
 // A content:// tree document's folders and media files, in one query of its
 // provider; nullopt when it fails (the grant gone, the provider missing).
-std::optional<QList<Node>> listContent(const QUrl& folder,
-                                       QHash<QUrl, Facts>& facts) {
+std::optional<QList<Node>> listContent(const QUrl& folder) {
   const TreeDocument at = treeDocumentOf(folder);
   if (!at.valid()) return std::nullopt;
   QJniEnvironment env;
@@ -202,7 +189,6 @@ std::optional<QList<Node>> listContent(const QUrl& folder,
     }
     node.modified = number(4);
     node.url = treeDocumentUrl(at.authority, at.tree, text(0));
-    if (!node.folder) noteThumbnail(node.url, facts);
     nodes.append(node);
   }
   cursor.callMethod<void>("close");
@@ -355,8 +341,10 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
       if (folder == folder_ || expanded_.contains(folder)) list(folder);
     }
   });
-  connect(&thumbnailer_, &Thumbnailer::ready, this,
-          &FileBrowser::thumbnailReady);
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    connect(thumbs, &ThumbService::factsChanged, this,
+            &FileBrowser::factsChanged);
+  }
   // Back from Settings, where the user may have granted the access, or from
   // the folder picker.
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
@@ -415,26 +403,16 @@ QVariant FileBrowser::data(const QModelIndex& index, int role) const {
     case kCountRole:
       if (node.count < 0) return QString();
       return node.count == 1 ? tr("1 file") : tr("%1 files").arg(node.count);
-    case kThumbnailRole: {
-      if (node.folder) return QUrl();
-      const Facts facts = facts_.value(node.url);
-      // Asked once per run: a thumbnail made, or the length of one made in
-      // an earlier run (cheap: no frame).
-      const bool wanted =
-          facts.thumbnail.isEmpty() ||
-          (facts.duration_ms < 0 && node.kind != MediaKind::kImage);
-      if (wanted && !asked_.contains(node.url)) {
-        asked_.insert(node.url);
-        thumbnailer_.request(node.url);
-      }
-      return facts.thumbnail;
-    }
+    case kThumbnailRole:
+      // image://thumb/…: made, kept and loaded by ThumbService, only for
+      // the frames on screen.
+      return node.folder ? QUrl() : ThumbService::imageUrl(node.url);
     case kAspectRole:
-      return facts_.value(node.url).aspect;
+      return node.folder ? 0.0 : factsOf(node.url).aspect;
     case kExtRole:
       return node.folder ? QString() : QFileInfo(node.name).suffix().toLower();
     case kDurationRole:
-      return facts_.value(node.url).duration_ms;
+      return node.folder ? qint64(-1) : factsOf(node.url).duration_ms;
     default:
       return {};
   }
@@ -651,14 +629,13 @@ void FileBrowser::list(const QUrl& folder) {
   if (folder == folder_) setBusy(true);
   const quint64 generation = generation_;
   pool_.start([this, folder, generation] {
-    QHash<QUrl, Facts> facts;
     QList<Node> nodes;
     bool ok = true;
     if (folder.isLocalFile()) {
-      nodes = listLocal(folder.toLocalFile(), facts);
+      nodes = listLocal(folder.toLocalFile());
     } else {
 #ifdef Q_OS_ANDROID
-      const std::optional<QList<Node>> listed = listContent(folder, facts);
+      const std::optional<QList<Node>> listed = listContent(folder);
       ok = listed.has_value();
       if (ok) nodes = *listed;
 #else
@@ -667,15 +644,15 @@ void FileBrowser::list(const QUrl& folder) {
     }
     QMetaObject::invokeMethod(
         this,
-        [this, folder, ok, nodes, facts, generation] {
-          listed(folder, ok, nodes, facts, generation);
+        [this, folder, ok, nodes, generation] {
+          listed(folder, ok, nodes, generation);
         },
         Qt::QueuedConnection);
   });
 }
 
 void FileBrowser::listed(const QUrl& folder, bool ok, const QList<Node>& nodes,
-                         const QHash<QUrl, Facts>& facts, quint64 generation) {
+                         quint64 generation) {
   if (generation != generation_) return;  // Another folder is on show now.
   listing_.remove(folder);
   if (folder == folder_) setBusy(false);
@@ -684,10 +661,13 @@ void FileBrowser::listed(const QUrl& folder, bool ok, const QList<Node>& nodes,
     setFolder(QUrl::fromLocalFile(storage_));
     return;
   }
-  for (auto it = facts.cbegin(); it != facts.cend(); ++it) {
-    Facts& known = facts_[it.key()];
-    known.thumbnail = it->thumbnail;
-    known.aspect = it->aspect;
+  // Their shapes and lengths, learnt in the background (ThumbService).
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    QList<QUrl> files;
+    for (const Node& node : nodes) {
+      if (!node.folder) files.append(node.url);
+    }
+    thumbs->want(files);
   }
   listings_.insert(folder, nodes);
   rebuild();
@@ -853,15 +833,16 @@ void FileBrowser::checkTermux() {
 #endif
 }
 
-void FileBrowser::thumbnailReady(const QUrl& source, const QString& file,
-                                 qint64 duration_ms, double aspect) {
-  Facts& facts = facts_[source];
-  if (!file.isEmpty()) facts.thumbnail = QUrl::fromLocalFile(file);
-  if (duration_ms >= 0) facts.duration_ms = duration_ms;
-  if (aspect > 0) facts.aspect = aspect;
+ThumbService::Facts FileBrowser::factsOf(const QUrl& url) {
+  ThumbService* thumbs = ThumbService::instance();
+  return thumbs ? thumbs->facts(url) : ThumbService::Facts();
+}
+
+void FileBrowser::factsChanged(const QList<QUrl>& sources) {
+  const QSet<QUrl> changed(sources.cbegin(), sources.cend());
   for (qsizetype row = 0; row < rows_.size(); ++row) {
-    if (rows_.at(row).url != source) continue;
+    if (!changed.contains(rows_.at(row).url)) continue;
     emit dataChanged(index(int(row)), index(int(row)),
-                     {kThumbnailRole, kAspectRole, kDurationRole});
+                     {kAspectRole, kDurationRole});
   }
 }

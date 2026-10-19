@@ -65,6 +65,11 @@ class FileActions : public QObject {
   Q_INVOKABLE QVariantList info(const QUrl& url) const;
   // The name rename starts from.
   Q_INVOKABLE QString fileName(const QUrl& url) const;
+  // Moves path to Android's trash if the app may do it by itself (no
+  // dialog), elsewhere to the desktop's; true when the file is gone. For
+  // ReduceManager's "replace the original".
+  static bool trashQuietly(const QString& path);
+
   // Does an action of actionsFor(); name is rename's new name. Failures go
   // to failed().
   Q_INVOKABLE void run(const QString& key, const QUrl& url,
@@ -76,6 +81,8 @@ class FileActions : public QObject {
   void clipboardChanged();
   void busyChanged();
   void failed(const QString& message);
+  // "Reduce to 1080p": Main.qml asks where the copy goes (ReduceManager).
+  void reduceRequested(const QUrl& url);
   // A file or folder was renamed (or hidden), or is gone: for the browser.
   void moved(const QUrl& from, const QUrl& to);
   void removed(const QUrl& url);

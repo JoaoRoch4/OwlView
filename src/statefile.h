@@ -5,6 +5,7 @@
 
 #include <QByteArray>
 #include <QObject>
+#include <QStandardPaths>
 #include <QString>
 #include <QThreadPool>
 #include <QTimer>
@@ -30,8 +31,13 @@ class StateFile : public QObject {
   // travels inside it.
   using Serializer = std::function<QByteArray()>;
 
-  // name: the file's name in AppDataLocation ("playlist.json").
-  explicit StateFile(const QString& name, QObject* parent = nullptr);
+  // name: the file's path in location ("playlist.json" in AppDataLocation;
+  // the thumbnails' page table "thumbs/v3/facts.json" in CacheLocation, as
+  // the app's cache).
+  explicit StateFile(const QString& name,
+                     QStandardPaths::StandardLocation location =
+                         QStandardPaths::AppDataLocation,
+                     QObject* parent = nullptr);
   ~StateFile() override;
 
   bool exists() const;

@@ -11,9 +11,13 @@
 
 namespace {
 
-// android.media.MediaMetadataRetriever.METADATA_KEY_DURATION and
-// OPTION_CLOSEST_SYNC.
+// android.media.MediaMetadataRetriever.METADATA_KEY_DURATION,
+// METADATA_KEY_VIDEO_WIDTH, _HEIGHT, _ROTATION and OPTION_CLOSEST_SYNC.
 constexpr jint kKeyDuration = 9;
+constexpr jint kKeyVideoWidth = 18;
+constexpr jint kKeyVideoHeight = 19;
+constexpr jint kKeyVideoRotation = 24;
+constexpr jint kKeyVideoFrameCount = 32;  // API 28.
 constexpr jint kOptionClosestSync = 2;
 constexpr jint kJpegQuality = 80;
 
@@ -50,6 +54,80 @@ FrameGrabber::FrameGrabber(const QUrl& source)
     const qint64 ms = duration.toString().toLongLong(&ok);
     if (ok && ms > 0) duration_ms_ = ms;
   }
+}
+
+QSize FrameGrabber::videoSize() const {
+  if (!open_) return QSize();
+  QJniEnvironment env;
+  const auto number = [this, &env](jint key) {
+    const QJniObject value = retriever_.callObjectMethod(
+        "extractMetadata", "(I)Ljava/lang/String;", key);
+    if (env.checkAndClearExceptions() || !value.isValid()) return 0;
+    return value.toString().toInt();
+  };
+  QSize size(number(kKeyVideoWidth), number(kKeyVideoHeight));
+  if ((number(kKeyVideoRotation) / 90) % 2 != 0) size.transpose();
+  return size.isEmpty() ? QSize() : size;
+}
+
+double FrameGrabber::frameRate() const {
+  if (!open_ || duration_ms_ <= 0) return 0;
+  QJniEnvironment env;
+  const QJniObject value = retriever_.callObjectMethod(
+      "extractMetadata", "(I)Ljava/lang/String;", kKeyVideoFrameCount);
+  if (env.checkAndClearExceptions() || !value.isValid()) return 0;
+  return value.toString().toDouble() * 1000 / double(duration_ms_);
+}
+
+QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
+  if (!open_) return QImage();
+  QJniEnvironment env;
+  QJniObject bitmap = retriever_.callObjectMethod(
+      "getScaledFrameAtTime", "(JIII)Landroid/graphics/Bitmap;",
+      jlong(at_ms * 1000), kOptionClosestSync, jint(max_side), jint(max_side));
+  if (env.checkAndClearExceptions() || !bitmap.isValid()) return QImage();
+  // ARGB_8888 is RGBA in memory, premultiplied; anything else is copied to
+  // it first.
+  const QJniObject argb = QJniObject::getStaticObjectField(
+      "android/graphics/Bitmap$Config", "ARGB_8888",
+      "Landroid/graphics/Bitmap$Config;");
+  const QJniObject config = bitmap.callObjectMethod(
+      "getConfig", "()Landroid/graphics/Bitmap$Config;");
+  if (!config.isValid() || !env->IsSameObject(config.object(), argb.object())) {
+    QJniObject copy = bitmap.callObjectMethod(
+        "copy", "(Landroid/graphics/Bitmap$Config;Z)Landroid/graphics/Bitmap;",
+        argb.object(), jboolean(false));
+    bitmap.callMethod<void>("recycle");
+    if (env.checkAndClearExceptions() || !copy.isValid()) return QImage();
+    bitmap = copy;
+  }
+  QImage image(bitmap.callMethod<jint>("getWidth"),
+               bitmap.callMethod<jint>("getHeight"),
+               QImage::Format_RGBA8888_Premultiplied);
+  if (!image.isNull()) {
+    jobject buffer =
+        env->NewDirectByteBuffer(image.bits(), jlong(image.sizeInBytes()));
+    bitmap.callMethod<void>("copyPixelsToBuffer", "(Ljava/nio/Buffer;)V",
+                            buffer);
+    env->DeleteLocalRef(buffer);
+  }
+  bitmap.callMethod<void>("recycle");
+  if (env.checkAndClearExceptions()) return QImage();
+  return image;
+}
+
+QImage FrameGrabber::coverArt() {
+  if (!open_) return QImage();
+  QJniEnvironment env;
+  const QJniObject art =
+      retriever_.callObjectMethod("getEmbeddedPicture", "()[B");
+  if (env.checkAndClearExceptions() || !art.isValid()) return QImage();
+  const auto array = art.object<jbyteArray>();
+  const jsize size = env->GetArrayLength(array);
+  QByteArray bytes(size, Qt::Uninitialized);
+  env->GetByteArrayRegion(array, 0, size,
+                          reinterpret_cast<jbyte*>(bytes.data()));
+  return QImage::fromData(bytes);
 }
 
 FrameGrabber::~FrameGrabber() {
@@ -122,5 +200,17 @@ bool FrameGrabber::writeCoverArt(const QString& file) {
   Q_UNUSED(file)
   return false;
 }
+
+QSize FrameGrabber::videoSize() const { return QSize(); }
+
+double FrameGrabber::frameRate() const { return 0; }
+
+QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
+  Q_UNUSED(at_ms)
+  Q_UNUSED(max_side)
+  return QImage();
+}
+
+QImage FrameGrabber::coverArt() { return QImage(); }
 
 #endif

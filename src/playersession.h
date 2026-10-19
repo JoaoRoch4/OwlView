@@ -20,6 +20,8 @@
 #include "playlistmodel.h"
 #include "statefile.h"
 
+class ReduceManager;
+
 // Plays the playlist and remembers where each entry was, out of QML:
 // - play(), next(), previous(), open(), add(), addFolder() and resume() pick
 //   and load entries; at the end of one, the next plays; removing the current
@@ -31,10 +33,13 @@
 // - the video's shape comes from its metadata (rotation tag included) or else
 //   from its first frame; a wide video opened to play asks once for full
 //   screen, and in full screen the phone turns to the video's shape;
-// - while a video plays, the screen stays on.
+// - while a video plays, the screen stays on;
+// - a local video past the hardware decoder offers its conversion to 1080p
+//   (heavyVideoOpened), and one converted plays from its copy (ReduceManager).
 class PlayerSession : public QObject {
   Q_OBJECT
   QML_ELEMENT
+  Q_MOC_INCLUDE("reducemanager.h")
   Q_PROPERTY(
       QMediaPlayer* player READ player WRITE setPlayer NOTIFY playerChanged)
   Q_PROPERTY(PlaylistModel* playlist READ playlist WRITE setPlaylist NOTIFY
@@ -61,6 +66,10 @@ class PlayerSession : public QObject {
   // whole playlist (it wraps around). The playback bar's loop button and the
   // playlist's header cycle it.
   Q_PROPERTY(LoopMode loopMode READ loopMode NOTIFY loopModeChanged)
+  // The conversions: what to ask when a heavy video opens, and the copies
+  // that play in place of their originals.
+  Q_PROPERTY(ReduceManager* reducer READ reducer WRITE setReducer NOTIFY
+                 reducerChanged)
 
  public:
   // Not kLoopOff: QML only reaches enum values that start with a capital.
@@ -81,6 +90,8 @@ class PlayerSession : public QObject {
   bool imageAnimated() const;
   bool imageVector() const;
   QString status() const { return resolver_.status(); }
+  ReduceManager* reducer() const;
+  void setReducer(ReduceManager* reducer);
 
   // Plays the entry at index, from its saved position.
   Q_INVOKABLE void play(int index);
@@ -110,6 +121,10 @@ class PlayerSession : public QObject {
   void fileRemoved(const QUrl& url);
   // Loads the current entry paused at its saved position (app start).
   Q_INVOKABLE void resume();
+  // A copy of source is ready (ReduceManager): if source is the current
+  // entry, it is loaded again, from the copy, at the same position, playing
+  // if it was.
+  void reloadIfCurrent(const QUrl& source);
 
   QUrl currentLink() const;
   QString currentLinkName() const;
@@ -127,6 +142,11 @@ class PlayerSession : public QObject {
   void statusChanged();
   void currentLinkChanged();
   void loopModeChanged();
+  void reducerChanged();
+  // A local video too heavy for the hardware decoder opened (summary: "3840 ×
+  // 2160, 60 fps"), and the user hasn't answered for it yet: Main.qml offers
+  // its conversion (ReduceManager). Once per load.
+  void heavyVideoOpened(const QUrl& source, const QString& summary);
   // A link couldn't be opened; message says why (yt-dlp's words).
   void linkFailed(const QString& message);
   // A video the user chose to play (play(), open()) is wide; once per load.
@@ -164,6 +184,7 @@ class PlayerSession : public QObject {
 
   QPointer<QMediaPlayer> player_;
   QPointer<PlaylistModel> playlist_;
+  QPointer<ReduceManager> reducer_;
   QList<QMetaObject::Connection> player_connections_;
   QList<QMetaObject::Connection> playlist_connections_;
   QMetaObject::Connection frame_connection_;
@@ -179,6 +200,9 @@ class PlayerSession : public QObject {
   // (they expire), only for this run.
   QHash<QString, std::pair<LinkResolver::Stream, qint64>> streams_;
   QUrl image_;
+  // The original loaded, until its size and frame rate say whether it is too
+  // heavy (readMetaData); empty when checked, or for a link or a copy.
+  QUrl heavy_source_;
   bool image_animated_ = false;  // image_ moves (showImage asks its reader).
   qint64 seek_to_ = 0;           // Where to seek once loaded; 0: done.
   bool play_after_seek_ = false;

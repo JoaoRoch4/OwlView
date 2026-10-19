@@ -3,6 +3,8 @@
 #ifndef FRAMEGRABBER_H
 #define FRAMEGRABBER_H
 
+#include <QImage>
+#include <QSize>
 #include <QString>
 #include <QUrl>
 
@@ -29,6 +31,17 @@ class FrameGrabber {
   bool writeFrame(qint64 at_ms, const QString& file, int width, int height);
   // Writes the embedded cover art (audio files) as it is stored.
   bool writeCoverArt(const QString& file);
+  // The video's size as shown (its rotation applied), from the metadata
+  // without decoding anything; empty when unknown or no video.
+  QSize videoSize() const;
+  // The average frame rate (frames over duration, from the metadata); 0 when
+  // unknown.
+  double frameRate() const;
+  // The key frame nearest at_ms, scaled to fit max_side × max_side, as an
+  // image (ThumbService); null when there is none.
+  QImage frame(qint64 at_ms, int max_side);
+  // The embedded cover art as an image; null when there is none.
+  QImage coverArt();
 
  private:
   bool open_ = false;

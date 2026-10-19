@@ -214,7 +214,13 @@ ApplicationWindow {
         playlist: playlistModel
         fullScreen: videoOutput.fullScreen
 
+        reducer: reduceManager
+
         onWideVideoOpened: root.setFullScreen(true)
+        // Too heavy for the hardware decoder: where a 1080p copy would go.
+        onHeavyVideoOpened: (source, summary) => {
+            reducePrompt.offer(source, fileOps.fileName(source), summary)
+        }
         onLinkFailed: (message) => {
             errorPopup.errorMsg = message
             errorPopup.open()
@@ -566,6 +572,20 @@ ApplicationWindow {
         id: downloadManager
     }
 
+    // Videos past the hardware decoder reduced to 1080p (C++): the
+    // Conversions tab's, the prompt's and the item menu's.
+    ReduceManager {
+        id: reduceManager
+
+        session: session
+    }
+
+    ReducePrompt {
+        id: reducePrompt
+
+        reducer: reduceManager
+    }
+
     // What a held item offers, in the file browser and the playlist.
     FileActions {
         id: fileOps
@@ -576,6 +596,7 @@ ApplicationWindow {
             errorPopup.errorMsg = message
             errorPopup.open()
         }
+        onReduceRequested: url => reducePrompt.ask(url, fileOps.fileName(url))
     }
 
     // A file or link another app hands over while this one runs ("Open
@@ -671,6 +692,7 @@ ApplicationWindow {
         preview: scenePreview
         fileActions: fileOps
         downloads: downloadManager
+        reducer: reduceManager
         playingLink: session.currentLink
         playingLinkName: session.currentLinkName
         playingSource: playlistModel.source(playlistModel.currentIndex)

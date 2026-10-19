@@ -12,6 +12,7 @@
 #include "mediakind.h"
 #include "playlistmodel.h"
 #include "thumbnailer.h"
+#include "thumbservice.h"
 
 namespace {
 
@@ -45,6 +46,13 @@ void SeekPreview::setSource(const QUrl& source) {
 
 void SeekPreview::request(qint64 ms) {
   if (mediaKindOf(PlaylistModel::nameOf(source_)) != MediaKind::kVideo) return;
+  // The decoder is this preview's while a finger drags: no thumbnail starts
+  // (ThumbService).
+  if (!active_) {
+    if (ThumbService* thumbs = ThumbService::instance()) {
+      thumbs->borrowDecoder();
+    }
+  }
   active_ = true;
   {
     const QMutexLocker lock(&mutex_);
@@ -55,6 +63,11 @@ void SeekPreview::request(qint64 ms) {
 }
 
 void SeekPreview::clear() {
+  if (active_) {
+    if (ThumbService* thumbs = ThumbService::instance()) {
+      thumbs->returnDecoder();
+    }
+  }
   active_ = false;
   if (!frame_.isEmpty()) {
     frame_.clear();

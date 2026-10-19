@@ -261,26 +261,37 @@ ColumnLayout {
 
             Rectangle {
                 anchors.fill: parent
-                color: tile.feed && tile.thumbnail.toString() !== "" ? "transparent"
-                                                                     : Config.frameColor
+                color: tile.feed && picture.status === Image.Ready ? "transparent"
+                                                                   : Config.frameColor
             }
 
             Image {
+                id: picture
+
                 readonly property real shape: tile.aspect > 0 ? tile.aspect : 16 / 9
+                // ThumbService's level for the frame (not this picture,
+                // whose width follows it).
+                readonly property int level: {
+                    const pixels = Math.max(tile.width, tile.height) * Screen.devicePixelRatio
+                    return pixels <= 160 ? 160 : pixels <= 320 ? 320 : 640
+                }
 
                 width: tile.feed ? Math.min(tile.width, Math.round(tile.height * shape))
                                  : tile.width
                 height: tile.height
                 anchors.horizontalCenter: parent.horizontalCenter
                 source: tile.thumbnail
+                sourceSize.width: level
+                sourceSize.height: level
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                visible: status === Image.Ready
             }
 
             Image {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: tile.compact ? 0 : -tile.barHeight / 2
-                visible: tile.thumbnail.toString() === ""
+                visible: picture.status !== Image.Ready
                 width: tile.feed ? 48 : 32
                 height: width
                 sourceSize.width: width

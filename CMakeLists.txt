@@ -62,6 +62,10 @@ qt_add_executable(MediaPlayerApp
     src/playlistmodel.cpp
     src/playlistsearch.h
     src/playlistsearch.cpp
+    src/notifications.h
+    src/notifications.cpp
+    src/reducemanager.h
+    src/reducemanager.cpp
     src/scenepreview.h
     src/scenepreview.cpp
     src/seekpreview.h
@@ -70,6 +74,8 @@ qt_add_executable(MediaPlayerApp
     src/statefile.cpp
     src/thumbnailer.h
     src/thumbnailer.cpp
+    src/thumbservice.h
+    src/thumbservice.cpp
     src/tilelayout.h
     src/tilelayout.cpp
     src/ytdlp.h
@@ -131,11 +137,11 @@ if(ANDROID)
     # with "All files access" switched on in Settings.
     qt_add_android_permission(MediaPlayerApp
         NAME android.permission.MANAGE_EXTERNAL_STORAGE)
-    # DownloadService (android/src/…/DownloadService.java): a foreground
-    # service with a progress notification and a wake lock, while yt-dlp
-    # downloads.
+    # DownloadService and ReduceService (android/src/…): foreground services
+    # with a progress notification and a wake lock, while yt-dlp downloads
+    # and while a video is reduced (mediaProcessing on Android 15+).
     foreach(permission FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC
-            WAKE_LOCK POST_NOTIFICATIONS)
+            FOREGROUND_SERVICE_MEDIA_PROCESSING WAKE_LOCK POST_NOTIFICATIONS)
         qt_add_android_permission(MediaPlayerApp
             NAME android.permission.${permission})
     endforeach()
@@ -175,6 +181,53 @@ target_sources(qavif PRIVATE
     src/avif.json
 )
 target_link_libraries(qavif PRIVATE Qt6::Gui avif)
+
+# Videos past the hardware decoder reduced to 1080p (ReduceManager): the
+# engine of VideoReducer (~/VideoReducer, MIT, LICENSES/MIT.txt) in
+# src/reduce/. Its size rule (probe.cpp) everywhere; the rest on Android only,
+# against the FFmpeg Qt Multimedia already puts in the APK (libavcodec
+# 63.1.101; the headers of FFmpeg 9.0.2, the same ABI, in third_party/ffmpeg)
+# and the NDK's MediaCodec (libmediandk, API 28+).
+add_library(vreduce_plan STATIC
+    src/reduce/probe.hpp
+    src/reduce/probe.cpp
+)
+target_link_libraries(MediaPlayerApp PRIVATE vreduce_plan)
+if(ANDROID)
+    add_library(vreduce_core STATIC
+        src/reduce/audio.hpp
+        src/reduce/audio.cpp
+        src/reduce/av.hpp
+        src/reduce/av.cpp
+        src/reduce/decode.hpp
+        src/reduce/decode.cpp
+        src/reduce/encode_mediacodec.hpp
+        src/reduce/encode_mediacodec.cpp
+        src/reduce/input.hpp
+        src/reduce/input.cpp
+        src/reduce/mux.hpp
+        src/reduce/mux.cpp
+        src/reduce/pipeline.hpp
+        src/reduce/pipeline.cpp
+        src/reduce/policy.hpp
+        src/reduce/policy.cpp
+        src/reduce/progress.hpp
+        src/reduce/progress.cpp
+        src/reduce/queue.hpp
+        src/reduce/scale.hpp
+        src/reduce/scale.cpp
+    )
+    target_include_directories(vreduce_core SYSTEM PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/ffmpeg/include)
+    foreach(lib avcodec avformat avutil swscale swresample)
+        add_library(QtFFmpeg::${lib} SHARED IMPORTED)
+        set_target_properties(QtFFmpeg::${lib} PROPERTIES
+            IMPORTED_LOCATION "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_LIBS}/lib${lib}.so")
+        target_link_libraries(vreduce_core PUBLIC QtFFmpeg::${lib})
+    endforeach()
+    target_link_libraries(vreduce_core PUBLIC vreduce_plan mediandk)
+    target_link_libraries(MediaPlayerApp PRIVATE vreduce_core)
+endif()
 
 target_link_libraries(MediaPlayerApp PRIVATE
     qavif

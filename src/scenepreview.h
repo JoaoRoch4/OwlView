@@ -61,6 +61,7 @@ class ScenePreview : public QObject {
   QElapsedTimer clock_;  // Since the scene on show (or the start) appeared.
   // Bumped by start() and stop(): a grab for an older one stops.
   std::atomic<int> generation_ = 0;
+  bool borrowed_ = false;  // ThumbService's decoder, while a preview runs.
   QUrl source_;
   QList<bool> ready_;  // By scene.
   int shown_ = -1;     // The scene on show; -1 for none yet.

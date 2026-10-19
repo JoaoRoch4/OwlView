@@ -28,6 +28,9 @@ Rectangle {
     required property FileActions fileActions
     // The Downloads tab's (Main.qml's: the item menu downloads too).
     required property DownloadManager downloads
+    // The Conversions tab's (Main.qml's: the prompt and the item menu reduce
+    // too).
+    required property ReduceManager reducer
     // The page link playing and its name (PlayerSession), for the Downloads
     // tab.
     property url playingLink
@@ -42,7 +45,7 @@ Rectangle {
     property bool dragging: false
     property real slideOut: dragOpen >= 0 ? 1 - dragOpen : open ? 0 : 1
     readonly property bool landscape: parent ? parent.width > parent.height : false
-    // 0 the files, 1 the downloads.
+    // 0 the files, 1 the downloads, 2 the conversions.
     property int tab: 0
     property bool searchOpen: false
     // What + added this time ({url: true}): its + turns into ✓.
@@ -182,23 +185,21 @@ Rectangle {
                     active: root.tab === 1
                     onClicked: root.tab = 1
 
-                    Rectangle {
-                        visible: root.downloads.active > 0
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.margins: 2
-                        width: 14
-                        height: 14
-                        radius: 7
-                        color: Config.highlightColor
+                    CountBadge {
+                        count: root.downloads.active
+                    }
+                }
 
-                        Label {
-                            anchors.centerIn: parent
-                            text: root.downloads.active
-                            color: Config.mainColor
-                            font.pixelSize: 9
-                            font.bold: true
-                        }
+                // The conversions to 1080p (Android only: MediaCodec).
+                HeaderButton {
+                    visible: root.reducer.available
+                    source: "icons/shrink.svg"
+                    tint: root.tab === 2 ? "white" : Config.secondaryTextColor
+                    active: root.tab === 2
+                    onClicked: root.tab = 2
+
+                    CountBadge {
+                        count: root.reducer.active
                     }
                 }
 
@@ -315,6 +316,13 @@ Rectangle {
                     visible: root.tab === 1 && root.downloads.hasFinished
                     source: ControlImages.iconSource("Trash_Icon")
                     onClicked: root.downloads.clearFinished()
+                }
+
+                // So do the conversions (not their copies).
+                HeaderButton {
+                    visible: root.tab === 2 && root.reducer.hasFinished
+                    source: ControlImages.iconSource("Trash_Icon")
+                    onClicked: root.reducer.clearFinished()
                 }
             }
         }
@@ -562,6 +570,38 @@ Rectangle {
             playingLinkName: root.playingLinkName
             onFileChosen: file => root.fileChosen(file)
             onAddChosen: file => root.addChosen(file)
+        }
+
+        ReductionsView {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            visible: root.tab === 2
+            reducer: root.reducer
+            onFileChosen: file => root.fileChosen(file)
+        }
+    }
+
+    // The number waiting or under way on a tab's icon, while any are.
+    component CountBadge: Rectangle {
+        id: badge
+
+        property int count: 0
+
+        visible: count > 0
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.margins: 2
+        width: 14
+        height: 14
+        radius: 7
+        color: Config.highlightColor
+
+        Label {
+            anchors.centerIn: parent
+            text: badge.count
+            color: Config.mainColor
+            font.pixelSize: 9
+            font.bold: true
         }
     }
 }

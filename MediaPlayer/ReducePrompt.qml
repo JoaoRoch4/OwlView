@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+import QtQuick
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+import Config
+import io.qt.filenameprovider
+
+// Where a video reduced to 1080p goes (ReduceManager), asked each time: when
+// a video too heavy for the hardware decoder opens (offer(), with "Play it as
+// it is", which isn't asked again for that file), or from the item menu
+// (ask(), with Cancel). Dark like the panels, at most the window's width less
+// a margin.
+Popup {
+    id: root
+
+    required property ReduceManager reducer
+
+    // The video asked about, its name, and what it is ("3840 × 2160, 60 fps").
+    property url source
+    property string name
+    property string summary
+    // It just opened (offer()), rather than the item menu (ask()).
+    property bool justOpened: false
+
+    function offer(source: url, name: string, summary: string) {
+        root.source = source
+        root.name = name
+        root.summary = summary
+        root.justOpened = true
+        root.open()
+    }
+
+    function ask(source: url, name: string) {
+        root.source = source
+        root.name = name
+        root.summary = ""
+        root.justOpened = false
+        root.open()
+    }
+
+    function choose(destination: int) {
+        root.reducer.reduce(root.source, destination)
+        root.close()
+    }
+
+    anchors.centerIn: Overlay.overlay
+    width: Math.min(460, (parent ? parent.width : 460) - 32)
+    padding: 20
+    modal: true
+
+    background: Rectangle {
+        color: Qt.rgba(0.07, 0.07, 0.09, 0.95)
+        radius: 16
+    }
+
+    component Choice: Button {
+        id: choice
+
+        Layout.fillWidth: true
+        flat: true
+        font.pixelSize: 15
+        horizontalPadding: 12
+        contentItem: Label {
+            text: choice.text
+            color: "white"
+            font: choice.font
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignLeft
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
+
+    ColumnLayout {
+        width: parent.width
+        spacing: 8
+
+        Label {
+            Layout.fillWidth: true
+            text: root.justOpened ? qsTr("Too heavy for the hardware decoder")
+                              : qsTr("Reduce to 1080p")
+            font.pixelSize: 18
+            color: "white"
+            wrapMode: Text.Wrap
+        }
+
+        Label {
+            Layout.fillWidth: true
+            Layout.bottomMargin: 4
+            text: root.justOpened
+                  ? qsTr("“%1” is %2. The phone decodes up to 1080p60 in "
+                         + "hardware, so this one plays on the CPU and may "
+                         + "stutter. Make a 1080p copy, up to 60 fps? It takes "
+                         + "longer than the video lasts; the Conversions tab "
+                         + "shows how long.")
+                    .arg(root.name).arg(root.summary)
+                  : qsTr("A 1080p copy of “%1”, up to 60 fps. It takes longer "
+                         + "than the video lasts; the Conversions tab shows how "
+                         + "long.")
+                    .arg(root.name)
+            color: Config.secondaryTextColor
+            font.pixelSize: 14
+            wrapMode: Text.Wrap
+        }
+
+        Label {
+            Layout.fillWidth: true
+            text: qsTr("Where should the copy go?")
+            color: "white"
+            font.pixelSize: 14
+        }
+
+        // A content:// file (another app's) has no folder: only the own one.
+        Choice {
+            visible: root.reducer.canPlaceBeside(root.source)
+            text: qsTr("Beside the original, as “… [1080p].mp4”")
+            onClicked: root.choose(ReduceManager.Beside)
+        }
+
+        Choice {
+            visible: root.reducer.canPlaceBeside(root.source)
+            text: qsTr("In place of the original (it goes to the trash)")
+            onClicked: root.choose(ReduceManager.Replace)
+        }
+
+        Choice {
+            text: qsTr("In %1").arg(root.reducer.folderName)
+            onClicked: root.choose(ReduceManager.OwnFolder)
+        }
+
+        Button {
+            Layout.alignment: Qt.AlignRight
+            text: root.justOpened ? qsTr("Play it as it is") : qsTr("Cancel")
+            flat: true
+            onClicked: {
+                if (root.justOpened) {
+                    root.reducer.decline(root.source)
+                }
+                root.close()
+            }
+        }
+    }
+}

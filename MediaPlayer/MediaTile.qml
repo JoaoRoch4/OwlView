@@ -53,8 +53,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.feed && root.thumbnailUrl.toString() !== "" ? "transparent"
-                                                             : Config.frameColor
+        color: root.feed && picture.ready ? "transparent" : Config.frameColor
     }
 
     SceneThumbnail {
@@ -64,9 +63,10 @@ Item {
 
         // The feed's frame is as wide as the list: the picture keeps its own
         // shape in the middle (its height is capped for tall ones).
-        width: root.feed && root.thumbnailUrl.toString() !== ""
+        width: root.feed && picture.ready
                ? Math.min(root.width, Math.round(root.height * pictureShape)) : root.width
         height: root.height
+        level: picture.levelFor(Math.max(root.width, root.height))
         anchors.horizontalCenter: parent.horizontalCenter
         color: "transparent"
         source: root.mediaSource

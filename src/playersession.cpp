@@ -9,6 +9,7 @@
 #include <QGuiApplication>
 #include <QImageIOHandler>
 #include <QImageReader>
+#include <QLocale>
 #include <QMediaMetaData>
 #include <QSettings>
 #include <QSize>
@@ -17,6 +18,7 @@
 #include <QVideoFrame>
 #include <QVideoSink>
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <map>
 #include <rfl/json.hpp>
@@ -25,6 +27,8 @@
 
 #include "filebrowser.h"
 #include "mediakind.h"
+#include "reduce/probe.hpp"
+#include "reducemanager.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -324,6 +328,14 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
   emit currentLinkChanged();
 }
 
+ReduceManager* PlayerSession::reducer() const { return reducer_; }
+
+void PlayerSession::setReducer(ReduceManager* reducer) {
+  if (reducer == reducer_) return;
+  reducer_ = reducer;
+  emit reducerChanged();
+}
+
 void PlayerSession::setFullScreen(bool full_screen) {
   if (full_screen == full_screen_) return;
   full_screen_ = full_screen;
@@ -445,6 +457,20 @@ void PlayerSession::resume() {
   }
 }
 
+void PlayerSession::reloadIfCurrent(const QUrl& source) {
+  if (!player_ || !playlist_ || playlist_->currentIndex() < 0 ||
+      !image_.isEmpty()) {
+    return;
+  }
+  const QUrl current = playlist_->source(playlist_->currentIndex());
+  if (current != source) return;
+  const bool playing = player_->playbackState() == QMediaPlayer::PlayingState;
+  // load() notes the position under the entry's key, and the copy starts
+  // there; it must not take the entry for the one already on the player.
+  loaded_key_.clear();
+  load(current, playing);
+}
+
 QUrl PlayerSession::currentLink() const {
   if (!playlist_ || playlist_->currentIndex() < 0) return QUrl();
   const QUrl source = playlist_->source(playlist_->currentIndex());
@@ -493,6 +519,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   offered_ = false;
   play_after_seek_ = play;
   auto_full_screen_ = play && chosen;
+  heavy_source_.clear();
   setShape(Shape::kUnknown);
   if (LinkResolver::isPage(source)) {
     constexpr qint64 kStreamLifeMs = 60 * 60 * 1000;
@@ -517,7 +544,11 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   }
   key_ = keyOf(source);
   seek_to_ = positions_.value(key_, 0);
-  startMedia(source);
+  // A video converted to 1080p plays from its copy (ReduceManager); the
+  // original is checked for the decoder once its metadata comes.
+  const QUrl copy = reducer_ ? reducer_->copyOf(source) : QUrl();
+  heavy_source_ = copy.isEmpty() ? source : QUrl();
+  startMedia(copy.isEmpty() ? source : copy);
 }
 
 void PlayerSession::startMedia(const QUrl& url) {
@@ -544,6 +575,7 @@ void PlayerSession::showImage(const QUrl& source) {
   resolver_.cancel();
   key_.clear();
   loaded_key_.clear();
+  heavy_source_.clear();
   seek_to_ = 0;
   offered_ = false;
   auto_full_screen_ = false;
@@ -639,6 +671,20 @@ void PlayerSession::readMetaData() {
   const int width = turned ? size.height() : size.width();
   const int height = turned ? size.width() : size.height();
   setShape(width > height ? Shape::kWide : Shape::kTall);
+  // Past the hardware decoder (FFmpeg then decodes it on the CPU): offered
+  // for conversion, once per load, unless answered already.
+  const double fps = meta.value(QMediaMetaData::VideoFrameRate).toDouble();
+  if (heavy_source_.isEmpty() || fps <= 0) return;
+  const QUrl source = std::exchange(heavy_source_, QUrl());
+  if (vreduce::fits(width, height, fps) || !reducer_ ||
+      !reducer_->shouldAsk(source)) {
+    return;
+  }
+  emit heavyVideoOpened(source, tr("%1 × %2, %3 fps")
+                                    .arg(width)
+                                    .arg(height)
+                                    .arg(QLocale().toString(
+                                        std::round(fps * 100) / 100, 'g', 4)));
 }
 
 void PlayerSession::watchFrames() {

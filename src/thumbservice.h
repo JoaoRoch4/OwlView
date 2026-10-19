@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef THUMBSERVICE_H
+#define THUMBSERVICE_H
+
+#include <QHash>
+#include <QImage>
+#include <QList>
+#include <QMutex>
+#include <QObject>
+#include <QQuickAsyncImageProvider>
+#include <QQuickImageResponse>
+#include <QSet>
+#include <QSize>
+#include <QString>
+#include <QThread>
+#include <QThreadPool>
+#include <QTimer>
+#include <QUrl>
+#include <QWaitCondition>
+#include <atomic>
+#include <deque>
+#include <memory>
+
+#include "statefile.h"
+
+class ThumbResponse;
+
+// The app's thumbnails as a virtual texture (the user's idea, 2026-10-18; the
+// Image Board Helper's thumbnail care): one service for the playlist, the
+// file browser and the downloads, in place of a Thumbnailer each.
+//
+// - Page table: what is known of each source, its shape, length and whether
+//   it has a picture at all, kept in memory and in the app's cache
+//   (thumbs/v3/facts.json, StateFile), so lists lay their frames out at the
+//   right shape before any picture is made. Filled in the background, at low
+//   priority, from the metadata only (want()).
+// - Pages: each picture made once, at 640, 320 and 160 pixels a side, as
+//   compressed WebP files (libwebp) in the app's cache
+//   (thumbs/v3/<sha1>-<side>.webp), which Android's "Clear cache" empties.
+//   A new version of the format is a new folder; the old ones go in a sweep.
+// - Residency: QML asks for image://thumb/<source> at the size it shows
+//   (sourceSize, quantized to the levels): only what is on screen loads, at
+//   the level that fits. A page on the disk is read by two threads; a missing
+//   one is made on a single decoding thread, newest request first (what is on
+//   screen now), and a request whose frame scrolled away is dropped before it
+//   starts (QQuickImageResponse::cancel).
+// - Decoders: one at a time, as the phone has few (the IBH keeps one for the
+//   player); the scene and seek previews borrow it (borrowDecoder).
+class ThumbService : public QObject {
+  Q_OBJECT
+
+ public:
+  struct Facts {
+    double aspect = 0;        // Width / height as shown; 0 while unknown.
+    qint64 duration_ms = -1;  // -1 while unknown; 0 for a picture.
+    bool no_picture = false;  // Tried: nothing to show (the icon stays).
+    qint64 tried = 0;  // When no picture or no facts came (s since 1970).
+    // A video's size as shown and average frame rate (0 while unknown), for
+    // whether the hardware decoder takes it (ReduceManager::mayNeed).
+    int width = 0;
+    int height = 0;
+    double fps = 0;
+  };
+
+  explicit ThumbService(QObject* parent = nullptr);
+  ~ThumbService() override;
+  ThumbService(const ThumbService&) = delete;
+  ThumbService& operator=(const ThumbService&) = delete;
+
+  // The one made by main(); null before.
+  static ThumbService* instance();
+  // What QML shows for source: image://thumb/<source, base64url>; nothing for
+  // a page whose picture yt-dlp hasn't named yet (setRemoteImage), so its
+  // frame loads once it has.
+  static QUrl imageUrl(const QUrl& source);
+
+  // The page table: what is known of source (no disk, no decoding).
+  Facts facts(const QUrl& source) const;
+  // Their shapes and lengths, learnt in the background (low priority).
+  void want(const QList<QUrl>& sources);
+  // A link's page names its picture (yt-dlp's "thumbnail"): fetched when the
+  // link's frame is shown. Told through factsChanged.
+  void setRemoteImage(const QUrl& page, const QUrl& image);
+  // source is another file now (a copy took its name): what was known of it
+  // and its pages go, to be learnt again.
+  void forget(const QUrl& source);
+  // A preview takes the decoder: no thumbnail starts until it is given back.
+  void borrowDecoder();
+  void returnDecoder();
+
+  // The provider's side: a response for source at the requested size.
+  ThumbResponse* respond(const std::shared_ptr<ThumbService>& self,
+                         const QUrl& source, const QSize& requested);
+  // A response no longer wanted (its frame scrolled away).
+  void cancel(ThumbResponse* response);
+
+ signals:
+  // New facts for these sources, a fifth of a second's worth at a time.
+  void factsChanged(const QList<QUrl>& sources);
+
+ private:
+  struct Job {
+    QUrl source;
+    QString key;
+    QList<ThumbResponse*> waiting;  // Each gets the level it asked for.
+    bool started = false;
+  };
+
+  void run();  // The decoding thread.
+  // Makes source's pages (or only learns its facts, probe); returns the 640
+  // picture, null for none.
+  QImage make(const QUrl& source, const QString& key, bool probe);
+  void noteFacts(const QUrl& source, const QString& key, const Facts& facts);
+  void tell(const QUrl& source);  // Any thread: into the next factsChanged.
+  bool hasRemoteImage(const QUrl& page) const;
+  void sweep();
+
+  static std::atomic<ThumbService*> instance_;
+
+  mutable QMutex mutex_;  // Guards what follows, shared with the threads.
+  QWaitCondition wake_;
+  QHash<QString, Facts> facts_;            // By key (the source's SHA-1).
+  QHash<QString, QString> remote_;         // A page's picture URL, by key.
+  QHash<QString, qint64> used_;            // When each key was last wanted (s).
+  std::deque<std::shared_ptr<Job>> jobs_;  // Newest first.
+  std::deque<QUrl> probes_;                // Oldest first, after the jobs.
+  QSet<QString> probing_;                  // The probes' keys.
+  int borrowed_ = 0;
+  bool quit_ = false;
+
+  QThread* thread_ = nullptr;
+  QThreadPool readers_;  // Pages already on the disk.
+  StateFile facts_file_;
+  QList<QUrl> changed_;  // GUI thread: sources whose facts came.
+  QTimer changed_timer_;
+};
+
+// One image request of QML's: finished once, from any thread, with the
+// picture or an error (no picture: QML shows its icon).
+class ThumbResponse : public QQuickImageResponse {
+ public:
+  ThumbResponse(std::shared_ptr<ThumbService> service, int level)
+      : service_(std::move(service)), level_(level) {}
+
+  QQuickTextureFactory* textureFactory() const override;
+  QString errorString() const override { return error_; }
+  void cancel() override { service_->cancel(this); }
+
+  int level() const { return level_; }
+  // The first call wins; later ones do nothing.
+  void finish(const QImage& image, const QString& error = QString());
+
+ private:
+  std::shared_ptr<ThumbService> service_;  // Lives while a response does.
+  int level_;
+  QImage image_;
+  QString error_;
+  std::atomic<bool> finished_ = false;
+};
+
+// image://thumb/<source>: hands QML's requests to the service.
+class ThumbProvider : public QQuickAsyncImageProvider {
+ public:
+  explicit ThumbProvider(std::shared_ptr<ThumbService> service)
+      : service_(std::move(service)) {}
+
+  QQuickImageResponse* requestImageResponse(
+      const QString& id, const QSize& requested_size) override;
+
+ private:
+  std::shared_ptr<ThumbService> service_;
+};
+
+#endif  // THUMBSERVICE_H

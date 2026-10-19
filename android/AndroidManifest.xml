@@ -90,6 +90,15 @@
             android:foregroundServiceType="dataSync"
             android:exported="false" />
 
+        <!-- Keeps the app alive, with a progress notification, while a video
+             is reduced to 1080p (src/reducemanager.cpp,
+             android/src/com/example/qtmediaplayer/ReduceService.java):
+             mediaProcessing on Android 15+, dataSync before. -->
+        <service
+            android:name="com.example.qtmediaplayer.ReduceService"
+            android:foregroundServiceType="mediaProcessing|dataSync"
+            android:exported="false" />
+
         <!-- Android's folder picker for the file browser's "Termux" place,
              kept for good (android/src/com/example/qtmediaplayer/
              TreePicker.java); invisible. -->

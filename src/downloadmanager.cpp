@@ -22,11 +22,11 @@
 #include <vector>
 
 #include "filebrowser.h"
+#include "notifications.h"
 #include "ytdlp.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
-#include <QJniEnvironment>
 #include <QJniObject>
 #endif
 
@@ -76,32 +76,6 @@ QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
 }
 
-// Android 13 and later show a foreground service's notification only with
-// POST_NOTIFICATIONS granted: asked once, at the first download.
-void askForNotifications() {
-  static bool asked = false;
-  if (asked || QNativeInterface::QAndroidApplication::sdkVersion() < 33) {
-    return;
-  }
-  asked = true;
-  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
-    const QJniObject activity = context();
-    const QJniObject permission =
-        QJniObject::fromString("android.permission.POST_NOTIFICATIONS");
-    if (activity.callMethod<jint>("checkSelfPermission",
-                                  "(Ljava/lang/String;)I",
-                                  permission.object<jstring>()) == 0) {
-      return;  // PERMISSION_GRANTED.
-    }
-    QJniEnvironment env;
-    const jobjectArray permissions = env->NewObjectArray(
-        1, env.findClass("java/lang/String"), permission.object<jstring>());
-    activity.callMethod<void>("requestPermissions", "([Ljava/lang/String;I)V",
-                              permissions, jint(1));
-    env->DeleteLocalRef(permissions);
-  });
-}
-
 #endif
 
 // The storage's Download folder (the file browser's "Download" place); else
@@ -147,8 +121,10 @@ DownloadManager::DownloadManager(QObject* parent)
       list_file_(QStringLiteral("downloads.json")) {
   settings_.beginGroup("downloads");
   quality_ = Quality(settings_.value("quality", Up1080).toInt());
-  connect(&thumbnailer_, &Thumbnailer::ready, this,
-          &DownloadManager::thumbnailReady);
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    connect(thumbs, &ThumbService::factsChanged, this,
+            &DownloadManager::factsChanged);
+  }
   load();
   thread_ = QThread::create([this] { run(); });
   thread_->start();
@@ -191,20 +167,14 @@ QVariant DownloadManager::data(const QModelIndex& index, int role) const {
       return entry.detail;
     case kFileRole:
       return entry.file;
-    case kThumbnailRole: {
-      if (entry.status != Done || entry.file.isEmpty()) return QUrl();
-      const Picture picture = pictures_.value(entry.file);
-      if ((picture.thumbnail.isEmpty() || picture.duration_ms < 0) &&
-          !asked_.contains(entry.file)) {
-        asked_.insert(entry.file);
-        thumbnailer_.request(entry.file);
-      }
-      return picture.thumbnail;
-    }
+    case kThumbnailRole:
+      // ThumbService's: the saved file's, or until then the page's picture
+      // (yt-dlp named it when the link played).
+      return ThumbService::imageUrl(pictureOf(entry));
     case kAspectRole:
-      return pictures_.value(entry.file).aspect;
+      return factsOf(entry).aspect;
     case kDurationRole:
-      return pictures_.value(entry.file).duration_ms;
+      return factsOf(entry).duration_ms;
     case kExtRole:
       if (!entry.file.isEmpty()) {
         return QFileInfo(entry.file.toLocalFile()).suffix().toLower();
@@ -216,16 +186,23 @@ QVariant DownloadManager::data(const QModelIndex& index, int role) const {
   }
 }
 
-void DownloadManager::thumbnailReady(const QUrl& file, const QString& thumbnail,
-                                     qint64 duration_ms, double aspect) {
-  Picture& picture = pictures_[file];
-  if (!thumbnail.isEmpty()) picture.thumbnail = QUrl::fromLocalFile(thumbnail);
-  if (duration_ms >= 0) picture.duration_ms = duration_ms;
-  if (aspect > 0) picture.aspect = aspect;
+QUrl DownloadManager::pictureOf(const Entry& entry) {
+  return entry.status == Done && !entry.file.isEmpty() ? entry.file
+                                                       : entry.page;
+}
+
+ThumbService::Facts DownloadManager::factsOf(const Entry& entry) {
+  ThumbService* thumbs = ThumbService::instance();
+  return thumbs ? thumbs->facts(pictureOf(entry)) : ThumbService::Facts();
+}
+
+void DownloadManager::factsChanged(const QList<QUrl>& sources) {
+  const QSet<QUrl> changed(sources.cbegin(), sources.cend());
   for (int row = 0; row < entries_.size(); ++row) {
-    if (entries_.at(row).file != file) continue;
+    if (!changed.contains(pictureOf(entries_.at(row)))) continue;
+    // A page's picture may have just been named (setRemoteImage).
     emit dataChanged(index(row), index(row),
-                     {kThumbnailRole, kAspectRole, kDurationRole});
+                     {kAspectRole, kDurationRole, kThumbnailRole});
   }
 }
 
@@ -280,9 +257,7 @@ bool DownloadManager::download(const QString& text) {
   enqueue(entry);
   save();
   emit countsChanged();
-#ifdef Q_OS_ANDROID
   askForNotifications();
-#endif
   updateService();
   return true;
 }
@@ -501,6 +476,9 @@ void DownloadManager::finish(int id, const Outcome& outcome) {
     entry->file = QUrl::fromLocalFile(outcome.file);
     entry->progress = 1;
     entry->detail = QLocale().formattedDataSize(QFileInfo(outcome.file).size());
+    if (ThumbService* thumbs = ThumbService::instance()) {
+      thumbs->want({entry->file});
+    }
   } else {
     entry->status = Failed;
     entry->progress = -1;
@@ -586,9 +564,12 @@ void DownloadManager::load() {
     entries_.append(entry);
   }
   // Newest first on screen; the oldest goes first.
+  QList<QUrl> saved;
   for (auto it = entries_.crbegin(); it != entries_.crend(); ++it) {
     if (it->status == Queued) enqueue(*it);
+    if (it->status == Done) saved.append(it->file);
   }
+  if (ThumbService* thumbs = ThumbService::instance()) thumbs->want(saved);
   // Written from entries_, before the old copy goes.
   if (migrated) {
     list_file_.markDirty();

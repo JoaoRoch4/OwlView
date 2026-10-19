@@ -1,0 +1,297 @@
+// SPDX-License-Identifier: MIT
+// From VideoReducer (~/VideoReducer, src/pipeline.cpp), adapted for the app.
+
+#include "pipeline.hpp"
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <mutex>
+#include <optional>
+#include <thread>
+#include <variant>
+
+#include "decode.hpp"
+#include "encode_mediacodec.hpp"
+#include "input.hpp"
+#include "mux.hpp"
+#include "policy.hpp"
+#include "probe.hpp"
+#include "queue.hpp"
+#include "scale.hpp"
+
+namespace vreduce {
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+using MuxItem =
+    std::variant<EncodedPacket, Packet>;  // encoded video, or source audio
+
+constexpr double max_fps = 60;
+constexpr double early_end_tolerance_s = 0.5;
+// Decoded frames waiting for the scaler: few, as a 4K frame is 12 MB and
+// Android's low-memory killer is what ends a long job on this phone.
+constexpr std::size_t max_frames = 3;
+
+// The first error from any thread wins and stops the others.
+class Failure {
+ public:
+  explicit Failure(std::stop_source& stop) : stop_(stop) {}
+  void set(Error e) {
+    {
+      std::lock_guard lock(mutex_);
+      if (!error_) error_ = std::move(e);
+    }
+    stop_.request_stop();
+  }
+  std::optional<Error> get() {
+    std::lock_guard lock(mutex_);
+    return error_;
+  }
+
+ private:
+  std::stop_source& stop_;
+  std::mutex mutex_;
+  std::optional<Error> error_;
+};
+
+double seconds_since(Clock::time_point t) {
+  return std::chrono::duration<double>(Clock::now() - t).count();
+}
+
+}  // namespace
+
+std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
+                                     const ProgressFn& progress,
+                                     std::stop_token stop) {
+  // The stop source exists first, so a stop interrupts even the opening reads.
+  std::stop_source stopper;
+  std::stop_callback link(stop, [&] { stopper.request_stop(); });
+  const std::stop_token tok = stopper.get_token();
+  const auto cancelled = [] {
+    return std::unexpected(Error{Stage::input, "cancelled", true});
+  };
+
+  auto in = Input::open(std::move(job.reader), job.name, tok);
+  if (!in)
+    return stop.stop_requested() ? cancelled() : std::unexpected(in.error());
+  const VideoInfo info = in->video();
+  const OutputPlan plan = plan_output(info.w, info.h, info.fps, job.max_short);
+  if (on_plan) on_plan(info, plan);
+  if (fits(info.w, info.h, info.fps))
+    return std::unexpected(Error{Stage::input, "fits", false, true});
+  auto dec = Decoder::open(in->video_params(), job.decode_threads);
+  if (!dec) return std::unexpected(dec.error());
+  auto enc = Encoder::open(plan, default_encoder_config());
+  if (!enc) return std::unexpected(enc.error());
+  auto mux = Muxer::open(job.out, plan.w, plan.h, plan.fps, in->video_params(),
+                         in->audio_params(), in->audio_time_base());
+  if (!mux) return std::unexpected(mux.error());
+
+  Failure failure(stopper);
+
+  BoundedQueue<Packet> packets(8);
+  BoundedQueue<Frame> frames(max_frames);
+  BoundedQueue<MuxItem> mux_queue(64);
+  std::atomic<int> mux_producers = 2;  // input (audio) and drain (video)
+  auto producer_done = [&] {
+    if (--mux_producers == 0) mux_queue.close();
+  };
+  std::atomic<double> first_video_s =
+      0;  // set by the scale thread before its first submit
+  const AVRational video_tb = in->video_time_base();
+
+  std::jthread input_thread([&] {
+    for (;;) {
+      auto r = in->read();
+      if (!r) {
+        if (!tok.stop_requested())  // an interrupted read is the stop, not a
+                                    // failure
+          failure.set(r.error());
+        break;
+      }
+      if (!*r) break;
+      Demuxed d = std::move(**r);
+      const bool ok = d.video
+                          ? packets.push(std::move(d.packet), tok)
+                          : mux_queue.push(MuxItem{std::move(d.packet)}, tok);
+      if (!ok) break;
+    }
+    packets.close();
+    producer_done();
+  });
+
+  std::jthread decode_thread([&] {
+    FrameRateCap cap(max_fps);
+    std::int64_t index = 0;
+    auto forward = [&](std::vector<Frame>& out) {
+      for (Frame& f : out) {
+        const double t = f->best_effort_timestamp != AV_NOPTS_VALUE
+                             ? f->best_effort_timestamp * av_q2d(video_tb)
+                             : index / (info.fps > 0 ? info.fps : 30.0);
+        ++index;
+        if (cap.keep(t) && !frames.push(std::move(f), tok)) return false;
+      }
+      return true;
+    };
+    while (auto p = packets.pop(tok)) {
+      auto out = dec->decode(p->get());
+      if (!out) {
+        failure.set(out.error());
+        break;
+      }
+      if (!forward(*out)) break;
+    }
+    if (!tok.stop_requested()) {
+      if (auto out = dec->decode(nullptr); !out)
+        failure.set(out.error());
+      else
+        forward(*out);
+    }
+    frames.close();
+  });
+
+  std::jthread scale_thread([&] {
+    std::optional<Scaler> scaler;
+    std::optional<double> t0;
+    std::int64_t last_pts = -1;
+    while (auto f = frames.pop(tok)) {
+      const AVFrame& frame = **f;
+      if (!scaler) {
+        auto s = Scaler::open(
+            frame.width, frame.height, static_cast<AVPixelFormat>(frame.format),
+            frame.color_range, frame.colorspace, plan.w, plan.h);
+        if (!s) {
+          failure.set(s.error());
+          return;
+        }
+        scaler = std::move(*s);
+      }
+      const double t = frame.best_effort_timestamp != AV_NOPTS_VALUE
+                           ? frame.best_effort_timestamp * av_q2d(video_tb)
+                           : 0;
+      if (!t0) {
+        t0 = t;
+        first_video_s = t;
+      }
+      // Timestamps relative to the first frame, kept strictly increasing.
+      std::int64_t pts = std::llround((t - *t0) * 1e6);
+      if (pts <= last_pts) pts = last_pts + 1;
+      last_pts = pts;
+      auto slot = enc->acquire(tok);
+      if (!slot) {
+        failure.set(slot.error());
+        return;
+      }
+      if (!*slot) return;  // stopped
+      if (auto r =
+              scaler->scale(frame, (*slot)->data, (*slot)->size, enc->layout());
+          !r) {
+        failure.set(r.error());
+        return;
+      }
+      if (auto r = enc->submit(**slot, pts); !r) {
+        failure.set(r.error());
+        return;
+      }
+    }
+    if (!tok.stop_requested())
+      if (auto r = enc->finish_input(); !r) failure.set(r.error());
+  });
+
+  std::jthread drain_thread([&] {
+    for (;;) {
+      auto pkt = enc->next(tok);
+      if (!pkt) {
+        failure.set(pkt.error());
+        break;
+      }
+      if (!*pkt || !mux_queue.push(MuxItem{std::move(**pkt)}, tok)) break;
+    }
+    producer_done();
+  });
+
+  // Mux, on this thread.
+  const auto started = Clock::now();
+  double pos = 0, last_tick_wall = 0, last_tick_pos = 0;
+  std::int64_t frames_since_tick = 0;
+  bool have_video = false;
+  std::vector<Packet> early_audio;  // audio before the first video packet,
+                                    // waiting for its offset
+  // The end of the audio written, on the output's timeline: a WebM gives only
+  // the container's duration, which is the longest stream's.
+  double audio_end = 0;
+  const AVRational audio_tb = in->audio_time_base();
+  auto note_audio = [&](const AVPacket& a) {
+    if (a.pts != AV_NOPTS_VALUE)
+      audio_end = std::max(audio_end, (a.pts + a.duration) * av_q2d(audio_tb) -
+                                          first_video_s.load());
+  };
+  while (auto item = mux_queue.pop(tok)) {
+    if (auto* v = std::get_if<EncodedPacket>(&*item)) {
+      if (auto r = mux->write_video(*v, enc->extradata()); !r) {
+        failure.set(r.error());
+        break;
+      }
+      if (!have_video) {
+        have_video = true;
+        for (Packet& a : early_audio) {
+          note_audio(*a);
+          if (auto r = mux->write_audio(*a, first_video_s.load()); !r)
+            failure.set(r.error());
+        }
+        early_audio.clear();
+      }
+      pos = v->pts_us / 1e6 + 1 / plan.fps;
+      ++frames_since_tick;
+    } else {
+      Packet& a = std::get<Packet>(*item);
+      if (!have_video)
+        early_audio.push_back(std::move(a));
+      else {
+        note_audio(*a);
+        if (auto r = mux->write_audio(*a, first_video_s.load()); !r) {
+          failure.set(r.error());
+          break;
+        }
+      }
+    }
+    if (const double wall = seconds_since(started);
+        wall - last_tick_wall >= 1.0) {
+      const double span = wall - last_tick_wall;
+      if (progress)
+        progress(Progress{pos, info.dur, (pos - last_tick_pos) / span,
+                          frames_since_tick / span, mux->bytes_written()});
+      last_tick_wall = wall;
+      last_tick_pos = pos;
+      frames_since_tick = 0;
+    }
+  }
+  // A queue that drained (no stop) means the input read to its end: decide
+  // here whether it ended early.
+  std::optional<Error> early;
+  if (!tok.stop_requested() && info.dur > 0 &&
+      std::max(pos, audio_end) < info.dur - early_end_tolerance_s)
+    early = Error{Stage::input, "source ended early"};
+  stopper.request_stop();  // ends any thread still waiting
+  input_thread.join();
+  decode_thread.join();
+  scale_thread.join();
+  drain_thread.join();
+  const auto finished = mux->finish();
+
+  if (stop.stop_requested())  // the caller's stop wins over what it caused
+                              // downstream
+    return cancelled();
+  if (auto e = failure.get()) return std::unexpected(*e);
+  if (!finished) return std::unexpected(finished.error());
+  if (early) return std::unexpected(*early);
+  const double wall = seconds_since(started);
+  return Summary{job.out, pos, wall > 0 ? pos / wall : 0};
+}
+
+}  // namespace vreduce

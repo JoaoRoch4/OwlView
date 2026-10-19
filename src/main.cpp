@@ -6,8 +6,10 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QtPlugin>
+#include <memory>
 
 #include "openwith.h"
+#include "thumbservice.h"
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
@@ -79,7 +81,11 @@ int main(int argc, char* argv[]) {
     QCoreApplication::setApplicationName("MediaPlayer Scratch");
   }
 
+  // The thumbnails (image://thumb/…): made before the engine, so it outlives
+  // QML's last request; the provider and each response share it.
+  const auto thumbs = std::make_shared<ThumbService>();
   QQmlApplicationEngine engine;
+  engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider(thumbs));
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,
                    &QGuiApplication::quit);
 

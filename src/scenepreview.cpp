@@ -5,11 +5,13 @@
 #include <QChar>
 #include <QFileInfo>
 #include <QMetaObject>
+#include <utility>
 
 #include "framegrabber.h"
 #include "mediakind.h"
 #include "playlistmodel.h"
 #include "thumbnailer.h"
+#include "thumbservice.h"
 
 namespace {
 
@@ -65,6 +67,12 @@ QString ScenePreview::time() const {
 void ScenePreview::start(const QUrl& source) {
   stop();
   if (mediaKindOf(PlaylistModel::nameOf(source)) != MediaKind::kVideo) return;
+  // The decoder is this preview's while it runs: no thumbnail starts
+  // (ThumbService), as the IBH lends a cover's decoder to its previews.
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    thumbs->borrowDecoder();
+    borrowed_ = true;
+  }
   source_ = source;
   ready_.fill(false, kScenes);
   QList<int> missing;
@@ -91,6 +99,11 @@ void ScenePreview::stop() {
   ++generation_;
   pool_.clear();  // A grab still queued never starts.
   timer_.stop();
+  if (std::exchange(borrowed_, false)) {
+    if (ThumbService* thumbs = ThumbService::instance()) {
+      thumbs->returnDecoder();
+    }
+  }
   if (source_.isEmpty()) return;
   source_.clear();
   shown_ = -1;

@@ -28,12 +28,30 @@ Rectangle {
     readonly property bool previewing: preview !== null && preview.source.toString() !== ""
                                        && preview.source.toString() === source.toString()
 
+    // The picture is on show (the icon stands in until then, and for good
+    // when there is none).
+    readonly property bool ready: picture.status === Image.Ready
+    // The level of ThumbService's pages that covers the frame's pixels: few
+    // sizes, so QML's pixmap cache keeps one picture per level, not one per
+    // frame width. A frame whose width follows the picture sets it from its
+    // own size, or the two would chase each other.
+    property int level: root.levelFor(Math.max(width, height))
+
+    function levelFor(side: real): int {
+        const pixels = side * Screen.devicePixelRatio
+        return pixels <= 160 ? 160 : pixels <= 320 ? 320 : 640
+    }
+
     color: Config.frameColor
     clip: true
 
     Image {
+        id: picture
+
         anchors.fill: parent
         source: root.thumbnail
+        sourceSize.width: root.level
+        sourceSize.height: root.level
         fillMode: root.fillMode
         asynchronous: true
         visible: status === Image.Ready
@@ -41,7 +59,7 @@ Rectangle {
 
     Image {
         anchors.centerIn: parent
-        visible: root.thumbnail.toString() === ""
+        visible: !root.ready
         width: root.iconSize
         height: root.iconSize
         sourceSize.width: root.iconSize
@@ -102,6 +120,14 @@ Rectangle {
             if (root.previewing) {
                 root.preview.stop()
             }
+        }
+    }
+
+    // A frame the list drops mid-hold (a drawer closing) gives the preview,
+    // and with it ThumbService's decoder, back.
+    Component.onDestruction: {
+        if (root.previewing) {
+            root.preview.stop()
         }
     }
 }

@@ -21,7 +21,7 @@
 #include <functional>
 
 #include "statefile.h"
-#include "thumbnailer.h"
+#include "thumbservice.h"
 
 // The file browser's Downloads tab: page links (YouTube and the other sites
 // yt-dlp knows) saved as files in the storage's Download folder, through
@@ -53,9 +53,9 @@ class DownloadManager : public QAbstractListModel {
     kProgressRole,  // 0 to 1; -1 while unknown.
     kDetailRole,    // Under the title: size and speed, the error…
     kFileRole,      // The saved file, once done.
-    // For the drawer's frames, once the file is saved: its thumbnail (made
-    // when a frame asks), shape (width / height, 0 unknown) and length (ms,
-    // -1 unknown).
+    // For the drawer's frames (ThumbService): the saved file's picture, or
+    // until then the page's; its shape (width / height, 0 unknown) and
+    // length (ms, -1 unknown).
     kThumbnailRole,
     kAspectRole,
     kDurationRole,
@@ -134,20 +134,14 @@ class DownloadManager : public QAbstractListModel {
   // notification showing the one under way.
   void updateService();
 
-  // The saved files' pictures, by file (Thumbnailer).
-  struct Picture {
-    QUrl thumbnail;
-    double aspect = 0;
-    qint64 duration_ms = -1;
-  };
-  void thumbnailReady(const QUrl& file, const QString& thumbnail,
-                      qint64 duration_ms, double aspect);
+  // What a download's frame shows: the saved file, or its page until then.
+  static QUrl pictureOf(const Entry& entry);
+  static ThumbService::Facts factsOf(const Entry& entry);
+  // ThumbService learnt the shapes or lengths of sources.
+  void factsChanged(const QList<QUrl>& sources);
 
   QString folder_;
   QList<Entry> entries_;
-  mutable Thumbnailer thumbnailer_;
-  mutable QHash<QUrl, Picture> pictures_;
-  mutable QSet<QUrl> asked_;  // Thumbnails requested.
   int next_id_ = 1;
   Quality quality_ = Up1080;
   QSettings settings_;

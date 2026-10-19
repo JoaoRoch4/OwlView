@@ -19,6 +19,7 @@
 #include "filebrowser.h"
 #include "mediakind.h"
 #include "playlistmodel.h"
+#include "reducemanager.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -370,6 +371,11 @@ QVariantList FileActions::actionsFor(const QUrl& url, int playlist_row) const {
   actions.append(action("info", tr("Info"), "info"));
   if (!local) return actions;  // A link, or a content:// file.
 
+  // A video past the hardware decoder, or not measured yet: to 1080p, by the
+  // Conversions tab.
+  if (!folder && ReduceManager::mayNeed(url)) {
+    actions.append(withIcon(action("reduce", tr("Reduce to 1080p")), "shrink"));
+  }
   const QString name = file.fileName();
   actions.append(action("rename", tr("Rename"), "name"));
   actions.append(action("files", tr("Open in Files")));
@@ -449,7 +455,8 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
   static const QStringList kLocalOnly{
       QStringLiteral("rename"), QStringLiteral("hide"),
       QStringLiteral("unhide"), QStringLiteral("files"),
-      QStringLiteral("trash"),  QStringLiteral("delete")};
+      QStringLiteral("trash"),  QStringLiteral("delete"),
+      QStringLiteral("reduce")};
   static const QStringList kFilesOnly{
       QStringLiteral("cut"), QStringLiteral("copy"), QStringLiteral("paste")};
   const bool tree = documents::treeDocumentOf(url).valid();
@@ -490,6 +497,8 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
     openInFiles(url);
   } else if (key == QLatin1String("trash")) {
     trash(url);
+  } else if (key == QLatin1String("reduce")) {
+    emit reduceRequested(url);
   } else if (key == QLatin1String("delete")) {
     deleteForGood(url);
   }
@@ -553,6 +562,41 @@ void FileActions::rename(const QUrl& url, const QString& name) {
   emit moved(url, to);
 }
 
+bool FileActions::trashQuietly(const QString& path) {
+#ifdef Q_OS_ANDROID
+  const QJniObject item = mediaUri(path);
+  if (!item.isValid()) return false;
+  // An app with "All files access" may trash any item by itself.
+  QJniObject values("android/content/ContentValues");
+  const QJniObject one = QJniObject::callStaticObjectMethod(
+      "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", jint(1));
+  values.callMethod<void>(
+      "put", "(Ljava/lang/String;Ljava/lang/Integer;)V",
+      javaString(QStringLiteral("is_trashed")).object<jstring>(), one.object());
+  QString error;
+  const jint rows =
+      jni::callInt(contentResolver(), "update",
+                   "(Landroid/net/Uri;Landroid/content/ContentValues;"
+                   "Ljava/lang/String;[Ljava/lang/String;)I",
+                   error, item.object(), values.object(), jstring(nullptr),
+                   jobjectArray(nullptr));
+  const bool trashed = error.isEmpty() && rows > 0;
+  qInfo("trash: %s %s", qPrintable(path),
+        trashed ? "trashed"
+                : qPrintable(QStringLiteral("refused (%1)")
+                                 .arg(error.isEmpty() ? QStringLiteral("no row")
+                                                      : error)));
+  return trashed;
+#else
+  QString in_trash;
+  const bool trashed = QFile::moveToTrash(path, &in_trash);
+  // Not trusted alone: on Termux it once said nothing and left the file.
+  qInfo("trash: %s -> %s (%s)", qPrintable(path), qPrintable(in_trash),
+        trashed ? "moved" : "refused");
+  return trashed && !QFileInfo::exists(path);
+#endif
+}
+
 void FileActions::trash(const QUrl& url) {
   const QString path = url.toLocalFile();
   const QString name = QFileInfo(path).fileName();
@@ -564,28 +608,12 @@ void FileActions::trash(const QUrl& url) {
                     .arg(name));
     return;
   }
-  // First by itself: an app with "All files access" may trash any item.
-  QJniObject values("android/content/ContentValues");
-  const QJniObject one = QJniObject::callStaticObjectMethod(
-      "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", jint(1));
-  values.callMethod<void>(
-      "put", "(Ljava/lang/String;Ljava/lang/Integer;)V",
-      javaString(QStringLiteral("is_trashed")).object<jstring>(), one.object());
-  const QJniObject resolver = contentResolver();
-  QString error;
-  const jint rows =
-      jni::callInt(resolver, "update",
-                   "(Landroid/net/Uri;Landroid/content/ContentValues;"
-                   "Ljava/lang/String;[Ljava/lang/String;)I",
-                   error, item.object(), values.object(), jstring(nullptr),
-                   jobjectArray(nullptr));
-  if (error.isEmpty() && rows > 0) {
-    qInfo("trash: %s trashed", qPrintable(path));
+  // First by itself.
+  if (trashQuietly(path)) {
     gone(url);
     return;
   }
-  qInfo("trash: update refused (%s), asking Android",
-        qPrintable(error.isEmpty() ? QStringLiteral("no row") : error));
+  const QJniObject resolver = contentResolver();
   // Else Android asks the user (Android 11 and later); the answer isn't
   // reported back, so the file is checked when the app is back on screen.
   if (QNativeInterface::QAndroidApplication::sdkVersion() < 30) {
@@ -615,12 +643,7 @@ void FileActions::trash(const QUrl& url) {
     env.checkAndClearExceptions();
   });
 #else
-  QString in_trash;
-  const bool trashed = QFile::moveToTrash(path, &in_trash);
-  // Not trusted alone: on Termux it once said nothing and left the file.
-  qInfo("trash: %s -> %s (%s)", qPrintable(path), qPrintable(in_trash),
-        trashed ? "moved" : "refused");
-  if (trashed && !QFileInfo::exists(path)) {
+  if (trashQuietly(path)) {
     gone(url);
   } else {
     emit failed(tr("Couldn't move “%1” to the trash.").arg(name));

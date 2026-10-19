@@ -13,13 +13,13 @@
 #include <QUrl>
 
 #include "statefile.h"
-#include "thumbnailer.h"
 
 // The playlist: its entries (local files and links) and the current one,
 // saved across runs (playlist.json, written off the GUI thread a second after
 // a change: StateFile), with each entry's name, thumbnail, shape and duration
-// (made in the background by Thumbnailer), and the rules for what plays next
-// with shuffle and loop. QML only shows it and passes the user's taps on.
+// (ThumbService's page table, learnt in the background), and the rules for
+// what plays next with shuffle and loop. QML only shows it and passes the
+// user's taps on.
 class PlaylistModel : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
@@ -36,7 +36,7 @@ class PlaylistModel : public QAbstractListModel {
     kSourceRole = Qt::UserRole + 1,
     kNameRole,
     kIsMovieRole,
-    kThumbnailRole,  // A file URL, or empty while there is none.
+    kThumbnailRole,  // image://thumb/… (ThumbService), at the size shown.
     kDurationRole,   // In ms; -1 while unknown.
     // The picture's shape, width / height (the thumbnail's, uncropped); 0
     // while unknown. The drawers' frames take it (TileLayout).
@@ -127,7 +127,6 @@ class PlaylistModel : public QAbstractListModel {
     QUrl source;
     QString name;
     bool movie = true;
-    QUrl thumbnail;
     qint64 duration_ms = -1;
     QString title;  // A link's, from its page; it shows instead of name.
     double aspect = 0;
@@ -135,8 +134,8 @@ class PlaylistModel : public QAbstractListModel {
 
   Entry entryFor(const QUrl& source, qint64 duration_ms = -1,
                  const QString& title = QString(), double aspect = 0);
-  void thumbnailReady(const QUrl& source, const QString& file,
-                      qint64 duration_ms, double aspect);
+  // ThumbService learnt the shapes or lengths of sources.
+  void factsChanged(const QList<QUrl>& sources);
   int randomOther() const;
   void save();
   // After a reorder: the current entry found again, the list saved.
@@ -147,7 +146,6 @@ class PlaylistModel : public QAbstractListModel {
   bool shuffle_ = false;
   bool loop_ = false;
   StateFile state_;
-  Thumbnailer thumbnailer_;
 };
 
 #endif  // PLAYLISTMODEL_H

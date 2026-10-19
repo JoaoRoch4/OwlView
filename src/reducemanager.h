@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef REDUCEMANAGER_H
+#define REDUCEMANAGER_H
+
+#include <qqmlregistration.h>
+
+#include <QAbstractListModel>
+#include <QByteArray>
+#include <QHash>
+#include <QList>
+#include <QModelIndex>
+#include <QMutex>
+#include <QPointer>
+#include <QSet>
+#include <QString>
+#include <QThread>
+#include <QUrl>
+#include <QVariant>
+#include <QWaitCondition>
+#include <functional>
+#include <memory>
+#include <stop_token>
+
+#include "playersession.h"
+#include "statefile.h"
+
+// The drawer's Conversions tab (the user's request, 2026-10-18): videos the
+// phone's hardware decoder can't take (past 1920 × 1088, or past 1080p60:
+// FFmpeg then decodes them on the CPU, and they stutter) turned into a
+// 1080p H.264 MP4 of up to 60 fps, by VideoReducer's engine (src/reduce/,
+// Android only) with the phone's hardware encoder. Asked for when such a
+// video opens (PlayerSession::heavyVideoOpened) or from the item menu. Where
+// the copy goes is asked each time: beside the original ("name [1080p].mp4"),
+// in place of it (the original to Android's trash), or in Movies/Reduzidos.
+// The copies kept apart are remembered, and opening the original plays its
+// copy. One conversion at a time, on a thread of its own, about 0.6× real
+// time; a foreground service (ReduceService.java) keeps the app alive, with
+// the progress in a notification. The list, the copies and the videos the
+// user chose to play as they are go to reductions.json.
+class ReduceManager : public QAbstractListModel {
+  Q_OBJECT
+  QML_ELEMENT
+  // Moves and reloads what plays when a copy is ready.
+  Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY
+                 sessionChanged)
+  // The conversions waiting or in progress.
+  Q_PROPERTY(int active READ active NOTIFY countsChanged)
+  // Whether any is over (done, failed or cancelled), to clear.
+  Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged)
+  // Android only: MediaCodec's encoder.
+  Q_PROPERTY(bool available READ available CONSTANT)
+  // The own folder's name for the user ("Movies/Reduzidos").
+  Q_PROPERTY(QString folderName READ folderName CONSTANT)
+
+ public:
+  enum Role {
+    kTitleRole = Qt::UserRole + 1,
+    kStatusRole,    // Status.
+    kProgressRole,  // 0 to 1; -1 while unknown.
+    kDetailRole,    // Under the title: the plan, the progress, the error…
+    kSourceRole,    // The original.
+    kOutputRole,    // The copy, once done.
+    // For the frame (ThumbService): the copy's picture once done, else the
+    // original's; its shape and length.
+    kThumbnailRole,
+    kAspectRole,
+    kDurationRole,
+  };
+
+  // Not kQueued: QML only reaches enum values that start with a capital.
+  enum Status { Queued, Running, Done, Failed, Cancelled };
+  Q_ENUM(Status)
+  enum Destination { Beside, Replace, OwnFolder };
+  Q_ENUM(Destination)
+
+  explicit ReduceManager(QObject* parent = nullptr);
+  ~ReduceManager() override;
+
+  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+  QVariant data(const QModelIndex& index, int role) const override;
+  QHash<int, QByteArray> roleNames() const override;
+
+  PlayerSession* session() const { return session_; }
+  void setSession(PlayerSession* session);
+  int active() const;
+  bool hasFinished() const;
+  static bool available();
+  QString folderName() const;
+
+  // Queues source (a local file or content:// URI) for destination.
+  Q_INVOKABLE void reduce(const QUrl& source, Destination destination);
+  // The user plays source as it is: not asked again.
+  Q_INVOKABLE void decline(const QUrl& source);
+  // Stops a conversion waiting or in progress; its partial file goes.
+  Q_INVOKABLE void cancel(int row);
+  // Takes a conversion off the list, cancelled first; a copy stays.
+  Q_INVOKABLE void remove(int row);
+  Q_INVOKABLE void clearFinished();
+
+  // The copy that plays in source's place (kept apart, still there), or an
+  // empty URL.
+  QUrl copyOf(const QUrl& source) const;
+  // Whether to offer a conversion when source, too heavy for the decoder,
+  // opens: not declined, not queued, no copy.
+  bool shouldAsk(const QUrl& source) const;
+  // For the item menu: a local video whose size and rate are known to be
+  // past the decoder, or not measured yet (ThumbService).
+  static bool mayNeed(const QUrl& source);
+  // Whether the copy can go beside source or replace it: a local file. A
+  // content:// URI has no folder to write in, only the own folder.
+  Q_INVOKABLE static bool canPlaceBeside(const QUrl& source);
+
+ signals:
+  void sessionChanged();
+  void countsChanged();
+
+ private:
+  struct Entry {
+    int id = 0;
+    QUrl source;
+    QString title;
+    Destination destination = Beside;
+    Status status = Queued;
+    double progress = -1;
+    QString detail;
+    QUrl output;
+  };
+  struct Job {
+    int id = 0;
+    QUrl source;
+    Destination destination = Beside;
+  };
+  struct Outcome {
+    QString part;   // The copy written, still named .part.
+    QString error;  // Empty when it worked.
+    QString plan;   // "3840 × 2160, 60 fps → 1920 × 1080".
+    bool cancelled = false;
+    bool fits = false;  // The decoder takes it as it is.
+  };
+
+  void run();  // The conversion thread.
+  Outcome convert(const Job& job, std::stop_token stop);
+  // Applies change to conversion id's entry on the GUI thread, from any
+  // thread; nothing once it is cancelled or off the list.
+  void post(int id, std::function<void(Entry&)> change);
+  void finish(int id, const Outcome& outcome);
+  // Moves the finished .part to where entry wants it; the copy's path, or
+  // an empty string (error set).
+  QString place(Entry& entry, const QString& part, QString& error);
+  // Where a conversion writes its copy until it is done.
+  static QString partOf(const QUrl& source, Destination destination);
+  int rowOf(int id) const;
+  void enqueue(const Entry& entry);
+  void save();
+  void load();
+  void updateService();
+  static QUrl pictureOf(const Entry& entry);
+  void factsChanged(const QList<QUrl>& sources);
+
+  QPointer<PlayerSession> session_;
+  QList<Entry> entries_;
+  int next_id_ = 1;
+  QHash<QString, QString> copies_;  // Original's URL → copy's path.
+  QSet<QString> declined_;          // Originals' URLs.
+  // reductions.json (after what it saves: its last write reads them).
+  StateFile file_;
+  bool service_on_ = false;
+
+  QThread* thread_ = nullptr;
+  QMutex mutex_;  // Guards what follows, shared with the thread.
+  QWaitCondition wake_;
+  QList<Job> queue_;
+  int running_ = 0;  // The job in progress' id; 0 for none.
+  std::unique_ptr<std::stop_source> stop_;  // The running job's.
+  bool quit_ = false;
+};
+
+#endif  // REDUCEMANAGER_H

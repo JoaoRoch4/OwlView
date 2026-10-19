@@ -1,0 +1,583 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "thumbservice.h"
+
+#include <webp/encode.h>
+
+#include <QByteArray>
+#include <QCryptographicHash>
+#include <QDateTime>
+#include <QDir>
+#include <QDirListing>
+#include <QFile>
+#include <QFileInfo>
+#include <QImageIOHandler>
+#include <QImageReader>
+#include <QMetaObject>
+#include <QMutexLocker>
+#include <QQuickTextureFactory>
+#include <QRegularExpression>
+#include <QStandardPaths>
+#include <QTimeZone>
+#include <algorithm>
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <rfl/json.hpp>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "framegrabber.h"
+#include "imagefetch.h"
+#include "linkresolver.h"
+#include "mediakind.h"
+#include "playlistmodel.h"
+
+namespace {
+
+// The pages' sides (the longer one): QML asks for the one that fits.
+constexpr int kLevels[] = {160, 320, 640};
+constexpr int kTop = 640;
+constexpr float kWebpQuality = 72;
+// The page table keeps this many sources, the most recently wanted.
+constexpr qsizetype kMaxFacts = 20000;
+// "No picture" is tried again after a day, as the IBH's "nothing loads".
+constexpr qint64 kRetrySeconds = 24 * 60 * 60;
+// Past this the oldest pages go, down to the second.
+constexpr qint64 kPagesMaxBytes = qint64(256) << 20;
+constexpr qint64 kPagesKeepBytes = qint64(192) << 20;
+constexpr int kChangedDelayMs = 200;
+constexpr int kSweepDelayMs = 15000;
+
+// thumbs/v3/facts.json (reflect-cpp), by key.
+struct SavedFact {
+  double aspect = 0;
+  int64_t duration = -1;
+  bool none = false;                 // No picture.
+  int64_t tried = 0;                 // When none, or no facts, came (s).
+  int64_t used = 0;                  // When last wanted (s).
+  std::optional<std::string> image;  // A page's picture.
+  int width = 0;                     // A video's size and frame rate.
+  int height = 0;
+  double fps = 0;
+};
+using SavedFacts = std::map<std::string, SavedFact>;
+
+QString cacheRoot() {
+  return QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
+}
+
+QString pagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v3"); }
+
+// A source's key: the SHA-1 of its URL.
+QString keyOf(const QUrl& source) {
+  return QString::fromLatin1(
+      QCryptographicHash::hash(source.toString(QUrl::FullyEncoded).toUtf8(),
+                               QCryptographicHash::Sha1)
+          .toHex());
+}
+
+QString pagePath(const QString& key, int level) {
+  return pagesDir() + QLatin1Char('/') + key + QLatin1Char('-') +
+         QString::number(level) + QStringLiteral(".webp");
+}
+
+int levelFor(const QSize& requested) {
+  const int side = std::max(requested.width(), requested.height());
+  if (side <= 0) return 320;
+  for (const int level : kLevels) {
+    if (side <= level) return level;
+  }
+  return kTop;
+}
+
+qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
+
+QImage fitted(const QImage& image, int side) {
+  if (image.isNull() || std::max(image.width(), image.height()) <= side) {
+    return image;
+  }
+  return image.scaled(side, side, Qt::KeepAspectRatio,
+                      Qt::SmoothTransformation);
+}
+
+QByteArray encodeWebp(const QImage& image) {
+  const QImage rgb = image.convertToFormat(QImage::Format_RGB888);
+  uint8_t* out = nullptr;
+  const size_t size =
+      WebPEncodeRGB(rgb.constBits(), rgb.width(), rgb.height(),
+                    int(rgb.bytesPerLine()), kWebpQuality, &out);
+  QByteArray bytes(reinterpret_cast<const char*>(out), qsizetype(size));
+  WebPFree(out);
+  return bytes;
+}
+
+// A cache: no fsync. Written beside and renamed, so a reader never sees half
+// a page.
+bool writePage(const QString& path, const QByteArray& bytes) {
+  if (bytes.isEmpty()) return false;
+  const QString part = path + QStringLiteral(".part");
+  QFile file(part);
+  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
+      file.write(bytes) != bytes.size()) {
+    file.remove();
+    return false;
+  }
+  file.close();
+  QFile::remove(path);
+  return QFile::rename(part, path);
+}
+
+QImage readPage(const QString& path) {
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) return QImage();
+  return imagefetch::decodeWebp(file.readAll());
+}
+
+}  // namespace
+
+std::atomic<ThumbService*> ThumbService::instance_{nullptr};
+
+ThumbService::ThumbService(QObject* parent)
+    : QObject(parent),
+      facts_file_(QStringLiteral("thumbs/v3/facts.json"),
+                  QStandardPaths::CacheLocation) {
+  QDir().mkpath(pagesDir());
+  readers_.setMaxThreadCount(2);
+  if (facts_file_.exists()) {
+    auto read = rfl::json::read<SavedFacts, rfl::DefaultIfMissing>(
+        facts_file_.load().toStdString());
+    if (read) {
+      for (const auto& [key, saved] : *read) {
+        const QString k = QString::fromStdString(key);
+        facts_.insert(k, {saved.aspect, saved.duration, saved.none, saved.tried,
+                          saved.width, saved.height, saved.fps});
+        used_.insert(k, saved.used);
+        if (saved.image)
+          remote_.insert(k, QString::fromStdString(*saved.image));
+      }
+    } else {
+      facts_file_.setAside();
+    }
+  }
+  // A copy under the lock; the JSON is made on the writing thread.
+  facts_file_.setSnapshot([this] {
+    SavedFacts state;
+    {
+      const QMutexLocker lock(&mutex_);
+      QList<QString> keys = used_.keys();
+      for (auto it = facts_.cbegin(); it != facts_.cend(); ++it) {
+        if (!used_.contains(it.key())) keys.append(it.key());
+      }
+      if (keys.size() > kMaxFacts) {
+        std::sort(keys.begin(), keys.end(),
+                  [this](const QString& a, const QString& b) {
+                    return used_.value(a) > used_.value(b);
+                  });
+        keys.resize(kMaxFacts);
+      }
+      for (const QString& key : std::as_const(keys)) {
+        const Facts facts = facts_.value(key);
+        SavedFact saved{facts.aspect, facts.duration_ms, facts.no_picture,
+                        facts.tried,  used_.value(key),  std::nullopt,
+                        facts.width,  facts.height,      facts.fps};
+        if (const auto image = remote_.constFind(key);
+            image != remote_.cend()) {
+          saved.image = image->toStdString();
+        }
+        state.emplace(key.toStdString(), std::move(saved));
+      }
+    }
+    return StateFile::Serializer([state = std::move(state)] {
+      return QByteArray::fromStdString(rfl::json::write(state));
+    });
+  });
+  changed_timer_.setSingleShot(true);
+  changed_timer_.setInterval(kChangedDelayMs);
+  connect(&changed_timer_, &QTimer::timeout, this, [this] {
+    emit factsChanged(std::exchange(changed_, {}));
+    facts_file_.markDirty();
+  });
+  thread_ = QThread::create([this] { run(); });
+  thread_->setObjectName(QStringLiteral("thumbs"));
+  thread_->start(QThread::LowPriority);
+  QTimer::singleShot(kSweepDelayMs, this,
+                     [this] { readers_.start([this] { sweep(); }); });
+  instance_ = this;
+}
+
+ThumbService::~ThumbService() {
+  ThumbService* self = this;
+  instance_.compare_exchange_strong(self, nullptr);
+  {
+    const QMutexLocker lock(&mutex_);
+    quit_ = true;
+  }
+  wake_.wakeAll();
+  thread_->wait();
+  delete thread_;
+  readers_.clear();
+  readers_.waitForDone();
+}
+
+ThumbService* ThumbService::instance() { return instance_; }
+
+QUrl ThumbService::imageUrl(const QUrl& source) {
+  if (source.isEmpty()) return QUrl();
+  if (LinkResolver::isPage(source)) {
+    const ThumbService* self = instance();
+    if (!self || !self->hasRemoteImage(source)) return QUrl();
+  }
+  // Base64url: QML's own decoding of the URL leaves it alone.
+  return QUrl(
+      QStringLiteral("image://thumb/") +
+      QString::fromLatin1(source.toString(QUrl::FullyEncoded)
+                              .toUtf8()
+                              .toBase64(QByteArray::Base64UrlEncoding |
+                                        QByteArray::OmitTrailingEquals)));
+}
+
+bool ThumbService::hasRemoteImage(const QUrl& page) const {
+  const QString key = keyOf(page);
+  const QMutexLocker lock(&mutex_);
+  return remote_.contains(key);
+}
+
+ThumbService::Facts ThumbService::facts(const QUrl& source) const {
+  const QString key = keyOf(source);
+  const QMutexLocker lock(&mutex_);
+  return facts_.value(key);
+}
+
+void ThumbService::want(const QList<QUrl>& sources) {
+  const qint64 time = now();
+  const QMutexLocker lock(&mutex_);
+  bool added = false;
+  for (const QUrl& source : sources) {
+    if (source.isEmpty() || LinkResolver::isPage(source)) continue;
+    const QString key = keyOf(source);
+    used_.insert(key, time);
+    // Probed already (a shape the metadata lacks comes with the picture; a
+    // video probed before sizes were kept is probed again), nothing to show,
+    // or a probe that learnt nothing today.
+    const Facts known = facts_.value(key);
+    const bool video =
+        mediaKindOf(PlaylistModel::nameOf(source)) == MediaKind::kVideo;
+    if ((known.duration_ms >= 0 && (!video || known.width > 0)) ||
+        known.no_picture || time - known.tried < kRetrySeconds ||
+        probing_.contains(key)) {
+      continue;
+    }
+    probing_.insert(key);
+    probes_.push_back(source);
+    added = true;
+  }
+  if (added) wake_.wakeOne();
+}
+
+void ThumbService::setRemoteImage(const QUrl& page, const QUrl& image) {
+  if (!image.isValid() || image.isEmpty()) return;
+  const QString address = image.toString(QUrl::FullyEncoded);
+  {
+    const QMutexLocker lock(&mutex_);
+    QString& known = remote_[keyOf(page)];
+    if (known == address) return;
+    known = address;
+  }
+  tell(page);  // Its frame now has a picture to load.
+}
+
+void ThumbService::forget(const QUrl& source) {
+  const QString key = keyOf(source);
+  {
+    const QMutexLocker lock(&mutex_);
+    facts_.remove(key);
+    used_.remove(key);
+    remote_.remove(key);
+  }
+  for (const int level : kLevels) QFile::remove(pagePath(key, level));
+  facts_file_.markDirty();
+  tell(source);
+}
+
+void ThumbService::borrowDecoder() {
+  const QMutexLocker lock(&mutex_);
+  ++borrowed_;
+}
+
+void ThumbService::returnDecoder() {
+  {
+    const QMutexLocker lock(&mutex_);
+    if (borrowed_ > 0) --borrowed_;
+  }
+  wake_.wakeAll();
+}
+
+ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
+                                     const QUrl& source,
+                                     const QSize& requested) {
+  auto* response = new ThumbResponse(self, levelFor(requested));
+  const QString key = keyOf(source);
+  const QString page = pagePath(key, response->level());
+  {
+    const QMutexLocker lock(&mutex_);
+    used_.insert(key, now());
+    const Facts known = facts_.value(key);
+    if (known.no_picture && now() - known.tried < kRetrySeconds) {
+      response->finish(QImage(), QStringLiteral("no picture"));
+      return response;
+    }
+  }
+  if (QFile::exists(page)) {  // On the disk: read by a reader thread.
+    readers_.start([page, response] {
+      const QImage image = readPage(page);
+      response->finish(
+          image, image.isNull() ? QStringLiteral("unreadable") : QString());
+    });
+    return response;
+  }
+  // Made on the decoding thread, newest first; a second request for the same
+  // source joins the first.
+  const QMutexLocker lock(&mutex_);
+  for (auto it = jobs_.begin(); it != jobs_.end(); ++it) {
+    if ((*it)->key != key) continue;
+    (*it)->waiting.append(response);
+    std::shared_ptr<Job> job = *it;
+    jobs_.erase(it);
+    jobs_.push_front(std::move(job));
+    return response;
+  }
+  auto job = std::make_shared<Job>();
+  job->source = source;
+  job->key = key;
+  job->waiting.append(response);
+  jobs_.push_front(std::move(job));
+  wake_.wakeOne();
+  return response;
+}
+
+void ThumbService::cancel(ThumbResponse* response) {
+  bool dropped = false;
+  {
+    const QMutexLocker lock(&mutex_);
+    for (auto it = jobs_.begin(); it != jobs_.end(); ++it) {
+      if (!(*it)->waiting.removeOne(response)) continue;
+      // Scrolled away before its turn: the source goes back to waiting
+      // until a frame shows it again (the IBH's queue).
+      if ((*it)->waiting.isEmpty()) jobs_.erase(it);
+      dropped = true;
+      break;
+    }
+  }
+  // One being read or made finishes by itself.
+  if (dropped) response->finish(QImage(), QStringLiteral("cancelled"));
+}
+
+void ThumbService::run() {
+  for (;;) {
+    std::shared_ptr<Job> job;
+    QUrl probe;
+    {
+      QMutexLocker lock(&mutex_);
+      while (!quit_ && (borrowed_ > 0 || (jobs_.empty() && probes_.empty()))) {
+        wake_.wait(&mutex_);
+      }
+      if (quit_) return;
+      if (!jobs_.empty()) {
+        job = jobs_.front();
+        jobs_.pop_front();
+      } else {
+        probe = probes_.front();
+        probes_.pop_front();
+        probing_.remove(keyOf(probe));
+      }
+    }
+    if (!job) {
+      make(probe, keyOf(probe), true);
+      continue;
+    }
+    // Made by an earlier job meanwhile: read, not made again.
+    const QString top_page = pagePath(job->key, kTop);
+    const QImage top = QFile::exists(top_page)
+                           ? readPage(top_page)
+                           : make(job->source, job->key, false);
+    QList<ThumbResponse*> waiting;
+    {
+      const QMutexLocker lock(&mutex_);
+      waiting = std::exchange(job->waiting, {});
+    }
+    for (ThumbResponse* response : std::as_const(waiting)) {
+      response->finish(fitted(top, response->level()),
+                       top.isNull() ? QStringLiteral("no picture") : QString());
+    }
+  }
+}
+
+QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
+  Facts facts;
+  QString remote;
+  {
+    const QMutexLocker lock(&mutex_);
+    facts = facts_.value(key);
+    remote = remote_.value(key);
+  }
+  QImage top;
+  if (LinkResolver::isPage(source)) {
+    // A page's length comes from yt-dlp; its picture from the address it
+    // gave.
+    if (probe || remote.isEmpty()) return QImage();
+    top = fitted(imagefetch::fetch(QUrl(remote)), kTop);
+  } else if (mediaKindOf(PlaylistModel::nameOf(source)) == MediaKind::kImage) {
+    QImageReader reader(source.isLocalFile() ? source.toLocalFile()
+                                             : source.toString());
+    reader.setAutoTransform(true);
+    const bool turned =
+        reader.transformation() & QImageIOHandler::TransformationRotate90;
+    QSize size = reader.size();
+    if (turned) size.transpose();
+    if (size.isValid()) facts.aspect = double(size.width()) / size.height();
+    facts.duration_ms = 0;
+    if (!probe) {
+      // Decoded straight at the page's size (JPEG decodes at a fraction).
+      if (size.isValid() && std::max(size.width(), size.height()) > kTop) {
+        QSize scaled = size.scaled(kTop, kTop, Qt::KeepAspectRatio);
+        if (turned) scaled.transpose();  // The reader scales, then turns.
+        reader.setScaledSize(scaled);
+      }
+      top = reader.read();
+    }
+  } else {
+    FrameGrabber grabber(source);
+    if (grabber.isOpen()) {
+      if (grabber.durationMs() >= 0) facts.duration_ms = grabber.durationMs();
+      const QSize size = grabber.videoSize();
+      if (size.isValid()) {
+        facts.aspect = double(size.width()) / size.height();
+        facts.width = size.width();
+        facts.height = size.height();
+        facts.fps = grabber.frameRate();
+      }
+      if (!probe) {
+        // The opening key frame: a tenth of the way in, 100 ms at most (the
+        // user's choice, 2026-10-16). Even past the hardware decoder (more
+        // than 1920 × 1088 here): one frame, made once, is cheap enough on
+        // the CPU, as the retriever falls back to it.
+        const qint64 at = facts.duration_ms > 0
+                              ? std::min<qint64>(facts.duration_ms / 10, 100)
+                              : 0;
+        top = grabber.frame(at, kTop);
+        if (top.isNull()) top = fitted(grabber.coverArt(), kTop);
+      }
+    }
+  }
+  if (!top.isNull()) {
+    if (facts.aspect <= 0) facts.aspect = double(top.width()) / top.height();
+    for (const int level : kLevels) {
+      writePage(pagePath(key, level), encodeWebp(fitted(top, level)));
+    }
+    facts.no_picture = false;
+  } else if (!probe) {
+    facts.no_picture = true;
+    facts.tried = now();
+  } else if (facts.duration_ms < 0 ||
+             (facts.width <= 0 && mediaKindOf(PlaylistModel::nameOf(source)) ==
+                                      MediaKind::kVideo)) {
+    facts.tried = now();  // Unreadable: not probed again for a day.
+  }
+  noteFacts(source, key, facts);
+  return top;
+}
+
+void ThumbService::noteFacts(const QUrl& source, const QString& key,
+                             const Facts& facts) {
+  {
+    const QMutexLocker lock(&mutex_);
+    const Facts known = facts_.value(key);
+    if (known.aspect == facts.aspect &&
+        known.duration_ms == facts.duration_ms &&
+        known.no_picture == facts.no_picture && known.tried == facts.tried &&
+        known.width == facts.width && known.fps == facts.fps) {
+      return;
+    }
+    facts_.insert(key, facts);
+  }
+  tell(source);
+}
+
+void ThumbService::tell(const QUrl& source) {
+  // Told to the lists in batches, on the GUI thread.
+  QMetaObject::invokeMethod(
+      this,
+      [this, source] {
+        changed_.append(source);
+        if (!changed_timer_.isActive()) changed_timer_.start();
+      },
+      Qt::QueuedConnection);
+}
+
+void ThumbService::sweep() {
+  // The thumbnails from before this service (thumbnails/<sha1>.jpg, then
+  // -640.jpg): made again here, as WebP. The scene and seek previews' files
+  // there stay.
+  static const QRegularExpression kOld(
+      QStringLiteral("^[0-9a-f]{40}(-640)?\\.jpg$"));
+  int old = 0;
+  for (const QDirListing::DirEntry& entry :
+       QDirListing(cacheRoot() + QStringLiteral("/thumbnails"),
+                   QDirListing::IteratorFlag::FilesOnly)) {
+    if (kOld.match(entry.fileName()).hasMatch() &&
+        QFile::remove(entry.filePath())) {
+      ++old;
+    }
+  }
+  // Past the budget, the pages least recently made go.
+  qint64 total = 0;
+  std::vector<std::pair<qint64, QString>> files;
+  for (const QDirListing::DirEntry& entry :
+       QDirListing(pagesDir(), QDirListing::IteratorFlag::FilesOnly)) {
+    if (entry.fileName().endsWith(QStringLiteral(".part"))) {
+      QFile::remove(entry.filePath());  // A write cut short.
+      continue;
+    }
+    if (!entry.fileName().endsWith(QStringLiteral(".webp"))) continue;
+    total += entry.size();
+    files.emplace_back(entry.lastModified(QTimeZone::UTC).toMSecsSinceEpoch(),
+                       entry.filePath());
+  }
+  int gone = 0;
+  if (total > kPagesMaxBytes) {
+    std::sort(files.begin(), files.end());
+    for (const auto& [time, path] : files) {
+      if (total <= kPagesKeepBytes) break;
+      const qint64 size = QFileInfo(path).size();
+      if (QFile::remove(path)) {
+        total -= size;
+        ++gone;
+      }
+    }
+  }
+  qInfo(
+      "thumbs: %d old thumbnails removed, %d pages past the budget, %lld MB "
+      "of pages",
+      old, gone, total >> 20);
+}
+
+QQuickTextureFactory* ThumbResponse::textureFactory() const {
+  return QQuickTextureFactory::textureFactoryForImage(image_);
+}
+
+void ThumbResponse::finish(const QImage& image, const QString& error) {
+  if (finished_.exchange(true)) return;
+  image_ = image;
+  error_ = error;
+  emit finished();  // Last: QML may delete this at once.
+}
+
+QQuickImageResponse* ThumbProvider::requestImageResponse(
+    const QString& id, const QSize& requested_size) {
+  const QUrl source(QString::fromUtf8(QByteArray::fromBase64(
+                        id.toLatin1(), QByteArray::Base64UrlEncoding)),
+                    QUrl::StrictMode);
+  return service_->respond(service_, source, requested_size);
+}

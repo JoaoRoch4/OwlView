@@ -10,6 +10,7 @@
 #include <QMimeDatabase>
 #include <QMimeType>
 #include <QRandomGenerator>
+#include <QSet>
 #include <QSettings>
 #include <QVariant>
 #include <QVariantList>
@@ -23,6 +24,7 @@
 #include <vector>
 
 #include "mediakind.h"
+#include "thumbservice.h"
 
 namespace {
 
@@ -43,8 +45,10 @@ struct SavedPlaylist {
 
 PlaylistModel::PlaylistModel(QObject* parent)
     : QAbstractListModel(parent), state_(QStringLiteral("playlist.json")) {
-  connect(&thumbnailer_, &Thumbnailer::ready, this,
-          &PlaylistModel::thumbnailReady);
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    connect(thumbs, &ThumbService::factsChanged, this,
+            &PlaylistModel::factsChanged);
+  }
   SavedPlaylist saved;
   bool migrated = false;
   if (state_.exists()) {
@@ -125,7 +129,9 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const {
     case kIsMovieRole:
       return entry.movie;
     case kThumbnailRole:
-      return entry.thumbnail;
+      // image://thumb/…: made, kept and loaded by ThumbService at the size
+      // the frame shows.
+      return ThumbService::imageUrl(entry.source);
     case kDurationRole:
       return entry.duration_ms;
     case kAspectRole:
@@ -455,48 +461,57 @@ PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
       QMimeDatabase().mimeTypeForFile(name, QMimeDatabase::MatchExtension);
 
   Entry entry{
-      source, name,        !type.name().startsWith(QLatin1String("audio/")),
-      QUrl(), duration_ms, title,
-      aspect};
-  const QString thumbnail = Thumbnailer::fileFor(source);
-  if (QFileInfo::exists(thumbnail)) {
-    entry.thumbnail = QUrl::fromLocalFile(thumbnail);
-    if (entry.aspect <= 0) entry.aspect = Thumbnailer::aspectOf(thumbnail);
-  }
-  if (entry.thumbnail.isEmpty() || entry.duration_ms < 0) {
-    thumbnailer_.request(source);
+      source,      name,  !type.name().startsWith(QLatin1String("audio/")),
+      duration_ms, title, aspect};
+  // What the page table knows already; the rest is learnt in the
+  // background (factsChanged).
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    const ThumbService::Facts facts = thumbs->facts(source);
+    if (entry.aspect <= 0) entry.aspect = facts.aspect;
+    if (entry.duration_ms < 0) entry.duration_ms = facts.duration_ms;
+    if (entry.aspect <= 0 || entry.duration_ms < 0) thumbs->want({source});
   }
   return entry;
 }
 
 void PlaylistModel::describe(const QUrl& source, const QString& title,
                              qint64 duration_ms, const QUrl& image) {
-  bool pictured = true;
+  // Its picture, fetched by ThumbService when the frame shows: first, so the
+  // frame's image://thumb/ address exists by the dataChanged below.
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    thumbs->setRemoteImage(source, image);
+  }
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
     if (entry.source != source) continue;
     if (!title.isEmpty()) entry.title = title;
     if (duration_ms >= 0) entry.duration_ms = duration_ms;
-    pictured = pictured && !entry.thumbnail.isEmpty();
-    emit dataChanged(index(row), index(row), {kNameRole, kDurationRole});
+    emit dataChanged(index(row), index(row),
+                     {kNameRole, kDurationRole, kThumbnailRole});
   }
-  if (!pictured && image.isValid()) thumbnailer_.requestImage(source, image);
   save();
 }
 
-void PlaylistModel::thumbnailReady(const QUrl& source, const QString& file,
-                                   qint64 duration_ms, double aspect) {
-  const QUrl thumbnail = file.isEmpty() ? QUrl() : QUrl::fromLocalFile(file);
+void PlaylistModel::factsChanged(const QList<QUrl>& sources) {
+  ThumbService* thumbs = ThumbService::instance();
+  if (!thumbs) return;
+  const QSet<QUrl> changed(sources.cbegin(), sources.cend());
+  bool any = false;
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
-    if (entry.source != source) continue;
-    if (!thumbnail.isEmpty()) entry.thumbnail = thumbnail;
-    if (duration_ms >= 0) entry.duration_ms = duration_ms;
-    if (aspect > 0) entry.aspect = aspect;
-    emit dataChanged(index(row), index(row),
-                     {kThumbnailRole, kDurationRole, kAspectRole});
+    if (!changed.contains(entry.source)) continue;
+    const ThumbService::Facts facts = thumbs->facts(entry.source);
+    const double aspect = facts.aspect > 0 ? facts.aspect : entry.aspect;
+    const qint64 duration = facts.duration_ms >= 0 && entry.duration_ms < 0
+                                ? facts.duration_ms
+                                : entry.duration_ms;
+    if (aspect == entry.aspect && duration == entry.duration_ms) continue;
+    entry.aspect = aspect;
+    entry.duration_ms = duration;
+    emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
+    any = true;
   }
-  save();
+  if (any) save();
 }
 
 int PlaylistModel::randomOther() const {

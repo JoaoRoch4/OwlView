@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QSaveFile>
 #include <QStandardPaths>
@@ -16,17 +17,18 @@ namespace {
 // Changes this close together are written once.
 constexpr int kWriteDelayMs = 1000;
 
-QString dataFolder() {
-  const QString folder =
-      QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-  QDir().mkpath(folder);
-  return folder;
+QString pathIn(QStandardPaths::StandardLocation location, const QString& name) {
+  const QString path =
+      QStandardPaths::writableLocation(location) + QLatin1Char('/') + name;
+  QDir().mkpath(QFileInfo(path).absolutePath());
+  return path;
 }
 
 }  // namespace
 
-StateFile::StateFile(const QString& name, QObject* parent)
-    : QObject(parent), path_(dataFolder() + QLatin1Char('/') + name) {
+StateFile::StateFile(const QString& name,
+                     QStandardPaths::StandardLocation location, QObject* parent)
+    : QObject(parent), path_(pathIn(location, name)) {
   pool_.setMaxThreadCount(1);
   timer_.setSingleShot(true);
   timer_.setInterval(kWriteDelayMs);

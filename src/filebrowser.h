@@ -23,7 +23,7 @@
 
 #include "documents.h"
 #include "mediakind.h"
-#include "thumbnailer.h"
+#include "thumbservice.h"
 
 // The phone's folders and the files the app opens (videos, audio, pictures),
 // for the in-app file browser that replaces Android's pickers, slow to open.
@@ -77,10 +77,9 @@ class FileBrowser : public QAbstractListModel {
     kExpandedRole,  // A folder opened in place.
     // A folder's media files, worded ("3 files"); empty while unknown.
     kCountRole,
-    // A file URL, or empty while there is none: made (Thumbnailer) once a
-    // row asks for it, so only for the files on screen.
+    // image://thumb/… (ThumbService), loaded only by the frames on screen.
     kThumbnailRole,
-    kAspectRole,    // The thumbnail's width / height; 0 while unknown.
+    kAspectRole,    // Width / height (ThumbService's page table); 0 unknown.
     kExtRole,       // "mp4"...; empty for a folder.
     kDurationRole,  // In ms; -1 while unknown.
   };
@@ -150,12 +149,6 @@ class FileBrowser : public QAbstractListModel {
     int depth = 0;
     bool expanded = false;
   };
-  // What is known of a file's picture, kept by URL across listings.
-  struct Facts {
-    QUrl thumbnail;
-    double aspect = 0;
-    qint64 duration_ms = -1;
-  };
 
  signals:
   void folderChanged();
@@ -168,7 +161,7 @@ class FileBrowser : public QAbstractListModel {
   // Lists folder on a worker thread; listed() takes the result.
   void list(const QUrl& folder);
   void listed(const QUrl& folder, bool ok, const QList<Node>& nodes,
-              const QHash<QUrl, Facts>& facts, quint64 generation);
+              quint64 generation);
   // The flat list again from the listings, applied as the fewest row
   // changes, so the view keeps its place.
   void rebuild();
@@ -181,8 +174,9 @@ class FileBrowser : public QAbstractListModel {
   void checkAccess();
   // Back from the picker: Termux's tree, if it was granted.
   void checkTermux();
-  void thumbnailReady(const QUrl& source, const QString& file,
-                      qint64 duration_ms, double aspect);
+  // ThumbService learnt the shapes or lengths of sources.
+  void factsChanged(const QList<QUrl>& sources);
+  static ThumbService::Facts factsOf(const QUrl& url);
 
   QString storage_;  // The phone's shared storage, or the home folder.
   QUrl folder_;
@@ -201,15 +195,12 @@ class FileBrowser : public QAbstractListModel {
   QHash<QUrl, QList<Node>> listings_;  // By folder.
   QSet<QUrl> expanded_;
   QList<Node> rows_;
-  mutable QHash<QUrl, Facts> facts_;
   quint64 generation_ = 0;  // A listing for an older folder on show is late.
   QSet<QUrl> listing_;      // Folders being listed.
   QThreadPool pool_;
   QFileSystemWatcher watcher_;
   QSet<QUrl> changed_;  // Folders the watcher saw change, listed in a moment.
   QTimer changed_timer_;
-  mutable Thumbnailer thumbnailer_;
-  mutable QSet<QUrl> asked_;  // Thumbnails requested.
 };
 
 #endif  // FILEBROWSER_H
