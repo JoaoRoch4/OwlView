@@ -15,6 +15,7 @@
 ## Restrições globais
 
 - Versões iguais no celular, na nuvem e no PC: Qt `6.12.0`, NDK `29.0.14206865`, build-tools `37.0.0`, plataforma `android-37.1`, JDK `25`, AGP `9.4.1`, Gradle `9.8.1`, BOM do Kotlin `2.4.21`, OpenSSL da KDAB no commit `b71f1470962019bd89534a2919f5925f93bc5779`, clang-format `21.1.8` (o do Termux).
+- **Compilador: clang em tudo** (pedido do usuário, 2026-10-20). No Android é o do NDK; no Linux desktop, o clang do sistema com a **libstdc++** (não a libc++): os binários do Qt `gcc_64` foram compilados contra a libstdc++, e misturar as duas quebra a ABI. O `gcc_64` é só o nome da pasta do Qt.
 - Os scripts do projeto ficam no projeto (`setupPc.py` e `buildPc.py` na raiz) e usam só a biblioteca padrão do Python. Os testes ficam em `tests/` e rodam com `python3 -m unittest discover -s tests -v`.
 - Nunca ligar ou desligar a depuração sem fio (derruba o Shizuku), nunca `adb kill-server` no servidor da porta 5037, nunca o instalador do Android, nunca desinstalar o app (apaga a playlist, as posições e os ajustes).
 - A `debug.keystore` nunca vai para o GitHub nem para o `claude-storage`.
@@ -109,6 +110,8 @@ def test_pc_max_flags(self):
 def test_linux_ci(self):
     eff = effective("linux-ci")
     self.assertEqual(eff["binaryDir"], "${sourceDir}/build-linux-ci")
+    self.assertEqual(eff["cacheVariables"]["CMAKE_C_COMPILER"], "clang")
+    self.assertEqual(eff["cacheVariables"]["CMAKE_CXX_COMPILER"], "clang++")
     self.assertEqual(eff["cacheVariables"]["VCPKG_TARGET_TRIPLET"], "x64-linux")
     self.assertEqual(eff["cacheVariables"]["CMAKE_PREFIX_PATH"], "$env{QT_ROOT_DIR}")
 
@@ -132,7 +135,7 @@ Esperado: os testes dos presets novos falham com `KeyError` ou `StopIteration`. 
 - **`android-ci`** herda dele e fica só com o que é da nuvem: `binaryDir`, `environment`, `CMAKE_BUILD_TYPE`, o chainload, `QT_HOST_PATH`, `QT_HOST_PATH_CMAKE_DIR`, o triplet de destino e `QT_ANDROID_ABIS`.
 - **`pc-qt-arm64` e `pc-qt-x86_64`** (ocultos) levam o chainload, `QT_HOST_PATH: $env{QT_BASE}/gcc_64`, `QT_HOST_PATH_CMAKE_DIR: $env{QT_BASE}/gcc_64/lib/cmake`, o triplet e a ABI.
 - **Os presets do PC** herdam `["android-x64-host", "pc-qt-…"]`. Os `-debug` herdam do respectivo sem `-debug` e trocam só o `binaryDir` e o `CMAKE_BUILD_TYPE`. O `pc-android-max` desliga o `CMAKE_EXPORT_COMPILE_COMMANDS`, como o `android-max`.
-- **`linux-ci`:** Ninja, `Release`, a toolchain do vcpkg, `x64-linux` como host e destino, `CMAKE_PREFIX_PATH: $env{QT_ROOT_DIR}`.
+- **`linux-ci`:** Ninja, `Release`, `CMAKE_C_COMPILER: clang`, `CMAKE_CXX_COMPILER: clang++`, a toolchain do vcpkg, `x64-linux` como host e destino, `CMAKE_PREFIX_PATH: $env{QT_ROOT_DIR}`. O vcpkg compila as bibliotecas com o mesmo compilador, porque o triplet `x64-linux` usa o `CC`/`CXX` que o CMake recebe.
 - **No `.gitignore`:** `build-debug/`, `build-emulator/`, `build-emulator-debug/`, `build-linux-ci/`.
 
 - [ ] **Passo 4: Rodar e ver passar**
@@ -173,7 +176,8 @@ Num workflow próprio: se ficasse no `build-apk.yml`, uma falha do job `linux` t
   - `pip install clang-format==21.1.8`;
   - `git ls-files '*.c' '*.cc' '*.cpp' '*.cxx' '*.h' '*.hh' '*.hpp' | grep -v '^third_party/' | xargs clang-format --dry-run --Werror`.
 - **Job `linux`** (`ubuntu-24.04`, `timeout-minutes: 60`):
-  - checkout e `apt-get install ninja-build libgl-dev libegl-dev libxkbcommon-dev libvulkan-dev libfontconfig1-dev`;
+  - checkout e `apt-get install ninja-build libgl-dev libegl-dev libxkbcommon-dev libvulkan-dev libfontconfig1-dev libstdc++-14-dev`;
+  - o clang estável mais recente pelo script do apt.llvm.org (`wget -qO- https://apt.llvm.org/llvm.sh | sudo bash`), com `clang` e `clang++` apontando para ele (`update-alternatives`), e `clang++ --version` no log. A `libstdc++-14-dev` dá ao clang a biblioteca padrão mais nova do Ubuntu 24.04 para o C++23;
   - `jurplel/install-qt-action@v4` com `version: '6.12.0'`, `host: linux`, `target: desktop`, `arch: linux_gcc_64`, `modules: qtmultimedia qtimageformats qtshadertools`, `aqtversion: '>=3.3'`, `cache: true`;
   - o mesmo passo "vcpkg" do `build-apk.yml`;
   - cache do vcpkg com a chave `vcpkg-x64-linux-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}`, mesmos `VCPKG_BINARY_SOURCES` e `VCPKG_DISABLE_METRICS`;
@@ -592,7 +596,7 @@ git commit -m "buildPc.py: build, install and open from the PC" -- buildPc.py te
 - [ ] **Passo 1: Configurar o Qt Creator**
 
 - **Preferences → SDKs → Android:** JDK `/usr/lib/jvm/java-25-openjdk`, SDK `~/Android/Sdk`, NDK `29.0.14206865`.
-- **Preferences → Kits:** conferir que existem os kits Android arm64-v8a e x86_64 do Qt 6.12.0, e o Desktop gcc_64.
+- **Preferences → Kits:** conferir que existem os kits Android arm64-v8a e x86_64 do Qt 6.12.0 (clang do NDK), e o Desktop do Qt 6.12.0 com o compilador trocado para o **Clang** do sistema (C e C++), não o GCC.
 - **Abrir o projeto e importar os presets** `pc-android`, `pc-android-debug`, `pc-emulator` e `pc-emulator-debug`.
 - **Em Projects → Build → Build Android APK:** *Sign package* com `~/.android/debug.keystore`, senha `android`, alias `androiddebugkey`.
 

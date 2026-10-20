@@ -84,7 +84,7 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
 **Fedora** (a versão estável mais recente) com **KDE Plasma**, **32 GB** de RAM e SSD NVMe com espaço de sobra (questionário).
 
 - **Pacotes do sistema:**
-  - `cmake`, `ninja-build`, `clang`, `clang-tools-extra` (o clangd e o clang-format do PC; a regra de não instalar esse pacote vale só para o container proot);
+  - `cmake`, `ninja-build`, `clang` (o **compilador de todos os builds**, pedido do usuário: no Linux desktop, com a libstdc++, porque os binários do Qt `gcc_64` usam a libstdc++; o `gcc_64` é só o nome da pasta do Qt), `clang-tools-extra` (o clangd e o clang-format do PC; a regra de não instalar esse pacote vale só para o container proot);
   - `git`, `gh`, `python3`, `rsync`, `java-25-openjdk-devel`;
   - o grupo `@virtualization`, com o usuário no grupo `kvm`;
   - as regras udev do adb;
