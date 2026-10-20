@@ -75,9 +75,10 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
 **Já decidido para C:** o propósito é **continuar usando o Claude Code do jeito de hoje** (Termux e Fedora), no PC (questionário). O build do Termux (`buildApk.py`) continua mantido, para o celular e para a fase C. O emulador num PC x86_64 só é rápido com imagens x86_64. O Termux e o Fedora serão x86_64, reinstalados pelo `install.sh` do `claude-termux-dnf` (adaptado). O rootfs aarch64 atual não é copiado.
 
 **Já decidido para F (Windows):**
-- **Decodificador LAV** (pedido de 2026-10-20). O LAV Video é um filtro DirectShow, feito sobre o FFmpeg, com DXVA2, D3D11 e NVDEC (o usuário mantém um fork em `JoaoRoch4/LAVFilters`, ao lado do `MediaPlayerMPC`). O Qt Multimedia no Windows usa o FFmpeg ou o Media Foundation, não o DirectShow, então usar o LAV de verdade é um motor de reprodução próprio no Windows, montando um grafo DirectShow como o MPC-HC. O documento da F decide entre isso e os aceleradores equivalentes do próprio FFmpeg (`d3d11va`, `cuda`).
+- **Vulkan também no Windows, o mesmo motor do Linux** (decisão do usuário em 2026-10-20: "vamos deixar mais unificado, senão vai ficar muito difícil de programar"). O Qt Quick desenha em Vulkan pelo RHI, e o vídeo vem do mesmo FFmpeg da fase B, com os mesmos decodificadores à escolha: Vulkan Video (o dispositivo `vulkan` do FFmpeg, cujo quadro já nasce como imagem Vulkan) ou NVDEC (`cuda`), mais software. Assim, Linux e Windows diferem só no que é do sistema (caminhos, SMB nativo), não na reprodução nem na interface.
+- **O LAV sai do plano** pelo mesmo motivo. Ele é um filtro DirectShow que entrega quadros DXVA2/D3D11: usá-lo exigiria um motor de reprodução próprio no Windows (um grafo DirectShow, como o MPC-HC) e passar cada quadro D3D11 para o Vulkan por memória compartilhada (`VK_KHR_external_memory_win32`), um segundo caminho só para o Windows. Antes ele era o decodificador da F (pedido de 2026-10-20; o usuário mantém um fork em `JoaoRoch4/LAVFilters`, ao lado do `MediaPlayerMPC`).
 - **SMB nativo:** o Windows abre `\\pc\compartilhamento` como um caminho comum, então o lugar SMB no Windows não precisa de biblioteca.
-- A API gráfica no Windows é D3D11 ou D3D12, mais um caso para a escolha por plataforma no `main.cpp`.
+- A API gráfica no Windows é Vulkan, como no Linux (era D3D11 ou D3D12 até 2026-10-20); só o Android fica no OpenGL ES, por causa do `ExternalOES` do MediaCodec.
 
 ## 1. O que é instalado no PC
 
