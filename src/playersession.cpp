@@ -237,6 +237,13 @@ PlayerSession::PlayerSession(QObject* parent)
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
           [this](Qt::ApplicationState state) {
             if (state == Qt::ApplicationActive) return;
+            // Qt's loops keep running in the background (the manifest's
+            // background_running, for downloads and conversions): playback
+            // stops there as it did when they froze.
+            if (state == Qt::ApplicationSuspended && player_ &&
+                player_->playbackState() == QMediaPlayer::PlayingState) {
+              player_->pause();
+            }
             notePosition();
             savePositions();
             positions_file_.flush();

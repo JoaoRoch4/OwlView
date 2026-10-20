@@ -80,6 +80,19 @@
             <meta-data
                 android:name="android.app.arguments"
                 android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+
+            <!-- Qt's event loops keep running in the background. By default
+                 Qt stops every one of them once the app is suspended
+                 (QAndroidEventDispatcherStopper), read once at start, so a
+                 download or a conversion went on in its own thread while
+                 everything it hands to the GUI thread (progress, the
+                 notification, finishing the file, the next step) waited for
+                 the app to come back (the user's report, 2026-10-20).
+                 PlayerSession pauses playback on suspend instead, as the
+                 frozen loops did. -->
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
         </activity>
 
         <!-- Keeps the app alive, with a progress notification, while yt-dlp
