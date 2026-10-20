@@ -205,7 +205,9 @@ target_sources(qjxl PRIVATE
 )
 target_include_directories(qjxl PRIVATE ${JXL_STATIC_INCLUDE_DIRS})
 target_compile_options(qjxl PRIVATE ${JXL_STATIC_CFLAGS_OTHER})
-target_link_directories(qjxl PRIVATE ${JXL_STATIC_LIBRARY_DIRS})
+# PUBLIC: qjxl is static, so the -l flags reach the app's link, and the
+# folder they are in must too.
+target_link_directories(qjxl PUBLIC ${JXL_STATIC_LIBRARY_DIRS})
 target_link_libraries(qjxl PRIVATE Qt6::Gui ${JXL_STATIC_LIBRARIES})
 
 qt_add_plugin(qraw STATIC
