@@ -572,6 +572,9 @@ ApplicationWindow {
     // The Downloads tab's, and "Download" in the item menu's.
     DownloadManager {
         id: downloadManager
+
+        // Past the hardware decoder: a conversion offered, once measured.
+        onSaved: file => reduceManager.offerIfHeavy(file)
     }
 
     // Videos past the hardware decoder reduced to 1080p (C++): the
@@ -580,6 +583,9 @@ ApplicationWindow {
         id: reduceManager
 
         session: session
+        onHeavyFileFound: (source, summary) => {
+            reducePrompt.offerDownloaded(source, fileOps.fileName(source), summary)
+        }
     }
 
     ReducePrompt {
@@ -609,6 +615,22 @@ ApplicationWindow {
         function onOpened(url: url) {
             root.closeOverlays()
             session.open(url)
+        }
+
+        // The share sheet's "Download video".
+        function onDownloadRequested(link: string) {
+            root.downloadShared(link)
+        }
+    }
+
+    // A link shared to "Download video": queued, and the screen handed back
+    // to the app it came from while it downloads in the background.
+    function downloadShared(link: string) {
+        if (link.length > 0 && downloadManager.download(link)) {
+            OpenWith.returnToSender(qsTr("Downloading %1").arg(link))
+        } else {
+            errorPopup.errorMsg = qsTr("What was shared holds no link to download.")
+            errorPopup.open()
         }
     }
 
@@ -784,6 +806,11 @@ ApplicationWindow {
         }
         if (browse) {
             root.showBrowser()
+        }
+        // Started by the share sheet's "Download video".
+        const shared = OpenWith.startDownload()
+        if (shared.length > 0) {
+            root.downloadShared(shared)
         }
     }
 }

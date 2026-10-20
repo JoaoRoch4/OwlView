@@ -4,6 +4,7 @@
 
 #include <QFileInfo>
 #include <QPointer>
+#include <QRegularExpression>
 #include <QString>
 
 #include "filebrowser.h"
@@ -79,6 +80,54 @@ void onOpened(JNIEnv* env, jclass, jstring uri) {
       Qt::QueuedConnection);
 }
 
+// Java's PlayerActivity.shared(String, boolean): a link shared from another
+// app, on Android's main thread.
+void onShared(JNIEnv* env, jclass, jstring text, jboolean download) {
+  QString shared;
+  if (text) {
+    const char* chars = env->GetStringUTFChars(text, nullptr);
+    shared = QString::fromUtf8(chars);
+    env->ReleaseStringUTFChars(text, chars);
+  }
+  const QString link = OpenWith::linkIn(shared);
+  QMetaObject::invokeMethod(
+      qApp,
+      [link, download] {
+        if (!instance) return;
+        if (download) {
+          emit instance->downloadRequested(link);
+        } else if (!link.isEmpty()) {
+          emit instance->opened(QUrl(link));
+        }
+      },
+      Qt::QueuedConnection);
+}
+
+// The intent the app was started with, if it is a share (ACTION_SEND).
+QJniObject startShare() {
+  const QJniObject intent =
+      context().callObjectMethod("getIntent", "()Landroid/content/Intent;");
+  if (!intent.isValid() ||
+      intent.callObjectMethod("getAction", "()Ljava/lang/String;").toString() !=
+          QLatin1String("android.intent.action.SEND")) {
+    return QJniObject();
+  }
+  return intent;
+}
+
+bool isShareDownload(const QJniObject& intent) {
+  return QJniObject::callStaticMethod<jboolean>(kActivity, "isShareDownload",
+                                                "(Landroid/content/Intent;)Z",
+                                                intent.object());
+}
+
+QString sharedText(const QJniObject& intent) {
+  return QJniObject::callStaticObjectMethod(
+             kActivity, "sharedText",
+             "(Landroid/content/Intent;)Ljava/lang/String;", intent.object())
+      .toString();
+}
+
 #endif
 
 }  // namespace
@@ -88,9 +137,11 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
 #ifdef Q_OS_ANDROID
   static const bool registered = [] {
     QJniEnvironment env;
-    return env.registerNativeMethods(kActivity,
-                                     {{"opened", "(Ljava/lang/String;)V",
-                                       reinterpret_cast<void*>(onOpened)}});
+    return env.registerNativeMethods(
+        kActivity,
+        {{"opened", "(Ljava/lang/String;)V", reinterpret_cast<void*>(onOpened)},
+         {"shared", "(Ljava/lang/String;Z)V",
+          reinterpret_cast<void*>(onShared)}});
   }();
   Q_UNUSED(registered)
 #endif
@@ -100,6 +151,11 @@ OpenWith::~OpenWith() = default;
 
 QUrl OpenWith::startUrl() {
 #ifdef Q_OS_ANDROID
+  if (const QJniObject share = startShare(); share.isValid()) {
+    const QString link =
+        isShareDownload(share) ? QString() : linkIn(sharedText(share));
+    return link.isEmpty() ? QUrl() : QUrl(link);
+  }
   const QJniObject intent =
       context().callObjectMethod("getIntent", "()Landroid/content/Intent;");
   if (!intent.isValid() ||
@@ -134,4 +190,32 @@ QUrl OpenWith::resolve(const QUrl& url) {
   return !path.isEmpty() && file.isFile() && file.isReadable()
              ? QUrl::fromLocalFile(file.absoluteFilePath())
              : url;
+}
+
+QString OpenWith::startDownload() {
+#ifdef Q_OS_ANDROID
+  const QJniObject share = startShare();
+  if (!share.isValid() || !isShareDownload(share)) return QString();
+  return linkIn(sharedText(share));
+#else
+  return QString();
+#endif
+}
+
+QString OpenWith::linkIn(const QString& text) {
+  static const QRegularExpression link(
+      QStringLiteral(R"(https?://\S+)"),
+      QRegularExpression::CaseInsensitiveOption);
+  return link.match(text).captured();
+}
+
+void OpenWith::returnToSender(const QString& message) {
+#ifdef Q_OS_ANDROID
+  QJniObject::callStaticMethod<void>(
+      kActivity, "returnToSender",
+      "(Landroid/app/Activity;Ljava/lang/String;)V", context().object(),
+      QJniObject::fromString(message).object<jstring>());
+#else
+  Q_UNUSED(message)
+#endif
 }

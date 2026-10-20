@@ -488,6 +488,7 @@ void DownloadManager::finish(int id, const Outcome& outcome) {
   save();
   emit countsChanged();
   updateService();
+  if (entry->status == Done) emit saved(entry->file);
 }
 
 int DownloadManager::rowOf(int id) const {

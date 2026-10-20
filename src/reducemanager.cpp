@@ -400,6 +400,39 @@ bool ReduceManager::mayNeed(const QUrl& source) {
   return !vreduce::fits(facts.width, facts.height, facts.fps);
 }
 
+void ReduceManager::offerIfHeavy(const QUrl& source) {
+  if (!available() || !source.isLocalFile() ||
+      mediaKindOf(PlaylistModel::nameOf(source)) != MediaKind::kVideo ||
+      checkHeavy(source)) {
+    return;
+  }
+  // Measured in the background, from the metadata (ThumbService::want);
+  // factsChanged comes back here.
+  heavy_pending_.insert(source);
+  if (ThumbService* thumbs = ThumbService::instance()) thumbs->want({source});
+}
+
+bool ReduceManager::checkHeavy(const QUrl& source) {
+  const ThumbService* thumbs = ThumbService::instance();
+  if (!thumbs) return true;
+  const ThumbService::Facts facts = thumbs->facts(source);
+  if (facts.width <= 0 || facts.height <= 0 || facts.fps <= 0) {
+    return facts.tried != 0;  // Tried and unreadable: nothing to offer.
+  }
+  if (!vreduce::fits(facts.width, facts.height, facts.fps) &&
+      shouldAsk(source)) {
+    emit heavyFileFound(source, summary(facts.width, facts.height, facts.fps));
+  }
+  return true;
+}
+
+QString ReduceManager::summary(int width, int height, double fps) {
+  return tr("%1 × %2, %3 fps")
+      .arg(width)
+      .arg(height)
+      .arg(QLocale().toString(std::round(fps * 100) / 100, 'g', 4));
+}
+
 void ReduceManager::run() {
   for (;;) {
     Job job;
@@ -717,6 +750,9 @@ QUrl ReduceManager::pictureOf(const Entry& entry) {
 
 void ReduceManager::factsChanged(const QList<QUrl>& sources) {
   const QSet<QUrl> changed(sources.cbegin(), sources.cend());
+  heavy_pending_.removeIf([&](const QUrl& source) {
+    return changed.contains(source) && checkHeavy(source);
+  });
   for (int row = 0; row < entries_.size(); ++row) {
     if (!changed.contains(pictureOf(entries_.at(row)))) continue;
     emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});

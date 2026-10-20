@@ -110,10 +110,17 @@ class ReduceManager : public QAbstractListModel {
   // Whether the copy can go beside source or replace it: a local file. A
   // content:// URI has no folder to write in, only the own folder.
   Q_INVOKABLE static bool canPlaceBeside(const QUrl& source);
+  // A video just saved (a download): heavyFileFound once ThumbService has
+  // measured it, if it is past the hardware decoder and shouldAsk.
+  Q_INVOKABLE void offerIfHeavy(const QUrl& source);
+  // "3840 × 2160, 60 fps", for the prompt.
+  static QString summary(int width, int height, double fps);
 
  signals:
   void sessionChanged();
   void countsChanged();
+  // An offerIfHeavy video past the decoder; summary as summary() words it.
+  void heavyFileFound(const QUrl& source, const QString& summary);
 
  private:
   struct Entry {
@@ -157,9 +164,13 @@ class ReduceManager : public QAbstractListModel {
   void updateService();
   static QUrl pictureOf(const Entry& entry);
   void factsChanged(const QList<QUrl>& sources);
+  // An offerIfHeavy source: true once decided (measured, or no facts).
+  bool checkHeavy(const QUrl& source);
 
   QPointer<PlayerSession> session_;
   QList<Entry> entries_;
+  // offerIfHeavy's sources still waiting for ThumbService's facts.
+  QSet<QUrl> heavy_pending_;
   int next_id_ = 1;
   QHash<QString, QString> copies_;  // Original's URL → copy's path.
   QSet<QString> declined_;          // Originals' URLs.

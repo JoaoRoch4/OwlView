@@ -95,6 +95,9 @@ class DownloadManager : public QAbstractListModel {
  signals:
   void countsChanged();
   void qualityChanged();
+  // A download finished, saved as file (Main.qml offers a conversion when it
+  // is past the hardware decoder).
+  void saved(const QUrl& file);
 
  private:
   struct Entry {

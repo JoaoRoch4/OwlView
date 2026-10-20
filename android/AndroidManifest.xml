@@ -95,6 +95,35 @@
                 android:value="true" />
         </activity>
 
+        <!-- Android's share sheet (2026-10-20, the user's request): a link
+             shared from another app (YouTube, a browser) as two entries, both
+             PlayerActivity, told apart by the alias that started it
+             (PlayerActivity.java, src/openwith.cpp). "Download video" saves
+             it in the background (DownloadManager) and hands the screen
+             back; "Play video" opens the app and plays it. -->
+        <activity-alias
+            android:name="com.example.qtmediaplayer.ShareDownload"
+            android:targetActivity="com.example.qtmediaplayer.PlayerActivity"
+            android:label="Download video"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+        <activity-alias
+            android:name="com.example.qtmediaplayer.SharePlay"
+            android:targetActivity="com.example.qtmediaplayer.PlayerActivity"
+            android:label="Play video"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity-alias>
+
         <!-- Keeps the app alive, with a progress notification, while yt-dlp
              downloads (src/downloadmanager.cpp,
              android/src/com/example/qtmediaplayer/DownloadService.java). -->

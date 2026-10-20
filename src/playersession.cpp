@@ -9,7 +9,6 @@
 #include <QGuiApplication>
 #include <QImageIOHandler>
 #include <QImageReader>
-#include <QLocale>
 #include <QMediaMetaData>
 #include <QSettings>
 #include <QSize>
@@ -18,7 +17,6 @@
 #include <QVideoFrame>
 #include <QVideoSink>
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <map>
 #include <rfl/json.hpp>
@@ -680,11 +678,7 @@ void PlayerSession::readMetaData() {
       !reducer_->shouldAsk(source)) {
     return;
   }
-  emit heavyVideoOpened(source, tr("%1 × %2, %3 fps")
-                                    .arg(width)
-                                    .arg(height)
-                                    .arg(QLocale().toString(
-                                        std::round(fps * 100) / 100, 'g', 4)));
+  emit heavyVideoOpened(source, ReduceManager::summary(width, height, fps));
 }
 
 void PlayerSession::watchFrames() {

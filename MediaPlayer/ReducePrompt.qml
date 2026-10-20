@@ -20,15 +20,23 @@ Popup {
     property url source
     property string name
     property string summary
-    // It just opened (offer()), rather than the item menu (ask()).
+    // It just opened (offer()) or was just downloaded (offerDownloaded()),
+    // rather than the item menu (ask()).
     property bool justOpened: false
+    property bool downloaded: false
 
     function offer(source: url, name: string, summary: string) {
         root.source = source
         root.name = name
         root.summary = summary
         root.justOpened = true
+        root.downloaded = false
         root.open()
+    }
+
+    function offerDownloaded(source: url, name: string, summary: string) {
+        root.offer(source, name, summary)
+        root.downloaded = true
     }
 
     function ask(source: url, name: string) {
@@ -36,6 +44,7 @@ Popup {
         root.name = name
         root.summary = ""
         root.justOpened = false
+        root.downloaded = false
         root.open()
     }
 
@@ -77,8 +86,10 @@ Popup {
 
         Label {
             Layout.fillWidth: true
-            text: root.justOpened ? qsTr("Too heavy for the hardware decoder")
-                              : qsTr("Reduce to 1080p")
+            text: root.downloaded
+                  ? qsTr("Downloaded, but too heavy for the hardware decoder")
+                  : root.justOpened ? qsTr("Too heavy for the hardware decoder")
+                                    : qsTr("Reduce to 1080p")
             font.pixelSize: 18
             color: "white"
             wrapMode: Text.Wrap
@@ -130,7 +141,8 @@ Popup {
 
         Button {
             Layout.alignment: Qt.AlignRight
-            text: root.justOpened ? qsTr("Play it as it is") : qsTr("Cancel")
+            text: root.downloaded ? qsTr("Keep it as it is")
+                  : root.justOpened ? qsTr("Play it as it is") : qsTr("Cancel")
             flat: true
             onClicked: {
                 if (root.justOpened) {
