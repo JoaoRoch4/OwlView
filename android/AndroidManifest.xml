@@ -88,8 +88,8 @@
                  everything it hands to the GUI thread (progress, the
                  notification, finishing the file, the next step) waited for
                  the app to come back (the user's report, 2026-10-20).
-                 PlayerSession pauses playback on suspend instead, as the
-                 frozen loops did. -->
+                 Playback goes on in the background too, as the user wants
+                 (music; a floating window later). -->
             <meta-data
                 android:name="android.app.background_running"
                 android:value="true" />
