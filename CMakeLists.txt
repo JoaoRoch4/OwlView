@@ -238,9 +238,7 @@ endif()
 # Videos past the hardware decoder reduced to 1080p (ReduceManager): the
 # engine of VideoReducer (~/VideoReducer, MIT, LICENSES/MIT.txt) in
 # src/reduce/. Its size rule (probe.cpp) everywhere; the rest on Android only,
-# against the FFmpeg Qt Multimedia already puts in the APK (libavcodec
-# 63.1.101; the headers of FFmpeg 9.0.2, the same ABI, in third_party/ffmpeg)
-# and the NDK's MediaCodec (libmediandk, API 28+).
+# against the app's own FFmpeg (below) and the NDK's MediaCodec (libmediandk).
 add_library(vreduce_plan STATIC
     src/reduce/probe.hpp
     src/reduce/probe.cpp
@@ -270,14 +268,26 @@ if(ANDROID)
         src/reduce/scale.hpp
         src/reduce/scale.cpp
     )
-    target_include_directories(vreduce_core SYSTEM PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/third_party/ffmpeg/include)
+    # The app's own FFmpeg (2026-10-20): vcpkg's 9.0.2 (vcpkg.json, shared by
+    # the triplet), in place of the one Qt Multimedia ships, which is built
+    # without assembly (--disable-asm, Qt's install-ffmpeg-android.sh), for API
+    # 24, without dav1d, libvpx or libxml2. Same names and ABI (libavcodec 63),
+    # so Qt's FFmpeg plugin loads it unchanged: androiddeployqt copies the extra
+    # libs after Qt's own and overwrites them, being newer. With NEON assembly,
+    # AV1 (dav1d) and VP9 (libvpx) in software, DASH (libxml2) and OpenSSL
+    # built in for https.
+    set(app_ffmpeg "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
+    target_include_directories(vreduce_core SYSTEM PUBLIC "${app_ffmpeg}/include")
+    set(app_ffmpeg_libs)
     foreach(lib avcodec avformat avutil swscale swresample)
-        add_library(QtFFmpeg::${lib} SHARED IMPORTED)
-        set_target_properties(QtFFmpeg::${lib} PROPERTIES
-            IMPORTED_LOCATION "${QT6_INSTALL_PREFIX}/${QT6_INSTALL_LIBS}/lib${lib}.so")
-        target_link_libraries(vreduce_core PUBLIC QtFFmpeg::${lib})
+        add_library(AppFFmpeg::${lib} SHARED IMPORTED)
+        set_target_properties(AppFFmpeg::${lib} PROPERTIES
+            IMPORTED_LOCATION "${app_ffmpeg}/lib/lib${lib}.so")
+        target_link_libraries(vreduce_core PUBLIC AppFFmpeg::${lib})
+        list(APPEND app_ffmpeg_libs "${app_ffmpeg}/lib/lib${lib}.so")
     endforeach()
+    set_property(TARGET MediaPlayerApp APPEND PROPERTY
+        QT_ANDROID_EXTRA_LIBS ${app_ffmpeg_libs})
     target_link_libraries(vreduce_core PUBLIC vreduce_plan mediandk)
     target_link_libraries(MediaPlayerApp PRIVATE vreduce_core)
 endif()

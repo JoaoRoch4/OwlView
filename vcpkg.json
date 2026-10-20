@@ -32,6 +32,21 @@
     {
       "name": "libraw",
       "default-features": false
+    },
+    {
+      "name": "ffmpeg",
+      "default-features": false,
+      "platform": "android",
+      "features": [
+        "avcodec",
+        "avformat",
+        "swresample",
+        "swscale",
+        "dav1d",
+        "vpx",
+        "xml2",
+        "openssl"
+      ]
     }
   ]
 }
