@@ -31,11 +31,16 @@ qint64 residentMb() {
 // Hands the heap's freed pages back to the system.
 void purgeHeap() {
 #if defined(__BIONIC__)
+#if __ANDROID_API__ < 26
+  // Termux's own builds target API 24, whose headers hide mallopt.
+  return;
+#else
 #if defined(M_PURGE_ALL)
   // Android 14+: every arena; older ones say no, and M_PURGE does the rest.
   if (mallopt(M_PURGE_ALL, 0) == 1) return;
 #endif
   mallopt(M_PURGE, 0);
+#endif
 #elif defined(__GLIBC__)
   malloc_trim(0);
 #endif

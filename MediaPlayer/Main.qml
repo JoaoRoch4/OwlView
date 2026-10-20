@@ -5,7 +5,6 @@ import QtQuick
 import QtQuick.Window
 import QtQuick.Controls.Material
 import QtMultimedia
-import QtQuick.VectorImage
 import MediaControls
 import Config
 import io.qt.filenameprovider
@@ -343,16 +342,19 @@ ApplicationWindow {
                 asynchronous: true
             }
 
-            // An SVG as a Qt Quick scene: sharp at any size, its animations
-            // playing for as long as it shows.
-            VectorImage {
+            // An SVG (VectorPicture.qml), loaded only while one shows.
+            Loader {
+                id: vectorPicture
+
                 anchors.fill: parent
-                visible: session.imageVector
-                source: session.imageVector ? session.image : ""
-                fillMode: VectorImage.PreserveAspectFit
-                preferredRendererType: VectorImage.CurveRenderer
-                asynchronous: true
-                animations.loops: Animation.Infinite
+                active: session.imageVector
+                source: "VectorPicture.qml"
+            }
+            Binding {
+                target: vectorPicture.item
+                property: "source"
+                value: session.image
+                when: vectorPicture.status === Loader.Ready
             }
         }
 

@@ -36,6 +36,7 @@ qt_add_qml_module(MediaPlayer
         "PinchZoom.qml"
         "ReducePrompt.qml"
         "ReductionsView.qml"
+        "VectorPicture.qml"
     RESOURCES
         "icons/Shadow.png"
         # Material Icons (Apache-2.0), white, for the item menu (ItemActions.qml).
