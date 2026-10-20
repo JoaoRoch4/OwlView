@@ -1,7 +1,7 @@
 # Fase A: o QtMediaPlayer no PC novo
 
 - **Data:** 2026-10-19
-- **Situação:** as seções foram aprovadas na conversa. Alguns detalhes entraram só neste documento (a lista vai no pedido de revisão). O documento todo aguarda a revisão do usuário.
+- **Situação:** as seções foram aprovadas na conversa, e os pontos em aberto foram respondidos no questionário (`2026-10-19-pc-workflow-questionario.md`, respondido em 2026-10-20). Aguarda a aprovação final para o plano de implementação.
 - **Depois dele:** o plano de implementação, e a execução quando o PC chegar.
 
 ## Objetivo
@@ -33,7 +33,10 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
 | **B** | Versão para PC (Linux) do app | próprio, depois de A |
 | **C** | O ambiente atual (Termux, Fedora e Claude Code) dentro de um emulador no PC | próprio, depois de A |
 | **D** | O PC como servidor de vídeo: os vídeos do disco do PC recodificados (NVDEC → NVENC, 1080p H.264) e transmitidos em HLS para o celular | próprio, depois do spike de B |
-| **E** | SMB no app, como o VLC: navegar e tocar os compartilhamentos do PC (ou de qualquer servidor SMB) direto pelo celular | próprio; não depende do PC e pode vir antes |
+| **E** | SMB no app, como o VLC: navegar e tocar os compartilhamentos do PC direto pelo celular | próprio; não depende do PC |
+| **F** | Port para Windows | próprio, ordem a definir |
+
+**Ordem** (questionário): A (com o job `linux` na nuvem), B, C, D, E. A F ainda não tem lugar na fila.
 
 **Já decidido para B:**
 - Todo uso de JNI fica atrás de `#ifdef Q_OS_ANDROID`. Hoje os 16 arquivos de `src/` que usam JNI entram em todo build e já têm guardas (o `framegrabber.cpp` inteiro está num `#ifdef … #else` com uma versão vazia), e o build do Termux, que é Linux sem Java, compila.
@@ -50,16 +53,18 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
     - se o quadro decodificado pelo CUDA chega a uma textura Vulkan sem passar pela CPU, ou se é copiado;
     - como o mesmo vídeo 4K60 se sai no mpv (`--hwdec=nvdec`, `--gpu-api=vulkan`, ambos maduros).
 
-    O resultado decide entre o Qt Multimedia e o mpv como motor no PC.
+    O resultado decide entre o Qt Multimedia e o mpv como motor no PC, e o yt-dlp vem junto: com o mpv, o `ytdl_hook` (HD); com o Qt Multimedia, o yt-dlp em Python.
+  - **Decodificador escolhido pelo usuário** (pedido de 2026-10-20): NVDEC, Vulkan Video, VAAPI ou software, numa opção do app, com "automático" como padrão. O spike mede os três por hardware: no FFmpeg são os dispositivos `cuda`, `vulkan` e `vaapi` (na NVIDIA, o VAAPI passa pelo `nvidia-vaapi-driver`, que traduz para o NVDEC); no mpv, `--hwdec=nvdec`, `vulkan` e `vaapi`.
+  - **Áudio no Linux** (pedido de 2026-10-20): **surround virtual** para fones, ou seja, 5.1 e 7.1 convertidos para estéreo binaural por HRTF (o filtro `sofalizer` do FFmpeg, ou o do mpv por `--af=lavfi=[sofalizer]`, com um arquivo SOFA), e **Dolby Atmos**. Sobre o Atmos, o que se sabe: o FFmpeg decodifica o E-AC-3 e o TrueHD, mas só a base de canais (5.1 ou 7.1), não os objetos do Atmos, que são proprietários. O Atmos completo só chega a um receptor (AVR) por HDMI em *passthrough* (o mpv faz isso com `--audio-spdif=eac3,truehd`), e o "Dolby Atmos para fones" é um produto da Dolby que não existe para Linux. A conferir no spike: o que o PipeWire do PC oferece de passthrough e de espacialização.
   - O `MediaInfo` nomeia o decodificador pelos nomes do MediaCodec. No PC ele passa a dizer NVDEC/CUDA ou software.
   - **No PC a pergunta "reduzir?" ao abrir um vídeo pesado não aparece.** A RTX 3060 decodifica 4K60 com folga, e o limite de 1080p60 (`vreduce::fits`) é o do decodificador do celular. O `heavyVideoOpened` e o `ReduceManager::shouldAsk` passam a valer só no Android.
-  - Com o NVENC, o motor de redução poderia rodar no PC (decodificar pelo NVDEC, codificar com `h264_nvenc`) trocando só o `encode_mediacodec.cpp` por um codificador FFmpeg. O uso seria **converter vídeos para o celular**, muito mais rápido do que no próprio celular, e não tocar no PC. Fica para decidir na fase B.
+  - **A redução no PC serve só para converter vídeos para o celular** (questionário), muito mais rápido do que no próprio celular: decodifica pelo NVDEC e codifica com `h264_nvenc`, trocando só o `encode_mediacodec.cpp` por um codificador FFmpeg.
 
-**Já decidido para D:** os vídeos ficam no disco do PC. O celular os assiste pela rede, recodificados no PC para o que o decodificador do celular toca (1080p60 H.264, cerca de 8 Mbit/s em vez dos 50 ou mais do original) e servidos em HLS, que o FFmpeg do Qt no Android tem (DASH não). Falta escolher entre o Jellyfin no PC (pronto, com transcodificação por NVENC; o app vira um cliente da API dele, com um lugar "PC" no navegador de arquivos) e um servidor próprio pequeno (lista pastas por HTTP e chama o FFmpeg nativo com `h264_nvenc` e `-f hls`). A recomendação inicial é o Jellyfin, porque evita escrever um servidor de transcodificação. Restrito à rede local, com token.
+**Já decidido para D:** os vídeos ficam no disco do PC. O celular os assiste pela rede, recodificados no PC para o que o decodificador do celular toca (1080p60 H.264, cerca de 8 Mbit/s em vez dos 50 ou mais do original) e servidos em HLS, que o FFmpeg do Qt no Android tem (DASH não). **Servidor próprio, pequeno, integrado ao app** (questionário; o Jellyfin ficou de fora): lista as pastas do PC por HTTP e, ao pedir um vídeo, chama o FFmpeg nativo com `h264_nvenc` e `-f hls`. No celular, um lugar "PC" no navegador de arquivos. Restrito à rede local, com token.
 
-**Já decidido para E:** o app ganha um lugar SMB no navegador de arquivos, para tocar os vídeos de um compartilhamento sem copiar, como o VLC. Vídeos até 1080p60 tocam direto; os mais pesados continuam esbarrando no decodificador do celular, e para eles serve a fase D. **Protocolo: SMB 3.1.1 com criptografia** (pedido do usuário): as duas bibliotecas abaixo falam 3.1.1 (a smbj traz o 3.1.1 entre os dialetos e cifra com `withEncryptData(true)`, que vem desligado; a libsmb2 cifra desde a 4.0, com `smb3_set_seal`), e o AES-GCM usa as instruções de AES dos núcleos do celular. **Uma biblioteca por plataforma** (decisão do usuário), cada uma atrás do seu `#ifdef`:
+**Já decidido para E:** o app ganha um lugar SMB no navegador de arquivos, para tocar os vídeos de um compartilhamento sem copiar, como o VLC. **O único servidor é o PC**, com usuário e senha (questionário). Vídeos até 1080p60 tocam direto; os mais pesados continuam esbarrando no decodificador do celular, e para eles serve a fase D. **Protocolo: SMB 3.1.1 com criptografia** (pedido do usuário): as duas bibliotecas abaixo falam 3.1.1 (a smbj traz o 3.1.1 entre os dialetos e cifra com `withEncryptData(true)`, que vem desligado; a libsmb2 cifra desde a 4.0, com `smb3_set_seal`), e o AES-GCM usa as instruções de AES dos núcleos do celular. **Uma biblioteca por plataforma** (decisão do usuário), cada uma atrás do seu `#ifdef`:
 - **Celular: smbj** (Apache-2.0) num `DocumentsProvider` em Kotlin dentro do app, que expõe o compartilhamento como árvore `content://`. Todo o app já trata árvores `content://` (o lugar Termux): listagem numa consulta, reprodução, miniaturas pelo `MediaMetadataRetriever`, redução pelo `QFile`, copiar e colar. Leitura com seek por `StorageManager.openProxyFileDescriptor`. Senha no Android Keystore e cifra com `withEncryptData(true)`. Outros apps também veem o compartilhamento no seletor do sistema. Seria o primeiro componente em Kotlin.
-- **Linux (com a fase B): libsmb2** (LGPL-2.1, a biblioteca do VLC; vcpkg 6.2, triplet `x64-linux`) em C++: um `QIODevice` para o `QMediaPlayer::setSourceDevice`, a listagem `smb://` no `FileBrowser`, as miniaturas pelo `FrameGrabber` do Linux (que a fase B escreve com o FFmpeg). Senha no chaveiro do sistema (libsecret ou KWallet) e cifra com `smb3_set_seal`. No PC ele serve para outros servidores (um NAS, outro PC), já que os vídeos do próprio PC são locais. Plano B sem código: os compartilhamentos que o desktop monta (GVFS, KIO).
+- **Linux (com a fase B): libsmb2** (LGPL-2.1, a biblioteca do VLC; vcpkg 6.2, triplet `x64-linux`) em C++: um `QIODevice` para o `QMediaPlayer::setSourceDevice`, a listagem `smb://` no `FileBrowser`, as miniaturas pelo `FrameGrabber` do Linux (que a fase B escreve com o FFmpeg). Senha no chaveiro do sistema (libsecret ou KWallet) e cifra com `smb3_set_seal`. Como o único servidor é o próprio PC, cujos vídeos são locais para ele, o SMB no app do Linux não tem uso por enquanto e fica para quando houver outro servidor. **A libsmb2 só entra depois de uma correção dos CVEs** (questionário). Plano B sem código: os compartilhamentos que o desktop monta (GVFS, KIO).
 - **Versões (pesquisa de 2026-10-19):**
   - o SMB 3.1.1 continua sendo o dialeto mais alto, também no Windows Server 2025. A novidade recente é o transporte QUIC (SMB over QUIC), não um dialeto novo;
   - **smbj 0.15.0** (2026-08-22): dialetos até 3.1.1, cifra a ligar. Não foi encontrado suporte a QUIC;
@@ -67,11 +72,16 @@ Quando o PC novo chegar (Ryzen 9 5900XT, x86_64, Linux), o projeto passa a ser f
   - **Samba 4.24** (2026-03-18) no servidor: SMB3_11 e cifra, e desde a 4.23 SMB3 sobre QUIC (`server smb transports = +quic`). Como nenhum dos dois clientes do app fala QUIC, o acesso de fora de casa continua dependendo de VPN.
 - **Em comum:** o lugar SMB e a lista de servidores em QML, e o modelo em C++ com os servidores salvos. Só a parte que fala o protocolo muda.
 
-**Já decidido para C:** o emulador num PC x86_64 só é rápido com imagens x86_64. O Termux e o Fedora serão x86_64, reinstalados pelo `install.sh` do `claude-termux-dnf` (adaptado). O rootfs aarch64 atual não é copiado.
+**Já decidido para C:** o propósito é **continuar usando o Claude Code do jeito de hoje** (Termux e Fedora), no PC (questionário). O build do Termux (`buildApk.py`) continua mantido, para o celular e para a fase C. O emulador num PC x86_64 só é rápido com imagens x86_64. O Termux e o Fedora serão x86_64, reinstalados pelo `install.sh` do `claude-termux-dnf` (adaptado). O rootfs aarch64 atual não é copiado.
+
+**Já decidido para F (Windows):**
+- **Decodificador LAV** (pedido de 2026-10-20). O LAV Video é um filtro DirectShow, feito sobre o FFmpeg, com DXVA2, D3D11 e NVDEC (o usuário mantém um fork em `JoaoRoch4/LAVFilters`, ao lado do `MediaPlayerMPC`). O Qt Multimedia no Windows usa o FFmpeg ou o Media Foundation, não o DirectShow, então usar o LAV de verdade é um motor de reprodução próprio no Windows, montando um grafo DirectShow como o MPC-HC. O documento da F decide entre isso e os aceleradores equivalentes do próprio FFmpeg (`d3d11va`, `cuda`).
+- **SMB nativo:** o Windows abre `\\pc\compartilhamento` como um caminho comum, então o lugar SMB no Windows não precisa de biblioteca.
+- A API gráfica no Windows é D3D11 ou D3D12, mais um caso para a escolha por plataforma no `main.cpp`.
 
 ## 1. O que é instalado no PC
 
-Supõe Fedora, como o container. Outra distro só muda os comandos de pacote.
+**Fedora** (a versão estável mais recente) com **KDE Plasma**, **32 GB** de RAM e SSD NVMe com espaço de sobra (questionário).
 
 - **Pacotes do sistema:**
   - `cmake`, `ninja-build`, `clang`, `clang-tools-extra` (o clangd e o clang-format do PC; a regra de não instalar esse pacote vale só para o container proot);
@@ -80,12 +90,14 @@ Supõe Fedora, como o container. Outra distro só muda os comandos de pacote.
   - as regras udev do adb;
   - `openssh-server` e `samba`;
   - o driver proprietário da NVIDIA (RPM Fusion, `akmod-nvidia`) e o Vulkan. O emulador usa a GPU do PC para desenhar, e a fase B usa NVDEC e Vulkan.
-- **Qt 6.12.0 pelo `aqtinstall`** em `~/Qt`, a mesma ferramenta e os mesmos pacotes da nuvem:
-  - `linux_gcc_64`, que serve de host do Android e da fase B;
-  - `android_arm64_v8a` e `android_x86_64`, vindos de `all_os/android`;
-  - os módulos `qtmultimedia`, `qtimageformats` e `qtshadertools`;
-  - o Qt Creator mais recente, também pelo `aqt` (`tools_qtcreator`), com a extensão **MCP Server** ativada.
-- **Android Studio** estável mais recente. O SDK fica em `~/Android/Sdk`, compartilhado com o Qt Creator:
+- **Qt 6.12.0 pelo instalador oficial do Qt** (com conta Qt; escolha do usuário no questionário) em `~/Qt`:
+  - Desktop `gcc_64`, que serve de host do Android e da fase B;
+  - Android arm64-v8a e x86_64;
+  - os módulos Qt Multimedia, Qt Image Formats e Qt Shader Tools;
+  - o Qt Creator mais recente, do mesmo instalador, com a extensão **MCP Server** ativada.
+
+  A nuvem continua no `aqtinstall`. A versão do Qt tem de ser a mesma nos dois (a regra das versões em sintonia), e o Maintenance Tool do instalador é quem atualiza o PC.
+- **Android Studio** estável mais recente, instalado e atualizado pelo **JetBrains Toolbox**. O SDK fica em `~/Android/Sdk`, compartilhado com o Qt Creator:
   - a plataforma `android-37.1`, o build-tools `37.0.0` e o NDK `29.0.14206865` oficial (sem os remendos do Termux);
   - o platform-tools, o emulador e uma imagem x86_64 com Google APIs.
 
@@ -113,6 +125,7 @@ As versões ficam iguais às do celular e da nuvem, e sobem juntas (a regra das 
 - **Oculto, comum a todos os presets de Android:** gerador Ninja, a toolchain do vcpkg com o `qt.toolchain.cmake` encadeado, o build-tools `37.0.0` e o host triplet vindo do preset. O `android-ci` e o `android-ci-max` passam a herdar dele sem mudar de comportamento.
 - **`pc-android`:** celular, só `arm64-v8a`, `RelWithDebInfo` (APK depurável, com código otimizado e símbolos), em `build/`, onde o clangd e o qmlls o acham sem configuração.
 - **`pc-emulator`:** AVD, só `x86_64`, `RelWithDebInfo`, em `build-emulator/`. Fica num diretório separado porque trocar de ABI exige reconfigurar, e um APK com as duas ABIs levaria o FFmpeg x86_64 (cerca de 40 MB) para o celular à toa.
+- **`pc-android-debug`** e **`pc-emulator-debug`:** os mesmos em `Debug`, para depurar linha a linha (questionário: as duas opções), em `build-debug/` e `build-emulator-debug/`.
 - **`pc-android-max`:** o APK final, `Release`, `arm64-v8a`, com as otimizações do `android-max` (ThinLTO com cache, `-O3 -mtune=cortex-a73`, `--icf=all`, QML compilado para C++), em `build-max/`.
 - **`pc-linux`:** reservado para a fase B.
 
@@ -121,7 +134,7 @@ Os caminhos vêm de variáveis de ambiente: `QT_BASE` (`~/Qt/6.12.0`; os presets
 ### Qt Creator
 
 - **Kits:** os Qt para Android arm64 e x86_64 e o desktop, detectados em `~/Qt`. Em Preferences → SDKs → Android ficam o SDK, o NDK r29 e o JDK 25. Os presets aparecem como configurações de build.
-- **AVD:** criado no próprio Qt Creator (Preferences → Devices → Add → Android Device), com uma imagem x86_64 e Google APIs, API 37.
+- **AVDs:** criados no próprio Qt Creator (Preferences → Devices → Add → Android Device), com imagem x86_64, Google APIs e API 37. São dois (questionário): um com o perfil da tela do OPPO (720 × 1604) e um Pixel padrão.
 - **Assinatura:** no passo "Build Android APK", *Sign package* aponta para a `debug.keystore` copiada do celular.
 - **MCP:** a extensão MCP Server abre um servidor SSE em `127.0.0.1:3001`, registrado no `.mcp.json` do projeto como `qtcreator`. No celular, onde o Qt Creator não roda, a entrada só falha ao conectar. Ferramentas usadas: `list_build_configs`, `switch_build_config`, `build`, `get_build_status`, `list_issues`, `run_project` e `debug`. O MCP não escolhe dispositivo, não liga AVD e não lê o logcat: isso fica com o terminal.
 - **Não compilar o mesmo diretório ao mesmo tempo:** se o Qt Creator está compilando `build/`, o Claude Code usa `build-emulator/` ou espera (`get_build_status`).
@@ -130,7 +143,7 @@ Os caminhos vêm de variáveis de ambiente: `QT_BASE` (`~/Qt/6.12.0`; os presets
 
 Python só com a biblioteca padrão, dentro do projeto. Instala ou confere, nesta ordem:
 1. Os pacotes do sistema que faltam. Ele só imprime o `sudo dnf install …` e não roda `sudo` sozinho.
-2. O `aqtinstall` num venv próprio, e com ele o Qt e o Qt Creator.
+2. Se o Qt 6.12.0 (desktop, Android arm64 e x86_64, com os módulos) e o Qt Creator estão em `~/Qt`. Ele não instala o Qt, só aponta o que falta escolher no instalador oficial.
 3. Os pacotes do SDK pelo `sdkmanager`.
 4. Os clones do vcpkg e do OpenSSL da KDAB.
 5. O `environment.d`.
@@ -174,7 +187,7 @@ Python só com a biblioteca padrão, dentro do projeto, no espírito do `buildAp
 - **Mecanismo:** o CMake grava `android-build/qtmediaplayer-source.properties` com o caminho de `android/` na fonte. O `build.gradle` lê esse arquivo quando ele existe e, sem ele, usa as cópias, então a nuvem e o Termux continuam funcionando. O `build.gradle` fica só com a parte do template do Qt, e a re-sincronização a cada versão do Qt fica menor.
 - **Kotlin:**
   - o código novo do lado Android vai em `android/kotlin/`; o AGP 9 compila Kotlin sem plugin extra, o que é confirmado no primeiro dia;
-  - os cinco `.java` ficam como estão, e convertê-los é decisão à parte, quando forem mexidos;
+  - **os cinco `.java` são convertidos para Kotlin de uma vez** (questionário), como último passo da fase A, depois que o Android Studio estiver editando os arquivos reais: `PlayerActivity`, `ReduceService`, `DownloadService`, `TreePicker` e `YtDlpLines`. Os métodos que o C++ chama mantêm o nome e a assinatura JNI, e o `YtDlpLines` mantém o método nativo registrado por `registerNativeMethods`;
   - o Kotlin que o C++ chama usa `@JvmStatic` e `external fun`, para as assinaturas JNI ficarem iguais às de hoje.
 - **O ciclo:**
   - mudou só Java ou Kotlin: Run no Android Studio (Gradle com as bibliotecas C++ já prontas em `libs/`, assinado com a chave copiada) e instalação em segundos;
@@ -195,7 +208,7 @@ Python só com a biblioteca padrão, dentro do projeto, no espírito do `buildAp
 - **No emulador** (o Claude Code sozinho): interface, gavetas, menus, permissões e "Abrir com".
   - toques por `adb -s emulator-5554 shell input`, tela por `adb -s emulator-5554 exec-out screencap -p`, logcat;
   - capturar a tela do emulador é liberado, e a do celular continua pedindo confirmação;
-  - isso substitui os testes no Xvfb.
+  - os testes no Xvfb continuam também (questionário), para o build Linux (Termux:X11 hoje, a versão desktop na fase B).
 - **No celular:** o que o emulador não reproduz. Vídeo por hardware (`c2.qti`), a redução para 1080p, desempenho, calor, gestos reais e o ColorOS.
 - **O APK final:** `buildPc.py --max` no PC (ou, do celular, pelo SSH). O `buildApk.py --max-optimization` no próprio celular fica para quando o PC não estiver disponível.
 - **Testes automatizados:** continuam sem nenhum. Qt Quick Test seria um projeto à parte.
@@ -209,7 +222,7 @@ Python só com a biblioteca padrão, dentro do projeto, no espírito do `buildAp
   - o Claude Code do celular roda `rsync -a --delete` do clone do celular para **`~/QtMediaPlayer-celular`** no PC, sem `.git`, sem `build*/`, `.cache/`, `.qtcreator/` e sem os arquivos de trava e autosave do Emacs. Depois roda `ssh pc 'cd ~/QtMediaPlayer-celular && ./buildPc.py --phone'`;
   - o PC compila e instala no celular pelo adb Wi-Fi dele;
   - a pasta-espelho não é um clone git e pode ser apagada; o celular nunca escreve onde o usuário edita.
-- **Samba** (só SMB 3.1.1 e cifrado: `server min protocol = SMB3_11`, `server smb encrypt = required`): além da biblioteca de vídeos do PC, só leitura, que o SMB do app (fase E) vai tocar, um compartilhamento para o usuário navegar do celular (o File Manager+ fala SMB): uma pasta só de leitura com os APKs e uma pasta de entrada para vídeos de teste, restritas à rede local. O Samba não faz parte do build, porque o Android e o proot não montam SMB sem root.
+- **Samba** (só SMB 3.1.1 e cifrado: `server min protocol = SMB3_11`, `server smb encrypt = required`; restrito à rede local): **um compartilhamento só leitura com tudo o que o app abre** (vídeos, músicas e imagens; questionário), que o SMB do app (fase E) toca e que o usuário também navega pelo File Manager+. O Samba não faz parte do build, porque o Android e o proot não montam SMB sem root.
 - **`CLAUDE.md` do projeto:** ganha uma seção **PC** (presets `pc-*`, Qt Creator e MCP, Android Studio e `srcDirs`, `setupPc.py`, `buildPc.py`, SSH, emulador). As seções do Termux ficam, marcadas como "no celular".
 - **Memória do Claude:**
   - ela é guardada por máquina e por caminho, então a do PC começa vazia;
@@ -238,9 +251,8 @@ Python só com a biblioteca padrão, dentro do projeto, no espírito do `buildAp
 
 ## Riscos e pontos em aberto
 
-- **Memória RAM do PC** (não informada): Android Studio, Qt Creator, emulador e 32 compilações juntos pedem 32 GB ou mais. O `buildPc.py` limita os jobs pela memória livre.
-- **Distro:** o plano supõe Fedora.
-- **`RelWithDebInfo` nos presets do dia a dia:** a escolha é para o APK ser depurável. Se o Qt Creator preferir `Debug` para o depurador de QML, o preset muda.
+- **Memória (32 GB):** Android Studio, Qt Creator e um emulador ocupam por volta de 10 GB, o que deixa espaço para cerca de 16 compilações em paralelo, não 32. O `buildPc.py` limita os jobs pela memória livre.
+- **Qt pelo instalador oficial no PC e pelo `aqt` na nuvem:** duas fontes para a mesma versão; uma atualização tem de acontecer nos dois lados juntos.
 - **Kits Android a partir de presets no Qt Creator:** a documentação não confirma que funcionam sem ajuste (verificação 4).
 - **Assinatura do `rish pm install`** (Shizuku, usuário `shell`) diante da verificação de desenvolvedor: provavelmente isento como o ADB, sem fonte. Isso só importa no celular.
-- **Fora de casa:** o SSH é só da rede local. Uma VPN como o Tailscale fica fora deste plano.
+- **Fora de casa:** por enquanto só a rede local (questionário). O usuário tem o Proton VPN, mas até onde se sabe ele serve para sair para a internet, não para ligar o celular ao PC de casa; para isso seria Tailscale ou WireGuard até o PC. Fica para depois.
