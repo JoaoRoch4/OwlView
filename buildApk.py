@@ -17,7 +17,7 @@ Steps, each timed:
              toolchain than the preset's (CMake ignores a new one on an
              existing cache);
   vcpkg      vcpkg.json's libraries, built by Termux's vcpkg for the preset's
-             triplet (arm64-android with the NDK; arm64-termux for --termux)
+             triplet (arm64-android36 with the NDK; arm64-termux for --termux)
              into <build dir>/vcpkg_installed, when the manifest or the preset
              changed since the last install.
              The preset's toolchain (vcpkg.cmake) runs the same install at
@@ -88,12 +88,14 @@ TERMUX_PATH = f"PATH={PREFIX}/bin:/system/bin"
 JDK = Path(f"{PREFIX}/lib/jvm/java-25-openjdk")
 
 PACKAGE = "com.example.qtmediaplayer"
-ACTIVITY = f"{PACKAGE}/org.qtproject.qt.android.bindings.QtActivity"
+# The manifest's activity since Open with (2026-10-18), a QtActivity subclass.
+ACTIVITY = f"{PACKAGE}/.PlayerActivity"
 KEYSTORE = f"{TERMUX_HOME}/.android/debug.keystore"
 # In Download so that rish's shell can read it.
 SHARED_APK = Path("/storage/emulated/0/Download/_qtmediaplayer.apk")
 
-VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json")
+VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json",
+                "triplets/arm64-android36.cmake")
 # run-termux.sh's log, in Termux's $TMPDIR (the container's /tmp too).
 TERMUX_LOG = Path(f"{PREFIX}/tmp/qtmediaplayer.log")
 PREVIEW_LOG = Path(f"{PREFIX}/tmp/qmlpreview.log")  # qml-preview.sh's.
@@ -314,15 +316,19 @@ def vcpkg_install(target: Target) -> None:
     vcpkg = root / "vcpkg"
     triplet = variables["VCPKG_TARGET_TRIPLET"]
     host = variables["VCPKG_HOST_TRIPLET"]
-    overlay = Path(variables["VCPKG_OVERLAY_TRIPLETS"])
+    # A CMake list: the project's triplets/ and Termux's ~/vcpkg-triplets.
+    source = Path(__file__).resolve().parent
+    overlays = [Path(folder.replace("${sourceDir}", str(source)))
+                for folder in variables["VCPKG_OVERLAY_TRIPLETS"].split(";")]
     if not vcpkg.exists():
         raise Failure(f"no vcpkg at {vcpkg} (Termux's, built from source: "
                       "vcpkg_bootstrap in ~/.termux_env.sh)")
     for name in (triplet, host):
         if not any((folder / f"{name}.cmake").exists()
-                   for folder in (overlay, root / "triplets",
+                   for folder in (*overlays, root / "triplets",
                                   root / "triplets" / "community")):
-            raise Failure(f"no vcpkg triplet {name}: neither in {overlay} "
+            raise Failure(f"no vcpkg triplet {name}: neither in "
+                          f"{', '.join(map(str, overlays))} "
                           f"nor among vcpkg's own")
     inputs = [Path(name) for name in VCPKG_INPUTS if Path(name).exists()]
     stamp = target.vcpkg_stamp
@@ -341,7 +347,8 @@ def vcpkg_install(target: Target) -> None:
         code, _ = stream(termux(
             *environment, str(vcpkg), "install", f"--vcpkg-root={root}",
             f"--triplet={triplet}", f"--host-triplet={host}",
-            f"--overlay-triplets={overlay}", "--x-wait-for-lock",
+            *(f"--overlay-triplets={folder}" for folder in overlays),
+            "--x-wait-for-lock",
             f"--x-install-root={target.vcpkg_installed}"))
         if code != 0:
             raise Failure("vcpkg install failed (see the output above)")

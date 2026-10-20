@@ -10,7 +10,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia)
-# From vcpkg.json, built by Termux's vcpkg for arm64-android (the preset).
+# From vcpkg.json, built by Termux's vcpkg for arm64-android36 (the preset).
 find_package(fmt CONFIG REQUIRED)
 # Reads yt-dlp's JSON into a struct (LinkResolver).
 find_package(reflectcpp CONFIG REQUIRED)
@@ -116,6 +116,10 @@ set_target_properties(MediaPlayerApp PROPERTIES
     # (androiddeployqt would otherwise take the newest one installed);
     # androidx.core 1.19 needs 37 or later. The target SDK is Qt's default, 37.
     QT_ANDROID_COMPILE_SDK_VERSION "android-37.1"
+    # Android 16 ("Baklava") and later only, like the native code
+    # (ANDROID_PLATFORM and the vcpkg triplet arm64-android36 in the presets):
+    # the user's choice on 2026-10-20, the app being for their phone.
+    QT_ANDROID_MIN_SDK_VERSION 36
 )
 
 qt_add_qml_module(MediaPlayerApp

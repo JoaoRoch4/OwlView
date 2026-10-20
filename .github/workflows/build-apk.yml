@@ -6,7 +6,7 @@
 #
 # The same app as the phone's build, through the preset android-ci
 # (CMakePresets.json): Qt 6.12.0 for Android with the desktop Qt as its host,
-# NDK r29 (the phone's), vcpkg at the manifest's baseline (fmt, reflectcpp),
+# NDK r30 (the phone's), vcpkg at the manifest's baseline (fmt, reflectcpp),
 # KDAB's prebuilt OpenSSL.
 name: Build APK
 
@@ -24,6 +24,7 @@ on:
       - 'CMakePresets.json'
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
+      - 'triplets/**'
       - '.github/workflows/build-apk.yml'
 
 # A newer push makes an older build of the same branch pointless.
@@ -40,7 +41,7 @@ jobs:
     timeout-minutes: 75
     env:
       QT_VERSION: '6.12.0'
-      NDK_VERSION: '29.0.14206865'
+      NDK_VERSION: '30.0.16248370'
       # vcpkg's built libraries, kept between runs by actions/cache below.
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
@@ -64,7 +65,7 @@ jobs:
 
       # The platform and build-tools CMakeLists.txt and the preset pin, as on
       # the phone.
-      - name: Android platform 37.1 and NDK r29
+      - name: Android platform 37.1 and NDK r30
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdk" --licenses >/dev/null
@@ -112,8 +113,8 @@ jobs:
         uses: actions/cache@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-arm64-android-ndk${{ env.NDK_VERSION }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json') }}
-          restore-keys: vcpkg-arm64-android-ndk${{ env.NDK_VERSION }}-
+          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'triplets/**') }}
+          restore-keys: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-
 
       # FFmpeg's https (and Qt's TLS) loads OpenSSL 3 at run time; Qt for
       # Android doesn't ship it. As on the phone (~/android_openssl).
