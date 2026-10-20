@@ -17,6 +17,9 @@
 
 // AVIF pictures (src/avifhandler.h), a static image format plugin.
 Q_IMPORT_PLUGIN(AvifPlugin)
+// JPEG XL (src/jxlhandler.h) and cameras' RAW photos (src/rawhandler.h).
+Q_IMPORT_PLUGIN(JxlPlugin)
+Q_IMPORT_PLUGIN(RawPlugin)
 
 int main(int argc, char* argv[]) {
   QGuiApplication app(argc, argv);

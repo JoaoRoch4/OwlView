@@ -24,6 +24,14 @@
       "features": [
         "dav1d"
       ]
+    },
+    {
+      "name": "libjxl",
+      "default-features": false
+    },
+    {
+      "name": "libraw",
+      "default-features": false
     }
   ]
 }

@@ -1,0 +1,14 @@
+{
+    "Keys": [ "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "srf", "sr2",
+              "raf", "orf", "rw2", "rwl", "pef", "srw", "raw", "3fr", "erf",
+              "kdc", "dcr", "mrw", "x3f", "iiq", "mos", "mef" ],
+    "MimeTypes": [ "image/x-adobe-dng", "image/x-canon-cr2",
+                   "image/x-canon-cr3", "image/x-canon-crw",
+                   "image/x-nikon-nef", "image/x-nikon-nrw",
+                   "image/x-sony-arw", "image/x-sony-srf", "image/x-sony-sr2",
+                   "image/x-fuji-raf", "image/x-olympus-orf",
+                   "image/x-panasonic-rw2", "image/x-panasonic-rw",
+                   "image/x-pentax-pef", "image/x-kodak-kdc",
+                   "image/x-kodak-dcr", "image/x-minolta-mrw",
+                   "image/x-sigma-x3f", "image/x-kde-raw" ]
+}

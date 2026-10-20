@@ -15,8 +15,9 @@ namespace {
 // by itself. Qt's own (BMP, PNG, JPEG, GIF, PBM/PGM/PPM, XBM/XPM), Qt Image
 // Formats' (WebP, TIFF, TGA, ICO, ICNS, WBMP), Qt Svg's (SVG: thumbnails;
 // shown by QtQuick.VectorImage, animated) and the app's own plugins (AVIF,
-// avifhandler.h). By the MIME database's names: a plugin may declare an
-// alias (image/x-ms-bmp for image/bmp).
+// JPEG XL, cameras' RAW: avifhandler.h, jxlhandler.h, rawhandler.h). By the
+// MIME database's names: a plugin may declare an alias (image/x-ms-bmp for
+// image/bmp).
 const QSet<QString>& imageTypes() {
   static const QSet<QString> types = [] {
     const QMimeDatabase mimes;
@@ -56,9 +57,11 @@ bool isAnimatedImage(const QString& file_name) {
   static const QMimeDatabase mimes;
   const QString type =
       mimes.mimeTypeForFile(file_name, QMimeDatabase::MatchExtension).name();
-  // AVIF may be a sequence; AnimatedImage shows a still one as well.
+  // AVIF and JPEG XL may be sequences; PlayerSession sends a still one to
+  // Image (QImageReader::supportsAnimation).
   return type == QLatin1String("image/gif") ||
          type == QLatin1String("image/webp") ||
+         type == QLatin1String("image/jxl") ||
          type.startsWith(QLatin1String("image/avif"));
 }
 

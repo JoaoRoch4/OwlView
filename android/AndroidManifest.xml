@@ -70,6 +70,9 @@
                 <data android:mimeType="image/x-portable-bitmap" />
                 <data android:mimeType="image/x-portable-graymap" />
                 <data android:mimeType="image/x-portable-pixmap" />
+                <!-- JPEG XL and the commonest RAW (the app's own plugins). -->
+                <data android:mimeType="image/jxl" />
+                <data android:mimeType="image/x-adobe-dng" />
             </intent-filter>
 
             <!-- Stream links a browser offers to open elsewhere. -->

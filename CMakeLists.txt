@@ -21,6 +21,12 @@ find_package(WebP CONFIG REQUIRED)
 # AVIF pictures (Qt Image Formats has none): libavif with dav1d, in a static
 # image format plugin of the app's own (qavif below).
 find_package(libavif CONFIG REQUIRED)
+# JPEG XL (libjxl, through pkg-config: it ships no CMake package) and
+# cameras' RAW photos (LibRaw), in plugins of the app's own as AVIF
+# (qjxl and qraw below; 2026-10-20).
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(JXL REQUIRED libjxl libjxl_threads)
+find_package(libraw CONFIG REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -186,6 +192,34 @@ target_sources(qavif PRIVATE
 )
 target_link_libraries(qavif PRIVATE Qt6::Gui avif)
 
+# JPEG XL and RAW readers, likewise. libjxl's static libraries need what its
+# .pc files list privately (highway, brotli, lcms2): the STATIC_ variables.
+qt_add_plugin(qjxl STATIC
+    CLASS_NAME JxlPlugin
+    PLUGIN_TYPE imageformats
+)
+target_sources(qjxl PRIVATE
+    src/jxlhandler.h
+    src/jxlhandler.cpp
+    src/jxl.json
+)
+target_include_directories(qjxl PRIVATE ${JXL_STATIC_INCLUDE_DIRS})
+target_compile_options(qjxl PRIVATE ${JXL_STATIC_CFLAGS_OTHER})
+target_link_directories(qjxl PRIVATE ${JXL_STATIC_LIBRARY_DIRS})
+target_link_libraries(qjxl PRIVATE Qt6::Gui ${JXL_STATIC_LIBRARIES})
+
+qt_add_plugin(qraw STATIC
+    CLASS_NAME RawPlugin
+    PLUGIN_TYPE imageformats
+)
+target_sources(qraw PRIVATE
+    src/rawhandler.h
+    src/rawhandler.cpp
+    src/raw.json
+)
+# The thread-safe build: thumbnails decode on two threads.
+target_link_libraries(qraw PRIVATE Qt6::Gui libraw::raw_r)
+
 # Videos past the hardware decoder reduced to 1080p (ReduceManager): the
 # engine of VideoReducer (~/VideoReducer, MIT, LICENSES/MIT.txt) in
 # src/reduce/. Its size rule (probe.cpp) everywhere; the rest on Android only,
@@ -235,6 +269,8 @@ endif()
 
 target_link_libraries(MediaPlayerApp PRIVATE
     qavif
+    qjxl
+    qraw
     Qt6::Core
     Qt6::Svg
     Qt6::Quick
