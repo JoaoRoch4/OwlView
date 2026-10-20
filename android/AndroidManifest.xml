@@ -73,6 +73,8 @@
                 <!-- JPEG XL and the commonest RAW (the app's own plugins). -->
                 <data android:mimeType="image/jxl" />
                 <data android:mimeType="image/x-adobe-dng" />
+                <data android:mimeType="image/heic" />
+                <data android:mimeType="image/heif" />
             </intent-filter>
 
             <!-- Stream links a browser offers to open elsewhere. -->

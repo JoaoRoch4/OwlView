@@ -1,0 +1,130 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "heifhandler.h"
+
+#include <QJniEnvironment>
+#include <QJniObject>
+
+namespace {
+
+// android/src/com/example/qtmediaplayer/HeifDecoder.java.
+constexpr char kDecoder[] = "com/example/qtmediaplayer/HeifDecoder";
+
+// The extensions claimed (heif.json's keys).
+bool isHeifFormat(const QByteArray& format) {
+  const QByteArray lower = format.toLower();
+  return lower == "heic" || lower == "heif" || lower == "hif";
+}
+
+// bytes as a Java byte[] (a local reference the caller deletes).
+jbyteArray toJava(JNIEnv* env, const QByteArray& bytes) {
+  jbyteArray array = env->NewByteArray(jsize(bytes.size()));
+  if (array) {
+    env->SetByteArrayRegion(array, 0, jsize(bytes.size()),
+                            reinterpret_cast<const jbyte*>(bytes.constData()));
+  }
+  return array;
+}
+
+}  // namespace
+
+bool HeifHandler::canRead(QIODevice* device) {
+  if (!device) return false;
+  // An ISO BMFF file: its size, "ftyp", then the major brand. Only the HEVC
+  // brands: mif1 is AVIF's too, so a .heic named file is claimed by its
+  // extension instead.
+  const QByteArray head = device->peek(12);
+  if (head.size() < 12 || head.mid(4, 4) != "ftyp") return false;
+  static const QByteArrayList kBrands = {"heic", "heix", "heim", "heis",
+                                         "hevc", "hevx", "hevm", "hevs"};
+  return kBrands.contains(head.mid(8, 4));
+}
+
+bool HeifHandler::canRead() const {
+  if (read_) return false;  // One picture per file.
+  if (!format().isEmpty() || canRead(device())) {
+    if (format().isEmpty()) setFormat("heic");
+    return true;
+  }
+  return false;
+}
+
+const QByteArray& HeifHandler::data() const {
+  if (!data_read_ && device()) data_ = device()->readAll();
+  data_read_ = true;
+  return data_;
+}
+
+bool HeifHandler::read(QImage* image) {
+  if (read_ || data().isEmpty()) return false;
+  read_ = true;
+  QJniEnvironment env;
+  jbyteArray bytes = toJava(env.jniEnv(), data());
+  jintArray size_out = env->NewIntArray(2);
+  if (!bytes || !size_out) return false;
+  const QJniObject pixels = QJniObject::callStaticObjectMethod(
+      kDecoder, "decode", "([BII[I)[B", bytes, jint(scaled_size_.width()),
+      jint(scaled_size_.height()), size_out);
+  jint size[2] = {0, 0};
+  env->GetIntArrayRegion(size_out, 0, 2, size);
+  env->DeleteLocalRef(bytes);
+  env->DeleteLocalRef(size_out);
+  if (env.checkAndClearExceptions() || !pixels.isValid() || size[0] <= 0 ||
+      size[1] <= 0) {
+    return false;
+  }
+  QImage result(size[0], size[1], QImage::Format_RGBA8888);
+  const auto array = pixels.object<jbyteArray>();
+  const jsize length = env->GetArrayLength(array);
+  if (result.isNull() ||
+      qsizetype(length) != qsizetype(size[0]) * size[1] * 4) {
+    return false;
+  }
+  // Rows packed in both: QImage's RGBA8888 lines are 4-byte aligned already.
+  env->GetByteArrayRegion(array, 0, length,
+                          reinterpret_cast<jbyte*>(result.bits()));
+  *image = result;
+  return true;
+}
+
+QVariant HeifHandler::option(ImageOption option) const {
+  if (option != Size) return QVariant();
+  if (size_.isEmpty() && !data().isEmpty()) {
+    QJniEnvironment env;
+    jbyteArray bytes = toJava(env.jniEnv(), data());
+    if (!bytes) return QVariant();
+    const QJniObject found =
+        QJniObject::callStaticObjectMethod(kDecoder, "size", "([B)[I", bytes);
+    env->DeleteLocalRef(bytes);
+    if (env.checkAndClearExceptions() || !found.isValid()) return QVariant();
+    jint size[2] = {0, 0};
+    env->GetIntArrayRegion(found.object<jintArray>(), 0, 2, size);
+    size_ = QSize(size[0], size[1]);
+  }
+  return size_.isEmpty() ? QVariant() : QVariant(size_);
+}
+
+void HeifHandler::setOption(ImageOption option, const QVariant& value) {
+  if (option == ScaledSize) scaled_size_ = value.toSize();
+}
+
+bool HeifHandler::supportsOption(ImageOption option) const {
+  return option == Size || option == ScaledSize;
+}
+
+QImageIOPlugin::Capabilities HeifPlugin::capabilities(
+    QIODevice* device, const QByteArray& format) const {
+  if (isHeifFormat(format)) return CanRead;
+  if (!format.isEmpty()) return {};
+  return device && device->isReadable() && HeifHandler::canRead(device)
+             ? CanRead
+             : Capabilities();
+}
+
+QImageIOHandler* HeifPlugin::create(QIODevice* device,
+                                    const QByteArray& format) const {
+  auto* handler = new HeifHandler;
+  handler->setDevice(device);
+  handler->setFormat(format);
+  return handler;
+}

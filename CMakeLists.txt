@@ -220,6 +220,21 @@ target_sources(qraw PRIVATE
 # The thread-safe build: thumbnails decode on two threads.
 target_link_libraries(qraw PRIVATE Qt6::Gui libraw::raw_r)
 
+# HEIC/HEIF through Android's own decoder (HeifDecoder.java): Android only.
+if(ANDROID)
+    qt_add_plugin(qheif STATIC
+        CLASS_NAME HeifPlugin
+        PLUGIN_TYPE imageformats
+    )
+    target_sources(qheif PRIVATE
+        src/heifhandler.h
+        src/heifhandler.cpp
+        src/heif.json
+    )
+    target_link_libraries(qheif PRIVATE Qt6::Gui Qt6::Core)
+    target_link_libraries(MediaPlayerApp PRIVATE qheif)
+endif()
+
 # Videos past the hardware decoder reduced to 1080p (ReduceManager): the
 # engine of VideoReducer (~/VideoReducer, MIT, LICENSES/MIT.txt) in
 # src/reduce/. Its size rule (probe.cpp) everywhere; the rest on Android only,

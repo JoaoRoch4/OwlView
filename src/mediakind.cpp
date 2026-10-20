@@ -15,7 +15,8 @@ namespace {
 // by itself. Qt's own (BMP, PNG, JPEG, GIF, PBM/PGM/PPM, XBM/XPM), Qt Image
 // Formats' (WebP, TIFF, TGA, ICO, ICNS, WBMP), Qt Svg's (SVG: thumbnails;
 // shown by QtQuick.VectorImage, animated) and the app's own plugins (AVIF,
-// JPEG XL, cameras' RAW: avifhandler.h, jxlhandler.h, rawhandler.h). By the
+// JPEG XL, cameras' RAW, and on Android HEIC: avifhandler.h, jxlhandler.h,
+// rawhandler.h, heifhandler.h). By the
 // MIME database's names: a plugin may declare an alias (image/x-ms-bmp for
 // image/bmp).
 const QSet<QString>& imageTypes() {
