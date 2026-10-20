@@ -45,7 +45,8 @@
         "dav1d",
         "vpx",
         "xml2",
-        "openssl"
+        "openssl",
+        "zlib"
       ]
     }
   ]

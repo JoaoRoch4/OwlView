@@ -25,6 +25,7 @@ on:
       - 'vcpkg.json'
       - 'vcpkg-configuration.json'
       - 'triplets/**'
+      - 'ports/**'
       - '.github/workflows/build-apk.yml'
 
 # A newer push makes an older build of the same branch pointless.
@@ -113,7 +114,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'triplets/**') }}
+          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'triplets/**', 'ports/**') }}
           restore-keys: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-
 
       # FFmpeg's https (and Qt's TLS) loads OpenSSL 3 at run time; Qt for

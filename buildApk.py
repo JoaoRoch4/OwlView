@@ -95,7 +95,8 @@ KEYSTORE = f"{TERMUX_HOME}/.android/debug.keystore"
 SHARED_APK = Path("/storage/emulated/0/Download/_qtmediaplayer.apk")
 
 VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json",
-                "triplets/arm64-android36.cmake")
+                "triplets/arm64-android36.cmake", "ports/ffmpeg/build.sh.in",
+                "ports/ffmpeg/portfile.cmake")
 # run-termux.sh's log, in Termux's $TMPDIR (the container's /tmp too).
 TERMUX_LOG = Path(f"{PREFIX}/tmp/qtmediaplayer.log")
 PREVIEW_LOG = Path(f"{PREFIX}/tmp/qmlpreview.log")  # qml-preview.sh's.
@@ -320,6 +321,10 @@ def vcpkg_install(target: Target) -> None:
     source = Path(__file__).resolve().parent
     overlays = [Path(folder.replace("${sourceDir}", str(source)))
                 for folder in variables["VCPKG_OVERLAY_TRIPLETS"].split(";")]
+    # The project's own ports (ports/ffmpeg: FFmpeg with NEON assembly).
+    ports = [Path(folder.replace("${sourceDir}", str(source)))
+             for folder in variables.get("VCPKG_OVERLAY_PORTS", "").split(";")
+             if folder]
     if not vcpkg.exists():
         raise Failure(f"no vcpkg at {vcpkg} (Termux's, built from source: "
                       "vcpkg_bootstrap in ~/.termux_env.sh)")
@@ -348,6 +353,7 @@ def vcpkg_install(target: Target) -> None:
             *environment, str(vcpkg), "install", f"--vcpkg-root={root}",
             f"--triplet={triplet}", f"--host-triplet={host}",
             *(f"--overlay-triplets={folder}" for folder in overlays),
+            *(f"--overlay-ports={folder}" for folder in ports),
             "--x-wait-for-lock",
             f"--x-install-root={target.vcpkg_installed}"))
         if code != 0:
