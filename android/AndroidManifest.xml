@@ -58,6 +58,18 @@
                 <data android:mimeType="image/webp" />
                 <data android:mimeType="image/avif" />
                 <data android:mimeType="image/svg+xml" />
+                <!-- The rest of what Qt's image readers take (mediakind.cpp),
+                     with the aliases other apps send. -->
+                <data android:mimeType="image/bmp" />
+                <data android:mimeType="image/x-ms-bmp" />
+                <data android:mimeType="image/tiff" />
+                <data android:mimeType="image/x-tga" />
+                <data android:mimeType="image/vnd.microsoft.icon" />
+                <data android:mimeType="image/x-icon" />
+                <data android:mimeType="image/vnd.wap.wbmp" />
+                <data android:mimeType="image/x-portable-bitmap" />
+                <data android:mimeType="image/x-portable-graymap" />
+                <data android:mimeType="image/x-portable-pixmap" />
             </intent-filter>
 
             <!-- Stream links a browser offers to open elsewhere. -->

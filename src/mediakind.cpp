@@ -2,27 +2,46 @@
 
 #include "mediakind.h"
 
+#include <QByteArray>
+#include <QImageReader>
 #include <QMimeDatabase>
 #include <QMimeType>
 #include <QSet>
-#include <QStringView>
 
 namespace {
 
-// The pictures shown, by MIME type.
-// AVIF through the app's own image plugin (avifhandler.h).
-// SVG through Qt Svg (thumbnails) and QtQuick.VectorImage (shown, animated).
-constexpr QStringView kImageTypes[] = {
-    u"image/gif",  u"image/jpeg",          u"image/png",    u"image/webp",
-    u"image/avif", u"image/avif-sequence", u"image/svg+xml"};
+// The pictures shown: every type Qt's image readers take (2026-10-20, the
+// user's request: all the formats Qt brings), so a plugin in the APK counts
+// by itself. Qt's own (BMP, PNG, JPEG, GIF, PBM/PGM/PPM, XBM/XPM), Qt Image
+// Formats' (WebP, TIFF, TGA, ICO, ICNS, WBMP), Qt Svg's (SVG: thumbnails;
+// shown by QtQuick.VectorImage, animated) and the app's own plugins (AVIF,
+// avifhandler.h). By the MIME database's names: a plugin may declare an
+// alias (image/x-ms-bmp for image/bmp).
+const QSet<QString>& imageTypes() {
+  static const QSet<QString> types = [] {
+    const QMimeDatabase mimes;
+    QSet<QString> found;
+    for (const QByteArray& name : QImageReader::supportedMimeTypes()) {
+      const QMimeType type = mimes.mimeTypeForName(QString::fromLatin1(name));
+      found.insert(type.isValid() ? type.name() : QString::fromLatin1(name));
+    }
+    return found;
+  }();
+  return types;
+}
 
 }  // namespace
 
 MediaKind mediaKindOfType(const QString& mime_type) {
   if (mime_type.startsWith(QLatin1String("video/"))) return MediaKind::kVideo;
   if (mime_type.startsWith(QLatin1String("audio/"))) return MediaKind::kAudio;
-  for (const QStringView type : kImageTypes) {
-    if (mime_type == type) return MediaKind::kImage;
+  if (imageTypes().contains(mime_type)) return MediaKind::kImage;
+  // A provider's alias (image/x-ms-bmp): by the database's name.
+  static const QMimeDatabase mimes;
+  const QMimeType type = mimes.mimeTypeForName(mime_type);
+  if (type.isValid() && type.name() != mime_type &&
+      imageTypes().contains(type.name())) {
+    return MediaKind::kImage;
   }
   return MediaKind::kNone;
 }

@@ -8,8 +8,8 @@
 
 // What the app does with a file, by its MIME type: plays videos and audio
 // (WebM's VP8, VP9 and AV1 too, which Qt's FFmpeg decodes through the phone's
-// MediaCodec), shows pictures (GIF, JPEG, PNG, WebP and AVIF, animated or
-// not; SVG, animated too).
+// MediaCodec), shows pictures (every format Qt's image readers take: GIF,
+// WebP and AVIF animated or not, SVG animated too, JPEG, PNG, BMP, TIFF…).
 enum class MediaKind { kNone, kVideo, kAudio, kImage };
 
 // By MIME type name, such as "video/mp4" or a provider's "image/webp".
