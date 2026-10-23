@@ -77,7 +77,10 @@ def all_mode(argv):
     switches, rest = set(), []
     it = iter(argv)
     for arg in it:
-        if arg in flags:
+        name, eq, value = arg.partition("=")
+        if eq and name in flags:  # --checks=-*,a,b
+            flags[name] = value
+        elif arg in flags:
             flags[arg] = next(it)
         elif arg in ("--no-pch", "--fix"):
             switches.add(arg)
