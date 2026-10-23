@@ -19,3 +19,4 @@ android/.project
 android/.classpath
 android/.settings/
 .recall/
+build-tests/

@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// The tests' ThumbService: the real one (src/thumbservice.cpp) decodes
+// through Android's MediaMetadataRetriever, libwebp and libcurl. This one
+// knows no facts and makes no pictures; instance() is null unless a test
+// creates one.
+
+#include "thumbservice.h"
+
+std::atomic<ThumbService*> ThumbService::instance_ = nullptr;
+
+ThumbService::ThumbService(QObject* parent)
+    : QObject(parent), facts_file_(QStringLiteral("thumb-facts-test.json")) {
+  instance_ = this;
+}
+
+ThumbService::~ThumbService() {
+  ThumbService* self = this;
+  instance_.compare_exchange_strong(self, nullptr);
+}
+
+ThumbService* ThumbService::instance() { return instance_; }
+
+QUrl ThumbService::imageUrl(const QUrl& source) {
+  return QUrl(
+      QStringLiteral("image://thumb/") +
+      QString::fromLatin1(source.toEncoded().toBase64(
+          QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals)));
+}
+
+ThumbService::Facts ThumbService::facts(const QUrl& source) const {
+  const QMutexLocker lock(&mutex_);
+  return facts_.value(source.toString());
+}
+
+void ThumbService::want(const QList<QUrl>& /*sources*/) {}
+void ThumbService::setRemoteImage(const QUrl& /*page*/, const QUrl& /*image*/) {
+}
+void ThumbService::forget(const QUrl& /*source*/) {}
+void ThumbService::borrowDecoder() {}
+void ThumbService::returnDecoder() {}
+ThumbResponse* ThumbService::respond(
+    const std::shared_ptr<ThumbService>& /*self*/, const QUrl& /*source*/,
+    const QSize& /*requested*/) {
+  return nullptr;
+}
+void ThumbService::cancel(ThumbResponse* /*response*/) {}

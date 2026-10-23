@@ -1,0 +1,6 @@
+{
+  "name": "qtmobilemedia-tests",
+  "dependencies": [
+    "reflectcpp"
+  ]
+}

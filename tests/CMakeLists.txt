@@ -1,0 +1,44 @@
+cmake_minimum_required(VERSION 3.21)
+
+# The app's C++ logic tested on a desktop (or Termux) Qt, apart from the APK:
+# each tst_*.cpp is a Qt Test executable built with the app sources it needs.
+# The cloud runs them after the APK (build-apk.yml, "host tests"); on the
+# phone, natively: cmake --preset termux && cmake --build --preset termux &&
+# ctest --preset termux (from this folder).
+project(MediaPlayerTests LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick Test)
+find_package(reflectcpp CONFIG REQUIRED)
+
+set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+
+enable_testing()
+
+# add_qt_test(<name> <sources...>): tst_<name>.cpp plus the app sources it
+# links, as a CTest test run without a display.
+function(add_qt_test name)
+    add_executable(tst_${name} tst_${name}.cpp ${ARGN})
+    target_include_directories(tst_${name} PRIVATE ${APP_SRC})
+    target_link_libraries(tst_${name} PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test
+        reflectcpp::reflectcpp)
+    add_test(NAME ${name} COMMAND tst_${name})
+    set_tests_properties(${name} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+endfunction()
+
+# What most tests need: the playlist with its state file, and a ThumbService
+# that knows nothing (the real one decodes through Android and libwebp).
+set(PLAYLIST_SOURCES
+    ${APP_SRC}/playlistmodel.h ${APP_SRC}/playlistmodel.cpp
+    ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
+    ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
+    ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
+
+add_qt_test(playlistmodel ${PLAYLIST_SOURCES})

@@ -1,0 +1,78 @@
+name: Tests
+
+# The app's C++ logic under Qt Test (tests/), on the desktop Qt: no Android,
+# no APK, so it takes minutes, not the APK build's half hour. On the phone the
+# same tests run natively: cd tests && cmake --preset termux &&
+# cmake --build --preset termux && ctest --preset termux.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - '.github/workflows/tests.yml'
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      QT_VERSION: '6.12.0'
+      VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
+      VCPKG_DISABLE_METRICS: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ninja
+        run: sudo apt-get install -y --no-install-recommends ninja-build
+
+      # The desktop Qt, as the APK build's host Qt (QT_HOST_PATH is what the
+      # tests' ci preset reads).
+      - name: Qt ${{ env.QT_VERSION }} for the desktop
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          aqtversion: '>=3.3'
+          cache: true
+
+      - name: QT_HOST_PATH
+        run: echo "QT_HOST_PATH=$QT_ROOT_DIR" >> "$GITHUB_ENV"
+
+      # The manifest's builtin-baseline must be in the clone's history, as in
+      # build-apk.yml.
+      - name: vcpkg
+        run: |
+          git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          mkdir -p vcpkg-archives
+
+      - name: vcpkg's binary cache
+        uses: actions/cache@v6
+        with:
+          path: vcpkg-archives
+          key: vcpkg-tests-x64-linux-${{ hashFiles('tests/vcpkg.json', 'tests/vcpkg-configuration.json') }}
+          restore-keys: vcpkg-tests-x64-linux-
+
+      - name: Configure
+        working-directory: tests
+        run: cmake --preset ci
+
+      - name: Build
+        working-directory: tests
+        run: cmake --build --preset ci
+
+      - name: Run
+        working-directory: tests
+        run: ctest --preset ci
