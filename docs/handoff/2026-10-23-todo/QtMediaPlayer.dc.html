@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="_ds/industry-074b2d75-2dad-478a-a827-23cf917b84e9/styles.css">
+<script src="_ds/industry-074b2d75-2dad-478a-a827-23cf917b84e9/_ds_bundle.js"></script>
+<style>
+body{margin:0;color-scheme:dark;--color-bg:#0d0d0e;--color-surface:#1b1b1d;--color-text:#e7e7ea;--color-divider:rgba(231,231,234,0.16);--color-accent:#94bce3;--color-accent-600:#b5d9fd;--color-accent-700:#d6ebff;background:#0d0d0e;color:#e7e7ea}
+a{color:var(--color-accent-400)}a:hover{color:var(--color-accent-300)}
+@keyframes qspin{to{transform:rotate(360deg)}}
+[data-phone] input::placeholder{color:#9a9a9a}
+[data-phone] input:focus{outline:none}
+</style>
+</helmet>
+<div style="display:grid;grid-template-columns:290px minmax(0,1fr);min-height:100vh;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body)">
+  <aside style="padding:var(--space-6);display:flex;flex-direction:column;gap:var(--space-4);border-right:1px solid rgba(231,231,234,0.12);max-height:100vh;overflow:auto;position:sticky;top:0">
+    <div style="display:flex;flex-direction:column;gap:var(--space-1)">
+      <h3 style="margin:0">QtMediaPlayer</h3>
+      <div style="font-size:13px;line-height:1.45;color:var(--color-neutral-500);text-wrap:pretty">The current UI rebuilt from the QML source, with the TODO items designed in. Everything on the phone responds to taps; hold a row for its menu, hold a video's picture for its scenes.</div>
+    </div>
+    <div style="display:flex;gap:var(--space-2)">
+      <button class="{{ oriP }}" onClick="{{ setPortrait }}" style="flex:1">Portrait</button>
+      <button class="{{ oriL }}" onClick="{{ setLandscape }}" style="flex:1">Landscape</button>
+    </div>
+    <sc-for list="{{ jumpGroups }}" as="g" hint-placeholder-count="2">
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <h6 style="margin:0 0 var(--space-1);color:var(--color-neutral-500)">{{ g.title }}</h6>
+        <sc-for list="{{ g.items }}" as="j" hint-placeholder-count="5">
+          <button class="{{ j.cls }}" onClick="{{ j.go }}" style="justify-content:flex-start;text-align:left;width:100%;padding:6px 8px;display:flex;gap:8px;align-items:baseline">
+            <span style="font-family:ui-monospace,Menlo,monospace;font-size:10px;opacity:.6;min-width:18px">{{ j.n }}</span><span>{{ j.label }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-for>
+  </aside>
+  <main style="display:flex;padding:var(--space-8);min-width:0;overflow:auto">
+    <div style="margin:auto;flex:none">
+    <x-import component-from-global-scope="AndroidDevice" from="./android-frame.jsx" width="{{ devW }}" height="{{ devH }}" dark="{{ true }}" hint-size="376px,840px">
+      <div ref="{{ screenRef }}" data-phone="1" style="position:relative;width:{{ W }}px;height:{{ H }}px;overflow:hidden;background:#121212;font-family:Roboto,system-ui,sans-serif;color:#ffffff;line-height:normal;user-select:none;-webkit-user-select:none;touch-action:none">
+
+        <div onClick="{{ tapVideo }}" style="position:absolute;left:{{ ui.vSide }}px;right:{{ ui.vSide }}px;top:0;bottom:{{ ui.vBottom }}px">
+          <sc-if value="{{ hasMedia }}" hint-placeholder-val="{{ true }}">
+            <div style="position:absolute;left:{{ ui.picL }}px;top:{{ ui.picT }}px;width:{{ ui.picW }}px;height:{{ ui.picH }}px;background:{{ media.fill }}"></div>
+          </sc-if>
+        </div>
+        <sc-if value="{{ noMedia }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ openBrowser }}" style="position:absolute;left:24px;right:24px;top:40%;text-align:center;font-size:24px;color:#ffffff">Click <span style="color:#9E9E9E">here</span> to open media file.</div>
+        </sc-if>
+
+        <div style="position:absolute;left:0;right:0;bottom:0;height:{{ ui.bandH }}px;background:#121212;opacity:{{ ui.bandOp }};transition:opacity 1s;pointer-events:none"></div>
+        <img src="icons/Shadow.png" alt="" style="position:absolute;bottom:0;left:50%;width:1194px;max-width:none;height:139px;transform:translateX(-50%);opacity:{{ ui.ctrlOp }};transition:opacity 1s;pointer-events:none">
+
+        <div style="position:absolute;left:{{ ui.sSide }}px;right:{{ ui.sSide }}px;bottom:{{ ui.ctrlH }}px;height:{{ ui.seekH }}px;opacity:{{ ui.ctrlOp }};transition:opacity 1s;pointer-events:{{ ui.ctrlPe }}">
+          <sc-if value="{{ compact }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;height:100%">
+              <div onPointerDown="{{ seekDown }}" onPointerMove="{{ seekMove }}" onPointerUp="{{ seekUp }}" style="position:relative;height:40px;cursor:pointer">
+                <div style="position:absolute;left:6px;right:6px;top:15px;height:10px;border-radius:5px;background:rgba(158,158,158,0.25)"></div>
+                <div style="position:absolute;left:6px;top:15px;height:10px;border-radius:5px;background:#9E9E9E;width:calc((100% - 12px) * {{ seekV }})"></div>
+                <sc-if value="{{ seekable }}" hint-placeholder-val="{{ true }}">
+                  <div style="position:absolute;top:10px;width:20px;height:20px;border-radius:10px;background:#ffffff;left:calc(6px + (100% - 32px) * {{ seekV }})"></div>
+                </sc-if>
+                <sc-if value="{{ seekBubble }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute;bottom:48px;width:168px;padding:4px 4px 6px;box-sizing:border-box;border-radius:8px;background:rgba(0,0,0,0.8);display:flex;flex-direction:column;align-items:center;gap:6px;left:clamp(-6px, calc(6px + (100% - 32px) * {{ seekV }} + 10px - 84px), calc(100% - 162px));pointer-events:none">
+                    <div style="width:160px;height:90px;display:flex;align-items:center;justify-content:center"><div style="width:{{ bubble.w }}px;height:{{ bubble.h }}px;background:{{ media.fill }};filter:{{ bubble.filter }}"></div></div>
+                    <div style="font-size:14px;font-weight:700;color:#ffffff">{{ bubble.time }}</div>
+                  </div>
+                </sc-if>
+              </div>
+              <div style="display:flex;justify-content:space-between;padding:0 12px;font-size:13px;font-weight:700"><span>{{ timePos }}</span><span>{{ timeDur }}</span></div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ wide }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;gap:12px;height:100%;padding:0 20px">
+              <span style="font-size:14px;font-weight:700">{{ timePos }}</span>
+              <div onPointerDown="{{ seekDown }}" onPointerMove="{{ seekMove }}" onPointerUp="{{ seekUp }}" style="position:relative;flex:1;height:36px;cursor:pointer">
+                <div style="position:absolute;left:0;right:0;top:13px;height:10px;border-radius:5px;background:rgba(158,158,158,0.25)"></div>
+                <div style="position:absolute;left:0;top:13px;height:10px;border-radius:5px;background:#9E9E9E;width:calc(100% * {{ seekV }})"></div>
+                <sc-if value="{{ seekable }}" hint-placeholder-val="{{ true }}">
+                  <div style="position:absolute;top:8px;width:20px;height:20px;border-radius:10px;background:#ffffff;left:calc((100% - 20px) * {{ seekV }})"></div>
+                </sc-if>
+                <sc-if value="{{ seekBubble }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute;bottom:44px;width:168px;padding:4px 4px 6px;box-sizing:border-box;border-radius:8px;background:rgba(0,0,0,0.8);display:flex;flex-direction:column;align-items:center;gap:6px;left:calc((100% - 20px) * {{ seekV }} + 10px - 84px);pointer-events:none">
+                    <div style="width:160px;height:90px;display:flex;align-items:center;justify-content:center"><div style="width:{{ bubble.w }}px;height:{{ bubble.h }}px;background:{{ media.fill }};filter:{{ bubble.filter }}"></div></div>
+                    <div style="font-size:14px;font-weight:700;color:#ffffff">{{ bubble.time }}</div>
+                  </div>
+                </sc-if>
+              </div>
+              <span style="font-size:14px;font-weight:700">{{ timeDur }}</span>
+            </div>
+          </sc-if>
+        </div>
+
+        <div style="position:absolute;left:0;right:0;bottom:0;height:{{ ui.ctrlH }}px;opacity:{{ ui.ctrlOp }};transition:opacity 1s;pointer-events:{{ ui.ctrlPe }}">
+          <sc-if value="{{ compact }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;top:0;left:50%;transform:translateX(-50%);height:76px;display:flex;align-items:center">
+              <div onClick="{{ toggleShuffle }}" style="position:relative;width:72px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="{{ icons.shuffle }}" alt="" style="width:26px;height:26px"><sc-if value="{{ shuffle }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;bottom:2px;left:34px;width:4px;height:4px;border-radius:2px;background:#ffffff"></div></sc-if></div>
+              <div onClick="{{ prev }}" style="width:72px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="icons/Previous_Icon_Dark.svg" alt="" style="width:24px;height:24px"></div>
+              <div onClick="{{ togglePlay }}" style="width:72px;height:64px;display:flex;align-items:center;justify-content:center;cursor:pointer"><img src="{{ icons.play }}" alt="" style="width:64px;height:64px"></div>
+              <div onClick="{{ next }}" style="width:72px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="icons/Next_Icon_Dark.svg" alt="" style="width:24px;height:24px"></div>
+              <div onClick="{{ cycleLoop }}" style="position:relative;width:72px;height:48px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="{{ icons.loop }}" alt="" style="width:26px;height:26px"><sc-if value="{{ loopOn }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;bottom:2px;left:34px;width:4px;height:4px;border-radius:2px;background:#ffffff"></div></sc-if></div>
+            </div>
+            <div style="position:absolute;left:4px;right:4px;bottom:0;height:52px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center">
+              <div onClick="{{ openBrowser }}" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="icons/Menu_Icon_Dark.svg" alt="" style="width:22px;height:22px"></div>
+              <div onClick="{{ toggleRate }}" style="height:40px;display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer"><span style="font-size:15px">{{ rateLabel }}</span><span style="font-size:14px">▾</span></div>
+              <div onClick="{{ toggleVol }}" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="icons/Volume_Icon_Dark.svg" alt="" style="width:22px;height:22px"></div>
+              <div onClick="{{ toggleFs }}" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="icons/FullScreen_Icon_Dark.svg" alt="" style="width:20px;height:20px"></div>
+              <div onClick="{{ openPlaylist }}" style="height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="{{ icons.playlist }}" alt="" style="width:24px;height:24px"></div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ wide }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;left:12px;top:0;bottom:0;display:flex;align-items:center;gap:8px">
+              <div onClick="{{ openBrowser }}" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="icons/Menu_Icon_Dark.svg" alt="" style="width:22px;height:22px"></div>
+              <div onClick="{{ toggleRate }}" style="height:40px;padding:0 4px;display:flex;align-items:center;gap:4px;cursor:pointer"><span style="font-size:15px">{{ rateLabel }}</span><span style="font-size:14px">▾</span></div>
+            </div>
+            <div style="position:absolute;left:50%;top:0;bottom:0;transform:translateX(-50%);display:flex;align-items:center;gap:24px">
+              <div onClick="{{ toggleShuffle }}" style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="{{ icons.shuffle }}" alt="" style="width:26px;height:26px"><sc-if value="{{ shuffle }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;bottom:2px;left:20px;width:4px;height:4px;border-radius:2px;background:#ffffff"></div></sc-if></div>
+              <div onClick="{{ prev }}" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="icons/Previous_Icon_Dark.svg" alt="" style="width:24px;height:24px"></div>
+              <div onClick="{{ togglePlay }}" style="width:56px;height:56px;display:flex;align-items:center;justify-content:center;cursor:pointer"><img src="{{ icons.play }}" alt="" style="width:56px;height:56px"></div>
+              <div onClick="{{ next }}" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="icons/Next_Icon_Dark.svg" alt="" style="width:24px;height:24px"></div>
+              <div onClick="{{ cycleLoop }}" style="position:relative;width:44px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="{{ icons.loop }}" alt="" style="width:26px;height:26px"><sc-if value="{{ loopOn }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;bottom:2px;left:20px;width:4px;height:4px;border-radius:2px;background:#ffffff"></div></sc-if></div>
+            </div>
+            <div style="position:absolute;right:12px;top:0;bottom:0;display:flex;align-items:center">
+              <div style="display:flex;align-items:center;gap:4px">
+                <img src="icons/Mute_Icon_Dark.svg" alt="" style="width:16px;height:16px">
+                <div onPointerDown="{{ volHDown }}" onPointerMove="{{ volHMove }}" style="position:relative;width:76px;height:36px;cursor:pointer">
+                  <div style="position:absolute;left:6px;right:6px;top:13px;height:10px;border-radius:5px;background:rgba(158,158,158,0.25)"></div>
+                  <div style="position:absolute;left:6px;top:13px;height:10px;border-radius:5px;background:#9E9E9E;width:calc((100% - 12px) * {{ vol }})"></div>
+                  <div style="position:absolute;top:8px;width:20px;height:20px;border-radius:10px;background:#ffffff;left:calc(6px + (100% - 32px) * {{ vol }})"></div>
+                </div>
+                <img src="icons/Volume_Icon_Dark.svg" alt="" style="width:20px;height:20px">
+              </div>
+              <div style="width:8px"></div>
+              <div onClick="{{ toggleFs }}" style="width:36px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="icons/FullScreen_Icon_Dark.svg" alt="" style="width:20px;height:20px"></div>
+              <div onClick="{{ openPlaylist }}" style="width:36px;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:radial-gradient(circle closest-side, rgba(255,255,255,0.12) 99%, transparent 100%)"><img src="{{ icons.playlist }}" alt="" style="width:24px;height:24px"></div>
+            </div>
+          </sc-if>
+        </div>
+
+        <div onClick="{{ toggleInfo }}" title="Info" style="position:absolute;top:8px;right:104px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:{{ ui.infoBg }};opacity:{{ ui.gearOp }};transition:opacity 1s;pointer-events:{{ ui.gearPe }};z-index:6" style-active="background:rgba(255,255,255,0.12)"><img src="icons/Info_Icon_Dark.svg" alt="" style="width:22px;height:22px"></div>
+        <div onClick="{{ toggleSettings }}" title="Settings" style="position:absolute;top:8px;right:56px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:{{ ui.gearBg }};opacity:{{ ui.gearOp }};transition:opacity 1s;pointer-events:{{ ui.gearPe }};z-index:6" style-active="background:rgba(255,255,255,0.12)"><img src="icons/settings.svg" alt="" style="width:22px;height:22px"></div>
+        <div onClick="{{ closeVideo }}" title="Close the video" style="position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;opacity:{{ ui.gearOp }};transition:opacity 1s;pointer-events:{{ ui.gearPe }};z-index:6" style-active="background:rgba(255,255,255,0.12)"><img src="icons/x.svg" alt="" style="width:24px;height:24px"></div>
+
+        <sc-if value="{{ settings }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;right:5px;top:56px;width:{{ ui.setW }}px;bottom:{{ ui.setBottom }}px;background:rgba(18,18,23,0.94);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.4);display:flex;flex-direction:column;z-index:7">
+            <div style="height:56px;padding-left:16px;display:flex;align-items:center;font-size:18px;flex:none">Settings</div>
+            <div style="flex:1;overflow:auto;padding:0 15px 15px;display:flex;flex-direction:column;gap:18px;scrollbar-width:none">
+              <sc-for list="{{ prefSections }}" as="ps" hint-placeholder-count="4">
+                <div style="display:flex;flex-direction:column;gap:2px">
+                  <div style="font-size:15px;font-weight:700;color:#9E9E9E;margin-bottom:4px">{{ ps.title }}</div>
+                  <sc-for list="{{ ps.rows }}" as="pr" hint-placeholder-count="2">
+                    <div style="display:flex;flex-direction:column">
+                      <div onClick="{{ pr.tap }}" style="min-height:48px;display:flex;align-items:center;gap:12px;border-radius:6px;padding:4px 4px;margin:0 -4px;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">
+                        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+                          <span style="font-size:15px">{{ pr.label }}</span>
+                          <sc-if value="{{ pr.hasSub }}" hint-placeholder-val="{{ false }}"><span style="font-size:12px;line-height:1.35;color:#9a9a9a">{{ pr.sub }}</span></sc-if>
+                        </div>
+                        <sc-if value="{{ pr.isToggle }}" hint-placeholder-val="{{ false }}">
+                          <div style="position:relative;width:36px;height:20px;flex:none">
+                            <div style="position:absolute;left:2px;right:2px;top:3px;height:14px;border-radius:7px;background:{{ pr.track }}"></div>
+                            <div style="position:absolute;top:0;left:{{ pr.thumbL }}px;width:20px;height:20px;border-radius:10px;background:{{ pr.thumb }};box-shadow:0 1px 3px rgba(0,0,0,0.5);transition:left .15s"></div>
+                          </div>
+                        </sc-if>
+                        <sc-if value="{{ pr.isChoice }}" hint-placeholder-val="{{ false }}">
+                          <span style="font-size:14px;color:#bbbbbb;white-space:nowrap">{{ pr.value }}</span>
+                          <div style="width:18px;height:18px;flex:none;background:#bbbbbb;transform:rotate({{ pr.rot }}deg);transition:transform .15s;mask:url(icons/chevron-down.svg) center / contain no-repeat;-webkit-mask:url(icons/chevron-down.svg) center / contain no-repeat"></div>
+                        </sc-if>
+                      </div>
+                      <sc-if value="{{ pr.open }}" hint-placeholder-val="{{ false }}">
+                        <div style="display:flex;flex-direction:column;padding:2px 0 6px 4px">
+                          <sc-for list="{{ pr.options }}" as="po" hint-placeholder-count="3">
+                            <div onClick="{{ po.pick }}" style="height:40px;display:flex;align-items:center;gap:12px;font-size:14px;border-radius:6px;padding:0 4px;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">
+                              <div style="width:18px;height:18px;box-sizing:border-box;border-radius:9px;border:2px solid {{ po.ring }};display:flex;align-items:center;justify-content:center;flex:none"><div style="width:8px;height:8px;border-radius:4px;background:{{ po.dot }}"></div></div>
+                              <span style="color:{{ po.color }}">{{ po.label }}</span>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ info }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;right:5px;top:56px;width:{{ ui.setW }}px;bottom:{{ ui.setBottom }}px;background:rgba(18,18,23,0.72);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.4);display:flex;flex-direction:column;z-index:2">
+            <div style="height:56px;padding-left:16px;display:flex;align-items:center;font-size:18px;flex:none">Info</div>
+            <div style="flex:1;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:18px">
+              <div style="display:flex;align-items:center;gap:8px">
+                <span style="flex:1;font-size:14px;color:#aaaaaa;opacity:{{ copiedOp }};transition:opacity .2s">Copied</span>
+                <div onClick="{{ copyAll }}" style="height:36px;padding:0 12px;border-radius:18px;display:flex;align-items:center;font-size:14px;font-weight:500;cursor:pointer" style-active="background:rgba(255,255,255,0.12)">Copy all</div>
+              </div>
+              <sc-for list="{{ infoSections }}" as="sec" hint-placeholder-count="3">
+                <div style="display:flex;flex-direction:column;gap:6px">
+                  <div style="font-size:15px;font-weight:700;color:#9E9E9E">{{ sec.title }}</div>
+                  <sc-for list="{{ sec.rows }}" as="r" hint-placeholder-count="3">
+                    <div onClick="{{ copyOne }}" style="display:flex;gap:12px;font-size:15px;cursor:pointer">
+                      <span style="width:36%;flex:none;color:#aaaaaa;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.label }}</span>
+                      <span style="flex:1;min-width:0;color:#ffffff;overflow-wrap:anywhere">{{ r.value }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ ratePop }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closePops }}" style="position:absolute;inset:0;z-index:20"></div>
+          <div style="position:absolute;left:{{ ui.rateL }}px;bottom:{{ ui.rateB }}px;width:96px;padding:8px 0;background:#2b2b2b;border-radius:4px;z-index:21">
+            <sc-for list="{{ rates }}" as="rt" hint-placeholder-count="8">
+              <div onClick="{{ rt.pick }}" style="height:40px;padding-left:16px;display:flex;align-items:center;font-size:15px;background:{{ rt.bg }};cursor:pointer">{{ rt.label }}</div>
+            </sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{ volPop }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closePops }}" style="position:absolute;inset:0;z-index:20"></div>
+          <div style="position:absolute;left:{{ ui.volL }}px;bottom:56px;width:56px;height:200px;padding:8px;box-sizing:border-box;background:rgba(18,18,23,0.95);border-radius:12px;z-index:21">
+            <div onPointerDown="{{ volVDown }}" onPointerMove="{{ volVMove }}" style="position:relative;width:100%;height:100%;cursor:pointer">
+              <div style="position:absolute;left:15px;width:10px;top:0;bottom:0;border-radius:5px;background:rgba(158,158,158,0.25)"></div>
+              <div style="position:absolute;left:15px;width:10px;bottom:0;border-radius:5px;background:#9E9E9E;height:{{ volPct }}%"></div>
+              <div style="position:absolute;left:10px;width:20px;height:20px;border-radius:10px;background:#ffffff;bottom:calc((100% - 20px) * {{ vol }})"></div>
+            </div>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ home.on }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;z-index:8;background:#121212;display:flex;flex-direction:column">
+            <div style="height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 4px 0 16px">
+              <sc-if value="{{ home.hasBack }}" hint-placeholder-val="{{ false }}">
+                <div onClick="{{ home.back }}" style="width:44px;height:44px;margin-left:-12px;flex:none;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(255,255,255,0.12)"><div style="width:24px;height:24px;flex:none;background:#ffffff;-webkit-mask:url(icons/arrow-left.svg) center/contain no-repeat;mask:url(icons/arrow-left.svg) center/contain no-repeat"></div></div>
+              </sc-if>
+              <sc-if value="{{ home.searching }}" hint-placeholder-val="{{ false }}">
+                <div style="flex:1;min-width:0;height:40px;margin-right:12px;display:flex;align-items:center;gap:8px;padding:0 12px;border-radius:4px 4px 0 0;background:rgba(255,255,255,0.09);border-bottom:2px solid #ffffff;box-sizing:border-box">
+                  <input value="{{ home.q }}" onChange="{{ home.onQ }}" placeholder="Search all media" autofocus="{{ true }}" style="flex:1;min-width:0;background:transparent;border:0;color:#ffffff;font:inherit;font-size:15px">
+                  <sc-if value="{{ home.hasQ }}" hint-placeholder-val="{{ false }}"><div onClick="{{ home.clearQ }}" style="font-size:16px;color:#9a9a9a;cursor:pointer;padding:4px">✕</div></sc-if>
+                </div>
+              </sc-if>
+              <sc-if value="{{ home.notSearching }}" hint-placeholder-val="{{ true }}">
+                <div style="flex:1;min-width:0;font-size:22px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ home.title }}</div>
+                <div onClick="{{ home.openSearch }}" title="Search" style="width:44px;height:44px;flex:none;border-radius:22px;display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(255,255,255,0.12)"><div style="width:22px;height:22px;flex:none;background:#ffffff;-webkit-mask:url(icons/search.svg) center/contain no-repeat;mask:url(icons/search.svg) center/contain no-repeat"></div></div>
+              </sc-if>
+            </div>
+            <div style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none">
+              <sc-if value="{{ home.isForYou }}" hint-placeholder-val="{{ true }}">
+                <div style="display:flex;flex-direction:column;gap:24px;padding:8px 0 24px">
+                  <sc-for list="{{ home.rows }}" as="r" hint-placeholder-count="2">
+                    <div style="display:flex;flex-direction:column;gap:12px">
+                      <div style="padding:0 16px"><div style="font-size:13px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#9a9a9a">{{ r.title }}</div></div>
+                      <div style="display:flex;gap:12px;overflow-x:auto;padding:0 16px;scrollbar-width:none">
+                        <sc-for list="{{ r.items }}" as="t" hint-placeholder-count="3">
+                          <div onClick="{{ t.open }}" style="flex:none;width:{{ r.tileW }}px;display:flex;flex-direction:column;gap:6px;cursor:pointer" style-active="opacity:0.7">
+                    <div style="position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#2a2a2a">
+                      <div style="position:absolute;top:0;bottom:0;left:{{ t.pad }}%;right:{{ t.pad }}%;background:{{ t.fill }}"></div>
+                      <sc-if value="{{ t.hasNew }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:6px;top:6px;height:18px;padding:0 6px;border-radius:3px;background:#9E9E9E;color:#121212;font-size:10px;font-weight:700;letter-spacing:0.04em;display:flex;align-items:center">NEW</div></sc-if>
+                      <div style="position:absolute;right:6px;bottom:8px;height:20px;padding:0 6px;border-radius:3px;background:rgba(0,0,0,0.7);font-size:12px;font-weight:500;display:flex;align-items:center">{{ t.chip }}</div>
+                      <sc-if value="{{ t.hasProg }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(158,158,158,0.35)"><div style="height:100%;width:{{ t.prog }}%;background:#9E9E9E"></div></div></sc-if>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                      <div style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</div>
+                      <div style="font-size:12px;color:#9a9a9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.sub }}</div>
+                    </div>
+                          </div>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+                  <div style="display:flex;flex-direction:column;gap:12px;padding:0 16px">
+                    <div style="font-size:13px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#9a9a9a">Recommended</div>
+                    <div style="display:grid;grid-template-columns:repeat({{ home.recCols }},minmax(0,1fr));gap:16px 12px">
+                  <sc-for list="{{ home.rec }}" as="t" hint-placeholder-count="6">
+                    <div onClick="{{ t.open }}" style="display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer" style-active="opacity:0.7">
+                    <div style="position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#2a2a2a">
+                      <div style="position:absolute;top:0;bottom:0;left:{{ t.pad }}%;right:{{ t.pad }}%;background:{{ t.fill }}"></div>
+                      <sc-if value="{{ t.hasNew }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:6px;top:6px;height:18px;padding:0 6px;border-radius:3px;background:#9E9E9E;color:#121212;font-size:10px;font-weight:700;letter-spacing:0.04em;display:flex;align-items:center">NEW</div></sc-if>
+                      <div style="position:absolute;right:6px;bottom:8px;height:20px;padding:0 6px;border-radius:3px;background:rgba(0,0,0,0.7);font-size:12px;font-weight:500;display:flex;align-items:center">{{ t.chip }}</div>
+                      <sc-if value="{{ t.hasProg }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(158,158,158,0.35)"><div style="height:100%;width:{{ t.prog }}%;background:#9E9E9E"></div></div></sc-if>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                      <div style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</div>
+                      <div style="font-size:12px;color:#9a9a9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.sub }}</div>
+                    </div>
+                    </div>
+                  </sc-for>
+                </div>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ home.isFolders }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;padding:4px 0 24px">
+                  <div style="padding:8px 16px"><div style="font-size:13px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#9a9a9a">{{ home.folderCount }}</div></div>
+                  <sc-for list="{{ home.folders }}" as="fo" hint-placeholder-count="5">
+                    <div onClick="{{ fo.open }}" style="height:64px;display:flex;align-items:center;gap:16px;padding:0 16px;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">
+                      <div style="width:36px;height:36px;flex:none;background:#9E9E9E;-webkit-mask:url(icons/folder_closed.svg) center/contain no-repeat;mask:url(icons/folder_closed.svg) center/contain no-repeat"></div>
+                      <div style="flex:1;min-width:0;display:flex;align-items:baseline;gap:8px">
+                        <span style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ fo.name }}</span>
+                        <span style="font-size:13px;color:#9a9a9a;flex:none">{{ fo.count }}</span>
+                        <sc-if value="{{ fo.isNew }}" hint-placeholder-val="{{ false }}"><span style="align-self:center;flex:none;height:18px;padding:0 6px;border-radius:3px;background:#9E9E9E;color:#121212;font-size:10px;font-weight:700;letter-spacing:0.04em;display:flex;align-items:center">NEW</span></sc-if>
+                      </div>
+                    </div>
+                  </sc-for>
+                  <div onClick="{{ home.browse }}" style="height:64px;display:flex;align-items:center;gap:16px;padding:0 16px;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">
+                    <div style="width:36px;height:36px;flex:none;display:flex;align-items:center;justify-content:center"><div style="width:26px;height:26px;flex:none;background:#9E9E9E;-webkit-mask:url(icons/search.svg) center/contain no-repeat;mask:url(icons/search.svg) center/contain no-repeat"></div></div>
+                    <div style="display:flex;flex-direction:column;gap:2px;min-width:0"><span style="font-size:16px">Browse storage</span><span style="font-size:12px;color:#9a9a9a">Every folder on the phone</span></div>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ home.isGrid }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:12px;padding:4px 16px 24px">
+                  <div style="font-size:13px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#9a9a9a">{{ home.gridMeta }}</div>
+                  <sc-if value="{{ home.gridEmpty }}" hint-placeholder-val="{{ false }}"><div style="padding:48px 0;text-align:center;font-size:15px;color:#9a9a9a">Nothing matches</div></sc-if>
+                  <div style="display:grid;grid-template-columns:repeat({{ home.gridCols }},minmax(0,1fr));gap:16px 12px">
+                  <sc-for list="{{ home.grid }}" as="t" hint-placeholder-count="6">
+                    <div onClick="{{ t.open }}" style="display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer" style-active="opacity:0.7">
+                    <div style="position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#2a2a2a">
+                      <div style="position:absolute;top:0;bottom:0;left:{{ t.pad }}%;right:{{ t.pad }}%;background:{{ t.fill }}"></div>
+                      <sc-if value="{{ t.hasNew }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:6px;top:6px;height:18px;padding:0 6px;border-radius:3px;background:#9E9E9E;color:#121212;font-size:10px;font-weight:700;letter-spacing:0.04em;display:flex;align-items:center">NEW</div></sc-if>
+                      <div style="position:absolute;right:6px;bottom:8px;height:20px;padding:0 6px;border-radius:3px;background:rgba(0,0,0,0.7);font-size:12px;font-weight:500;display:flex;align-items:center">{{ t.chip }}</div>
+                      <sc-if value="{{ t.hasProg }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(158,158,158,0.35)"><div style="height:100%;width:{{ t.prog }}%;background:#9E9E9E"></div></div></sc-if>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                      <div style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</div>
+                      <div style="font-size:12px;color:#9a9a9a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.sub }}</div>
+                    </div>
+                    </div>
+                  </sc-for>
+                </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ home.isPlaylists }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;padding:4px 0 24px">
+                  <sc-for list="{{ home.pls }}" as="p" hint-placeholder-count="2">
+                    <div onClick="{{ p.open }}" style="display:flex;align-items:center;gap:16px;padding:10px 16px;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">
+                      <div style="position:relative;width:120px;flex:none;aspect-ratio:16/9">
+                        <div style="position:absolute;left:8px;right:8px;top:-4px;height:4px;border-radius:3px 3px 0 0;background:#3a3a3a"></div>
+                        <div style="position:absolute;inset:0;border-radius:6px;overflow:hidden;background:#2a2a2a">
+                          <div style="position:absolute;inset:0;background:{{ p.fill }}"></div>
+                          <div style="position:absolute;right:0;top:0;bottom:0;width:42%;background:rgba(0,0,0,0.72);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px">
+                            <span style="font-size:16px;font-weight:700">{{ p.n }}</span>
+                            <div style="width:18px;height:18px;flex:none;background:#ffffff;-webkit-mask:url(icons/Playlist_Icon_Dark.svg) center/contain no-repeat;mask:url(icons/Playlist_Icon_Dark.svg) center/contain no-repeat"></div>
+                          </div>
+                        </div>
+                      </div>
+                      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+                        <span style="font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+                        <span style="font-size:13px;color:#9a9a9a">{{ p.sub }}</span>
+                      </div>
+                    </div>
+                  </sc-for>
+                  <div onClick="{{ home.newPl }}" style="display:flex;align-items:center;gap:16px;padding:10px 16px;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">
+                    <div style="width:120px;flex:none;aspect-ratio:16/9;border-radius:6px;border:1px dashed rgba(255,255,255,0.28);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:300;color:#9E9E9E">+</div>
+                    <span style="font-size:16px">New playlist</span>
+                  </div>
+                </div>
+              </sc-if>
+            </div>
+            <div style="height:64px;flex:none;display:grid;grid-template-columns:repeat(3,1fr);background:#1b1b1b;border-top:1px solid rgba(255,255,255,0.08)">
+              <sc-for list="{{ home.nav }}" as="n" hint-placeholder-count="3">
+                <div onClick="{{ n.go }}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer">
+                  <div style="width:56px;height:28px;border-radius:14px;background:{{ n.bg }};display:flex;align-items:center;justify-content:center"><div style="width:22px;height:22px;background:{{ n.color }};-webkit-mask:{{ n.mask }};mask:{{ n.mask }}"></div></div>
+                  <span style="font-size:12px;font-weight:500;color:{{ n.color }}">{{ n.label }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+        </sc-if>
+        <sc-if value="{{ drawerOpen }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closeDrawer }}" style="position:absolute;inset:0;z-index:4"></div>
+        </sc-if>
+        <div style="position:absolute;top:0;bottom:0;left:{{ drawer.l }}px;width:{{ drawer.w }}px;transform:translateX({{ drawer.tx }});transition:transform 250ms cubic-bezier(0.215,0.61,0.355,1), box-shadow 250ms;background:{{ drawer.bg }};border-radius:{{ drawer.radius }};box-shadow:{{ drawer.shadow }};z-index:5;pointer-events:{{ drawer.pe }};display:flex;flex-direction:column;gap:6px;padding:{{ drawer.pad }};box-sizing:border-box">
+          <div style="height:36px;display:flex;justify-content:center;flex:none;min-width:0">
+            <div style="display:flex;height:36px;width:calc(100% + 8px - {{ drawer.gearRoom }}px);justify-content:center;margin:0 calc(-4px + {{ drawer.gearRoom }}px) 0 -4px">
+              <sc-for list="{{ hdr }}" as="b" hint-placeholder-count="9">
+                <div onClick="{{ b.onClick }}" style="position:relative;flex:1 1 32px;min-width:24px;max-width:32px;height:36px;border-radius:4px;background:{{ b.bg }};opacity:{{ b.op }};pointer-events:{{ b.pe }};display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">
+                  <div style="width:20px;height:20px;background:{{ b.color }};mask:{{ b.src }} center / contain no-repeat;-webkit-mask:{{ b.src }} center / contain no-repeat"></div>
+                  <sc-if value="{{ b.hasBadge }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;right:2px;top:2px;width:14px;height:14px;border-radius:7px;background:#9E9E9E;color:#121212;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center">{{ b.badge }}</div></sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{ hasTitle }}" hint-placeholder-val="{{ false }}">
+                <div style="flex:1 1 auto;min-width:40px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ hdrTitle }}</div>
+              </sc-if>
+              <sc-for list="{{ hdrR }}" as="b" hint-placeholder-count="0">
+                <div onClick="{{ b.onClick }}" style="position:relative;flex:1 1 32px;min-width:24px;max-width:32px;height:36px;border-radius:4px;background:{{ b.bg }};opacity:{{ b.op }};pointer-events:{{ b.pe }};display:flex;align-items:center;justify-content:center;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">
+                  <div style="width:20px;height:20px;background:{{ b.color }};mask:{{ b.src }} center / contain no-repeat;-webkit-mask:{{ b.src }} center / contain no-repeat"></div>
+                </div>
+              </sc-for>
+            </div>
+          </div>
+
+          <sc-if value="{{ isP }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;gap:6px;height:30px;flex:none;overflow-x:auto;scrollbar-width:none">
+              <sc-for list="{{ plTabs }}" as="pt" hint-placeholder-count="2">
+                <div onClick="{{ pt.pick }}" style="flex:none;height:30px;padding-left:10px;padding-right:2px;border-radius:4px;background:{{ pt.bg }};display:flex;align-items:center;gap:6px;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">
+                  <sc-if value="{{ pt.playing }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex;align-items:flex-end;gap:2px;height:12px"><div style="width:3px;height:7px;background:#9E9E9E"></div><div style="width:3px;height:12px;background:#9E9E9E"></div><div style="width:3px;height:9px;background:#9E9E9E"></div></div>
+                  </sc-if>
+                  <span style="font-size:13px;font-weight:500;color:{{ pt.color }};text-transform:uppercase;white-space:nowrap">{{ pt.name }}</span>
+                  <span style="font-size:12px;color:#9a9a9a">{{ pt.count }}</span>
+                  <sc-if value="{{ pt.canClose }}" hint-placeholder-val="{{ true }}">
+                    <div onClick="{{ pt.close }}" title="Close this playlist" style="width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:13px;color:#ffffff" style-hover="background:rgba(255,255,255,0.1)" style-active="background:rgba(255,255,255,0.18)">✕</div>
+                  </sc-if>
+                </div>
+              </sc-for>
+              <div onClick="{{ newPlaylist }}" title="New playlist" style="flex:none;width:30px;height:30px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer" style-active="background:rgba(255,255,255,0.08)">+</div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ tab0 }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;gap:6px;height:30px;flex:none;overflow-x:auto;scrollbar-width:none">
+              <sc-for list="{{ places }}" as="pc" hint-placeholder-count="5">
+                <div onClick="{{ pc.pick }}" style="flex:none;height:30px;padding:0 10px;border-radius:4px;background:{{ pc.bg }};display:flex;align-items:center;font-size:13px;font-weight:500;cursor:pointer">{{ pc.name }}</div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ searchOpen }}" hint-placeholder-val="{{ false }}">
+            <div style="position:relative;height:40px;flex:none;background:rgba(255,255,255,0.09);border-radius:4px 4px 0 0;border-bottom:2px solid #ffffff;box-sizing:border-box">
+              <span style="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:20px;color:#9a9a9a">⌕</span>
+              <input value="{{ search }}" onInput="{{ onSearch }}" placeholder="{{ searchPh }}" autofocus style="position:absolute;inset:0;width:100%;box-sizing:border-box;padding:0 40px 0 36px;background:transparent;border:0;color:#ffffff;font:15px Roboto,system-ui,sans-serif">
+              <sc-if value="{{ hasSearch }}" hint-placeholder-val="{{ false }}">
+                <div onClick="{{ clearSearch }}" style="position:absolute;right:0;top:0;width:40px;height:38px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer">✕</div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ tab1 }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:6px;flex:none">
+              <div style="display:flex;gap:6px">
+                <div style="position:relative;flex:1;height:40px;background:rgba(255,255,255,0.09);border-radius:4px 4px 0 0;border-bottom:1px solid #9a9a9a;box-sizing:border-box">
+                  <input value="{{ linkText }}" onInput="{{ onLink }}" placeholder="Link to save (YouTube…)" style="position:absolute;inset:0;width:100%;box-sizing:border-box;padding:0 40px 0 12px;background:transparent;border:0;color:#ffffff;font:15px Roboto,system-ui,sans-serif">
+                  <div onClick="{{ pasteLink }}" style="position:absolute;right:0;top:0;width:36px;height:39px;display:flex;align-items:center;justify-content:center;cursor:pointer"><div style="width:20px;height:20px;background:#ffffff;mask:url(icons/paste.svg) center / contain no-repeat;-webkit-mask:url(icons/paste.svg) center / contain no-repeat"></div></div>
+                </div>
+                <div onClick="{{ startDl }}" style="width:40px;height:40px;border-radius:4px;background:#9E9E9E;opacity:{{ linkOp }};display:flex;align-items:center;justify-content:center;cursor:pointer"><div style="width:20px;height:20px;background:#121212;mask:url(icons/download.svg) center / contain no-repeat;-webkit-mask:url(icons/download.svg) center / contain no-repeat"></div></div>
+              </div>
+              <sc-if value="{{ notALink }}" hint-placeholder-val="{{ false }}"><div style="padding-left:4px;font-size:13px;color:#ff8a80">That isn't a link.</div></sc-if>
+              <div style="display:flex;align-items:center;gap:8px;position:relative">
+                <span style="padding-left:4px;font-size:13px;color:#9a9a9a">Quality</span>
+                <div onClick="{{ toggleQuality }}" style="flex:1;height:36px;background:rgba(255,255,255,0.09);border-radius:4px 4px 0 0;border-bottom:1px solid #9a9a9a;box-sizing:border-box;display:flex;align-items:center;padding:0 10px 0 16px;font-size:15px;cursor:pointer">
+                  <span style="flex:1">{{ quality }}</span>
+                  <div style="width:18px;height:18px;background:#ffffff;mask:url(icons/chevron-down.svg) center / contain no-repeat;-webkit-mask:url(icons/chevron-down.svg) center / contain no-repeat"></div>
+                </div>
+                <sc-if value="{{ qualityOpen }}" hint-placeholder-val="{{ false }}">
+                  <div style="position:absolute;left:60px;right:0;top:38px;padding:8px 0;background:#424242;border-radius:4px;box-shadow:0 8px 24px rgba(0,0,0,0.55);z-index:3">
+                    <sc-for list="{{ qualities }}" as="qq" hint-placeholder-count="4">
+                      <div onClick="{{ qq.pick }}" style="height:44px;padding-left:16px;display:flex;align-items:center;font-size:15px;background:{{ qq.bg }};cursor:pointer">{{ qq.q }}</div>
+                    </sc-for>
+                  </div>
+                </sc-if>
+              </div>
+              <sc-if value="{{ playingLink }}" hint-placeholder-val="{{ false }}">
+                <div onClick="{{ dlPlaying }}" style="height:30px;padding:0 4px;border-radius:4px;display:flex;align-items:center;gap:8px;cursor:pointer" style-active="background:rgba(255,255,255,0.14)">
+                  <div style="width:18px;height:18px;flex:none;background:#ffffff;mask:url(icons/download.svg) center / contain no-repeat;-webkit-mask:url(icons/download.svg) center / contain no-repeat"></div>
+                  <span style="flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Download what's playing: {{ playingLinkName }}</span>
+                </div>
+              </sc-if>
+              <div style="padding-left:4px;font-size:12px;color:#9a9a9a">Saved in Download, one at a time.</div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ listView }}" hint-placeholder-val="{{ true }}">
+            <div style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;scrollbar-width:none;overscroll-behavior:contain">
+              <sc-for list="{{ sections }}" as="sec" hint-placeholder-count="1">
+                <sc-if value="{{ sec.hasFolder }}" hint-placeholder-val="{{ false }}">
+                  <div onPointerDown="{{ sec.folder.down }}" onPointerUp="{{ sec.folder.up }}" onPointerLeave="{{ sec.folder.cancel }}" style="height:{{ sec.folder.h }}px;display:flex;align-items:center;gap:10px;padding-left:4px;cursor:pointer">
+                    <div style="width:{{ sec.folder.cellW }}px;height:{{ sec.folder.cellH }}px;flex:none;display:flex;align-items:center;justify-content:center"><div style="width:{{ sec.folder.icon }}px;height:{{ sec.folder.icon }}px;background:{{ sec.folder.tint }};mask:{{ sec.folder.src }} center / contain no-repeat;-webkit-mask:{{ sec.folder.src }} center / contain no-repeat"></div></div>
+                    <span style="font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0">{{ sec.folder.name }}</span>
+                    <sc-if value="{{ sec.folder.showCount }}" hint-placeholder-val="{{ true }}"><span style="font-size:13px;color:#9a9a9a;white-space:nowrap">{{ sec.folder.count }}</span></sc-if>
+                    <div style="flex:1"></div>
+                    <div data-act="a1" style="width:{{ sec.folder.actionW }}px;align-self:stretch;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px">{{ sec.folder.action }}<sc-if value="{{ sec.folder.spin }}" hint-placeholder-val="{{ false }}">{{ spinner }}</sc-if></div>
+                  </div>
+                </sc-if>
+                <div style="padding-left:{{ sec.indent }}px">
+                  <sc-if value="{{ sec.isTiles }}" hint-placeholder-val="{{ true }}">
+                    <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">
+                      <sc-for list="{{ sec.tiles }}" as="t" hint-placeholder-count="3">
+                        <div onPointerDown="{{ t.down }}" onPointerUp="{{ t.up }}" onPointerLeave="{{ t.cancel }}" style="position:relative;overflow:hidden;flex:{{ t.flex }};height:{{ t.h }}px;max-width:100%;background:{{ t.bg }};opacity:{{ t.opacity }};cursor:pointer">
+                          <div data-pic="1" style="position:absolute;top:0;bottom:0;left:{{ t.picL }};width:{{ t.picW }};background:{{ t.fill }}"></div>
+                          <sc-if value="{{ t.noFill }}" hint-placeholder-val="{{ false }}">
+                            <img data-pic="1" src="{{ t.iconSrc }}" alt="" style="position:absolute;left:50%;top:50%;width:{{ t.iconSize }}px;height:{{ t.iconSize }}px;transform:translate(-50%,-50%);opacity:0.5">
+                          </sc-if>
+                          <sc-if value="{{ t.scene }}" hint-placeholder-val="{{ false }}">
+                            <div data-pic="1" style="position:absolute;top:0;bottom:0;left:{{ t.picL }};width:{{ t.picW }};background:{{ t.fill }};filter:{{ t.sceneFilter }}"></div>
+                            <div style="position:absolute;top:0;bottom:0;left:{{ t.picL }};width:{{ t.picW }};pointer-events:none">
+                              <div style="position:absolute;left:4px;top:4px;padding:1px 4px;border-radius:3px;background:rgba(0,0,0,0.7);font-size:11px">{{ t.sceneTime }}</div>
+                              <div style="position:absolute;left:0;bottom:0;height:3px;width:{{ t.scenePct }}%;background:#9E9E9E"></div>
+                            </div>
+                          </sc-if>
+                          <sc-if value="{{ t.barShown }}" hint-placeholder-val="{{ true }}">
+                            <div style="position:absolute;top:6px;right:{{ t.extRight }}px;font-size:{{ t.extSize }}px;font-weight:700;line-height:1;color:#ffffff;text-shadow:-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000,2px 2px 0 #000,0 -2.5px 0 #000,0 2.5px 0 #000,-2.5px 0 0 #000,2.5px 0 0 #000;pointer-events:none">{{ t.ext }}</div>
+                            <sc-if value="{{ t.showDur }}" hint-placeholder-val="{{ false }}">
+                              <div style="position:absolute;top:{{ t.durTop }}px;right:{{ t.extRight }}px;padding:1px 4px;border-radius:3px;background:rgba(0,0,0,0.7);font-size:11px;pointer-events:none">▶ {{ t.durText }}</div>
+                            </sc-if>
+                            <div style="position:absolute;left:0;right:0;bottom:0;height:{{ t.barH }}px;background:rgba(0,0,0,0.7)">
+                              <sc-if value="{{ t.hasProgress }}" hint-placeholder-val="{{ false }}">
+                                <div style="position:absolute;left:0;right:0;top:0;height:3px;background:rgba(255,255,255,0.2)"><div style="height:3px;width:{{ t.progress }}%;background:#9E9E9E"></div></div>
+                              </sc-if>
+                              <sc-if value="{{ t.current }}" hint-placeholder-val="{{ false }}">
+                                <div style="position:absolute;left:{{ t.barsLeft }}px;top:50%;transform:translateY(-50%);height:{{ t.barsH }}px;display:flex;align-items:flex-end;gap:2px">
+                                  <sc-for list="{{ t.bars }}" as="bh" hint-placeholder-count="3"><div style="width:3px;height:{{ bh }}px;background:#9E9E9E"></div></sc-for>
+                                </div>
+                              </sc-if>
+                              <div style="position:absolute;left:{{ t.nameLeft }}px;right:{{ t.nameRight }}px;top:0;bottom:0;display:flex;flex-direction:column;justify-content:center;gap:2px;text-align:{{ t.nameAlign }};min-width:0">
+                                <div style="font-size:{{ t.nameSize }}px;color:{{ t.nameColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</div>
+                                <sc-if value="{{ t.hasDetail }}" hint-placeholder-val="{{ false }}">
+                                  <div style="font-size:12px;color:{{ t.detailColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.detail }}</div>
+                                </sc-if>
+                              </div>
+                              <div style="position:absolute;right:0;top:0;bottom:0;display:flex">
+                                <sc-if value="{{ t.hasAction2 }}" hint-placeholder-val="{{ false }}"><div data-act="a2" style="width:40px;display:flex;align-items:center;justify-content:center;font-size:22px">{{ t.action2 }}</div></sc-if>
+                                <sc-if value="{{ t.hasAction }}" hint-placeholder-val="{{ true }}"><div data-act="a1" style="width:{{ t.actionW }}px;display:flex;align-items:center;justify-content:center;font-size:{{ t.actionSize }}px">{{ t.actionText }}</div></sc-if>
+                              </div>
+                            </div>
+                          </sc-if>
+                          <sc-if value="{{ t.ring }}" hint-placeholder-val="{{ false }}">
+                            <div style="position:absolute;inset:0;border:2px solid #ffffff;pointer-events:none"></div>
+                          </sc-if>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ sec.isList }}" hint-placeholder-val="{{ false }}">
+                    <div style="display:flex;flex-direction:column;gap:4px;margin-bottom:4px">
+                      <sc-for list="{{ sec.tiles }}" as="t" hint-placeholder-count="4">
+                        <div onPointerDown="{{ t.down }}" onPointerUp="{{ t.up }}" onPointerLeave="{{ t.cancel }}" style="position:relative;min-height:48px;border-radius:6px;background:{{ t.lineBg }};display:flex;align-items:center;gap:10px;padding-left:{{ t.lineLeft }}px;opacity:{{ t.opacity }};cursor:pointer">
+                          <sc-if value="{{ t.handle }}" hint-placeholder-val="{{ false }}"><div data-act="h" style="width:28px;align-self:stretch;flex:none;display:flex;align-items:center;justify-content:center;font-size:22px;color:#cccccc;cursor:grab">≡</div></sc-if>
+                          <div data-pic="1" style="position:relative;width:64px;height:40px;flex:none;border-radius:4px;background:#2a2a2a;overflow:hidden;display:flex;align-items:center;justify-content:center">
+                            <sc-if value="{{ t.hasFill }}" hint-placeholder-val="{{ true }}"><div data-pic="1" style="width:{{ t.thumbW }}px;height:{{ t.thumbH }}px;background:{{ t.fill }};filter:{{ t.sceneFilter }}"></div></sc-if>
+                            <sc-if value="{{ t.noFill }}" hint-placeholder-val="{{ false }}"><img data-pic="1" src="{{ t.iconSrc }}" alt="" style="width:20px;height:20px;opacity:0.5"></sc-if>
+                            <sc-if value="{{ t.scene }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;bottom:0;height:3px;width:{{ t.scenePct }}%;background:#9E9E9E"></div></sc-if>
+                          </div>
+                          <sc-if value="{{ t.current }}" hint-placeholder-val="{{ false }}">
+                            <div style="display:flex;align-items:flex-end;gap:2px;height:12px;flex:none"><div style="width:3px;height:7px;background:#9E9E9E"></div><div style="width:3px;height:12px;background:#9E9E9E"></div><div style="width:3px;height:9px;background:#9E9E9E"></div></div>
+                          </sc-if>
+                          <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:6px 0">
+                            <div style="font-size:14px;color:{{ t.nameColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</div>
+                            <sc-if value="{{ t.hasDetail }}" hint-placeholder-val="{{ false }}"><div style="font-size:12px;color:{{ t.detailColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.detail }}</div></sc-if>
+                          </div>
+                          <span style="font-size:12px;color:#9a9a9a;flex:none">{{ t.extUpper }}</span>
+                          <span style="width:44px;flex:none;text-align:right;font-size:12px;color:#9a9a9a;font-variant-numeric:tabular-nums">{{ t.durText }}</span>
+                          <sc-if value="{{ t.hasAction }}" hint-placeholder-val="{{ true }}"><div data-act="a1" style="width:36px;align-self:stretch;flex:none;display:flex;align-items:center;justify-content:center;font-size:{{ t.lineAction }}px">{{ t.actionText }}</div></sc-if>
+                          <sc-if value="{{ t.hasProgress }}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;bottom:0;height:3px;width:{{ t.progress }}%;background:#9E9E9E"></div></sc-if>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-for>
+              <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;color:#9a9a9a">{{ emptyText }}</div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ tab2 }}" hint-placeholder-val="{{ false }}">
+            <div style="flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:4px;position:relative;scrollbar-width:none">
+              <sc-for list="{{ convs }}" as="c" hint-placeholder-count="3">
+                <div onClick="{{ c.tap }}" style="height:64px;flex:none;border-radius:6px;display:flex;align-items:center;gap:10px;cursor:pointer" style-active="background:#2a2a2a">
+                  <div style="width:72px;height:44px;margin-left:4px;flex:none;border-radius:4px;background:#2a2a2a;overflow:hidden;display:flex;align-items:center;justify-content:center">
+                    <sc-if value="{{ c.hasFill }}" hint-placeholder-val="{{ false }}"><div style="width:100%;height:100%;background:{{ c.fill }}"></div></sc-if>
+                    <sc-if value="{{ c.noFill }}" hint-placeholder-val="{{ true }}"><img src="icons/Movie_Icon_Dark.svg" alt="" style="width:24px;height:24px;opacity:0.5"></sc-if>
+                  </div>
+                  <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+                    <div style="font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.title }}</div>
+                    <div style="font-size:12px;color:{{ c.detailColor }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ c.detail }}</div>
+                    <sc-if value="{{ c.running }}" hint-placeholder-val="{{ false }}">
+                      <div style="height:4px;margin-top:3px;border-radius:2px;background:rgba(158,158,158,0.3);overflow:hidden"><div style="height:4px;width:{{ c.pct }}%;background:#9E9E9E"></div></div>
+                    </sc-if>
+                  </div>
+                  <div onClick="{{ c.x }}" style="width:40px;align-self:stretch;flex:none;display:flex;align-items:center;justify-content:center;font-size:16px">✕</div>
+                </div>
+              </sc-for>
+              <sc-if value="{{ convsEmpty }}" hint-placeholder-val="{{ false }}">
+                <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 24px;text-align:center;font-size:15px;color:#9a9a9a">Videos past 1080p60 reduced to 1080p show here. Hold a video and pick “Reduce to 1080p”, or answer when one opens.</div>
+              </sc-if>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+            <div style="position:absolute;left:12px;right:12px;bottom:20px;padding:10px 14px;border-radius:8px;background:rgba(0,0,0,0.8);box-shadow:0 6px 20px rgba(0,0,0,0.5);font-size:14px;line-height:1.35;text-align:center;pointer-events:none">{{ toast }}</div>
+          </sc-if>
+        </div>
+        <sc-if value="{{ screenToast }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;left:24px;right:24px;top:64px;padding:10px 14px;border-radius:8px;background:rgba(0,0,0,0.8);box-shadow:0 6px 20px rgba(0,0,0,0.5);font-size:14px;line-height:1.35;text-align:center;z-index:30;pointer-events:none">{{ toast }}</div>
+        </sc-if>
+
+        <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closeMenu }}" style="position:absolute;inset:0;z-index:40"></div>
+          <div style="position:absolute;left:{{ menuBox.l }}px;top:{{ menuBox.t }}px;width:280px;max-height:{{ menuBox.maxH }}px;overflow-y:auto;padding:8px 0;background:#424242;border-radius:4px;box-shadow:0 12px 32px rgba(0,0,0,0.6), 0 3px 10px rgba(0,0,0,0.45);z-index:41;scrollbar-width:none">
+            <div style="height:48px;padding:0 16px;display:flex;align-items:center;font-size:16px;font-weight:700;color:rgba(255,255,255,0.38);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ menuTitle }}</div>
+            <div style="height:1px;margin:8px 0;background:rgba(255,255,255,0.12)"></div>
+            <sc-for list="{{ menuItems }}" as="mi" hint-placeholder-count="8">
+              <div onClick="{{ mi.run }}" style="height:48px;padding-left:{{ mi.pad }}px;display:flex;align-items:center;font-size:16px;color:{{ mi.color }};cursor:pointer" style-hover="background:rgba(255,255,255,0.06)" style-active="background:rgba(255,255,255,0.12)">
+                <sc-if value="{{ mi.hasIcon }}" hint-placeholder-val="{{ false }}"><div style="width:56px;height:48px;flex:none;display:flex;align-items:center;justify-content:center"><div style="width:24px;height:24px;background:#ffffff;mask:{{ mi.icon }} center / contain no-repeat;-webkit-mask:{{ mi.icon }} center / contain no-repeat"></div></div></sc-if>
+                <span>{{ mi.text }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ sortOpen }}" hint-placeholder-val="{{ false }}">
+          <div onClick="{{ closeMenu }}" style="position:absolute;inset:0;z-index:40"></div>
+          <div style="position:absolute;left:{{ sortBox.l }}px;top:44px;width:240px;max-height:{{ sortBox.maxH }}px;overflow-y:auto;padding:8px 0;background:#424242;border-radius:4px;box-shadow:0 12px 32px rgba(0,0,0,0.6), 0 3px 10px rgba(0,0,0,0.45);z-index:41;scrollbar-width:none">
+            <sc-for list="{{ sortItems }}" as="si" hint-placeholder-count="9">
+              <sc-if value="{{ si.sep }}" hint-placeholder-val="{{ false }}"><div style="height:1px;margin:8px 0;background:rgba(255,255,255,0.12)"></div></sc-if>
+              <sc-if value="{{ si.item }}" hint-placeholder-val="{{ true }}">
+                <div onClick="{{ si.run }}" style="min-height:48px;padding:0 16px;display:flex;align-items:center;gap:12px;font-size:16px;cursor:pointer" style-hover="background:rgba(255,255,255,0.06)" style-active="background:rgba(255,255,255,0.12)">
+                  <span style="flex:1">{{ si.text }}</span>
+                  <sc-if value="{{ si.check }}" hint-placeholder-val="{{ false }}"><span style="font-size:20px;color:#9E9E9E">{{ si.checked }}</span></sc-if>
+                </div>
+              </sc-if>
+            </sc-for>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{ hasModal }}" hint-placeholder-val="{{ false }}">
+          <div style="position:absolute;inset:0;background:rgba(255,255,255,0.6);z-index:50"></div>
+          <div style="position:absolute;inset:0;z-index:51;display:flex;align-items:center;justify-content:center">
+            <div style="width:{{ dlgW }}px;max-height:calc(100% - 32px);overflow-y:auto;box-sizing:border-box;padding:20px;border-radius:16px;background:#1b1b21;box-shadow:0 16px 44px rgba(0,0,0,0.55), 0 4px 12px rgba(0,0,0,0.35);display:flex;flex-direction:column;gap:12px">
+              <sc-if value="{{ pReduce }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <div style="font-size:18px;line-height:1.3">{{ rTitle }}</div>
+                  <div style="font-size:14px;line-height:1.45;color:#9a9a9a;margin-bottom:4px;text-wrap:pretty">{{ rBody }}</div>
+                  <div style="font-size:14px">Where should the copy go?</div>
+                  <sc-for list="{{ rChoices }}" as="rc" hint-placeholder-count="3">
+                    <div onClick="{{ rc.pick }}" style="min-height:40px;padding:8px 12px;border-radius:20px;display:flex;align-items:center;font-size:15px;line-height:1.3;cursor:pointer" style-hover="background:rgba(255,255,255,0.06)" style-active="background:rgba(255,255,255,0.12)">{{ rc.text }}</div>
+                  </sc-for>
+                  <div style="display:flex;justify-content:flex-end">
+                    <div onClick="{{ rDecline }}" style="height:40px;padding:0 16px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;cursor:pointer" style-active="background:rgba(255,255,255,0.12)">{{ rDismiss }}</div>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ pConfirm }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size:16px;line-height:1.4;margin-bottom:4px">{{ cQuestion }}</div>
+                <div style="display:flex;justify-content:flex-end;gap:8px">
+                  <div onClick="{{ closePopup }}" style="height:40px;padding:0 16px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;cursor:pointer" style-active="background:rgba(255,255,255,0.12)">Cancel</div>
+                  <div onClick="{{ cGo }}" style="height:40px;padding:0 24px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;background:#d32f2f;cursor:pointer" style-active="background:#b71c1c">{{ cText }}</div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ pRename }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size:18px;font-weight:700;margin-bottom:4px">Rename</div>
+                <input value="{{ rnValue }}" onInput="{{ rnInput }}" onKeyDown="{{ rnKey }}" autofocus style="height:56px;box-sizing:border-box;padding:0 14px;border:2px solid #9E9E9E;border-radius:4px;background:transparent;color:#ffffff;font:16px Roboto,system-ui,sans-serif;margin-bottom:4px">
+                <div style="display:flex;justify-content:flex-end;gap:8px">
+                  <div onClick="{{ closePopup }}" style="height:40px;padding:0 16px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;cursor:pointer" style-active="background:rgba(255,255,255,0.12)">Cancel</div>
+                  <div onClick="{{ rnGo }}" style="height:40px;padding:0 24px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;background:#9E9E9E;opacity:{{ rnOk }};cursor:pointer">Rename</div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ pInfo }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size:18px;font-weight:700">Info</div>
+                <sc-for list="{{ iLines }}" as="il" hint-placeholder-count="5">
+                  <div onClick="{{ iCopy }}" style="display:flex;flex-direction:column;gap:2px;cursor:pointer">
+                    <span style="font-size:12px;color:#9a9a9a">{{ il.label }}</span>
+                    <span style="font-size:15px;overflow-wrap:anywhere">{{ il.value }}</span>
+                  </div>
+                </sc-for>
+                <div style="display:flex;align-items:center;gap:8px">
+                  <span style="flex:1;font-size:14px;color:#9a9a9a">
+                    <sc-if value="{{ iCopied }}" hint-placeholder-val="{{ false }}">Copied</sc-if>
+                  </span>
+                  <div onClick="{{ iCopy }}" style="height:40px;padding:0 16px 0 12px;border-radius:20px;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:500;cursor:pointer" style-active="background:rgba(255,255,255,0.12)"><div style="width:18px;height:18px;background:#ffffff;mask:url(icons/copy.svg) center / contain no-repeat;-webkit-mask:url(icons/copy.svg) center / contain no-repeat"></div>Copy all</div>
+                  <div onClick="{{ closePopup }}" style="height:40px;padding:0 16px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;cursor:pointer" style-active="background:rgba(255,255,255,0.12)">Close</div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ pUrl }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size:18px;text-align:center">Open a link</div>
+                <input value="{{ uText }}" onInput="{{ uInput }}" onKeyDown="{{ uKey }}" placeholder="https://…" autofocus style="height:56px;box-sizing:border-box;padding:0 14px;border:2px solid #9E9E9E;border-radius:4px;background:transparent;color:#ffffff;font:16px Roboto,system-ui,sans-serif">
+                <sc-if value="{{ uErr }}" hint-placeholder-val="{{ false }}"><div style="font-size:14px;color:#FF6B6B">That is not a link.</div></sc-if>
+                <div style="display:flex;justify-content:flex-end;gap:8px">
+                  <div onClick="{{ closePopup }}" style="height:40px;padding:0 16px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;cursor:pointer" style-active="background:rgba(255,255,255,0.12)">Cancel</div>
+                  <div onClick="{{ uGo }}" style="height:40px;padding:0 24px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;background:#9E9E9E;opacity:{{ uOk }};cursor:pointer">Open</div>
+                </div>
+              </sc-if>
+              <sc-if value="{{ pClear }}" hint-placeholder-val="{{ false }}">
+                <div style="font-size:18px">Clear the playlist?</div>
+                <div style="display:flex;justify-content:flex-end;gap:8px">
+                  <div onClick="{{ closePopup }}" style="height:40px;padding:0 16px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;cursor:pointer" style-active="background:rgba(255,255,255,0.12)">Cancel</div>
+                  <div onClick="{{ clGo }}" style="height:40px;padding:0 24px;border-radius:20px;display:flex;align-items:center;font-size:15px;font-weight:500;background:#9E9E9E;cursor:pointer">Clear</div>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </x-import>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+const LIB0 = {
+  ep2: { name: 'ep2.mp4', kind: 'video', ext: 'mp4', fill: '#008000', aspect: 16 / 9, dur: 754000, w: 1280, h: 720, fps: 30, size: '18.4 MB', dir: 'Movies/Series', codec: 'H.264', br: '2.1 Mb/s' },
+  ep10: { name: 'ep10.mp4', kind: 'video', ext: 'mp4', fill: '#0000ff', aspect: 16 / 9, dur: 1302000, w: 1280, h: 720, fps: 30, size: '31.0 MB', dir: 'Movies/Series', codec: 'H.264', br: '2.0 Mb/s' },
+  clip: { name: 'clip_ep2.mp4', kind: 'video', ext: 'mp4', fill: '#ff00ff', aspect: 16 / 9, dur: 42000, w: 1280, h: 720, fps: 30, size: '2.1 MB', dir: 'Movies', codec: 'H.264', br: '1.8 Mb/s' },
+  del: { name: 'delete-me.mp4', kind: 'video', ext: 'mp4', fill: '#008080', aspect: 16 / 9, dur: 15000, w: 1280, h: 720, fps: 30, size: '0.9 MB', dir: 'Movies', codec: 'H.264', br: '1.5 Mb/s' },
+  hide: { name: 'hide-me.mp4', kind: 'video', ext: 'mp4', fill: '#808000', aspect: 16 / 9, dur: 15000, w: 1280, h: 720, fps: 30, size: '0.9 MB', dir: 'Movies', codec: 'H.264', br: '1.5 Mb/s' },
+  ren: { name: 'Renamed Clip.mp4', kind: 'video', ext: 'mp4', fill: '#800080', aspect: 16 / 9, dur: 20000, w: 1280, h: 720, fps: 30, size: '1.2 MB', dir: 'Movies', codec: 'H.264', br: '1.5 Mb/s' },
+  trash: { name: 'trash-me.mp4', kind: 'video', ext: 'mp4', fill: '#804000', aspect: 16 / 9, dur: 15000, w: 1280, h: 720, fps: 30, size: '0.9 MB', dir: 'Movies', codec: 'H.264', br: '1.5 Mb/s' },
+  k4: { name: '4k60.mp4', kind: 'video', ext: 'mp4', fill: 'linear-gradient(135deg,#ff7a00,#ffd000)', aspect: 16 / 9, dur: 612000, w: 3840, h: 2160, fps: 60, size: '1.9 GB', dir: 'Movies', codec: 'H.265', br: '24.8 Mb/s', heavy: true },
+  port: { name: 'portrait.mp4', kind: 'video', ext: 'mp4', fill: '#00a0a0', aspect: 9 / 16, dur: 38000, w: 1080, h: 1920, fps: 30, size: '9.6 MB', dir: 'Movies', codec: 'H.264', br: '2.0 Mb/s', rot: 90 },
+  grad: { name: 'gradient.jpg', kind: 'image', ext: 'jpg', fill: 'linear-gradient(#a0006a,#4a00c8)', aspect: 16 / 9, w: 1920, h: 1080, size: '212 KB', dir: 'Pictures', fmt: 'JPEG' },
+  colors: { name: 'colors.gif', kind: 'image', ext: 'gif', fill: '#ff0000', aspect: 16 / 9, w: 640, h: 360, size: '48 KB', dir: 'Pictures', fmt: 'GIF', animated: true },
+  bbb: { name: 'Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film', kind: 'link', ext: 'mp4', fill: 'linear-gradient(170deg,#9ad3f0 0%,#cfe9a8 48%,#5d9b34 49%,#3f7322 100%)', aspect: 16 / 9, dur: 634000, w: 640, h: 360, fps: 30, host: 'www.youtube.com', codec: 'H.264', br: '0.5 Mb/s' },
+  red: { name: '4k60 [1080p].mp4', kind: 'video', ext: 'mp4', fill: 'linear-gradient(135deg,#ff7a00,#ffd000)', aspect: 16 / 9, dur: 612000, w: 1920, h: 1080, fps: 60, size: '412 MB', dir: 'Movies/Reduzidos', codec: 'H.264', br: '5.4 Mb/s' },
+};
+const DATES = { red: 'Today', port: 'Today', clip: 'Yesterday', grad: 'Oct 21', colors: 'Oct 21', k4: 'Oct 20', ep2: 'Oct 18', ep10: 'Oct 18', del: 'Oct 17', hide: 'Oct 17', ren: 'Oct 17', trash: 'Oct 17', bbb: 'Oct 22' };
+const RECENT = { ep2: 263000, bbb: 211000, k4: 40000, ep10: 980000 };
+const RATES = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];
+const rateLabel = (r) => r.toFixed((r * 10) % 1 ? 2 : 1) + 'x';
+function getTime(t) {
+  const h = String(Math.floor(t / 3600000)).padStart(2, '0');
+  const m = Math.floor(t / 60000);
+  const s = Math.floor(t / 1000 - m * 60);
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+function clock(ms) {
+  const s = Math.floor(ms / 1000), p = (n) => (n < 10 ? '0' : '') + n, h = Math.floor(s / 3600);
+  const r = p(Math.floor(s / 60) % 60) + ':' + p(s % 60);
+  return h > 0 ? h + ':' + r : r;
+}
+const sceneFilter = (i) => `brightness(${0.55 + (i % 10) * 0.09}) hue-rotate(${(i % 10) * 14}deg)`;
+const JUMPS = [
+  { title: 'App', items: [
+    ['home', 'Home (first open): for you'], ['home-folders', 'Home: folders'], ['home-folder', 'Home: inside a folder'], ['home-pl', 'Home: playlists'], ['player', 'Player (X closes the video)'], ['gear', 'Settings (gear, top right)'], ['info', 'Info (i, top right)'], ['browser', 'File browser'], ['playlist', 'Playlists (tabs)'], ['landscape', 'Landscape, full screen'],
+  ] },
+  { title: 'TODO items', items: [
+    ['reduce-open', 'Too heavy: reduce prompt on open'], ['reduce-ask', 'Reduce to 1080p from the item menu'], ['reduce-dl', 'Too heavy: reduce prompt after a download'], ['conversions', 'Conversions tab'], ['addfolder', 'Add a folder to the playlist'],
+    ['imginfo', 'Info for images'], ['scenes', 'Scene preview on hold'], ['seekbubble', 'Seek-bar preview bubble'], ['portraitbar', 'Portrait video, control bar'],
+    ['menu', 'Item menu (cut, copy, trash…)'], ['downloads', 'Downloads, large thumbnails'], ['linkthumbs', 'Link thumbnails'],
+  ] },
+];
+
+class Component extends DCLogic {
+  state = {
+    orient: 'portrait', fs: false, lib: LIB0,
+    pls: [
+      { key: 'p1', name: 'Playlist', items: ['grad', 'colors', 'ep2', 'bbb', 'clip', 'port'].map((id, i) => ({ k: 'a' + i, id })) },
+      { key: 'p2', name: 'Series', items: [{ k: 'b0', id: 'ep2' }, { k: 'b1', id: 'ep10' }] },
+    ],
+    pl: 0, playPl: 0, cur: 2, playing: false, pos: 263000, rate: 2, vol: 0.8, shuffle: false, loop: 0,
+    ctrl: true, settings: false, info: false, prefOpen: null, prefs: { keepOn: true, resume: true, hold: 1, offerReduce: true, dest: 0, lang: 0 }, seek: null, ratePop: false, volPop: false, copied: false, jump: 'home', home: true, homeTab: 'foryou', homeFolder: null, homeSearch: null,
+    drawer: null, side: 'browser', popup: null, menu: null,
+    tab: 0, place: 1, expanded: { series: true }, browserMode: 'large', playlistMode: 'large',
+    searchOpen: false, search: '', added: {}, adding: {}, clip: null, showHidden: false, scene: null, toast: null, sortMenu: null,
+    places: [
+      { name: 'Storage', root: ['F:movies', 'F:pictures', 'F:download'] },
+      { name: 'Movies', root: ['F:series', 'clip', 'del', 'hide', 'ren', 'trash', 'k4', 'port'] },
+      { name: 'Download', root: [] }, { name: 'Pictures', root: ['grad', 'colors'] },
+      { name: 'Music', root: [] }, { name: 'DCIM', root: [] }, { name: 'Termux', root: [] },
+    ],
+    linkText: '', quality: 0, qualityOpen: false, notALink: false, declined: {},
+    downloads: [
+      { key: 'd1', title: 'Big Buck Bunny 60fps 4K - Official Blender Foundation Short Film', status: 'running', progress: 0.42, size: 312.4, fill: 'linear-gradient(170deg,#9ad3f0 0%,#cfe9a8 48%,#5d9b34 49%,#3f7322 100%)' },
+      { key: 'd2', title: 'Sintel - Open Movie by Blender Foundation', status: 'queued', progress: 0, size: 188.0, fill: 'linear-gradient(200deg,#d8e2ea 0%,#8aa0b4 45%,#3c4b5a 46%,#1d2730 100%)' },
+      { key: 'd3', title: 'Tears of Steel - Blender Foundation', status: 'done', progress: 1, size: 48.2, fill: 'linear-gradient(160deg,#2b3a4a 0%,#6a7f8f 60%,#c48b4a 61%,#7a4a22 100%)' },
+      { key: 'd4', title: 'youtube.com/watch?v=private0000', status: 'failed', progress: 0, size: 0, fill: null, error: 'ERROR: [youtube] private0000: Private video. Sign in if you\'ve been granted access' },
+    ],
+    convs: [
+      { key: 'c1', title: '4k60.mp4', status: 'running', progress: 0.37, src: 'k4' },
+      { key: 'c2', title: 'drone 2160p60.mp4', status: 'queued', progress: 0, src: null },
+      { key: 'c3', title: 'concert 1440p.mp4', status: 'done', progress: 1, src: null, plan: '2560 × 1440, 60 fps → 1920 × 1080' },
+      { key: 'c4', title: 'nature VP9 4K.webm', status: 'failed', progress: 0, src: null, error: 'VP9 past 1080p60 can’t be reduced yet.' },
+    ],
+    folders: { series: { name: 'Series', items: ['ep2', 'ep10'] }, movies: { name: 'Movies', place: 1 }, pictures: { name: 'Pictures', place: 3 }, download: { name: 'Download', place: 2 } },
+  };
+  screenRef = React.createRef();
+  lastPoke = Date.now();
+
+  componentDidMount() { this.timer = setInterval(() => this.tick(), 400); }
+  componentWillUnmount() { clearInterval(this.timer); clearInterval(this.sceneTimer); }
+
+  curItem(s = this.state) { const p = s.pls[s.playPl]; return p && p.items[s.cur] ? p.items[s.cur] : null; }
+  curMedia(s = this.state) { const it = this.curItem(s); return it ? s.lib[it.id] : null; }
+  dims() { return this.state.orient === 'portrait' ? { W: 360, H: 760 } : { W: 800, H: 360 }; }
+  poke() { this.lastPoke = Date.now(); if (!this.state.ctrl) this.setState({ ctrl: true }); }
+
+  tick() {
+    const s = this.state, m = this.curMedia();
+    const patch = {};
+    if (s.playing && m && m.dur && !s.seek) {
+      let pos = s.pos + 400 * RATES[s.rate];
+      if (pos >= m.dur) { pos = 0; if (s.loop !== 1) { this.step(1); return; } }
+      patch.pos = pos;
+    }
+    if (s.playing && s.ctrl && !s.seek && !s.drawer && !s.settings && !s.info && !s.popup && !s.menu && !s.ratePop && !s.volPop && Date.now() - this.lastPoke > 3000) patch.ctrl = false;
+    if (this.tickMore) Object.assign(patch, this.tickMore(s) || {});
+    if (Object.keys(patch).length) this.setState(patch);
+  }
+
+  playRow(plIndex, row) {
+    const s = this.state, it = s.pls[plIndex].items[row];
+    if (!it) return;
+    const m = s.lib[it.id];
+    this.lastPoke = Date.now();
+    this.setState({ playPl: plIndex, cur: row, pos: 0, playing: true, ctrl: true, drawer: null, settings: false, info: false });
+    if (m.heavy && s.prefs.offerReduce && !(s.declined || {})[it.id]) this.setState({ popup: { type: 'reduce', mode: 'opened', id: it.id }, playing: false });
+  }
+  step(d) {
+    const s = this.state, n = s.pls[s.playPl].items.length;
+    if (!n) return;
+    let row = s.shuffle ? Math.floor(Math.random() * n) : s.cur + d;
+    if (row >= n) { if (s.loop === 2) row = 0; else { this.setState({ playing: false, pos: 0 }); return; } }
+    if (row < 0) row = 0;
+    this.playRow(s.playPl, row);
+  }
+
+  seekPoint(e) {
+    const el = e.currentTarget, r = el.getBoundingClientRect(), scale = r.width / el.offsetWidth;
+    const pad = this.state.orient === 'portrait' && !this.state.fs ? 6 : (this.dims().W < this.dims().H ? 6 : 0);
+    const x = (e.clientX - r.left) / scale;
+    return Math.max(0, Math.min(1, (x - pad - 10) / (el.offsetWidth - 2 * pad - 20)));
+  }
+  volPoint(e, vertical) {
+    const el = e.currentTarget, r = el.getBoundingClientRect();
+    if (vertical) { const sc = r.height / el.offsetHeight, y = (e.clientY - r.top) / sc; return Math.max(0, Math.min(1, 1 - (y - 10) / (el.offsetHeight - 20))); }
+    const sc = r.width / el.offsetWidth, x = (e.clientX - r.left) / sc; return Math.max(0, Math.min(1, (x - 16) / (el.offsetWidth - 32)));
+  }
+
+  applyJump(key) {
+    clearInterval(this.sceneTimer);
+    const base = { jump: key, home: false, homeSearch: null, homeFolder: null, drawer: null, settings: false, info: false, prefOpen: null, popup: null, menu: null, ratePop: false, volPop: false, seek: null, ctrl: true, fs: false, orient: this.state.orient, scene: null, sortMenu: null, toast: null };
+    const playAt = (id) => { const i = this.state.pls[0].items.findIndex((x) => x.id === id); return i >= 0 ? { playPl: 0, cur: i } : {}; };
+    this.lastPoke = Date.now();
+    const J = {
+      home: { home: true, homeTab: 'foryou', playing: false },
+      'home-folders': { home: true, homeTab: 'files', playing: false },
+      'home-folder': { home: true, homeTab: 'files', homeFolder: 'movies', playing: false },
+      'home-pl': { home: true, homeTab: 'playlists', playing: false },
+      player: { ...playAt('ep2'), pos: 263000, playing: false },
+      gear: { ...playAt('ep2'), settings: true, playing: false },
+      info: { ...playAt('ep2'), info: true, playing: false },
+      browser: { drawer: 'browser', side: 'browser', tab: 0, place: 1 },
+      playlist: { drawer: 'playlist', side: 'playlist', pl: 0 },
+      landscape: { orient: 'landscape', fs: true, ...playAt('ep2'), playing: false },
+      'reduce-open': { popup: { type: 'reduce', mode: 'opened', id: 'k4' }, playing: false },
+      'reduce-dl': { drawer: 'browser', side: 'browser', tab: 1, browserMode: 'large', popup: { type: 'reduce', mode: 'downloaded', id: 'k4' } },
+      'reduce-ask': { drawer: 'browser', side: 'browser', tab: 0, place: 1, popup: { type: 'reduce', mode: 'ask', id: 'k4' } },
+      conversions: { drawer: 'browser', side: 'browser', tab: 2 },
+      addfolder: { drawer: 'browser', side: 'browser', tab: 0, place: 1 },
+      imginfo: { ...playAt('grad'), info: true, playing: false, pos: 0 },
+      scenes: { drawer: 'browser', side: 'browser', tab: 0, place: 1, browserMode: 'large' },
+      seekbubble: { ...playAt('ep2'), playing: false, seek: { v: 0.62 } },
+      portraitbar: { orient: 'portrait', ...playAt('port'), playing: true, pos: 9000 },
+      menu: { drawer: 'browser', side: 'browser', tab: 0, place: 1, browserMode: 'list' },
+      downloads: { drawer: 'browser', side: 'browser', tab: 1, browserMode: 'large', ...playAt('bbb'), playing: false },
+      linkthumbs: { drawer: 'playlist', side: 'playlist', pl: 0, playlistMode: 'medium' },
+    };
+    this.setState({ ...base, ...(J[key] || {}) }, () => this.afterJump && this.afterJump(key));
+  }
+
+  screenPoint(e) {
+    const el = this.screenRef.current; if (!el) return { x: 0, y: 0 };
+    const r = el.getBoundingClientRect(), sc = r.width / el.offsetWidth;
+    return { x: (e.clientX - r.left) / sc, y: (e.clientY - r.top) / sc };
+  }
+  pressDown(e, en) {
+    const act = e.target.closest('[data-act]'), onPic = !!e.target.closest('[data-pic]');
+    const p = this.screenPoint(e);
+    this.pr = { key: en.key, act: act ? act.getAttribute('data-act') : null, fired: false };
+    clearTimeout(this.prevT); clearTimeout(this.menuT);
+    if (en.previewable && onPic && !this.pr.act) {
+      this.prevT = setTimeout(() => { this.pr && (this.pr.fired = true); this.startScene(en.key); }, 200);
+    } else if (!this.pr.act && en.onHold) {
+      this.menuT = setTimeout(() => { if (this.pr) this.pr.fired = true; en.onHold(p.x, p.y); }, [400, 600, 1000][this.state.prefs.hold]);
+    }
+  }
+  pressUp(e, en) {
+    clearTimeout(this.prevT); clearTimeout(this.menuT);
+    const pr = this.pr; this.pr = null;
+    if (this.state.scene) { this.stopScene(); return; }
+    if (!pr || pr.key !== en.key || pr.fired || pr.act === 'h') return;
+    if (pr.act === 'a1') en.onAction && en.onAction();
+    else if (pr.act === 'a2') en.onAction2 && en.onAction2();
+    else en.onTap && en.onTap();
+  }
+  pressCancel() { clearTimeout(this.prevT); clearTimeout(this.menuT); this.pr = null; if (this.state.scene && !this.state.scene.auto) this.stopScene(); }
+  startScene(key, auto) {
+    clearInterval(this.sceneTimer);
+    this.setState({ scene: { key, i: 0, auto: !!auto } });
+    this.sceneTimer = setInterval(() => this.setState((s) => (s.scene ? { scene: { ...s.scene, i: (s.scene.i + 1) % 10 } } : null)), 200);
+  }
+  stopScene() { clearInterval(this.sceneTimer); this.setState({ scene: null }); }
+
+  // One frame of a drawer (MediaTile / MediaLine / the downloads' tile), laid out like TileLayout.
+  tileOf(en, mode, landscape, innerW, indent, rowH) {
+    const s = this.state, m = en.media, a = m.aspect || 16 / 9;
+    const feed = mode === 'large' && !landscape, list = mode === 'list', small = mode === 'small';
+    let w, h, flex, picW = '100%', picL = '0px';
+    if (feed) {
+      w = innerW - indent; h = Math.min(375, Math.round(w / a)); flex = `0 0 ${w}px`;
+      const pw = Math.min(w, Math.round(h * a)); picW = pw + 'px'; picL = Math.round((w - pw) / 2) + 'px';
+    } else { h = rowH; flex = `${a.toFixed(3)} 1 ${Math.round(a * rowH)}px`; }
+    const scene = s.scene && s.scene.key === en.key ? s.scene : null;
+    const lw = 64, lh = 40; let tw = lw, th = lw / a; if (th > lh) { th = lh; tw = lh * a; }
+    const barH = en.detail != null ? (feed ? 50 : 40) : (feed ? 40 : 34);
+    return {
+      key: en.key, list, tile: !list, feed, rows: !feed, small, barShown: !small,
+      flex, h, picW, picL, bg: feed && m.fill ? 'transparent' : '#2a2a2a', fill: m.fill || 'transparent', hasFill: !!m.fill, noFill: !m.fill,
+      iconSrc: m.kind === 'audio' ? 'icons/Music_Icon_Dark.svg' : 'icons/Movie_Icon_Dark.svg', iconSize: feed ? 48 : 32,
+      ext: m.ext || '', extSize: feed ? 34 : 26, extEdge: feed ? 2.5 : 2, extRight: feed ? 10 : 8,
+      durText: m.dur && m.kind !== 'image' ? clock(m.dur) : '', showDur: !!(m.dur && m.kind !== 'image') && !small && h >= 90,
+      durTop: feed ? 46 : 36,
+      name: en.name || m.name, nameColor: en.current ? '#ffffff' : '#bbbbbb', nameSize: feed ? 15 : 13,
+      nameAlign: feed && en.detail == null ? 'center' : 'left', nameLeft: feed && en.detail == null ? 32 : (en.current ? 8 + 13 + 6 : (en.detail != null ? 12 : 8)),
+      nameRight: (en.action ? (feed ? 36 : 32) : (feed ? 32 : 8)) + (en.action2 ? 40 : 0),
+      barH, current: !!en.current, ring: small && en.current, barsH: feed ? 14 : 12, barsLeft: feed ? 10 : 8,
+      bars: feed ? [8, 14, 10] : [7, 12, 9],
+      action: en.action || '', hasAction: !!en.action, actionW: en.detail != null ? 40 : (feed ? 36 : 32),
+      actionSize: en.action === '✕' ? (feed ? 16 : 14) : (feed ? 22 : 20), spin: en.action === 'spin', actionText: en.action === 'spin' ? '' : en.action,
+      action2: en.action2 || '', hasAction2: !!en.action2,
+      detail: en.detail || '', hasDetail: en.detail != null, detailColor: en.detailColor || '#bbbbbb',
+      progress: en.progress != null ? (en.progress * 100).toFixed(1) : '0', hasProgress: en.progress != null, opacity: en.opacity != null ? en.opacity : 1,
+      lineBg: en.current ? 'rgba(255,255,255,0.08)' : 'transparent', lineLeft: en.handle ? 0 : 4, handle: !!en.handle,
+      thumbW: Math.round(tw), thumbH: Math.round(th), extUpper: (m.ext || '').toUpperCase(), lineAction: en.action === '✕' ? 14 : 20,
+      scene: !!scene, sceneFilter: scene ? sceneFilter(scene.i) : 'none', scenePct: scene ? scene.i * 10 : 0, sceneTime: scene && m.dur ? clock(m.dur * scene.i / 10) : '',
+      down: (e) => this.pressDown(e, en), up: (e) => this.pressUp(e, en), cancel: () => this.pressCancel(),
+    };
+  }
+
+  hb(src, onClick, o = {}) {
+    return { src: `url(${src})`, color: o.color || '#ffffff', bg: o.active ? 'rgba(255,255,255,0.14)' : 'transparent', op: o.disabled ? 0.4 : 1,
+      pe: o.disabled ? 'none' : 'auto', onClick: o.disabled ? () => {} : onClick, badge: o.badge || 0, hasBadge: !!o.badge, key: src + (o.k || '') };
+  }
+  folderItems(fid) {
+    const s = this.state, f = s.folders[fid];
+    const ids = f.items || (s.places[f.place] ? s.places[f.place].root : []);
+    return ids.filter((x) => !x.startsWith('F:') && s.lib[x]);
+  }
+  visible(id) {
+    const s = this.state, m = s.lib[id];
+    if (!m) return false;
+    if (!s.showHidden && m.name.startsWith('.')) return false;
+    return !s.search || m.name.toLowerCase().includes(s.search.toLowerCase());
+  }
+  addFolder(fid) {
+    const key = 'F:' + fid;
+    if (this.state.adding[key]) return;
+    this.setState((s) => ({ adding: { ...s.adding, [key]: true } }));
+    setTimeout(() => {
+      const ids = this.folderItems(fid);
+      this.setState((s) => {
+        const pls = s.pls.slice(), p = { ...pls[s.pl] };
+        p.items = p.items.concat(ids.map((id, i) => ({ k: 'n' + Date.now() + i, id }))); pls[s.pl] = p;
+        return { pls, adding: { ...s.adding, [key]: false }, added: { ...s.added, [key]: true }, toast: `${ids.length} files from ${s.folders[fid].name} added to “${p.name}”` };
+      });
+      clearTimeout(this.toastT); this.toastT = setTimeout(() => this.setState({ toast: null }), 3200);
+    }, 1400);
+  }
+  addFile(id) {
+    this.setState((s) => {
+      const pls = s.pls.slice(), p = { ...pls[s.pl] };
+      p.items = p.items.concat([{ k: 'n' + Date.now(), id }]); pls[s.pl] = p;
+      return { pls, added: { ...s.added, [id]: true } };
+    });
+  }
+  openFile(id) {
+    const s = this.state, p = s.pls[s.pl];
+    let row = p.items.findIndex((x) => x.id === id);
+    if (row < 0) { this.addFile(id); row = p.items.length; }
+    setTimeout(() => this.playRow(this.state.pl, row), 0);
+  }
+  browserSections(ctx) {
+    const s = this.state, mode = s.browserMode, land = !ctx.compact;
+    const innerW = land ? ctx.W - 40 : Math.round(ctx.W * 0.9) - 24;
+    const rowH = mode === 'small' ? (land ? 70 : 80) : mode === 'medium' ? (land ? 110 : 160) : 130;
+    const curId = (this.curItem() || {}).id;
+    const fileEntry = (id) => ({
+      key: 'b:' + id, media: s.lib[id], current: id === curId, previewable: s.lib[id].kind === 'video',
+      action: s.added[id] ? '✓' : '+', onTap: () => this.openFile(id), onAction: () => this.addFile(id),
+      onHold: (x, y) => this.openMenu({ id, row: -1, x, y }),
+    });
+    const place = s.places[s.place], out = [];
+    let run = null;
+    for (const node of place.root) {
+      if (node.startsWith('F:')) {
+        const fid = node.slice(2), f = s.folders[fid], ids = this.folderItems(fid), open = !!s.expanded[fid];
+        const k = 'F:' + fid, feed = mode === 'large' && !land;
+        run = null;
+        out.push({ key: k, hasFolder: true, folder: {
+          name: f.name, count: ids.length + ' files', showCount: !feed, h: feed ? 64 : 40, cellW: feed ? 96 : 28, cellH: feed ? 54 : 28, icon: feed ? 40 : 28,
+          src: open ? 'url(icons/folder_open.svg)' : 'url(icons/folder_closed.svg)', tint: open ? '#ffffff' : '#9E9E9E',
+          action: s.adding[k] ? '' : s.added[k] ? '✓' : '+', spin: !!s.adding[k], actionW: feed ? 48 : 44,
+          down: (e) => this.pressDown(e, fr), up: (e) => this.pressUp(e, fr), cancel: () => this.pressCancel(),
+        }, indent: 20, isList: mode === 'list', isTiles: mode !== 'list',
+        tiles: open ? ids.filter((id) => this.visible(id)).map((id) => this.tileOf(fileEntry(id), mode, land, innerW, 20, rowH)) : [] });
+        const fr = { key: k, onTap: () => this.setState({ expanded: { ...s.expanded, [fid]: !open } }), onAction: () => this.addFolder(fid), onHold: (x, y) => this.openMenu({ id: k, folder: fid, row: -1, x, y }) };
+      } else if (this.visible(node)) {
+        if (!run) { run = { key: 'run' + out.length, hasFolder: false, folder: {}, indent: 0, isList: mode === 'list', isTiles: mode !== 'list', tiles: [] }; out.push(run); }
+        run.tiles.push(this.tileOf(fileEntry(node), mode, land, innerW, 0, rowH));
+      }
+    }
+    return out;
+  }
+
+  tickMore(s) {
+    const patch = {};
+    const run = (list, speed, done) => {
+      let changed = false;
+      const out = list.map((d) => ({ ...d }));
+      const r = out.find((d) => d.status === 'running');
+      if (r) { r.progress = Math.min(1, r.progress + speed); changed = true; if (r.progress >= 1) { done(r); const q = out.find((d) => d.status === 'queued'); if (q) q.status = 'running'; } }
+      else { const q = out.find((d) => d.status === 'queued'); if (q) { q.status = 'running'; changed = true; } }
+      return changed ? out : null;
+    };
+    const d = run(s.downloads, 0.004, (x) => { x.status = 'done'; });
+    if (d) patch.downloads = d;
+    const c = run(s.convs, 0.0015, (x) => { x.status = 'done'; x.plan = x.plan || '3840 × 2160, 60 fps → 1920 × 1080'; });
+    if (c) patch.convs = c;
+    return patch;
+  }
+  dlDetail(d) {
+    if (d.status === 'running') { const left = Math.round((1 - d.progress) * d.size / 4.12); return `${Math.round(d.progress * 100)}% of ${d.size.toFixed(1)}MiB · 4.12MiB/s · ${clock(left * 1000)} left`; }
+    if (d.status === 'queued') return 'Waiting';
+    if (d.status === 'done') return `Done · ${d.size.toFixed(1)} MB`;
+    if (d.status === 'cancelled') return 'Cancelled';
+    return d.error;
+  }
+  convDetail(c) {
+    if (c.status === 'running') { const left = Math.round((1 - c.progress) * 612 / 0.61); return `${Math.round(c.progress * 100)}% · 0.61× · ${Math.ceil(left / 60)} min left`; }
+    if (c.status === 'queued') return 'Waiting';
+    if (c.status === 'done') return c.plan;
+    if (c.status === 'cancelled') return 'Cancelled';
+    return c.error;
+  }
+  playlistSections(ctx) {
+    const s = this.state, mode = s.playlistMode, land = !ctx.compact, p = s.pls[s.pl];
+    const innerW = land ? ctx.W - 40 : Math.round(ctx.W * 0.9) - 24;
+    const rowH = mode === 'small' ? (land ? 70 : 80) : mode === 'medium' ? (land ? 110 : 160) : 146;
+    const tiles = [];
+    p.items.forEach((it, row) => {
+      if (!this.visible(it.id)) return;
+      tiles.push(this.tileOf({
+        key: 'p:' + it.k, media: s.lib[it.id], current: s.playPl === s.pl && s.cur === row, previewable: s.lib[it.id].kind === 'video',
+        action: '✕', handle: mode === 'list', onTap: () => this.playRow(s.pl, row),
+        onAction: () => this.removeRow(s.pl, row), onHold: (x, y) => this.openMenu({ id: it.id, row, x, y }),
+      }, mode, land, innerW, 0, rowH));
+    });
+    return [{ key: 'pl', hasFolder: false, folder: {}, indent: 0, isList: mode === 'list', isTiles: mode !== 'list', tiles }];
+  }
+  removeRow(pi, row) {
+    this.setState((s) => {
+      const pls = s.pls.slice(), p = { ...pls[pi] }; p.items = p.items.filter((_, i) => i !== row); pls[pi] = p;
+      let cur = s.cur; if (pi === s.playPl && row < cur) cur--;
+      return { pls, cur };
+    });
+  }
+  downloadSections(ctx) {
+    const s = this.state, mode = s.browserMode, land = !ctx.compact;
+    const innerW = land ? ctx.W - 40 : Math.round(ctx.W * 0.9) - 24;
+    const rowH = mode === 'small' ? (land ? 90 : 80) : mode === 'medium' ? (land ? 150 : 160) : 200;
+    const tiles = s.downloads.map((d, i) => this.tileOf({
+      key: 'd:' + d.key, name: d.title, media: { fill: d.fill, aspect: 16 / 9, ext: 'mp4', kind: 'video', name: d.title },
+      detail: this.dlDetail(d), detailColor: d.status === 'failed' ? '#ff8a80' : '#bbbbbb',
+      progress: d.status === 'running' ? d.progress : null, opacity: d.status === 'queued' ? 0.55 : 1,
+      action: '✕', action2: d.status === 'done' ? (s.added[d.key] ? '✓' : '+') : '',
+      onTap: () => { if (d.status === 'done') this.playDownload(d); },
+      onAction: () => this.setState((st) => ({ downloads: (d.status === 'running' || d.status === 'queued') ? st.downloads.map((x) => (x.key === d.key ? { ...x, status: 'cancelled' } : x)) : st.downloads.filter((x) => x.key !== d.key) })),
+      onAction2: () => { const id = this.libFromDownload(d); this.addFile(id); this.setState((st) => ({ added: { ...st.added, [d.key]: true } })); },
+    }, mode, land, innerW, 0, rowH));
+    return [{ key: 'dl', hasFolder: false, folder: {}, indent: 0, isList: mode === 'list', isTiles: mode !== 'list', tiles }];
+  }
+  libFromDownload(d) {
+    const id = 'dl_' + d.key;
+    if (!this.state.lib[id]) this.setState((s) => ({ lib: { ...s.lib, [id]: { name: d.title + '.mp4', kind: 'video', ext: 'mp4', fill: d.fill, aspect: 16 / 9, dur: 596000, w: 1920, h: 1080, fps: 30, size: d.size + ' MB', dir: 'Download', codec: 'H.264', br: '4.0 Mb/s' } } }));
+    return id;
+  }
+  playDownload(d) { const id = this.libFromDownload(d); setTimeout(() => this.openFile(id), 0); }
+
+  nextMode(m) { return { large: 'medium', medium: 'small', small: 'list', list: 'large' }[m]; }
+  viewIcon(m) { return { large: 'icons/square.svg', medium: 'icons/grid-2x2.svg', small: 'icons/grid-3x3.svg', list: 'icons/list.svg' }[m]; }
+  renderMore(ctx) {
+    const s = this.state, land = !ctx.compact, open = !!s.drawer, left = s.side === 'browser';
+    const dw = land ? ctx.W : Math.round(ctx.W * 0.9);
+    const drawer = {
+      w: dw, l: left ? 0 : ctx.W - dw, radius: land ? '0' : left ? '0 16px 16px 0' : '16px 0 0 16px',
+      tx: open ? '0' : (left ? '-105%' : '105%'), bg: land ? '#121217' : 'rgba(18,18,23,0.94)',
+      shadow: open && !land ? (left ? '10px 0 32px rgba(0,0,0,0.6), 3px 0 10px rgba(0,0,0,0.45)' : '-10px 0 32px rgba(0,0,0,0.6), -3px 0 10px rgba(0,0,0,0.45)') : 'none',
+      pad: land ? '6px 20px 0' : '6px 12px 12px', pe: open ? 'auto' : 'none',
+      gearRoom: land || !left ? 136 : 0,
+    };
+    const isB = s.side === 'browser', isP = !isB;
+    const active = (list) => list.filter((d) => d.status === 'running' || d.status === 'queued').length;
+    const finished = (list) => list.some((d) => d.status !== 'running' && d.status !== 'queued');
+    const close = () => this.setState({ drawer: null });
+    let hdr = [], title = '', hdrR = [];
+    const view = (k) => this.hb(this.viewIcon(s[k]), () => this.setState({ [k]: this.nextMode(s[k]) }));
+    if (isB) {
+      const t = s.tab, tabC = (i) => ({ color: t === i ? '#ffffff' : '#9a9a9a', active: t === i });
+      hdr = [
+        this.hb('icons/arrow-left.svg', close),
+        this.hb('icons/arrow-up.svg', () => this.setState({ place: 0 }), { disabled: t !== 0 || s.place === 0 }),
+        this.hb('icons/folder_closed.svg', () => this.setState({ tab: 0 }), tabC(0)),
+        this.hb('icons/download.svg', () => this.setState({ tab: 1 }), { ...tabC(1), badge: active(s.downloads) }),
+        this.hb('icons/shrink.svg', () => this.setState({ tab: 2 }), { ...tabC(2), badge: active(s.convs) }),
+        this.hb('icons/link.svg', () => this.setState({ drawer: null, popup: { type: 'url', text: '' } })),
+      ];
+      if (t === 0) {
+        hdr.push(this.hb('icons/search.svg', () => this.setState({ searchOpen: !s.searchOpen, search: '' }), { active: s.searchOpen }));
+        hdr.push(this.hb('icons/Sort_Icon_Dark.svg', () => this.setState({ sortMenu: s.sortMenu ? null : 'browser' })));
+      }
+      hdr.push(view('browserMode'));
+      if (t === 0) hdr.push(this.hb('icons/Add_folder_Dark.svg', () => this.addPlace(), { k: 'addf' }));
+      if (t === 0 && s.clip) hdr.push(this.hb('icons/paste.svg', () => this.paste()));
+      if (t === 1 && finished(s.downloads)) hdr.push(this.hb('icons/Trash_Icon_Dark.svg', () => this.setState((st) => ({ downloads: st.downloads.filter((d) => d.status === 'running' || d.status === 'queued') }))));
+      if (t === 2 && finished(s.convs)) hdr.push(this.hb('icons/Trash_Icon_Dark.svg', () => this.setState((st) => ({ convs: st.convs.filter((d) => d.status === 'running' || d.status === 'queued') }))));
+    } else {
+      const p = s.pls[s.pl];
+      hdr = [this.hb('icons/arrow-left.svg', close)];
+      title = `Playlist (${p.items.length})`;
+      const loopIcon = s.loop === 1 ? 'icons/Single_Loop.svg' : s.loop === 2 ? 'icons/Loop_Playlist.svg' : 'icons/Loop_Icon_Dark.svg';
+      hdrR = [
+        this.hb(loopIcon, () => this.setState({ loop: (s.loop + 1) % 3 })),
+        this.hb('icons/search.svg', () => this.setState({ searchOpen: !s.searchOpen, search: '' }), { active: s.searchOpen }),
+        this.hb('icons/Sort_Icon_Dark.svg', () => this.setState({ sortMenu: s.sortMenu ? null : 'playlist' }), { disabled: p.items.length < 2 }),
+        view('playlistMode'),
+        this.hb('icons/Trash_Icon_Dark.svg', () => this.setState({ popup: { type: 'clear' } }), { disabled: !p.items.length }),
+        this.hb('icons/Add_folder_Dark.svg', () => this.pickFolder(), { k: 'pf' }),
+        this.hb('icons/Add_file_Dark.svg', () => this.setState({ drawer: 'browser', side: 'browser', tab: 0 })),
+      ];
+    }
+    const plTabs = s.pls.map((p, i) => ({
+      key: p.key, name: p.name, count: p.items.length, bg: i === s.pl ? 'rgba(255,255,255,0.14)' : 'transparent',
+      color: i === s.pl ? '#ffffff' : '#bbbbbb', playing: i === s.playPl && s.playing, canClose: s.pls.length > 1,
+      pick: () => this.setState({ pl: i }), close: (e) => { e.stopPropagation(); this.closePlaylist(i); },
+    }));
+    const places = s.places.map((p, i) => ({ key: p.name, name: p.name.toUpperCase(), bg: s.place === i ? 'rgba(255,255,255,0.14)' : 'transparent', pick: () => this.setState({ place: i }) }));
+    const sections = !open && !this.wasOpen ? [] : isB ? (s.tab === 0 ? this.browserSections(ctx) : s.tab === 1 ? this.downloadSections(ctx) : []) : this.playlistSections(ctx);
+    this.wasOpen = open;
+    const empty = sections.every((x) => !x.tiles.length && !x.hasFolder);
+    const convs = s.convs.map((c, i) => ({
+      key: c.key, title: c.title, detail: this.convDetail(c), detailColor: c.status === 'failed' ? '#FF6B6B' : '#9a9a9a',
+      running: c.status === 'running', pct: (c.progress * 100).toFixed(1), fill: c.src ? s.lib[c.src].fill : null,
+      noFill: !c.src, hasFill: !!c.src,
+      tap: () => { if (c.status === 'done' && c.src) this.openFile(c.src); },
+      x: (e) => { e.stopPropagation(); this.setState((st) => ({ convs: (c.status === 'running' || c.status === 'queued') ? st.convs.map((y) => (y.key === c.key ? { ...y, status: 'cancelled' } : y)) : st.convs.filter((y) => y.key !== c.key) })); },
+    }));
+    const cur = this.curMedia();
+    return {
+      drawerOpen: open, drawer, hdr, hdrTitle: title, hasTitle: !!title, hdrR, isB, isP,
+      tab0: isB && s.tab === 0, tab1: isB && s.tab === 1, tab2: isB && s.tab === 2, listView: isP || s.tab !== 2,
+      plTabs, newPlaylist: () => this.newPlaylist(), places, searchOpen: s.searchOpen && (isP || s.tab === 0), search: s.search,
+      searchPh: isP ? 'Search the playlist' : 'Search the files', onSearch: (e) => this.setState({ search: e.target.value }), clearSearch: () => this.setState({ search: '' }), hasSearch: !!s.search,
+      sections, empty: empty && s.tab !== 2, emptyText: isP ? 'Nothing to play yet' : s.tab === 1 ? 'Nothing downloaded yet' : s.search ? 'Nothing matches' : 'Nothing to play here',
+      convs, convsEmpty: !s.convs.length, toast: s.toast, hasToast: !!s.toast, closeDrawer: close,
+      spinner: this.spinner || (this.spinner = React.createElement('div', { style: { width: 20, height: 20, boxSizing: 'border-box', borderRadius: '50%', border: '2.5px solid rgba(158,158,158,0.25)', borderTopColor: '#9E9E9E', borderRightColor: '#9E9E9E', animation: 'qspin .9s linear infinite' } })),
+      linkText: s.linkText, onLink: (e) => this.setState({ linkText: e.target.value, notALink: false }), linkOp: s.linkText.trim() ? 1 : 0.45,
+      startDl: () => this.startDownload(s.linkText), pasteLink: () => this.setState({ linkText: 'https://www.youtube.com/watch?v=eRsGyueVLvQ', notALink: false }),
+      notALink: s.notALink, quality: ['1080p', '720p', '480p', 'Audio'][s.quality], toggleQuality: () => this.setState({ qualityOpen: !s.qualityOpen }), qualityOpen: s.qualityOpen,
+      qualities: ['1080p', '720p', '480p', 'Audio'].map((q, i) => ({ q, bg: i === s.quality ? 'rgba(255,255,255,0.12)' : 'transparent', pick: () => this.setState({ quality: i, qualityOpen: false }) })),
+      playingLink: !!(cur && cur.kind === 'link'), playingLinkName: cur ? cur.name : '', dlPlaying: () => cur && this.startDownload('https://' + cur.host + '/watch', cur),
+    };
+  }
+  closePlaylist(i) {
+    this.setState((s) => {
+      if (s.pls.length < 2) return null;
+      const pls = s.pls.filter((_, j) => j !== i);
+      let pl = s.pl > i || s.pl === pls.length ? Math.max(0, s.pl - 1) : s.pl;
+      let playPl = s.playPl, cur = s.cur, playing = s.playing;
+      if (s.playPl === i) { playPl = 0; cur = -1; playing = false; } else if (s.playPl > i) playPl--;
+      return { pls, pl, playPl, cur, playing };
+    });
+  }
+  newPlaylist() {
+    this.setState((s) => {
+      let n = s.pls.length + 1; while (s.pls.some((p) => p.name === 'Playlist ' + n)) n++;
+      return { pls: s.pls.concat([{ key: 'p' + Date.now(), name: 'Playlist ' + n, items: [] }]), pl: s.pls.length };
+    });
+  }
+  pickFolder() {
+    this.setState({ drawer: 'browser', side: 'browser', tab: 0, place: 1, toast: 'Tap + on a folder to add it to “' + this.state.pls[this.state.pl].name + '”' });
+    clearTimeout(this.toastT); this.toastT = setTimeout(() => this.setState({ toast: null }), 3200);
+  }
+  addPlace() {
+    const s = this.state, map = { 1: 'movies', 3: 'pictures', 2: 'download' };
+    if (map[s.place]) this.addFolder(map[s.place]);
+  }
+  startDownload(link, fromMedia) {
+    if (!/^https?:\/\/\S+\.\S+/.test((link || '').trim())) { this.setState({ notALink: true }); return; }
+    const title = fromMedia ? fromMedia.name : 'Elephants Dream - Blender Foundation';
+    const fill = fromMedia ? fromMedia.fill : 'linear-gradient(190deg,#c9a46a 0%,#6d5a3c 50%,#2c2a26 51%,#14130f 100%)';
+    this.setState((s) => ({ downloads: [{ key: 'd' + Date.now(), title, status: 'queued', progress: 0, size: 214.6, fill }].concat(s.downloads), linkText: '' }));
+  }
+
+  afterJump(key) {
+    if (key === 'scenes') setTimeout(() => this.startScene('b:clip', true), 350);
+    if (key === 'menu') this.openMenu({ id: 'clip', row: -1, x: 72, y: 236 });
+    if (key === 'addfolder') setTimeout(() => this.addFolder('series'), 500);
+  }
+  openMenu(mn) { if (navigator.vibrate) navigator.vibrate(10); this.setState({ menu: mn, sortMenu: null }); }
+  menuActions(mn) {
+    const s = this.state, A = [], a = (key, text, o = {}) => A.push({ key, text, ...o });
+    const folder = mn.folder, m = folder ? null : s.lib[mn.id];
+    if (mn.row >= 0) {
+      const n = s.pls[s.pl].items.length, playingHere = s.pl === s.playPl;
+      if (!playingHere || (mn.row !== s.cur && mn.row !== s.cur + 1)) a('next', 'Play next');
+      if (mn.row > 0) a('top', 'Move to the top');
+      if (mn.row < n - 1) a('bottom', 'Move to the end');
+      a('remove', 'Remove from the playlist');
+      if (m.kind === 'link') a('download', 'Download', { icon: 'icons/download.svg' });
+    } else {
+      a('next', 'Play next'); a('end', 'Add to the end of the playlist');
+      if (folder) a('alone', 'Show this folder alone');
+      if (!folder) { a('cut', 'Cut', { icon: 'icons/cut.svg' }); a('copy', 'Copy', { icon: 'icons/copy.svg' }); }
+      if (s.clip) a('paste', 'Paste here', { icon: 'icons/paste.svg' });
+    }
+    a('info', 'Info');
+    if (m && m.kind === 'link') return A;
+    if (m && m.heavy) a('reduce', 'Reduce to 1080p', { icon: 'icons/shrink.svg' });
+    a('rename', 'Rename'); a('files', 'Open in Files');
+    const name = folder ? s.folders[folder].name : m.name;
+    a(name.startsWith('.') ? 'unhide' : 'hide', name.startsWith('.') ? 'Show again' : 'Hide');
+    if (!folder) a('trash', 'Move to the trash');
+    a('delete', 'Delete for good', { danger: true });
+    return A;
+  }
+  toastMsg(t) { this.setState({ toast: t }); clearTimeout(this.toastT); this.toastT = setTimeout(() => this.setState({ toast: null }), 2600); }
+  removeEverywhere(id) {
+    this.setState((s) => ({
+      places: s.places.map((p) => ({ ...p, root: p.root.filter((x) => x !== id) })),
+      folders: Object.fromEntries(Object.entries(s.folders).map(([k, f]) => [k, f.items ? { ...f, items: f.items.filter((x) => x !== id) } : f])),
+    }));
+  }
+  renameItem(id, name) { this.setState((s) => ({ lib: { ...s.lib, [id]: { ...s.lib[id], name } } })); }
+  runAction(act, mn) {
+    const s = this.state, id = mn.id, m = s.lib[id];
+    this.setState({ menu: null });
+    const pi = mn.row >= 0 ? s.pl : s.playPl;
+    const insertAfterCur = (iid) => this.setState((st) => { const pls = st.pls.slice(), p = { ...pls[pi] }; const items = p.items.slice(); items.splice(pi === st.playPl ? st.cur + 1 : 0, 0, { k: 'n' + Date.now(), id: iid }); p.items = items; pls[pi] = p; return { pls }; });
+    const moveRow = (to) => this.setState((st) => { const pls = st.pls.slice(), p = { ...pls[st.pl] }; const items = p.items.slice(); const [it] = items.splice(mn.row, 1); items.splice(to === 'top' ? 0 : items.length, 0, it); p.items = items; pls[st.pl] = p; const curK = st.pls[st.playPl].items[st.cur]; const cur = st.pl === st.playPl && curK ? items.findIndex((x) => x.k === curK.k) : st.cur; return { pls, cur }; });
+    switch (act) {
+      case 'next': if (mn.row >= 0) { const it = s.pls[s.pl].items[mn.row]; this.removeRow(s.pl, mn.row); setTimeout(() => insertAfterCur(it.id), 0); } else if (mn.folder) this.addFolder(mn.folder); else insertAfterCur(id); break;
+      case 'end': if (mn.folder) this.addFolder(mn.folder); else this.addFile(id); break;
+      case 'alone': this.setState((st) => ({ expanded: { ...st.expanded, [mn.folder]: true } })); break;
+      case 'top': case 'bottom': moveRow(act); break;
+      case 'remove': this.removeRow(s.pl, mn.row); break;
+      case 'download': this.startDownload('https://' + m.host + '/watch', m); this.toastMsg('Downloading “' + m.name + '”'); break;
+      case 'cut': case 'copy': this.setState({ clip: { id, cut: act === 'cut' } }); this.toastMsg(`“${m.name}” to ${act === 'cut' ? 'move' : 'copy'} here`); break;
+      case 'paste': this.paste(); break;
+      case 'info': this.setState({ popup: { type: 'info', id, folder: mn.folder } }); break;
+      case 'reduce': this.setState({ popup: { type: 'reduce', mode: 'ask', id } }); break;
+      case 'rename': this.setState({ popup: { type: 'rename', id, folder: mn.folder, value: mn.folder ? s.folders[mn.folder].name : m.name } }); break;
+      case 'files': this.toastMsg('Opening the folder with Files'); break;
+      case 'hide': if (!mn.folder) this.renameItem(id, '.' + m.name); this.toastMsg('Hidden: names starting with a dot. Sort → Show hidden files'); break;
+      case 'unhide': if (!mn.folder) this.renameItem(id, m.name.replace(/^\./, '')); break;
+      case 'trash': this.removeEverywhere(id); this.toastMsg(`“${m.name}” moved to the trash`); break;
+      case 'delete': this.setState({ popup: { type: 'confirm', id, folder: mn.folder, text: 'Delete for good', question: mn.folder ? `Delete the folder “${s.folders[mn.folder].name}” and everything in it for good? It can't be undone.` : `Delete “${m.name}” for good? It can't be undone.` } }); break;
+    }
+  }
+  paste() {
+    const s = this.state, c = s.clip; if (!c) return;
+    const m = s.lib[c.id];
+    if (c.cut) this.removeEverywhere(c.id);
+    setTimeout(() => this.setState((st) => {
+      const places = st.places.slice(), p = { ...places[st.place] };
+      if (!p.root.includes(c.id)) p.root = p.root.concat([c.id]);
+      places[st.place] = p;
+      return { places, clip: c.cut ? null : c };
+    }), 0);
+    this.toastMsg(`“${m.name}” ${c.cut ? 'moved' : 'copied'} to ${s.places[s.place].name}`);
+  }
+  sortBy(where, key) {
+    this.setState((st) => {
+      const lib = st.lib, by = {
+        az: (a, b) => lib[a].name.localeCompare(lib[b].name), za: (a, b) => lib[b].name.localeCompare(lib[a].name),
+        short: (a, b) => (lib[a].dur || 0) - (lib[b].dur || 0), long: (a, b) => (lib[b].dur || 0) - (lib[a].dur || 0),
+        type: (a, b) => (lib[a].kind + lib[a].ext).localeCompare(lib[b].kind + lib[b].ext), typez: (a, b) => (lib[b].kind + lib[b].ext).localeCompare(lib[a].kind + lib[a].ext),
+        scramble: () => Math.random() - 0.5,
+      }[key] || (() => 0);
+      if (where === 'browser') {
+        const places = st.places.slice(), p = { ...places[st.place] };
+        const folders = p.root.filter((x) => x.startsWith('F:')), files = p.root.filter((x) => !x.startsWith('F:'));
+        p.root = folders.concat(key === 'reverse' ? files.reverse() : files.sort(by)); places[st.place] = p;
+        return { places, sortMenu: null };
+      }
+      const pls = st.pls.slice(), p = { ...pls[st.pl] }, curK = (st.pls[st.playPl].items[st.cur] || {}).k;
+      p.items = key === 'reverse' ? p.items.slice().reverse() : p.items.slice().sort((x, y) => by(x.id, y.id)); pls[st.pl] = p;
+      const cur = st.pl === st.playPl ? p.items.findIndex((x) => x.k === curK) : st.cur;
+      return { pls, cur, sortMenu: null };
+    });
+  }
+
+  renderPopups(ctx) {
+    const s = this.state, out = {};
+    const mn = s.menu;
+    out.menuOpen = !!mn;
+    if (mn) {
+      const acts = this.menuActions(mn), h = 8 + 48 + 17 + 48 * acts.length + 8;
+      out.menuBox = { l: Math.max(8, Math.min(mn.x, ctx.W - 288)), t: Math.max(8, Math.min(mn.y, ctx.H - 8 - h)), maxH: ctx.H - 16 };
+      out.menuTitle = mn.folder ? s.folders[mn.folder].name : s.lib[mn.id].name;
+      out.menuItems = acts.map((a) => ({ key: a.key, text: a.text, color: a.danger ? '#ff8a80' : '#ffffff', hasIcon: !!a.icon, icon: `url(${a.icon})`, pad: a.icon ? 0 : 16, run: () => this.runAction(a.key, mn) }));
+    }
+    out.closeMenu = () => this.setState({ menu: null, sortMenu: null });
+    const sm = s.sortMenu;
+    out.sortOpen = !!sm;
+    if (sm) {
+      const B = [['az', 'Name, A to Z'], ['za', 'Name, Z to A'], ['new', 'Newest first'], ['old', 'Oldest first'], ['long', 'Largest first'], ['short', 'Smallest first'], ['type', 'Type, A to Z'], ['typez', 'Type, Z to A'], ['scramble', 'Scramble']];
+      const P = [['az', 'Name, A to Z'], ['za', 'Name, Z to A'], ['short', 'Shortest first'], ['long', 'Longest first'], ['new', 'Newest first'], ['old', 'Oldest first'], ['long', 'Largest first'], ['short', 'Smallest first'], ['type', 'By type (videos, audio, pictures, links)'], ['type', 'By folder'], ['-'], ['scramble', 'Scramble'], ['reverse', 'Reverse the order']];
+      const list = sm === 'browser' ? B.concat([['-'], ['hidden', 'Show hidden files']]) : P;
+      out.sortItems = list.map(([k, t], i) => ({ key: k + i, sep: k === '-', item: k !== '-', text: t || '', check: k === 'hidden', checked: s.showHidden ? '☑' : '☐',
+        run: () => (k === 'hidden' ? this.setState({ showHidden: !s.showHidden, sortMenu: null }) : this.sortBy(sm, k)) }));
+      out.sortBox = { l: sm === 'browser' ? Math.min(ctx.W - 248, 120) : ctx.W - 248, maxH: ctx.H - 60 };
+    }
+    const p = s.popup;
+    out.modal = !!p && p.type !== 'error';
+    const kind = (t) => !!p && p.type === t;
+    out.pReduce = kind('reduce'); out.pConfirm = kind('confirm'); out.pRename = kind('rename'); out.pInfo = kind('info'); out.pUrl = kind('url'); out.pClear = kind('clear');
+    out.dlgW = Math.min(460, ctx.W - 32);
+    out.closePopup = () => this.setState({ popup: null });
+    if (out.pReduce) {
+      const m = s.lib[p.id], summary = `${m.w} × ${m.h}, ${m.fps} fps`;
+      out.rTitle = p.mode === 'downloaded' ? 'Downloaded, but too heavy for the hardware decoder' : p.mode === 'opened' ? 'Too heavy for the hardware decoder' : 'Reduce to 1080p';
+      out.rBody = p.mode === 'ask' ? `A 1080p copy of “${m.name}”, up to 60 fps. It takes longer than the video lasts; the Conversions tab shows how long.`
+        : `“${m.name}” is ${summary}. The phone decodes up to 1080p60 in hardware, so this one plays on the CPU and may stutter. Make a 1080p copy, up to 60 fps? It takes longer than the video lasts; the Conversions tab shows how long.`;
+      out.rDismiss = p.mode === 'downloaded' ? 'Keep it as it is' : p.mode === 'opened' ? 'Play it as it is' : 'Cancel';
+      out.rChoices = [['beside', 'Beside the original, as “… [1080p].mp4”'], ['replace', 'In place of the original (it goes to the trash)'], ['own', 'In Movies/Reduzidos']].filter((_, i) => !s.prefs.dest || i === s.prefs.dest - 1).map(([k, t]) => ({ key: k, text: t, pick: () => this.reduceTo(p, k) }));
+      out.rDecline = () => { if (p.mode !== 'ask') this.setState((st) => ({ declined: { ...st.declined, [p.id]: true }, playing: p.mode === 'opened' })); this.setState({ popup: null }); };
+    }
+    if (out.pConfirm) { out.cQuestion = p.question; out.cText = p.text; out.cGo = () => { if (!p.folder) this.removeEverywhere(p.id); this.setState({ popup: null }); }; }
+    if (out.pRename) {
+      out.rnValue = p.value; out.rnOk = p.value.trim() ? 1 : 0.38;
+      out.rnInput = (e) => this.setState({ popup: { ...p, value: e.target.value } });
+      out.rnGo = () => { if (!p.value.trim()) return; if (p.folder) this.setState((st) => ({ folders: { ...st.folders, [p.folder]: { ...st.folders[p.folder], name: p.value } } })); else this.renameItem(p.id, p.value); this.setState({ popup: null }); };
+      out.rnKey = (e) => { if (e.key === 'Enter') out.rnGo(); };
+    }
+    if (out.pInfo) {
+      const r = (label, value) => ({ label, value });
+      if (p.folder) { const f = s.folders[p.folder]; out.iLines = [r('Name', f.name), r('Folder', 'Storage/Movies'), r('Type', 'Folder'), r('Contents', this.folderItems(p.folder).length + ' items'), r('Path', '/storage/emulated/0/Movies/' + f.name)]; }
+      else {
+        const m = s.lib[p.id];
+        out.iLines = m.kind === 'link' ? [r('Name', m.name), r('Address', 'https://' + m.host + '/watch?v=aqz-KE-bpKQ')]
+          : [r('Name', m.name), r('Folder', 'Storage/' + m.dir), r('Type', (m.kind === 'image' ? m.fmt + ' image' : 'MPEG-4 video') + ` (${m.ext})`), r('Size', m.size)]
+            .concat(m.dur ? [r('Duration', clock(m.dur))] : []).concat([r('Modified', 'Oct 20, 2026, 14:32'), r('Path', '/storage/emulated/0/' + m.dir + '/' + m.name)]);
+      }
+      out.iCopied = s.copied;
+      out.iCopy = () => { this.setState({ copied: true }); clearTimeout(this.copyT); this.copyT = setTimeout(() => this.setState({ copied: false }), 1500); };
+    }
+    if (out.pUrl) {
+      out.uText = p.text; out.uOk = p.text.trim() ? 1 : 0.38; out.uErr = !!p.err;
+      out.uInput = (e) => this.setState({ popup: { ...p, text: e.target.value, err: false } });
+      out.uGo = () => { if (!/^(https?|rtsp):\/\/\S+/.test(p.text.trim())) { this.setState({ popup: { ...p, err: true } }); return; } this.setState({ popup: null }); const i = s.pls[s.pl].items.findIndex((x) => x.id === 'bbb'); if (i >= 0) this.playRow(s.pl, i); };
+      out.uKey = (e) => { if (e.key === 'Enter') out.uGo(); };
+    }
+    if (out.pClear) out.clGo = () => this.setState((st) => { const pls = st.pls.slice(); pls[st.pl] = { ...pls[st.pl], items: [] }; return { pls, popup: null, ...(st.pl === st.playPl ? { cur: -1, playing: false } : {}) }; });
+    out.hasModal = out.modal;
+    return out;
+  }
+  reduceTo(p, dest) {
+    const s = this.state, m = s.lib[p.id];
+    const running = s.convs.some((c) => c.status === 'running');
+    const title = m.name;
+    this.setState((st) => ({ popup: null, convs: [{ key: 'c' + Date.now(), title, status: running ? 'queued' : 'running', progress: 0, src: p.id, dest }].concat(st.convs), playing: p.mode === 'opened' ? true : st.playing }));
+    this.toastMsg(running ? 'Queued in Conversions' : 'Reducing to 1080p — see Conversions');
+  }
+
+  prefSections() {
+    const s = this.state, P = s.prefs;
+    const set = (k, v) => this.setState((st) => ({ prefs: { ...st.prefs, [k]: v }, prefOpen: null }));
+    const toggle = (k, label, sub, on, flip) => ({ key: k, label, sub: sub || '', hasSub: !!sub, isToggle: true, isChoice: false, open: false, options: [],
+      track: on ? 'rgba(158,158,158,0.55)' : 'rgba(255,255,255,0.25)', thumb: on ? '#9E9E9E' : '#e0e0e0', thumbL: on ? 16 : 0,
+      tap: flip || (() => set(k, !on)) });
+    const choice = (k, label, sub, opts, idx, pick) => ({ key: k, label, sub: sub || '', hasSub: !!sub, isToggle: false, isChoice: true,
+      value: opts[idx], open: s.prefOpen === k, rot: s.prefOpen === k ? 180 : 0, tap: () => this.setState({ prefOpen: s.prefOpen === k ? null : k }),
+      options: opts.map((o, i) => ({ label: o, ring: i === idx ? '#9E9E9E' : '#9a9a9a', dot: i === idx ? '#9E9E9E' : 'transparent', color: i === idx ? '#ffffff' : '#bbbbbb',
+        pick: () => (pick ? (pick(i), this.setState({ prefOpen: null })) : set(k, i)) })) });
+    return [
+      { title: 'Playback', rows: [
+        choice('rate', 'Speed', '', RATES.map(rateLabel), s.rate, (i) => this.setState({ rate: i })),
+        toggle('resume', 'Resume where it was left', 'Reopening the app brings the playlist back, paused at its position.', P.resume),
+        toggle('keepOn', 'Keep the screen on while playing', 'Paused, it turns off as usual.', P.keepOn),
+      ] },
+      { title: 'Files', rows: [
+        toggle('hidden', 'Show hidden files', 'Names starting with a dot.', s.showHidden, () => this.setState({ showHidden: !s.showHidden })),
+        choice('hold', 'Hold to open the item menu', '', ['0.4 s', '0.6 s', '1.0 s'], P.hold),
+      ] },
+      { title: 'Downloads', rows: [
+        choice('quality', 'Quality', 'Saved in Download, one at a time.', ['1080p', '720p', '480p', 'Audio'], s.quality, (i) => this.setState({ quality: i })),
+      ] },
+      { title: 'Conversions', rows: [
+        toggle('offerReduce', 'Offer a 1080p copy', 'When a video past 1080p60 opens.', P.offerReduce),
+        choice('dest', 'Where the copy goes', '', ['Ask each time', 'Beside the original', 'In place of the original', 'In Movies/Reduzidos'], P.dest),
+      ] },
+      { title: 'Language', rows: [choice('lang', 'Language', '', ['English', 'Português (Brasil)'], P.lang)] },
+    ];
+  }
+
+  infoFor(m) {
+    const rendering = { title: 'Rendering', rows: [{ label: 'Graphics API', value: 'OpenGL' }] };
+    if (!m) return [rendering];
+    const r = (label, value) => ({ label, value });
+    if (m.kind === 'image') {
+      return [
+        { title: 'File', rows: [r('Name', m.name), r('Format', m.fmt), r('Size', m.size), r('Folder', 'Storage/' + m.dir)] },
+        { title: 'Picture', rows: [r('Resolution', `${m.w} × ${m.h}`), r('Orientation', 'As taken (EXIF)'), r('Animated', m.animated ? 'Yes' : 'No')] },
+        rendering,
+      ];
+    }
+    const file = [r('Name', m.name)];
+    if (m.kind === 'link') file.push(r('Source', `Link (${m.host})`));
+    else file.push(r('Format', 'MPEG-4'));
+    file.push(r('Duration', getTime(m.dur)));
+    if (m.size) file.push(r('Size', m.size));
+    const video = [r('Codec', m.codec), r('Resolution', `${m.w} × ${m.h}`)];
+    if (m.rot) video.push(r('Rotation', m.rot + '°'));
+    video.push(r('Frame rate', m.fps + ' fps'), r('Bit rate', m.br));
+    video.push(r('Decoder', m.heavy ? 'Software (FFmpeg)' : m.codec === 'H.265' ? 'Hardware (MediaCodec c2.qti.hevc.decoder)' : 'Hardware (MediaCodec c2.qti.avc.decoder)'));
+    return [
+      { title: 'File', rows: file },
+      { title: 'Video', rows: video },
+      { title: 'Audio', rows: [r('Codec', 'AAC'), r('Bit rate', '128 kb/s'), r('Decoder', 'Software (FFmpeg)')] },
+      rendering,
+    ];
+  }
+
+  homeVals(ctx) {
+    const s = this.state, L = s.lib;
+    if (!s.home) return { on: false };
+    const land = !ctx.compact;
+    const open = (id) => () => { this.setState({ home: false, homeSearch: null, drawer: null }); this.openFile(id); };
+    const tile = (id, o = {}) => {
+      const m = L[id]; if (!m) return null;
+      const a = m.aspect || 16 / 9, pad = a < 16 / 9 ? ((1 - a / (16 / 9)) / 2 * 100).toFixed(1) : 0, p = o.pos;
+      return { key: id, name: m.name, fill: m.fill || '#2a2a2a', pad, chip: m.dur ? clock(m.dur) : (m.ext || '').toUpperCase(), hasNew: !!o.isNew,
+        hasProg: p != null, prog: p != null && m.dur ? Math.round(p / m.dur * 100) : 0, sub: o.sub != null ? o.sub : (m.dir || m.host || ''), open: open(id) };
+    };
+    const list = (ids, o) => ids.map((id, i) => tile(id, o ? o(id, i) : {})).filter(Boolean);
+    const FOLDERS = [
+      { key: 'movies', name: 'Movies', ids: s.places[1].root.filter((x) => !x.startsWith('F:')) },
+      { key: 'series', name: 'Series', ids: s.folders.series.items },
+      { key: 'download', name: 'Download', ids: ['bbb'], isNew: true },
+      { key: 'reduzidos', name: 'Reduzidos', ids: ['red'] },
+      { key: 'pictures', name: 'Pictures', ids: s.places[3].root },
+    ].map((f) => ({ ...f, ids: f.ids.filter((x) => L[x]) }));
+    const mb = (z) => { const m = /([\d.]+)\s*(KB|MB|GB)/.exec(z || ''); return m ? +m[1] * { KB: 1 / 1024, MB: 1, GB: 1024 }[m[2]] : 0; };
+    const sizeOf = (ids) => { const t = ids.reduce((a, x) => a + mb(L[x].size), 0); return t >= 1024 ? (t / 1024).toFixed(1) + ' GB' : Math.round(t) + ' MB'; };
+    const folder = FOLDERS.find((f) => f.key === s.homeFolder), searching = s.homeSearch != null, q = (s.homeSearch || '').trim().toLowerCase();
+    const tab = s.homeTab, isGrid = searching || (tab === 'files' && !!folder);
+    let grid = [], gridMeta = '';
+    if (searching) { const ids = Object.keys(L).filter((x) => !q || L[x].name.toLowerCase().includes(q)); grid = list(ids); gridMeta = ids.length + (ids.length === 1 ? ' result' : ' results'); }
+    else if (folder) { grid = list(folder.ids, (id) => ({ sub: DATES[id] || '' })); gridMeta = folder.ids.length + (folder.ids.length === 1 ? ' file' : ' files') + ' · ' + sizeOf(folder.ids); }
+    const NAV = [['foryou', 'For you', 'icons/house.svg'], ['files', 'Folders', 'icons/folder_closed.svg'], ['playlists', 'Playlists', 'icons/Playlist_Icon_Dark.svg']];
+    return {
+      on: true, searching, notSearching: !searching, hasBack: searching || (tab === 'files' && !!folder),
+      title: tab === 'foryou' ? 'For you' : tab === 'playlists' ? 'Playlists' : folder ? folder.name : 'Folders',
+      back: () => this.setState(searching ? { homeSearch: null } : { homeFolder: null }),
+      openSearch: () => this.setState({ homeSearch: '' }), q: s.homeSearch || '', hasQ: !!q,
+      onQ: (e) => this.setState({ homeSearch: e.target.value }), clearQ: () => this.setState({ homeSearch: '' }),
+      isForYou: !searching && tab === 'foryou', isFolders: !searching && tab === 'files' && !folder, isGrid, isPlaylists: !searching && tab === 'playlists',
+      rows: [
+        { key: 'cw', title: 'Continue watching', tileW: land ? 220 : 200, items: list(Object.keys(RECENT), (id) => ({ pos: RECENT[id], sub: clock(L[id].dur - RECENT[id]) + ' left' })) },
+        { key: 'ra', title: 'Recently added', tileW: land ? 180 : 150, items: list(['red', 'port', 'clip', 'grad', 'colors'], (id, i) => ({ isNew: i < 2, sub: DATES[id] })) },
+      ],
+      rec: list(['ren', 'colors', 'del', 'hide', 'trash', 'ep10']), recCols: land ? 4 : 2,
+      folderCount: FOLDERS.length + ' folders',
+      folders: FOLDERS.map((f) => ({ key: f.key, name: f.name, count: f.ids.length, isNew: !!f.isNew, open: () => this.setState({ homeFolder: f.key }) })),
+      browse: () => this.setState({ home: false, drawer: 'browser', side: 'browser', tab: 0, place: 0 }),
+      grid, gridMeta, gridCols: land ? 5 : (searching ? 2 : 3), gridEmpty: isGrid && !grid.length,
+      pls: s.pls.map((p, i) => {
+        const ms = p.items.map((x) => L[x.id]).filter(Boolean), tot = ms.reduce((a, m) => a + (m.dur || 0), 0);
+        return { key: p.key, name: p.name, n: ms.length, fill: ms[0] ? ms[0].fill : '#2a2a2a', sub: ms.length + (ms.length === 1 ? ' item' : ' items') + (tot ? ' · ' + clock(tot) : ''),
+          open: () => { if (!ms.length) { this.setState({ home: false, drawer: 'playlist', side: 'playlist', pl: i }); return; } this.setState({ home: false, pl: i, playPl: i }); setTimeout(() => this.playRow(i, 0), 0); } };
+      }),
+      newPl: () => this.newPlaylist(),
+      nav: NAV.map(([k, lbl, ic]) => ({ key: k, label: lbl, mask: 'url(' + ic + ') center/contain no-repeat', color: tab === k ? '#ffffff' : '#9a9a9a', bg: tab === k ? 'rgba(255,255,255,0.14)' : 'transparent',
+        go: () => this.setState({ homeTab: k, homeFolder: tab === k ? null : s.homeFolder, homeSearch: null }) })),
+    };
+  }
+
+  renderVals() {
+    const s = this.state, { W, H } = this.dims();
+    const compact = W < H, m = this.curMedia();
+    const fs = s.fs;
+    const ctrlH = compact ? 128 : 72, seekH = compact ? 56 : 44;
+    const vSide = fs ? 0 : 20, vBottom = fs ? 0 : (compact ? ctrlH + seekH : ctrlH);
+    const aw = W - 2 * vSide, ah = H - vBottom;
+    const a = m ? (m.aspect || 16 / 9) : 16 / 9;
+    let pw = aw, ph = aw / a; if (ph > ah) { ph = ah; pw = ah * a; }
+    const ctrlOp = s.ctrl ? 1 : 0;
+    const dur = m && m.dur ? m.dur : 0;
+    const seekV = s.seek ? s.seek.v : (dur ? s.pos / dur : 0);
+    const cols = (W - 8) / 5;
+    const ui = {
+      vSide, vBottom, picL: Math.round((aw - pw) / 2), picT: Math.round((ah - ph) / 2), picW: Math.round(pw), picH: Math.round(ph),
+      ctrlH, seekH, sSide: vSide, bandH: s.ctrl ? ctrlH + seekH : ctrlH, bandOp: s.ctrl ? (fs ? 0.75 : 0.5) : 0,
+      ctrlOp, ctrlPe: s.ctrl ? 'auto' : 'none',
+      gearOp: s.ctrl || s.settings || s.info || s.drawer ? 1 : 0, gearPe: s.ctrl || s.settings || s.info || s.drawer ? 'auto' : 'none', gearBg: s.settings ? 'rgba(255,255,255,0.14)' : 'transparent', infoBg: s.info ? 'rgba(255,255,255,0.14)' : 'transparent',
+      setW: Math.min(380, W - 10), setBottom: s.ctrl ? ctrlH + seekH : ctrlH,
+      rateL: compact ? Math.round(4 + cols * 1.5 - 48) : 64, rateB: compact ? 50 : 60, volL: Math.round(4 + cols * 2.5 - 28),
+    };
+    const bw = 160, bh = 90; let fw = bw, fh = bw / a; if (fh > bh) { fh = bh; fw = bh * a; }
+    const loopIcon = s.loop === 1 ? 'icons/Single_Loop.svg' : s.loop === 2 ? 'icons/Loop_Playlist.svg' : 'icons/Loop_Icon_Dark.svg';
+    const infoSections = this.infoFor ? this.infoFor(m) : [];
+    const groups = JUMPS.map((g, gi) => ({ title: g.title, items: g.items.map(([k, label], i) => ({
+      n: gi === 0 ? 'A' + (i + 1) : String(i + 1).padStart(2, '0'), label,
+      cls: s.jump === k ? 'btn btn-secondary' : 'btn btn-ghost', go: () => this.applyJump(k),
+    })) }));
+    const extra = { ...this.renderMore({ W, H, compact }), ...this.renderPopups({ W, H, compact }), screenToast: !!s.toast && !s.drawer };
+    return {
+      W, H, devW: W + 16, devH: H + 80, compact, wide: !compact, ui, screenRef: this.screenRef,
+      oriP: s.orient === 'portrait' ? 'btn btn-secondary' : 'btn btn-ghost', oriL: s.orient === 'landscape' ? 'btn btn-secondary' : 'btn btn-ghost',
+      setPortrait: () => this.setState({ orient: 'portrait', fs: false, ratePop: false, volPop: false }),
+      setLandscape: () => this.setState({ orient: 'landscape', fs: true, ratePop: false, volPop: false }),
+      jumpGroups: groups, home: this.homeVals({ W, H, compact }),
+      closeVideo: () => this.setState({ playing: false, cur: -1, pos: 0, home: true, homeTab: 'files', homeFolder: null, homeSearch: null, settings: false, info: false, drawer: null, ratePop: false, volPop: false, popup: null }),
+      hasMedia: !!m, noMedia: !m && !s.drawer, media: m || { fill: 'transparent' },
+      seekable: !!dur, seekV: seekV.toFixed(4), seekBubble: !!s.seek,
+      bubble: { w: Math.round(fw), h: Math.round(fh), time: getTime(seekV * dur), filter: sceneFilter(Math.floor(seekV * 10)) },
+      timePos: getTime(s.seek ? s.seek.v * dur : s.pos), timeDur: getTime(dur),
+      icons: {
+        shuffle: s.shuffle ? 'icons/Shuffle_Active.svg' : 'icons/Shuffle_Icon_Dark.svg', loop: loopIcon,
+        play: s.playing ? 'icons/Stop_Icon.svg' : 'icons/Play_Icon.svg',
+        playlist: s.drawer === 'playlist' ? 'icons/Playlist_Active.svg' : 'icons/Playlist_Icon_Dark.svg',
+      },
+      shuffle: s.shuffle, loopOn: s.loop !== 0, rateLabel: rateLabel(RATES[s.rate]),
+      vol: s.vol.toFixed(3), volPct: Math.round(s.vol * 100),
+      ratePop: s.ratePop, volPop: s.volPop, settings: s.settings, info: s.info, prefSections: this.prefSections(), infoSections, copiedOp: s.copied ? 1 : 0,
+      rates: RATES.map((r, i) => ({ label: rateLabel(r), bg: i === s.rate ? 'rgba(255,255,255,0.12)' : 'transparent', pick: () => this.setState({ rate: i, ratePop: false }) })),
+      tapVideo: () => {
+        if (s.settings || s.info || s.drawer) { this.setState({ settings: false, info: false, drawer: null }); return; }
+        if (!s.ctrl || (m && m.kind === 'image')) { this.poke(); return; }
+        this.setState({ playing: !s.playing }); this.poke();
+      },
+      togglePlay: () => { this.setState({ playing: !s.playing }); this.poke(); },
+      prev: () => this.step(-1), next: () => this.step(1),
+      toggleShuffle: () => this.setState({ shuffle: !s.shuffle }),
+      cycleLoop: () => this.setState({ loop: (s.loop + 1) % 3 }),
+      toggleFs: () => { if (m) this.setState({ fs: !s.fs }); },
+      toggleRate: () => this.setState({ ratePop: !s.ratePop, volPop: false }),
+      toggleVol: () => this.setState({ volPop: !s.volPop, ratePop: false }),
+      closePops: () => this.setState({ ratePop: false, volPop: false }),
+      openBrowser: () => this.setState({ drawer: s.drawer === 'browser' ? null : 'browser', side: 'browser', settings: false, info: false }),
+      openPlaylist: () => this.setState({ drawer: s.drawer === 'playlist' ? null : 'playlist', side: 'playlist', settings: false, info: false, pl: s.drawer === 'playlist' ? s.pl : s.playPl }),
+      toggleSettings: () => { this.setState({ settings: !s.settings, info: false, drawer: null, prefOpen: null }); this.poke(); },
+      toggleInfo: () => { this.setState({ info: !s.info, settings: false, drawer: null }); this.poke(); },
+      copyAll: () => { this.setState({ copied: true }); clearTimeout(this.copyT); this.copyT = setTimeout(() => this.setState({ copied: false }), 1500); },
+      copyOne: () => { this.setState({ copied: true }); clearTimeout(this.copyT); this.copyT = setTimeout(() => this.setState({ copied: false }), 1500); },
+      seekDown: (e) => { if (!dur) return; e.currentTarget.setPointerCapture(e.pointerId); this.dragging = true; this.setState({ seek: { v: this.seekPoint(e) } }); this.poke(); },
+      seekMove: (e) => { if (this.dragging) this.setState({ seek: { v: this.seekPoint(e) } }); },
+      seekUp: (e) => { if (!this.dragging) return; this.dragging = false; const v = this.seekPoint(e); this.setState({ seek: null, pos: v * dur }); this.poke(); },
+      volVDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); this.setState({ vol: this.volPoint(e, true) }); },
+      volVMove: (e) => { if (e.buttons) this.setState({ vol: this.volPoint(e, true) }); },
+      volHDown: (e) => { e.currentTarget.setPointerCapture(e.pointerId); this.setState({ vol: this.volPoint(e, false) }); },
+      volHMove: (e) => { if (e.buttons) this.setState({ vol: this.volPoint(e, false) }); },
+      ...extra,
+    };
+  }
+}
+</script>
+</body>
+</html>
