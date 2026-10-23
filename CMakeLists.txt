@@ -7,6 +7,10 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# A compile database in every build dir: clangd reads build/'s, and the ast
+# target below reads the one of its own dir.
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia)
@@ -89,21 +93,70 @@ qt_add_executable(MediaPlayerApp
 )
 # The generated QML type registrations include the headers by name.
 target_include_directories(MediaPlayerApp PRIVATE src)
-# Parsed once instead of in every source: the Qt headers nearly all of
-# src/*.cpp include (each file took 70-120 s to compile on the phone).
+# Parsed once instead of in every source: the Qt, standard and reflect-cpp
+# headers that three or more of the app's sources include, counting the
+# project headers they pull in (each file took 70-120 s to compile on the
+# phone). Third-party headers only: a project header here would rebuild every
+# source at each edit.
 target_precompile_headers(MediaPlayerApp PRIVATE
+    <algorithm>
+    <atomic>
+    <cstddef>
+    <cstdint>
+    <deque>
+    <functional>
+    <map>
+    <memory>
+    <optional>
+    <stop_token>
+    <string>
+    <utility>
+    <vector>
     <QAbstractListModel>
+    <QByteArray>
+    <QCollator>
+    <QCoreApplication>
+    <QDateTime>
+    <QDir>
+    <QDirListing>
+    <QElapsedTimer>
+    <QFile>
+    <QFileInfo>
+    <QFileSystemWatcher>
+    <QGuiApplication>
     <QHash>
+    <QImage>
+    <QImageReader>
     <QList>
+    <QLocale>
     <QMediaPlayer>
+    <QMetaObject>
+    <QMimeDatabase>
+    <QMimeType>
+    <QModelIndex>
     <QMutex>
+    <QMutexLocker>
     <QObject>
+    <QPointer>
+    <QQuickAsyncImageProvider>
+    <QQuickImageResponse>
+    <QRegularExpression>
+    <QSet>
     <QSettings>
+    <QSize>
+    <QStandardPaths>
     <QString>
+    <QStringList>
     <QThread>
+    <QThreadPool>
+    <QTimer>
     <QUrl>
     <QVariant>
+    <QVariantList>
+    <QVariantMap>
+    <QWaitCondition>
     <qqmlregistration.h>
+    <rfl/json.hpp>
     "$<$<PLATFORM_ID:Android>:<QJniEnvironment$<ANGLE-R>>"
     "$<$<PLATFORM_ID:Android>:<QJniObject$<ANGLE-R>>"
 )
@@ -310,6 +363,63 @@ target_link_libraries(MediaPlayerApp PRIVATE
     MediaPlayerplugin
     Configplugin
 )
+
+# The project's own C/C++ targets, which the format and ast targets below
+# act on.
+set(MEDIAPLAYER_CXX_TARGETS
+    MediaPlayerApp qavif qjxl qraw qheif vreduce_plan vreduce_core)
+find_package(Python3 COMPONENTS Interpreter QUIET)
+find_package(Git QUIET)
+find_program(CLANG_FORMAT clang-format)
+
+# Google style (.clang-format) on every C/C++ source, cmake/format.py:
+# cmake --build <dir> --target format, or format-check to only look. With
+# MEDIAPLAYER_AUTO_FORMAT each build formats first (a file open in Emacs then
+# changes under it); the cloud's preset turns it off, its clang-format being
+# another version.
+option(MEDIAPLAYER_AUTO_FORMAT "Run clang-format on the sources at each build"
+    ON)
+if(Python3_FOUND AND Git_FOUND AND CLANG_FORMAT)
+    add_custom_target(format
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/format.py
+            ${CMAKE_SOURCE_DIR} ${CLANG_FORMAT}
+        COMMENT "clang-format on the sources"
+        VERBATIM
+    )
+    add_custom_target(format-check
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/format.py
+            ${CMAKE_SOURCE_DIR} ${CLANG_FORMAT} --check
+        COMMENT "Checking the sources' format"
+        VERBATIM
+    )
+    if(MEDIAPLAYER_AUTO_FORMAT)
+        foreach(target IN LISTS MEDIAPLAYER_CXX_TARGETS)
+            if(TARGET ${target})
+                add_dependencies(${target} format)
+            endif()
+        endforeach()
+    endif()
+endif()
+
+# Clang ASTs of src/, for clang-check, clang-query and other tools, apart from
+# the build: cmake --build <dir> --target ast (cmake/emit_ast.py, which says
+# how to read one). The targets come first, for the generated sources and the
+# PCH the ASTs build on.
+if(Python3_FOUND)
+    add_custom_target(ast
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/emit_ast.py
+            ${CMAKE_BINARY_DIR}/compile_commands.json ${CMAKE_SOURCE_DIR}
+            ${CMAKE_BINARY_DIR}/ast 3
+        COMMENT "Clang ASTs of src/ in ${CMAKE_BINARY_DIR}/ast"
+        USES_TERMINAL
+        VERBATIM
+    )
+    foreach(target IN LISTS MEDIAPLAYER_CXX_TARGETS)
+        if(TARGET ${target})
+            add_dependencies(ast ${target})
+        endif()
+    endforeach()
+endif()
 
 install(TARGETS MediaPlayerApp
     BUNDLE  DESTINATION .

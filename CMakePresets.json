@@ -13,7 +13,6 @@
             },
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
-                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
                 "CMAKE_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/vcpkg/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/Qt/6.12.0/android_arm64_v8a/lib/cmake/Qt6/qt.toolchain.cmake",
                 "VCPKG_TARGET_TRIPLET": "arm64-android36",
@@ -60,7 +59,6 @@
             "description": "The android preset with ThinLTO, -O3, tuning for the phone's Cortex-A73 cores (the instruction set stays ARMv8.0, so it runs on any arm64) and identical code folding in lld; LTO's code generation limited to 3 jobs, like the compile, for memory. In build-max/, apart from build/ and its compile database QML bindings compiled to C++ (MEDIAPLAYER_QML_AOT). The ThinLTO cache makes relinks incremental: only changed modules are optimized again (buildApk.py --max-optimization).",
             "binaryDir": "${sourceDir}/build-max",
             "cacheVariables": {
-                "CMAKE_EXPORT_COMPILE_COMMANDS": "OFF",
                 "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
                 "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73",
                 "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build-max/thinlto-cache",
@@ -75,7 +73,6 @@
             "description": "The termux preset with android-max's optimizations, in build-termux-max/ QML bindings compiled to C++ (MEDIAPLAYER_QML_AOT). The ThinLTO cache makes relinks incremental: only changed modules are optimized again (buildApk.py --termux --max-optimization).",
             "binaryDir": "${sourceDir}/build-termux-max",
             "cacheVariables": {
-                "CMAKE_EXPORT_COMPILE_COMMANDS": "OFF",
                 "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
                 "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73",
                 "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build-termux-max/thinlto-cache",
@@ -118,7 +115,8 @@
                 "QT_ANDROID_ABIS": "arm64-v8a",
                 "ANDROID_OPENSSL_ROOT": "$env{ANDROID_OPENSSL_ROOT}",
                 "QT_HOST_PATH_CMAKE_DIR": "$env{QT_HOST_PATH}/lib/cmake",
-                "QT_ANDROID_SDK_BUILD_TOOLS_REVISION": "37.0.0"
+                "QT_ANDROID_SDK_BUILD_TOOLS_REVISION": "37.0.0",
+                "MEDIAPLAYER_AUTO_FORMAT": "OFF"
             }
         },
         {
