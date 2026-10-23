@@ -31,8 +31,8 @@ std::expected<AudioTranscoder, Error> AudioTranscoder::open(
         Error{Stage::mux, "no audio decoder or AAC encoder"});
   t.dec_.reset(avcodec_alloc_context3(dec));
   int r = avcodec_parameters_to_context(t.dec_.get(), in);
-  if (r < 0 || (r = avcodec_open2(t.dec_.get(), dec, nullptr)) < 0)
-    return std::unexpected(audio_error("audio decoder", r));
+  if (r >= 0) r = avcodec_open2(t.dec_.get(), dec, nullptr);
+  if (r < 0) return std::unexpected(audio_error("audio decoder", r));
   if (t.dec_->ch_layout.order == AV_CHANNEL_ORDER_UNSPEC)
     av_channel_layout_default(&t.dec_->ch_layout,
                               t.dec_->ch_layout.nb_channels);
@@ -46,16 +46,16 @@ std::expected<AudioTranscoder, Error> AudioTranscoder::open(
   e->time_base = {1, e->sample_rate};
   e->flags |= AV_CODEC_FLAG_GLOBAL_HEADER;  // MP4 keeps the AudioSpecificConfig
                                             // in the header
-  if ((r = avcodec_open2(e, enc, nullptr)) < 0)
-    return std::unexpected(audio_error("AAC encoder", r));
+  r = avcodec_open2(e, enc, nullptr);
+  if (r < 0) return std::unexpected(audio_error("AAC encoder", r));
 
   SwrContext* swr = nullptr;
   r = swr_alloc_set_opts2(&swr, &e->ch_layout, e->sample_fmt, e->sample_rate,
                           &t.dec_->ch_layout, t.dec_->sample_fmt,
                           t.dec_->sample_rate, 0, nullptr);
   t.swr_.reset(swr);
-  if (r < 0 || (r = swr_init(swr)) < 0)
-    return std::unexpected(audio_error("resampler", r));
+  if (r >= 0) r = swr_init(swr);
+  if (r < 0) return std::unexpected(audio_error("resampler", r));
   t.fifo_.reset(av_audio_fifo_alloc(e->sample_fmt, e->ch_layout.nb_channels,
                                     e->frame_size));
   t.par_.reset(avcodec_parameters_alloc());
@@ -90,6 +90,8 @@ std::expected<void, Error> AudioTranscoder::encode_fifo(
     av_channel_layout_copy(&f->ch_layout, &enc_->ch_layout);
     if (int r = av_frame_get_buffer(f.get(), 0); r < 0)
       return std::unexpected(audio_error("audio frame", r));
+    // FFmpeg's FIFO takes the planes as void**.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     av_audio_fifo_read(fifo_.get(), reinterpret_cast<void**>(f->data), n);
     f->pts = next_pts_;
     next_pts_ += n;
@@ -121,8 +123,10 @@ std::expected<std::vector<Packet>, Error> AudioTranscoder::push(
     conv->format = enc_->sample_fmt;
     conv->sample_rate = enc_->sample_rate;
     av_channel_layout_copy(&conv->ch_layout, &enc_->ch_layout);
-    if ((r = swr_convert_frame(swr_.get(), conv.get(), in.get())) < 0)
-      return std::unexpected(audio_error("resampling", r));
+    r = swr_convert_frame(swr_.get(), conv.get(), in.get());
+    if (r < 0) return std::unexpected(audio_error("resampling", r));
+    // FFmpeg's FIFO takes the planes as void**.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     av_audio_fifo_write(fifo_.get(), reinterpret_cast<void**>(conv->data),
                         conv->nb_samples);
     if (auto e = encode_fifo(false, out); !e) return std::unexpected(e.error());

@@ -99,7 +99,7 @@ class FileBrowser : public QAbstractListModel {
   // its provider).
   static bool isFolder(const QUrl& url);
 
-  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+  int rowCount(const QModelIndex& parent) const override;
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 

@@ -73,7 +73,7 @@ class DownloadManager : public QAbstractListModel {
   explicit DownloadManager(QObject* parent = nullptr);
   ~DownloadManager() override;
 
-  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+  int rowCount(const QModelIndex& parent) const override;
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 

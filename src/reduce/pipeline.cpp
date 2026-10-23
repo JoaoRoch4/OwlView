@@ -67,7 +67,7 @@ double seconds_since(Clock::time_point t) {
 
 std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
                                      const ProgressFn& progress,
-                                     std::stop_token stop) {
+                                     const std::stop_token& stop) {
   // The stop source exists first, so a stop interrupts even the opening reads.
   std::stop_source stopper;
   std::stop_callback link(stop, [&] { stopper.request_stop(); });
@@ -130,9 +130,11 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
     std::int64_t index = 0;
     auto forward = [&](std::vector<Frame>& out) {
       for (Frame& f : out) {
-        const double t = f->best_effort_timestamp != AV_NOPTS_VALUE
-                             ? f->best_effort_timestamp * av_q2d(video_tb)
-                             : index / (info.fps > 0 ? info.fps : 30.0);
+        const double t =
+            f->best_effort_timestamp != AV_NOPTS_VALUE
+                ? static_cast<double>(f->best_effort_timestamp) *
+                      av_q2d(video_tb)
+                : static_cast<double>(index) / (info.fps > 0 ? info.fps : 30.0);
         ++index;
         if (cap.keep(t) && !frames.push(std::move(f), tok)) return false;
       }
@@ -172,7 +174,8 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
         scaler = std::move(*s);
       }
       const double t = frame.best_effort_timestamp != AV_NOPTS_VALUE
-                           ? frame.best_effort_timestamp * av_q2d(video_tb)
+                           ? static_cast<double>(frame.best_effort_timestamp) *
+                                 av_q2d(video_tb)
                            : 0;
       if (!t0) {
         t0 = t;
@@ -228,7 +231,8 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
   const AVRational audio_tb = in->audio_time_base();
   auto note_audio = [&](const AVPacket& a) {
     if (a.pts != AV_NOPTS_VALUE)
-      audio_end = std::max(audio_end, (a.pts + a.duration) * av_q2d(audio_tb) -
+      audio_end = std::max(audio_end, static_cast<double>(a.pts + a.duration) *
+                                              av_q2d(audio_tb) -
                                           first_video_s.load());
   };
   while (auto item = mux_queue.pop(tok)) {
@@ -246,10 +250,10 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
         }
         early_audio.clear();
       }
-      pos = v->pts_us / 1e6 + 1 / plan.fps;
+      pos = static_cast<double>(v->pts_us) / 1e6 + 1 / plan.fps;
       ++frames_since_tick;
     } else {
-      Packet& a = std::get<Packet>(*item);
+      auto& a = std::get<Packet>(*item);
       if (!have_video)
         early_audio.push_back(std::move(a));
       else {
@@ -265,7 +269,8 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
       const double span = wall - last_tick_wall;
       if (progress)
         progress(Progress{pos, info.dur, (pos - last_tick_pos) / span,
-                          frames_since_tick / span, mux->bytes_written()});
+                          static_cast<double>(frames_since_tick) / span,
+                          mux->bytes_written()});
       last_tick_wall = wall;
       last_tick_pos = pos;
       frames_since_tick = 0;

@@ -40,6 +40,8 @@ StateFile::StateFile(const QString& name,
           });
 }
 
+// Only running out of memory could throw here, which ends the app anyway.
+// NOLINTNEXTLINE(bugprone-exception-escape)
 StateFile::~StateFile() { flushAndWait(); }
 
 bool StateFile::exists() const { return QFile::exists(path_); }

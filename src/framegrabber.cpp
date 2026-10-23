@@ -125,8 +125,9 @@ QImage FrameGrabber::coverArt() {
   const auto array = art.object<jbyteArray>();
   const jsize size = env->GetArrayLength(array);
   QByteArray bytes(size, Qt::Uninitialized);
-  env->GetByteArrayRegion(array, 0, size,
-                          reinterpret_cast<jbyte*>(bytes.data()));
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's jbyte*
+  auto* const dest = reinterpret_cast<jbyte*>(bytes.data());
+  env->GetByteArrayRegion(array, 0, size, dest);
   return QImage::fromData(bytes);
 }
 
@@ -175,8 +176,9 @@ bool FrameGrabber::writeCoverArt(const QString& file) {
   const auto array = art.object<jbyteArray>();
   const jsize size = env->GetArrayLength(array);
   QByteArray bytes(size, Qt::Uninitialized);
-  env->GetByteArrayRegion(array, 0, size,
-                          reinterpret_cast<jbyte*>(bytes.data()));
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's jbyte*
+  auto* const dest = reinterpret_cast<jbyte*>(bytes.data());
+  env->GetByteArrayRegion(array, 0, size, dest);
   QFile picture(file);
   return picture.open(QIODevice::WriteOnly) && picture.write(bytes) == size;
 }

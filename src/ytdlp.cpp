@@ -107,6 +107,8 @@ QString version() {
 // library joins that thread before execute returns).
 void JNICALL onLine(JNIEnv* /*env*/, jclass /*clazz*/, jlong handle,
                     jstring line) {
+  // A pointer the Java side keeps as a long (run() below).
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast,*-no-int-to-ptr)
   const auto* lines = reinterpret_cast<const LineHandler*>(handle);
   (*lines)(QJniObject(line).toString());
 }
@@ -114,9 +116,10 @@ void JNICALL onLine(JNIEnv* /*env*/, jclass /*clazz*/, jlong handle,
 bool registerLines() {
   static const bool registered = [] {
     QJniEnvironment env;
-    return env.registerNativeMethods(kLines,
-                                     {{"onLine", "(JLjava/lang/String;)V",
-                                       reinterpret_cast<void*>(onLine)}});
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's void*
+    auto* const on_line = reinterpret_cast<void*>(onLine);
+    return env.registerNativeMethods(
+        kLines, {{"onLine", "(JLjava/lang/String;)V", on_line}});
   }();
   return registered;
 }
@@ -146,7 +149,7 @@ QString prepare(const StatusHandler& status) {
   QElapsedTimer clock;
   clock.start();
   status(translate("Preparing yt-dlp (the first time takes a while)…"));
-  const QString error = init();
+  QString error = init();
   if (!error.isEmpty()) return error;
   qInfo("yt-dlp: prepared in %lld ms", clock.restart());
   // Its own settings object: this runs on a worker thread. At most one try
@@ -195,6 +198,8 @@ Run run(const QUrl& url, const QStringList& options, const QString& process_id,
   QJniObject callback;
   if (lines) {
     if (registerLines()) {
+      // The handler's address goes to Java as a jlong.
+      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
       callback = QJniObject(kLines, "(J)V", reinterpret_cast<jlong>(&lines));
     } else {
       qWarning("yt-dlp: no progress, YtDlpLines' native method not registered");

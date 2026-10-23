@@ -181,7 +181,8 @@ void PlaylistModel::setLoop(bool loop) {
 int PlaylistModel::append(const QList<QUrl>& sources) {
   if (sources.isEmpty()) return -1;
   const int first = count();
-  beginInsertRows(QModelIndex(), first, first + sources.size() - 1);
+  beginInsertRows(QModelIndex(), first,
+                  first + static_cast<int>(sources.size()) - 1);
   for (const QUrl& source : sources) entries_.append(entryFor(source));
   endInsertRows();
   emit countChanged();

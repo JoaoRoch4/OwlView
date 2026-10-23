@@ -25,6 +25,8 @@ Q_IMPORT_PLUGIN(RawPlugin)
 Q_IMPORT_PLUGIN(HeifPlugin)
 #endif
 
+// An exception ends the app, as in any Qt app.
+// NOLINTNEXTLINE(bugprone-exception-escape)
 int main(int argc, char* argv[]) {
   QGuiApplication app(argc, argv);
 

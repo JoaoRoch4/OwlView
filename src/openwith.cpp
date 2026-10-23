@@ -105,7 +105,7 @@ void onShared(JNIEnv* env, jclass, jstring text, jboolean download) {
 
 // The intent the app was started with, if it is a share (ACTION_SEND).
 QJniObject startShare() {
-  const QJniObject intent =
+  QJniObject intent =
       context().callObjectMethod("getIntent", "()Landroid/content/Intent;");
   if (!intent.isValid() ||
       intent.callObjectMethod("getAction", "()Ljava/lang/String;").toString() !=
@@ -137,11 +137,13 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
 #ifdef Q_OS_ANDROID
   static const bool registered = [] {
     QJniEnvironment env;
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's void*
+    auto* const opened = reinterpret_cast<void*>(onOpened);
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's void*
+    auto* const shared = reinterpret_cast<void*>(onShared);
     return env.registerNativeMethods(
-        kActivity,
-        {{"opened", "(Ljava/lang/String;)V", reinterpret_cast<void*>(onOpened)},
-         {"shared", "(Ljava/lang/String;Z)V",
-          reinterpret_cast<void*>(onShared)}});
+        kActivity, {{"opened", "(Ljava/lang/String;)V", opened},
+                    {"shared", "(Ljava/lang/String;Z)V", shared}});
   }();
   Q_UNUSED(registered)
 #endif

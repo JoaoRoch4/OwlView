@@ -30,9 +30,10 @@ QImage toImage(libraw_processed_image_t* made) {
   } else if (made->type == LIBRAW_IMAGE_BITMAP && made->bits == 8 &&
              made->colors == 3) {
     // Rows packed, three bytes a pixel: copied out before LibRaw frees it.
-    image = QImage(made->data, made->width, made->height, made->width * 3,
-                   QImage::Format_RGB888)
-                .copy();
+    image =
+        QImage(made->data, made->width, made->height,
+               static_cast<qsizetype>(made->width) * 3, QImage::Format_RGB888)
+            .copy();
   }
   LibRaw::dcraw_clear_mem(made);
   return image;

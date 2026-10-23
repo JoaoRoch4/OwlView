@@ -49,7 +49,8 @@ OutputPlan plan_output(int w, int h, double fps, int short_side) {
 
 int bitrate_for(int w, int h, double fps) {
   const std::int64_t base = fps > 30 ? 6'000'000 : 4'000'000;
-  const std::int64_t scaled = base * w * h / (ref_long * ref_short);
+  const std::int64_t scaled =
+      base * w * h / (std::int64_t{ref_long} * ref_short);
   return static_cast<int>(std::max<std::int64_t>(scaled, 2'000'000));
 }
 

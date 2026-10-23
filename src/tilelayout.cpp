@@ -350,9 +350,9 @@ void TileLayout::clearRows() {
   dirty_from_ = 0;
 }
 
-TileRow::TileRow(QAbstractItemModel* source, const TileLayout::Spec& spec,
+TileRow::TileRow(QAbstractItemModel* source, TileLayout::Spec spec,
                  QObject* parent)
-    : QAbstractListModel(parent), source_(source), spec_(spec) {}
+    : QAbstractListModel(parent), source_(source), spec_(std::move(spec)) {}
 
 int TileRow::rowCount(const QModelIndex& parent) const {
   return parent.isValid() ? 0 : count();

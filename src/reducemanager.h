@@ -77,7 +77,7 @@ class ReduceManager : public QAbstractListModel {
   explicit ReduceManager(QObject* parent = nullptr);
   ~ReduceManager() override;
 
-  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+  int rowCount(const QModelIndex& parent) const override;
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 
@@ -147,7 +147,7 @@ class ReduceManager : public QAbstractListModel {
   };
 
   void run();  // The conversion thread.
-  Outcome convert(const Job& job, std::stop_token stop);
+  Outcome convert(const Job& job, const std::stop_token& stop);
   // Applies change to conversion id's entry on the GUI thread, from any
   // thread; nothing once it is cancelled or off the list.
   void post(int id, std::function<void(Entry&)> change);

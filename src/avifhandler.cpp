@@ -41,9 +41,12 @@ bool AvifHandler::open() const {
   decoder_->maxThreads = 2;
   // Files from phones and the web bend the rules now and then.
   decoder_->strictFlags = AVIF_STRICT_DISABLED;
-  if (avifDecoderSetIOMemory(
-          decoder_, reinterpret_cast<const uint8_t*>(data_.constData()),
-          size_t(data_.size())) != AVIF_RESULT_OK ||
+  // libavif takes the bytes as uint8_t.
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
+  const auto* bytes = reinterpret_cast<const uint8_t*>(data_.constData());
+  if (avifDecoderSetIOMemory(decoder_, bytes,
+                             static_cast<size_t>(data_.size())) !=
+          AVIF_RESULT_OK ||
       avifDecoderParse(decoder_) != AVIF_RESULT_OK) {
     avifDecoderDestroy(decoder_);
     decoder_ = nullptr;

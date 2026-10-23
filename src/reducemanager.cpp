@@ -114,6 +114,8 @@ class FileReader : public vreduce::Reader {
   bool open() { return file_.open(QIODevice::ReadOnly); }
 
   int read(std::uint8_t* data, int size) override {
+    // QIODevice reads into a char*.
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     const qint64 n = file_.read(reinterpret_cast<char*>(data), size);
     return n < 0 ? -1 : int(n);
   }
@@ -471,7 +473,7 @@ void ReduceManager::run() {
 }
 
 ReduceManager::Outcome ReduceManager::convert(const Job& job,
-                                              std::stop_token stop) {
+                                              const std::stop_token& stop) {
   Outcome outcome;
 #ifdef Q_OS_ANDROID
   QDir().mkpath(workFolder(job.source, job.destination));

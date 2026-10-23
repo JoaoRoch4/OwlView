@@ -520,7 +520,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   heavy_source_.clear();
   setShape(Shape::kUnknown);
   if (LinkResolver::isPage(source)) {
-    constexpr qint64 kStreamLifeMs = 60 * 60 * 1000;
+    constexpr qint64 kStreamLifeMs = qint64{60} * 60 * 1000;
     const auto cached = streams_.constFind(keyOf(source));
     if (cached != streams_.cend() &&
         QDateTime::currentMSecsSinceEpoch() - cached->second < kStreamLifeMs) {

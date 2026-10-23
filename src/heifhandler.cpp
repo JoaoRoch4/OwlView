@@ -20,8 +20,9 @@ bool isHeifFormat(const QByteArray& format) {
 jbyteArray toJava(JNIEnv* env, const QByteArray& bytes) {
   jbyteArray array = env->NewByteArray(jsize(bytes.size()));
   if (array) {
-    env->SetByteArrayRegion(array, 0, jsize(bytes.size()),
-                            reinterpret_cast<const jbyte*>(bytes.constData()));
+    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's jbyte*
+    const auto* source = reinterpret_cast<const jbyte*>(bytes.constData());
+    env->SetByteArrayRegion(array, 0, static_cast<jsize>(bytes.size()), source);
   }
   return array;
 }
@@ -81,8 +82,9 @@ bool HeifHandler::read(QImage* image) {
     return false;
   }
   // Rows packed in both: QImage's RGBA8888 lines are 4-byte aligned already.
-  env->GetByteArrayRegion(array, 0, length,
-                          reinterpret_cast<jbyte*>(result.bits()));
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's jbyte*
+  auto* const dest = reinterpret_cast<jbyte*>(result.bits());
+  env->GetByteArrayRegion(array, 0, length, dest);
   *image = result;
   return true;
 }

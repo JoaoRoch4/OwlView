@@ -21,7 +21,7 @@ class BoundedQueue {
   explicit BoundedQueue(std::size_t capacity = 8) : capacity_(capacity) {}
 
   // Waits while full. False when the queue is closed or stop is requested.
-  bool push(T item, std::stop_token st) {
+  bool push(T item, const std::stop_token& st) {
     std::unique_lock lock(mutex_);
     not_full_.wait(lock, st,
                    [&] { return closed_ || items_.size() < capacity_; });
@@ -33,7 +33,7 @@ class BoundedQueue {
 
   // Waits while empty and open. nullopt once closed and drained, or when stop
   // is requested.
-  std::optional<T> pop(std::stop_token st) {
+  std::optional<T> pop(const std::stop_token& st) {
     std::unique_lock lock(mutex_);
     not_empty_.wait(lock, st, [&] { return closed_ || !items_.empty(); });
     if (st.stop_requested() || items_.empty()) return std::nullopt;

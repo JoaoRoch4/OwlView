@@ -44,9 +44,11 @@ QString clock(qint64 ms) {
 
 QString bitRate(qint64 bits_per_second) {
   if (bits_per_second >= 1000000) {
-    return QStringLiteral("%1 Mb/s").arg(bits_per_second / 1e6, 0, 'f', 1);
+    return QStringLiteral("%1 Mb/s").arg(
+        static_cast<double>(bits_per_second) / 1e6, 0, 'f', 1);
   }
-  return QStringLiteral("%1 kb/s").arg(qRound64(bits_per_second / 1e3));
+  return QStringLiteral("%1 kb/s").arg(
+      qRound64(static_cast<double>(bits_per_second) / 1e3));
 }
 
 // The MIME type Android's MediaCodec knows a codec by.

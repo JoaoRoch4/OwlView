@@ -73,7 +73,8 @@ std::expected<Muxer, Error> Muxer::open(const std::string& path, int w, int h,
     }
   }
 
-  if ((r = avio_open(&m.oc_->pb, path.c_str(), AVIO_FLAG_WRITE)) < 0)
+  r = avio_open(&m.oc_->pb, path.c_str(), AVIO_FLAG_WRITE);
+  if (r < 0)
     return std::unexpected(mux_error("cannot write the output file", r));
   return m;
 }
@@ -141,11 +142,11 @@ std::expected<void, Error> Muxer::write_audio(const AVPacket& pkt,
   }
   audio_offset_s_ = offset_s;
   if (transcoder_) {
-    auto out = transcoder_->push(&pkt);
+    AudioTranscoder& t = *transcoder_;
+    auto out = t.push(&pkt);
     if (!out) return std::unexpected(out.error());
     for (Packet& p : *out)
-      if (auto e = write_audio_out(std::move(p), transcoder_->out_time_base(),
-                                   offset_s);
+      if (auto e = write_audio_out(std::move(p), t.out_time_base(), offset_s);
           !e)
         return e;
     return {};
@@ -174,10 +175,11 @@ std::expected<void, Error> Muxer::finish() {
   if (!header_)
     return std::unexpected(Error{Stage::mux, "no video was written"});
   if (transcoder_) {
-    auto out = transcoder_->push(nullptr);
+    AudioTranscoder& t = *transcoder_;
+    auto out = t.push(nullptr);
     if (out)
       for (Packet& p : *out)
-        if (auto e = write_audio_out(std::move(p), transcoder_->out_time_base(),
+        if (auto e = write_audio_out(std::move(p), t.out_time_base(),
                                      audio_offset_s_);
             !e)
           return e;

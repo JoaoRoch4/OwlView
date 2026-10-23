@@ -24,8 +24,8 @@ std::expected<Decoder, Error> Decoder::open(const AVCodecParameters* par,
   if (r < 0) return std::unexpected(decode_error(r));
   d.ctx_->thread_count = threads;
   d.ctx_->thread_type = FF_THREAD_FRAME;
-  if ((r = avcodec_open2(d.ctx_.get(), codec, nullptr)) < 0)
-    return std::unexpected(decode_error(r));
+  r = avcodec_open2(d.ctx_.get(), codec, nullptr);
+  if (r < 0) return std::unexpected(decode_error(r));
   return d;
 }
 
@@ -42,13 +42,15 @@ std::expected<std::vector<Frame>, Error> Decoder::decode(const AVPacket* pkt) {
   };
   int r = avcodec_send_packet(ctx_.get(), pkt);
   if (r == AVERROR(EAGAIN)) {  // output must be taken first
-    if ((r = receive()) < 0) return std::unexpected(decode_error(r));
+    r = receive();
+    if (r < 0) return std::unexpected(decode_error(r));
     r = avcodec_send_packet(ctx_.get(), pkt);
   }
   // A corrupt packet is skipped: the decoder conceals it, the job goes on.
   if (r < 0 && r != AVERROR_EOF && r != AVERROR_INVALIDDATA)
     return std::unexpected(decode_error(r));
-  if ((r = receive()) < 0 && r != AVERROR_INVALIDDATA)
+  r = receive();
+  if (r < 0 && r != AVERROR_INVALIDDATA)
     return std::unexpected(decode_error(r));
   return out;
 }

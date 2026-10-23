@@ -18,8 +18,10 @@ JxlHandler::~JxlHandler() {
 bool JxlHandler::canRead(QIODevice* device) {
   if (!device) return false;
   const QByteArray head = device->peek(12);
-  const JxlSignature signature = JxlSignatureCheck(
-      reinterpret_cast<const uint8_t*>(head.constData()), size_t(head.size()));
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): libjxl's bytes
+  const auto* bytes = reinterpret_cast<const uint8_t*>(head.constData());
+  const JxlSignature signature =
+      JxlSignatureCheck(bytes, static_cast<size_t>(head.size()));
   return signature == JXL_SIG_CODESTREAM || signature == JXL_SIG_CONTAINER;
 }
 
@@ -35,6 +37,8 @@ bool JxlHandler::open() const {
   if (failed_ || !device()) return false;
   failed_ = true;
   data_ = device()->readAll();
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): libjxl's bytes
+  const auto* bytes = reinterpret_cast<const uint8_t*>(data_.constData());
   decoder_ = JxlDecoderCreate(nullptr);
   runner_ = JxlResizableParallelRunnerCreate(nullptr);
   if (!decoder_ || !runner_ ||
@@ -43,9 +47,8 @@ bool JxlHandler::open() const {
       JxlDecoderSubscribeEvents(
           decoder_, JXL_DEC_BASIC_INFO | JXL_DEC_FRAME | JXL_DEC_FULL_IMAGE) !=
           JXL_DEC_SUCCESS ||
-      JxlDecoderSetInput(decoder_,
-                         reinterpret_cast<const uint8_t*>(data_.constData()),
-                         size_t(data_.size())) != JXL_DEC_SUCCESS) {
+      JxlDecoderSetInput(decoder_, bytes, static_cast<size_t>(data_.size())) !=
+          JXL_DEC_SUCCESS) {
     return false;
   }
   JxlDecoderCloseInput(decoder_);

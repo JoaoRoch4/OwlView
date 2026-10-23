@@ -39,6 +39,6 @@ using PlanFn = std::function<void(const VideoInfo&, const OutputPlan&)>;
 // input that ends more than 0.5 s short of its duration is an input error.
 std::expected<Summary, Error> reduce(Job job, const PlanFn& plan,
                                      const ProgressFn& progress,
-                                     std::stop_token stop);
+                                     const std::stop_token& stop);
 
 }  // namespace vreduce

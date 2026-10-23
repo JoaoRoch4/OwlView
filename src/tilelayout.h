@@ -83,7 +83,7 @@ class TileLayout : public QAbstractListModel {
   explicit TileLayout(QObject* parent = nullptr);
   ~TileLayout() override;
 
-  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+  int rowCount(const QModelIndex& parent) const override;
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 
@@ -182,10 +182,9 @@ class TileRow : public QAbstractListModel {
     kShowDurationRole,
   };
 
-  TileRow(QAbstractItemModel* source, const TileLayout::Spec& spec,
-          QObject* parent);
+  TileRow(QAbstractItemModel* source, TileLayout::Spec spec, QObject* parent);
 
-  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+  int rowCount(const QModelIndex& parent) const override;
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 

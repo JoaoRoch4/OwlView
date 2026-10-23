@@ -5,6 +5,7 @@
 #include <webp/encode.h>
 
 #include <QByteArray>
+#include <QByteArrayView>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QDir>
@@ -43,7 +44,7 @@ constexpr float kWebpQuality = 72;
 // The page table keeps this many sources, the most recently wanted.
 constexpr qsizetype kMaxFacts = 20000;
 // "No picture" is tried again after a day, as the IBH's "nothing loads".
-constexpr qint64 kRetrySeconds = 24 * 60 * 60;
+constexpr qint64 kRetrySeconds = qint64{24} * 60 * 60;
 // Past this the oldest pages go, down to the second.
 constexpr qint64 kPagesMaxBytes = qint64(256) << 20;
 constexpr qint64 kPagesKeepBytes = qint64(192) << 20;
@@ -108,7 +109,7 @@ QByteArray encodeWebp(const QImage& image) {
   const size_t size =
       WebPEncodeRGB(rgb.constBits(), rgb.width(), rgb.height(),
                     int(rgb.bytesPerLine()), kWebpQuality, &out);
-  QByteArray bytes(reinterpret_cast<const char*>(out), qsizetype(size));
+  QByteArray bytes(QByteArrayView(out, static_cast<qsizetype>(size)));
   WebPFree(out);
   return bytes;
 }
@@ -166,6 +167,9 @@ ThumbService::ThumbService(QObject* parent)
     SavedFacts state;
     {
       const QMutexLocker lock(&mutex_);
+      // Runs only while this lives: facts_file_, declared after the members
+      // it reads, goes first.
+      // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
       QList<QString> keys = used_.keys();
       for (auto it = facts_.cbegin(); it != facts_.cend(); ++it) {
         if (!used_.contains(it.key())) keys.append(it.key());

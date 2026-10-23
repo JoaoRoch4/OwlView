@@ -39,7 +39,8 @@ std::int64_t seek(void* opaque, std::int64_t offset, int whence) {
 }  // namespace
 
 void Input::FreeIo::operator()(AVIOContext* io) const {
-  av_freep(&io->buffer);  // FFmpeg may have replaced the one given
+  // FFmpeg may have replaced the one given
+  av_freep(static_cast<void*>(&io->buffer));
   avio_context_free(&io);
 }
 
@@ -64,8 +65,8 @@ std::expected<Input, Error> Input::open(std::unique_ptr<Reader> reader,
                               nullptr);  // frees raw on failure
   if (r < 0) return std::unexpected(input_error(r));
   in.fmt_.reset(raw);
-  if ((r = avformat_find_stream_info(raw, nullptr)) < 0)
-    return std::unexpected(input_error(r));
+  r = avformat_find_stream_info(raw, nullptr);
+  if (r < 0) return std::unexpected(input_error(r));
   in.video_ = av_find_best_stream(raw, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
   if (in.video_ < 0)
     return std::unexpected(Error{Stage::input, "no video stream"});
@@ -78,12 +79,12 @@ std::expected<Input, Error> Input::open(std::unique_ptr<Reader> reader,
   in.info_.h = st->codecpar->height;
   in.info_.codec = avcodec_get_name(st->codecpar->codec_id);
   if (st->duration != AV_NOPTS_VALUE)
-    in.info_.dur = st->duration * av_q2d(st->time_base);
+    in.info_.dur = static_cast<double>(st->duration) * av_q2d(st->time_base);
   else if (raw->duration != AV_NOPTS_VALUE)
     in.info_.dur = static_cast<double>(raw->duration) / AV_TIME_BASE;
   // The average rate: frames over duration when both are known.
   if (st->nb_frames > 0 && in.info_.dur > 0)
-    in.info_.fps = st->nb_frames / in.info_.dur;
+    in.info_.fps = static_cast<double>(st->nb_frames) / in.info_.dur;
   else if (const double avg = valid_rate(st->avg_frame_rate); avg > 0)
     in.info_.fps = avg;
   else

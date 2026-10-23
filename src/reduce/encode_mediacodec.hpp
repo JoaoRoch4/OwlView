@@ -59,14 +59,16 @@ class Encoder {
   Nv12Layout layout() const { return layout_; }
 
   // A free input buffer; nullopt when stop is requested first.
-  std::expected<std::optional<InputSlot>, Error> acquire(std::stop_token st);
+  std::expected<std::optional<InputSlot>, Error> acquire(
+      const std::stop_token& st);
   std::expected<void, Error> submit(const InputSlot& slot, std::int64_t pts_us);
   // Marks the end of the input.
   std::expected<void, Error> finish_input();
 
   // The next encoded frame; nullopt after the end of stream, or on stop.
   // Codec config buffers (SPS and PPS) are kept as extradata, not returned.
-  std::expected<std::optional<EncodedPacket>, Error> next(std::stop_token st);
+  std::expected<std::optional<EncodedPacket>, Error> next(
+      const std::stop_token& st);
 
   // SPS and PPS in Annex B; valid once next() has returned a packet.
   std::span<const std::uint8_t> extradata() const { return extradata_; }

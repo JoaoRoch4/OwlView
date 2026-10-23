@@ -25,7 +25,8 @@ qint64 residentMb() {
   if (!statm.open(QIODevice::ReadOnly)) return -1;
   const QList<QByteArray> fields = statm.readAll().split(' ');
   if (fields.size() < 2) return -1;
-  return fields.at(1).toLongLong() * sysconf(_SC_PAGESIZE) / (1024 * 1024);
+  return fields.at(1).toLongLong() * sysconf(_SC_PAGESIZE) /
+         (qlonglong{1024} * 1024);
 }
 
 // Hands the heap's freed pages back to the system.

@@ -51,7 +51,7 @@ class PlaylistModel : public QAbstractListModel {
   // Comes back with the saved entries.
   explicit PlaylistModel(QObject* parent = nullptr);
 
-  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+  int rowCount(const QModelIndex& parent) const override;
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 

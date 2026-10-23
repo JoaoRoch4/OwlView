@@ -97,7 +97,7 @@ QString shownPath(const QString& path) {
 
 QString duration(qint64 ms) {
   return QTime(0, 0).addMSecs(int(ms)).toString(
-      ms >= 3600 * 1000 ? QStringLiteral("h:mm:ss") : QStringLiteral("m:ss"));
+      ms >= 3'600'000 ? QStringLiteral("h:mm:ss") : QStringLiteral("m:ss"));
 }
 
 #ifdef Q_OS_ANDROID

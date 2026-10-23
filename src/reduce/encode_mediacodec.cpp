@@ -66,8 +66,8 @@ std::expected<Encoder, Error> Encoder::open(const OutputPlan& plan,
                             AMEDIACODEC_CONFIGURE_FLAG_ENCODE);
   if (s != AMEDIA_OK)
     return std::unexpected(encode_error("configure failed", s));
-  if ((s = AMediaCodec_start(e.codec_.get())) != AMEDIA_OK)
-    return std::unexpected(encode_error("start failed", s));
+  s = AMediaCodec_start(e.codec_.get());
+  if (s != AMEDIA_OK) return std::unexpected(encode_error("start failed", s));
   e.layout_ = {plan.w, plan.h};
   if (Format in{AMediaCodec_getInputFormat(e.codec_.get())}) {
     std::int32_t v = 0;
@@ -82,7 +82,7 @@ std::expected<Encoder, Error> Encoder::open(const OutputPlan& plan,
 }
 
 std::expected<std::optional<Encoder::InputSlot>, Error> Encoder::acquire(
-    std::stop_token st) {
+    const std::stop_token& st) {
   while (!st.stop_requested()) {
     const ssize_t idx = AMediaCodec_dequeueInputBuffer(codec_.get(), wait_us);
     if (idx == AMEDIACODEC_INFO_TRY_AGAIN_LATER) continue;
@@ -124,7 +124,7 @@ std::expected<void, Error> Encoder::finish_input() {
 }
 
 std::expected<std::optional<EncodedPacket>, Error> Encoder::next(
-    std::stop_token st) {
+    const std::stop_token& st) {
   while (!ended_ && !st.stop_requested()) {
     AMediaCodecBufferInfo info{};
     const ssize_t idx =
