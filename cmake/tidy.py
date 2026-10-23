@@ -4,7 +4,11 @@
 
 All of src/, from a compile database (the tidy target, the cloud):
   tidy.py all <compile_commands.json> <source dir> [--clang-tidy PATH]
-          [--jobs N] [--no-pch] [--fix]
+          [--jobs N] [--no-pch] [--fix] [--checks GLOBS]
+
+--fix applies clang-tidy's fixes one file at a time (two files at once would
+rewrite a header they share over each other); --checks narrows .clang-tidy's
+list, e.g. to the checks whose fixes are mechanical.
 
 One file, as a build's CXX_CLANG_TIDY (CMake appends the source, "--" and the
 compile command); sources outside src/ (moc, qrc, QML type registrations) are
@@ -29,7 +33,8 @@ import tempfile
 
 SUFFIXES = (".c", ".cc", ".cpp", ".cxx")
 LAUNCHERS = {"ccache", "sccache"}
-FINDING = re.compile(r": (warning|error): .* \[([\w.,-]+)\]$", re.M)
+FINDING = re.compile(r"^(.+?:\d+:\d+): (?:warning|error): .* \[([\w.,-]+)\]$",
+                     re.M)
 
 
 def under_src(path, source_dir):
@@ -68,7 +73,7 @@ def compile_mode(argv):
 
 
 def all_mode(argv):
-    flags = {"--clang-tidy": "clang-tidy", "--jobs": "3"}
+    flags = {"--clang-tidy": "clang-tidy", "--jobs": "3", "--checks": ""}
     switches, rest = set(), []
     it = iter(argv)
     for arg in it:
@@ -108,11 +113,14 @@ def all_mode(argv):
         command = [flags["--clang-tidy"], "--quiet", "-p", work, entry["file"]]
         if "--fix" in switches:
             command.append("--fix")
+        if flags["--checks"]:
+            command.append("--checks=" + flags["--checks"])
         return entry["file"], subprocess.run(command, capture_output=True,
                                              text=True)
 
-    counts, failed = collections.Counter(), 0
-    jobs = int(flags["--jobs"])
+    # A header's finding comes once per source that includes it: counted once.
+    seen, counts, failed = set(), collections.Counter(), 0
+    jobs = 1 if "--fix" in switches else int(flags["--jobs"])
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         for n, (source, done) in enumerate(pool.map(run, entries), 1):
             print(f"[{n}/{len(entries)}] {os.path.relpath(source, source_dir)}",
@@ -121,11 +129,14 @@ def all_mode(argv):
             if done.returncode != 0:
                 failed += 1
                 sys.stdout.write(done.stderr)
-            for _, checks in FINDING.findall(done.stdout):
+            for where, checks in FINDING.findall(done.stdout):
                 # An error's list ends with -warnings-as-errors.
-                counts.update(c for c in checks.split(",")
-                              if not c.startswith("-"))
-    print(f"\n{sum(counts.values())} findings in {len(entries)} files:")
+                for check in checks.split(","):
+                    if not check.startswith("-") and (where, check) not in seen:
+                        seen.add((where, check))
+                        counts[check] += 1
+    print(f"\n{sum(counts.values())} findings (each place once) in "
+          f"{len(entries)} files:")
     for check, n in counts.most_common():
         print(f"{n:6}  {check}")
     return 1 if failed else 0

@@ -6,7 +6,9 @@
 # Left out, as fighting this code's style rather than finding anything:
 # easily-swappable-parameters, Google's TODO(user) form, trailing return types,
 # [[nodiscard]] everywhere, C arrays (JNI and FFmpeg tables), designated
-# initializers, ranges, and sign comparisons (Qt's sizes are signed).
+# initializers, ranges, sign comparisons (Qt's sizes are signed), enum sizes
+# (Qt's roles and the Q_ENUMs QML reads are int), and return {...} for a named
+# type (it hides which type comes back).
 Checks: >
   bugprone-*,
   -bugprone-easily-swappable-parameters,
@@ -16,8 +18,10 @@ Checks: >
   google-*,
   -google-readability-todo,
   performance-*,
+  -performance-enum-size,
   modernize-*,
   -modernize-avoid-c-arrays,
+  -modernize-return-braced-init-list,
   -modernize-use-designated-initializers,
   -modernize-use-integer-sign-comparison,
   -modernize-use-nodiscard,

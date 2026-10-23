@@ -12,6 +12,11 @@ name: Build APK
 
 on:
   workflow_dispatch:
+    inputs:
+      tidy_fix:
+        description: 'Also apply the mechanical clang-tidy fixes and upload them as a patch'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -167,3 +172,24 @@ jobs:
           "$RUNNER_TEMP/tidy/bin/pip" install --quiet clang-tidy==21.1.6
           python3 cmake/tidy.py all build-ci/compile_commands.json . --no-pch \
             --jobs 4 --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy"
+
+      # On request (workflow_dispatch with tidy_fix), the fixes of the checks
+      # whose fixes are mechanical, applied one file at a time, as a patch to
+      # apply and read on the phone: git apply tidy-fixes.patch.
+      - name: clang-tidy fixes
+        if: ${{ inputs.tidy_fix }}
+        continue-on-error: true
+        run: |
+          python3 cmake/tidy.py all build-ci/compile_commands.json . --no-pch \
+            --fix --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy" \
+            --checks='-*,google-readability-casting,google-readability-braces-around-statements,modernize-loop-convert,modernize-use-scoped-lock'
+          git diff -- src/ > tidy-fixes.patch
+          git diff --stat -- src/ | tail -1
+
+      - name: Upload the clang-tidy fixes
+        if: ${{ inputs.tidy_fix }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tidy-fixes
+          path: tidy-fixes.patch
+          retention-days: 7
