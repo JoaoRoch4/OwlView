@@ -401,6 +401,35 @@ if(Python3_FOUND AND Git_FOUND AND CLANG_FORMAT)
     endif()
 endif()
 
+# clang-tidy (.clang-tidy) on src/, cmake/tidy.py: cmake --build <dir> --target
+# tidy, which prints the findings and a count per check. With
+# MEDIAPLAYER_TIDY_ON_BUILD every compile of src/ runs it too (about twice the
+# build time); off until the code is clean of the forbidden casts, which are
+# then errors. It loads the build's PCH, so its clang must be the compiler's:
+# Termux's clang-tidy and the patched NDK's clang are both Termux's clang.
+find_program(CLANG_TIDY clang-tidy)
+option(MEDIAPLAYER_TIDY_ON_BUILD "Run clang-tidy on src/ at each compile" OFF)
+if(Python3_FOUND AND CLANG_TIDY)
+    add_custom_target(tidy
+        COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/tidy.py all
+            ${CMAKE_BINARY_DIR}/compile_commands.json ${CMAKE_SOURCE_DIR}
+            --clang-tidy ${CLANG_TIDY} --jobs 3
+        COMMENT "clang-tidy on src/"
+        USES_TERMINAL
+        VERBATIM
+    )
+    foreach(target IN LISTS MEDIAPLAYER_CXX_TARGETS)
+        if(TARGET ${target})
+            add_dependencies(tidy ${target})
+            if(MEDIAPLAYER_TIDY_ON_BUILD)
+                set_property(TARGET ${target} PROPERTY CXX_CLANG_TIDY
+                    ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/tidy.py
+                    compile ${CMAKE_SOURCE_DIR} ${CLANG_TIDY})
+            endif()
+        endif()
+    endforeach()
+endif()
+
 # Clang ASTs of src/, for clang-check, clang-query and other tools, apart from
 # the build: cmake --build <dir> --target ast (cmake/emit_ast.py, which says
 # how to read one). The targets come first, for the generated sources and the

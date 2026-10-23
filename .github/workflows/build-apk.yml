@@ -26,6 +26,8 @@ on:
       - 'vcpkg-configuration.json'
       - 'triplets/**'
       - 'ports/**'
+      - 'cmake/**'
+      - '.clang-tidy'
       - '.github/workflows/build-apk.yml'
 
 # A newer push makes an older build of the same branch pointless.
@@ -153,3 +155,15 @@ jobs:
       - name: qmllint
         continue-on-error: true
         run: cmake --build build-ci --target all_qmllint
+
+      # clang-tidy on src/ (.clang-tidy), from PyPI at the version nearest the
+      # phone's (Termux's 21.1.8), without the PCH, which only the NDK's clang
+      # loads. Like qmllint, it doesn't fail the run: the log ends with a count
+      # of the findings per check.
+      - name: clang-tidy
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tidy"
+          "$RUNNER_TEMP/tidy/bin/pip" install --quiet clang-tidy==21.1.6
+          python3 cmake/tidy.py all build-ci/compile_commands.json . --no-pch \
+            --jobs 4 --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy"

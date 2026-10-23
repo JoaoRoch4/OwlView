@@ -1,0 +1,33 @@
+# clang-tidy for the project's own sources (2026-10-23, the user's choice: bugs,
+# performance, Google, modern C++, and old syntax such as reinterpret_cast and
+# C-style casts forbidden). clangd reads this too, so every finding shows in the
+# editor and in clangd --check. Run: cmake --build <dir> --target tidy.
+#
+# Left out, as fighting this code's style rather than finding anything:
+# easily-swappable-parameters, Google's TODO(user) form, trailing return types,
+# [[nodiscard]] everywhere, C arrays (JNI and FFmpeg tables), designated
+# initializers, ranges, and sign comparisons (Qt's sizes are signed).
+Checks: >
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  clang-analyzer-*,
+  cppcoreguidelines-pro-type-cstyle-cast,
+  cppcoreguidelines-pro-type-reinterpret-cast,
+  google-*,
+  -google-readability-todo,
+  performance-*,
+  modernize-*,
+  -modernize-avoid-c-arrays,
+  -modernize-use-designated-initializers,
+  -modernize-use-integer-sign-comparison,
+  -modernize-use-nodiscard,
+  -modernize-use-ranges,
+  -modernize-use-trailing-return-type
+# The bans become errors once the code is clean of them.
+WarningsAsErrors: ''
+HeaderFilterRegex: '.*/src/.*'
+ExcludeHeaderFilterRegex: '.*/(build[^/]*|vcpkg_installed)/.*'
+FormatStyle: file
+CheckOptions:
+  # Google allows a one-line if without braces.
+  google-readability-braces-around-statements.ShortStatementLines: 1
