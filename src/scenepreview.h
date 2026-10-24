@@ -20,7 +20,9 @@
 // (0%, 10% … 90%) in a loop, each for 0.2 s once there. The scenes are key
 // frames grabbed once in the background (FrameGrabber, Android only) and kept
 // next to the thumbnails; one still missing after 1 s is skipped for the next.
-// QML shows frame over the held thumbnail, with position and time.
+// QML shows frame over the held thumbnail, with position and time. Or, with
+// Preferences' Play while the main video doesn't play, the video itself
+// (playing).
 class ScenePreview : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -32,6 +34,14 @@ class ScenePreview : public QObject {
   Q_PROPERTY(qreal position READ position NOTIFY frameChanged)
   // "01:23 / 04:56".
   Q_PROPERTY(QString time READ time NOTIFY frameChanged)
+  // The preview plays the video itself (Preferences::holdPreview, Play):
+  // QML puts a muted player over the thumbnail, decoded by MediaCodec and
+  // drawn straight from its texture (OpenGL ES), instead of the scenes.
+  Q_PROPERTY(bool playing READ playing NOTIFY sourceChanged)
+  // Main.qml's: whether the main video plays (then a hold shows the scenes,
+  // leaving the hardware decoder to it).
+  Q_PROPERTY(bool mainPlaying READ mainPlaying WRITE setMainPlaying NOTIFY
+                 mainPlayingChanged)
 
  public:
   explicit ScenePreview(QObject* parent = nullptr);
@@ -41,6 +51,9 @@ class ScenePreview : public QObject {
   QUrl frame() const;
   qreal position() const;
   QString time() const;
+  bool playing() const { return playing_; }
+  bool mainPlaying() const { return main_playing_; }
+  void setMainPlaying(bool playing);
 
   // Starts the slideshow of source's scenes (videos only; nothing for others).
   Q_INVOKABLE void start(const QUrl& source);
@@ -50,6 +63,7 @@ class ScenePreview : public QObject {
  signals:
   void sourceChanged();
   void frameChanged();
+  void mainPlayingChanged();
 
  private:
   void grab(const QUrl& source, const QList<int>& missing, int generation);
@@ -62,6 +76,8 @@ class ScenePreview : public QObject {
   // Bumped by start() and stop(): a grab for an older one stops.
   std::atomic<int> generation_ = 0;
   bool borrowed_ = false;  // ThumbService's decoder, while a preview runs.
+  bool playing_ = false;
+  bool main_playing_ = false;
   QUrl source_;
   QList<bool> ready_;  // By scene.
   int shown_ = -1;     // The scene on show; -1 for none yet.

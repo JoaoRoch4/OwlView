@@ -170,6 +170,21 @@ Item {
                             root.openChoice = ""
                         }
                     }
+
+                    // In Preferences.HoldPreview's order.
+                    SettingsChoice {
+                        Layout.fillWidth: true
+                        label: qsTr("Hold a video's picture")
+                        subtitle: qsTr("Play needs the video paused; the drawers pause it.")
+                        options: [qsTr("Slides"), qsTr("Play")]
+                        current: Preferences.holdPreview
+                        open: root.openChoice === "preview"
+                        onToggled: root.toggle("preview")
+                        onPicked: (index) => {
+                            Preferences.holdPreview = index
+                            root.openChoice = ""
+                        }
+                    }
                 }
 
                 ColumnLayout {

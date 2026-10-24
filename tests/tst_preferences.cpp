@@ -27,6 +27,16 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.holdSeconds(), 0.6);
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
     QCOMPARE(prefs.language(), QStringLiteral("en"));
+    QCOMPARE(prefs.holdPreview(), Preferences::Slides);
+  }
+
+  // The user's choice: Play only while the main video doesn't play.
+  void previewPlaysOnlyWithPlayAndTheMainPaused() {
+    Preferences prefs;
+    QVERIFY(!prefs.previewPlays(false));
+    prefs.setHoldPreview(Preferences::Play);
+    QVERIFY(prefs.previewPlays(false));
+    QVERIFY(!prefs.previewPlays(true));
   }
 
   void holdSecondsRejectsOtherValues() {
@@ -52,6 +62,7 @@ class TestPreferences : public QObject {
       prefs.setOfferReduce(false);
       prefs.setReduceDestination(Preferences::OwnFolder);
       prefs.setLanguage(QStringLiteral("pt_BR"));
+      prefs.setHoldPreview(Preferences::Play);
     }
     const Preferences prefs;
     QVERIFY(!prefs.resume());
@@ -60,6 +71,7 @@ class TestPreferences : public QObject {
     QVERIFY(!prefs.offerReduce());
     QCOMPARE(prefs.reduceDestination(), Preferences::OwnFolder);
     QCOMPARE(prefs.language(), QStringLiteral("pt_BR"));
+    QCOMPARE(prefs.holdPreview(), Preferences::Play);
     // Kept as plain values, not serialized QVariants.
     QSettings settings;
     QCOMPARE(settings.value(QStringLiteral("prefs/reduceDestination")).toInt(),

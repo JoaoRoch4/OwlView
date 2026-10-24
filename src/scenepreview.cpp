@@ -10,6 +10,7 @@
 #include "framegrabber.h"
 #include "mediakind.h"
 #include "playlistmodel.h"
+#include "preferences.h"
 #include "thumbnailer.h"
 #include "thumbservice.h"
 
@@ -74,6 +75,13 @@ void ScenePreview::start(const QUrl& source) {
     borrowed_ = true;
   }
   source_ = source;
+  const Preferences* prefs = Preferences::instance();
+  playing_ = prefs && prefs->previewPlays(main_playing_);
+  if (playing_) {
+    // QML's player decodes it: no scenes to grab.
+    emit sourceChanged();
+    return;
+  }
   ready_.fill(false, kScenes);
   QList<int> missing;
   for (int scene = 0; scene < kScenes; ++scene) {
@@ -95,6 +103,12 @@ void ScenePreview::start(const QUrl& source) {
   tick();  // A cached first scene shows at once.
 }
 
+void ScenePreview::setMainPlaying(bool playing) {
+  if (playing == main_playing_) return;
+  main_playing_ = playing;
+  emit mainPlayingChanged();
+}
+
 void ScenePreview::stop() {
   ++generation_;
   pool_.clear();  // A grab still queued never starts.
@@ -106,6 +120,7 @@ void ScenePreview::stop() {
   }
   if (source_.isEmpty()) return;
   source_.clear();
+  playing_ = false;
   shown_ = -1;
   emit sourceChanged();
   emit frameChanged();

@@ -2,13 +2,16 @@
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtMultimedia
 import Config
 import io.qt.filenameprovider
 
 // A file's thumbnail with the Image Board Helper's scene preview: while a
 // finger holds it, it shows the scenes ScenePreview (C++) steps through, with
 // a bar for the place in the video and the time. Lifting the finger brings
-// the thumbnail back.
+// the thumbnail back. In Play mode (ScenePreview.playing) the video itself
+// plays there instead, muted: MediaCodec decodes it and its frames go to the
+// scene graph as textures (OpenGL ES), with no copy through the CPU.
 Rectangle {
     id: root
 
@@ -68,10 +71,57 @@ Rectangle {
         source: root.icon
     }
 
+    readonly property bool playingPreview: root.previewing && root.preview.playing
+    // The played preview's place and time (the scenes' come from C++).
+    readonly property real shownPosition: playingPreview && player.item
+                                          ? player.item.fraction : root.previewing
+                                            ? root.preview.position : 0
+    readonly property string shownTime: playingPreview && player.item
+                                        ? player.item.time : root.previewing
+                                          ? root.preview.time : ""
+
+    // Only while held: the player and its decoder go with the finger.
+    Loader {
+        id: player
+
+        anchors.fill: parent
+        active: root.playingPreview
+        sourceComponent: Item {
+            readonly property real fraction: media.duration > 0
+                                             ? media.position / media.duration : 0
+            readonly property string time: media.duration > 0
+                                           ? root.clock(media.position) + " / "
+                                             + root.clock(media.duration) : ""
+
+            // No audio output: nothing is heard.
+            MediaPlayer {
+                id: media
+
+                source: root.source
+                videoOutput: output
+                loops: MediaPlayer.Infinite
+                Component.onCompleted: play()
+            }
+
+            VideoOutput {
+                id: output
+
+                anchors.fill: parent
+                fillMode: VideoOutput.PreserveAspectCrop
+            }
+        }
+    }
+
+    function clock(ms: real): string {
+        const seconds = Math.floor(ms / 1000)
+        const pad = (n) => (n < 10 ? "0" : "") + n
+        return pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60)
+    }
+
     Image {
         anchors.fill: parent
         // Small JPEGs from the disk: loaded at once, so no blank between scenes.
-        source: root.previewing ? root.preview.frame : ""
+        source: root.previewing && !root.preview.playing ? root.preview.frame : ""
         fillMode: Image.PreserveAspectCrop
         visible: root.previewing && status === Image.Ready
     }
@@ -80,7 +130,7 @@ Rectangle {
         visible: root.previewing
         anchors.left: parent.left
         anchors.bottom: parent.bottom
-        width: parent.width * root.preview.position
+        width: parent.width * root.shownPosition
         height: 3
         color: Config.highlightColor
     }
@@ -100,7 +150,7 @@ Rectangle {
 
             Accessible.ignored: true
             anchors.centerIn: parent
-            text: root.preview.time
+            text: root.shownTime
             color: "white"
             font.pixelSize: 11
         }

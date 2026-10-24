@@ -38,6 +38,10 @@ class Preferences : public QObject {
                  offerReduceChanged)
   Q_PROPERTY(ReduceDestination reduceDestination READ reduceDestination WRITE
                  setReduceDestination NOTIFY reduceDestinationChanged)
+  // What holding a video's picture shows: its scenes one after another, or
+  // the video itself, muted, decoded and drawn on the GPU (2026-10-24).
+  Q_PROPERTY(HoldPreview holdPreview READ holdPreview WRITE setHoldPreview
+                 NOTIFY holdPreviewChanged)
   // "en" or "pt_BR"; only kept until the translation comes (TODO.md).
   Q_PROPERTY(
       QString language READ language WRITE setLanguage NOTIFY languageChanged)
@@ -51,6 +55,13 @@ class Preferences : public QObject {
     OwnFolder = 3,
   };
   Q_ENUM(ReduceDestination)
+
+  // The numbers are saved.
+  enum HoldPreview {
+    Slides = 0,
+    Play = 1,
+  };
+  Q_ENUM(HoldPreview)
 
   explicit Preferences(QObject* parent = nullptr);
   ~Preferences() override;
@@ -72,6 +83,14 @@ class Preferences : public QObject {
   void setOfferReduce(bool offer);
   ReduceDestination reduceDestination() const { return reduce_destination_; }
   void setReduceDestination(ReduceDestination destination);
+  HoldPreview holdPreview() const { return hold_preview_; }
+  void setHoldPreview(HoldPreview preview);
+  // Whether a held picture plays its video: Play picked, and the main video
+  // not playing (it keeps the hardware decoder; the drawers pause it as they
+  // open, so a hold there finds it paused).
+  bool previewPlays(bool main_playing) const {
+    return hold_preview_ == Play && !main_playing;
+  }
   QString language() const { return language_; }
   void setLanguage(const QString& language);
 
@@ -84,6 +103,7 @@ class Preferences : public QObject {
   void holdSecondsChanged();
   void offerReduceChanged();
   void reduceDestinationChanged();
+  void holdPreviewChanged();
   void languageChanged();
 
  private:
@@ -107,6 +127,7 @@ class Preferences : public QObject {
   double hold_seconds_ = 0.6;
   bool offer_reduce_ = true;
   ReduceDestination reduce_destination_ = AskEachTime;
+  HoldPreview hold_preview_ = Slides;
   QString language_;
 };
 

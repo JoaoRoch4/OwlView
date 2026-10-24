@@ -33,6 +33,10 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   reduce_destination_ = destination >= AskEachTime && destination <= OwnFolder
                             ? static_cast<ReduceDestination>(destination)
                             : AskEachTime;
+  hold_preview_ =
+      settings_.value("holdPreview", static_cast<int>(Slides)).toInt() == Play
+          ? Play
+          : Slides;
   const QString language = settings_.value("language", kEnglish).toString();
   language_ = language == kPortuguese ? kPortuguese : kEnglish;
   g_instance = this;
@@ -84,6 +88,11 @@ void Preferences::setReduceDestination(ReduceDestination destination) {
   if (store(reduce_destination_, destination, "reduceDestination")) {
     emit reduceDestinationChanged();
   }
+}
+
+void Preferences::setHoldPreview(HoldPreview preview) {
+  if (preview != Slides && preview != Play) return;
+  if (store(hold_preview_, preview, "holdPreview")) emit holdPreviewChanged();
 }
 
 void Preferences::setLanguage(const QString& language) {

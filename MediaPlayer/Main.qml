@@ -319,6 +319,9 @@ ApplicationWindow {
     // the file browser.
     ScenePreview {
         id: scenePreview
+
+        // Play mode plays a held picture only while this doesn't play.
+        mainPlaying: mediaPlayer.playbackState === MediaPlayer.PlayingState
     }
 
     // The frame under the finger on the seek bar (C++).
