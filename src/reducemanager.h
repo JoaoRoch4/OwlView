@@ -105,9 +105,10 @@ class ReduceManager : public QAbstractListModel {
   // opens: not declined, not queued, no copy, and the settings offer copies
   // (Preferences::offerReduce).
   bool shouldAsk(const QUrl& source) const;
-  // For the item menu: a local video whose size and rate are known to be
-  // past the decoder, or not measured yet (ThumbService).
-  static bool mayNeed(const QUrl& source);
+  // For the item menu (README §11: heavy videos only): a local video whose
+  // size and rate ThumbService measured past the decoder. One not measured
+  // yet gets no item: the lists ask ThumbService for it as they show it.
+  static bool knownHeavy(const QUrl& source);
   // Whether the copy can go beside source or replace it: a local file. A
   // content:// URI has no folder to write in, only the own folder.
   Q_INVOKABLE static bool canPlaceBeside(const QUrl& source);

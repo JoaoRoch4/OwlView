@@ -379,9 +379,9 @@ QVariantList FileActions::actionsFor(const QUrl& url, int playlist_row,
   actions.append(action("info", tr("Info"), "info"));
   if (!local) return actions;  // A link, or a content:// file.
 
-  // A video past the hardware decoder, or not measured yet: to 1080p, by the
+  // A video known to be past the hardware decoder: to 1080p, by the
   // Conversions tab.
-  if (!folder && ReduceManager::mayNeed(url)) {
+  if (!folder && ReduceManager::knownHeavy(url)) {
     actions.append(withIcon(action("reduce", tr("Reduce to 1080p")), "shrink"));
   }
   const QString name = file.fileName();

@@ -124,50 +124,14 @@ Rectangle {
         playlist: root.playlist
     }
 
-    Popup {
+    // README §17: grey, not red (the files stay where they are).
+    ConfirmDialog {
         id: clearPopup
 
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(320, (root.parent ? root.parent.width : 320) - 32)
-        padding: 20
-        modal: true
-
-        background: Rectangle {
-            color: Config.drawerColor
-            radius: 16
-        }
-
-        ColumnLayout {
-            width: parent.width
-            spacing: 12
-
-            Label {
-                Layout.fillWidth: true
-                text: qsTr("Clear the playlist?")
-                color: "white"
-                font.pixelSize: 18
-                wrapMode: Text.Wrap
-            }
-
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-
-                Button {
-                    text: qsTr("Cancel")
-                    flat: true
-                    onClicked: clearPopup.close()
-                }
-
-                Button {
-                    text: qsTr("Clear")
-                    highlighted: true
-                    onClicked: {
-                        root.playlist.clear()
-                        clearPopup.close()
-                    }
-                }
-            }
-        }
+        question: qsTr("Clear the playlist?")
+        confirmText: qsTr("Clear")
+        danger: false
+        onConfirmed: root.playlist.clear()
     }
 
     ColumnLayout {

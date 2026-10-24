@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Effects
 import QtQuick.Layouts
 import io.qt.filenameprovider
 
@@ -64,169 +65,130 @@ Item {
         }
     }
 
+    // README §11: 280 dp, #424242, the item's name dimmed over a divider,
+    // 48 dp rows with a 56 dp icon column.
     SmoothMenu {
         id: menu
 
         width: 280
         // Kept inside the window, wherever the finger was.
         margins: 8
+        topPadding: 8
+        bottomPadding: 8
         Material.foreground: "white"
 
-        // Which item it is.
-        MenuItem {
-            enabled: false
-            text: root.name
-            font.bold: true
+        background: Item {
+            implicitWidth: 280
+
+            RectangularShadow {
+                anchors.fill: parent
+                offset.y: 12
+                blur: 32
+                radius: 4
+                color: Qt.rgba(0, 0, 0, 0.6)
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                radius: 4
+                color: "#424242"
+            }
         }
-        MenuSeparator {}
+
+        // Which item it is.
+        Label {
+            width: menu.availableWidth
+            height: 48
+            leftPadding: 16
+            rightPadding: 16
+            verticalAlignment: Text.AlignVCenter
+            text: root.name
+            color: Qt.rgba(1, 1, 1, 0.38)
+            font.pixelSize: 16
+            font.bold: true
+            elide: Text.ElideMiddle
+        }
+
+        Rectangle {
+            width: menu.availableWidth
+            height: 1
+            color: Qt.rgba(1, 1, 1, 0.12)
+        }
 
         Repeater {
             model: root.actions
 
             MenuItem {
+                id: item
+
                 required property var modelData
 
+                implicitHeight: 48
+                leftPadding: 0
+                rightPadding: 16
+                topPadding: 0
+                bottomPadding: 0
                 text: modelData.text
-                icon.source: modelData.icon !== "" ? "icons/" + modelData.icon + ".svg" : ""
-                icon.color: "white"
-                Material.foreground: modelData.danger ? "#ff8a80" : "white"
                 onTriggered: root.choose(modelData)
-            }
-        }
-    }
 
-    // A yes/no before what can't be undone.
-    Popup {
-        id: confirm
-
-        property var action: ({})
-
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(420, (Overlay.overlay ? Overlay.overlay.width : 420) - 32)
-        padding: 20
-        modal: true
-        background: Rectangle {
-            color: Qt.rgba(0.07, 0.07, 0.09, 0.97)
-            radius: 16
-        }
-
-        ColumnLayout {
-            width: parent.width
-            spacing: 16
-
-            Label {
-                Layout.fillWidth: true
-                text: confirm.action.question ?? ""
-                color: "white"
-                font.pixelSize: 16
-                wrapMode: Text.Wrap
-            }
-
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                spacing: 8
-
-                Button {
-                    text: qsTr("Cancel")
-                    flat: true
-                    Material.foreground: "white"
-                    onClicked: confirm.close()
+                background: Rectangle {
+                    color: item.down ? Qt.rgba(1, 1, 1, 0.12)
+                         : item.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
                 }
-                Button {
-                    text: confirm.action.text ?? ""
-                    highlighted: true
-                    Material.accent: "#d32f2f"
-                    onClicked: {
-                        confirm.close()
-                        root.fileActions.run(confirm.action.key, root.url,
-                                             root.playlistRow, "", root.playlist)
+
+                contentItem: Row {
+                    leftPadding: item.modelData.icon !== "" ? 0 : 16
+
+                    Item {
+                        visible: item.modelData.icon !== ""
+                        width: 56
+                        height: item.availableHeight
+
+                        Icon {
+                            anchors.centerIn: parent
+                            size: 24
+                            source: item.modelData.icon !== ""
+                                    ? "icons/" + item.modelData.icon + ".svg" : ""
+                        }
+                    }
+
+                    Label {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: item.text
+                        color: item.modelData.danger ? "#ff8a80" : "white"
+                        font.pixelSize: 16
                     }
                 }
             }
         }
     }
 
+    // A yes/no before what can't be undone.
+    ConfirmDialog {
+        id: confirm
+
+        property var action: ({})
+
+        question: confirm.action.question ?? ""
+        confirmText: confirm.action.text ?? ""
+        onConfirmed: root.fileActions.run(confirm.action.key, root.url, root.playlistRow, "",
+                                          root.playlist)
+    }
+
     // The new name, starting from the old one with its base selected.
-    Popup {
+    RenameDialog {
         id: rename
 
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(420, (Overlay.overlay ? Overlay.overlay.width : 420) - 32)
-        padding: 20
-        modal: true
-        background: Rectangle {
-            color: Qt.rgba(0.07, 0.07, 0.09, 0.97)
-            radius: 16
-        }
-        onOpened: {
-            const name = root.fileActions.fileName(root.url)
-            nameField.text = name
-            const dot = name.lastIndexOf(".")
-            nameField.select(0, dot > 0 ? dot : name.length)
-            nameField.forceActiveFocus()
-            Qt.inputMethod.show() // qmllint disable missing-property
-        }
-
-        function accept() {
-            rename.close()
-            root.fileActions.run("rename", root.url, root.playlistRow,
-                                 nameField.text, root.playlist)
-        }
-
-        ColumnLayout {
-            width: parent.width
-            spacing: 16
-
-            Label {
-                text: qsTr("Rename")
-                color: "white"
-                font.pixelSize: 18
-                font.bold: true
-            }
-
-            TextField {
-                id: nameField
-
-                Layout.fillWidth: true
-                color: "white"
-                inputMethodHints: Qt.ImhNoPredictiveText
-                onAccepted: rename.accept()
-            }
-
-            RowLayout {
-                Layout.alignment: Qt.AlignRight
-                spacing: 8
-
-                Button {
-                    text: qsTr("Cancel")
-                    flat: true
-                    Material.foreground: "white"
-                    onClicked: rename.close()
-                }
-                Button {
-                    text: qsTr("Rename")
-                    highlighted: true
-                    enabled: nameField.text.trim() !== ""
-                    onClicked: rename.accept()
-                }
-            }
-        }
+        name: root.fileActions.fileName(root.url)
+        onRenamed: (name) => root.fileActions.run("rename", root.url, root.playlistRow, name,
+                                                  root.playlist)
     }
 
     // What FileActions.info() says about the item.
-    Popup {
+    AppDialog {
         id: info
 
         property var lines: []
-
-        anchors.centerIn: Overlay.overlay
-        width: Math.min(460, (Overlay.overlay ? Overlay.overlay.width : 460) - 32)
-        padding: 20
-        modal: true
-        background: Rectangle {
-            color: Qt.rgba(0.07, 0.07, 0.09, 0.97)
-            radius: 16
-        }
 
         ColumnLayout {
             width: parent.width
@@ -303,21 +265,16 @@ Item {
                     Layout.fillWidth: !copied.visible
                 }
 
-                Button {
+                DialogButton {
                     text: qsTr("Copy all")
-                    flat: true
-                    icon.source: "icons/copy.svg"
-                    icon.color: "white"
-                    Material.foreground: "white"
+                    iconSource: "icons/copy.svg"
                     onClicked: {
                         Clipboard.setLines(info.lines)
                         copied.show()
                     }
                 }
-                Button {
+                DialogButton {
                     text: qsTr("Close")
-                    flat: true
-                    Material.foreground: "white"
                     onClicked: info.close()
                 }
             }

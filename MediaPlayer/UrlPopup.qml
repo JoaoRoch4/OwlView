@@ -6,10 +6,10 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import io.qt.filenameprovider
 
-// A link to open (http, https, rtsp…): PlayerSession checks and opens it. At
-// most the window's width less a margin (a phone is 360 dp wide; the demo's
-// was 500 px, cut off there), dark like the panels.
-Popup {
+// A link to open (http, https, rtsp…, README §16): PlayerSession checks and
+// opens it. The app's dialog (AppDialog: at most the window less a margin; the
+// demo's was 500 px, cut off on a phone).
+AppDialog {
     id: root
 
     required property PlayerSession session
@@ -22,16 +22,7 @@ Popup {
         }
     }
 
-    anchors.centerIn: Overlay.overlay
-    width: Math.min(460, (parent ? parent.width : 460) - 32)
-    padding: 20
-    modal: true
     focus: true
-
-    background: Rectangle {
-        color: Qt.rgba(0.07, 0.07, 0.09, 0.95)
-        radius: 16
-    }
 
     ColumnLayout {
         width: parent.width
@@ -45,12 +36,11 @@ Popup {
             horizontalAlignment: Text.AlignHCenter
         }
 
-        TextField {
+        OutlinedField {
             id: field
 
             Layout.fillWidth: true
             placeholderText: "https://…"
-            font.pixelSize: 16
             inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoAutoUppercase
                               | Qt.ImhNoPredictiveText
             onAccepted: root.load()  // Enter on the keyboard.
@@ -72,15 +62,14 @@ Popup {
             Layout.alignment: Qt.AlignRight
             spacing: 8
 
-            Button {
+            DialogButton {
                 text: qsTr("Cancel")
-                flat: true
                 onClicked: root.close()
             }
 
-            Button {
+            DialogButton {
+                kind: "primary"
                 text: qsTr("Open")
-                highlighted: true
                 enabled: field.text.trim() !== ""
                 onClicked: root.load()
             }

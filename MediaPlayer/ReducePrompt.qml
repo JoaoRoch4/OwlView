@@ -11,7 +11,7 @@ import io.qt.filenameprovider
 // it is", which isn't asked again for that file), or from the item menu
 // (ask(), with Cancel). Dark like the panels, at most the window's width less
 // a margin.
-Popup {
+AppDialog {
     id: root
 
     required property ReduceManager reducer
@@ -56,15 +56,6 @@ Popup {
         root.close()
     }
 
-    anchors.centerIn: Overlay.overlay
-    width: Math.min(460, (parent ? parent.width : 460) - 32)
-    padding: 20
-    modal: true
-
-    background: Rectangle {
-        color: Qt.rgba(0.07, 0.07, 0.09, 0.95)
-        radius: 16
-    }
 
     component Choice: Button {
         id: choice

@@ -289,13 +289,13 @@ void exifRotatedPhotoSaysAsTaken();         // JPEG com Orientation 6 → Orient
 
 **Files:**
 - Create: `MediaPlayer/Toast.qml`, `MediaPlayer/ConfirmDialog.qml`, `MediaPlayer/RenameDialog.qml`
-- Modify: `MediaPlayer/ItemActions.qml`, `MediaPlayer/SmoothMenu.qml`, `MediaPlayer/UrlPopup.qml`, `MediaPlayer/PlaylistInfo.qml` (limpar a playlist), `src/fileactions.cpp` (item "Reduce to 1080p" só para vídeo pesado, a ordem do README §11), `MediaPlayer/CMakeLists.txt`
+- Modify: `MediaPlayer/ItemActions.qml`, `MediaPlayer/SmoothMenu.qml` (feito; a base `AppDialog.qml`, `DialogButton.qml` e `OutlinedField.qml` entraram para os diálogos não repetirem cartão e botões; a ordem do `actionsFor` já era a do §11, só o "Reduce to 1080p" passou a exigir vídeo medido e pesado, `ReduceManager::knownHeavy`), `MediaPlayer/UrlPopup.qml`, `MediaPlayer/PlaylistInfo.qml` (limpar a playlist), `src/fileactions.cpp` (item "Reduce to 1080p" só para vídeo pesado, a ordem do README §11), `MediaPlayer/CMakeLists.txt`
 
 **Interfaces:**
 - Produces: `Toast.qml` com `function show(text)` (dentro do painel, `bottom:20`, recuo 12, `rgba(0,0,0,0.8)`, raio 8, 14px, 2,6–3,2 s conforme o tamanho do texto); `ConfirmDialog.qml` com `question`, `confirmText`, sinal `confirmed()`; `RenameDialog.qml` com `name`, sinal `renamed(string)`.
 
-- [ ] **Step 1: Implementar** pelo README §11, §16 e §17: menu 280 dp `#424242`, raio 4, cabeçalho com o nome 16px bold `rgba(255,255,255,0.38)` e divisor, itens de 48 dp com coluna de ícone de 56; vibração ao abrir; confirmar com botão `#d32f2f` (pressionado `#b71c1c`); renomear com campo contornado de 56 dp (2 dp `#9E9E9E`) e Enter; "Open a link" com "That is not a link." em `#FF6B6B`; "Clear the playlist?".
-- [ ] **Step 2: Ordem dos itens conferida com o README §11** nos três casos (navegador, playlist, link): conferir lendo `FileActions::actionsFor` e o protótipo.
+- [x] **Step 1: Implementar** pelo README §11, §16 e §17: menu 280 dp `#424242`, raio 4, cabeçalho com o nome 16px bold `rgba(255,255,255,0.38)` e divisor, itens de 48 dp com coluna de ícone de 56; vibração ao abrir; confirmar com botão `#d32f2f` (pressionado `#b71c1c`); renomear com campo contornado de 56 dp (2 dp `#9E9E9E`) e Enter; "Open a link" com "That is not a link." em `#FF6B6B`; "Clear the playlist?".
+- [x] **Step 2: Ordem dos itens conferida com o README §11** nos três casos (navegador, playlist, link): conferir lendo `FileActions::actionsFor` e o protótipo.
 - [ ] **Step 3: qmllint; print no Xvfb do menu num vídeo, do confirmar e do renomear**
 - [ ] **Step 4: Commit, push, run verde; item "Menu de contexto" do `TODO.md` atualizado**
 

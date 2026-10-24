@@ -57,7 +57,7 @@ class ThumbService : public QObject {
     bool no_picture = false;  // Tried: nothing to show (the icon stays).
     qint64 tried = 0;  // When no picture or no facts came (s since 1970).
     // A video's size as shown and average frame rate (0 while unknown), for
-    // whether the hardware decoder takes it (ReduceManager::mayNeed).
+    // whether the hardware decoder takes it (ReduceManager::knownHeavy).
     int width = 0;
     int height = 0;
     double fps = 0;

@@ -393,7 +393,7 @@ QString ReduceManager::partOf(const QUrl& source, Destination destination) {
          PlaylistModel::nameOf(source) + QStringLiteral(".reducing.part");
 }
 
-bool ReduceManager::mayNeed(const QUrl& source) {
+bool ReduceManager::knownHeavy(const QUrl& source) {
   if (!available() || !source.isLocalFile() ||
       mediaKindOf(PlaylistModel::nameOf(source)) != MediaKind::kVideo) {
     return false;
@@ -401,9 +401,8 @@ bool ReduceManager::mayNeed(const QUrl& source) {
   const ThumbService* thumbs = ThumbService::instance();
   const ThumbService::Facts facts =
       thumbs ? thumbs->facts(source) : ThumbService::Facts();
-  // Not measured yet: offered, and the conversion says if it isn't needed.
-  if (facts.width <= 0 || facts.height <= 0 || facts.fps <= 0) return true;
-  return !vreduce::fits(facts.width, facts.height, facts.fps);
+  return facts.width > 0 && facts.height > 0 && facts.fps > 0 &&
+         !vreduce::fits(facts.width, facts.height, facts.fps);
 }
 
 QList<int> ReduceManager::choicesFor(const QUrl& source) {
