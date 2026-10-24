@@ -100,6 +100,13 @@ ApplicationWindow {
         fileBrowser.open = true
     }
 
+    // An open drawer pauses the video (by a button or a pull from the edge).
+    // Only one that plays: pause() would load a stopped one.
+    function pauseForDrawer(open: bool) {
+        if (open && mediaPlayer.playbackState === MediaPlayer.PlayingState)
+            mediaPlayer.pause()
+    }
+
     MouseArea {
         id: mouseArea
         anchors.fill: parent
@@ -566,6 +573,7 @@ ApplicationWindow {
         onLoopTapped: session.cycleLoopMode()
 
         preview: scenePreview
+        onOpenChanged: root.pauseForDrawer(open)
         // A tapped file plays at once, even with shuffle on.
         onItemTapped: (index) => {
             session.play(index)
@@ -725,6 +733,7 @@ ApplicationWindow {
         playingLink: session.currentLink
         playingLinkName: session.currentLinkName
         playingSource: root.playlistModel ? root.playlistModel.source(root.playlistModel.currentIndex) : ""
+        onOpenChanged: root.pauseForDrawer(open)
         onFileChosen: (file) => {
             session.open(file)
             root.closeOverlays()

@@ -51,6 +51,7 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 - [ ] **Abrir com** (2026-10-18): o app aparece no "Abrir com" de vídeos, áudios, imagens e links http(s); um arquivo da galeria ganha nome e pasta; abrir outro com o app já aberto.
 - [ ] **Compartilhar** (2026-10-20): de um link do YouTube ou do navegador, "Download video" baixa e volta para o app de origem com um aviso; "Play video" toca.
 - [ ] **Em segundo plano** (`background_running`, 2026-10-20): a música segue com a tela apagada ou em outro app; downloads e conversões avançam e terminam sem abrir o app; voltar ao app não trava.
+- [ ] **Abrir uma gaveta pausa o vídeo** (2026-10-24): pelo ☰, pelo botão da playlist, puxando da borda e pelo `+` da playlist; fechar não retoma.
 - [ ] **Prévia de cenas** (segurar a miniatura de um vídeo, como no IBH): cenas de 10 em 10% a cada 0,2 s, com a barra e o tempo; soltar volta a miniatura; a segunda vez é instantânea. Na playlist e no navegador.
 - [ ] **Prévia ao arrastar a barra de progresso:** bolha com o quadro e o tempo acima do dedo; o vídeo só pula ao soltar.
 - [ ] **Janela de URL** cabendo na tela, com o teclado já aberto; Enter abre o link.
