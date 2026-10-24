@@ -185,6 +185,7 @@ Item {
             anchors.bottomMargin: 6
             text: root.draggedSlider ? root.getTime(root.draggedSlider.value * root.mediaPlayer.duration) : ""
             color: "white"
+            font.pixelSize: 14
             font.bold: true
         }
     }

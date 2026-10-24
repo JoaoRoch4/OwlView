@@ -32,6 +32,10 @@ Item {
     readonly property real playbackRate: rateLandscape.rates[root.rateIndex]
     // The rates offered (the settings panel lists them too).
     readonly property list<real> rates: rateLandscape.rates
+    // A popup of the bar is open (the rates, the volume): the controls stay
+    // (README §1).
+    readonly property bool popupOpen: ratePortrait.listOpen || rateLandscape.listOpen
+                                      || volumePopup.opened
 
     readonly property url shuffleIcon: root.shuffle ? ControlImages.iconSource("Shuffle_Active", false)
                                                     : ControlImages.iconSource("Shuffle_Icon")
@@ -133,6 +137,8 @@ Item {
             height: parent.height
 
             PlaybackRateControl {
+                id: ratePortrait
+
                 anchors.centerIn: parent
                 rateIndex: root.rateIndex
                 onPicked: index => root.rateIndex = index

@@ -30,6 +30,8 @@ Item {
     // plays (the paused video's menu).
     property PlaylistModel playlist: null
     property var actions: []
+    // The menu or one of its dialogs is up (the player's controls stay).
+    readonly property bool busy: menu.opened || confirm.opened || rename.opened || info.opened
 
     // Opens the menu at (x, y) of item, for url (named name; playlistRow is
     // its row in the playlist, or -1 in the browser).

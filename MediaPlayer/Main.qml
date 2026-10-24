@@ -186,11 +186,19 @@ ApplicationWindow {
         onClicked: root.closeOverlays()
     }
 
+    // Anything open over the player keeps the controls up (README §1): the
+    // panels, the bar's popups, the menus and dialogs.
+    readonly property bool holdControls: root.overlayOpen || playbackControl.popupOpen
+                                         || playingActions.busy || reducePrompt.opened
+                                         || urlPopup.opened || errorPopup.opened
+
     Timer {
         id: timer
         interval: 3000
         onTriggered: {
-            if (!seeker.isMediaSliderPressed) {
+            if (root.holdControls) {
+                timer.restart()
+            } else if (!seeker.isMediaSliderPressed) {
                 if (root.controlsOverVideo) {
                     hideControls.start()
                 } else {

@@ -17,6 +17,7 @@ AbstractButton {
     property int rateIndex: 2
     // The list opens on the button's left edge (landscape), else centred.
     property bool listAtLeft: false
+    readonly property bool listOpen: rateList.opened
 
     signal picked(int index)
 

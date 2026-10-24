@@ -334,9 +334,9 @@ void addFolderReportsHowManyCameIn(); // pasta com 3 vídeos e 1 txt → folderA
 ### Task 15: Sobreposições do player
 
 **Files:**
-- Modify: `MediaPlayer/Main.qml` (bolha da barra), `MediaControls/PlaybackSeekControl.qml`, `MediaControls/PlaybackRateControl.qml`, `MediaControls/AudioControl.qml`, `MediaControls/CustomSlider.qml`
+- Modify: `MediaPlayer/Main.qml` (bolha da barra), `MediaControls/PlaybackSeekControl.qml` (feito; a barra, a bolha e os dois popups já seguiam o §1–7 desde o redesenho de 2026-10-18, salvo o tempo da bolha em 14 dp; o que faltava era manter os controles com algo aberto, `holdControls`), `MediaControls/PlaybackRateControl.qml`, `MediaControls/AudioControl.qml`, `MediaControls/CustomSlider.qml`
 
-- [ ] **Step 1: Implementar** README §1, §2, §4 e §7: barra compacta de 40 dp (trilho 10 dp raio 5 `rgba(158,158,158,0.25)`, recuo 6, bolinha branca 20 dp, tempos 13px bold); paisagem com `posição — trilho — duração` 14px bold e o grupo da direita (mudo, volume horizontal de 76 dp); bolha de 168 dp raio 8 `rgba(0,0,0,0.8)` com quadro 160×90 e tempo 14px bold, presa às bordas, 48 dp acima da barra em retrato e 44 em paisagem; velocidade em lista de 96 dp `#2b2b2b` raio 4 com linhas de 40 dp; volume vertical 56×200 `rgba(18,18,23,0.95)` raio 12 em `bottom:56`; os controles ficam visíveis enquanto algum painel, popup ou menu está aberto, ou durante a busca.
+- [x] **Step 1: Implementar** README §1, §2, §4 e §7: barra compacta de 40 dp (trilho 10 dp raio 5 `rgba(158,158,158,0.25)`, recuo 6, bolinha branca 20 dp, tempos 13px bold); paisagem com `posição — trilho — duração` 14px bold e o grupo da direita (mudo, volume horizontal de 76 dp); bolha de 168 dp raio 8 `rgba(0,0,0,0.8)` com quadro 160×90 e tempo 14px bold, presa às bordas, 48 dp acima da barra em retrato e 44 em paisagem; velocidade em lista de 96 dp `#2b2b2b` raio 4 com linhas de 40 dp; volume vertical 56×200 `rgba(18,18,23,0.95)` raio 12 em `bottom:56`; os controles ficam visíveis enquanto algum painel, popup ou menu está aberto, ou durante a busca.
 - [ ] **Step 2: qmllint; print no Xvfb arrastando a barra perto de cada borda, e com os dois popups abertos**
 - [ ] **Step 3: Commit, push, run verde**
 
