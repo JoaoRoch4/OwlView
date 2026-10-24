@@ -215,8 +215,9 @@ void MediaInfo::refresh() {
       }
       const qint64 video_bits =
           meta.value(QMediaMetaData::VideoBitRate).toLongLong();
-      if (video_bits > 0)
+      if (video_bits > 0) {
         video.append(row(tr("Bit rate"), bitRate(video_bits)));
+      }
       const QVariant hdr = meta.value(QMediaMetaData::HasHdrContent);
       if (hdr.isValid()) {
         video.append(row(tr("HDR"), hdr.toBool() ? tr("Yes") : tr("No")));
@@ -247,8 +248,9 @@ void MediaInfo::refresh() {
       }
       const qint64 audio_bits =
           meta.value(QMediaMetaData::AudioBitRate).toLongLong();
-      if (audio_bits > 0)
+      if (audio_bits > 0) {
         audio.append(row(tr("Bit rate"), bitRate(audio_bits)));
+      }
       // Qt's FFmpeg backend decodes audio itself.
       audio.append(row(tr("Decoder"), tr("Software (FFmpeg)")));
       sections.append(section(tr("Audio"), audio));
@@ -261,8 +263,9 @@ void MediaInfo::refresh() {
       rendering.append(
           row(tr("Graphics API"), graphicsApiName(renderer->graphicsApi())));
     }
-    if (!rendering.isEmpty())
+    if (!rendering.isEmpty()) {
       sections.append(section(tr("Rendering"), rendering));
+    }
   }
 
   sections_ = sections;
@@ -301,7 +304,7 @@ QString MediaInfo::hardwareDecoder(const QString& mime) {
   // for the type, skipping Android's software ones and secure variants.
   QJniEnvironment env;
   const QJniObject list("android/media/MediaCodecList", "(I)V",
-                        jint(0));  // REGULAR_CODECS
+                        static_cast<jint>(0));  // REGULAR_CODECS
   const QJniObject infos = list.callObjectMethod(
       "getCodecInfos", "()[Landroid/media/MediaCodecInfo;");
   if (!env.checkAndClearExceptions() && infos.isValid()) {

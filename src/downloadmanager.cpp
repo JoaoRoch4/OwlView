@@ -16,6 +16,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <algorithm>
+#include <ranges>
 #include <rfl/json.hpp>
 #include <string>
 #include <utility>
@@ -149,7 +150,7 @@ DownloadManager::~DownloadManager() {
 }
 
 int DownloadManager::rowCount(const QModelIndex& parent) const {
-  return parent.isValid() ? 0 : int(entries_.size());
+  return parent.isValid() ? 0 : static_cast<int>(entries_.size());
 }
 
 QVariant DownloadManager::data(const QModelIndex& index, int role) const {
@@ -160,7 +161,7 @@ QVariant DownloadManager::data(const QModelIndex& index, int role) const {
     case kTitleRole:
       return entry.title;
     case kStatusRole:
-      return int(entry.status);
+      return static_cast<int>(entry.status);
     case kProgressRole:
       return entry.progress;
     case kDetailRole:
@@ -223,7 +224,7 @@ QString DownloadManager::folderName() const {
 }
 
 int DownloadManager::active() const {
-  return int(
+  return static_cast<int>(
       std::count_if(entries_.cbegin(), entries_.cend(), [](const Entry& entry) {
         return entry.status == Queued || entry.status == Running;
       }));
@@ -234,7 +235,7 @@ bool DownloadManager::hasFinished() const { return active() < entries_.size(); }
 void DownloadManager::setQuality(Quality quality) {
   if (quality == quality_) return;
   quality_ = quality;
-  settings_.setValue("quality", int(quality_));
+  settings_.setValue("quality", static_cast<int>(quality_));
   emit qualityChanged();
 }
 
@@ -302,7 +303,7 @@ void DownloadManager::remove(int row) {
 }
 
 void DownloadManager::clearFinished() {
-  for (int row = int(entries_.size()) - 1; row >= 0; --row) {
+  for (int row = static_cast<int>(entries_.size()) - 1; row >= 0; --row) {
     const Status status = entries_.at(row).status;
     if (status == Queued || status == Running) continue;
     beginRemoveRows(QModelIndex(), row, row);
@@ -397,14 +398,15 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
       });
     } else if (const auto report = kProgress.match(line); report.hasMatch()) {
       const double percent = report.captured(1).toDouble();
-      if (int(percent) == posted_percent && since_post.isValid() &&
+      if (static_cast<int>(percent) == posted_percent && since_post.isValid() &&
           since_post.elapsed() < kPostIntervalMs) {
         return;
       }
-      posted_percent = int(percent);
+      posted_percent = static_cast<int>(percent);
       since_post.start();
-      QString detail = progressText(int(percent), report.captured(2),
-                                    report.captured(3), report.captured(4));
+      QString detail =
+          progressText(static_cast<int>(percent), report.captured(2),
+                       report.captured(3), report.captured(4));
       if (part > 1) detail = tr("Part %1: %2").arg(part).arg(detail);
       post(id, [progress = percent / 100,
                 detail = std::move(detail)](Entry& entry) {
@@ -533,13 +535,14 @@ void DownloadManager::load() {
   // A copy on the GUI thread; the JSON is made on the writing thread.
   list_file_.setSnapshot([this] {
     std::vector<SavedDownload> state;
-    state.reserve(size_t(entries_.size()));
+    state.reserve(static_cast<size_t>(entries_.size()));
     for (const Entry& entry : std::as_const(entries_)) {
       // One under way at the end of the run is taken up again next time.
       const Status status = entry.status == Running ? Queued : entry.status;
       state.push_back({entry.page.toString(QUrl::FullyEncoded).toStdString(),
-                       entry.title.toStdString(), int(status),
-                       int(entry.quality), entry.detail.toStdString(),
+                       entry.title.toStdString(), static_cast<int>(status),
+                       static_cast<int>(entry.quality),
+                       entry.detail.toStdString(),
                        entry.file.toLocalFile().toStdString()});
     }
     return StateFile::Serializer([state = std::move(state)] {
@@ -566,9 +569,9 @@ void DownloadManager::load() {
   }
   // Newest first on screen; the oldest goes first.
   QList<QUrl> saved;
-  for (auto it = entries_.crbegin(); it != entries_.crend(); ++it) {
-    if (it->status == Queued) enqueue(*it);
-    if (it->status == Done) saved.append(it->file);
+  for (const auto& entrie : std::ranges::reverse_view(entries_)) {
+    if (entrie.status == Queued) enqueue(entrie);
+    if (entrie.status == Done) saved.append(entrie.file);
   }
   if (ThumbService* thumbs = ThumbService::instance()) thumbs->want(saved);
   // Written from entries_, before the old copy goes.
@@ -601,7 +604,7 @@ void DownloadManager::updateService() {
           : running->title + QStringLiteral(" · ") + running->detail;
   const int percent = running == entries_.cend() || running->progress < 0
                           ? -1
-                          : int(running->progress * 100);
+                          : static_cast<int>(running->progress * 100);
   const QJniObject title_string = QJniObject::fromString(title);
   const QJniObject text_string = QJniObject::fromString(text);
   if (!service_on_) {
@@ -616,7 +619,7 @@ void DownloadManager::updateService() {
       kService, "update",
       "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;I)V",
       context().object(), title_string.object<jstring>(),
-      text_string.object<jstring>(), jint(percent));
+      text_string.object<jstring>(), static_cast<jint>(percent));
 #else
   service_on_ = waiting > 0;  // No service elsewhere.
 #endif

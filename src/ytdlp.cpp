@@ -12,6 +12,7 @@
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
+#include <ranges>
 
 #include "jnicall.h"
 #else
@@ -31,8 +32,8 @@ QString translate(const char* text) {
 // last line it wrote.
 QString errorIn(const QString& output) {
   const QStringList lines = output.split(u'\n', Qt::SkipEmptyParts);
-  for (auto it = lines.crbegin(); it != lines.crend(); ++it) {
-    if (it->startsWith(QLatin1String("ERROR:"))) return it->mid(6).trimmed();
+  for (const auto& line : std::ranges::reverse_view(lines)) {
+    if (line.startsWith(QLatin1String("ERROR:"))) return line.mid(6).trimmed();
   }
   return lines.isEmpty() ? translate("yt-dlp failed.") : lines.last().trimmed();
 }

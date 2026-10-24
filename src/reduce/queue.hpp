@@ -45,14 +45,14 @@ class BoundedQueue {
 
   // No more pushes; pops drain what is queued.
   void close() {
-    std::lock_guard lock(mutex_);
+    std::scoped_lock lock(mutex_);
     closed_ = true;
     not_full_.notify_all();
     not_empty_.notify_all();
   }
 
   std::size_t size() const {
-    std::lock_guard lock(mutex_);
+    std::scoped_lock lock(mutex_);
     return items_.size();
   }
 

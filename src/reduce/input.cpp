@@ -68,8 +68,9 @@ std::expected<Input, Error> Input::open(std::unique_ptr<Reader> reader,
   r = avformat_find_stream_info(raw, nullptr);
   if (r < 0) return std::unexpected(input_error(r));
   in.video_ = av_find_best_stream(raw, AVMEDIA_TYPE_VIDEO, -1, -1, nullptr, 0);
-  if (in.video_ < 0)
+  if (in.video_ < 0) {
     return std::unexpected(Error{Stage::input, "no video stream"});
+  }
   in.audio_ =
       av_find_best_stream(raw, AVMEDIA_TYPE_AUDIO, -1, in.video_, nullptr, 0);
   if (in.audio_ < 0) in.audio_ = -1;
@@ -78,17 +79,19 @@ std::expected<Input, Error> Input::open(std::unique_ptr<Reader> reader,
   in.info_.w = st->codecpar->width;
   in.info_.h = st->codecpar->height;
   in.info_.codec = avcodec_get_name(st->codecpar->codec_id);
-  if (st->duration != AV_NOPTS_VALUE)
+  if (st->duration != AV_NOPTS_VALUE) {
     in.info_.dur = static_cast<double>(st->duration) * av_q2d(st->time_base);
-  else if (raw->duration != AV_NOPTS_VALUE)
+  } else if (raw->duration != AV_NOPTS_VALUE) {
     in.info_.dur = static_cast<double>(raw->duration) / AV_TIME_BASE;
+  }
   // The average rate: frames over duration when both are known.
-  if (st->nb_frames > 0 && in.info_.dur > 0)
+  if (st->nb_frames > 0 && in.info_.dur > 0) {
     in.info_.fps = static_cast<double>(st->nb_frames) / in.info_.dur;
-  else if (const double avg = valid_rate(st->avg_frame_rate); avg > 0)
+  } else if (const double avg = valid_rate(st->avg_frame_rate); avg > 0) {
     in.info_.fps = avg;
-  else
+  } else {
     in.info_.fps = valid_rate(st->r_frame_rate);
+  }
   return in;
 }
 

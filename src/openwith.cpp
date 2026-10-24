@@ -57,9 +57,10 @@ QString mediaStorePath(const QUrl& url) {
   if (env.checkAndClearExceptions() || !cursor.isValid()) return QString();
   QString path;
   if (cursor.callMethod<jboolean>("moveToFirst")) {
-    path =
-        cursor.callObjectMethod("getString", "(I)Ljava/lang/String;", jint(0))
-            .toString();
+    path = cursor
+               .callObjectMethod("getString", "(I)Ljava/lang/String;",
+                                 static_cast<jint>(0))
+               .toString();
   }
   cursor.callMethod<void>("close");
   env.checkAndClearExceptions();

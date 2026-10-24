@@ -49,8 +49,9 @@ std::expected<Encoder, Error> Encoder::open(const OutputPlan& plan,
                                             const EncoderConfig& config) {
   Encoder e;
   e.codec_.reset(AMediaCodec_createCodecByName("c2.qti.avc.encoder"));
-  if (!e.codec_)  // Another phone: its default H.264 encoder.
+  if (!e.codec_) {  // Another phone: its default H.264 encoder.
     e.codec_.reset(AMediaCodec_createEncoderByType("video/avc"));
+  }
   if (!e.codec_) return std::unexpected(encode_error("no H.264 encoder"));
   Format fmt(AMediaFormat_new());
   AMediaFormat_setString(fmt.get(), "mime", "video/avc");
@@ -59,22 +60,26 @@ std::expected<Encoder, Error> Encoder::open(const OutputPlan& plan,
   AMediaFormat_setInt32(fmt.get(), "frame-rate",
                         static_cast<std::int32_t>(std::lround(plan.fps)));
   AMediaFormat_setInt32(fmt.get(), "bitrate", plan.bitrate);
-  for (const auto& [key, value] : config.ints)
+  for (const auto& [key, value] : config.ints) {
     AMediaFormat_setInt32(fmt.get(), key.c_str(), value);
+  }
   media_status_t s =
       AMediaCodec_configure(e.codec_.get(), fmt.get(), nullptr, nullptr,
                             AMEDIACODEC_CONFIGURE_FLAG_ENCODE);
-  if (s != AMEDIA_OK)
+  if (s != AMEDIA_OK) {
     return std::unexpected(encode_error("configure failed", s));
+  }
   s = AMediaCodec_start(e.codec_.get());
   if (s != AMEDIA_OK) return std::unexpected(encode_error("start failed", s));
   e.layout_ = {plan.w, plan.h};
   if (Format in{AMediaCodec_getInputFormat(e.codec_.get())}) {
     std::int32_t v = 0;
-    if (AMediaFormat_getInt32(in.get(), "stride", &v) && v > 0)
+    if (AMediaFormat_getInt32(in.get(), "stride", &v) && v > 0) {
       e.layout_.stride = v;
-    if (AMediaFormat_getInt32(in.get(), "slice-height", &v) && v > 0)
+    }
+    if (AMediaFormat_getInt32(in.get(), "slice-height", &v) && v > 0) {
       e.layout_.slice_height = v;
+    }
   }
   e.frame_bytes_ = static_cast<std::size_t>(e.layout_.stride) *
                    e.layout_.slice_height * 3 / 2;
@@ -86,9 +91,10 @@ std::expected<std::optional<Encoder::InputSlot>, Error> Encoder::acquire(
   while (!st.stop_requested()) {
     const ssize_t idx = AMediaCodec_dequeueInputBuffer(codec_.get(), wait_us);
     if (idx == AMEDIACODEC_INFO_TRY_AGAIN_LATER) continue;
-    if (idx < 0)
+    if (idx < 0) {
       return std::unexpected(
           encode_error("dequeueInputBuffer failed", static_cast<int>(idx)));
+    }
     std::size_t size = 0;
     std::uint8_t* data = AMediaCodec_getInputBuffer(codec_.get(), idx, &size);
     if (!data) return std::unexpected(encode_error("no input buffer"));
@@ -103,8 +109,9 @@ std::expected<void, Error> Encoder::submit(const InputSlot& slot,
   const media_status_t s =
       AMediaCodec_queueInputBuffer(codec_.get(), slot.index, 0, frame_bytes_,
                                    static_cast<std::uint64_t>(pts_us), 0);
-  if (s != AMEDIA_OK)
+  if (s != AMEDIA_OK) {
     return std::unexpected(encode_error("queueInputBuffer failed", s));
+  }
   return {};
 }
 
@@ -112,13 +119,15 @@ std::expected<void, Error> Encoder::finish_input() {
   for (;;) {
     const ssize_t idx = AMediaCodec_dequeueInputBuffer(codec_.get(), wait_us);
     if (idx == AMEDIACODEC_INFO_TRY_AGAIN_LATER) continue;
-    if (idx < 0)
+    if (idx < 0) {
       return std::unexpected(
           encode_error("dequeueInputBuffer failed", static_cast<int>(idx)));
+    }
     const media_status_t s = AMediaCodec_queueInputBuffer(
         codec_.get(), idx, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
-    if (s != AMEDIA_OK)
+    if (s != AMEDIA_OK) {
       return std::unexpected(encode_error("queueing end of stream failed", s));
+    }
     return {};
   }
 }
@@ -131,23 +140,26 @@ std::expected<std::optional<EncodedPacket>, Error> Encoder::next(
         AMediaCodec_dequeueOutputBuffer(codec_.get(), &info, wait_us);
     if (idx == AMEDIACODEC_INFO_TRY_AGAIN_LATER ||
         idx == AMEDIACODEC_INFO_OUTPUT_FORMAT_CHANGED ||
-        idx == AMEDIACODEC_INFO_OUTPUT_BUFFERS_CHANGED)
+        idx == AMEDIACODEC_INFO_OUTPUT_BUFFERS_CHANGED) {
       continue;
-    if (idx < 0)
+    }
+    if (idx < 0) {
       return std::unexpected(
           encode_error("dequeueOutputBuffer failed", static_cast<int>(idx)));
+    }
     std::size_t cap = 0;
     const std::uint8_t* buf =
         AMediaCodec_getOutputBuffer(codec_.get(), idx, &cap);
     std::optional<EncodedPacket> packet;
     if (buf && info.size > 0) {
       const std::uint8_t* begin = buf + info.offset;
-      if (info.flags & AMEDIACODEC_BUFFER_FLAG_CODEC_CONFIG)
+      if (info.flags & AMEDIACODEC_BUFFER_FLAG_CODEC_CONFIG) {
         extradata_.assign(begin, begin + info.size);
-      else
+      } else {
         packet = EncodedPacket{{begin, begin + info.size},
                                info.presentationTimeUs,
                                (info.flags & flag_key_frame) != 0};
+      }
     }
     if (info.flags & AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM) ended_ = true;
     AMediaCodec_releaseOutputBuffer(codec_.get(), idx, false);

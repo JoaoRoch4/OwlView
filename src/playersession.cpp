@@ -88,8 +88,9 @@ bool listTree(const QUrl& folder, QList<std::pair<QString, QUrl>>& found) {
   const QStringList names{QStringLiteral("document_id"),
                           QStringLiteral("_display_name"),
                           QStringLiteral("mime_type")};
-  const jobjectArray columns = env->NewObjectArray(
-      jsize(names.size()), env.findClass("java/lang/String"), nullptr);
+  const jobjectArray columns =
+      env->NewObjectArray(static_cast<jsize>(names.size()),
+                          env.findClass("java/lang/String"), nullptr);
   for (jsize i = 0; i < names.size(); ++i) {
     env->SetObjectArrayElement(
         columns, i, QJniObject::fromString(names.at(i)).object<jstring>());
@@ -693,8 +694,9 @@ void PlayerSession::watchFrames() {
         if (shape_ != Shape::kUnknown) return;
         // Qt's FFmpeg backend puts the stream's rotation on the frame's
         // format (QFFmpeg::VideoRenderer), not on the frame: they add up.
-        const bool turned = isTurned(int(frame.surfaceFormat().rotation()) +
-                                     int(frame.rotation()));
+        const bool turned =
+            isTurned(static_cast<int>(frame.surfaceFormat().rotation()) +
+                     static_cast<int>(frame.rotation()));
         const QSize size = frame.size();
         const int width = turned ? size.height() : size.width();
         const int height = turned ? size.width() : size.height();
@@ -731,7 +733,7 @@ void PlayerSession::requestOrientation() {
 #ifdef Q_OS_ANDROID
   QNativeInterface::QAndroidApplication::runOnAndroidMainThread([value] {
     QNativeInterface::QAndroidApplication::context().callMethod<void>(
-        "setRequestedOrientation", jint(value));
+        "setRequestedOrientation", static_cast<jint>(value));
   });
 #endif
 }
@@ -749,7 +751,7 @@ void PlayerSession::updateKeepScreenOn() {
             .callObjectMethod("getWindow", "()Landroid/view/Window;");
     if (!window.isValid()) return;
     window.callMethod<void>(keep ? "addFlags" : "clearFlags", "(I)V",
-                            jint(kKeepScreenOn));
+                            static_cast<jint>(kKeepScreenOn));
   });
 #endif
 }

@@ -11,8 +11,9 @@ FrameRateCap::FrameRateCap(double out_fps)
 bool FrameRateCap::keep(double t) {
   if (next_ && t < *next_ - eps_) return false;
   next_ = (next_ ? *next_ : t) + interval_;
-  if (*next_ < t)  // after a gap, count from this frame
+  if (*next_ < t) {  // after a gap, count from this frame
     next_ = t + interval_;
+  }
   return true;
 }
 

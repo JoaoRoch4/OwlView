@@ -18,7 +18,7 @@ bool isHeifFormat(const QByteArray& format) {
 
 // bytes as a Java byte[] (a local reference the caller deletes).
 jbyteArray toJava(JNIEnv* env, const QByteArray& bytes) {
-  jbyteArray array = env->NewByteArray(jsize(bytes.size()));
+  jbyteArray array = env->NewByteArray(static_cast<jsize>(bytes.size()));
   if (array) {
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's jbyte*
     const auto* source = reinterpret_cast<const jbyte*>(bytes.constData());
@@ -64,8 +64,9 @@ bool HeifHandler::read(QImage* image) {
   jintArray size_out = env->NewIntArray(2);
   if (!bytes || !size_out) return false;
   const QJniObject pixels = QJniObject::callStaticObjectMethod(
-      kDecoder, "decode", "([BII[I)[B", bytes, jint(scaled_size_.width()),
-      jint(scaled_size_.height()), size_out);
+      kDecoder, "decode", "([BII[I)[B", bytes,
+      static_cast<jint>(scaled_size_.width()),
+      static_cast<jint>(scaled_size_.height()), size_out);
   jint size[2] = {0, 0};
   env->GetIntArrayRegion(size_out, 0, 2, size);
   env->DeleteLocalRef(bytes);
@@ -77,8 +78,8 @@ bool HeifHandler::read(QImage* image) {
   QImage result(size[0], size[1], QImage::Format_RGBA8888);
   const auto array = pixels.object<jbyteArray>();
   const jsize length = env->GetArrayLength(array);
-  if (result.isNull() ||
-      qsizetype(length) != qsizetype(size[0]) * size[1] * 4) {
+  if (result.isNull() || static_cast<qsizetype>(length) !=
+                             static_cast<qsizetype>(size[0]) * size[1] * 4) {
     return false;
   }
   // Rows packed in both: QImage's RGBA8888 lines are 4-byte aligned already.

@@ -96,8 +96,10 @@ QString shownPath(const QString& path) {
 }
 
 QString duration(qint64 ms) {
-  return QTime(0, 0).addMSecs(int(ms)).toString(
-      ms >= 3'600'000 ? QStringLiteral("h:mm:ss") : QStringLiteral("m:ss"));
+  return QTime(0, 0)
+      .addMSecs(static_cast<int>(ms))
+      .toString(ms >= 3'600'000 ? QStringLiteral("h:mm:ss")
+                                : QStringLiteral("m:ss"));
 }
 
 #ifdef Q_OS_ANDROID
@@ -148,7 +150,7 @@ QJniObject mediaUri(const QString& path) {
   if (!cursor.isValid()) return QJniObject();
   jlong id = -1;
   if (cursor.callMethod<jboolean>("moveToFirst")) {
-    id = cursor.callMethod<jlong>("getLong", "(I)J", jint(0));
+    id = cursor.callMethod<jlong>("getLong", "(I)J", static_cast<jint>(0));
   }
   cursor.callMethod<void>("close");
   if (id < 0) return QJniObject();
@@ -419,7 +421,8 @@ QVariantList FileActions::info(const QUrl& url) const {
             .entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden)
             .size();
     lines.append(line(tr("Type"), tr("Folder")));
-    lines.append(line(tr("Contents"), tr("%n item(s)", nullptr, int(count))));
+    lines.append(line(tr("Contents"),
+                      tr("%n item(s)", nullptr, static_cast<int>(count))));
   } else {
     const QMimeType type = QMimeDatabase().mimeTypeForFile(file);
     lines.append(line(tr("Type"), QStringLiteral("%1 (%2)").arg(type.comment(),
@@ -569,7 +572,8 @@ bool FileActions::trashQuietly(const QString& path) {
   // An app with "All files access" may trash any item by itself.
   QJniObject values("android/content/ContentValues");
   const QJniObject one = QJniObject::callStaticObjectMethod(
-      "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;", jint(1));
+      "java/lang/Integer", "valueOf", "(I)Ljava/lang/Integer;",
+      static_cast<jint>(1));
   values.callMethod<void>(
       "put", "(Ljava/lang/String;Ljava/lang/Integer;)V",
       javaString(QStringLiteral("is_trashed")).object<jstring>(), one.object());
@@ -626,7 +630,7 @@ void FileActions::trash(const QUrl& url) {
       "android/provider/MediaStore", "createTrashRequest",
       "(Landroid/content/ContentResolver;Ljava/util/Collection;Z)"
       "Landroid/app/PendingIntent;",
-      resolver.object(), items.object(), jboolean(true));
+      resolver.object(), items.object(), static_cast<jboolean>(true));
   if (!request.isValid()) {
     emit failed(tr("Android refused to move “%1” to the trash.").arg(name));
     return;
@@ -639,7 +643,8 @@ void FileActions::trash(const QUrl& url) {
     context().callMethod<void>(
         "startIntentSenderForResult",
         "(Landroid/content/IntentSender;ILandroid/content/Intent;III)V",
-        sender.object(), jint(1), jobject(nullptr), jint(0), jint(0), jint(0));
+        sender.object(), static_cast<jint>(1), jobject(nullptr),
+        static_cast<jint>(0), static_cast<jint>(0), static_cast<jint>(0));
     env.checkAndClearExceptions();
   });
 #else
@@ -705,7 +710,7 @@ void FileActions::openInFiles(const QUrl& url) {
       javaString(QStringLiteral("vnd.android.document/directory"))
           .object<jstring>());
   intent.callObjectMethod("addFlags", "(I)Landroid/content/Intent;",
-                          jint(kNewTask | kGrantRead));
+                          kNewTask | kGrantRead);
   QString error;
   jni::call(context(), "startActivity", "(Landroid/content/Intent;)V", error,
             intent.object());
@@ -716,8 +721,7 @@ void FileActions::openInFiles(const QUrl& url) {
       "(Landroid/content/Intent;Ljava/lang/CharSequence;)"
       "Landroid/content/Intent;",
       intent.object(), javaString(tr("Open the folder with")).object());
-  chooser.callObjectMethod("addFlags", "(I)Landroid/content/Intent;",
-                           jint(kNewTask));
+  chooser.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", kNewTask);
   jni::call(context(), "startActivity", "(Landroid/content/Intent;)V", error,
             chooser.object());
   if (!error.isEmpty()) {

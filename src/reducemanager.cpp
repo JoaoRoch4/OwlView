@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <map>
+#include <ranges>
 #include <rfl/json.hpp>
 #include <string>
 #include <utility>
@@ -117,7 +118,7 @@ class FileReader : public vreduce::Reader {
     // QIODevice reads into a char*.
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
     const qint64 n = file_.read(reinterpret_cast<char*>(data), size);
-    return n < 0 ? -1 : int(n);
+    return n < 0 ? -1 : static_cast<int>(n);
   }
   std::int64_t seek(std::int64_t offset, int whence) override {
     qint64 target = offset;
@@ -146,14 +147,14 @@ QString planText(const vreduce::VideoInfo& in, const vreduce::OutputPlan& out) {
 QString progressText(const vreduce::Progress& p) {
   QStringList parts;
   if (p.dur > 0) {
-    parts.append(
-        QStringLiteral("%1%").arg(int(std::min(100.0, 100 * p.pos / p.dur))));
+    parts.append(QStringLiteral("%1%").arg(
+        static_cast<int>(std::min(100.0, 100 * p.pos / p.dur))));
   }
   if (p.speed > 0) {
     parts.append(
         QStringLiteral("%1×").arg(QLocale().toString(p.speed, 'f', 2)));
     if (p.dur > p.pos) {
-      const int left = int(std::ceil((p.dur - p.pos) / p.speed));
+      const int left = static_cast<int>(std::ceil((p.dur - p.pos) / p.speed));
       parts.append(left >= 60
                        ? ReduceManager::tr("%1 min left").arg((left + 59) / 60)
                        : ReduceManager::tr("%1 s left").arg(left));
@@ -206,7 +207,7 @@ ReduceManager::~ReduceManager() {
 }
 
 int ReduceManager::rowCount(const QModelIndex& parent) const {
-  return parent.isValid() ? 0 : int(entries_.size());
+  return parent.isValid() ? 0 : static_cast<int>(entries_.size());
 }
 
 QVariant ReduceManager::data(const QModelIndex& index, int role) const {
@@ -255,7 +256,7 @@ void ReduceManager::setSession(PlayerSession* session) {
 }
 
 int ReduceManager::active() const {
-  return int(
+  return static_cast<int>(
       std::count_if(entries_.cbegin(), entries_.cend(), [](const Entry& entry) {
         return entry.status == Queued || entry.status == Running;
       }));
@@ -347,7 +348,7 @@ void ReduceManager::remove(int row) {
 }
 
 void ReduceManager::clearFinished() {
-  for (int row = int(entries_.size()) - 1; row >= 0; --row) {
+  for (int row = static_cast<int>(entries_.size()) - 1; row >= 0; --row) {
     const Status status = entries_.at(row).status;
     if (status == Queued || status == Running) continue;
     beginRemoveRows(QModelIndex(), row, row);
@@ -655,10 +656,11 @@ void ReduceManager::load() {
     for (const Entry& entry : std::as_const(entries_)) {
       // One under way at the end of the run starts over next time.
       const Status status = entry.status == Running ? Queued : entry.status;
-      state.list.push_back({keyOf(entry.source).toStdString(),
-                            entry.title.toStdString(), int(entry.destination),
-                            int(status), entry.detail.toStdString(),
-                            entry.output.toLocalFile().toStdString()});
+      state.list.push_back(
+          {keyOf(entry.source).toStdString(), entry.title.toStdString(),
+           static_cast<int>(entry.destination), static_cast<int>(status),
+           entry.detail.toStdString(),
+           entry.output.toLocalFile().toStdString()});
     }
     for (auto it = copies_.cbegin(); it != copies_.cend(); ++it) {
       state.copies.emplace(it.key().toStdString(), it.value().toStdString());
@@ -697,8 +699,8 @@ void ReduceManager::load() {
     entries_.append(entry);
   }
   // Newest first on screen; the oldest goes first.
-  for (auto it = entries_.crbegin(); it != entries_.crend(); ++it) {
-    if (it->status == Queued) enqueue(*it);
+  for (const auto& entrie : std::ranges::reverse_view(entries_)) {
+    if (entrie.status == Queued) enqueue(entrie);
   }
 }
 
@@ -724,7 +726,7 @@ void ReduceManager::updateService() {
           : running->title + QStringLiteral(" · ") + running->detail;
   const int percent = running == entries_.cend() || running->progress < 0
                           ? -1
-                          : int(running->progress * 100);
+                          : static_cast<int>(running->progress * 100);
   const QJniObject title_string = QJniObject::fromString(title);
   const QJniObject text_string = QJniObject::fromString(text);
   if (!service_on_) {
@@ -739,7 +741,7 @@ void ReduceManager::updateService() {
       kService, "update",
       "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;I)V",
       context().object(), title_string.object<jstring>(),
-      text_string.object<jstring>(), jint(percent));
+      text_string.object<jstring>(), static_cast<jint>(percent));
 #else
   Q_UNUSED(waiting);
 #endif

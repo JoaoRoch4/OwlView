@@ -26,7 +26,8 @@ QImage toImage(libraw_processed_image_t* made) {
   if (!made) return QImage();
   QImage image;
   if (made->type == LIBRAW_IMAGE_JPEG) {
-    image = QImage::fromData(made->data, int(made->data_size), "JPEG");
+    image =
+        QImage::fromData(made->data, static_cast<int>(made->data_size), "JPEG");
   } else if (made->type == LIBRAW_IMAGE_BITMAP && made->bits == 8 &&
              made->colors == 3) {
     // Rows packed, three bytes a pixel: copied out before LibRaw frees it.
@@ -70,7 +71,8 @@ bool RawHandler::open() const {
     result = raw_->open_file(QFile::encodeName(path).constData());
   } else {
     data_ = device()->readAll();
-    result = raw_->open_buffer(data_.constData(), size_t(data_.size()));
+    result =
+        raw_->open_buffer(data_.constData(), static_cast<size_t>(data_.size()));
   }
   if (result != LIBRAW_SUCCESS) return false;
   // The picture as stored; Qt turns it (the ImageTransformation option).
@@ -133,13 +135,13 @@ QVariant RawHandler::option(ImageOption option) const {
       // LibRaw's flip: 3 half a turn, 5 a quarter left, 6 a quarter right.
       switch (raw_->imgdata.sizes.flip) {
         case 3:
-          return int(QImageIOHandler::TransformationRotate180);
+          return static_cast<int>(QImageIOHandler::TransformationRotate180);
         case 5:
-          return int(QImageIOHandler::TransformationRotate270);
+          return static_cast<int>(QImageIOHandler::TransformationRotate270);
         case 6:
-          return int(QImageIOHandler::TransformationRotate90);
+          return static_cast<int>(QImageIOHandler::TransformationRotate90);
         default:
-          return int(QImageIOHandler::TransformationNone);
+          return static_cast<int>(QImageIOHandler::TransformationNone);
       }
     default:
       return QVariant();

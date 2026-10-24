@@ -113,7 +113,8 @@ void LinkResolver::resolve(const QUrl& page) {
     stream.page = page;
     stream.url = QUrl(QString::fromStdString(*info->url));
     stream.title = QString::fromStdString(info->title.value_or(""));
-    if (info->duration) stream.duration_ms = qint64(*info->duration * 1000);
+    if (info->duration)
+      stream.duration_ms = static_cast<qint64>(*info->duration * 1000);
     stream.thumbnail =
         QUrl(QString::fromStdString(info->thumbnail.value_or("")));
     qInfo("yt-dlp: resolved in %lld ms: format %s (%s) on %s", clock.elapsed(),

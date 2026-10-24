@@ -43,13 +43,13 @@ class Failure {
   explicit Failure(std::stop_source& stop) : stop_(stop) {}
   void set(Error e) {
     {
-      std::lock_guard lock(mutex_);
+      std::scoped_lock lock(mutex_);
       if (!error_) error_ = std::move(e);
     }
     stop_.request_stop();
   }
   std::optional<Error> get() {
-    std::lock_guard lock(mutex_);
+    std::scoped_lock lock(mutex_);
     return error_;
   }
 
@@ -77,13 +77,15 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
   };
 
   auto in = Input::open(std::move(job.reader), job.name, tok);
-  if (!in)
+  if (!in) {
     return stop.stop_requested() ? cancelled() : std::unexpected(in.error());
+  }
   const VideoInfo info = in->video();
   const OutputPlan plan = plan_output(info.w, info.h, info.fps, job.max_short);
   if (on_plan) on_plan(info, plan);
-  if (fits(info.w, info.h, info.fps))
+  if (fits(info.w, info.h, info.fps)) {
     return std::unexpected(Error{Stage::input, "fits", false, true});
+  }
   auto dec = Decoder::open(in->video_params(), job.decode_threads);
   if (!dec) return std::unexpected(dec.error());
   auto enc = Encoder::open(plan, default_encoder_config());
@@ -109,9 +111,10 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
     for (;;) {
       auto r = in->read();
       if (!r) {
-        if (!tok.stop_requested())  // an interrupted read is the stop, not a
-                                    // failure
+        if (!tok.stop_requested()) {  // an interrupted read is the stop, not a
+                                      // failure
           failure.set(r.error());
+        }
         break;
       }
       if (!*r) break;
@@ -149,10 +152,11 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
       if (!forward(*out)) break;
     }
     if (!tok.stop_requested()) {
-      if (auto out = dec->decode(nullptr); !out)
+      if (auto out = dec->decode(nullptr); !out) {
         failure.set(out.error());
-      else
+      } else {
         forward(*out);
+      }
     }
     frames.close();
   });
@@ -202,8 +206,9 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
         return;
       }
     }
-    if (!tok.stop_requested())
+    if (!tok.stop_requested()) {
       if (auto r = enc->finish_input(); !r) failure.set(r.error());
+    }
   });
 
   std::jthread drain_thread([&] {
@@ -230,10 +235,11 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
   double audio_end = 0;
   const AVRational audio_tb = in->audio_time_base();
   auto note_audio = [&](const AVPacket& a) {
-    if (a.pts != AV_NOPTS_VALUE)
+    if (a.pts != AV_NOPTS_VALUE) {
       audio_end = std::max(audio_end, static_cast<double>(a.pts + a.duration) *
                                               av_q2d(audio_tb) -
                                           first_video_s.load());
+    }
   };
   while (auto item = mux_queue.pop(tok)) {
     if (auto* v = std::get_if<EncodedPacket>(&*item)) {
@@ -245,8 +251,9 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
         have_video = true;
         for (Packet& a : early_audio) {
           note_audio(*a);
-          if (auto r = mux->write_audio(*a, first_video_s.load()); !r)
+          if (auto r = mux->write_audio(*a, first_video_s.load()); !r) {
             failure.set(r.error());
+          }
         }
         early_audio.clear();
       }
@@ -254,9 +261,9 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
       ++frames_since_tick;
     } else {
       auto& a = std::get<Packet>(*item);
-      if (!have_video)
+      if (!have_video) {
         early_audio.push_back(std::move(a));
-      else {
+      } else {
         note_audio(*a);
         if (auto r = mux->write_audio(*a, first_video_s.load()); !r) {
           failure.set(r.error());
@@ -267,10 +274,11 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
     if (const double wall = seconds_since(started);
         wall - last_tick_wall >= 1.0) {
       const double span = wall - last_tick_wall;
-      if (progress)
+      if (progress) {
         progress(Progress{pos, info.dur, (pos - last_tick_pos) / span,
                           static_cast<double>(frames_since_tick) / span,
                           mux->bytes_written()});
+      }
       last_tick_wall = wall;
       last_tick_pos = pos;
       frames_since_tick = 0;
@@ -280,8 +288,9 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
   // here whether it ended early.
   std::optional<Error> early;
   if (!tok.stop_requested() && info.dur > 0 &&
-      std::max(pos, audio_end) < info.dur - early_end_tolerance_s)
+      std::max(pos, audio_end) < info.dur - early_end_tolerance_s) {
     early = Error{Stage::input, "source ended early"};
+  }
   stopper.request_stop();  // ends any thread still waiting
   input_thread.join();
   decode_thread.join();
@@ -289,9 +298,10 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
   drain_thread.join();
   const auto finished = mux->finish();
 
-  if (stop.stop_requested())  // the caller's stop wins over what it caused
-                              // downstream
+  if (stop.stop_requested()) {  // the caller's stop wins over what it caused
+                                // downstream
     return cancelled();
+  }
   if (auto e = failure.get()) return std::unexpected(*e);
   if (!finished) return std::unexpected(finished.error());
   if (early) return std::unexpected(*early);

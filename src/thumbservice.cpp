@@ -46,8 +46,8 @@ constexpr qsizetype kMaxFacts = 20000;
 // "No picture" is tried again after a day, as the IBH's "nothing loads".
 constexpr qint64 kRetrySeconds = qint64{24} * 60 * 60;
 // Past this the oldest pages go, down to the second.
-constexpr qint64 kPagesMaxBytes = qint64(256) << 20;
-constexpr qint64 kPagesKeepBytes = qint64(192) << 20;
+constexpr qint64 kPagesMaxBytes = static_cast<qint64>(256) << 20;
+constexpr qint64 kPagesKeepBytes = static_cast<qint64>(192) << 20;
 constexpr int kChangedDelayMs = 200;
 constexpr int kSweepDelayMs = 15000;
 
@@ -108,7 +108,7 @@ QByteArray encodeWebp(const QImage& image) {
   uint8_t* out = nullptr;
   const size_t size =
       WebPEncodeRGB(rgb.constBits(), rgb.width(), rgb.height(),
-                    int(rgb.bytesPerLine()), kWebpQuality, &out);
+                    static_cast<int>(rgb.bytesPerLine()), kWebpQuality, &out);
   QByteArray bytes(QByteArrayView(out, static_cast<qsizetype>(size)));
   WebPFree(out);
   return bytes;
@@ -155,8 +155,9 @@ ThumbService::ThumbService(QObject* parent)
         facts_.insert(k, {saved.aspect, saved.duration, saved.none, saved.tried,
                           saved.width, saved.height, saved.fps});
         used_.insert(k, saved.used);
-        if (saved.image)
+        if (saved.image) {
           remote_.insert(k, QString::fromStdString(*saved.image));
+        }
       }
     } else {
       facts_file_.setAside();
@@ -440,7 +441,8 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
         reader.transformation() & QImageIOHandler::TransformationRotate90;
     QSize size = reader.size();
     if (turned) size.transpose();
-    if (size.isValid()) facts.aspect = double(size.width()) / size.height();
+    if (size.isValid())
+      facts.aspect = static_cast<double>(size.width()) / size.height();
     facts.duration_ms = 0;
     if (!probe) {
       // Decoded straight at the page's size (JPEG decodes at a fraction).
@@ -457,7 +459,7 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
       if (grabber.durationMs() >= 0) facts.duration_ms = grabber.durationMs();
       const QSize size = grabber.videoSize();
       if (size.isValid()) {
-        facts.aspect = double(size.width()) / size.height();
+        facts.aspect = static_cast<double>(size.width()) / size.height();
         facts.width = size.width();
         facts.height = size.height();
         facts.fps = grabber.frameRate();
@@ -476,7 +478,8 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     }
   }
   if (!top.isNull()) {
-    if (facts.aspect <= 0) facts.aspect = double(top.width()) / top.height();
+    if (facts.aspect <= 0)
+      facts.aspect = static_cast<double>(top.width()) / top.height();
     for (const int level : kLevels) {
       writePage(pagePath(key, level), encodeWebp(fitted(top, level)));
     }

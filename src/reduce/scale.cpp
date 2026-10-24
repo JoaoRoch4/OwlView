@@ -70,8 +70,9 @@ std::expected<Scaler, Error> Scaler::open(int src_w, int src_h,
   av_opt_set_int(c, "dst_format", AV_PIX_FMT_NV12, 0);
   av_opt_set_int(c, "sws_flags", SWS_BILINEAR, 0);
   av_opt_set_int(c, "threads", threads, 0);
-  if (sws_init_context(c, nullptr, nullptr) < 0)
+  if (sws_init_context(c, nullptr, nullptr) < 0) {
     return std::unexpected(Error{Stage::scale, "cannot set up the scaler"});
+  }
   // Output BT.709 limited range, which is how the encoder tags it.
   const int src_cs = coefficients(src_space, src_h);
   sws_setColorspaceDetails(c, sws_getCoefficients(src_cs), full ? 1 : 0,
@@ -86,15 +87,17 @@ std::expected<void, Error> Scaler::scale(const AVFrame& src, std::uint8_t* dst,
   const std::size_t luma =
       static_cast<std::size_t>(layout.stride) * layout.slice_height;
   if (layout.stride < out_w_ || layout.slice_height < out_h_ ||
-      dst_size < luma * 3 / 2)
+      dst_size < luma * 3 / 2) {
     return std::unexpected(
         Error{Stage::scale, "encoder buffer too small for the picture"});
+  }
   std::uint8_t* planes[4] = {dst, dst + luma, nullptr, nullptr};
   int strides[4] = {layout.stride, layout.stride, 0, 0};
   const int rows = sws_scale(ctx_.get(), src.data, src.linesize, 0, src.height,
                              planes, strides);
-  if (rows != out_h_)
+  if (rows != out_h_) {
     return std::unexpected(Error{Stage::scale, "scaling failed"});
+  }
   return {};
 }
 

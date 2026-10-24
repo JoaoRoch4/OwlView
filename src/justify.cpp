@@ -39,8 +39,7 @@ std::vector<JustifiedRow> justify(std::span<const double> aspects, double width,
     sum = 0;
   };
 
-  for (std::size_t i = 0; i < aspects.size(); ++i) {
-    const double aspect = aspects[i];
+  for (double aspect : aspects) {
     const double with = sum + aspect;
     if (count > 0 && with * row_height + gap * count > width) {
       const double height_with = (width - gap * count) / with;

@@ -55,7 +55,7 @@ QUrl ScenePreview::frame() const {
 }
 
 qreal ScenePreview::position() const {
-  return shown_ < 0 ? 0 : qreal(shown_) / kScenes;
+  return shown_ < 0 ? 0 : static_cast<qreal>(shown_) / kScenes;
 }
 
 QString ScenePreview::time() const {

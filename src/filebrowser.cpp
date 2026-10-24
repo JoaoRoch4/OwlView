@@ -151,8 +151,9 @@ std::optional<QList<Node>> listContent(const QUrl& folder) {
                           QStringLiteral("_display_name"),
                           QStringLiteral("mime_type"), QStringLiteral("_size"),
                           QStringLiteral("last_modified")};
-  const jobjectArray columns = env->NewObjectArray(
-      jsize(names.size()), env.findClass("java/lang/String"), nullptr);
+  const jobjectArray columns =
+      env->NewObjectArray(static_cast<jsize>(names.size()),
+                          env.findClass("java/lang/String"), nullptr);
   for (jsize i = 0; i < names.size(); ++i) {
     env->SetObjectArrayElement(
         columns, i, QJniObject::fromString(names.at(i)).object<jstring>());
@@ -233,7 +234,7 @@ bool hasTermux() {
               "(Ljava/lang/String;I)Landroid/content/pm/ProviderInfo;",
               QJniObject::fromString(QLatin1String(kTermuxAuthority))
                   .object<jstring>(),
-              jint(0));
+              static_cast<jint>(0));
   return !env.checkAndClearExceptions() && provider.isValid();
 }
 
@@ -321,7 +322,8 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
   places_ = places;
 
   sort_ = SortKey(std::clamp(settings_.value("sort", ByName).toInt(),
-                             int(ByName), int(Scrambled)));
+                             static_cast<int>(ByName),
+                             static_cast<int>(Scrambled)));
   ascending_ = settings_.value("ascending", true).toBool();
   scramble_seed_ = QRandomGenerator::global()->generate();
   show_hidden_ = settings_.value("showHidden", false).toBool();
@@ -381,7 +383,7 @@ FileBrowser::~FileBrowser() {
 }
 
 int FileBrowser::rowCount(const QModelIndex& parent) const {
-  return parent.isValid() ? 0 : int(rows_.size());
+  return parent.isValid() ? 0 : static_cast<int>(rows_.size());
 }
 
 QVariant FileBrowser::data(const QModelIndex& index, int role) const {
@@ -412,7 +414,8 @@ QVariant FileBrowser::data(const QModelIndex& index, int role) const {
     case kExtRole:
       return node.folder ? QString() : QFileInfo(node.name).suffix().toLower();
     case kDurationRole:
-      return node.folder ? qint64(-1) : factsOf(node.url).duration_ms;
+      return node.folder ? static_cast<qint64>(-1)
+                         : factsOf(node.url).duration_ms;
     default:
       return {};
   }
@@ -586,7 +589,7 @@ void FileBrowser::sortBy(SortKey key, bool ascending) {
   ascending_ = ascending;
   // Each "Scramble" deals a new order.
   if (key == Scrambled) scramble_seed_ = QRandomGenerator::global()->generate();
-  settings_.setValue("sort", int(key));
+  settings_.setValue("sort", static_cast<int>(key));
   settings_.setValue("ascending", ascending);
   rebuild();
 }
@@ -749,12 +752,14 @@ void FileBrowser::rebuild() {
     ++tail;
   }
   if (old_count - tail > head) {
-    beginRemoveRows(QModelIndex(), int(head), int(old_count - tail - 1));
+    beginRemoveRows(QModelIndex(), static_cast<int>(head),
+                    static_cast<int>(old_count - tail - 1));
     rows_.remove(head, old_count - tail - head);
     endRemoveRows();
   }
   if (new_count - tail > head) {
-    beginInsertRows(QModelIndex(), int(head), int(new_count - tail - 1));
+    beginInsertRows(QModelIndex(), static_cast<int>(head),
+                    static_cast<int>(new_count - tail - 1));
     for (qsizetype row = head; row < new_count - tail; ++row) {
       rows_.insert(row, next.at(row));
     }
@@ -769,7 +774,7 @@ void FileBrowser::rebuild() {
       continue;
     }
     node = fresh;
-    emit dataChanged(index(int(row)), index(int(row)),
+    emit dataChanged(index(static_cast<int>(row)), index(static_cast<int>(row)),
                      {kExpandedRole, kCountRole});
   }
 }
@@ -842,7 +847,7 @@ void FileBrowser::factsChanged(const QList<QUrl>& sources) {
   const QSet<QUrl> changed(sources.cbegin(), sources.cend());
   for (qsizetype row = 0; row < rows_.size(); ++row) {
     if (!changed.contains(rows_.at(row).url)) continue;
-    emit dataChanged(index(int(row)), index(int(row)),
+    emit dataChanged(index(static_cast<int>(row)), index(static_cast<int>(row)),
                      {kAspectRole, kDurationRole});
   }
 }

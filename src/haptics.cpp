@@ -20,7 +20,8 @@ void Haptics::longPress() {
         window.callObjectMethod("getDecorView", "()Landroid/view/View;");
     if (view.isValid()) {
       // HapticFeedbackConstants.LONG_PRESS.
-      view.callMethod<jboolean>("performHapticFeedback", "(I)Z", jint(0));
+      view.callMethod<jboolean>("performHapticFeedback", "(I)Z",
+                                static_cast<jint>(0));
     }
     env.checkAndClearExceptions();
   });

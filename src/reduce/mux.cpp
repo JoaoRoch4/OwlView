@@ -74,8 +74,9 @@ std::expected<Muxer, Error> Muxer::open(const std::string& path, int w, int h,
   }
 
   r = avio_open(&m.oc_->pb, path.c_str(), AVIO_FLAG_WRITE);
-  if (r < 0)
+  if (r < 0) {
     return std::unexpected(mux_error("cannot write the output file", r));
+  }
   return m;
 }
 
@@ -109,26 +110,31 @@ std::expected<void, Error> Muxer::write_header(
   if (r < 0) return std::unexpected(mux_error("header", r));
   header_ = true;
   for (Pending& p :
-       pending_audio_)  // the header may have changed the time bases
+       pending_audio_) {  // the header may have changed the time bases
     if (auto e = write_audio(*p.pkt, p.offset_s); !e) return e;
+  }
   pending_audio_.clear();
   return {};
 }
 
 std::expected<void, Error> Muxer::write_video(
     const EncodedPacket& pkt, std::span<const std::uint8_t> extradata) {
-  if (!header_)
+  if (!header_) {
     if (auto e = write_header(extradata); !e) return e;
+  }
   Packet p = make_packet();
-  if (int r = av_new_packet(p.get(), static_cast<int>(pkt.data.size())); r < 0)
+  if (int r = av_new_packet(p.get(), static_cast<int>(pkt.data.size()));
+      r < 0) {
     return std::unexpected(mux_error("packet", r));
+  }
   std::memcpy(p->data, pkt.data.data(), pkt.data.size());
   p->stream_index = video_->index;
   p->pts = p->dts = av_rescale_q(pkt.pts_us, us, video_->time_base);
   p->duration = av_rescale_q(std::llround(1e6 / fps_), us, video_->time_base);
   if (pkt.key) p->flags |= AV_PKT_FLAG_KEY;
-  if (int r = av_interleaved_write_frame(oc_, p.get()); r < 0)
+  if (int r = av_interleaved_write_frame(oc_, p.get()); r < 0) {
     return std::unexpected(mux_error("writing video", r));
+  }
   return {};
 }
 
@@ -145,10 +151,12 @@ std::expected<void, Error> Muxer::write_audio(const AVPacket& pkt,
     AudioTranscoder& t = *transcoder_;
     auto out = t.push(&pkt);
     if (!out) return std::unexpected(out.error());
-    for (Packet& p : *out)
+    for (Packet& p : *out) {
       if (auto e = write_audio_out(std::move(p), t.out_time_base(), offset_s);
-          !e)
+          !e) {
         return e;
+      }
+    }
     return {};
   }
   return write_audio_out(Packet(av_packet_clone(&pkt)), audio_in_tb_, offset_s);
@@ -160,32 +168,39 @@ std::expected<void, Error> Muxer::write_audio_out(Packet p, AVRational tb,
   const std::int64_t offset = std::llround(offset_s / av_q2d(tb));
   if (p->pts != AV_NOPTS_VALUE) p->pts -= offset;
   if (p->dts != AV_NOPTS_VALUE) p->dts -= offset;
-  if (p->pts != AV_NOPTS_VALUE && p->pts < 0)
+  if (p->pts != AV_NOPTS_VALUE && p->pts < 0) {
     return {};  // before the first video frame
+  }
   av_packet_rescale_ts(p.get(), tb, audio_->time_base);
   p->stream_index = audio_->index;
-  if (int r = av_interleaved_write_frame(oc_, p.get()); r < 0)
+  if (int r = av_interleaved_write_frame(oc_, p.get()); r < 0) {
     return std::unexpected(mux_error("writing audio", r));
+  }
   return {};
 }
 
 std::expected<void, Error> Muxer::finish() {
   if (finished_ || !oc_) return {};
   finished_ = true;
-  if (!header_)
+  if (!header_) {
     return std::unexpected(Error{Stage::mux, "no video was written"});
+  }
   if (transcoder_) {
     AudioTranscoder& t = *transcoder_;
     auto out = t.push(nullptr);
-    if (out)
-      for (Packet& p : *out)
+    if (out) {
+      for (Packet& p : *out) {
         if (auto e = write_audio_out(std::move(p), t.out_time_base(),
                                      audio_offset_s_);
-            !e)
+            !e) {
           return e;
+        }
+      }
+    }
   }
-  if (int r = av_write_trailer(oc_); r < 0)
+  if (int r = av_write_trailer(oc_); r < 0) {
     return std::unexpected(mux_error("trailer", r));
+  }
   return {};
 }
 

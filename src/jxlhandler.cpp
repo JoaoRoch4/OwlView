@@ -68,8 +68,10 @@ bool JxlHandler::open() const {
 QSize JxlHandler::shownSize() const {
   // Orientations 5 to 8 turn the picture a quarter.
   return info_.orientation > JXL_ORIENT_FLIP_VERTICAL
-             ? QSize(int(info_.ysize), int(info_.xsize))
-             : QSize(int(info_.xsize), int(info_.ysize));
+             ? QSize(static_cast<int>(info_.ysize),
+                     static_cast<int>(info_.xsize))
+             : QSize(static_cast<int>(info_.xsize),
+                     static_cast<int>(info_.ysize));
 }
 
 bool JxlHandler::decodeFrame(QImage* image) {
@@ -82,9 +84,9 @@ bool JxlHandler::decodeFrame(QImage* image) {
         JxlFrameHeader header{};
         if (JxlDecoderGetFrameHeader(decoder_, &header) == JXL_DEC_SUCCESS &&
             info_.have_animation && info_.animation.tps_numerator > 0) {
-          delay_ms_ = int(uint64_t(header.duration) * 1000 *
-                          info_.animation.tps_denominator /
-                          info_.animation.tps_numerator);
+          delay_ms_ = static_cast<int>(static_cast<uint64_t>(header.duration) *
+                                       1000 * info_.animation.tps_denominator /
+                                       info_.animation.tps_numerator);
         }
         break;
       }
@@ -95,7 +97,7 @@ bool JxlHandler::decodeFrame(QImage* image) {
         if (frame.isNull() ||
             JxlDecoderImageOutBufferSize(decoder_, &format, &needed) !=
                 JXL_DEC_SUCCESS ||
-            needed > size_t(frame.sizeInBytes()) ||
+            needed > static_cast<size_t>(frame.sizeInBytes()) ||
             JxlDecoderSetImageOutBuffer(decoder_, &format, frame.bits(),
                                         needed) != JXL_DEC_SUCCESS) {
           failed_ = true;
@@ -125,7 +127,7 @@ QVariant JxlHandler::option(ImageOption option) const {
     case Size:
       return shownSize();
     case Animation:
-      return bool(info_.have_animation);
+      return static_cast<bool>(info_.have_animation);
     default:
       return QVariant();
   }
@@ -149,8 +151,9 @@ int JxlHandler::nextImageDelay() const { return delay_ms_; }
 int JxlHandler::loopCount() const {
   if (!open() || !info_.have_animation) return 0;
   // num_loops plays in all, 0 for forever; Qt counts the repeats.
-  return info_.animation.num_loops == 0 ? -1
-                                        : int(info_.animation.num_loops) - 1;
+  return info_.animation.num_loops == 0
+             ? -1
+             : static_cast<int>(info_.animation.num_loops) - 1;
 }
 
 bool JxlHandler::jumpToNextImage() {

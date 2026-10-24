@@ -98,7 +98,8 @@ void StateFile::write() {
       return;
     }
     qInfo("state: %s, %lld KB (snapshot %lld ms, written %lld ms, off the GUI)",
-          qPrintable(QDir(path).dirName()), qint64(json.size() / 1024),
-          snapshot_ms, clock.elapsed());
+          qPrintable(QDir(path).dirName()),
+          static_cast<qint64>(json.size() / 1024), snapshot_ms,
+          clock.elapsed());
   });
 }

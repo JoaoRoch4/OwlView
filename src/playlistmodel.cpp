@@ -18,6 +18,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <optional>
+#include <ranges>
 #include <rfl/json.hpp>
 #include <string>
 #include <utility>
@@ -91,7 +92,7 @@ PlaylistModel::PlaylistModel(QObject* parent)
   state_.setSnapshot([this] {
     SavedPlaylist state;
     state.current = current_;
-    state.entries.reserve(size_t(entries_.size()));
+    state.entries.reserve(static_cast<size_t>(entries_.size()));
     for (const Entry& entry : std::as_const(entries_)) {
       SavedEntry item;
       item.source = entry.source.toString(QUrl::FullyEncoded).toStdString();
@@ -202,8 +203,8 @@ int PlaylistModel::insertAfterCurrent(const QUrl& source) {
 
 void PlaylistModel::insertAfterCurrent(const QList<QUrl>& sources) {
   // Each goes right after the current entry: the last first keeps the order.
-  for (auto it = sources.crbegin(); it != sources.crend(); ++it) {
-    insertAfterCurrent(*it);
+  for (const auto& source : std::ranges::reverse_view(sources)) {
+    insertAfterCurrent(source);
   }
 }
 
@@ -350,7 +351,7 @@ void PlaylistModel::reordered(const QUrl& current) {
     const auto it = std::find_if(
         entries_.cbegin(), entries_.cend(),
         [&](const Entry& entry) { return entry.source == current; });
-    current_ = int(it - entries_.cbegin());
+    current_ = static_cast<int>(it - entries_.cbegin());
     emit currentIndexChanged();
   }
   save();

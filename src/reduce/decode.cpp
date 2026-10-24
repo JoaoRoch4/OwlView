@@ -14,10 +14,11 @@ Error decode_error(int err) { return Error{Stage::decode, av_error_text(err)}; }
 std::expected<Decoder, Error> Decoder::open(const AVCodecParameters* par,
                                             int threads) {
   const AVCodec* codec = avcodec_find_decoder(par->codec_id);
-  if (!codec)
+  if (!codec) {
     return std::unexpected(Error{
         Stage::decode,
         "no decoder for " + std::string(avcodec_get_name(par->codec_id))});
+  }
   Decoder d;
   d.ctx_.reset(avcodec_alloc_context3(codec));
   int r = avcodec_parameters_to_context(d.ctx_.get(), par);
@@ -47,11 +48,13 @@ std::expected<std::vector<Frame>, Error> Decoder::decode(const AVPacket* pkt) {
     r = avcodec_send_packet(ctx_.get(), pkt);
   }
   // A corrupt packet is skipped: the decoder conceals it, the job goes on.
-  if (r < 0 && r != AVERROR_EOF && r != AVERROR_INVALIDDATA)
+  if (r < 0 && r != AVERROR_EOF && r != AVERROR_INVALIDDATA) {
     return std::unexpected(decode_error(r));
+  }
   r = receive();
-  if (r < 0 && r != AVERROR_INVALIDDATA)
+  if (r < 0 && r != AVERROR_INVALIDDATA) {
     return std::unexpected(decode_error(r));
+  }
   return out;
 }
 

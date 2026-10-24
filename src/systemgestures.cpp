@@ -16,9 +16,9 @@ void SystemGestures::excludeSideBands(qreal top, qreal height, qreal width) {
   if (QNativeInterface::QAndroidApplication::sdkVersion() < 29) return;
   // The view wants pixels.
   const qreal ratio = qGuiApp->primaryScreen()->devicePixelRatio();
-  const jint y = jint(top * ratio);
-  const jint bottom = jint((top + height) * ratio);
-  const jint edge = jint(width * ratio);
+  const jint y = static_cast<jint>(top * ratio);
+  const jint bottom = static_cast<jint>((top + height) * ratio);
+  const jint edge = static_cast<jint>(width * ratio);
   QNativeInterface::QAndroidApplication::runOnAndroidMainThread([y, bottom,
                                                                  edge] {
     QJniEnvironment env;
@@ -30,9 +30,9 @@ void SystemGestures::excludeSideBands(qreal top, qreal height, qreal width) {
     if (!view.isValid()) return;
     const jint view_width = view.callMethod<jint>("getWidth");
     QJniObject rects("java/util/ArrayList");
-    for (const jint left : {jint(0), jint(view_width - edge)}) {
+    for (const jint left : {static_cast<jint>(0), (view_width - edge)}) {
       const QJniObject rect("android/graphics/Rect", "(IIII)V", left, y,
-                            jint(left + edge), bottom);
+                            (left + edge), bottom);
       rects.callMethod<jboolean>("add", "(Ljava/lang/Object;)Z", rect.object());
     }
     view.callMethod<void>("setSystemGestureExclusionRects",

@@ -24,8 +24,9 @@ struct Body {
 size_t append(char* data, size_t size, size_t count, void* user) {
   auto* body = static_cast<Body*>(user);
   const size_t length = size * count;
-  if (body->bytes.size() + qint64(length) > body->limit) return 0;  // Stop.
-  body->bytes.append(data, qsizetype(length));
+  if (body->bytes.size() + static_cast<qint64>(length) > body->limit)
+    return 0;  // Stop.
+  body->bytes.append(data, static_cast<qsizetype>(length));
   return length;
 }
 
@@ -91,16 +92,17 @@ QImage decodeWebp(const QByteArray& data) {
   // libwebp takes the bytes as uint8_t.
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
   const auto* bytes = reinterpret_cast<const uint8_t*>(data.constData());
-  const auto size = size_t(data.size());
+  const auto size = static_cast<size_t>(data.size());
   int width = 0;
   int height = 0;
   if (!WebPGetInfo(bytes, size, &width, &height) || width <= 0 || height <= 0) {
     return QImage();
   }
   QImage image(width, height, QImage::Format_RGBA8888);
-  if (image.isNull() || !WebPDecodeRGBAInto(bytes, size, image.bits(),
-                                            size_t(image.sizeInBytes()),
-                                            int(image.bytesPerLine()))) {
+  if (image.isNull() ||
+      !WebPDecodeRGBAInto(bytes, size, image.bits(),
+                          static_cast<size_t>(image.sizeInBytes()),
+                          static_cast<int>(image.bytesPerLine()))) {
     return QImage();
   }
   return image;

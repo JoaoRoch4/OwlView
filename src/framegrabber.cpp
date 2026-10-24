@@ -76,7 +76,7 @@ double FrameGrabber::frameRate() const {
   const QJniObject value = retriever_.callObjectMethod(
       "extractMetadata", "(I)Ljava/lang/String;", kKeyVideoFrameCount);
   if (env.checkAndClearExceptions() || !value.isValid()) return 0;
-  return value.toString().toDouble() * 1000 / double(duration_ms_);
+  return value.toString().toDouble() * 1000 / static_cast<double>(duration_ms_);
 }
 
 QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
@@ -84,7 +84,8 @@ QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
   QJniEnvironment env;
   QJniObject bitmap = retriever_.callObjectMethod(
       "getScaledFrameAtTime", "(JIII)Landroid/graphics/Bitmap;",
-      jlong(at_ms * 1000), kOptionClosestSync, jint(max_side), jint(max_side));
+      static_cast<jlong>(at_ms * 1000), kOptionClosestSync,
+      static_cast<jint>(max_side), static_cast<jint>(max_side));
   if (env.checkAndClearExceptions() || !bitmap.isValid()) return QImage();
   // ARGB_8888 is RGBA in memory, premultiplied; anything else is copied to
   // it first.
@@ -96,7 +97,7 @@ QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
   if (!config.isValid() || !env->IsSameObject(config.object(), argb.object())) {
     QJniObject copy = bitmap.callObjectMethod(
         "copy", "(Landroid/graphics/Bitmap$Config;Z)Landroid/graphics/Bitmap;",
-        argb.object(), jboolean(false));
+        argb.object(), static_cast<jboolean>(false));
     bitmap.callMethod<void>("recycle");
     if (env.checkAndClearExceptions() || !copy.isValid()) return QImage();
     bitmap = copy;
@@ -105,8 +106,8 @@ QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
                bitmap.callMethod<jint>("getHeight"),
                QImage::Format_RGBA8888_Premultiplied);
   if (!image.isNull()) {
-    jobject buffer =
-        env->NewDirectByteBuffer(image.bits(), jlong(image.sizeInBytes()));
+    jobject buffer = env->NewDirectByteBuffer(
+        image.bits(), static_cast<jlong>(image.sizeInBytes()));
     bitmap.callMethod<void>("copyPixelsToBuffer", "(Ljava/nio/Buffer;)V",
                             buffer);
     env->DeleteLocalRef(buffer);
@@ -144,7 +145,8 @@ bool FrameGrabber::writeFrame(qint64 at_ms, const QString& file, int width,
   QJniEnvironment env;
   QJniObject bitmap = retriever_.callObjectMethod(
       "getScaledFrameAtTime", "(JIII)Landroid/graphics/Bitmap;",
-      jlong(at_ms * 1000), kOptionClosestSync, jint(width), jint(height));
+      static_cast<jlong>(at_ms * 1000), kOptionClosestSync,
+      static_cast<jint>(width), static_cast<jint>(height));
   if (env.checkAndClearExceptions() || !bitmap.isValid()) return false;
 
   bool written = false;

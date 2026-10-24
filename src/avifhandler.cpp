@@ -62,14 +62,15 @@ bool AvifHandler::read(QImage* image) {
   }
   ++current_;
   const avifImage* frame = decoder_->image;
-  QImage result(int(frame->width), int(frame->height), QImage::Format_RGBA8888);
+  QImage result(static_cast<int>(frame->width), static_cast<int>(frame->height),
+                QImage::Format_RGBA8888);
   if (result.isNull()) return false;
   avifRGBImage rgb;
   avifRGBImageSetDefaults(&rgb, frame);
   rgb.format = AVIF_RGB_FORMAT_RGBA;
   rgb.depth = 8;
   rgb.pixels = result.bits();
-  rgb.rowBytes = uint32_t(result.bytesPerLine());
+  rgb.rowBytes = static_cast<uint32_t>(result.bytesPerLine());
   if (avifImageYUVToRGB(frame, &rgb) != AVIF_RESULT_OK) return false;
   *image = result;
   return true;
@@ -79,7 +80,8 @@ QVariant AvifHandler::option(ImageOption option) const {
   if (!open()) return QVariant();
   switch (option) {
     case Size:
-      return QSize(int(decoder_->image->width), int(decoder_->image->height));
+      return QSize(static_cast<int>(decoder_->image->width),
+                   static_cast<int>(decoder_->image->height));
     case Animation:
       return decoder_->imageCount > 1;
     default:
@@ -99,7 +101,7 @@ int AvifHandler::currentImageNumber() const { return current_; }
 
 int AvifHandler::nextImageDelay() const {
   if (!decoder_) return 0;
-  return int(std::lround(decoder_->imageTiming.duration * 1000));
+  return static_cast<int>(std::lround(decoder_->imageTiming.duration * 1000));
 }
 
 int AvifHandler::loopCount() const {

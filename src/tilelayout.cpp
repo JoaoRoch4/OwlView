@@ -66,8 +66,10 @@ QHash<int, QByteArray> TileLayout::roleNames() const {
 
 void TileLayout::setModel(QAbstractItemModel* model) {
   if (model == model_) return;
-  for (const QMetaObject::Connection& connection : std::as_const(connections_))
+  for (const QMetaObject::Connection& connection :
+       std::as_const(connections_)) {
     disconnect(connection);
+  }
   connections_.clear();
   beginResetModel();
   clearRows();
@@ -75,8 +77,9 @@ void TileLayout::setModel(QAbstractItemModel* model) {
   source_roles_.clear();
   if (model_) {
     const QHash<int, QByteArray> names = model_->roleNames();
-    for (auto it = names.cbegin(); it != names.cend(); ++it)
+    for (auto it = names.cbegin(); it != names.cend(); ++it) {
       source_roles_.insert(it.value(), it.key());
+    }
     const auto from_first = [this](const QModelIndex&, int first) {
       sourceMoved(first);
     };
@@ -143,7 +146,8 @@ void TileLayout::setIndent(qreal indent) {
 void TileLayout::setMode(ViewMode mode) {
   if (mode == mode_) return;
   mode_ = mode;
-  if (!settings_key_.isEmpty()) settings_.setValue(settings_key_, int(mode_));
+  if (!settings_key_.isEmpty())
+    settings_.setValue(settings_key_, static_cast<int>(mode_));
   emit modeChanged();
   layout_timer_.start(0);
 }
@@ -152,8 +156,10 @@ void TileLayout::setSettingsKey(const QString& key) {
   if (key == settings_key_) return;
   settings_key_ = key;
   if (!settings_key_.isEmpty()) {
-    const int saved = settings_.value(settings_key_, int(mode_)).toInt();
-    mode_ = ViewMode(std::clamp(saved, int(Large), int(List)));
+    const int saved =
+        settings_.value(settings_key_, static_cast<int>(mode_)).toInt();
+    mode_ = ViewMode(
+        std::clamp(saved, static_cast<int>(Large), static_cast<int>(List)));
     layout_timer_.start(0);
   }
   emit modeChanged();
@@ -181,8 +187,8 @@ int TileLayout::rowOf(int source_row) const {
       [](int row, const Spec& spec) { return row < spec.first; });
   if (after == specs_.cbegin()) return -1;
   const auto spec = after - 1;
-  return source_row < spec->first + int(spec->widths.size())
-             ? int(spec - specs_.cbegin())
+  return source_row < spec->first + static_cast<int>(spec->widths.size())
+             ? static_cast<int>(spec - specs_.cbegin())
              : -1;
 }
 
@@ -281,7 +287,7 @@ void TileLayout::relayout() {
   // The rows alike before the first change stay, with their delegates; so do
   // those alike at the end when no item moved (only shapes changed).
   const auto clean = [dirty_from](const Spec& spec) {
-    return spec.first + int(spec.widths.size()) <= dirty_from;
+    return spec.first + static_cast<int>(spec.widths.size()) <= dirty_from;
   };
   std::size_t head = 0;
   while (head < specs_.size() && head < next.size() &&
@@ -299,20 +305,26 @@ void TileLayout::relayout() {
   const std::size_t new_end = next.size() - tail;
   if (head == old_end && head == new_end) return;
   if (head < old_end) {
-    beginRemoveRows(QModelIndex(), int(head), int(old_end) - 1);
+    beginRemoveRows(QModelIndex(), static_cast<int>(head),
+                    static_cast<int>(old_end) - 1);
     for (std::size_t row = head; row < old_end; ++row) {
-      rows_[qsizetype(row)]->deleteLater();  // QML may hold it a while.
+      rows_[static_cast<qsizetype>(row)]
+          ->deleteLater();  // QML may hold it a while.
     }
-    rows_.remove(qsizetype(head), qsizetype(old_end - head));
-    specs_.erase(specs_.begin() + std::ptrdiff_t(head),
-                 specs_.begin() + std::ptrdiff_t(old_end));
+    rows_.remove(static_cast<qsizetype>(head),
+                 static_cast<qsizetype>(old_end - head));
+    specs_.erase(specs_.begin() + static_cast<std::ptrdiff_t>(head),
+                 specs_.begin() + static_cast<std::ptrdiff_t>(old_end));
     endRemoveRows();
   }
   if (head < new_end) {
-    beginInsertRows(QModelIndex(), int(head), int(new_end) - 1);
+    beginInsertRows(QModelIndex(), static_cast<int>(head),
+                    static_cast<int>(new_end) - 1);
     for (std::size_t row = head; row < new_end; ++row) {
-      rows_.insert(qsizetype(row), new TileRow(model_, next[row], this));
-      specs_.insert(specs_.begin() + std::ptrdiff_t(row), std::move(next[row]));
+      rows_.insert(static_cast<qsizetype>(row),
+                   new TileRow(model_, next[row], this));
+      specs_.insert(specs_.begin() + static_cast<std::ptrdiff_t>(row),
+                    std::move(next[row]));
     }
     endInsertRows();
   }
@@ -339,8 +351,9 @@ void TileLayout::sourceDataChanged(const QModelIndex& top_left,
                                 return source_row < tiles->first();
                               });
   if (row != rows_.cbegin()) --row;
-  for (; row != rows_.cend() && (*row)->first() <= last; ++row)
+  for (; row != rows_.cend() && (*row)->first() <= last; ++row) {
     (*row)->sourceChanged(first, last, roles);
+  }
 }
 
 void TileLayout::clearRows() {
