@@ -74,7 +74,7 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 - [x] **Baixar com o yt-dlp** (fase 2, 2026-10-16/17): aba Downloads, HD, serviço, lista salva (teste acima).
 - [x] **Miniatura de links** (2026-10-18): a `thumbnail` do yt-dlp baixada pelo libcurl (`imagefetch`) e guardada pelo `ThumbService` (teste acima).
 - [x] **Liberar os Firefox** (2026-10-17).
-- [ ] **Aba Info para imagens:** com uma imagem aberta ela diz "Nothing playing"; mostrar nome, formato, resolução e tamanho (`MediaInfo` olha só o player).
+- [x] **Aba Info para imagens:** com uma imagem aberta ela dizia "Nothing playing"; mostrar nome, formato, resolução e tamanho (`MediaInfo` olhava só o player). *(Feito em 2026-10-24, Tarefa 10: `imageSections`, com pasta, orientação EXIF e animada; falta conferir no celular com uma foto tirada em pé e um GIF.)*
 - [ ] **Tocar numa imagem animada** (GIF/WebP) pausar e continuar a animação; hoje o toque só mostra os controles.
 - [ ] **YouTube em HD:** hoje vem 360p (formato 18, o único com vídeo e áudio juntos). O FFmpeg próprio já tem DASH (libxml2), então um manifesto DASH local juntando vídeo e áudio pode funcionar agora; as outras opções são uma playlist HLS local ou o libmpv (sugestão do usuário).
 - [ ] **Resolver mais rápido:** 29,5 s por link. Ver onde vai o tempo (Python subindo, YouTube, desafios de JavaScript no QuickJS) e se `--extractor-args` ou outro cliente do YouTube ajudam.

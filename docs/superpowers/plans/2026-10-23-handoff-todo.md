@@ -256,20 +256,20 @@ void notOfferingSkipsTheReducePrompt();  // offerReduce false → ReduceManager:
 ### Task 10: Info para imagens e o novo cartão Info
 
 **Files:**
-- Modify: `src/mediainfo.h/.cpp` (seções quando `PlayerSession::image` não está vazia), `MediaPlayer/SettingsInfo.qml` (geometria do README §6), `MediaPlayer/MetadataInfo.qml` ("Copy all", "Copied", rótulo 36%), `tests/tst_mediainfo_image.cpp` (novo)
+- Modify: `src/mediainfo.h/.cpp` (seções quando `PlayerSession::image` não está vazia) (feito com `imageSections()` livre em `src/imageinfo.{h,cpp}`, sem Qt Multimedia, para o teste de host; a seção Rendering continua vindo do `MediaInfo`, que tem a janela; teste em `tests/tst_imageinfo.cpp`), `MediaPlayer/SettingsInfo.qml` (geometria do README §6), `MediaPlayer/MetadataInfo.qml` ("Copy all", "Copied", rótulo 36%), `tests/tst_mediainfo_image.cpp` (novo)
 
 **Interfaces:**
 - Produces: `static QVariantList MediaInfo::imageSections(const QUrl& image, bool animated)` com as seções `File` (Name, Format, Size, Folder), `Picture` (Resolution, Orientation, Animated) e `Rendering`.
 
-- [ ] **Step 1: Testes que falham** (PNG 640×480 gerado no `QTemporaryDir`)
+- [x] **Step 1: Testes que falham** (PNG 640×480 gerado no `QTemporaryDir`)
 
 ```cpp
 void imageSectionsNameTheFileAndPicture(); // títulos "File", "Picture", "Rendering"; Resolution "640 × 480"; Animated "No"; Format "PNG"
 void exifRotatedPhotoSaysAsTaken();         // JPEG com Orientation 6 → Orientation "As taken (EXIF)", Resolution com a largura e a altura já viradas
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
-- [ ] **Step 3: Implementar**; cartão Info com fundo `rgba(18,18,23,0.72)`, abaixo dos controles na ordem z, título `Info`, "Copied" por 1,5 s, "Copy all" 36 dp raio 18, tocar numa linha copia.
+- [x] **Step 2: Rodar e ver falhar**
+- [x] **Step 3: Implementar**; cartão Info com fundo `rgba(18,18,23,0.72)`, abaixo dos controles na ordem z, título `Info`, "Copied" por 1,5 s, "Copy all" 36 dp raio 18, tocar numa linha copia.
 - [ ] **Step 4: Rodar e ver passar; qmllint; print no Xvfb com uma foto e com um vídeo**
 - [ ] **Step 5: Commit, push, run verde, item "Aba Info para imagens" marcado**
 

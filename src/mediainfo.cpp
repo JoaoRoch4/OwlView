@@ -15,6 +15,8 @@
 #include <QVideoSink>
 #include <utility>
 
+#include "filebrowser.h"
+#include "imageinfo.h"
 #include "playlistmodel.h"
 
 #ifdef Q_OS_ANDROID
@@ -146,9 +148,27 @@ void MediaInfo::setWindow(QQuickWindow* window) {
   refresh();
 }
 
+void MediaInfo::setImage(const QUrl& image) {
+  if (image == image_) return;
+  image_ = image;
+  emit imageChanged();
+  refresh();
+}
+
+void MediaInfo::setImageAnimated(bool animated) {
+  if (animated == image_animated_) return;
+  image_animated_ = animated;
+  emit imageChanged();
+  refresh();
+}
+
 void MediaInfo::refresh() {
   QVariantList sections;
-  if (player_ && !player_->source().isEmpty()) {
+  if (!image_.isEmpty()) {
+    // A picture: the player is empty meanwhile (PlayerSession::showImage).
+    sections =
+        imageSections(image_, image_animated_, FileBrowser::storagePath());
+  } else if (player_ && !player_->source().isEmpty()) {
     const QUrl source = player_->source();
     const QMediaMetaData meta = player_->metaData();
 

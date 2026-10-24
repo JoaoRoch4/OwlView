@@ -306,6 +306,8 @@ ApplicationWindow {
 
         player: mediaPlayer
         window: root
+        image: session.image
+        imageAnimated: session.imageAnimated
     }
 
     MediaPlayer {

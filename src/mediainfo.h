@@ -13,13 +13,15 @@
 #include <QPointer>
 #include <QQuickWindow>
 #include <QString>
+#include <QUrl>
 #include <QVariantList>
 
 // What is playing and how, for the info tab, as sections of label/value
 // rows ([{title, rows: [{label, value}]}]), already worded: the file, its
 // tags, the video and audio streams, which decoder is at work (hardware
 // MediaCodec, with the Android component's name, or FFmpeg in software, told
-// by the frames' format) and the renderer's graphics API. QML only shows it.
+// by the frames' format) and the renderer's graphics API; for a picture on
+// show, its file and picture (imageSections) instead. QML only shows it.
 class MediaInfo : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -28,6 +30,11 @@ class MediaInfo : public QObject {
   Q_PROPERTY(
       QQuickWindow* window READ window WRITE setWindow NOTIFY windowChanged)
   Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged)
+  // The picture on show in the video's place (PlayerSession::image), if any:
+  // its sections instead of the player's (imageSections).
+  Q_PROPERTY(QUrl image READ image WRITE setImage NOTIFY imageChanged)
+  Q_PROPERTY(bool imageAnimated READ imageAnimated WRITE setImageAnimated NOTIFY
+                 imageChanged)
 
  public:
   explicit MediaInfo(QObject* parent = nullptr);
@@ -37,6 +44,10 @@ class MediaInfo : public QObject {
   QQuickWindow* window() const { return window_; }
   void setWindow(QQuickWindow* window);
   QVariantList sections() const { return sections_; }
+  QUrl image() const { return image_; }
+  void setImage(const QUrl& image);
+  bool imageAnimated() const { return image_animated_; }
+  void setImageAnimated(bool animated);
 
   // Reads everything again; the renderer's details exist once the window
   // has drawn.
@@ -46,6 +57,7 @@ class MediaInfo : public QObject {
   void playerChanged();
   void windowChanged();
   void sectionsChanged();
+  void imageChanged();
 
  private:
   enum class Decoding { kUnknown, kHardware, kSoftware };
@@ -58,6 +70,8 @@ class MediaInfo : public QObject {
   QList<QMetaObject::Connection> player_connections_;
   QMetaObject::Connection frame_connection_;
   QVariantList sections_;
+  QUrl image_;
+  bool image_animated_ = false;
   Decoding decoding_ = Decoding::kUnknown;
   QString frame_format_;              // The first frame's pixel format.
   QHash<QString, QString> decoders_;  // Android's hardware decoder by MIME.

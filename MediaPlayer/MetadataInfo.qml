@@ -54,6 +54,12 @@ Item {
                     color: "#aaaaaa"
                     font.pixelSize: 14
 
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: 200
+                        }
+                    }
+
                     Timer {
                         id: copiedTimer
 
@@ -62,13 +68,31 @@ Item {
                     }
                 }
 
-                Button {
-                    text: qsTr("Copy all")
-                    flat: true
-                    Material.foreground: "white"
+                AbstractButton {
+                    id: copyAll
+
+                    implicitWidth: copyLabel.implicitWidth + 24
+                    implicitHeight: 36
+                    Accessible.name: qsTr("Copy all")
                     onClicked: {
                         Clipboard.setSections(root.sections)
                         copied.show()
+                    }
+
+                    background: Rectangle {
+                        radius: 18
+                        color: copyAll.down ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                    }
+
+                    contentItem: Label {
+                        id: copyLabel
+
+                        text: qsTr("Copy all")
+                        color: "white"
+                        font.pixelSize: 14
+                        font.weight: Font.Medium
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
                     }
                 }
             }
@@ -123,7 +147,8 @@ Item {
                                 text: line.modelData.value
                                 color: "white"
                                 font.pixelSize: 15
-                                wrapMode: Text.Wrap
+                                // Paths and codecs have long words.
+                                wrapMode: Text.WrapAnywhere
                             }
                         }
                     }
