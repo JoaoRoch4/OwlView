@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QByteArray>
 #include <QDir>
 #include <QFile>
+#include <QList>
 #include <QStandardPaths>
 #include <QTest>
 #include <QUrl>
@@ -51,6 +53,115 @@ class TestPositionBook : public QObject {
     const PositionBook book;
     QCOMPARE(book.at(key("a.mp4")), 61'000);
     QCOMPARE(book.at(key("b.mp4")), 0);
+    // No time was kept then: it reads as 0, the oldest.
+    const QList<Resumable> resumable = book.resumable(10);
+    QCOMPARE(resumable.size(), 1);
+    QCOMPARE(resumable.at(0).source, media("a.mp4"));
+    QCOMPARE(resumable.at(0).position_ms, 61'000);
+    QCOMPARE(resumable.at(0).at, 0);
+    QCOMPARE(resumable.at(0).duration_ms, 0);
+  }
+
+  // Written again in the new format, the old file's positions stay.
+  void theOldFormatIsWrittenAnewNotSetAside() {
+    {
+      QFile file(dataPath(QStringLiteral("positions.json")));
+      QVERIFY(file.open(QIODevice::WriteOnly));
+      file.write("{\"file:///m/a.mp4\":61000}");
+    }
+    {
+      PositionBook book;
+      book.setClockForTesting([] { return qint64{500}; });
+      book.note(key("b.mp4"), 50'000, kLength);
+    }
+    QVERIFY(!QFile::exists(dataPath(QStringLiteral("positions.json.bad"))));
+    const PositionBook book;
+    QCOMPARE(book.at(key("a.mp4")), 61'000);
+    QCOMPARE(book.at(key("b.mp4")), 50'000);
+    QCOMPARE(book.resumable(1).at(0).at, 500);
+  }
+
+  // Opened and closed with no change, the old file is on the disk anew.
+  void theOldFormatAloneIsRewritten() {
+    const QString path = dataPath(QStringLiteral("positions.json"));
+    {
+      QFile file(path);
+      QVERIFY(file.open(QIODevice::WriteOnly));
+      file.write("{\"file:///m/a.mp4\":61000}");
+    }
+    {
+      const PositionBook book;
+    }
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::ReadOnly));
+    const QByteArray json = file.readAll();
+    QVERIFY2(json.contains("\"ms\":61000"), json.constData());
+    QVERIFY(!QFile::exists(path + QStringLiteral(".bad")));
+  }
+
+  void unreadableFileIsSetAside() {
+    {
+      QFile file(dataPath(QStringLiteral("positions.json")));
+      QVERIFY(file.open(QIODevice::WriteOnly));
+      file.write("[not json");
+    }
+    const PositionBook book;
+    QCOMPARE(book.resumable(10).size(), 0);
+    QVERIFY(QFile::exists(dataPath(QStringLiteral("positions.json.bad"))));
+  }
+
+  void resumableIsNewestFirst() {
+    PositionBook book;
+    qint64 now = 100;
+    book.setClockForTesting([&now] { return now; });
+    book.note(key("a.mp4"), 50'000, kLength);
+    now = 300;
+    book.note(key("b.mp4"), 60'000, kLength);
+    now = 200;
+    book.note(key("c.mp4"), 70'000, kLength);
+    const QList<Resumable> resumable = book.resumable(10);
+    QCOMPARE(resumable.size(), 3);
+    QCOMPARE(resumable.at(0).source, media("b.mp4"));
+    QCOMPARE(resumable.at(1).source, media("c.mp4"));
+    QCOMPARE(resumable.at(2).source, media("a.mp4"));
+    QCOMPARE(resumable.at(0).at, 300);
+    QCOMPARE(resumable.at(0).duration_ms, kLength);
+  }
+
+  void resumableHonoursTheLimit() {
+    PositionBook book;
+    qint64 now = 0;
+    book.setClockForTesting([&now] { return now; });
+    for (int i = 0; i < 30; ++i) {
+      now = i;
+      book.note(PositionBook::keyOf(
+                    QUrl::fromLocalFile(QStringLiteral("/m/%1.mp4").arg(i))),
+                50'000, kLength);
+    }
+    const QList<Resumable> resumable = book.resumable(20);
+    QCOMPARE(resumable.size(), 20);
+    QCOMPARE(resumable.at(0).at, 29);  // The newest kept.
+    QCOMPARE(resumable.at(19).at, 10);
+  }
+
+  // The time and the length survive a restart and a rename.
+  void timeAndLengthAreKept() {
+    {
+      PositionBook book;
+      qint64 now = 1234;
+      book.setClockForTesting([&now] { return now; });
+      book.note(key("x/a.mp4"), 50'000, kLength);
+      now = 9999;  // A move that stamped the time again would show it.
+      book.move(QUrl::fromLocalFile(QStringLiteral("/m/x")),
+                QUrl::fromLocalFile(QStringLiteral("/m/y")));
+    }
+    const PositionBook book;
+    const QList<Resumable> resumable = book.resumable(10);
+    QCOMPARE(resumable.size(), 1);
+    QCOMPARE(resumable.at(0).source, media("y/a.mp4"));
+    QCOMPARE(resumable.at(0).position_ms, 50'000);
+    QCOMPARE(resumable.at(0).at, 1234);
+    QCOMPARE(resumable.at(0).duration_ms, kLength);
   }
 
   void notesOnlyBetweenTheStartAndTheEnd() {

@@ -126,12 +126,12 @@ void deletingAFileForgetsItEverywhere();          // fileRemoved(a) → a sai de
 ### Task 4: Posições com a hora em que foram salvas
 
 **Files:**
-- Modify: `src/playersession.h/.cpp`, `tests/tst_playersession_positions.cpp`
+- Modify: `src/playersession.h/.cpp`, `tests/tst_playersession_positions.cpp` (feito em `src/positionbook.{h,cpp}`, com o repasse `PlayerSession::resumable`, testado em `tests/tst_positionbook.cpp`; `Resumable` também guarda `duration_ms`, para o progresso e o "left" da Tarefa 6)
 
 **Interfaces:**
 - Produces: `positions.json` como `std::map<std::string, SavedPosition>` com `struct SavedPosition {int64_t ms = 0; int64_t at = 0;}` (`at` em segundos desde 1970); `struct Resumable {QUrl source; qint64 position_ms; qint64 at;}`; `QList<Resumable> PlayerSession::resumable(int limit) const` (mais recentes primeiro).
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 ```cpp
 void readsTheOldPositionsFormat();   // {"file:///m/a.mp4": 61000} → resumable(10) tem a com 61000 ms e at == 0
@@ -139,10 +139,10 @@ void resumableIsNewestFirst();       // notas em a (at 100), b (at 300), c (at 2
 void resumableHonoursTheLimit();     // 30 posições, resumable(20).size() == 20
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
-- [ ] **Step 3: Implementar** (ler o formato novo; se falhar, o antigo; gravar sempre o novo).
-- [ ] **Step 4: Rodar e ver passar**
-- [ ] **Step 5: Commit, push, run verde**
+- [x] **Step 2: Rodar e ver falhar**
+- [x] **Step 3: Implementar** (ler o formato novo; se falhar, o antigo; gravar sempre o novo).
+- [x] **Step 4: Rodar e ver passar**
+- [x] **Step 5: Commit, push, run verde**
 
 ### Task 5: `MediaIndex`, as mídias do aparelho numa thread
 

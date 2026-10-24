@@ -4,19 +4,31 @@
 #define POSITIONBOOK_H
 
 #include <QHash>
+#include <QList>
 #include <QObject>
 #include <QSet>
 #include <QString>
 #include <QUrl>
+#include <functional>
+#include <utility>
 
 #include "statefile.h"
 
-// Where each source was left, in ms, by its URL (positions.json through
-// StateFile, written off the GUI thread a second after a change). Only the
-// middle counts: the first 3 s and the last 5 s are the start. PlayerSession
-// notes and reads them; the files follow renames, and a source no playlist
-// holds any more is forgotten (forgetAllBut). Taken out of PlayerSession on
-// 2026-10-24 so it can be tested without a media player.
+// A source left in the middle, for the home screen's "Continue watching".
+struct Resumable {
+  QUrl source;
+  qint64 position_ms = 0;
+  qint64 at = 0;           // When it was noted, in s since 1970; 0 if unknown.
+  qint64 duration_ms = 0;  // 0 when unknown.
+};
+
+// Where each source was left, in ms, by its URL, with when and its length
+// (positions.json through StateFile, written off the GUI thread a second
+// after a change; until 2026-10-24 only the ms, which still reads, with no
+// time). Only the middle counts: the first 3 s and the last 5 s are the
+// start. PlayerSession notes and reads them; the files follow renames, and a
+// source no playlist holds any more is forgotten (forgetAllBut). Taken out of
+// PlayerSession on 2026-10-24 so it can be tested without a media player.
 class PositionBook : public QObject {
   Q_OBJECT
 
@@ -33,7 +45,10 @@ class PositionBook : public QObject {
                           const QString& new_path);
 
   // 0 when none is kept.
-  qint64 at(const QString& key) const { return positions_.value(key, 0); }
+  qint64 at(const QString& key) const { return positions_.value(key).ms; }
+  // The sources left in the middle, the most recently noted first, at most
+  // limit.
+  QList<Resumable> resumable(int limit) const;
   // At position_ms of duration_ms (≤ 0 when unknown); near either end it is
   // forgotten.
   void note(const QString& key, qint64 position_ms, qint64 duration_ms);
@@ -44,8 +59,20 @@ class PositionBook : public QObject {
   // Written now, without waiting (the app leaving the screen).
   void flush() { file_.flush(); }
 
+  // The time note() stamps, in s since 1970 (the system clock by default).
+  void setClockForTesting(std::function<qint64()> now) {
+    now_ = std::move(now);
+  }
+
  private:
-  QHash<QString, qint64> positions_;
+  struct Entry {
+    qint64 ms = 0;
+    qint64 at = 0;
+    qint64 duration_ms = 0;
+  };
+
+  std::function<qint64()> now_;
+  QHash<QString, Entry> positions_;
   // After positions_: its last write reads them.
   StateFile file_;
 };

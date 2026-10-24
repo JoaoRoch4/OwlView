@@ -143,6 +143,10 @@ class PlayerSession : public QObject {
   // entry, it is loaded again, from the copy, at the same position, playing
   // if it was.
   void reloadIfCurrent(const QUrl& source);
+  // The sources left in the middle, newest first (the home screen).
+  QList<Resumable> resumable(int limit) const {
+    return positions_.resumable(limit);
+  }
 
   QUrl currentLink() const;
   QString currentLinkName() const;
