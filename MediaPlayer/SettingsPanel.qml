@@ -23,8 +23,22 @@ Item {
     // The choice whose options show ("" for none).
     property string openChoice
 
-    // The panel's hold times and destinations, in Preferences' order.
+    // The panel's hold times, as Preferences takes them.
     readonly property list<real> holds: [0.4, 0.6, 1.0]
+    readonly property list<string> rateLabels: {
+        const labels = []
+        for (const rate of root.playback.rates)
+            labels.push(root.rateLabel(rate))
+        return labels
+    }
+    // Which of holds is Preferences.holdSeconds (0.6 when none is).
+    readonly property int holdIndex: {
+        for (let i = 0; i < root.holds.length; ++i) {
+            if (Math.abs(root.holds[i] - Preferences.holdSeconds) < 0.01)
+                return i
+        }
+        return 1
+    }
 
     function toggle(choice: string) {
         root.openChoice = root.openChoice === choice ? "" : choice
@@ -101,7 +115,7 @@ Item {
                     SettingsChoice {
                         Layout.fillWidth: true
                         label: qsTr("Speed")
-                        options: root.playback.rates.map(rate => root.rateLabel(rate))
+                        options: root.rateLabels
                         current: root.playback.rateIndex
                         open: root.openChoice === "rate"
                         onToggled: root.toggle("rate")
@@ -148,8 +162,7 @@ Item {
                         Layout.fillWidth: true
                         label: qsTr("Hold to open the item menu")
                         options: [qsTr("0.4 s"), qsTr("0.6 s"), qsTr("1.0 s")]
-                        current: Math.max(0, root.holds.findIndex(
-                                              hold => Math.abs(hold - Preferences.holdSeconds) < 0.01))
+                        current: root.holdIndex
                         open: root.openChoice === "hold"
                         onToggled: root.toggle("hold")
                         onPicked: (index) => {
