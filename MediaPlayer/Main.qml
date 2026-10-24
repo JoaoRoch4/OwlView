@@ -101,9 +101,10 @@ ApplicationWindow {
     }
 
     // An open drawer pauses the video (by a button or a pull from the edge).
-    // Only one that plays: pause() would load a stopped one.
+    // Only one that plays (pause() would load a stopped one), and not music.
     function pauseForDrawer(open: bool) {
-        if (open && mediaPlayer.playbackState === MediaPlayer.PlayingState)
+        if (open && mediaPlayer.hasVideo
+                && mediaPlayer.playbackState === MediaPlayer.PlayingState)
             mediaPlayer.pause()
     }
 
