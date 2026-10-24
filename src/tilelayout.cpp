@@ -4,7 +4,6 @@
 
 #include <QtMath>
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <limits>
 #include <utility>
@@ -13,8 +12,24 @@
 
 namespace {
 
-// Medium and Small scale the justified rows' height.
-constexpr std::array<double, 3> kModeScale{1.0, 0.62, 0.40};
+// Double's justified rows are this much of rowHeight.
+constexpr double kDoubleScale = 0.62;
+// No view shows more pictures side by side.
+constexpr int kMaxPerRow = 2;
+
+// A mode kept by QSettings, of this version or the one before (Small, 2,
+// became Double).
+TileLayout::ViewMode modeOf(int saved) {
+  switch (saved) {
+    case 1:
+    case 2:
+      return TileLayout::Double;
+    case 3:
+      return TileLayout::List;
+    default:
+      return TileLayout::Masonry;
+  }
+}
 // A frame narrower than this has no room for its duration chip.
 constexpr int kDurationMinWidth = 150;
 constexpr double kDefaultAspect = 16.0 / 9.0;
@@ -158,8 +173,7 @@ void TileLayout::setSettingsKey(const QString& key) {
   if (!settings_key_.isEmpty()) {
     const int saved =
         settings_.value(settings_key_, static_cast<int>(mode_)).toInt();
-    mode_ = ViewMode(
-        std::clamp(saved, static_cast<int>(Large), static_cast<int>(List)));
+    mode_ = modeOf(saved);
     layout_timer_.start(0);
   }
   emit modeChanged();
@@ -179,7 +193,9 @@ void TileLayout::setActive(bool active) {
   emit activeChanged();
 }
 
-void TileLayout::nextMode() { setMode(ViewMode((mode_ + 1) % (List + 1))); }
+void TileLayout::nextMode() {
+  setMode(mode_ == Masonry ? Double : mode_ == Double ? List : Masonry);
+}
 
 int TileLayout::rowOf(int source_row) const {
   const auto after = std::upper_bound(
@@ -221,7 +237,7 @@ std::vector<TileLayout::Spec> TileLayout::specs() const {
   if (!model_ || width_ <= 0) return specs;
   const int count = model_->rowCount();
   const double row_height =
-      row_height_ * (mode_ == List ? 1.0 : kModeScale[mode_]);
+      row_height_ * (mode_ == Double ? kDoubleScale : 1.0);
   const auto folder = [this](int row) {
     return sourceValue(row, "isFolder", false).toBool();
   };
@@ -251,7 +267,7 @@ std::vector<TileLayout::Spec> TileLayout::specs() const {
     int end = row;
     while (end < count && !folder(end) && depth(end) == level) ++end;
     const double width = width_ - indent;
-    if (feed_ && mode_ == Large) {
+    if (feed_ && mode_ == Masonry) {
       for (int item = row; item < end; ++item) {
         Spec spec;
         spec.first = item;
@@ -266,7 +282,7 @@ std::vector<TileLayout::Spec> TileLayout::specs() const {
       aspects.reserve(end - row);
       for (int item = row; item < end; ++item) aspects.push_back(aspect(item));
       for (JustifiedRow& justified :
-           justify(aspects, width, row_height, gap_)) {
+           justify(aspects, width, row_height, gap_, kMaxPerRow)) {
         Spec spec;
         spec.first = row + justified.first;
         spec.indent = indent;

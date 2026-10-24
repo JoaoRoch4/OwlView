@@ -9,8 +9,8 @@ import io.qt.filenameprovider
 // picture's shape, sized by TileLayout: its file type in the corner, the
 // length under it, and a dark bar with the name and one button (✕ removes,
 // + adds). In the feed (one across, portrait) the picture is centered in a
-// frame as wide as the list; in the rows the frame is the picture. Small
-// frames (compact) show only the picture, the current one ringed.
+// frame as wide as the list; in the rows the frame is the picture. The
+// current one is ringed.
 //
 // A tap passes on (tapped, or actionClicked on the button). A hold on the
 // picture of a video previews its scenes (SceneThumbnail); a hold on the bar,
@@ -19,7 +19,6 @@ Item {
     id: root
 
     property bool feed: false
-    property bool compact: false
     property url mediaSource
     property url thumbnailUrl
     property real shape: 0
@@ -38,7 +37,6 @@ Item {
 
     readonly property int barHeight: feed ? 40 : 34
     readonly property int actionWidth: feed ? 36 : 32
-    readonly property bool barShown: !compact
 
     signal tapped()
     signal held(real x, real y)
@@ -47,7 +45,7 @@ Item {
     clip: true
 
     function inAction(x: real, y: real): bool {
-        return barShown && actionText !== "" && y >= height - barHeight
+        return actionText !== "" && y >= height - barHeight
                && x >= width - actionWidth
     }
 
@@ -80,7 +78,7 @@ Item {
     ExtBadge {
         id: badge
 
-        visible: root.barShown && root.fileType !== ""
+        visible: root.fileType !== ""
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: 6
@@ -90,7 +88,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.barShown && root.roomForDuration && root.durationText !== ""
+        visible: root.roomForDuration && root.durationText !== ""
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: root.feed ? 46 : 36
@@ -111,7 +109,6 @@ Item {
     }
 
     Rectangle {
-        visible: root.barShown
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -157,9 +154,9 @@ Item {
         }
     }
 
-    // Small: the current frame ringed instead.
+    // The current one, ringed (the handoff of 2026-10-23).
     Rectangle {
-        visible: root.compact && root.current
+        visible: root.current
         anchors.fill: parent
         color: "transparent"
         border.width: 2
@@ -197,7 +194,7 @@ Item {
             const y = point.pressPosition.y
             if (root.inAction(x, y))
                 return
-            const onBar = root.barShown && y >= root.height - root.barHeight
+            const onBar = y >= root.height - root.barHeight
             // On a video's picture the hold shows its scenes.
             if (!onBar && root.previewable && picture.contains(picture.mapFromItem(root, x, y)))
                 return

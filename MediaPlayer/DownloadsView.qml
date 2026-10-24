@@ -20,7 +20,7 @@ ColumnLayout {
     required property DownloadManager downloads
     property bool landscape: false
     // The files tab's view (TileLayout.ViewMode).
-    property int mode: TileLayout.Large
+    property int mode: TileLayout.Masonry
     // The page link playing (PlayerSession.currentLink) and its name; empty
     // when what plays isn't one.
     property url playingLink
@@ -250,8 +250,7 @@ ColumnLayout {
             required property url thumbnail
             required property real aspect
             required property string ext
-            readonly property bool feed: layout.feed && layout.mode === TileLayout.Large
-            readonly property bool compact: layout.mode === TileLayout.Small
+            readonly property bool feed: layout.feed && layout.mode === TileLayout.Masonry
             readonly property int barHeight: feed ? 50 : 40
 
             width: tileWidth
@@ -290,7 +289,7 @@ ColumnLayout {
 
             Image {
                 anchors.centerIn: parent
-                anchors.verticalCenterOffset: tile.compact ? 0 : -tile.barHeight / 2
+                anchors.verticalCenterOffset: -tile.barHeight / 2
                 visible: picture.status !== Image.Ready
                 width: tile.feed ? 48 : 32
                 height: width
@@ -301,7 +300,6 @@ ColumnLayout {
             }
 
             ExtBadge {
-                visible: !tile.compact
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.topMargin: 6
@@ -313,7 +311,6 @@ ColumnLayout {
             Rectangle {
                 id: bar
 
-                visible: !tile.compact
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -392,10 +389,9 @@ ColumnLayout {
                 }
             }
 
-            // Small: nothing but the picture.
             TapHandler {
                 onTapped: (eventPoint) => {
-                    const on = (item) => item.visible && !tile.compact
+                    const on = (item) => item.visible
                         && item.contains(item.mapFromItem(tile, eventPoint.position.x,
                                                           eventPoint.position.y))
                     if (on(removeLabel)) {

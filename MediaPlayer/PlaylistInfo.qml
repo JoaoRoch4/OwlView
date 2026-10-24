@@ -14,8 +14,9 @@ import io.qt.filenameprovider
 // edge in portrait, the whole screen in landscape. One header line (back, the
 // title, loop, search, sort, view, clear, add), the search under it when
 // open, and the entries as frames at their pictures' shape (TileLayout) in
-// the view picked: Large (a feed in portrait, rows in landscape), Medium,
-// Small or List; only List has the ≡ handles that reorder. It shows the C++
+// the view picked: Masonry (a feed in portrait, rows of two at most in
+// landscape), Double row (two side by side) or List; only List has the ≡
+// handles that reorder. It shows the C++
 // playlist (PlaylistModel, filtered by PlaylistSearch) and passes the user's
 // taps on.
 Rectangle {
@@ -285,7 +286,7 @@ Rectangle {
                     }
                 }
 
-                // Large, Medium, Small, List.
+                // Masonry, Double row, List (a hold offers the three).
                 ViewButton {
                     layout: layout
                 }
@@ -358,8 +359,7 @@ Rectangle {
 
                 width: tileWidth
                 height: tileHeight
-                feed: layout.feed && layout.mode === TileLayout.Large
-                compact: layout.mode === TileLayout.Small
+                feed: layout.feed && layout.mode === TileLayout.Masonry
                 mediaSource: source
                 thumbnailUrl: thumbnail
                 shape: aspect

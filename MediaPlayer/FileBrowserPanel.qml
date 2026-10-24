@@ -281,7 +281,7 @@ Rectangle {
                     }
                 }
 
-                // Large, Medium, Small, List: the downloads' too.
+                // Masonry, Double row, List: the downloads' too.
                 ViewButton {
                     layout: layout
                 }
@@ -481,8 +481,7 @@ Rectangle {
 
                     width: tileWidth
                     height: tileHeight
-                    feed: layout.feed && layout.mode === TileLayout.Large
-                    compact: layout.mode === TileLayout.Small
+                    feed: layout.feed && layout.mode === TileLayout.Masonry
                     mediaSource: url
                     thumbnailUrl: thumbnail
                     shape: aspect
@@ -539,7 +538,7 @@ Rectangle {
                     required property string count
 
                     width: tileWidth
-                    feed: layout.feed && layout.mode === TileLayout.Large
+                    feed: layout.feed && layout.mode === TileLayout.Masonry
                     label: name
                     countText: count
                     opened: expanded

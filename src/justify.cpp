@@ -7,7 +7,8 @@
 #include <utility>
 
 std::vector<JustifiedRow> justify(std::span<const double> aspects, double width,
-                                  double row_height, double gap) {
+                                  double row_height, double gap,
+                                  int max_per_row) {
   std::vector<JustifiedRow> rows;
   int first = 0;
   int count = 0;
@@ -58,6 +59,7 @@ std::vector<JustifiedRow> justify(std::span<const double> aspects, double width,
     }
     ++count;
     sum = with;
+    if (count == max_per_row) flush(false);
   }
   flush(true);
   return rows;

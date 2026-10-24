@@ -23,8 +23,11 @@ struct JustifiedRow {
 // so a row adds up to width. The last row is only stretched if that keeps it
 // within 1.5 × row_height; otherwise it stays row_height high and short.
 // The prototype's just() (Claude Design handoff, Player Redesign.dc.html),
-// to the pixel.
+// to the pixel. max_per_row > 0 closes a row at that many tiles however
+// short it is (the drawers show two pictures side by side at most, the
+// user's choice on 2026-10-24); 0 for no limit.
 std::vector<JustifiedRow> justify(std::span<const double> aspects, double width,
-                                  double row_height, double gap);
+                                  double row_height, double gap,
+                                  int max_per_row = 0);
 
 #endif  // JUSTIFY_H

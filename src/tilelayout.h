@@ -26,13 +26,14 @@ class TileRow;
 // items plus their size, so a delegate binds to them like any model's, and a
 // thumbnail arriving only updates that tile.
 //
-// The view mode picks the layout. Large: one frame per row across the width
-// (feed, portrait) or justified rows of rowHeight (landscape). Medium and
-// Small: justified rows of rowHeight × 0.62 and × 0.40. List: one line per
-// item. The source's "aspect" role (width / height) gives each frame its
-// shape. A source with "isFolder" and "depth" roles (the file browser) has
-// its folders as header rows, and each run of files at one depth is laid out
-// indented by depth × indent.
+// The view mode picks the layout (three since 2026-10-24, the user's choice:
+// two pictures side by side at most). Masonry: one frame per row across the
+// width (feed, portrait), or justified rows of rowHeight, two frames at most
+// (landscape). Double: justified rows of rowHeight × 0.62, two frames each.
+// List: one line per item. The source's "aspect" role (width / height) gives
+// each frame its shape. A source with "isFolder" and "depth" roles (the file
+// browser) has its folders as header rows, and each run of files at one depth
+// is laid out indented by depth × indent.
 //
 // After a change only the rows it touches are replaced: the layout is greedy
 // from the start, so the rows before never change, and when no item moved
@@ -44,11 +45,11 @@ class TileLayout : public QAbstractListModel {
   Q_PROPERTY(
       QAbstractItemModel* model READ model WRITE setModel NOTIFY modelChanged)
   Q_PROPERTY(qreal width READ width WRITE setWidth NOTIFY layoutChanged)
-  // Justified rows' height in Large; Medium and Small scale it.
+  // Justified rows' height in Masonry; Double scales it.
   Q_PROPERTY(
       qreal rowHeight READ rowHeight WRITE setRowHeight NOTIFY layoutChanged)
   Q_PROPERTY(qreal gap READ gap WRITE setGap NOTIFY layoutChanged)
-  // Large shows one frame per row across the width (portrait).
+  // Masonry shows one frame per row across the width (portrait).
   Q_PROPERTY(bool feed READ feed WRITE setFeed NOTIFY layoutChanged)
   // A feed frame's tallest height.
   Q_PROPERTY(qreal feedMaxHeight READ feedMaxHeight WRITE setFeedMaxHeight
@@ -66,8 +67,10 @@ class TileLayout : public QAbstractListModel {
                  modeChanged)
 
  public:
-  // Not kLarge: QML only reaches enum values that start with a capital.
-  enum ViewMode { Large, Medium, Small, List };
+  // Not kMasonry: QML only reaches enum values that start with a capital.
+  // The values are what QSettings keeps: until 2026-10-24 they were Large 0,
+  // Medium 1, Small 2 and List 3, so 2 is left out and read as Double.
+  enum ViewMode { Masonry = 0, Double = 1, List = 3 };
   Q_ENUM(ViewMode)
   // A row of frames, one item's line (List), or a folder's header.
   enum RowKind { Tiles, Line, Header };
@@ -108,7 +111,8 @@ class TileLayout : public QAbstractListModel {
   bool active() const { return active_; }
   void setActive(bool active);
 
-  // Large, Medium, Small, List, then Large again (the drawers' view button).
+  // Masonry, Double, List, then Masonry again (a tap on a drawer's view
+  // button; holding it offers the three).
   Q_INVOKABLE void nextMode();
   // The row holding the source's item at source_row (to scroll to it); -1.
   Q_INVOKABLE int rowOf(int source_row) const;
@@ -158,7 +162,7 @@ class TileLayout : public QAbstractListModel {
   bool feed_ = true;
   qreal feed_max_height_ = 375;
   qreal indent_ = 20;
-  ViewMode mode_ = Large;
+  ViewMode mode_ = Masonry;
   bool active_ = true;
   QString settings_key_;
   QSettings settings_;
