@@ -89,7 +89,7 @@ class Preferences : public QObject {
  private:
   // field = value, kept under key; false when it was that already.
   template <typename T>
-  bool store(T& field, T value, QAnyStringView key) {
+  bool store(T& field, const T& value, QAnyStringView key) {
     if (field == value) return false;
     field = value;
     // As a number: QSettings would keep an enum as a serialized QVariant.
