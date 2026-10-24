@@ -42,7 +42,7 @@
 **Interfaces:**
 - Produces: `add_qt_test(<name> <sources...>)` em `tests/CMakeLists.txt` (um executável Qt Test por arquivo, registrado no CTest, já linkado a `Qt6::Core Qt6::Gui Qt6::Test reflectcpp::reflectcpp` e às fontes do app de que precisa); `QStandardPaths::setTestModeEnabled(true)` em todo `initTestCase()`.
 
-- [ ] **Step 1: Escrever o teste que prova o arranjo**
+- [x] **Step 1: Escrever o teste que prova o arranjo**
 
 ```cpp
 // tests/tst_playlistmodel.cpp
@@ -56,14 +56,14 @@ void TestPlaylistModel::appendThenNextWrapsOnlyWithLoop() {
 }
 ```
 
-- [ ] **Step 2: `tests/CMakeLists.txt` e o manifesto vcpkg próprio** (só `reflectcpp`; `vcpkg-configuration.json` igual ao da raiz), compilando `../src/playlistmodel.cpp`, `../src/statefile.cpp`, `../src/mediakind.cpp` e o stub. O stub define todo membro de `ThumbService` que o moc e as fontes testadas referenciam, com valores neutros (`instance()` → `nullptr`, `imageUrl()` → `QUrl()`).
-- [ ] **Step 3: Rodar localmente para ver compilar e passar**
+- [x] **Step 2: `tests/CMakeLists.txt` e o manifesto vcpkg próprio** (só `reflectcpp`; `vcpkg-configuration.json` igual ao da raiz), compilando `../src/playlistmodel.cpp`, `../src/statefile.cpp`, `../src/mediakind.cpp` e o stub. O stub define todo membro de `ThumbService` que o moc e as fontes testadas referenciam, com valores neutros (`instance()` → `nullptr`, `imageUrl()` → `QUrl()`).
+- [x] **Step 3: Rodar localmente para ver compilar e passar**
 
 Run: `cmake -S tests -B build-tests -G Ninja -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake && cmake --build build-tests -j 3 && ctest --test-dir build-tests --output-on-failure` (no Arch, com o Qt 6 do sistema se houver; senão só na nuvem)
 Expected: `100% tests passed`
 
-- [ ] **Step 4: Passo "host tests" no workflow** com o Qt desktop que já está instalado (`$QT_HOST_PATH`) e vcpkg `x64-linux`; sem `continue-on-error` (teste falhando = run vermelho = `--cloud` não instala).
-- [ ] **Step 5: Commit, push e run verde**
+- [x] **Step 4: Passo "host tests" no workflow** com o Qt desktop que já está instalado (`$QT_HOST_PATH`) e vcpkg `x64-linux`; sem `continue-on-error` (teste falhando = run vermelho = `--cloud` não instala).
+- [x] **Step 5: Commit, push e run verde**
 
 ```bash
 git add tests/ .github/workflows/build-apk.yml CLAUDE.md .gitignore
@@ -84,7 +84,7 @@ git push origin main   # o run do push basta; ler o passo "host tests"
   - `PlaylistModel`: `SavedPlaylist snapshot() const`, `void restore(const SavedPlaylist&)`, `QString title() const`/`void setTitle(const QString&)` (`Q_PROPERTY title`), sinal `void changed()` em toda mudança que antes chamava `save()`.
   - `class PlaylistLibrary : public QAbstractListModel` (`QML_ELEMENT`), roles `name`, `count`, `durationMs` (soma das conhecidas), `cover` (`ThumbService::imageUrl` do primeiro item), `isPlaying`; `Q_PROPERTY(PlaylistModel* shown …)`, `Q_PROPERTY(int shownIndex …)`, `Q_PROPERTY(PlaylistModel* playing …)`, `Q_PROPERTY(int playingIndex …)`; `Q_INVOKABLE int create()` (nome `"Playlist n"`, o menor `n` livre, devolve a linha), `Q_INVOKABLE bool close(int row)` (false para a última), `Q_INVOKABLE void show(int row)`, `Q_INVOKABLE void setPlaying(int row)`, `Q_INVOKABLE PlaylistModel* at(int row) const`; `bool containsAnywhere(const QUrl&) const`; `void relocateAll(const QUrl& from, const QUrl& to)`; `void removeAll(const QUrl&)`; sinal `playingChanged()`.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 ```cpp
 void migratesTheSinglePlaylistJson();      // playlist.json {current:1, entries:[a,b]} → 1 playlist "Playlist 1", current 1, a e b; playlist.json fica até playlists.json existir
@@ -95,10 +95,10 @@ void savesAndRestoresEverything();         // nomes, ordem, current, shown, play
 void unreadableFileIsSetAside();           // playlists.json inválido → playlists.json.bad, uma playlist vazia "Playlist 1"
 ```
 
-- [ ] **Step 2: Rodar e ver falhar** (`ctest -R playlistlibrary` → falha de compilação: `PlaylistLibrary` não existe)
-- [ ] **Step 3: Implementar** `playlistdata.h`, as mudanças no `PlaylistModel` e a `PlaylistLibrary` (snapshot de todas as playlists num só `StateFile("playlists.json")`, marcado sujo em todo `changed()`; migração: ler `playlist.json` com o struct antigo, escrever `playlists.json` com `flushAndWait()`, só então apagar o antigo).
-- [ ] **Step 4: Rodar e ver passar** (`ctest --test-dir build-tests -R playlist --output-on-failure` → todos passam, inclusive `tst_playlistmodel`)
-- [ ] **Step 5: Commit, push, run verde, item no `TODO.md`**
+- [x] **Step 2: Rodar e ver falhar** (`ctest -R playlistlibrary` → falha de compilação: `PlaylistLibrary` não existe)
+- [x] **Step 3: Implementar** `playlistdata.h`, as mudanças no `PlaylistModel` e a `PlaylistLibrary` (snapshot de todas as playlists num só `StateFile("playlists.json")`, marcado sujo em todo `changed()`; migração: ler `playlist.json` com o struct antigo, escrever `playlists.json` com `flushAndWait()`, só então apagar o antigo).
+- [x] **Step 4: Rodar e ver passar** (`ctest --test-dir build-tests -R playlist --output-on-failure` → todos passam, inclusive `tst_playlistmodel`)
+- [x] **Step 5: Commit, push, run verde, item no `TODO.md`**
 
 ### Task 3: Ligar a biblioteca ao player e à gaveta (abas de playlist)
 
@@ -110,7 +110,7 @@ void unreadableFileIsSetAside();           // playlists.json inválido → playl
 - Consumes: `PlaylistLibrary` (Tarefa 2).
 - Produces: `PlayerSession::setLibrary(PlaylistLibrary*)`; `Q_INVOKABLE void PlayerSession::playPlaylist(int row)` (`setPlaying(row)` e toca do item 0; uma vazia só abre a gaveta: sinal `void emptyPlaylistChosen(int row)`); `PlaylistTabs.qml` com `required property PlaylistLibrary library`.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 ```cpp
 void renamingAFileMovesItInEveryPlaylist();      // a.mp4 em P1 e P2; fileMoved(a, c) → P1 e P2 têm c, a posição salva de a está em c
@@ -118,10 +118,10 @@ void removingFromOnePlaylistKeepsThePositionIfAnotherHasIt(); // a em P1 e P2; P
 void deletingAFileForgetsItEverywhere();          // fileRemoved(a) → a sai de P1 e P2 e das posições
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
-- [ ] **Step 3: Implementar** no `PlayerSession`; no QML, abas como README §8 "Playlist tabs": chips com nome (13px, maiúsculas), contagem (12px `#9a9a9a`), `EqualizerBars` na que toca, ✕ de 26px (some quando só há uma), `+` no fim (`library.create()`); a lista e o título `Playlist (n)` mostram `library.shown`.
-- [ ] **Step 4: Rodar e ver passar; `native cmake --build build --target all_qmllint` ou o passo qmllint da nuvem sem avisos**
-- [ ] **Step 5: Commit, push, run verde**
+- [x] **Step 2: Rodar e ver falhar**
+- [x] **Step 3: Implementar** no `PlayerSession`; no QML, abas como README §8 "Playlist tabs": chips com nome (13px, maiúsculas), contagem (12px `#9a9a9a`), `EqualizerBars` na que toca, ✕ de 26px (some quando só há uma), `+` no fim (`library.create()`); a lista e o título `Playlist (n)` mostram `library.shown`.
+- [x] **Step 4: Rodar e ver passar; `native cmake --build build --target all_qmllint` ou o passo qmllint da nuvem sem avisos**
+- [x] **Step 5: Commit, push, run verde**
 
 ### Task 4: Posições com a hora em que foram salvas
 
