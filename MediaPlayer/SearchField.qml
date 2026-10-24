@@ -6,14 +6,17 @@ import Config
 
 // The search box of the drawers, opened under the header by its search
 // button: what is typed filters the list (in C++); ✕ clears it. A 40 dp
-// filled field, a faint line under it, as the design's.
+// filled field, a faint line under it, as the design's. The home screen's
+// has no magnifier in it (glyph).
 TextField {
     id: root
+
+    property bool glyph: true
 
     implicitHeight: 40
     topPadding: 0
     bottomPadding: 0
-    leftPadding: 36
+    leftPadding: glyph ? 36 : 12
     rightPadding: clear.visible ? 40 : 12
     verticalAlignment: TextInput.AlignVCenter
     font.pixelSize: 15
@@ -36,6 +39,7 @@ TextField {
     }
 
     Label {
+        visible: root.glyph
         anchors.left: parent.left
         anchors.leftMargin: 10
         anchors.verticalCenter: parent.verticalCenter

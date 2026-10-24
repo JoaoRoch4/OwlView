@@ -66,6 +66,12 @@ Rectangle {
         return hours > 0 ? hours + ":" + rest : rest
     }
 
+    // The home screen's "Browse storage": the files tab at the storage.
+    function openStorage() {
+        root.tab = 0
+        browser.openPlace(0)
+    }
+
     function add(url: url) {
         root.addChosen(url)
         const marks = Object.assign({}, root.added)

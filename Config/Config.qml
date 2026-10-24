@@ -49,6 +49,13 @@ QtObject {
     // scene preview of a video's picture keeps the Image Board Helper's 0.2 s.
     readonly property real menuHoldSeconds : 0.6
 
+    // A home screen tile's height for its width (HomeTile): the 16:9
+    // picture, 6, its name's line (nameSize, CSS's normal line height), 2,
+    // the 12 dp line under it. The grids and rows size their cells by it.
+    function homeTileHeight(width: real, nameSize: int): real {
+        return Math.round(width * 9 / 16) + 6 + Math.ceil(nameSize * 1.172) + 2 + 15
+    }
+
     function iconName(fileName, addSuffix = true) {
         return `${fileName}${activeTheme === Config.Theme.Dark && addSuffix ? "_Dark.svg" : ".svg"}`
     }

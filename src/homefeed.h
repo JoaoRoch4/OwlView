@@ -26,9 +26,10 @@
 // The home screen's lists (HomeScreen.qml), from the phone's media
 // (MediaIndex), the saved positions (PositionBook, PlayerSession's) and the
 // playlists. Each item is a map {source, name, subtitle, thumbnail, aspect,
-// durationMs, progress (0–1, or -1), isNew, kind, ext}, already worded; each
-// folder {url, name, count, sizeBytes, isNew}. The rules are simple ones,
-// until real data says better (TODO.md):
+// durationMs, progress (0–1, or -1), isNew, kind, ext, chip}, already worded
+// (chip: the length, else the file type, "MP4"); each folder {url, name,
+// count, sizeBytes, summary ("12 files · 1.4 GB"), isNew}. The rules are simple
+// ones, until real data says better (TODO.md):
 // - Continue watching: the 20 sources noted last, "{mm:ss} left".
 // - Recently added: the index's 20 newest, "Today", "Yesterday" or the date;
 //   NEW on the two newest.
@@ -52,6 +53,9 @@ class HomeFeed : public QObject {
   Q_PROPERTY(QVariantList recommended READ recommended NOTIFY feedChanged)
   Q_PROPERTY(QVariantList folders READ folders NOTIFY feedChanged)
   Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged)
+  // While the home screen shows: refresh() as it opens, and again each time
+  // the app comes back to the screen (files added meanwhile).
+  Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
 
  public:
   // With the index main() made (MediaIndex::instance()), if any.
@@ -68,12 +72,18 @@ class HomeFeed : public QObject {
   QVariantList recommended() const { return recommended_; }
   QVariantList folders() const { return folders_; }
   bool scanning() const { return scanning_; }
+  bool active() const { return active_; }
+  void setActive(bool active);
 
   // The files of folder (a folders() url), newest first, dated.
   Q_INVOKABLE QVariantList folder(const QUrl& folder) const;
   // The media whose name holds text, whatever its case: the index's, then
-  // the playlists' not found there, each source once. Empty for blank text.
+  // the playlists' not found there, each source once; all of them (500 at
+  // most) for blank text, as the search opens.
   Q_INVOKABLE QVariantList search(const QString& text) const;
+  // A playlist's line on the home screen: "3 items · 12:04" (no length
+  // while none is known).
+  Q_INVOKABLE QString playlistSummary(int count, qint64 duration_ms) const;
   // The lists again (the positions may have moved), and the folders walked
   // again unless they were less than 30 s ago.
   Q_INVOKABLE void refresh();
@@ -82,6 +92,8 @@ class HomeFeed : public QObject {
   static QString dayText(const QDate& day, const QDate& today);
   // "03:59", or "1:02:03" past an hour.
   static QString clock(qint64 ms);
+  // "640 MB", or "1.4 GB" from 1024 MB on, as the design's.
+  static QString sizeText(qint64 bytes);
 
   void setNowForTesting(const QDateTime& now);
 
@@ -90,6 +102,7 @@ class HomeFeed : public QObject {
   void positionsChanged();
   void feedChanged();
   void scanningChanged();
+  void activeChanged();
 
  private:
   // The index walked: its media, by folder.
@@ -114,6 +127,7 @@ class HomeFeed : public QObject {
   std::function<QDateTime()> now_;
   QDateTime last_walk_;  // When refresh() last asked for one.
   bool scanning_ = false;
+  bool active_ = false;
 
   QList<IndexedMedia> media_;             // The index's, newest first.
   QHash<QString, QList<int>> by_folder_;  // Rows of media_, newest first.

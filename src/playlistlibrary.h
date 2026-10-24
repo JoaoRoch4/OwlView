@@ -65,6 +65,13 @@ class PlaylistLibrary : public QAbstractListModel {
   Q_INVOKABLE void setPlaying(int row);
   Q_INVOKABLE PlaylistModel* at(int row) const;
 
+  // Where a playlist holds source: the one that plays first, then the one on
+  // show, then the others in order; playlist -1 when none does.
+  struct Place {
+    int playlist = -1;
+    int row = -1;
+  };
+  Place locate(const QUrl& source) const;
   // Whether any playlist holds source (saved positions stay while one does).
   bool containsAnywhere(const QUrl& source) const;
   // Every source of every playlist, gathered once (PositionBook keeps their

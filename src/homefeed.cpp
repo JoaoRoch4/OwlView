@@ -4,6 +4,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QLocale>
 #include <algorithm>
 
@@ -53,6 +54,19 @@ HomeFeed::HomeFeed(QObject* parent)
     connect(thumbs, &ThumbService::factsChanged, this, &HomeFeed::factsChanged);
   }
   setIndex(MediaIndex::instance());
+  if (qGuiApp) {
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState state) {
+              if (active_ && state == Qt::ApplicationActive) refresh();
+            });
+  }
+}
+
+void HomeFeed::setActive(bool active) {
+  if (active == active_) return;
+  active_ = active;
+  emit activeChanged();
+  if (active_) refresh();
 }
 
 void HomeFeed::setLibrary(PlaylistLibrary* library) {
@@ -103,6 +117,17 @@ QString HomeFeed::clock(qint64 ms) {
   return hours > 0 ? QStringLiteral("%1:%2").arg(hours).arg(rest) : rest;
 }
 
+QString HomeFeed::sizeText(qint64 bytes) {
+  const double megabytes = static_cast<double>(bytes) / (1024.0 * 1024.0);
+  return megabytes >= 1024 ? tr("%1 GB").arg(megabytes / 1024, 0, 'f', 1)
+                           : tr("%1 MB").arg(qRound64(megabytes));
+}
+
+QString HomeFeed::playlistSummary(int count, qint64 duration_ms) const {
+  const QString items = count == 1 ? tr("1 item") : tr("%1 items").arg(count);
+  return duration_ms > 0 ? tr("%1 · %2").arg(items, clock(duration_ms)) : items;
+}
+
 QVariantList HomeFeed::folder(const QUrl& folder) const {
   QVariantList files;
   const QDate today = now_().date();
@@ -118,7 +143,6 @@ QVariantList HomeFeed::folder(const QUrl& folder) const {
 QVariantList HomeFeed::search(const QString& text) const {
   QVariantList found;
   const QString needle = text.trimmed();
-  if (needle.isEmpty()) return found;
   QSet<QString> seen;
   for (const IndexedMedia& medium : media_) {
     if (found.size() >= kSearchLimit) return found;
@@ -186,6 +210,7 @@ void HomeFeed::rebuild() {
             : entry.value(QStringLiteral("durationMs")).toLongLong();
     if (duration > 0) {
       entry.insert(QStringLiteral("durationMs"), duration);
+      entry.insert(QStringLiteral("chip"), clock(duration));
       entry.insert(QStringLiteral("subtitle"),
                    tr("%1 left").arg(clock(duration - left.position_ms)));
       entry.insert(QStringLiteral("progress"),
@@ -261,6 +286,10 @@ void HomeFeed::rebuild() {
         {QStringLiteral("name"), QFileInfo(path).fileName()},
         {QStringLiteral("count"), static_cast<int>(rows.size())},
         {QStringLiteral("sizeBytes"), size},
+        {QStringLiteral("summary"),
+         tr("%1 · %2").arg(
+             rows.size() == 1 ? tr("1 file") : tr("%1 files").arg(rows.size()),
+             sizeText(size))},
         {QStringLiteral("isNew"), fresh},
     });
   }
@@ -333,6 +362,8 @@ QVariantMap HomeFeed::item(const IndexedMedia& medium,
     facts = thumbs->facts(medium.source);
   }
   const bool link = medium.kind == MediaKind::kNone;
+  const QString ext =
+      link ? QString() : QFileInfo(medium.name).suffix().toLower();
   return {
       {QStringLiteral("source"), medium.source},
       {QStringLiteral("name"), medium.name},
@@ -343,7 +374,8 @@ QVariantMap HomeFeed::item(const IndexedMedia& medium,
       {QStringLiteral("progress"), -1.0},
       {QStringLiteral("isNew"), false},
       {QStringLiteral("kind"), kindName(medium.kind)},
-      {QStringLiteral("ext"),
-       link ? QString() : QFileInfo(medium.name).suffix().toLower()},
+      {QStringLiteral("ext"), ext},
+      {QStringLiteral("chip"),
+       facts.duration_ms > 0 ? clock(facts.duration_ms) : ext.toUpper()},
   };
 }

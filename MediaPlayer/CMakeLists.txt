@@ -38,6 +38,18 @@ qt_add_qml_module(MediaPlayer
         "ReducePrompt.qml"
         "ReductionsView.qml"
         "VectorPicture.qml"
+        "HomeScreen.qml"
+        "HomeForYou.qml"
+        "HomeRow.qml"
+        "HomeGrid.qml"
+        "HomeFolders.qml"
+        "HomePlaylists.qml"
+        "HomeNavBar.qml"
+        "HomeTile.qml"
+        "HomeBrowseRow.qml"
+        "SectionLabel.qml"
+        "NewBadge.qml"
+        "CircleButton.qml"
     RESOURCES
         "icons/Shadow.png"
         # Material Icons (Apache-2.0), white, for the item menu (ItemActions.qml).
@@ -70,6 +82,9 @@ qt_add_qml_module(MediaPlayer
         "icons/grid-2x2.svg"
         "icons/grid-3x3.svg"
         "icons/list.svg"
+        # The home screen's tab and the player's close button.
+        "icons/house.svg"
+        "icons/x.svg"
     DEPENDENCIES
         TARGET Config
         TARGET MediaControls

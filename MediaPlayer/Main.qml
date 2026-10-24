@@ -100,6 +100,36 @@ ApplicationWindow {
         fileBrowser.open = true
     }
 
+    // The home screen over the player (Back from the player, the X later):
+    // what is open closes, and a video that plays pauses, as for a drawer.
+    function showHome() {
+        root.closeOverlays()
+        root.pauseForDrawer(true)
+        home.visible = true
+    }
+
+    function hideHome() {
+        home.visible = false
+    }
+
+    // Android's Back, which closes the window when nothing takes it: it
+    // closes what is open, leaves the home screen's search or folder, takes
+    // the player back to the home screen; only the home screen itself lets
+    // the app go.
+    onClosing: (close) => {
+        if (Qt.platform.os !== "android")
+            return
+        if (root.overlayOpen) {
+            root.closeOverlays()
+            close.accepted = false
+        } else if (!home.visible) {
+            root.showHome()
+            close.accepted = false
+        } else if (home.back()) {
+            close.accepted = false
+        }
+    }
+
     // An open drawer pauses the video (by a button or a pull from the edge).
     // Only one that plays (pause() would load a stopped one), and not music.
     function pauseForDrawer(open: bool) {
@@ -657,7 +687,8 @@ ApplicationWindow {
     readonly property bool overlayOpen: settingsInfo.visible || playlistInfo.open
                                         || fileBrowser.open
     function excludeEdges() {
-        SystemGestures.excludeSideBands((height - edgeBand) / 2, edgeBand, edgeWidth)
+        SystemGestures.excludeSideBands((height - edgeBand) / 2,
+                                        home.visible ? 0 : edgeBand, edgeWidth)
     }
     onWidthChanged: Qt.callLater(root.excludeEdges)
     onHeightChanged: Qt.callLater(root.excludeEdges)
@@ -762,6 +793,41 @@ ApplicationWindow {
         visible: false
     }
 
+    // What the home screen lists (C++): the phone's media (MediaIndex, made
+    // by main.cpp), the saved positions and the playlists.
+    HomeFeed {
+        id: homeFeed
+
+        library: playlists
+        positions: session.positions
+        active: home.visible
+    }
+
+    HomeScreen {
+        id: home
+
+        anchors.fill: parent
+        feed: homeFeed
+        library: playlists
+        // Main.qml decides at start (Component.onCompleted).
+        visible: false
+        onVisibleChanged: Qt.callLater(root.excludeEdges)
+        onMediaChosen: (source) => {
+            root.hideHome()
+            session.playSource(source)
+        }
+        // An empty one opens the playlist drawer (onEmptyPlaylistChosen).
+        onPlaylistChosen: (row) => {
+            root.hideHome()
+            session.playPlaylist(row)
+        }
+        onBrowseStorage: {
+            root.hideHome()
+            fileBrowser.openStorage()
+            root.showBrowser()
+        }
+    }
+
     ParallelAnimation {
         id: hideControls
 
@@ -819,6 +885,9 @@ ApplicationWindow {
         } else {
             session.resume()
         }
+        // The home screen first (README §0), unless a file or link came to
+        // play ("Open with", the command line) or the browser was asked for.
+        home.visible = source.toString().length === 0 && !browse
         if (browse) {
             root.showBrowser()
         }

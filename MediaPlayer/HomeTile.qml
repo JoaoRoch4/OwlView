@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+import QtQuick
+import QtQuick.Controls.Material
+import Config
+
+// A medium on the home screen (README §0), from one of HomeFeed's maps: its
+// picture at 16:9 (a tall one pillarboxed, a wide one cropped), a chip with
+// its length or file type, NEW, the progress line of one left in the middle,
+// and its name and a line under it. The rounded corners are a ring of the
+// screen's color over the square picture: a mask would cost the GPU a pass
+// per tile.
+Item {
+    id: root
+
+    required property var item
+    // 13 in the grids of a folder or of the search.
+    property int nameSize: 14
+
+    readonly property real aspect: item.aspect > 0 ? item.aspect : 16 / 9
+
+    signal tapped()
+
+    implicitHeight: Config.homeTileHeight(width, nameSize)
+    Accessible.role: Accessible.Button
+    Accessible.name: item.name
+
+    Item {
+        anchors.fill: parent
+        opacity: tap.pressed ? 0.7 : 1
+
+        Rectangle {
+            id: frame
+
+            width: parent.width
+            height: Math.round(width * 9 / 16)
+            color: Config.frameColor
+
+            Image {
+                // ThumbService's pages: few sizes, one picture per level in
+                // QML's pixmap cache (as SceneThumbnail).
+                readonly property real pixels: frame.width * Screen.devicePixelRatio
+                readonly property int level: pixels <= 128 ? 128 : pixels <= 256 ? 256 : 640
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(frame.width, frame.height * root.aspect)
+                height: frame.height
+                source: root.item.thumbnail
+                sourceSize.width: level
+                sourceSize.height: level
+                fillMode: Image.PreserveAspectCrop
+                asynchronous: true
+                visible: status === Image.Ready
+            }
+
+            NewBadge {
+                visible: root.item.isNew
+                anchors.left: parent.left
+                anchors.top: parent.top
+                anchors.margins: 6
+            }
+
+            Rectangle {
+                visible: root.item.chip !== ""
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: 6
+                anchors.bottomMargin: 8
+                width: chip.implicitWidth + 12
+                height: 20
+                radius: 3
+                color: Config.overlayColor
+
+                Label {
+                    id: chip
+
+                    anchors.centerIn: parent
+                    text: root.item.chip
+                    color: "white"
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
+                }
+            }
+
+            Rectangle {
+                visible: root.item.progress >= 0
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                height: 3
+                color: Qt.rgba(158 / 255, 158 / 255, 158 / 255, 0.35)
+
+                Rectangle {
+                    width: parent.width * Math.max(0, root.item.progress)
+                    height: parent.height
+                    color: Config.highlightColor
+                }
+            }
+        }
+
+        Label {
+            id: name
+
+            anchors.top: frame.bottom
+            anchors.topMargin: 6
+            width: parent.width
+            height: Math.ceil(root.nameSize * 1.172)
+            verticalAlignment: Text.AlignVCenter
+            text: root.item.name
+            color: "white"
+            font.pixelSize: root.nameSize
+            elide: Text.ElideRight
+        }
+
+        Label {
+            anchors.top: name.bottom
+            anchors.topMargin: 2
+            width: parent.width
+            height: 15
+            verticalAlignment: Text.AlignVCenter
+            text: root.item.subtitle
+            color: Config.secondaryTextColor
+            font.pixelSize: 12
+            elide: Text.ElideRight
+        }
+    }
+
+    // The rounded corners: its inner edge is the picture's, 6 dp round.
+    Rectangle {
+        x: -3
+        y: -3
+        width: frame.width + 6
+        height: frame.height + 6
+        radius: 9
+        color: "transparent"
+        border.width: 3
+        border.color: Config.mainColor
+    }
+
+    TapHandler {
+        id: tap
+
+        onTapped: root.tapped()
+    }
+}

@@ -1,0 +1,214 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls.Material
+import QtQuick.Layouts
+import QtQuick.Shapes
+import MediaControls
+import Config
+import io.qt.filenameprovider
+
+// The home screen's Playlists (README §0): each with its cover (the first
+// entry's picture, with the count and the playlist icon over its right part
+// and the edge of a stack above it), its name and "3 items · 12:04"; then
+// "New playlist". A tap plays one from its first entry (Main.qml: an empty
+// one opens the playlist drawer instead).
+ListView {
+    id: root
+
+    required property PlaylistLibrary library
+    required property HomeFeed feed
+
+    signal chosen(int row)
+
+    model: root.library
+    topMargin: 4
+    bottomMargin: 24
+    boundsBehavior: Flickable.DragAndOvershootBounds
+    flickDeceleration: Config.flickDeceleration
+    maximumFlickVelocity: Config.flickVelocity
+
+    delegate: AbstractButton {
+        id: row
+
+        required property int index
+        required property string name
+        required property int count
+        required property real durationMs
+        required property url cover
+
+        width: root.width
+        implicitHeight: 88
+        leftPadding: 16
+        rightPadding: 16
+        topPadding: 10
+        bottomPadding: 10
+        Accessible.name: row.name
+        onClicked: root.chosen(row.index)
+
+        background: Rectangle {
+            color: row.down ? Config.currentLineColor : "transparent"
+        }
+
+        contentItem: RowLayout {
+            spacing: 16
+
+            Item {
+                Layout.preferredWidth: 120
+                Layout.preferredHeight: 68
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: Config.frameColor
+
+                    Image {
+                        anchors.fill: parent
+                        source: row.cover
+                        sourceSize.width: 256
+                        sourceSize.height: 256
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        visible: status === Image.Ready
+                    }
+
+                    Rectangle {
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        anchors.right: parent.right
+                        width: Math.round(parent.width * 0.42)
+                        color: Qt.rgba(0, 0, 0, 0.72)
+
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 2
+
+                            Label {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: String(row.count)
+                                color: "white"
+                                font.pixelSize: 16
+                                font.weight: Font.Bold
+                            }
+
+                            Icon {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                size: 18
+                                source: ControlImages.iconSource("Playlist_Icon")
+                            }
+                        }
+                    }
+                }
+
+                // The rounded corners (as HomeTile's), in the row's color.
+                Rectangle {
+                    x: -3
+                    y: -3
+                    width: parent.width + 6
+                    height: parent.height + 6
+                    radius: 9
+                    color: "transparent"
+                    border.width: 3
+                    border.color: row.down ? Qt.tint(Config.mainColor, Config.currentLineColor)
+                                           : Config.mainColor
+                }
+
+                // The stack's edge, over the ring.
+                Rectangle {
+                    x: 8
+                    y: -4
+                    width: parent.width - 16
+                    height: 4
+                    topLeftRadius: 3
+                    topRightRadius: 3
+                    color: "#3a3a3a"
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 3
+
+                Label {
+                    Layout.fillWidth: true
+                    text: row.name
+                    color: "white"
+                    font.pixelSize: 16
+                    elide: Text.ElideRight
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: root.feed.playlistSummary(row.count, row.durationMs)
+                    color: Config.secondaryTextColor
+                    font.pixelSize: 13
+                    elide: Text.ElideRight
+                }
+            }
+        }
+    }
+
+    footer: AbstractButton {
+        id: newRow
+
+        width: root.width
+        implicitHeight: 88
+        leftPadding: 16
+        rightPadding: 16
+        topPadding: 10
+        bottomPadding: 10
+        Accessible.name: qsTr("New playlist")
+        // Added at the end and shown; the home screen stays.
+        onClicked: root.library.show(root.library.create())
+
+        background: Rectangle {
+            color: newRow.down ? Config.currentLineColor : "transparent"
+        }
+
+        contentItem: RowLayout {
+            spacing: 16
+
+            Item {
+                Layout.preferredWidth: 120
+                Layout.preferredHeight: 68
+
+                Shape {
+                    anchors.fill: parent
+
+                    ShapePath {
+                        strokeColor: Qt.rgba(1, 1, 1, 0.28)
+                        strokeWidth: 1
+                        strokeStyle: ShapePath.DashLine
+                        dashPattern: [3, 3]
+                        fillColor: "transparent"
+
+                        PathRectangle {
+                            x: 0.5
+                            y: 0.5
+                            width: 119
+                            height: 67
+                            radius: 6
+                        }
+                    }
+                }
+
+                Label {
+                    anchors.centerIn: parent
+                    text: "+"
+                    color: Config.highlightColor
+                    font.pixelSize: 28
+                    font.weight: Font.Light
+                }
+            }
+
+            Label {
+                Layout.fillWidth: true
+                text: qsTr("New playlist")
+                color: "white"
+                font.pixelSize: 16
+                elide: Text.ElideRight
+            }
+        }
+    }
+}

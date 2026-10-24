@@ -355,6 +355,18 @@ void PlayerSession::open(const QUrl& source) {
   }
 }
 
+void PlayerSession::playSource(const QUrl& source) {
+  const PlaylistLibrary::Place place =
+      library_ ? library_->locate(source) : PlaylistLibrary::Place{};
+  if (place.playlist < 0) {
+    open(source);
+    return;
+  }
+  library_->show(place.playlist);
+  library_->setPlaying(place.playlist);  // follow() through it.
+  playEntry(place.row, true);
+}
+
 bool PlayerSession::openLink(const QString& text) {
   // As the demo's test (^([a-z]+:){1,2}//.+): a scheme and an authority, so a
   // link with a host, or a file:/// path.

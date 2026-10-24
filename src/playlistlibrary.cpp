@@ -202,6 +202,17 @@ void PlaylistLibrary::setPlaying(int row) {
   state_.markDirty();
 }
 
+PlaylistLibrary::Place PlaylistLibrary::locate(const QUrl& source) const {
+  QList<int> order{playing_, shown_};
+  for (int row = 0; row < count(); ++row) order.append(row);
+  for (const int playlist : std::as_const(order)) {
+    const PlaylistModel* model = at(playlist);
+    const int row = model ? model->indexOf(source) : -1;
+    if (row >= 0) return {playlist, row};
+  }
+  return {};
+}
+
 bool PlaylistLibrary::containsAnywhere(const QUrl& source) const {
   return std::ranges::any_of(models_, [&source](const PlaylistModel* model) {
     return model->contains(source);

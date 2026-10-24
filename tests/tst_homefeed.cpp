@@ -125,6 +125,9 @@ class TestHomeFeed : public QObject {
              QStringLiteral("mp4"));
     QCOMPARE(recent.at(0).toMap().value(QStringLiteral("progress")).toReal(),
              -1.0);
+    // No length known (no ThumbService here): the file type.
+    QCOMPARE(recent.at(0).toMap().value(QStringLiteral("chip")).toString(),
+             QStringLiteral("MP4"));
   }
 
   void dayTextNamesTheDayInEnglish() {
@@ -151,6 +154,8 @@ class TestHomeFeed : public QObject {
     QCOMPARE(item.value(QStringLiteral("subtitle")).toString(),
              QStringLiteral("03:59 left"));
     QCOMPARE(item.value(QStringLiteral("durationMs")).toLongLong(), 300'000);
+    QCOMPARE(item.value(QStringLiteral("chip")).toString(),
+             QStringLiteral("05:00"));
     QVERIFY(qAbs(item.value(QStringLiteral("progress")).toReal() -
                  61.0 / 300.0) < 1e-6);
     QVERIFY(!item.value(QStringLiteral("isNew")).toBool());
@@ -160,6 +165,19 @@ class TestHomeFeed : public QObject {
     QCOMPARE(HomeFeed::clock(239'000), QStringLiteral("03:59"));
     QCOMPARE(HomeFeed::clock(3'723'000), QStringLiteral("1:02:03"));
     QCOMPARE(HomeFeed::clock(0), QStringLiteral("00:00"));
+  }
+
+  void sizesAndSummariesAsTheDesign() {
+    QCOMPARE(HomeFeed::sizeText(0), QStringLiteral("0 MB"));
+    QCOMPARE(HomeFeed::sizeText(qint64{640} * 1024 * 1024),
+             QStringLiteral("640 MB"));
+    QCOMPARE(HomeFeed::sizeText(qint64{1434} * 1024 * 1024),
+             QStringLiteral("1.4 GB"));
+    const HomeFeed feed;
+    QCOMPARE(feed.playlistSummary(1, -1), QStringLiteral("1 item"));
+    QCOMPARE(feed.playlistSummary(3, 724'000),
+             QStringLiteral("3 items · 12:04"));
+    QCOMPARE(feed.playlistSummary(0, 0), QStringLiteral("0 items"));
   }
 
   void aLinkTakesItsPlaylistTitle() {
@@ -253,6 +271,10 @@ class TestHomeFeed : public QObject {
     QCOMPARE(fresh.value(QStringLiteral("count")).toInt(), 2);
     QCOMPARE(fresh.value(QStringLiteral("sizeBytes")).toLongLong(), 15);
     QCOMPARE(fresh.value(QStringLiteral("url")).toUrl(), f.url("fresh"));
+    QCOMPARE(fresh.value(QStringLiteral("summary")).toString(),
+             QStringLiteral("2 files · 0 MB"));
+    QCOMPARE(folders.at(2).toMap().value(QStringLiteral("summary")).toString(),
+             QStringLiteral("1 file · 0 MB"));
   }
 
   void folderListsItsFilesNewestFirstWithTheDate() {
@@ -284,7 +306,8 @@ class TestHomeFeed : public QObject {
         values(f.feed.search(QStringLiteral("alp")), "name"),
         QStringList({QStringLiteral("Alpha.mp4"), QStringLiteral("ALPINE talk"),
                      QStringLiteral("alps.mkv")}));
-    QVERIFY(f.feed.search(QStringLiteral("  ")).isEmpty());
+    // Blank, as the search opens: everything, each source once.
+    QCOMPARE(f.feed.search(QStringLiteral("  ")).size(), 4);
     QVERIFY(f.feed.search(QStringLiteral("zzz")).isEmpty());
   }
 
@@ -316,6 +339,19 @@ class TestHomeFeed : public QObject {
     bare.refresh();
     QVERIFY(bare.recentlyAdded().isEmpty());
     QVERIFY(bare.search(QStringLiteral("a")).isEmpty());
+  }
+
+  void activeRefreshesAsItOpens() {
+    Fixture f;
+    writeFile(f.path("a.mp4"), noon());
+    QSignalSpy active(&f.feed, &HomeFeed::activeChanged);
+    f.feed.setActive(true);
+    QCOMPARE(active.count(), 1);
+    QVERIFY(f.feed.scanning());
+    QTRY_VERIFY(!f.feed.scanning());
+    QCOMPARE(f.feed.recentlyAdded().size(), 1);
+    f.feed.setActive(true);  // The same: no second word.
+    QCOMPARE(active.count(), 1);
   }
 
   void refreshWalksAtMostEveryThirtySeconds() {

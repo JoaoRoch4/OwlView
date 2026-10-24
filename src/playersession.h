@@ -119,6 +119,10 @@ class PlayerSession : public QObject {
   Q_INVOKABLE void previous();
   // Adds source after the current entry and plays it.
   Q_INVOKABLE void open(const QUrl& source);
+  // A file chosen on the home screen: played where a playlist holds it
+  // already (PlaylistLibrary::locate, the one that plays first), so a second
+  // tap adds nothing; else opened in the playlist on show (open()).
+  Q_INVOKABLE void playSource(const QUrl& source);
   // Opens a link typed or pasted in (http, https, rtsp…, or a file:/// path)
   // as open() does; false, and nothing opens, when text isn't one.
   Q_INVOKABLE bool openLink(const QString& text);

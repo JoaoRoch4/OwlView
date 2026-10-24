@@ -144,6 +144,35 @@ class TestPlaylistLibrary : public QObject {
     QCOMPARE(playing.count(), 0);
   }
 
+  // The home screen plays a file where it already is (PlayerSession's
+  // playSource): the playlist that plays first, then the one on show.
+  void locatePrefersThePlayingThenTheShown() {
+    PlaylistLibrary library;
+    library.create();
+    library.create();
+    library.at(0)->append({media("a.mp4")});
+    library.at(1)->append({media("b.mp4"), media("a.mp4")});
+    library.at(2)->append({media("a.mp4")});
+    library.setPlaying(1);
+    library.show(2);
+    PlaylistLibrary::Place place = library.locate(media("a.mp4"));
+    QCOMPARE(place.playlist, 1);
+    QCOMPARE(place.row, 1);
+
+    library.setPlaying(-1);
+    place = library.locate(media("a.mp4"));
+    QCOMPARE(place.playlist, 2);
+    QCOMPARE(place.row, 0);
+
+    // Neither holds it: the first that does.
+    library.setPlaying(1);
+    library.show(1);
+    QCOMPARE(library.locate(media("c.mp4")).playlist, -1);
+    library.at(2)->append({media("c.mp4")});
+    QCOMPARE(library.locate(media("c.mp4")).playlist, 2);
+    QCOMPARE(library.locate(media("c.mp4")).row, 1);
+  }
+
   void savesAndRestoresEverything() {
     {
       PlaylistLibrary library;
