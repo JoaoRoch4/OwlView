@@ -39,8 +39,10 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/playlistmodel.h ${APP_SRC}/playlistmodel.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
+    ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp
     ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
 
+add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})
 add_qt_test(tilelayout
     ${APP_SRC}/tilelayout.h ${APP_SRC}/tilelayout.cpp

@@ -3,7 +3,6 @@
 #include "playersession.h"
 
 #include <QByteArray>
-#include <QCollator>
 #include <QDateTime>
 #include <QDirListing>
 #include <QGuiApplication>
@@ -21,6 +20,7 @@
 
 #include "filebrowser.h"
 #include "mediakind.h"
+#include "naturalorder.h"
 #include "reduce/probe.hpp"
 #include "reducemanager.h"
 
@@ -146,13 +146,9 @@ QList<QUrl> mediaIn(const QUrl& folder) {
                               : QUrl::fromLocalFile(path)});
     }
   }
-  QCollator collator;
-  collator.setNumericMode(true);
-  collator.setCaseSensitivity(Qt::CaseInsensitive);
-  std::sort(found.begin(), found.end(),
-            [&collator](const auto& a, const auto& b) {
-              return collator.compare(a.first, b.first) < 0;
-            });
+  std::ranges::sort(found, [](const auto& a, const auto& b) {
+    return naturalLess(a.first, b.first);
+  });
   QList<QUrl> sources;
   sources.reserve(found.size());
   for (const auto& item : std::as_const(found)) sources.append(item.second);

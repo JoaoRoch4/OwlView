@@ -2,13 +2,13 @@
 
 #include "homefeed.h"
 
-#include <QCollator>
 #include <QDir>
 #include <QFileInfo>
 #include <QLocale>
 #include <algorithm>
 
 #include "mediakind.h"
+#include "naturalorder.h"
 #include "playlistmodel.h"
 #include "thumbservice.h"
 
@@ -221,9 +221,6 @@ void HomeFeed::rebuild() {
     listed.insert(key);
     recommended.append(item(medium, QFileInfo(medium.folder).fileName()));
   };
-  QCollator collator;
-  collator.setNumericMode(true);
-  collator.setCaseSensitivity(Qt::CaseInsensitive);
   for (const Resumable& left : resumable) {
     if (recommended.size() >= kRecommendedCount) break;
     if (!left.source.isLocalFile()) continue;
@@ -233,11 +230,11 @@ void HomeFeed::rebuild() {
     // By name, as episodes go: the ones after it first, then the rest.
     QList<int> by_name = *rows;
     std::ranges::sort(by_name, [&](int a, int b) {
-      return collator.compare(media_.at(a).name, media_.at(b).name) < 0;
+      return naturalLess(media_.at(a).name, media_.at(b).name);
     });
     const QString name = file.fileName();
     for (const int row : std::as_const(by_name)) {
-      if (collator.compare(media_.at(row).name, name) > 0) take(media_.at(row));
+      if (naturalCompare(media_.at(row).name, name) > 0) take(media_.at(row));
     }
     for (const int row : std::as_const(by_name)) take(media_.at(row));
   }

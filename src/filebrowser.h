@@ -7,7 +7,6 @@
 
 #include <QAbstractListModel>
 #include <QByteArray>
-#include <QCollator>
 #include <QFileSystemWatcher>
 #include <QHash>
 #include <QList>
@@ -189,7 +188,6 @@ class FileBrowser : public QAbstractListModel {
   SortKey sort_ = ByName;
   bool ascending_ = true;
   size_t scramble_seed_ = 0;
-  QCollator collator_;  // Natural order: "ep2" before "ep10".
   QSettings settings_;
 
   QHash<QUrl, QList<Node>> listings_;  // By folder.

@@ -17,6 +17,8 @@
 #include <optional>
 #include <utility>
 
+#include "naturalorder.h"
+
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
 #include <QJniEnvironment>
@@ -292,8 +294,6 @@ bool FileBrowser::isFolder(const QUrl& url) {
 
 FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
   settings_.beginGroup("browser");
-  collator_.setNumericMode(true);
-  collator_.setCaseSensitivity(Qt::CaseInsensitive);
   pool_.setMaxThreadCount(2);  // The folder on show, and one opened in it.
 
   storage_ = storagePath();
@@ -698,8 +698,8 @@ bool FileBrowser::before(const Node& a, const Node& b) const {
         order = numbers(a.size, b.size);
         break;
       case ByType:
-        order = collator_.compare(QFileInfo(a.name).suffix(),
-                                  QFileInfo(b.name).suffix());
+        order = naturalCompare(QFileInfo(a.name).suffix(),
+                               QFileInfo(b.name).suffix());
         break;
       case Scrambled:
         return qHash(a.name, scramble_seed_) < qHash(b.name, scramble_seed_);
@@ -707,7 +707,7 @@ bool FileBrowser::before(const Node& a, const Node& b) const {
         break;
     }
   }
-  if (order == 0) order = collator_.compare(a.name, b.name);
+  if (order == 0) order = naturalCompare(a.name, b.name);
   // Scrambled files apart, folders follow the name's direction.
   const bool ascending = sort_ == Scrambled || ascending_;
   return ascending ? order < 0 : order > 0;

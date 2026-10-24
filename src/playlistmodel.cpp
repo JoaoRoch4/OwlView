@@ -3,7 +3,6 @@
 #include "playlistmodel.h"
 
 #include <QByteArray>
-#include <QCollator>
 #include <QDateTime>
 #include <QFileInfo>
 #include <QHash>
@@ -15,6 +14,7 @@
 #include <utility>
 
 #include "mediakind.h"
+#include "naturalorder.h"
 #include "thumbservice.h"
 
 PlaylistModel::PlaylistModel(QObject* parent) : QAbstractListModel(parent) {
@@ -206,11 +206,9 @@ void PlaylistModel::clear() {
 
 void PlaylistModel::sort(SortKey key, bool ascending) {
   if (count() < 2) return;
-  // Names in natural order ("ep2" before "ep10"), as the folder listing; a
-  // link's title stands for its name. Unknown values go last either way.
-  QCollator collator;
-  collator.setNumericMode(true);
-  collator.setCaseSensitivity(Qt::CaseInsensitive);
+  // Names in natural order ("ep2" before "ep10", naturalCompare), as the
+  // folder listing; a link's title stands for its name. Unknown values go
+  // last either way.
   const auto name = [](const Entry& entry) {
     return entry.title.isEmpty() ? entry.name : entry.title;
   };
@@ -276,7 +274,7 @@ void PlaylistModel::sort(SortKey key, bool ascending) {
         const QString& x = facts[a.source].folder;
         const QString& y = facts[b.source].folder;
         if (x.isEmpty() != y.isEmpty()) return y.isEmpty();  // Links last.
-        order = collator.compare(x, y);
+        order = naturalCompare(x, y);
         if (!ascending) order = -order;
         break;
       }
@@ -285,7 +283,7 @@ void PlaylistModel::sort(SortKey key, bool ascending) {
     }
     if (order != 0) return order < 0;
     // Then by name, which is also ByName itself.
-    const int by_name = collator.compare(name(a), name(b));
+    const int by_name = naturalCompare(name(a), name(b));
     return key == ByName && !ascending ? by_name > 0 : by_name < 0;
   };
   const QUrl current = current_ >= 0 ? entries_.at(current_).source : QUrl();
