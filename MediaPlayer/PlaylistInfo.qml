@@ -309,7 +309,7 @@ Rectangle {
 
             Layout.fillWidth: true
             visible: root.searchOpen
-            placeholderText: qsTr("Search the playlist")
+            hint: qsTr("Search the playlist")
         }
 
         TileView {

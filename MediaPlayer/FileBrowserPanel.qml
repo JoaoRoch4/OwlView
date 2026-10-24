@@ -468,7 +468,7 @@ Rectangle {
 
                 Layout.fillWidth: true
                 visible: root.searchOpen
-                placeholderText: qsTr("Search the files")
+                hint: qsTr("Search the files")
                 onTextChanged: browser.search = text
             }
 

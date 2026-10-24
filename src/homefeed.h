@@ -92,7 +92,8 @@ class HomeFeed : public QObject {
   static QString dayText(const QDate& day, const QDate& today);
   // "03:59", or "1:02:03" past an hour.
   static QString clock(qint64 ms);
-  // "640 MB", or "1.4 GB" from 1024 MB on, as the design's.
+  // "640 MB", or "1.4 GB" from 1024 MB on, as the design's; "218 KB" under
+  // a megabyte.
   static QString sizeText(qint64 bytes);
 
   void setNowForTesting(const QDateTime& now);

@@ -69,9 +69,12 @@ ListView {
                 spacing: 8
 
                 Label {
-                    // As wide as its name, narrower (elided) when the row is.
-                    Layout.fillWidth: true
-                    Layout.maximumWidth: implicitWidth
+                    // As wide as its name, narrower (elided) only when the
+                    // row is: the spacer after it takes what is left (with
+                    // both filling, they split the row and names were cut
+                    // with room to spare).
+                    Layout.preferredWidth: implicitWidth
+                    Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignBaseline
                     text: row.modelData.name
                     color: "white"

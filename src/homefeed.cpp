@@ -118,7 +118,15 @@ QString HomeFeed::clock(qint64 ms) {
 }
 
 QString HomeFeed::sizeText(qint64 bytes) {
-  const double megabytes = static_cast<double>(bytes) / (1024.0 * 1024.0);
+  constexpr qint64 kKilobyte = 1024;
+  constexpr qint64 kMegabyte = kKilobyte * 1024;
+  // Under a megabyte the design's "0 MB" said nothing: kilobytes, rounded up.
+  if (bytes < kMegabyte) {
+    return tr("%1 KB").arg((std::max<qint64>(bytes, 0) + kKilobyte - 1) /
+                           kKilobyte);
+  }
+  const double megabytes =
+      static_cast<double>(bytes) / static_cast<double>(kMegabyte);
   return megabytes >= 1024 ? tr("%1 GB").arg(megabytes / 1024, 0, 'f', 1)
                            : tr("%1 MB").arg(qRound64(megabytes));
 }

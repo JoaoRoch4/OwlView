@@ -15,6 +15,9 @@ TextField {
     id: root
 
     property bool glyph: true
+    // What to search, shown while the box is empty. Not placeholderText:
+    // Material floats that above the text instead of hiding it.
+    property string hint
 
     implicitHeight: 40
     topPadding: 0
@@ -39,6 +42,17 @@ TextField {
             height: root.activeFocus ? 2 : 1
             color: root.activeFocus ? "white" : Config.secondaryTextColor
         }
+    }
+
+    Label {
+        anchors.fill: parent
+        leftPadding: root.leftPadding
+        verticalAlignment: Text.AlignVCenter
+        visible: root.text === "" && root.preeditText === ""
+        text: root.hint
+        color: Config.secondaryTextColor
+        font: root.font
+        elide: Text.ElideRight
     }
 
     Label {

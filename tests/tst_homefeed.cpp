@@ -168,7 +168,8 @@ class TestHomeFeed : public QObject {
   }
 
   void sizesAndSummariesAsTheDesign() {
-    QCOMPARE(HomeFeed::sizeText(0), QStringLiteral("0 MB"));
+    QCOMPARE(HomeFeed::sizeText(0), QStringLiteral("0 KB"));
+    QCOMPARE(HomeFeed::sizeText(223'506), QStringLiteral("219 KB"));
     QCOMPARE(HomeFeed::sizeText(qint64{640} * 1024 * 1024),
              QStringLiteral("640 MB"));
     QCOMPARE(HomeFeed::sizeText(qint64{1434} * 1024 * 1024),
@@ -272,9 +273,9 @@ class TestHomeFeed : public QObject {
     QCOMPARE(fresh.value(QStringLiteral("sizeBytes")).toLongLong(), 15);
     QCOMPARE(fresh.value(QStringLiteral("url")).toUrl(), f.url("fresh"));
     QCOMPARE(fresh.value(QStringLiteral("summary")).toString(),
-             QStringLiteral("2 files · 0 MB"));
+             QStringLiteral("2 files · 1 KB"));
     QCOMPARE(folders.at(2).toMap().value(QStringLiteral("summary")).toString(),
-             QStringLiteral("1 file · 0 MB"));
+             QStringLiteral("1 file · 1 KB"));
   }
 
   void folderListsItsFilesNewestFirstWithTheDate() {

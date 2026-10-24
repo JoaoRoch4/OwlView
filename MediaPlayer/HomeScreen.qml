@@ -121,7 +121,7 @@ Rectangle {
                 Layout.fillWidth: true
                 Layout.rightMargin: 12
                 glyph: false
-                placeholderText: qsTr("Search all media")
+                hint: qsTr("Search all media")
                 onTextChanged: searchTimer.restart()
             }
 
