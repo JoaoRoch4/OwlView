@@ -51,3 +51,6 @@ set(LIBRARY_SOURCES ${PLAYLIST_SOURCES}
 add_qt_test(playlistlibrary ${LIBRARY_SOURCES})
 add_qt_test(positionbook ${LIBRARY_SOURCES}
     ${APP_SRC}/positionbook.h ${APP_SRC}/positionbook.cpp)
+add_qt_test(mediaindex
+    ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
+    ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)

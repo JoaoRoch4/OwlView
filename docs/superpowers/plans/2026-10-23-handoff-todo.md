@@ -154,7 +154,7 @@ void resumableHonoursTheLimit();     // 30 posições, resumable(20).size() == 2
 - Consumes: `mediaKindOf()` (`src/mediakind.h`), `FileBrowser::storagePath()`.
 - Produces: `struct IndexedMedia {QUrl source; QString name; QString folder; QDateTime modified; qint64 size; MediaKind kind;}`; `class MediaIndex : public QObject` com `explicit MediaIndex(QStringList roots, QObject* parent = nullptr)`, `void rescan()` (thread própria; uma varredura por vez, uma nova pedida no meio roda depois), `QList<IndexedMedia> media() const` (cópia sob mutex, mais novos primeiro), `bool scanning() const`, sinal `void changed()`. Raízes no Android: Movies, Download, DCIM, Pictures, Music do storage; profundidade máxima 3; pastas ocultas e `Android/` ficam de fora.
 
-- [ ] **Step 1: Testes que falham** (em `QTemporaryDir`, `QFile::setFileTime` para as datas)
+- [x] **Step 1: Testes que falham** (em `QTemporaryDir`, `QFile::setFileTime` para as datas)
 
 ```cpp
 void findsOnlyMediaNewestFirst();     // a.mp4 (ontem), b.txt, c.jpg (hoje) → c, a
@@ -163,10 +163,10 @@ void missingRootIsEmptyNotAnError();  // raiz inexistente → media() vazio, cha
 void rescanDoesNotBlockTheCaller();   // rescan() volta em menos de 50 ms com 2000 arquivos; QTRY_VERIFY(!scanning())
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
-- [ ] **Step 3: Implementar** com `QDirListing` numa `QThread::create` (o padrão do `DownloadManager`).
-- [ ] **Step 4: Rodar e ver passar**
-- [ ] **Step 5: Commit, push, run verde**
+- [x] **Step 2: Rodar e ver falhar**
+- [x] **Step 3: Implementar** com `QDirListing` numa `QThread::create` (o padrão do `DownloadManager`).
+- [x] **Step 4: Rodar e ver passar**
+- [x] **Step 5: Commit, push, run verde**
 
 ### Task 6: `HomeFeed`, as listas da tela inicial
 

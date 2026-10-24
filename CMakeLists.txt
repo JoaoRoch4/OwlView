@@ -58,6 +58,8 @@ qt_add_executable(MediaPlayerApp
     src/systemgestures.cpp
     src/linkresolver.h
     src/linkresolver.cpp
+    src/mediaindex.h
+    src/mediaindex.cpp
     src/mediainfo.h
     src/mediainfo.cpp
     src/mediakind.h
