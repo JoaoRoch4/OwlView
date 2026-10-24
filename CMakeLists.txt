@@ -60,6 +60,8 @@ qt_add_executable(MediaPlayerApp
     src/linkresolver.cpp
     src/mediaindex.h
     src/mediaindex.cpp
+    src/homefeed.h
+    src/homefeed.cpp
     src/mediainfo.h
     src/mediainfo.cpp
     src/mediakind.h

@@ -46,6 +46,9 @@ class MediaIndex : public QObject {
   explicit MediaIndex(QStringList roots, QObject* parent = nullptr);
   ~MediaIndex() override;
 
+  // The one made last (main()'s, for HomeFeed); null when none is alive.
+  static MediaIndex* instance();
+
   // The media folders of storage (FileBrowser::storagePath()): its Movies,
   // Download, DCIM, Pictures and Music.
   static QStringList rootsIn(const QString& storage);
@@ -82,6 +85,8 @@ class MediaIndex : public QObject {
   bool walking_ = false;   // The thread is walking.
   bool scanning_ = false;  // scanning().
   bool quit_ = false;
+
+  static std::atomic<MediaIndex*> instance_;
 };
 
 #endif  // MEDIAINDEX_H

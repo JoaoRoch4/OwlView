@@ -52,6 +52,8 @@ class PlayerSession : public QObject {
                  libraryChanged)
   // The library's playing playlist; null when none plays.
   Q_PROPERTY(PlaylistModel* playlist READ playlist NOTIFY playlistChanged)
+  // Where each source was left (the home screen's Continue watching).
+  Q_PROPERTY(PositionBook* positions READ positions CONSTANT)
   // Whether next and previous pick a random entry, in whichever playlist
   // plays (the playback bar's button).
   Q_PROPERTY(bool shuffle READ shuffle WRITE setShuffle NOTIFY shuffleChanged)
@@ -147,6 +149,7 @@ class PlayerSession : public QObject {
   QList<Resumable> resumable(int limit) const {
     return positions_.resumable(limit);
   }
+  PositionBook* positions() { return &positions_; }
 
   QUrl currentLink() const;
   QString currentLinkName() const;

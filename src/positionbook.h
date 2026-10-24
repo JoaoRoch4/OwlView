@@ -3,6 +3,8 @@
 #ifndef POSITIONBOOK_H
 #define POSITIONBOOK_H
 
+#include <qqmlregistration.h>
+
 #include <QHash>
 #include <QList>
 #include <QObject>
@@ -31,6 +33,8 @@ struct Resumable {
 // PlayerSession on 2026-10-24 so it can be tested without a media player.
 class PositionBook : public QObject {
   Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE("PlayerSession keeps the positions")
 
  public:
   // Comes back with the saved positions (and, once, those QSettings kept

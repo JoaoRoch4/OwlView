@@ -172,14 +172,14 @@ void rescanDoesNotBlockTheCaller();   // rescan() volta em menos de 50 ms com 20
 
 **Files:**
 - Create: `src/homefeed.h`, `src/homefeed.cpp`, `tests/tst_homefeed.cpp`
-- Modify: `CMakeLists.txt`, `tests/CMakeLists.txt`, `src/main.cpp` (cria o `MediaIndex`)
+- Modify: `CMakeLists.txt`, `tests/CMakeLists.txt`, `src/main.cpp` (cria o `MediaIndex`) (feito; a `HomeFeed` lê as posições do `PositionBook`, que o `PlayerSession` expõe como `positions`, e não do `PlayerSession`, que não linka nos testes de host; o `MediaIndex` chega por `MediaIndex::instance()`)
 
 **Interfaces:**
 - Consumes: `MediaIndex::media()`, `PlayerSession::resumable()`, `PlaylistLibrary`, `ThumbService::facts()`/`imageUrl()`.
 - Produces: `class HomeFeed : public QObject` (`QML_ELEMENT`), propriedades `QVariantList continueWatching`, `recentlyAdded`, `recommended`, `folders` (todas `NOTIFY feedChanged`), `bool scanning`; `Q_INVOKABLE QVariantList folder(const QUrl&) const`; `Q_INVOKABLE QVariantList search(const QString&) const`; `Q_INVOKABLE void refresh()` (no máximo uma varredura a cada 30 s). Cada item é um mapa `{source, name, subtitle, thumbnail, aspect, durationMs, progress (0–1, ou -1), isNew}`; cada pasta, `{url, name, count, sizeBytes, isNew}`.
 - Regras simples (anotar no `TODO.md` como provisórias, como o PROMPT pede): continuar assistindo = `resumable(20)`, subtítulo `"{mm:ss} left"`; recentes = os 20 mais novos do índice, subtítulo `"Today"`/`"Yesterday"`/`"MMM d"` em inglês, `isNew` nos dois primeiros; recomendados = até 8 arquivos sem posição salva das pastas dos itens de "continuar assistindo", completados pelos mais novos sem posição, subtítulo = nome da pasta; pasta nova = tem arquivo dos últimos 7 dias sem posição salva; busca = nome contém o texto, sem diferenciar caixa, sobre o índice e as entradas de todas as playlists, sem repetir fonte.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 ```cpp
 void subtitlesSayTodayYesterdayOrTheDate(); // agora fixo 2026-10-23 12:00: hoje → "Today", 22/10 → "Yesterday", 21/10 → "Oct 21"
@@ -190,10 +190,10 @@ void searchFindsAcrossIndexAndPlaylistsOnce(); // a.mp4 no índice e em P1 → u
 void emptyIndexGivesEmptyListsNotNulls();      // sem acesso: QVariantList vazias, folders vazia
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
-- [ ] **Step 3: Implementar** (o relógio injetável: `void setNowForTesting(QDateTime)`).
-- [ ] **Step 4: Rodar e ver passar**
-- [ ] **Step 5: Commit, push, run verde**
+- [x] **Step 2: Rodar e ver falhar**
+- [x] **Step 3: Implementar** (o relógio injetável: `void setNowForTesting(QDateTime)`).
+- [x] **Step 4: Rodar e ver passar**
+- [x] **Step 5: Commit, push, run verde**
 
 ### Task 7: `HomeScreen.qml`
 

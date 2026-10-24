@@ -8,6 +8,8 @@
 #include <QtPlugin>
 #include <memory>
 
+#include "filebrowser.h"
+#include "mediaindex.h"
 #include "openwith.h"
 #include "thumbservice.h"
 
@@ -93,6 +95,9 @@ int main(int argc, char* argv[]) {
   // The thumbnails (image://thumb/…): made before the engine, so it outlives
   // QML's last request; the provider and each response share it.
   const auto thumbs = std::make_shared<ThumbService>();
+  // The home screen's media (HomeFeed finds it), walked when it asks; made
+  // before the engine, so it outlives the feed.
+  MediaIndex media_index(MediaIndex::rootsIn(FileBrowser::storagePath()));
   QQmlApplicationEngine engine;
   engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider(thumbs));
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,

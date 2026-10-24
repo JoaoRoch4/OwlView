@@ -18,8 +18,11 @@ constexpr int kMaxDepth = 3;
 
 }  // namespace
 
+std::atomic<MediaIndex*> MediaIndex::instance_{nullptr};
+
 MediaIndex::MediaIndex(QStringList roots, QObject* parent)
     : QObject(parent), roots_(std::move(roots)) {
+  instance_ = this;
   thread_ = QThread::create([this] { run(); });
   thread_->setObjectName(QStringLiteral("MediaIndex"));
   // Only a hint: Linux and Android ignore it for ordinary threads (Idle would
@@ -37,7 +40,11 @@ MediaIndex::~MediaIndex() {
   wake_.wakeOne();
   thread_->wait();
   delete thread_;
+  MediaIndex* self = this;
+  instance_.compare_exchange_strong(self, nullptr);
 }
+
+MediaIndex* MediaIndex::instance() { return instance_; }
 
 QStringList MediaIndex::rootsIn(const QString& storage) {
   const QDir dir(storage);
