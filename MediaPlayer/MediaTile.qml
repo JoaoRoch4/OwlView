@@ -73,6 +73,7 @@ Item {
         previewEnabled: root.previewable
         icon: root.icon
         iconSize: root.feed ? 48 : 32
+        barInset: root.barHeight
     }
 
     ExtBadge {

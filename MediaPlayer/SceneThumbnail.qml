@@ -25,6 +25,9 @@ Rectangle {
     property int iconSize: 48
     // Only a video has scenes; the others leave the hold to their row.
     property bool previewEnabled: true
+    // What covers the frame's bottom (a tile's name bar): the preview's
+    // progress line goes right above it, or it would be hidden there.
+    property real barInset: 0
     // How the thumbnail fills the frame: cropped (the drawers' frames have
     // its shape already), or whole inside it (a list line's 64 × 40).
     property int fillMode: Image.PreserveAspectCrop
@@ -130,6 +133,7 @@ Rectangle {
         visible: root.previewing
         anchors.left: parent.left
         anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.barInset
         width: parent.width * root.shownPosition
         height: 3
         color: Config.highlightColor
