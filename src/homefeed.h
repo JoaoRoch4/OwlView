@@ -85,7 +85,7 @@ class HomeFeed : public QObject {
   // while none is known).
   Q_INVOKABLE QString playlistSummary(int count, qint64 duration_ms) const;
   // The lists again (the positions may have moved), and the folders walked
-  // again unless they were less than 30 s ago.
+  // again unless they were less than 30 s ago and found something.
   Q_INVOKABLE void refresh();
 
   // "Today", "Yesterday", "Oct 21", or "Dec 31, 2025" in another year.

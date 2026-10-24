@@ -83,7 +83,10 @@ Rectangle {
         id: searchTimer
 
         interval: 150
-        onTriggered: root.results = root.feed.search(field.text)
+        onTriggered: {
+            if (root.searching)
+                root.results = root.feed.search(field.text)
+        }
     }
 
     ColumnLayout {

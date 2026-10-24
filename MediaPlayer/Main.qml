@@ -105,6 +105,9 @@ ApplicationWindow {
     function showHome() {
         root.closeOverlays()
         root.pauseForDrawer(true)
+        // Out of full screen first: the home screen isn't immersive, and
+        // PlayerSession lets go of the landscape lock with it.
+        root.setFullScreen(false)
         home.visible = true
     }
 
@@ -658,6 +661,7 @@ ApplicationWindow {
 
         function onOpened(url: url) {
             root.closeOverlays()
+            root.hideHome()
             session.open(url)
         }
 

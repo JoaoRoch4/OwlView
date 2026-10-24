@@ -171,9 +171,10 @@ void HomeFeed::refresh() {
   rebuild();
   if (!index_) return;
   const QDateTime now = now_();
-  // Unless the clock went back.
+  // Unless the clock went back, or the last walk found nothing: it cost
+  // nothing, and "All files access" may have just been granted.
   const qint64 since = last_walk_.isValid() ? last_walk_.secsTo(now) : -1;
-  if (since >= 0 && since < kWalkEverySeconds) return;
+  if (since >= 0 && since < kWalkEverySeconds && !media_.isEmpty()) return;
   last_walk_ = now;
   index_->rescan();
   setScanning(true);

@@ -341,6 +341,16 @@ class TestHomeFeed : public QObject {
     QVERIFY(bare.search(QStringLiteral("a")).isEmpty());
   }
 
+  // No "All files access" yet: the walk finds nothing, and the one after
+  // the user grants it mustn't wait 30 s.
+  void anEmptyWalkDoesNotHoldTheNextBack() {
+    Fixture f;
+    QVERIFY(f.walk());
+    writeFile(f.path("a.mp4"), noon());
+    QVERIFY(f.walk());
+    QCOMPARE(f.feed.recentlyAdded().size(), 1);
+  }
+
   void activeRefreshesAsItOpens() {
     Fixture f;
     writeFile(f.path("a.mp4"), noon());
@@ -356,6 +366,7 @@ class TestHomeFeed : public QObject {
 
   void refreshWalksAtMostEveryThirtySeconds() {
     Fixture f;
+    writeFile(f.path("a.mp4"), noon());
     QVERIFY(f.walk());
     f.feed.refresh();
     QVERIFY(!f.feed.scanning());  // 0 s after: only the lists again.
