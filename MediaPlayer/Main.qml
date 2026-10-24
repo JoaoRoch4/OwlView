@@ -33,6 +33,22 @@ ApplicationWindow {
     readonly property bool showingImage: session.image.toString() !== ""
     // Portrait: the playback bar's narrow layout (wide in landscape).
     readonly property bool compactControls: width < height
+    // A tall video or picture in portrait, not in full screen (README §3): it
+    // takes the whole height and the controls lie over it, fading together
+    // with the band behind them, as in full screen.
+    readonly property bool tallVideoBar: compactControls && !videoOutput.fullScreen
+                                         && session.videoTall
+    readonly property bool controlsOverVideo: videoOutput.fullScreen || tallVideoBar
+    // Switching between the bar under the video and the controls over it:
+    // everything shown again (each way hides its own parts), and the timer
+    // hides them the new way.
+    onControlsOverVideoChanged: {
+        hideControls.stop()
+        seeker.hideSeeker.stop()
+        showControls.start()
+        seeker.showSeeker.start()
+        timer.restart()
+    }
 
     function setFullScreen(on) {
         if (on === videoOutput.fullScreen || (on && !mediaPlayer.hasVideo && !root.showingImage)) {
@@ -49,7 +65,7 @@ ApplicationWindow {
     // Shows the controls if hidden, and (re)starts the timer that hides them.
     function pokeControls() {
         if (!seeker.opacity) {
-            if (videoOutput.fullScreen) {
+            if (root.controlsOverVideo) {
                 showControls.start()
             } else {
                 seeker.showSeeker.start()
@@ -158,7 +174,7 @@ ApplicationWindow {
         hoverEnabled: true
         onPositionChanged: {
             if (!seeker.opacity) {
-                if (videoOutput.fullScreen) {
+                if (root.controlsOverVideo) {
                     showControls.start()
                 } else {
                     seeker.showSeeker.start()
@@ -175,7 +191,7 @@ ApplicationWindow {
         interval: 3000
         onTriggered: {
             if (!seeker.isMediaSliderPressed) {
-                if (videoOutput.fullScreen) {
+                if (root.controlsOverVideo) {
                     hideControls.start()
                 } else {
                     seeker.hideSeeker.start()
@@ -334,9 +350,11 @@ ApplicationWindow {
 
         anchors.top: fullScreen || Config.isMobileTarget ? parent.top : menuBar.bottom
         // Above the seek bar in portrait (its height, not its top: it slides
-        // away when the controls hide, and the video shouldn't follow).
-        anchors.bottom: fullScreen ? parent.bottom : playbackControl.top
-        anchors.bottomMargin: !fullScreen && root.compactControls ? seeker.implicitHeight : 0
+        // away when the controls hide, and the video shouldn't follow); the
+        // whole height in full screen and for a tall video in portrait.
+        anchors.bottom: fullScreen || root.tallVideoBar ? parent.bottom : playbackControl.top
+        anchors.bottomMargin: !fullScreen && root.compactControls && !root.tallVideoBar
+                              ? seeker.implicitHeight : 0
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: fullScreen ? 0 : 20

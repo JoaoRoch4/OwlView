@@ -60,6 +60,8 @@ class PlayerSession : public QObject {
   Q_PROPERTY(bool fullScreen READ fullScreen WRITE setFullScreen NOTIFY
                  fullScreenChanged)
   Q_PROPERTY(bool videoWide READ videoWide NOTIFY videoShapeChanged)
+  // Taller than wide (not just "not wide": the shape may be unknown yet).
+  Q_PROPERTY(bool videoTall READ videoTall NOTIFY videoShapeChanged)
   // The current entry when it is a picture, shown instead of played (the
   // player is then empty); empty otherwise.
   Q_PROPERTY(QUrl image READ image NOTIFY imageChanged)
@@ -102,6 +104,7 @@ class PlayerSession : public QObject {
   bool fullScreen() const { return full_screen_; }
   void setFullScreen(bool full_screen);
   bool videoWide() const { return shape_ == Shape::kWide; }
+  bool videoTall() const { return shape_ == Shape::kTall; }
   QUrl image() const { return image_; }
   bool imageAnimated() const;
   bool imageVector() const;

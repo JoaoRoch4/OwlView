@@ -279,9 +279,9 @@ void exifRotatedPhotoSaysAsTaken();         // JPEG com Orientation 6 → Orient
 - Modify: `MediaPlayer/Main.qml`
 
 **Interfaces:**
-- Consumes: `PlayerSession.videoWide`, `compactControls`, `pokeControls()`.
+- Consumes: `PlayerSession.videoWide`, `compactControls`, `pokeControls()`. (Feito com `PlayerSession.videoTall`, novo: "não deitado" incluiria a forma ainda desconhecida e a barra pularia ao abrir cada vídeo.)
 
-- [ ] **Step 1: Implementar** README §3: com vídeo em pé, a imagem ocupa a altura toda e os controles ficam por cima; uma faixa `#121212` atrás deles aparece e some junto (a mesma animação de 1 s de `hideControls`/`showControls`). Vídeo deitado e sem mídia continuam como hoje.
+- [x] **Step 1: Implementar** README §3: com vídeo em pé, a imagem ocupa a altura toda e os controles ficam por cima; uma faixa `#121212` atrás deles aparece e some junto (a mesma animação de 1 s de `hideControls`/`showControls`). Vídeo deitado e sem mídia continuam como hoje.
 - [ ] **Step 2: qmllint; print no Xvfb com um vídeo 1080×1920 (controles visíveis e escondidos) e um 1920×1080**
 - [ ] **Step 3: Commit, push, run verde; item "Vídeos em pé" do `TODO.md` marcado**
 
