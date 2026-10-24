@@ -20,7 +20,7 @@ qt_add_qml_module(MediaPlayer
         "VideoGestures.qml"
         "FileBrowserPanel.qml"
         "SceneThumbnail.qml"
-        "SearchField.qml"
+        "SearchBox.qml"
         "DownloadsView.qml"
         "ItemActions.qml"
         "SmoothMenu.qml"

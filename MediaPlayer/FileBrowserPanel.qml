@@ -415,7 +415,7 @@ Rectangle {
 
             // The files whose name holds the text; folders stay, to look
             // inside.
-            SearchField {
+            SearchBox {
                 id: searchField
 
                 Layout.fillWidth: true

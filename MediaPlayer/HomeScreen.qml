@@ -114,7 +114,7 @@ Rectangle {
                 onClicked: root.back()
             }
 
-            SearchField {
+            SearchBox {
                 id: field
 
                 visible: root.searching

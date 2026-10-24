@@ -321,7 +321,7 @@ Rectangle {
             library: root.library
         }
 
-        SearchField {
+        SearchBox {
             id: searchField
 
             Layout.fillWidth: true

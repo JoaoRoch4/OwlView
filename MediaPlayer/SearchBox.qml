@@ -7,7 +7,10 @@ import Config
 // The search box of the drawers, opened under the header by its search
 // button: what is typed filters the list (in C++); ✕ clears it. A 40 dp
 // filled field, a faint line under it, as the design's. The home screen's
-// has no magnifier in it (glyph).
+// has no magnifier in it (glyph). Not "SearchField": Qt 6.10 brought a
+// control of that name, and the import of QtQuick.Controls won over this
+// file (the drawers got Qt's, unnoticed, until the home screen's glyph and
+// clear() showed it).
 TextField {
     id: root
 
