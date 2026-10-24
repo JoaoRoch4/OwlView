@@ -31,6 +31,8 @@ class ReduceManager;
 // - play(), next(), previous(), open(), add(), addFolder() and resume() pick
 //   and load entries; at the end of one, the next plays; removing the current
 //   one plays the entry that took its place;
+// - a video past the hardware decoder is held while heavyVideoOpened's
+//   question is up (continueAfterPrompt());
 // - each entry's position is saved (PositionBook): loading an entry seeks
 // there
 //   once the media is loaded, then plays or stays paused, and
@@ -152,6 +154,9 @@ class PlayerSession : public QObject {
   // player stopped and emptied, and no current entry (the playlist keeps
   // them all); the next start resumes nothing.
   Q_INVOKABLE void close();
+  // The question heavyVideoOpened brought is answered (or dismissed): the
+  // video plays on if it was to play.
+  Q_INVOKABLE void continueAfterPrompt();
   // A copy of source is ready (ReduceManager): if source is the current
   // entry, it is loaded again, from the copy, at the same position, playing
   // if it was.
@@ -256,6 +261,8 @@ class PlayerSession : public QObject {
   bool image_animated_ = false;  // image_ moves (showImage asks its reader).
   qint64 seek_to_ = 0;           // Where to seek once loaded; 0: done.
   bool play_after_seek_ = false;
+  // The heavy video's question is up and the video was to play.
+  bool play_after_prompt_ = false;
   bool offered_ = false;  // At a saved position, not played since.
   bool auto_full_screen_ = false;
   bool full_screen_ = false;

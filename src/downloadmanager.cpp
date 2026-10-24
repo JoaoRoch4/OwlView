@@ -110,7 +110,13 @@ QString progressText(int percent, const QString& size, const QString& speed,
       known(size) ? DownloadManager::tr("%1% of %2").arg(percent).arg(size)
                   : QStringLiteral("%1%").arg(percent)};
   if (known(speed)) parts.append(speed);
-  if (known(eta)) parts.append(DownloadManager::tr("%1 left").arg(eta));
+  // yt-dlp says "00:44"; the design "0:44".
+  QString left = eta;
+  if (left.size() > 4 && left.startsWith(QLatin1Char('0')) &&
+      left.at(1).isDigit()) {
+    left.remove(0, 1);
+  }
+  if (known(eta)) parts.append(DownloadManager::tr("%1 left").arg(left));
   return parts.join(QStringLiteral(" · "));
 }
 
@@ -477,7 +483,9 @@ void DownloadManager::finish(int id, const Outcome& outcome) {
     entry->title = titleOf(outcome.file);
     entry->file = QUrl::fromLocalFile(outcome.file);
     entry->progress = 1;
-    entry->detail = QLocale().formattedDataSize(QFileInfo(outcome.file).size());
+    entry->detail =
+        tr("Done · %1")
+            .arg(QLocale().formattedDataSize(QFileInfo(outcome.file).size()));
     if (ThumbService* thumbs = ThumbService::instance()) {
       thumbs->want({entry->file});
     }

@@ -51,23 +51,41 @@ AppDialog {
         root.open()
     }
 
+    // queued(waiting): after a pick, whether others were in line (the
+    // toast says so).
+    signal queued(bool waiting)
+
     function choose(destination: int) {
+        const waiting = root.reducer.active > 0
         root.reducer.reduce(root.source, destination)
         root.close()
+        root.queued(waiting)
     }
 
 
-    component Choice: Button {
+    // README §12: a pill, 40 dp at least, the text wrapping.
+    component Choice: AbstractButton {
         id: choice
 
         Layout.fillWidth: true
-        flat: true
+        implicitHeight: Math.max(40, label.implicitHeight + 16)
+        leftPadding: 12
+        rightPadding: 12
         font.pixelSize: 15
-        horizontalPadding: 12
+
+        background: Rectangle {
+            radius: 20
+            color: choice.down ? Qt.rgba(1, 1, 1, 0.12)
+                 : choice.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+        }
+
         contentItem: Label {
+            id: label
+
             text: choice.text
             color: "white"
             font: choice.font
+            lineHeight: 1.3
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignVCenter
@@ -85,6 +103,7 @@ AppDialog {
                   : root.justOpened ? qsTr("Too heavy for the hardware decoder")
                                     : qsTr("Reduce to 1080p")
             font.pixelSize: 18
+            lineHeight: 1.3
             color: "white"
             wrapMode: Text.Wrap
         }
@@ -105,6 +124,7 @@ AppDialog {
                     .arg(root.name)
             color: Config.secondaryTextColor
             font.pixelSize: 14
+            lineHeight: 1.45
             wrapMode: Text.Wrap
         }
 
@@ -134,11 +154,10 @@ AppDialog {
             onClicked: root.choose(ReduceManager.OwnFolder)
         }
 
-        Button {
+        DialogButton {
             Layout.alignment: Qt.AlignRight
             text: root.downloaded ? qsTr("Keep it as it is")
                   : root.justOpened ? qsTr("Play it as it is") : qsTr("Cancel")
-            flat: true
             onClicked: {
                 if (root.justOpened) {
                     root.reducer.decline(root.source)

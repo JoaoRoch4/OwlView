@@ -608,7 +608,22 @@ void PlayerSession::readMetaData() {
       !reducer_->shouldAsk(source)) {
     return;
   }
+  // Asked with the video held (README §12): a resume seek still to come
+  // lands paused, and continueAfterPrompt() plays it if it was to play.
+  play_after_prompt_ = play_after_seek_ ||
+                       player_->playbackState() == QMediaPlayer::PlayingState;
+  play_after_seek_ = false;
+  player_->pause();
   emit heavyVideoOpened(source, ReduceManager::summary(width, height, fps));
+}
+
+void PlayerSession::continueAfterPrompt() {
+  if (!player_ || !std::exchange(play_after_prompt_, false)) return;
+  if (seek_to_ > 0) {
+    play_after_seek_ = true;  // applyResume() plays once it seeks.
+  } else {
+    player_->play();
+  }
 }
 
 void PlayerSession::watchFrames() {

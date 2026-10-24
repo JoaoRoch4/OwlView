@@ -4,7 +4,7 @@ Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir
 
 ## Agora
 
-- [ ] **Reduzir vídeos acima de 1080p60** (pedido em 2026-10-18, a partir do VideoReducer, `~/VideoReducer`). O decodificador de hardware do SM6115 vai até 1920×1088 e 489.600 macroblocos/s (1080p60); acima disso o FFmpeg cai para a CPU sem avisar e o vídeo trava. Decisões do usuário:
+- [ ] **Reduzir vídeos acima de 1080p60** (pedido em 2026-10-18, a partir do VideoReducer, `~/VideoReducer`). O decodificador de hardware do SM6115 vai até 1920×1088 e 489.600 macroblocos/s (1080p60); acima disso o FFmpeg cai para a CPU sem avisar e o vídeo trava. Decisões do usuário: *(2026-10-24, Tarefa 14: o vídeo fica pausado enquanto a pergunta está aberta e volta a tocar depois; um aviso diz se a conversão começou ou entrou na fila.)*
   - **Ao abrir** um vídeo local que não cabe, o app pergunta; recusar toca o original como hoje e não pergunta de novo para aquele arquivo. Também **"Reduzir para 1080p" no menu do item** (segurar o arquivo), e a pergunta depois de um download pesado (2026-10-20).
   - **Onde salvar**, num menu a cada vez: ao lado do original (`nome [1080p].mp4`), substituir o original (que vai para a lixeira do Android; se a lixeira recusar, fica ao lado e avisa) ou numa pasta própria (`Movies/Reduzidos`). Nos dois que guardam a cópia o app lembra o par, e abrir o original toca a cópia sem perguntar. Ao terminar, se o original estiver tocando, troca para a cópia no mesmo ponto.
   - **Até 60 fps**, como o `vreduce` (cerca de 0,6× o tempo real: 10 min de vídeo levam uns 15–17 min).

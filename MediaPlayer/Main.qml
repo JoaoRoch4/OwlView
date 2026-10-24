@@ -678,6 +678,14 @@ ApplicationWindow {
         id: reducePrompt
 
         reducer: reduceManager
+        // The video opened heavy was held while asked (PlayerSession): it
+        // plays on, whatever the answer (README §12).
+        onClosed: {
+            if (justOpened && !downloaded)
+                session.continueAfterPrompt()
+        }
+        onQueued: (waiting) => playerToast.show(waiting ? qsTr("Queued in Conversions")
+                                                        : qsTr("Reducing to 1080p — see Conversions"))
     }
 
     // What a held item offers, in the file browser and the playlist.
@@ -903,6 +911,11 @@ ApplicationWindow {
         active: settingsInfo.visible
         Accessible.name: qsTr("Info")
         onClicked: settingsInfo.visible ? root.closeOverlays() : root.showOverlay(settingsInfo)
+    }
+
+    // Messages over the player (a conversion queued), above the controls.
+    Toast {
+        id: playerToast
     }
 
     // What the home screen lists (C++): the phone's media (MediaIndex, made
