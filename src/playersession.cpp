@@ -464,6 +464,19 @@ void PlayerSession::resume() {
   }
 }
 
+void PlayerSession::close() {
+  notePosition();
+  positions_.flush();
+  // The entry let go of before the stop: stopping rewinds, and the stop's own
+  // note would put 0 in place of the position just kept.
+  key_.clear();
+  loaded_key_.clear();
+  if (player_) player_->stop();
+  unload();
+  setShape(Shape::kUnknown);
+  if (playlist_) playlist_->setCurrentIndex(-1);
+}
+
 void PlayerSession::reloadIfCurrent(const QUrl& source) {
   if (!player_ || !playlist_ || playlist_->currentIndex() < 0 ||
       !image_.isEmpty()) {

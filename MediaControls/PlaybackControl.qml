@@ -8,10 +8,11 @@ import QtMultimedia
 // The playback buttons, with play on the screen's centre line (the 2026-10-18
 // redesign). Portrait (compact) has two rows: the transport (shuffle,
 // previous, play, next, loop, in five 72 dp columns) and the utilities (☰ for
-// the file browser on the left edge, rate, volume, info, full screen, the
-// playlist on the right edge, the sides of their drawers). Landscape has one
-// row: ☰ and rate on the left, the transport centred, volume, info, full
-// screen and the playlist on the right. The buttons only report taps; what
+// the file browser on the left edge, rate, volume, full screen, the playlist
+// on the right edge, the sides of their drawers). Landscape has one row: ☰
+// and rate on the left, the transport centred, volume, full screen and the
+// playlist on the right. Info sits in the top corner since the handoff of
+// 2026-10-23 (Main.qml). The buttons only report taps; what
 // they change lives in C++ (PlayerSession's loop mode, PlaylistModel's
 // shuffle).
 Item {
@@ -45,7 +46,6 @@ Item {
     signal shuffleTapped()
     signal loopTapped()
     signal menuTapped()
-    signal infoTapped()
     signal fullScreenTapped()
     signal playlistTapped()
 
@@ -105,11 +105,11 @@ Item {
         }
     }
 
-    // Portrait: the utilities, six equal columns.
+    // Portrait: the utilities, five equal columns.
     Row {
         id: utilities
 
-        readonly property real column: width / 6
+        readonly property real column: width / 5
 
         visible: root.compact
         anchors.left: parent.left
@@ -172,13 +172,6 @@ Item {
                     }
                 }
             }
-        }
-        BarButton {
-            anchors.verticalCenter: parent.verticalCenter
-            width: utilities.column
-            source: ControlImages.iconSource("Info_Icon")
-            iconSize: 22
-            onClicked: root.infoTapped()
         }
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
@@ -274,20 +267,13 @@ Item {
 
             AudioControl {
                 anchors.verticalCenter: parent.verticalCenter
-                sliderWidth: Math.max(40, Math.min(96, wide.sideWidth - 160))
+                sliderWidth: Math.max(40, Math.min(96, wide.sideWidth - 124))
                 volume: root.volume
                 onVolumeEdited: volume => root.volume = volume
             }
             Item {
                 width: 8
                 height: 1
-            }
-            BarButton {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 36
-                source: ControlImages.iconSource("Info_Icon")
-                iconSize: 22
-                onClicked: root.infoTapped()
             }
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter

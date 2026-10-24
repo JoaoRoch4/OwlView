@@ -214,19 +214,19 @@ void emptyIndexGivesEmptyListsNotNulls();      // sem acesso: QVariantList vazia
 ### Task 8: Botão X, cantos superiores e barra de 5 colunas
 
 **Files:**
-- Modify: `MediaPlayer/Main.qml`, `MediaControls/PlaybackControl.qml` (sem o botão Info), `MediaPlayer/FileBrowserPanel.qml` e `MediaPlayer/PlaylistInfo.qml` (reservar 136 dp à direita quando o cabeçalho divide a borda com os botões), `src/playersession.h/.cpp`, `tests/tst_playersession_positions.cpp`
+- Modify: `MediaPlayer/Main.qml`, `MediaControls/PlaybackControl.qml` (sem o botão Info) (feito; o teste do `close()` ficou no `PlaylistModel`, `noCurrentEntryKeepsThemAll`, porque o `PlayerSession` não linka nos testes de host; a engrenagem entra com o painel na Tarefa 9, e até lá o Info fica em `right:56`; em retrato os botões do canto somem com uma gaveta aberta, porque o cabeçalho da playlist não tem 136 dp sobrando), `MediaPlayer/FileBrowserPanel.qml` e `MediaPlayer/PlaylistInfo.qml` (reservar 136 dp à direita quando o cabeçalho divide a borda com os botões), `src/playersession.h/.cpp`, `tests/tst_playersession_positions.cpp`
 
 **Interfaces:**
 - Produces: `Q_INVOKABLE void PlayerSession::close()` (anota e salva a posição, para o player, esvazia a fonte e a imagem, `playing->setCurrentIndex(-1)` sem tirar itens); `PlaylistModel::setCurrentIndex(-1)` aceito.
 
-- [ ] **Step 1: Teste que falha**
+- [x] **Step 1: Teste que falha**
 
 ```cpp
 void closeKeepsTheEntriesAndThePosition(); // tocando a em 61 s; close() → count igual, currentIndex -1, posição de a == 61000
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
-- [ ] **Step 3: Implementar** `close()`; no QML, README §1: X em `right:8`, engrenagem em `right:56`, Info em `right:104`, todos `top:8`, círculos 44×44 com ícone 22 dp (X 24 dp), ativo `rgba(255,255,255,0.14)`, somem com os controles; X → `session.close()` e Home na aba Folders. Barra de baixo em retrato com 5 colunas iguais de 52 dp: Menu · velocidade · volume · tela cheia · playlist. Botões de ícone pressionados (`BarButton`, `HeaderButton` e os três de cima) com o destaque radial `rgba(255,255,255,0.12)` em círculo (closest-side).
+- [x] **Step 2: Rodar e ver falhar**
+- [x] **Step 3: Implementar** `close()`; no QML, README §1: X em `right:8`, engrenagem em `right:56`, Info em `right:104`, todos `top:8`, círculos 44×44 com ícone 22 dp (X 24 dp), ativo `rgba(255,255,255,0.14)`, somem com os controles; X → `session.close()` e Home na aba Folders. Barra de baixo em retrato com 5 colunas iguais de 52 dp: Menu · velocidade · volume · tela cheia · playlist. Botões de ícone pressionados (`BarButton`, `HeaderButton` e os três de cima) com o destaque radial `rgba(255,255,255,0.12)` em círculo (closest-side).
 - [ ] **Step 4: Rodar e ver passar; qmllint; print no Xvfb em retrato e paisagem**
 - [ ] **Step 5: Commit, push, run verde, item 2 do PROMPT marcado**
 

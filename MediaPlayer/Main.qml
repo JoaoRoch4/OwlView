@@ -115,6 +115,16 @@ ApplicationWindow {
         home.visible = false
     }
 
+    // The X (README §1): the video stops and leaves the playlist's current
+    // place (its position kept for Continue watching), and the home screen
+    // shows its folders.
+    function closeVideo() {
+        root.setFullScreen(false)
+        session.close()
+        home.show("folders")
+        root.showHome()
+    }
+
     // Android's Back, which closes the window when nothing takes it: it
     // closes what is open, leaves the home screen's search or folder, takes
     // the player back to the home screen; only the home screen itself lets
@@ -548,7 +558,6 @@ ApplicationWindow {
         onShuffleTapped: session.shuffle = !session.shuffle
         onLoopTapped: session.cycleLoopMode()
         onPlaylistTapped: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()
-        onInfoTapped: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
         onFullScreenTapped: root.toggleFullScreen()
         // The ☰ button: the file browser, a drawer from the left.
         onMenuTapped: !fileBrowser.open ? root.showBrowser() : root.closeOverlays()
@@ -607,6 +616,7 @@ ApplicationWindow {
         onLoopTapped: session.cycleLoopMode()
 
         preview: scenePreview
+        cornerRoom: root.cornerOverDrawers ? 136 : 0
         onOpenChanged: root.pauseForDrawer(open)
         // A tapped file plays at once, even with shuffle on.
         onItemTapped: (index) => {
@@ -769,6 +779,7 @@ ApplicationWindow {
         playingLink: session.currentLink
         playingLinkName: session.currentLinkName
         playingSource: root.playlistModel ? root.playlistModel.source(root.playlistModel.currentIndex) : ""
+        cornerRoom: root.cornerOverDrawers ? 136 : 0
         onOpenChanged: root.pauseForDrawer(open)
         onFileChosen: (file) => {
             session.open(file)
@@ -790,11 +801,49 @@ ApplicationWindow {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.bottom: seeker.opacity ? seeker.top : playbackControl.top
-        anchors.topMargin: 10
+        // Under the top corner's buttons, which open it (README §5–6).
+        anchors.topMargin: 56 + root.SafeArea.margins.top
         anchors.rightMargin: 5
 
         mediaInfo: mediaInfo
         visible: false
+    }
+
+    // The top corner (README §1), right to left: the X, then Info (the gear
+    // joins them between the two with the settings panel, task 9). They fade
+    // with the controls and stay while Info is open. Over a drawer only in
+    // landscape, where the drawer fills the screen and its header leaves them
+    // room; in portrait they would sit on its header's buttons, so they wait
+    // for it to close.
+    readonly property bool cornerOverDrawers: !root.compactControls
+    readonly property real cornerOpacity: (playlistInfo.open || fileBrowser.open)
+                                          ? (root.cornerOverDrawers ? 1 : 0)
+                                          : settingsInfo.visible ? 1 : seeker.opacity
+
+    CircleButton {
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 8 + root.SafeArea.margins.top
+        anchors.rightMargin: 8
+        opacity: root.cornerOpacity
+        visible: opacity > 0
+        source: "icons/x.svg"
+        iconSize: 24
+        Accessible.name: qsTr("Close the video")
+        onClicked: root.closeVideo()
+    }
+
+    CircleButton {
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 8 + root.SafeArea.margins.top
+        anchors.rightMargin: 56
+        opacity: root.cornerOpacity
+        visible: opacity > 0
+        source: ControlImages.iconSource("Info_Icon")
+        active: settingsInfo.visible
+        Accessible.name: qsTr("Info")
+        onClicked: settingsInfo.visible ? root.closeOverlays() : root.showOverlay(settingsInfo)
     }
 
     // What the home screen lists (C++): the phone's media (MediaIndex, made

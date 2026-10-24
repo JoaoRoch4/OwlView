@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTest>
 #include <QUrl>
@@ -21,6 +22,22 @@ class TestPlaylistModel : public QObject {
     QCOMPARE(model.nextIndex(), -1);
     model.setLoop(true);
     QCOMPARE(model.nextIndex(), 0);
+  }
+
+  // The player's X (PlayerSession::close): no current entry, all kept and
+  // saved so.
+  void noCurrentEntryKeepsThemAll() {
+    PlaylistModel model;
+    model.append(
+        {QUrl::fromLocalFile("/m/a.mp4"), QUrl::fromLocalFile("/m/b.mp4")});
+    model.setCurrentIndex(1);
+    QSignalSpy changed(&model, &PlaylistModel::changed);
+    model.setCurrentIndex(-1);
+    QCOMPARE(model.currentIndex(), -1);
+    QCOMPARE(model.count(), 2);
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(model.snapshot().current, -1);
+    QCOMPARE(model.snapshot().entries.size(), size_t{2});
   }
 
   // The kind and extension roles (worked out once per entry since

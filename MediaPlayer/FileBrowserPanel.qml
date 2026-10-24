@@ -45,6 +45,9 @@ Rectangle {
     property bool dragging: false
     property real slideOut: dragOpen >= 0 ? 1 - dragOpen : open ? 0 : 1
     readonly property bool landscape: parent ? parent.width > parent.height : false
+    // Room the header leaves on the right for the player's top corner
+    // buttons (Main.qml), 136 dp where they show over the drawer.
+    property real cornerRoom: 0
     // 0 the files, 1 the downloads, 2 the conversions.
     property int tab: 0
     property bool searchOpen: false
@@ -154,10 +157,12 @@ Rectangle {
         anchors.bottomMargin: root.landscape ? 0 : 12
         spacing: 6
 
-        // One line, centered; its buttons narrow when the drawer is.
+        // One line, centered; its buttons narrow when the drawer is. Clear
+        // of the player's top corner buttons when they are over it.
         Item {
             Layout.fillWidth: true
             Layout.preferredHeight: 36
+            Layout.rightMargin: root.cornerRoom
 
             RowLayout {
                 anchors.centerIn: parent

@@ -145,6 +145,10 @@ class PlayerSession : public QObject {
   void fileRemoved(const QUrl& url);
   // Loads the current entry paused at its saved position (app start).
   Q_INVOKABLE void resume();
+  // The player's X (README §1): the position noted and written now, the
+  // player stopped and emptied, and no current entry (the playlist keeps
+  // them all); the next start resumes nothing.
+  Q_INVOKABLE void close();
   // A copy of source is ready (ReduceManager): if source is the current
   // entry, it is loaded again, from the copy, at the same position, playing
   // if it was.

@@ -36,7 +36,16 @@ AbstractButton {
 
     background: Rectangle {
         radius: 4
-        color: control.active ? Config.activeColor
-             : control.down ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+        color: control.active ? Config.activeColor : "transparent"
+
+        // Pressed: a circle as wide as the cell is short (README §1).
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.min(parent.width, parent.height)
+            height: width
+            radius: width / 2
+            color: Qt.rgba(1, 1, 1, 0.12)
+            visible: control.down
+        }
     }
 }
