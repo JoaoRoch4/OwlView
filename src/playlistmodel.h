@@ -12,6 +12,7 @@
 #include <QString>
 #include <QUrl>
 
+#include "mediakind.h"
 #include "playlistdata.h"
 
 // A playlist: its name, its entries (local files and links) and the current
@@ -140,6 +141,10 @@ class PlaylistModel : public QAbstractListModel {
   struct Entry {
     QUrl source;
     QString name;
+    // From the name, once (a MIME lookup each time the list asked made every
+    // row's kind and extension cost one).
+    MediaKind kind = MediaKind::kNone;
+    QString ext;  // "mp4"; empty for a link.
     bool movie = true;
     qint64 duration_ms = -1;
     QString title;  // A link's, from its page; it shows instead of name.

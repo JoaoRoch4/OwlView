@@ -7,8 +7,6 @@
 #include <QDateTime>
 #include <QFileInfo>
 #include <QHash>
-#include <QMimeDatabase>
-#include <QMimeType>
 #include <QRandomGenerator>
 #include <QSet>
 #include <QVariant>
@@ -94,11 +92,9 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const {
     case kAspectRole:
       return entry.aspect;
     case kExtRole:
-      return mediaKindOf(entry.name) == MediaKind::kNone
-                 ? QString()
-                 : QFileInfo(entry.name).suffix().toLower();
+      return entry.ext;
     case kKindRole:
-      switch (mediaKindOf(entry.name)) {
+      switch (entry.kind) {
         case MediaKind::kVideo:
           return QStringLiteral("video");
         case MediaKind::kAudio:
@@ -231,7 +227,7 @@ void PlaylistModel::sort(SortKey key, bool ascending) {
         }
         fact.folder = file.absolutePath();
       }
-      switch (mediaKindOf(entry.name)) {
+      switch (entry.kind) {
         case MediaKind::kVideo:
           fact.kind = 0;
           break;
@@ -424,12 +420,17 @@ PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
                                              const QString& title,
                                              double aspect) {
   const QString name = nameOf(source);
-  const QMimeType type =
-      QMimeDatabase().mimeTypeForFile(name, QMimeDatabase::MatchExtension);
-
-  Entry entry{
-      source,      name,  !type.name().startsWith(QLatin1String("audio/")),
-      duration_ms, title, aspect};
+  const MediaKind kind = mediaKindOf(name);
+  Entry entry{.source = source,
+              .name = name,
+              .kind = kind,
+              .ext = kind == MediaKind::kNone
+                         ? QString()
+                         : QFileInfo(name).suffix().toLower(),
+              .movie = kind != MediaKind::kAudio,
+              .duration_ms = duration_ms,
+              .title = title,
+              .aspect = aspect};
   // What the page table knows already; the rest is learnt in the
   // background (factsChanged).
   if (ThumbService* thumbs = ThumbService::instance()) {
