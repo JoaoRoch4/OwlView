@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef PLAYLISTLIBRARY_H
+#define PLAYLISTLIBRARY_H
+
+#include <qqmlregistration.h>
+
+#include <QAbstractListModel>
+#include <QByteArray>
+#include <QHash>
+#include <QList>
+#include <QSet>
+#include <QTimer>
+#include <QUrl>
+
+#include "playlistmodel.h"
+#include "statefile.h"
+
+// The playlists (the drawer's tabs): one PlaylistModel each, all saved in
+// playlists.json (StateFile, off the GUI thread a second after a change), and
+// which of them the drawer shows and which the player plays. There is always
+// at least one. Until 2026-10-24 there was a single playlist in
+// playlist.json: the first run reads it as "Playlist 1" and removes it only
+// once playlists.json reads back.
+class PlaylistLibrary : public QAbstractListModel {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(int count READ count NOTIFY countChanged)
+  Q_PROPERTY(PlaylistModel* shown READ shown NOTIFY shownChanged)
+  Q_PROPERTY(int shownIndex READ shownIndex NOTIFY shownIndexChanged)
+  // Null once the playlist that played was closed, until another plays.
+  Q_PROPERTY(PlaylistModel* playing READ playing NOTIFY playingChanged)
+  Q_PROPERTY(int playingIndex READ playingIndex NOTIFY playingIndexChanged)
+
+ public:
+  enum Role {
+    kNameRole = Qt::UserRole + 1,
+    kCountRole,
+    kDurationRole,  // The lengths known, summed, in ms.
+    kCoverRole,     // The first entry's thumbnail (image://thumb/…).
+    kIsPlayingRole,
+  };
+
+  explicit PlaylistLibrary(QObject* parent = nullptr);
+
+  int rowCount(const QModelIndex& parent) const override;
+  QVariant data(const QModelIndex& index, int role) const override;
+  QHash<int, QByteArray> roleNames() const override;
+
+  int count() const { return static_cast<int>(models_.size()); }
+  PlaylistModel* shown() const { return at(shown_); }
+  int shownIndex() const { return shown_; }
+  PlaylistModel* playing() const { return at(playing_); }
+  int playingIndex() const { return playing_; }
+
+  // A new empty playlist at the end, "Playlist n" with the smallest n free;
+  // returns its row.
+  Q_INVOKABLE int create();
+  // Closes the playlist at row; false for the last one, which stays. Closing
+  // the one that plays leaves nothing playing; the drawer shows the one that
+  // took its place.
+  Q_INVOKABLE bool close(int row);
+  Q_INVOKABLE void show(int row);
+  // -1: nothing plays.
+  Q_INVOKABLE void setPlaying(int row);
+  Q_INVOKABLE PlaylistModel* at(int row) const;
+
+  // Whether any playlist holds source (saved positions stay while one does).
+  bool containsAnywhere(const QUrl& source) const;
+  // PlaylistModel::relocate and removeAt, in every playlist.
+  void relocateAll(const QUrl& from, const QUrl& to);
+  void removeAll(const QUrl& url);
+
+ signals:
+  void countChanged();
+  void shownChanged();
+  void shownIndexChanged();
+  void playingChanged();
+  void playingIndexChanged();
+
+ private:
+  // Connects model (already a child) and lists it at the end.
+  void adopt(PlaylistModel* model);
+  QString freeName() const;
+  // A playlist changed: its tab's roles again, once per event loop pass
+  // however many changes came (a folder added is one per file).
+  void touched(PlaylistModel* model);
+  void flushTouched();
+
+  // Before state_: its destructor writes a last snapshot of them.
+  QList<PlaylistModel*> models_;
+  int shown_ = 0;
+  int playing_ = 0;
+  QSet<PlaylistModel*> touched_;
+  QTimer touch_timer_;
+  StateFile state_;
+};
+
+#endif  // PLAYLISTLIBRARY_H

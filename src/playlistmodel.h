@@ -12,18 +12,20 @@
 #include <QString>
 #include <QUrl>
 
-#include "statefile.h"
+#include "playlistdata.h"
 
-// The playlist: its entries (local files and links) and the current one,
-// saved across runs (playlist.json, written off the GUI thread a second after
-// a change: StateFile), with each entry's name, thumbnail, shape and duration
-// (ThumbService's page table, learnt in the background), and the rules for
-// what plays next with shuffle and loop. QML only shows it and passes the
-// user's taps on.
+// A playlist: its name, its entries (local files and links) and the current
+// one, with each entry's name, thumbnail, shape and duration (ThumbService's
+// page table, learnt in the background), and the rules for what plays next
+// with shuffle and loop. PlaylistLibrary owns them and saves them all
+// (playlists.json): each change here emits changed(). QML only shows it and
+// passes the user's taps on.
 class PlaylistModel : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(int count READ count NOTIFY countChanged)
+  // "Playlist 1", or the name the user gave it.
+  Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
   Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY
                  currentIndexChanged)
   Q_PROPERTY(bool shuffle MEMBER shuffle_ NOTIFY shuffleChanged)
@@ -48,7 +50,7 @@ class PlaylistModel : public QAbstractListModel {
     kKindRole,
   };
 
-  // Comes back with the saved entries.
+  // Empty; PlaylistLibrary restores the saved ones.
   explicit PlaylistModel(QObject* parent = nullptr);
 
   int rowCount(const QModelIndex& parent) const override;
@@ -60,6 +62,14 @@ class PlaylistModel : public QAbstractListModel {
   void setCurrentIndex(int index);
   bool loop() const { return loop_; }
   void setLoop(bool loop);
+  QString title() const { return title_; }
+  void setTitle(const QString& title);
+  // The sum of the lengths known, in ms (the playlist tab's "1:23:45").
+  qint64 knownDurationMs() const { return known_duration_ms_; }
+
+  // What playlists.json keeps of it, and the way back.
+  SavedPlaylist snapshot() const;
+  void restore(const SavedPlaylist& saved);
 
   // Appends sources; returns the first new index, or -1 for none.
   Q_INVOKABLE int append(const QList<QUrl>& sources);
@@ -118,6 +128,10 @@ class PlaylistModel : public QAbstractListModel {
   void currentIndexChanged();
   void shuffleChanged();
   void loopChanged();
+  void titleChanged();
+  // Anything saved changed (entries, their order, names or lengths, the
+  // current one, the title): PlaylistLibrary writes playlists.json.
+  void changed();
   // The current entry was removed; currentIndex now points to the one that
   // took its place, or is -1 when the list is empty.
   void currentRemoved();
@@ -137,6 +151,7 @@ class PlaylistModel : public QAbstractListModel {
   // ThumbService learnt the shapes or lengths of sources.
   void factsChanged(const QList<QUrl>& sources);
   int randomOther() const;
+  // Emits changed(), with the known length summed again.
   void save();
   // After a reorder: the current entry found again, the list saved.
   void reordered(const QUrl& current);
@@ -145,7 +160,8 @@ class PlaylistModel : public QAbstractListModel {
   int current_ = -1;
   bool shuffle_ = false;
   bool loop_ = false;
-  StateFile state_;
+  QString title_;
+  qint64 known_duration_ms_ = 0;
 };
 
 #endif  // PLAYLISTMODEL_H

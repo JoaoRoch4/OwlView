@@ -42,3 +42,6 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
 
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})
+add_qt_test(playlistlibrary ${PLAYLIST_SOURCES}
+    ${APP_SRC}/playlistdata.h
+    ${APP_SRC}/playlistlibrary.h ${APP_SRC}/playlistlibrary.cpp)

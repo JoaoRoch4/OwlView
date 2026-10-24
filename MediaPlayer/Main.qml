@@ -199,10 +199,12 @@ ApplicationWindow {
         }
     }
 
-    // The playlist (C++), saved across runs.
-    PlaylistModel {
-        id: playlistModel
+    // The playlists (C++), saved across runs. Until the drawer has its tabs,
+    // the one that plays is the one shown.
+    PlaylistLibrary {
+        id: library
     }
+    readonly property PlaylistModel playlistModel: library.playing
 
     // Plays the playlist, remembers each entry's position and turns the phone
     // (C++); QML only shows things and passes the user's taps on.
@@ -210,7 +212,7 @@ ApplicationWindow {
         id: session
 
         player: mediaPlayer
-        playlist: playlistModel
+        playlist: root.playlistModel
         fullScreen: videoOutput.fullScreen
 
         reducer: reduceManager
@@ -400,9 +402,9 @@ ApplicationWindow {
                 gestures.showBadge(seeker.getTime(mediaPlayer.position), false)
             }
             onHeldWhilePaused: (x, y) => {
-                const row = playlistModel.currentIndex
+                const row = root.playlistModel.currentIndex
                 if (row >= 0) {
-                    playingActions.openFor(playlistModel.source(row), playlistModel.name(row),
+                    playingActions.openFor(root.playlistModel.source(row), root.playlistModel.name(row),
                                            row, gestures, x, y)
                 }
             }
@@ -495,12 +497,12 @@ ApplicationWindow {
         mediaPlayer: mediaPlayer
         compact: root.compactControls
         isPlaylistVisible: playlistInfo.open
-        shuffle: playlistModel.shuffle
+        shuffle: root.playlistModel.shuffle
         loopMode: session.loopMode
 
         onPlayNextFile: session.next()
         onPlayPreviousFile: session.previous()
-        onShuffleTapped: playlistModel.shuffle = !playlistModel.shuffle
+        onShuffleTapped: root.playlistModel.shuffle = !root.playlistModel.shuffle
         onLoopTapped: session.cycleLoopMode()
         onPlaylistTapped: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()
         onInfoTapped: !settingsInfo.visible ? root.showOverlay(settingsInfo) : root.closeOverlays()
@@ -555,7 +557,7 @@ ApplicationWindow {
 
         // It places itself: a drawer from the right in portrait, the whole
         // screen in landscape.
-        playlist: playlistModel
+        playlist: root.playlistModel
         fileActions: fileOps
         loopMode: session.loopMode
         onLoopTapped: session.cycleLoopMode()
@@ -719,7 +721,7 @@ ApplicationWindow {
         reducer: reduceManager
         playingLink: session.currentLink
         playingLinkName: session.currentLinkName
-        playingSource: playlistModel.source(playlistModel.currentIndex)
+        playingSource: root.playlistModel.source(root.playlistModel.currentIndex)
         onFileChosen: (file) => {
             session.open(file)
             root.closeOverlays()

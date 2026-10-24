@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef PLAYLISTDATA_H
+#define PLAYLISTDATA_H
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <vector>
+
+// What playlists.json holds, read and written by reflect-cpp as they are. A
+// field a later version adds reads as its default from an older file
+// (rfl::DefaultIfMissing), which is also how the single playlist.json of
+// before 2026-10-24 ({current, entries}) reads as one SavedPlaylist.
+
+struct SavedEntry {
+  std::string source;
+  int64_t duration = -1;
+  std::optional<std::string> title;  // A link's, from its page.
+  std::optional<double> aspect;      // The thumbnail's width / height.
+};
+
+struct SavedPlaylist {
+  std::string name;
+  int current = -1;
+  std::vector<SavedEntry> entries;
+};
+
+struct SavedLibrary {
+  int version = 1;
+  int shown = 0;    // The playlist the drawer shows.
+  int playing = 0;  // The one the player plays; -1 for none.
+  std::vector<SavedPlaylist> playlists;
+};
+
+#endif  // PLAYLISTDATA_H

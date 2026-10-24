@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QByteArray>
+#include <QDir>
+#include <QFile>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QString>
+#include <QTest>
+#include <QUrl>
+
+#include "playlistlibrary.h"
+#include "playlistmodel.h"
+
+namespace {
+
+QString dataPath(const QString& name) {
+  return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
+         QLatin1Char('/') + name;
+}
+
+void writeData(const QString& name, const QByteArray& bytes) {
+  QFile file(dataPath(name));
+  QVERIFY(file.open(QIODevice::WriteOnly));
+  QCOMPARE(file.write(bytes), bytes.size());
+}
+
+QUrl media(const char* name) {
+  return QUrl::fromLocalFile(QStringLiteral("/m/") + QLatin1String(name));
+}
+
+}  // namespace
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+class TestPlaylistLibrary : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  // Every test starts with no saved state.
+  void init() {
+    QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+        .removeRecursively();
+    QDir().mkpath(
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+  }
+
+  void migratesTheSinglePlaylistJson() {
+    writeData(
+        QStringLiteral("playlist.json"),
+        "{\"current\":1,\"entries\":["
+        "{\"source\":\"file:///m/a.mp4\",\"duration\":5000},"
+        "{\"source\":\"file:///m/b.mp4\",\"duration\":-1,\"title\":\"B\"}]}");
+    PlaylistLibrary library;
+    QCOMPARE(library.count(), 1);
+    PlaylistModel* list = library.at(0);
+    QVERIFY(list);
+    QCOMPARE(list->title(), QStringLiteral("Playlist 1"));
+    QCOMPARE(list->count(), 2);
+    QCOMPARE(list->currentIndex(), 1);
+    QCOMPARE(list->source(0), media("a.mp4"));
+    QCOMPARE(list->name(1), QStringLiteral("B"));
+    QCOMPARE(library.shownIndex(), 0);
+    QCOMPARE(library.playingIndex(), 0);
+    // The old file goes only once the new one is on the disk.
+    QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.json"))));
+    QVERIFY(!QFile::exists(dataPath(QStringLiteral("playlist.json"))));
+  }
+
+  void interruptedMigrationKeepsTheNewFile() {
+    {
+      PlaylistLibrary library;
+      library.at(0)->append({media("new.mp4")});
+    }
+    // As if the migration died between writing playlists.json and removing
+    // playlist.json.
+    writeData(
+        QStringLiteral("playlist.json"),
+        "{\"current\":0,\"entries\":[{\"source\":\"file:///m/old.mp4\"}]}");
+    PlaylistLibrary library;
+    QCOMPARE(library.count(), 1);
+    QCOMPARE(library.at(0)->count(), 1);
+    QCOMPARE(library.at(0)->source(0), media("new.mp4"));
+    QVERIFY(!QFile::exists(dataPath(QStringLiteral("playlist.json"))));
+  }
+
+  void unreadableNewFileFallsBackToTheOldOne() {
+    writeData(QStringLiteral("playlists.json"), "{not json");
+    writeData(
+        QStringLiteral("playlist.json"),
+        "{\"current\":0,\"entries\":[{\"source\":\"file:///m/old.mp4\"}]}");
+    PlaylistLibrary library;
+    QCOMPARE(library.at(0)->count(), 1);
+    QCOMPARE(library.at(0)->source(0), media("old.mp4"));
+    QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.json.bad"))));
+  }
+
+  void createNamesTheSmallestFreeNumber() {
+    PlaylistLibrary library;  // "Playlist 1"
+    QCOMPARE(library.create(), 1);
+    QCOMPARE(library.create(), 2);
+    QCOMPARE(library.at(2)->title(), QStringLiteral("Playlist 3"));
+    QVERIFY(library.close(1));  // "Playlist 2"
+    const int row = library.create();
+    QCOMPARE(library.at(row)->title(), QStringLiteral("Playlist 2"));
+  }
+
+  void closeRefusesTheLastOne() {
+    PlaylistLibrary library;
+    QVERIFY(!library.close(0));
+    QCOMPARE(library.count(), 1);
+    QVERIFY(library.playing() != nullptr);
+  }
+
+  void closingThePlayingOneLeavesNothingPlaying() {
+    PlaylistLibrary library;
+    library.create();
+    library.create();
+    library.setPlaying(1);
+    library.show(1);
+    const QSignalSpy playing(&library, &PlaylistLibrary::playingChanged);
+    QVERIFY(library.close(1));
+    QCOMPARE(library.playingIndex(), -1);
+    QVERIFY(library.playing() == nullptr);
+    QCOMPARE(playing.count(), 1);
+    // The one that took its place is shown.
+    QCOMPARE(library.shownIndex(), 1);
+    QCOMPARE(library.shown()->title(), QStringLiteral("Playlist 3"));
+  }
+
+  void closingAnEarlierOneKeepsThePlayingOne() {
+    PlaylistLibrary library;
+    library.create();
+    library.create();
+    library.setPlaying(2);
+    PlaylistModel* const was = library.playing();
+    const QSignalSpy playing(&library, &PlaylistLibrary::playingChanged);
+    QVERIFY(library.close(0));
+    QCOMPARE(library.playingIndex(), 1);
+    QCOMPARE(library.playing(), was);
+    QCOMPARE(playing.count(), 0);
+  }
+
+  void savesAndRestoresEverything() {
+    {
+      PlaylistLibrary library;
+      library.at(0)->append({media("a.mp4"), media("b.mp4")});
+      library.at(0)->setCurrentIndex(1);
+      const int second = library.create();
+      library.at(second)->append({media("c.mp3")});
+      library.at(second)->setTitle(QStringLiteral("Music"));
+      library.show(second);
+      library.setPlaying(second);
+    }
+    PlaylistLibrary library;
+    QCOMPARE(library.count(), 2);
+    QCOMPARE(library.at(0)->title(), QStringLiteral("Playlist 1"));
+    QCOMPARE(library.at(0)->count(), 2);
+    QCOMPARE(library.at(0)->currentIndex(), 1);
+    QCOMPARE(library.at(1)->title(), QStringLiteral("Music"));
+    QCOMPARE(library.at(1)->source(0), media("c.mp3"));
+    QCOMPARE(library.shownIndex(), 1);
+    QCOMPARE(library.playingIndex(), 1);
+  }
+
+  void unreadableFileIsSetAside() {
+    writeData(QStringLiteral("playlists.json"), "{not json");
+    PlaylistLibrary library;
+    QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.json.bad"))));
+    QCOMPARE(library.count(), 1);
+    QCOMPARE(library.at(0)->title(), QStringLiteral("Playlist 1"));
+    QCOMPARE(library.at(0)->count(), 0);
+  }
+
+  void filesAreFollowedInEveryPlaylist() {
+    PlaylistLibrary library;
+    library.create();
+    library.at(0)->append({media("x/a.mp4"), media("b.mp4")});
+    library.at(1)->append({media("x/a.mp4")});
+    QVERIFY(library.containsAnywhere(media("x/a.mp4")));
+    library.relocateAll(QUrl::fromLocalFile(QStringLiteral("/m/x")),
+                        QUrl::fromLocalFile(QStringLiteral("/m/y")));
+    QCOMPARE(library.at(0)->source(0), media("y/a.mp4"));
+    QCOMPARE(library.at(1)->source(0), media("y/a.mp4"));
+    QVERIFY(!library.containsAnywhere(media("x/a.mp4")));
+    library.removeAll(media("y/a.mp4"));
+    QCOMPARE(library.at(0)->count(), 1);
+    QCOMPARE(library.at(1)->count(), 0);
+  }
+
+  void rowsDescribeEachPlaylist() {
+    PlaylistLibrary library;
+    library.at(0)->append({media("a.mp4")});
+    library.at(0)->describe(media("a.mp4"), QString(), 90'000);
+    const QModelIndex row = library.index(0);
+    QCOMPARE(row.data(PlaylistLibrary::kNameRole).toString(),
+             QStringLiteral("Playlist 1"));
+    QCOMPARE(row.data(PlaylistLibrary::kCountRole).toInt(), 1);
+    QCOMPARE(row.data(PlaylistLibrary::kDurationRole).toLongLong(), 90'000);
+    QVERIFY(row.data(PlaylistLibrary::kIsPlayingRole).toBool());
+  }
+};
+
+QTEST_MAIN(TestPlaylistLibrary)
+#include "tst_playlistlibrary.moc"

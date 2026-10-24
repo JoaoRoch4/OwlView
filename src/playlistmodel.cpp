@@ -11,76 +11,41 @@
 #include <QMimeType>
 #include <QRandomGenerator>
 #include <QSet>
-#include <QSettings>
 #include <QVariant>
-#include <QVariantList>
-#include <QVariantMap>
 #include <algorithm>
-#include <cstdint>
-#include <optional>
 #include <ranges>
-#include <rfl/json.hpp>
-#include <string>
 #include <utility>
-#include <vector>
 
 #include "mediakind.h"
 #include "thumbservice.h"
 
-namespace {
-
-// playlist.json (reflect-cpp): the entries in order and the current one.
-struct SavedEntry {
-  std::string source;
-  int64_t duration = -1;
-  std::optional<std::string> title;  // A link's, from its page.
-  std::optional<double> aspect;      // The thumbnail's width / height.
-};
-
-struct SavedPlaylist {
-  int current = -1;
-  std::vector<SavedEntry> entries;
-};
-
-}  // namespace
-
-PlaylistModel::PlaylistModel(QObject* parent)
-    : QAbstractListModel(parent), state_(QStringLiteral("playlist.json")) {
+PlaylistModel::PlaylistModel(QObject* parent) : QAbstractListModel(parent) {
   if (ThumbService* thumbs = ThumbService::instance()) {
     connect(thumbs, &ThumbService::factsChanged, this,
             &PlaylistModel::factsChanged);
   }
-  SavedPlaylist saved;
-  bool migrated = false;
-  if (state_.exists()) {
-    // Fields a later version adds are no reason to lose the list.
-    auto read = rfl::json::read<SavedPlaylist, rfl::DefaultIfMissing>(
-        state_.load().toStdString());
-    if (read) {
-      saved = std::move(*read);
-    } else {
-      state_.setAside();
-    }
-  } else {
-    // Until 2026-10-18 the playlist was in QSettings: moved out of them
-    // below, once playlist.json is on the disk.
-    QSettings settings;
-    settings.beginGroup("session");
-    const QVariantList list = settings.value("playlist").toList();
-    for (const QVariant& item : list) {
-      const QVariantMap map = item.toMap();
-      SavedEntry entry;
-      entry.source = map.value("source").toString().toStdString();
-      entry.duration = map.value("duration", -1).toLongLong();
-      if (const QString title = map.value("title").toString();
-          !title.isEmpty()) {
-        entry.title = title.toStdString();
-      }
-      saved.entries.push_back(std::move(entry));
-    }
-    saved.current = settings.value("current").toInt();
-    migrated = !list.isEmpty();
+}
+
+SavedPlaylist PlaylistModel::snapshot() const {
+  SavedPlaylist state;
+  state.name = title_.toStdString();
+  state.current = current_;
+  state.entries.reserve(static_cast<size_t>(entries_.size()));
+  for (const Entry& entry : entries_) {
+    SavedEntry item;
+    item.source = entry.source.toString(QUrl::FullyEncoded).toStdString();
+    item.duration = entry.duration_ms;
+    if (!entry.title.isEmpty()) item.title = entry.title.toStdString();
+    if (entry.aspect > 0) item.aspect = entry.aspect;
+    state.entries.push_back(std::move(item));
   }
+  return state;
+}
+
+void PlaylistModel::restore(const SavedPlaylist& saved) {
+  beginResetModel();
+  entries_.clear();
+  entries_.reserve(static_cast<qsizetype>(saved.entries.size()));
   for (const SavedEntry& item : saved.entries) {
     entries_.append(entryFor(QUrl(QString::fromStdString(item.source)),
                              item.duration,
@@ -88,31 +53,22 @@ PlaylistModel::PlaylistModel(QObject* parent)
                              item.aspect.value_or(0)));
   }
   current_ = entries_.isEmpty() ? -1 : qBound(0, saved.current, count() - 1);
-  // A copy on the GUI thread; the JSON is made on the writing thread.
-  state_.setSnapshot([this] {
-    SavedPlaylist state;
-    state.current = current_;
-    state.entries.reserve(static_cast<size_t>(entries_.size()));
-    for (const Entry& entry : std::as_const(entries_)) {
-      SavedEntry item;
-      item.source = entry.source.toString(QUrl::FullyEncoded).toStdString();
-      item.duration = entry.duration_ms;
-      if (!entry.title.isEmpty()) item.title = entry.title.toStdString();
-      if (entry.aspect > 0) item.aspect = entry.aspect;
-      state.entries.push_back(std::move(item));
-    }
-    return StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
-  });
-  if (migrated) {
-    state_.markDirty();
-    state_.flushAndWait();  // Once, on the first run of this version.
-    QSettings settings;
-    settings.beginGroup("session");
-    settings.remove("playlist");
-    settings.remove("current");
+  title_ = QString::fromStdString(saved.name);
+  known_duration_ms_ = 0;
+  for (const Entry& entry : std::as_const(entries_)) {
+    known_duration_ms_ += qMax<qint64>(entry.duration_ms, 0);
   }
+  endResetModel();
+  emit countChanged();
+  emit currentIndexChanged();
+  emit titleChanged();
+}
+
+void PlaylistModel::setTitle(const QString& title) {
+  if (title == title_) return;
+  title_ = title;
+  emit titleChanged();
+  save();
 }
 
 int PlaylistModel::rowCount(const QModelIndex& parent) const {
@@ -202,10 +158,19 @@ int PlaylistModel::insertAfterCurrent(const QUrl& source) {
 }
 
 void PlaylistModel::insertAfterCurrent(const QList<QUrl>& sources) {
-  // Each goes right after the current entry: the last first keeps the order.
-  for (const auto& source : std::ranges::reverse_view(sources)) {
-    insertAfterCurrent(source);
-  }
+  if (sources.isEmpty()) return;
+  // One block (a folder's files): one insert, one count change, one save.
+  const int first = current_ + 1;
+  beginInsertRows(QModelIndex(), first,
+                  first + static_cast<int>(sources.size()) - 1);
+  QList<Entry> block;
+  block.reserve(sources.size());
+  for (const QUrl& source : sources) block.append(entryFor(source));
+  entries_.insert(first, sources.size(), Entry());
+  std::ranges::move(block, entries_.begin() + first);
+  endInsertRows();
+  emit countChanged();
+  save();
 }
 
 void PlaylistModel::remove(int index) {
@@ -526,6 +491,10 @@ int PlaylistModel::randomOther() const {
 }
 
 void PlaylistModel::save() {
-  // Written within a second, off the GUI thread (StateFile).
-  state_.markDirty();
+  qint64 total = 0;
+  for (const Entry& entry : std::as_const(entries_)) {
+    total += qMax<qint64>(entry.duration_ms, 0);
+  }
+  known_duration_ms_ = total;
+  emit changed();
 }
