@@ -60,7 +60,8 @@ class TestPlaylistModel : public QObject {
     QCOMPARE(role(2, PlaylistModel::kKindRole).toString(), "image");
     QCOMPARE(role(2, PlaylistModel::kExtRole).toString(), "png");
     QCOMPARE(role(3, PlaylistModel::kKindRole).toString(), "link");
-    QCOMPARE(role(3, PlaylistModel::kExtRole).toString(), "");
+    // The design's badge for a link (README §15).
+    QCOMPARE(role(3, PlaylistModel::kExtRole).toString(), "mp4");
     QVERIFY(role(3, PlaylistModel::kIsMovieRole).toBool());
   }
 };

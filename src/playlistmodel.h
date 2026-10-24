@@ -46,7 +46,7 @@ class PlaylistModel : public QAbstractListModel {
     // while unknown. The drawers' frames take it (TileLayout).
     kAspectRole,
     // The file's extension in lower case ("mp4"), for the frame's corner;
-    // empty for a link.
+    // "mp4" for a link too (README §15).
     kExtRole,
     // "video", "audio", "image" (mediaKindOf), or "link" for a page.
     kKindRole,

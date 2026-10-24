@@ -297,6 +297,10 @@ ApplicationWindow {
             errorPopup.open()
         }
         onLeaveFullScreen: root.setFullScreen(false)
+        // A folder's + in the browser: its spinner turns into ✓ and a toast.
+        onFolderAdded: (folder, folderName, count, playlist) => {
+            fileBrowser.folderAdded(folder, folderName, count, playlist)
+        }
         onResumedPlaying: {
             restartButton.visible = true
             restartTimer.restart()
@@ -645,6 +649,10 @@ ApplicationWindow {
             root.closeOverlays()
         }
         onAddTapped: root.showBrowser()
+        onAddFolderTapped: {
+            root.showBrowser()
+            fileBrowser.pickFolderFor(playlists.shown ? playlists.shown.title : "")
+        }
     }
 
     // The Downloads tab's, and "Download" in the item menu's.

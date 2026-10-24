@@ -196,6 +196,10 @@ class PlayerSession : public QObject {
   void leaveFullScreen();
   // Playing started from a saved position.
   void resumedPlaying();
+  // addFolder() is over: count files of folder (named folderName) went into
+  // the playlist named playlist (the file browser's ✓ and toast).
+  void folderAdded(const QUrl& folder, const QString& folderName, int count,
+                   const QString& playlist);
   // playPlaylist() on an empty playlist: the drawer shows it to fill it.
   void emptyPlaylistChosen(int row);
 

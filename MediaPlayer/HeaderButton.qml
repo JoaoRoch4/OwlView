@@ -24,7 +24,7 @@ AbstractButton {
     Layout.maximumWidth: 32
     Layout.fillWidth: true
     Layout.preferredHeight: 36
-    opacity: enabled ? 1 : 0.4
+    opacity: enabled ? 1 : 0.45
 
     contentItem: Item {
         Icon {
@@ -36,7 +36,7 @@ AbstractButton {
 
     background: Rectangle {
         radius: 4
-        color: control.active ? Config.activeColor : "transparent"
+        color: control.active ? Config.currentLineColor : "transparent"
 
         // Pressed: a circle as wide as the cell is short (README §1).
         Rectangle {

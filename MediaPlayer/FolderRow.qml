@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import QtQuick.Shapes
 import Config
 import io.qt.filenameprovider
 
@@ -18,6 +19,9 @@ Item {
     property string countText
     property bool opened: false
     property string actionText: "+"
+    // Its files are going into the playlist: a spinner in the action's place
+    // (README §9), then ✓.
+    property bool busy: false
 
     signal tapped()
     signal held(real x, real y)
@@ -71,11 +75,43 @@ Item {
 
             Layout.preferredWidth: root.feed ? 48 : 44
             Layout.fillHeight: true
-            text: root.actionText
+            text: root.busy ? "" : root.actionText
             color: "white"
             font.pixelSize: 22
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
+
+            // A half ring turning once in 0.9 s.
+            Shape {
+                anchors.centerIn: parent
+                width: 20
+                height: 20
+                visible: root.busy
+
+                ShapePath {
+                    strokeColor: Config.highlightColor
+                    strokeWidth: 2.5
+                    fillColor: "transparent"
+                    capStyle: ShapePath.FlatCap
+
+                    PathAngleArc {
+                        centerX: 10
+                        centerY: 10
+                        radiusX: 8.75
+                        radiusY: 8.75
+                        startAngle: -135
+                        sweepAngle: 180
+                    }
+                }
+
+                RotationAnimator on rotation {
+                    running: root.busy && root.visible
+                    from: 0
+                    to: 360
+                    duration: 900
+                    loops: Animation.Infinite
+                }
+            }
         }
     }
 

@@ -44,6 +44,10 @@ set(PLAYLIST_SOURCES
 
 add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 add_qt_test(preferences ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp)
+add_qt_test(foldermedia
+    ${APP_SRC}/foldermedia.h ${APP_SRC}/foldermedia.cpp
+    ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
+    ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 add_qt_test(imageinfo ${PLAYLIST_SOURCES}
     ${APP_SRC}/imageinfo.h ${APP_SRC}/imageinfo.cpp)
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})

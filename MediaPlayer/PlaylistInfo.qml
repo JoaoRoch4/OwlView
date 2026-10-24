@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Effects
 import QtQuick.Layouts
 import MediaControls
 import Config
@@ -48,6 +49,8 @@ Rectangle {
     signal itemTapped(int index)
     // The "add" button: the file browser opens.
     signal addTapped()
+    // "Add folder": the file browser on Movies, to tap + on a folder.
+    signal addFolderTapped()
     signal loopTapped()
 
     function clock(ms: real): string {
@@ -108,6 +111,17 @@ Rectangle {
             duration: 250
             easing.type: Easing.OutCubic
         }
+    }
+
+    // README §8: a shadow toward the player in portrait (none full screen).
+    RectangularShadow {
+        anchors.fill: root
+        z: -1
+        visible: !root.landscape
+        offset.x: -10
+        blur: 32
+        radius: root.radius
+        color: Qt.rgba(0, 0, 0, 0.6)
     }
 
     // Taps on the panel stay on it, away from the video below.
@@ -270,6 +284,11 @@ Rectangle {
                     source: ControlImages.iconSource("Trash_Icon")
                     enabled: root.playlist.count > 0
                     onClicked: clearPopup.open()
+                }
+
+                HeaderButton {
+                    source: ControlImages.iconSource("Add_folder")
+                    onClicked: root.addFolderTapped()
                 }
 
                 HeaderButton {

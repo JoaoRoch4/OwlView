@@ -299,7 +299,8 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
   storage_ = storagePath();
   QVariantList places{QVariantMap{{"name", tr("Storage")},
                                   {"url", QUrl::fromLocalFile(storage_)}}};
-  for (const char* name : {"Movies", "Music", "Download", "DCIM", "Pictures"}) {
+  // In the design's order (README §8).
+  for (const char* name : {"Movies", "Download", "Pictures", "Music", "DCIM"}) {
     const QString path = storage_ + QLatin1Char('/') + QLatin1String(name);
     if (QFileInfo(path).isDir()) {
       places.append(QVariantMap{{"name", QLatin1String(name)},

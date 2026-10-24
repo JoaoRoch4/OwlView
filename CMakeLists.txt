@@ -68,6 +68,8 @@ qt_add_executable(MediaPlayerApp
     src/preferences.cpp
     src/imageinfo.h
     src/imageinfo.cpp
+    src/foldermedia.h
+    src/foldermedia.cpp
     src/mediainfo.h
     src/mediainfo.cpp
     src/mediakind.h

@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Effects
 import QtQuick.Layouts
 import MediaControls
 import Config
@@ -53,6 +54,8 @@ Rectangle {
     property bool searchOpen: false
     // What + added this time ({url: true}): its + turns into ✓.
     property var added: ({})
+    // Folders whose files are still going in ({url: true}): a spinner.
+    property var adding: ({})
     // The settings panel's "Show hidden files" (FileBrowser keeps it).
     property alias showHidden: browser.showHidden
 
@@ -82,6 +85,40 @@ Rectangle {
         const marks = Object.assign({}, root.added)
         marks[url.toString()] = true
         root.added = marks
+    }
+
+    // A folder's +: a spinner until PlayerSession says how many came in.
+    function addFolder(url: url) {
+        const marks = Object.assign({}, root.adding)
+        marks[url.toString()] = true
+        root.adding = marks
+        root.addChosen(url)
+    }
+
+    // PlayerSession.folderAdded: the spinner becomes ✓, and a toast says it
+    // (README §9).
+    function folderAdded(folder: url, folderName: string, count: int, playlist: string) {
+        const busy = Object.assign({}, root.adding)
+        delete busy[folder.toString()]
+        root.adding = busy
+        const marks = Object.assign({}, root.added)
+        marks[folder.toString()] = true
+        root.added = marks
+        toast.show(count === 1 ? qsTr("1 file from %1 added to “%2”").arg(folderName).arg(playlist)
+                               : qsTr("%1 files from %2 added to “%3”").arg(count)
+                                     .arg(folderName).arg(playlist))
+    }
+
+    // The playlist's "Add folder": the files tab on Movies, and how to go on.
+    function pickFolderFor(playlist: string) {
+        root.tab = 0
+        for (let i = 0; i < browser.places.length; ++i) {
+            if (browser.places[i].name === "Movies") {
+                browser.openPlace(i)
+                break
+            }
+        }
+        toast.show(qsTr("Tap + on a folder to add it to “%1”").arg(playlist))
     }
 
     width: !parent ? 0 : landscape ? parent.width : Math.round(parent.width * 0.9)
@@ -115,6 +152,17 @@ Rectangle {
             duration: 250
             easing.type: Easing.OutCubic
         }
+    }
+
+    // README §8: a shadow toward the player in portrait (none full screen).
+    RectangularShadow {
+        anchors.fill: root
+        z: -1
+        visible: !root.landscape
+        offset.x: 10
+        blur: 32
+        radius: root.radius
+        color: Qt.rgba(0, 0, 0, 0.6)
     }
 
     // Taps on the panel stay on it, away from the video below.
@@ -304,7 +352,7 @@ Rectangle {
                     visible: root.tab === 0
                     enabled: browser.hasAccess
                     source: ControlImages.iconSource("Add_folder")
-                    onClicked: root.add(browser.folderUrl)
+                    onClicked: root.addFolder(browser.folderUrl)
                 }
 
                 // What was cut or copied goes into the folder on show.
@@ -556,8 +604,12 @@ Rectangle {
                     countText: count
                     opened: expanded
                     actionText: root.added[url.toString()] ? "✓" : "+"
+                    busy: root.adding[url.toString()] === true
                     onTapped: browser.toggle(folder.sourceRow)
-                    onActionClicked: root.add(folder.url)
+                    onActionClicked: {
+                        if (!folder.busy)
+                            root.addFolder(folder.url)
+                    }
                     onHeld: (x, y) => itemActions.openFor(folder.url, folder.name, -1, folder, x, y)
                 }
 
@@ -594,6 +646,11 @@ Rectangle {
     }
 
     // The number waiting or under way on a tab's icon, while any are.
+    // README §8–9: inside the panel, over the list.
+    Toast {
+        id: toast
+    }
+
     component CountBadge: Rectangle {
         id: badge
 

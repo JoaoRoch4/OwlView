@@ -428,8 +428,10 @@ PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
   Entry entry{.source = source,
               .name = name,
               .kind = kind,
+              // A link wears the design's "mp4" badge (README §15): what
+              // yt-dlp hands the player is an MP4 file.
               .ext = kind == MediaKind::kNone
-                         ? QString()
+                         ? QStringLiteral("mp4")
                          : QFileInfo(name).suffix().toLower(),
               .movie = kind != MediaKind::kAudio,
               .duration_ms = duration_ms,

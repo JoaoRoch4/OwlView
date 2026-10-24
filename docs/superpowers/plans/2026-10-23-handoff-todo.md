@@ -302,20 +302,20 @@ void exifRotatedPhotoSaysAsTaken();         // JPEG com Orientation 6 → Orient
 ### Task 13: Gavetas: adicionar pasta, prévia de cenas, miniaturas de links
 
 **Files:**
-- Modify: `MediaPlayer/FileBrowserPanel.qml`, `MediaPlayer/FolderRow.qml`, `MediaPlayer/SceneThumbnail.qml`, `MediaPlayer/MediaTile.qml`, `MediaPlayer/MediaLine.qml`, `MediaPlayer/PlaylistInfo.qml`, `MediaPlayer/HeaderButton.qml`, `src/playersession.h/.cpp`
+- Modify: `MediaPlayer/FileBrowserPanel.qml`, `MediaPlayer/FolderRow.qml` (feito; o teste ficou em `tests/tst_foldermedia.cpp`, sobre `mediaInFolder()` tirado do `PlayerSession`, que não linka nos testes de host; a vista continua com as três do usuário, Masonry, Fileira dupla e Lista, e não as quatro do README; o selo `mp4` dos links veio do `PlaylistModel`), `MediaPlayer/SceneThumbnail.qml`, `MediaPlayer/MediaTile.qml`, `MediaPlayer/MediaLine.qml`, `MediaPlayer/PlaylistInfo.qml`, `MediaPlayer/HeaderButton.qml`, `src/playersession.h/.cpp`
 
 **Interfaces:**
 - Consumes: `Toast.qml` (Tarefa 12), `PlaylistLibrary.shown`.
 - Produces: `PlayerSession::addFolder` emite `void folderAdded(const QUrl& folder, int count, const QString& playlistName)` ao terminar (para o spinner virar ✓ e o toast).
 
-- [ ] **Step 1: Teste que falha** (`tst_playersession_positions.cpp` ou novo `tst_addfolder.cpp`)
+- [x] **Step 1: Teste que falha** (`tst_playersession_positions.cpp` ou novo `tst_addfolder.cpp`)
 
 ```cpp
 void addFolderReportsHowManyCameIn(); // pasta com 3 vídeos e 1 txt → folderAdded(pasta, 3, "Playlist 1")
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
-- [ ] **Step 3: Implementar** README §8–§10 e §15. Gavetas: retrato 90% com raio `0 16 16 0` / `16 0 0 16`, fundo `rgba(18,18,23,0.94)` e as sombras dadas; paisagem em tela cheia `#121217`; `translateX ±105% → 0` em 250 ms `cubic-bezier(0.215,0.61,0.355,1)` (`Easing.Bezier`); padding `6 12 12` / `6 20 0`, filhos a 6 dp; cabeçalho de 36 dp com botões de 32 a 24 dp e ícone 20 dp (`#ffffff`, `#9a9a9a` inativo, 0.45 desabilitado), aba ativa `rgba(255,255,255,0.08)`, a ordem dos botões do README; chips de lugares de 30 dp (Storage, Movies, Download, Pictures, Music, DCIM, Termux), o escolhido `rgba(255,255,255,0.14)`; vista em ciclo large → medium → small → list com as alturas do README; anel branco de 2 dp no item atual. Adicionar pasta: `+` → spinner de 20 dp (borda 2,5, `#9E9E9E` em cima e à direita, 0,9 s) → `✓`; toast `{n} files from {Folder} added to "{Playlist}"`; "Add folder" do cabeçalho da playlist abre o navegador em Movies com `Tap + on a folder to add it to "{Playlist}"`; badges de 14 dp nas abas; chip de tempo (11px) e linha de 3 dp na prévia de cenas; links com miniatura, chip de duração e selo `mp4`; textos de lista vazia exatos.
+- [x] **Step 2: Rodar e ver falhar**
+- [x] **Step 3: Implementar** README §8–§10 e §15. Gavetas: retrato 90% com raio `0 16 16 0` / `16 0 0 16`, fundo `rgba(18,18,23,0.94)` e as sombras dadas; paisagem em tela cheia `#121217`; `translateX ±105% → 0` em 250 ms `cubic-bezier(0.215,0.61,0.355,1)` (`Easing.Bezier`); padding `6 12 12` / `6 20 0`, filhos a 6 dp; cabeçalho de 36 dp com botões de 32 a 24 dp e ícone 20 dp (`#ffffff`, `#9a9a9a` inativo, 0.45 desabilitado), aba ativa `rgba(255,255,255,0.08)`, a ordem dos botões do README; chips de lugares de 30 dp (Storage, Movies, Download, Pictures, Music, DCIM, Termux), o escolhido `rgba(255,255,255,0.14)`; vista em ciclo large → medium → small → list com as alturas do README; anel branco de 2 dp no item atual. Adicionar pasta: `+` → spinner de 20 dp (borda 2,5, `#9E9E9E` em cima e à direita, 0,9 s) → `✓`; toast `{n} files from {Folder} added to "{Playlist}"`; "Add folder" do cabeçalho da playlist abre o navegador em Movies com `Tap + on a folder to add it to "{Playlist}"`; badges de 14 dp nas abas; chip de tempo (11px) e linha de 3 dp na prévia de cenas; links com miniatura, chip de duração e selo `mp4`; textos de lista vazia exatos.
 - [ ] **Step 4: Rodar e ver passar; qmllint; print no Xvfb (pasta adicionando, prévia de cenas, playlist em Medium com um link)**
 - [ ] **Step 5: Commit, push, run verde; itens "Adicionar pasta" e "Prévia de cenas" do `TODO.md` atualizados**
 
