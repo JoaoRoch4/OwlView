@@ -272,7 +272,7 @@ ColumnLayout {
                 // whose width follows it).
                 readonly property int level: {
                     const pixels = Math.max(tile.width, tile.height) * Screen.devicePixelRatio
-                    return pixels <= 160 ? 160 : pixels <= 320 ? 320 : 640
+                    return pixels <= 128 ? 128 : pixels <= 256 ? 256 : 640
                 }
 
                 width: tile.feed ? Math.min(tile.width, Math.round(tile.height * shape))

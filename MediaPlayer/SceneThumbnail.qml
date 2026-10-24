@@ -39,7 +39,7 @@ Rectangle {
 
     function levelFor(side: real): int {
         const pixels = side * Screen.devicePixelRatio
-        return pixels <= 160 ? 160 : pixels <= 320 ? 320 : 640
+        return pixels <= 128 ? 128 : pixels <= 256 ? 256 : 640
     }
 
     color: Config.frameColor

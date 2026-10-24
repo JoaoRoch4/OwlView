@@ -35,7 +35,7 @@ class ThumbResponse;
 //   (thumbs/v3/facts.json, StateFile), so lists lay their frames out at the
 //   right shape before any picture is made. Filled in the background, at low
 //   priority, from the metadata only (want()).
-// - Pages: each picture made once, at 640, 320 and 160 pixels a side, as
+// - Pages: each picture made once, at 640, 256 and 128 pixels a side, as
 //   compressed WebP files (libwebp) in the app's cache
 //   (thumbs/v3/<sha1>-<side>.webp), which Android's "Clear cache" empties.
 //   A new version of the format is a new folder; the old ones go in a sweep.

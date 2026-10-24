@@ -37,8 +37,12 @@
 
 namespace {
 
-// The pages' sides (the longer one): QML asks for the one that fits.
-constexpr int kLevels[] = {160, 320, 640};
+// The pages' sides (the longer one), one per drawer view: QML asks for the
+// one that fits. 640 for Masonry's frames (about 600 px across), 256 for a
+// Double row's (about 294 px), 128 for a List line's (64 dp). Until
+// 2026-10-24 the smaller two were 320 and 160; the user found them too heavy
+// to scroll (decoding and uploading 56% more pixels per frame).
+constexpr int kLevels[] = {128, 256, 640};
 constexpr int kTop = 640;
 constexpr float kWebpQuality = 72;
 // The page table keeps this many sources, the most recently wanted.
@@ -342,6 +346,18 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
     });
     return response;
   }
+  // A smaller page missing beside the top one (made before the levels
+  // changed): scaled from it by a reader thread, the media left alone.
+  const QString top_page = pagePath(key, kTop);
+  if (response->level() < kTop && QFile::exists(top_page)) {
+    readers_.start([page, top_page, response] {
+      const QImage image = fitted(readPage(top_page), response->level());
+      if (!image.isNull()) writePage(page, encodeWebp(image));
+      response->finish(
+          image, image.isNull() ? QStringLiteral("unreadable") : QString());
+    });
+    return response;
+  }
   // Made on the decoding thread, newest first; a second request for the same
   // source joins the first.
   const QMutexLocker lock(&mutex_);
@@ -526,7 +542,8 @@ void ThumbService::tell(const QUrl& source) {
 void ThumbService::sweep() {
   // The thumbnails from before this service (thumbnails/<sha1>.jpg, then
   // -640.jpg): made again here, as WebP. The scene and seek previews' files
-  // there stay.
+  // there stay. And the smaller pages of before 2026-10-24 (-320, -160),
+  // made again from the -640 ones when asked.
   static const QRegularExpression kOld(
       QStringLiteral("^[0-9a-f]{40}(-640)?\\.jpg$"));
   int old = 0;
@@ -541,10 +558,16 @@ void ThumbService::sweep() {
   // Past the budget, the pages least recently made go.
   qint64 total = 0;
   std::vector<std::pair<qint64, QString>> files;
+  static const QRegularExpression kOldLevel(
+      QStringLiteral("^[0-9a-f]{40}-(320|160)\\.webp$"));
   for (const QDirListing::DirEntry& entry :
        QDirListing(pagesDir(), QDirListing::IteratorFlag::FilesOnly)) {
     if (entry.fileName().endsWith(QStringLiteral(".part"))) {
       QFile::remove(entry.filePath());  // A write cut short.
+      continue;
+    }
+    if (kOldLevel.match(entry.fileName()).hasMatch()) {
+      if (QFile::remove(entry.filePath())) ++old;
       continue;
     }
     if (!entry.fileName().endsWith(QStringLiteral(".webp"))) continue;
