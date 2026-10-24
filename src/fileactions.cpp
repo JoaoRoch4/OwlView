@@ -328,9 +328,15 @@ void FileActions::setSession(PlayerSession* session) {
   emit sessionChanged();
 }
 
-QVariantList FileActions::actionsFor(const QUrl& url, int playlist_row) const {
+PlaylistModel* FileActions::playlistOr(PlaylistModel* playlist) const {
+  if (playlist) return playlist;
+  return session_ ? session_->playlist() : nullptr;
+}
+
+QVariantList FileActions::actionsFor(const QUrl& url, int playlist_row,
+                                     PlaylistModel* in) const {
   QVariantList actions;
-  PlaylistModel* playlist = session_ ? session_->playlist() : nullptr;
+  PlaylistModel* playlist = playlistOr(in);
   const QFileInfo file(url.toLocalFile());
   const bool local = isLocal(url);
   // A content:// folder too (the file browser's Termux place).
@@ -452,7 +458,7 @@ QString FileActions::fileName(const QUrl& url) const {
 }
 
 void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
-                      const QString& name) {
+                      const QString& name, PlaylistModel* playlist) {
   // What only a local file offers (actionsFor): for any other URL,
   // toLocalFile() is "", which QDir takes for the current folder.
   static const QStringList kLocalOnly{
@@ -470,7 +476,7 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
                           key == QLatin1String("remove") ||
                           (key == QLatin1String("next") && playlist_row >= 0);
   if (row_action) {
-    playlistAction(key, url, playlist_row);
+    playlistAction(key, url, playlist_row, playlistOr(playlist));
   } else if (key == QLatin1String("next")) {
     if (session_) session_->addNext(url);
   } else if (key == QLatin1String("end")) {
@@ -508,8 +514,8 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
   // "info" and "alone": the menu shows info(); the browser shows the folder.
 }
 
-void FileActions::playlistAction(const QString& key, const QUrl& url, int row) {
-  PlaylistModel* playlist = session_ ? session_->playlist() : nullptr;
+void FileActions::playlistAction(const QString& key, const QUrl& url, int row,
+                                 PlaylistModel* playlist) {
   if (!playlist) return;
   // The list may have changed since the menu opened.
   if (playlist->source(row) != url) row = playlist->indexOf(url);

@@ -13,6 +13,7 @@ qt_add_qml_module(MediaPlayer
         "MetadataInfo.qml"
         "PlayerMenuBar.qml"
         "PlaylistInfo.qml"
+        "PlaylistTabs.qml"
         "UrlPopup.qml"
         "SettingsInfo.qml"
         "ErrorPopup.qml"

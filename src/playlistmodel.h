@@ -29,7 +29,8 @@ class PlaylistModel : public QAbstractListModel {
   Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
   Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY
                  currentIndexChanged)
-  Q_PROPERTY(bool shuffle MEMBER shuffle_ NOTIFY shuffleChanged)
+  // PlayerSession's shuffle, handed to the playlist that plays.
+  Q_PROPERTY(bool shuffle READ shuffle WRITE setShuffle NOTIFY shuffleChanged)
   // Whether the end of the list wraps to its start (PlayerSession's loop
   // mode sets it).
   Q_PROPERTY(bool loop READ loop WRITE setLoop NOTIFY loopChanged)
@@ -63,6 +64,8 @@ class PlaylistModel : public QAbstractListModel {
   void setCurrentIndex(int index);
   bool loop() const { return loop_; }
   void setLoop(bool loop);
+  bool shuffle() const { return shuffle_; }
+  void setShuffle(bool shuffle);
   QString title() const { return title_; }
   void setTitle(const QString& title);
   // The sum of the lengths known, in ms (the playlist tab's "1:23:45").

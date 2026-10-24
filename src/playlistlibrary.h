@@ -67,6 +67,9 @@ class PlaylistLibrary : public QAbstractListModel {
 
   // Whether any playlist holds source (saved positions stay while one does).
   bool containsAnywhere(const QUrl& source) const;
+  // Every source of every playlist, gathered once (PositionBook keeps their
+  // positions and forgets the rest).
+  QSet<QUrl> allSources() const;
   // PlaylistModel::relocate and removeAt, in every playlist.
   void relocateAll(const QUrl& from, const QUrl& to);
   void removeAll(const QUrl& url);
@@ -77,6 +80,9 @@ class PlaylistLibrary : public QAbstractListModel {
   void shownIndexChanged();
   void playingChanged();
   void playingIndexChanged();
+  // Entries left a playlist, or a playlist was closed: saved positions may
+  // belong to nothing now.
+  void entriesRemoved();
 
  private:
   // Connects model (already a child) and lists it at the end.

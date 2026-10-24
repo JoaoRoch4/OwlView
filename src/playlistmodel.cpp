@@ -125,6 +125,12 @@ void PlaylistModel::setCurrentIndex(int index) {
   save();
 }
 
+void PlaylistModel::setShuffle(bool shuffle) {
+  if (shuffle == shuffle_) return;
+  shuffle_ = shuffle;
+  emit shuffleChanged();
+}
+
 void PlaylistModel::setLoop(bool loop) {
   if (loop == loop_) return;
   loop_ = loop;

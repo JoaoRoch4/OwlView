@@ -57,10 +57,11 @@ class FileActions : public QObject {
   // The menu for url, in order: [{key, text, icon, ask, question, danger}].
   // icon names one of the menu's SVGs, or is empty. ask says what the menu
   // does before run(): "" nothing, "confirm" a yes/no on question, "name" a
-  // new name, "info" shows info(). playlist_row is the entry's row in the
-  // playlist, or -1 for the file browser.
-  Q_INVOKABLE QVariantList actionsFor(const QUrl& url,
-                                      int playlist_row = -1) const;
+  // new name, "info" shows info(). playlist_row is the entry's row in
+  // playlist (the drawer's, the one on show), or -1 for the file browser; no
+  // playlist means the one that plays (the paused video's menu).
+  Q_INVOKABLE QVariantList actionsFor(const QUrl& url, int playlist_row = -1,
+                                      PlaylistModel* playlist = nullptr) const;
   // What info shows: [{label, value}], worded.
   Q_INVOKABLE QVariantList info(const QUrl& url) const;
   // The name rename starts from.
@@ -73,7 +74,8 @@ class FileActions : public QObject {
   // Does an action of actionsFor(); name is rename's new name. Failures go
   // to failed().
   Q_INVOKABLE void run(const QString& key, const QUrl& url,
-                       int playlist_row = -1, const QString& name = QString());
+                       int playlist_row = -1, const QString& name = QString(),
+                       PlaylistModel* playlist = nullptr);
 
  signals:
   void sessionChanged();
@@ -92,7 +94,10 @@ class FileActions : public QObject {
 
  private:
   void pasteAcross(const QList<QUrl>& sources, const QUrl& folder);
-  void playlistAction(const QString& key, const QUrl& url, int row);
+  void playlistAction(const QString& key, const QUrl& url, int row,
+                      PlaylistModel* playlist);
+  // playlist, or the one that plays.
+  PlaylistModel* playlistOr(PlaylistModel* playlist) const;
   void rename(const QUrl& url, const QString& name);
   void trash(const QUrl& url);
   void deleteForGood(const QUrl& url);

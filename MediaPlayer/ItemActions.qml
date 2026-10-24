@@ -25,6 +25,9 @@ Item {
     property url url
     property string name
     property int playlistRow: -1
+    // The playlist playlistRow is in (the drawer's); null for the one that
+    // plays (the paused video's menu).
+    property PlaylistModel playlist: null
     property var actions: []
 
     // Opens the menu at (x, y) of item, for url (named name; playlistRow is
@@ -34,7 +37,7 @@ Item {
         root.url = url
         root.name = name
         root.playlistRow = playlistRow
-        root.actions = root.fileActions.actionsFor(url, playlistRow)
+        root.actions = root.fileActions.actionsFor(url, playlistRow, root.playlist)
         Haptics.longPress()
         menu.popup(item, x, y)
     }
@@ -56,7 +59,8 @@ Item {
             if (action.key === "alone")
                 root.folderAlone(root.url)
             else
-                root.fileActions.run(action.key, root.url, root.playlistRow, "")
+                root.fileActions.run(action.key, root.url, root.playlistRow, "",
+                                     root.playlist)
         }
     }
 
@@ -135,7 +139,7 @@ Item {
                     onClicked: {
                         confirm.close()
                         root.fileActions.run(confirm.action.key, root.url,
-                                             root.playlistRow, "")
+                                             root.playlistRow, "", root.playlist)
                     }
                 }
             }
@@ -166,7 +170,7 @@ Item {
         function accept() {
             rename.close()
             root.fileActions.run("rename", root.url, root.playlistRow,
-                                 nameField.text)
+                                 nameField.text, root.playlist)
         }
 
         ColumnLayout {

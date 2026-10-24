@@ -10,16 +10,12 @@
 #include <QImageIOHandler>
 #include <QImageReader>
 #include <QMediaMetaData>
-#include <QSettings>
+#include <QSet>
 #include <QSize>
 #include <QStringList>
-#include <QVariantMap>
 #include <QVideoFrame>
 #include <QVideoSink>
 #include <algorithm>
-#include <cstdint>
-#include <map>
-#include <rfl/json.hpp>
 #include <string>
 #include <utility>
 
@@ -36,9 +32,6 @@
 
 namespace {
 
-// Positions in the first 3 s or the last 5 s count as the start.
-constexpr qint64 kMinPositionMs = 3000;
-constexpr qint64 kEndMarginMs = 5000;
 constexpr int kSaveIntervalMs = 3000;
 
 // android.content.pm.ActivityInfo.SCREEN_ORIENTATION_*.
@@ -47,7 +40,7 @@ constexpr int kSensorLandscape = 6;  // Either way round, as the sensor says.
 // android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON.
 constexpr int kKeepScreenOn = 0x80;
 
-QString keyOf(const QUrl& url) { return url.toString(QUrl::FullyEncoded); }
+QString keyOf(const QUrl& url) { return PositionBook::keyOf(url); }
 
 // Turned by 90° or 270°: phones store tall video wide, tagged like this.
 bool isTurned(int degrees) { return (degrees / 90) % 2 != 0; }
@@ -175,8 +168,7 @@ void disconnectAll(QList<QMetaObject::Connection>& connections) {
 
 }  // namespace
 
-PlayerSession::PlayerSession(QObject* parent)
-    : QObject(parent), positions_file_(QStringLiteral("positions.json")) {
+PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   connect(&resolver_, &LinkResolver::statusChanged, this,
           &PlayerSession::statusChanged);
   connect(&resolver_, &LinkResolver::resolved, this,
@@ -185,60 +177,14 @@ PlayerSession::PlayerSession(QObject* parent)
           [this](const QUrl& page, const QString& message) {
             if (keyOf(page) == key_) emit linkFailed(message);
           });
-  // positions.json (reflect-cpp): ms by source.
-  using SavedPositions = std::map<std::string, int64_t>;
-  bool migrated = false;
-  if (positions_file_.exists()) {
-    const auto read =
-        rfl::json::read<SavedPositions>(positions_file_.load().toStdString());
-    if (read) {
-      for (const auto& [source, ms] : *read) {
-        positions_.insert(QString::fromStdString(source), ms);
-      }
-    } else {
-      positions_file_.setAside();
-    }
-  } else {
-    // Until 2026-10-18 the positions were in QSettings: moved out of them
-    // below, once positions.json is on the disk.
-    QSettings settings;
-    settings.beginGroup("session");
-    const QVariantMap saved = settings.value("positions").toMap();
-    for (auto it = saved.cbegin(); it != saved.cend(); ++it) {
-      positions_.insert(it.key(), it.value().toLongLong());
-    }
-    migrated = !saved.isEmpty();
-  }
-  // A copy on the GUI thread; the JSON is made on the writing thread.
-  positions_file_.setSnapshot([this] {
-    SavedPositions state;
-    for (auto it = positions_.cbegin(); it != positions_.cend(); ++it) {
-      state.emplace(it.key().toStdString(), it.value());
-    }
-    return StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
-  });
-  if (migrated) {
-    positions_file_.markDirty();
-    positions_file_.flushAndWait();  // Once, on the first run of this version.
-    QSettings settings;
-    settings.beginGroup("session");
-    settings.remove("positions");
-  }
-
   save_timer_.setInterval(kSaveIntervalMs);
-  connect(&save_timer_, &QTimer::timeout, this, [this] {
-    notePosition();
-    savePositions();
-  });
+  connect(&save_timer_, &QTimer::timeout, this, &PlayerSession::notePosition);
   // Android may kill the app at any time once it leaves the screen.
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
           [this](Qt::ApplicationState state) {
             if (state == Qt::ApplicationActive) return;
             notePosition();
-            savePositions();
-            positions_file_.flush();
+            positions_.flush();
           });
   requestOrientation();
 }
@@ -278,7 +224,6 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                   }
                   save_timer_.stop();
                   notePosition();
-                  savePositions();
                 }),
         connect(player_, &QMediaPlayer::metaDataChanged, this,
                 &PlayerSession::readMetaData),
@@ -289,12 +234,35 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                 }),
     };
   }
-  applyLoopMode();
+  applyModes();
   emit playerChanged();
 }
 
-void PlayerSession::setPlaylist(PlaylistModel* playlist) {
+void PlayerSession::setLibrary(PlaylistLibrary* library) {
+  if (library == library_) return;
+  disconnectAll(library_connections_);
+  library_ = library;
+  if (library_) {
+    library_connections_ = {
+        connect(library_, &PlaylistLibrary::playingChanged, this,
+                [this] { follow(library_->playing()); }),
+        // In any playlist, or a playlist closed.
+        connect(library_, &PlaylistLibrary::entriesRemoved, this,
+                &PlayerSession::forgetRemoved),
+    };
+  }
+  follow(library_ ? library_->playing() : nullptr);
+  emit libraryChanged();
+}
+
+void PlayerSession::follow(PlaylistModel* playlist) {
   if (playlist == playlist_) return;
+  if (!playlist && player_) {
+    // The playing playlist was closed: nothing plays.
+    notePosition();
+    player_->stop();
+    unload();
+  }
   disconnectAll(playlist_connections_);
   playlist_ = playlist;
   if (playlist_) {
@@ -306,15 +274,9 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
                   if (playlist_->currentIndex() >= 0) {
                     playEntry(playlist_->currentIndex(), false);
                   } else {
-                    key_.clear();
-                    loaded_key_.clear();
-                    resolver_.cancel();
-                    setImage(QUrl());
-                    player_->setSource(QUrl());
+                    unload();
                   }
                 }),
-        connect(playlist_, &PlaylistModel::rowsRemoved, this,
-                &PlayerSession::forgetRemoved),
         connect(playlist_, &PlaylistModel::currentIndexChanged, this,
                 &PlayerSession::currentLinkChanged),
         // The name comes later for a link (yt-dlp's title).
@@ -322,9 +284,24 @@ void PlayerSession::setPlaylist(PlaylistModel* playlist) {
                 &PlayerSession::currentLinkChanged),
     };
   }
-  applyLoopMode();
+  applyModes();
   emit playlistChanged();
   emit currentLinkChanged();
+}
+
+void PlayerSession::unload() {
+  key_.clear();
+  loaded_key_.clear();
+  resolver_.cancel();
+  setImage(QUrl());
+  if (player_) player_->setSource(QUrl());
+}
+
+PlaylistModel* PlayerSession::adoptShown() {
+  if (library_ && library_->shownIndex() != library_->playingIndex()) {
+    library_->setPlaying(library_->shownIndex());  // follow() through it.
+  }
+  return playlist_;
 }
 
 ReduceManager* PlayerSession::reducer() const { return reducer_; }
@@ -344,7 +321,23 @@ void PlayerSession::setFullScreen(bool full_screen) {
   requestOrientation();
 }
 
-void PlayerSession::play(int index) { playEntry(index, true); }
+void PlayerSession::play(int index) {
+  adoptShown();
+  playEntry(index, true);
+}
+
+void PlayerSession::playPlaylist(int row) {
+  PlaylistModel* playlist = library_ ? library_->at(row) : nullptr;
+  if (!playlist) return;
+  if (playlist->count() == 0) {
+    library_->show(row);
+    emit emptyPlaylistChosen(row);
+    return;
+  }
+  library_->show(row);
+  library_->setPlaying(row);
+  playEntry(0, true);
+}
 
 void PlayerSession::playEntry(int index, bool chosen) {
   if (!playlist_ || index < 0 || index >= playlist_->count()) return;
@@ -361,7 +354,9 @@ void PlayerSession::previous() {
 }
 
 void PlayerSession::open(const QUrl& source) {
-  if (playlist_) play(playlist_->insertAfterCurrent(source));
+  if (PlaylistModel* playlist = adoptShown()) {
+    play(playlist->insertAfterCurrent(source));
+  }
 }
 
 bool PlayerSession::openLink(const QString& text) {
@@ -376,14 +371,18 @@ bool PlayerSession::openLink(const QString& text) {
 }
 
 void PlayerSession::add(const QList<QUrl>& sources) {
-  if (!playlist_) return;
-  const int first = playlist_->append(sources);
+  // To the playlist on show; it plays only when nothing does.
+  PlaylistModel* target = library_ ? library_->shown() : playlist_.data();
+  if (!target) return;
+  const int first = target->append(sources);
   // Nothing on show: a picture or a link being resolved leaves the player
   // stopped, and must stay.
-  if (first >= 0 && player_ &&
-      player_->playbackState() == QMediaPlayer::StoppedState &&
-      image_.isEmpty() && resolver_.status().isEmpty()) {
-    playEntry(first, false);
+  const bool idle = player_ &&
+                    player_->playbackState() == QMediaPlayer::StoppedState &&
+                    image_.isEmpty() && resolver_.status().isEmpty();
+  if (first >= 0 && (idle || !playlist_)) {
+    adoptShown();
+    if (idle) playEntry(first, false);
   }
 }
 
@@ -404,7 +403,8 @@ void PlayerSession::addPath(const QUrl& path) {
 }
 
 void PlayerSession::addNext(const QUrl& path) {
-  if (!playlist_) return;
+  // After what plays, in the playlist that plays.
+  if (!playlist_ && !adoptShown()) return;
   if (!FileBrowser::isFolder(path)) {
     playlist_->insertAfterCurrent(path);
     return;
@@ -424,16 +424,9 @@ void PlayerSession::fileMoved(const QUrl& from, const QUrl& to) {
   const QString old_path = from.toLocalFile();
   const QString new_path = to.toLocalFile();
   const auto moved = [&](const QString& key) {
-    const QUrl url(key);
-    if (!PlaylistModel::isAt(url, old_path)) return key;
-    return keyOf(
-        QUrl::fromLocalFile(new_path + url.toLocalFile().mid(old_path.size())));
+    return PositionBook::movedKey(key, old_path, new_path);
   };
-  QHash<QString, qint64> positions;
-  for (auto it = positions_.cbegin(); it != positions_.cend(); ++it) {
-    positions.insert(moved(it.key()), it.value());
-  }
-  positions_ = positions;
+  positions_.move(from, to);
   // What plays keeps playing (the file stays open); its position is saved
   // under the new name.
   key_ = moved(key_);
@@ -441,13 +434,20 @@ void PlayerSession::fileMoved(const QUrl& from, const QUrl& to) {
   if (!image_.isEmpty() && PlaylistModel::isAt(image_, old_path)) {
     setImage(QUrl(moved(keyOf(image_))));
   }
-  if (playlist_) playlist_->relocate(from, to);
-  savePositions();
+  if (library_) {
+    library_->relocateAll(from, to);
+  } else if (playlist_) {
+    playlist_->relocate(from, to);
+  }
 }
 
 void PlayerSession::fileRemoved(const QUrl& url) {
   // Its positions go with its entries (forgetRemoved).
-  if (playlist_) playlist_->removeAt(url);
+  if (library_) {
+    library_->removeAll(url);
+  } else if (playlist_) {
+    playlist_->removeAt(url);
+  }
 }
 
 void PlayerSession::resume() {
@@ -480,16 +480,26 @@ void PlayerSession::cycleLoopMode() {
   loop_mode_ = loop_mode_ == LoopOff   ? LoopOne
                : loop_mode_ == LoopOne ? LoopAll
                                        : LoopOff;
-  applyLoopMode();
+  applyModes();
   emit loopModeChanged();
 }
 
-void PlayerSession::applyLoopMode() {
+void PlayerSession::setShuffle(bool shuffle) {
+  if (shuffle == shuffle_) return;
+  shuffle_ = shuffle;
+  applyModes();
+  emit shuffleChanged();
+}
+
+void PlayerSession::applyModes() {
   if (player_) {
     player_->setLoops(loop_mode_ == LoopOne ? QMediaPlayer::Infinite
                                             : QMediaPlayer::Once);
   }
-  if (playlist_) playlist_->setLoop(loop_mode_ == LoopAll);
+  if (playlist_) {
+    playlist_->setLoop(loop_mode_ == LoopAll);
+    playlist_->setShuffle(shuffle_);
+  }
 }
 
 QString PlayerSession::currentLinkName() const {
@@ -526,7 +536,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     if (cached != streams_.cend() &&
         QDateTime::currentMSecsSinceEpoch() - cached->second < kStreamLifeMs) {
       key_ = keyOf(source);
-      seek_to_ = positions_.value(key_, 0);
+      seek_to_ = positions_.at(key_);
       startMedia(cached->first.url);
       return;
     }
@@ -537,12 +547,12 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     player_->stop();
     player_->setSource(QUrl());
     key_ = keyOf(source);
-    seek_to_ = positions_.value(key_, 0);
+    seek_to_ = positions_.at(key_);
     resolver_.resolve(source);
     return;
   }
   key_ = keyOf(source);
-  seek_to_ = positions_.value(key_, 0);
+  seek_to_ = positions_.at(key_);
   // A video converted to 1080p plays from its copy (ReduceManager); the
   // original is checked for the decoder once its metadata comes.
   const QUrl copy = reducer_ ? reducer_->copyOf(source) : QUrl();
@@ -621,26 +631,20 @@ bool PlayerSession::imageVector() const {
 void PlayerSession::notePosition() {
   // While a seek is pending, the saved position still stands.
   if (!player_ || key_.isEmpty() || seek_to_ > 0) return;
-  const qint64 position = player_->position();
-  const qint64 duration = player_->duration();
-  if (position > kMinPositionMs &&
-      (duration <= 0 || position < duration - kEndMarginMs)) {
-    positions_.insert(key_, position);
-  } else {
-    positions_.remove(key_);
-  }
-}
-
-void PlayerSession::savePositions() {
-  // Written within a second, off the GUI thread (StateFile).
-  positions_file_.markDirty();
+  positions_.note(key_, player_->position(), player_->duration());
 }
 
 void PlayerSession::forgetRemoved() {
-  positions_.removeIf([this](QHash<QString, qint64>::iterator it) {
-    return !playlist_ || !playlist_->contains(QUrl(it.key()));
-  });
-  savePositions();
+  // Only what no playlist holds any more: the same file may be in another.
+  if (library_) {
+    positions_.forgetAllBut(library_->allSources());
+  } else if (playlist_) {
+    QSet<QUrl> sources;
+    for (int row = 0; row < playlist_->count(); ++row) {
+      sources.insert(playlist_->source(row));
+    }
+    positions_.forgetAllBut(sources);
+  }
 }
 
 void PlayerSession::applyResume() {

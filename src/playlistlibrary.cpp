@@ -176,6 +176,7 @@ bool PlaylistLibrary::close(int row) {
   // QML may still hold it for the rest of this event (the tab's ✕ handler).
   model->deleteLater();
   state_.markDirty();
+  emit entriesRemoved();
   return true;
 }
 
@@ -207,6 +208,16 @@ bool PlaylistLibrary::containsAnywhere(const QUrl& source) const {
   });
 }
 
+QSet<QUrl> PlaylistLibrary::allSources() const {
+  QSet<QUrl> sources;
+  for (const PlaylistModel* model : std::as_const(models_)) {
+    for (int row = 0; row < model->count(); ++row) {
+      sources.insert(model->source(row));
+    }
+  }
+  return sources;
+}
+
 void PlaylistLibrary::relocateAll(const QUrl& from, const QUrl& to) {
   for (PlaylistModel* model : std::as_const(models_)) {
     model->relocate(from, to);
@@ -223,6 +234,8 @@ void PlaylistLibrary::adopt(PlaylistModel* model) {
     state_.markDirty();
     touched(model);
   });
+  connect(model, &QAbstractItemModel::rowsRemoved, this,
+          &PlaylistLibrary::entriesRemoved);
 }
 
 QString PlaylistLibrary::freeName() const {

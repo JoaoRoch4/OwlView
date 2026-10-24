@@ -73,6 +73,8 @@ qt_add_executable(MediaPlayerApp
     src/playlistdata.h
     src/playlistlibrary.h
     src/playlistlibrary.cpp
+    src/positionbook.h
+    src/positionbook.cpp
     src/playlistsearch.h
     src/playlistsearch.cpp
     src/notifications.h

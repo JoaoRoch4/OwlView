@@ -22,7 +22,11 @@ import io.qt.filenameprovider
 Rectangle {
     id: root
 
+    // The playlist on show (the library's), and the library for the tabs.
     required property PlaylistModel playlist
+    required property PlaylistLibrary library
+    // The entry playing is marked only in the playlist that plays.
+    readonly property bool playingHere: root.library.playing === root.playlist
     required property ScenePreview preview
     // What a held entry offers (the item menu).
     required property FileActions fileActions
@@ -114,6 +118,7 @@ Rectangle {
         id: itemActions
 
         fileActions: root.fileActions
+        playlist: root.playlist
     }
 
     Popup {
@@ -305,6 +310,12 @@ Rectangle {
             }
         }
 
+        PlaylistTabs {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 30
+            library: root.library
+        }
+
         SearchField {
             id: searchField
 
@@ -370,7 +381,7 @@ Rectangle {
                 durationText: duration > 0 && kind !== "image" ? root.clock(duration) : ""
                 roomForDuration: showDuration
                 label: name
-                current: root.playlist.currentIndex === playlistRow
+                current: root.playingHere && root.playlist.currentIndex === playlistRow
                 actionText: "✕"
                 onTapped: root.itemTapped(tile.playlistRow)
                 onActionClicked: root.playlist.remove(tile.playlistRow)
@@ -400,7 +411,7 @@ Rectangle {
                 fileType: ext
                 durationText: duration > 0 && kind !== "image" ? root.clock(duration) : ""
                 label: name
-                current: root.playlist.currentIndex === playlistRow
+                current: root.playingHere && root.playlist.currentIndex === playlistRow
                 actionText: "✕"
                 // Not while searching: the entries between are hidden.
                 handle: true

@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QDir>
 #include <QFile>
+#include <QSet>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
@@ -188,6 +189,20 @@ class TestPlaylistLibrary : public QObject {
     library.removeAll(media("y/a.mp4"));
     QCOMPARE(library.at(0)->count(), 1);
     QCOMPARE(library.at(1)->count(), 0);
+  }
+
+  void entriesRemovedComesFromAnyPlaylistAndFromClosing() {
+    PlaylistLibrary library;
+    library.create();
+    library.at(1)->append({media("a.mp4"), media("b.mp4")});
+    QCOMPARE(library.allSources(),
+             (QSet<QUrl>{media("a.mp4"), media("b.mp4")}));
+    const QSignalSpy removed(&library, &PlaylistLibrary::entriesRemoved);
+    library.at(1)->remove(0);  // Not the one playing.
+    QCOMPARE(removed.count(), 1);
+    QVERIFY(library.close(1));
+    QCOMPARE(removed.count(), 2);
+    QVERIFY(library.allSources().isEmpty());
   }
 
   void rowsDescribeEachPlaylist() {
