@@ -90,6 +90,10 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                 [this](QMediaPlayer::MediaStatus status) {
                   if (status == QMediaPlayer::LoadedMedia ||
                       status == QMediaPlayer::BufferedMedia) {
+                    // Audio alone: no tall picture to lay out around.
+                    if (!player_->hasVideo() && image_.isEmpty()) {
+                      setTall(false);
+                    }
                     applyResume();
                   } else if (status == QMediaPlayer::EndOfMedia &&
                              player_->loops() != QMediaPlayer::Infinite) {
@@ -181,7 +185,14 @@ void PlayerSession::unload() {
   loaded_key_.clear();
   resolver_.cancel();
   setImage(QUrl());
+  setTall(false);
   if (player_) player_->setSource(QUrl());
+}
+
+void PlayerSession::setTall(bool tall) {
+  if (tall == tall_) return;
+  tall_ = tall;
+  emit videoShapeChanged();
 }
 
 PlaylistModel* PlayerSession::adoptShown() {
@@ -481,7 +492,9 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   // A video converted to 1080p plays from its copy (ReduceManager); the
   // original is checked for the decoder once its metadata comes.
   const QUrl copy = reducer_ ? reducer_->copyOf(source) : QUrl();
-  heavy_source_ = copy.isEmpty() ? source : QUrl();
+  // Only for an entry chosen to play: resume() at start loads the last one
+  // paused, under the home screen, where a question would come unasked.
+  heavy_source_ = play && copy.isEmpty() ? source : QUrl();
   startMedia(copy.isEmpty() ? source : copy);
 }
 
@@ -649,7 +662,10 @@ void PlayerSession::watchFrames() {
 }
 
 void PlayerSession::setShape(Shape shape) {
-  if (shape != Shape::kUnknown) disconnect(frame_connection_);
+  if (shape != Shape::kUnknown) {
+    disconnect(frame_connection_);
+    setTall(shape == Shape::kTall);
+  }
   if (shape == shape_) return;
   shape_ = shape;
   emit videoShapeChanged();

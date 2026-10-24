@@ -62,7 +62,9 @@ class PlayerSession : public QObject {
   Q_PROPERTY(bool fullScreen READ fullScreen WRITE setFullScreen NOTIFY
                  fullScreenChanged)
   Q_PROPERTY(bool videoWide READ videoWide NOTIFY videoShapeChanged)
-  // Taller than wide (not just "not wide": the shape may be unknown yet).
+  // The last video or picture shown was taller than wide; it holds while the
+  // next one's shape is still unknown (the bar would jump between two tall
+  // videos otherwise), and drops once loaded media shows nothing.
   Q_PROPERTY(bool videoTall READ videoTall NOTIFY videoShapeChanged)
   // The current entry when it is a picture, shown instead of played (the
   // player is then empty); empty otherwise.
@@ -106,7 +108,7 @@ class PlayerSession : public QObject {
   bool fullScreen() const { return full_screen_; }
   void setFullScreen(bool full_screen);
   bool videoWide() const { return shape_ == Shape::kWide; }
-  bool videoTall() const { return shape_ == Shape::kTall; }
+  bool videoTall() const { return tall_; }
   QUrl image() const { return image_; }
   bool imageAnimated() const;
   bool imageVector() const;
@@ -231,6 +233,7 @@ class PlayerSession : public QObject {
   void readMetaData();
   void watchFrames();
   void setShape(Shape shape);
+  void setTall(bool tall);
   void requestOrientation();
   void updateKeepScreenOn();
   // Hands loop_mode_ to the player (LoopOne) and the playlist (LoopAll), and
@@ -263,6 +266,7 @@ class PlayerSession : public QObject {
   bool play_after_seek_ = false;
   // The heavy video's question is up and the video was to play.
   bool play_after_prompt_ = false;
+  bool tall_ = false;     // videoTall().
   bool offered_ = false;  // At a saved position, not played since.
   bool auto_full_screen_ = false;
   bool full_screen_ = false;
