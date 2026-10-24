@@ -176,7 +176,7 @@ Item {
     }
 
     TapHandler {
-        longPressThreshold: Config.menuHoldSeconds
+        longPressThreshold: Preferences.holdSeconds
         onPressedChanged: {
             if (pressed)
                 root.previewed = false

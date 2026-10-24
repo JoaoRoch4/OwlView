@@ -43,6 +43,7 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
 
 add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
+add_qt_test(preferences ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp)
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})
 add_qt_test(tilelayout
     ${APP_SRC}/tilelayout.h ${APP_SRC}/tilelayout.cpp

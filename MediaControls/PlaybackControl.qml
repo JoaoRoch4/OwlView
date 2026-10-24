@@ -30,6 +30,8 @@ Item {
     property real volume: 1
     property int rateIndex: 2
     readonly property real playbackRate: rateLandscape.rates[root.rateIndex]
+    // The rates offered (the settings panel lists them too).
+    readonly property list<real> rates: rateLandscape.rates
 
     readonly property url shuffleIcon: root.shuffle ? ControlImages.iconSource("Shuffle_Active", false)
                                                     : ControlImages.iconSource("Shuffle_Icon")

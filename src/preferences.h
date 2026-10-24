@@ -1,0 +1,113 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef PREFERENCES_H
+#define PREFERENCES_H
+
+#include <qqmlregistration.h>
+
+#include <QAnyStringView>
+#include <QObject>
+#include <QSettings>
+#include <QString>
+#include <type_traits>
+
+class QJSEngine;
+class QQmlEngine;
+
+// The settings panel's choices (README §5), each kept in QSettings under
+// prefs/<name> as it changes; a saved value the app doesn't know reads as the
+// default. main.cpp makes the one instance before the engine: C++ reads it
+// through instance() (PlayerSession, ReduceManager) and QML through the
+// singleton, which create() hands the same object to. The speed, "Show
+// hidden files" and the download quality stay where they were
+// (PlaybackControl, FileBrowser, DownloadManager); the panel binds to them.
+class Preferences : public QObject {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+  // At start the playlist comes back, paused at its position.
+  Q_PROPERTY(bool resume READ resume WRITE setResume NOTIFY resumeChanged)
+  // A playing video keeps the screen on (paused, it sleeps as usual).
+  Q_PROPERTY(bool keepScreenOn READ keepScreenOn WRITE setKeepScreenOn NOTIFY
+                 keepScreenOnChanged)
+  // How long a hold opens the item menu: 0.4, 0.6 or 1.0 s only.
+  Q_PROPERTY(double holdSeconds READ holdSeconds WRITE setHoldSeconds NOTIFY
+                 holdSecondsChanged)
+  // A video past 1080p60 that opens (or was downloaded) offers a 1080p copy.
+  Q_PROPERTY(bool offerReduce READ offerReduce WRITE setOfferReduce NOTIFY
+                 offerReduceChanged)
+  Q_PROPERTY(ReduceDestination reduceDestination READ reduceDestination WRITE
+                 setReduceDestination NOTIFY reduceDestinationChanged)
+  // "en" or "pt_BR"; only kept until the translation comes (TODO.md).
+  Q_PROPERTY(
+      QString language READ language WRITE setLanguage NOTIFY languageChanged)
+
+ public:
+  // Where a 1080p copy goes; the numbers are saved.
+  enum ReduceDestination {
+    AskEachTime = 0,
+    Beside = 1,
+    Replace = 2,
+    OwnFolder = 3,
+  };
+  Q_ENUM(ReduceDestination)
+
+  explicit Preferences(QObject* parent = nullptr);
+  ~Preferences() override;
+  Preferences(const Preferences&) = delete;
+  Preferences& operator=(const Preferences&) = delete;
+
+  // The one made last (main()'s); null when none is alive.
+  static Preferences* instance();
+  // QML's singleton: main()'s instance, which stays C++'s to delete.
+  static Preferences* create(QQmlEngine* engine, QJSEngine* script_engine);
+
+  bool resume() const { return resume_; }
+  void setResume(bool resume);
+  bool keepScreenOn() const { return keep_screen_on_; }
+  void setKeepScreenOn(bool keep);
+  double holdSeconds() const { return hold_seconds_; }
+  void setHoldSeconds(double seconds);
+  bool offerReduce() const { return offer_reduce_; }
+  void setOfferReduce(bool offer);
+  ReduceDestination reduceDestination() const { return reduce_destination_; }
+  void setReduceDestination(ReduceDestination destination);
+  QString language() const { return language_; }
+  void setLanguage(const QString& language);
+
+  // Whether seconds is one of the hold times the panel offers.
+  static bool isHoldChoice(double seconds);
+
+ signals:
+  void resumeChanged();
+  void keepScreenOnChanged();
+  void holdSecondsChanged();
+  void offerReduceChanged();
+  void reduceDestinationChanged();
+  void languageChanged();
+
+ private:
+  // field = value, kept under key; false when it was that already.
+  template <typename T>
+  bool store(T& field, T value, QAnyStringView key) {
+    if (field == value) return false;
+    field = value;
+    // As a number: QSettings would keep an enum as a serialized QVariant.
+    if constexpr (std::is_enum_v<T>) {
+      settings_.setValue(key, static_cast<int>(value));
+    } else {
+      settings_.setValue(key, value);
+    }
+    return true;
+  }
+
+  QSettings settings_;
+  bool resume_ = true;
+  bool keep_screen_on_ = true;
+  double hold_seconds_ = 0.6;
+  bool offer_reduce_ = true;
+  ReduceDestination reduce_destination_ = AskEachTime;
+  QString language_;
+};
+
+#endif  // PREFERENCES_H

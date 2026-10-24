@@ -11,6 +11,7 @@
 #include "filebrowser.h"
 #include "mediaindex.h"
 #include "openwith.h"
+#include "preferences.h"
 #include "thumbservice.h"
 
 #ifdef Q_OS_ANDROID
@@ -94,6 +95,9 @@ int main(int argc, char* argv[]) {
 
   // The thumbnails (image://thumb/…): made before the engine, so it outlives
   // QML's last request; the provider and each response share it.
+  // The settings panel's choices (Preferences): C++ reads them through
+  // instance(), QML through the singleton, the same object.
+  Preferences preferences;
   const auto thumbs = std::make_shared<ThumbService>();
   // The home screen's media (HomeFeed finds it), walked when it asks; made
   // before the engine, so it outlives the feed.

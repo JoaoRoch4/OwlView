@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Config
+import io.qt.filenameprovider
 
 // A folder in the file browser: its icon (open while its files show under it,
 // in place), its name, how many media files it holds, and + to add them all.
@@ -79,7 +80,7 @@ Item {
     }
 
     TapHandler {
-        longPressThreshold: Config.menuHoldSeconds
+        longPressThreshold: Preferences.holdSeconds
         onTapped: (eventPoint) => {
             if (root.pressedOn(actionLabel, eventPoint.position.x, eventPoint.position.y))
                 root.actionClicked()

@@ -44,10 +44,6 @@ QtObject {
     // give a little (DragAndOvershootBounds) instead of stopping dead.
     readonly property real flickDeceleration : 700
     readonly property real flickVelocity : 6000
-    // How long a finger holds an item (or the paused video) before its menu
-    // opens: 0.6 s since 2026-10-18 (the user found 0.2 s too touchy). The
-    // scene preview of a video's picture keeps the Image Board Helper's 0.2 s.
-    readonly property real menuHoldSeconds : 0.6
 
     // A home screen tile's height for its width (HomeTile): the 16:9
     // picture, 6, its name's line (nameSize, CSS's normal line height), 2,

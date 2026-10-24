@@ -11,7 +11,7 @@
 
 import QtQuick
 import QtQuick.Controls.Material
-import Config
+import io.qt.filenameprovider
 
 Item {
     id: root
@@ -73,7 +73,7 @@ Item {
         id: holdTimer
         // 2× while playing at once; the menu of a paused video only after a
         // longer hold.
-        interval: root.playing ? 400 : Math.round(Config.menuHoldSeconds * 1000)
+        interval: root.playing ? 400 : Math.round(Preferences.holdSeconds * 1000)
         onTriggered: {
             if (!root.playing) {
                 // Its release is neither a tap nor a swipe.

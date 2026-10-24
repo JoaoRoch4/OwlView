@@ -50,6 +50,9 @@ qt_add_qml_module(MediaPlayer
         "SectionLabel.qml"
         "NewBadge.qml"
         "CircleButton.qml"
+        "SettingsPanel.qml"
+        "SettingsToggle.qml"
+        "SettingsChoice.qml"
     RESOURCES
         "icons/Shadow.png"
         # Material Icons (Apache-2.0), white, for the item menu (ItemActions.qml).
@@ -85,6 +88,7 @@ qt_add_qml_module(MediaPlayer
         # The home screen's tab and the player's close button.
         "icons/house.svg"
         "icons/x.svg"
+        "icons/settings.svg"
     DEPENDENCIES
         TARGET Config
         TARGET MediaControls

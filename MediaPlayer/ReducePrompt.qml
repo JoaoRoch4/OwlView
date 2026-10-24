@@ -24,6 +24,9 @@ Popup {
     // rather than the item menu (ask()).
     property bool justOpened: false
     property bool downloaded: false
+    // Where the copy may go: the one picked in the settings, or all that can
+    // be done for this file (ReduceManager::choicesFor).
+    readonly property var choices: root.reducer.choicesFor(root.source)
 
     function offer(source: url, name: string, summary: string) {
         root.source = source
@@ -123,18 +126,19 @@ Popup {
 
         // A content:// file (another app's) has no folder: only the own one.
         Choice {
-            visible: root.reducer.canPlaceBeside(root.source)
+            visible: root.choices.includes(ReduceManager.Beside)
             text: qsTr("Beside the original, as “… [1080p].mp4”")
             onClicked: root.choose(ReduceManager.Beside)
         }
 
         Choice {
-            visible: root.reducer.canPlaceBeside(root.source)
+            visible: root.choices.includes(ReduceManager.Replace)
             text: qsTr("In place of the original (it goes to the trash)")
             onClicked: root.choose(ReduceManager.Replace)
         }
 
         Choice {
+            visible: root.choices.includes(ReduceManager.OwnFolder)
             text: qsTr("In %1").arg(root.reducer.folderName)
             onClicked: root.choose(ReduceManager.OwnFolder)
         }

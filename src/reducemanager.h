@@ -102,7 +102,8 @@ class ReduceManager : public QAbstractListModel {
   // empty URL.
   QUrl copyOf(const QUrl& source) const;
   // Whether to offer a conversion when source, too heavy for the decoder,
-  // opens: not declined, not queued, no copy.
+  // opens: not declined, not queued, no copy, and the settings offer copies
+  // (Preferences::offerReduce).
   bool shouldAsk(const QUrl& source) const;
   // For the item menu: a local video whose size and rate are known to be
   // past the decoder, or not measured yet (ThumbService).
@@ -110,6 +111,10 @@ class ReduceManager : public QAbstractListModel {
   // Whether the copy can go beside source or replace it: a local file. A
   // content:// URI has no folder to write in, only the own folder.
   Q_INVOKABLE static bool canPlaceBeside(const QUrl& source);
+  // The destinations the prompt offers for source: the one picked in the
+  // settings when it can be done for it (Preferences::reduceDestination),
+  // else all that can (only OwnFolder for a content:// file).
+  Q_INVOKABLE static QList<int> choicesFor(const QUrl& source);
   // A video just saved (a download): heavyFileFound once ThumbService has
   // measured it, if it is past the hardware decoder and shouldAsk.
   Q_INVOKABLE void offerIfHeavy(const QUrl& source);

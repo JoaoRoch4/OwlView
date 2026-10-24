@@ -53,6 +53,8 @@ Rectangle {
     property bool searchOpen: false
     // What + added this time ({url: true}): its + turns into ✓.
     property var added: ({})
+    // The settings panel's "Show hidden files" (FileBrowser keeps it).
+    property alias showHidden: browser.showHidden
 
     // A file to play now.
     signal fileChosen(url file)

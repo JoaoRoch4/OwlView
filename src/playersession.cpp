@@ -21,6 +21,7 @@
 #include "filebrowser.h"
 #include "mediakind.h"
 #include "naturalorder.h"
+#include "preferences.h"
 #include "reduce/probe.hpp"
 #include "reducemanager.h"
 
@@ -182,6 +183,10 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
             notePosition();
             positions_.flush();
           });
+  if (const Preferences* prefs = Preferences::instance()) {
+    connect(prefs, &Preferences::keepScreenOnChanged, this,
+            &PlayerSession::updateKeepScreenOn);
+  }
   requestOrientation();
 }
 
@@ -459,6 +464,9 @@ void PlayerSession::fileRemoved(const QUrl& url) {
 }
 
 void PlayerSession::resume() {
+  // "Resume where it was left" off: the app starts with nothing loaded.
+  const Preferences* prefs = Preferences::instance();
+  if (prefs && !prefs->resume()) return;
   if (playlist_ && playlist_->currentIndex() >= 0) {
     load(playlist_->source(playlist_->currentIndex()), false);
   }
@@ -764,9 +772,12 @@ void PlayerSession::requestOrientation() {
 }
 
 void PlayerSession::updateKeepScreenOn() {
-  // The screen sleeps as usual for audio, and when paused or stopped.
+  // The screen sleeps as usual for audio, when paused or stopped, and when
+  // the settings say so.
+  const Preferences* prefs = Preferences::instance();
   const bool keep = player_ && player_->hasVideo() &&
-                    player_->playbackState() == QMediaPlayer::PlayingState;
+                    player_->playbackState() == QMediaPlayer::PlayingState &&
+                    (!prefs || prefs->keepScreenOn());
   if (keep == keep_screen_on_) return;
   keep_screen_on_ = keep;
 #ifdef Q_OS_ANDROID

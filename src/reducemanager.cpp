@@ -27,6 +27,7 @@
 #include "mediakind.h"
 #include "notifications.h"
 #include "playlistmodel.h"
+#include "preferences.h"
 #include "reduce/probe.hpp"
 #include "thumbservice.h"
 
@@ -366,6 +367,8 @@ QUrl ReduceManager::copyOf(const QUrl& source) const {
 }
 
 bool ReduceManager::shouldAsk(const QUrl& source) const {
+  const Preferences* prefs = Preferences::instance();
+  if (prefs && !prefs->offerReduce()) return false;
   if (!available() || source.isEmpty() ||
       (!source.isLocalFile() && source.scheme() != QLatin1String("content"))) {
     return false;
@@ -401,6 +404,25 @@ bool ReduceManager::mayNeed(const QUrl& source) {
   // Not measured yet: offered, and the conversion says if it isn't needed.
   if (facts.width <= 0 || facts.height <= 0 || facts.fps <= 0) return true;
   return !vreduce::fits(facts.width, facts.height, facts.fps);
+}
+
+QList<int> ReduceManager::choicesFor(const QUrl& source) {
+  const bool beside = canPlaceBeside(source);
+  const Preferences* prefs = Preferences::instance();
+  switch (prefs ? prefs->reduceDestination() : Preferences::AskEachTime) {
+    case Preferences::Beside:
+      if (beside) return {Beside};
+      break;
+    case Preferences::Replace:
+      if (beside) return {Replace};
+      break;
+    case Preferences::OwnFolder:
+      return {OwnFolder};
+    case Preferences::AskEachTime:
+      break;
+  }
+  return beside ? QList<int>{Beside, Replace, OwnFolder}
+                : QList<int>{OwnFolder};
 }
 
 void ReduceManager::offerIfHeavy(const QUrl& source) {

@@ -61,7 +61,7 @@ ApplicationWindow {
     // A single tap on the video, as in the Image Board Helper: it closes an open
     // overlay, brings hidden controls back, or else plays or pauses.
     function tapVideo() {
-        if (settingsInfo.visible || playlistInfo.open || fileBrowser.open) {
+        if (root.overlayOpen) {
             closeOverlays()
             return
         }
@@ -81,6 +81,7 @@ ApplicationWindow {
 
     function closeOverlays() {
         settingsInfo.visible = false
+        settingsPanel.visible = false
         playlistInfo.open = false
         fileBrowser.open = false
     }
@@ -698,8 +699,8 @@ ApplicationWindow {
     // the rest of the edges still go back.
     readonly property real edgeBand: Math.min(200, height)
     readonly property real edgeWidth: 24
-    readonly property bool overlayOpen: settingsInfo.visible || playlistInfo.open
-                                        || fileBrowser.open
+    readonly property bool overlayOpen: settingsInfo.visible || settingsPanel.visible
+                                        || playlistInfo.open || fileBrowser.open
     function excludeEdges() {
         SystemGestures.excludeSideBands((height - edgeBand) / 2,
                                         home.visible ? 0 : edgeBand, edgeWidth)
@@ -809,16 +810,33 @@ ApplicationWindow {
         visible: false
     }
 
-    // The top corner (README §1), right to left: the X, then Info (the gear
-    // joins them between the two with the settings panel, task 9). They fade
-    // with the controls and stay while Info is open. Over a drawer only in
-    // landscape, where the drawer fills the screen and its header leaves them
-    // room; in portrait they would sit on its header's buttons, so they wait
-    // for it to close.
+    SettingsPanel {
+        id: settingsPanel
+
+        width: Math.min(380, parent.width - 10)
+        anchors.right: parent.right
+        anchors.top: parent.top
+        anchors.bottom: seeker.opacity ? seeker.top : playbackControl.top
+        anchors.topMargin: 56 + root.SafeArea.margins.top
+        anchors.rightMargin: 5
+        visible: false
+        playback: playbackControl
+        files: fileBrowser
+        downloads: downloadManager
+        reducer: reduceManager
+    }
+
+    // The top corner (README §1), right to left: the X, the gear (settings)
+    // and Info, the last two lit while their card is open (one at a time).
+    // They fade with the controls and stay while a card is open. Over a
+    // drawer only in landscape, where the drawer fills the screen and its
+    // header leaves them room; in portrait they would sit on its header's
+    // buttons, so they wait for it to close.
     readonly property bool cornerOverDrawers: !root.compactControls
     readonly property real cornerOpacity: (playlistInfo.open || fileBrowser.open)
                                           ? (root.cornerOverDrawers ? 1 : 0)
-                                          : settingsInfo.visible ? 1 : seeker.opacity
+                                          : settingsInfo.visible || settingsPanel.visible
+                                            ? 1 : seeker.opacity
 
     CircleButton {
         anchors.top: parent.top
@@ -838,6 +856,19 @@ ApplicationWindow {
         anchors.right: parent.right
         anchors.topMargin: 8 + root.SafeArea.margins.top
         anchors.rightMargin: 56
+        opacity: root.cornerOpacity
+        visible: opacity > 0
+        source: "icons/settings.svg"
+        active: settingsPanel.visible
+        Accessible.name: qsTr("Settings")
+        onClicked: settingsPanel.visible ? root.closeOverlays() : root.showOverlay(settingsPanel)
+    }
+
+    CircleButton {
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.topMargin: 8 + root.SafeArea.margins.top
+        anchors.rightMargin: 104
         opacity: root.cornerOpacity
         visible: opacity > 0
         source: ControlImages.iconSource("Info_Icon")

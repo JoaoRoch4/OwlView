@@ -64,6 +64,8 @@ qt_add_executable(MediaPlayerApp
     src/homefeed.cpp
     src/naturalorder.h
     src/naturalorder.cpp
+    src/preferences.h
+    src/preferences.cpp
     src/mediainfo.h
     src/mediainfo.cpp
     src/mediakind.h

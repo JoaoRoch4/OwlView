@@ -234,12 +234,12 @@ void closeKeepsTheEntriesAndThePosition(); // tocando a em 61 s; close() → cou
 
 **Files:**
 - Create: `src/preferences.h`, `src/preferences.cpp`, `MediaPlayer/SettingsPanel.qml`, `tests/tst_preferences.cpp`
-- Modify: `Config/Config.qml` (`menuHoldSeconds` passa a ler `Preferences.holdSeconds`), `src/playersession.cpp` (`keepScreenOn`, `resume`), `src/reducemanager.h/.cpp` e `MediaPlayer/ReducePrompt.qml` (`offerReduce`, destino), `MediaPlayer/Main.qml`, `MediaPlayer/CMakeLists.txt`, `CMakeLists.txt`, `tests/CMakeLists.txt`
+- Modify: `Config/Config.qml` (`menuHoldSeconds` passa a ler `Preferences.holdSeconds`) (feito de outro jeito: o módulo `Config` não pode importar o do app, então os quatro usos leem `Preferences.holdSeconds` direto e `menuHoldSeconds` saiu; `notOfferingSkipsTheReducePrompt` não entrou, porque o `ReduceManager` não linka nos testes de host: o `shouldAsk` só lê `Preferences::instance()`; a engrenagem entrou aqui, e o Info foi para `right:104`), `src/playersession.cpp` (`keepScreenOn`, `resume`), `src/reducemanager.h/.cpp` e `MediaPlayer/ReducePrompt.qml` (`offerReduce`, destino), `MediaPlayer/Main.qml`, `MediaPlayer/CMakeLists.txt`, `CMakeLists.txt`, `tests/CMakeLists.txt`
 
 **Interfaces:**
 - Produces: `class Preferences : public QObject` (`QML_ELEMENT QML_SINGLETON`), cada uma com `NOTIFY` próprio e guardada em QSettings `prefs/<nome>`: `bool resume` (true), `bool keepScreenOn` (true), `double holdSeconds` (0.6; aceita só 0.4, 0.6, 1.0), `bool offerReduce` (true), `ReduceDestination reduceDestination` (`AskEachTime` padrão, `Beside`, `Replace`, `OwnFolder`), `QString language` (`"en"`; `"pt_BR"`). O `main.cpp` cria a única instância antes do engine; `static Preferences* instance()` a entrega ao C++ e `static Preferences* create(QQmlEngine*, QJSEngine*)` ao QML (`QJSEngine::setObjectOwnership(…, CppOwnership)`), como o `ThumbService` faz com o C++. Velocidade, "Show hidden files" e qualidade de download continuam em `PlaybackControl`, `FileBrowser::showHidden` e `DownloadManager::quality`; o painel só liga a eles.
 
-- [ ] **Step 1: Testes que falham**
+- [x] **Step 1: Testes que falham**
 
 ```cpp
 void defaultsMatchTheHandoff();          // resume, keepScreenOn, offerReduce true; holdSeconds 0.6; AskEachTime; "en"
@@ -248,8 +248,8 @@ void valuesSurviveARestart();            // muda tudo, novo objeto no mesmo QSet
 void notOfferingSkipsTheReducePrompt();  // offerReduce false → ReduceManager::shouldAsk(heavy) == false
 ```
 
-- [ ] **Step 2: Rodar e ver falhar**
-- [ ] **Step 3: Implementar** a classe e os consumidores; `SettingsPanel.qml` pelo README §5 (cartão `right:5, top:56`, 90% da largura, fundo `rgba(18,18,23,0.94)`, raio 16, a sombra dada; título 18px em 56 dp; seções Playback, Files, Downloads, Conversions, Language com os textos exatos do README; toggle 36×20, trilho 14 dp raio 7, bolinha 20 dp, 0.15 s; linha de escolha que abre opções em rádio de 40 dp). Settings e Info se excluem, e abrir qualquer um fecha as gavetas. O idioma só é guardado; o `QTranslator` entra com o item de tradução (anotar no `TODO.md`).
+- [x] **Step 2: Rodar e ver falhar**
+- [x] **Step 3: Implementar** a classe e os consumidores; `SettingsPanel.qml` pelo README §5 (cartão `right:5, top:56`, 90% da largura, fundo `rgba(18,18,23,0.94)`, raio 16, a sombra dada; título 18px em 56 dp; seções Playback, Files, Downloads, Conversions, Language com os textos exatos do README; toggle 36×20, trilho 14 dp raio 7, bolinha 20 dp, 0.15 s; linha de escolha que abre opções em rádio de 40 dp). Settings e Info se excluem, e abrir qualquer um fecha as gavetas. O idioma só é guardado; o `QTranslator` entra com o item de tradução (anotar no `TODO.md`).
 - [ ] **Step 4: Rodar e ver passar; qmllint; print no Xvfb do painel com uma escolha aberta**
 - [ ] **Step 5: Commit, push, run verde**
 
