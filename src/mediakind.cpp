@@ -7,6 +7,9 @@
 #include <QMimeDatabase>
 #include <QMimeType>
 #include <QSet>
+#include <QStringView>
+#include <algorithm>
+#include <array>
 
 namespace {
 
@@ -32,6 +35,24 @@ const QSet<QString>& imageTypes() {
   return types;
 }
 
+// Audio the MIME database (freedesktop's, which Qt embeds) has no file
+// pattern for, though FFmpeg plays it: Dolby Digital Plus (.eac3, .ec3),
+// Dolby TrueHD (.thd, .mlp), True Audio (.tta) and DSD (.dsf, .dff).
+constexpr std::array<QLatin1StringView, 7> kUnlistedAudio{
+    QLatin1StringView("eac3"), QLatin1StringView("ec3"),
+    QLatin1StringView("thd"),  QLatin1StringView("mlp"),
+    QLatin1StringView("tta"),  QLatin1StringView("dsf"),
+    QLatin1StringView("dff")};
+
+bool isUnlistedAudio(const QString& file_name) {
+  const qsizetype dot = file_name.lastIndexOf(QLatin1Char('.'));
+  if (dot < 0) return false;
+  const QStringView extension = QStringView(file_name).mid(dot + 1);
+  return std::ranges::any_of(kUnlistedAudio, [extension](QLatin1StringView e) {
+    return extension.compare(e, Qt::CaseInsensitive) == 0;
+  });
+}
+
 }  // namespace
 
 MediaKind mediaKindOfType(const QString& mime_type) {
@@ -50,8 +71,12 @@ MediaKind mediaKindOfType(const QString& mime_type) {
 
 MediaKind mediaKindOf(const QString& file_name) {
   static const QMimeDatabase mimes;
-  return mediaKindOfType(
+  const MediaKind kind = mediaKindOfType(
       mimes.mimeTypeForFile(file_name, QMimeDatabase::MatchExtension).name());
+  if (kind == MediaKind::kNone && isUnlistedAudio(file_name)) {
+    return MediaKind::kAudio;
+  }
+  return kind;
 }
 
 bool isAnimatedImage(const QString& file_name) {
@@ -80,6 +105,9 @@ QStringList mediaNameFilters() {
       for (const QString& pattern : type.globPatterns()) {
         patterns.insert(pattern.toLower());
       }
+    }
+    for (const QLatin1StringView extension : kUnlistedAudio) {
+      patterns.insert(QStringLiteral("*.") + extension);
     }
     QStringList list(patterns.cbegin(), patterns.cend());
     list.sort();
