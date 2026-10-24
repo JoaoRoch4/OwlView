@@ -73,7 +73,11 @@ QString cacheRoot() {
   return QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
 }
 
-QString pagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v3"); }
+// v4 since 2026-10-24 (a video's page is its frame at 30%, and the smaller
+// pages shrank); facts.json stays in v3, whose facts still hold, and the
+// sweep removes v3's pages.
+QString pagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v4"); }
+QString oldPagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v3"); }
 
 // A source's key: the SHA-1 of its URL.
 QString keyOf(const QUrl& source) {
@@ -481,13 +485,13 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
         facts.fps = grabber.frameRate();
       }
       if (!probe) {
-        // The opening key frame: a tenth of the way in, 100 ms at most (the
-        // user's choice, 2026-10-16). Even past the hardware decoder (more
-        // than 1920 × 1088 here): one frame, made once, is cheap enough on
-        // the CPU, as the retriever falls back to it.
-        const qint64 at = facts.duration_ms > 0
-                              ? std::min<qint64>(facts.duration_ms / 10, 100)
-                              : 0;
+        // The key frame nearest 30% of the way in (the user's choice,
+        // 2026-10-24; the opening one, 100 ms in, since 2026-10-16). Even
+        // past the hardware decoder (more than 1920 × 1088 here): one frame,
+        // made once, is cheap enough on the CPU, as the retriever falls back
+        // to it.
+        const qint64 at =
+            facts.duration_ms > 0 ? facts.duration_ms * 3 / 10 : 0;
         top = grabber.frame(at, kTop);
         if (top.isNull()) top = fitted(grabber.coverArt(), kTop);
       }
@@ -542,8 +546,8 @@ void ThumbService::tell(const QUrl& source) {
 void ThumbService::sweep() {
   // The thumbnails from before this service (thumbnails/<sha1>.jpg, then
   // -640.jpg): made again here, as WebP. The scene and seek previews' files
-  // there stay. And the smaller pages of before 2026-10-24 (-320, -160),
-  // made again from the -640 ones when asked.
+  // there stay. And v3's pages (before 2026-10-24), made again in v4 as
+  // they are asked for.
   static const QRegularExpression kOld(
       QStringLiteral("^[0-9a-f]{40}(-640)?\\.jpg$"));
   int old = 0;
@@ -558,16 +562,17 @@ void ThumbService::sweep() {
   // Past the budget, the pages least recently made go.
   qint64 total = 0;
   std::vector<std::pair<qint64, QString>> files;
-  static const QRegularExpression kOldLevel(
-      QStringLiteral("^[0-9a-f]{40}-(320|160)\\.webp$"));
+  for (const QDirListing::DirEntry& entry :
+       QDirListing(oldPagesDir(), QDirListing::IteratorFlag::FilesOnly)) {
+    if (entry.fileName().endsWith(QStringLiteral(".webp")) &&
+        QFile::remove(entry.filePath())) {
+      ++old;
+    }
+  }
   for (const QDirListing::DirEntry& entry :
        QDirListing(pagesDir(), QDirListing::IteratorFlag::FilesOnly)) {
     if (entry.fileName().endsWith(QStringLiteral(".part"))) {
       QFile::remove(entry.filePath());  // A write cut short.
-      continue;
-    }
-    if (kOldLevel.match(entry.fileName()).hasMatch()) {
-      if (QFile::remove(entry.filePath())) ++old;
       continue;
     }
     if (!entry.fileName().endsWith(QStringLiteral(".webp"))) continue;

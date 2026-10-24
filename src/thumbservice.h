@@ -37,7 +37,7 @@ class ThumbResponse;
 //   priority, from the metadata only (want()).
 // - Pages: each picture made once, at 640, 256 and 128 pixels a side, as
 //   compressed WebP files (libwebp) in the app's cache
-//   (thumbs/v3/<sha1>-<side>.webp), which Android's "Clear cache" empties.
+//   (thumbs/v4/<sha1>-<side>.webp), which Android's "Clear cache" empties.
 //   A new version of the format is a new folder; the old ones go in a sweep.
 // - Residency: QML asks for image://thumb/<source> at the size it shows
 //   (sourceSize, quantized to the levels): only what is on screen loads, at
