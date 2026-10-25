@@ -9,7 +9,9 @@
             "binaryDir": "${sourceDir}/build",
             "environment": {
                 "ANDROID_NDK_HOME": "/data/data/com.termux/files/home/android-sdk/ndk/30.0.16248370",
-                "VCPKG_FORCE_SYSTEM_BINARIES": "1"
+                "VCPKG_FORCE_SYSTEM_BINARIES": "1",
+                "CCACHE_BASEDIR": "${sourceDir}",
+                "CCACHE_NOHASHDIR": "1"
             },
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
@@ -28,7 +30,9 @@
                 "ANDROID_OPENSSL_ROOT": "/data/data/com.termux/files/home/android_openssl",
                 "QT_ANDROID_SDK_BUILD_TOOLS_REVISION": "37.0.0",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache",
-                "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
+                "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
+                "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only"
             }
         },
         {
@@ -38,7 +42,9 @@
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build-termux",
             "environment": {
-                "VCPKG_FORCE_SYSTEM_BINARIES": "1"
+                "VCPKG_FORCE_SYSTEM_BINARIES": "1",
+                "CCACHE_BASEDIR": "${sourceDir}",
+                "CCACHE_NOHASHDIR": "1"
             },
             "cacheVariables": {
                 "CMAKE_SYSTEM_NAME": "Linux",
@@ -60,7 +66,7 @@
             "binaryDir": "${sourceDir}/build-max",
             "cacheVariables": {
                 "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
-                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only",
                 "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build-max/thinlto-cache",
                 "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build-max/thinlto-cache",
                 "MEDIAPLAYER_QML_AOT": "ON"
@@ -116,7 +122,9 @@
                 "ANDROID_OPENSSL_ROOT": "$env{ANDROID_OPENSSL_ROOT}",
                 "QT_HOST_PATH_CMAKE_DIR": "$env{QT_HOST_PATH}/lib/cmake",
                 "QT_ANDROID_SDK_BUILD_TOOLS_REVISION": "37.0.0",
-                "MEDIAPLAYER_AUTO_FORMAT": "OFF"
+                "MEDIAPLAYER_AUTO_FORMAT": "OFF",
+                "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only"
             }
         },
         {
@@ -126,7 +134,7 @@
             "description": "The cloud build's preset (the user's choice, 2026-10-18): android-ci with android-max's optimizations, ThinLTO, -O3 tuned for the phone's Cortex-A73 cores (the instruction set stays ARMv8.0), lld's -O2 and identical code folding, QML bindings compiled to C++ (MEDIAPLAYER_QML_AOT). No ThinLTO cache: each run starts clean. In build-ci/ too.",
             "cacheVariables": {
                 "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
-                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only",
                 "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=4",
                 "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=4",
                 "MEDIAPLAYER_QML_AOT": "ON"

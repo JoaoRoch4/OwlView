@@ -181,6 +181,13 @@ target_precompile_headers(MediaPlayerApp PRIVATE
     "$<$<PLATFORM_ID:Android>:<QJniEnvironment$<ANGLE-R>>"
     "$<$<PLATFORM_ID:Android>:<QJniObject$<ANGLE-R>>"
 )
+# Without the PCH's timestamp in it, ccache can reuse the objects built with
+# it (its documentation asks for this with clang); on the target, not in the
+# preset's flags, which would replace the ones the NDK's toolchain sets.
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+    target_compile_options(MediaPlayerApp PRIVATE
+        "SHELL:-Xclang -fno-pch-timestamp")
+endif()
 
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
 set_target_properties(MediaPlayerApp PROPERTIES
