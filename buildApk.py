@@ -35,7 +35,8 @@ Steps, each timed:
              stops the run, nothing is installed. --no-check skips it; --ast,
              --ir, --asm and --doc also write each source's AST as text, LLVM
              IR, assembly, or the API by Doxygen (see lint.py);
-  sign       apksigner with the debug key;
+  sign       apksigner with the release key (Termux's
+             ~/.android/release.keystore, its password in release.pass);
   install    adb install -r, to the phone over wireless debugging, connecting
              Termux's adb when it isn't (see adb_serial); without adb, pm
              install through rish (Shizuku).
@@ -97,7 +98,15 @@ JDK = Path(f"{PREFIX}/lib/jvm/java-25-openjdk")
 PACKAGE = "com.example.qtmediaplayer"
 # The manifest's activity since Open with (2026-10-18), a QtActivity subclass.
 ACTIVITY = f"{PACKAGE}/.PlayerActivity"
-KEYSTORE = f"{TERMUX_HOME}/.android/debug.keystore"
+# The release key (2026-10-25, the user's request; the debug key until then).
+# Both files stay in Termux's home, mode 600, never in a repository; the user
+# keeps a copy of the keystore: without it the app can never be updated.
+KEYSTORE = f"{TERMUX_HOME}/.android/release.keystore"
+KEYSTORE_PASS = f"{TERMUX_HOME}/.android/release.pass"
+KEY_ALIAS = "release"
+# What adb and pm print for an APK signed with another key than the
+# installed app's (the first release-signed install over a debug-signed app).
+OTHER_KEY = "INSTALL_FAILED_UPDATE_INCOMPATIBLE"
 # In Download so that rish's shell can read it.
 SHARED_APK = Path("/storage/emulated/0/Download/_qtmediaplayer.apk")
 
@@ -453,12 +462,18 @@ def follow_file(path: Path) -> None:
 
 
 def sign(target: Target) -> None:
-    """Signs the APK with the debug key."""
+    """Signs the APK with the release key."""
     with step("sign"):
+        # No fallback to the debug key: its APK can't go over the installed,
+        # release-signed app.
+        if not (Path(KEYSTORE).exists() and Path(KEYSTORE_PASS).exists()):
+            raise Failure(f"no release key: {KEYSTORE} and {KEYSTORE_PASS} "
+                          "(see CLAUDE.md, \"Release key\")")
+        # PKCS12: the key's password is the store's.
         code, _ = stream(termux(
-            "apksigner", "sign", "--ks", KEYSTORE, "--ks-pass", "pass:android",
-            "--key-pass", "pass:android", "--out", str(target.signed_apk),
-            str(target.unsigned_apk)))
+            "apksigner", "sign", "--ks", KEYSTORE, "--ks-key-alias", KEY_ALIAS,
+            "--ks-pass", f"file:{KEYSTORE_PASS}", "--out",
+            str(target.signed_apk), str(target.unsigned_apk)))
         if code != 0:
             raise Failure("apksigner failed")
     size_mb = target.signed_apk.stat().st_size / 1e6
@@ -541,10 +556,22 @@ def adb(serial: str, *args: str) -> list[str]:
     return termux("adb", "-s", serial, *args)
 
 
+def check_same_key(lines: list[str]) -> None:
+    """Stops when the installed app is signed with another key. Never
+    uninstalls it: that loses the playlists, positions and settings."""
+    if any(OTHER_KEY in line for line in lines):
+        raise Failure(
+            f"the installed {PACKAGE} is signed with another key (the debug "
+            "key before 2026-10-25?); it updates only once uninstalled, which "
+            f"loses its data: adb uninstall {PACKAGE}, then run this again")
+
+
 def install_with_adb(serial: str, apk: Path) -> None:
     """adb install -r, then the package's version and update time."""
     with step(f"install (adb, {serial})"):
-        if stream(adb(serial, "install", "-r", str(apk)))[0] != 0:
+        code, lines = stream(adb(serial, "install", "-r", str(apk)))
+        check_same_key(lines)
+        if code != 0:
             raise Failure("adb install failed")
     _, out = capture(adb(serial, "shell", "dumpsys", "package", PACKAGE))
     for line in out.splitlines():
@@ -563,10 +590,11 @@ def install_with_rish(apk: Path) -> None:
     with step("install (rish, pm install)"):
         shutil.copyfile(apk, SHARED_APK)
         tmp = f"/data/local/tmp/{SHARED_APK.name}"
-        code, _ = stream(["rish", "-c",
-                          f"cp {SHARED_APK} {tmp} && rm {SHARED_APK} && "
-                          f"pm install -r {tmp}; status=$?; rm -f {tmp}; "
-                          "exit $status"])
+        code, lines = stream(["rish", "-c",
+                              f"cp {SHARED_APK} {tmp} && rm {SHARED_APK} && "
+                              f"pm install -r {tmp}; status=$?; rm -f {tmp}; "
+                              "exit $status"])
+        check_same_key(lines)  # rish exits 0 whatever happened.
         if code != 0:
             raise Failure("pm install failed")
 
