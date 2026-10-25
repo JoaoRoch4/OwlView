@@ -23,3 +23,8 @@ build-tests/
 
 # buildApk.py: each run's whole output, and -v's Maven tree.
 /logs/
+
+# buildapk/build_elf.py: the compiled buildApk (native Termux only) and its
+# environment.
+/buildApk-termux
+/buildapk/.venv/

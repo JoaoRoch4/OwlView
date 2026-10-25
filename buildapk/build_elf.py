@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Compiles buildApk (buildApk.py and the buildapk package) into one ARM64
+executable for native Termux, with Nuitka: ./buildApk-termux at the root.
+
+    python3 buildapk/build_elf.py            # from the root, either side
+    python3 buildapk/build_elf.py --clean    # the environment and build anew
+
+It runs natively (from the container it runs itself again through `native`):
+the executable links Termux's bionic libc and Python, which the container
+lacks; so it runs only there, and the container keeps buildApk.py. Steps:
+  env      buildapk/.venv, Termux's Python with requirements-elf.txt (Nuitka,
+           pinned), made or brought up to date when that file changes;
+  build    Nuitka --onefile, compile jobs by free memory (700 MB each, 2 to
+           4; Android's low-memory killer takes Termux down otherwise; no
+           apps closed); its build in buildapk/build/ (gitignored);
+  test     the executable's --usage, then a light run of its own:
+           -xkb -N -a -o naturalorder (one AST, no boost).
+buildApk.py's worker runs the executable only while it is newer than every
+source (common.worker_command), so an older one never runs stale logic.
+
+Two things in Nuitka don't expect Android, worked around without touching
+it (from ~/apkmod's tools/build_arm.py): Android's ldd output (see LDD) and
+SCons probing tools Nuitka's trimmed copy lacks (USERCUSTOMIZE).
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+import time
+from collections.abc import Generator
+from contextlib import contextmanager
+from pathlib import Path
+
+ROOT = Path(os.path.realpath(__file__)).parent.parent
+PACKAGE = ROOT / "buildapk"
+VENV = PACKAGE / ".venv"
+REQUIREMENTS = PACKAGE / "requirements-elf.txt"
+STAMP = VENV / ".requirements-installed"
+BUILD = PACKAGE / "build" / "nuitka"
+OUTPUT = ROOT / "buildApk-termux"
+PREFIX = "/data/data/com.termux/files/usr"
+JOB_MEMORY_MB = 700
+MIN_JOBS, MAX_JOBS = 2, 4
+
+# Nuitka reads ldd to find the libraries to bundle. Android's ldd differs from
+# glibc's in three ways, fixed by this wrapper on Nuitka's PATH:
+# - it lists the vDSO as "linux-vdso.so.1 => [vdso]", which Nuitka takes for
+#   a relative path ("Found a dependency with a relative path");
+# - it prints the resolved file (libbz2.so.1.0 => .../libbz2.so.1.0.8), which
+#   Nuitka bundles under that name, so the loader never finds libbz2.so.1.0:
+#   the path is put back to the requested name when that link exists;
+# - it lists Android's own libraries (/system, /apex), which must come from
+#   the system at run time, not from the bundle.
+LDD = f'''\
+#!{PREFIX}/bin/python3
+import os, re, subprocess, sys
+
+res = subprocess.run(["/system/bin/ldd", *sys.argv[1:]],
+                     capture_output=True, text=True)
+for line in res.stdout.splitlines():
+    m = re.match(r"(\\s*)(\\S*) => (\\S+)(.*)", line)
+    if not m:
+        print(line)
+        continue
+    indent, name, path, rest = m.groups()
+    if path == "[vdso]" or path.startswith(("/system/", "/apex/", "/vendor/")):
+        continue
+    wanted = os.path.join(os.path.dirname(path), name)
+    if name and os.path.exists(wanted):
+        path = wanted
+    print(f"{{indent}}{{name}} => {{path}}{{rest}}")
+sys.stderr.write(res.stderr)
+sys.exit(res.returncode)
+'''
+
+USERCUSTOMIZE = '''\
+# Written by buildapk/build_elf.py, loaded only by its Nuitka build.
+import importlib.abc
+import importlib.machinery
+import sys
+
+
+class _AbsentTool(importlib.abc.MetaPathFinder, importlib.abc.Loader):
+    """A SCons tool module that doesn't exist, for tools SCons only probes."""
+
+    def find_spec(self, name, path=None, target=None):
+        if name.startswith("SCons.Tool.") and name.count(".") == 2:
+            return importlib.machinery.ModuleSpec(name, self)
+        return None
+
+    def create_module(self, spec):
+        return None
+
+    def exec_module(self, module):
+        module.generate = lambda env: None
+        module.exists = lambda env: False
+
+
+sys.meta_path.append(_AbsentTool())  # last: real modules still win
+'''
+
+
+class Failure(Exception):
+    """A step failed; the message says which and why."""
+
+
+@contextmanager
+def step(name: str) -> Generator[None, None, None]:
+    """Prints the step's name, then how long it took."""
+    print(f"\n==> {name}", flush=True)
+    start = time.monotonic()
+    yield
+    print(f"==> {name}: {time.monotonic() - start:.1f} s", flush=True)
+
+
+def available_mb() -> int:
+    """MemAvailable from /proc/meminfo, in MB (0 if unreadable)."""
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemAvailable:"):
+                return int(line.split()[1]) // 1024
+    except OSError:
+        pass
+    return 0
+
+
+def run(command: list[str], cwd: Path | None = None,
+        env: dict[str, str] | None = None) -> None:
+    """Runs command, its output as it comes; a Failure when it fails."""
+    print("+", " ".join(command), flush=True)
+    if subprocess.run(command, cwd=cwd, env=env, check=False).returncode:
+        raise Failure(f"{Path(command[0]).name} failed (see above)")
+
+
+def venv_python() -> str:
+    return str(VENV / "bin" / "python3")
+
+
+def environment(clean: bool) -> None:
+    """buildapk/.venv with requirements-elf.txt, anew when that changed."""
+    if clean and VENV.exists():
+        shutil.rmtree(VENV)
+    if not VENV.exists():
+        run([f"{PREFIX}/bin/python3", "-m", "venv", str(VENV)])
+    if STAMP.exists() and STAMP.stat().st_mtime >= REQUIREMENTS.stat().st_mtime:
+        print("(the environment is up to date with requirements-elf.txt)")
+        return
+    run([venv_python(), "-m", "pip", "install", "--upgrade", "pip"])
+    run([venv_python(), "-m", "pip", "install", "-r", str(REQUIREMENTS)])
+    STAMP.touch()
+
+
+def nuitka_environment() -> dict[str, str]:
+    """Nuitka's PATH (the ldd wrapper first) and its PYTHONUSERBASE.
+
+    SCons's DefaultEnvironment looks for gcc on its own fixed PATH (none on
+    Android), then probes fallbacks such as 'ilink' that Nuitka's trimmed
+    SCons leaves out ("No tool module 'ilink' found"). Nuitka clears
+    PYTHONPATH and SCons's site dir for its SCons run, but not
+    PYTHONUSERBASE, whose usercustomize answers absent tools with an empty
+    one."""
+    bin_dir = BUILD / "bin"
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    ldd = bin_dir / "ldd"
+    ldd.write_text(LDD)
+    ldd.chmod(0o755)
+    user_base = BUILD / "pyuser"
+    version = f"python{sys.version_info[0]}.{sys.version_info[1]}"
+    user_site = user_base / "lib" / version / "site-packages"
+    user_site.mkdir(parents=True, exist_ok=True)
+    (user_site / "usercustomize.py").write_text(USERCUSTOMIZE)
+    return dict(os.environ, PATH=f"{bin_dir}:{PREFIX}/bin:/system/bin",
+                PYTHONUSERBASE=str(user_base), PYTHONPATH=str(ROOT))
+
+
+def build(clean: bool) -> None:
+    if clean and BUILD.exists():
+        shutil.rmtree(BUILD)
+    env = nuitka_environment()
+    jobs = max(MIN_JOBS, min(MAX_JOBS, available_mb() // JOB_MEMORY_MB))
+    print(f"{jobs} compile jobs for {available_mb()} MB free")
+    run([venv_python(), "-m", "nuitka", "--onefile", f"--jobs={jobs}",
+         "--assume-yes-for-downloads", "--include-package=buildapk",
+         "--nofollow-import-to=buildapk.tests",
+         "--nofollow-import-to=buildapk.build_elf",
+         f"--output-dir={BUILD}", "--output-filename=buildApk-termux",
+         str(ROOT / "buildApk.py")], cwd=BUILD, env=env)
+    shutil.copy2(BUILD / "buildApk-termux", OUTPUT)
+    print(f"{OUTPUT} ({OUTPUT.stat().st_size / 1e6:.1f} MB)")
+
+
+def test() -> None:
+    """The executable answers, and runs a light job of its own."""
+    done = subprocess.run([str(OUTPUT), "--usage"], capture_output=True,
+                          text=True, cwd=ROOT, check=False)
+    if done.returncode or not done.stdout.startswith("examples:"):
+        raise Failure("the executable didn't run:\n" + done.stdout +
+                      done.stderr)
+    print(done.stdout.splitlines()[0])
+    run([str(OUTPUT), "-xkb", "-N", "-a", "-o", "naturalorder"], cwd=ROOT)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Compile buildApk into ./buildApk-termux (Nuitka), for "
+        "native Termux.")
+    parser.add_argument("-c", "--clean", action="store_true",
+                        help="make the environment and the build anew")
+    parser.add_argument("--no-test", action="store_true",
+                        help="don't run the executable afterwards")
+    args = parser.parse_args()
+    os.chdir(ROOT)
+    if not sys.prefix.startswith(PREFIX):
+        if shutil.which("native") is None:
+            print("build_elf: `native` is not on PATH (see ~/native-run)",
+                  file=sys.stderr)
+            return 1
+        sys.stdout.flush()
+        os.execvp("native", ["native", f"{PREFIX}/bin/python3",
+                             "buildapk/build_elf.py", *sys.argv[1:]])
+    os.environ["PATH"] = f"{PREFIX}/bin:/system/bin:{os.environ['PATH']}"
+    try:
+        with step("env"):
+            environment(args.clean)
+        with step("build"):
+            build(args.clean)
+        if not args.no_test:
+            with step("test"):
+                test()
+    except Failure as failure:
+        print(f"\nbuild_elf: {failure}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

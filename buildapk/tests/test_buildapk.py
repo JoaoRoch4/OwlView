@@ -18,6 +18,7 @@ from unittest import mock
 from buildapk import cloud
 from buildapk.checks import Sources
 from buildapk.cli import make_parser
+from buildapk.common import worker_command
 from buildapk.java import gradle_properties
 
 
@@ -100,6 +101,25 @@ class SourcesTest(unittest.TestCase):
                 os.chdir(cwd)
             self.assertEqual([Path(p).name for p in sources.entries], ["a.cpp"])
             self.assertEqual([Path(p).name for p in sources.headers], ["a.h"])
+
+
+class WorkerCommandTest(unittest.TestCase):
+    def test_the_elf_only_while_newer_than_every_source(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            cwd = os.getcwd()
+            os.chdir(folder)
+            try:
+                Path("buildapk").mkdir()
+                Path("buildApk.py").write_text("")
+                Path("buildapk/common.py").write_text("")
+                self.assertEqual(worker_command()[1:], ["buildApk.py"])
+                Path("buildApk-termux").write_text("")
+                os.utime("buildApk-termux", (2e9, 2e9))
+                self.assertEqual(worker_command(), ["./buildApk-termux"])
+                os.utime("buildapk/common.py", (3e9, 3e9))  # Edited since.
+                self.assertEqual(worker_command()[1:], ["buildApk.py"])
+            finally:
+                os.chdir(cwd)
 
 
 class GradlePropertiesTest(unittest.TestCase):
