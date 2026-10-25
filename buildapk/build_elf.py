@@ -20,7 +20,7 @@ source (common.worker_command), so an older one never runs stale logic.
 
 Two things in Nuitka don't expect Android, worked around without touching
 it (from ~/apkmod's tools/build_arm.py): Android's ldd output (see LDD) and
-SCons probing tools Nuitka's trimmed copy lacks (USERCUSTOMIZE).
+SCons probing tools Nuitka's trimmed copy lacks (ABSENT_TOOLS).
 """
 
 from __future__ import annotations
@@ -77,8 +77,10 @@ sys.stderr.write(res.stderr)
 sys.exit(res.returncode)
 '''
 
-USERCUSTOMIZE = '''\
-# Written by buildapk/build_elf.py, loaded only by its Nuitka build.
+ABSENT_TOOLS = '''\
+# Written by buildapk/build_elf.py into buildapk/.venv, imported at start by
+# the .pth beside it: only that environment's Python (Nuitka, and the SCons
+# Nuitka runs with it) loads it.
 import importlib.abc
 import importlib.machinery
 import sys
@@ -155,26 +157,31 @@ def environment(clean: bool) -> None:
 
 
 def nuitka_environment() -> dict[str, str]:
-    """Nuitka's PATH (the ldd wrapper first) and its PYTHONUSERBASE.
+    """Nuitka's PATH (the ldd wrapper first), and the absent SCons tools
+    answered in the environment's Python.
 
     SCons's DefaultEnvironment looks for gcc on its own fixed PATH (none on
     Android), then probes fallbacks such as 'ilink' that Nuitka's trimmed
     SCons leaves out ("No tool module 'ilink' found"). Nuitka clears
-    PYTHONPATH and SCons's site dir for its SCons run, but not
-    PYTHONUSERBASE, whose usercustomize answers absent tools with an empty
-    one."""
+    PYTHONPATH and SCons's site dir for its SCons run, which it starts with
+    the venv's Python: a module there, imported by a .pth in its
+    site-packages, answers absent tools with an empty one. Until 2026-10-25
+    it was a usercustomize under PYTHONUSERBASE, which a venv without the
+    system's site-packages never loads (site.ENABLE_USER_SITE is False
+    there), so the build always failed on 'ilink'."""
     bin_dir = BUILD / "bin"
     bin_dir.mkdir(parents=True, exist_ok=True)
     ldd = bin_dir / "ldd"
     ldd.write_text(LDD)
     ldd.chmod(0o755)
-    user_base = BUILD / "pyuser"
     version = f"python{sys.version_info[0]}.{sys.version_info[1]}"
-    user_site = user_base / "lib" / version / "site-packages"
-    user_site.mkdir(parents=True, exist_ok=True)
-    (user_site / "usercustomize.py").write_text(USERCUSTOMIZE)
+    site_packages = VENV / "lib" / version / "site-packages"
+    (site_packages / "_buildapk_absent_tools.py").write_text(ABSENT_TOOLS)
+    (site_packages / "_buildapk_absent_tools.pth").write_text(
+        "import _buildapk_absent_tools\n")
+    shutil.rmtree(BUILD / "pyuser", ignore_errors=True)  # The old way's.
     return dict(os.environ, PATH=f"{bin_dir}:{PREFIX}/bin:/system/bin",
-                PYTHONUSERBASE=str(user_base), PYTHONPATH=str(ROOT))
+                PYTHONPATH=str(ROOT))
 
 
 def build(clean: bool) -> None:
