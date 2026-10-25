@@ -258,6 +258,18 @@ option(MEDIAPLAYER_QML_AOT "Compile QML bindings to C++ (slow to build)" OFF)
 if(NOT MEDIAPLAYER_QML_AOT)
     set_target_properties(Config MediaControls MediaPlayer PROPERTIES
         QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
+else()
+    # The C++ qmlcachegen makes is mostly calls into Qt's QML runtime: -O3 and
+    # ThinLTO bought little there and were half of the -max build (1685 of
+    # 3479 s, 2026-10-25, docs/otimizacoes-2026-10-25.md, item 14). These
+    # targets hold only that code; the app's own sources keep both. The last
+    # -O on the line wins over the preset's -O3. Still to check with the QML
+    # profiler that the bindings didn't slow down.
+    set_target_properties(Config MediaControls MediaPlayer PROPERTIES
+        INTERPROCEDURAL_OPTIMIZATION OFF)
+    target_compile_options(Config PRIVATE -O1)
+    target_compile_options(MediaControls PRIVATE -O1)
+    target_compile_options(MediaPlayer PRIVATE -O1)
 endif()
 
 # The AVIF reader, as Qt's image format plugins are made; main.cpp imports it
