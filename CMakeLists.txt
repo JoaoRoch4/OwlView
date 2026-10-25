@@ -84,6 +84,8 @@ qt_add_executable(MediaPlayerApp
     src/mediainfo.cpp
     src/mediakind.h
     src/mediakind.cpp
+    src/medianotification.h
+    src/medianotification.cpp
     src/memorycare.h
     src/memorycare.cpp
     src/openwith.h
@@ -244,8 +246,11 @@ if(ANDROID)
     # DownloadService and ReduceService (android/src/…): foreground services
     # with a progress notification and a wake lock, while yt-dlp downloads
     # and while a video is reduced (mediaProcessing on Android 15+).
+    # PlaybackService: playback in the background with its notification
+    # (mediaPlayback), and the request to leave battery optimization.
     foreach(permission FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC
-            FOREGROUND_SERVICE_MEDIA_PROCESSING WAKE_LOCK POST_NOTIFICATIONS)
+            FOREGROUND_SERVICE_MEDIA_PROCESSING FOREGROUND_SERVICE_MEDIA_PLAYBACK
+            WAKE_LOCK POST_NOTIFICATIONS REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
         qt_add_android_permission(MediaPlayerApp
             NAME android.permission.${permission})
     endforeach()

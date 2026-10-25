@@ -158,6 +158,14 @@
             android:foregroundServiceType="mediaProcessing|dataSync"
             android:exported="false" />
 
+        <!-- Playback in the background with its controls: a MediaSession and
+             its notification (src/medianotification.cpp,
+             android/src/com/example/qtmediaplayer/PlaybackService.java). -->
+        <service
+            android:name="com.example.qtmediaplayer.PlaybackService"
+            android:foregroundServiceType="mediaPlayback"
+            android:exported="false" />
+
         <!-- Android's folder picker for the file browser's "Termux" place,
              kept for good (android/src/com/example/qtmediaplayer/
              TreePicker.java); invisible. -->

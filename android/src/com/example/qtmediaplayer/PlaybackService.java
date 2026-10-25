@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+package com.example.qtmediaplayer;
+
+import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ServiceInfo;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.net.Uri;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.os.PowerManager;
+import android.os.SystemClock;
+import android.provider.Settings;
+
+// Playback in the background with its controls (the user's request,
+// 2026-10-25: music was cut once the app left the screen, Android freezing
+// or killing an app that holds no foreground service): while something is
+// loaded, a foreground service of type mediaPlayback, a MediaSession
+// (the notification's, the lock screen's and the headset's controls) and
+// its MediaStyle notification with previous, play/pause and next. A partial
+// wake lock while it plays. src/medianotification.cpp drives it through the
+// static methods and hears the controls through command() and seekTo().
+public class PlaybackService extends Service {
+    private static final String CHANNEL = "playback";
+    private static final int NOTIFICATION = 3;
+    // command(): what the controls ask of the player.
+    static final int PLAY = 1, PAUSE = 2, NEXT = 3, PREVIOUS = 4, STOP = 5;
+
+    private static MediaSession session;
+    private static PowerManager.WakeLock wakeLock;
+    private static String title = "";
+    private static String artist = "";
+    private static boolean playing;
+    // The service runs (in the foreground): an update is a notification.
+    private static boolean running;
+
+    // Registered by MediaNotification (src/medianotification.cpp).
+    private static native void command(int what);
+    private static native void seekTo(long positionMs);
+
+    // What plays now; starts the service the first time (from the app on
+    // screen, as Android asks of a foreground service).
+    public static synchronized void show(Context context, String newTitle,
+                                         String newArtist, boolean isPlaying,
+                                         long positionMs, long durationMs,
+                                         float speed) {
+        title = newTitle != null ? newTitle : "";
+        artist = newArtist != null ? newArtist : "";
+        playing = isPlaying;
+        MediaSession media = session(context);
+        media.setMetadata(new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
+                .build());
+        media.setPlaybackState(new PlaybackState.Builder()
+                .setActions(PlaybackState.ACTION_PLAY
+                        | PlaybackState.ACTION_PAUSE
+                        | PlaybackState.ACTION_PLAY_PAUSE
+                        | PlaybackState.ACTION_SKIP_TO_NEXT
+                        | PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                        | PlaybackState.ACTION_SEEK_TO
+                        | PlaybackState.ACTION_STOP)
+                .setState(isPlaying ? PlaybackState.STATE_PLAYING
+                                    : PlaybackState.STATE_PAUSED,
+                          positionMs, isPlaying ? speed : 0f,
+                          SystemClock.elapsedRealtime())
+                .build());
+        media.setActive(true);
+        holdWakeLock(context, isPlaying);
+        if (running) {
+            // From the background too (the next entry, the screen off):
+            // Android refuses to start a foreground service from there.
+            context.getSystemService(NotificationManager.class)
+                   .notify(NOTIFICATION, build(context));
+            return;
+        }
+        try {
+            context.startForegroundService(
+                    new Intent(context, PlaybackService.class));
+        } catch (RuntimeException e) {
+            // Not allowed from the background before it ever ran: the
+            // notification alone, without the service's protection.
+            context.getSystemService(NotificationManager.class)
+                   .notify(NOTIFICATION, build(context));
+        }
+    }
+
+    // Nothing loaded any more (the player's X): service, session and
+    // notification go.
+    public static synchronized void hide(Context context) {
+        holdWakeLock(context, false);
+        if (session != null) {
+            session.setActive(false);
+            session.release();
+            session = null;
+        }
+        context.stopService(new Intent(context, PlaybackService.class));
+        context.getSystemService(NotificationManager.class)
+               .cancel(NOTIFICATION);
+    }
+
+    // Asks Android to leave the app out of battery optimization (ColorOS
+    // kills optimized apps in the background), once it is not already.
+    public static void askBackground(Activity activity) {
+        PowerManager power = activity.getSystemService(PowerManager.class);
+        if (power.isIgnoringBatteryOptimizations(activity.getPackageName())) {
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            try {
+                activity.startActivity(new Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:" + activity.getPackageName())));
+            } catch (RuntimeException e) {
+                // No such screen on this phone: left as it is.
+            }
+        });
+    }
+
+    private static MediaSession session(Context context) {
+        if (session != null) {
+            return session;
+        }
+        session = new MediaSession(context.getApplicationContext(),
+                                   "qtmediaplayer");
+        // The controls arrive on Android's main thread; the C++ side posts
+        // them to Qt's.
+        session.setCallback(new MediaSession.Callback() {
+            @Override public void onPlay() { command(PLAY); }
+            @Override public void onPause() { command(PAUSE); }
+            @Override public void onSkipToNext() { command(NEXT); }
+            @Override public void onSkipToPrevious() { command(PREVIOUS); }
+            @Override public void onStop() { command(STOP); }
+            @Override public void onSeekTo(long position) { seekTo(position); }
+        }, new Handler(Looper.getMainLooper()));
+        Intent open = context.getPackageManager()
+                .getLaunchIntentForPackage(context.getPackageName());
+        session.setSessionActivity(PendingIntent.getActivity(
+                context, 0, open, PendingIntent.FLAG_IMMUTABLE));
+        return session;
+    }
+
+    private static void holdWakeLock(Context context, boolean hold) {
+        if (hold && wakeLock == null) {
+            PowerManager power = context.getSystemService(PowerManager.class);
+            wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
+                                         "qtmediaplayer:playback");
+            wakeLock.acquire();
+        } else if (!hold && wakeLock != null) {
+            if (wakeLock.isHeld()) {
+                wakeLock.release();
+            }
+            wakeLock = null;
+        }
+    }
+
+    private static Notification build(Context context) {
+        NotificationManager manager =
+                context.getSystemService(NotificationManager.class);
+        if (manager.getNotificationChannel(CHANNEL) == null) {
+            manager.createNotificationChannel(new NotificationChannel(
+                    CHANNEL, "Playback", NotificationManager.IMPORTANCE_LOW));
+        }
+        Intent open = context.getPackageManager()
+                .getLaunchIntentForPackage(context.getPackageName());
+        PendingIntent tap = PendingIntent.getActivity(
+                context, 0, open, PendingIntent.FLAG_IMMUTABLE);
+        Notification.Action previous = new Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(
+                        context, android.R.drawable.ic_media_previous),
+                "Previous", pending(context, PREVIOUS)).build();
+        Notification.Action toggle = new Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(
+                        context, playing ? android.R.drawable.ic_media_pause
+                                         : android.R.drawable.ic_media_play),
+                playing ? "Pause" : "Play",
+                pending(context, playing ? PAUSE : PLAY)).build();
+        Notification.Action next = new Notification.Action.Builder(
+                android.graphics.drawable.Icon.createWithResource(
+                        context, android.R.drawable.ic_media_next),
+                "Next", pending(context, NEXT)).build();
+        Notification.Builder builder = new Notification.Builder(context, CHANNEL)
+                .setSmallIcon(android.R.drawable.ic_media_play)
+                .setContentTitle(title)
+                .setContentText(artist)
+                .setContentIntent(tap)
+                .setOngoing(playing)
+                .setOnlyAlertOnce(true)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .addAction(previous)
+                .addAction(toggle)
+                .addAction(next)
+                .setStyle(new Notification.MediaStyle()
+                        .setShowActionsInCompactView(0, 1, 2)
+                        .setMediaSession(session(context).getSessionToken()));
+        return builder.build();
+    }
+
+    // A notification button: the same command as the session's, through
+    // onStartCommand.
+    private static PendingIntent pending(Context context, int what) {
+        Intent intent = new Intent(context, PlaybackService.class)
+                .putExtra("command", what);
+        return PendingIntent.getService(
+                context, what, intent,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        int what = intent != null ? intent.getIntExtra("command", 0) : 0;
+        if (what != 0) {
+            command(what);  // A notification button.
+        }
+        startForeground(NOTIFICATION, build(this),
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+        running = true;
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        running = false;
+        super.onDestroy();
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        // The app swiped away from the recent apps: the music stops with it.
+        command(STOP);
+        stopSelf();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+}

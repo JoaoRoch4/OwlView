@@ -5,6 +5,7 @@
 
 #include <qqmlregistration.h>
 
+#include <QElapsedTimer>
 #include <QHash>
 #include <QList>
 #include <QMediaPlayer>
@@ -18,6 +19,7 @@
 #include <QUrl>
 
 #include "linkresolver.h"
+#include "medianotification.h"
 #include "playlistlibrary.h"
 #include "playlistmodel.h"
 #include "positionbook.h"
@@ -246,6 +248,9 @@ class PlayerSession : public QObject {
   void setTall(bool tall);
   void requestOrientation();
   void updateKeepScreenOn();
+  // The notification (and the service that keeps playback going in the
+  // background) from what the player holds: hidden when it holds nothing.
+  void updateNotification();
   // Hands loop_mode_ to the player (LoopOne) and the playlist (LoopAll), and
   // shuffle_ to the playlist.
   void applyModes();
@@ -289,6 +294,12 @@ class PlayerSession : public QObject {
   Shape shape_ = Shape::kUnknown;
   int orientation_ = -2;  // The last one requested from Android; -2: none.
   bool keep_screen_on_ = false;
+  MediaNotification notification_;
+  // What the notification shows, to tell it only what changed; the position
+  // Android projects from notified_position_ and the clock.
+  QString notified_;
+  qint64 notified_position_ = 0;
+  QElapsedTimer notified_clock_;
   LoopMode loop_mode_ = LoopOff;
   bool shuffle_ = false;
 };

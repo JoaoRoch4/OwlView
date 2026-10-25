@@ -12,6 +12,7 @@
 #include <QSize>
 #include <QVideoFrame>
 #include <QVideoSink>
+#include <cstdlib>
 #include <string>
 #include <utility>
 
@@ -77,6 +78,27 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
     connect(prefs, &Preferences::keepScreenOnChanged, this,
             &PlayerSession::updateKeepScreenOn);
   }
+  // The notification's controls (and the lock screen's, a headset's).
+  connect(&notification_, &MediaNotification::playRequested, this, [this] {
+    if (player_) player_->play();
+  });
+  connect(&notification_, &MediaNotification::pauseRequested, this, [this] {
+    if (player_) player_->pause();
+  });
+  connect(&notification_, &MediaNotification::nextRequested, this,
+          &PlayerSession::next);
+  connect(&notification_, &MediaNotification::previousRequested, this,
+          &PlayerSession::previous);
+  connect(&notification_, &MediaNotification::stopRequested, this, [this] {
+    // Swiped from the recent apps: the music stops, the place is kept.
+    if (player_) player_->pause();
+    notification_.hide();
+    notified_.clear();
+  });
+  connect(&notification_, &MediaNotification::seekRequested, this,
+          [this](qint64 position_ms) {
+            if (player_) player_->setPosition(position_ms);
+          });
   requestOrientation();
 }
 
@@ -109,6 +131,7 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
         connect(player_, &QMediaPlayer::playbackStateChanged, this,
                 [this](QMediaPlayer::PlaybackState state) {
                   updateKeepScreenOn();
+                  updateNotification();
                   if (state == QMediaPlayer::PlayingState) {
                     save_timer_.start();
                     if (offered_) {
@@ -122,6 +145,35 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                 }),
         connect(player_, &QMediaPlayer::metaDataChanged, this,
                 &PlayerSession::readMetaData),
+        connect(player_, &QMediaPlayer::metaDataChanged, this,
+                &PlayerSession::updateNotification),
+        connect(player_, &QMediaPlayer::sourceChanged, this,
+                &PlayerSession::updateNotification),
+        connect(player_, &QMediaPlayer::durationChanged, this,
+                &PlayerSession::updateNotification),
+        connect(player_, &QMediaPlayer::playbackRateChanged, this,
+                &PlayerSession::updateNotification),
+        // A seek: the notification's bar jumps too (Android moves it on by
+        // itself while it plays).
+        connect(
+            player_, &QMediaPlayer::positionChanged, this,
+            [this](qint64 position) {
+              if (!notification_.shown()) return;
+              const bool playing =
+                  player_->playbackState() == QMediaPlayer::PlayingState;
+              const qint64 expected =
+                  notified_position_ +
+                  (playing && notified_clock_.isValid()
+                       ? static_cast<qint64>(
+                             static_cast<double>(notified_clock_.elapsed()) *
+                             player_->playbackRate())
+                       : 0);
+              constexpr qint64 kJumpMs = 1500;
+              if (std::abs(position - expected) > kJumpMs) {
+                notified_.clear();
+                updateNotification();
+              }
+            }),
         connect(player_, &QMediaPlayer::hasVideoChanged, this,
                 [this] {
                   readMetaData();
@@ -174,9 +226,13 @@ void PlayerSession::follow(PlaylistModel* playlist) {
                 }),
         connect(playlist_, &PlaylistModel::currentIndexChanged, this,
                 &PlayerSession::currentLinkChanged),
+        connect(playlist_, &PlaylistModel::currentIndexChanged, this,
+                &PlayerSession::updateNotification),
         // The name comes later for a link (yt-dlp's title).
         connect(playlist_, &PlaylistModel::dataChanged, this,
                 &PlayerSession::currentLinkChanged),
+        connect(playlist_, &PlaylistModel::dataChanged, this,
+                &PlayerSession::updateNotification),
     };
   }
   applyModes();
@@ -714,6 +770,37 @@ void PlayerSession::requestOrientation() {
         "setRequestedOrientation", static_cast<jint>(value));
   });
 #endif
+}
+
+void PlayerSession::updateNotification() {
+  // Nothing on the player (a picture shows, or the X): no notification.
+  if (!player_ || player_->source().isEmpty()) {
+    notification_.hide();
+    notified_.clear();
+    return;
+  }
+  const QMediaMetaData meta = player_->metaData();
+  QString title = meta.stringValue(QMediaMetaData::Title);
+  const int current = playlist_ ? playlist_->currentIndex() : -1;
+  if (title.isEmpty() && current >= 0) title = playlist_->name(current);
+  if (title.isEmpty()) title = PlaylistModel::nameOf(player_->source());
+  QString artist = meta.stringValue(QMediaMetaData::ContributingArtist);
+  if (artist.isEmpty()) {
+    artist = meta.stringValue(QMediaMetaData::AlbumArtist);
+  }
+  if (artist.isEmpty() && playlist_) artist = playlist_->title();
+  const bool playing = player_->playbackState() == QMediaPlayer::PlayingState;
+  const QString shown = QStringLiteral("%1\n%2\n%3\n%4\n%5")
+                            .arg(title, artist)
+                            .arg(playing ? 1 : 0)
+                            .arg(player_->duration())
+                            .arg(player_->playbackRate());
+  if (shown == notified_ && notification_.shown()) return;
+  notified_ = shown;
+  notified_position_ = player_->position();
+  notified_clock_.start();
+  notification_.show(title, artist, playing, notified_position_,
+                     player_->duration(), player_->playbackRate());
 }
 
 void PlayerSession::updateKeepScreenOn() {
