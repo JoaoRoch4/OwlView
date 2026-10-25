@@ -222,9 +222,11 @@ def warn_no_adb(what: str) -> None:
     """The user is told whenever adb is down, even when rish goes on in its
     place (their request, 2026-10-25, after a build went on through rish
     unannounced): a line here, so also in the run's log, and a notification
-    on the phone whose tap opens Developer options. A notification unlike the
-    others (the user asked): an id of its own, so no other replaces it, a
-    sound, three buzzes and a red light. Once per run."""
+    on the phone whose tap opens Developer options. Unlike the others (the
+    user asked): an id of its own, so no other replaces it, three buzzes, a
+    red light, and a voice saying it (termux-tts-speak, Google's Portuguese)
+    in place of the notification sound, which is the system's for every
+    notification. Once per run."""
     if _adb_warned[0]:
         return
     _adb_warned[0] = True
@@ -232,7 +234,7 @@ def warn_no_adb(what: str) -> None:
           "changed? `native --adb` connects again)", flush=True)
     capture(termux(
         "termux-notification", "--id", "buildapk-adb", "--priority", "max",
-        "--sound", "--vibrate", "300,150,300,150,300",
+        "--vibrate", "300,150,300,150,300",
         "--led-color", "ff0000",
         "--title", "⚠ buildApk: o adb caiu",
         "--content", "A depuração sem fio não responde. Toque para abrir as "
@@ -240,6 +242,8 @@ def warn_no_adb(what: str) -> None:
         "--action",
         "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS"),
         timeout=30)
+    capture(termux("termux-tts-speak", "-l", "pt", "-n", "BR",
+                   "Atenção: o adb caiu."), timeout=30)
 
 
 def phone_shell() -> Callable[[str], str] | None:
