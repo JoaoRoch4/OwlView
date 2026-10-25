@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Material
 import QtMultimedia
@@ -75,13 +77,47 @@ Rectangle {
     }
 
     readonly property bool playingPreview: root.previewing && root.preview.playing
+    // The video playing in the frame while held (Play mode), if any.
+    readonly property PlayingPreview played: player.item as PlayingPreview
     // The played preview's place and time (the scenes' come from C++).
-    readonly property real shownPosition: playingPreview && player.item
-                                          ? player.item.fraction : root.previewing
-                                            ? root.preview.position : 0
-    readonly property string shownTime: playingPreview && player.item
-                                        ? player.item.time : root.previewing
-                                          ? root.preview.time : ""
+    readonly property real shownPosition: playingPreview && played !== null
+                                          ? (played.duration > 0 ? played.position / played.duration : 0)
+                                          : root.previewing ? root.preview.position : 0
+    readonly property string shownTime: playingPreview && played !== null
+                                        ? (played.duration > 0
+                                           ? root.clock(played.position) + " / " + root.clock(played.duration)
+                                           : "")
+                                        : root.previewing ? root.preview.time : ""
+
+    // The video itself, muted (no audio output: nothing is heard).
+    component PlayingPreview: Item {
+        property alias source: media.source
+        readonly property real position: media.position
+        readonly property real duration: media.duration
+
+        MediaPlayer {
+            id: media
+
+            videoOutput: output
+            loops: MediaPlayer.Infinite
+            Component.onCompleted: play()
+        }
+
+        VideoOutput {
+            id: output
+
+            anchors.fill: parent
+            fillMode: VideoOutput.PreserveAspectCrop
+        }
+    }
+
+    Component {
+        id: playingPreview
+
+        PlayingPreview {
+            source: root.source
+        }
+    }
 
     // Only while held: the player and its decoder go with the finger.
     Loader {
@@ -89,36 +125,17 @@ Rectangle {
 
         anchors.fill: parent
         active: root.playingPreview
-        sourceComponent: Item {
-            readonly property real fraction: media.duration > 0
-                                             ? media.position / media.duration : 0
-            readonly property string time: media.duration > 0
-                                           ? root.clock(media.position) + " / "
-                                             + root.clock(media.duration) : ""
+        sourceComponent: playingPreview
+    }
 
-            // No audio output: nothing is heard.
-            MediaPlayer {
-                id: media
-
-                source: root.source
-                videoOutput: output
-                loops: MediaPlayer.Infinite
-                Component.onCompleted: play()
-            }
-
-            VideoOutput {
-                id: output
-
-                anchors.fill: parent
-                fillMode: VideoOutput.PreserveAspectCrop
-            }
-        }
+    // Two digits at least: 7 -> "07".
+    function pad(n: int): string {
+        return (n < 10 ? "0" : "") + n
     }
 
     function clock(ms: real): string {
         const seconds = Math.floor(ms / 1000)
-        const pad = (n) => (n < 10 ? "0" : "") + n
-        return pad(Math.floor(seconds / 60)) + ":" + pad(seconds % 60)
+        return root.pad(Math.floor(seconds / 60)) + ":" + root.pad(seconds % 60)
     }
 
     Image {

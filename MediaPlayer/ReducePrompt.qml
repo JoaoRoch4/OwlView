@@ -26,7 +26,7 @@ AppDialog {
     property bool downloaded: false
     // Where the copy may go: the one picked in the settings, or all that can
     // be done for this file (ReduceManager::choicesFor).
-    readonly property var choices: root.reducer.choicesFor(root.source)
+    readonly property list<int> choices: root.reducer.choicesFor(root.source)
 
     function offer(source: url, name: string, summary: string) {
         root.source = source

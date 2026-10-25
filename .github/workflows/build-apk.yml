@@ -159,16 +159,20 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # The QML checked as on the phone (.qmllint.ini: MaxWarnings=0 and the
-      # compiler category on, so any warning fails, an untyped binding too),
-      # with the host Qt's qmllint; every module (-k 0), after the upload. It
-      # needs only the type registrations, not the build. In a full run it
-      # doesn't fail the run, so a warning doesn't cost the APK (buildApk.py
-      # --cloud only takes a successful run): read this step's log. With
-      # lint_only it is the run.
+      # The QML checked as on the phone (.qmllint.ini: the compiler category
+      # on, so an untyped binding is a warning too), with the host Qt's
+      # qmllint, every module (-k 0: the target fails on any warning), after
+      # the upload; cmake/qmllint_check.py then fails on everything but
+      # qmllint's "can be shadowed" notes, which Qt 6.12 gives every method
+      # call. It needs only the type registrations, not the build. In a full
+      # run it doesn't fail the run, so a warning doesn't cost the APK
+      # (buildApk.py --cloud only takes a successful run): read this step's
+      # log. With lint_only it is the run.
       - name: qmllint
         continue-on-error: ${{ !inputs.lint_only }}
-        run: cmake --build build-ci --target all_qmllint -- -k 0
+        run: |
+          cmake --build build-ci --target all_qmllint_json -- -k 0 || true
+          python3 cmake/qmllint_check.py build-ci .
 
       # clang-tidy on src/ (.clang-tidy), from PyPI at the version nearest the
       # phone's (Termux's 21.1.8), without the PCH, which only the NDK's clang

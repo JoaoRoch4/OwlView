@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Config
+import io.qt.filenameprovider
 
 // A row of For you (README §0): its title, then its tiles side by side,
 // scrolled sideways. Hidden while it has none.
@@ -11,7 +12,7 @@ Column {
     id: root
 
     property string title
-    required property var items
+    required property list<homeItem> items
     property real tileWidth: 200
 
     signal chosen(url source)
@@ -37,7 +38,7 @@ Column {
         model: root.items
 
         delegate: HomeTile {
-            required property var modelData
+            required property homeItem modelData
 
             width: root.tileWidth
             item: modelData

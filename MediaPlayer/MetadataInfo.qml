@@ -15,7 +15,7 @@ import io.qt.filenameprovider
 Item {
     id: root
 
-    property list<var> sections
+    property list<infoSection> sections
 
     Flickable {
         id: flick
@@ -103,7 +103,7 @@ Item {
                 Column {
                     id: block
 
-                    required property var modelData
+                    required property infoSection modelData
 
                     width: column.width
                     spacing: 6
@@ -121,7 +121,7 @@ Item {
                         RowLayout {
                             id: line
 
-                            required property var modelData
+                            required property infoRow modelData
 
                             width: block.width
                             spacing: 12

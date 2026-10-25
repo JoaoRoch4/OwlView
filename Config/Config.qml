@@ -52,7 +52,8 @@ QtObject {
         return Math.round(width * 9 / 16) + 6 + Math.ceil(nameSize * 1.172) + 2 + 15
     }
 
-    function iconName(fileName, addSuffix = true) {
-        return `${fileName}${activeTheme === Config.Theme.Dark && addSuffix ? "_Dark.svg" : ".svg"}`
+    // An icon's file for the theme: X_Dark.svg in the dark one, else X.svg.
+    function iconName(fileName: string): string {
+        return fileName + (activeTheme === Config.Theme.Dark ? "_Dark.svg" : ".svg")
     }
 }

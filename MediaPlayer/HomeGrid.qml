@@ -5,13 +5,14 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import Config
+import io.qt.filenameprovider
 
 // Home screen tiles in columns under a title (README §0): an open folder's
 // files (3 across, 5 in landscape) or what the search found (2, or 5).
 GridView {
     id: root
 
-    required property var items
+    required property list<homeItem> items
     property int columns: 2
     property string title
     // Shown while there are none ("Nothing matches").
@@ -58,7 +59,7 @@ GridView {
     delegate: Item {
         id: cell
 
-        required property var modelData
+        required property homeItem modelData
 
         width: root.cellWidth
         height: root.cellHeight

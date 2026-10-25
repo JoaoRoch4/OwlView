@@ -6,7 +6,13 @@ import QtQml
 import Config
 
 QtObject {
-    function iconSource(fileName, addSuffix = true) {
-        return Qt.resolvedUrl("icons/" + Config.iconName(fileName, addSuffix))
+    // The theme's variant (Config.iconName).
+    function iconSource(fileName: string): url {
+        return Qt.resolvedUrl("icons/" + Config.iconName(fileName))
+    }
+
+    // An icon with one variant only: X.svg.
+    function plainIconSource(fileName: string): url {
+        return Qt.resolvedUrl("icons/" + fileName + ".svg")
     }
 }

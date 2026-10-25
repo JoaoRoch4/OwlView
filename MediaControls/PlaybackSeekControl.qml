@@ -149,9 +149,12 @@ Item {
     Rectangle {
         id: bubble
 
+        // Item.mapToItem is a method, which Qt 6.12 never treats as final:
+        // its point can't be read in compiled code, so this one is left to
+        // the interpreter.
         readonly property real handleX: root.draggedSlider
                                         ? root.draggedSlider.mapToItem(root, root.draggedSlider.handle.x
-                                                                       + root.draggedSlider.handle.width / 2, 0).x
+                                                                       + root.draggedSlider.handle.width / 2, 0).x // qmllint disable compiler
                                         : 0
 
         visible: root.draggedSlider !== null

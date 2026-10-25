@@ -30,7 +30,7 @@ Popup {
 
         Image {
             Layout.alignment: Qt.AlignHCenter
-            source: ControlImages.iconSource("Error", false)
+            source: ControlImages.plainIconSource("Error")
         }
 
         Label {

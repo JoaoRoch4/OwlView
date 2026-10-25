@@ -12,8 +12,8 @@ import QtQuick
 Item {
     id: root
 
-    // FileBrowserPanel or PlaylistInfo: no common type, so var.
-    required property var drawer
+    // FileBrowserPanel or PlaylistInfo.
+    required property SlidingPanel drawer
     // From the left edge, else from the right one.
     property bool fromLeft: true
     // Before it opens: the other overlays close.

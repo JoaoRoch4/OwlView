@@ -14,19 +14,23 @@ Item {
     // 34 dp in a feed frame (one across), 26 in the rows.
     property bool large: false
     readonly property real edge: large ? 2.5 : 2
+    // Where the outline's copies sit, in edges.
+    readonly property list<point> offsets: [
+        Qt.point(-1, -1), Qt.point(1, -1), Qt.point(-1, 1), Qt.point(1, 1),
+        Qt.point(0, -1.2), Qt.point(0, 1.2), Qt.point(-1.2, 0), Qt.point(1.2, 0)
+    ]
 
     implicitWidth: label.implicitWidth
     implicitHeight: label.implicitHeight
 
     Repeater {
-        model: [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1.2], [0, 1.2],
-                [-1.2, 0], [1.2, 0]]
+        model: root.offsets
 
         Text {
-            required property var modelData
+            required property point modelData
 
-            x: modelData[0] * root.edge
-            y: modelData[1] * root.edge
+            x: modelData.x * root.edge
+            y: modelData.y * root.edge
             text: root.text
             font: label.font
             color: "black"

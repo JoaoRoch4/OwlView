@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls.Material
 import Config
+import io.qt.filenameprovider
 
 // A medium on the home screen (README §0), from one of HomeFeed's maps: its
 // picture at 16:9 (a tall one pillarboxed, a wide one cropped), a chip with
@@ -13,7 +14,7 @@ import Config
 Item {
     id: root
 
-    required property var item
+    required property homeItem item
     // 13 in the grids of a folder or of the search.
     property int nameSize: 14
 

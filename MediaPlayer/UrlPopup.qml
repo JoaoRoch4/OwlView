@@ -80,7 +80,7 @@ AppDialog {
     onOpened: {
         field.forceActiveFocus()
         // A QInputMethod, which qmllint only knows as a QObject.
-        Qt.inputMethod.show() // qmllint disable missing-property
+        Keyboard.show()
     }
     onClosed: {
         field.text = ""

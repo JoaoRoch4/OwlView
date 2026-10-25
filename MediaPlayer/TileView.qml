@@ -64,7 +64,7 @@ ListView {
         required property int rowHeight
         required property int indent
         required property int first
-        required property var tiles
+        required property TileRow tiles
 
         width: view.width
         height: tilesRow.height

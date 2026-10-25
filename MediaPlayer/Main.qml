@@ -50,7 +50,7 @@ ApplicationWindow {
         timer.restart()
     }
 
-    function setFullScreen(on) {
+    function setFullScreen(on: bool) {
         if (on === videoOutput.fullScreen || (on && !mediaPlayer.hasVideo && !root.showingImage)) {
             return
         }
@@ -102,7 +102,7 @@ ApplicationWindow {
         fileBrowser.open = false
     }
 
-    function showOverlay(overlay) {
+    function showOverlay(overlay: Item) {
         closeOverlays()
         overlay.visible = true
     }
@@ -544,7 +544,7 @@ ApplicationWindow {
         anchors.horizontalCenter: videoOutput.horizontalCenter
         anchors.verticalCenter: videoOutput.verticalCenter
         visible: !videoOutput.visible && mediaPlayer.hasAudio
-        source: Images.iconSource("Default_CoverArt", false)
+        source: Images.plainIconSource("Default_CoverArt")
     }
 
     Rectangle {
@@ -1029,7 +1029,7 @@ ApplicationWindow {
         }
         // Started by the share sheet's "Download video".
         const shared = OpenWith.startDownload()
-        if (shared.length > 0) {
+        if (shared !== "") {
             root.downloadShared(shared)
         }
     }

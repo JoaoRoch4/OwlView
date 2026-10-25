@@ -27,8 +27,8 @@ ColumnLayout {
     property string playingLinkName
     // The last link given wasn't one.
     property bool notALink: false
-    // What + added this time ({url: true}): its + turns into ✓.
-    property var added: ({})
+    // What + added this time (URLs): its + turns into ✓.
+    property list<string> added
 
     // A saved file to play now.
     signal fileChosen(url file)
@@ -43,9 +43,12 @@ ColumnLayout {
 
     function add(file: url) {
         root.addChosen(file)
-        const marks = Object.assign({}, root.added)
-        marks[file.toString()] = true
-        root.added = marks
+        root.added.push(file.toString())
+    }
+
+    // Whether a tap at position (in from) falls on item, shown.
+    function hits(item: Item, from: Item, position: point): bool {
+        return item.visible && item.contains(item.mapFromItem(from, position.x, position.y))
     }
 
     // "Done · 48.2 MB" and the like come worded from C++ (detail).
@@ -368,7 +371,7 @@ ColumnLayout {
                         visible: tile.status === DownloadManager.Done
                         width: 40
                         height: parent.height
-                        text: root.added[tile.file.toString()] ? "✓" : "+"
+                        text: root.added.includes(tile.file.toString()) ? "✓" : "+"
                         color: "white"
                         font.pixelSize: 22
                         horizontalAlignment: Text.AlignHCenter
@@ -391,15 +394,13 @@ ColumnLayout {
 
             TapHandler {
                 onTapped: (eventPoint) => {
-                    const on = (item) => item.visible
-                        && item.contains(item.mapFromItem(tile, eventPoint.position.x,
-                                                          eventPoint.position.y))
-                    if (on(removeLabel)) {
+                    const on = eventPoint.position
+                    if (root.hits(removeLabel, tile, on)) {
                         if (root.waiting(tile.status))
                             root.downloads.cancel(tile.sourceRow)
                         else
                             root.downloads.remove(tile.sourceRow)
-                    } else if (on(addLabel)) {
+                    } else if (root.hits(addLabel, tile, on)) {
                         root.add(tile.file)
                     } else if (tile.status === DownloadManager.Done) {
                         root.fileChosen(tile.file)

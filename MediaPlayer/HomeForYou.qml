@@ -74,7 +74,7 @@ Flickable {
                     model: root.feed.recommended
 
                     delegate: HomeTile {
-                        required property var modelData
+                        required property homeItem modelData
 
                         width: (grid.width - grid.columnSpacing * (grid.columns - 1)) / grid.columns
                         item: modelData

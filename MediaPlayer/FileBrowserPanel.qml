@@ -21,7 +21,7 @@ import io.qt.filenameprovider
 // playlist; holding a row opens its menu (ItemActions: play next, cut, copy,
 // paste, rename, hide, trash…), holding a video's picture previews its
 // scenes. The Downloads tab saves links (DownloadsView, DownloadManager).
-Rectangle {
+SlidingPanel {
     id: root
 
     required property ScenePreview preview
@@ -38,13 +38,6 @@ Rectangle {
     property string playingLinkName
     // What plays now, marked with the playing bars.
     property url playingSource
-    property bool open: false
-    // 0 shown, 1 out of the screen.
-    // A pull from the screen's edge (EdgeDrag): how far the finger has it
-    // out, 0 to 1, while it moves; -1 otherwise.
-    property real dragOpen: -1
-    property bool dragging: false
-    property real slideOut: dragOpen >= 0 ? 1 - dragOpen : open ? 0 : 1
     readonly property bool landscape: parent ? parent.width > parent.height : false
     // Room the header leaves on the right for the player's top corner
     // buttons (Main.qml), 136 dp where they show over the drawer.
@@ -52,10 +45,10 @@ Rectangle {
     // 0 the files, 1 the downloads, 2 the conversions.
     property int tab: 0
     property bool searchOpen: false
-    // What + added this time ({url: true}): its + turns into ✓.
-    property var added: ({})
-    // Folders whose files are still going in ({url: true}): a spinner.
-    property var adding: ({})
+    // What + added this time (URLs): its + turns into ✓.
+    property list<string> added
+    // Folders whose files are still going in (URLs): a spinner.
+    property list<string> adding
     // The settings panel's "Show hidden files" (FileBrowser keeps it).
     property alias showHidden: browser.showHidden
 
@@ -66,11 +59,15 @@ Rectangle {
     // The link button: a link to open instead.
     signal urlRequested()
 
+    // Two digits at least: 7 -> "07".
+    function pad(n: int): string {
+        return (n < 10 ? "0" : "") + n
+    }
+
     function clock(ms: real): string {
         const seconds = Math.floor(ms / 1000)
-        const pad = (n) => (n < 10 ? "0" : "") + n
         const hours = Math.floor(seconds / 3600)
-        const rest = pad(Math.floor(seconds / 60) % 60) + ":" + pad(seconds % 60)
+        const rest = root.pad(Math.floor(seconds / 60) % 60) + ":" + root.pad(seconds % 60)
         return hours > 0 ? hours + ":" + rest : rest
     }
 
@@ -82,28 +79,23 @@ Rectangle {
 
     function add(url: url) {
         root.addChosen(url)
-        const marks = Object.assign({}, root.added)
-        marks[url.toString()] = true
-        root.added = marks
+        root.added.push(url.toString())
     }
 
     // A folder's +: a spinner until PlayerSession says how many came in.
     function addFolder(url: url) {
-        const marks = Object.assign({}, root.adding)
-        marks[url.toString()] = true
-        root.adding = marks
+        root.adding.push(url.toString())
         root.addChosen(url)
     }
 
     // PlayerSession.folderAdded: the spinner becomes ✓, and a toast says it
     // (README §9).
     function folderAdded(folder: url, folderName: string, count: int, playlist: string) {
-        const busy = Object.assign({}, root.adding)
-        delete busy[folder.toString()]
-        root.adding = busy
-        const marks = Object.assign({}, root.added)
-        marks[folder.toString()] = true
-        root.added = marks
+        const key = folder.toString()
+        const at = root.adding.indexOf(key)
+        if (at >= 0)
+            root.adding.splice(at, 1)
+        root.added.push(key)
         toast.show(count === 1 ? qsTr("1 file from %1 added to “%2”").arg(folderName).arg(playlist)
                                : qsTr("%1 files from %2 added to “%3”").arg(count)
                                      .arg(folderName).arg(playlist))
@@ -413,7 +405,7 @@ Rectangle {
                 delegate: AbstractButton {
                     id: placeButton
 
-                    required property var modelData
+                    required property browserPlace modelData
                     required property int index
 
                     height: 30
@@ -554,7 +546,7 @@ Rectangle {
                     roomForDuration: showDuration
                     label: name
                     current: url.toString() === root.playingSource.toString()
-                    actionText: root.added[url.toString()] ? "✓" : "+"
+                    actionText: root.added.includes(url.toString()) ? "✓" : "+"
                     onTapped: root.fileChosen(tile.url)
                     onActionClicked: root.add(tile.url)
                     onHeld: (x, y) => itemActions.openFor(tile.url, tile.name, -1, tile, x, y)
@@ -582,7 +574,7 @@ Rectangle {
                     durationText: duration > 0 && kind !== "image" ? root.clock(duration) : ""
                     label: name
                     current: url.toString() === root.playingSource.toString()
-                    actionText: root.added[url.toString()] ? "✓" : "+"
+                    actionText: root.added.includes(url.toString()) ? "✓" : "+"
                     onTapped: root.fileChosen(line.url)
                     onActionClicked: root.add(line.url)
                     onHeld: (x, y) => itemActions.openFor(line.url, line.name, -1, line, x, y)
@@ -603,8 +595,8 @@ Rectangle {
                     label: name
                     countText: count
                     opened: expanded
-                    actionText: root.added[url.toString()] ? "✓" : "+"
-                    busy: root.adding[url.toString()] === true
+                    actionText: root.added.includes(url.toString()) ? "✓" : "+"
+                    busy: root.adding.includes(url.toString())
                     onTapped: browser.toggle(folder.sourceRow)
                     onActionClicked: {
                         if (!folder.busy)

@@ -31,20 +31,21 @@ Item {
     property int rateIndex: 2
     readonly property real playbackRate: rateLandscape.rates[root.rateIndex]
     // The rates offered (the settings panel lists them too).
-    readonly property list<real> rates: rateLandscape.rates
+    // final: its elements read in compiled code (SettingsPanel).
+    final readonly property list<real> rates: rateLandscape.rates
     // A popup of the bar is open (the rates, the volume): the controls stay
     // (README §1).
     readonly property bool popupOpen: ratePortrait.listOpen || rateLandscape.listOpen
                                       || volumePopup.opened
 
-    readonly property url shuffleIcon: root.shuffle ? ControlImages.iconSource("Shuffle_Active", false)
+    readonly property url shuffleIcon: root.shuffle ? ControlImages.plainIconSource("Shuffle_Active")
                                                     : ControlImages.iconSource("Shuffle_Icon")
-    readonly property url loopIcon: root.loopMode === 1 ? ControlImages.iconSource("Single_Loop", false)
-                                    : root.loopMode === 2 ? ControlImages.iconSource("Loop_Playlist", false)
+    readonly property url loopIcon: root.loopMode === 1 ? ControlImages.plainIconSource("Single_Loop")
+                                    : root.loopMode === 2 ? ControlImages.plainIconSource("Loop_Playlist")
                                                           : ControlImages.iconSource("Loop_Icon")
-    readonly property url playIcon: root.playing ? ControlImages.iconSource("Stop_Icon", false)
-                                                 : ControlImages.iconSource("Play_Icon", false)
-    readonly property url playlistIcon: root.isPlaylistVisible ? ControlImages.iconSource("Playlist_Active", false)
+    readonly property url playIcon: root.playing ? ControlImages.plainIconSource("Stop_Icon")
+                                                 : ControlImages.plainIconSource("Play_Icon")
+    readonly property url playlistIcon: root.isPlaylistVisible ? ControlImages.plainIconSource("Playlist_Active")
                                                                : ControlImages.iconSource("Playlist_Icon")
 
     signal playNextFile()
@@ -176,7 +177,7 @@ Item {
                     onMoved: {
                         root.volume = value / 100
                         // Dragging broke the binding: back to following it.
-                        value = Qt.binding(() => root.volume * 100)
+                        value = Qt.binding(function (): real { return root.volume * 100 })
                     }
                 }
             }

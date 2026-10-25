@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Config
+import io.qt.filenameprovider
 
 // The home screen's Folders (README §0): the folders holding media, from
 // HomeFeed, the one with the newest file first, each with how many it holds
@@ -14,9 +15,9 @@ import Config
 ListView {
     id: root
 
-    required property var folders
+    required property list<homeFolder> folders
 
-    signal opened(var folder)
+    signal opened(homeFolder folder)
     signal browse()
 
     model: root.folders
@@ -42,7 +43,7 @@ ListView {
     delegate: AbstractButton {
         id: row
 
-        required property var modelData
+        required property homeFolder modelData
 
         width: root.width
         implicitHeight: 64

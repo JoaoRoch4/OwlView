@@ -37,53 +37,66 @@ Rectangle {
         height: 64
         spacing: 0
 
-        Repeater {
-            model: [
-                {key: "foryou", label: qsTr("For you"), icon: Qt.resolvedUrl("icons/house.svg")},
-                {key: "folders", label: qsTr("Folders"), icon: Qt.resolvedUrl("icons/folder_closed.svg")},
-                {key: "playlists", label: qsTr("Playlists"), icon: ControlImages.iconSource("Playlist_Icon")}
-            ]
+        NavButton {
+            key: "foryou"
+            label: qsTr("For you")
+            glyph: Qt.resolvedUrl("icons/house.svg")
+        }
 
-            delegate: AbstractButton {
-                id: button
+        NavButton {
+            key: "folders"
+            label: qsTr("Folders")
+            glyph: Qt.resolvedUrl("icons/folder_closed.svg")
+        }
 
-                required property var modelData
-                readonly property bool selected: modelData.key === root.tab
-                readonly property color tint: selected ? "white" : Config.secondaryTextColor
+        NavButton {
+            key: "playlists"
+            label: qsTr("Playlists")
+            glyph: ControlImages.iconSource("Playlist_Icon")
+        }
+    }
 
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Accessible.name: modelData.label
-                onClicked: root.chosen(modelData.key)
+    // A tab: its icon in a pill (lit when on show) over its name.
+    component NavButton: AbstractButton {
+        id: button
 
-                contentItem: Item {
-                    Column {
+        property string key
+        property string label
+        property url glyph
+        readonly property bool selected: key === root.tab
+        readonly property color tint: selected ? "white" : Config.secondaryTextColor
+
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        Accessible.name: label
+        onClicked: root.chosen(button.key)
+
+        contentItem: Item {
+            Column {
+                anchors.centerIn: parent
+                spacing: 4
+
+                Rectangle {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: 56
+                    height: 28
+                    radius: 14
+                    color: button.selected ? Config.activeColor : "transparent"
+
+                    Icon {
                         anchors.centerIn: parent
-                        spacing: 4
-
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            width: 56
-                            height: 28
-                            radius: 14
-                            color: button.selected ? Config.activeColor : "transparent"
-
-                            Icon {
-                                anchors.centerIn: parent
-                                size: 22
-                                source: button.modelData.icon
-                                tint: button.tint
-                            }
-                        }
-
-                        Label {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: button.modelData.label
-                            color: button.tint
-                            font.pixelSize: 12
-                            font.weight: Font.Medium
-                        }
+                        size: 22
+                        source: button.glyph
+                        tint: button.tint
                     }
+                }
+
+                Label {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: button.label
+                    color: button.tint
+                    font.pixelSize: 12
+                    font.weight: Font.Medium
                 }
             }
         }

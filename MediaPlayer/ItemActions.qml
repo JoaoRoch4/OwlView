@@ -29,7 +29,7 @@ Item {
     // The playlist playlistRow is in (the drawer's); null for the one that
     // plays (the paused video's menu).
     property PlaylistModel playlist: null
-    property var actions: []
+    property list<fileAction> actions
     // The menu or one of its dialogs is up (the player's controls stay).
     readonly property bool busy: menu.opened || confirm.opened || rename.opened || info.opened
 
@@ -45,7 +45,7 @@ Item {
         menu.popup(item, x, y)
     }
 
-    function choose(action: var) {
+    function choose(action: fileAction) {
         switch (action.ask) {
         case "confirm":
             confirm.action = action
@@ -123,7 +123,7 @@ Item {
             MenuItem {
                 id: item
 
-                required property var modelData
+                required property fileAction modelData
 
                 implicitHeight: 48
                 leftPadding: 0
@@ -169,10 +169,10 @@ Item {
     ConfirmDialog {
         id: confirm
 
-        property var action: ({})
+        property fileAction action
 
-        question: confirm.action.question ?? ""
-        confirmText: confirm.action.text ?? ""
+        question: confirm.action.question
+        confirmText: confirm.action.text
         onConfirmed: root.fileActions.run(confirm.action.key, root.url, root.playlistRow, "",
                                           root.playlist)
     }
@@ -190,7 +190,7 @@ Item {
     AppDialog {
         id: info
 
-        property var lines: []
+        property list<infoRow> lines
 
         ColumnLayout {
             width: parent.width
@@ -210,7 +210,7 @@ Item {
                 ColumnLayout {
                     id: infoLine
 
-                    required property var modelData
+                    required property infoRow modelData
 
                     Layout.fillWidth: true
                     spacing: 2

@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import io.qt.filenameprovider
 
 // A new name (README §11): the old one in an outlined field with its base
 // selected (not the extension), Cancel and Rename (disabled while blank);
@@ -26,7 +27,7 @@ AppDialog {
         const dot = root.name.lastIndexOf(".")
         field.select(0, dot > 0 ? dot : root.name.length)
         field.forceActiveFocus()
-        Qt.inputMethod.show() // qmllint disable missing-property
+        Keyboard.show()
     }
 
     ColumnLayout {

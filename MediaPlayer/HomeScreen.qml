@@ -20,11 +20,13 @@ Rectangle {
     required property PlaylistLibrary library
     // "foryou", "folders" or "playlists".
     property string tab: "foryou"
-    // The folder open in Folders (one of HomeFeed.folders), or null.
-    property var folder: null
+    // The folder open in Folders (one of HomeFeed.folders), while inFolder: a
+    // value type can't be null.
+    property homeFolder folder
+    property bool inFolder: false
     property bool searching: false
     // What the search found (HomeFeed.search), a moment after each change.
-    property var results: []
+    property list<homeItem> results
     readonly property bool landscape: width > height
 
     signal mediaChosen(url source)
@@ -33,7 +35,7 @@ Rectangle {
 
     function show(tab: string) {
         root.tab = tab
-        root.folder = null
+        root.inFolder = false
         root.closeSearch()
     }
 
@@ -44,8 +46,8 @@ Rectangle {
             root.closeSearch()
             return true
         }
-        if (root.folder !== null) {
-            root.folder = null
+        if (root.inFolder) {
+            root.inFolder = false
             return true
         }
         return false
@@ -56,7 +58,7 @@ Rectangle {
         root.results = root.feed.search("")
         root.searching = true
         field.forceActiveFocus()
-        Qt.inputMethod.show() // qmllint disable missing-property
+        Keyboard.show()
     }
 
     function closeSearch() {
@@ -64,7 +66,7 @@ Rectangle {
             return
         root.searching = false
         field.clear()
-        Qt.inputMethod.hide() // qmllint disable missing-property
+        Keyboard.hide()
     }
 
     color: Config.mainColor
@@ -106,7 +108,7 @@ Rectangle {
             spacing: 4
 
             CircleButton {
-                visible: root.searching || root.folder !== null
+                visible: root.searching || root.inFolder
                 Layout.leftMargin: -12
                 source: "icons/arrow-left.svg"
                 iconSize: 24
@@ -130,7 +132,7 @@ Rectangle {
                 Layout.fillWidth: true
                 text: root.tab === "foryou" ? qsTr("For you")
                     : root.tab === "playlists" ? qsTr("Playlists")
-                    : root.folder !== null ? root.folder.name : qsTr("Folders")
+                    : root.inFolder ? root.folder.name : qsTr("Folders")
                 color: "white"
                 font.pixelSize: 22
                 font.weight: Font.Medium
@@ -154,7 +156,7 @@ Rectangle {
             sourceComponent: root.searching ? searchGrid
                            : root.tab === "foryou" ? forYou
                            : root.tab === "playlists" ? playlistList
-                           : root.folder !== null ? folderGrid : folderList
+                           : root.inFolder ? folderGrid : folderList
         }
 
         HomeNavBar {
@@ -165,7 +167,7 @@ Rectangle {
             // The tab on show again: out of its folder (the design's).
             onChosen: (tab) => {
                 if (tab === root.tab)
-                    root.folder = null
+                    root.inFolder = false
                 root.tab = tab
                 root.closeSearch()
             }
@@ -188,7 +190,10 @@ Rectangle {
 
         HomeFolders {
             folders: root.feed.folders
-            onOpened: (folder) => root.folder = folder
+            onOpened: (folder) => {
+                root.folder = folder
+                root.inFolder = true
+            }
             onBrowse: root.browseStorage()
         }
     }
@@ -198,10 +203,9 @@ Rectangle {
 
         HomeGrid {
             // Read again whenever the feed changes (folders is its list).
-            items: root.feed.folders.length >= 0 && root.folder !== null
-                   ? root.feed.folder(root.folder.url) : []
+            items: root.feed.folders.length >= 0 ? root.feed.folder(root.folder.url) : []
             columns: root.landscape ? 5 : 3
-            title: root.folder !== null ? root.folder.summary : ""
+            title: root.folder.summary
             emptyText: qsTr("Nothing matches")
             onChosen: (source) => root.mediaChosen(source)
         }

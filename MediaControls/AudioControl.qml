@@ -34,7 +34,7 @@ Row {
         onMoved: {
             root.volumeEdited(value / 100)
             // Dragging broke the binding: back to following the volume.
-            value = Qt.binding(() => root.volume * 100)
+            value = Qt.binding(function (): real { return root.volume * 100 })
         }
     }
 

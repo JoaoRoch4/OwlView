@@ -20,7 +20,7 @@ import io.qt.filenameprovider
 // handles that reorder. It shows the C++
 // playlist (PlaylistModel, filtered by PlaylistSearch) and passes the user's
 // taps on.
-Rectangle {
+SlidingPanel {
     id: root
 
     // The playlist on show (the library's), and the library for the tabs.
@@ -33,13 +33,6 @@ Rectangle {
     required property FileActions fileActions
     // PlayerSession.LoopMode; a tap on its button asks for the next one.
     property int loopMode: PlayerSession.LoopOff
-    property bool open: false
-    // 0 shown, 1 out of the screen.
-    // A pull from the screen's edge (EdgeDrag): how far the finger has it
-    // out, 0 to 1, while it moves; -1 otherwise.
-    property real dragOpen: -1
-    property bool dragging: false
-    property real slideOut: dragOpen >= 0 ? 1 - dragOpen : open ? 0 : 1
     readonly property bool landscape: parent ? parent.width > parent.height : false
     // Room the header leaves on the right for the player's top corner
     // buttons (Main.qml), 136 dp where they show over the drawer.
@@ -53,11 +46,15 @@ Rectangle {
     signal addFolderTapped()
     signal loopTapped()
 
+    // Two digits at least: 7 -> "07".
+    function pad(n: int): string {
+        return (n < 10 ? "0" : "") + n
+    }
+
     function clock(ms: real): string {
         const seconds = Math.floor(ms / 1000)
-        const pad = (n) => (n < 10 ? "0" : "") + n
         const hours = Math.floor(seconds / 3600)
-        const rest = pad(Math.floor(seconds / 60) % 60) + ":" + pad(seconds % 60)
+        const rest = root.pad(Math.floor(seconds / 60) % 60) + ":" + root.pad(seconds % 60)
         return hours > 0 ? hours + ":" + rest : rest
     }
 
@@ -191,9 +188,9 @@ Rectangle {
                 // Off, one, all: the playback bar's loop button, mirrored.
                 HeaderButton {
                     source: root.loopMode === PlayerSession.LoopOne
-                            ? ControlImages.iconSource("Single_Loop", false)
+                            ? ControlImages.plainIconSource("Single_Loop")
                             : root.loopMode === PlayerSession.LoopAll
-                              ? ControlImages.iconSource("Loop_Playlist", false)
+                              ? ControlImages.plainIconSource("Loop_Playlist")
                               : ControlImages.iconSource("Loop_Icon")
                     onClicked: root.loopTapped()
                 }
