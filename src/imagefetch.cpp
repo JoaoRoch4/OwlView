@@ -24,8 +24,9 @@ struct Body {
 size_t append(char* data, size_t size, size_t count, void* user) {
   auto* body = static_cast<Body*>(user);
   const size_t length = size * count;
-  if (body->bytes.size() + static_cast<qint64>(length) > body->limit)
+  if (body->bytes.size() + static_cast<qint64>(length) > body->limit) {
     return 0;  // Stop.
+  }
   body->bytes.append(data, static_cast<qsizetype>(length));
   return length;
 }

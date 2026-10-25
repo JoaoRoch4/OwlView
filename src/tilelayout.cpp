@@ -161,8 +161,9 @@ void TileLayout::setIndent(qreal indent) {
 void TileLayout::setMode(ViewMode mode) {
   if (mode == mode_) return;
   mode_ = mode;
-  if (!settings_key_.isEmpty())
+  if (!settings_key_.isEmpty()) {
     settings_.setValue(settings_key_, static_cast<int>(mode_));
+  }
   emit modeChanged();
   layout_timer_.start(0);
 }

@@ -461,8 +461,9 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
         reader.transformation() & QImageIOHandler::TransformationRotate90;
     QSize size = reader.size();
     if (turned) size.transpose();
-    if (size.isValid())
+    if (size.isValid()) {
       facts.aspect = static_cast<double>(size.width()) / size.height();
+    }
     facts.duration_ms = 0;
     if (!probe) {
       // Decoded straight at the page's size (JPEG decodes at a fraction).
@@ -498,8 +499,9 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     }
   }
   if (!top.isNull()) {
-    if (facts.aspect <= 0)
+    if (facts.aspect <= 0) {
       facts.aspect = static_cast<double>(top.width()) / top.height();
+    }
     for (const int level : kLevels) {
       writePage(pagePath(key, level), encodeWebp(fitted(top, level)));
     }
