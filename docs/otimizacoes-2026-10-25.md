@@ -181,6 +181,22 @@ Já está no melhor caminho: o modo Play da prévia (`SceneThumbnail.qml`) usa u
 4. Se gerar pesar (vídeos 4K): o caminho NDK → `AHardwareBuffer` → EGLImage → FBO → PBO, numa thread com contexto EGL próprio.
 5. A prévia fica como está.
 
+## As miniaturas em WebP (o formato atual)
+
+**Hoje:** cada miniatura é WebP com perda, qualidade 72, sem alfa (`WebPEncodeRGB`, `src/thumbservice.cpp:114`), em três arquivos pelo lado maior (640, 256 e 128: um por vista da gaveta), `thumbs/v4/<sha1 da fonte>-<lado>.webp` no cache do app (que o "Limpar cache" do Android esvazia). Lidas por duas threads (`readers_`) com `WebPDecodeRGBAInto` para um `QImage::Format_RGBA8888` (`src/imagefetch.cpp:93`); uma página menor que falte é reduzida da de 640 com `Qt::SmoothTransformation` e gravada. Os tamanhos reais não deu para medir: o cache é privado do app e o build de release não é depurável (`run-as` recusa); pela qualidade 72, uma página de 640 × 360 deve ficar na casa de dezenas de KB.
+
+WebP é a escolha certa para o disco aqui: bem menor que JPEG na mesma qualidade, decodificação rápida em NEON, e o `libwebp` já está no app (vcpkg). AVIF comprimiria mais, mas codificar AVIF é muito mais lento; ETC2/ASTC são para a GPU, não para o disco (ver a seção anterior). O que dá para melhorar no uso dele:
+
+22. **B — Decodificar para `RGBX8888`, não `RGBA8888`.** As miniaturas não têm alfa (o `WebPDecodeRGBAInto` escreve 255 no alfa), mas `Format_RGBA8888` diz ao Qt que há alfa não pré-multiplicado; ao enviar a textura, o scene graph converte esse formato (para pré-multiplicado) numa passada a mais por miniatura, na thread de renderização. `QImage::Format_RGBX8888` tem a mesma disposição na memória (R, G, B, 255) e é opaco: o mesmo `WebPDecodeRGBAInto` serve, só muda o formato do `QImage`. Conferir no `qsgplaintexture.cpp` do Qt 6.12 quais formatos sobem sem conversão antes de medir o ganho.
+
+23. **B — A codificação pela API avançada, para escolher a velocidade.** A API simples (`WebPEncodeRGB`) usa `method` 4 (de 0, mais rápido, a 6, menor arquivo) e não deixa mudar. Com `WebPConfig` (`WebPConfigPreset(&config, WEBP_PRESET_PHOTO, 72)`, `config.method = 2` ou 3, `config.thread_level = 1`) e `WebPPicture`, a codificação de cada página fica mais rápida com diferença pequena de tamanho; é a etapa que roda na thread de decodificação, que as prévias também esperam (`borrowDecoder`). Medir: tempo e tamanho por página com `method` 2, 3 e 4 numa amostra de vídeos.
+
+24. **C — As três páginas de cada fonte vêm de uma redução por vez.** `fitted(top, level)` reduz a de 640 para 256 e depois a de 640 de novo para 128. Reduzir a de 256 para a de 128 custa um quarto (a entrada é 2,5× menor por lado) com o mesmo resultado visual. Uma linha: `fitted(page256, 128)`.
+
+25. **C — Decodificação já no tamanho pedido, quando faltar o arquivo menor.** Hoje uma página de 256 ou 128 que falta é decodificada a 640 e reduzida pelo Qt. O `libwebp` decodifica direto num tamanho menor (`WebPDecoderConfig`, `options.use_scaling = 1`, `scaled_width`/`scaled_height`), sem a imagem de 640 inteira na memória. Os três arquivos continuam valendo para a rolagem (decodificar um arquivo de 128 é mais barato que reduzir um de 640); isto é só para o caso da falta.
+
+26. **C — Nada de `fsync`, nem precisa.** As páginas são gravadas ao lado e renomeadas, sem `fsync` (`writePage`), o que está certo para um cache: uma página perdida num desligamento é refeita. Registrado para não "consertar".
+
 ## O que não é gargalo (conferido)
 
 - Listagem do navegador: em threads (`FileBrowser::list`, `QThreadPool` de duas), com contador de geração.
