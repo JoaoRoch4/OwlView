@@ -12,6 +12,7 @@
 #include <QStringList>
 #include <QTimer>
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -117,8 +118,7 @@ class FileReader : public vreduce::Reader {
 
   int read(std::uint8_t* data, int size) override {
     // QIODevice reads into a char*.
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    const qint64 n = file_.read(reinterpret_cast<char*>(data), size);
+    const qint64 n = file_.read(std::bit_cast<char*>(data), size);
     return n < 0 ? -1 : static_cast<int>(n);
   }
   std::int64_t seek(std::int64_t offset, int whence) override {

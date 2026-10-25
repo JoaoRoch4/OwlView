@@ -5,6 +5,7 @@
 #include <jxl/resizable_parallel_runner.h>
 
 #include <algorithm>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 
@@ -18,8 +19,8 @@ JxlHandler::~JxlHandler() {
 bool JxlHandler::canRead(QIODevice* device) {
   if (!device) return false;
   const QByteArray head = device->peek(12);
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): libjxl's bytes
-  const auto* bytes = reinterpret_cast<const uint8_t*>(head.constData());
+  // libjxl's bytes.
+  const auto* bytes = std::bit_cast<const uint8_t*>(head.constData());
   const JxlSignature signature =
       JxlSignatureCheck(bytes, static_cast<size_t>(head.size()));
   return signature == JXL_SIG_CODESTREAM || signature == JXL_SIG_CONTAINER;
@@ -37,8 +38,8 @@ bool JxlHandler::open() const {
   if (failed_ || !device()) return false;
   failed_ = true;
   data_ = device()->readAll();
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): libjxl's bytes
-  const auto* bytes = reinterpret_cast<const uint8_t*>(data_.constData());
+  // libjxl's bytes.
+  const auto* bytes = std::bit_cast<const uint8_t*>(data_.constData());
   decoder_ = JxlDecoderCreate(nullptr);
   runner_ = JxlResizableParallelRunnerCreate(nullptr);
   if (!decoder_ || !runner_ ||

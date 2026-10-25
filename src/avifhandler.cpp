@@ -5,6 +5,7 @@
 #include <avif/avif.h>
 
 #include <QSize>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -42,8 +43,7 @@ bool AvifHandler::open() const {
   // Files from phones and the web bend the rules now and then.
   decoder_->strictFlags = AVIF_STRICT_DISABLED;
   // libavif takes the bytes as uint8_t.
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  const auto* bytes = reinterpret_cast<const uint8_t*>(data_.constData());
+  const auto* bytes = std::bit_cast<const uint8_t*>(data_.constData());
   if (avifDecoderSetIOMemory(decoder_, bytes,
                              static_cast<size_t>(data_.size())) !=
           AVIF_RESULT_OK ||

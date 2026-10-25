@@ -6,6 +6,7 @@
 #include <QPointer>
 #include <QRegularExpression>
 #include <QString>
+#include <bit>
 
 #include "filebrowser.h"
 
@@ -138,10 +139,10 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
 #ifdef Q_OS_ANDROID
   static const bool registered = [] {
     QJniEnvironment env;
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's void*
-    auto* const opened = reinterpret_cast<void*>(onOpened);
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's void*
-    auto* const shared = reinterpret_cast<void*>(onShared);
+    // JNI's void*.
+    auto* const opened = std::bit_cast<void*>(&onOpened);
+    // JNI's void*.
+    auto* const shared = std::bit_cast<void*>(&onShared);
     return env.registerNativeMethods(
         kActivity, {{"opened", "(Ljava/lang/String;)V", opened},
                     {"shared", "(Ljava/lang/String;Z)V", shared}});

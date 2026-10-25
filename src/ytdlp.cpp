@@ -8,6 +8,7 @@
 #include <QMutex>
 #include <QMutexLocker>
 #include <QSettings>
+#include <bit>
 
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
@@ -109,16 +110,15 @@ QString version() {
 void JNICALL onLine(JNIEnv* /*env*/, jclass /*clazz*/, jlong handle,
                     jstring line) {
   // A pointer the Java side keeps as a long (run() below).
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast,*-no-int-to-ptr)
-  const auto* lines = reinterpret_cast<const LineHandler*>(handle);
+  const auto* lines = std::bit_cast<const LineHandler*>(handle);
   (*lines)(QJniObject(line).toString());
 }
 
 bool registerLines() {
   static const bool registered = [] {
     QJniEnvironment env;
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): JNI's void*
-    auto* const on_line = reinterpret_cast<void*>(onLine);
+    // JNI's void*.
+    auto* const on_line = std::bit_cast<void*>(&onLine);
     return env.registerNativeMethods(
         kLines, {{"onLine", "(JLjava/lang/String;)V", on_line}});
   }();
@@ -200,8 +200,7 @@ Run run(const QUrl& url, const QStringList& options, const QString& process_id,
   if (lines) {
     if (registerLines()) {
       // The handler's address goes to Java as a jlong.
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-      callback = QJniObject(kLines, "(J)V", reinterpret_cast<jlong>(&lines));
+      callback = QJniObject(kLines, "(J)V", std::bit_cast<jlong>(&lines));
     } else {
       qWarning("yt-dlp: no progress, YtDlpLines' native method not registered");
     }

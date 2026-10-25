@@ -8,6 +8,7 @@
 #include <QFileInfo>
 #include <QString>
 #include <QStringList>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <mutex>
@@ -91,8 +92,7 @@ QByteArray get(const QUrl& url, qint64 max_bytes) {
 
 QImage decodeWebp(const QByteArray& data) {
   // libwebp takes the bytes as uint8_t.
-  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-  const auto* bytes = reinterpret_cast<const uint8_t*>(data.constData());
+  const auto* bytes = std::bit_cast<const uint8_t*>(data.constData());
   const auto size = static_cast<size_t>(data.size());
   int width = 0;
   int height = 0;

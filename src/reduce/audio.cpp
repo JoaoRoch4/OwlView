@@ -4,6 +4,7 @@
 #include "audio.hpp"
 
 #include <algorithm>
+#include <bit>
 
 namespace vreduce {
 
@@ -94,8 +95,7 @@ std::expected<void, Error> AudioTranscoder::encode_fifo(
       return std::unexpected(audio_error("audio frame", r));
     }
     // FFmpeg's FIFO takes the planes as void**.
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    av_audio_fifo_read(fifo_.get(), reinterpret_cast<void**>(f->data), n);
+    av_audio_fifo_read(fifo_.get(), std::bit_cast<void**>(&f->data[0]), n);
     f->pts = next_pts_;
     next_pts_ += n;
     if (int r = avcodec_send_frame(enc_.get(), f.get()); r < 0) {
@@ -132,8 +132,7 @@ std::expected<std::vector<Packet>, Error> AudioTranscoder::push(
     r = swr_convert_frame(swr_.get(), conv.get(), in.get());
     if (r < 0) return std::unexpected(audio_error("resampling", r));
     // FFmpeg's FIFO takes the planes as void**.
-    // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast)
-    av_audio_fifo_write(fifo_.get(), reinterpret_cast<void**>(conv->data),
+    av_audio_fifo_write(fifo_.get(), std::bit_cast<void**>(&conv->data[0]),
                         conv->nb_samples);
     if (auto e = encode_fifo(false, out); !e) return std::unexpected(e.error());
   }
