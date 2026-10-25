@@ -1,0 +1,263 @@
+"""The run: the front in the terminal, the worker in native Termux."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from .boost import boost, restore_leftover_boost
+from .checks import lint, pyright_check
+from .cli import USAGE, make_parser
+from .cloud import cloud_build
+from .cmakebuild import build, clean, configure, open_on_x11, vcpkg_install
+from .common import (
+    Failure, JDK, PREFIX, TERMUX_HOME, native, running_natively, step,
+    worker_command,
+)
+from .java import VERBOSE_GRADLE, java_report, maven_tree, uses_gradle
+from .phone import (
+    adb_serial, check_temperature, follow_log, install_with_adb,
+    install_with_rish, notify_no_access, open_app, phone_shell, rish_works,
+)
+from .runlog import LOGS, follow_file, log_this_run, stop_logging
+from .signing import sign
+from .targets import (
+    APK, APK_MAX, CLOUD, PREVIEW_LOG, TERMUX, TERMUX_LOG, TERMUX_MAX,
+    TERMUX_PREVIEW, Target,
+)
+
+
+def install_and_open(args: argparse.Namespace, target: Target) -> None:
+    """The APK's steps after the build: sign, install, open, log."""
+    sign(target)
+    if not args.no_install:
+        serial = adb_serial(args.port, prompt=not args.native_rerun)
+        if serial:
+            install_with_adb(serial, target.signed_apk)
+        elif rish_works():
+            install_with_rish(target.signed_apk)
+        else:
+            # Not Android's installer: it calls Play Protect.
+            notify_no_access("O APK está pronto, mas não dá para instalar.")
+            raise Failure(
+                "no adb and no Shizuku to install with. Start Shizuku "
+                "(then `native --adb` finds the wireless debugging port "
+                "by itself) and run again: what is built stays built")
+        if not args.no_run:
+            with step("open"):
+                if not open_app(serial):
+                    raise Failure("could not open the app")
+        # The front follows it, once the worker is over (see launch).
+        if args.log and not args.native_rerun:
+            if serial is None:
+                raise Failure("--log needs adb")
+            follow_log(serial)
+
+
+def interrupted(_signum: int, _frame: object) -> None:
+    """A SIGTERM to the worker: out through the steps' cleanup (unboost)."""
+    raise KeyboardInterrupt
+
+
+def launch(args: argparse.Namespace, target: Target) -> int:
+    """The run as the user started it, in the container or in Termux: the
+    parts that need this terminal (the adb port prompt) or the container
+    (gh, for --cloud), then the worker, in native Termux and a session of
+    its own, writing only to the run's log, which this terminal follows
+    (tail -F) until the worker ends. Ctrl+C stops the following, not the
+    run; --background doesn't follow at all."""
+    if not running_natively() and shutil.which("native") is None:
+        print("buildApk: `native` is not on PATH (see ~/native-run)",
+              file=sys.stderr)
+        return 1
+    run_log = log_this_run(target, Path(args.log_file) if args.log_file
+                           else None)
+    print(f"log: {run_log}")
+    serial = None
+    try:
+        pyright_check(args)
+        if args.cloud and not running_natively():
+            cloud_build()
+        if not (args.termux or args.no_install or args.unfreeze or
+                args.check_only):
+            serial = adb_serial(args.port)
+    except Failure as failure:
+        print(f"\nbuildApk: {failure}", file=sys.stderr)
+        return 1
+    stop_logging()
+    offset = run_log.stat().st_size
+    # The whole run in native Termux: no proot under Python, no `native`
+    # round trip per command.
+    worker = subprocess.Popen(
+        native(*worker_command(), *sys.argv[1:], "--native-rerun",
+               "--run-log", str(run_log)),
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, start_new_session=True)
+    stop_hint = (f"stop it: {'native ' if not running_natively() else ''}"
+                 f"kill -TERM -- -$(cat {run_log.with_suffix('.pid')})")
+    if args.background:
+        print(f"running in the background: ./buildApk.py -T follows it; "
+              f"{stop_hint}")
+        return 0
+    # Not tail --pid: an exited worker stays a zombie until wait() reaps it,
+    # and tail would take it for alive while this waited on tail.
+    tail = subprocess.Popen(["tail", "-c", f"+{offset + 1}", "-F",
+                             str(run_log)])
+    try:
+        code = worker.wait()
+        time.sleep(1.5)  # tail -F looks once a second: its last lines.
+    except KeyboardInterrupt:
+        tail.terminate()
+        print(f"\nbuildApk: the run goes on in the background: "
+              f"./buildApk.py -T follows it again; {stop_hint}",
+              file=sys.stderr)
+        return 130
+    tail.terminate()
+    tail.wait()
+    if code == 0 and args.log and not args.no_run:
+        try:
+            if args.termux:
+                follow_file(PREVIEW_LOG if args.preview else TERMUX_LOG)
+            elif serial:
+                follow_log(serial)
+            else:
+                print("buildApk: --log needs adb", file=sys.stderr)
+        except Failure as failure:
+            print(f"\nbuildApk: {failure}", file=sys.stderr)
+            return 1
+    return code
+
+
+def main(root: Path) -> int:
+    """Runs the steps from the project's root (the launcher's folder, or the
+    ELF's); returns the exit code."""
+    # `native` runs jobs in the current directory, seen through the rootfs,
+    # and every path here is relative to the root.
+    os.chdir(root)
+    parser = make_parser()
+    args = parser.parse_args()
+    if args.usage:
+        print(USAGE, end="")
+        return 0
+    if args.tail:
+        logs = sorted(LOGS.glob("buildApk-*.log"),
+                      key=lambda path: path.stat().st_mtime)
+        if not logs:
+            parser.error(f"no run log in {LOGS}/ yet")
+        follow_file(logs[-1])
+        return 0
+    args.termux = args.termux or args.preview
+    outputs = args.ast or args.ir or args.asm
+    # The cloud always builds with maximum optimization (android-ci-max).
+    if args.cloud and (args.termux or args.clean or args.check_only):
+        parser.error("--cloud builds the APK on GitHub: not with --termux, "
+                     "--preview, --clean or --check-only")
+    if args.termux and (args.no_install or args.port or args.verbose):
+        parser.error("--no-install, --port and --verbose are for the APK, "
+                     "not --termux (no Gradle there)")
+    if args.cloud and (outputs or args.doc):
+        parser.error("--ast, --ir, --asm and --doc need a build here, not "
+                     "--cloud (its own qmllint and clang-tidy run there)")
+    if args.only and not (args.check_only or outputs):
+        parser.error("--only narrows the outputs (--ast, --ir, --asm), and "
+                     "with --check-only the checks: alone it would do nothing")
+    if args.check_only and args.clean:
+        parser.error("--check-only checks the build dir as it is: not --clean")
+    if args.check_only and args.no_check and not (outputs or args.doc):
+        parser.error("--check-only --no-check without --ast, --ir, --asm or "
+                     "--doc has nothing to do")
+    if args.jobs is not None and args.jobs < 1:
+        parser.error("--jobs takes 1 or more")
+    if args.background and args.log:
+        parser.error("--background gives the terminal back: nothing would "
+                     "follow --log there")
+    if args.cloud:
+        target = CLOUD
+    elif args.preview:
+        target = TERMUX_PREVIEW
+    elif args.termux:
+        target = TERMUX_MAX if args.max_optimization else TERMUX
+    else:
+        target = APK_MAX if args.max_optimization else APK
+
+    if not args.native_rerun:
+        return launch(args, target)
+    # The worker: its own process group, so stopping it stops ninja and the
+    # compilers too, and a SIGTERM still undoes the boost on the way out.
+    os.setpgrp()
+    signal.signal(signal.SIGTERM, interrupted)
+    # A job started by `native` has the container's PATH, which natively
+    # misses Termux's own folders.
+    os.environ["PATH"] = os.pathsep.join(
+        [f"{TERMUX_HOME}/.local/bin", f"{TERMUX_HOME}/rish", f"{PREFIX}/bin",
+         "/system/bin", os.environ.get("PATH", "")])
+    os.environ.setdefault("RISH_APPLICATION_ID", "com.termux")
+    if (JDK / "bin/java").exists():
+        os.environ["JAVA_HOME"] = str(JDK)
+        os.environ["PATH"] = f"{JDK}/bin{os.pathsep}{os.environ['PATH']}"
+    else:
+        print(f"buildApk: no {JDK} (pkg install openjdk-25): Gradle runs "
+              "on Termux's default java", file=sys.stderr)
+
+    run_log = log_this_run(target, Path(args.run_log) if args.run_log
+                           else None, fresh=not args.run_log)
+    pid_file = run_log.with_suffix(".pid")
+    pid_file.write_text(f"{os.getpid()}\n")
+    if args.verbose:
+        os.environ["GRADLE_OPTS"] = " ".join(
+            [os.environ.get("GRADLE_OPTS", ""), *VERBOSE_GRADLE]).strip()
+
+    start = time.monotonic()
+    try:
+        if args.unfreeze:
+            restore_leftover_boost(phone_shell())
+            return 0
+        if args.cloud:
+            # Built and downloaded on the container's side (cloud_build).
+            if not target.unsigned_apk.exists():
+                raise Failure("no cloud APK: run it from the container, "
+                              "where gh is")
+            install_and_open(args, target)
+            print(f"\nDone in {time.monotonic() - start:.0f} s.")
+            return 0
+        check_temperature(args.force)
+        if args.check_only:
+            # Boosted too: the checks compile every file again.
+            with boost(not args.no_boost):
+                lint(args, target)
+            print(f"\nDone in {time.monotonic() - start:.0f} s.")
+            return 0
+        with boost(not args.no_boost):
+            clean(target, args.clean)
+            vcpkg_install(target)
+            configure(target)
+            if uses_gradle(target):
+                java_report(target, args.verbose)
+            build(target, args.jobs)
+            if args.verbose and uses_gradle(target):
+                maven_tree(target)
+            # Still boosted: the checks compile every file again.
+            lint(args, target)
+        if args.termux:
+            if not args.no_run:
+                open_on_x11(args.preview)
+                if args.log and not args.native_rerun:
+                    follow_file(PREVIEW_LOG if args.preview else TERMUX_LOG)
+        else:
+            install_and_open(args, target)
+    except Failure as failure:
+        print(f"\nbuildApk: {failure}", file=sys.stderr)
+        return 1
+    except KeyboardInterrupt:
+        print("\nbuildApk: interrupted", file=sys.stderr)
+        return 130
+    finally:
+        pid_file.unlink(missing_ok=True)
+    print(f"\nDone in {time.monotonic() - start:.0f} s.")
+    return 0

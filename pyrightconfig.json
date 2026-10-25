@@ -1,6 +1,14 @@
 {
   "typeCheckingMode": "strict",
   "pythonVersion": "3.12",
-  "include": ["buildApk.py", "cmake"],
-  "exclude": ["build*", "logs", ".claude"]
+  "include": [
+    "buildApk.py",
+    "buildapk",
+    "cmake"
+  ],
+  "exclude": [
+    "build*",
+    "logs",
+    ".claude"
+  ]
 }
