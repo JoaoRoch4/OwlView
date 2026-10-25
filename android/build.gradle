@@ -85,6 +85,19 @@ android {
         checkReleaseBuilds = false
     }
 
+    // QtMediaPlayer: the release build debuggable (2026-10-25, the user's
+    // request, "pro android logar"): `run-as` reads and saves the app's
+    // files, Qt honours `am start`'s applicationArguments and extraenvvars,
+    // a debugger or simpleperf can attach, and Android keeps more of the
+    // app's state in its reports. The cost: ART runs the Java side without
+    // its full ahead-of-time code (little here: the app is C++), and the
+    // app is no build to publish as it is.
+    buildTypes {
+        release {
+            debuggable = true
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
