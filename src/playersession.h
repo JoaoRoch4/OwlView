@@ -47,48 +47,49 @@ class PlayerSession : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_MOC_INCLUDE("reducemanager.h")
-  Q_PROPERTY(
-      QMediaPlayer* player READ player WRITE setPlayer NOTIFY playerChanged)
+  Q_PROPERTY(QMediaPlayer* player READ player WRITE setPlayer NOTIFY
+                 playerChanged FINAL)
   // The playlists; the one playing is played.
   Q_PROPERTY(PlaylistLibrary* library READ library WRITE setLibrary NOTIFY
-                 libraryChanged)
+                 libraryChanged FINAL)
   // The library's playing playlist; null when none plays.
-  Q_PROPERTY(PlaylistModel* playlist READ playlist NOTIFY playlistChanged)
+  Q_PROPERTY(PlaylistModel* playlist READ playlist NOTIFY playlistChanged FINAL)
   // Where each source was left (the home screen's Continue watching).
-  Q_PROPERTY(PositionBook* positions READ positions CONSTANT)
+  Q_PROPERTY(PositionBook* positions READ positions CONSTANT FINAL)
   // Whether next and previous pick a random entry, in whichever playlist
   // plays (the playback bar's button).
-  Q_PROPERTY(bool shuffle READ shuffle WRITE setShuffle NOTIFY shuffleChanged)
+  Q_PROPERTY(
+      bool shuffle READ shuffle WRITE setShuffle NOTIFY shuffleChanged FINAL)
   Q_PROPERTY(bool fullScreen READ fullScreen WRITE setFullScreen NOTIFY
-                 fullScreenChanged)
-  Q_PROPERTY(bool videoWide READ videoWide NOTIFY videoShapeChanged)
+                 fullScreenChanged FINAL)
+  Q_PROPERTY(bool videoWide READ videoWide NOTIFY videoShapeChanged FINAL)
   // The last video or picture shown was taller than wide; it holds while the
   // next one's shape is still unknown (the bar would jump between two tall
   // videos otherwise), and drops once loaded media shows nothing.
-  Q_PROPERTY(bool videoTall READ videoTall NOTIFY videoShapeChanged)
+  Q_PROPERTY(bool videoTall READ videoTall NOTIFY videoShapeChanged FINAL)
   // The current entry when it is a picture, shown instead of played (the
   // player is then empty); empty otherwise.
-  Q_PROPERTY(QUrl image READ image NOTIFY imageChanged)
+  Q_PROPERTY(QUrl image READ image NOTIFY imageChanged FINAL)
   // Whether that picture moves (an animated GIF, WebP or AVIF).
-  Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY imageChanged)
+  Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY imageChanged FINAL)
   // An SVG: drawn by QtQuick.VectorImage, its animations playing.
-  Q_PROPERTY(bool imageVector READ imageVector NOTIFY imageChanged)
+  Q_PROPERTY(bool imageVector READ imageVector NOTIFY imageChanged FINAL)
   // What is under way before playing (a link being resolved by yt-dlp), for
   // the user; empty when nothing is.
-  Q_PROPERTY(QString status READ status NOTIFY statusChanged)
+  Q_PROPERTY(QString status READ status NOTIFY statusChanged FINAL)
   // The current entry when it is a page link (YouTube…), for "download what
   // plays", and its name; empty otherwise.
-  Q_PROPERTY(QUrl currentLink READ currentLink NOTIFY currentLinkChanged)
-  Q_PROPERTY(
-      QString currentLinkName READ currentLinkName NOTIFY currentLinkChanged)
+  Q_PROPERTY(QUrl currentLink READ currentLink NOTIFY currentLinkChanged FINAL)
+  Q_PROPERTY(QString currentLinkName READ currentLinkName NOTIFY
+                 currentLinkChanged FINAL)
   // What repeats: nothing, the current entry (the player loops it) or the
   // whole playlist (it wraps around). The playback bar's loop button and the
   // playlist's header cycle it.
-  Q_PROPERTY(LoopMode loopMode READ loopMode NOTIFY loopModeChanged)
+  Q_PROPERTY(LoopMode loopMode READ loopMode NOTIFY loopModeChanged FINAL)
   // The conversions: what to ask when a heavy video opens, and the copies
   // that play in place of their originals.
   Q_PROPERTY(ReduceManager* reducer READ reducer WRITE setReducer NOTIFY
-                 reducerChanged)
+                 reducerChanged FINAL)
 
  public:
   // Not kLoopOff: QML only reaches enum values that start with a capital.

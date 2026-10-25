@@ -20,10 +20,10 @@ class SeekPreview : public QObject {
   Q_OBJECT
   QML_ELEMENT
   // The media on the player.
-  Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged)
+  Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged FINAL)
   // The frame for the time last asked for (a JPEG file); empty while there is
   // none.
-  Q_PROPERTY(QUrl frame READ frame NOTIFY frameChanged)
+  Q_PROPERTY(QUrl frame READ frame NOTIFY frameChanged FINAL)
 
  public:
   explicit SeekPreview(QObject* parent = nullptr);

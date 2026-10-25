@@ -42,29 +42,30 @@ class TileRow;
 class TileLayout : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(
-      QAbstractItemModel* model READ model WRITE setModel NOTIFY modelChanged)
-  Q_PROPERTY(qreal width READ width WRITE setWidth NOTIFY layoutChanged)
+  Q_PROPERTY(QAbstractItemModel* model READ model WRITE setModel NOTIFY
+                 modelChanged FINAL)
+  Q_PROPERTY(qreal width READ width WRITE setWidth NOTIFY layoutChanged FINAL)
   // Justified rows' height in Masonry; Double scales it.
-  Q_PROPERTY(
-      qreal rowHeight READ rowHeight WRITE setRowHeight NOTIFY layoutChanged)
-  Q_PROPERTY(qreal gap READ gap WRITE setGap NOTIFY layoutChanged)
+  Q_PROPERTY(qreal rowHeight READ rowHeight WRITE setRowHeight NOTIFY
+                 layoutChanged FINAL)
+  Q_PROPERTY(qreal gap READ gap WRITE setGap NOTIFY layoutChanged FINAL)
   // Masonry shows one frame per row across the width (portrait).
-  Q_PROPERTY(bool feed READ feed WRITE setFeed NOTIFY layoutChanged)
+  Q_PROPERTY(bool feed READ feed WRITE setFeed NOTIFY layoutChanged FINAL)
   // A feed frame's tallest height.
   Q_PROPERTY(qreal feedMaxHeight READ feedMaxHeight WRITE setFeedMaxHeight
-                 NOTIFY layoutChanged)
+                 NOTIFY layoutChanged FINAL)
   // How far each folder level moves its files in (the file browser).
-  Q_PROPERTY(qreal indent READ indent WRITE setIndent NOTIFY layoutChanged)
-  Q_PROPERTY(ViewMode mode READ mode WRITE setMode NOTIFY modeChanged)
+  Q_PROPERTY(
+      qreal indent READ indent WRITE setIndent NOTIFY layoutChanged FINAL)
+  Q_PROPERTY(ViewMode mode READ mode WRITE setMode NOTIFY modeChanged FINAL)
   // Off while its drawer is closed (2026-10-18): no rows at all, so the
   // closed drawers hold no delegates and no pictures, and a rotation or full
   // screen (a new width) relays nothing out; on again, laid out at once.
-  Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+  Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged FINAL)
   // Where the mode is kept for the next run (QSettings "views/<key>"); none
   // when empty.
   Q_PROPERTY(QString settingsKey READ settingsKey WRITE setSettingsKey NOTIFY
-                 modeChanged)
+                 modeChanged FINAL)
 
  public:
   // Not kMasonry: QML only reaches enum values that start with a capital.

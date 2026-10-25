@@ -25,12 +25,13 @@
 class PlaylistLibrary : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(int count READ count NOTIFY countChanged)
-  Q_PROPERTY(PlaylistModel* shown READ shown NOTIFY shownChanged)
-  Q_PROPERTY(int shownIndex READ shownIndex NOTIFY shownIndexChanged)
+  Q_PROPERTY(int count READ count NOTIFY countChanged FINAL)
+  Q_PROPERTY(PlaylistModel* shown READ shown NOTIFY shownChanged FINAL)
+  Q_PROPERTY(int shownIndex READ shownIndex NOTIFY shownIndexChanged FINAL)
   // Null once the playlist that played was closed, until another plays.
-  Q_PROPERTY(PlaylistModel* playing READ playing NOTIFY playingChanged)
-  Q_PROPERTY(int playingIndex READ playingIndex NOTIFY playingIndexChanged)
+  Q_PROPERTY(PlaylistModel* playing READ playing NOTIFY playingChanged FINAL)
+  Q_PROPERTY(
+      int playingIndex READ playingIndex NOTIFY playingIndexChanged FINAL)
 
  public:
   enum Role {

@@ -25,16 +25,16 @@
 class MediaInfo : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(
-      QMediaPlayer* player READ player WRITE setPlayer NOTIFY playerChanged)
-  Q_PROPERTY(
-      QQuickWindow* window READ window WRITE setWindow NOTIFY windowChanged)
-  Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged)
+  Q_PROPERTY(QMediaPlayer* player READ player WRITE setPlayer NOTIFY
+                 playerChanged FINAL)
+  Q_PROPERTY(QQuickWindow* window READ window WRITE setWindow NOTIFY
+                 windowChanged FINAL)
+  Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged FINAL)
   // The picture on show in the video's place (PlayerSession::image), if any:
   // its sections instead of the player's (imageSections).
-  Q_PROPERTY(QUrl image READ image WRITE setImage NOTIFY imageChanged)
+  Q_PROPERTY(QUrl image READ image WRITE setImage NOTIFY imageChanged FINAL)
   Q_PROPERTY(bool imageAnimated READ imageAnimated WRITE setImageAnimated NOTIFY
-                 imageChanged)
+                 imageChanged FINAL)
 
  public:
   explicit MediaInfo(QObject* parent = nullptr);

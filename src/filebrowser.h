@@ -46,25 +46,26 @@
 class FileBrowser : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(QString folderName READ folderName NOTIFY folderChanged)
+  Q_PROPERTY(QString folderName READ folderName NOTIFY folderChanged FINAL)
   // A file URL, or a content:// tree document.
-  Q_PROPERTY(QUrl folderUrl READ folderUrl NOTIFY folderChanged)
-  Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY folderChanged)
+  Q_PROPERTY(QUrl folderUrl READ folderUrl NOTIFY folderChanged FINAL)
+  Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY folderChanged FINAL)
   // [{name, url}]: the storage and its usual folders that exist, and Termux.
-  Q_PROPERTY(QVariantList places READ places CONSTANT)
+  Q_PROPERTY(QVariantList places READ places CONSTANT FINAL)
   // The place the folder on show is in (an index of places), or -1.
-  Q_PROPERTY(int place READ place NOTIFY folderChanged)
+  Q_PROPERTY(int place READ place NOTIFY folderChanged FINAL)
   // Whether the folder on show can be listed (see the class comment).
-  Q_PROPERTY(bool hasAccess READ hasAccess NOTIFY hasAccessChanged)
+  Q_PROPERTY(bool hasAccess READ hasAccess NOTIFY hasAccessChanged FINAL)
   // The folder on show is being listed.
-  Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+  Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
   // Only the files whose name holds this (any case); folders all stay, so
   // the search goes on inside them.
-  Q_PROPERTY(QString search READ search WRITE setSearch NOTIFY searchChanged)
+  Q_PROPERTY(
+      QString search READ search WRITE setSearch NOTIFY searchChanged FINAL)
   // Whether hidden files and folders (".name", what "Hide" makes) show;
   // kept for the next run.
   Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY
-                 showHiddenChanged)
+                 showHiddenChanged FINAL)
 
  public:
   enum Role {
@@ -127,8 +128,9 @@ class FileBrowser : public QAbstractListModel {
   Q_INVOKABLE void refresh();
   Q_INVOKABLE void requestAccess();
   // Folders first, then files by name, date (modified), size or type, or
-  // scrambled; kept for the next run.
-  Q_INVOKABLE void sortBy(SortKey key, bool ascending);
+  // scrambled; kept for the next run. The enum named with its class: QML's
+  // compiler resolves the signature as written.
+  Q_INVOKABLE void sortBy(FileBrowser::SortKey key, bool ascending);
   // A file or folder was renamed or deleted (FileActions): if it is the
   // folder on show or one it is in, the browser follows it, or goes up to
   // the nearest folder left; the listings are made again.

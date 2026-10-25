@@ -27,21 +27,21 @@ class ScenePreview : public QObject {
   Q_OBJECT
   QML_ELEMENT
   // The video being previewed; empty when none.
-  Q_PROPERTY(QUrl source READ source NOTIFY sourceChanged)
+  Q_PROPERTY(QUrl source READ source NOTIFY sourceChanged FINAL)
   // The scene on show (a JPEG file); empty until the first is ready.
-  Q_PROPERTY(QUrl frame READ frame NOTIFY frameChanged)
+  Q_PROPERTY(QUrl frame READ frame NOTIFY frameChanged FINAL)
   // Its place in the video, from 0 to 1.
-  Q_PROPERTY(qreal position READ position NOTIFY frameChanged)
+  Q_PROPERTY(qreal position READ position NOTIFY frameChanged FINAL)
   // "01:23 / 04:56".
-  Q_PROPERTY(QString time READ time NOTIFY frameChanged)
+  Q_PROPERTY(QString time READ time NOTIFY frameChanged FINAL)
   // The preview plays the video itself (Preferences::holdPreview, Play):
   // QML puts a muted player over the thumbnail, decoded by MediaCodec and
   // drawn straight from its texture (OpenGL ES), instead of the scenes.
-  Q_PROPERTY(bool playing READ playing NOTIFY sourceChanged)
+  Q_PROPERTY(bool playing READ playing NOTIFY sourceChanged FINAL)
   // Main.qml's: whether the main video plays (then a hold shows the scenes,
   // leaving the hardware decoder to it).
   Q_PROPERTY(bool mainPlaying READ mainPlaying WRITE setMainPlaying NOTIFY
-                 mainPlayingChanged)
+                 mainPlayingChanged FINAL)
 
  public:
   explicit ScenePreview(QObject* parent = nullptr);

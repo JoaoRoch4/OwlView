@@ -26,25 +26,25 @@ class Preferences : public QObject {
   QML_ELEMENT
   QML_SINGLETON
   // At start the playlist comes back, paused at its position.
-  Q_PROPERTY(bool resume READ resume WRITE setResume NOTIFY resumeChanged)
+  Q_PROPERTY(bool resume READ resume WRITE setResume NOTIFY resumeChanged FINAL)
   // A playing video keeps the screen on (paused, it sleeps as usual).
   Q_PROPERTY(bool keepScreenOn READ keepScreenOn WRITE setKeepScreenOn NOTIFY
-                 keepScreenOnChanged)
+                 keepScreenOnChanged FINAL)
   // How long a hold opens the item menu: 0.4, 0.6 or 1.0 s only.
   Q_PROPERTY(double holdSeconds READ holdSeconds WRITE setHoldSeconds NOTIFY
-                 holdSecondsChanged)
+                 holdSecondsChanged FINAL)
   // A video past 1080p60 that opens (or was downloaded) offers a 1080p copy.
   Q_PROPERTY(bool offerReduce READ offerReduce WRITE setOfferReduce NOTIFY
-                 offerReduceChanged)
+                 offerReduceChanged FINAL)
   Q_PROPERTY(ReduceDestination reduceDestination READ reduceDestination WRITE
-                 setReduceDestination NOTIFY reduceDestinationChanged)
+                 setReduceDestination NOTIFY reduceDestinationChanged FINAL)
   // What holding a video's picture shows: its scenes one after another, or
   // the video itself, muted, decoded and drawn on the GPU (2026-10-24).
   Q_PROPERTY(HoldPreview holdPreview READ holdPreview WRITE setHoldPreview
-                 NOTIFY holdPreviewChanged)
+                 NOTIFY holdPreviewChanged FINAL)
   // "en" or "pt_BR"; only kept until the translation comes (TODO.md).
-  Q_PROPERTY(
-      QString language READ language WRITE setLanguage NOTIFY languageChanged)
+  Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY
+                 languageChanged FINAL)
 
  public:
   // Where a 1080p copy goes; the numbers are saved.

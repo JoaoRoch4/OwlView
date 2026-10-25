@@ -43,15 +43,15 @@ class ReduceManager : public QAbstractListModel {
   QML_ELEMENT
   // Moves and reloads what plays when a copy is ready.
   Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY
-                 sessionChanged)
+                 sessionChanged FINAL)
   // The conversions waiting or in progress.
-  Q_PROPERTY(int active READ active NOTIFY countsChanged)
+  Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
   // Whether any is over (done, failed or cancelled), to clear.
-  Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged)
+  Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged FINAL)
   // Android only: MediaCodec's encoder.
-  Q_PROPERTY(bool available READ available CONSTANT)
+  Q_PROPERTY(bool available READ available CONSTANT FINAL)
   // The own folder's name for the user ("Movies/Reduzidos").
-  Q_PROPERTY(QString folderName READ folderName CONSTANT)
+  Q_PROPERTY(QString folderName READ folderName CONSTANT FINAL)
 
  public:
   enum Role {
@@ -89,7 +89,8 @@ class ReduceManager : public QAbstractListModel {
   QString folderName() const;
 
   // Queues source (a local file or content:// URI) for destination.
-  Q_INVOKABLE void reduce(const QUrl& source, Destination destination);
+  Q_INVOKABLE void reduce(const QUrl& source,
+                          ReduceManager::Destination destination);
   // The user plays source as it is: not asked again.
   Q_INVOKABLE void decline(const QUrl& source);
   // Stops a conversion waiting or in progress; its partial file goes.

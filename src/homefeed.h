@@ -44,18 +44,19 @@ class HomeFeed : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(PlaylistLibrary* library READ library WRITE setLibrary NOTIFY
-                 libraryChanged)
+                 libraryChanged FINAL)
   Q_PROPERTY(PositionBook* positions READ positions WRITE setPositions NOTIFY
-                 positionsChanged)
+                 positionsChanged FINAL)
+  Q_PROPERTY(QVariantList continueWatching READ continueWatching NOTIFY
+                 feedChanged FINAL)
   Q_PROPERTY(
-      QVariantList continueWatching READ continueWatching NOTIFY feedChanged)
-  Q_PROPERTY(QVariantList recentlyAdded READ recentlyAdded NOTIFY feedChanged)
-  Q_PROPERTY(QVariantList recommended READ recommended NOTIFY feedChanged)
-  Q_PROPERTY(QVariantList folders READ folders NOTIFY feedChanged)
-  Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged)
+      QVariantList recentlyAdded READ recentlyAdded NOTIFY feedChanged FINAL)
+  Q_PROPERTY(QVariantList recommended READ recommended NOTIFY feedChanged FINAL)
+  Q_PROPERTY(QVariantList folders READ folders NOTIFY feedChanged FINAL)
+  Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged FINAL)
   // While the home screen shows: refresh() as it opens, and again each time
   // the app comes back to the screen (files added meanwhile).
-  Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
+  Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged FINAL)
 
  public:
   // With the index main() made (MediaIndex::instance()), if any.

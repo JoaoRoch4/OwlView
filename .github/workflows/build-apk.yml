@@ -17,6 +17,10 @@ on:
         description: 'Also apply the mechanical clang-tidy fixes and upload them as a patch'
         type: boolean
         default: false
+      lint_only:
+        description: 'Only lint the QML (configure and all_qmllint, a few minutes), failing on a warning; no APK'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -143,9 +147,11 @@ jobs:
         run: cmake --preset android-ci-max
 
       - name: Build the APK (C++, QML, androiddeployqt, Gradle)
+        if: ${{ !inputs.lint_only }}
         run: cmake --build --preset android-ci-max
 
       - name: The unsigned APK, for ./buildApk.py --cloud
+        if: ${{ !inputs.lint_only }}
         uses: actions/upload-artifact@v7
         with:
           name: MediaPlayerApp-unsigned
@@ -153,19 +159,23 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      # The QML checked as on the phone (.qmllint.ini: MaxWarnings=0, so any
-      # warning fails), with the host Qt's qmllint; after the upload, and not
-      # failing the run, so a warning doesn't cost the APK (buildApk.py
-      # --cloud only takes a successful run): read this step's log.
+      # The QML checked as on the phone (.qmllint.ini: MaxWarnings=0 and the
+      # compiler category on, so any warning fails, an untyped binding too),
+      # with the host Qt's qmllint; every module (-k 0), after the upload. It
+      # needs only the type registrations, not the build. In a full run it
+      # doesn't fail the run, so a warning doesn't cost the APK (buildApk.py
+      # --cloud only takes a successful run): read this step's log. With
+      # lint_only it is the run.
       - name: qmllint
-        continue-on-error: true
-        run: cmake --build build-ci --target all_qmllint
+        continue-on-error: ${{ !inputs.lint_only }}
+        run: cmake --build build-ci --target all_qmllint -- -k 0
 
       # clang-tidy on src/ (.clang-tidy), from PyPI at the version nearest the
       # phone's (Termux's 21.1.8), without the PCH, which only the NDK's clang
       # loads. Like qmllint, it doesn't fail the run: the log ends with a count
       # of the findings per check.
       - name: clang-tidy
+        if: ${{ !inputs.lint_only }}
         continue-on-error: true
         run: |
           python3 -m venv "$RUNNER_TEMP/tidy"

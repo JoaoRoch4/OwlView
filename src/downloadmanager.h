@@ -36,15 +36,15 @@ class DownloadManager : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
   // Where the files go, and its name for the user.
-  Q_PROPERTY(QUrl folder READ folder CONSTANT)
-  Q_PROPERTY(QString folderName READ folderName CONSTANT)
+  Q_PROPERTY(QUrl folder READ folder CONSTANT FINAL)
+  Q_PROPERTY(QString folderName READ folderName CONSTANT FINAL)
   // The downloads waiting or in progress.
-  Q_PROPERTY(int active READ active NOTIFY countsChanged)
+  Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
   // Whether any is over (done, failed or cancelled), to clear.
-  Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged)
+  Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged FINAL)
   // For the downloads to come; kept for the next run.
   Q_PROPERTY(
-      Quality quality READ quality WRITE setQuality NOTIFY qualityChanged)
+      Quality quality READ quality WRITE setQuality NOTIFY qualityChanged FINAL)
 
  public:
   enum Role {

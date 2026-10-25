@@ -24,16 +24,17 @@
 class PlaylistModel : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(int count READ count NOTIFY countChanged)
+  Q_PROPERTY(int count READ count NOTIFY countChanged FINAL)
   // "Playlist 1", or the name the user gave it.
-  Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged)
+  Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged FINAL)
   Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY
-                 currentIndexChanged)
+                 currentIndexChanged FINAL)
   // PlayerSession's shuffle, handed to the playlist that plays.
-  Q_PROPERTY(bool shuffle READ shuffle WRITE setShuffle NOTIFY shuffleChanged)
+  Q_PROPERTY(
+      bool shuffle READ shuffle WRITE setShuffle NOTIFY shuffleChanged FINAL)
   // Whether the end of the list wraps to its start (PlayerSession's loop
   // mode sets it).
-  Q_PROPERTY(bool loop READ loop WRITE setLoop NOTIFY loopChanged)
+  Q_PROPERTY(bool loop READ loop WRITE setLoop NOTIFY loopChanged FINAL)
 
  public:
   enum Role {
@@ -92,7 +93,8 @@ class PlaylistModel : public QAbstractListModel {
   // can't be known (a link's size) goes last.
   enum SortKey { ByName, ByDuration, ByDate, BySize, ByType, ByFolder };
   Q_ENUM(SortKey)
-  Q_INVOKABLE void sort(SortKey key, bool ascending);
+  // Named with its class, for QML's compiler (as FileBrowser::sortBy).
+  Q_INVOKABLE void sort(PlaylistModel::SortKey key, bool ascending);
   // A random order, once (unlike shuffle, which picks what plays next).
   Q_INVOKABLE void shuffleOrder();
   // The list upside down.

@@ -29,15 +29,16 @@ class FileActions : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY
-                 sessionChanged)
+                 sessionChanged FINAL)
   // For "Download" on a link.
   Q_PROPERTY(DownloadManager* downloads READ downloads WRITE setDownloads NOTIFY
-                 downloadsChanged)
+                 downloadsChanged FINAL)
   // Something was copied or cut, to paste; and what, for the user.
-  Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged)
-  Q_PROPERTY(QString clipboardText READ clipboardText NOTIFY clipboardChanged)
+  Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged FINAL)
+  Q_PROPERTY(
+      QString clipboardText READ clipboardText NOTIFY clipboardChanged FINAL)
   // A paste is copying.
-  Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+  Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
 
  public:
   explicit FileActions(QObject* parent = nullptr);

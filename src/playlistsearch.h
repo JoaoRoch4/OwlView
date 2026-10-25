@@ -23,8 +23,8 @@ class PlaylistSearch : public QSortFilterProxyModel {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(PlaylistModel* playlist READ playlist WRITE setPlaylist NOTIFY
-                 playlistChanged)
-  Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged)
+                 playlistChanged FINAL)
+  Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged FINAL)
 
  public:
   enum Role { kPlaylistRowRole = Qt::UserRole + 100 };
