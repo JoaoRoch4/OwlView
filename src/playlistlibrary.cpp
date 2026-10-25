@@ -180,6 +180,13 @@ bool PlaylistLibrary::close(int row) {
   return true;
 }
 
+bool PlaylistLibrary::rename(int row, const QString& name) {
+  const QString title = name.trimmed();
+  if (row < 0 || row >= count() || title.isEmpty()) return false;
+  models_.at(row)->setTitle(title);  // Saved, and the row's name follows.
+  return true;
+}
+
 void PlaylistLibrary::show(int row) {
   if (row < 0 || row >= count() || row == shown_) return;
   shown_ = row;

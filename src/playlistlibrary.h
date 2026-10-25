@@ -61,6 +61,9 @@ class PlaylistLibrary : public QAbstractListModel {
   // the one that plays leaves nothing playing; the drawer shows the one that
   // took its place.
   Q_INVOKABLE bool close(int row);
+  // Names the playlist at row (trimmed); false for a blank name or no such
+  // row.
+  Q_INVOKABLE bool rename(int row, const QString& name);
   Q_INVOKABLE void show(int row);
   // -1: nothing plays.
   Q_INVOKABLE void setPlaying(int row);

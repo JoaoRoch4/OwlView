@@ -108,6 +108,15 @@ class TestPlaylistLibrary : public QObject {
     QCOMPARE(library.at(row)->title(), QStringLiteral("Playlist 2"));
   }
 
+  void renameTrimsAndRefusesBlank() {
+    PlaylistLibrary library;
+    QVERIFY(library.rename(0, QStringLiteral("  Anime  ")));
+    QCOMPARE(library.at(0)->title(), QStringLiteral("Anime"));
+    QVERIFY(!library.rename(0, QStringLiteral("   ")));
+    QCOMPARE(library.at(0)->title(), QStringLiteral("Anime"));
+    QVERIFY(!library.rename(5, QStringLiteral("Music")));
+  }
+
   void closeRefusesTheLastOne() {
     PlaylistLibrary library;
     QVERIFY(!library.close(0));

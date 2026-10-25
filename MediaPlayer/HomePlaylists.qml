@@ -204,11 +204,7 @@ ListView {
         id: rename
 
         name: menu.name
-        onRenamed: (name) => {
-            const playlist = root.library.at(menu.row)
-            if (playlist)
-                playlist.title = name.trim()
-        }
+        onRenamed: (name) => root.library.rename(menu.row, name)
     }
 
     ConfirmDialog {
