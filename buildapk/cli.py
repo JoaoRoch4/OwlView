@@ -6,6 +6,9 @@ import argparse
 
 from .checks import CHECK_JOBS
 from .common import MAX_JOBS, MIN_JOBS
+from .targets import (
+    APK, APK_DEBUG, APK_MAX, CLOUD, TERMUX, TERMUX_MAX, TERMUX_PREVIEW, Target,
+)
 
 
 USAGE = """\
@@ -159,3 +162,64 @@ install, open
     # The container's run log, which the native re-run goes on writing.
     flag("--run-log", help=argparse.SUPPRESS)
     return parser
+
+
+class CommandLine:
+    """The arguments, checked against each other, and the target they
+    name."""
+
+    def __init__(self, argv: list[str] | None = None) -> None:
+        self.parser = make_parser()
+        self.args = self.parser.parse_args(argv)
+
+    def error(self, message: str) -> None:
+        self.parser.error(message)  # Exits with 2.
+
+    def check(self) -> None:
+        """Stops (exit 2) on options that don't go together."""
+        args = self.args
+        args.termux = args.termux or args.preview
+        outputs = args.ast or args.ir or args.asm
+        # The cloud always builds with maximum optimization (android-ci-max).
+        if args.cloud and (args.termux or args.clean or args.check_only):
+            self.error("--cloud builds the APK on GitHub: not with --termux, "
+                       "--preview, --clean or --check-only")
+        if args.termux and (args.no_install or args.port or args.verbose):
+            self.error("--no-install, --port and --verbose are for the APK, "
+                       "not --termux (no Gradle there)")
+        if args.cloud and (outputs or args.doc or args.check):
+            self.error("--check, --ast, --ir, --asm and --doc need a build "
+                       "here, not --cloud (its own qmllint and clang-tidy run "
+                       "there)")
+        if args.only and not (args.check_only or outputs):
+            self.error("--only narrows the outputs (--ast, --ir, --asm), and "
+                       "with --check-only the checks: alone it would do "
+                       "nothing")
+        if args.check_only and args.clean:
+            self.error("--check-only checks the build dir as it is: not "
+                       "--clean")
+        if args.check_only and args.no_check and not (outputs or args.doc):
+            self.error("--check-only --no-check without --ast, --ir, --asm "
+                       "or --doc has nothing to do")
+        if args.jobs is not None and args.jobs < 1:
+            self.error("--jobs takes 1 or more")
+        if args.debuggable and (args.termux or args.cloud or
+                                args.max_optimization):
+            self.error("--debuggable is the APK's Debug build here: not with "
+                       "--termux, --preview, --cloud or --max-optimization")
+        if args.background and args.log:
+            self.error("--background gives the terminal back: nothing would "
+                       "follow --log there")
+
+    def target(self) -> Target:
+        """The preset the arguments name."""
+        args = self.args
+        if args.cloud:
+            return CLOUD
+        if args.preview:
+            return TERMUX_PREVIEW
+        if args.termux:
+            return TERMUX_MAX if args.max_optimization else TERMUX
+        if args.debuggable:
+            return APK_DEBUG
+        return APK_MAX if args.max_optimization else APK

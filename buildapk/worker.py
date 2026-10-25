@@ -1,0 +1,178 @@
+"""The worker: the run itself, in native Termux, writing only its log."""
+
+from __future__ import annotations
+
+import argparse
+import os
+import signal
+import sys
+import time
+from pathlib import Path
+
+from .boost import Boost
+from .checks import CheckOptions, Lint
+from .cmakebuild import CMakeBuild
+from .common import JDK, PREFIX, TERMUX_HOME, Failure, step
+from .gradle import VERBOSE_GRADLE, Gradle
+from .phone import ALERTS, Adb, Battery, Phone, Rish
+from .runlog import RunLog
+from .signing import Signer
+from .targets import PREVIEW_LOG, TERMUX_LOG, Target
+from .x11 import TermuxX11
+
+
+def detach_from_terminal() -> None:
+    """The worker off the terminal of `native`'s tmux pane: its stdin,
+    stdout and stderr to /dev/null (it writes to the run's log alone) and a
+    session of its own. In a process group of its own on that terminal it
+    was a background job of it, and the first child that touched it (rish,
+    2026-10-25) was stopped for good by SIGTTIN; the run stood still for 24
+    minutes. Still its own process group: a SIGTERM to it stops ninja and the
+    compilers too.
+
+    Started by a front in Termux (Popen's start_new_session) it already
+    leads a session of its own, where setsid() and setpgrp() both fail with
+    EPERM: until 2026-10-25 that OSError ended every run started natively
+    before it wrote a line."""
+    devnull = os.open(os.devnull, os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(devnull, fd)
+    os.close(devnull)
+    if os.getsid(0) == os.getpid():
+        return  # Its own session and group already.
+    try:
+        os.setsid()
+    except OSError:  # A group leader: off the terminal's stdio anyway.
+        try:
+            os.setpgrp()
+        except OSError:
+            pass
+
+
+class Worker:
+    """The run in native Termux (buildApk.py … --native-rerun --run-log
+    <log>): the boost, the build's steps, the checks when asked, then the
+    install. Its log is the run's; the front follows it."""
+
+    def __init__(self, args: argparse.Namespace, target: Target,
+                 run_log: Path) -> None:
+        self.args = args
+        self.target = target
+        self.run_log = run_log
+        self.pid_file = run_log.with_suffix(".pid")
+
+    @staticmethod
+    def interrupted(_signum: int, _frame: object) -> None:
+        """A SIGTERM to the worker: out through the steps' cleanup
+        (unboost)."""
+        raise KeyboardInterrupt
+
+    def environment(self) -> None:
+        """Termux's PATH, rish, and the JDK Gradle runs on."""
+        # A job started by `native` has the container's PATH, which natively
+        # misses Termux's own folders.
+        os.environ["PATH"] = os.pathsep.join(
+            [f"{TERMUX_HOME}/.local/bin", f"{TERMUX_HOME}/rish",
+             f"{PREFIX}/bin", "/system/bin", os.environ.get("PATH", "")])
+        os.environ.setdefault("RISH_APPLICATION_ID", "com.termux")
+        if (JDK / "bin/java").exists():
+            os.environ["JAVA_HOME"] = str(JDK)
+            os.environ["PATH"] = f"{JDK}/bin{os.pathsep}{os.environ['PATH']}"
+        else:
+            print(f"buildApk: no {JDK} (pkg install openjdk-25): Gradle runs "
+                  "on Termux's default java", file=sys.stderr)
+        if self.args.verbose:
+            os.environ["GRADLE_OPTS"] = " ".join(
+                [os.environ.get("GRADLE_OPTS", ""), *VERBOSE_GRADLE]).strip()
+
+    def run(self) -> int:
+        """The worker's run; its exit code."""
+        # Its own process group, so stopping it stops ninja and the
+        # compilers too, and a SIGTERM still undoes the boost on the way out.
+        detach_from_terminal()
+        signal.signal(signal.SIGTERM, self.interrupted)
+        self.environment()
+        self.pid_file.write_text(f"{os.getpid()}\n")
+        start = time.monotonic()
+        try:
+            self.steps()
+        except Failure as failure:
+            print(f"\nbuildApk: {failure}", file=sys.stderr)
+            return 1
+        except KeyboardInterrupt:
+            print("\nbuildApk: interrupted", file=sys.stderr)
+            return 130
+        finally:
+            self.pid_file.unlink(missing_ok=True)
+        print(f"\nDone in {time.monotonic() - start:.0f} s.")
+        return 0
+
+    def steps(self) -> None:
+        """What the arguments ask, in order."""
+        args, target = self.args, self.target
+        if args.unfreeze:
+            Boost.restore_leftover(Phone.shell())
+            return
+        if args.cloud:
+            # Built and downloaded on the container's side (cloud_build).
+            if not target.unsigned_apk.exists():
+                raise Failure("no cloud APK: run it from the container, "
+                              "where gh is")
+            self.install_and_open()
+            return
+        Battery.check(args.force)
+        if args.check_only:
+            # Boosted too: the checks compile every file again.
+            with Boost(not args.no_boost):
+                self.lint()
+            return
+        cmake = CMakeBuild(target)
+        with Boost(not args.no_boost):
+            cmake.clean(args.clean)
+            cmake.vcpkg_install()
+            cmake.configure()
+            if target.uses_gradle:
+                Gradle(target).report(args.verbose)
+            cmake.build(args.jobs)
+            if args.verbose and target.uses_gradle:
+                Gradle(target).maven_tree()
+            # Still boosted: the checks compile every file again.
+            self.lint()
+        if args.termux:
+            if not args.no_run:
+                TermuxX11.open(args.preview)
+                if args.log and not args.native_rerun:
+                    RunLog.follow(PREVIEW_LOG if args.preview else TERMUX_LOG)
+        else:
+            self.install_and_open()
+
+    def lint(self) -> None:
+        """The checks and outputs asked, with the memory Gradle's idle
+        daemon held."""
+        if self.target.uses_gradle and CheckOptions(self.args).on:
+            Gradle(self.target).stop()
+        Lint(self.args, self.target).run()
+
+    def install_and_open(self) -> None:
+        """The APK's steps after the build: sign, install, open, log."""
+        args, target = self.args, self.target
+        Signer(target).sign()
+        if args.no_install:
+            return
+        serial = Adb.serial(args.port, prompt=not args.native_rerun)
+        if serial is None and not Rish.works():
+            # Not Android's installer: it calls Play Protect.
+            ALERTS.no_access("O APK está pronto, mas não dá para instalar.")
+            raise Failure(
+                "no adb and no Shizuku to install with. Start Shizuku "
+                "(then `native --adb` finds the wireless debugging port by "
+                "itself) and run again: what is built stays built")
+        phone = Phone(serial)
+        phone.install(target.signed_apk)
+        if not args.no_run:
+            with step("open"):
+                if not phone.open():
+                    raise Failure("could not open the app")
+        # The front follows it, once the worker is over (see Front).
+        if args.log and not args.native_rerun:
+            phone.follow_log()

@@ -19,13 +19,12 @@ from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
-from buildapk import cloud, runner
-from buildapk import checks
-from buildapk.checks import Job, Sources, check_jobs
+from buildapk import cloud, runner, stop
+from buildapk.checks import Job, Sources, ToolRunner, check_jobs, cpp
 from buildapk.cli import make_parser
 from buildapk.common import worker_command
-from buildapk.java import gradle_properties
-from buildapk.targets import APK, APK_DEBUG, APK_MAX, preset
+from buildapk.gradle import Gradle
+from buildapk.targets import APK, APK_DEBUG, APK_MAX
 
 
 class CommandLineTest(unittest.TestCase):
@@ -75,7 +74,7 @@ class WatchTest(unittest.TestCase):
 
         with mock.patch.object(cloud, "stream", fake), \
                 mock.patch("builtins.print") as printed:
-            self.assertEqual(cloud.watch_run("1"), 1)
+            self.assertEqual(cloud.CloudBuild.watch("1"), 1)
         steps = [str(call.args[0]) for call in printed.call_args_list
                  if " ✓ " in str(call.args[0]) or " X " in str(call.args[0])]
         self.assertEqual(len(steps), 2)  # Set up job ✓, Build X: once each.
@@ -113,7 +112,7 @@ class DetachTest(unittest.TestCase):
     """The worker leaving the terminal, as each front starts it."""
 
     def detach_in_child(self, new_session: bool) -> int:
-        code = ("from buildapk.runner import detach_from_terminal\n"
+        code = ("from buildapk.worker import detach_from_terminal\n"
                 "detach_from_terminal()\n")
         return subprocess.run([sys.executable, "-c", code],
                               cwd=Path(__file__).resolve().parents[2],
@@ -140,7 +139,7 @@ class StopTest(unittest.TestCase):
                                 start_new_session=True)
 
     def kill(self, pid: int) -> int:
-        return subprocess.run([sys.executable, "-c", runner.KILL_GROUP,
+        return subprocess.run([sys.executable, "-c", stop.KILL_GROUP,
                                str(pid)], check=False).returncode
 
     def test_a_worker_and_its_group(self) -> None:
@@ -182,7 +181,7 @@ class VariantTest(unittest.TestCase):
         cwd = os.getcwd()
         os.chdir(Path(__file__).resolve().parents[2])
         try:
-            cache = preset(APK_DEBUG)["cacheVariables"]
+            cache = APK_DEBUG.configure_preset()["cacheVariables"]
         finally:
             os.chdir(cwd)
         self.assertEqual(cache["CMAKE_BUILD_TYPE"], "Debug")
@@ -199,7 +198,7 @@ class CheckJobsTest(unittest.TestCase):
     def test_files_at_once_by_free_memory(self) -> None:
         for free, jobs in ((0, 1), (1199, 1), (1900, 2), (2100, 2),
                            (9000, 3)):
-            with mock.patch.object(checks, "available_mb", return_value=free):
+            with mock.patch.object(cpp, "available_mb", return_value=free):
                 self.assertEqual(check_jobs(), jobs, free)
 
     def test_results_kept_as_they_come(self) -> None:
@@ -217,19 +216,21 @@ class CheckJobsTest(unittest.TestCase):
                 for name in ("a", "b")]))
             calls: list[str] = []
 
-            def run_job(job: Job, _scratch: str) -> tuple[int, str]:
-                calls.append(job.path)
-                if len(calls) > 1:
-                    raise KeyboardInterrupt  # Killed at the second file.
-                return 0, ""
+            class Killed(ToolRunner):  # Killed at the second file.
+                def run(self, job: Job, scratch: str) -> tuple[int, str]:
+                    calls.append(job.path)
+                    if len(calls) > 1:
+                        raise KeyboardInterrupt
+                    return 0, ""
 
             cwd = os.getcwd()
             os.chdir(root)
             try:
-                with mock.patch.object(checks, "run_job", run_job), \
+                # A runner of its own: the stop it gets stays with it.
+                with mock.patch.object(cpp, "TOOLS", Killed()), \
                         self.assertRaises(KeyboardInterrupt):
-                    checks.cpp_checks(Path("build"), False, ["ast"], 1, [],
-                                      False)
+                    cpp.CppChecks(Path("build"), False, ["ast"], [],
+                                  False).run(1)
                 state = json.loads((build / "lint/state.json").read_text())
             finally:
                 os.chdir(cwd)
@@ -261,10 +262,10 @@ class GradlePropertiesTest(unittest.TestCase):
             path = Path(folder, "gradle.properties")
             path.write_text("# a comment\n! another\n\norg.gradle.jvmargs="
                             "-Xmx1536m -Dx=y\n  android.useAndroidX = true\n")
-            self.assertEqual(gradle_properties(path), {
+            self.assertEqual(Gradle.properties(path), {
                 "org.gradle.jvmargs": "-Xmx1536m -Dx=y",
                 "android.useAndroidX": "true"})
-            self.assertEqual(gradle_properties(Path(folder, "none")), {})
+            self.assertEqual(Gradle.properties(Path(folder, "none")), {})
 
 
 if __name__ == "__main__":

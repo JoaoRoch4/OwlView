@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from .common import Failure, PREFIX
 from .variant import Variant
@@ -58,6 +59,49 @@ class Target:
     def signed_apk(self) -> Path:
         return self.build_dir / "android-build" / self.variant.signed_name
 
+    @property
+    def uses_gradle(self) -> bool:
+        """The APK's builds (androiddeployqt and Gradle), not Termux's."""
+        return "Gradle" in self.parts
+
+    def configure_preset(self) -> dict[str, Any]:
+        """Its configure preset from CMakePresets.json, with what it
+        inherits (cacheVariables and environment merged, its own last)."""
+        presets = json.loads(Path("CMakePresets.json").read_text(
+            encoding="utf-8"))
+        by_name: dict[str, dict[str, Any]] = {
+            found["name"]: found for found in presets["configurePresets"]}
+
+        def merge(base: dict[str, Any],
+                  over: dict[str, Any]) -> dict[str, Any]:
+            result = {**base, **over}
+            for key in ("cacheVariables", "environment"):
+                result[key] = {**base.get(key, {}), **over.get(key, {})}
+            return result
+
+        def resolve(name: str) -> dict[str, Any]:
+            if name not in by_name:
+                raise Failure(f"CMakePresets.json has no configure preset "
+                              f"{name!r}")
+            found = by_name[name]
+            parents = found.get("inherits", [])
+            merged: dict[str, Any] = {}
+            for parent in [parents] if isinstance(parents, str) else parents:
+                merged = merge(merged, resolve(parent))
+            return merge(merged, found)
+
+        return resolve(self.preset)
+
+    def cached(self, name: str) -> str | None:
+        """A variable's value in its CMake cache; None without one."""
+        if not self.cache.exists():
+            return None
+        for line in self.cache.read_text(encoding="utf-8",
+                                         errors="replace").splitlines():
+            if line.startswith(f"{name}:") and "=" in line:
+                return line.split("=", 1)[1]
+        return None
+
 
 APK = Target("android", Path("build"), "C++, QML, Gradle")
 
@@ -90,39 +134,3 @@ WORKFLOW = "build-apk.yml"
 
 ARTIFACT = "MediaPlayerApp-unsigned"
 
-
-def preset(target: Target) -> dict:
-    """The target's configure preset from CMakePresets.json, with what it
-    inherits (cacheVariables and environment merged, its own last)."""
-    presets = json.loads(Path("CMakePresets.json").read_text(encoding="utf-8"))
-    by_name = {found["name"]: found for found in presets["configurePresets"]}
-
-    def resolve(name: str) -> dict:
-        if name not in by_name:
-            raise Failure(f"CMakePresets.json has no configure preset "
-                          f"{name!r}")
-        found = by_name[name]
-        parents = found.get("inherits", [])
-        merged: dict = {}
-        for parent in [parents] if isinstance(parents, str) else parents:
-            merged = merge(merged, resolve(parent))
-        return merge(merged, found)
-
-    def merge(base: dict, over: dict) -> dict:
-        result = {**base, **over}
-        for key in ("cacheVariables", "environment"):
-            result[key] = {**base.get(key, {}), **over.get(key, {})}
-        return result
-
-    return resolve(target.preset)
-
-
-def cached(target: Target, name: str) -> str | None:
-    """A variable's value in the target's CMake cache; None without one."""
-    if not target.cache.exists():
-        return None
-    for line in target.cache.read_text(encoding="utf-8",
-                                       errors="replace").splitlines():
-        if line.startswith(f"{name}:") and "=" in line:
-            return line.split("=", 1)[1]
-    return None

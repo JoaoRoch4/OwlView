@@ -76,12 +76,30 @@ Every run's whole output also goes to logs/buildApk-<preset>-<date>.log (the
 newest 20 are kept). --verbose puts Gradle at info (each Maven download is
 logged), with every deprecation and whole stack traces.
 
-The modules (2026-10-25, the user's request; one buildApk.py until then):
-common, targets, phone, boost, runlog, java, cmakebuild, checks, signing,
-cloud, cli and runner. The root's buildApk.py only finds the root and calls
-runner.main(); buildapk/build_elf.py compiles it all into buildApk-termux.
+One class per file (2026-10-25, the user's "divide o código em classes por
+arquivo"; one buildApk.py until that morning, then modules of functions):
+- runner.py: main(), the entry (the root's buildApk.py finds the root and
+  calls it);
+- cli.py: CommandLine (the arguments, checked, and the target they name);
+- front.py: Front (the terminal's part: pyright, gh, adb's prompt, then the
+  worker, followed); worker.py: Worker (the run in native Termux);
+  stop.py: RunStopper (Ctrl+C and -K: the worker's whole group);
+- targets.py: Target (a preset, its build dir, APK and preset values);
+  variant.py: Variant (the app or the debuggable APK beside it);
+- boost.py: Boost (the other apps frozen while building);
+- cmakebuild.py: CMakeBuild (clean, vcpkg, configure, build); gradle.py:
+  Gradle (the Java side); x11.py: TermuxX11; signing.py: Signer;
+  cloud.py: CloudBuild (--cloud);
+- runlog.py: RunLog (the run's log); tee.py: Tee;
+- phone/: Battery, Adb, Rish, Alerts, Phone;
+- checks/: Job, CompileCommand, Sources, ToolRunner, CppChecks, QmlLint,
+  PyrightCheck, CheckOptions, Lint;
+- common.py: what every class uses (Failure, running a command, the
+  timed step, Termux's paths, the free memory), plain functions.
+buildapk/build_elf.py compiles it all into buildApk-termux.
 
-Usage: ./buildApk.py [-txcnrlbufpgNasidkve] [-P PORT] [-j N] [-o TEXT]...
+Usage: ./buildApk.py [-txcnrlbufpgCNasidkveDKTB] [-P PORT] [-j N] [-o TEXT]
+[-L FILE]...
 Every option has a letter, and the letters combine (-bxl); ./buildApk.py
 --usage lists them with examples.
 """

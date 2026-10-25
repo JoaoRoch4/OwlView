@@ -1,4 +1,4 @@
-"""vcpkg, CMake's configure and build, and opening the Termux:X11 build."""
+"""vcpkg, CMake's configure and build of one target."""
 
 from __future__ import annotations
 
@@ -7,124 +7,127 @@ from pathlib import Path
 from .common import (
     Failure, available_mb, build_jobs, native, step, stream, termux,
 )
-from .java import gradle_daemon_tail, uses_gradle
-from .targets import Target, cached, preset
-
+from .gradle import Gradle
+from .targets import Target
 
 VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json",
                 "triplets/arm64-android36.cmake", "ports/ffmpeg/build.sh.in",
                 "ports/ffmpeg/portfile.cmake")
 
 
-def clean(target: Target, asked: bool) -> None:
-    """Deletes the build dir when asked, or when its toolchain isn't the
-    preset's."""
-    folder = target.build_dir
-    toolchain = preset(target)["cacheVariables"].get("CMAKE_TOOLCHAIN_FILE")
-    old = cached(target, "CMAKE_TOOLCHAIN_FILE")
-    if not asked:
-        if old is None or old == toolchain:
+class CMakeBuild:
+    """One target's build: its dir cleaned when it must be, vcpkg's
+    libraries, CMake's configure, then the build (C++, QML, and for the APK
+    androiddeployqt and Gradle), each only when needed."""
+
+    def __init__(self, target: Target) -> None:
+        self.target = target
+
+    def clean(self, asked: bool) -> None:
+        """Deletes the build dir when asked, or when its toolchain isn't the
+        preset's."""
+        folder = self.target.build_dir
+        toolchain = self.target.configure_preset()["cacheVariables"].get(
+            "CMAKE_TOOLCHAIN_FILE")
+        old = self.target.cached("CMAKE_TOOLCHAIN_FILE")
+        if not asked:
+            if old is None or old == toolchain:
+                return
+            print(f"\n{folder}/ was configured with the toolchain {old}, and "
+                  f"the preset now has {toolchain}: CMake keeps the old one "
+                  f"on an existing cache, so {folder}/ starts over",
+                  flush=True)
+        with step("clean"):
+            if stream(native("rm", "-rf", str(folder)))[0] != 0:
+                raise Failure(f"could not remove {folder}/")
+
+    def vcpkg_install(self) -> None:
+        """vcpkg.json's libraries for the preset's triplet, when needed."""
+        if not Path("vcpkg.json").exists():
             return
-        print(f"\n{folder}/ was configured with the toolchain {old}, and the "
-              f"preset now has {toolchain}: CMake keeps the old one on an "
-              f"existing cache, so {folder}/ starts over", flush=True)
-    with step("clean"):
-        if stream(native("rm", "-rf", str(folder)))[0] != 0:
-            raise Failure(f"could not remove {folder}/")
+        target = self.target
+        settings = target.configure_preset()
+        variables = settings["cacheVariables"]
+        # CMAKE_TOOLCHAIN_FILE is <vcpkg>/scripts/buildsystems/vcpkg.cmake.
+        root = Path(variables["CMAKE_TOOLCHAIN_FILE"]).parents[2]
+        vcpkg = root / "vcpkg"
+        triplet = variables["VCPKG_TARGET_TRIPLET"]
+        host = variables["VCPKG_HOST_TRIPLET"]
+        # A CMake list: the project's triplets/ and Termux's ~/vcpkg-triplets.
+        source = Path.cwd()  # The project's root: main() went there first.
+        overlays = [Path(folder.replace("${sourceDir}", str(source)))
+                    for folder in variables["VCPKG_OVERLAY_TRIPLETS"].split(";")]
+        # The project's own ports (ports/ffmpeg: FFmpeg with NEON assembly).
+        ports = [Path(folder.replace("${sourceDir}", str(source)))
+                 for folder in variables.get("VCPKG_OVERLAY_PORTS",
+                                             "").split(";")
+                 if folder]
+        if not vcpkg.exists():
+            raise Failure(f"no vcpkg at {vcpkg} (Termux's, built from source: "
+                          "vcpkg_bootstrap in ~/.termux_env.sh)")
+        for name in (triplet, host):
+            if not any((folder / f"{name}.cmake").exists()
+                       for folder in (*overlays, root / "triplets",
+                                      root / "triplets" / "community")):
+                raise Failure(f"no vcpkg triplet {name}: neither in "
+                              f"{', '.join(map(str, overlays))} "
+                              f"nor among vcpkg's own")
+        inputs = [Path(name) for name in VCPKG_INPUTS if Path(name).exists()]
+        stamp = target.vcpkg_stamp
+        if (stamp.exists() and
+                all(stamp.stat().st_mtime >= path.stat().st_mtime
+                    for path in inputs)):
+            print("\n==> vcpkg: installed (vcpkg.json, "
+                  "vcpkg-configuration.json and the preset unchanged since)")
+            return
+        environment = [f"{name}={value}" for name, value
+                       in settings.get("environment", {}).items()]
+        # vcpkg builds nproc + 1 jobs at once (9 here): as many as the
+        # build's, for the memory (Android's low-memory killer).
+        environment.append(f"VCPKG_MAX_CONCURRENCY={build_jobs()}")
+        with step(f"vcpkg ({triplet})"):
+            code, _ = stream(termux(
+                *environment, str(vcpkg), "install", f"--vcpkg-root={root}",
+                f"--triplet={triplet}", f"--host-triplet={host}",
+                *(f"--overlay-triplets={folder}" for folder in overlays),
+                *(f"--overlay-ports={folder}" for folder in ports),
+                "--x-wait-for-lock",
+                f"--x-install-root={target.vcpkg_installed}"))
+            if code != 0:
+                raise Failure("vcpkg install failed (see the output above)")
+        stamp.touch()
 
+    def configure(self) -> None:
+        """cmake --preset, when there is no cache yet or the preset
+        changed."""
+        target = self.target
+        if (target.cache.exists() and target.cache.stat().st_mtime >=
+                Path("CMakePresets.json").stat().st_mtime):
+            print(f"\n==> configure: {target.build_dir}/ is configured "
+                  "(ninja reruns CMake when a CMakeLists.txt or the vcpkg "
+                  "manifest changes)")
+            return
+        with step("configure"):
+            if stream(native("cmake", "--preset", target.preset))[0] != 0:
+                raise Failure(f"cmake --preset {target.preset} failed")
 
-def vcpkg_install(target: Target) -> None:
-    """vcpkg.json's libraries for the preset's triplet, when needed."""
-    if not Path("vcpkg.json").exists():
-        return
-    settings = preset(target)
-    variables = settings["cacheVariables"]
-    # CMAKE_TOOLCHAIN_FILE is <vcpkg>/scripts/buildsystems/vcpkg.cmake.
-    root = Path(variables["CMAKE_TOOLCHAIN_FILE"]).parents[2]
-    vcpkg = root / "vcpkg"
-    triplet = variables["VCPKG_TARGET_TRIPLET"]
-    host = variables["VCPKG_HOST_TRIPLET"]
-    # A CMake list: the project's triplets/ and Termux's ~/vcpkg-triplets.
-    source = Path.cwd()  # The project's root: main() went there first.
-    overlays = [Path(folder.replace("${sourceDir}", str(source)))
-                for folder in variables["VCPKG_OVERLAY_TRIPLETS"].split(";")]
-    # The project's own ports (ports/ffmpeg: FFmpeg with NEON assembly).
-    ports = [Path(folder.replace("${sourceDir}", str(source)))
-             for folder in variables.get("VCPKG_OVERLAY_PORTS", "").split(";")
-             if folder]
-    if not vcpkg.exists():
-        raise Failure(f"no vcpkg at {vcpkg} (Termux's, built from source: "
-                      "vcpkg_bootstrap in ~/.termux_env.sh)")
-    for name in (triplet, host):
-        if not any((folder / f"{name}.cmake").exists()
-                   for folder in (*overlays, root / "triplets",
-                                  root / "triplets" / "community")):
-            raise Failure(f"no vcpkg triplet {name}: neither in "
-                          f"{', '.join(map(str, overlays))} "
-                          f"nor among vcpkg's own")
-    inputs = [Path(name) for name in VCPKG_INPUTS if Path(name).exists()]
-    stamp = target.vcpkg_stamp
-    if (stamp.exists() and
-            all(stamp.stat().st_mtime >= path.stat().st_mtime
-                for path in inputs)):
-        print("\n==> vcpkg: installed (vcpkg.json, vcpkg-configuration.json "
-              "and the preset unchanged since)")
-        return
-    environment = [f"{name}={value}" for name, value
-                   in settings.get("environment", {}).items()]
-    # vcpkg builds nproc + 1 jobs at once (9 here): as many as the build's,
-    # for the memory (Android's low-memory killer).
-    environment.append(f"VCPKG_MAX_CONCURRENCY={build_jobs()}")
-    with step(f"vcpkg ({triplet})"):
-        code, _ = stream(termux(
-            *environment, str(vcpkg), "install", f"--vcpkg-root={root}",
-            f"--triplet={triplet}", f"--host-triplet={host}",
-            *(f"--overlay-triplets={folder}" for folder in overlays),
-            *(f"--overlay-ports={folder}" for folder in ports),
-            "--x-wait-for-lock",
-            f"--x-install-root={target.vcpkg_installed}"))
-        if code != 0:
-            raise Failure("vcpkg install failed (see the output above)")
-    stamp.touch()
-
-
-def configure(target: Target) -> None:
-    """cmake --preset, when there is no cache yet or the preset changed."""
-    if (target.cache.exists() and target.cache.stat().st_mtime >=
-            Path("CMakePresets.json").stat().st_mtime):
-        print(f"\n==> configure: {target.build_dir}/ is configured (ninja "
-              "reruns CMake when a CMakeLists.txt or the vcpkg manifest "
-              "changes)")
-        return
-    with step("configure"):
-        if stream(native("cmake", "--preset", target.preset))[0] != 0:
-            raise Failure(f"cmake --preset {target.preset} failed")
-
-
-def build(target: Target, jobs: int | None = None) -> None:
-    """C++ and QML, and for the APK androiddeployqt and Gradle, up to the
-    unsigned APK; `jobs` compile jobs (--jobs), else as memory allows."""
-    jobs = jobs or build_jobs()
-    print(f"\n({jobs} compile jobs, {available_mb()} MB free)")
-    command = native("cmake", "--build", "--preset", target.preset,
-                     "-j", str(jobs))
-    with step(f"build ({target.parts})"):
-        code, lines = stream(command)
-        if code != 0 and any("Pointer tag" in line for line in lines):
-            print("\nld.lld hit Android's random 'Pointer tag' abort; "
-                  "building again", flush=True)
+    def build(self, jobs: int | None = None) -> None:
+        """C++ and QML, and for the APK androiddeployqt and Gradle, up to the
+        unsigned APK; `jobs` compile jobs (--jobs), else as memory
+        allows."""
+        target = self.target
+        jobs = jobs or build_jobs()
+        print(f"\n({jobs} compile jobs, {available_mb()} MB free)")
+        command = native("cmake", "--build", "--preset", target.preset,
+                         "-j", str(jobs))
+        with step(f"build ({target.parts})"):
             code, lines = stream(command)
-        if code != 0:
-            if uses_gradle(target) and any("gradle" in line.lower()
-                                           for line in lines[-200:]):
-                gradle_daemon_tail()
-            raise Failure("the build failed (see the output above)")
-
-
-def open_on_x11(preview: bool = False) -> None:
-    """run-termux.sh: the Termux build on Termux:X11; qml-preview.sh: the
-    preview build, under qmlpreview."""
-    script = "qml-preview.sh" if preview else "run-termux.sh"
-    with step("open on Termux:X11"):
-        if stream(native("sh", script))[0] != 0:
-            raise Failure(f"{script} failed (see the output above)")
+            if code != 0 and any("Pointer tag" in line for line in lines):
+                print("\nld.lld hit Android's random 'Pointer tag' abort; "
+                      "building again", flush=True)
+                code, lines = stream(command)
+            if code != 0:
+                if target.uses_gradle and any("gradle" in line.lower()
+                                              for line in lines[-200:]):
+                    Gradle.daemon_tail()
+                raise Failure("the build failed (see the output above)")
