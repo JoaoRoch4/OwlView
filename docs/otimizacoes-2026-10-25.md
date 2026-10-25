@@ -127,6 +127,60 @@ Atenção: hoje o casamento é pelo nome inteiro (`mimeTypeForFile(name, MatchEx
 
 **S7 — o retrato dos fatos sem segurar o mutex** (item 5 do app). Em `ThumbService::snapshotFacts`, com o mutex só copiar `used_`, `facts_` e `remote_` (cópias rasas do Qt, com contagem de referência: baratas); soltar; então escolher as `kMaxFacts` mais recentes com `std::nth_element` em vez de `std::sort`, e montar o `SavedFacts`.
 
+## Pesquisa: OpenGL ES em C++ para as miniaturas, a prévia do vídeo e texturas comprimidas
+
+Pedido do usuário em 2026-10-25: desenhar as miniaturas com OpenGL ES em C++, tocar a prévia do vídeo por ele, comprimir as miniaturas em BC1, e o caminho de volta (textura para imagem). Fontes: as extensões da própria GPU (`adb shell dumpsys SurfaceFlinger`), a documentação do Qt 6.12 (`Image`, `QNativeInterface::QSGOpenGLTexture`, `QRhi`) e os ports do vcpkg do Termux.
+
+**A GPU do celular:** `Qualcomm Adreno (TM) 610, OpenGL ES 3.2 V@0615.102.A`. Formatos comprimidos: `GL_KHR_texture_compression_astc_ldr` (ASTC), `GL_OES_compressed_ETC1_RGB8_texture` (ETC1), e ETC2/EAC, obrigatórios no OpenGL ES 3.0 (por isso fora da lista de extensões). Para vídeo: `GL_OES_EGL_image`, `GL_OES_EGL_image_external(_essl3)` e `EGL_ANDROID_image_native_buffer` (o quadro do MediaCodec direto numa textura, sem cópia). **Não há `GL_EXT_texture_compression_s3tc`: BC1 (DXT1) não existe nessa GPU.** Uma textura BC1 teria de ser descomprimida pela CPU antes de ir para a GPU, o oposto do que se quer. A documentação do `Image` do Qt diz o mesmo: BCn para desktop, "ETC2 or ASTC" para celular.
+
+### O formato: ETC2 ou ASTC no lugar do BC1
+
+Uma página de 640 × 360 (a maior das três) ocupa, na GPU:
+
+| Formato | Bits por pixel | Bytes | Contra RGBA8 |
+|---|---|---|---|
+| RGBA8 (hoje: o WebP é decodificado para isso) | 32 | 921 600 | 1× |
+| ETC2 RGB8 (como o BC1, sem alfa) | 4 | 115 200 | 8× menor |
+| ASTC 6×6 | 3,56 | ~102 400 | 9× menor |
+| ASTC 8×8 | 2 | 57 600 | 16× menor |
+
+Com 30 miniaturas na tela são ~27 MB de textura hoje contra ~3,5 MB em ETC2. A qualidade do ETC2 é parecida com a do BC1; o ASTC 6×6 é melhor por bit. As miniaturas não têm alfa, então os formatos RGB bastam.
+
+**No disco**, o WebP (q72, ~30–50 KB por página de 640) continua menor que um ETC2 cru (115 KB). Saídas: (a) guardar as duas formas, o WebP como original e um `.ktx` ETC2 por nível que aparece na tela, refeito do WebP quando faltar; ou (b) um arquivo só em **KTX2 com Basis Universal** (ETC1S, ~1–2 bits por pixel, supercomprimido), convertido para ETC2 ou ASTC na hora de carregar, numa thread (a conversão é rápida, uma tabela por bloco, sem recomprimir). O vcpkg do Termux tem os dois: `ktx` 4.4.2 (a `libktx` da Khronos: o contêiner KTX2, `ktxTexture2_CompressAstc`, `ktxTexture2_CompressBasis` e `ktxTexture2_TranscodeBasis`, com zstd) e `basisu` 2.50. Não há `astc-encoder` nem `etcpak` separados nele; a `libktx` já traz o codificador ASTC.
+
+### Como a textura chega na cena do Qt Quick (API pública)
+
+1. **O mais simples:** o `Image` do QML carrega `KTX`, `PKM` e `ASTC` direto de um arquivo (`source: "file:///…/<sha1>-640.ktx"`; o formato dentro tem de ser um que a GPU aceite, senão o `Image` não mostra nada). Perde-se o `ThumbProvider` (a fila com prioridade e o cancelamento quando a miniatura sai da tela), a menos que o provedor só decida *qual* arquivo mostrar. A página lista KTX (a versão 1); KTX2 não aparece na documentação do 6.12, então o KTX2 seria lido pela `libktx` e entregue por uma fábrica (2).
+2. **Mantendo o `ThumbProvider`:** a `QQuickImageResponse` devolve uma `QQuickTextureFactory` (pública) cujo `createTexture(QQuickWindow*)` roda na thread de renderização: lá, `glGenTextures` + `glCompressedTexImage2D(GL_TEXTURE_2D, 0, GL_COMPRESSED_RGB8_ETC2, …)` e `QNativeInterface::QSGOpenGLTexture::fromNative(id, window, size)`. A documentação diz que `fromNative` é "suitable for 2D RGBA textures only": uma textura comprimida ainda é `GL_TEXTURE_2D` amostrada do mesmo jeito, mas é fora do documentado, então testar. Só com OpenGL ES (o app já força GLES por causa do MediaCodec; ver "Vulkan" em Known issues).
+3. **`QRhi`** (`rhi/qrhi.h`, com `QRhiTexture::ETC2_RGB8` e `ASTC_*`): é a forma limpa e independente de API, mas exige `Qt6::GuiPrivate` (API "semi-pública", sem garantia entre versões), o que o projeto evitou até aqui (o nome da GPU no `MediaInfo` ficou de fora por isso).
+
+### Gerar a miniatura pela GPU (decodificar e reduzir)
+
+Hoje: `MediaMetadataRetriever.getScaledFrameAtTime` (decodifica no hardware, mas a conversão de cor, a cópia do `Bitmap` e a redução são na CPU) e o WebP pela `libwebp`.
+
+Pela GPU, em C++ com o NDK (o app já linka `mediandk` para o redutor): `AMediaExtractor` até o quadro-chave perto de 30% → `AMediaCodec` com a saída num `AImageReader` (`AIMAGE_FORMAT_PRIVATE`, uso `GPU_SAMPLED_IMAGE`) → `AHardwareBuffer` → `eglCreateImageKHR(EGL_NATIVE_BUFFER_ANDROID)` → `glEGLImageTargetTexture2DOES` numa textura `GL_TEXTURE_EXTERNAL_OES` → desenhar num FBO do tamanho da página (a GPU faz a conversão YUV→RGB e a redução de uma vez) → ler de volta (abaixo) → WebP e/ou ETC2. Num contexto EGL próprio, fora do da janela, numa thread de trabalho (um `EGL_PBUFFER` de 1×1 basta, o FBO é o alvo). Ganho esperado em vídeos grandes (4K: a CPU não converte nem reduz 8 milhões de pixels por quadro); custo: o código do seek que o retriever já faz (o quadro-chave, a rotação), e um decodificador de hardware ocupado enquanto isso (o `ThumbService` já empresta o decodificador às prévias). O `TODO.md` ("Miniaturas pela GPU") já pede medir antes: o retriever contra este caminho, num 1080p e num 4K.
+
+Sem código de GL próprio: um `MediaPlayer` escondido com um `QVideoSink`, e `QVideoFrame::toImage()`, que nos quadros do MediaCodec converte na GPU pelo RHI do Qt e lê de volta. Mais simples, mas um player inteiro (FFmpeg, áudio desligado) por miniatura.
+
+### A prévia do vídeo
+
+Já está no melhor caminho: o modo Play da prévia (`SceneThumbnail.qml`) usa um `MediaPlayer` mudo e um `VideoOutput`, e o Qt Multimedia desenha o quadro do MediaCodec da textura `ExternalOES`, sem passar pela CPU. Um player próprio em GLES só traria vantagem para efeitos (várias prévias numa textura só, um mosaico), e o limite real é outro: o número de sessões do decodificador de hardware ao mesmo tempo, que a regra "só com o vídeo principal parado" já respeita. Para importar um quadro externo numa cena própria, `QSGOpenGLTexture::fromNativeExternalOES` (Qt 6.1+) existe na API pública.
+
+### De volta: da textura para a imagem
+
+- **`glReadPixels` síncrono** para a pipeline até a GPU terminar: só serve no tamanho já reduzido (640 × 360 × 4 = 0,9 MB), nunca no quadro inteiro.
+- **Assíncrono (GLES 3.0):** `glReadPixels` para um PBO (`GL_PIXEL_PACK_BUFFER`) + `glFenceSync`; no quadro seguinte (ou após `glClientWaitSync`), `glMapBufferRange` e copiar. Não trava a thread que desenha. É o certo para o caminho "Gerar pela GPU" acima.
+- **Pelo Qt:** `QQuickItem::grabToImage(targetSize)` (público, assíncrono) renderiza um item da cena, por exemplo o `VideoOutput` de uma prévia, numa imagem do tamanho pedido; serve para tirar uma miniatura do quadro que já está na tela, sem código de GL. `QRhi::readBackTexture` faz o mesmo para uma textura, mas é a API semi-pública.
+- **De uma textura comprimida de volta para RGBA** (para gravar um WebP ou mostrar onde a GPU não tem o formato): a `libktx`/`basisu` descomprimem na CPU; ou desenhar a textura num FBO RGBA e ler como acima.
+
+### Recomendação, em ordem
+
+1. Esquecer o BC1 neste celular; o alvo é **ETC2 RGB8** (universal no OpenGL ES 3.0) ou **ASTC 6×6** (melhor qualidade, a Adreno 610 tem).
+2. Medir primeiro o que pesa de verdade: a memória de textura das listas (o `MemoryCare` já loga o residente) e o tempo de gerar uma miniatura (retriever) num 1080p e num 4K.
+3. Se a memória das listas pesar: o WebP fica como original e um `.ktx` ETC2 por nível na tela, entregue pela fábrica de textura do `ThumbProvider` (2 acima), com `libktx` do vcpkg; os testes de host conferem que o arquivo decodifica igual.
+4. Se gerar pesar (vídeos 4K): o caminho NDK → `AHardwareBuffer` → EGLImage → FBO → PBO, numa thread com contexto EGL próprio.
+5. A prévia fica como está.
+
 ## O que não é gargalo (conferido)
 
 - Listagem do navegador: em threads (`FileBrowser::list`, `QThreadPool` de duas), com contador de geração.
