@@ -853,8 +853,26 @@ def install_and_open(args: argparse.Namespace, target: Target) -> None:
 def main() -> int:
     """Runs the steps; returns the exit code."""
     parser = argparse.ArgumentParser(
-        description="Build the APK from the sources and update it on the "
-        "phone, or with --termux build the app for Termux:X11.")
+        description="Build the APK from the sources, check it and update it "
+        "on the phone, or with --termux build the app for Termux:X11.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""\
+steps: boost, clean, vcpkg, configure, build, lint, sign, install, open
+  lint runs lint.py on the build dir just made: qmllint (untyped QML fails
+  too), clangd --check, clang-tidy and clang-check --analyze on every file
+  (only what changed runs again). A finding stops the run before anything
+  is installed; --no-check skips it. --ast, --ir, --asm and --doc also
+  write each source's AST as text, LLVM IR and assembly in <build>/lint/,
+  and the C++ API by Doxygen in <build>/doc/html/.
+
+examples:
+  ./buildApk.py                       build, check, sign, install, open
+  ./buildApk.py --max-optimization    the same with ThinLTO and -O3 (build-max/)
+  ./buildApk.py --no-check            without the checks
+  ./buildApk.py --ast --doc           also the ASTs and the API docs
+  ./buildApk.py --termux --log        for Termux:X11, then follow its log
+  ./buildApk.py --cloud               GitHub Actions builds; the phone signs
+  ./lint.py --help                    the checks alone""")
     parser.add_argument("--termux", action="store_true",
                         help="build for Termux:X11 (preset termux, in "
                         "build-termux/) and open it there, instead of the APK")
