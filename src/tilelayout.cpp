@@ -159,6 +159,7 @@ void TileLayout::setIndent(qreal indent) {
 }
 
 void TileLayout::setMode(ViewMode mode) {
+  if (mode == Single) mode = Double;  // The home screen's alone.
   if (mode == mode_) return;
   mode_ = mode;
   if (!settings_key_.isEmpty()) {

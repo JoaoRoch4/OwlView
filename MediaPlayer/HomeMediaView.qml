@@ -25,7 +25,8 @@ Item {
 
     Loader {
         anchors.fill: parent
-        sourceComponent: root.feed.view === TileLayout.Masonry ? masonry : grid
+        sourceComponent: root.feed.view === TileLayout.Masonry
+                         || root.feed.view === TileLayout.Single ? masonry : grid
     }
 
     Component {
@@ -37,6 +38,8 @@ Item {
             title: root.title
             emptyText: root.emptyText
             lead: root.lead
+            // One column: wider than any screen, so one column fits.
+            minColumnWidth: root.feed.view === TileLayout.Single ? 100000 : 140
             onChosen: (source) => root.chosen(source)
         }
     }

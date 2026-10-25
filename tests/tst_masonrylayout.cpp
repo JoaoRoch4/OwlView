@@ -50,6 +50,7 @@ class TestMasonryLayout : public QObject {
     stream.setItems(media(3, [](int n) { return n == 0 ? 0.5 : 2.0; }));
     MasonryLayout layout;
     layout.setWidth(206);  // Two columns of 100, 6 between.
+    layout.setMinColumnWidth(100);
     layout.setViewportHeight(1000);
     layout.setStream(&stream);
     QCOMPARE(layout.columns(), 2);

@@ -71,7 +71,9 @@ class TileLayout : public QAbstractListModel {
   // Not kMasonry: QML only reaches enum values that start with a capital.
   // The values are what QSettings keeps: until 2026-10-24 they were Large 0,
   // Medium 1, Small 2 and List 3, so 2 is left out and read as Double.
-  enum ViewMode { Masonry = 0, Double = 1, List = 3 };
+  // Single (2026-10-25): the home screen's one column of whole pictures;
+  // the drawers never ask for it, and setMode() takes it for Double.
+  enum ViewMode { Masonry = 0, Double = 1, List = 3, Single = 4 };
   Q_ENUM(ViewMode)
   // A row of frames, one item's line (List), or a folder's header.
   enum RowKind { Tiles, Line, Header };

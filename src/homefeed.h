@@ -120,7 +120,8 @@ class HomeFeed : public QObject {
   // The order, kept (QSettings home/sort, home/ascending). The enum named
   // with its class: QML's compiler resolves the signature as written.
   Q_INVOKABLE void sortBy(HomeFeed::SortKey key, bool ascending);
-  // Masonry, Double, List, then Masonry again (a tap on the view button).
+  // Masonry, Single, Double, List, then Masonry again (a tap on the view
+  // button).
   Q_INVOKABLE void nextView();
 
   // The files of folder (a folders() url), newest first, dated.

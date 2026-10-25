@@ -106,6 +106,7 @@ qt_add_qml_module(MediaPlayer
         "icons/link.svg"
         "icons/chevron-down.svg"
         "icons/square.svg"
+        "icons/masonry.svg"
         "icons/grid-2x2.svg"
         "icons/grid-3x3.svg"
         "icons/list.svg"

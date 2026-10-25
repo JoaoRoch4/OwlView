@@ -5,7 +5,8 @@ import QtQuick.Controls.Material
 import io.qt.filenameprovider
 
 // The home screen's tile size (HomeFeed.view, kept), as the drawers' view
-// button's menu: Masonry one big tile across, Double row two, List lines.
+// button's menu: Masonry the Image Board Helper's columns of whole pictures,
+// One column the same in one column, Double row two tiles, List lines.
 // For the side rail and the lists' top bars (HomeListBar).
 SmoothMenu {
     id: root
@@ -16,7 +17,8 @@ SmoothMenu {
     function iconFor(mode: int): url {
         return Qt.resolvedUrl(mode === TileLayout.Double ? "icons/grid-2x2.svg"
                             : mode === TileLayout.List ? "icons/list.svg"
-                                                       : "icons/square.svg")
+                            : mode === TileLayout.Single ? "icons/square.svg"
+                                                         : "icons/masonry.svg")
     }
 
     MenuItem {
@@ -25,6 +27,13 @@ SmoothMenu {
         checkable: true
         checked: root.feed.view === TileLayout.Masonry
         onTriggered: root.feed.view = TileLayout.Masonry
+    }
+    MenuItem {
+        text: qsTr("One column")
+        icon.source: root.iconFor(TileLayout.Single)
+        checkable: true
+        checked: root.feed.view === TileLayout.Single
+        onTriggered: root.feed.view = TileLayout.Single
     }
     MenuItem {
         text: qsTr("Double row")

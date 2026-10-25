@@ -389,8 +389,10 @@ class TestHomeFeed : public QObject {
     QCOMPARE(feed.view(), TileLayout::List);
     feed.nextView();
     QCOMPARE(feed.view(), TileLayout::Masonry);
-    QCOMPARE(changed.count(), 2);
-    QCOMPARE(HomeFeed().view(), TileLayout::Masonry);
+    feed.nextView();  // One column of whole pictures (2026-10-25).
+    QCOMPARE(feed.view(), TileLayout::Single);
+    QCOMPARE(changed.count(), 3);
+    QCOMPARE(HomeFeed().view(), TileLayout::Single);
   }
 
   void emptyIndexGivesEmptyListsNotNulls() {

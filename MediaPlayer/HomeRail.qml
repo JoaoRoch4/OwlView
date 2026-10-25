@@ -262,7 +262,8 @@ Rectangle {
     function viewIcon(mode: int): url {
         return Qt.resolvedUrl(mode === TileLayout.Double ? "icons/grid-2x2.svg"
                             : mode === TileLayout.List ? "icons/list.svg"
-                                                       : "icons/square.svg")
+                            : mode === TileLayout.Single ? "icons/square.svg"
+                                                         : "icons/masonry.svg")
     }
 
     // A 40 dp line: the icon (20 dp) centered in the folded rail, in a pill

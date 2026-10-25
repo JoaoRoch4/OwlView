@@ -97,7 +97,8 @@ void HomeFeed::setView(TileLayout::ViewMode view) {
 }
 
 void HomeFeed::nextView() {
-  setView(view_ == TileLayout::Masonry  ? TileLayout::Double
+  setView(view_ == TileLayout::Masonry  ? TileLayout::Single
+          : view_ == TileLayout::Single ? TileLayout::Double
           : view_ == TileLayout::Double ? TileLayout::List
                                         : TileLayout::Masonry);
 }

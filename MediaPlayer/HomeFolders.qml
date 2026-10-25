@@ -19,9 +19,11 @@ ListView {
 
     required property HomeFeed feed
     readonly property HomeStream stream: root.feed.folderList
-    readonly property int rowHeight: root.feed.view === TileLayout.Masonry ? 88
+    readonly property bool bigRows: root.feed.view === TileLayout.Masonry
+                                    || root.feed.view === TileLayout.Single
+    readonly property int rowHeight: root.bigRows ? 88
                                    : root.feed.view === TileLayout.List ? 48 : 64
-    readonly property int iconSize: root.feed.view === TileLayout.Masonry ? 52
+    readonly property int iconSize: root.bigRows ? 52
                                   : root.feed.view === TileLayout.List ? 28 : 36
 
     signal opened(homeFolder folder)

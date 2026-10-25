@@ -21,6 +21,9 @@ Flickable {
     property string title
     property string emptyText
     property Component lead: null
+    // The columns' least width: the IBH's feed fits as many as it can; the
+    // One column view gives the whole width.
+    property real minColumnWidth: 140
 
     signal chosen(url source)
 
@@ -45,7 +48,7 @@ Flickable {
 
         stream: root.stream
         width: root.width - 32
-        minColumnWidth: 140
+        minColumnWidth: root.minColumnWidth
         gap: 6
         viewportY: root.contentY - top.height
         viewportHeight: root.height
