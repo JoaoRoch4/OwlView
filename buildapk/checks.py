@@ -17,7 +17,9 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
-from .common import Failure, capture, native_python, step, stream
+from .common import (
+    Failure, available_mb, capture, native_python, step, stream,
+)
 from .targets import Target
 
 
@@ -38,7 +40,32 @@ from .targets import Target
 # (followed through theirs), .clang-tidy, .clangd and the database: what
 # didn't change isn't run again, and the result is the same, only sooner.
 
-CHECK_JOBS = 3  # Files at once by default: each clangd takes hundreds of MB.
+CHECK_JOBS = 3  # Files at once at most (--jobs sets it).
+
+
+# Free memory per file at once: with build-max's PCH clangd peaked at 400 MB,
+# clang-tidy and clang-check at 625 (playersession.cpp, 2026-10-25). Three at
+# once with Gradle's daemon still up had Android's lmkd kill Termux at the
+# first checks of a 30-minute build that day.
+CHECK_MEMORY_MB = 700
+
+
+# Left to Android: lmkd starts killing before the memory runs out.
+RESERVE_MB = 500
+
+
+def check_jobs() -> int:
+    """Files checked at once for the free memory: 1 to CHECK_JOBS."""
+    return max(1, min(CHECK_JOBS,
+                      (available_mb() - RESERVE_MB) // CHECK_MEMORY_MB))
+
+
+def save_state(path: Path, state: dict[str, dict[str, object]]) -> None:
+    """The results kept so far, written whole (a .part, then renamed)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    part = path.with_name(path.name + ".part")
+    part.write_text(json.dumps(state, indent=1, sort_keys=True))
+    part.replace(path)
 
 
 SOURCES = (".c", ".cc", ".cpp", ".cxx")
@@ -285,8 +312,8 @@ def cpp_checks(build_dir: Path, check: bool, outputs: list[str], jobs: int,
                 found, list) else []
         else:
             todo.append((name, job, key))
-    print(f"checks: {len(todo)} to do, {len(work) - len(todo)} unchanged",
-          flush=True)
+    print(f"checks: {len(todo)} to do, {len(work) - len(todo)} unchanged, "
+          f"{jobs} at once ({available_mb()} MB free)", flush=True)
 
     lock = threading.Lock()
 
@@ -295,8 +322,11 @@ def cpp_checks(build_dir: Path, check: bool, outputs: list[str], jobs: int,
         with tempfile.TemporaryDirectory() as scratch:
             code, printed = run_job(job, scratch)
         found = sources.findings(job.kind, code, printed)
+        # Kept at once: a run killed midway (lmkd) loses only the files
+        # under way, not every result before them.
         with lock:
             state[name] = {"key": key, "found": found}
+            save_state(state_path, state)
         return name, found
 
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
@@ -305,10 +335,7 @@ def cpp_checks(build_dir: Path, check: bool, outputs: list[str], jobs: int,
             mark = "ok" if not found else f"{len(found)} found"
             print(f"[{n}/{len(todo)}] {name}: {mark}", flush=True)
 
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    part = state_path.with_name(state_path.name + ".part")
-    part.write_text(json.dumps(state, indent=1, sort_keys=True))
-    part.replace(state_path)
+    save_state(state_path, state)
 
     total: dict[str, int] = {}
     for name in sorted(results):
@@ -382,7 +409,8 @@ def lint(args: argparse.Namespace, target: Target) -> None:
     if check or outputs:
         with step("C++ checks" if check else "C++ outputs"):
             if cpp_checks(target.build_dir, check, outputs,
-                          args.jobs or CHECK_JOBS, args.only, args.check_only):
+                          args.jobs or check_jobs(), args.only,
+                          args.check_only):
                 failed.append("the C++ checks")
     if args.doc:
         with step("doc (Doxygen)"):

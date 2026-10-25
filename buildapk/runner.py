@@ -9,6 +9,7 @@ import signal
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 from .boost import boost, restore_leftover_boost
@@ -20,7 +21,9 @@ from .common import (
     Failure, JDK, PREFIX, TERMUX_HOME, native, running_natively, step,
     worker_command,
 )
-from .java import VERBOSE_GRADLE, java_report, maven_tree, uses_gradle
+from .java import (
+    VERBOSE_GRADLE, java_report, maven_tree, stop_gradle, uses_gradle,
+)
 from .phone import (
     adb_serial, check_temperature, follow_log, install_with_adb,
     install_with_rish, notify_no_access, open_app, phone_shell, rish_works,
@@ -67,15 +70,25 @@ def detach_from_terminal() -> None:
     was a background job of it, and the first child that touched it (rish,
     2026-10-25) was stopped for good by SIGTTIN; the run stood still for 24
     minutes. Still its own process group: a SIGTERM to it stops ninja and the
-    compilers too."""
+    compilers too.
+
+    Started by a front in Termux (Popen's start_new_session) it already
+    leads a session of its own, where setsid() and setpgrp() both fail with
+    EPERM: until 2026-10-25 that OSError ended every run started natively
+    before it wrote a line."""
     devnull = os.open(os.devnull, os.O_RDWR)
     for fd in (0, 1, 2):
         os.dup2(devnull, fd)
     os.close(devnull)
+    if os.getsid(0) == os.getpid():
+        return  # Its own session and group already.
     try:
         os.setsid()
-    except OSError:  # Already a group leader: off the terminal's stdio anyway.
-        os.setpgrp()
+    except OSError:  # A group leader: off the terminal's stdio anyway.
+        try:
+            os.setpgrp()
+        except OSError:
+            pass
 
 
 def interrupted(_signum: int, _frame: object) -> None:
@@ -139,6 +152,10 @@ def launch(args: argparse.Namespace, target: Target) -> int:
         return 130
     tail.terminate()
     tail.wait()
+    if code != 0 and run_log.stat().st_size <= offset:
+        print(f"\nbuildApk: the worker ended with code {code} before writing "
+              f"a line (run it by hand to see why: {' '.join(worker_command())}"
+              f" {' '.join(sys.argv[1:])} --native-rerun)", file=sys.stderr)
     if code == 0 and args.log and not args.no_run:
         try:
             if args.termux:
@@ -207,8 +224,24 @@ def main(root: Path) -> int:
 
     if not args.native_rerun:
         return launch(args, target)
-    # The worker: its own process group, so stopping it stops ninja and the
-    # compilers too, and a SIGTERM still undoes the boost on the way out.
+    # The run's log first: whatever happens next (the detaching included)
+    # is written there, not to the /dev/null the worker's streams go to.
+    run_log = log_this_run(target, Path(args.run_log) if args.run_log
+                           else None, fresh=not args.run_log)
+    try:
+        return work(args, target, run_log)
+    except SystemExit:
+        raise
+    except BaseException:  # Into the log: the front only sees the code.
+        traceback.print_exc()
+        sys.stderr.flush()
+        raise
+
+
+def work(args: argparse.Namespace, target: Target, run_log: Path) -> int:
+    """The worker's run, logged in run_log."""
+    # Its own process group, so stopping it stops ninja and the compilers
+    # too, and a SIGTERM still undoes the boost on the way out.
     detach_from_terminal()
     signal.signal(signal.SIGTERM, interrupted)
     # A job started by `native` has the container's PATH, which natively
@@ -224,8 +257,6 @@ def main(root: Path) -> int:
         print(f"buildApk: no {JDK} (pkg install openjdk-25): Gradle runs "
               "on Termux's default java", file=sys.stderr)
 
-    run_log = log_this_run(target, Path(args.run_log) if args.run_log
-                           else None, fresh=not args.run_log)
     pid_file = run_log.with_suffix(".pid")
     pid_file.write_text(f"{os.getpid()}\n")
     if args.verbose:
@@ -249,6 +280,8 @@ def main(root: Path) -> int:
         if args.check_only:
             # Boosted too: the checks compile every file again.
             with boost(not args.no_boost):
+                if uses_gradle(target) and not args.no_check:
+                    stop_gradle(target)
                 lint(args, target)
             print(f"\nDone in {time.monotonic() - start:.0f} s.")
             return 0
@@ -261,7 +294,10 @@ def main(root: Path) -> int:
             build(target, args.jobs)
             if args.verbose and uses_gradle(target):
                 maven_tree(target)
-            # Still boosted: the checks compile every file again.
+            # Still boosted: the checks compile every file again, with the
+            # memory Gradle's daemon held.
+            if uses_gradle(target) and not args.no_check:
+                stop_gradle(target)
             lint(args, target)
         if args.termux:
             if not args.no_run:

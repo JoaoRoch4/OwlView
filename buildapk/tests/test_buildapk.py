@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from collections.abc import Callable
@@ -16,7 +18,8 @@ from pathlib import Path
 from unittest import mock
 
 from buildapk import cloud
-from buildapk.checks import Sources
+from buildapk import checks
+from buildapk.checks import Job, Sources, check_jobs
 from buildapk.cli import make_parser
 from buildapk.common import worker_command
 from buildapk.java import gradle_properties
@@ -101,6 +104,67 @@ class SourcesTest(unittest.TestCase):
                 os.chdir(cwd)
             self.assertEqual([Path(p).name for p in sources.entries], ["a.cpp"])
             self.assertEqual([Path(p).name for p in sources.headers], ["a.h"])
+
+
+class DetachTest(unittest.TestCase):
+    """The worker leaving the terminal, as each front starts it."""
+
+    def detach_in_child(self, new_session: bool) -> int:
+        code = ("from buildapk.runner import detach_from_terminal\n"
+                "detach_from_terminal()\n")
+        return subprocess.run([sys.executable, "-c", code],
+                              cwd=Path(__file__).resolve().parents[2],
+                              start_new_session=new_session,
+                              check=False).returncode
+
+    def test_from_a_terminal_job(self) -> None:  # The container's front.
+        self.assertEqual(self.detach_in_child(False), 0)
+
+    def test_already_leading_a_session(self) -> None:  # Termux's front.
+        # setsid() and setpgrp() fail with EPERM there; it ended every run
+        # started natively until 2026-10-25.
+        self.assertEqual(self.detach_in_child(True), 0)
+
+
+class CheckJobsTest(unittest.TestCase):
+    def test_files_at_once_by_free_memory(self) -> None:
+        for free, jobs in ((0, 1), (1199, 1), (1900, 2), (2100, 2),
+                           (9000, 3)):
+            with mock.patch.object(checks, "available_mb", return_value=free):
+                self.assertEqual(check_jobs(), jobs, free)
+
+    def test_results_kept_as_they_come(self) -> None:
+        # A run killed midway (lmkd) keeps what was checked before.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "src").mkdir()
+            for name in ("a", "b"):
+                (root / f"src/{name}.cpp").write_text("")
+            build = root / "build"
+            build.mkdir()
+            (build / "compile_commands.json").write_text(json.dumps([
+                {"directory": str(build), "file": f"../src/{name}.cpp",
+                 "command": f"clang++ -c ../src/{name}.cpp -o {name}.o"}
+                for name in ("a", "b")]))
+            calls: list[str] = []
+
+            def run_job(job: Job, _scratch: str) -> tuple[int, str]:
+                calls.append(job.path)
+                if len(calls) > 1:
+                    raise KeyboardInterrupt  # Killed at the second file.
+                return 0, ""
+
+            cwd = os.getcwd()
+            os.chdir(root)
+            try:
+                with mock.patch.object(checks, "run_job", run_job), \
+                        self.assertRaises(KeyboardInterrupt):
+                    checks.cpp_checks(Path("build"), False, ["ast"], 1, [],
+                                      False)
+                state = json.loads((build / "lint/state.json").read_text())
+            finally:
+                os.chdir(cwd)
+            self.assertEqual(list(state), ["ast:src/a.cpp"])
 
 
 class WorkerCommandTest(unittest.TestCase):

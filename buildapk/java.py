@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+import subprocess
 from pathlib import Path
 
 from .common import Failure, TERMUX_HOME, capture, step, stream
@@ -107,6 +108,25 @@ def gradle_daemon_tail(lines: int = 40) -> None:
     text = logs[-1].read_text(errors="replace").splitlines()
     for line in text[-lines:]:
         print(f"  {line}")
+
+
+def stop_gradle(target: Target) -> None:
+    """Gradle's daemons stopped before the C++ checks: idle, one keeps its
+    heap (-Xmx1536m in ~/.gradle/gradle.properties) for the idle timeout,
+    10 minutes, right while the checks need about 700 MB a file (on
+    2026-10-25 lmkd killed Termux there). The next build starts one again."""
+    android_build = target.build_dir / "android-build"
+    if not (android_build / "gradlew").exists():
+        return
+    try:
+        done = subprocess.run(["./gradlew", "--stop"], cwd=android_build,
+                              capture_output=True, text=True,
+                              errors="replace", timeout=120, check=False)
+    except subprocess.TimeoutExpired:
+        print("(gradle --stop took over 2 minutes: left as it is)")
+        return
+    said = (done.stdout + done.stderr).strip().splitlines()
+    print(f"gradle: {said[-1] if said else f'--stop gave {done.returncode}'}")
 
 
 def maven_tree(target: Target) -> None:
