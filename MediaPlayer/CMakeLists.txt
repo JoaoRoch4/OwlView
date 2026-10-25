@@ -57,6 +57,7 @@ qt_add_qml_module(MediaPlayer
         "HomePlaylists.qml"
         "HomeRail.qml"
         "HomeTile.qml"
+        "HomeLine.qml"
         "HomeBrowseRow.qml"
         "SectionLabel.qml"
         "NewBadge.qml"

@@ -13,6 +13,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QSet>
+#include <QSettings>
 #include <QString>
 #include <QUrl>
 #include <functional>
@@ -21,6 +22,7 @@
 #include "mediakind.h"
 #include "playlistlibrary.h"
 #include "positionbook.h"
+#include "tilelayout.h"
 
 // A medium on the home screen, as QML reads it (homeItem), already worded:
 // chip is the length, else the file type ("MP4"); progress is 0–1, or -1
@@ -95,7 +97,7 @@ struct HomeFolder {
 // - Folders: those holding media, the one with the newest file first; NEW
 //   when one has a file from the last 7 days with no position.
 // The lists only change, and feedChanged only comes, when what they hold
-// changes: each change makes QML lay a row out again.
+// changes (or the order, sortBy): each change makes QML lay a row out again.
 class HomeFeed : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -114,8 +116,23 @@ class HomeFeed : public QObject {
   // While the home screen shows: refresh() as it opens, and again each time
   // the app comes back to the screen (files added meanwhile).
   Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged FINAL)
+  // The order of Folders, a folder's files and the search (sortBy), as the
+  // drawers' sort menus; kept for the next run.
+  Q_PROPERTY(SortKey sortKey READ sortKey NOTIFY sortChanged FINAL)
+  Q_PROPERTY(bool ascending READ ascending NOTIFY sortChanged FINAL)
+  // How a folder's files and the search show, as the drawers' view button:
+  // Masonry one big tile across, Double two, List lines; kept.
+  Q_PROPERTY(TileLayout::ViewMode view READ view WRITE setView NOTIFY
+                 viewChanged FINAL)
 
  public:
+  // Not kByName: QML only reaches enum values that start with a capital.
+  // ByDate is the newest file's for a folder; ByType the kind, then the
+  // extension (folders by name). Scrambled: a random order, new at each
+  // sortBy. What can't be known (a link's date or size) goes last.
+  enum SortKey { ByName, ByDate, BySize, ByType, Scrambled };
+  Q_ENUM(SortKey)
+
   // With the index main() made (MediaIndex::instance()), if any.
   explicit HomeFeed(QObject* parent = nullptr);
 
@@ -132,6 +149,16 @@ class HomeFeed : public QObject {
   bool scanning() const { return scanning_; }
   bool active() const { return active_; }
   void setActive(bool active);
+  SortKey sortKey() const { return sort_; }
+  bool ascending() const { return ascending_; }
+  TileLayout::ViewMode view() const { return view_; }
+  void setView(TileLayout::ViewMode view);
+
+  // The order, kept (QSettings home/sort, home/ascending). The enum named
+  // with its class: QML's compiler resolves the signature as written.
+  Q_INVOKABLE void sortBy(HomeFeed::SortKey key, bool ascending);
+  // Masonry, Double, List, then Masonry again (a tap on the view button).
+  Q_INVOKABLE void nextView();
 
   // The files of folder (a folders() url), newest first, dated.
   Q_INVOKABLE QList<HomeItem> folder(const QUrl& folder) const;
@@ -162,12 +189,17 @@ class HomeFeed : public QObject {
   void feedChanged();
   void scanningChanged();
   void activeChanged();
+  // The order changed (feedChanged comes too: folder() and search() answer
+  // in it now).
+  void sortChanged();
+  void viewChanged();
 
  private:
   // The index walked: its media, by folder.
   void indexChanged();
-  // Every list from what is known now; feedChanged if one changed.
-  void rebuild();
+  // Every list from what is known now; feedChanged if one changed, or
+  // always with announce (a new order: folder() and search() answer anew).
+  void rebuild(bool announce = false);
   // ThumbService learnt lengths or shapes: the lists again if they show one.
   void factsChanged(const QList<QUrl>& sources);
   void setScanning(bool scanning);
@@ -178,6 +210,15 @@ class HomeFeed : public QObject {
   HomeItem item(const QUrl& source, const QString& name,
                 const QString& subtitle) const;
   HomeItem item(const IndexedMedia& medium, const QString& subtitle) const;
+  // A file the sort orders: its item and what it sorts by (no date and a
+  // size of -1 for one only a playlist holds, as a link).
+  struct Sortable {
+    HomeItem item;
+    QDateTime modified;
+    qint64 size = -1;
+  };
+  QList<HomeItem> sorted(QList<Sortable> files) const;
+  void sortFolders(QList<HomeFolder>& folders) const;
 
   QPointer<PlaylistLibrary> library_;
   QPointer<PositionBook> positions_;
@@ -187,6 +228,11 @@ class HomeFeed : public QObject {
   QDateTime last_walk_;  // When refresh() last asked for one.
   bool scanning_ = false;
   bool active_ = false;
+  QSettings settings_;
+  SortKey sort_ = ByDate;
+  bool ascending_ = false;  // Newest first, as before the sort menu.
+  quint32 scramble_seed_ = 0;
+  TileLayout::ViewMode view_ = TileLayout::Double;
 
   QList<IndexedMedia> media_;             // The index's, newest first.
   QHash<QString, QList<int>> by_folder_;  // Rows of media_, newest first.

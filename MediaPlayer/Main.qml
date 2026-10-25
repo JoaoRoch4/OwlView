@@ -338,6 +338,9 @@ ApplicationWindow {
         // A folder's + in the browser: its spinner turns into ✓ and a toast.
         onFolderAdded: (folder, folderName, count, playlist) => {
             fileBrowser.folderAdded(folder, folderName, count, playlist)
+            // From the home screen's rail ("Add this folder"): said there.
+            if (home.visible && !fileBrowser.open)
+                home.folderAdded(folderName, count, playlist)
         }
         onResumedPlaying: {
             restartButton.visible = true
@@ -704,6 +707,8 @@ ApplicationWindow {
     PlaylistInfo {
         id: playlistInfo
 
+        // Over the home screen when its rail opened it.
+        z: home.visible ? 2 : 0
         // It places itself: a drawer from the right in portrait, the whole
         // screen in landscape.
         playlist: playlists.shown
@@ -716,7 +721,9 @@ ApplicationWindow {
         cornerRoom: root.cornerOverDrawers ? 136 : 0
         onOpenChanged: root.pauseForDrawer(open)
         // A tapped file plays at once, even with shuffle on.
+        // Opened over the home screen by its rail: the player comes forward.
         onItemTapped: (index) => {
+            root.hideHome()
             session.play(index)
             root.closeOverlays()
         }
@@ -1026,6 +1033,7 @@ ApplicationWindow {
             root.hideHome()
             session.playPlaylist(row)
         }
+        onFolderToPlaylist: (folder) => session.addFolder(folder)
         onBrowseStorage: {
             root.hideHome()
             fileBrowser.openStorage()
@@ -1036,6 +1044,8 @@ ApplicationWindow {
         onWindowChosen: (key) => {
             if (key === "player") {
                 root.hideHome()
+            } else if (key === "playlist") {
+                root.showPlaylist()
             } else if (key === "link") {
                 urlPopup.open()
             } else if (key === "settings") {

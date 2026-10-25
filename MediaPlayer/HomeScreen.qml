@@ -12,8 +12,10 @@ import io.qt.filenameprovider
 // Back leaves the player. For you, Folders (then a folder's files) and
 // Playlists in the side rail, a search of all the media at the top. HomeFeed and
 // the playlists (C++) say what it lists; it passes the taps on: a medium to
-// play, a playlist to play, the storage to browse, and the windows the side
-// rail (HomeRail) names: the player, the drawers, the link, the settings.
+// play, a playlist to play, the storage to browse, a folder for the playlist,
+// and the windows the side rail (HomeRail) names: the player, the drawers,
+// the link, the settings. The rail also has the drawers' sort and view
+// buttons, for a folder's files, the folders and the search (HomeFeed's).
 Rectangle {
     id: root
 
@@ -35,12 +37,28 @@ Rectangle {
     property bool conversionsAvailable: false
     // Something loaded in the player: the rail's "Now playing".
     property bool canResume: false
+    // Files across in the grids, by HomeFeed's view: Masonry one big tile
+    // (three in landscape), Double two (five), List lines (two columns).
+    readonly property int gridColumns: root.feed.view === TileLayout.Masonry ? (root.landscape ? 3 : 1)
+                                     : root.feed.view === TileLayout.List ? (root.landscape ? 2 : 1)
+                                                                          : (root.landscape ? 5 : 2)
 
     signal mediaChosen(url source)
     signal playlistChosen(int row)
     signal browseStorage()
-    // "player", "files", "downloads", "conversions", "link" or "settings".
+    // "Add this folder": to the playlist on show (PlayerSession::addFolder).
+    signal folderToPlaylist(url folder)
+    // "player", "playlist", "files", "downloads", "conversions", "link" or
+    // "settings".
     signal windowChosen(string key)
+
+    // addFolder() is over (PlayerSession.folderAdded): said here, over the
+    // home screen, as the file browser says it.
+    function folderAdded(folderName: string, count: int, playlist: string) {
+        toast.show(count === 1 ? qsTr("1 file from %1 added to “%2”").arg(folderName).arg(playlist)
+                               : qsTr("%1 files from %2 added to “%3”").arg(count)
+                                     .arg(folderName).arg(playlist))
+    }
 
     function show(tab: string) {
         root.tab = tab
@@ -94,6 +112,16 @@ Rectangle {
     // Taps stay on the home screen, away from the player under it.
     MouseArea {
         anchors.fill: parent
+    }
+
+    // A new order: what the search found, in it.
+    Connections {
+        target: root.feed
+
+        function onSortChanged() {
+            if (root.searching)
+                root.results = root.feed.search(field.text)
+        }
     }
 
     Timer {
@@ -194,7 +222,10 @@ Rectangle {
         x: root.SafeArea.margins.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
+        feed: root.feed
         tab: root.tab
+        listTools: root.searching || root.tab === "folders"
+        inFolder: root.inFolder && !root.searching
         topInset: root.SafeArea.margins.top
         bottomInset: root.SafeArea.margins.bottom
         downloadsActive: root.downloadsActive
@@ -202,6 +233,14 @@ Rectangle {
         conversionsAvailable: root.conversionsAvailable
         canResume: root.canResume
         onChosen: (key) => {
+            if (key === "search") {
+                root.openSearch()
+                return
+            }
+            if (key === "addfolder") {
+                root.folderToPlaylist(root.folder.url)
+                return
+            }
             if (key !== "foryou" && key !== "folders" && key !== "playlists") {
                 root.windowChosen(key)
                 return
@@ -212,6 +251,11 @@ Rectangle {
             root.tab = key
             root.closeSearch()
         }
+    }
+
+    // Over the content, as the file browser's.
+    Toast {
+        id: toast
     }
 
     Component {
@@ -242,9 +286,11 @@ Rectangle {
         id: folderGrid
 
         HomeGrid {
-            // Read again whenever the feed changes (folders is its list).
+            // Read again whenever the feed changes (folders is its list; a new
+            // order changes it too).
             items: root.feed.folders.length >= 0 ? root.feed.folder(root.folder.url) : []
-            columns: root.landscape ? 5 : 3
+            columns: root.gridColumns
+            lines: root.feed.view === TileLayout.List
             title: root.folder.summary
             emptyText: qsTr("Nothing matches")
             onChosen: (source) => root.mediaChosen(source)
@@ -256,7 +302,8 @@ Rectangle {
 
         HomeGrid {
             items: root.results
-            columns: root.landscape ? 5 : 2
+            columns: root.gridColumns
+            lines: root.feed.view === TileLayout.List
             title: root.results.length === 1 ? qsTr("1 result")
                                              : qsTr("%1 results").arg(root.results.length)
             emptyText: qsTr("Nothing matches")

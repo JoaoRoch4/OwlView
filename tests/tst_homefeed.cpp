@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QFileDevice>
 #include <QFileInfo>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
@@ -89,6 +90,8 @@ class TestHomeFeed : public QObject {
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
   void init() {
+    // The sort and view of an earlier test (or run) would order these.
+    QSettings().remove(QStringLiteral("home"));
     QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
         .removeRecursively();
     QDir().mkpath(
@@ -290,6 +293,65 @@ class TestHomeFeed : public QObject {
     // Blank, as the search opens: everything, each source once.
     QCOMPARE(f.feed.search(QStringLiteral("  ")).size(), 4);
     QVERIFY(f.feed.search(QStringLiteral("zzz")).isEmpty());
+  }
+
+  // The drawers' sort menu, on the home screen (2026-10-25): a folder's
+  // files, the folders and the search, kept for the next run.
+  void sortOrdersFilesFoldersAndSearch() {
+    Fixture f;
+    writeFile(f.path("v/ep10.mp4"), noon().addDays(-3), 30);
+    writeFile(f.path("v/ep2.mp4"), noon().addDays(-1), 10);
+    writeFile(f.path("v/Ep1.png"), noon().addDays(-2), 20);
+    writeFile(f.path("a/x.mp4"), noon().addDays(-5), 100);
+    QVERIFY(f.walk());
+    const auto names = [&f] {
+      return pluck(f.feed.folder(f.url("v")), &HomeItem::name);
+    };
+    // Newest first, as before the menu.
+    QCOMPARE(names(),
+             QStringList({QStringLiteral("ep2.mp4"), QStringLiteral("Ep1.png"),
+                          QStringLiteral("ep10.mp4")}));
+    QSignalSpy sorted(&f.feed, &HomeFeed::sortChanged);
+    f.feed.sortBy(HomeFeed::ByName, true);
+    QCOMPARE(sorted.count(), 1);
+    QCOMPARE(names(),
+             QStringList({QStringLiteral("Ep1.png"), QStringLiteral("ep2.mp4"),
+                          QStringLiteral("ep10.mp4")}));
+    f.feed.sortBy(HomeFeed::BySize, false);
+    QCOMPARE(names(),
+             QStringList({QStringLiteral("ep10.mp4"), QStringLiteral("Ep1.png"),
+                          QStringLiteral("ep2.mp4")}));
+    QCOMPARE(pluck(f.feed.folders(), &HomeFolder::name),
+             QStringList({QStringLiteral("a"), QStringLiteral("v")}));
+    // Videos before pictures (ItemKind's order).
+    f.feed.sortBy(HomeFeed::ByType, true);
+    QCOMPARE(names().last(), QStringLiteral("Ep1.png"));
+    // Oldest first: a link only a playlist holds has no date, so it is last.
+    const QUrl page(QStringLiteral("https://example.com/watch?v=ep"));
+    f.library.at(0)->append({page});
+    f.library.at(0)->describe(page, QStringLiteral("ep live"), 1000);
+    f.feed.sortBy(HomeFeed::ByDate, true);
+    QCOMPARE(
+        pluck(f.feed.search(QStringLiteral("ep")), &HomeItem::name),
+        QStringList({QStringLiteral("ep10.mp4"), QStringLiteral("Ep1.png"),
+                     QStringLiteral("ep2.mp4"), QStringLiteral("ep live")}));
+    // Kept: the next run opens in this order.
+    HomeFeed again;
+    QCOMPARE(again.sortKey(), HomeFeed::ByDate);
+    QVERIFY(again.ascending());
+  }
+
+  // The drawers' view button: Masonry, Double, List; kept.
+  void viewCyclesAndIsKept() {
+    HomeFeed feed;
+    QCOMPARE(feed.view(), TileLayout::Double);
+    QSignalSpy changed(&feed, &HomeFeed::viewChanged);
+    feed.nextView();
+    QCOMPARE(feed.view(), TileLayout::List);
+    feed.nextView();
+    QCOMPARE(feed.view(), TileLayout::Masonry);
+    QCOMPARE(changed.count(), 2);
+    QCOMPARE(HomeFeed().view(), TileLayout::Masonry);
   }
 
   void emptyIndexGivesEmptyListsNotNulls() {

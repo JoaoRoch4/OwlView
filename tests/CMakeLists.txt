@@ -73,4 +73,7 @@ add_qt_test(homefeed ${LIBRARY_SOURCES}
     ${APP_SRC}/positionbook.h ${APP_SRC}/positionbook.cpp
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/homefeed.h ${APP_SRC}/homefeed.cpp
-    ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp)
+    ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp
+    ${APP_SRC}/enumor.h
+    ${APP_SRC}/tilelayout.h ${APP_SRC}/tilelayout.cpp
+    ${APP_SRC}/justify.h ${APP_SRC}/justify.cpp)

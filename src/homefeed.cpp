@@ -7,8 +7,11 @@
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLocale>
+#include <QRandomGenerator>
 #include <algorithm>
+#include <random>
 
+#include "enumor.h"
 #include "mediakind.h"
 #include "naturalorder.h"
 #include "playlistmodel.h"
@@ -39,6 +42,12 @@ QString placeOf(const QUrl& source) {
 
 HomeFeed::HomeFeed(QObject* parent)
     : QObject(parent), now_([] { return QDateTime::currentDateTime(); }) {
+  settings_.beginGroup("home");
+  sort_ = enumOr(settings_.value("sort", ByDate).toInt(), ByDate);
+  ascending_ = settings_.value("ascending", false).toBool();
+  view_ = enumOr(settings_.value("view", TileLayout::Double).toInt(),
+                 TileLayout::Double);
+  scramble_seed_ = QRandomGenerator::global()->generate();
   if (ThumbService* thumbs = ThumbService::instance()) {
     connect(thumbs, &ThumbService::factsChanged, this, &HomeFeed::factsChanged);
   }
@@ -56,6 +65,102 @@ void HomeFeed::setActive(bool active) {
   active_ = active;
   emit activeChanged();
   if (active_) refresh();
+}
+
+void HomeFeed::sortBy(HomeFeed::SortKey key, bool ascending) {
+  // Scrambled deals a new order at each choice; the others only change.
+  if (key == Scrambled) scramble_seed_ = QRandomGenerator::global()->generate();
+  if (key == sort_ && ascending == ascending_ && key != Scrambled) return;
+  sort_ = key;
+  ascending_ = ascending;
+  settings_.setValue("sort", static_cast<int>(sort_));
+  settings_.setValue("ascending", ascending_);
+  emit sortChanged();
+  rebuild(true);
+}
+
+void HomeFeed::setView(TileLayout::ViewMode view) {
+  if (view == view_) return;
+  view_ = view;
+  settings_.setValue("view", static_cast<int>(view_));
+  emit viewChanged();
+}
+
+void HomeFeed::nextView() {
+  setView(view_ == TileLayout::Masonry  ? TileLayout::Double
+          : view_ == TileLayout::Double ? TileLayout::List
+                                        : TileLayout::Masonry);
+}
+
+QList<HomeItem> HomeFeed::sorted(QList<Sortable> files) const {
+  if (sort_ == Scrambled) {
+    std::mt19937 random(scramble_seed_);
+    std::ranges::shuffle(files, random);
+  } else {
+    // The key in the order asked, what is unknown last, then by name.
+    const auto before = [this](const Sortable& a, const Sortable& b) {
+      const auto by = [this](auto x, auto y) -> int {
+        const int order = x < y ? -1 : y < x ? 1 : 0;
+        return ascending_ ? order : -order;
+      };
+      int order = 0;
+      switch (sort_) {
+        case ByDate:
+          if (a.modified.isValid() != b.modified.isValid()) {
+            return a.modified.isValid();
+          }
+          order = by(a.modified, b.modified);
+          break;
+        case BySize:
+          if ((a.size >= 0) != (b.size >= 0)) return a.size >= 0;
+          order = by(a.size, b.size);
+          break;
+        case ByType:
+          order =
+              by(static_cast<int>(a.item.kind), static_cast<int>(b.item.kind));
+          if (order == 0) order = by(a.item.ext, b.item.ext);
+          break;
+        case ByName:
+          order = naturalCompare(a.item.name, b.item.name);
+          if (!ascending_) order = -order;
+          break;
+        case Scrambled:
+          break;
+      }
+      if (order != 0) return order < 0;
+      return naturalCompare(a.item.name, b.item.name) < 0;
+    };
+    std::ranges::stable_sort(files, before);
+  }
+  QList<HomeItem> items;
+  items.reserve(files.size());
+  for (Sortable& file : files) items.append(std::move(file.item));
+  return items;
+}
+
+void HomeFeed::sortFolders(QList<HomeFolder>& folders) const {
+  // They come with the newest file's first: that is ByDate's order.
+  if (sort_ == ByDate) {
+    if (ascending_) std::ranges::reverse(folders);
+    return;
+  }
+  if (sort_ == Scrambled) {
+    std::mt19937 random(scramble_seed_);
+    std::ranges::shuffle(folders, random);
+    return;
+  }
+  std::ranges::stable_sort(
+      folders, [this](const HomeFolder& a, const HomeFolder& b) {
+        int order = 0;
+        if (sort_ == BySize) {
+          order = a.size_bytes < b.size_bytes   ? -1
+                  : b.size_bytes < a.size_bytes ? 1
+                                                : 0;
+        }
+        if (order == 0)
+          order = naturalCompare(a.name, b.name);  // ByName, ByType.
+        return ascending_ ? order < 0 : order > 0;
+      });
 }
 
 void HomeFeed::setLibrary(PlaylistLibrary* library) {
@@ -119,42 +224,46 @@ QString HomeFeed::playlistSummary(int count, qint64 duration_ms) const {
 }
 
 QList<HomeItem> HomeFeed::folder(const QUrl& folder) const {
-  QList<HomeItem> files;
+  QList<Sortable> files;
   const QDate today = now_().date();
   const auto rows = by_folder_.constFind(QDir::cleanPath(folder.toLocalFile()));
-  if (rows == by_folder_.cend()) return files;
+  if (rows == by_folder_.cend()) return {};
   for (const int row : *rows) {
     const IndexedMedia& medium = media_.at(row);
-    files.append(item(medium, dayText(medium.modified.date(), today)));
+    files.append({item(medium, dayText(medium.modified.date(), today)),
+                  medium.modified, medium.size});
   }
-  return files;
+  return sorted(std::move(files));
 }
 
 QList<HomeItem> HomeFeed::search(const QString& text) const {
-  QList<HomeItem> found;
+  // The first 500 found (the index's newest first, then the playlists'),
+  // then in the order asked.
+  QList<Sortable> found;
   const QString needle = text.trimmed();
   QSet<QString> seen;
   for (const IndexedMedia& medium : media_) {
-    if (found.size() >= kSearchLimit) return found;
+    if (found.size() >= kSearchLimit) return sorted(std::move(found));
     if (!medium.name.contains(needle, Qt::CaseInsensitive)) continue;
     seen.insert(PositionBook::keyOf(medium.source));
-    found.append(item(medium, QFileInfo(medium.folder).fileName()));
+    found.append({item(medium, QFileInfo(medium.folder).fileName()),
+                  medium.modified, medium.size});
   }
-  if (!library_) return found;
+  if (!library_) return sorted(std::move(found));
   for (int list = 0; list < library_->count(); ++list) {
     const PlaylistModel* playlist = library_->at(list);
     for (int row = 0; row < playlist->count(); ++row) {
-      if (found.size() >= kSearchLimit) return found;
+      if (found.size() >= kSearchLimit) return sorted(std::move(found));
       const QString name = playlist->name(row);
       if (!name.contains(needle, Qt::CaseInsensitive)) continue;
       const QUrl source = playlist->source(row);
       const QString key = PositionBook::keyOf(source);
       if (seen.contains(key)) continue;
       seen.insert(key);
-      found.append(item(source, name, placeOf(source)));
+      found.append({item(source, name, placeOf(source)), QDateTime(), -1});
     }
   }
-  return found;
+  return sorted(std::move(found));
 }
 
 void HomeFeed::refresh() {
@@ -184,7 +293,7 @@ void HomeFeed::indexChanged() {
   setScanning(index_ && index_->scanning());
 }
 
-void HomeFeed::rebuild() {
+void HomeFeed::rebuild(bool announce) {
   // Timed on the phone before moving it off the GUI thread (item 43 of
   // docs/otimizacoes-2026-10-25.md): logged when it costs a quarter frame.
   QElapsedTimer timer;  // Not "clock": that is the static member below.
@@ -283,6 +392,7 @@ void HomeFeed::rebuild() {
         fresh,
     });
   }
+  sortFolders(folders);
 
   if (const qint64 ms = timer.elapsed(); ms >= kSlowRebuildMs) {
     qInfo("homefeed: rebuilt in %lld ms (%lld files, %lld folders)", ms,
@@ -298,8 +408,9 @@ void HomeFeed::rebuild() {
     }
     thumbs->want(sources);
   }
-  if (watching == continue_watching_ && recent == recently_added_ &&
-      recommended == recommended_ && folders == folders_) {
+  if (!announce && watching == continue_watching_ &&
+      recent == recently_added_ && recommended == recommended_ &&
+      folders == folders_) {
     return;
   }
   continue_watching_ = watching;
