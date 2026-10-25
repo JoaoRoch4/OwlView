@@ -46,6 +46,8 @@ add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 add_qt_test(threadpriority ${APP_SRC}/threadpriority.h)
 add_qt_test(enumor ${APP_SRC}/enumor.h)
 add_qt_test(timetext ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp)
+add_qt_test(homestream ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h
+    ${APP_SRC}/homestream.cpp ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(mediakind ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(preferences ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp)
 add_qt_test(foldermedia
@@ -73,6 +75,7 @@ add_qt_test(homefeed ${LIBRARY_SOURCES}
     ${APP_SRC}/positionbook.h ${APP_SRC}/positionbook.cpp
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/homefeed.h ${APP_SRC}/homefeed.cpp
+    ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h ${APP_SRC}/homestream.cpp
     ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp
     ${APP_SRC}/enumor.h
     ${APP_SRC}/tilelayout.h ${APP_SRC}/tilelayout.cpp

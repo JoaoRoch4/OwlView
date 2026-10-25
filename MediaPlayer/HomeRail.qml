@@ -166,64 +166,10 @@ Rectangle {
                 glyph: ControlImages.iconSource("Sort_Icon")
                 onClicked: sortMenu.popup(sortItem, sortItem.width, 0)
 
-                SmoothMenu {
+                HomeSortMenu {
                     id: sortMenu
 
-                    MenuItem {
-                        text: qsTr("Name, A to Z")
-                        checkable: true
-                        checked: root.feed.sortKey === HomeFeed.ByName && root.feed.ascending
-                        onTriggered: root.feed.sortBy(HomeFeed.ByName, true)
-                    }
-                    MenuItem {
-                        text: qsTr("Name, Z to A")
-                        checkable: true
-                        checked: root.feed.sortKey === HomeFeed.ByName && !root.feed.ascending
-                        onTriggered: root.feed.sortBy(HomeFeed.ByName, false)
-                    }
-                    MenuItem {
-                        text: qsTr("Newest first")
-                        checkable: true
-                        checked: root.feed.sortKey === HomeFeed.ByDate && !root.feed.ascending
-                        onTriggered: root.feed.sortBy(HomeFeed.ByDate, false)
-                    }
-                    MenuItem {
-                        text: qsTr("Oldest first")
-                        checkable: true
-                        checked: root.feed.sortKey === HomeFeed.ByDate && root.feed.ascending
-                        onTriggered: root.feed.sortBy(HomeFeed.ByDate, true)
-                    }
-                    MenuItem {
-                        text: qsTr("Largest first")
-                        checkable: true
-                        checked: root.feed.sortKey === HomeFeed.BySize && !root.feed.ascending
-                        onTriggered: root.feed.sortBy(HomeFeed.BySize, false)
-                    }
-                    MenuItem {
-                        text: qsTr("Smallest first")
-                        checkable: true
-                        checked: root.feed.sortKey === HomeFeed.BySize && root.feed.ascending
-                        onTriggered: root.feed.sortBy(HomeFeed.BySize, true)
-                    }
-                    MenuItem {
-                        text: qsTr("Type, A to Z")
-                        checkable: true
-                        checked: root.feed.sortKey === HomeFeed.ByType && root.feed.ascending
-                        onTriggered: root.feed.sortBy(HomeFeed.ByType, true)
-                    }
-                    MenuItem {
-                        text: qsTr("Type, Z to A")
-                        checkable: true
-                        checked: root.feed.sortKey === HomeFeed.ByType && !root.feed.ascending
-                        onTriggered: root.feed.sortBy(HomeFeed.ByType, false)
-                    }
-                    // A random order, new at each tap.
-                    MenuItem {
-                        text: qsTr("Scramble")
-                        checkable: true
-                        checked: root.feed.sortKey === HomeFeed.Scrambled
-                        onTriggered: root.feed.sortBy(HomeFeed.Scrambled, true)
-                    }
+                    feed: root.feed
                 }
             }
 
@@ -241,30 +187,10 @@ Rectangle {
                     viewMenu.popup(viewItem, viewItem.width, 0)
                 }
 
-                SmoothMenu {
+                HomeViewMenu {
                     id: viewMenu
 
-                    MenuItem {
-                        text: qsTr("Masonry")
-                        icon.source: root.viewIcon(TileLayout.Masonry)
-                        checkable: true
-                        checked: root.feed.view === TileLayout.Masonry
-                        onTriggered: root.feed.view = TileLayout.Masonry
-                    }
-                    MenuItem {
-                        text: qsTr("Double row")
-                        icon.source: root.viewIcon(TileLayout.Double)
-                        checkable: true
-                        checked: root.feed.view === TileLayout.Double
-                        onTriggered: root.feed.view = TileLayout.Double
-                    }
-                    MenuItem {
-                        text: qsTr("List")
-                        icon.source: root.viewIcon(TileLayout.List)
-                        checkable: true
-                        checked: root.feed.view === TileLayout.List
-                        onTriggered: root.feed.view = TileLayout.List
-                    }
+                    feed: root.feed
                 }
             }
 

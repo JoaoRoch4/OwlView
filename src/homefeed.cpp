@@ -41,7 +41,17 @@ QString placeOf(const QUrl& source) {
 }  // namespace
 
 HomeFeed::HomeFeed(QObject* parent)
-    : QObject(parent), now_([] { return QDateTime::currentDateTime(); }) {
+    : QObject(parent),
+      now_([] { return QDateTime::currentDateTime(); }),
+      all_media_(new HomeStream(this)),
+      folder_list_(new HomeStream(this)),
+      folder_files_(new HomeStream(this)),
+      search_results_(new HomeStream(this)) {
+  // A page shown asks for its facts (the lengths and shapes of its tiles).
+  for (HomeStream* stream : {all_media_, folder_files_, search_results_}) {
+    connect(stream, &HomeStream::countChanged, this,
+            [this, stream] { wantShown(stream); });
+  }
   settings_.beginGroup("home");
   sort_ = enumOr(settings_.value("sort", ByDate).toInt(), ByDate);
   ascending_ = settings_.value("ascending", false).toBool();
@@ -223,6 +233,52 @@ QString HomeFeed::playlistSummary(int count, qint64 duration_ms) const {
   return duration_ms > 0 ? tr("%1 · %2").arg(items, clock(duration_ms)) : items;
 }
 
+void HomeFeed::showFolder(const QUrl& folder) {
+  open_folder_ = folder;
+  folder_files_->setItems(folder.isEmpty() ? QList<HomeItem>()
+                                           : this->folder(folder));
+}
+
+void HomeFeed::searchFor(const QString& text) {
+  search_text_ = text;
+  searching_ = true;
+  search_results_->setItems(search(text));
+}
+
+void HomeFeed::endSearch() {
+  searching_ = false;
+  search_text_.clear();
+  search_results_->setItems({});
+}
+
+QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders) {
+  // For you's endless list: every medium indexed, its folder below.
+  QList<Sortable> all;
+  all.reserve(media_.size());
+  for (const IndexedMedia& medium : media_) {
+    all.append({item(medium, QFileInfo(medium.folder).fileName()),
+                medium.modified, medium.size});
+  }
+  all_media_->setItems(sorted(std::move(all)));
+  folder_list_->setFolders(folders);
+  if (!open_folder_.isEmpty()) folder_files_->setItems(folder(open_folder_));
+  if (searching_) search_results_->setItems(search(search_text_));
+  QSet<QString> shown;
+  for (const HomeStream* stream :
+       {all_media_, folder_files_, search_results_}) {
+    for (const QUrl& source : stream->shownSources()) {
+      shown.insert(PositionBook::keyOf(source));
+    }
+  }
+  return shown;
+}
+
+void HomeFeed::wantShown(const HomeStream* stream) const {
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    thumbs->want(stream->shownSources());
+  }
+}
+
 QList<HomeItem> HomeFeed::folder(const QUrl& folder) const {
   QList<Sortable> files;
   const QDate today = now_().date();
@@ -399,6 +455,9 @@ void HomeFeed::rebuild(bool announce) {
           static_cast<long long>(media_.size()),
           static_cast<long long>(folders.size()));
   }
+  // The streams follow the lists (their own rows only change in place when
+  // the entries and their order stay).
+  listed.unite(updateStreams(folders));
   listed_ = listed;
   if (ThumbService* thumbs = ThumbService::instance()) {
     // Their lengths and shapes, for the chips (factsChanged brings them).

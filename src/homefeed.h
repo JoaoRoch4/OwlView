@@ -18,71 +18,13 @@
 #include <QUrl>
 #include <functional>
 
+#include "homeitems.h"
+#include "homestream.h"
 #include "mediaindex.h"
 #include "mediakind.h"
 #include "playlistlibrary.h"
 #include "positionbook.h"
 #include "tilelayout.h"
-
-// A medium on the home screen, as QML reads it (homeItem), already worded:
-// chip is the length, else the file type ("MP4"); progress is 0–1, or -1
-// with no position; kind is ItemKind's Video, Audio, Image or Link.
-struct HomeItem {
-  Q_GADGET
-  QML_VALUE_TYPE(homeItem)
-  QML_STRUCTURED_VALUE
-  Q_PROPERTY(QUrl source MEMBER source FINAL)
-  Q_PROPERTY(QString name MEMBER name FINAL)
-  Q_PROPERTY(QString subtitle MEMBER subtitle FINAL)
-  Q_PROPERTY(QUrl thumbnail MEMBER thumbnail FINAL)
-  Q_PROPERTY(double aspect MEMBER aspect FINAL)
-  Q_PROPERTY(qint64 durationMs MEMBER duration_ms FINAL)
-  Q_PROPERTY(double progress MEMBER progress FINAL)
-  Q_PROPERTY(bool isNew MEMBER is_new FINAL)
-  Q_PROPERTY(ItemKind::Kind kind MEMBER kind FINAL)
-  Q_PROPERTY(QString ext MEMBER ext FINAL)
-  Q_PROPERTY(QString chip MEMBER chip FINAL)
-
- public:
-  QUrl source;
-  QString name;
-  QString subtitle;
-  QUrl thumbnail;
-  double aspect = 0;
-  qint64 duration_ms = -1;
-  double progress = -1;
-  bool is_new = false;
-  ItemKind::Kind kind = ItemKind::None;
-  QString ext;
-  QString chip;
-
-  friend bool operator==(const HomeItem&, const HomeItem&) = default;
-};
-
-// A folder holding media, as QML reads it (homeFolder): summary is "12 files
-// · 1.4 GB"; isNew when it has a file from the last 7 days with no position.
-// No url: none (a value type can't be null).
-struct HomeFolder {
-  Q_GADGET
-  QML_VALUE_TYPE(homeFolder)
-  QML_STRUCTURED_VALUE
-  Q_PROPERTY(QUrl url MEMBER url FINAL)
-  Q_PROPERTY(QString name MEMBER name FINAL)
-  Q_PROPERTY(int count MEMBER count FINAL)
-  Q_PROPERTY(qint64 sizeBytes MEMBER size_bytes FINAL)
-  Q_PROPERTY(QString summary MEMBER summary FINAL)
-  Q_PROPERTY(bool isNew MEMBER is_new FINAL)
-
- public:
-  QUrl url;
-  QString name;
-  int count = 0;
-  qint64 size_bytes = 0;
-  QString summary;
-  bool is_new = false;
-
-  friend bool operator==(const HomeFolder&, const HomeFolder&) = default;
-};
 
 // The home screen's lists (HomeScreen.qml), from the phone's media
 // (MediaIndex), the saved positions (PositionBook, PlayerSession's) and the
@@ -124,6 +66,15 @@ class HomeFeed : public QObject {
   // Masonry one big tile across, Double two, List lines; kept.
   Q_PROPERTY(TileLayout::ViewMode view READ view WRITE setView NOTIFY
                  viewChanged FINAL)
+  // The lists that grow as they are scrolled (HomeStream, 2026-10-25, the
+  // user's "scroll infinito"), each in the order asked: For you's every
+  // medium (allMedia), the folders (folderList), the files of the folder
+  // showFolder() opened (folderFiles) and what searchFor() found
+  // (searchResults).
+  Q_PROPERTY(HomeStream* allMedia READ allMedia CONSTANT FINAL)
+  Q_PROPERTY(HomeStream* folderList READ folderList CONSTANT FINAL)
+  Q_PROPERTY(HomeStream* folderFiles READ folderFiles CONSTANT FINAL)
+  Q_PROPERTY(HomeStream* searchResults READ searchResults CONSTANT FINAL)
 
  public:
   // Not kByName: QML only reaches enum values that start with a capital.
@@ -153,6 +104,18 @@ class HomeFeed : public QObject {
   bool ascending() const { return ascending_; }
   TileLayout::ViewMode view() const { return view_; }
   void setView(TileLayout::ViewMode view);
+  HomeStream* allMedia() const { return all_media_; }
+  HomeStream* folderList() const { return folder_list_; }
+  HomeStream* folderFiles() const { return folder_files_; }
+  HomeStream* searchResults() const { return search_results_; }
+
+  // folderFiles holds folder's files (a folders() url) from now on, kept in
+  // order as the feed changes; an empty url lets go of it.
+  Q_INVOKABLE void showFolder(const QUrl& folder);
+  // searchResults holds what search(text) finds, kept in order; endSearch()
+  // lets go of it.
+  Q_INVOKABLE void searchFor(const QString& text);
+  Q_INVOKABLE void endSearch();
 
   // The order, kept (QSettings home/sort, home/ascending). The enum named
   // with its class: QML's compiler resolves the signature as written.
@@ -219,6 +182,11 @@ class HomeFeed : public QObject {
   };
   QList<HomeItem> sorted(QList<Sortable> files) const;
   void sortFolders(QList<HomeFolder>& folders) const;
+  // The streams from what is known now; returns the sources they show (the
+  // facts that would change them).
+  QSet<QString> updateStreams(const QList<HomeFolder>& folders);
+  // ThumbService asked for the facts of what a stream shows.
+  void wantShown(const HomeStream* stream) const;
 
   QPointer<PlaylistLibrary> library_;
   QPointer<PositionBook> positions_;
@@ -243,6 +211,13 @@ class HomeFeed : public QObject {
   QList<HomeItem> recently_added_;
   QList<HomeItem> recommended_;
   QList<HomeFolder> folders_;
+  HomeStream* all_media_;
+  HomeStream* folder_list_;
+  HomeStream* folder_files_;
+  HomeStream* search_results_;
+  QUrl open_folder_;     // showFolder()'s; empty for none.
+  QString search_text_;  // searchFor()'s.
+  bool searching_ = false;
 };
 
 #endif  // HOMEFEED_H

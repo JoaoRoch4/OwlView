@@ -9,48 +9,68 @@ import Config
 import io.qt.filenameprovider
 
 // The home screen's Folders (README §0): the folders holding media, from
-// HomeFeed, the one with the newest file first, each with how many it holds
-// and NEW when one is unseen; then "Browse storage". A tap opens a folder in
-// place (HomeScreen shows its files).
+// HomeFeed (folderList), each with how many it holds and NEW when one is
+// unseen; then "Browse storage". A tap opens a folder in place (HomeScreen
+// shows its files). Its top line has the order and the size (the user's
+// request, 2026-10-25): Masonry big rows, Double the usual, List compact;
+// the list grows a page at a time as it is scrolled.
 ListView {
     id: root
 
-    required property list<homeFolder> folders
+    required property HomeFeed feed
+    readonly property HomeStream stream: root.feed.folderList
+    readonly property int rowHeight: root.feed.view === TileLayout.Masonry ? 88
+                                   : root.feed.view === TileLayout.List ? 48 : 64
+    readonly property int iconSize: root.feed.view === TileLayout.Masonry ? 52
+                                  : root.feed.view === TileLayout.List ? 28 : 36
 
     signal opened(homeFolder folder)
     signal browse()
 
-    model: root.folders
+    // The next page once a screen or less is left below.
+    function more(): void {
+        if (root.stream.hasMore && root.contentY + 2 * root.height >= root.contentHeight)
+            root.stream.more()
+    }
+
+    model: root.stream
+    clip: true  // Scrolled, its rows stay under the home screen's top bar.
     topMargin: 4
     bottomMargin: 24
+    cacheBuffer: height
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
+    onContentYChanged: root.more()
+    onContentHeightChanged: root.more()
 
     header: Item {
         width: root.width
-        height: label.implicitHeight + 16
+        height: bar.implicitHeight + 16
 
-        SectionLabel {
-            id: label
+        HomeListBar {
+            id: bar
 
             x: 16
+            width: root.width - 32
             anchors.verticalCenter: parent.verticalCenter
-            text: root.count === 1 ? qsTr("1 folder") : qsTr("%1 folders").arg(root.count)
+            feed: root.feed
+            title: root.stream.total === 1 ? qsTr("1 folder")
+                                           : qsTr("%1 folders").arg(root.stream.total)
         }
     }
 
     delegate: AbstractButton {
         id: row
 
-        required property homeFolder modelData
+        required property homeFolder folder
 
         width: root.width
-        implicitHeight: 64
+        implicitHeight: root.rowHeight
         leftPadding: 16
         rightPadding: 16
-        Accessible.name: row.modelData.name
-        onClicked: root.opened(row.modelData)
+        Accessible.name: row.folder.name
+        onClicked: root.opened(row.folder)
 
         background: Rectangle {
             color: row.down ? Config.currentLineColor : "transparent"
@@ -60,7 +80,7 @@ ListView {
             spacing: 16
 
             Icon {
-                size: 36
+                size: root.iconSize
                 source: "icons/folder_closed.svg"
                 tint: Config.highlightColor
             }
@@ -77,7 +97,7 @@ ListView {
                     Layout.preferredWidth: implicitWidth
                     Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignBaseline
-                    text: row.modelData.name
+                    text: row.folder.name
                     color: "white"
                     font.pixelSize: 16
                     elide: Text.ElideRight
@@ -85,13 +105,13 @@ ListView {
 
                 Label {
                     Layout.alignment: Qt.AlignBaseline
-                    text: String(row.modelData.count)
+                    text: String(row.folder.count)
                     color: Config.secondaryTextColor
                     font.pixelSize: 13
                 }
 
                 NewBadge {
-                    visible: row.modelData.isNew
+                    visible: row.folder.isNew
                 }
 
                 Item {

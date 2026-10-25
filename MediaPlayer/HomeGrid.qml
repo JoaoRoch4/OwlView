@@ -7,25 +7,40 @@ import QtQuick.Controls.Material
 import Config
 import io.qt.filenameprovider
 
-// Home screen tiles in columns under a title (README §0): an open folder's
-// files or what the search found, as many across as the view says
-// (HomeScreen), or lines (lines: the List view).
+// Home screen tiles in columns under a top line (HomeListBar: the title, the
+// order and the tile size): For you's every medium, an open folder's files or
+// what the search found, as many across as the view says (HomeScreen), or
+// lines (lines: the List view). It grows as it is scrolled (the user's
+// "scroll infinito", 2026-10-25): the stream shows a page at a time, and the
+// next comes when a screen or less is left below. lead goes above the top
+// line (For you's rows).
 GridView {
     id: root
 
-    required property list<homeItem> items
+    required property HomeFeed feed
+    required property HomeStream stream
     property int columns: 2
     // The List view: a line each (HomeLine), columns of them.
     property bool lines: false
     property string title
     // Shown while there are none ("Nothing matches").
     property string emptyText
+    // What goes above the top line, if anything.
+    property Component lead: null
 
     readonly property real tileWidth: cellWidth - 12
 
     signal chosen(url source)
 
-    model: root.items
+    // The next page once a screen or less is left below, and at once while
+    // the pages shown don't fill the view.
+    function more(): void {
+        if (root.stream.hasMore && root.contentY + 2 * root.height >= root.contentHeight)
+            root.stream.more()
+    }
+
+    model: root.stream
+    clip: true  // Scrolled, its tiles stay under the home screen's top bar.
     // Each cell keeps the 12 dp between columns on its right, so the last
     // one's reaches into the right margin.
     leftMargin: 16
@@ -33,22 +48,37 @@ GridView {
     bottomMargin: 24
     cellWidth: Math.floor((width - 20) / columns)
     cellHeight: root.lines ? 56 : Config.homeTileHeight(tileWidth, 13) + 16
+    // A screen ahead: the next page's tiles are made before they show.
+    cacheBuffer: height
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
+    onContentYChanged: root.more()
+    onContentHeightChanged: root.more()
 
+    // At the left margin, as the tiles: 16 dp each side.
     header: Column {
         width: root.width - 32
         topPadding: 4
         bottomPadding: 12
         spacing: 12
 
-        SectionLabel {
-            text: root.title
+        // The whole width (For you's rows scroll to the edges).
+        Loader {
+            x: -16
+            width: root.width
+            active: root.lead !== null
+            sourceComponent: root.lead
+        }
+
+        HomeListBar {
+            width: parent.width
+            feed: root.feed
+            title: root.title
         }
 
         Label {
-            visible: root.count === 0 && root.emptyText !== ""
+            visible: root.stream.total === 0 && root.emptyText !== ""
             width: parent.width
             topPadding: 36
             bottomPadding: 48
@@ -62,7 +92,7 @@ GridView {
     delegate: Item {
         id: cell
 
-        required property homeItem modelData
+        required property homeItem item
 
         width: root.cellWidth
         height: root.cellHeight
@@ -78,9 +108,9 @@ GridView {
 
             HomeTile {
                 width: root.tileWidth
-                item: cell.modelData
+                item: cell.item
                 nameSize: 13
-                onTapped: root.chosen(cell.modelData.source)
+                onTapped: root.chosen(cell.item.source)
             }
         }
 
@@ -89,8 +119,8 @@ GridView {
 
             HomeLine {
                 width: root.tileWidth
-                item: cell.modelData
-                onTapped: root.chosen(cell.modelData.source)
+                item: cell.item
+                onTapped: root.chosen(cell.item.source)
             }
         }
     }

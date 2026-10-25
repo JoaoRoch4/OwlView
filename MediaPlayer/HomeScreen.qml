@@ -26,10 +26,9 @@ Rectangle {
     // The folder open in Folders (one of HomeFeed.folders), while inFolder: a
     // value type can't be null.
     property homeFolder folder
+    // A folder open: its files in HomeFeed.folderFiles (showFolder).
     property bool inFolder: false
     property bool searching: false
-    // What the search found (HomeFeed.search), a moment after each change.
-    property list<homeItem> results
     readonly property bool landscape: width > height
     // For the rail's badges and its Conversions (Android only).
     property int downloadsActive: 0
@@ -84,9 +83,10 @@ Rectangle {
         return false
     }
 
-    // Everything at first (the design's), then what the text finds.
+    // Everything at first (the design's), then what the text finds, in
+    // HomeFeed.searchResults.
     function openSearch() {
-        root.results = root.feed.search("")
+        root.feed.searchFor("")
         root.searching = true
         field.forceActiveFocus()
         Keyboard.show()
@@ -98,6 +98,15 @@ Rectangle {
         root.searching = false
         field.clear()
         Keyboard.hide()
+        root.feed.endSearch()
+    }
+
+    // The folder's files in HomeFeed.folderFiles while it is open.
+    onInFolderChanged: {
+        if (root.inFolder)
+            root.feed.showFolder(root.folder.url)
+        else
+            root.feed.showFolder("")
     }
 
     color: Config.mainColor
@@ -114,23 +123,13 @@ Rectangle {
         anchors.fill: parent
     }
 
-    // A new order: what the search found, in it.
-    Connections {
-        target: root.feed
-
-        function onSortChanged() {
-            if (root.searching)
-                root.results = root.feed.search(field.text)
-        }
-    }
-
     Timer {
         id: searchTimer
 
         interval: 150
         onTriggered: {
             if (root.searching)
-                root.results = root.feed.search(field.text)
+                root.feed.searchFor(field.text)
         }
     }
 
@@ -224,7 +223,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         feed: root.feed
         tab: root.tab
-        listTools: root.searching || root.tab === "folders"
+        listTools: root.searching || root.tab === "folders" || root.tab === "foryou"
         inFolder: root.inFolder && !root.searching
         topInset: root.SafeArea.margins.top
         bottomInset: root.SafeArea.margins.bottom
@@ -264,6 +263,8 @@ Rectangle {
         HomeForYou {
             feed: root.feed
             landscape: root.landscape
+            columns: root.gridColumns
+            lines: root.feed.view === TileLayout.List
             onChosen: (source) => root.mediaChosen(source)
             onBrowse: root.browseStorage()
         }
@@ -273,7 +274,7 @@ Rectangle {
         id: folderList
 
         HomeFolders {
-            folders: root.feed.folders
+            feed: root.feed
             onOpened: (folder) => {
                 root.folder = folder
                 root.inFolder = true
@@ -286,9 +287,8 @@ Rectangle {
         id: folderGrid
 
         HomeGrid {
-            // Read again whenever the feed changes (folders is its list; a new
-            // order changes it too).
-            items: root.feed.folders.length >= 0 ? root.feed.folder(root.folder.url) : []
+            feed: root.feed
+            stream: root.feed.folderFiles
             columns: root.gridColumns
             lines: root.feed.view === TileLayout.List
             title: root.folder.summary
@@ -301,11 +301,12 @@ Rectangle {
         id: searchGrid
 
         HomeGrid {
-            items: root.results
+            feed: root.feed
+            stream: root.feed.searchResults
             columns: root.gridColumns
             lines: root.feed.view === TileLayout.List
-            title: root.results.length === 1 ? qsTr("1 result")
-                                             : qsTr("%1 results").arg(root.results.length)
+            title: root.feed.searchResults.total === 1
+                   ? qsTr("1 result") : qsTr("%1 results").arg(root.feed.searchResults.total)
             emptyText: qsTr("Nothing matches")
             onChosen: (source) => root.mediaChosen(source)
         }

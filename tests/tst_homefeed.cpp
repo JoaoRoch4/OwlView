@@ -341,6 +341,45 @@ class TestHomeFeed : public QObject {
     QVERIFY(again.ascending());
   }
 
+  // The endless lists (2026-10-25): For you's every medium, the folders, an
+  // open folder's files and the search, each in the order asked.
+  void streamsHoldEverythingInOrder() {
+    Fixture f;
+    writeFile(f.path("v/b.mp4"), noon().addDays(-1), 10);
+    writeFile(f.path("v/a.mp4"), noon().addDays(-2), 20);
+    writeFile(f.path("w/c.mp4"), noon().addDays(-3), 30);
+    QVERIFY(f.walk());
+    const auto names = [](const HomeStream* stream) {
+      QStringList found;
+      for (int row = 0; row < stream->rowCount({}); ++row) {
+        found.append(stream->data(stream->index(row), HomeStream::kItemRole)
+                         .value<HomeItem>()
+                         .name);
+      }
+      return found;
+    };
+    f.feed.sortBy(HomeFeed::ByName, true);
+    QCOMPARE(f.feed.allMedia()->total(), 3);
+    QCOMPARE(names(f.feed.allMedia()),
+             QStringList({QStringLiteral("a.mp4"), QStringLiteral("b.mp4"),
+                          QStringLiteral("c.mp4")}));
+    QCOMPARE(f.feed.folderList()->total(), 2);
+    f.feed.showFolder(f.url("v"));
+    QCOMPARE(names(f.feed.folderFiles()),
+             QStringList({QStringLiteral("a.mp4"), QStringLiteral("b.mp4")}));
+    f.feed.searchFor(QStringLiteral("c"));
+    QCOMPARE(names(f.feed.searchResults()),
+             QStringList({QStringLiteral("c.mp4")}));
+    // A new order reaches them all.
+    f.feed.sortBy(HomeFeed::ByName, false);
+    QCOMPARE(names(f.feed.allMedia()).first(), QStringLiteral("c.mp4"));
+    QCOMPARE(names(f.feed.folderFiles()).first(), QStringLiteral("b.mp4"));
+    f.feed.showFolder(QUrl());
+    f.feed.endSearch();
+    QCOMPARE(f.feed.folderFiles()->total(), 0);
+    QCOMPARE(f.feed.searchResults()->total(), 0);
+  }
+
   // The drawers' view button: Masonry, Double, List; kept.
   void viewCyclesAndIsKept() {
     HomeFeed feed;
