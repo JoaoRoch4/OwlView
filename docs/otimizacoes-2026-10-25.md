@@ -2,6 +2,20 @@
 
 Leitura do código em `main` (`6af931b`) e, para a compilação, o `.ninja_log` e o `compile_commands.json` do `build-max/` e as estatísticas do ccache; o app em si não foi medido no celular: cada item diz onde está, o que custa, quando aparece e o que fazer. Prioridade: **A** (trava a interface ou custa minutos), **B** (custo perceptível em listas grandes), **C** (pequeno, de passagem). Antes de mudar um item A ou B, medir no celular (o log do app, ou um `QElapsedTimer` em volta do trecho).
 
+**Atualizado no fim da tarde:** o estado de cada item, uma segunda medição do build (depois de S1–S4) com tempos isolados por arquivo, PCH e unity build (itens 27–31), constexpr, templates e enums (32–41), threads (42–49) e WebP na Adreno (50–53). Os números continuam de onde estavam; as soluções novas são S8–S11.
+
+**Estado (2026-10-25):**
+
+| Feito | Item | Commit |
+|---|---|---|
+| ✓ | 3 `mediaKindOf` com cache por extensão | `8d148eb` |
+| ✓ | 5 retrato dos fatos fora do mutex, `nth_element` | `4a0175c` |
+| ✓ | 11 analisador uma vez só (no `clang-check`) | `eabcc9e` |
+| ✓ | 14 / S1 QML gerado em `-O1`, sem ThinLTO | `ffff681` |
+| ✓ | 15 / S2 `-gline-tables-only`; 16 / S3 ccache entre caminhos e com PCH | `ee4e0d8` |
+| ✓ | 17 / S4 cada moc junto do seu fonte | `5fc09da` |
+| — | 1, 2, 4, 6–10, 12, 18–20, 22–25 e os novos 27–53 | pendentes |
+
 ## App (C++ e QML)
 
 1. **A — Ordenar a playlist por data, tamanho ou pasta faz um `stat` por entrada na thread da interface.** `src/playlistmodel.cpp:223` (`PlaylistModel::sort`): um `QFileInfo` (`exists`, `size`, `lastModified`) para cada entrada local, no clique do menu. O armazenamento compartilhado do Android é FUSE, onde cada `stat` custa bem mais que num disco local; com centenas ou milhares de entradas o menu congela por um tempo visível. Proposta: tirar os fatos de quem já os tem (`MediaIndex::media()` traz `modified` e `size` de tudo que está nas raízes; `ThumbService` poderia guardar o tamanho e a data junto dos fatos), ou fazer a leitura numa thread e ordenar quando ela voltar.
@@ -61,6 +75,33 @@ Os mais lentos: `Main.qml` gerado 50 s, `mocs_compilation.cpp` 44,6 s, `FileBrow
 20. **C — As checagens começam só depois do Gradle.** O passo `lint` espera o `apk`, mas só precisa do `compile_commands.json` e da PCH, que existem desde o meio do build. **Solução:** rodar as checagens de C++ enquanto o Gradle empacota (os dois são seriais no fim). Cuidado com a memória: o daemon do Gradle tem 1,5 GB e três `clangd` passam de 1 GB; só com `MemAvailable` acima de ~3 GB, ou com 1 job de checagem nesse intervalo.
 
 21. **C — `-O3` aparece duas vezes na linha de compilação** (o `CMAKE_CXX_FLAGS_RELEASE` do preset e o padrão do toolchain). Inofensivo; registrado para não estranhar.
+
+## Compilação, segunda medição: PCH e unity (depois de S1–S4)
+
+O build completo de `build-max/` das 13:06 às 13:36 (694 alvos, 1805 s de parede, quase sempre 3 jobs) soma 5342 s no `.ninja_log`, mais que os 3479 s da primeira medição, apesar de S1–S4. **A soma não serve para comparar builds:** o `qraw_init.cpp`, que tem duas linhas, levou 66 s nesse build, 26 s num anterior e **16 s sozinho**. Calor, memória (o zram tinha 1,6 GB em uso) e os outros jobs pesam mais que as flags. Por isso as medições abaixo são de um compile por vez, com o celular ocioso (`native`, a linha do `compile_commands.json` sem o ccache):
+
+| Unidade | Sozinho | O que pesa |
+|---|---|---|
+| `qraw_init.cpp` (2 linhas: `#include <QtPlugin>` e `Q_IMPORT_PLUGIN`) | 16,0 s | pré-processar 1,3 s (141 567 linhas, 1537 headers); `-fsyntax-only` 12,4 s; `-O0` sem LTO 14,3 s |
+| `src/naturalorder.cpp` (com a PCH do app) | 1,5 s | — |
+| `MediaPlayer_TileView_qml.cpp` (C++ do qmlcachegen, 81 KB, `-O1`) | 20,6 s | **só os seus headers: 16,2 s** (`-fsyntax-only` de um arquivo com os mesmos `#include`) |
+
+No `build/` do dia a dia (QML só em bytecode), cada `.cpp` do qmlcachegen tem 12 KB e só inclui `<QtQml/qqmlprivate.h>` e `<QtCore/qhash.h>`, e mesmo assim leva 21,4 s (mediana de 27 arquivos, 571 s no total). Os `*_init.cpp` e `*plugin*.cpp` levam 19,5 s (mediana de 12) e as typeregistrations dos módulos 17,8 s.
+
+**O parse dos headers do Qt custa de 12 a 16 s por unidade de tradução neste celular, e 129 das 169 unidades do `build-max/` (105 de 135 no `build/`) compilam sem PCH:** 65 do qmlcachegen, 20 de init e plugin, 17 do rcc (leves: 0,9 s de mediana, sem headers do Qt), 11 do `vreduce_core`, 9 mocs de outros alvos, os 4 leitores de imagem e 3 typeregistrations. O link caiu para 48 s (eram 114–140 s), provavelmente pelo S2.
+
+27. **A — PCH nos três módulos QML (`Config`, `MediaControls`, `MediaPlayer`).** Cada `.qml` vira um `.cpp` que gasta ~16 dos seus ~20 s nos headers do QML. Com uma PCH, cada um cai para o seu próprio código mais o carregamento da PCH: perto de 4–5 s no AOT e de 1–2 s no bytecode. Ganha-se **em cada edição de um `.qml`** (recompila o `.cpp` dele: ~20 s → ~5 s) e no build limpo (65 × ~15 s ≈ 16 min de CPU no `build-max/`, ~5 min de parede com 3 jobs). As typeregistrations dos módulos (3 × ~21 s) vêm junto. O Qt não impede: os `.cpp` do qmlcachegen não têm `SKIP_PRECOMPILE_HEADERS` nem `SKIP_UNITY_BUILD_INCLUSION` (`Qt6QmlMacros.cmake`; só a saída do rcc, o init dos recursos, o qmltc e o moc são marcados). **Solução:** S8. Medir: `touch MediaPlayer/TileView.qml` e o tempo do `.o` dele no `.ninja_log`, antes e depois.
+
+28. **C — Os 20 `*_init.cpp`/`*plugin*.cpp`: ~16–20 s cada para duas linhas.** O Qt os marca `SKIP_PRECOMPILE_HEADERS` (`Qt6CoreMacros.cmake:2711`) e cada um é um alvo próprio, então PCH não se aplica. Só pesam no build limpo ou quando as flags mudam (depois o ccache acerta): uns 6 min de CPU. Investigar antes de mexer: os três módulos QML são estáticos e entram direto no app; com `NO_PLUGIN` e o alvo de apoio linkado, os `*plugin*.cpp` deles sumiriam, mas o registro dos tipos teria de ser garantido de outro jeito (a documentação do `qt_add_qml_module`).
+
+29. **C — Unity build: não no `src/`, nem nos módulos QML; sim no `vreduce_core`.**
+    - **`src/`:** 12 nomes se repetem nos namespaces anônimos (conferido por script, só as definições no nível do namespace): `context` em seis arquivos; `keyOf` em quatro; e em dois cada `kWidth` e `kHeight` (`seekpreview.cpp`, `scenepreview.cpp`), `kindName`, `processId`, `progressText`, `kService`, `clock`, `translate`, `uriOf` e `resolver`. Além disso, cada edição recompilaria o lote inteiro. Com a PCH, o header já custa ~1 s por arquivo, então sobra pouco a ganhar.
+    - **Módulos QML:** depois do item 27, o custo é o código de cada arquivo. No AOT, um lote de arquivos gerados de 80 a 600 KB num só `clang` arrisca o lmkd, e uma edição de `.qml` recompilaria o lote.
+    - **`vreduce_core`:** 11 arquivos, só Android, quase nunca editados e sem PCH. Só um nome colide: `max_fps`, em `probe.cpp` e `pipeline.cpp`. Renomeado esse, `set_target_properties(vreduce_core PROPERTIES UNITY_BUILD ON UNITY_BUILD_BATCH_SIZE 4)`. Ganho de 1 a 2 min de CPU por build limpo.
+
+30. **C — O `format` roda antes de todo build, em série: 4,4 s.** `MEDIAPLAYER_AUTO_FORMAT` põe o alvo `format` como dependência de cada alvo C++, e o `cmake/format.py` passa o `clang-format` em todos os arquivos, um de cada vez, toda vez. **Solução:** um carimbo (`<build>/format.stamp` com o mtime de cada arquivo) para formatar só os que mudaram desde a última vez, ou 3 processos em paralelo. Ganha ~4 s em cada build incremental, justo o caso mais comum.
+
+31. **B — Medir antes de subir os jobs: o build parece limitado por memória, não por CPU.** Com 3 jobs, um arquivo trivial levou 4× o seu tempo sozinho. Um `.cpp` do QML no AOT passa de 1 GB no `clang`, e havia 1,6 GB no zram. Medir o pico de cada compile (`/proc/<pid>/status`, `VmHWM`) e o tempo de parede com `-j2` contra `-j3` nos presets `-max`. Se `-j2` empatar, é o swap que manda, e o `build_jobs()` deveria olhar o tamanho do arquivo além da memória livre.
 
 ## Soluções prontas (código e configuração)
 
@@ -126,6 +167,78 @@ Atenção: hoje o casamento é pelo nome inteiro (`mimeTypeForFile(name, MatchEx
 **S6 — a ordenação da playlist sem `stat` na thread da interface** (item 1 do app). Em `PlaylistModel::sort`, para `ByDate`/`BySize`, tirar `size` e `modified` do `MediaIndex::instance()->media()` (um `QHash` por fonte, montado uma vez por ordenação) e só fazer `QFileInfo` para quem não estiver lá (fora das raízes indexadas); ou levar a coleta dos fatos para o `folder_pool_` e aplicar a ordem quando voltar, mantendo a entrada atual.
 
 **S7 — o retrato dos fatos sem segurar o mutex** (item 5 do app). Em `ThumbService::snapshotFacts`, com o mutex só copiar `used_`, `facts_` e `remote_` (cópias rasas do Qt, com contagem de referência: baratas); soltar; então escolher as `kMaxFacts` mais recentes com `std::nth_element` em vez de `std::sort`, e montar o `SavedFacts`.
+
+**S8 — PCH nos módulos QML** (item 27). No `CMakeLists.txt` da raiz, depois do bloco `MEDIAPLAYER_QML_AOT` (os alvos já existem ali; o `target_compile_options(Config …)` de hoje já é chamado da raiz):
+
+```cmake
+# Each QML file's C++ from qmlcachegen (bytecode-only too) parses Qt's QML
+# headers first: about 16 of each file's 20 s on the phone (2026-10-25).
+foreach(module Config MediaControls MediaPlayer)
+    target_precompile_headers(${module} PRIVATE
+        <QtQml/qqmlprivate.h> <QtQml/qqmlengine.h> <QtQml/qqmlcomponent.h>
+        <QtQml/qqmlcontext.h> <QtQml/qjsvalue.h> <QtQml/qjsprimitivevalue.h>
+        <QtQml/qqmllist.h> <QtCore/qdatetime.h> <QtCore/qtimezone.h>
+        <QtCore/qrandom.h> <QtCore/qurl.h> <QtCore/qvariant.h>
+        <cmath> <limits> <type_traits>)
+    if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
+        target_compile_options(${module} PRIVATE
+            "SHELL:-Xclang -fno-pch-timestamp")
+    endif()
+endforeach()
+```
+
+A lista é a dos `#include` que o qmlcachegen escreve no topo de cada arquivo AOT. Cada módulo compila a sua PCH, com as suas flags (`-O1` no AOT). Dá para tentar `target_precompile_headers(Config REUSE_FROM MediaPlayer)`, mas isso só funciona se as definições e flags forem iguais; se o clang reclamar da PCH, fica uma por módulo.
+
+**S9 — threads de fundo com prioridade de verdade** (item 42). Num header pequeno (`src/threadpriority.h`):
+
+```cpp
+#include <sys/resource.h>
+
+// QThread::LowPriority does nothing on Linux (SCHED_OTHER has a single
+// static priority). nice does, and there it applies to the calling thread:
+// Android's THREAD_PRIORITY_BACKGROUND is this same 10.
+inline void lowerThisThread() { setpriority(PRIO_PROCESS, 0, 10); }
+```
+
+Chamado na primeira linha do `run()` do `ThumbService`, do `MediaIndex` e do `DownloadManager`, e no primeiro job de cada pool dedicado (as threads de um `QThreadPool` são reaproveitadas, e o nice fica nelas). O pipeline do redutor fica de fora: ele quer vazão.
+
+**S10 — enum vindo de número, conferido** (item 35):
+
+```cpp
+#include <QMetaEnum>
+
+// value as the Q_ENUM E when it is one of E's keys, else fallback: a saved
+// number from another version, or a damaged file.
+template <typename E>
+E enumOr(int value, E fallback) {
+  return QMetaEnum::fromType<E>().valueToKey(value) != nullptr
+             ? static_cast<E>(value)
+             : fallback;
+}
+```
+
+Usos: `downloadmanager.cpp:130` (`Quality` do QSettings, hoje sem conferir), `:565–566` e `reducemanager.cpp:710–711` (`Status`/`Destination`/`Quality` do JSON, sem conferir), `preferences.cpp:33–39` (a conferência feita à mão). O teste: `enumOr<DownloadManager::Quality>(99, DownloadManager::Up1080) == Up1080`.
+
+**S11 — a regra do decodificador em tempo de compilação** (item 40). Em `src/reduce/probe.hpp`, no lugar da declaração:
+
+```cpp
+constexpr bool fits(int w, int h, double fps) {
+  constexpr int kLong = 1920, kShort = 1088;  // The decoder's size limit.
+  const bool size_ok =
+      (w <= kLong && h <= kShort) || (w <= kShort && h <= kLong);
+  const std::int64_t macroblocks =
+      std::int64_t{(w + 15) / 16} * ((h + 15) / 16);
+  // Rounded by hand: libc++'s std::round isn't constexpr yet.
+  const auto rate = static_cast<std::int64_t>(fps + 0.5);
+  return size_ok && macroblocks * rate <= 489'600;
+}
+static_assert(fits(1920, 1080, 60.03));  // Phones' 1080p60.
+static_assert(fits(1080, 1920, 30));     // Tall.
+static_assert(!fits(1920, 1080, 120));
+static_assert(!fits(2560, 1440, 30));
+```
+
+O mesmo vale para `even()` e `bitrate_for()`; `plan_output()` depende de `std::lround`, que pode ficar como está.
 
 ## Pesquisa: OpenGL ES em C++ para as miniaturas, a prévia do vídeo e texturas comprimidas
 
@@ -197,9 +310,90 @@ WebP é a escolha certa para o disco aqui: bem menor que JPEG na mesma qualidade
 
 26. **C — Nada de `fsync`, nem precisa.** As páginas são gravadas ao lado e renomeadas, sem `fsync` (`writePage`), o que está certo para um cache: uma página perdida num desligamento é refeita. Registrado para não "consertar".
 
+## constexpr, templates e enums
+
+O código já usa bem `constexpr` nas constantes (87 delas em `src/`) e `if constexpr` no `Preferences::store`. O que falta é trocar texto por tipo onde o código compara strings que são, na prática, enums, e juntar o que está repetido. O ganho é mais tipagem (a regra do QML fortemente tipado, e o compilador do qmllint) do que velocidade, exceto nos itens 32 e 39.
+
+32. **B — O tipo de mídia vai ao QML como texto e é comparado como texto em cada delegate.** O papel `kind` devolve `"video"`, `"audio"`, `"image"`, `"link"` ou `"folder"`, e a mesma função `kindName` está escrita três vezes (`filebrowser.cpp:43`, `homefeed.cpp:26` e o `switch` de `playlistmodel.cpp:110`). Cada frame e cada linha comparam strings três vezes (`previewable`, `icon`, `durationText`: `PlaylistInfo.qml:393–396` e `:424–427`, `FileBrowserPanel.qml:581–584` e `:610–613`). **Solução:** um enum para o QML, com valores começando em maiúscula (`Q_GADGET` com `QML_ELEMENT`/`QML_UNCREATABLE`, `enum Kind { None, Video, Audio, Image, Link, Folder }`, `Q_ENUM`), devolvido como número pelos três modelos, e `kind === MediaKind.Video` no QML: o AOT compila uma comparação de inteiros, e um nome errado vira erro do qmllint em vez de falso silencioso. O `kindName` que sobrar vira um `constexpr QLatin1StringView kindName(MediaKind)` único no `mediakind.h`.
+
+33. **C — As ações do menu de item são strings.** `FileActions::run` (`fileactions.cpp:458–535`) compara a chave com 14 `QLatin1String`, tem duas `static const QStringList` (`kLocalOnly`, `kFilesOnly`), e `ItemActions.qml:49` faz `switch` no texto de `ask`. **Solução:** `enum class Action` e `enum class Ask` com `Q_ENUM` no `FileAction` (`key` e `ask` tipados), `run()` com `switch`, e `kLocalOnly`/`kFilesOnly` como `constexpr std::array<Action, N>` com `std::ranges::contains` (C++23). Hoje uma chave escrita errado não faz nada, sem aviso; com o enum, o compilador e o qmllint acusam.
+
+34. **C — As janelas do trilho também são strings.** `HomeRail.qml:118–177` (`key: "player"`, …) e `Main.qml:1037–1044` (`key === "downloads" ? 1 : …`). Um `enum` em QML (`enum Window { ForYou, Folders, … }` no `HomeRail.qml`) basta, sem C++.
+
+35. **B (correção) — Enums lidos de números sem conferir.** `DownloadManager::Quality(settings…toInt())` (`downloadmanager.cpp:130`), `Status(item.status)` e `Quality(item.quality)` (`:565–566`), `Destination(…)` e `Status(…)` (`reducemanager.cpp:710–711`): um número fora da faixa, vindo de outra versão ou de um arquivo estragado, vira um enum inválido que cai fora de todo `switch`. O `Preferences` confere à mão (`preferences.cpp:33–39`). **Solução:** um template só, S10.
+
+36. **C — Os enums nos JSON como nomes, com o reflect-cpp.** `SavedDownload` e `SavedReduction` guardam `int status`/`int destination`/`int quality` ("// DownloadManager::Status."). O reflect-cpp lê e escreve enums pelo nome (`"Done"`), o que deixa o arquivo legível e imune a reordenar o enum. Cuidado: um arquivo antigo com números falharia a leitura inteira e iria para `.bad`. A leitura tem de tentar o formato novo e, se falhar, o antigo, como o `PositionBook` já faz com `OldPositions` (`positionbook.cpp:50`).
+
+37. **C — Leitura de JSON por StateFile repetida em 7 classes.** `PlaylistLibrary`, `PositionBook`, `ThumbService`, `DownloadManager`, `ReduceManager`, `ViewTops` (e a migração do `playlist.json`) repetem o mesmo trecho: `exists()`, `load()`, `rfl::json::read<T, rfl::DefaultIfMissing>`, `setAside()`, e no `setSnapshot` um `Serializer` com `rfl::json::write`. **Solução:** `template <typename Saved> std::optional<Saved> readJson(StateFile&)` (lê, e põe de lado o que não leu) e `template <typename Make> void snapshotJson(StateFile&, Make make)`, num `src/jsonstate.h`. As opções do reflect-cpp ficam num lugar só, e cada classe perde umas 15 linhas.
+
+38. **C — Listas fixas como `static const QByteArrayList` com `toLower()` a cada chamada.** `rawhandler.cpp:16` (25 extensões) e `heifhandler.cpp:40` (8 marcas). **Solução:** `constexpr std::array<std::string_view, N>` ordenado (`static_assert(std::ranges::is_sorted(kFormats))`) e `std::ranges::binary_search` sobre a extensão em minúsculas num buffer da pilha. Sem guarda de inicialização estática e sem heap, mas é pouco: o leitor só pergunta por arquivo aberto.
+
+39. **B — `isAnimatedImage` e `isVectorImage` consultam o banco de MIME a cada chamada, e são lidas por getters de propriedade.** `mediakind.cpp:105` e `:117` não têm o cache que o `mediaKindOf` ganhou (`8d148eb`). Elas são chamadas por `PlayerSession::imageAnimated()`, `imageVector()` e `imageLong()` (esta chama as duas), que o QML relê a cada `imageChanged`. **Solução:** um template para os três, `template <typename T, typename Compute> T byExtension(QStringView name, Compute compute)`, com um cache estático por instância (cada lambda é um tipo, então cada função tem o seu cache e o seu mutex). Ou, mais simples, calcular os dois no `setImage` e guardar.
+
+40. **C — A regra do decodificador (`vreduce::fits`) é aritmética pura, mas fica num `.cpp`.** `probe.cpp:27`. Como `constexpr` no header, com `static_assert` dos casos que importam (1080p60 de celular cabe, 1440p não, 120 fps não), a regra fica documentada e testada na compilação, e os chamadores (`playersession.cpp:631`, `reducemanager.cpp:405` e `:446`) a veem inline. S11.
+
+41. **C — Uma fonte só para os níveis de miniatura e para o relógio.**
+    - **Níveis:** `kLevels = {128, 256, 640}` (`thumbservice.cpp:45`) e a mesma escolha de nível escrita à mão em `DownloadsView.qml:278`, `HomeTile.qml:44` e `SceneThumbnail.qml:50`. Um `static constexpr int levelFor(int pixels)` no `ThumbService`, exposto ao QML, com `static_assert` sobre `kLevels`.
+    - **Relógio "m:ss":** está escrito quatro vezes em C++ (`mediainfo.cpp:37`, `HomeFeed::clock` em `homefeed.cpp:111`, `duration` em `fileactions.cpp:96`, `scenepreview`) e três em QML (`pad`/`clock` em `PlaylistInfo.qml:50`, `FileBrowserPanel.qml:63`, `SceneThumbnail.qml:132`). O de `fileactions.cpp:96` tem um erro: usa `QTime(0, 0).addMSecs(int(ms))`, que dá a volta em 24 h (uma gravação de 25 h aparece como 1:00:00). Uma função C++ testada, exposta ao QML por um singleton, resolve os dois problemas.
+
+## Threads: onde ficaria mais rápido
+
+**Hoje:**
+- **`ThumbService`:** 1 thread de decodificação (`LowPriority`) e 2 leitoras (`readers_`).
+- **Uma thread cada:** `MediaIndex`, `DownloadManager` e `SeekPreview`.
+- **`ReduceManager`:** 1 thread, e o pipeline com 4 `std::jthread` (entrada, decodificação, escala, escoamento). A decodificação usa 4 threads de quadro do FFmpeg e o `swscale` 2.
+- **Pools de 1 thread:** `ScenePreview`, `LinkResolver`, e um por `StateFile`.
+- **Pools maiores:** o `FileBrowser` com 2. O `folder_pool_` do `PlayerSession` e o `pool_` do `FileActions` não definem o máximo, então usam o padrão `idealThreadCount()`, que é 8 aqui.
+
+Os itens 1 e 2 (a ordenação com `stat` e o `QImageReader` do `showImage`) continuam os maiores casos de trabalho na thread da interface.
+
+42. **B — `QThread::LowPriority` não faz nada no Android.** O próprio `mediaindex.cpp:28` diz isso: no Linux, `SCHED_OTHER` tem uma prioridade estática só. As miniaturas decodificam enquanto a lista rola, e disputam CPU de igual para igual com a thread da interface e a de renderização. O que funciona é o nice por thread, que é o que o `Process.THREAD_PRIORITY_BACKGROUND` do Android faz. **Solução:** S9. Medir: quadros perdidos rolando a gaveta Masonry com miniaturas ainda por fazer (`QSG_RENDER_TIMING=1` no log), antes e depois.
+
+43. **B — `HomeFeed::rebuild` roda na thread da interface** (`homefeed.cpp:205`). Ele agrupa as pastas de todo o índice, ordena por ordem natural (`:262`) e monta as listas, ao abrir a tela inicial e a cada volta do app. Com milhares de arquivos no celular, são dezenas de ms em cada abertura. **Solução:** montar numa thread a partir de cópias (`MediaIndex::media()`, as posições e as fontes das playlists são compartilhadas implicitamente e baratas de copiar) e publicar com `feedChanged`. Medir primeiro com `QElapsedTimer`.
+
+44. **B — Apagar e "Informações" do menu de item rodam na thread da interface.**
+    - **Apagar:** `deleteForGood` (`fileactions.cpp:671`) chama `QDir::removeRecursively`. Uma pasta com milhares de arquivos no FUSE trava a tela por segundos.
+    - **Informações:** `info` (`:414–432`) chama `entryList` numa pasta para contar itens, e `QMimeDatabase().mimeTypeForFile(QFileInfo)` no modo padrão, que pode ler o conteúdo do arquivo.
+
+    **Solução:** os dois no `pool_` que o `FileActions` já tem, com o `busy` que ele já expõe. Renomear uma pasta é uma chamada de sistema só e pode ficar.
+
+45. **C (correção) — Pools sem máximo.** O comentário do `FileActions::pool_` diz "one paste at a time", mas o construtor não chama `setMaxThreadCount(1)` (`fileactions.cpp:178`): duas colagens rodam juntas. O `folder_pool_` do `PlayerSession` lista até 8 pastas no FUSE ao mesmo tempo. **Solução:** `setMaxThreadCount(1)` e `(2)`, como o `FileBrowser` (`filebrowser.cpp:296`).
+
+46. **B — A partida lê e analisa os JSON na thread da interface, antes do QML.** O `facts.json` tem até 20 000 fatos (`thumbservice.cpp:157`); o `playlists.json` e o `positions.json` também são lidos ali. **Solução:** ler o `facts.json` numa thread, em paralelo com o carregamento do QML, que é a parte longa da partida. O `ThumbService` já sabe responder "desconhecido" e emitir `factsChanged` depois. Medir do início do processo até o primeiro quadro, com e sem.
+
+47. **C — Um pool de escrita por `StateFile`.** São 7 arquivos, cada um com o seu `QThreadPool` de 1 thread (`statefile.cpp:32`). Um pool estático compartilhado, de 1 thread, serve a todos: cada arquivo já grava o retrato mais novo, e as escritas são pequenas.
+
+48. **C — O redutor: medir mais threads de decodificação.** `decode_threads = 4` (`pipeline.hpp:27`, `FF_THREAD_FRAME`) e o `swscale` com 2 (`scale.hpp:37`). O próprio levantamento diz que a conversão é limitada pela decodificação na CPU (~0,6× tempo real em 4K60). Testar 6 threads de decodificação (o threading por quadro também usa os núcleos pequenos) e 3 de escala, num 4K60 de amostra. O custo: cada thread a mais segura um quadro 4K decodificado (~12 MB), e o lmkd é o que mata conversões longas.
+
+49. **C — O nome do decodificador no Info.** `mediainfo.cpp:319` enumera o `MediaCodecList` por JNI na primeira vez que o painel abre, na thread da interface, e depois guarda o resultado. Pode ser aquecido numa thread logo na partida.
+
+## WebP na Adreno
+
+**A Adreno 610 não decodifica WebP.** GPUs não decodificam imagens. O WebP com perda é um quadro-chave de VP8, e o decodificador VP8 deste celular é de software (`c2.android.vp8`, conferido em 2026-10-18). O `ImageDecoder` do Android também decodifica WebP com a `libwebp`, na CPU. A decodificação fica na CPU, e lá já está bem servida: a `libwebp.a` do vcpkg que vai no APK tem NEON (133 símbolos `*NEON*`) e o suporte a threads compilado (`WebPGetWorkerInterface`). O que dá para passar à Adreno é o que vem **depois** da decodificação:
+
+50. **B — Atlas e lotes de desenho nas listas (medir primeiro).** As páginas de 128 e 256 (vistas Lista e Dupla) são pequenas o bastante para o atlas de texturas do Qt Quick, onde dezenas de miniaturas viram uma textura só e saem em poucos lotes de desenho. Para o driver da Adreno, isso conta mais que bytes. O `ThumbResponse::textureFactory` usa `QQuickTextureFactory::textureFactoryForImage` (`thumbservice.cpp:618`); conferir no Qt 6.12 se essa fábrica cria a textura com `TextureCanUseAtlas` e qual o limite de tamanho do atlas (`QSG_ATLAS_SIZE_LIMIT`). **Medir:** `QSG_RENDERER_DEBUG=render` (lotes por quadro) rolando cada vista, e conferir que o anel, o `ExtBadge` e as barras não quebram o lote miniatura por miniatura.
+
+51. **B — Mandar YUV para a GPU, e não RGBA.** O `WebPDecodeYUVInto` entrega os planos como estão no arquivo: Y inteiro e U/V a um quarto, 1,5 byte por pixel contra 4. Isso pula a passada YUV→RGB na CPU e corta o envio e a memória de textura em 2,7×; a Adreno converte num fragment shader (BT.601 de faixa limitada, a do VP8). Pela API pública: um `QQuickItem` com `QSGGeometryNode` e um `QSGMaterial`/`QSGMaterialShader` próprios (públicos no Qt 6; shaders pelo `qt_add_shaders`, em `.qsb`) e três texturas R8. Daria também pondo os planos num `QVideoFrame` `Format_YUV420P` e entregando ao `QVideoSink` de um `VideoOutput` (o Qt Multimedia converte na GPU), mas um `VideoOutput` por miniatura é pesado. O custo é alto: um item próprio no lugar do `Image`, perdendo o cache de pixmaps e o `sourceSize`. Só vale se o perfil mostrar a conversão e o envio (o item 22, `RGBX8888`, tira antes uma passada de conversão).
+
+52. **— As texturas comprimidas (ETC2/ASTC) continuam a alavanca maior de memória da GPU.** Ver a seção "Pesquisa: OpenGL ES" acima. O WebP fica como formato do disco e o `.ktx` como o da GPU.
+
+53. **C — Reduzir as páginas com `libyuv`, em NEON.** `fitted()` (`thumbservice.cpp:106`) usa `QImage::scaled(…, Qt::SmoothTransformation)`, um caminho genérico. A `libyuv` já está no `vcpkg_installed` como dependência de outro port, e o `ARGBScale(…, kFilterBox)` dela em NEON reduz 640 → 256 → 128 várias vezes mais rápido. Para usar, entraria no `vcpkg.json` e no link. Combina com o item 24 (reduzir a de 256, não a de 640, para fazer a de 128).
+
+## Próximos passos, em ordem
+
+1. **Item 27 / S8 (PCH nos módulos QML):** o maior ganho de build que sobrou; cada edição de `.qml` cai de ~20 s para ~5 s.
+2. **Item 30:** o `format` só nos arquivos que mudaram (~4 s em todo build).
+3. **Itens 42 / S9 e 45:** a prioridade das threads de fundo e o máximo dos pools, poucas linhas cada.
+4. **Itens 44 e 43:** apagar, Informações e o `HomeFeed` fora da thread da interface.
+5. **Itens 32 e 35 / S10:** o enum de tipo de mídia no QML e os enums conferidos.
+6. **Itens 50 e 22:** medir os lotes e a conversão de textura antes de qualquer coisa maior na GPU (51, 52).
+
 ## O que não é gargalo (conferido)
 
 - Listagem do navegador: em threads (`FileBrowser::list`, `QThreadPool` de duas), com contador de geração.
 - `MediaIndex`: varredura numa thread própria, uma de cada vez.
 - `StateFile`: só o retrato é copiado na thread da interface; o JSON e a escrita vão para outra thread (exceto o item 5, que é o retrato do `ThumbService`).
 - Miniaturas: páginas lidas e feitas em threads, pedidos cancelados quando saem da tela.
+- Os `.cpp` do rcc (17 por build): 0,9 s de mediana, sem headers do Qt; o Qt já os deixa fora da PCH e do unity, e está certo.
+- A decodificação do WebP: NEON e threads compilados na `libwebp` do APK (item 50 e seguintes falam do que vem depois dela).
+- O link do app depois do S2: 48 s no build `-max` (eram 114–140 s).
