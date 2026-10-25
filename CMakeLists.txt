@@ -39,6 +39,7 @@ qt_add_executable(MediaPlayerApp
     src/downloadmanager.h
     src/downloadmanager.cpp
     src/clipboard.h
+    src/clipboard.cpp
     src/documents.h
     src/documents.cpp
     src/fileactions.h
@@ -50,6 +51,7 @@ qt_add_executable(MediaPlayerApp
     src/haptics.h
     src/haptics.cpp
     src/keyboard.h
+    src/keyboard.cpp
     src/imagefetch.h
     src/imagefetch.cpp
     src/jnicall.h

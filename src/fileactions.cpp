@@ -142,7 +142,7 @@ QJniObject mediaUri(const QString& path) {
       "[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
       files.object(), projection,
       javaString(QStringLiteral("_data=?")).object<jstring>(), arguments,
-      jstring(nullptr));
+      static_cast<jstring>(nullptr));
   env->DeleteLocalRef(projection);
   env->DeleteLocalRef(arguments);
   if (!cursor.isValid()) return QJniObject();
@@ -582,12 +582,12 @@ bool FileActions::trashQuietly(const QString& path) {
       "put", "(Ljava/lang/String;Ljava/lang/Integer;)V",
       javaString(QStringLiteral("is_trashed")).object<jstring>(), one.object());
   QString error;
-  const jint rows =
-      jni::callInt(contentResolver(), "update",
-                   "(Landroid/net/Uri;Landroid/content/ContentValues;"
-                   "Ljava/lang/String;[Ljava/lang/String;)I",
-                   error, item.object(), values.object(), jstring(nullptr),
-                   jobjectArray(nullptr));
+  const jint rows = jni::callInt(
+      contentResolver(), "update",
+      "(Landroid/net/Uri;Landroid/content/ContentValues;"
+      "Ljava/lang/String;[Ljava/lang/String;)I",
+      error, item.object(), values.object(), static_cast<jstring>(nullptr),
+      static_cast<jobjectArray>(nullptr));
   const bool trashed = error.isEmpty() && rows > 0;
   qInfo("trash: %s %s", qPrintable(path),
         trashed ? "trashed"
@@ -647,7 +647,7 @@ void FileActions::trash(const QUrl& url) {
     context().callMethod<void>(
         "startIntentSenderForResult",
         "(Landroid/content/IntentSender;ILandroid/content/Intent;III)V",
-        sender.object(), static_cast<jint>(1), jobject(nullptr),
+        sender.object(), static_cast<jint>(1), static_cast<jobject>(nullptr),
         static_cast<jint>(0), static_cast<jint>(0), static_cast<jint>(0));
     env.checkAndClearExceptions();
   });

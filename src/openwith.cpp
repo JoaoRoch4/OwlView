@@ -52,8 +52,9 @@ QString mediaStorePath(const QUrl& url) {
               "(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;"
               "[Ljava/lang/String;Ljava/lang/String;)"
               "Landroid/database/Cursor;",
-              uri.object(), columns, jstring(nullptr), jobjectArray(nullptr),
-              jstring(nullptr));
+              uri.object(), columns, static_cast<jstring>(nullptr),
+              static_cast<jobjectArray>(nullptr),
+              static_cast<jstring>(nullptr));
   env->DeleteLocalRef(columns);
   if (env.checkAndClearExceptions() || !cursor.isValid()) return QString();
   QString path;

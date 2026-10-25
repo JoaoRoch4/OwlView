@@ -29,7 +29,7 @@ void askForNotifications() {
     const jobjectArray permissions = env->NewObjectArray(
         1, env.findClass("java/lang/String"), permission.object<jstring>());
     activity.callMethod<void>("requestPermissions", "([Ljava/lang/String;I)V",
-                              permissions, jint(1));
+                              permissions, static_cast<jint>(1));
     env->DeleteLocalRef(permissions);
   });
 #endif

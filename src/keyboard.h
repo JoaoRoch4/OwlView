@@ -5,13 +5,12 @@
 
 #include <qqmlregistration.h>
 
-#include <QGuiApplication>
-#include <QInputMethod>
 #include <QObject>
 
 // The on-screen keyboard for QML: Qt.inputMethod comes as a plain QObject to
 // QML's compiler, so its show() and hide() can't be compiled; these can. For
-// the search fields and the dialogs that type a name or a link.
+// the search fields and the dialogs that type a name or a link. Defined in
+// keyboard.cpp, which clangd takes this header's flags from.
 class Keyboard : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -20,8 +19,8 @@ class Keyboard : public QObject {
  public:
   using QObject::QObject;
 
-  Q_INVOKABLE void show() { QGuiApplication::inputMethod()->show(); }
-  Q_INVOKABLE void hide() { QGuiApplication::inputMethod()->hide(); }
+  Q_INVOKABLE void show();
+  Q_INVOKABLE void hide();
 };
 
 #endif  // KEYBOARD_H

@@ -163,8 +163,8 @@ std::optional<QList<Node>> listContent(const QUrl& folder) {
       "query",
       "(Landroid/net/Uri;[Ljava/lang/String;Ljava/lang/String;"
       "[Ljava/lang/String;Ljava/lang/String;)Landroid/database/Cursor;",
-      children.object(), columns, jstring(nullptr), jobjectArray(nullptr),
-      jstring(nullptr));
+      children.object(), columns, static_cast<jstring>(nullptr),
+      static_cast<jobjectArray>(nullptr), static_cast<jstring>(nullptr));
   env->DeleteLocalRef(columns);
   if (env.checkAndClearExceptions() || !cursor.isValid()) return std::nullopt;
 
