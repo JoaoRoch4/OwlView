@@ -208,8 +208,8 @@ void HomeFeed::indexChanged() {
 void HomeFeed::rebuild() {
   // Timed on the phone before moving it off the GUI thread (item 43 of
   // docs/otimizacoes-2026-10-25.md): logged when it costs a quarter frame.
-  QElapsedTimer clock;
-  clock.start();
+  QElapsedTimer timer;  // Not "clock": that is the static member below.
+  timer.start();
   const QDateTime now = now_();
   const QDate today = now.date();
   QSet<QString> listed;
@@ -305,7 +305,7 @@ void HomeFeed::rebuild() {
     });
   }
 
-  if (const qint64 ms = clock.elapsed(); ms >= kSlowRebuildMs) {
+  if (const qint64 ms = timer.elapsed(); ms >= kSlowRebuildMs) {
     qInfo("homefeed: rebuilt in %lld ms (%lld files, %lld folders)", ms,
           static_cast<long long>(media_.size()),
           static_cast<long long>(folders.size()));
