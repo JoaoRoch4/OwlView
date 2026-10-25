@@ -157,10 +157,14 @@ Item {
                                                                        + root.draggedSlider.handle.width / 2, 0).x // qmllint disable compiler
                                         : 0
 
+        // 16:9, 256 dp across (160 until 2026-10-25, the user found it
+        // small), less on a narrower window; SeekPreview grabs at 512 px.
+        readonly property real frameWidth: Math.min(256, root.width - 16)
+
         visible: root.draggedSlider !== null
         z: 2
-        width: 168
-        height: frameImage.visible ? 94 + timeLabel.height + 12 : timeLabel.height + 12
+        width: frameWidth + 8
+        height: frameImage.visible ? frameImage.height + 4 + timeLabel.height + 12 : timeLabel.height + 12
         x: Math.max(0, Math.min(root.width - width, handleX - width / 2))
         y: -height - 8
         radius: 8
@@ -172,8 +176,8 @@ Item {
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.topMargin: 4
-            width: 160
-            height: 90
+            width: bubble.frameWidth
+            height: Math.round(bubble.frameWidth * 9 / 16)
             source: root.previewFrame
             fillMode: Image.PreserveAspectFit
             visible: root.previewFrame.toString() !== "" && status === Image.Ready
