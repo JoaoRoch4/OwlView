@@ -21,7 +21,13 @@ Leitura do código em `main` (`6af931b`) e, para a compilação, o `.ninja_log` 
 | ⏱ | 43 `HomeFeed::rebuild` e 46 leitura do `facts.json`: medidos no log (`homefeed: rebuilt in`, `thumbs: facts.json read in`); mover só se os números pedirem. O 46 tem um risco: uma gravação antes do fim da leitura escreveria os fatos pela metade por cima do arquivo | `8abd444` |
 | ✗ | 47 um pool de escrita compartilhado: desnecessário, as threads de um `QThreadPool` ociosas expiram em 30 s, então os 7 pools não seguram 7 threads | — |
 | — | 48 threads de decodificação do redutor: precisa medir no celular com um 4K60 de amostra | — |
-| — | 1, 2, 4, 6–10, 12, 18–20, 22–25, 27–41 e 50–53 | pendentes |
+| ✓ | 40 / S11 `fits` e `bitrate_for` `constexpr`, com `static_assert` (1080p61 recusado na compilação) | `5ca9c10` |
+| ✓ | 35 / S10 `enumOr<E>` nos enums lidos de número (downloads, conversões, preferências) | `5ca9c10` |
+| ✓ | 41 um relógio só (`clockText`, `TimeText` no QML) e os níveis `constexpr` (`ThumbService::levelFor`, `ThumbLevel` no QML). Três bugs juntos: Informações dava a volta em 24 h; a barra de seek mostrava 1h02m03s como `01:62:03`; um pedido sem tamanho ia para a página de 320, que deixou de existir | `5ca9c10` |
+| ✓ | 38 extensões RAW e marcas HEVC em `constexpr std::array` ordenado | `5ca9c10` |
+| ✓ | 39 `imageVector` calculado uma vez por imagem | `5ca9c10` |
+| ✓ | correção: o timer do `HomeFeed::rebuild` escondia `clock()` (os testes da nuvem pegaram) | `fe96b10` |
+| — | 1, 2, 4, 6–10, 12, 18–20, 22–25, 27–34, 36, 37 e 50–53 | pendentes |
 
 ## App (C++ e QML)
 
