@@ -46,7 +46,8 @@ HomeFeed::HomeFeed(QObject* parent)
       all_media_(new HomeStream(this)),
       folder_list_(new HomeStream(this)),
       folder_files_(new HomeStream(this)),
-      search_results_(new HomeStream(this)) {
+      search_results_(new HomeStream(this)),
+      recommended_stream_(new HomeStream(this)) {
   // A page shown asks for its facts (the lengths and shapes of its tiles).
   for (HomeStream* stream : {all_media_, folder_files_, search_results_}) {
     connect(stream, &HomeStream::countChanged, this,
@@ -459,6 +460,7 @@ void HomeFeed::rebuild(bool announce) {
   // The streams follow the lists (their own rows only change in place when
   // the entries and their order stay).
   listed.unite(updateStreams(folders));
+  recommended_stream_->setItems(recommended);
   listed_ = listed;
   if (ThumbService* thumbs = ThumbService::instance()) {
     // Their lengths and shapes, for the chips (factsChanged brings them).

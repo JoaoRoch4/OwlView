@@ -70,11 +70,14 @@ class HomeFeed : public QObject {
   // user's "scroll infinito"), each in the order asked: For you's every
   // medium (allMedia), the folders (folderList), the files of the folder
   // showFolder() opened (folderFiles) and what searchFor() found
-  // (searchResults).
+  // (searchResults). Recommended too (recommendedStream), for its masonry
+  // and its one column: a few tiles, all on its first page.
   Q_PROPERTY(HomeStream* allMedia READ allMedia CONSTANT FINAL)
   Q_PROPERTY(HomeStream* folderList READ folderList CONSTANT FINAL)
   Q_PROPERTY(HomeStream* folderFiles READ folderFiles CONSTANT FINAL)
   Q_PROPERTY(HomeStream* searchResults READ searchResults CONSTANT FINAL)
+  Q_PROPERTY(
+      HomeStream* recommendedStream READ recommendedStream CONSTANT FINAL)
 
  public:
   // Not kByName: QML only reaches enum values that start with a capital.
@@ -108,6 +111,7 @@ class HomeFeed : public QObject {
   HomeStream* folderList() const { return folder_list_; }
   HomeStream* folderFiles() const { return folder_files_; }
   HomeStream* searchResults() const { return search_results_; }
+  HomeStream* recommendedStream() const { return recommended_stream_; }
 
   // folderFiles holds folder's files (a folders() url) from now on, kept in
   // order as the feed changes; an empty url lets go of it.
@@ -216,6 +220,7 @@ class HomeFeed : public QObject {
   HomeStream* folder_list_;
   HomeStream* folder_files_;
   HomeStream* search_results_;
+  HomeStream* recommended_stream_;
   QUrl open_folder_;     // showFolder()'s; empty for none.
   QString search_text_;  // searchFor()'s.
   bool searching_ = false;

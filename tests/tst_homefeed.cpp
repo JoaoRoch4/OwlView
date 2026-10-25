@@ -234,6 +234,9 @@ class TestHomeFeed : public QObject {
     }
     QVERIFY(f.walk());
     QCOMPARE(f.feed.recommended().size(), 8);
+    // Its stream (the masonry's) holds the same eight, all on its first page.
+    QCOMPARE(f.feed.recommendedStream()->total(), 8);
+    QCOMPARE(f.feed.recommendedStream()->rowCount({}), 8);
   }
 
   void foldersCountSizeAndNew() {

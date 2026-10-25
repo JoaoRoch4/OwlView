@@ -8,7 +8,8 @@ import Config
 import io.qt.filenameprovider
 
 // The home screen's For you (README §0), from HomeFeed: Continue watching and
-// Recently added as rows, Recommended as a grid (2 across, 4 in landscape),
+// Recently added as rows, Recommended in the view of the top line (masonry,
+// one column, tiles 2 across (4 in landscape) or lines),
 // then every medium on the phone (HomeFeed.allMedia), endless, in the
 // Image Board Helper's masonry or in tiles (HomeMediaView): a page more
 // as it is scrolled, in the order and at the tile size of its top line (the
@@ -58,25 +59,13 @@ HomeMediaView {
                     text: qsTr("Recommended")
                 }
 
-                Grid {
-                    id: grid
-
+                // In the view the top line says (the user's request,
+                // 2026-10-25: "masonry 1 coluna no for you"), as All media.
+                Loader {
                     width: parent.width
-                    columns: root.landscape ? 4 : 2
-                    columnSpacing: 12
-                    rowSpacing: 16
-
-                    Repeater {
-                        model: root.feed.recommended
-
-                        delegate: HomeTile {
-                            required property homeItem modelData
-
-                            width: (grid.width - grid.columnSpacing * (grid.columns - 1)) / grid.columns
-                            item: modelData
-                            onTapped: root.chosen(modelData.source)
-                        }
-                    }
+                    sourceComponent: root.feed.view === TileLayout.List ? recommendedLines
+                                   : root.feed.view === TileLayout.Double ? recommendedTiles
+                                                                          : recommendedMasonry
                 }
             }
 
@@ -90,6 +79,95 @@ HomeMediaView {
                 width: parent.width
                 visible: root.empty && !root.feed.scanning
                 onClicked: root.browse()
+            }
+        }
+    }
+
+    // Masonry and One column: whole pictures, laid out by MasonryLayout
+    // (its few tiles all near the top, so all on screen).
+    Component {
+        id: recommendedMasonry
+
+        Item {
+            id: masonry
+
+            height: layout.contentHeight
+
+            MasonryLayout {
+                id: layout
+
+                stream: root.feed.recommendedStream
+                width: masonry.width
+                // One column: wider than any screen, so one column fits.
+                minColumnWidth: root.feed.view === TileLayout.Single ? 100000 : 140
+                gap: 6
+                viewportY: 0
+                viewportHeight: 100000  // All of it.
+            }
+
+            Repeater {
+                model: layout
+
+                delegate: HomeMasonryTile {
+                    id: tile
+
+                    required property real tileX
+                    required property real tileY
+                    required property real tileWidth
+                    required property real tileHeight
+
+                    x: tileX
+                    y: tileY
+                    width: tileWidth
+                    height: tileHeight
+                    onTapped: root.chosen(tile.item.source)
+                }
+            }
+        }
+    }
+
+    // Double row: 16:9 tiles with their names, 2 across (4 on its side).
+    Component {
+        id: recommendedTiles
+
+        Grid {
+            id: grid
+
+            columns: root.landscape ? 4 : 2
+            columnSpacing: 12
+            rowSpacing: 16
+
+            Repeater {
+                model: root.feed.recommended
+
+                delegate: HomeTile {
+                    required property homeItem modelData
+
+                    width: (grid.width - grid.columnSpacing * (grid.columns - 1)) / grid.columns
+                    item: modelData
+                    onTapped: root.chosen(modelData.source)
+                }
+            }
+        }
+    }
+
+    // List: a line each.
+    Component {
+        id: recommendedLines
+
+        Column {
+            id: lines
+
+            Repeater {
+                model: root.feed.recommended
+
+                delegate: HomeLine {
+                    required property homeItem modelData
+
+                    width: lines.width
+                    item: modelData
+                    onTapped: root.chosen(modelData.source)
+                }
             }
         }
     }
