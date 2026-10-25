@@ -1,6 +1,6 @@
 # Gargalos e otimizações (levantamento de 2026-10-25)
 
-Leitura do código em `main` (`6af931b`), sem medir no celular: cada item diz onde está, o que custa, quando aparece e o que fazer. Prioridade: **A** (trava a interface ou custa minutos), **B** (custo perceptível em listas grandes), **C** (pequeno, de passagem). Antes de mudar um item A ou B, medir no celular (o log do app, ou um `QElapsedTimer` em volta do trecho).
+Leitura do código em `main` (`6af931b`) e, para a compilação, o `.ninja_log` e o `compile_commands.json` do `build-max/` e as estatísticas do ccache; o app em si não foi medido no celular: cada item diz onde está, o que custa, quando aparece e o que fazer. Prioridade: **A** (trava a interface ou custa minutos), **B** (custo perceptível em listas grandes), **C** (pequeno, de passagem). Antes de mudar um item A ou B, medir no celular (o log do app, ou um `QElapsedTimer` em volta do trecho).
 
 ## App (C++ e QML)
 
@@ -31,6 +31,101 @@ Leitura do código em `main` (`6af931b`), sem medir no celular: cada item diz on
 12. **B — `clangd --check` também em cada header, à parte.** `buildapk/checks.py` (`Sources.jobs`, o laço dos `headers`): cada header vira uma tradução inteira de novo, com as flags inferidas de um `.cpp`. Isso pega o que só aparece no header sozinho (um include faltando), ao custo de um parse completo por header. O cache já evita repetir os headers que não mudaram; ir além exigiria agrupar headers numa só tradução, o que o `clangd --check` não oferece. Manter, mas é a segunda maior parte do tempo das checagens.
 
 13. **C — O Gradle já está ajustado à memória do celular.** O passo `java` do log mostra o que vale: `-Xmx1536m`, `org.gradle.workers.max=2` e o compilador Kotlin `in-process`, todos do `~/.gradle/gradle.properties` do Termux, que ganha do template do Qt (`-Xmx3200m`). Nada a mudar; registrado para não "corrigir" o template à toa.
+
+## Compilação (medido no `.ninja_log` do `build-max/`, build completo de hoje)
+
+O `.ninja_log` dá o tempo de cada alvo: 701 alvos, **3479 s de trabalho somado** (tempo de parede, com 3 jobs e o celular esquentando: serve para comparar, não é CPU pura). Por grupo:
+
+| Grupo | Tempo | Alvos |
+|---|---|---|
+| C++ gerado do QML (qmlcachegen AOT, `MEDIAPLAYER_QML_AOT` nos presets `-max`) | 1685 s (48%) | 65 |
+| Fontes do app (`src/`) | 573 s | 52 |
+| moc (`mocs_compilation.cpp`, uma unidade só) | 180 s no grupo, 44,6 s nesse arquivo | 60 |
+| Link do `libMediaPlayerApp` (ThinLTO) | 114 s, serial | 1 |
+| Gradle (`MediaPlayerApp.apk`) | 106 s, serial | 1 |
+
+Os mais lentos: `Main.qml` gerado 50 s, `mocs_compilation.cpp` 44,6 s, `FileBrowserPanel.qml` e `DownloadsView.qml` 35 s cada, a PCH 32 s, `qmltyperegistrations.cpp` 31,7 s.
+
+14. **A — O C++ gerado do QML é metade do build `-max`, e compila com `-O3`, ThinLTO e `-g`.** Cada `.qml` vira um `.cpp` de 20 a 50 s. Esse código é quase todo chamada ao runtime do QML (`QV4`); `-O3` e LTO rendem pouco nele e custam muito. **Solução:** nos três módulos, com `MEDIAPLAYER_QML_AOT`, compilar o alvo do módulo em `-O1` e sem LTO (a compilação para C++ continua, só a otimização dele cai). Ver "Soluções prontas", S1. Conferir depois com o profiler de QML que o tempo das bindings não piorou.
+
+15. **A — `-g` em todo build, vindo do toolchain do NDK.** `android.toolchain.cmake` põe `-g` em `CMAKE_CXX_FLAGS`; os presets são `Release` mas não o tiram. Com ThinLTO, a informação de depuração vai no bitcode até o link (os 114 s), aumenta a memória do `ld.lld` e o tempo do `strip` do Gradle; o APK sai sem ela de qualquer jeito. **Solução:** `-gline-tables-only` nos presets (mantém arquivo e linha para o `ndk-stack` simbolizar um crash, a uma fração do custo), S2. Medir: tempo do link e do passo `apk`, e o tamanho do `build-max/`.
+
+16. **A — O ccache acerta 28,5% (725 de 2540).** Duas causas: `base_dir` vazio e `hash_dir = true` (o mesmo fonte na `main`, no worktree ou pelo link `~/fedora` do Termux tem outro caminho absoluto, e nunca acerta o do outro), e as compilações com PCH sem `-Xclang -fno-pch-timestamp`, que a documentação do ccache pede com clang. **Solução:** S3 (`ccache.conf` do Termux e uma flag nos presets). Medir: `ccache -z`, um build com só um `.cpp` tocado num worktree novo, `ccache -s`.
+
+17. **B — O moc inteiro numa unidade só (`mocs_compilation.cpp`, 44,6 s, serial).** Nenhum `.cpp` inclui o próprio `moc_*.cpp`, então o AUTOMOC junta os 30 headers com `Q_OBJECT`/`Q_GADGET` num arquivo, compilado em `-O3` com LTO por um job só. **Solução:** `#include "moc_<nome>.cpp"` no fim de cada `.cpp` cujo header tem `Q_OBJECT` (S4): o AUTOMOC detecta e tira esse moc do arquivo único, e cada um compila junto com o seu `.cpp`, em paralelo e com a PCH. É o que a documentação do Qt recomenda para builds grandes.
+
+18. **B — O link com ThinLTO usa 3 threads (`--thinlto-jobs=3`) quando nada mais roda.** O link é o fim serial do build (114 s); o SM6115 tem 4 núcleos grandes. **Solução:** escolher os jobs do ThinLTO pela memória livre, como o `build_jobs()` faz para a compilação (3 ou 4), passando `-DCMAKE_SHARED_LINKER_FLAGS_RELEASE` no configure; ou simplesmente 4 se a memória do link não for o limite (medir o pico com `/proc/<pid>/status` do `ld.lld`).
+
+19. **B — Gradle 106 s num build incremental.** Provável que seja o empacotamento: ~100 MB de `.so` (Qt, FFmpeg, o app) comprimidos a cada build por causa do `legacyPackaging` (necessário: o `libpython.so` do yt-dlp roda como processo, de dentro da pasta nativa), mais o `strip` de cada `.so`. **Solução:** medir primeiro (`./buildApk.py -xv` dá o Gradle em nível info, com o tempo de cada tarefa); se o `strip` pesar, o S2 (menos informação de depuração) já o encurta; se a compressão pesar, nada a fazer sem tirar o `legacyPackaging`.
+
+20. **C — As checagens começam só depois do Gradle.** O passo `lint` espera o `apk`, mas só precisa do `compile_commands.json` e da PCH, que existem desde o meio do build. **Solução:** rodar as checagens de C++ enquanto o Gradle empacota (os dois são seriais no fim). Cuidado com a memória: o daemon do Gradle tem 1,5 GB e três `clangd` passam de 1 GB; só com `MemAvailable` acima de ~3 GB, ou com 1 job de checagem nesse intervalo.
+
+21. **C — `-O3` aparece duas vezes na linha de compilação** (o `CMAKE_CXX_FLAGS_RELEASE` do preset e o padrão do toolchain). Inofensivo; registrado para não estranhar.
+
+## Soluções prontas (código e configuração)
+
+**S1 — QML gerado em `-O1` e sem LTO** (item 14). Em `MediaPlayer/CMakeLists.txt`, `MediaControls/CMakeLists.txt` e `Config/CMakeLists.txt`, depois do `qt_add_qml_module(<Módulo> …)`:
+
+```cmake
+if(MEDIAPLAYER_QML_AOT)
+    # The generated C++ is mostly calls into Qt's QML runtime: -O3 and LTO
+    # bought little there and were half of the -max build (2026-10-25).
+    set_target_properties(MediaPlayer PROPERTIES INTERPROCEDURAL_OPTIMIZATION OFF)
+    target_compile_options(MediaPlayer PRIVATE -O1)
+endif()
+```
+
+(`MediaPlayer` → o nome do alvo de cada módulo; o último `-O` da linha vence o `-O3` do preset.)
+
+**S2 — menos informação de depuração** (item 15). Em `CMakePresets.json`, no `android` e no `termux` (os `-max` herdam):
+
+```json
+"CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG -gline-tables-only",
+"CMAKE_CXX_FLAGS_RELEASE": "-O2 -DNDEBUG -gline-tables-only"
+```
+
+e nos `-max`, `"-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only"`. O `-gline-tables-only` vem depois do `-g` do NDK e o substitui. Um configure novo é preciso (`buildApk.py` reconfigura quando o `CMakePresets.json` muda).
+
+**S3 — ccache entre caminhos e com PCH** (item 16). No `~/.config/ccache/ccache.conf` do Termux:
+
+```ini
+base_dir = /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/root
+hash_dir = false
+```
+
+e nos presets `android` e `termux`, `"CMAKE_CXX_FLAGS": "-Xclang -fno-pch-timestamp"` (a documentação do ccache: com clang, sem essa flag a PCH não é cacheável de forma confiável). O `base_dir` também cobre o link `~/fedora` se ele for resolvido antes (o ccache usa o caminho real), e o `hash_dir = false` aceita que a informação de depuração aponte para o diretório do build que gerou o objeto primeiro.
+
+**S4 — o moc junto de cada fonte** (item 17). No fim de cada `src/<nome>.cpp` cujo `src/<nome>.h` tem `Q_OBJECT`:
+
+```cpp
+#include "moc_<nome>.cpp"
+```
+
+Os headers sem `.cpp` (`inforows.h` e outros só com `Q_GADGET`) continuam no `mocs_compilation.cpp`, que encolhe para eles. Um script pode fazer todos: para cada `.h` com `Q_OBJECT` e um `.cpp` de mesmo nome, acrescentar a linha se ainda não estiver lá.
+
+**S5 — `mediaKindOf` com cache por extensão** (item 3 do app):
+
+```cpp
+MediaKind mediaKindOf(const QString& file_name) {
+  const QString ext = QFileInfo(file_name).suffix().toLower();
+  static QMutex mutex;
+  static QHash<QString, MediaKind> known;
+  {
+    const QMutexLocker lock(&mutex);
+    if (const auto it = known.constFind(ext); it != known.cend()) return *it;
+  }
+  // ...the current lookup, by the MIME database...
+  const QMutexLocker lock(&mutex);
+  known.insert(ext, kind);
+  return kind;
+}
+```
+
+Atenção: hoje o casamento é pelo nome inteiro (`mimeTypeForFile(name, MatchExtension)`), que reconhece extensões compostas (`.tar.gz`, não relevantes aqui); confirmar com o `tests/tst_mediakind.cpp` que nada muda.
+
+**S6 — a ordenação da playlist sem `stat` na thread da interface** (item 1 do app). Em `PlaylistModel::sort`, para `ByDate`/`BySize`, tirar `size` e `modified` do `MediaIndex::instance()->media()` (um `QHash` por fonte, montado uma vez por ordenação) e só fazer `QFileInfo` para quem não estiver lá (fora das raízes indexadas); ou levar a coleta dos fatos para o `folder_pool_` e aplicar a ordem quando voltar, mantendo a entrada atual.
+
+**S7 — o retrato dos fatos sem segurar o mutex** (item 5 do app). Em `ThumbService::snapshotFacts`, com o mutex só copiar `used_`, `facts_` e `remote_` (cópias rasas do Qt, com contagem de referência: baratas); soltar; então escolher as `kMaxFacts` mais recentes com `std::nth_element` em vez de `std::sort`, e montar o `SavedFacts`.
 
 ## O que não é gargalo (conferido)
 
