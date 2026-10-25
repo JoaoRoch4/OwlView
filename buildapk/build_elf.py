@@ -3,7 +3,7 @@
 executable for native Termux, with Nuitka: ./buildApk-termux at the root.
 
     python3 buildapk/build_elf.py            # from the root, either side
-    python3 buildapk/build_elf.py --clean    # the environment and build anew
+    python3 buildapk/build_elf.py --clean    # the environment anew too
 
 It runs natively (from the container it runs itself again through `native`):
 the executable links Termux's bionic libc and Python, which the container
@@ -42,6 +42,9 @@ REQUIREMENTS = PACKAGE / "requirements-elf.txt"
 STAMP = VENV / ".requirements-installed"
 BUILD = PACKAGE / "build" / "nuitka"
 OUTPUT = ROOT / "buildApk-termux"
+# Where a new build waits for its test: the worker runs OUTPUT whenever it is
+# newer than the sources, so only a tested build may take its place.
+STAGED = ROOT / "buildApk-termux.new"
 PREFIX = "/data/data/com.termux/files/usr"
 JOB_MEMORY_MB = 700
 MIN_JOBS, MAX_JOBS = 2, 4
@@ -184,9 +187,11 @@ def nuitka_environment() -> dict[str, str]:
                 PYTHONPATH=str(ROOT))
 
 
-def build(clean: bool) -> None:
-    if clean and BUILD.exists():
-        shutil.rmtree(BUILD)
+def build() -> None:
+    # Always from scratch (ccache keeps the C compiles): on 2026-10-25 a build
+    # on top of the last one's folder made an executable that couldn't import
+    # encodings, and the clean one was quicker too (172 s against 253 s).
+    shutil.rmtree(BUILD, ignore_errors=True)
     env = nuitka_environment()
     jobs = max(MIN_JOBS, min(MAX_JOBS, available_mb() // JOB_MEMORY_MB))
     print(f"{jobs} compile jobs for {available_mb()} MB free")
@@ -196,19 +201,27 @@ def build(clean: bool) -> None:
          "--nofollow-import-to=buildapk.build_elf",
          f"--output-dir={BUILD}", "--output-filename=buildApk-termux",
          str(ROOT / "buildApk.py")], cwd=BUILD, env=env)
-    shutil.copy2(BUILD / "buildApk-termux", OUTPUT)
-    print(f"{OUTPUT} ({OUTPUT.stat().st_size / 1e6:.1f} MB)")
+    # Beside OUTPUT (the executable finds the project from its own folder),
+    # not in its place yet.
+    shutil.copy2(BUILD / "buildApk-termux", STAGED)
+    print(f"{STAGED} ({STAGED.stat().st_size / 1e6:.1f} MB)")
 
 
 def test() -> None:
-    """The executable answers, and runs a light job of its own."""
-    done = subprocess.run([str(OUTPUT), "--usage"], capture_output=True,
+    """The staged executable answers, and runs a light job of its own."""
+    done = subprocess.run([str(STAGED), "--usage"], capture_output=True,
                           text=True, cwd=ROOT, check=False)
     if done.returncode or not done.stdout.startswith("examples:"):
-        raise Failure("the executable didn't run:\n" + done.stdout +
-                      done.stderr)
+        raise Failure("the executable didn't run (./buildApk-termux left as "
+                      "it was):\n" + done.stdout + done.stderr)
     print(done.stdout.splitlines()[0])
-    run([str(OUTPUT), "-xkb", "-N", "-a", "-o", "naturalorder"], cwd=ROOT)
+    run([str(STAGED), "-xkb", "-N", "-a", "-o", "naturalorder"], cwd=ROOT)
+
+
+def install() -> None:
+    """The staged executable in OUTPUT's place."""
+    os.replace(STAGED, OUTPUT)
+    print(f"{OUTPUT} ({OUTPUT.stat().st_size / 1e6:.1f} MB)")
 
 
 def main() -> int:
@@ -216,7 +229,7 @@ def main() -> int:
         description="Compile buildApk into ./buildApk-termux (Nuitka), for "
         "native Termux.")
     parser.add_argument("-c", "--clean", action="store_true",
-                        help="make the environment and the build anew")
+                        help="make the environment anew (the build always is)")
     parser.add_argument("--no-test", action="store_true",
                         help="don't run the executable afterwards")
     args = parser.parse_args()
@@ -234,11 +247,16 @@ def main() -> int:
         with step("env"):
             environment(args.clean)
         with step("build"):
-            build(args.clean)
+            build()
         if not args.no_test:
             with step("test"):
                 test()
+        install()
     except Failure as failure:
+        # Until 2026-10-25 a build was copied into place before its test, so
+        # one that failed it (an executable that couldn't import encodings)
+        # was what the worker ran: every run died after its first line.
+        STAGED.unlink(missing_ok=True)
         print(f"\nbuild_elf: {failure}", file=sys.stderr)
         return 1
     return 0

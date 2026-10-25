@@ -27,5 +27,6 @@ build-tests/
 # buildapk/build_elf.py: the compiled buildApk (native Termux only) and its
 # environment.
 /buildApk-termux
+/buildApk-termux.new
 /buildapk/.venv/
 /buildApk-legacy.py
