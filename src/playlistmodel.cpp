@@ -108,18 +108,7 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const {
     case kExtRole:
       return entry.ext;
     case kKindRole:
-      switch (entry.kind) {
-        case MediaKind::kVideo:
-          return QStringLiteral("video");
-        case MediaKind::kAudio:
-          return QStringLiteral("audio");
-        case MediaKind::kImage:
-          return QStringLiteral("image");
-        case MediaKind::kNone:
-          break;
-      }
-      // A page link (YouTube…), or a stream with no media extension.
-      return QStringLiteral("link");
+      return static_cast<int>(itemKindOf(entry.kind));
     default:
       return {};
   }

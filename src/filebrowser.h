@@ -90,7 +90,7 @@ class FileBrowser : public QAbstractListModel {
   enum Role {
     kNameRole = Qt::UserRole + 100,
     kUrlRole,
-    kKindRole,  // "folder", "video", "audio", "image".
+    kKindRole,  // ItemKind::Folder, Video, Audio, Image.
     kIsFolderRole,
     kDepthRole,     // 0 for the folder on show, 1 inside one opened in it...
     kExpandedRole,  // A folder opened in place.

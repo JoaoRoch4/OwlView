@@ -18,12 +18,13 @@
 #include <functional>
 
 #include "mediaindex.h"
+#include "mediakind.h"
 #include "playlistlibrary.h"
 #include "positionbook.h"
 
 // A medium on the home screen, as QML reads it (homeItem), already worded:
 // chip is the length, else the file type ("MP4"); progress is 0–1, or -1
-// with no position; kind is "video", "audio", "image" or "link".
+// with no position; kind is ItemKind's Video, Audio, Image or Link.
 struct HomeItem {
   Q_GADGET
   QML_VALUE_TYPE(homeItem)
@@ -36,7 +37,7 @@ struct HomeItem {
   Q_PROPERTY(qint64 durationMs MEMBER duration_ms FINAL)
   Q_PROPERTY(double progress MEMBER progress FINAL)
   Q_PROPERTY(bool isNew MEMBER is_new FINAL)
-  Q_PROPERTY(QString kind MEMBER kind FINAL)
+  Q_PROPERTY(ItemKind::Kind kind MEMBER kind FINAL)
   Q_PROPERTY(QString ext MEMBER ext FINAL)
   Q_PROPERTY(QString chip MEMBER chip FINAL)
 
@@ -49,7 +50,7 @@ struct HomeItem {
   qint64 duration_ms = -1;
   double progress = -1;
   bool is_new = false;
-  QString kind;
+  ItemKind::Kind kind = ItemKind::None;
   QString ext;
   QString chip;
 

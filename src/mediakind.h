@@ -3,6 +3,9 @@
 #ifndef MEDIAKIND_H
 #define MEDIAKIND_H
 
+#include <qqmlregistration.h>
+
+#include <QObject>
 #include <QString>
 #include <QStringList>
 
@@ -24,5 +27,35 @@ bool isAnimatedImage(const QString& file_name);
 bool isVectorImage(const QString& file_name);
 // "*.mp4", "*.gif", ...: every extension of a kind other than kNone.
 QStringList mediaNameFilters();
+
+// What the lists' "kind" role holds, for QML: kind === ItemKind.Video, an
+// integer comparison the QML compiler checks (a mistyped name fails
+// qmllint), where until 2026-10-25 every frame compared the strings "video",
+// "audio" and "image", from three copies of the same switch.
+namespace ItemKind {
+Q_NAMESPACE
+QML_ELEMENT
+// Not kVideo: QML only reaches enum values that start with a capital.
+enum Kind { None, Video, Audio, Image, Link, Folder };
+Q_ENUM_NS(Kind)
+}  // namespace ItemKind
+
+// A source's kind as the lists show it. One with no media kind is a page
+// link (YouTube…) or a stream with no media extension.
+constexpr ItemKind::Kind itemKindOf(MediaKind kind) {
+  switch (kind) {
+    case MediaKind::kVideo:
+      return ItemKind::Video;
+    case MediaKind::kAudio:
+      return ItemKind::Audio;
+    case MediaKind::kImage:
+      return ItemKind::Image;
+    case MediaKind::kNone:
+      break;
+  }
+  return ItemKind::Link;
+}
+static_assert(itemKindOf(MediaKind::kVideo) == ItemKind::Video);
+static_assert(itemKindOf(MediaKind::kNone) == ItemKind::Link);
 
 #endif  // MEDIAKIND_H

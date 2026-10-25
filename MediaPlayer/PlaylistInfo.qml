@@ -365,7 +365,7 @@ SlidingPanel {
                 required property int playlistRow
                 required property url source
                 required property string name
-                required property string kind
+                required property int kind
                 required property url thumbnail
                 required property real duration
                 required property real aspect
@@ -378,10 +378,10 @@ SlidingPanel {
                 thumbnailUrl: thumbnail
                 shape: aspect
                 preview: root.preview
-                previewable: kind === "video"
-                icon: Images.iconSource(kind === "audio" ? "Music_Icon" : "Movie_Icon")
+                previewable: kind === ItemKind.Video
+                icon: Images.iconSource(kind === ItemKind.Audio ? "Music_Icon" : "Movie_Icon")
                 fileType: ext
-                durationText: duration > 0 && kind !== "image" ? TimeText.clock(duration) : ""
+                durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                 roomForDuration: showDuration
                 label: name
                 current: root.playingHere && root.playlist.currentIndex === playlistRow
@@ -400,7 +400,7 @@ SlidingPanel {
                 required property int playlistRow
                 required property url source
                 required property string name
-                required property string kind
+                required property int kind
                 required property url thumbnail
                 required property real duration
                 required property string ext
@@ -409,10 +409,10 @@ SlidingPanel {
                 mediaSource: source
                 thumbnailUrl: thumbnail
                 preview: root.preview
-                previewable: kind === "video"
-                icon: Images.iconSource(kind === "audio" ? "Music_Icon" : "Movie_Icon")
+                previewable: kind === ItemKind.Video
+                icon: Images.iconSource(kind === ItemKind.Audio ? "Music_Icon" : "Movie_Icon")
                 fileType: ext
-                durationText: duration > 0 && kind !== "image" ? TimeText.clock(duration) : ""
+                durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                 label: name
                 current: root.playingHere && root.playlist.currentIndex === playlistRow
                 actionText: "✕"

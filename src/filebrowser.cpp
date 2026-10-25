@@ -40,20 +40,6 @@ constexpr char kFolderType[] = "vnd.android.document/directory";
 // A folder the watcher saw change is listed once it settles.
 constexpr int kChangeDelayMs = 300;
 
-QString kindName(MediaKind kind) {
-  switch (kind) {
-    case MediaKind::kVideo:
-      return QStringLiteral("video");
-    case MediaKind::kAudio:
-      return QStringLiteral("audio");
-    case MediaKind::kImage:
-      return QStringLiteral("image");
-    case MediaKind::kNone:
-      break;
-  }
-  return QString();
-}
-
 // The phone's shared storage (/storage/emulated/0); elsewhere the folder that
 // holds the Movies one (Termux's XDG user dirs put it in that storage too),
 // or the home folder.
@@ -390,7 +376,8 @@ QVariant FileBrowser::data(const QModelIndex& index, int role) const {
     case kUrlRole:
       return node.url;
     case kKindRole:
-      return node.folder ? QStringLiteral("folder") : kindName(node.kind);
+      return static_cast<int>(node.folder ? ItemKind::Folder
+                                          : itemKindOf(node.kind));
     case kIsFolderRole:
       return node.folder;
     case kDepthRole:

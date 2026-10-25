@@ -27,21 +27,6 @@ constexpr int kNewDays = 7;  // A folder is new with a file this recent.
 constexpr qint64 kWalkEverySeconds = 30;
 constexpr qsizetype kSearchLimit = 500;
 
-QString kindName(MediaKind kind) {
-  switch (kind) {
-    case MediaKind::kVideo:
-      return QStringLiteral("video");
-    case MediaKind::kAudio:
-      return QStringLiteral("audio");
-    case MediaKind::kImage:
-      return QStringLiteral("image");
-    case MediaKind::kNone:
-      break;
-  }
-  // A page link (YouTube…), or a stream with no media extension.
-  return QStringLiteral("link");
-}
-
 // Where a playlist entry is: its folder's name, a link's host.
 QString placeOf(const QUrl& source) {
   if (source.isLocalFile()) {
@@ -379,7 +364,7 @@ HomeItem HomeFeed::item(const IndexedMedia& medium,
   entry.thumbnail = ThumbService::imageUrl(medium.source);
   entry.aspect = facts.aspect;
   entry.duration_ms = facts.duration_ms;
-  entry.kind = kindName(medium.kind);
+  entry.kind = itemKindOf(medium.kind);
   entry.ext = ext;
   entry.chip = facts.duration_ms > 0 ? clock(facts.duration_ms) : ext.toUpper();
   return entry;

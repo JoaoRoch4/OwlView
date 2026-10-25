@@ -110,7 +110,7 @@ class TestHomeFeed : public QObject {
              QStringList({QStringLiteral("Today"), QStringLiteral("Yesterday"),
                           QStringLiteral("Oct 21")}));
     QCOMPARE(recent.at(0).source, f.url("today.mp4"));
-    QCOMPARE(recent.at(0).kind, QStringLiteral("video"));
+    QCOMPARE(recent.at(0).kind, ItemKind::Video);
     QCOMPARE(recent.at(0).ext, QStringLiteral("mp4"));
     QCOMPARE(recent.at(0).progress, -1.0);
     // No length known (no ThumbService here): the file type.
@@ -173,7 +173,7 @@ class TestHomeFeed : public QObject {
     f.feed.refresh();
     const HomeItem item = f.feed.continueWatching().at(0);
     QCOMPARE(item.name, QStringLiteral("A talk"));
-    QCOMPARE(item.kind, QStringLiteral("link"));
+    QCOMPARE(item.kind, ItemKind::Link);
   }
 
   void onlyTheTwoNewestAreNew() {
@@ -269,7 +269,7 @@ class TestHomeFeed : public QObject {
              QStringList({QStringLiteral("b.png"), QStringLiteral("a.mp4")}));
     QCOMPARE(pluck(files, &HomeItem::subtitle),
              QStringList({QStringLiteral("Today"), QStringLiteral("Oct 21")}));
-    QCOMPARE(pluck(files, &HomeItem::kind).first(), QStringLiteral("image"));
+    QCOMPARE(pluck(files, &HomeItem::kind).first(), ItemKind::Image);
   }
 
   void searchFindsAcrossIndexAndPlaylistsOnce() {

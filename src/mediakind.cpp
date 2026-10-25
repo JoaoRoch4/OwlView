@@ -138,3 +138,5 @@ QStringList mediaNameFilters() {
   }();
   return filters;
 }
+
+#include "moc_mediakind.cpp"  // IWYU pragma: keep

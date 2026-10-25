@@ -54,7 +54,7 @@ class PlaylistModel : public QAbstractListModel {
     // The file's extension in lower case ("mp4"), for the frame's corner;
     // "mp4" for a link too (README §15).
     kExtRole,
-    // "video", "audio", "image" (mediaKindOf), or "link" for a page.
+    // ItemKind::Video, Audio, Image (mediaKindOf), or Link for a page.
     kKindRole,
   };
 
