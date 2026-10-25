@@ -14,7 +14,14 @@ Leitura do código em `main` (`6af931b`) e, para a compilação, o `.ninja_log` 
 | ✓ | 14 / S1 QML gerado em `-O1`, sem ThinLTO | `ffff681` |
 | ✓ | 15 / S2 `-gline-tables-only`; 16 / S3 ccache entre caminhos e com PCH | `ee4e0d8` |
 | ✓ | 17 / S4 cada moc junto do seu fonte | `5fc09da` |
-| — | 1, 2, 4, 6–10, 12, 18–20, 22–25 e os novos 27–53 | pendentes |
+| ✓ | 42 / S9 nice 10 nas threads de fundo (miniaturas, índice, downloads, redutor com o pipeline, escritas do `StateFile`); o redutor entrou também, ao contrário do S9: o nice só pesa quando há disputa, e assim a conversão cede ao player | `8abd444` |
+| ✓ | 44 apagar e Informações fora da thread da interface (`requestInfo`/`infoReady`; a pasta é contada, não listada e ordenada) | `8abd444` |
+| ✓ | 45 pools com máximo: `FileActions` 1, `folder_pool_` 2 | `8abd444` |
+| ✓ | 49 a lista de codecs do Android aquecida numa thread, 5 s depois da partida | `8abd444` |
+| ⏱ | 43 `HomeFeed::rebuild` e 46 leitura do `facts.json`: medidos no log (`homefeed: rebuilt in`, `thumbs: facts.json read in`); mover só se os números pedirem. O 46 tem um risco: uma gravação antes do fim da leitura escreveria os fatos pela metade por cima do arquivo | `8abd444` |
+| ✗ | 47 um pool de escrita compartilhado: desnecessário, as threads de um `QThreadPool` ociosas expiram em 30 s, então os 7 pools não seguram 7 threads | — |
+| — | 48 threads de decodificação do redutor: precisa medir no celular com um 4K60 de amostra | — |
+| — | 1, 2, 4, 6–10, 12, 18–20, 22–25, 27–41 e 50–53 | pendentes |
 
 ## App (C++ e QML)
 
