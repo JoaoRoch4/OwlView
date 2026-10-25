@@ -30,3 +30,5 @@ QStringList Clipboard::linesText(const QList<InfoRow>& lines) {
   }
   return text;
 }
+
+#include "moc_clipboard.cpp"  // IWYU pragma: keep

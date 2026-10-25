@@ -424,3 +424,5 @@ void TileRow::sourceChanged(int first, int last, const QList<int>& roles) {
   if (from > to) return;
   emit dataChanged(index(from), index(to), roles);
 }
+
+#include "moc_tilelayout.cpp"  // IWYU pragma: keep

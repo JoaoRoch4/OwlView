@@ -27,3 +27,5 @@ void Haptics::longPress() {
   });
 #endif
 }
+
+#include "moc_haptics.cpp"  // IWYU pragma: keep

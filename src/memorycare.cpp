@@ -84,3 +84,5 @@ void MemoryCare::releaseNow() {
   qInfo("memory: released, resident %lld MB -> %lld MB (%lld ms)", before,
         residentMb(), clock.elapsed());
 }
+
+#include "moc_memorycare.cpp"  // IWYU pragma: keep

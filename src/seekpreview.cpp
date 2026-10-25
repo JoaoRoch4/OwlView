@@ -120,3 +120,5 @@ void SeekPreview::run() {
         Qt::QueuedConnection);
   }
 }
+
+#include "moc_seekpreview.cpp"  // IWYU pragma: keep

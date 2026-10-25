@@ -132,3 +132,5 @@ QImageIOHandler* HeifPlugin::create(QIODevice* device,
   handler->setFormat(format);
   return handler;
 }
+
+#include "moc_heifhandler.cpp"  // IWYU pragma: keep

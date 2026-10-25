@@ -103,3 +103,5 @@ void StateFile::write() {
           clock.elapsed());
   });
 }
+
+#include "moc_statefile.cpp"  // IWYU pragma: keep

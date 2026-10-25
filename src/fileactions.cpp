@@ -737,3 +737,5 @@ void FileActions::openInFiles(const QUrl& url) {
   }
 #endif
 }
+
+#include "moc_fileactions.cpp"  // IWYU pragma: keep

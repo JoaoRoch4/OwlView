@@ -505,3 +505,5 @@ void PlaylistModel::save() {
   known_duration_ms_ = total;
   emit changed();
 }
+
+#include "moc_playlistmodel.cpp"  // IWYU pragma: keep

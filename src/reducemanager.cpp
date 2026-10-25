@@ -783,3 +783,5 @@ void ReduceManager::factsChanged(const QList<QUrl>& sources) {
     emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
   }
 }
+
+#include "moc_reducemanager.cpp"  // IWYU pragma: keep

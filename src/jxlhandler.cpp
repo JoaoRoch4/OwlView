@@ -178,3 +178,5 @@ QImageIOHandler* JxlPlugin::create(QIODevice* device,
   handler->setFormat(format.isEmpty() ? QByteArray("jxl") : format);
   return handler;
 }
+
+#include "moc_jxlhandler.cpp"  // IWYU pragma: keep

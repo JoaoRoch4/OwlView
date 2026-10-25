@@ -845,3 +845,5 @@ void FileBrowser::factsChanged(const QList<QUrl>& sources) {
                      {kAspectRole, kDurationRole});
   }
 }
+
+#include "moc_filebrowser.cpp"  // IWYU pragma: keep

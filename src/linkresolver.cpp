@@ -153,3 +153,5 @@ void LinkResolver::post(int generation, const QString& status) {
       },
       Qt::QueuedConnection);
 }
+
+#include "moc_linkresolver.cpp"  // IWYU pragma: keep

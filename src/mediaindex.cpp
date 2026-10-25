@@ -150,3 +150,5 @@ void MediaIndex::walked() {
   }
   emit changed();
 }
+
+#include "moc_mediaindex.cpp"  // IWYU pragma: keep

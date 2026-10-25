@@ -727,3 +727,5 @@ void PlayerSession::updateKeepScreenOn() {
   });
 #endif
 }
+
+#include "moc_playersession.cpp"  // IWYU pragma: keep

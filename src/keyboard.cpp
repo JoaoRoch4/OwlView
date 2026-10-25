@@ -8,3 +8,5 @@
 void Keyboard::show() { QGuiApplication::inputMethod()->show(); }
 
 void Keyboard::hide() { QGuiApplication::inputMethod()->hide(); }
+
+#include "moc_keyboard.cpp"  // IWYU pragma: keep

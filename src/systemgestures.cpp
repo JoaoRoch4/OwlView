@@ -45,3 +45,5 @@ void SystemGestures::excludeSideBands(qreal top, qreal height, qreal width) {
   Q_UNUSED(width)
 #endif
 }
+
+#include "moc_systemgestures.cpp"  // IWYU pragma: keep

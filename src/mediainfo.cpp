@@ -359,3 +359,5 @@ QString MediaInfo::hardwareDecoder(const QString& mime) {
   decoders_.insert(mime, found);
   return found;
 }
+
+#include "moc_mediainfo.cpp"  // IWYU pragma: keep

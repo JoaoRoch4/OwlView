@@ -134,3 +134,5 @@ QImageIOHandler* AvifPlugin::create(QIODevice* device,
   handler->setFormat(format.isEmpty() ? QByteArray("avif") : format);
   return handler;
 }
+
+#include "moc_avifhandler.cpp"  // IWYU pragma: keep

@@ -40,3 +40,5 @@ bool PlaylistSearch::filterAcceptsRow(int source_row,
       .toString()
       .contains(text_, Qt::CaseInsensitive);
 }
+
+#include "moc_playlistsearch.cpp"  // IWYU pragma: keep

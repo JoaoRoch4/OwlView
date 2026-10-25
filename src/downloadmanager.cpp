@@ -632,3 +632,5 @@ void DownloadManager::updateService() {
   service_on_ = waiting > 0;  // No service elsewhere.
 #endif
 }
+
+#include "moc_downloadmanager.cpp"  // IWYU pragma: keep

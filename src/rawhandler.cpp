@@ -169,3 +169,5 @@ QImageIOHandler* RawPlugin::create(QIODevice* device,
   handler->setFormat(format);
   return handler;
 }
+
+#include "moc_rawhandler.cpp"  // IWYU pragma: keep

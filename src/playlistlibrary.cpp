@@ -273,3 +273,5 @@ void PlaylistLibrary::flushTouched() {
   }
   touched_.clear();
 }
+
+#include "moc_playlistlibrary.cpp"  // IWYU pragma: keep

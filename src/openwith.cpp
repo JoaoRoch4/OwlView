@@ -224,3 +224,5 @@ void OpenWith::returnToSender(const QString& message) {
   Q_UNUSED(message)
 #endif
 }
+
+#include "moc_openwith.cpp"  // IWYU pragma: keep

@@ -184,3 +184,5 @@ void ScenePreview::tick() {
     }
   }
 }
+
+#include "moc_scenepreview.cpp"  // IWYU pragma: keep

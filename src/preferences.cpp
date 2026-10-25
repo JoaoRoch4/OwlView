@@ -99,3 +99,5 @@ void Preferences::setLanguage(const QString& language) {
   if (language != kEnglish && language != kPortuguese) return;
   if (store(language_, language, "language")) emit languageChanged();
 }
+
+#include "moc_preferences.cpp"  // IWYU pragma: keep

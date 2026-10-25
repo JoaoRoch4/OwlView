@@ -378,3 +378,5 @@ HomeItem HomeFeed::item(const IndexedMedia& medium,
   entry.chip = facts.duration_ms > 0 ? clock(facts.duration_ms) : ext.toUpper();
   return entry;
 }
+
+#include "moc_homefeed.cpp"  // IWYU pragma: keep

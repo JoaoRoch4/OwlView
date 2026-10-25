@@ -632,3 +632,5 @@ QQuickImageResponse* ThumbProvider::requestImageResponse(
                     QUrl::StrictMode);
   return service_->respond(service_, source, requested_size);
 }
+
+#include "moc_thumbservice.cpp"  // IWYU pragma: keep

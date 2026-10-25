@@ -149,3 +149,5 @@ QList<Resumable> PositionBook::resumable(int limit) const {
   if (all.size() > limit) all.resize(std::max(limit, 0));
   return all;
 }
+
+#include "moc_positionbook.cpp"  // IWYU pragma: keep
