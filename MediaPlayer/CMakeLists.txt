@@ -77,6 +77,7 @@ qt_add_qml_module(MediaPlayer
         "ConfirmDialog.qml"
         "RenameDialog.qml"
         "Toast.qml"
+        "HomeTileMenu.qml"
     RESOURCES
         "icons/Shadow.png"
         # Material Icons (Apache-2.0), white, for the item menu (ItemActions.qml).
@@ -84,6 +85,7 @@ qt_add_qml_module(MediaPlayer
         "icons/copy.svg"
         "icons/paste.svg"
         "icons/download.svg"
+        "icons/more_vert.svg"
         "icons/Shadow@2x.png"
         "icons/Default_CoverArt.svg"
         "icons/Movie_Active.svg"

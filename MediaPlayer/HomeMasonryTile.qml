@@ -16,7 +16,8 @@ Item {
     required property homeItem item
 
     signal tapped()
-    // Held for Preferences.holdSeconds: the item menu (as in the drawers).
+    // The item menu (as in the drawers): a tap on the ⋮, or a hold on a tile
+    // with no preview (a hold on a video's picture is its preview's).
     signal held(real x, real y)
 
     // The scenes a hold shows (Main.qml's ScenePreview); none: no preview.
@@ -24,6 +25,11 @@ Item {
     readonly property bool previewable: root.preview !== null && root.item.kind === ItemKind.Video
     // A preview shown during this press: its release isn't a tap.
     property bool previewed: false
+
+    // A point of the tile in its ⋮'s corner.
+    function inMenu(x: real, y: real): bool {
+        return x >= root.width - menu.touchSize && y <= menu.touchSize
+    }
 
     Connections {
         target: picture
@@ -58,6 +64,14 @@ Item {
         NewBadge {
             visible: root.item.isNew
             anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.margins: 6
+        }
+
+        HomeTileMenu {
+            id: menu
+
+            anchors.right: parent.right
             anchors.top: parent.top
             anchors.margins: 6
         }
@@ -115,16 +129,22 @@ Item {
     TapHandler {
         id: tap
 
-        // A video's preview comes at 0.2 s: its menu waits for a longer hold.
-        longPressThreshold: root.previewable ? 1.5 : Preferences.holdSeconds
+        longPressThreshold: Preferences.holdSeconds
         onPressedChanged: {
             if (tap.pressed)
                 root.previewed = false
         }
-        onTapped: {
-            if (!root.previewed)
+        onTapped: (eventPoint) => {
+            if (root.previewed)
+                return
+            if (root.inMenu(eventPoint.position.x, eventPoint.position.y))
+                root.held(root.width - menu.touchSize / 2, menu.touchSize / 2)
+            else
                 root.tapped()
         }
-        onLongPressed: root.held(tap.point.pressPosition.x, tap.point.pressPosition.y)
+        onLongPressed: {
+            if (!root.previewable)
+                root.held(tap.point.pressPosition.x, tap.point.pressPosition.y)
+        }
     }
 }
