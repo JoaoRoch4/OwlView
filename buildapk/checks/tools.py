@@ -7,6 +7,7 @@ import subprocess
 import threading
 from typing import IO
 
+from .astdump import AstDump
 from .job import Job
 
 
@@ -59,7 +60,13 @@ class ToolRunner:
         part = job.output + ".part"
         with open(part, "w", encoding="utf-8") as sink:
             code, _, err = self._run(job.command, cwd, sink)
-        if code == 0:
+        if code == 0 and job.kind == "ast":
+            # Its own declarations, readable (AstDump), not clang's raw dump.
+            with open(part, encoding="utf-8", errors="replace") as dump, \
+                    open(job.output, "w", encoding="utf-8") as out:
+                AstDump(job.path, os.getcwd()).filter(dump, out)
+            os.remove(part)
+        elif code == 0:
             os.replace(part, job.output)
         else:
             os.remove(part)

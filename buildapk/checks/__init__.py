@@ -14,8 +14,10 @@ project's own files (src/; vendored and generated code stay out): clangd
 --check on every source and header (clangd infers a header's flags from a
 source; .clang-tidy's findings included), clang-tidy and clang-check
 --analyze on every source. Into <build>/lint/, when asked: --ast
-(clang-check -ast-dump as text: with the build's PCH it holds the file's own
-declarations, not the headers the PCH parsed, so it stays readable), --ir
+(clang-check -ast-dump as text, cut by AstDump to the top-level declarations
+of the file and its own header, without Q_OBJECT's members, node addresses
+and the project's absolute paths: the raw dump was megabytes of Qt's and
+moc's code a file), --ir
 (-S -emit-llvm) and --asm (-S -fno-lto: with ThinLTO on, -S alone gives IR).
 Each result is kept in <build>/lint/state.json under a key of the command and
 the dates of the file, the project headers it includes (followed through

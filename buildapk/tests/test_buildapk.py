@@ -7,6 +7,7 @@ Run from the project's root, on either side:
 from __future__ import annotations
 
 import argparse
+import io
 import json
 import os
 import signal
@@ -21,6 +22,7 @@ from unittest import mock
 
 from buildapk import cloud, runner, stop
 from buildapk.checks import Job, Sources, ToolRunner, check_jobs, cpp
+from buildapk.checks.astdump import AstDump
 from buildapk.cli import make_parser
 from buildapk.common import worker_command
 from buildapk.gradle import Gradle
@@ -261,6 +263,42 @@ class WorkerCommandTest(unittest.TestCase):
                 self.assertEqual(worker_command()[1:], ["buildApk.py"])
             finally:
                 os.chdir(cwd)
+
+
+class AstDumpTest(unittest.TestCase):
+    """The AST keeps the file's own declarations, readable."""
+
+    def test_keeps_the_files_own_declarations(self) -> None:
+        with tempfile.TemporaryDirectory() as root:
+            src = os.path.join(root, "src")
+            qt = "/qt/include/QtCore/qobject.h"
+            dump = "\n".join([
+                "TranslationUnitDecl 0x1 <<invalid sloc>> <invalid sloc>",
+                f"|-CXXRecordDecl 0x2 <{qt}:10:1, line:20:1> line:10:7 class QObject",
+                f"|-CXXRecordDecl 0x3 <{src}/a.h:3:1, line:9:1> line:3:7 class A",
+                "| |-AccessSpecDecl 0x4 </qt/include/QtCore/qtmetamacros.h:139:18> public",
+                "| |-VarDecl 0x5 <line:143:5> col:30 staticMetaObject",
+                f"| `-CXXMethodDecl 0x6 <{src}/a.h:5:3, col:20> col:8 run 'void ()'",
+                # Only a line: still a.h, the last file printed.
+                "|-FunctionDecl 0x7 prev 0x6 <line:12:1, col:9> col:6 helper",
+                f"|-FunctionDecl 0x8 <{src}/a.cpp:4:1, line:6:1> line:4:9 A::run",
+                "| `-CompoundStmt 0x9 <col:15, line:6:1>",
+                f"`-CXXRecordDecl 0xa <{src}/b.h:1:1> col:7 class B",
+                ""])
+            out = io.StringIO()
+            kept = AstDump(os.path.join(src, "a.cpp"), root).filter(
+                io.StringIO(dump), out)
+            text = out.getvalue()
+        self.assertEqual(kept, 3)
+        self.assertIn("class A", text)
+        self.assertIn("<src/a.h:3:1, line:9:1>", text)
+        self.assertIn("run 'void ()'", text)
+        self.assertIn("helper", text)
+        self.assertIn("<src/a.cpp:4:1, line:6:1>", text)
+        self.assertNotIn("QObject", text)
+        self.assertNotIn("staticMetaObject", text)  # Q_OBJECT's.
+        self.assertNotIn("class B", text)
+        self.assertNotIn("0x", text)
 
 
 class GradlePropertiesTest(unittest.TestCase):
