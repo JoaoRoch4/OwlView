@@ -91,6 +91,7 @@ import os
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -558,6 +559,19 @@ def maven_tree(target: Target) -> None:
             raise Failure("gradlew dependencies failed (see above)")
 
 
+_logging: dict[str, TextIO] = {}  # The run log and the streams before it.
+
+
+def stop_logging() -> None:
+    """Back to the plain streams; the run log closed (the worker goes on)."""
+    if "log" not in _logging:
+        return
+    sys.stdout.flush()
+    sys.stderr.flush()
+    sys.stdout, sys.stderr = _logging["stdout"], _logging["stderr"]
+    _logging.pop("log").close()
+
+
 class Tee(io.TextIOBase):
     """A text stream that also goes to a log file."""
 
@@ -578,12 +592,18 @@ class Tee(io.TextIOBase):
         return self._stream.isatty()
 
 
-def log_this_run(target: Target) -> Path:
-    """Everything this run prints, also into logs/; old ones go."""
+def log_this_run(target: Target, path: Path | None = None,
+                 fresh: bool = True) -> Path:
+    """Everything this run prints, also into its log (logs/, or --log-file);
+    old ones go. The front (see launch) starts the file and the worker,
+    handed its path (--run-log), goes on in it: one log per run."""
     LOGS.mkdir(exist_ok=True)
-    stamp = time.strftime("%Y%m%d-%H%M%S")
-    path = LOGS / f"buildApk-{target.preset}-{stamp}.log"
-    log = path.open("w", encoding="utf-8", errors="replace")
+    if path is None:
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        path = LOGS / f"buildApk-{target.preset}-{stamp}.log"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    log = path.open("w" if fresh else "a", encoding="utf-8", errors="replace")
+    _logging.update(log=log, stdout=sys.stdout, stderr=sys.stderr)
     sys.stdout = Tee(sys.stdout, log)
     sys.stderr = Tee(sys.stderr, log)
     runs = sorted(LOGS.glob("buildApk-*.log"), key=lambda p: p.stat().st_mtime)
@@ -641,15 +661,17 @@ class Sources:
     """The project's own sources in a build's compile database."""
 
     def __init__(self, build_dir: Path) -> None:
-        self.build_dir = str(build_dir.resolve())
-        self.source_dir = str(Path.cwd())
+        # Real paths: a build configured through another way to this folder
+        # (Termux's ~/fedora link to the rootfs) names its files by that one.
+        self.build_dir = os.path.realpath(build_dir)
+        self.source_dir = os.path.realpath(Path.cwd())
         self.src = os.path.join(self.source_dir, "src") + os.sep
         self.database = os.path.join(self.build_dir, "compile_commands.json")
         with open(self.database, encoding="utf-8") as f:
             entries: list[dict[str, str]] = json.load(f)
         self.entries: dict[str, dict[str, str]] = {}
         for entry in entries:
-            path = os.path.normpath(os.path.join(entry["directory"],
+            path = os.path.realpath(os.path.join(entry["directory"],
                                                  entry["file"]))
             if path.startswith(self.src) and path.endswith(SOURCES):
                 self.entries[path] = entry
@@ -1309,8 +1331,7 @@ def cloud_build() -> None:
         run_id = str(found[0]["databaseId"])
         print(f"run {run_id} ({found[0].get('status')})")
     with step("cloud: the build"):
-        watched = stream(["gh", "run", "watch", run_id, "--exit-status",
-                          "--interval", "30"])[0]
+        watched = watch_run(run_id)
         cloud_log(run_id, failed=watched != 0)
         if watched != 0:
             raise Failure(f"the cloud build failed (above; the whole log in "
@@ -1326,6 +1347,46 @@ def cloud_build() -> None:
             raise Failure(f"no {CLOUD.unsigned_apk.name} in the artifact")
         size_mb = CLOUD.unsigned_apk.stat().st_size / 1e6
         print(f"{CLOUD.unsigned_apk} ({size_mb:.1f} MB, unsigned)")
+
+
+# gh run watch, piped, prints the whole table again at every refresh; a
+# step's line is "  <mark> <name>": ✓ done, X failed, * running or waiting.
+WATCH_STEP = re.compile(r"^ {2}(\S) (.+)$")
+WATCH_SKIP = ("Refreshing run status", "Triggered via")
+
+
+def watch_run(run_id: str, interval: int = 15) -> int:
+    """Follows the run to its end, printing only what changed: each step as
+    it ends, with the time and how long it took, so the terminal and the
+    run's log get a timeline, not the table over and over. Returns gh's
+    exit code (not 0 when the run failed)."""
+    marks: dict[str, str] = {}
+    seen: set[str] = set()
+    started = {"at": time.monotonic()}
+
+    def show(line: str) -> bool:
+        text = line.rstrip("\n")
+        if match := WATCH_STEP.match(text):
+            mark, name = match.groups()
+            if marks.get(name) == mark:
+                return False
+            marks[name] = mark
+            if mark == "*":  # Running or waiting: the end is what counts.
+                return False
+            now = time.monotonic()
+            took = now - started["at"]
+            started["at"] = now
+            print(f"{time.strftime('%H:%M:%S')} {mark} {name} ({took:.0f} s)",
+                  flush=True)
+            return False
+        if not text.strip() or text.startswith(WATCH_SKIP) or text in seen:
+            return False
+        seen.add(text)
+        return True
+
+    print(f"(every {interval} s, each step as it ends)", flush=True)
+    return stream(["gh", "run", "watch", run_id, "--exit-status",
+                   "--interval", str(interval)], show=show)[0]
 
 
 def cloud_log(run_id: str, failed: bool, tail: int = 60) -> None:
@@ -1369,7 +1430,8 @@ def install_and_open(args: argparse.Namespace, target: Target) -> None:
             with step("open"):
                 if not open_app(serial):
                     raise Failure("could not open the app")
-        if args.log:
+        # The front follows it, once the worker is over (see launch).
+        if args.log and not args.native_rerun:
             if serial is None:
                 raise Failure("--log needs adb")
             follow_log(serial)
@@ -1391,6 +1453,9 @@ examples:
   ./buildApk.py -p                  live QML preview on Termux:X11
   ./buildApk.py -g                  GitHub Actions builds; the phone signs
   ./buildApk.py -u                  undo a boost a dead run left behind
+  ./buildApk.py -T                  follow the newest run's log (Ctrl+C)
+  ./buildApk.py -xB                 start it in the background, give the
+                                    terminal back (-T follows it later)
 
 letters (combine the ones without a value; one with a value goes last, as
 -xj2, or alone, as -o ytdlp):
@@ -1398,8 +1463,11 @@ letters (combine the ones without a value; one with a value goes last, as
   -l log      -b no-boost          -u unfreeze   -f force       -p preview
   -g cloud    -P PORT              -N no-check   -a ast         -i ir
   -s asm      -d doc               -j JOBS       -o TEXT        -k check-only
-  -v verbose  -e usage             -h help
+  -v verbose  -e usage             -T tail       -B background
+  -L FILE     -h help
 
+the run itself goes on in the background, writing its log, which this
+terminal follows (tail -F): Ctrl+C stops the following, not the run.
 logs: every run, whole, in logs/buildApk-<preset>-<date>.log (the newest 20);
 -v adds logs/maven-<preset>.txt, the Maven libraries as Gradle resolved them.
 """
@@ -1487,10 +1555,95 @@ install, open
          "resolved, into logs/")
     flag("-e", "--usage", action="store_true",
          help="show examples and every letter, and stop")
+    flag("-B", "--background", "--no-tail", action="store_true",
+         help="start the run and give the terminal back at once, without "
+         "following its log (./buildApk.py -T follows it later)")
+    flag("-L", "--log-file", metavar="FILE",
+         help="the run's log there, instead of logs/buildApk-<preset>-<date>"
+         ".log")
+    flag("-T", "--tail", action="store_true",
+         help="follow the newest run's log in logs/ as it grows (tail -F), "
+         "e.g. a build running elsewhere; Ctrl+C stops")
     # Added by the container's run when it hands itself to `native`: no
     # questions there (see adb_serial).
     flag("--native-rerun", action="store_true", help=argparse.SUPPRESS)
+    # The container's run log, which the native re-run goes on writing.
+    flag("--run-log", help=argparse.SUPPRESS)
     return parser
+
+
+def interrupted(_signum: int, _frame: object) -> None:
+    """A SIGTERM to the worker: out through the steps' cleanup (unboost)."""
+    raise KeyboardInterrupt
+
+
+def launch(args: argparse.Namespace, target: Target) -> int:
+    """The run as the user started it, in the container or in Termux: the
+    parts that need this terminal (the adb port prompt) or the container
+    (gh, for --cloud), then the worker, in native Termux and a session of
+    its own, writing only to the run's log, which this terminal follows
+    (tail -F) until the worker ends. Ctrl+C stops the following, not the
+    run; --background doesn't follow at all."""
+    if not running_natively() and shutil.which("native") is None:
+        print("buildApk: `native` is not on PATH (see ~/native-run)",
+              file=sys.stderr)
+        return 1
+    run_log = log_this_run(target, Path(args.log_file) if args.log_file
+                           else None)
+    print(f"log: {run_log}")
+    serial = None
+    try:
+        if args.cloud and not running_natively():
+            cloud_build()
+        if not (args.termux or args.no_install or args.unfreeze or
+                args.check_only):
+            serial = adb_serial(args.port)
+    except Failure as failure:
+        print(f"\nbuildApk: {failure}", file=sys.stderr)
+        return 1
+    stop_logging()
+    offset = run_log.stat().st_size
+    python = sys.executable if running_natively() else "python3"
+    # The whole run in native Termux: no proot under Python, no `native`
+    # round trip per command.
+    worker = subprocess.Popen(
+        native(python, "buildApk.py", *sys.argv[1:], "--native-rerun",
+               "--run-log", str(run_log)),
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL, start_new_session=True)
+    stop_hint = (f"stop it: {'native ' if not running_natively() else ''}"
+                 f"kill -TERM -- -$(cat {run_log.with_suffix('.pid')})")
+    if args.background:
+        print(f"running in the background: ./buildApk.py -T follows it; "
+              f"{stop_hint}")
+        return 0
+    # Not tail --pid: an exited worker stays a zombie until wait() reaps it,
+    # and tail would take it for alive while this waited on tail.
+    tail = subprocess.Popen(["tail", "-c", f"+{offset + 1}", "-F",
+                             str(run_log)])
+    try:
+        code = worker.wait()
+        time.sleep(1.5)  # tail -F looks once a second: its last lines.
+    except KeyboardInterrupt:
+        tail.terminate()
+        print(f"\nbuildApk: the run goes on in the background: "
+              f"./buildApk.py -T follows it again; {stop_hint}",
+              file=sys.stderr)
+        return 130
+    tail.terminate()
+    tail.wait()
+    if code == 0 and args.log and not args.no_run:
+        try:
+            if args.termux:
+                follow_file(PREVIEW_LOG if args.preview else TERMUX_LOG)
+            elif serial:
+                follow_log(serial)
+            else:
+                print("buildApk: --log needs adb", file=sys.stderr)
+        except Failure as failure:
+            print(f"\nbuildApk: {failure}", file=sys.stderr)
+            return 1
+    return code
 
 
 def main() -> int:
@@ -1499,6 +1652,13 @@ def main() -> int:
     args = parser.parse_args()
     if args.usage:
         print(USAGE, end="")
+        return 0
+    if args.tail:
+        logs = sorted((Path(__file__).resolve().parent / LOGS).glob(
+            "buildApk-*.log"), key=lambda path: path.stat().st_mtime)
+        if not logs:
+            parser.error(f"no run log in {LOGS}/ yet")
+        follow_file(logs[-1])
         return 0
     args.termux = args.termux or args.preview
     outputs = args.ast or args.ir or args.asm
@@ -1522,6 +1682,9 @@ def main() -> int:
                      "--doc has nothing to do")
     if args.jobs is not None and args.jobs < 1:
         parser.error("--jobs takes 1 or more")
+    if args.background and args.log:
+        parser.error("--background gives the terminal back: nothing would "
+                     "follow --log there")
     if args.cloud:
         target = CLOUD
     elif args.preview:
@@ -1533,24 +1696,12 @@ def main() -> int:
 
     # `native` runs jobs in the current directory, seen through the rootfs.
     os.chdir(Path(__file__).resolve().parent)
-    if not running_natively():
-        if shutil.which("native") is None:
-            print("buildApk: `native` is not on PATH (see ~/native-run)",
-                  file=sys.stderr)
-            return 1
-        if args.cloud:
-            try:
-                cloud_build()
-            except Failure as failure:
-                print(f"\nbuildApk: {failure}", file=sys.stderr)
-                return 1
-        if not args.termux and not args.no_install:
-            adb_serial(args.port)
-        sys.stdout.flush()
-        # The whole run in native Termux: no proot under Python, no `native`
-        # round trip per command.
-        os.execvp("native", ["native", "python3", "buildApk.py",
-                             *sys.argv[1:], "--native-rerun"])
+    if not args.native_rerun:
+        return launch(args, target)
+    # The worker: its own process group, so stopping it stops ninja and the
+    # compilers too, and a SIGTERM still undoes the boost on the way out.
+    os.setpgrp()
+    signal.signal(signal.SIGTERM, interrupted)
     # A job started by `native` has the container's PATH, which natively
     # misses Termux's own folders.
     os.environ["PATH"] = os.pathsep.join(
@@ -1564,7 +1715,10 @@ def main() -> int:
         print(f"buildApk: no {JDK} (pkg install openjdk-25): Gradle runs "
               "on Termux's default java", file=sys.stderr)
 
-    print(f"log: {log_this_run(target)}")
+    run_log = log_this_run(target, Path(args.run_log) if args.run_log
+                           else None, fresh=not args.run_log)
+    pid_file = run_log.with_suffix(".pid")
+    pid_file.write_text(f"{os.getpid()}\n")
     if args.verbose:
         os.environ["GRADLE_OPTS"] = " ".join(
             [os.environ.get("GRADLE_OPTS", ""), *VERBOSE_GRADLE]).strip()
@@ -1603,7 +1757,7 @@ def main() -> int:
         if args.termux:
             if not args.no_run:
                 open_on_x11(args.preview)
-                if args.log:
+                if args.log and not args.native_rerun:
                     follow_file(PREVIEW_LOG if args.preview else TERMUX_LOG)
         else:
             install_and_open(args, target)
@@ -1613,6 +1767,8 @@ def main() -> int:
     except KeyboardInterrupt:
         print("\nbuildApk: interrupted", file=sys.stderr)
         return 130
+    finally:
+        pid_file.unlink(missing_ok=True)
     print(f"\nDone in {time.monotonic() - start:.0f} s.")
     return 0
 
