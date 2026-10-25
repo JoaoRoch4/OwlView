@@ -17,6 +17,7 @@
 #include "filebrowser.h"
 #include "imageinfo.h"
 #include "playlistmodel.h"
+#include "timetext.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -38,15 +39,6 @@ InfoRow row(const QString& label, const QString& value) {
 
 InfoSection section(const QString& title, const QList<InfoRow>& rows) {
   return {title, rows};
-}
-
-QString clock(qint64 ms) {
-  const qint64 seconds = ms / 1000;
-  const QString rest = QStringLiteral("%1:%2")
-                           .arg(seconds / 60 % 60, 2, 10, QLatin1Char('0'))
-                           .arg(seconds % 60, 2, 10, QLatin1Char('0'));
-  return seconds >= 3600 ? QStringLiteral("%1:%2").arg(seconds / 3600).arg(rest)
-                         : rest;
 }
 
 QString bitRate(qint64 bits_per_second) {
@@ -203,7 +195,7 @@ void MediaInfo::refresh() {
                                 format.value<QMediaFormat::FileFormat>())));
     }
     if (player_->duration() > 0) {
-      file.append(row(tr("Duration"), clock(player_->duration())));
+      file.append(row(tr("Duration"), clockText(player_->duration())));
     }
     if (source.scheme().startsWith(QLatin1String("http"))) {
       file.append(row(tr("Source"), tr("Link (%1)").arg(source.host())));

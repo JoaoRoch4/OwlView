@@ -40,6 +40,7 @@ qt_add_executable(MediaPlayerApp
     src/downloadmanager.cpp
     src/clipboard.h
     src/clipboard.cpp
+    src/enumor.h
     src/documents.h
     src/documents.cpp
     src/fileactions.h
@@ -108,6 +109,8 @@ qt_add_executable(MediaPlayerApp
     src/thumbservice.h
     src/thumbservice.cpp
     src/threadpriority.h
+    src/timetext.h
+    src/timetext.cpp
     src/tilelayout.h
     src/tilelayout.cpp
     src/viewtops.h

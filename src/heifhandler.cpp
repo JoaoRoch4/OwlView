@@ -4,12 +4,21 @@
 
 #include <QJniEnvironment>
 #include <QJniObject>
+#include <algorithm>
+#include <array>
 #include <bit>
+#include <string_view>
 
 namespace {
 
 // android/src/com/example/qtmediaplayer/HeifDecoder.java.
 constexpr char kDecoder[] = "com/example/qtmediaplayer/HeifDecoder";
+
+// The HEVC brands of an ISO BMFF file, in order for binary_search. Not mif1:
+// AVIF's too.
+constexpr std::array<std::string_view, 8> kHevcBrands{
+    "heic", "heim", "heis", "heix", "hevc", "hevm", "hevs", "hevx"};
+static_assert(std::ranges::is_sorted(kHevcBrands));
 
 // The extensions claimed (heif.json's keys).
 bool isHeifFormat(const QByteArray& format) {
@@ -37,9 +46,8 @@ bool HeifHandler::canRead(QIODevice* device) {
   // extension instead.
   const QByteArray head = device->peek(12);
   if (head.size() < 12 || head.mid(4, 4) != "ftyp") return false;
-  static const QByteArrayList kBrands = {"heic", "heix", "heim", "heis",
-                                         "hevc", "hevx", "hevm", "hevs"};
-  return kBrands.contains(head.mid(8, 4));
+  return std::ranges::binary_search(kHevcBrands,
+                                    std::string_view(head.constData() + 8, 4));
 }
 
 bool HeifHandler::canRead() const {

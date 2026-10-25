@@ -46,18 +46,6 @@ SlidingPanel {
     signal addFolderTapped()
     signal loopTapped()
 
-    // Two digits at least: 7 -> "07".
-    function pad(n: int): string {
-        return (n < 10 ? "0" : "") + n
-    }
-
-    function clock(ms: real): string {
-        const seconds = Math.floor(ms / 1000)
-        const hours = Math.floor(seconds / 3600)
-        const rest = root.pad(Math.floor(seconds / 60) % 60) + ":" + root.pad(seconds % 60)
-        return hours > 0 ? hours + ":" + rest : rest
-    }
-
     // The entry playing, in the middle of the list.
     function showCurrent(): void {
         const row = layout.rowOf(searchField.text === "" ? root.playlist.currentIndex : -1)
@@ -393,7 +381,7 @@ SlidingPanel {
                 previewable: kind === "video"
                 icon: Images.iconSource(kind === "audio" ? "Music_Icon" : "Movie_Icon")
                 fileType: ext
-                durationText: duration > 0 && kind !== "image" ? root.clock(duration) : ""
+                durationText: duration > 0 && kind !== "image" ? TimeText.clock(duration) : ""
                 roomForDuration: showDuration
                 label: name
                 current: root.playingHere && root.playlist.currentIndex === playlistRow
@@ -424,7 +412,7 @@ SlidingPanel {
                 previewable: kind === "video"
                 icon: Images.iconSource(kind === "audio" ? "Music_Icon" : "Movie_Icon")
                 fileType: ext
-                durationText: duration > 0 && kind !== "image" ? root.clock(duration) : ""
+                durationText: duration > 0 && kind !== "image" ? TimeText.clock(duration) : ""
                 label: name
                 current: root.playingHere && root.playlist.currentIndex === playlistRow
                 actionText: "✕"

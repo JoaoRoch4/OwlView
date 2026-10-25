@@ -540,6 +540,7 @@ void PlayerSession::showImage(const QUrl& source) {
                                            : source.toString());
   // Only one that moves goes to AnimatedImage, which decodes at full size: a
   // still WebP or AVIF photo goes to Image, capped at the screen's pixels.
+  image_vector_ = isVectorImage(PlaylistModel::nameOf(source));
   image_animated_ = isAnimatedImage(PlaylistModel::nameOf(source)) &&
                     reader.supportsAnimation();
   QSize size = reader.size();
@@ -556,7 +557,10 @@ void PlayerSession::showImage(const QUrl& source) {
 }
 
 void PlayerSession::setImage(const QUrl& image) {
-  if (image.isEmpty()) image_animated_ = false;
+  if (image.isEmpty()) {
+    image_animated_ = false;
+    image_vector_ = false;
+  }
   if (image == image_) {
     // The same picture again: its reader may have said otherwise this time.
     if (!image.isEmpty()) emit imageChanged();
@@ -571,7 +575,7 @@ bool PlayerSession::imageAnimated() const {
 }
 
 bool PlayerSession::imageVector() const {
-  return !image_.isEmpty() && isVectorImage(PlaylistModel::nameOf(image_));
+  return !image_.isEmpty() && image_vector_;
 }
 
 bool PlayerSession::imageLong() const {

@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <array>
 
+#include "enumor.h"
+
 namespace {
 
 // The panel's hold times (README §5).
@@ -27,16 +29,10 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   const double hold = settings_.value("holdSeconds", kDefaultHold).toDouble();
   hold_seconds_ = isHoldChoice(hold) ? hold : kDefaultHold;
   offer_reduce_ = settings_.value("offerReduce", true).toBool();
-  const int destination =
-      settings_.value("reduceDestination", static_cast<int>(AskEachTime))
-          .toInt();
-  reduce_destination_ = destination >= AskEachTime && destination <= OwnFolder
-                            ? static_cast<ReduceDestination>(destination)
-                            : AskEachTime;
+  reduce_destination_ = enumOr(
+      settings_.value("reduceDestination", AskEachTime).toInt(), AskEachTime);
   hold_preview_ =
-      settings_.value("holdPreview", static_cast<int>(Slides)).toInt() == Play
-          ? Play
-          : Slides;
+      enumOr(settings_.value("holdPreview", Slides).toInt(), Slides);
   const QString language = settings_.value("language", kEnglish).toString();
   language_ = language == kPortuguese ? kPortuguese : kEnglish;
   g_instance = this;

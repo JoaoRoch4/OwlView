@@ -7,17 +7,25 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QString>
+#include <algorithm>
+#include <array>
 #include <cstddef>
+#include <string_view>
 
 namespace {
 
-// The extensions claimed (raw.json's keys).
+// The extensions claimed (raw.json's keys), in order for binary_search.
+constexpr std::array<std::string_view, 25> kRawFormats{
+    "3fr", "arw", "cr2", "cr3", "crw", "dcr", "dng", "erf", "iiq",
+    "kdc", "mef", "mos", "mrw", "nef", "nrw", "orf", "pef", "raf",
+    "raw", "rw2", "rwl", "sr2", "srf", "srw", "x3f"};
+static_assert(std::ranges::is_sorted(kRawFormats));
+
 bool isRawFormat(const QByteArray& format) {
-  static const QByteArrayList kFormats = {
-      "dng", "cr2", "cr3", "crw", "nef", "nrw", "arw", "srf", "sr2",
-      "raf", "orf", "rw2", "rwl", "pef", "srw", "raw", "3fr", "erf",
-      "kdc", "dcr", "mrw", "x3f", "iiq", "mos", "mef"};
-  return kFormats.contains(format.toLower());
+  const QByteArray lower = format.toLower();
+  return std::ranges::binary_search(
+      kRawFormats,
+      std::string_view(lower.constData(), static_cast<size_t>(lower.size())));
 }
 
 // An image LibRaw made in memory (a preview or a developed picture), as a

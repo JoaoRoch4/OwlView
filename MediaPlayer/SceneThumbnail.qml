@@ -46,8 +46,7 @@ Rectangle {
     property int level: root.levelFor(Math.max(width, height))
 
     function levelFor(side: real): int {
-        const pixels = side * Screen.devicePixelRatio
-        return pixels <= 128 ? 128 : pixels <= 256 ? 256 : 640
+        return ThumbLevel.forPixels(side * Screen.devicePixelRatio)
     }
 
     color: Config.frameColor
@@ -85,7 +84,7 @@ Rectangle {
                                           : root.previewing ? root.preview.position : 0
     readonly property string shownTime: playingPreview && played !== null
                                         ? (played.duration > 0
-                                           ? root.clock(played.position) + " / " + root.clock(played.duration)
+                                           ? TimeText.clock(played.position) + " / " + TimeText.clock(played.duration)
                                            : "")
                                         : root.previewing ? root.preview.time : ""
 
@@ -126,16 +125,6 @@ Rectangle {
         anchors.fill: parent
         active: root.playingPreview
         sourceComponent: playingPreview
-    }
-
-    // Two digits at least: 7 -> "07".
-    function pad(n: int): string {
-        return (n < 10 ? "0" : "") + n
-    }
-
-    function clock(ms: real): string {
-        const seconds = Math.floor(ms / 1000)
-        return root.pad(Math.floor(seconds / 60)) + ":" + root.pad(seconds % 60)
     }
 
     Image {

@@ -39,13 +39,8 @@
 
 namespace {
 
-// The pages' sides (the longer one), one per drawer view: QML asks for the
-// one that fits. 640 for Masonry's frames (about 600 px across), 256 for a
-// Double row's (about 294 px), 128 for a List line's (64 dp). Until
-// 2026-10-24 the smaller two were 320 and 160; the user found them too heavy
-// to scroll (decoding and uploading 56% more pixels per frame).
-constexpr int kLevels[] = {128, 256, 640};
-constexpr int kTop = 640;
+constexpr auto kLevels = ThumbService::kLevels;
+constexpr int kTop = ThumbService::kTop;
 constexpr float kWebpQuality = 72;
 // The page table keeps this many sources, the most recently wanted.
 constexpr qsizetype kMaxFacts = 20000;
@@ -94,13 +89,11 @@ QString pagePath(const QString& key, int level) {
          QString::number(level) + QStringLiteral(".webp");
 }
 
-int levelFor(const QSize& requested) {
-  const int side = std::max(requested.width(), requested.height());
-  if (side <= 0) return 320;
-  for (const int level : kLevels) {
-    if (side <= level) return level;
-  }
-  return kTop;
+// A request with no size gets the top page: 320, what it got until
+// 2026-10-25, stopped being a level on 2026-10-24.
+int levelOfRequest(const QSize& requested) {
+  return ThumbService::levelFor(
+      std::max(requested.width(), requested.height()));
 }
 
 qint64 now() { return QDateTime::currentSecsSinceEpoch(); }
@@ -314,7 +307,7 @@ void ThumbService::returnDecoder() {
 ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
                                      const QUrl& source,
                                      const QSize& requested) {
-  auto* response = new ThumbResponse(self, levelFor(requested));
+  auto* response = new ThumbResponse(self, levelOfRequest(requested));
   const QString key = keyOf(source);
   const QString page = pagePath(key, response->level());
   {

@@ -22,6 +22,7 @@
 #include <utility>
 #include <vector>
 
+#include "enumor.h"
 #include "filebrowser.h"
 #include "notifications.h"
 #include "threadpriority.h"
@@ -128,7 +129,7 @@ DownloadManager::DownloadManager(QObject* parent)
       folder_(downloadFolder()),
       list_file_(QStringLiteral("downloads.json")) {
   settings_.beginGroup("downloads");
-  quality_ = Quality(settings_.value("quality", Up1080).toInt());
+  quality_ = enumOr(settings_.value("quality", Up1080).toInt(), Up1080);
   if (ThumbService* thumbs = ThumbService::instance()) {
     connect(thumbs, &ThumbService::factsChanged, this,
             &DownloadManager::factsChanged);
@@ -567,8 +568,8 @@ void DownloadManager::load() {
     entry.id = next_id_++;
     entry.page = QUrl(QString::fromStdString(item.page));
     entry.title = QString::fromStdString(item.title);
-    entry.status = Status(item.status);
-    entry.quality = Quality(item.quality);
+    entry.status = enumOr(item.status, Failed);
+    entry.quality = enumOr(item.quality, Up1080);
     entry.detail = QString::fromStdString(item.detail);
     const QString file = QString::fromStdString(item.file);
     if (!file.isEmpty()) entry.file = QUrl::fromLocalFile(file);

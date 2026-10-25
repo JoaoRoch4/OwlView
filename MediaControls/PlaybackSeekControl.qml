@@ -35,10 +35,14 @@ Item {
     // The drag ended.
     signal previewEnded()
 
+    // "01:02:03". The minutes within the hour: counted whole until
+    // 2026-10-25, an hour and two minutes in read 01:62:03. (The app's
+    // TimeText.longClock is the same, in a module this one doesn't import.)
     function getTime(time : int) : string {
-        const h = Math.floor(time / 3600000).toString()
-        const m = Math.floor(time / 60000).toString()
-        const s = Math.floor(time / 1000 - m * 60).toString()
+        const seconds = Math.floor(Math.max(time, 0) / 1000)
+        const h = Math.floor(seconds / 3600).toString()
+        const m = (Math.floor(seconds / 60) % 60).toString()
+        const s = (seconds % 60).toString()
         return `${h.padStart(2,'0')}:${m.padStart(2,'0')}:${s.padStart(2, '0')}`
     }
 

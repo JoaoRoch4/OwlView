@@ -13,6 +13,7 @@
 #include "naturalorder.h"
 #include "playlistmodel.h"
 #include "thumbservice.h"
+#include "timetext.h"
 
 namespace {
 
@@ -111,14 +112,7 @@ QString HomeFeed::dayText(const QDate& day, const QDate& today) {
              : english.toString(day, QStringLiteral("MMM d, yyyy"));
 }
 
-QString HomeFeed::clock(qint64 ms) {
-  const qint64 seconds = std::max<qint64>(ms, 0) / 1000;
-  const qint64 hours = seconds / 3600;
-  const QString rest = QStringLiteral("%1:%2")
-                           .arg((seconds / 60) % 60, 2, 10, QLatin1Char('0'))
-                           .arg(seconds % 60, 2, 10, QLatin1Char('0'));
-  return hours > 0 ? QStringLiteral("%1:%2").arg(hours).arg(rest) : rest;
-}
+QString HomeFeed::clock(qint64 ms) { return clockText(ms); }
 
 QString HomeFeed::sizeText(qint64 bytes) {
   constexpr qint64 kKilobyte = 1024;

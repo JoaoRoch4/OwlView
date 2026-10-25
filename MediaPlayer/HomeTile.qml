@@ -41,7 +41,7 @@ Item {
                 // ThumbService's pages: few sizes, one picture per level in
                 // QML's pixmap cache (as SceneThumbnail).
                 readonly property real pixels: frame.width * Screen.devicePixelRatio
-                readonly property int level: pixels <= 128 ? 128 : pixels <= 256 ? 256 : 640
+                readonly property int level: ThumbLevel.forPixels(pixels)
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(frame.width, frame.height * root.aspect)

@@ -13,6 +13,7 @@
 #include "preferences.h"
 #include "thumbnailer.h"
 #include "thumbservice.h"
+#include "timetext.h"
 
 namespace {
 
@@ -25,15 +26,6 @@ constexpr int kTickMs = 50;
 // The thumbnails' size.
 constexpr int kWidth = 320;
 constexpr int kHeight = 180;
-
-QString clock(qint64 ms) {
-  const qint64 seconds = ms / 1000;
-  const QString rest = QStringLiteral("%1:%2")
-                           .arg(seconds / 60 % 60, 2, 10, QChar(u'0'))
-                           .arg(seconds % 60, 2, 10, QChar(u'0'));
-  return seconds >= 3600 ? QStringLiteral("%1:%2").arg(seconds / 3600).arg(rest)
-                         : rest;
-}
 
 }  // namespace
 
@@ -61,8 +53,8 @@ qreal ScenePreview::position() const {
 
 QString ScenePreview::time() const {
   if (shown_ < 0 || duration_ms_ <= 0) return QString();
-  return clock(duration_ms_ * shown_ / kScenes) + QStringLiteral(" / ") +
-         clock(duration_ms_);
+  return clockText(duration_ms_ * shown_ / kScenes) + QStringLiteral(" / ") +
+         clockText(duration_ms_);
 }
 
 void ScenePreview::start(const QUrl& source) {

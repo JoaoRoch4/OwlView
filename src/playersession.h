@@ -272,8 +272,11 @@ class PlayerSession : public QObject {
   // heavy (readMetaData); empty when checked, or for a link or a copy.
   QUrl heavy_source_;
   bool image_animated_ = false;  // image_ moves (showImage asks its reader).
-  QSize image_size_;             // image_'s, as shown (showImage).
-  qint64 seek_to_ = 0;           // Where to seek once loaded; 0: done.
+  // image_ is an SVG: worked out once in showImage, not by a MIME lookup at
+  // each read of imageVector and imageLong.
+  bool image_vector_ = false;
+  QSize image_size_;    // image_'s, as shown (showImage).
+  qint64 seek_to_ = 0;  // Where to seek once loaded; 0: done.
   bool play_after_seek_ = false;
   // The heavy video's question is up and the video was to play.
   bool play_after_prompt_ = false;

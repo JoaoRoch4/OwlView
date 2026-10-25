@@ -12,13 +12,13 @@
 #include <QMetaObject>
 #include <QMimeDatabase>
 #include <QMimeType>
-#include <QTime>
 
 #include "documents.h"
 #include "filebrowser.h"
 #include "mediakind.h"
 #include "playlistmodel.h"
 #include "reducemanager.h"
+#include "timetext.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -91,13 +91,6 @@ QString shownPath(const QString& path) {
     return FileActions::tr("Storage") + path.mid(storage.size());
   }
   return path;
-}
-
-QString duration(qint64 ms) {
-  return QTime(0, 0)
-      .addMSecs(static_cast<int>(ms))
-      .toString(ms >= 3'600'000 ? QStringLiteral("h:mm:ss")
-                                : QStringLiteral("m:ss"));
 }
 
 #ifdef Q_OS_ANDROID
@@ -465,7 +458,7 @@ QList<InfoRow> FileActions::infoOf(const QUrl& url, qint64 duration_ms) {
                                                                 type.name())));
     lines.append(line(tr("Size"), QLocale().formattedDataSize(file.size())));
     if (duration_ms > 0)
-      lines.append(line(tr("Duration"), duration(duration_ms)));
+      lines.append(line(tr("Duration"), clockText(duration_ms)));
   }
   lines.append(line(tr("Modified"), QLocale().toString(file.lastModified(),
                                                        QLocale::ShortFormat)));

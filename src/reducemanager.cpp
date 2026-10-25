@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "enumor.h"
 #include "fileactions.h"
 #include "filebrowser.h"
 #include "mediakind.h"
@@ -714,8 +715,8 @@ void ReduceManager::load() {
     entry.id = next_id_++;
     entry.source = QUrl(QString::fromStdString(item.source));
     entry.title = QString::fromStdString(item.title);
-    entry.destination = Destination(item.destination);
-    entry.status = Status(item.status);
+    entry.destination = enumOr(item.destination, OwnFolder);
+    entry.status = enumOr(item.status, Failed);
     entry.detail = QString::fromStdString(item.detail);
     const QString output = QString::fromStdString(item.output);
     if (!output.isEmpty()) entry.output = QUrl::fromLocalFile(output);

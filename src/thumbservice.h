@@ -3,6 +3,8 @@
 #ifndef THUMBSERVICE_H
 #define THUMBSERVICE_H
 
+#include <qqmlregistration.h>
+
 #include <QHash>
 #include <QImage>
 #include <QList>
@@ -18,6 +20,8 @@
 #include <QTimer>
 #include <QUrl>
 #include <QWaitCondition>
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <deque>
 #include <memory>
@@ -69,6 +73,23 @@ class ThumbService : public QObject {
   ThumbService& operator=(const ThumbService&) = delete;
 
   // The one made by main(); null before.
+  // The pages' sides (the longer one), one per drawer view: 640 for
+  // Masonry's frames (about 600 px across), 256 for a Double row's (about
+  // 294 px), 128 for a List line's (64 dp). Until 2026-10-24 the smaller
+  // two were 320 and 160; the user found them too heavy to scroll (decoding
+  // and uploading 56% more pixels per frame).
+  static constexpr std::array kLevels{128, 256, 640};
+  static constexpr int kTop = kLevels.back();
+  // The smallest level that covers pixels (a frame's longer side, in device
+  // pixels); the top one when unknown (0) or larger. So QML's pixmap cache
+  // keeps one picture per level, not one per frame width.
+  static constexpr int levelFor(int pixels) {
+    if (pixels <= 0) return kTop;
+    const auto level = std::ranges::find_if(
+        kLevels, [pixels](int side) { return pixels <= side; });
+    return level != kLevels.end() ? *level : kTop;
+  }
+
   static ThumbService* instance();
   // What QML shows for source: image://thumb/<source, base64url>; nothing for
   // a page whose picture yt-dlp hasn't named yet (setRemoteImage), so its
@@ -173,6 +194,29 @@ class ThumbProvider : public QQuickAsyncImageProvider {
 
  private:
   std::shared_ptr<ThumbService> service_;
+};
+
+static_assert(std::ranges::is_sorted(ThumbService::kLevels));
+static_assert(ThumbService::levelFor(64) == 128);
+static_assert(ThumbService::levelFor(128) == 128);
+static_assert(ThumbService::levelFor(129) == 256);
+static_assert(ThumbService::levelFor(600) == 640);
+static_assert(ThumbService::levelFor(4000) == 640);
+static_assert(ThumbService::levelFor(0) == 640);
+
+// ThumbService's levels for QML: ThumbLevel.forPixels(side *
+// Screen.devicePixelRatio) for an Image's sourceSize.
+class ThumbLevel : public QObject {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using QObject::QObject;
+
+  Q_INVOKABLE static int forPixels(double pixels) {
+    return ThumbService::levelFor(static_cast<int>(pixels));
+  }
 };
 
 #endif  // THUMBSERVICE_H

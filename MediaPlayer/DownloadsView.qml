@@ -273,10 +273,8 @@ ColumnLayout {
                 readonly property real shape: tile.aspect > 0 ? tile.aspect : 16 / 9
                 // ThumbService's level for the frame (not this picture,
                 // whose width follows it).
-                readonly property int level: {
-                    const pixels = Math.max(tile.width, tile.height) * Screen.devicePixelRatio
-                    return pixels <= 128 ? 128 : pixels <= 256 ? 256 : 640
-                }
+                readonly property int level: ThumbLevel.forPixels(
+                    Math.max(tile.width, tile.height) * Screen.devicePixelRatio)
 
                 width: tile.feed ? Math.min(tile.width, Math.round(tile.height * shape))
                                  : tile.width
