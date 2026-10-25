@@ -218,6 +218,7 @@ ApplicationWindow {
         id: urlPopup
 
         session: session
+        onLinkOpened: root.hideHome()
     }
 
     Label {
@@ -820,6 +821,8 @@ ApplicationWindow {
     FileBrowserPanel {
         id: fileBrowser
 
+        // Over the home screen when its rail opened it.
+        z: home.visible ? 2 : 0
         preview: scenePreview
         fileActions: fileOps
         downloads: downloadManager
@@ -830,6 +833,7 @@ ApplicationWindow {
         cornerRoom: root.cornerOverDrawers ? 136 : 0
         onOpenChanged: root.pauseForDrawer(open)
         onFileChosen: (file) => {
+            root.hideHome()
             session.open(file)
             root.closeOverlays()
         }
@@ -860,6 +864,7 @@ ApplicationWindow {
     SettingsPanel {
         id: settingsPanel
 
+        z: home.visible ? 2 : 0
         width: Math.min(380, parent.width - 10)
         anchors.right: parent.right
         anchors.top: parent.top
@@ -945,6 +950,10 @@ ApplicationWindow {
         anchors.fill: parent
         feed: homeFeed
         library: playlists
+        downloadsActive: downloadManager.active
+        conversionsActive: reduceManager.active
+        conversionsAvailable: reduceManager.available
+        canResume: root.playlistModel !== null && root.playlistModel.currentIndex >= 0
         // Main.qml decides at start (Component.onCompleted).
         visible: false
         onVisibleChanged: Qt.callLater(root.excludeEdges)
@@ -962,6 +971,29 @@ ApplicationWindow {
             fileBrowser.openStorage()
             root.showBrowser()
         }
+        // The rail's windows open over the home screen, so closing one comes
+        // back to it; only the player and a file played leave it.
+        onWindowChosen: (key) => {
+            if (key === "player") {
+                root.hideHome()
+            } else if (key === "link") {
+                urlPopup.open()
+            } else if (key === "settings") {
+                root.showOverlay(settingsPanel)
+            } else {
+                fileBrowser.tab = key === "downloads" ? 1 : key === "conversions" ? 2 : 0
+                root.showBrowser()
+            }
+        }
+    }
+
+    // A tap beside a drawer or the settings opened from the home screen
+    // closes them, instead of reaching the home screen's tiles.
+    MouseArea {
+        anchors.fill: parent
+        z: 1
+        visible: home.visible && root.overlayOpen
+        onClicked: root.closeOverlays()
     }
 
     ParallelAnimation {

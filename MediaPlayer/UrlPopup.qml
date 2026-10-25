@@ -14,8 +14,12 @@ AppDialog {
 
     required property PlayerSession session
 
+    // A link taken (not Popup's opened()): the home screen gives way.
+    signal linkOpened()
+
     function load() {
         if (root.session.openLink(field.text)) {
+            root.linkOpened()
             root.close()
         } else {
             error.visible = true

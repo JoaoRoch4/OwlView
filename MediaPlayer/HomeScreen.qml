@@ -10,9 +10,10 @@ import io.qt.filenameprovider
 
 // The home screen (README §0): over the player when the app opens, and when
 // Back leaves the player. For you, Folders (then a folder's files) and
-// Playlists at the bottom, a search of all the media at the top. HomeFeed and
+// Playlists in the side rail, a search of all the media at the top. HomeFeed and
 // the playlists (C++) say what it lists; it passes the taps on: a medium to
-// play, a playlist to play, the storage to browse.
+// play, a playlist to play, the storage to browse, and the windows the side
+// rail (HomeRail) names: the player, the drawers, the link, the settings.
 Rectangle {
     id: root
 
@@ -28,10 +29,18 @@ Rectangle {
     // What the search found (HomeFeed.search), a moment after each change.
     property list<homeItem> results
     readonly property bool landscape: width > height
+    // For the rail's badges and its Conversions (Android only).
+    property int downloadsActive: 0
+    property int conversionsActive: 0
+    property bool conversionsAvailable: false
+    // Something loaded in the player: the rail's "Now playing".
+    property bool canResume: false
 
     signal mediaChosen(url source)
     signal playlistChosen(int row)
     signal browseStorage()
+    // "player", "files", "downloads", "conversions", "link" or "settings".
+    signal windowChosen(string key)
 
     function show(tab: string) {
         root.tab = tab
@@ -42,6 +51,10 @@ Rectangle {
     // Back on the home screen: out of the search, else out of the folder;
     // false when it was in neither.
     function back(): bool {
+        if (rail.expanded) {
+            rail.expanded = false
+            return true
+        }
         if (root.searching) {
             root.closeSearch()
             return true
@@ -93,10 +106,13 @@ Rectangle {
         }
     }
 
+    // Beside the rail folded; the rail opens over it, not pushing it (the
+    // grids would lay out again at every step and lose their scroll).
     ColumnLayout {
         anchors.fill: parent
         anchors.topMargin: root.SafeArea.margins.top
-        anchors.leftMargin: root.SafeArea.margins.left
+        anchors.bottomMargin: root.SafeArea.margins.bottom
+        anchors.leftMargin: root.SafeArea.margins.left + rail.railWidth
         anchors.rightMargin: root.SafeArea.margins.right
         spacing: 0
 
@@ -158,19 +174,43 @@ Rectangle {
                            : root.tab === "playlists" ? playlistList
                            : root.inFolder ? folderGrid : folderList
         }
+    }
 
-        HomeNavBar {
-            Layout.fillWidth: true
-            Layout.preferredHeight: implicitHeight
-            tab: root.tab
-            bottomInset: root.SafeArea.margins.bottom
-            // The tab on show again: out of its folder (the design's).
-            onChosen: (tab) => {
-                if (tab === root.tab)
-                    root.inFolder = false
-                root.tab = tab
-                root.closeSearch()
+    // The content dimmed while the rail is open; a tap folds it.
+    Rectangle {
+        anchors.fill: parent
+        visible: rail.shown > 0
+        color: Qt.rgba(0, 0, 0, 0.5 * rail.shown)
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: rail.expanded = false
+        }
+    }
+
+    HomeRail {
+        id: rail
+
+        x: root.SafeArea.margins.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        tab: root.tab
+        topInset: root.SafeArea.margins.top
+        bottomInset: root.SafeArea.margins.bottom
+        downloadsActive: root.downloadsActive
+        conversionsActive: root.conversionsActive
+        conversionsAvailable: root.conversionsAvailable
+        canResume: root.canResume
+        onChosen: (key) => {
+            if (key !== "foryou" && key !== "folders" && key !== "playlists") {
+                root.windowChosen(key)
+                return
             }
+            // The tab on show again: out of its folder (the design's).
+            if (key === root.tab)
+                root.inFolder = false
+            root.tab = key
+            root.closeSearch()
         }
     }
 
