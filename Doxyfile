@@ -1,0 +1,28 @@
+# The C++ API by Doxygen (./lint.py --doc), into $(DOC_OUT)/html. Only what
+# differs from Doxygen's defaults. The comments are plain // ones, which
+# Doxygen doesn't read as documentation: the pages show the classes, their
+# members, the files and the graphs between them (Graphviz's dot).
+PROJECT_NAME           = "Media Player"
+PROJECT_BRIEF          = "Qt Quick media player for Android"
+OUTPUT_DIRECTORY       = $(DOC_OUT)
+INPUT                  = src
+RECURSIVE              = YES
+FILE_PATTERNS          = *.h *.hpp *.cpp
+EXTRACT_ALL            = YES
+EXTRACT_STATIC         = YES
+EXTRACT_ANON_NSPACES   = YES
+SOURCE_BROWSER         = YES
+GENERATE_LATEX         = NO
+HAVE_DOT               = YES
+DOT_NUM_THREADS        = 3
+QUIET                  = YES
+WARN_IF_UNDOCUMENTED   = NO
+# Qt's macros, as moc reads them, so the classes parse as C++.
+MACRO_EXPANSION        = YES
+EXPAND_ONLY_PREDEF     = YES
+PREDEFINED             = Q_OBJECT= Q_GADGET= QML_ELEMENT= QML_SINGLETON= \
+                         QML_ANONYMOUS= QML_STRUCTURED_VALUE= \
+                         "QML_VALUE_TYPE(x)=" "QML_UNCREATABLE(x)=" \
+                         "QML_NAMED_ELEMENT(x)=" "Q_PROPERTY(x)=" \
+                         "Q_ENUM(x)=" Q_INVOKABLE= Q_SIGNALS=signals \
+                         signals=public slots= Q_OS_ANDROID

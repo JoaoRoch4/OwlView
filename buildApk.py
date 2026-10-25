@@ -29,6 +29,12 @@ Steps, each timed:
   build      cmake --build --preset <preset>: C++, QML and, for the APK,
              androiddeployqt and Gradle (target apk). Retried once when ld.lld
              dies with Android's random "Pointer tag ... was truncated" abort;
+  lint       lint.py on that build dir: qmllint (untyped QML fails too),
+             clangd --check, clang-tidy and clang-check --analyze on every
+             file (those that changed: the rest keep their result); a finding
+             stops the run, nothing is installed. --no-check skips it; --ast,
+             --ir, --asm and --doc also write each source's AST as text, LLVM
+             IR, assembly, or the API by Doxygen (see lint.py);
   sign       apksigner with the debug key;
   install    adb install -r, to the phone over wireless debugging, connecting
              Termux's adb when it isn't (see adb_serial); without adb, pm
@@ -56,7 +62,8 @@ key, installs and opens it.
 
 Usage: ./buildApk.py [--termux] [--max-optimization] [--clean] [--no-install]
                      [--no-run] [--log] [--no-boost] [--unfreeze] [--force]
-                     [--cloud] [--port PORT]
+                     [--cloud] [--port PORT] [--no-check] [--ast] [--ir]
+                     [--asm] [--doc]
 """
 
 from __future__ import annotations
@@ -406,6 +413,25 @@ def build(target: Target) -> None:
             code, _ = stream(command)
         if code != 0:
             raise Failure("the build failed (see the output above)")
+
+
+def lint(args: argparse.Namespace, target: Target) -> None:
+    """lint.py on the build just made (the user's rule, 2026-10-25: every
+    build checks it all): qmllint, clangd, clang-tidy, clang-check; a
+    finding stops the run before anything is installed. --ast, --ir, --asm
+    and --doc go along."""
+    outputs = [f"--{name}" for name in ("ast", "ir", "asm", "doc")
+               if getattr(args, name)]
+    if args.no_check and not outputs:
+        return
+    command = native(sys.executable if running_natively() else "python3",
+                     "lint.py", "--build", str(target.build_dir), *outputs)
+    if args.no_check:
+        command.append("--no-check")
+    with step("lint" if not args.no_check else "lint (outputs only)"):
+        if stream(command)[0] != 0:
+            raise Failure("lint found something (above): fix it, or "
+                          "--no-check to go on without the checks")
 
 
 def open_on_x11(preview: bool = False) -> None:
@@ -863,6 +889,21 @@ def main() -> int:
     parser.add_argument("--port",
                         help="wireless debugging port, when Shizuku is down "
                         "and mDNS finds nothing")
+    parser.add_argument("--no-check", action="store_true",
+                        help="skip lint.py's checks (qmllint, clangd, "
+                        "clang-tidy, clang-check) after the build")
+    parser.add_argument("--ast", action="store_true",
+                        help="also write each source's AST as text "
+                        "(<build>/lint/ast/, lint.py --ast)")
+    parser.add_argument("--ir", action="store_true",
+                        help="also write each source's LLVM IR "
+                        "(<build>/lint/ir/)")
+    parser.add_argument("--asm", action="store_true",
+                        help="also write each source's assembly "
+                        "(<build>/lint/asm/)")
+    parser.add_argument("--doc", action="store_true",
+                        help="also write the C++ API by Doxygen "
+                        "(<build>/doc/html/)")
     # Added by the container's run when it hands itself to `native`: no
     # questions there (see adb_serial).
     parser.add_argument("--native-rerun", action="store_true",
@@ -875,6 +916,9 @@ def main() -> int:
                      "--preview or --clean")
     if args.termux and (args.no_install or args.port):
         parser.error("--no-install and --port are for the APK, not --termux")
+    if args.cloud and (args.ast or args.ir or args.asm or args.doc):
+        parser.error("--ast, --ir, --asm and --doc need a build here, not "
+                     "--cloud (its own qmllint and clang-tidy run there)")
     if args.cloud:
         target = CLOUD
     elif args.preview:
@@ -936,6 +980,8 @@ def main() -> int:
             vcpkg_install(target)
             configure(target)
             build(target)
+            # Still boosted: the checks compile every file again.
+            lint(args, target)
         if args.termux:
             if not args.no_run:
                 open_on_x11(args.preview)
