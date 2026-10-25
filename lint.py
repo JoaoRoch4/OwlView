@@ -6,6 +6,8 @@ APK's build/ by default; buildApk.py passes the one it just built):
   qmllint      the all_qmllint_json target, then cmake/qmllint_check.py: any
                warning fails, an untyped binding too (.qmllint.ini turns the
                compiler category on), but qmllint's "can be shadowed" notes;
+               only in a project with QML (a .qmllint.ini at the root): the
+               same lint.py serves C++-only projects (~/PhoneProject);
   C++          cmake/checks.py: clangd --check on every source and header,
                clang-tidy and clang-check --analyze (Clang's static analyzer)
                on every source; only what changed since is checked again;
@@ -92,7 +94,9 @@ def main() -> int:
         return 1
     start = time.monotonic()
     ok = True
-    if not args.no_check:
+    # A project with QML has its lint settings at the root (.qmllint.ini);
+    # one without (a CLI) skips the step.
+    if not args.no_check and Path(".qmllint.ini").exists():
         # The target fails on any warning (.qmllint.ini's MaxWarnings=0);
         # -k 0 lints every module, and qmllint_check.py decides.
         subprocess.run(["cmake", "--build", str(build), "--target",
