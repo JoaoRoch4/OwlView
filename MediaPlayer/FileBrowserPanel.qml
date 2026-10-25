@@ -136,6 +136,43 @@ SlidingPanel {
             MemoryCare.release(root.Window.window)
     }
 
+    // The folder on show opens where the user left it (FileBrowser.keepTop,
+    // saved for each folder), once its listing holds that item: when the
+    // list shows again (the drawer, the Files tab) and when the folder
+    // changes (going back up included).
+    property bool topPending: false
+
+    function placeTop(): void {
+        const row = browser.keptTop()
+        if (row >= 0) {
+            root.topPending = false
+            list.showSourceRow(row)
+        } else if (!browser.busy) {
+            root.topPending = false  // Listed, and it isn't there (or none).
+        }
+    }
+
+    Connections {
+        target: browser
+
+        function onFolderChanged() {
+            root.topPending = true
+        }
+    }
+
+    Connections {
+        target: layout
+
+        function onActiveChanged() {
+            if (layout.active)
+                root.topPending = true
+        }
+        function onLaidOut() {
+            if (root.topPending)
+                root.placeTop()
+        }
+    }
+
     // Not while a finger moves it: then it follows the finger.
     Behavior on slideOut {
         enabled: !root.dragging
@@ -502,6 +539,8 @@ SlidingPanel {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: browser.hasAccess
+                restoresScroll: false  // By item, for each folder: placeTop().
+                onTopScrolled: sourceRow => browser.keepTop(sourceRow)
                 layout: TileLayout {
                     id: layout
 

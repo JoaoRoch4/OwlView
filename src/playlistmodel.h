@@ -35,6 +35,11 @@ class PlaylistModel : public QAbstractListModel {
   // Whether the end of the list wraps to its start (PlayerSession's loop
   // mode sets it).
   Q_PROPERTY(bool loop READ loop WRITE setLoop NOTIFY loopChanged FINAL)
+  // The entry at the top of the drawer's list when the user last scrolled
+  // it, for the drawer to open there again; -1 for none. Kept by its source,
+  // so it follows sorts, moves and removals; saved.
+  Q_PROPERTY(
+      int viewTop READ viewTop WRITE setViewTop NOTIFY viewTopChanged FINAL)
 
  public:
   enum Role {
@@ -69,6 +74,11 @@ class PlaylistModel : public QAbstractListModel {
   void setShuffle(bool shuffle);
   QString title() const { return title_; }
   void setTitle(const QString& title);
+  int viewTop() const { return indexOf(top_); }
+  void setViewTop(int index);
+  // Where playing the playlist goes on: the current entry, else the one
+  // played last (still there), else the first; -1 when empty.
+  int resumeIndex() const;
   // The sum of the lengths known, in ms (the playlist tab's "1:23:45").
   qint64 knownDurationMs() const { return known_duration_ms_; }
 
@@ -135,6 +145,7 @@ class PlaylistModel : public QAbstractListModel {
   void shuffleChanged();
   void loopChanged();
   void titleChanged();
+  void viewTopChanged();
   // Anything saved changed (entries, their order, names or lengths, the
   // current one, the title): PlaylistLibrary writes playlists.json.
   void changed();
@@ -168,6 +179,8 @@ class PlaylistModel : public QAbstractListModel {
 
   QList<Entry> entries_;
   int current_ = -1;
+  QUrl last_;  // The entry played last; stays when current_ goes to -1.
+  QUrl top_;   // viewTop's entry.
   bool shuffle_ = false;
   bool loop_ = false;
   QString title_;

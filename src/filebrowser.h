@@ -22,6 +22,7 @@
 #include "documents.h"
 #include "mediakind.h"
 #include "thumbservice.h"
+#include "viewtops.h"
 
 // A place of the file browser's chips, as QML reads it (browserPlace): the
 // storage or one of its usual folders by name and URL, or Termux, whose URL
@@ -154,6 +155,12 @@ class FileBrowser : public QAbstractListModel {
   // the nearest folder left; the listings are made again.
   Q_INVOKABLE void pathMoved(const QUrl& from, const QUrl& to);
   Q_INVOKABLE void pathRemoved(const QUrl& url);
+  // The row at the top of the list when the user stopped scrolling it: kept
+  // for the folder on show (ViewTops, saved), to open it there again.
+  Q_INVOKABLE void keepTop(int row);
+  // The row kept for the folder on show, once its listing holds it; -1
+  // otherwise.
+  Q_INVOKABLE int keptTop() const;
 
   // A file or folder of a listing.
   struct Node {
@@ -209,6 +216,7 @@ class FileBrowser : public QAbstractListModel {
   bool ascending_ = true;
   size_t scramble_seed_ = 0;
   QSettings settings_;
+  ViewTops tops_;
 
   QHash<QUrl, QList<Node>> listings_;  // By folder.
   QSet<QUrl> expanded_;

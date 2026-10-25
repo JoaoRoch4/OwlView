@@ -117,6 +117,9 @@ class TileLayout : public QAbstractListModel {
   Q_INVOKABLE void nextMode();
   // The row holding the source's item at source_row (to scroll to it); -1.
   Q_INVOKABLE int rowOf(int source_row) const;
+  // The source row of the first item in row (what the list shows at its
+  // top); -1 for no such row.
+  Q_INVOKABLE int firstOf(int row) const;
 
   // A row as laid out: the source items first .. first + widths.size() - 1.
   struct Spec {

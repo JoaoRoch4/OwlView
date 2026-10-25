@@ -28,6 +28,12 @@ SavedPlaylist PlaylistModel::snapshot() const {
   SavedPlaylist state;
   state.name = title_.toStdString();
   state.current = current_;
+  if (!last_.isEmpty()) {
+    state.last = last_.toString(QUrl::FullyEncoded).toStdString();
+  }
+  if (!top_.isEmpty()) {
+    state.top = top_.toString(QUrl::FullyEncoded).toStdString();
+  }
   state.entries.reserve(static_cast<size_t>(entries_.size()));
   for (const Entry& entry : entries_) {
     SavedEntry item;
@@ -50,7 +56,15 @@ void PlaylistModel::restore(const SavedPlaylist& saved) {
                              QString::fromStdString(item.title.value_or("")),
                              item.aspect.value_or(0)));
   }
-  current_ = entries_.isEmpty() ? -1 : qBound(0, saved.current, count() - 1);
+  // -1 stays -1: the player was closed (it read as the first entry before
+  // 2026-10-25, which then loaded paused at start).
+  current_ = entries_.isEmpty() || saved.current < 0
+                 ? -1
+                 : qMin(saved.current, count() - 1);
+  last_ = saved.last      ? QUrl(QString::fromStdString(*saved.last))
+          : current_ >= 0 ? entries_.at(current_).source
+                          : QUrl();
+  top_ = saved.top ? QUrl(QString::fromStdString(*saved.top)) : QUrl();
   title_ = QString::fromStdString(saved.name);
   known_duration_ms_ = 0;
   for (const Entry& entry : std::as_const(entries_)) {
@@ -121,8 +135,23 @@ QHash<int, QByteArray> PlaylistModel::roleNames() const {
 void PlaylistModel::setCurrentIndex(int index) {
   if (index < -1 || index >= count() || index == current_) return;
   current_ = index;
+  if (current_ >= 0) last_ = entries_.at(current_).source;
   emit currentIndexChanged();
   save();
+}
+
+void PlaylistModel::setViewTop(int index) {
+  const QUrl top =
+      index >= 0 && index < count() ? entries_.at(index).source : QUrl();
+  if (top == top_) return;
+  top_ = top;
+  emit viewTopChanged();  // PlaylistLibrary saves it.
+}
+
+int PlaylistModel::resumeIndex() const {
+  if (entries_.isEmpty()) return -1;
+  if (current_ >= 0) return current_;
+  return qMax(indexOf(last_), 0);
 }
 
 void PlaylistModel::setShuffle(bool shuffle) {
@@ -395,6 +424,8 @@ int PlaylistModel::relocate(const QUrl& from, const QUrl& to) {
     if (!isAt(entry.source, old_path)) continue;
     const QUrl source = QUrl::fromLocalFile(
         new_path + entry.source.toLocalFile().mid(old_path.size()));
+    if (entry.source == last_) last_ = source;
+    if (entry.source == top_) top_ = source;
     entry = entryFor(source, entry.duration_ms, entry.title, entry.aspect);
     emit dataChanged(index(row), index(row));
     ++moved;

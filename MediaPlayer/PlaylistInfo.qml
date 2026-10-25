@@ -59,7 +59,7 @@ SlidingPanel {
     }
 
     // The entry playing, in the middle of the list.
-    function showCurrent() {
+    function showCurrent(): void {
         const row = layout.rowOf(searchField.text === "" ? root.playlist.currentIndex : -1)
         if (row >= 0)
             list.positionViewAtIndex(row, ListView.Center)
@@ -77,26 +77,51 @@ SlidingPanel {
     color: landscape ? Config.landscapeDrawerColor : Config.drawerColor
 
     // Once the list is laid out again (it empties while the drawer is
-    // closed), the entry playing in the middle.
-    property bool centerPending: false
+    // closed, or shows another playlist), placed by place().
+    property bool placePending: false
+    // The entry current when the drawer last placed its list or closed; -2
+    // while unknown (a new run, another playlist): then the kept top wins.
+    property int seenCurrent: -2
+
+    // Where the list opens: the entry playing in the middle when another one
+    // started since the drawer closed; else where the user left it
+    // (PlaylistModel.viewTop, saved with the playlist); else the entry
+    // playing.
+    function place(): void {
+        const searching = searchField.text !== ""
+        const current = root.playlist.currentIndex
+        const moved = current >= 0 && root.seenCurrent !== -2 && current !== root.seenCurrent
+        root.seenCurrent = current
+        if (!moved && !searching && list.showSourceRow(root.playlist.viewTop))
+            return
+        root.showCurrent()
+    }
 
     // Closed: its pictures went with its rows (TileLayout.active); what Qt
     // and the heap still hold goes back too (the user's request).
     onVisibleChanged: {
-        if (visible)
-            root.centerPending = true
-        else
+        if (visible) {
+            root.placePending = true
+        } else {
+            root.seenCurrent = root.playlist ? root.playlist.currentIndex : -2
             MemoryCare.release(root.Window.window)
+        }
+    }
+
+    // Another tab: its own place.
+    onPlaylistChanged: {
+        root.seenCurrent = -2
+        root.placePending = root.visible
     }
 
     Connections {
         target: layout
 
         function onLaidOut() {
-            if (!root.centerPending)
+            if (!root.placePending || !root.playlist)
                 return
-            root.centerPending = false
-            root.showCurrent()
+            root.placePending = false
+            root.place()
         }
     }
 
@@ -317,6 +342,11 @@ SlidingPanel {
             // A line dragged by its handle keeps the list still.
             interactive: raisedSourceRow < 0
             restoresScroll: false
+            // Kept with the playlist (saved), unless the list is a search's.
+            onTopScrolled: sourceRow => {
+                if (searchField.text === "" && root.playlist)
+                    root.playlist.viewTop = sourceRow
+            }
             layout: TileLayout {
                 id: layout
 

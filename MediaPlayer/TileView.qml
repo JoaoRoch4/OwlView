@@ -23,11 +23,41 @@ ListView {
     // drawn over the others.
     property int raisedSourceRow: -1
     // Back where it was when its drawer opens again (the layout empties
-    // while the drawer is closed: TileLayout.active). Off for a list that
-    // places itself (the playlist centers the entry playing).
+    // while the drawer is closed: TileLayout.active), in this run. Off for a
+    // list that places itself by item (topScrolled, showSourceRow: the
+    // playlist and the file browser, which keep it across runs).
     property bool restoresScroll: true
     property real keptY: 0
     property bool restoring: false
+
+    // The user stopped scrolling: the source row now at the top, for a
+    // drawer to keep where it stands (by item, not pixels: rows not drawn
+    // yet only have estimated heights).
+    signal topScrolled(int sourceRow)
+
+    // The source row of the first item at the top; -1 while empty.
+    function topSourceRow(): int {
+        const top = Math.max(contentY, originY)
+        let row = indexAt(width / 2, top + 1)
+        // A point in the gap between two rows hits neither: the next one.
+        if (row < 0)
+            row = indexAt(width / 2, top + spacing + 2)
+        return row >= 0 ? layout.firstOf(row) : -1
+    }
+
+    // The row holding sourceRow's item at the top; false if there is none.
+    function showSourceRow(sourceRow: int): bool {
+        const row = layout.rowOf(sourceRow)
+        if (row < 0)
+            return false
+        positionViewAtIndex(row, ListView.Beginning)
+        return true
+    }
+
+    onMovementEnded: {
+        if (layout.active && count > 0)
+            topScrolled(topSourceRow())
+    }
 
     onContentYChanged: {
         if (layout.active && count > 0 && !restoring)
@@ -43,8 +73,10 @@ ListView {
         function onLaidOut() {
             if (!view.restoring)
                 return
-            view.restoring = false
+            // Still restoring while it moves: a list laid out short at first
+            // must not make the clamped place the kept one.
             view.contentY = Math.max(0, Math.min(view.keptY, view.contentHeight - view.height))
+            view.restoring = false
         }
     }
 

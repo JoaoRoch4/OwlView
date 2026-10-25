@@ -52,6 +52,8 @@ add_qt_test(foldermedia
 add_qt_test(imageinfo ${PLAYLIST_SOURCES} ${APP_SRC}/inforows.h
     ${APP_SRC}/imageinfo.h ${APP_SRC}/imageinfo.cpp)
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})
+add_qt_test(viewtops ${APP_SRC}/viewtops.h ${APP_SRC}/viewtops.cpp
+    ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp)
 add_qt_test(tilelayout
     ${APP_SRC}/tilelayout.h ${APP_SRC}/tilelayout.cpp
     ${APP_SRC}/justify.h ${APP_SRC}/justify.cpp)

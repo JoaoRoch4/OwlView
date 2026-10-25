@@ -128,8 +128,9 @@ class PlayerSession : public QObject {
   // Plays the entry at index of the playlist on show, from its saved
   // position; that playlist plays from then on.
   Q_INVOKABLE void play(int index);
-  // Plays the library's playlist at row from its first entry (the home
-  // screen); an empty one is only shown (emptyPlaylistChosen).
+  // Plays the library's playlist at row where it was left (its current
+  // entry, else the one played last, else the first; the home screen); an
+  // empty one is only shown (emptyPlaylistChosen).
   Q_INVOKABLE void playPlaylist(int row);
   Q_INVOKABLE void next();
   Q_INVOKABLE void previous();

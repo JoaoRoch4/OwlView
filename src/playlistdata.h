@@ -24,6 +24,11 @@ struct SavedPlaylist {
   std::string name;
   int current = -1;
   std::vector<SavedEntry> entries;
+  // The entry played last, kept when the player is closed (current -1): a
+  // tap on the playlist goes on from it. Since 2026-10-25.
+  std::optional<std::string> last;
+  // The entry at the top of the drawer's list, where it opens again.
+  std::optional<std::string> top;
 };
 
 struct SavedLibrary {

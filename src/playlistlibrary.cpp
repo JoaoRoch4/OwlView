@@ -245,6 +245,9 @@ void PlaylistLibrary::adopt(PlaylistModel* model) {
     state_.markDirty();
     touched(model);
   });
+  // Not changed(): where the drawer's list stands isn't worth a new tab.
+  connect(model, &PlaylistModel::viewTopChanged, this,
+          [this] { state_.markDirty(); });
   connect(model, &QAbstractItemModel::rowsRemoved, this,
           &PlaylistLibrary::entriesRemoved);
 }

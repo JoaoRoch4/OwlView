@@ -235,7 +235,9 @@ void PlayerSession::playPlaylist(int row) {
   }
   library_->show(row);
   library_->setPlaying(row);
-  playEntry(0, true);
+  // Where it was left (the entry, and in it the position PositionBook kept),
+  // not from the top.
+  playEntry(playlist->resumeIndex(), true);
 }
 
 void PlayerSession::playEntry(int index, bool chosen) {

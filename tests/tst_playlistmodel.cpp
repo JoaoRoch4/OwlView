@@ -40,6 +40,77 @@ class TestPlaylistModel : public QObject {
     QCOMPARE(model.snapshot().entries.size(), size_t{2});
   }
 
+  // After the X the playlist still knows where it was: playing it again goes
+  // on from there, also after a save and a restore (2026-10-25: it started
+  // from the first entry, and a saved -1 read back as the first).
+  void closedPlaylistResumesWhereItWas() {
+    PlaylistModel model;
+    model.append({QUrl::fromLocalFile("/m/a.mp4"),
+                  QUrl::fromLocalFile("/m/b.mp4"),
+                  QUrl::fromLocalFile("/m/c.mp4")});
+    QCOMPARE(model.resumeIndex(), 0);
+    model.setCurrentIndex(1);
+    model.setCurrentIndex(-1);
+    QCOMPARE(model.resumeIndex(), 1);
+    PlaylistModel restored;
+    restored.restore(model.snapshot());
+    QCOMPARE(restored.currentIndex(), -1);
+    QCOMPARE(restored.resumeIndex(), 1);
+  }
+
+  // The entry played last follows a reorder; one removed means the start.
+  void resumeFollowsTheEntry() {
+    PlaylistModel model;
+    model.append({QUrl::fromLocalFile("/m/a.mp4"),
+                  QUrl::fromLocalFile("/m/b.mp4"),
+                  QUrl::fromLocalFile("/m/c.mp4")});
+    model.setCurrentIndex(2);
+    model.setCurrentIndex(-1);
+    model.reverse();
+    QCOMPARE(model.resumeIndex(), 0);
+    model.remove(0);
+    QCOMPARE(model.resumeIndex(), 0);
+    QCOMPARE(PlaylistModel().resumeIndex(), -1);
+  }
+
+  // Where the drawer's list stood: by entry, through moves and a save, and
+  // announced (PlaylistLibrary saves it) without a changed().
+  void viewTopIsKeptByEntry() {
+    PlaylistModel model;
+    model.append({QUrl::fromLocalFile("/m/a.mp4"),
+                  QUrl::fromLocalFile("/m/b.mp4"),
+                  QUrl::fromLocalFile("/m/c.mp4")});
+    QCOMPARE(model.viewTop(), -1);
+    QSignalSpy top(&model, &PlaylistModel::viewTopChanged);
+    QSignalSpy changed(&model, &PlaylistModel::changed);
+    model.setViewTop(2);
+    model.setViewTop(2);
+    QCOMPARE(top.count(), 1);
+    QCOMPARE(changed.count(), 0);
+    model.move(2, 0);
+    QCOMPARE(model.viewTop(), 0);
+    PlaylistModel restored;
+    restored.restore(model.snapshot());
+    QCOMPARE(restored.viewTop(), 0);
+    QCOMPARE(restored.source(0), QUrl::fromLocalFile("/m/c.mp4"));
+    model.remove(0);
+    QCOMPARE(model.viewTop(), -1);
+  }
+
+  // A file renamed keeps its places.
+  void relocateMovesTheKeptEntries() {
+    PlaylistModel model;
+    model.append(
+        {QUrl::fromLocalFile("/m/a.mp4"), QUrl::fromLocalFile("/m/b.mp4")});
+    model.setCurrentIndex(1);
+    model.setCurrentIndex(-1);
+    model.setViewTop(1);
+    model.relocate(QUrl::fromLocalFile("/m/b.mp4"),
+                   QUrl::fromLocalFile("/m/z.mp4"));
+    QCOMPARE(model.resumeIndex(), 1);
+    QCOMPARE(model.viewTop(), 1);
+  }
+
   // The kind and extension roles (worked out once per entry since
   // 2026-10-24, from the file name as before).
   void rolesTellTheKindAndExtension() {

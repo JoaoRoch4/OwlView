@@ -550,6 +550,20 @@ void FileBrowser::refresh() {
   }
 }
 
+void FileBrowser::keepTop(int row) {
+  if (row < 0 || row >= rows_.size()) return;
+  tops_.keep(folder_, rows_.at(row).url);
+}
+
+int FileBrowser::keptTop() const {
+  const QUrl top = tops_.top(folder_);
+  if (top.isEmpty()) return -1;
+  for (int row = 0; row < rows_.size(); ++row) {
+    if (rows_.at(row).url == top) return row;
+  }
+  return -1;
+}
+
 void FileBrowser::requestAccess() {
 #ifdef Q_OS_ANDROID
   QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {

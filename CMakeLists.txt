@@ -109,6 +109,8 @@ qt_add_executable(MediaPlayerApp
     src/thumbservice.cpp
     src/tilelayout.h
     src/tilelayout.cpp
+    src/viewtops.h
+    src/viewtops.cpp
     src/ytdlp.h
     src/ytdlp.cpp
 )

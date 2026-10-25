@@ -209,6 +209,12 @@ int TileLayout::rowOf(int source_row) const {
              : -1;
 }
 
+int TileLayout::firstOf(int row) const {
+  return row >= 0 && std::cmp_less(row, specs_.size())
+             ? specs_[static_cast<size_t>(row)].first
+             : -1;
+}
+
 void TileLayout::scheduleLayout() {
   // The first layout, or a new mode or width: at once, not after the delay.
   if (specs_.empty()) {
