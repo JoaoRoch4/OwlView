@@ -13,12 +13,15 @@ rebuilds the object when the PCH or a header changes). Read one with:
   clang-check -ast-dump -ast-dump-filter=PlayerSession <file>.ast --
 """
 
+from __future__ import annotations
+
 import concurrent.futures
 import json
 import os
 import shlex
 import subprocess
 import sys
+from typing import Any
 
 SUFFIXES = (".c", ".cc", ".cpp", ".cxx")
 # Flags that take the next argument and only matter to the object file.
@@ -27,11 +30,13 @@ ALONE = {"-c", "-MD", "-MMD"}
 LAUNCHERS = {"ccache", "sccache"}
 
 
-def ast_command(entry, out):
-    args = entry.get("arguments") or shlex.split(entry["command"])
+def ast_command(entry: dict[str, Any], out: str) -> list[str]:
+    args: list[str] = (entry.get("arguments")
+                       or shlex.split(entry["command"]))
     if os.path.basename(args[0]) in LAUNCHERS:
         args = args[1:]
-    kept, skip = [], False
+    kept: list[str] = []
+    skip = False
     for arg in args:
         if skip:
             skip = False
@@ -42,24 +47,26 @@ def ast_command(entry, out):
     return kept + ["-emit-ast", "-o", out]
 
 
-def stale(out, inputs):
+def stale(out: str, inputs: list[str]) -> bool:
     if not os.path.exists(out):
         return True
     made = os.path.getmtime(out)
     return any(os.path.exists(p) and os.path.getmtime(p) > made for p in inputs)
 
 
-def main():
+def main() -> None:
     if len(sys.argv) not in (4, 5):
-        sys.exit(__doc__)
+        sys.exit(__doc__ or "")
     database, source_dir, out_dir = (os.path.abspath(a) for a in sys.argv[1:4])
     jobs = int(sys.argv[4]) if len(sys.argv) == 5 else 3
     src = os.path.join(source_dir, "src") + os.sep
 
-    work = []
-    with open(database) as f:
-        for entry in json.load(f):
-            directory = entry["directory"]
+    # (source, directory, command, out) for each AST to make.
+    work: list[tuple[str, str, list[str], str]] = []
+    with open(database, encoding="utf-8") as f:
+        entries: list[dict[str, Any]] = json.load(f)
+        for entry in entries:
+            directory: str = entry["directory"]
             source = os.path.normpath(os.path.join(directory, entry["file"]))
             if not source.startswith(src) or not source.endswith(SUFFIXES):
                 continue
@@ -73,10 +80,12 @@ def main():
         print("ASTs up to date in", out_dir)
         return
 
-    def run(item):
+    def run(item: tuple[str, str, list[str], str]
+            ) -> tuple[str, subprocess.CompletedProcess[str]]:
         source, directory, command, out = item
         os.makedirs(os.path.dirname(out), exist_ok=True)
-        done = subprocess.run(command, cwd=directory, capture_output=True, text=True)
+        done = subprocess.run(command, cwd=directory, capture_output=True,
+                              text=True, check=False)
         if done.returncode != 0 and os.path.exists(out):
             os.remove(out)  # A broken AST is no AST.
         return source, done

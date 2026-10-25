@@ -21,6 +21,8 @@ Without it each file parses its headers itself (slower; a file that leaned on
 the PCH for an include then fails, which is a missing include).
 """
 
+from __future__ import annotations
+
 import collections
 import concurrent.futures
 import json
@@ -30,6 +32,7 @@ import shlex
 import subprocess
 import sys
 import tempfile
+from typing import Any
 
 SUFFIXES = (".c", ".cc", ".cpp", ".cxx")
 LAUNCHERS = {"ccache", "sccache"}
@@ -37,15 +40,16 @@ FINDING = re.compile(r"^(.+?:\d+:\d+): (?:warning|error): .* \[([\w.,-]+)\]$",
                      re.M)
 
 
-def under_src(path, source_dir):
+def under_src(path: str, source_dir: str) -> bool:
     src = os.path.join(os.path.abspath(source_dir), "src") + os.sep
     return os.path.abspath(path).startswith(src) and path.endswith(SUFFIXES)
 
 
-def without_pch(args):
+def without_pch(args: list[str]) -> list[str]:
     """The command less CMake's PCH flags: -Winvalid-pch and the -Xclang pairs
     -include-pch <pch> and -include <hxx>."""
-    out, i = [], 0
+    out: list[str] = []
+    i = 0
     while i < len(args):
         if args[i] == "-Winvalid-pch":
             i += 1
@@ -59,7 +63,7 @@ def without_pch(args):
     return out
 
 
-def compile_mode(argv):
+def compile_mode(argv: list[str]) -> int:
     source_dir, clang_tidy = argv[0], argv[1]
     if "--" not in argv:
         sys.exit("tidy.py compile: no -- before the compile command")
@@ -68,13 +72,14 @@ def compile_mode(argv):
     if not under_src(source, source_dir):
         return 0
     # As CMake would call clang-tidy itself.
-    return subprocess.run([clang_tidy, "--quiet", source, "--", *command]
-                          ).returncode
+    return subprocess.run([clang_tidy, "--quiet", source, "--", *command],
+                          check=False).returncode
 
 
-def all_mode(argv):
+def all_mode(argv: list[str]) -> int:
     flags = {"--clang-tidy": "clang-tidy", "--jobs": "3", "--checks": ""}
-    switches, rest = set(), []
+    switches: set[str] = set()
+    rest: list[str] = []
     it = iter(argv)
     for arg in it:
         name, eq, value = arg.partition("=")
@@ -87,42 +92,50 @@ def all_mode(argv):
         else:
             rest.append(arg)
     if len(rest) != 2:
-        sys.exit(__doc__)
+        sys.exit(__doc__ or "")
     database, source_dir = rest
 
-    entries = []
-    with open(database) as f:
-        for entry in json.load(f):
-            source = os.path.normpath(
-                os.path.join(entry["directory"], entry["file"]))
+    entries: list[dict[str, Any]] = []
+    with open(database, encoding="utf-8") as f:
+        database_entries: list[dict[str, Any]] = json.load(f)
+        for entry in database_entries:
+            directory: str = entry["directory"]
+            name: str = entry["file"]
+            source = os.path.normpath(os.path.join(directory, name))
             if not under_src(source, source_dir):
                 continue
-            args = entry.get("arguments") or shlex.split(entry["command"])
+            args: list[str] = (entry.get("arguments")
+                               or shlex.split(entry["command"]))
             if os.path.basename(args[0]) in LAUNCHERS:
                 args = args[1:]
             if "--no-pch" in switches:
                 args = without_pch(args)
-            entries.append({"directory": entry["directory"], "file": source,
+            entries.append({"directory": directory, "file": source,
                             "arguments": args})
     if not entries:
         sys.exit(f"no sources of {source_dir}/src in {database}")
 
     # A database of src/ alone, the commands as they will be checked.
     work = tempfile.mkdtemp(prefix="tidy-")
-    with open(os.path.join(work, "compile_commands.json"), "w") as f:
+    with open(os.path.join(work, "compile_commands.json"), "w",
+              encoding="utf-8") as f:
         json.dump(entries, f)
 
-    def run(entry):
-        command = [flags["--clang-tidy"], "--quiet", "-p", work, entry["file"]]
+    def run(entry: dict[str, Any]
+            ) -> tuple[str, subprocess.CompletedProcess[str]]:
+        file: str = entry["file"]
+        command = [flags["--clang-tidy"], "--quiet", "-p", work, file]
         if "--fix" in switches:
             command.append("--fix")
         if flags["--checks"]:
             command.append("--checks=" + flags["--checks"])
-        return entry["file"], subprocess.run(command, capture_output=True,
-                                             text=True)
+        return file, subprocess.run(command, capture_output=True, text=True,
+                                    check=False)
 
     # A header's finding comes once per source that includes it: counted once.
-    seen, counts, failed = set(), collections.Counter(), 0
+    seen: set[tuple[str, str]] = set()
+    counts: collections.Counter[str] = collections.Counter()
+    failed = 0
     jobs = 1 if "--fix" in switches else int(flags["--jobs"])
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
         for n, (source, done) in enumerate(pool.map(run, entries), 1):
@@ -145,9 +158,9 @@ def all_mode(argv):
     return 1 if failed else 0
 
 
-def main():
+def main() -> None:
     if len(sys.argv) < 2 or sys.argv[1] not in ("all", "compile"):
-        sys.exit(__doc__)
+        sys.exit(__doc__ or "")
     mode = compile_mode if sys.argv[1] == "compile" else all_mode
     sys.exit(mode(sys.argv[2:]))
 

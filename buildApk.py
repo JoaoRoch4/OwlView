@@ -44,7 +44,9 @@ Steps, each timed:
              nothing is installed. --no-check skips it; --ast, --ir, --asm
              and --doc also write each source's AST as text, LLVM IR,
              assembly, or the API by Doxygen. --check-only runs this step
-             alone, on the build dir as it is, and --only narrows it;
+             alone, on the build dir as it is, and --only narrows it. Before
+             all of it, in the container: pyright in strict mode on the
+             project's Python (pyrightconfig.json);
   sign       apksigner with the release key (Termux's
              ~/.android/release.keystore, its password in release.pass);
   install    adb install -r, to the phone over wireless debugging, connecting
@@ -893,6 +895,31 @@ def cpp_checks(build_dir: Path, check: bool, outputs: list[str], jobs: int,
     return sum(total.values())
 
 
+def python_wanted(args: argparse.Namespace) -> bool:
+    """pyright runs unless --check-only --only names no .py file."""
+    return not (args.check_only and args.only and
+                not any(".py" in text for text in args.only))
+
+
+def pyright_check(args: argparse.Namespace) -> None:
+    """pyright in strict mode (pyrightconfig.json: typeCheckingMode strict,
+    2026-10-25, the user's request) on the project's Python, buildApk.py and
+    cmake/*.py; a finding stops the run before the worker starts. The
+    front's step, since pyright is the container's (Termux has none): a run
+    started natively notes that and goes on."""
+    if (args.no_check or args.unfreeze or not python_wanted(args) or
+            not Path("pyrightconfig.json").exists()):
+        return
+    if shutil.which("pyright") is None:
+        print("\n(pyright: none on this side, Termux's; a run started in the "
+              "container checks the Python)")
+        return
+    with step("pyright (strict)"):
+        if stream(["pyright"])[0] != 0:
+            raise Failure("pyright found something (above): fix it, or "
+                          "--no-check to go on without the checks")
+
+
 def qml_wanted(args: argparse.Namespace) -> bool:
     """qmllint runs unless --check-only --only names no .qml file."""
     return not (args.check_only and args.only and
@@ -1593,6 +1620,7 @@ def launch(args: argparse.Namespace, target: Target) -> int:
     print(f"log: {run_log}")
     serial = None
     try:
+        pyright_check(args)
         if args.cloud and not running_natively():
             cloud_build()
         if not (args.termux or args.no_install or args.unfreeze or
