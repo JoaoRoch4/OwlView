@@ -191,7 +191,7 @@ WebP é a escolha certa para o disco aqui: bem menor que JPEG na mesma qualidade
 
 23. **B — A codificação pela API avançada, para escolher a velocidade.** A API simples (`WebPEncodeRGB`) usa `method` 4 (de 0, mais rápido, a 6, menor arquivo) e não deixa mudar. Com `WebPConfig` (`WebPConfigPreset(&config, WEBP_PRESET_PHOTO, 72)`, `config.method = 2` ou 3, `config.thread_level = 1`) e `WebPPicture`, a codificação de cada página fica mais rápida com diferença pequena de tamanho; é a etapa que roda na thread de decodificação, que as prévias também esperam (`borrowDecoder`). Medir: tempo e tamanho por página com `method` 2, 3 e 4 numa amostra de vídeos.
 
-24. **C — As três páginas de cada fonte vêm de uma redução por vez.** `fitted(top, level)` reduz a de 640 para 256 e depois a de 640 de novo para 128. Reduzir a de 256 para a de 128 custa um quarto (a entrada é 2,5× menor por lado) com o mesmo resultado visual. Uma linha: `fitted(page256, 128)`.
+24. **C — As três páginas de cada fonte vêm de uma redução por vez.** `fitted(top, level)` reduz a de 640 para 256 e depois a de 640 de novo para 128. Reduzir a de 256 para a de 128 lê cerca de 6× menos pixels (2,5× menos por lado), com resultado visual igual nesse tamanho. Uma linha: `fitted(page256, 128)`.
 
 25. **C — Decodificação já no tamanho pedido, quando faltar o arquivo menor.** Hoje uma página de 256 ou 128 que falta é decodificada a 640 e reduzida pelo Qt. O `libwebp` decodifica direto num tamanho menor (`WebPDecoderConfig`, `options.use_scaling = 1`, `scaled_width`/`scaled_height`), sem a imagem de 640 inteira na memória. Os três arquivos continuam valendo para a rolagem (decodificar um arquivo de 128 é mais barato que reduzir um de 640); isto é só para o caso da falta.
 
