@@ -108,7 +108,12 @@ def worker_command() -> list[str]:
         return [os.path.realpath(sys.argv[0])]
     if ELF.exists():
         built = ELF.stat().st_mtime
-        sources = [Path("buildApk.py"), *PACKAGE_DIR.rglob("*.py")]
+        # What the ELF holds: not the tests, nor build_elf.py, which it
+        # leaves out (an edit there didn't make it stale).
+        sources = [Path("buildApk.py"),
+                   *(path for path in PACKAGE_DIR.rglob("*.py")
+                     if "tests" not in path.parts and
+                     path.name != "build_elf.py")]
         if all(path.stat().st_mtime <= built for path in sources):
             return [f"./{ELF}"]
     return [native_python(), "buildApk.py"]

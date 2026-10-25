@@ -250,6 +250,13 @@ class WorkerCommandTest(unittest.TestCase):
                 Path("buildApk-termux").write_text("")
                 os.utime("buildApk-termux", (2e9, 2e9))
                 self.assertEqual(worker_command(), ["./buildApk-termux"])
+                # Outside the ELF: no reason to leave it.
+                Path("buildapk/build_elf.py").write_text("")
+                Path("buildapk/tests").mkdir()
+                Path("buildapk/tests/test_x.py").write_text("")
+                for name in ("build_elf.py", "tests/test_x.py"):
+                    os.utime(f"buildapk/{name}", (3e9, 3e9))
+                self.assertEqual(worker_command(), ["./buildApk-termux"])
                 os.utime("buildapk/common.py", (3e9, 3e9))  # Edited since.
                 self.assertEqual(worker_command()[1:], ["buildApk.py"])
             finally:
