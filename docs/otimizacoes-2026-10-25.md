@@ -80,11 +80,11 @@ endif()
 **S2 — menos informação de depuração** (item 15). Em `CMakePresets.json`, no `android` e no `termux` (os `-max` herdam):
 
 ```json
-"CMAKE_C_FLAGS_RELEASE": "-O2 -DNDEBUG -gline-tables-only",
-"CMAKE_CXX_FLAGS_RELEASE": "-O2 -DNDEBUG -gline-tables-only"
+"CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only",
+"CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only"
 ```
 
-e nos `-max`, `"-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only"`. O `-gline-tables-only` vem depois do `-g` do NDK e o substitui. Um configure novo é preciso (`buildApk.py` reconfigura quando o `CMakePresets.json` muda).
+(`-O3 -DNDEBUG` é o que o CMake já usa para Release com clang: só o `-gline-tables-only` é novo) e nos `-max`, `"-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only"`. O `-gline-tables-only` vem depois do `-g` do NDK e o substitui. Um configure novo é preciso (`buildApk.py` reconfigura quando o `CMakePresets.json` muda).
 
 **S3 — ccache entre caminhos e com PCH** (item 16). No `~/.config/ccache/ccache.conf` do Termux:
 
@@ -93,7 +93,7 @@ base_dir = /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedor
 hash_dir = false
 ```
 
-e nos presets `android` e `termux`, `"CMAKE_CXX_FLAGS": "-Xclang -fno-pch-timestamp"` (a documentação do ccache: com clang, sem essa flag a PCH não é cacheável de forma confiável). O `base_dir` também cobre o link `~/fedora` se ele for resolvido antes (o ccache usa o caminho real), e o `hash_dir = false` aceita que a informação de depuração aponte para o diretório do build que gerou o objeto primeiro.
+e no `CMakeLists.txt`, junto do `target_precompile_headers(MediaPlayerApp …)`, `target_compile_options(MediaPlayerApp PRIVATE -Xclang -fno-pch-timestamp)` (a documentação do ccache: com clang, sem essa flag a PCH não é cacheável de forma confiável; no alvo, não em `CMAKE_CXX_FLAGS` do preset, que poderia substituir as flags que o toolchain do NDK põe). O `base_dir` também cobre o link `~/fedora` se ele for resolvido antes (o ccache usa o caminho real), e o `hash_dir = false` aceita que a informação de depuração aponte para o diretório do build que gerou o objeto primeiro.
 
 **S4 — o moc junto de cada fonte** (item 17). No fim de cada `src/<nome>.cpp` cujo `src/<nome>.h` tem `Q_OBJECT`:
 
