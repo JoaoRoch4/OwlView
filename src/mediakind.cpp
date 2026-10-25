@@ -3,9 +3,12 @@
 #include "mediakind.h"
 
 #include <QByteArray>
+#include <QHash>
 #include <QImageReader>
 #include <QMimeDatabase>
 #include <QMimeType>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QSet>
 #include <QStringView>
 #include <algorithm>
@@ -70,11 +73,31 @@ MediaKind mediaKindOfType(const QString& mime_type) {
 }
 
 MediaKind mediaKindOf(const QString& file_name) {
+  // Kept by extension (2026-10-25, docs/otimizacoes-2026-10-25.md, item 3):
+  // every listing, playlist entry and thumbnail asks, some under
+  // ThumbService's mutex, and the MIME database matches its glob patterns
+  // anew each time. The file's own extension: a dot in a folder's name is
+  // none. A name without one goes to the database as before.
+  const QStringView name =
+      QStringView(file_name).mid(file_name.lastIndexOf(QLatin1Char('/')) + 1);
+  const qsizetype dot = name.lastIndexOf(QLatin1Char('.'));
+  const QString key =
+      dot < 0 ? QString() : name.mid(dot + 1).toString().toLower();
+  static QMutex mutex;
+  static QHash<QString, MediaKind> known;
+  if (!key.isEmpty()) {
+    const QMutexLocker lock(&mutex);
+    if (const auto it = known.constFind(key); it != known.cend()) return *it;
+  }
   static const QMimeDatabase mimes;
-  const MediaKind kind = mediaKindOfType(
+  MediaKind kind = mediaKindOfType(
       mimes.mimeTypeForFile(file_name, QMimeDatabase::MatchExtension).name());
   if (kind == MediaKind::kNone && isUnlistedAudio(file_name)) {
-    return MediaKind::kAudio;
+    kind = MediaKind::kAudio;
+  }
+  if (!key.isEmpty()) {
+    const QMutexLocker lock(&mutex);
+    known.insert(key, kind);
   }
   return kind;
 }

@@ -50,6 +50,21 @@ class TestMediaKind : public QObject {
     QFETCH(MediaKind, kind);
     QCOMPARE(mediaKindOf(name), kind);
   }
+
+  // The answers are kept by extension (2026-10-25): asked again, in another
+  // case or under another folder, the same; a dot in a folder's name is no
+  // extension of the file.
+  void keptByExtension() {
+    for (int round = 0; round < 2; ++round) {
+      QCOMPARE(mediaKindOf(QStringLiteral("a.mp4")), MediaKind::kVideo);
+      QCOMPARE(mediaKindOf(QStringLiteral("/x/B.MP4")), MediaKind::kVideo);
+      QCOMPARE(mediaKindOf(QStringLiteral("c.Flac")), MediaKind::kAudio);
+      QCOMPARE(mediaKindOf(QStringLiteral("/movies.mp4/clip")),
+               MediaKind::kNone);
+      QCOMPARE(mediaKindOf(QStringLiteral("noextension")), MediaKind::kNone);
+      QCOMPARE(mediaKindOf(QStringLiteral("d.txt")), MediaKind::kNone);
+    }
+  }
 };
 
 QTEST_MAIN(TestMediaKind)
