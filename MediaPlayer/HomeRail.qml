@@ -26,8 +26,9 @@ Rectangle {
     property real bottomInset: 0
     property bool expanded: false
 
-    readonly property int railWidth: 72
-    readonly property int openWidth: 248
+    // Half the first size (the user's request, 2026-10-25).
+    readonly property int railWidth: 36
+    readonly property int openWidth: 124
     // 0 folded, 1 open; follows the finger while pulled.
     property real dragOpen: 0
     property bool dragging: false
@@ -132,8 +133,8 @@ Rectangle {
             }
 
             Rectangle {
-                x: 16
-                width: parent.width - 32
+                x: 8
+                width: parent.width - 16
                 height: 1
                 color: Qt.rgba(1, 1, 1, 0.08)
             }
@@ -180,7 +181,7 @@ Rectangle {
         }
     }
 
-    // A 56 dp line: the icon (28 dp) centered in the folded rail, in a pill
+    // A 40 dp line: the icon (20 dp) centered in the folded rail, in a pill
     // that stretches as the rail opens; the name fades in beside it.
     component RailItem: AbstractButton {
         id: item
@@ -194,7 +195,7 @@ Rectangle {
         readonly property color tint: selected ? "white" : Config.secondaryTextColor
 
         width: parent ? parent.width : 0
-        height: 56
+        height: 40
         Accessible.name: label
         onClicked: {
             if (item.key !== "")
@@ -202,11 +203,11 @@ Rectangle {
         }
 
         background: Rectangle {
-            x: 8
-            y: 8
-            width: Math.max(56, item.width - 16)
-            height: 40
-            radius: 20
+            x: 2
+            y: 4
+            width: Math.max(32, item.width - 4)
+            height: 32
+            radius: 16
             color: item.down ? Qt.rgba(1, 1, 1, 0.12)
                  : item.selected ? Config.activeColor : "transparent"
         }
@@ -215,9 +216,9 @@ Rectangle {
             Icon {
                 id: mark
 
-                x: 36 - width / 2 - item.leftPadding
+                x: 18 - width / 2 - item.leftPadding
                 anchors.verticalCenter: parent.verticalCenter
-                size: 28
+                size: 20
                 source: item.glyph
                 tint: item.tint
             }
@@ -225,11 +226,11 @@ Rectangle {
             // The number waiting or under way, while any are.
             Rectangle {
                 visible: item.count > 0
-                x: mark.x + mark.width - 8
-                y: mark.y - 6
-                width: Math.max(16, countText.implicitWidth + 8)
-                height: 16
-                radius: 8
+                x: mark.x + mark.width - 6
+                y: mark.y - 5
+                width: Math.max(12, countText.implicitWidth + 6)
+                height: 12
+                radius: 6
                 color: Config.highlightColor
 
                 Label {
@@ -238,7 +239,7 @@ Rectangle {
                     anchors.centerIn: parent
                     text: String(item.count)
                     color: Config.mainColor
-                    font.pixelSize: 10
+                    font.pixelSize: 8
                     font.bold: true
                 }
             }
@@ -246,12 +247,12 @@ Rectangle {
             Label {
                 visible: item.showLabel && root.shown > 0
                 opacity: root.shown
-                x: 72 - item.leftPadding
-                width: root.openWidth - 88
+                x: 38 - item.leftPadding
+                width: root.openWidth - 42
                 anchors.verticalCenter: parent.verticalCenter
                 text: item.label
                 color: item.selected ? "white" : "#d0d0d0"
-                font.pixelSize: 15
+                font.pixelSize: 13
                 font.weight: Font.Medium
                 elide: Text.ElideRight
             }
