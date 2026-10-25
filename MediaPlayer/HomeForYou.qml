@@ -9,11 +9,12 @@ import io.qt.filenameprovider
 
 // The home screen's For you (README §0), from HomeFeed: Continue watching and
 // Recently added as rows, Recommended as a grid (2 across, 4 in landscape),
-// then every medium on the phone (HomeFeed.allMedia), endless: a page more
+// then every medium on the phone (HomeFeed.allMedia), endless, in the
+// Image Board Helper's masonry or in tiles (HomeMediaView): a page more
 // as it is scrolled, in the order and at the tile size of its top line (the
 // user's request, 2026-10-25). With nothing yet, a spinner while the folders
 // are walked, then "Browse storage" (no "All files access", or no media).
-HomeGrid {
+HomeMediaView {
     id: root
 
     property bool landscape: false

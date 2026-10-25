@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Controls.Material
+import Config
+import io.qt.filenameprovider
+
+// The home screen's Masonry view (the user's request, 2026-10-25: "igual do
+// img board"): the Image Board Helper's feed of whole images in columns at
+// least 140 dp wide (two on the phone upright, more on its side) with 6 dp
+// between them, laid out by MasonryLayout (C++), which hands over only the
+// tiles near the screen. The same top as HomeGrid (lead, then the top line),
+// and endless too: the next page once a screen or less is left below.
+Flickable {
+    id: root
+
+    required property HomeFeed feed
+    required property HomeStream stream
+    property string title
+    property string emptyText
+    property Component lead: null
+
+    signal chosen(url source)
+
+    // The next page once a screen or less is left below, and at once while
+    // the pages shown don't fill the view.
+    function more(): void {
+        if (root.stream.hasMore && root.contentY + 2 * root.height >= root.contentHeight)
+            root.stream.more()
+    }
+
+    clip: true  // Scrolled, its tiles stay under the home screen's top bar.
+    contentWidth: width
+    contentHeight: top.height + layout.contentHeight + 24
+    boundsBehavior: Flickable.DragAndOvershootBounds
+    flickDeceleration: Config.flickDeceleration
+    maximumFlickVelocity: Config.flickVelocity
+    onContentYChanged: root.more()
+    onContentHeightChanged: root.more()
+
+    MasonryLayout {
+        id: layout
+
+        stream: root.stream
+        width: root.width - 32
+        minColumnWidth: 140
+        gap: 6
+        viewportY: root.contentY - top.height
+        viewportHeight: root.height
+    }
+
+    Column {
+        id: top
+
+        x: 16
+        width: root.width - 32
+        topPadding: 4
+        bottomPadding: 12
+        spacing: 12
+
+        // The whole width (For you's rows scroll to the edges).
+        Loader {
+            x: -16
+            width: root.width
+            active: root.lead !== null
+            sourceComponent: root.lead
+        }
+
+        HomeListBar {
+            width: parent.width
+            feed: root.feed
+            title: root.title
+        }
+
+        Label {
+            visible: root.stream.total === 0 && root.emptyText !== ""
+            width: parent.width
+            topPadding: 36
+            bottomPadding: 48
+            horizontalAlignment: Text.AlignHCenter
+            text: root.emptyText
+            color: Config.secondaryTextColor
+            font.pixelSize: 15
+        }
+    }
+
+    Item {
+        x: 16
+        y: top.height
+        width: layout.width
+        height: layout.contentHeight
+
+        Repeater {
+            model: layout
+
+            delegate: HomeMasonryTile {
+                id: tile
+
+                required property real tileX
+                required property real tileY
+                required property real tileWidth
+                required property real tileHeight
+
+                x: tileX
+                y: tileY
+                width: tileWidth
+                height: tileHeight
+                onTapped: root.chosen(tile.item.source)
+            }
+        }
+    }
+}

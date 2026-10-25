@@ -57,13 +57,13 @@ class TestHomeStream : public QObject {
     QSignalSpy reset(&stream, &QAbstractItemModel::modelReset);
     QSignalSpy changed(&stream, &QAbstractItemModel::dataChanged);
     items[3].duration_ms = 1000;
-    items[45].duration_ms = 2000;  // Not shown yet: no signal for it.
+    items[49].duration_ms = 2000;  // Not shown yet (48 are): no signal.
     stream.setItems(items);
     QCOMPARE(reset.count(), 0);
     QCOMPARE(changed.count(), 1);
     QCOMPARE(stream.rowCount({}), 2 * HomeStream::kPage);
     stream.more();
-    QCOMPARE(stream.data(stream.index(45), HomeStream::kItemRole)
+    QCOMPARE(stream.data(stream.index(49), HomeStream::kItemRole)
                  .value<HomeItem>()
                  .duration_ms,
              2000);

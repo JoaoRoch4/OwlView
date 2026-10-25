@@ -36,11 +36,11 @@ Rectangle {
     property bool conversionsAvailable: false
     // Something loaded in the player: the rail's "Now playing".
     property bool canResume: false
-    // Files across in the grids, by HomeFeed's view: Masonry one big tile
-    // (three in landscape), Double two (five), List lines (two columns).
-    readonly property int gridColumns: root.feed.view === TileLayout.Masonry ? (root.landscape ? 3 : 1)
-                                     : root.feed.view === TileLayout.List ? (root.landscape ? 2 : 1)
-                                                                          : (root.landscape ? 5 : 2)
+    // Files across in the grids (HomeMediaView): Double row two tiles (five
+    // in landscape), List one column of lines (two); Masonry is the Image
+    // Board Helper's, as many columns as fit.
+    readonly property int gridColumns: root.landscape ? 5 : 2
+    readonly property int lineColumns: root.landscape ? 2 : 1
 
     signal mediaChosen(url source)
     signal playlistChosen(int row)
@@ -264,7 +264,7 @@ Rectangle {
             feed: root.feed
             landscape: root.landscape
             columns: root.gridColumns
-            lines: root.feed.view === TileLayout.List
+            lineColumns: root.lineColumns
             onChosen: (source) => root.mediaChosen(source)
             onBrowse: root.browseStorage()
         }
@@ -286,11 +286,11 @@ Rectangle {
     Component {
         id: folderGrid
 
-        HomeGrid {
+        HomeMediaView {
             feed: root.feed
             stream: root.feed.folderFiles
             columns: root.gridColumns
-            lines: root.feed.view === TileLayout.List
+            lineColumns: root.lineColumns
             title: root.folder.summary
             emptyText: qsTr("Nothing matches")
             onChosen: (source) => root.mediaChosen(source)
@@ -300,11 +300,11 @@ Rectangle {
     Component {
         id: searchGrid
 
-        HomeGrid {
+        HomeMediaView {
             feed: root.feed
             stream: root.feed.searchResults
             columns: root.gridColumns
-            lines: root.feed.view === TileLayout.List
+            lineColumns: root.lineColumns
             title: root.feed.searchResults.total === 1
                    ? qsTr("1 result") : qsTr("%1 results").arg(root.feed.searchResults.total)
             emptyText: qsTr("Nothing matches")

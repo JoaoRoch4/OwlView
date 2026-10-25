@@ -48,6 +48,9 @@ add_qt_test(enumor ${APP_SRC}/enumor.h)
 add_qt_test(timetext ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp)
 add_qt_test(homestream ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h
     ${APP_SRC}/homestream.cpp ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
+add_qt_test(masonrylayout ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cpp
+    ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h ${APP_SRC}/homestream.cpp
+    ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(mediakind ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(preferences ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp)
 add_qt_test(foldermedia
