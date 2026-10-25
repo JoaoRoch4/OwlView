@@ -11,6 +11,7 @@
 #include <QMetaObject>
 #include <QObject>
 #include <QPointer>
+#include <QSize>
 #include <QString>
 #include <QThreadPool>
 #include <QTimer>
@@ -74,6 +75,11 @@ class PlayerSession : public QObject {
   Q_PROPERTY(bool imageAnimated READ imageAnimated NOTIFY imageChanged FINAL)
   // An SVG: drawn by QtQuick.VectorImage, its animations playing.
   Q_PROPERTY(bool imageVector READ imageVector NOTIFY imageChanged FINAL)
+  // That picture's size as shown (EXIF rotation applied); empty when unknown.
+  Q_PROPERTY(QSize imageSize READ imageSize NOTIFY imageChanged FINAL)
+  // A still picture much taller than wide (isLongImage: a webtoon's strip):
+  // Main.qml shows it at the screen's width, in full screen, to scroll down.
+  Q_PROPERTY(bool imageLong READ imageLong NOTIFY imageChanged FINAL)
   // What is under way before playing (a link being resolved by yt-dlp), for
   // the user; empty when nothing is.
   Q_PROPERTY(QString status READ status NOTIFY statusChanged FINAL)
@@ -113,6 +119,8 @@ class PlayerSession : public QObject {
   QUrl image() const { return image_; }
   bool imageAnimated() const;
   bool imageVector() const;
+  QSize imageSize() const { return image_.isEmpty() ? QSize() : image_size_; }
+  bool imageLong() const;
   QString status() const { return resolver_.status(); }
   ReduceManager* reducer() const;
   void setReducer(ReduceManager* reducer);
@@ -263,6 +271,7 @@ class PlayerSession : public QObject {
   // heavy (readMetaData); empty when checked, or for a link or a copy.
   QUrl heavy_source_;
   bool image_animated_ = false;  // image_ moves (showImage asks its reader).
+  QSize image_size_;             // image_'s, as shown (showImage).
   qint64 seek_to_ = 0;           // Where to seek once loaded; 0: done.
   bool play_after_seek_ = false;
   // The heavy video's question is up and the video was to play.

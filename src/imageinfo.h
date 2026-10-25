@@ -4,6 +4,7 @@
 #define IMAGEINFO_H
 
 #include <QList>
+#include <QSize>
 #include <QString>
 #include <QUrl>
 
@@ -16,5 +17,10 @@
 // header (QImageReader): nothing is decoded.
 QList<InfoSection> imageSections(const QUrl& image, bool animated,
                                  const QString& storage);
+
+// A picture much taller than wide, as shown (EXIF rotation applied): a
+// webtoon's strip, a long screenshot. Twice as tall as wide or more; the
+// player shows it at the screen's width, in full screen, to scroll down.
+bool isLongImage(const QSize& shown);
 
 #endif  // IMAGEINFO_H

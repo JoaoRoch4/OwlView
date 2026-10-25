@@ -47,6 +47,7 @@ qt_add_qml_module(MediaPlayer
         "PinchZoom.qml"
         "ReducePrompt.qml"
         "ReductionsView.qml"
+        "ComicView.qml"
         ${VECTOR_PICTURE}
         "HomeScreen.qml"
         "HomeForYou.qml"

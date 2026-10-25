@@ -66,3 +66,8 @@ QList<InfoSection> imageSections(const QUrl& image, bool animated,
 
   return {{text("File"), file}, {text("Picture"), picture}};
 }
+
+bool isLongImage(const QSize& shown) {
+  constexpr int kLongRatio = 2;  // Height over width.
+  return !shown.isEmpty() && shown.height() >= kLongRatio * shown.width();
+}

@@ -38,7 +38,14 @@ ApplicationWindow {
     // with the band behind them, as in full screen.
     readonly property bool tallVideoBar: compactControls && !videoOutput.fullScreen
                                          && session.videoTall
+    // Picture mode (the user's request, 2026-10-25): a picture takes the
+    // whole window and the controls lie over it, hidden from the start; a
+    // tap shows them, another hides them.
     readonly property bool controlsOverVideo: videoOutput.fullScreen || tallVideoBar
+                                              || showingImage
+    // Full screen asked for by a long picture (the comic view), to leave
+    // with it.
+    property bool comicFullScreen: false
     // Switching between the bar under the video and the controls over it:
     // everything shown again (each way hides its own parts), and the timer
     // hides them the new way.
@@ -74,14 +81,32 @@ ApplicationWindow {
         timer.restart()
     }
 
+    // Hides the controls now (a picture's tap, a picture shown), unless
+    // something open over the player holds them.
+    function hideControlsNow() {
+        if (root.holdControls)
+            return
+        timer.stop()
+        showControls.stop()
+        hideControls.start()
+    }
+
     // A single tap on the video, as in the Image Board Helper: it closes an open
-    // overlay, brings hidden controls back, or else plays or pauses.
+    // overlay, brings hidden controls back, or else plays or pauses. On a
+    // picture it shows or hides the controls.
     function tapVideo() {
         if (root.overlayOpen) {
             closeOverlays()
             return
         }
-        if (!seeker.opacity || root.showingImage) {
+        if (root.showingImage) {
+            if (seeker.opacity)
+                root.hideControlsNow()
+            else
+                root.pokeControls()
+            return
+        }
+        if (!seeker.opacity) {
             pokeControls()
             return
         }
@@ -125,6 +150,7 @@ ApplicationWindow {
         // Out of full screen first: the home screen isn't immersive, and
         // PlayerSession lets go of the landscape lock with it.
         root.setFullScreen(false)
+        root.comicFullScreen = false
         home.visible = true
     }
 
@@ -367,14 +393,15 @@ ApplicationWindow {
         anchors.top: fullScreen || Config.isMobileTarget ? parent.top : menuBar.bottom
         // Above the seek bar in portrait (its height, not its top: it slides
         // away when the controls hide, and the video shouldn't follow); the
-        // whole height in full screen and for a tall video in portrait.
-        anchors.bottom: fullScreen || root.tallVideoBar ? parent.bottom : playbackControl.top
-        anchors.bottomMargin: !fullScreen && root.compactControls && !root.tallVideoBar
-                              ? seeker.implicitHeight : 0
+        // whole height in full screen, for a tall video in portrait and for a
+        // picture (picture mode: the window is the picture's).
+        readonly property bool whole: fullScreen || root.tallVideoBar || root.showingImage
+        anchors.bottom: whole ? parent.bottom : playbackControl.top
+        anchors.bottomMargin: !whole && root.compactControls ? seeker.implicitHeight : 0
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: fullScreen ? 0 : 20
-        anchors.rightMargin: fullScreen ? 0 : 20
+        anchors.leftMargin: fullScreen || root.showingImage ? 0 : 20
+        anchors.rightMargin: fullScreen || root.showingImage ? 0 : 20
         // A picture entry shows here too, in place of the video.
         visible: mediaPlayer.hasVideo || root.showingImage
         clip: zoom.zoomed
@@ -398,10 +425,13 @@ ApplicationWindow {
                 }
             ]
 
+            // A long one is the comic view's (ComicView, below), in strips.
             Image {
                 anchors.fill: parent
                 visible: root.showingImage && !session.imageAnimated && !session.imageVector
-                source: session.imageAnimated || session.imageVector ? "" : session.image
+                         && !session.imageLong
+                source: session.imageAnimated || session.imageVector || session.imageLong
+                        ? "" : session.image
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 autoTransform: true
@@ -418,7 +448,7 @@ ApplicationWindow {
                 anchors.fill: parent
                 visible: zoom.zoom > 1.5 && status === Image.Ready
                 source: zoom.zoom > 1.5 && !session.imageAnimated && !session.imageVector
-                        ? session.image : ""
+                        && !session.imageLong ? session.image : ""
                 fillMode: Image.PreserveAspectFit
                 asynchronous: true
                 autoTransform: true
@@ -523,6 +553,20 @@ ApplicationWindow {
             anchors.fill: parent
         }
 
+        // A long picture (a webtoon's strip) at the screen's width, to scroll
+        // down; over the gestures, which it does itself (a tap, swipes).
+        Loader {
+            anchors.fill: parent
+            active: session.imageLong
+            sourceComponent: ComicView {
+                source: session.image
+                imageSize: session.imageSize
+                onTapped: root.tapVideo()
+                onSwipedNext: playbackControl.playNextFile()
+                onSwipedPrevious: playbackControl.playPreviousFile()
+            }
+        }
+
         // Another video or picture starts unzoomed.
         Connections {
             target: mediaPlayer
@@ -536,6 +580,19 @@ ApplicationWindow {
 
             function onImageChanged() {
                 zoom.reset()
+                // Picture mode: its controls start hidden (after the switch
+                // to controls over the picture has shown them).
+                if (root.showingImage)
+                    Qt.callLater(root.hideControlsNow)
+                // A long picture goes full screen, to scroll it; leaving it
+                // for something else leaves the full screen it asked for.
+                if (session.imageLong && !videoOutput.fullScreen) {
+                    root.setFullScreen(true)
+                    root.comicFullScreen = true
+                } else if (!session.imageLong && root.comicFullScreen) {
+                    root.comicFullScreen = false
+                    root.setFullScreen(false)
+                }
             }
         }
     }

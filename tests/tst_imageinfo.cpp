@@ -110,6 +110,17 @@ class TestImageInfo : public QObject {
     QCOMPARE(value(sections, QStringLiteral("Folder")),
              QFileInfo(path).absolutePath());
   }
+
+  // Twice as tall as wide or more: a strip to scroll, not a page.
+  void longImagesAreTwiceAsTallAsWide() {
+    QVERIFY(isLongImage(QSize(800, 30000)));  // A webtoon's strip.
+    QVERIFY(isLongImage(QSize(720, 1440)));   // Exactly twice.
+    QVERIFY(!isLongImage(QSize(720, 1439)));
+    QVERIFY(!isLongImage(QSize(1000, 1500)));  // A comic's page.
+    QVERIFY(!isLongImage(QSize(1920, 1080)));
+    QVERIFY(!isLongImage(QSize()));  // Unknown.
+    QVERIFY(!isLongImage(QSize(0, 100)));
+  }
 };
 
 QTEST_MAIN(TestImageInfo)

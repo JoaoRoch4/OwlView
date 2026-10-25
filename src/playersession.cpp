@@ -17,6 +17,7 @@
 
 #include "filebrowser.h"
 #include "foldermedia.h"
+#include "imageinfo.h"
 #include "mediakind.h"
 #include "preferences.h"
 #include "reduce/probe.hpp"
@@ -536,11 +537,13 @@ void PlayerSession::showImage(const QUrl& source) {
   // still WebP or AVIF photo goes to Image, capped at the screen's pixels.
   image_animated_ = isAnimatedImage(PlaylistModel::nameOf(source)) &&
                     reader.supportsAnimation();
-  setImage(source);
   QSize size = reader.size();
   if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
     size.transpose();
   }
+  // Known before imageChanged: QML picks the comic view from it.
+  image_size_ = size;
+  setImage(source);
   setShape(Shape::kUnknown);
   if (!size.isEmpty()) {
     setShape(size.width() > size.height() ? Shape::kWide : Shape::kTall);
@@ -564,6 +567,12 @@ bool PlayerSession::imageAnimated() const {
 
 bool PlayerSession::imageVector() const {
   return !image_.isEmpty() && isVectorImage(PlaylistModel::nameOf(image_));
+}
+
+bool PlayerSession::imageLong() const {
+  // A still one: an animation or an SVG keeps the usual view.
+  return !image_.isEmpty() && !imageAnimated() && !imageVector() &&
+         isLongImage(image_size_);
 }
 
 void PlayerSession::notePosition() {
