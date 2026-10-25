@@ -10,21 +10,23 @@ from .common import MAX_JOBS, MIN_JOBS
 
 USAGE = """\
 examples:
-  ./buildApk.py                     build, check, sign, install, open the APK
+  ./buildApk.py                     build, sign, install, open the APK
   ./buildApk.py -x                  the same with ThinLTO and -O3 (build-max/)
+  ./buildApk.py -xC                 -x, checked before installing (-C)
   ./buildApk.py -bxl                -x, no boost (-b), then follow the log (-l)
   ./buildApk.py -xv                 -x with Gradle at info and the Maven tree
   ./buildApk.py -xn                 build and sign only, no install
   ./buildApk.py -xj2                two jobs at once, compile and checks
-  ./buildApk.py -N                  without the checks
   ./buildApk.py -xad                also the ASTs as text and the API docs
   ./buildApk.py -xk                 only the checks, on build-max/ as it is
   ./buildApk.py -xka -o ytdlp       only src/ytdlp.cpp: its checks and AST
+  ./buildApk.py -xkNa -o ytdlp      only its AST, no checks (-N)
   ./buildApk.py -tl                 for Termux:X11, then follow its log
   ./buildApk.py -p                  live QML preview on Termux:X11
   ./buildApk.py -g                  GitHub Actions builds; the phone signs
   ./buildApk.py -u                  undo a boost a dead run left behind
   ./buildApk.py -T                  follow the newest run's log (Ctrl+C)
+  ./buildApk.py -K                  stop the newest run (the boost undone)
   ./buildApk.py -xB                 start it in the background, give the
                                     terminal back (-T follows it later)
 
@@ -32,13 +34,14 @@ letters (combine the ones without a value; one with a value goes last, as
 -xj2, or alone, as -o ytdlp):
   -t termux   -x max-optimization  -c clean      -n no-install  -r no-run
   -l log      -b no-boost          -u unfreeze   -f force       -p preview
-  -g cloud    -P PORT              -N no-check   -a ast         -i ir
-  -s asm      -d doc               -j JOBS       -o TEXT        -k check-only
-  -v verbose  -e usage             -T tail       -B background
-  -L FILE     -h help
+  -g cloud    -P PORT              -C check      -N no-check    -a ast
+  -i ir       -s asm               -d doc        -j JOBS        -o TEXT
+  -k check-only                    -v verbose    -e usage       -T tail
+  -K stop     -B background        -L FILE       -h help
 
-the run itself goes on in the background, writing its log, which this
-terminal follows (tail -F): Ctrl+C stops the following, not the run.
+the run itself goes on in a process of its own, writing its log, which this
+terminal follows (tail -F): Ctrl+C stops the run (the boost undone), a
+second Ctrl+C gives the terminal back at once; -B leaves it running.
 logs: every run, whole, in logs/buildApk-<preset>-<date>.log (the newest 20);
 -v adds logs/maven-<preset>.txt, the Maven libraries as Gradle resolved them.
 """
@@ -56,10 +59,10 @@ install, open
   java (the APK only): the JDK, Gradle, the Maven repositories and
   libraries of android/build.gradle, and Gradle's settings as they apply.
   maven (-v only): the libraries Gradle resolved, into logs/.
-  lint: qmllint (untyped QML fails too), clangd --check, clang-tidy and
-  clang-check --analyze on every file (only what changed runs again). A
-  finding stops the run before anything is installed; -N skips it. -a, -i,
-  -s and -d also write each source's AST as text, LLVM IR and assembly in
+  lint (-C only): pyright, qmllint (untyped QML fails too), clangd --check,
+  clang-tidy and clang-check --analyze on every file (only what changed
+  runs again). A finding stops the run before anything is installed. -a,
+  -i, -s and -d write each source's AST as text, LLVM IR and assembly in
   <build>/lint/, and the C++ API by Doxygen in <build>/doc/html/.
 
 ./buildApk.py --usage shows examples and every letter.""")
@@ -97,9 +100,13 @@ install, open
     flag("-P", "--port",
          help="wireless debugging port, when Shizuku is down and mDNS finds "
          "nothing")
+    flag("-C", "--check", action="store_true",
+         help="after the build, the checks (pyright, qmllint, clangd, "
+         "clang-tidy, clang-check); a finding stops the run before "
+         "installing. Off by default since 2026-10-25")
     flag("-N", "--no-check", action="store_true",
-         help="skip the checks (qmllint, clangd, clang-tidy, clang-check) "
-         "after the build")
+         help="with --check-only: no checks, only the outputs asked (-a, "
+         "-i, -s, -d)")
     flag("-a", "--ast", action="store_true",
          help="also write each source's AST as text (<build>/lint/ast/)")
     flag("-i", "--ir", action="store_true",
@@ -116,7 +123,7 @@ install, open
          help="only the files whose path holds TEXT (src/ytdlp.cpp, or "
          "ytdlp; repeatable): their outputs (-a, -i, -s), and with "
          "--check-only their checks too (qmllint then only if TEXT names "
-         "a .qml). A build that installs still checks everything")
+         "a .qml). A build with --check still checks everything")
     flag("-k", "--check-only", action="store_true",
          help="only the checks and outputs, on the build dir as it is: no "
          "build, no signing, no install")
@@ -132,6 +139,9 @@ install, open
     flag("-L", "--log-file", metavar="FILE",
          help="the run's log there, instead of logs/buildApk-<preset>-<date>"
          ".log")
+    flag("-K", "--stop", action="store_true",
+         help="stop the newest run still going (its worker, ninja, the "
+         "compilers and the check tools), the boost undone")
     flag("-T", "--tail", action="store_true",
          help="follow the newest run's log in logs/ as it grows (tail -F), "
          "e.g. a build running elsewhere; Ctrl+C stops")

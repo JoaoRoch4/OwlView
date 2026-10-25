@@ -9,15 +9,17 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
-from buildapk import cloud
+from buildapk import cloud, runner
 from buildapk import checks
 from buildapk.checks import Job, Sources, check_jobs
 from buildapk.cli import make_parser
@@ -124,6 +126,38 @@ class DetachTest(unittest.TestCase):
         # setsid() and setpgrp() fail with EPERM there; it ended every run
         # started natively until 2026-10-25.
         self.assertEqual(self.detach_in_child(True), 0)
+
+
+class StopTest(unittest.TestCase):
+    """Stopping a run: its worker's whole group, and nothing else."""
+
+    def sleeper(self, *marker: str) -> subprocess.Popen[bytes]:
+        # A worker stand-in leading its group, with a child in it.
+        code = ("import subprocess, time; subprocess.Popen(['sleep', '60']); "
+                "time.sleep(60)")
+        return subprocess.Popen([sys.executable, "-c", code, *marker],
+                                start_new_session=True)
+
+    def kill(self, pid: int) -> int:
+        return subprocess.run([sys.executable, "-c", runner.KILL_GROUP,
+                               str(pid)], check=False).returncode
+
+    def test_a_worker_and_its_group(self) -> None:
+        worker = self.sleeper("--native-rerun")
+        time.sleep(0.5)
+        self.assertEqual(self.kill(worker.pid), 0)
+        self.assertEqual(worker.wait(timeout=5), -signal.SIGTERM)
+
+    def test_not_another_process(self) -> None:
+        # A .pid file of a killed run may name a pid reused since.
+        other = self.sleeper()
+        try:
+            time.sleep(0.5)
+            self.assertEqual(self.kill(other.pid), 3)
+            self.assertIsNone(other.poll())
+        finally:
+            os.killpg(other.pid, signal.SIGKILL)
+            other.wait()
 
 
 class CheckJobsTest(unittest.TestCase):

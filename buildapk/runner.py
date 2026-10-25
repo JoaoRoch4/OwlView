@@ -13,13 +13,13 @@ import traceback
 from pathlib import Path
 
 from .boost import boost, restore_leftover_boost
-from .checks import lint, pyright_check
+from .checks import checks_on, lint, pyright_check
 from .cli import USAGE, make_parser
 from .cloud import cloud_build
 from .cmakebuild import build, clean, configure, open_on_x11, vcpkg_install
 from .common import (
-    Failure, JDK, PREFIX, TERMUX_HOME, native, running_natively, step,
-    worker_command,
+    Failure, JDK, PREFIX, TERMUX_HOME, native, native_python,
+    running_natively, step, worker_command,
 )
 from .java import (
     VERBOSE_GRADLE, java_report, maven_tree, stop_gradle, uses_gradle,
@@ -130,9 +130,7 @@ def launch(args: argparse.Namespace, target: Target) -> int:
                "--run-log", str(run_log)),
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL, start_new_session=True)
-    # From a native shell: `native kill -- -<group>` didn't reach the group.
-    stop_hint = (f"stop it: {'native ' if not running_natively() else ''}"
-                 f"sh -c 'kill -TERM -- -$(cat {run_log.with_suffix('.pid')})'")
+    stop_hint = "./buildApk.py -K stops it"
     if args.background:
         print(f"running in the background: ./buildApk.py -T follows it; "
               f"{stop_hint}")
@@ -142,7 +140,16 @@ def launch(args: argparse.Namespace, target: Target) -> int:
     tail = subprocess.Popen(["tail", "-c", f"+{offset + 1}", "-F",
                              str(run_log)])
     try:
-        code = worker.wait()
+        try:
+            code = worker.wait()
+        except KeyboardInterrupt:
+            # Ctrl+C stops the run (2026-10-25, the user: "não consegui
+            # cancelar"; it only stopped the following until then), and this
+            # follows it to its end: the boost undone, "interrupted".
+            print("\nbuildApk: stopping the run (Ctrl+C again leaves it "
+                  "running)", file=sys.stderr, flush=True)
+            stop_worker(run_log)
+            code = worker.wait()
         time.sleep(1.5)  # tail -F looks once a second: its last lines.
     except KeyboardInterrupt:
         tail.terminate()
@@ -170,6 +177,57 @@ def launch(args: argparse.Namespace, target: Target) -> int:
     return code
 
 
+# Run by Termux's Python (argv[1]: the worker's pid): a SIGTERM to its
+# process group, only if that pid is still a worker (a .pid file left by a
+# killed run may name a pid reused since). Not the shell's kill: Termux's sh
+# is dash, whose kill takes neither "--" nor a negative pid ("Illegal
+# number: -"), so the stop the front printed until 2026-10-25 never worked.
+KILL_GROUP = """\
+import os, signal, sys
+pid = int(sys.argv[1])
+try:
+    with open(f"/proc/{pid}/cmdline", "rb") as cmdline:
+        if b"--native-rerun" not in cmdline.read():
+            sys.exit(3)
+    os.killpg(pid, signal.SIGTERM)
+except (OSError, ProcessLookupError):
+    sys.exit(3)
+"""
+
+
+def stop_worker(run_log: Path, wait: bool = True) -> bool:
+    """A SIGTERM to the worker's process group (its pid, in <log>.pid, is
+    the group's: it leads a session of its own), so ninja, the compilers and
+    the check tools stop with it; its handler undoes the boost. False when
+    there was no worker to stop."""
+    pid_file = run_log.with_suffix(".pid")
+    for _ in range(50 if wait else 1):  # Written as the worker starts.
+        if pid_file.exists():
+            break
+        time.sleep(0.2)
+    try:
+        pid = int(pid_file.read_text().strip())
+    except (OSError, ValueError):
+        return False
+    done = subprocess.run(native(native_python(), "-c", KILL_GROUP, str(pid)),
+                          stdin=subprocess.DEVNULL, capture_output=True,
+                          check=False)
+    return done.returncode == 0
+
+
+def stop_newest() -> int:
+    """--stop: the newest run that still has a worker, stopped."""
+    for pid_file in sorted(LOGS.glob("buildApk-*.pid"),
+                           key=lambda path: path.stat().st_mtime,
+                           reverse=True):
+        if stop_worker(pid_file.with_suffix(".log"), wait=False):
+            print(f"stopping the run of {pid_file.with_suffix('.log')} "
+                  "(./buildApk.py -T shows its end)")
+            return 0
+    print("buildApk: no run going on", file=sys.stderr)
+    return 1
+
+
 def main(root: Path) -> int:
     """Runs the steps from the project's root (the launcher's folder, or the
     ELF's); returns the exit code."""
@@ -181,6 +239,8 @@ def main(root: Path) -> int:
     if args.usage:
         print(USAGE, end="")
         return 0
+    if args.stop:
+        return stop_newest()
     if args.tail:
         logs = sorted(LOGS.glob("buildApk-*.log"),
                       key=lambda path: path.stat().st_mtime)
@@ -197,9 +257,10 @@ def main(root: Path) -> int:
     if args.termux and (args.no_install or args.port or args.verbose):
         parser.error("--no-install, --port and --verbose are for the APK, "
                      "not --termux (no Gradle there)")
-    if args.cloud and (outputs or args.doc):
-        parser.error("--ast, --ir, --asm and --doc need a build here, not "
-                     "--cloud (its own qmllint and clang-tidy run there)")
+    if args.cloud and (outputs or args.doc or args.check):
+        parser.error("--check, --ast, --ir, --asm and --doc need a build "
+                     "here, not --cloud (its own qmllint and clang-tidy run "
+                     "there)")
     if args.only and not (args.check_only or outputs):
         parser.error("--only narrows the outputs (--ast, --ir, --asm), and "
                      "with --check-only the checks: alone it would do nothing")
@@ -280,7 +341,7 @@ def work(args: argparse.Namespace, target: Target, run_log: Path) -> int:
         if args.check_only:
             # Boosted too: the checks compile every file again.
             with boost(not args.no_boost):
-                if uses_gradle(target) and not args.no_check:
+                if uses_gradle(target) and checks_on(args):
                     stop_gradle(target)
                 lint(args, target)
             print(f"\nDone in {time.monotonic() - start:.0f} s.")
@@ -296,7 +357,7 @@ def work(args: argparse.Namespace, target: Target, run_log: Path) -> int:
                 maven_tree(target)
             # Still boosted: the checks compile every file again, with the
             # memory Gradle's daemon held.
-            if uses_gradle(target) and not args.no_check:
+            if uses_gradle(target) and checks_on(args):
                 stop_gradle(target)
             lint(args, target)
         if args.termux:

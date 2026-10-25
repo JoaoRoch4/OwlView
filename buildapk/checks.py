@@ -16,6 +16,7 @@ import tempfile
 import threading
 from dataclasses import dataclass
 from pathlib import Path
+from typing import IO
 
 from .common import (
     Failure, available_mb, capture, native_python, step, stream,
@@ -23,9 +24,12 @@ from .common import (
 from .targets import Target
 
 
-# The checks of every build (the user's rule, 2026-10-25), and the readable
-# outputs they can write. lint.py and cmake/checks.py until 2026-10-25, now
-# here: they run in this process, already native.
+# The checks, on request (--check, or --check-only): every build ran them
+# from the morning of 2026-10-25 (the user's rule then) until that afternoon,
+# when the user made them an option ("coloca essas verificações por opção e
+# não padrão": an -max build's 221 checks took longer than the build). And
+# the readable outputs they can write. lint.py and cmake/checks.py until
+# 2026-10-25, now here: they run in this process, already native.
 #
 # From <build>/compile_commands.json (a native build's, with its PCH), over
 # the project's own files (src/; vendored and generated code stay out):
@@ -259,25 +263,60 @@ def without_output(args: list[str]) -> list[str]:
     return kept
 
 
+def checks_on(args: argparse.Namespace) -> bool:
+    """Whether the checks run: asked for (--check, or --check-only), and not
+    turned off (--no-check, for --check-only's outputs alone)."""
+    return bool((args.check or args.check_only) and not args.no_check)
+
+
+# The check tools running now, stopped at once when the run is (stop_jobs).
+_running: set[subprocess.Popen[str]] = set()
+_running_lock = threading.Lock()
+_stopping = threading.Event()
+
+
+def stop_jobs() -> None:
+    """The run stops: no result of a tool cut short is kept, and the tools
+    running end now, not after their minute or two."""
+    _stopping.set()
+    with _running_lock:
+        for proc in _running:
+            proc.terminate()
+
+
+def _run(command: list[str], cwd: str,
+         stdout: int | IO[str]) -> tuple[int, str, str]:
+    """Runs a tool, known to stop_jobs() while it runs; returns its exit
+    code, stdout (unless it went to a file) and stderr."""
+    with subprocess.Popen(command, cwd=cwd, stdout=stdout,
+                          stderr=subprocess.PIPE, text=True,
+                          errors="replace") as proc:
+        with _running_lock:
+            _running.add(proc)
+        try:
+            out, err = proc.communicate()
+        finally:
+            with _running_lock:
+                _running.discard(proc)
+    return proc.returncode, out or "", err or ""
+
+
 def run_job(job: Job, scratch: str) -> tuple[int, str]:
     """Runs a job; returns its exit code and what it printed (its stderr
     alone when its stdout went to the output file)."""
+    cwd = job.cwd or scratch
     if job.output is None:
-        done = subprocess.run(job.command, cwd=job.cwd or scratch,
-                              capture_output=True, text=True,
-                              errors="replace", check=False)
-        return done.returncode, done.stdout + done.stderr
+        code, out, err = _run(job.command, cwd, subprocess.PIPE)
+        return code, out + err
     os.makedirs(os.path.dirname(job.output), exist_ok=True)
     part = job.output + ".part"
-    with open(part, "w", encoding="utf-8") as out:
-        done = subprocess.run(job.command, cwd=job.cwd or scratch, stdout=out,
-                              stderr=subprocess.PIPE, text=True,
-                              errors="replace", check=False)
-    if done.returncode == 0:
+    with open(part, "w", encoding="utf-8") as sink:
+        code, _, err = _run(job.command, cwd, sink)
+    if code == 0:
         os.replace(part, job.output)
     else:
         os.remove(part)
-    return done.returncode, done.stderr
+    return code, err
 
 
 def cpp_checks(build_dir: Path, check: bool, outputs: list[str], jobs: int,
@@ -321,6 +360,11 @@ def cpp_checks(build_dir: Path, check: bool, outputs: list[str], jobs: int,
         name, job, key = item
         with tempfile.TemporaryDirectory() as scratch:
             code, printed = run_job(job, scratch)
+        # Cut short (the run stopping; or a tool killed by a signal, as the
+        # group's SIGTERM can reach it before the handler marks the stop, or
+        # lmkd): no result to keep, which would read "exited with -15".
+        if _stopping.is_set() or code < 0:
+            raise KeyboardInterrupt
         found = sources.findings(job.kind, code, printed)
         # Kept at once: a run killed midway (lmkd) loses only the files
         # under way, not every result before them.
@@ -330,10 +374,16 @@ def cpp_checks(build_dir: Path, check: bool, outputs: list[str], jobs: int,
         return name, found
 
     with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
-        for n, (name, found) in enumerate(pool.map(one, todo), 1):
-            results[name] = found
-            mark = "ok" if not found else f"{len(found)} found"
-            print(f"[{n}/{len(todo)}] {name}: {mark}", flush=True)
+        try:
+            for n, (name, found) in enumerate(pool.map(one, todo), 1):
+                results[name] = found
+                mark = "ok" if not found else f"{len(found)} found"
+                print(f"[{n}/{len(todo)}] {name}: {mark}", flush=True)
+        except BaseException:
+            # Stopped (Ctrl+C, a SIGTERM): map drops what hasn't started,
+            # and the tools under way end now instead of being waited for.
+            stop_jobs()
+            raise
 
     save_state(state_path, state)
 
@@ -364,7 +414,7 @@ def pyright_check(args: argparse.Namespace) -> None:
     cmake/*.py; a finding stops the run before the worker starts. The
     front's step, since pyright is the container's (Termux has none): a run
     started natively notes that and goes on."""
-    if (args.no_check or args.unfreeze or not python_wanted(args) or
+    if (not checks_on(args) or args.unfreeze or not python_wanted(args) or
             not Path("pyrightconfig.json").exists()):
         return
     if shutil.which("pyright") is None:
@@ -374,7 +424,7 @@ def pyright_check(args: argparse.Namespace) -> None:
     with step("pyright (strict)"):
         if stream(["pyright"])[0] != 0:
             raise Failure("pyright found something (above): fix it, or "
-                          "--no-check to go on without the checks")
+                          "build without --check")
 
 
 def qml_wanted(args: argparse.Namespace) -> bool:
@@ -388,7 +438,7 @@ def lint(args: argparse.Namespace, target: Target) -> None:
     untyped binding too, but its "can be shadowed" notes), then the C++
     ones; a finding stops the run before anything is installed. --ast,
     --ir, --asm and --doc go along."""
-    check = not args.no_check
+    check = checks_on(args)
     outputs = [kind for kind in OUTPUTS if getattr(args, kind)]
     if not check and not outputs and not args.doc:
         return
@@ -421,4 +471,4 @@ def lint(args: argparse.Namespace, target: Target) -> None:
             print(f"    {out}/html/index.html")
     if failed:
         raise Failure(f"{' and '.join(failed)} found something (above): fix "
-                      "it, or --no-check to go on without the checks")
+                      "it, or build without --check")
