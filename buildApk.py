@@ -1309,10 +1309,12 @@ def cloud_build() -> None:
         run_id = str(found[0]["databaseId"])
         print(f"run {run_id} ({found[0].get('status')})")
     with step("cloud: the build"):
-        if stream(["gh", "run", "watch", run_id, "--exit-status",
-                   "--interval", "30"])[0] != 0:
-            raise Failure(f"the cloud build failed: `gh run view {run_id} "
-                          "--log-failed` says why")
+        watched = stream(["gh", "run", "watch", run_id, "--exit-status",
+                          "--interval", "30"])[0]
+        cloud_log(run_id, failed=watched != 0)
+        if watched != 0:
+            raise Failure(f"the cloud build failed (above; the whole log in "
+                          f"{LOGS}/cloud-{run_id}.log)")
     with step("cloud: download"):
         folder = CLOUD.unsigned_apk.parent
         shutil.rmtree(folder, ignore_errors=True)
@@ -1324,6 +1326,27 @@ def cloud_build() -> None:
             raise Failure(f"no {CLOUD.unsigned_apk.name} in the artifact")
         size_mb = CLOUD.unsigned_apk.stat().st_size / 1e6
         print(f"{CLOUD.unsigned_apk} ({size_mb:.1f} MB, unsigned)")
+
+
+def cloud_log(run_id: str, failed: bool, tail: int = 60) -> None:
+    """The run's whole log, as GitHub's site shows it (each line as
+    "job<TAB>step<TAB>time text"), into logs/cloud-<run>.log; on a failure
+    the end of the failed steps' too. GitHub hands logs out only once a job
+    is over: while it runs, the site streams them, the API doesn't."""
+    LOGS.mkdir(exist_ok=True)
+    path = LOGS / f"cloud-{run_id}.log"
+    code, out = capture(["gh", "run", "view", run_id, "--log"], timeout=300)
+    if code == 0:
+        path.write_text(out)
+        print(f"the cloud's log: {path} ({len(out.splitlines())} lines)")
+    else:
+        print(f"no log for run {run_id} yet: {out.strip()[:200]}")
+    if failed:
+        _, out = capture(["gh", "run", "view", run_id, "--log-failed"],
+                         timeout=300)
+        print(f"\n==> the failed steps (their last {tail} lines)")
+        for line in out.splitlines()[-tail:]:
+            print(f"  {line}")
 
 
 def install_and_open(args: argparse.Namespace, target: Target) -> None:
