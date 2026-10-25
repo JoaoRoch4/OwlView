@@ -5,6 +5,9 @@ package com.example.qtmediaplayer;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.os.Bundle;
+import android.system.ErrnoException;
+import android.system.Os;
 import android.widget.Toast;
 
 import org.qtproject.qt.android.bindings.QtActivity;
@@ -15,6 +18,29 @@ import org.qtproject.qt.android.bindings.QtActivity;
 // activity back (launchMode singleTask) and hand the new intent here, which
 // passes it to src/openwith.cpp. A cold start reads getIntent() there.
 public class PlayerActivity extends QtActivity {
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        // Qt's accessibility bridge off, before QtActivity sets it up (its
+        // AccessibilityManagerListener reads this with Os.getenv and then
+        // never creates its view nor activates the native side). The bridge
+        // answers Android's accessibility queries by blocking Android's main
+        // thread on Qt's (QtNativeAccessibility.populateNode, screenRect,
+        // languageTag…), and this phone runs three accessibility services
+        // (Bitwarden, Microsoft Launcher, Termux:X11) that query all the
+        // time. Each of the app's eight ANRs from 2026-10-23 to 25 was that
+        // wait: Qt's thread busy laying out a rotation (bindings, a QML
+        // garbage collection) or waiting on its render thread, so Android's
+        // main thread couldn't apply the new orientation, the window stayed
+        // half turned and input timed out after 5 s. The cost: TalkBack
+        // can't read the app.
+        try {
+            Os.setenv("QT_ANDROID_DISABLE_ACCESSIBILITY", "1", true);
+        } catch (ErrnoException e) {
+            // Left on: the app works as before.
+        }
+        super.onCreate(savedInstanceState);
+    }
+
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
