@@ -12,14 +12,17 @@ import Config
 // The position in the media, in two layouts (the 2026-10-18 redesign). Wide
 // (landscape): one row, time, slider, duration. Narrow (portrait, compact):
 // the slider across the whole width, the times under it. Info and full screen
-// are in the playback bar in both.
+// are in the playback bar in both. Nothing to seek (a picture on show, the
+// user's request, 2026-10-25): neither, and no height.
 Item {
     id: root
-    implicitHeight: compact ? 56 : 44
+    implicitHeight: root.seekable ? (compact ? 56 : 44) : 0
 
     required property MediaPlayer mediaPlayer
     // The narrow layout.
     property bool compact: false
+    // False while a picture shows: the bar and its times go.
+    property bool seekable: true
     readonly property bool isMediaSliderPressed: wideSlider.pressed || narrowSlider.pressed
     property alias showSeeker: showSeekerAnim
     property alias hideSeeker: hideSeekerAnim
@@ -93,7 +96,7 @@ Item {
     }
 
     RowLayout {
-        visible: !root.compact
+        visible: root.seekable && !root.compact
         anchors.fill: root
         anchors.leftMargin: 20
         anchors.rightMargin: 20
@@ -117,7 +120,7 @@ Item {
     }
 
     ColumnLayout {
-        visible: root.compact
+        visible: root.seekable && root.compact
         anchors.fill: root
         spacing: 0
 

@@ -21,7 +21,12 @@ Item {
     property string emptyText
     property Component lead: null
 
+    // The scenes a held video's picture shows (Main.qml's ScenePreview).
+    property ScenePreview preview: null
+
     signal chosen(url source)
+    // Held: the item menu, for source (named name), at (x, y) of item.
+    signal held(url source, string name, Item item, real x, real y)
 
     Loader {
         anchors.fill: parent
@@ -40,7 +45,9 @@ Item {
             lead: root.lead
             // One column: wider than any screen, so one column fits.
             minColumnWidth: root.feed.view === TileLayout.Single ? 100000 : 140
+            preview: root.preview
             onChosen: (source) => root.chosen(source)
+            onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }
     }
 
@@ -55,7 +62,9 @@ Item {
             title: root.title
             emptyText: root.emptyText
             lead: root.lead
+            preview: root.preview
             onChosen: (source) => root.chosen(source)
+            onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }
     }
 }

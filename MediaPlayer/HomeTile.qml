@@ -21,6 +21,23 @@ Item {
     readonly property real aspect: item.aspect > 0 ? item.aspect : 16 / 9
 
     signal tapped()
+    // Held for Preferences.holdSeconds: the item menu (as in the drawers).
+    signal held(real x, real y)
+
+    // The scenes a hold shows (Main.qml's ScenePreview); none: no preview.
+    property ScenePreview preview: null
+    readonly property bool previewable: root.preview !== null && root.item.kind === ItemKind.Video
+    // A preview shown during this press: its release isn't a tap.
+    property bool previewed: false
+
+    Connections {
+        target: picture
+
+        function onPreviewingChanged() {
+            if (picture.previewing)
+                root.previewed = true
+        }
+    }
 
     implicitHeight: Config.homeTileHeight(width, nameSize)
     Accessible.role: Accessible.Button
@@ -28,7 +45,7 @@ Item {
 
     Item {
         anchors.fill: parent
-        opacity: tap.pressed ? 0.7 : 1
+        opacity: tap.pressed && !picture.previewing ? 0.7 : 1
 
         Rectangle {
             id: frame
@@ -37,21 +54,20 @@ Item {
             height: Math.round(width * 9 / 16)
             color: Config.frameColor
 
-            Image {
-                // ThumbService's pages: few sizes, one picture per level in
-                // QML's pixmap cache (as SceneThumbnail).
-                readonly property real pixels: frame.width * Screen.devicePixelRatio
-                readonly property int level: ThumbLevel.forPixels(pixels)
+            // Pillarboxed when tall; held, a video previews its scenes (or
+            // plays muted) here.
+            SceneThumbnail {
+                id: picture
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(frame.width, frame.height * root.aspect)
                 height: frame.height
-                source: root.item.thumbnail
-                sourceSize.width: level
-                sourceSize.height: level
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                visible: status === Image.Ready
+                color: "transparent"
+                source: root.item.source
+                thumbnail: root.item.thumbnail
+                level: picture.levelFor(frame.width)
+                preview: root.preview
+                previewEnabled: root.previewable
             }
 
             NewBadge {
@@ -141,6 +157,16 @@ Item {
     TapHandler {
         id: tap
 
-        onTapped: root.tapped()
+        // A video's preview comes at 0.2 s: its menu waits for a longer hold.
+        longPressThreshold: root.previewable ? 1.5 : Preferences.holdSeconds
+        onPressedChanged: {
+            if (tap.pressed)
+                root.previewed = false
+        }
+        onTapped: {
+            if (!root.previewed)
+                root.tapped()
+        }
+        onLongPressed: root.held(tap.point.pressPosition.x, tap.point.pressPosition.y)
     }
 }

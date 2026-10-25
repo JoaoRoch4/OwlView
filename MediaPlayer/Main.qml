@@ -635,6 +635,7 @@ ApplicationWindow {
         anchors.bottom: playbackControl.top
         mediaPlayer: mediaPlayer
         compact: root.compactControls
+        seekable: !root.showingImage
         previewFrame: seekPreview.frame
         onPreviewRequested: (ms) => seekPreview.request(ms)
         onPreviewEnded: seekPreview.clear()
@@ -1017,6 +1018,8 @@ ApplicationWindow {
         anchors.fill: parent
         feed: homeFeed
         library: playlists
+        fileActions: fileOps
+        preview: scenePreview
         downloadsActive: downloadManager.active
         conversionsActive: reduceManager.active
         conversionsAvailable: reduceManager.available

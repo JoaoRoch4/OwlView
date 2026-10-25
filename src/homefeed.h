@@ -140,6 +140,9 @@ class HomeFeed : public QObject {
   // The lists again (the positions may have moved), and the folders walked
   // again unless they were less than 30 s ago and found something.
   Q_INVOKABLE void refresh();
+  // The folders walked again now: a file was renamed, moved or deleted
+  // (the home screen's item menu).
+  Q_INVOKABLE void rescan();
 
   // "Today", "Yesterday", "Oct 21", or "Dec 31, 2025" in another year.
   static QString dayText(const QDate& day, const QDate& today);

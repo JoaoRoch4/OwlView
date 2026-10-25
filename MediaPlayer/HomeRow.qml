@@ -15,7 +15,12 @@ Column {
     required property list<homeItem> items
     property real tileWidth: 200
 
+    // The scenes a held video's picture shows (Main.qml's ScenePreview).
+    property ScenePreview preview: null
+
     signal chosen(url source)
+    // Held: the item menu, for source (named name), at (x, y) of item.
+    signal held(url source, string name, Item item, real x, real y)
 
     visible: items.length > 0
     spacing: 12
@@ -38,11 +43,15 @@ Column {
         model: root.items
 
         delegate: HomeTile {
+            id: tile
+
             required property homeItem modelData
 
             width: root.tileWidth
             item: modelData
+            preview: root.preview
             onTapped: root.chosen(modelData.source)
+            onHeld: (x, y) => root.held(tile.modelData.source, tile.modelData.name, tile, x, y)
         }
     }
 }

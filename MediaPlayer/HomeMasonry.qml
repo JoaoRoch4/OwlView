@@ -25,7 +25,12 @@ Flickable {
     // One column view gives the whole width.
     property real minColumnWidth: 140
 
+    // The scenes a held video's picture shows (Main.qml's ScenePreview).
+    property ScenePreview preview: null
+
     signal chosen(url source)
+    // Held: the item menu, for source (named name), at (x, y) of item.
+    signal held(url source, string name, Item item, real x, real y)
 
     // The next page once a screen or less is left below, and at once while
     // the pages shown don't fill the view.
@@ -110,7 +115,9 @@ Flickable {
                 y: tileY
                 width: tileWidth
                 height: tileHeight
+                preview: root.preview
                 onTapped: root.chosen(tile.item.source)
+                onHeld: (x, y) => root.held(tile.item.source, tile.item.name, tile, x, y)
             }
         }
     }

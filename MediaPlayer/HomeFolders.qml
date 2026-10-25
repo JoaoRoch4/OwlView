@@ -28,6 +28,9 @@ ListView {
 
     signal opened(homeFolder folder)
     signal browse()
+    // Held: the item menu, for the folder at url (named name), at (x, y) of
+    // item.
+    signal held(url source, string name, Item item, real x, real y)
 
     // The next page once a screen or less is left below.
     function more(): void {
@@ -73,6 +76,8 @@ ListView {
         rightPadding: 16
         Accessible.name: row.folder.name
         onClicked: root.opened(row.folder)
+        // With a handler, a hold no longer ends in clicked.
+        onPressAndHold: root.held(row.folder.url, row.folder.name, row, row.pressX, row.pressY)
 
         background: Rectangle {
             color: row.down ? Config.currentLineColor : "transparent"

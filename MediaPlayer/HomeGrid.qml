@@ -30,7 +30,12 @@ GridView {
 
     readonly property real tileWidth: cellWidth - 12
 
+    // The scenes a held video's picture shows (Main.qml's ScenePreview).
+    property ScenePreview preview: null
+
     signal chosen(url source)
+    // Held: the item menu, for source (named name), at (x, y) of item.
+    signal held(url source, string name, Item item, real x, real y)
 
     // The next page once a screen or less is left below, and at once while
     // the pages shown don't fill the view.
@@ -107,10 +112,14 @@ GridView {
             id: tile
 
             HomeTile {
+                id: gridTile
+
                 width: root.tileWidth
                 item: cell.item
                 nameSize: 13
+                preview: root.preview
                 onTapped: root.chosen(cell.item.source)
+                onHeld: (x, y) => root.held(cell.item.source, cell.item.name, gridTile, x, y)
             }
         }
 
@@ -118,9 +127,12 @@ GridView {
             id: line
 
             HomeLine {
+                id: gridLine
+
                 width: root.tileWidth
                 item: cell.item
                 onTapped: root.chosen(cell.item.source)
+                onHeld: (x, y) => root.held(cell.item.source, cell.item.name, gridLine, x, y)
             }
         }
     }

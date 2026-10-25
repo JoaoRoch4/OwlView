@@ -337,6 +337,11 @@ void HomeFeed::refresh() {
   setScanning(true);
 }
 
+void HomeFeed::rescan() {
+  last_walk_ = QDateTime();
+  refresh();
+}
+
 void HomeFeed::indexChanged() {
   media_ = index_ ? index_->media() : QList<IndexedMedia>();
   by_folder_.clear();

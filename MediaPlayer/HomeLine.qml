@@ -17,6 +17,8 @@ Item {
     readonly property real aspect: item.aspect > 0 ? item.aspect : 16 / 9
 
     signal tapped()
+    // Held for Preferences.holdSeconds: the item menu (as in the drawers).
+    signal held(real x, real y)
 
     implicitHeight: 52
     Accessible.role: Accessible.Button
@@ -93,6 +95,8 @@ Item {
     TapHandler {
         id: tap
 
+        longPressThreshold: Preferences.holdSeconds
         onTapped: root.tapped()
+        onLongPressed: root.held(tap.point.pressPosition.x, tap.point.pressPosition.y)
     }
 }

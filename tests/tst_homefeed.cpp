@@ -466,6 +466,21 @@ class TestHomeFeed : public QObject {
     QVERIFY(f.feed.scanning());
     QTRY_VERIFY(!f.feed.scanning());
   }
+
+  // A file renamed or deleted from the home screen's item menu: walked again
+  // at once, whatever the 30 s.
+  void rescanWalksAtOnce() {
+    Fixture f;
+    writeFile(f.path("a.mp4"), noon());
+    writeFile(f.path("b.mp4"), noon());
+    QVERIFY(f.walk());
+    QCOMPARE(f.feed.allMedia()->total(), 2);
+    QVERIFY(QFile::remove(f.path("a.mp4")));
+    f.feed.rescan();
+    QVERIFY(f.feed.scanning());
+    QTRY_VERIFY(!f.feed.scanning());
+    QCOMPARE(f.feed.allMedia()->total(), 1);
+  }
 };
 
 QTEST_MAIN(TestHomeFeed)

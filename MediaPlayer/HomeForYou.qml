@@ -38,7 +38,9 @@ HomeMediaView {
                 title: qsTr("Continue watching")
                 items: root.feed.continueWatching
                 tileWidth: root.landscape ? 220 : 200
+                preview: root.preview
                 onChosen: (source) => root.chosen(source)
+                onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
             }
 
             HomeRow {
@@ -46,7 +48,9 @@ HomeMediaView {
                 title: qsTr("Recently added")
                 items: root.feed.recentlyAdded
                 tileWidth: root.landscape ? 180 : 150
+                preview: root.preview
                 onChosen: (source) => root.chosen(source)
+                onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
             }
 
             Column {
@@ -120,7 +124,9 @@ HomeMediaView {
                     y: tileY
                     width: tileWidth
                     height: tileHeight
+                    preview: root.preview
                     onTapped: root.chosen(tile.item.source)
+                    onHeld: (x, y) => root.held(tile.item.source, tile.item.name, tile, x, y)
                 }
             }
         }
@@ -141,11 +147,15 @@ HomeMediaView {
                 model: root.feed.recommended
 
                 delegate: HomeTile {
+                    id: gridTile
+
                     required property homeItem modelData
 
                     width: (grid.width - grid.columnSpacing * (grid.columns - 1)) / grid.columns
                     item: modelData
+                    preview: root.preview
                     onTapped: root.chosen(modelData.source)
+                    onHeld: (x, y) => root.held(gridTile.modelData.source, gridTile.modelData.name, gridTile, x, y)
                 }
             }
         }
@@ -162,11 +172,14 @@ HomeMediaView {
                 model: root.feed.recommended
 
                 delegate: HomeLine {
+                    id: line
+
                     required property homeItem modelData
 
                     width: lines.width
                     item: modelData
                     onTapped: root.chosen(modelData.source)
+                    onHeld: (x, y) => root.held(line.modelData.source, line.modelData.name, line, x, y)
                 }
             }
         }

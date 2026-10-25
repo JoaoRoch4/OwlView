@@ -21,6 +21,10 @@ Rectangle {
 
     required property HomeFeed feed
     required property PlaylistLibrary library
+    // The item menu's actions (Main.qml's FileActions), as in the drawers.
+    required property FileActions fileActions
+    // The scenes a held video's picture shows (Main.qml's ScenePreview).
+    property ScenePreview preview: null
     // "foryou", "folders" or "playlists".
     property string tab: "foryou"
     // The folder open in Folders (one of HomeFeed.folders), while inFolder: a
@@ -57,6 +61,20 @@ Rectangle {
         toast.show(count === 1 ? qsTr("1 file from %1 added to “%2”").arg(folderName).arg(playlist)
                                : qsTr("%1 files from %2 added to “%3”").arg(count)
                                      .arg(folderName).arg(playlist))
+    }
+
+    // "Show this folder alone" from a folder's menu: open in Folders.
+    function openFolderAt(url: url) {
+        const folders = root.feed.folders
+        for (let i = 0; i < folders.length; ++i) {
+            if (folders[i].url === url) {
+                root.closeSearch()
+                root.tab = "folders"
+                root.folder = folders[i]
+                root.inFolder = true
+                return
+            }
+        }
     }
 
     function show(tab: string) {
@@ -257,6 +275,33 @@ Rectangle {
         id: toast
     }
 
+    // The menu a held tile or folder opens (the drawers' own): rename, move
+    // to the trash, cut, copy, info…
+    ItemActions {
+        id: itemActions
+
+        fileActions: root.fileActions
+        onFolderAlone: (folder) => root.openFolderAt(folder)
+    }
+
+    // A file renamed, moved, removed or pasted: the lists walk the storage
+    // again at once (refresh() would wait 30 s).
+    Connections {
+        target: root.fileActions
+
+        function onMoved(from: url, to: url) {
+            root.feed.rescan()
+        }
+
+        function onRemoved(url: url) {
+            root.feed.rescan()
+        }
+
+        function onPasted(folder: url) {
+            root.feed.rescan()
+        }
+    }
+
     Component {
         id: forYou
 
@@ -265,7 +310,9 @@ Rectangle {
             landscape: root.landscape
             columns: root.gridColumns
             lineColumns: root.lineColumns
+            preview: root.preview
             onChosen: (source) => root.mediaChosen(source)
+            onHeld: (source, name, item, x, y) => itemActions.openFor(source, name, -1, item, x, y)
             onBrowse: root.browseStorage()
         }
     }
@@ -280,6 +327,7 @@ Rectangle {
                 root.inFolder = true
             }
             onBrowse: root.browseStorage()
+            onHeld: (source, name, item, x, y) => itemActions.openFor(source, name, -1, item, x, y)
         }
     }
 
@@ -293,7 +341,9 @@ Rectangle {
             lineColumns: root.lineColumns
             title: root.folder.summary
             emptyText: qsTr("Nothing matches")
+            preview: root.preview
             onChosen: (source) => root.mediaChosen(source)
+            onHeld: (source, name, item, x, y) => itemActions.openFor(source, name, -1, item, x, y)
         }
     }
 
@@ -308,7 +358,9 @@ Rectangle {
             title: root.feed.searchResults.total === 1
                    ? qsTr("1 result") : qsTr("%1 results").arg(root.feed.searchResults.total)
             emptyText: qsTr("Nothing matches")
+            preview: root.preview
             onChosen: (source) => root.mediaChosen(source)
+            onHeld: (source, name, item, x, y) => itemActions.openFor(source, name, -1, item, x, y)
         }
     }
 
