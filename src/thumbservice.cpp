@@ -171,41 +171,11 @@ ThumbService::ThumbService(QObject* parent)
       facts_file_.setAside();
     }
   }
-  // A copy under the lock; the JSON is made on the writing thread.
-  facts_file_.setSnapshot([this] {
-    SavedFacts state;
-    {
-      const QMutexLocker lock(&mutex_);
-      // Runs only while this lives: facts_file_, declared after the members
-      // it reads, goes first.
-      // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
-      QList<QString> keys = used_.keys();
-      for (auto it = facts_.cbegin(); it != facts_.cend(); ++it) {
-        if (!used_.contains(it.key())) keys.append(it.key());
-      }
-      if (keys.size() > kMaxFacts) {
-        std::sort(keys.begin(), keys.end(),
-                  [this](const QString& a, const QString& b) {
-                    return used_.value(a) > used_.value(b);
-                  });
-        keys.resize(kMaxFacts);
-      }
-      for (const QString& key : std::as_const(keys)) {
-        const Facts facts = facts_.value(key);
-        SavedFact saved{facts.aspect, facts.duration_ms, facts.no_picture,
-                        facts.tried,  used_.value(key),  std::nullopt,
-                        facts.width,  facts.height,      facts.fps};
-        if (const auto image = remote_.constFind(key);
-            image != remote_.cend()) {
-          saved.image = image->toStdString();
-        }
-        state.emplace(key.toStdString(), std::move(saved));
-      }
-    }
-    return StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
-  });
+  // Runs only while this lives: facts_file_, declared after the members
+  // snapshotFacts() reads, goes first. A method rather than the lambda's
+  // body: in a lambda, the analyzer took QMutexLocker's null check on
+  // &mutex_ for a captured this that may be null (clang-check, 2026-10-25).
+  facts_file_.setSnapshot([this] { return snapshotFacts(); });
   changed_timer_.setSingleShot(true);
   changed_timer_.setInterval(kChangedDelayMs);
   connect(&changed_timer_, &QTimer::timeout, this, [this] {
@@ -543,6 +513,37 @@ void ThumbService::tell(const QUrl& source) {
         if (!changed_timer_.isActive()) changed_timer_.start();
       },
       Qt::QueuedConnection);
+}
+
+StateFile::Serializer ThumbService::snapshotFacts() {
+  SavedFacts state;
+  {
+    const QMutexLocker lock(&mutex_);
+    QList<QString> keys = used_.keys();
+    for (auto it = facts_.cbegin(); it != facts_.cend(); ++it) {
+      if (!used_.contains(it.key())) keys.append(it.key());
+    }
+    if (keys.size() > kMaxFacts) {
+      std::sort(keys.begin(), keys.end(),
+                [this](const QString& a, const QString& b) {
+                  return used_.value(a) > used_.value(b);
+                });
+      keys.resize(kMaxFacts);
+    }
+    for (const QString& key : std::as_const(keys)) {
+      const Facts facts = facts_.value(key);
+      SavedFact saved{facts.aspect, facts.duration_ms, facts.no_picture,
+                      facts.tried,  used_.value(key),  std::nullopt,
+                      facts.width,  facts.height,      facts.fps};
+      if (const auto image = remote_.constFind(key); image != remote_.cend()) {
+        saved.image = image->toStdString();
+      }
+      state.emplace(key.toStdString(), std::move(saved));
+    }
+  }
+  return StateFile::Serializer([state = std::move(state)] {
+    return QByteArray::fromStdString(rfl::json::write(state));
+  });
 }
 
 void ThumbService::sweep() {

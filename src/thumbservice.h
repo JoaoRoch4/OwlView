@@ -115,6 +115,9 @@ class ThumbService : public QObject {
   void tell(const QUrl& source);  // Any thread: into the next factsChanged.
   bool hasRemoteImage(const QUrl& page) const;
   void sweep();
+  // facts_file_'s snapshot: a copy under the lock, the JSON made later on
+  // the writing thread.
+  StateFile::Serializer snapshotFacts();
 
   static std::atomic<ThumbService*> instance_;
 
