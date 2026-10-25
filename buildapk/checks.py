@@ -159,8 +159,13 @@ class Sources:
                         ["clangd", f"--check={path}", "--check-locations=false",
                          f"--compile-commands-dir={self.build_dir}"],
                         directory, None),
+                    # Without clang-analyzer-*: clang-check --analyze below
+                    # runs that analyzer, and ignores NOLINT, which hid one
+                    # finding from clang-tidy (2026-10-25); twice cost about
+                    # a third of the checks' time.
                     Job("clang-tidy", path,
-                        ["clang-tidy", "--quiet", "-p", self.build_dir, path],
+                        ["clang-tidy", "--quiet", "--checks=-clang-analyzer-*",
+                         "-p", self.build_dir, path],
                         directory, None),
                     # The analyzer's report as text: no .plist files.
                     Job("clang-check", path,
