@@ -5,6 +5,15 @@ set_source_files_properties(Images.qml
         QT_QML_SINGLETON_TYPE true
 )
 
+# SVG pictures (VectorPicture.qml, loaded by Main.qml only while one shows)
+# need QtQuick.VectorImage, which Termux's Qt lacks: there the file stays
+# out of the module, or qmllint (every build's lint) fails on its import.
+find_package(Qt6 QUIET COMPONENTS QuickVectorImage)
+set(VECTOR_PICTURE "")
+if(ANDROID OR TARGET Qt6::QuickVectorImage)
+    set(VECTOR_PICTURE "VectorPicture.qml")
+endif()
+
 qt_add_qml_module(MediaPlayer
     URI "MediaPlayer"
     QML_FILES
@@ -38,7 +47,7 @@ qt_add_qml_module(MediaPlayer
         "PinchZoom.qml"
         "ReducePrompt.qml"
         "ReductionsView.qml"
-        "VectorPicture.qml"
+        ${VECTOR_PICTURE}
         "HomeScreen.qml"
         "HomeForYou.qml"
         "HomeRow.qml"
