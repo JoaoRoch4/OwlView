@@ -14,8 +14,8 @@
 #include <QTest>
 #include <QTime>
 #include <QUrl>
-#include <QVariantList>
-#include <QVariantMap>
+#include <functional>
+#include <type_traits>
 
 #include "homefeed.h"
 #include "mediaindex.h"
@@ -39,19 +39,11 @@ void writeFile(const QString& path, const QDateTime& modified, int size = 1) {
   QVERIFY(file.setFileTime(modified, QFileDevice::FileModificationTime));
 }
 
-QStringList values(const QVariantList& items, const char* key) {
-  QStringList found;
-  for (const QVariant& item : items) {
-    found.append(item.toMap().value(QLatin1String(key)).toString());
-  }
-  return found;
-}
-
-QList<bool> flags(const QVariantList& items, const char* key) {
-  QList<bool> found;
-  for (const QVariant& item : items) {
-    found.append(item.toMap().value(QLatin1String(key)).toBool());
-  }
+// One field of each item: pluck(items, &HomeItem::name).
+template <typename T, typename Field>
+auto pluck(const QList<T>& items, Field field) {
+  QList<std::remove_cvref_t<std::invoke_result_t<Field, const T&>>> found;
+  for (const T& item : items) found.append(std::invoke(field, item));
   return found;
 }
 
@@ -109,25 +101,20 @@ class TestHomeFeed : public QObject {
     writeFile(f.path("yesterday.mp4"), noon().addDays(-1));
     writeFile(f.path("before.mp4"), noon().addDays(-2));
     QVERIFY(f.walk());
-    const QVariantList recent = f.feed.recentlyAdded();
-    QCOMPARE(values(recent, "name"),
+    const QList<HomeItem> recent = f.feed.recentlyAdded();
+    QCOMPARE(pluck(recent, &HomeItem::name),
              QStringList({QStringLiteral("today.mp4"),
                           QStringLiteral("yesterday.mp4"),
                           QStringLiteral("before.mp4")}));
-    QCOMPARE(values(recent, "subtitle"),
+    QCOMPARE(pluck(recent, &HomeItem::subtitle),
              QStringList({QStringLiteral("Today"), QStringLiteral("Yesterday"),
                           QStringLiteral("Oct 21")}));
-    QCOMPARE(recent.at(0).toMap().value(QStringLiteral("source")).toUrl(),
-             f.url("today.mp4"));
-    QCOMPARE(recent.at(0).toMap().value(QStringLiteral("kind")).toString(),
-             QStringLiteral("video"));
-    QCOMPARE(recent.at(0).toMap().value(QStringLiteral("ext")).toString(),
-             QStringLiteral("mp4"));
-    QCOMPARE(recent.at(0).toMap().value(QStringLiteral("progress")).toReal(),
-             -1.0);
+    QCOMPARE(recent.at(0).source, f.url("today.mp4"));
+    QCOMPARE(recent.at(0).kind, QStringLiteral("video"));
+    QCOMPARE(recent.at(0).ext, QStringLiteral("mp4"));
+    QCOMPARE(recent.at(0).progress, -1.0);
     // No length known (no ThumbService here): the file type.
-    QCOMPARE(recent.at(0).toMap().value(QStringLiteral("chip")).toString(),
-             QStringLiteral("MP4"));
+    QCOMPARE(recent.at(0).chip, QStringLiteral("MP4"));
   }
 
   void dayTextNamesTheDayInEnglish() {
@@ -146,19 +133,15 @@ class TestHomeFeed : public QObject {
     Fixture f;
     f.positions.note(PositionBook::keyOf(f.url("a.mp4")), 61'000, 300'000);
     f.feed.refresh();
-    const QVariantList watching = f.feed.continueWatching();
+    const QList<HomeItem> watching = f.feed.continueWatching();
     QCOMPARE(watching.size(), 1);
-    const QVariantMap item = watching.at(0).toMap();
-    QCOMPARE(item.value(QStringLiteral("name")).toString(),
-             QStringLiteral("a.mp4"));
-    QCOMPARE(item.value(QStringLiteral("subtitle")).toString(),
-             QStringLiteral("03:59 left"));
-    QCOMPARE(item.value(QStringLiteral("durationMs")).toLongLong(), 300'000);
-    QCOMPARE(item.value(QStringLiteral("chip")).toString(),
-             QStringLiteral("05:00"));
-    QVERIFY(qAbs(item.value(QStringLiteral("progress")).toReal() -
-                 61.0 / 300.0) < 1e-6);
-    QVERIFY(!item.value(QStringLiteral("isNew")).toBool());
+    const HomeItem& item = watching.at(0);
+    QCOMPARE(item.name, QStringLiteral("a.mp4"));
+    QCOMPARE(item.subtitle, QStringLiteral("03:59 left"));
+    QCOMPARE(item.duration_ms, 300'000);
+    QCOMPARE(item.chip, QStringLiteral("05:00"));
+    QVERIFY(qAbs(item.progress - 61.0 / 300.0) < 1e-6);
+    QVERIFY(!item.is_new);
   }
 
   void clockGrowsHoursPastAnHour() {
@@ -188,11 +171,9 @@ class TestHomeFeed : public QObject {
     f.library.at(0)->describe(page, QStringLiteral("A talk"), 600'000);
     f.positions.note(PositionBook::keyOf(page), 60'000, 600'000);
     f.feed.refresh();
-    const QVariantMap item = f.feed.continueWatching().at(0).toMap();
-    QCOMPARE(item.value(QStringLiteral("name")).toString(),
-             QStringLiteral("A talk"));
-    QCOMPARE(item.value(QStringLiteral("kind")).toString(),
-             QStringLiteral("link"));
+    const HomeItem item = f.feed.continueWatching().at(0);
+    QCOMPARE(item.name, QStringLiteral("A talk"));
+    QCOMPARE(item.kind, QStringLiteral("link"));
   }
 
   void onlyTheTwoNewestAreNew() {
@@ -202,7 +183,7 @@ class TestHomeFeed : public QObject {
                 noon().addSecs(-60 * (i + 1)));
     }
     QVERIFY(f.walk());
-    QCOMPARE(flags(f.feed.recentlyAdded(), "isNew"),
+    QCOMPARE(pluck(f.feed.recentlyAdded(), &HomeItem::is_new),
              QList<bool>({true, true, false, false, false}));
   }
 
@@ -235,10 +216,10 @@ class TestHomeFeed : public QObject {
                      600'000);
     QVERIFY(f.walk());
     QCOMPARE(
-        values(f.feed.recommended(), "name"),
+        pluck(f.feed.recommended(), &HomeItem::name),
         QStringList({QStringLiteral("ep3.mp4"), QStringLiteral("ep10.mp4"),
                      QStringLiteral("ep1.mp4"), QStringLiteral("new.mp4")}));
-    QCOMPARE(values(f.feed.recommended(), "subtitle").first(),
+    QCOMPARE(pluck(f.feed.recommended(), &HomeItem::subtitle).first(),
              QStringLiteral("show"));
   }
 
@@ -262,20 +243,19 @@ class TestHomeFeed : public QObject {
     writeFile(f.path("seen/e.mp4"), noon().addDays(-50), 3);
     f.positions.note(PositionBook::keyOf(f.url("seen/d.mp4")), 60'000, 600'000);
     QVERIFY(f.walk());
-    const QVariantList folders = f.feed.folders();
+    const QList<HomeFolder> folders = f.feed.folders();
     // The folder with the newest file first.
-    QCOMPARE(values(folders, "name"),
+    QCOMPARE(pluck(folders, &HomeFolder::name),
              QStringList({QStringLiteral("seen"), QStringLiteral("fresh"),
                           QStringLiteral("old")}));
-    QCOMPARE(flags(folders, "isNew"), QList<bool>({false, true, false}));
-    const QVariantMap fresh = folders.at(1).toMap();
-    QCOMPARE(fresh.value(QStringLiteral("count")).toInt(), 2);
-    QCOMPARE(fresh.value(QStringLiteral("sizeBytes")).toLongLong(), 15);
-    QCOMPARE(fresh.value(QStringLiteral("url")).toUrl(), f.url("fresh"));
-    QCOMPARE(fresh.value(QStringLiteral("summary")).toString(),
-             QStringLiteral("2 files · 1 KB"));
-    QCOMPARE(folders.at(2).toMap().value(QStringLiteral("summary")).toString(),
-             QStringLiteral("1 file · 1 KB"));
+    QCOMPARE(pluck(folders, &HomeFolder::is_new),
+             QList<bool>({false, true, false}));
+    const HomeFolder& fresh = folders.at(1);
+    QCOMPARE(fresh.count, 2);
+    QCOMPARE(fresh.size_bytes, 15);
+    QCOMPARE(fresh.url, f.url("fresh"));
+    QCOMPARE(fresh.summary, QStringLiteral("2 files · 1 KB"));
+    QCOMPARE(folders.at(2).summary, QStringLiteral("1 file · 1 KB"));
   }
 
   void folderListsItsFilesNewestFirstWithTheDate() {
@@ -284,12 +264,12 @@ class TestHomeFeed : public QObject {
     writeFile(f.path("fresh/b.png"), noon());
     writeFile(f.path("other/c.mp4"), noon());
     QVERIFY(f.walk());
-    const QVariantList files = f.feed.folder(f.url("fresh"));
-    QCOMPARE(values(files, "name"),
+    const QList<HomeItem> files = f.feed.folder(f.url("fresh"));
+    QCOMPARE(pluck(files, &HomeItem::name),
              QStringList({QStringLiteral("b.png"), QStringLiteral("a.mp4")}));
-    QCOMPARE(values(files, "subtitle"),
+    QCOMPARE(pluck(files, &HomeItem::subtitle),
              QStringList({QStringLiteral("Today"), QStringLiteral("Oct 21")}));
-    QCOMPARE(values(files, "kind").first(), QStringLiteral("image"));
+    QCOMPARE(pluck(files, &HomeItem::kind).first(), QStringLiteral("image"));
   }
 
   void searchFindsAcrossIndexAndPlaylistsOnce() {
@@ -304,7 +284,7 @@ class TestHomeFeed : public QObject {
     f.library.at(0)->describe(page, QStringLiteral("ALPINE talk"), 1000);
     // In the index and in the playlist: once; case doesn't matter.
     QCOMPARE(
-        values(f.feed.search(QStringLiteral("alp")), "name"),
+        pluck(f.feed.search(QStringLiteral("alp")), &HomeItem::name),
         QStringList({QStringLiteral("Alpha.mp4"), QStringLiteral("ALPINE talk"),
                      QStringLiteral("alps.mkv")}));
     // Blank, as the search opens: everything, each source once.
@@ -331,8 +311,9 @@ class TestHomeFeed : public QObject {
     QVERIFY(feed.recentlyAdded().isEmpty());
     QVERIFY(feed.recommended().isEmpty());
     QVERIFY(feed.folders().isEmpty());
-    // Through the meta-object too, as QML reads them: lists, not nulls.
-    QCOMPARE(feed.property("folders").typeId(), QMetaType::QVariantList);
+    // Through the meta-object too, as QML reads them: typed lists, not nulls.
+    QCOMPARE(feed.property("folders").metaType(),
+             QMetaType::fromType<QList<HomeFolder>>());
 
     // Nothing set at all: still lists.
     HomeFeed bare;

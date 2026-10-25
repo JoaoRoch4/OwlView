@@ -15,21 +15,76 @@
 #include <QSet>
 #include <QString>
 #include <QUrl>
-#include <QVariantList>
-#include <QVariantMap>
 #include <functional>
 
 #include "mediaindex.h"
 #include "playlistlibrary.h"
 #include "positionbook.h"
 
+// A medium on the home screen, as QML reads it (homeItem), already worded:
+// chip is the length, else the file type ("MP4"); progress is 0–1, or -1
+// with no position; kind is "video", "audio", "image" or "link".
+struct HomeItem {
+  Q_GADGET
+  QML_VALUE_TYPE(homeItem)
+  QML_STRUCTURED_VALUE
+  Q_PROPERTY(QUrl source MEMBER source FINAL)
+  Q_PROPERTY(QString name MEMBER name FINAL)
+  Q_PROPERTY(QString subtitle MEMBER subtitle FINAL)
+  Q_PROPERTY(QUrl thumbnail MEMBER thumbnail FINAL)
+  Q_PROPERTY(double aspect MEMBER aspect FINAL)
+  Q_PROPERTY(qint64 durationMs MEMBER duration_ms FINAL)
+  Q_PROPERTY(double progress MEMBER progress FINAL)
+  Q_PROPERTY(bool isNew MEMBER is_new FINAL)
+  Q_PROPERTY(QString kind MEMBER kind FINAL)
+  Q_PROPERTY(QString ext MEMBER ext FINAL)
+  Q_PROPERTY(QString chip MEMBER chip FINAL)
+
+ public:
+  QUrl source;
+  QString name;
+  QString subtitle;
+  QUrl thumbnail;
+  double aspect = 0;
+  qint64 duration_ms = -1;
+  double progress = -1;
+  bool is_new = false;
+  QString kind;
+  QString ext;
+  QString chip;
+
+  friend bool operator==(const HomeItem&, const HomeItem&) = default;
+};
+
+// A folder holding media, as QML reads it (homeFolder): summary is "12 files
+// · 1.4 GB"; isNew when it has a file from the last 7 days with no position.
+// No url: none (a value type can't be null).
+struct HomeFolder {
+  Q_GADGET
+  QML_VALUE_TYPE(homeFolder)
+  QML_STRUCTURED_VALUE
+  Q_PROPERTY(QUrl url MEMBER url FINAL)
+  Q_PROPERTY(QString name MEMBER name FINAL)
+  Q_PROPERTY(int count MEMBER count FINAL)
+  Q_PROPERTY(qint64 sizeBytes MEMBER size_bytes FINAL)
+  Q_PROPERTY(QString summary MEMBER summary FINAL)
+  Q_PROPERTY(bool isNew MEMBER is_new FINAL)
+
+ public:
+  QUrl url;
+  QString name;
+  int count = 0;
+  qint64 size_bytes = 0;
+  QString summary;
+  bool is_new = false;
+
+  friend bool operator==(const HomeFolder&, const HomeFolder&) = default;
+};
+
 // The home screen's lists (HomeScreen.qml), from the phone's media
 // (MediaIndex), the saved positions (PositionBook, PlayerSession's) and the
-// playlists. Each item is a map {source, name, subtitle, thumbnail, aspect,
-// durationMs, progress (0–1, or -1), isNew, kind, ext, chip}, already worded
-// (chip: the length, else the file type, "MP4"); each folder {url, name,
-// count, sizeBytes, summary ("12 files · 1.4 GB"), isNew}. The rules are simple
-// ones, until real data says better (TODO.md):
+// playlists, as HomeItem and HomeFolder. The rules are simple ones, until
+// real data says better (TODO.md):
 // - Continue watching: the 20 sources noted last, "{mm:ss} left".
 // - Recently added: the index's 20 newest, "Today", "Yesterday" or the date;
 //   NEW on the two newest.
@@ -47,12 +102,13 @@ class HomeFeed : public QObject {
                  libraryChanged FINAL)
   Q_PROPERTY(PositionBook* positions READ positions WRITE setPositions NOTIFY
                  positionsChanged FINAL)
-  Q_PROPERTY(QVariantList continueWatching READ continueWatching NOTIFY
+  Q_PROPERTY(QList<HomeItem> continueWatching READ continueWatching NOTIFY
                  feedChanged FINAL)
   Q_PROPERTY(
-      QVariantList recentlyAdded READ recentlyAdded NOTIFY feedChanged FINAL)
-  Q_PROPERTY(QVariantList recommended READ recommended NOTIFY feedChanged FINAL)
-  Q_PROPERTY(QVariantList folders READ folders NOTIFY feedChanged FINAL)
+      QList<HomeItem> recentlyAdded READ recentlyAdded NOTIFY feedChanged FINAL)
+  Q_PROPERTY(
+      QList<HomeItem> recommended READ recommended NOTIFY feedChanged FINAL)
+  Q_PROPERTY(QList<HomeFolder> folders READ folders NOTIFY feedChanged FINAL)
   Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged FINAL)
   // While the home screen shows: refresh() as it opens, and again each time
   // the app comes back to the screen (files added meanwhile).
@@ -68,20 +124,20 @@ class HomeFeed : public QObject {
   void setPositions(PositionBook* positions);
   void setIndex(MediaIndex* index);
 
-  QVariantList continueWatching() const { return continue_watching_; }
-  QVariantList recentlyAdded() const { return recently_added_; }
-  QVariantList recommended() const { return recommended_; }
-  QVariantList folders() const { return folders_; }
+  QList<HomeItem> continueWatching() const { return continue_watching_; }
+  QList<HomeItem> recentlyAdded() const { return recently_added_; }
+  QList<HomeItem> recommended() const { return recommended_; }
+  QList<HomeFolder> folders() const { return folders_; }
   bool scanning() const { return scanning_; }
   bool active() const { return active_; }
   void setActive(bool active);
 
   // The files of folder (a folders() url), newest first, dated.
-  Q_INVOKABLE QVariantList folder(const QUrl& folder) const;
+  Q_INVOKABLE QList<HomeItem> folder(const QUrl& folder) const;
   // The media whose name holds text, whatever its case: the index's, then
   // the playlists' not found there, each source once; all of them (500 at
   // most) for blank text, as the search opens.
-  Q_INVOKABLE QVariantList search(const QString& text) const;
+  Q_INVOKABLE QList<HomeItem> search(const QString& text) const;
   // A playlist's line on the home screen: "3 items · 12:04" (no length
   // while none is known).
   Q_INVOKABLE QString playlistSummary(int count, qint64 duration_ms) const;
@@ -118,9 +174,9 @@ class HomeFeed : public QObject {
   // What a source is called: its playlist name (a link's title) if a
   // playlist holds it, else its file name.
   QString nameFor(const QUrl& source) const;
-  QVariantMap item(const QUrl& source, const QString& name,
-                   const QString& subtitle) const;
-  QVariantMap item(const IndexedMedia& medium, const QString& subtitle) const;
+  HomeItem item(const QUrl& source, const QString& name,
+                const QString& subtitle) const;
+  HomeItem item(const IndexedMedia& medium, const QString& subtitle) const;
 
   QPointer<PlaylistLibrary> library_;
   QPointer<PositionBook> positions_;
@@ -136,10 +192,10 @@ class HomeFeed : public QObject {
   QStringList folder_order_;              // Newest file first.
   QSet<QString> listed_;  // The keys of what the lists show (facts).
 
-  QVariantList continue_watching_;
-  QVariantList recently_added_;
-  QVariantList recommended_;
-  QVariantList folders_;
+  QList<HomeItem> continue_watching_;
+  QList<HomeItem> recently_added_;
+  QList<HomeItem> recommended_;
+  QList<HomeFolder> folders_;
 };
 
 #endif  // HOMEFEED_H

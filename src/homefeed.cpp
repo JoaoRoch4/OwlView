@@ -136,8 +136,8 @@ QString HomeFeed::playlistSummary(int count, qint64 duration_ms) const {
   return duration_ms > 0 ? tr("%1 · %2").arg(items, clock(duration_ms)) : items;
 }
 
-QVariantList HomeFeed::folder(const QUrl& folder) const {
-  QVariantList files;
+QList<HomeItem> HomeFeed::folder(const QUrl& folder) const {
+  QList<HomeItem> files;
   const QDate today = now_().date();
   const auto rows = by_folder_.constFind(QDir::cleanPath(folder.toLocalFile()));
   if (rows == by_folder_.cend()) return files;
@@ -148,8 +148,8 @@ QVariantList HomeFeed::folder(const QUrl& folder) const {
   return files;
 }
 
-QVariantList HomeFeed::search(const QString& text) const {
-  QVariantList found;
+QList<HomeItem> HomeFeed::search(const QString& text) const {
+  QList<HomeItem> found;
   const QString needle = text.trimmed();
   QSet<QString> seen;
   for (const IndexedMedia& medium : media_) {
@@ -207,42 +207,38 @@ void HomeFeed::rebuild() {
   const QDate today = now.date();
   QSet<QString> listed;
 
-  QVariantList watching;
+  QList<HomeItem> watching;
   const QList<Resumable> resumable =
       positions_ ? positions_->resumable(kContinueCount) : QList<Resumable>();
   QSet<QString> watched;  // Their keys: not recommended.
   for (const Resumable& left : resumable) {
-    QVariantMap entry = item(left.source, nameFor(left.source), QString());
+    HomeItem entry = item(left.source, nameFor(left.source), QString());
     const qint64 duration =
-        left.duration_ms > 0
-            ? left.duration_ms
-            : entry.value(QStringLiteral("durationMs")).toLongLong();
+        left.duration_ms > 0 ? left.duration_ms : entry.duration_ms;
     if (duration > 0) {
-      entry.insert(QStringLiteral("durationMs"), duration);
-      entry.insert(QStringLiteral("chip"), clock(duration));
-      entry.insert(QStringLiteral("subtitle"),
-                   tr("%1 left").arg(clock(duration - left.position_ms)));
-      entry.insert(QStringLiteral("progress"),
-                   std::clamp(static_cast<double>(left.position_ms) /
-                                  static_cast<double>(duration),
-                              0.0, 1.0));
+      entry.duration_ms = duration;
+      entry.chip = clock(duration);
+      entry.subtitle = tr("%1 left").arg(clock(duration - left.position_ms));
+      entry.progress = std::clamp(
+          static_cast<double>(left.position_ms) / static_cast<double>(duration),
+          0.0, 1.0);
     }
     watched.insert(PositionBook::keyOf(left.source));
     watching.append(entry);
   }
   listed.unite(watched);
 
-  QVariantList recent;
+  QList<HomeItem> recent;
   for (int row = 0; row < std::min<qsizetype>(kRecentCount, media_.size());
        ++row) {
     const IndexedMedia& medium = media_.at(row);
-    QVariantMap entry = item(medium, dayText(medium.modified.date(), today));
-    entry.insert(QStringLiteral("isNew"), row < kNewCount);
+    HomeItem entry = item(medium, dayText(medium.modified.date(), today));
+    entry.is_new = row < kNewCount;
     listed.insert(PositionBook::keyOf(medium.source));
     recent.append(entry);
   }
 
-  QVariantList recommended;
+  QList<HomeItem> recommended;
   QSet<QString> chosen;
   const auto take = [&](const IndexedMedia& medium) {
     if (recommended.size() >= kRecommendedCount) return;
@@ -277,7 +273,7 @@ void HomeFeed::rebuild() {
     take(medium);
   }
 
-  QVariantList folders;
+  QList<HomeFolder> folders;
   const QDateTime fresh_since = now.addDays(-kNewDays);
   for (const QString& path : std::as_const(folder_order_)) {
     const QList<int>& rows = by_folder_[path];
@@ -290,16 +286,15 @@ void HomeFeed::rebuild() {
       fresh = fresh ||
               (medium.modified >= fresh_since && !hasPosition(medium.source));
     }
-    folders.append(QVariantMap{
-        {QStringLiteral("url"), QUrl::fromLocalFile(path)},
-        {QStringLiteral("name"), QFileInfo(path).fileName()},
-        {QStringLiteral("count"), static_cast<int>(rows.size())},
-        {QStringLiteral("sizeBytes"), size},
-        {QStringLiteral("summary"),
-         tr("%1 · %2").arg(
-             rows.size() == 1 ? tr("1 file") : tr("%1 files").arg(rows.size()),
-             sizeText(size))},
-        {QStringLiteral("isNew"), fresh},
+    folders.append({
+        QUrl::fromLocalFile(path),
+        QFileInfo(path).fileName(),
+        static_cast<int>(rows.size()),
+        size,
+        tr("%1 · %2").arg(
+            rows.size() == 1 ? tr("1 file") : tr("%1 files").arg(rows.size()),
+            sizeText(size)),
+        fresh,
     });
   }
 
@@ -307,10 +302,8 @@ void HomeFeed::rebuild() {
   if (ThumbService* thumbs = ThumbService::instance()) {
     // Their lengths and shapes, for the chips (factsChanged brings them).
     QList<QUrl> sources;
-    for (const QVariantList* list : {&watching, &recent, &recommended}) {
-      for (const QVariant& entry : *list) {
-        sources.append(entry.toMap().value(QStringLiteral("source")).toUrl());
-      }
+    for (const QList<HomeItem>* list : {&watching, &recent, &recommended}) {
+      for (const HomeItem& entry : *list) sources.append(entry.source);
     }
     thumbs->want(sources);
   }
@@ -353,19 +346,19 @@ QString HomeFeed::nameFor(const QUrl& source) const {
   return PlaylistModel::nameOf(source);
 }
 
-QVariantMap HomeFeed::item(const QUrl& source, const QString& name,
-                           const QString& subtitle) const {
+HomeItem HomeFeed::item(const QUrl& source, const QString& name,
+                        const QString& subtitle) const {
   IndexedMedia medium;
   medium.source = source;
   medium.name = PlaylistModel::nameOf(source);
   medium.kind = mediaKindOf(medium.name);
-  QVariantMap entry = item(medium, subtitle);
-  entry.insert(QStringLiteral("name"), name);
+  HomeItem entry = item(medium, subtitle);
+  entry.name = name;
   return entry;
 }
 
-QVariantMap HomeFeed::item(const IndexedMedia& medium,
-                           const QString& subtitle) const {
+HomeItem HomeFeed::item(const IndexedMedia& medium,
+                        const QString& subtitle) const {
   ThumbService::Facts facts;
   if (const ThumbService* thumbs = ThumbService::instance()) {
     facts = thumbs->facts(medium.source);
@@ -373,18 +366,15 @@ QVariantMap HomeFeed::item(const IndexedMedia& medium,
   const bool link = medium.kind == MediaKind::kNone;
   const QString ext =
       link ? QString() : QFileInfo(medium.name).suffix().toLower();
-  return {
-      {QStringLiteral("source"), medium.source},
-      {QStringLiteral("name"), medium.name},
-      {QStringLiteral("subtitle"), subtitle},
-      {QStringLiteral("thumbnail"), ThumbService::imageUrl(medium.source)},
-      {QStringLiteral("aspect"), facts.aspect},
-      {QStringLiteral("durationMs"), facts.duration_ms},
-      {QStringLiteral("progress"), -1.0},
-      {QStringLiteral("isNew"), false},
-      {QStringLiteral("kind"), kindName(medium.kind)},
-      {QStringLiteral("ext"), ext},
-      {QStringLiteral("chip"),
-       facts.duration_ms > 0 ? clock(facts.duration_ms) : ext.toUpper()},
-  };
+  HomeItem entry;
+  entry.source = medium.source;
+  entry.name = medium.name;
+  entry.subtitle = subtitle;
+  entry.thumbnail = ThumbService::imageUrl(medium.source);
+  entry.aspect = facts.aspect;
+  entry.duration_ms = facts.duration_ms;
+  entry.kind = kindName(medium.kind);
+  entry.ext = ext;
+  entry.chip = facts.duration_ms > 0 ? clock(facts.duration_ms) : ext.toUpper();
+  return entry;
 }

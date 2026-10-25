@@ -13,7 +13,6 @@
 #include <QMimeDatabase>
 #include <QMimeType>
 #include <QTime>
-#include <QVariantMap>
 
 #include "documents.h"
 #include "filebrowser.h"
@@ -33,15 +32,14 @@
 
 namespace {
 
-QVariantMap action(const QString& key, const QString& text,
-                   const QString& ask = QString(),
-                   const QString& question = QString(), bool danger = false) {
-  return {{"key", key}, {"text", text},         {"icon", QString()},
-          {"ask", ask}, {"question", question}, {"danger", danger}};
+FileAction action(const QString& key, const QString& text,
+                  const QString& ask = QString(),
+                  const QString& question = QString(), bool danger = false) {
+  return {key, text, QString(), ask, question, danger};
 }
 
-QVariantMap withIcon(QVariantMap action, const char* icon) {
-  action.insert("icon", QString::fromLatin1(icon));
+FileAction withIcon(FileAction action, const char* icon) {
+  action.icon = QString::fromLatin1(icon);
   return action;
 }
 
@@ -76,8 +74,8 @@ bool copyPath(const QString& from, const QString& to) {
   return copied;
 }
 
-QVariantMap line(const QString& label, const QString& value) {
-  return {{"label", label}, {"value", value}};
+InfoRow line(const QString& label, const QString& value) {
+  return {label, value};
 }
 
 // A local file or folder that is there.
@@ -333,9 +331,9 @@ PlaylistModel* FileActions::playlistOr(PlaylistModel* playlist) const {
   return session_ ? session_->playlist() : nullptr;
 }
 
-QVariantList FileActions::actionsFor(const QUrl& url, int playlist_row,
-                                     PlaylistModel* in) const {
-  QVariantList actions;
+QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
+                                          PlaylistModel* in) const {
+  QList<FileAction> actions;
   PlaylistModel* playlist = playlistOr(in);
   const QFileInfo file(url.toLocalFile());
   const bool local = isLocal(url);
@@ -406,8 +404,8 @@ QVariantList FileActions::actionsFor(const QUrl& url, int playlist_row,
   return actions;
 }
 
-QVariantList FileActions::info(const QUrl& url) const {
-  QVariantList lines;
+QList<InfoRow> FileActions::info(const QUrl& url) const {
+  QList<InfoRow> lines;
   if (!url.isLocalFile()) {  // A link, or a content:// file.
     lines.append(line(tr("Name"), PlaylistModel::nameOf(url)));
     lines.append(line(tr("Address"), url.toDisplayString()));

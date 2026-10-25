@@ -18,11 +18,29 @@
 #include <QTimer>
 #include <QUrl>
 #include <QVariant>
-#include <QVariantList>
 
 #include "documents.h"
 #include "mediakind.h"
 #include "thumbservice.h"
+
+// A place of the file browser's chips, as QML reads it (browserPlace): the
+// storage or one of its usual folders by name and URL, or Termux, whose URL
+// is the tree granted (empty until then).
+struct BrowserPlace {
+  Q_GADGET
+  QML_VALUE_TYPE(browserPlace)
+  QML_STRUCTURED_VALUE
+  Q_PROPERTY(QString name MEMBER name FINAL)
+  Q_PROPERTY(QUrl url MEMBER url FINAL)
+  Q_PROPERTY(bool termux MEMBER termux FINAL)
+
+ public:
+  QString name;
+  QUrl url;
+  bool termux = false;
+
+  friend bool operator==(const BrowserPlace&, const BrowserPlace&) = default;
+};
 
 // The phone's folders and the files the app opens (videos, audio, pictures),
 // for the in-app file browser that replaces Android's pickers, slow to open.
@@ -50,8 +68,8 @@ class FileBrowser : public QAbstractListModel {
   // A file URL, or a content:// tree document.
   Q_PROPERTY(QUrl folderUrl READ folderUrl NOTIFY folderChanged FINAL)
   Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY folderChanged FINAL)
-  // [{name, url}]: the storage and its usual folders that exist, and Termux.
-  Q_PROPERTY(QVariantList places READ places CONSTANT FINAL)
+  // The storage and its usual folders that exist, and Termux.
+  Q_PROPERTY(QList<BrowserPlace> places READ places CONSTANT FINAL)
   // The place the folder on show is in (an index of places), or -1.
   Q_PROPERTY(int place READ place NOTIFY folderChanged FINAL)
   // Whether the folder on show can be listed (see the class comment).
@@ -106,7 +124,7 @@ class FileBrowser : public QAbstractListModel {
   QString folderName() const;
   QUrl folderUrl() const { return folder_; }
   bool canGoUp() const;
-  QVariantList places() const { return places_; }
+  QList<BrowserPlace> places() const { return places_; }
   int place() const;
   bool hasAccess() const;
   bool busy() const { return busy_; }
@@ -181,7 +199,7 @@ class FileBrowser : public QAbstractListModel {
 
   QString storage_;  // The phone's shared storage, or the home folder.
   QUrl folder_;
-  QVariantList places_;
+  QList<BrowserPlace> places_;
   bool has_access_ = false;
   bool busy_ = false;
   bool termux_asked_ = false;  // The picker is up for Termux's home.

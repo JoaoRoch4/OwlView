@@ -11,10 +11,37 @@
 #include <QStringList>
 #include <QThreadPool>
 #include <QUrl>
-#include <QVariantList>
 
 #include "downloadmanager.h"
+#include "inforows.h"
 #include "playersession.h"
+
+// An entry of the item menu, as QML reads it (fileAction): key names what
+// FileActions::run() does; text is worded; icon names one of the menu's SVGs,
+// or is empty. ask says what the menu does before run(): "" nothing, "confirm"
+// a yes/no on question (red when danger), "name" a new name, "info" shows
+// FileActions::info().
+struct FileAction {
+  Q_GADGET
+  QML_VALUE_TYPE(fileAction)
+  QML_STRUCTURED_VALUE
+  Q_PROPERTY(QString key MEMBER key FINAL)
+  Q_PROPERTY(QString text MEMBER text FINAL)
+  Q_PROPERTY(QString icon MEMBER icon FINAL)
+  Q_PROPERTY(QString ask MEMBER ask FINAL)
+  Q_PROPERTY(QString question MEMBER question FINAL)
+  Q_PROPERTY(bool danger MEMBER danger FINAL)
+
+ public:
+  QString key;
+  QString text;
+  QString icon;
+  QString ask;
+  QString question;
+  bool danger = false;
+
+  friend bool operator==(const FileAction&, const FileAction&) = default;
+};
 
 // What a held item offers, for the item menu (ItemActions.qml) of the file
 // browser and of the playlist, and doing it. For a file or folder: play next,
@@ -55,16 +82,14 @@ class FileActions : public QObject {
   // What was copied or cut, into folder (a name taken gets " (2)").
   Q_INVOKABLE void paste(const QUrl& folder);
 
-  // The menu for url, in order: [{key, text, icon, ask, question, danger}].
-  // icon names one of the menu's SVGs, or is empty. ask says what the menu
-  // does before run(): "" nothing, "confirm" a yes/no on question, "name" a
-  // new name, "info" shows info(). playlist_row is the entry's row in
-  // playlist (the drawer's, the one on show), or -1 for the file browser; no
-  // playlist means the one that plays (the paused video's menu).
-  Q_INVOKABLE QVariantList actionsFor(const QUrl& url, int playlist_row = -1,
-                                      PlaylistModel* playlist = nullptr) const;
-  // What info shows: [{label, value}], worded.
-  Q_INVOKABLE QVariantList info(const QUrl& url) const;
+  // The menu for url, in order. playlist_row is the entry's row in playlist
+  // (the drawer's, the one on show), or -1 for the file browser; no playlist
+  // means the one that plays (the paused video's menu).
+  Q_INVOKABLE QList<FileAction> actionsFor(
+      const QUrl& url, int playlist_row = -1,
+      PlaylistModel* playlist = nullptr) const;
+  // What info shows, worded.
+  Q_INVOKABLE QList<InfoRow> info(const QUrl& url) const;
   // The name rename starts from.
   Q_INVOKABLE QString fileName(const QUrl& url) const;
   // Moves path to Android's trash if the app may do it by itself (no

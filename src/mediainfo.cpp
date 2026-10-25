@@ -9,7 +9,6 @@
 #include <QSGRendererInterface>
 #include <QSize>
 #include <QUrl>
-#include <QVariantMap>
 #include <QVideoFrame>
 #include <QVideoFrameFormat>
 #include <QVideoSink>
@@ -27,12 +26,12 @@
 
 namespace {
 
-QVariantMap row(const QString& label, const QString& value) {
-  return {{"label", label}, {"value", value}};
+InfoRow row(const QString& label, const QString& value) {
+  return {label, value};
 }
 
-QVariantMap section(const QString& title, const QVariantList& rows) {
-  return {{"title", title}, {"rows", rows}};
+InfoSection section(const QString& title, const QList<InfoRow>& rows) {
+  return {title, rows};
 }
 
 QString clock(qint64 ms) {
@@ -163,7 +162,7 @@ void MediaInfo::setImageAnimated(bool animated) {
 }
 
 void MediaInfo::refresh() {
-  QVariantList sections;
+  QList<InfoSection> sections;
   if (!image_.isEmpty()) {
     // A picture: the player is empty meanwhile (PlayerSession::showImage).
     sections =
@@ -172,7 +171,7 @@ void MediaInfo::refresh() {
     const QUrl source = player_->source();
     const QMediaMetaData meta = player_->metaData();
 
-    QVariantList file{row(tr("Name"), PlaylistModel::nameOf(source))};
+    QList<InfoRow> file{row(tr("Name"), PlaylistModel::nameOf(source))};
     const QVariant format = meta.value(QMediaMetaData::FileFormat);
     if (format.isValid()) {
       file.append(
@@ -194,7 +193,7 @@ void MediaInfo::refresh() {
     }
     sections.append(section(tr("File"), file));
 
-    QVariantList tags;
+    QList<InfoRow> tags;
     for (const QMediaMetaData::Key key :
          {QMediaMetaData::Title, QMediaMetaData::ContributingArtist,
           QMediaMetaData::AlbumArtist, QMediaMetaData::AlbumTitle,
@@ -211,7 +210,7 @@ void MediaInfo::refresh() {
     if (!tags.isEmpty()) sections.append(section(tr("Tags"), tags));
 
     if (player_->hasVideo()) {
-      QVariantList video;
+      QList<InfoRow> video;
       const auto codec = meta.value(QMediaMetaData::VideoCodec)
                              .value<QMediaFormat::VideoCodec>();
       if (codec != QMediaFormat::VideoCodec::Unspecified) {
@@ -259,7 +258,7 @@ void MediaInfo::refresh() {
     }
 
     if (player_->hasAudio()) {
-      QVariantList audio;
+      QList<InfoRow> audio;
       const auto codec = meta.value(QMediaMetaData::AudioCodec)
                              .value<QMediaFormat::AudioCodec>();
       if (codec != QMediaFormat::AudioCodec::Unspecified) {
@@ -278,7 +277,7 @@ void MediaInfo::refresh() {
   }
 
   if (window_) {
-    QVariantList rendering;
+    QList<InfoRow> rendering;
     if (const QSGRendererInterface* renderer = window_->rendererInterface()) {
       rendering.append(
           row(tr("Graphics API"), graphicsApiName(renderer->graphicsApi())));
@@ -288,7 +287,7 @@ void MediaInfo::refresh() {
     }
   }
 
-  sections_ = sections;
+  sections_ = std::move(sections);
   emit sectionsChanged();
 }
 

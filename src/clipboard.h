@@ -7,11 +7,12 @@
 
 #include <QClipboard>
 #include <QGuiApplication>
+#include <QList>
 #include <QObject>
 #include <QString>
 #include <QStringList>
-#include <QVariantList>
-#include <QVariantMap>
+
+#include "inforows.h"
 
 // The system clipboard for QML, which has none of its own: the Info panels'
 // "copy" (a tap on a line, or all of it).
@@ -27,31 +28,27 @@ class Clipboard : public QObject {
     QGuiApplication::clipboard()->setText(text);
   }
 
-  // [{label, value}] as "label: value" lines.
-  Q_INVOKABLE void setLines(const QVariantList& lines) {
+  // The lines as "label: value" lines.
+  Q_INVOKABLE void setLines(const QList<InfoRow>& lines) {
     setText(linesText(lines).join(QLatin1Char('\n')));
   }
 
-  // MediaInfo's [{title, rows: [{label, value}]}]: each title, then its
-  // lines, a blank line between sections.
-  Q_INVOKABLE void setSections(const QVariantList& sections) {
+  // MediaInfo's sections: each title, then its lines, a blank line between
+  // sections.
+  Q_INVOKABLE void setSections(const QList<InfoSection>& sections) {
     QStringList blocks;
-    for (const QVariant& section : sections) {
-      const QVariantMap map = section.toMap();
-      blocks.append(
-          map.value("title").toString() + QLatin1Char('\n') +
-          linesText(map.value("rows").toList()).join(QLatin1Char('\n')));
+    for (const InfoSection& section : sections) {
+      blocks.append(section.title + QLatin1Char('\n') +
+                    linesText(section.rows).join(QLatin1Char('\n')));
     }
     setText(blocks.join(QStringLiteral("\n\n")));
   }
 
  private:
-  static QStringList linesText(const QVariantList& lines) {
+  static QStringList linesText(const QList<InfoRow>& lines) {
     QStringList text;
-    for (const QVariant& line : lines) {
-      const QVariantMap map = line.toMap();
-      text.append(map.value("label").toString() + QStringLiteral(": ") +
-                  map.value("value").toString());
+    for (const InfoRow& line : lines) {
+      text.append(line.label + QStringLiteral(": ") + line.value);
     }
     return text;
   }

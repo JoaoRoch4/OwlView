@@ -14,10 +14,11 @@
 #include <QQuickWindow>
 #include <QString>
 #include <QUrl>
-#include <QVariantList>
+
+#include "inforows.h"
 
 // What is playing and how, for the info tab, as sections of label/value
-// rows ([{title, rows: [{label, value}]}]), already worded: the file, its
+// rows (InfoSection, InfoRow), already worded: the file, its
 // tags, the video and audio streams, which decoder is at work (hardware
 // MediaCodec, with the Android component's name, or FFmpeg in software, told
 // by the frames' format) and the renderer's graphics API; for a picture on
@@ -29,7 +30,8 @@ class MediaInfo : public QObject {
                  playerChanged FINAL)
   Q_PROPERTY(QQuickWindow* window READ window WRITE setWindow NOTIFY
                  windowChanged FINAL)
-  Q_PROPERTY(QVariantList sections READ sections NOTIFY sectionsChanged FINAL)
+  Q_PROPERTY(
+      QList<InfoSection> sections READ sections NOTIFY sectionsChanged FINAL)
   // The picture on show in the video's place (PlayerSession::image), if any:
   // its sections instead of the player's (imageSections).
   Q_PROPERTY(QUrl image READ image WRITE setImage NOTIFY imageChanged FINAL)
@@ -43,7 +45,7 @@ class MediaInfo : public QObject {
   void setPlayer(QMediaPlayer* player);
   QQuickWindow* window() const { return window_; }
   void setWindow(QQuickWindow* window);
-  QVariantList sections() const { return sections_; }
+  QList<InfoSection> sections() const { return sections_; }
   QUrl image() const { return image_; }
   void setImage(const QUrl& image);
   bool imageAnimated() const { return image_animated_; }
@@ -69,7 +71,7 @@ class MediaInfo : public QObject {
   QPointer<QQuickWindow> window_;
   QList<QMetaObject::Connection> player_connections_;
   QMetaObject::Connection frame_connection_;
-  QVariantList sections_;
+  QList<InfoSection> sections_;
   QUrl image_;
   bool image_animated_ = false;
   Decoding decoding_ = Decoding::kUnknown;

@@ -11,31 +11,22 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
-#include <QVariantList>
-#include <QVariantMap>
 
 #include "imageinfo.h"
 
 namespace {
 
-QStringList titles(const QVariantList& sections) {
+QStringList titles(const QList<InfoSection>& sections) {
   QStringList found;
-  for (const QVariant& section : sections) {
-    found.append(section.toMap().value(QStringLiteral("title")).toString());
-  }
+  for (const InfoSection& section : sections) found.append(section.title);
   return found;
 }
 
 // The value of the row labelled label, in any section.
-QString value(const QVariantList& sections, const QString& label) {
-  for (const QVariant& section : sections) {
-    const QVariantList rows =
-        section.toMap().value(QStringLiteral("rows")).toList();
-    for (const QVariant& row : rows) {
-      const QVariantMap map = row.toMap();
-      if (map.value(QStringLiteral("label")).toString() == label) {
-        return map.value(QStringLiteral("value")).toString();
-      }
+QString value(const QList<InfoSection>& sections, const QString& label) {
+  for (const InfoSection& section : sections) {
+    for (const InfoRow& row : section.rows) {
+      if (row.label == label) return row.value;
     }
   }
   return {};
@@ -79,7 +70,7 @@ class TestImageInfo : public QObject {
     image.fill(Qt::darkGray);
     QVERIFY(image.save(path, "PNG"));
 
-    const QVariantList sections =
+    const QList<InfoSection> sections =
         imageSections(QUrl::fromLocalFile(path), false, dir.path());
     QCOMPARE(titles(sections),
              QStringList({QStringLiteral("File"), QStringLiteral("Picture")}));
@@ -105,7 +96,7 @@ class TestImageInfo : public QObject {
     QVERIFY(file.write(turnedJpeg(640, 480)) > 0);
     file.close();
 
-    const QVariantList sections =
+    const QList<InfoSection> sections =
         imageSections(QUrl::fromLocalFile(path), true, QString());
     QCOMPARE(value(sections, QStringLiteral("Format")), QStringLiteral("JPEG"));
     QCOMPARE(value(sections, QStringLiteral("Orientation")),

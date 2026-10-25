@@ -175,9 +175,12 @@ class TileLayout : public QAbstractListModel {
 // One row of a TileLayout, as a model of its items: the source's roles for
 // them, plus tileWidth, tileHeight (0 in a line or a header), sourceRow and
 // showDuration (wide enough for the duration chip). Forwards the source's
-// changes to those items.
+// changes to those items. Named in QML (not made there) so the rows'
+// delegates can type it.
 class TileRow : public QAbstractListModel {
   Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE("A TileLayout makes its rows.")
 
  public:
   enum Role {

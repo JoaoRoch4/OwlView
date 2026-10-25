@@ -12,7 +12,6 @@
 #include <QStandardPaths>
 #include <QStringList>
 #include <QTimeZone>
-#include <QVariantMap>
 #include <algorithm>
 #include <optional>
 #include <utility>
@@ -297,30 +296,25 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
   pool_.setMaxThreadCount(2);  // The folder on show, and one opened in it.
 
   storage_ = storagePath();
-  QVariantList places{QVariantMap{{"name", tr("Storage")},
-                                  {"url", QUrl::fromLocalFile(storage_)}}};
+  places_ = {{tr("Storage"), QUrl::fromLocalFile(storage_)}};
   // In the design's order (README §8).
   for (const char* name : {"Movies", "Download", "Pictures", "Music", "DCIM"}) {
     const QString path = storage_ + QLatin1Char('/') + QLatin1String(name);
     if (QFileInfo(path).isDir()) {
-      places.append(QVariantMap{{"name", QLatin1String(name)},
-                                {"url", QUrl::fromLocalFile(path)}});
+      places_.append({QLatin1String(name), QUrl::fromLocalFile(path)});
     }
   }
 #ifdef Q_OS_ANDROID
   if (hasTermux()) {
-    places.append(QVariantMap{
-        {"name", QStringLiteral("Termux")}, {"url", QUrl()}, {"termux", true}});
+    places_.append({QStringLiteral("Termux"), QUrl(), true});
   }
 #else
   // The Termux:X11 build runs in Termux: its home is a folder like any.
   if (QDir::homePath() == QLatin1String(kTermuxHome)) {
-    places.append(QVariantMap{{"name", QStringLiteral("Termux")},
-                              {"url", QUrl::fromLocalFile(kTermuxHome)},
-                              {"termux", true}});
+    places_.append(
+        {QStringLiteral("Termux"), QUrl::fromLocalFile(kTermuxHome), true});
   }
 #endif
-  places_ = places;
 
   sort_ = SortKey(std::clamp(settings_.value("sort", ByName).toInt(),
                              static_cast<int>(ByName),
@@ -459,16 +453,15 @@ int FileBrowser::place() const {
   qsizetype longest = -1;
   const TreeDocument at = treeDocumentOf(folder_);
   for (int index = 0; index < places_.size(); ++index) {
-    const QVariantMap place = places_.at(index).toMap();
+    const BrowserPlace& place = places_.at(index);
     if (at.valid()) {
-      if (place.value("termux").toBool() &&
-          at.authority == QLatin1String(kTermuxAuthority)) {
+      if (place.termux && at.authority == QLatin1String(kTermuxAuthority)) {
         return index;
       }
       continue;
     }
     // The innermost place holding the folder: Movies, not Storage.
-    const QString path = place.value("url").toUrl().toLocalFile();
+    const QString path = place.url.toLocalFile();
     if (!path.isEmpty() && isUnder(folder_.toLocalFile(), path) &&
         path.size() > longest) {
       best = index;
@@ -510,9 +503,9 @@ void FileBrowser::openFolderUrl(const QUrl& folder) {
 
 void FileBrowser::openPlace(int index) {
   if (index < 0 || index >= places_.size()) return;
-  const QVariantMap place = places_.at(index).toMap();
+  const BrowserPlace& place = places_.at(index);
 #ifdef Q_OS_ANDROID
-  if (place.value("termux").toBool()) {
+  if (place.termux) {
     const QUrl tree = termuxTree();
     if (!tree.isEmpty()) {
       openFolderUrl(tree);
@@ -523,7 +516,7 @@ void FileBrowser::openPlace(int index) {
     return;
   }
 #endif
-  openFolderUrl(place.value("url").toUrl());
+  openFolderUrl(place.url);
 }
 
 void FileBrowser::goUp() {

@@ -49,6 +49,7 @@ qt_add_executable(MediaPlayerApp
     src/framegrabber.cpp
     src/haptics.h
     src/haptics.cpp
+    src/keyboard.h
     src/imagefetch.h
     src/imagefetch.cpp
     src/jnicall.h
@@ -68,6 +69,7 @@ qt_add_executable(MediaPlayerApp
     src/preferences.cpp
     src/imageinfo.h
     src/imageinfo.cpp
+    src/inforows.h
     src/foldermedia.h
     src/foldermedia.cpp
     src/mediainfo.h
