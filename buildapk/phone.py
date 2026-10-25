@@ -118,7 +118,7 @@ def adb_serial(port: str | None, prompt: bool = True) -> str | None:
             serial = connect(typed.strip())
             if serial:
                 return serial
-    print("(no adb: wireless debugging is off or unreachable)")
+    warn_no_adb("can't install or follow the app's log through it")
     return None
 
 
@@ -215,6 +215,33 @@ def notify_no_access(what: str) -> None:
         timeout=30)
 
 
+_adb_warned: list[bool] = [False]  # Once per run.
+
+
+def warn_no_adb(what: str) -> None:
+    """The user is told whenever adb is down, even when rish goes on in its
+    place (their request, 2026-10-25, after a build went on through rish
+    unannounced): a line here, so also in the run's log, and a notification
+    on the phone whose tap opens Developer options. A notification unlike the
+    others (the user asked): an id of its own, so no other replaces it, a
+    sound, three buzzes and a red light. Once per run."""
+    if _adb_warned[0]:
+        return
+    _adb_warned[0] = True
+    print(f"\n(adb is down: {what}. Wireless debugging off, or its port "
+          "changed? `native --adb` connects again)", flush=True)
+    capture(termux(
+        "termux-notification", "--id", "buildapk-adb", "--priority", "max",
+        "--sound", "--vibrate", "300,150,300,150,300",
+        "--led-color", "ff0000",
+        "--title", "⚠ buildApk: o adb caiu",
+        "--content", "A depuração sem fio não responde. Toque para abrir as "
+        "Opções do desenvolvedor; depois `native --adb` conecta de novo.",
+        "--action",
+        "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS"),
+        timeout=30)
+
+
 def phone_shell() -> Callable[[str], str] | None:
     """A way to run shell commands on the phone as the shell user: adb when
     connected, else rish; None with neither."""
@@ -222,6 +249,7 @@ def phone_shell() -> Callable[[str], str] | None:
     if serial:
         return lambda command: capture(adb(serial, "shell", command),
                                        timeout=120)[1]
+    warn_no_adb("the boost goes on through rish (Shizuku), if it answers")
     if rish_works():
         return lambda command: capture(["rish", "-c", command],
                                        timeout=120)[1]

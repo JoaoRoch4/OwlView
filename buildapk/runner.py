@@ -60,6 +60,24 @@ def install_and_open(args: argparse.Namespace, target: Target) -> None:
             follow_log(serial)
 
 
+def detach_from_terminal() -> None:
+    """The worker off the terminal of `native`'s tmux pane: its stdin,
+    stdout and stderr to /dev/null (it writes to the run's log alone) and a
+    session of its own. In a process group of its own on that terminal it
+    was a background job of it, and the first child that touched it (rish,
+    2026-10-25) was stopped for good by SIGTTIN; the run stood still for 24
+    minutes. Still its own process group: a SIGTERM to it stops ninja and the
+    compilers too."""
+    devnull = os.open(os.devnull, os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(devnull, fd)
+    os.close(devnull)
+    try:
+        os.setsid()
+    except OSError:  # Already a group leader: off the terminal's stdio anyway.
+        os.setpgrp()
+
+
 def interrupted(_signum: int, _frame: object) -> None:
     """A SIGTERM to the worker: out through the steps' cleanup (unboost)."""
     raise KeyboardInterrupt
@@ -99,8 +117,9 @@ def launch(args: argparse.Namespace, target: Target) -> int:
                "--run-log", str(run_log)),
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL, start_new_session=True)
+    # From a native shell: `native kill -- -<group>` didn't reach the group.
     stop_hint = (f"stop it: {'native ' if not running_natively() else ''}"
-                 f"kill -TERM -- -$(cat {run_log.with_suffix('.pid')})")
+                 f"sh -c 'kill -TERM -- -$(cat {run_log.with_suffix('.pid')})'")
     if args.background:
         print(f"running in the background: ./buildApk.py -T follows it; "
               f"{stop_hint}")
@@ -190,7 +209,7 @@ def main(root: Path) -> int:
         return launch(args, target)
     # The worker: its own process group, so stopping it stops ninja and the
     # compilers too, and a SIGTERM still undoes the boost on the way out.
-    os.setpgrp()
+    detach_from_terminal()
     signal.signal(signal.SIGTERM, interrupted)
     # A job started by `native` has the container's PATH, which natively
     # misses Termux's own folders.
