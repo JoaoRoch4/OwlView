@@ -516,30 +516,43 @@ void ThumbService::tell(const QUrl& source) {
 }
 
 StateFile::Serializer ThumbService::snapshotFacts() {
-  SavedFacts state;
+  // Under the lock only copies, which Qt shares (a reference count each);
+  // the picking and the strings come after, so the decoding thread waits no
+  // more on up to kMaxFacts sorts and conversions (2026-10-25,
+  // docs/otimizacoes-2026-10-25.md, item 5). Its next write then detaches
+  // the hash it writes to, once per snapshot.
+  QHash<QString, Facts> facts;
+  QHash<QString, QString> remote;
+  QHash<QString, qint64> used;
   {
     const QMutexLocker lock(&mutex_);
-    QList<QString> keys = used_.keys();
-    for (auto it = facts_.cbegin(); it != facts_.cend(); ++it) {
-      if (!used_.contains(it.key())) keys.append(it.key());
+    facts = facts_;
+    remote = remote_;
+    used = used_;
+  }
+  QList<QString> keys = used.keys();
+  for (auto it = facts.cbegin(); it != facts.cend(); ++it) {
+    if (!used.contains(it.key())) keys.append(it.key());
+  }
+  if (keys.size() > kMaxFacts) {
+    // The most recently wanted ones; their order doesn't matter (the file is
+    // by key), so no full sort.
+    std::nth_element(keys.begin(), keys.begin() + kMaxFacts, keys.end(),
+                     [&used](const QString& a, const QString& b) {
+                       return used.value(a) > used.value(b);
+                     });
+    keys.resize(kMaxFacts);
+  }
+  SavedFacts state;
+  for (const QString& key : std::as_const(keys)) {
+    const Facts fact = facts.value(key);
+    SavedFact saved{fact.aspect, fact.duration_ms, fact.no_picture,
+                    fact.tried,  used.value(key),  std::nullopt,
+                    fact.width,  fact.height,      fact.fps};
+    if (const auto image = remote.constFind(key); image != remote.cend()) {
+      saved.image = image->toStdString();
     }
-    if (keys.size() > kMaxFacts) {
-      std::sort(keys.begin(), keys.end(),
-                [this](const QString& a, const QString& b) {
-                  return used_.value(a) > used_.value(b);
-                });
-      keys.resize(kMaxFacts);
-    }
-    for (const QString& key : std::as_const(keys)) {
-      const Facts facts = facts_.value(key);
-      SavedFact saved{facts.aspect, facts.duration_ms, facts.no_picture,
-                      facts.tried,  used_.value(key),  std::nullopt,
-                      facts.width,  facts.height,      facts.fps};
-      if (const auto image = remote_.constFind(key); image != remote_.cend()) {
-        saved.image = image->toStdString();
-      }
-      state.emplace(key.toStdString(), std::move(saved));
-    }
+    state.emplace(key.toStdString(), std::move(saved));
   }
   return StateFile::Serializer([state = std::move(state)] {
     return QByteArray::fromStdString(rfl::json::write(state));
