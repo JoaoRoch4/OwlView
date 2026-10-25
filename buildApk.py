@@ -26,15 +26,25 @@ Steps, each timed:
   configure  cmake --preset <preset>, only when there is no CMake cache yet or
              CMakePresets.json changed since (ninja reruns CMake by itself when
              a CMakeLists.txt, vcpkg.json or vcpkg-configuration.json changes);
+  java       for the APK: the JDK (java -version, JAVA_HOME), the Gradle
+             wrapper's version, the Maven repositories and libraries of
+             android/build.gradle, and Gradle's settings as they apply
+             (~/.gradle/gradle.properties wins over the project's);
   build      cmake --build --preset <preset>: C++, QML and, for the APK,
              androiddeployqt and Gradle (target apk). Retried once when ld.lld
-             dies with Android's random "Pointer tag ... was truncated" abort;
-  lint       lint.py on that build dir: qmllint (untyped QML fails too),
-             clangd --check, clang-tidy and clang-check --analyze on every
-             file (those that changed: the rest keep their result); a finding
-             stops the run, nothing is installed. --no-check skips it; --ast,
-             --ir, --asm and --doc also write each source's AST as text, LLVM
-             IR, assembly, or the API by Doxygen (see lint.py);
+             dies with Android's random "Pointer tag ... was truncated" abort.
+             When Gradle fails, the end of its daemon's log too (the JVM's own
+             errors land there);
+  maven      with --verbose: the Maven libraries as Gradle resolved them,
+             versions and what pulled each in, into logs/maven-<preset>.txt;
+  lint       the checks, in this script (lint.py and cmake/checks.py until
+             2026-10-25): qmllint (untyped QML fails too), clangd --check,
+             clang-tidy and clang-check --analyze on every file (those that
+             changed: the rest keep their result); a finding stops the run,
+             nothing is installed. --no-check skips it; --ast, --ir, --asm
+             and --doc also write each source's AST as text, LLVM IR,
+             assembly, or the API by Doxygen. --check-only runs this step
+             alone, on the build dir as it is, and --only narrows it;
   sign       apksigner with the release key (Termux's
              ~/.android/release.keystore, its password in release.pass);
   install    adb install -r, to the phone over wireless debugging, connecting
@@ -58,28 +68,39 @@ arguments as they are.
 With --cloud the phone doesn't build: GitHub Actions does
 (.github/workflows/build-apk.yml, preset android-ci), and this script, in the
 container where gh is, waits for the run of GitHub's main, downloads its
-unsigned APK into build-cloud/, then signs it on the phone with the phone's own
+unsigned APK into build-cloud/, then signs it on the phone with the release
 key, installs and opens it.
 
-Usage: ./buildApk.py [--termux] [--max-optimization] [--clean] [--no-install]
-                     [--no-run] [--log] [--no-boost] [--unfreeze] [--force]
-                     [--cloud] [--port PORT] [--no-check] [--ast] [--ir]
-                     [--asm] [--doc]
+Every run's whole output also goes to logs/buildApk-<preset>-<date>.log (the
+newest 20 are kept). --verbose puts Gradle at info (each Maven download is
+logged), with every deprecation and whole stack traces.
+
+Usage: ./buildApk.py [-txcnrlbufpgNasidkve] [-P PORT] [-j N] [-o TEXT]...
+Every option has a letter, and the letters combine (-bxl); ./buildApk.py
+--usage lists them with examples.
 """
 
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
+import hashlib
+import io
 import json
 import os
+import re
+import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
+import threading
 import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TextIO
 
 # Parallel compile jobs: one per this much free memory, within these bounds
 # (see build_jobs()).
@@ -215,10 +236,11 @@ def step(name: str) -> Generator[None, None, None]:
 
 
 def stream(args: list[str],
-           show: Callable[[str], bool] = lambda _: True) -> tuple[int, list[str]]:
+           show: Callable[[str], bool] = lambda _: True,
+           cwd: Path | None = None) -> tuple[int, list[str]]:
     """Runs args, printing the lines `show` accepts; returns code and output."""
     lines: list[str] = []
-    with subprocess.Popen(args, stdout=subprocess.PIPE,
+    with subprocess.Popen(args, cwd=cwd, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True,
                           errors="replace") as proc:
         assert proc.stdout is not None
@@ -407,10 +429,10 @@ def build_jobs() -> int:
     return max(MIN_JOBS, min(MAX_JOBS, available_mb() // JOB_MEMORY_MB))
 
 
-def build(target: Target) -> None:
+def build(target: Target, jobs: int | None = None) -> None:
     """C++ and QML, and for the APK androiddeployqt and Gradle, up to the
-    unsigned APK."""
-    jobs = build_jobs()
+    unsigned APK; `jobs` compile jobs (--jobs), else as memory allows."""
+    jobs = jobs or build_jobs()
     print(f"\n({jobs} compile jobs, {available_mb()} MB free)")
     command = native("cmake", "--build", "--preset", target.preset,
                      "-j", str(jobs))
@@ -419,28 +441,480 @@ def build(target: Target) -> None:
         if code != 0 and any("Pointer tag" in line for line in lines):
             print("\nld.lld hit Android's random 'Pointer tag' abort; "
                   "building again", flush=True)
-            code, _ = stream(command)
+            code, lines = stream(command)
         if code != 0:
+            if uses_gradle(target) and any("gradle" in line.lower()
+                                           for line in lines[-200:]):
+                gradle_daemon_tail()
             raise Failure("the build failed (see the output above)")
 
 
-def lint(args: argparse.Namespace, target: Target) -> None:
-    """lint.py on the build just made (the user's rule, 2026-10-25: every
-    build checks it all): qmllint, clangd, clang-tidy, clang-check; a
-    finding stops the run before anything is installed. --ast, --ir, --asm
-    and --doc go along."""
-    outputs = [f"--{name}" for name in ("ast", "ir", "asm", "doc")
-               if getattr(args, name)]
-    if args.no_check and not outputs:
+# The Java side of the APK's build (2026-10-25, the user's request: more logs,
+# Gradle and Maven above all). androiddeployqt runs gradlew with nothing but
+# assembleRelease (--info only when it runs --verbose itself), so Gradle's
+# settings go in through GRADLE_OPTS as -D properties, which need no
+# reconfigure.
+GRADLE_HOME = Path(f"{TERMUX_HOME}/.gradle")
+# A Maven coordinate in android/build.gradle: classpath, implementation, api,
+# platform(...).
+MAVEN_LINE = re.compile(r"""^\s*(classpath|implementation|api)\s*\(?\s*"""
+                        r"""(?:platform\()?['"]([^'"\s]+:[^'"\s]+)['"]""", re.M)
+REPOSITORY = re.compile(r"^\s*(google\(\)|mavenCentral\(\)|maven\s*\{[^}]*\})",
+                        re.M)
+# Gradle's settings worth seeing, as they apply: ~/.gradle/gradle.properties
+# wins over the project's (androiddeployqt's copy of Qt's template).
+GRADLE_KEYS = ("org.gradle.jvmargs", "org.gradle.workers.max",
+               "org.gradle.parallel", "org.gradle.caching",
+               "org.gradle.configuration-cache", "org.gradle.daemon.idletimeout",
+               "kotlin.compiler.execution.strategy",
+               "android.aapt2FromMavenOverride")
+# --verbose: Gradle at info (each Maven download is logged then), every
+# deprecation, and whole stack traces.
+VERBOSE_GRADLE = ("-Dorg.gradle.logging.level=info",
+                  "-Dorg.gradle.warning.mode=all",
+                  "-Dorg.gradle.logging.stacktrace=all")
+LOGS = Path("logs")  # One file per run (gitignored), the newest RUN_LOGS kept.
+RUN_LOGS = 20
+
+
+def uses_gradle(target: Target) -> bool:
+    return "Gradle" in target.parts
+
+
+def gradle_properties(path: Path) -> dict[str, str]:
+    """A .properties file's key=value lines; {} when there is none."""
+    try:
+        text = path.read_text(errors="replace")
+    except OSError:
+        return {}
+    pairs: dict[str, str] = {}
+    for line in text.splitlines():
+        line = line.strip()
+        if line and not line.startswith(("#", "!")) and "=" in line:
+            key, value = line.split("=", 1)
+            pairs[key.strip()] = value.strip()
+    return pairs
+
+
+def java_report(target: Target, verbose: bool) -> None:
+    """What the Java side builds with: the JDK, Gradle, the Maven
+    repositories and libraries, and Gradle's settings as they apply."""
+    with step("java"):
+        java_home = os.environ.get("JAVA_HOME", "")
+        java = str(Path(java_home, "bin/java")) if java_home else "java"
+        print(f"JAVA_HOME={java_home or '(unset: the default java)'}")
+        _, out = capture([java, "-version"], timeout=60)
+        for line in out.strip().splitlines():
+            print(f"  {line}")
+        wrapper = gradle_properties(
+            Path("android/gradle/wrapper/gradle-wrapper.properties"))
+        url = wrapper.get("distributionUrl", "").replace("\\:", ":")
+        print(f"gradle: {url.rsplit('/', 1)[-1] or '(no wrapper)'}")
+        gradle_file = Path("android/build.gradle").read_text(errors="replace")
+        repositories = sorted(set(REPOSITORY.findall(gradle_file)))
+        print(f"maven repositories: {', '.join(repositories) or '(none)'}")
+        for kind, coordinate in MAVEN_LINE.findall(gradle_file):
+            print(f"  {kind:<14} {coordinate}")
+        project = gradle_properties(target.build_dir /
+                                    "android-build/gradle.properties")
+        user = gradle_properties(GRADLE_HOME / "gradle.properties")
+        print("gradle settings (~/.gradle wins over the project's):")
+        for key in GRADLE_KEYS:
+            if key in user:
+                print(f"  {key}={user[key]}  (~/.gradle)")
+            elif key in project:
+                print(f"  {key}={project[key]}  (project)")
+        if verbose:
+            print(f"GRADLE_OPTS={os.environ.get('GRADLE_OPTS', '')}")
+
+
+def gradle_daemon_tail(lines: int = 40) -> None:
+    """The end of the newest Gradle daemon log: the JVM's own errors (out of
+    memory, a crash) land there, not in the build's output."""
+    logs = sorted(GRADLE_HOME.glob("daemon/*/daemon-*.out.log"),
+                  key=lambda path: path.stat().st_mtime)
+    if not logs:
         return
-    command = native(sys.executable if running_natively() else "python3",
-                     "lint.py", "--build", str(target.build_dir), *outputs)
-    if args.no_check:
-        command.append("--no-check")
-    with step("lint" if not args.no_check else "lint (outputs only)"):
-        if stream(command)[0] != 0:
-            raise Failure("lint found something (above): fix it, or "
-                          "--no-check to go on without the checks")
+    print(f"\n==> {logs[-1]} (its last {lines} lines)")
+    text = logs[-1].read_text(errors="replace").splitlines()
+    for line in text[-lines:]:
+        print(f"  {line}")
+
+
+def maven_tree(target: Target) -> None:
+    """--verbose: the Maven libraries as Gradle resolved them, every
+    version and what pulled it in, into logs/; the direct ones shown."""
+    out = LOGS / f"maven-{target.preset}.txt"
+    with step("maven (resolved libraries)"):
+        code, lines = stream(
+            ["./gradlew", "-q", "--no-configuration-cache", "dependencies",
+             "--configuration", "releaseRuntimeClasspath"],
+            show=lambda line: line.startswith(("+--- ", "\\--- ")),
+            cwd=target.build_dir / "android-build")
+        LOGS.mkdir(exist_ok=True)
+        out.write_text("".join(lines))
+        print(f"the whole tree: {out}")
+        if code != 0:
+            raise Failure("gradlew dependencies failed (see above)")
+
+
+class Tee(io.TextIOBase):
+    """A text stream that also goes to a log file."""
+
+    def __init__(self, stream_: TextIO, log: TextIO) -> None:
+        super().__init__()
+        self._stream = stream_
+        self._log = log
+
+    def write(self, s: str) -> int:
+        self._log.write(s)
+        return self._stream.write(s)
+
+    def flush(self) -> None:
+        self._log.flush()
+        self._stream.flush()
+
+    def isatty(self) -> bool:
+        return self._stream.isatty()
+
+
+def log_this_run(target: Target) -> Path:
+    """Everything this run prints, also into logs/; old ones go."""
+    LOGS.mkdir(exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    path = LOGS / f"buildApk-{target.preset}-{stamp}.log"
+    log = path.open("w", encoding="utf-8", errors="replace")
+    sys.stdout = Tee(sys.stdout, log)
+    sys.stderr = Tee(sys.stderr, log)
+    runs = sorted(LOGS.glob("buildApk-*.log"), key=lambda p: p.stat().st_mtime)
+    for old in runs[:-RUN_LOGS]:
+        old.unlink(missing_ok=True)
+    return path
+
+
+# The checks of every build (the user's rule, 2026-10-25), and the readable
+# outputs they can write. lint.py and cmake/checks.py until 2026-10-25, now
+# here: they run in this process, already native.
+#
+# From <build>/compile_commands.json (a native build's, with its PCH), over
+# the project's own files (src/; vendored and generated code stay out):
+# clangd --check on every source and header (clangd infers a header's flags
+# from a source; .clang-tidy's findings included), clang-tidy and
+# clang-check --analyze on every source. Into <build>/lint/, when asked:
+# --ast (clang-check -ast-dump as text: with the build's PCH it holds the
+# file's own declarations, not the headers the PCH parsed, so it stays
+# readable), --ir (-S -emit-llvm) and --asm (-S -fno-lto: with ThinLTO on, -S
+# alone gives IR). Each result is kept in <build>/lint/state.json under a key
+# of the command and the dates of the file, the project headers it includes
+# (followed through theirs), .clang-tidy, .clangd and the database: what
+# didn't change isn't run again, and the result is the same, only sooner.
+
+CHECK_JOBS = 3  # Files at once by default: each clangd takes hundreds of MB.
+SOURCES = (".c", ".cc", ".cpp", ".cxx")
+HEADERS = (".h", ".hh", ".hpp")
+LAUNCHERS = {"ccache", "sccache"}
+# Flags that take the next argument and only matter to the object file.
+WITH_VALUE = {"-o", "-MT", "-MF", "-MQ"}
+ALONE = {"-c", "-MD", "-MMD"}
+INCLUDE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
+# clangd --check: "E[12:34:56.789] [unused-includes] Line 23: …", and
+# IncludeCleaner's "Failed to get an entry".
+CLANGD_FINDING = re.compile(r"^E\[[^\]]*\] (\[[^\]]+\] Line \d+:.*|.*Failed to "
+                            r"get an entry.*)$", re.M)
+# clang-tidy and the analyzer: "path:line:col: warning: … [check]".
+COMPILER_FINDING = re.compile(r"^(\S+?:\d+:\d+: (?:warning|error): .*)$", re.M)
+OUTPUTS = {"ast": ".txt", "ir": ".ll", "asm": ".s"}
+
+
+@dataclass(frozen=True)
+class Job:
+    """One check or output for one file."""
+
+    kind: str  # clangd, clang-tidy, clang-check, ast, ir or asm.
+    path: str
+    command: list[str]
+    cwd: str | None  # None: a scratch dir (the analyzer leaves files).
+    output: str | None  # The file its stdout goes to (ast, ir, asm).
+
+
+class Sources:
+    """The project's own sources in a build's compile database."""
+
+    def __init__(self, build_dir: Path) -> None:
+        self.build_dir = str(build_dir.resolve())
+        self.source_dir = str(Path.cwd())
+        self.src = os.path.join(self.source_dir, "src") + os.sep
+        self.database = os.path.join(self.build_dir, "compile_commands.json")
+        with open(self.database, encoding="utf-8") as f:
+            entries: list[dict[str, str]] = json.load(f)
+        self.entries: dict[str, dict[str, str]] = {}
+        for entry in entries:
+            path = os.path.normpath(os.path.join(entry["directory"],
+                                                 entry["file"]))
+            if path.startswith(self.src) and path.endswith(SOURCES):
+                self.entries[path] = entry
+        self.headers = sorted(
+            os.path.join(root, name)
+            for root, _, names in os.walk(self.src)
+            for name in names if name.endswith(HEADERS))
+        self.configs = [os.path.join(self.source_dir, name)
+                        for name in (".clang-tidy", ".clangd")] + [self.database]
+        self._includes: dict[str, list[str]] = {}
+
+    def rel(self, path: str) -> str:
+        return os.path.relpath(path, self.source_dir)
+
+    def includes(self, path: str, seen: set[str] | None = None) -> set[str]:
+        """The project headers path includes, followed through theirs."""
+        seen = set() if seen is None else seen
+        if path not in self._includes:
+            try:
+                text = Path(path).read_text(errors="replace")
+            except OSError:
+                text = ""
+            found: list[str] = []
+            for name in INCLUDE.findall(text):
+                for base in (os.path.dirname(path), self.src):
+                    candidate = os.path.normpath(os.path.join(base, name))
+                    if os.path.exists(candidate):
+                        found.append(candidate)
+                        break
+            self._includes[path] = found
+        for header in self._includes[path]:
+            if header not in seen:
+                seen.add(header)
+                self.includes(header, seen)
+        return seen
+
+    def key(self, job: Job) -> str:
+        """What a result depends on, as one hash."""
+        inputs = [job.path, *sorted(self.includes(job.path)), *self.configs]
+        digest = hashlib.sha1(json.dumps(job.command).encode())
+        for item in inputs:
+            try:
+                digest.update(f"{item}:{os.path.getmtime(item)}".encode())
+            except OSError:
+                digest.update(f"{item}:-".encode())
+        return digest.hexdigest()
+
+    def jobs(self, check: bool, outputs: list[str]) -> list[Job]:
+        """Every check (when `check`) and output asked, file by file."""
+        lint_dir = os.path.join(self.build_dir, "lint")
+        work: list[Job] = []
+        for path in sorted(self.entries):
+            entry = self.entries[path]
+            directory = entry["directory"]
+            if check:
+                work += [
+                    Job("clangd", path,
+                        ["clangd", f"--check={path}", "--check-locations=false",
+                         f"--compile-commands-dir={self.build_dir}"],
+                        directory, None),
+                    Job("clang-tidy", path,
+                        ["clang-tidy", "--quiet", "-p", self.build_dir, path],
+                        directory, None),
+                    # The analyzer's report as text: no .plist files.
+                    Job("clang-check", path,
+                        ["clang-check", "--analyze", "-p", self.build_dir,
+                         "--extra-arg=-Xclang",
+                         "--extra-arg=-analyzer-output=text", path],
+                        None, None),
+                ]
+            compile_args = without_output(object_command(entry))
+            commands = {
+                "ast": ["clang-check", "--ast-dump", "-p", self.build_dir,
+                        "--extra-arg=-fno-color-diagnostics", path],
+                "ir": [*compile_args, "-S", "-emit-llvm", "-o", "-"],
+                "asm": [*compile_args, "-S", "-fno-lto", "-o", "-"],
+            }
+            for kind in outputs:
+                out = os.path.join(lint_dir, kind,
+                                   self.rel(path) + OUTPUTS[kind])
+                work.append(Job(kind, path, commands[kind], directory, out))
+        if check:
+            work += [Job("clangd", path,
+                         ["clangd", f"--check={path}", "--check-locations=false",
+                          f"--compile-commands-dir={self.build_dir}"],
+                         self.source_dir, None)
+                     for path in self.headers]
+        return work
+
+    def findings(self, kind: str, code: int, printed: str) -> list[str]:
+        """What a job found, as lines; [] when it found nothing."""
+        if kind == "clangd":
+            found = [m.group(1) for m in CLANGD_FINDING.finditer(printed)]
+        elif kind in ("clang-tidy", "clang-check"):
+            # Only the project's own files: Qt's headers are not ours to fix.
+            found = [line for line in COMPILER_FINDING.findall(printed)
+                     if os.path.abspath(line.split(":", 1)[0]).startswith(
+                         self.src) or not line.startswith("/")]
+        else:  # ast, ir, asm: an output, made or not.
+            return [] if code == 0 else [f"{kind} failed:\n{printed.strip()}"]
+        if code != 0 and not found:
+            found = [f"{kind} exited with {code}"]
+        return found
+
+
+def object_command(entry: dict[str, str]) -> list[str]:
+    """The entry's command as a list, without a launcher (ccache)."""
+    args = (entry["arguments"] if "arguments" in entry
+            else shlex.split(entry["command"]))
+    if os.path.basename(args[0]) in LAUNCHERS:
+        args = args[1:]
+    return list(args)
+
+
+def without_output(args: list[str]) -> list[str]:
+    """The command less -c, -o <object> and the dependency file flags."""
+    kept: list[str] = []
+    skip = False
+    for arg in args:
+        if skip:
+            skip = False
+        elif arg in WITH_VALUE:
+            skip = True
+        elif arg not in ALONE:
+            kept.append(arg)
+    return kept
+
+
+def run_job(job: Job, scratch: str) -> tuple[int, str]:
+    """Runs a job; returns its exit code and what it printed (its stderr
+    alone when its stdout went to the output file)."""
+    if job.output is None:
+        done = subprocess.run(job.command, cwd=job.cwd or scratch,
+                              capture_output=True, text=True,
+                              errors="replace", check=False)
+        return done.returncode, done.stdout + done.stderr
+    os.makedirs(os.path.dirname(job.output), exist_ok=True)
+    part = job.output + ".part"
+    with open(part, "w", encoding="utf-8") as out:
+        done = subprocess.run(job.command, cwd=job.cwd or scratch, stdout=out,
+                              stderr=subprocess.PIPE, text=True,
+                              errors="replace", check=False)
+    if done.returncode == 0:
+        os.replace(part, job.output)
+    else:
+        os.remove(part)
+    return done.returncode, done.stderr
+
+
+def cpp_checks(build_dir: Path, check: bool, outputs: list[str], jobs: int,
+               only: list[str], only_checks: bool) -> int:
+    """The C++ checks and outputs; returns how many findings there were.
+    `only` (parts of a path) narrows the outputs, and the checks too when
+    `only_checks` (--check-only: nothing is installed after it)."""
+    sources = Sources(build_dir)
+    if not sources.entries:
+        raise Failure(f"no source of {sources.src} in {sources.database}")
+    state_path = Path(sources.build_dir, "lint", "state.json")
+    try:
+        state: dict[str, dict[str, object]] = json.loads(state_path.read_text())
+    except (OSError, ValueError):
+        state = {}
+
+    def wanted(job: Job) -> bool:
+        narrowed = job.output is not None or only_checks
+        return not (only and narrowed) or any(text in job.path for text in only)
+
+    work = [job for job in sources.jobs(check, outputs) if wanted(job)]
+    results: dict[str, list[str]] = {}
+    todo: list[tuple[str, Job, str]] = []
+    for job in work:
+        name = f"{job.kind}:{sources.rel(job.path)}"
+        key = sources.key(job)
+        kept = state.get(name)
+        if (kept and kept.get("key") == key and
+                (job.output is None or os.path.exists(job.output))):
+            found = kept.get("found")
+            results[name] = [str(line) for line in found] if isinstance(
+                found, list) else []
+        else:
+            todo.append((name, job, key))
+    print(f"checks: {len(todo)} to do, {len(work) - len(todo)} unchanged",
+          flush=True)
+
+    lock = threading.Lock()
+
+    def one(item: tuple[str, Job, str]) -> tuple[str, list[str]]:
+        name, job, key = item
+        with tempfile.TemporaryDirectory() as scratch:
+            code, printed = run_job(job, scratch)
+        found = sources.findings(job.kind, code, printed)
+        with lock:
+            state[name] = {"key": key, "found": found}
+        return name, found
+
+    with concurrent.futures.ThreadPoolExecutor(jobs) as pool:
+        for n, (name, found) in enumerate(pool.map(one, todo), 1):
+            results[name] = found
+            mark = "ok" if not found else f"{len(found)} found"
+            print(f"[{n}/{len(todo)}] {name}: {mark}", flush=True)
+
+    state_path.parent.mkdir(parents=True, exist_ok=True)
+    part = state_path.with_name(state_path.name + ".part")
+    part.write_text(json.dumps(state, indent=1, sort_keys=True))
+    part.replace(state_path)
+
+    total: dict[str, int] = {}
+    for name in sorted(results):
+        if found := results[name]:
+            kind = name.split(":", 1)[0]
+            total[kind] = total.get(kind, 0) + len(found)
+            print(f"\n{name}:")
+            for line in found:
+                print(f"  {line}")
+    summary = ", ".join(f"{kind} {count}" for kind, count in sorted(total.items()))
+    print(f"\nchecks: {summary or 'nothing found'}")
+    for kind in outputs:
+        print(f"  {kind}: {Path(sources.build_dir, 'lint', kind, 'src')}")
+    return sum(total.values())
+
+
+def qml_wanted(args: argparse.Namespace) -> bool:
+    """qmllint runs unless --check-only --only names no .qml file."""
+    return not (args.check_only and args.only and
+                not any(".qml" in text for text in args.only))
+
+
+def lint(args: argparse.Namespace, target: Target) -> None:
+    """The checks on the build just made: qmllint (any warning fails, an
+    untyped binding too, but its "can be shadowed" notes), then the C++
+    ones; a finding stops the run before anything is installed. --ast,
+    --ir, --asm and --doc go along."""
+    check = not args.no_check
+    outputs = [kind for kind in OUTPUTS if getattr(args, kind)]
+    if not check and not outputs and not args.doc:
+        return
+    if not (target.build_dir / "compile_commands.json").exists():
+        raise Failure(f"no {target.build_dir}/compile_commands.json: build "
+                      "it first (without --check-only)")
+    failed: list[str] = []
+    # A project with QML has its lint settings at the root (.qmllint.ini).
+    if check and Path(".qmllint.ini").exists() and qml_wanted(args):
+        with step("qmllint"):
+            # The target fails on any warning (.qmllint.ini's MaxWarnings=0);
+            # -k 0 lints every module, and qmllint_check.py decides.
+            capture(["cmake", "--build", str(target.build_dir), "--target",
+                     "all_qmllint_json", "--", "-k", "0"], timeout=1800)
+            if stream([sys.executable, "cmake/qmllint_check.py",
+                       str(target.build_dir), "."])[0] != 0:
+                failed.append("qmllint")
+    if check or outputs:
+        with step("C++ checks" if check else "C++ outputs"):
+            if cpp_checks(target.build_dir, check, outputs,
+                          args.jobs or CHECK_JOBS, args.only, args.check_only):
+                failed.append("the C++ checks")
+    if args.doc:
+        with step("doc (Doxygen)"):
+            out = (target.build_dir / "doc").resolve()
+            out.mkdir(parents=True, exist_ok=True)
+            if stream(["env", f"DOC_OUT={out}", "doxygen", "Doxyfile"])[0]:
+                failed.append("Doxygen")
+            print(f"    {out}/html/index.html")
+    if failed:
+        raise Failure(f"{' and '.join(failed)} found something (above): fix "
+                      "it, or --no-check to go on without the checks")
 
 
 def open_on_x11(preview: bool = False) -> None:
@@ -878,93 +1352,153 @@ def install_and_open(args: argparse.Namespace, target: Target) -> None:
             follow_log(serial)
 
 
-def main() -> int:
-    """Runs the steps; returns the exit code."""
+USAGE = """\
+examples:
+  ./buildApk.py                     build, check, sign, install, open the APK
+  ./buildApk.py -x                  the same with ThinLTO and -O3 (build-max/)
+  ./buildApk.py -bxl                -x, no boost (-b), then follow the log (-l)
+  ./buildApk.py -xv                 -x with Gradle at info and the Maven tree
+  ./buildApk.py -xn                 build and sign only, no install
+  ./buildApk.py -xj2                two jobs at once, compile and checks
+  ./buildApk.py -N                  without the checks
+  ./buildApk.py -xad                also the ASTs as text and the API docs
+  ./buildApk.py -xk                 only the checks, on build-max/ as it is
+  ./buildApk.py -xka -o ytdlp       only src/ytdlp.cpp: its checks and AST
+  ./buildApk.py -tl                 for Termux:X11, then follow its log
+  ./buildApk.py -p                  live QML preview on Termux:X11
+  ./buildApk.py -g                  GitHub Actions builds; the phone signs
+  ./buildApk.py -u                  undo a boost a dead run left behind
+
+letters (combine the ones without a value; one with a value goes last, as
+-xj2, or alone, as -o ytdlp):
+  -t termux   -x max-optimization  -c clean      -n no-install  -r no-run
+  -l log      -b no-boost          -u unfreeze   -f force       -p preview
+  -g cloud    -P PORT              -N no-check   -a ast         -i ir
+  -s asm      -d doc               -j JOBS       -o TEXT        -k check-only
+  -v verbose  -e usage             -h help
+
+logs: every run, whole, in logs/buildApk-<preset>-<date>.log (the newest 20);
+-v adds logs/maven-<preset>.txt, the Maven libraries as Gradle resolved them.
+"""
+
+
+def make_parser() -> argparse.ArgumentParser:
+    """The command line: every option has a letter, and they combine."""
     parser = argparse.ArgumentParser(
         description="Build the APK from the sources, check it and update it "
         "on the phone, or with --termux build the app for Termux:X11.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""\
-steps: boost, clean, vcpkg, configure, build, lint, sign, install, open
-  lint runs lint.py on the build dir just made: qmllint (untyped QML fails
-  too), clangd --check, clang-tidy and clang-check --analyze on every file
-  (only what changed runs again). A finding stops the run before anything
-  is installed; --no-check skips it. --ast, --ir, --asm and --doc also
-  write each source's AST as text, LLVM IR and assembly in <build>/lint/,
-  and the C++ API by Doxygen in <build>/doc/html/.
+steps: boost, clean, vcpkg, configure, java, build, maven, lint, sign,
+install, open
+  java (the APK only): the JDK, Gradle, the Maven repositories and
+  libraries of android/build.gradle, and Gradle's settings as they apply.
+  maven (-v only): the libraries Gradle resolved, into logs/.
+  lint: qmllint (untyped QML fails too), clangd --check, clang-tidy and
+  clang-check --analyze on every file (only what changed runs again). A
+  finding stops the run before anything is installed; -N skips it. -a, -i,
+  -s and -d also write each source's AST as text, LLVM IR and assembly in
+  <build>/lint/, and the C++ API by Doxygen in <build>/doc/html/.
 
-examples:
-  ./buildApk.py                       build, check, sign, install, open
-  ./buildApk.py --max-optimization    the same with ThinLTO and -O3 (build-max/)
-  ./buildApk.py --no-check            without the checks
-  ./buildApk.py --ast --doc           also the ASTs and the API docs
-  ./buildApk.py --termux --log        for Termux:X11, then follow its log
-  ./buildApk.py --cloud               GitHub Actions builds; the phone signs
-  ./lint.py --help                    the checks alone""")
-    parser.add_argument("--termux", action="store_true",
-                        help="build for Termux:X11 (preset termux, in "
-                        "build-termux/) and open it there, instead of the APK")
-    parser.add_argument("--max-optimization", action="store_true",
-                        help="build with ThinLTO and -O3 (presets android-max "
-                        "and termux-max, in build-max/ and build-termux-max/)")
-    parser.add_argument("--clean", action="store_true",
-                        help="delete the build dir first, for a full rebuild")
-    parser.add_argument("--no-install", action="store_true",
-                        help="stop after signing the APK")
-    parser.add_argument("--no-run", action="store_true",
-                        help="don't open the app after installing (or, with "
-                        "--termux, after building)")
-    parser.add_argument("--log", action="store_true",
-                        help="follow the app's log after opening it")
-    parser.add_argument("--no-boost", action="store_true",
-                        help="don't freeze the other apps or switch the "
-                        "phone to high performance while building")
-    parser.add_argument("--unfreeze", action="store_true",
-                        help="only undo a boost a dead run left behind")
-    parser.add_argument("--force", action="store_true",
-                        help="build even when the phone is hot")
-    parser.add_argument("--preview", action="store_true",
-                        help="build for Termux:X11 with live QML preview "
-                        "(preset termux-preview) and open it under qmlpreview: "
-                        "a saved .qml reloads in the running app")
-    parser.add_argument("--cloud", action="store_true",
-                        help="let GitHub Actions build the APK of GitHub's "
-                        "main (.github/workflows/build-apk.yml), then sign it "
-                        "here with the phone's key and install it: no build "
-                        "on the phone")
-    parser.add_argument("--port",
-                        help="wireless debugging port, when Shizuku is down "
-                        "and mDNS finds nothing")
-    parser.add_argument("--no-check", action="store_true",
-                        help="skip lint.py's checks (qmllint, clangd, "
-                        "clang-tidy, clang-check) after the build")
-    parser.add_argument("--ast", action="store_true",
-                        help="also write each source's AST as text "
-                        "(<build>/lint/ast/, lint.py --ast)")
-    parser.add_argument("--ir", action="store_true",
-                        help="also write each source's LLVM IR "
-                        "(<build>/lint/ir/)")
-    parser.add_argument("--asm", action="store_true",
-                        help="also write each source's assembly "
-                        "(<build>/lint/asm/)")
-    parser.add_argument("--doc", action="store_true",
-                        help="also write the C++ API by Doxygen "
-                        "(<build>/doc/html/)")
+./buildApk.py --usage shows examples and every letter.""")
+    flag = parser.add_argument
+    flag("-t", "--termux", action="store_true",
+         help="build for Termux:X11 (preset termux, in build-termux/) and "
+         "open it there, instead of the APK")
+    flag("-x", "--max-optimization", action="store_true",
+         help="build with ThinLTO and -O3 (presets android-max and "
+         "termux-max, in build-max/ and build-termux-max/)")
+    flag("-c", "--clean", action="store_true",
+         help="delete the build dir first, for a full rebuild")
+    flag("-n", "--no-install", action="store_true",
+         help="stop after signing the APK")
+    flag("-r", "--no-run", action="store_true",
+         help="don't open the app after installing (or, with --termux, "
+         "after building)")
+    flag("-l", "--log", action="store_true",
+         help="follow the app's log after opening it")
+    flag("-b", "--no-boost", action="store_true",
+         help="don't freeze the other apps or switch the phone to high "
+         "performance while building")
+    flag("-u", "--unfreeze", action="store_true",
+         help="only undo a boost a dead run left behind")
+    flag("-f", "--force", action="store_true",
+         help="build even when the phone is hot")
+    flag("-p", "--preview", action="store_true",
+         help="build for Termux:X11 with live QML preview (preset "
+         "termux-preview) and open it under qmlpreview: a saved .qml reloads "
+         "in the running app")
+    flag("-g", "--cloud", action="store_true",
+         help="let GitHub Actions build the APK of GitHub's main "
+         "(.github/workflows/build-apk.yml), then sign it here with the "
+         "release key and install it: no build on the phone")
+    flag("-P", "--port",
+         help="wireless debugging port, when Shizuku is down and mDNS finds "
+         "nothing")
+    flag("-N", "--no-check", action="store_true",
+         help="skip the checks (qmllint, clangd, clang-tidy, clang-check) "
+         "after the build")
+    flag("-a", "--ast", action="store_true",
+         help="also write each source's AST as text (<build>/lint/ast/)")
+    flag("-i", "--ir", action="store_true",
+         help="also write each source's LLVM IR (<build>/lint/ir/)")
+    flag("-s", "--asm", action="store_true",
+         help="also write each source's assembly (<build>/lint/asm/)")
+    flag("-d", "--doc", action="store_true",
+         help="also write the C++ API by Doxygen (<build>/doc/html/)")
+    flag("-j", "--jobs", type=int, metavar="N",
+         help="jobs at once, for the compile and the checks (default: the "
+         f"compile by free memory, {MIN_JOBS} to {MAX_JOBS}; the checks "
+         f"{CHECK_JOBS})")
+    flag("-o", "--only", action="append", default=[], metavar="TEXT",
+         help="only the files whose path holds TEXT (src/ytdlp.cpp, or "
+         "ytdlp; repeatable): their outputs (-a, -i, -s), and with "
+         "--check-only their checks too (qmllint then only if TEXT names "
+         "a .qml). A build that installs still checks everything")
+    flag("-k", "--check-only", action="store_true",
+         help="only the checks and outputs, on the build dir as it is: no "
+         "build, no signing, no install")
+    flag("-v", "--verbose", action="store_true",
+         help="Gradle at info (each Maven download shows), every "
+         "deprecation and whole stack traces; then the Maven libraries as "
+         "resolved, into logs/")
+    flag("-e", "--usage", action="store_true",
+         help="show examples and every letter, and stop")
     # Added by the container's run when it hands itself to `native`: no
     # questions there (see adb_serial).
-    parser.add_argument("--native-rerun", action="store_true",
-                        help=argparse.SUPPRESS)
+    flag("--native-rerun", action="store_true", help=argparse.SUPPRESS)
+    return parser
+
+
+def main() -> int:
+    """Runs the steps; returns the exit code."""
+    parser = make_parser()
     args = parser.parse_args()
+    if args.usage:
+        print(USAGE, end="")
+        return 0
     args.termux = args.termux or args.preview
+    outputs = args.ast or args.ir or args.asm
     # The cloud always builds with maximum optimization (android-ci-max).
-    if args.cloud and (args.termux or args.clean):
+    if args.cloud and (args.termux or args.clean or args.check_only):
         parser.error("--cloud builds the APK on GitHub: not with --termux, "
-                     "--preview or --clean")
-    if args.termux and (args.no_install or args.port):
-        parser.error("--no-install and --port are for the APK, not --termux")
-    if args.cloud and (args.ast or args.ir or args.asm or args.doc):
+                     "--preview, --clean or --check-only")
+    if args.termux and (args.no_install or args.port or args.verbose):
+        parser.error("--no-install, --port and --verbose are for the APK, "
+                     "not --termux (no Gradle there)")
+    if args.cloud and (outputs or args.doc):
         parser.error("--ast, --ir, --asm and --doc need a build here, not "
                      "--cloud (its own qmllint and clang-tidy run there)")
+    if args.only and not (args.check_only or outputs):
+        parser.error("--only narrows the outputs (--ast, --ir, --asm), and "
+                     "with --check-only the checks: alone it would do nothing")
+    if args.check_only and args.clean:
+        parser.error("--check-only checks the build dir as it is: not --clean")
+    if args.check_only and args.no_check and not (outputs or args.doc):
+        parser.error("--check-only --no-check without --ast, --ir, --asm or "
+                     "--doc has nothing to do")
+    if args.jobs is not None and args.jobs < 1:
+        parser.error("--jobs takes 1 or more")
     if args.cloud:
         target = CLOUD
     elif args.preview:
@@ -1007,6 +1541,11 @@ examples:
         print(f"buildApk: no {JDK} (pkg install openjdk-25): Gradle runs "
               "on Termux's default java", file=sys.stderr)
 
+    print(f"log: {log_this_run(target)}")
+    if args.verbose:
+        os.environ["GRADLE_OPTS"] = " ".join(
+            [os.environ.get("GRADLE_OPTS", ""), *VERBOSE_GRADLE]).strip()
+
     start = time.monotonic()
     try:
         if args.unfreeze:
@@ -1021,11 +1560,21 @@ examples:
             print(f"\nDone in {time.monotonic() - start:.0f} s.")
             return 0
         check_temperature(args.force)
+        if args.check_only:
+            # Boosted too: the checks compile every file again.
+            with boost(not args.no_boost):
+                lint(args, target)
+            print(f"\nDone in {time.monotonic() - start:.0f} s.")
+            return 0
         with boost(not args.no_boost):
             clean(target, args.clean)
             vcpkg_install(target)
             configure(target)
-            build(target)
+            if uses_gradle(target):
+                java_report(target, args.verbose)
+            build(target, args.jobs)
+            if args.verbose and uses_gradle(target):
+                maven_tree(target)
             # Still boosted: the checks compile every file again.
             lint(args, target)
         if args.termux:

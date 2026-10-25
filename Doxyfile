@@ -1,4 +1,4 @@
-# The C++ API by Doxygen (./lint.py --doc), into $(DOC_OUT)/html. Only what
+# The C++ API by Doxygen (./buildApk.py --doc), into $(DOC_OUT)/html. Only what
 # differs from Doxygen's defaults. The comments are plain // ones, which
 # Doxygen doesn't read as documentation: the pages show the classes, their
 # members, the files and the graphs between them (Graphviz's dot).

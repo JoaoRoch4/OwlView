@@ -20,3 +20,6 @@ android/.classpath
 android/.settings/
 .recall/
 build-tests/
+
+# buildApk.py: each run's whole output, and -v's Maven tree.
+/logs/
