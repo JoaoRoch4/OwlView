@@ -22,9 +22,15 @@
 #include <QCoreApplication>
 #include <QJniEnvironment>
 #include <QJniObject>
+#include <QThread>
+#include <QTimer>
 #endif
 
 namespace {
+
+#ifdef Q_OS_ANDROID
+constexpr int kWarmCodecsDelayMs = 5000;
+#endif
 
 InfoRow row(const QString& label, const QString& value) {
   return {label, value};
@@ -99,7 +105,25 @@ QString graphicsApiName(QSGRendererInterface::GraphicsApi api) {
 
 }  // namespace
 
-MediaInfo::MediaInfo(QObject* parent) : QObject(parent) {}
+MediaInfo::MediaInfo(QObject* parent) : QObject(parent) {
+#ifdef Q_OS_ANDROID
+  // Android lists the codecs once per process (MediaCodecList keeps them),
+  // asking the media service: done on a thread of its own a few seconds in,
+  // clear of the QML's loading, so the Info tab's first opening doesn't on
+  // the GUI thread (hardwareDecoder()).
+  QTimer::singleShot(kWarmCodecsDelayMs, this, [] {
+    QThread* warm = QThread::create([] {
+      const QJniObject list("android/media/MediaCodecList", "(I)V",
+                            static_cast<jint>(0));  // REGULAR_CODECS
+      list.callObjectMethod("getCodecInfos",
+                            "()[Landroid/media/MediaCodecInfo;");
+      QJniEnvironment().checkAndClearExceptions();
+    });
+    QObject::connect(warm, &QThread::finished, warm, &QObject::deleteLater);
+    warm->start();
+  });
+#endif
+}
 
 void MediaInfo::setPlayer(QMediaPlayer* player) {
   if (player == player_) return;

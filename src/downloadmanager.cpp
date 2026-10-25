@@ -24,6 +24,7 @@
 
 #include "filebrowser.h"
 #include "notifications.h"
+#include "threadpriority.h"
 #include "ytdlp.h"
 
 #ifdef Q_OS_ANDROID
@@ -133,7 +134,11 @@ DownloadManager::DownloadManager(QObject* parent)
             &DownloadManager::factsChanged);
   }
   load();
-  thread_ = QThread::create([this] { run(); });
+  // Nice 10, and yt-dlp's process and threads, which it starts, with it.
+  thread_ = QThread::create([this] {
+    lowerThisThread();
+    run();
+  });
   thread_->start();
   // Those left unfinished last time go on: the service, once the window is up.
   QTimer::singleShot(0, this, &DownloadManager::updateService);

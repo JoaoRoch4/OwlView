@@ -176,6 +176,8 @@ QJniObject mediaUri(const QString& path) {
 }  // namespace
 
 FileActions::FileActions(QObject* parent) : QObject(parent) {
+  pool_.setMaxThreadCount(1);  // The default is one per core: 8 here.
+  info_pool_.setMaxThreadCount(1);
   // Back from Android's trash dialog.
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
           [this](Qt::ApplicationState state) {
@@ -185,6 +187,7 @@ FileActions::FileActions(QObject* parent) : QObject(parent) {
 
 FileActions::~FileActions() {
   pool_.waitForDone();  // A copy in progress posts back to this.
+  info_pool_.waitForDone();
 }
 
 void FileActions::setDownloads(DownloadManager* downloads) {
@@ -198,6 +201,15 @@ QString FileActions::clipboardText() const {
   const QString name = fileName(clipboard_.first());
   return cut_ ? tr("“%1” to move here").arg(name)
               : tr("“%1” to copy here").arg(name);
+}
+
+void FileActions::jobStarted() {
+  ++jobs_;
+  setBusy(true);
+}
+
+void FileActions::jobEnded() {
+  if (--jobs_ == 0) setBusy(false);
 }
 
 void FileActions::setBusy(bool busy) {
@@ -244,7 +256,7 @@ void FileActions::paste(const QUrl& folder) {
     return;
   }
   // Copies can take long (a video): on the worker thread.
-  setBusy(true);
+  jobStarted();
   pool_.start([this, sources, target] {
     QStringList failures;
     for (const QUrl& source : sources) {
@@ -256,7 +268,7 @@ void FileActions::paste(const QUrl& folder) {
     QMetaObject::invokeMethod(
         this,
         [this, failures] {
-          setBusy(false);
+          jobEnded();
           if (!failures.isEmpty()) {
             emit failed(tr("Couldn't copy “%1”.")
                             .arg(failures.join(QStringLiteral("”, “"))));
@@ -275,7 +287,7 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
     clipboard_.clear();
     emit clipboardChanged();
   }
-  setBusy(true);
+  jobStarted();
   pool_.start([this, sources, folder, cut] {
     const bool into_tree = documents::treeDocumentOf(folder).valid();
     QStringList failures;
@@ -304,7 +316,7 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
     QMetaObject::invokeMethod(
         this,
         [this, failures, gone, folder, cut] {
-          setBusy(false);
+          jobEnded();
           for (const QUrl& source : gone) {
             if (session_ && source.isLocalFile()) session_->fileRemoved(source);
             emit removed(source);
@@ -404,7 +416,25 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
   return actions;
 }
 
-QList<InfoRow> FileActions::info(const QUrl& url) const {
+void FileActions::requestInfo(const QUrl& url) {
+  // The length the playlist knows, read here (the GUI thread's model).
+  qint64 duration_ms = -1;
+  PlaylistModel* playlist = session_ ? session_->playlist() : nullptr;
+  const int row = playlist ? playlist->indexOf(url) : -1;
+  if (row >= 0) {
+    duration_ms =
+        playlist->data(playlist->index(row), PlaylistModel::kDurationRole)
+            .toLongLong();
+  }
+  info_pool_.start([this, url, duration_ms] {
+    const QList<InfoRow> rows = infoOf(url, duration_ms);
+    QMetaObject::invokeMethod(
+        this, [this, url, rows] { emit infoReady(url, rows); },
+        Qt::QueuedConnection);
+  });
+}
+
+QList<InfoRow> FileActions::infoOf(const QUrl& url, qint64 duration_ms) {
   QList<InfoRow> lines;
   if (!url.isLocalFile()) {  // A link, or a content:// file.
     lines.append(line(tr("Name"), PlaylistModel::nameOf(url)));
@@ -420,26 +450,22 @@ QList<InfoRow> FileActions::info(const QUrl& url) const {
     return lines;
   }
   if (file.isDir()) {
-    const qsizetype count =
-        QDir(path)
-            .entryList(QDir::AllEntries | QDir::NoDotAndDotDot | QDir::Hidden)
-            .size();
+    // Counted, not listed: entryList() also sorted them all.
+    int count = 0;
+    for (const auto& entry :
+         QDirListing(path, QDirListing::IteratorFlag::IncludeHidden)) {
+      Q_UNUSED(entry);
+      ++count;
+    }
     lines.append(line(tr("Type"), tr("Folder")));
-    lines.append(line(tr("Contents"),
-                      tr("%n item(s)", nullptr, static_cast<int>(count))));
+    lines.append(line(tr("Contents"), tr("%n item(s)", nullptr, count)));
   } else {
     const QMimeType type = QMimeDatabase().mimeTypeForFile(file);
     lines.append(line(tr("Type"), QStringLiteral("%1 (%2)").arg(type.comment(),
                                                                 type.name())));
     lines.append(line(tr("Size"), QLocale().formattedDataSize(file.size())));
-    PlaylistModel* playlist = session_ ? session_->playlist() : nullptr;
-    const int row = playlist ? playlist->indexOf(url) : -1;
-    if (row >= 0) {
-      const qint64 ms =
-          playlist->data(playlist->index(row), PlaylistModel::kDurationRole)
-              .toLongLong();
-      if (ms > 0) lines.append(line(tr("Duration"), duration(ms)));
-    }
+    if (duration_ms > 0)
+      lines.append(line(tr("Duration"), duration(duration_ms)));
   }
   lines.append(line(tr("Modified"), QLocale().toString(file.lastModified(),
                                                        QLocale::ShortFormat)));
@@ -669,15 +695,30 @@ void FileActions::checkPendingTrash() {
 }
 
 void FileActions::deleteForGood(const QUrl& url) {
+  // Off the GUI thread: a folder of thousands of files over FUSE took
+  // seconds. One at a time with the copies, so never under a copy's feet.
   const QString path = url.toLocalFile();
-  const QFileInfo file(path);
-  const bool deleted =
-      file.isDir() ? QDir(path).removeRecursively() : QFile::remove(path);
-  if (deleted) {
-    gone(url);
-  } else {
-    emit failed(tr("Couldn't delete “%1”.").arg(file.fileName()));
-  }
+  if (deleting_.contains(path)) return;  // Asked again while under way.
+  deleting_.insert(path);
+  jobStarted();
+  pool_.start([this, url, path] {
+    const QFileInfo file(path);
+    const bool deleted =
+        file.isDir() ? QDir(path).removeRecursively() : QFile::remove(path);
+    QMetaObject::invokeMethod(
+        this,
+        [this, url, path, deleted] {
+          deleting_.remove(path);
+          jobEnded();
+          if (deleted) {
+            gone(url);
+          } else {
+            emit failed(
+                tr("Couldn't delete “%1”.").arg(QFileInfo(path).fileName()));
+          }
+        },
+        Qt::QueuedConnection);
+  });
 }
 
 void FileActions::gone(const QUrl& url) {

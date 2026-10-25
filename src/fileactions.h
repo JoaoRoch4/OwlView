@@ -7,6 +7,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QSet>
 #include <QString>
 #include <QStringList>
 #include <QThreadPool>
@@ -88,8 +89,9 @@ class FileActions : public QObject {
   Q_INVOKABLE QList<FileAction> actionsFor(
       const QUrl& url, int playlist_row = -1,
       PlaylistModel* playlist = nullptr) const;
-  // What info shows, worded.
-  Q_INVOKABLE QList<InfoRow> info(const QUrl& url) const;
+  // What info shows, worded, read off the GUI thread (a folder's items
+  // counted over FUSE, the file's type): infoReady() brings it.
+  Q_INVOKABLE void requestInfo(const QUrl& url);
   // The name rename starts from.
   Q_INVOKABLE QString fileName(const QUrl& url) const;
   // Moves path to Android's trash if the app may do it by itself (no
@@ -117,6 +119,8 @@ class FileActions : public QObject {
   // Something was pasted into folder: for the browser to list it again (a
   // tree's folder isn't watched).
   void pasted(const QUrl& folder);
+  // requestInfo()'s answer.
+  void infoReady(const QUrl& url, const QList<InfoRow>& rows);
 
  private:
   void pasteAcross(const QList<QUrl>& sources, const QUrl& folder);
@@ -133,6 +137,12 @@ class FileActions : public QObject {
   // the user said yes.
   void checkPendingTrash();
 
+  // What info shows for url; duration_ms is its playlist entry's (-1 for
+  // none). Touches nothing of this: it runs on info_pool_.
+  static QList<InfoRow> infoOf(const QUrl& url, qint64 duration_ms);
+  // A paste or a delete starts or ends: busy while any runs.
+  void jobStarted();
+  void jobEnded();
   void setBusy(bool busy);
 
   PlayerSession* session_ = nullptr;
@@ -141,7 +151,10 @@ class FileActions : public QObject {
   QList<QUrl> clipboard_;
   bool cut_ = false;  // A paste moves what clipboard_ holds.
   bool busy_ = false;
-  QThreadPool pool_;  // Copies, one paste at a time.
+  int jobs_ = 0;            // Pastes and deletes queued or under way.
+  QSet<QString> deleting_;  // Paths being deleted, not asked twice.
+  QThreadPool pool_;        // Copies and deletes, one at a time.
+  QThreadPool info_pool_;   // Info, not behind a long copy.
 };
 
 #endif  // FILEACTIONS_H

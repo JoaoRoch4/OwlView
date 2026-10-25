@@ -3,6 +3,7 @@
 #include "homefeed.h"
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QGuiApplication>
 #include <QLocale>
@@ -15,6 +16,8 @@
 
 namespace {
 
+// A rebuild this long or longer is logged (a quarter of a 60 Hz frame).
+constexpr qint64 kSlowRebuildMs = 4;
 constexpr int kContinueCount = 20;
 constexpr int kRecentCount = 20;
 constexpr int kNewCount = 2;  // NEW on the newest of Recently added.
@@ -203,6 +206,10 @@ void HomeFeed::indexChanged() {
 }
 
 void HomeFeed::rebuild() {
+  // Timed on the phone before moving it off the GUI thread (item 43 of
+  // docs/otimizacoes-2026-10-25.md): logged when it costs a quarter frame.
+  QElapsedTimer clock;
+  clock.start();
   const QDateTime now = now_();
   const QDate today = now.date();
   QSet<QString> listed;
@@ -298,6 +305,11 @@ void HomeFeed::rebuild() {
     });
   }
 
+  if (const qint64 ms = clock.elapsed(); ms >= kSlowRebuildMs) {
+    qInfo("homefeed: rebuilt in %lld ms (%lld files, %lld folders)", ms,
+          static_cast<long long>(media_.size()),
+          static_cast<long long>(folders.size()));
+  }
   listed_ = listed;
   if (ThumbService* thumbs = ThumbService::instance()) {
     // Their lengths and shapes, for the chips (factsChanged brings them).

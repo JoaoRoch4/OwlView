@@ -30,6 +30,7 @@
 #include "playlistmodel.h"
 #include "preferences.h"
 #include "reduce/probe.hpp"
+#include "threadpriority.h"
 #include "thumbservice.h"
 
 #ifdef Q_OS_ANDROID
@@ -186,7 +187,13 @@ ReduceManager::ReduceManager(QObject* parent)
             &ReduceManager::factsChanged);
   }
   load();
-  thread_ = QThread::create([this] { run(); });
+  // Nice 10, and the pipeline's threads and FFmpeg's, which inherit it: a
+  // conversion takes every core left idle, but gives way to the player and
+  // the GUI.
+  thread_ = QThread::create([this] {
+    lowerThisThread();
+    run();
+  });
   thread_->setObjectName(QStringLiteral("reduce"));
   thread_->start();
   // Those left unfinished last time go on: the service, once the window is up.

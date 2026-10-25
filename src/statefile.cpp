@@ -12,6 +12,8 @@
 #include <QStandardPaths>
 #include <utility>
 
+#include "threadpriority.h"
+
 namespace {
 
 // Changes this close together are written once.
@@ -88,6 +90,7 @@ void StateFile::write() {
   Serializer serialize = snapshot_();
   const qint64 snapshot_ms = clock.elapsed();
   pool_.start([path = path_, serialize = std::move(serialize), snapshot_ms] {
+    lowerThisThread();  // This file's own pool: only its writes run there.
     QElapsedTimer clock;
     clock.start();
     const QByteArray json = serialize();

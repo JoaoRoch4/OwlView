@@ -55,8 +55,8 @@ Item {
             rename.open()
             break
         case "info":
-            info.lines = root.fileActions.info(root.url)
-            info.open()
+            // Read off the GUI thread; shown when it comes (onInfoReady).
+            root.fileActions.requestInfo(root.url)
             break
         default:
             if (action.key === "alone")
@@ -186,7 +186,19 @@ Item {
                                                   root.playlist)
     }
 
-    // What FileActions.info() says about the item.
+    Connections {
+        target: root.fileActions
+
+        // Only for the item still asked about: the menu may have moved on.
+        function onInfoReady(url: url, rows: list<infoRow>) {
+            if (url.toString() !== root.url.toString())
+                return
+            info.lines = rows
+            info.open()
+        }
+    }
+
+    // What FileActions.requestInfo() says about the item.
     AppDialog {
         id: info
 

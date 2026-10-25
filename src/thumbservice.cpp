@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QDir>
 #include <QDirListing>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QImageIOHandler>
@@ -34,6 +35,7 @@
 #include "linkresolver.h"
 #include "mediakind.h"
 #include "playlistmodel.h"
+#include "threadpriority.h"
 
 namespace {
 
@@ -155,6 +157,10 @@ ThumbService::ThumbService(QObject* parent)
   QDir().mkpath(pagesDir());
   readers_.setMaxThreadCount(2);
   if (facts_file_.exists()) {
+    // Timed on the phone before reading it off the GUI thread (item 46 of
+    // docs/otimizacoes-2026-10-25.md): it is read before the QML loads.
+    QElapsedTimer clock;
+    clock.start();
     auto read = rfl::json::read<SavedFacts, rfl::DefaultIfMissing>(
         facts_file_.load().toStdString());
     if (read) {
@@ -170,6 +176,8 @@ ThumbService::ThumbService(QObject* parent)
     } else {
       facts_file_.setAside();
     }
+    qInfo("thumbs: facts.json read in %lld ms (%lld facts)", clock.elapsed(),
+          static_cast<long long>(facts_.size()));
   }
   // Runs only while this lives: facts_file_, declared after the members
   // snapshotFacts() reads, goes first. A method rather than the lambda's
@@ -182,9 +190,15 @@ ThumbService::ThumbService(QObject* parent)
     emit factsChanged(std::exchange(changed_, {}));
     facts_file_.markDirty();
   });
-  thread_ = QThread::create([this] { run(); });
+  // Nice 10 (QThread::LowPriority does nothing on Linux): the lists scroll
+  // while it decodes. The readers stay as they are: they serve what is on
+  // screen.
+  thread_ = QThread::create([this] {
+    lowerThisThread();
+    run();
+  });
   thread_->setObjectName(QStringLiteral("thumbs"));
-  thread_->start(QThread::LowPriority);
+  thread_->start();
   QTimer::singleShot(kSweepDelayMs, this,
                      [this] { readers_.start([this] { sweep(); }); });
   instance_ = this;
