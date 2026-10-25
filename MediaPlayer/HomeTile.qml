@@ -36,6 +36,11 @@ Item {
         return x >= root.width - menu.touchSize && y <= menu.touchSize
     }
 
+    // A finger on the ⋮ never starts the preview.
+    readonly property bool pressOnMenu: tap.pressed
+                                        && root.inMenu(tap.point.pressPosition.x,
+                                                       tap.point.pressPosition.y)
+
     Connections {
         target: picture
 
@@ -73,7 +78,7 @@ Item {
                 thumbnail: root.item.thumbnail
                 level: picture.levelFor(frame.width)
                 preview: root.preview
-                previewEnabled: root.previewable
+                previewEnabled: root.previewable && !root.pressOnMenu
             }
 
             NewBadge {

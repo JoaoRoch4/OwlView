@@ -17,8 +17,14 @@ Item {
     readonly property real aspect: item.aspect > 0 ? item.aspect : 16 / 9
 
     signal tapped()
-    // Held for Preferences.holdSeconds: the item menu (as in the drawers).
+    // The item menu (as in the drawers): a tap on the ⋮ at the end, or a
+    // hold of Preferences.holdSeconds.
     signal held(real x, real y)
+
+    // A point of the line on its ⋮.
+    function inMenu(x: real): bool {
+        return x >= root.width - menu.touchSize
+    }
 
     implicitHeight: 52
     Accessible.role: Accessible.Button
@@ -85,18 +91,32 @@ Item {
     Label {
         id: chip
 
-        anchors.right: parent.right
+        anchors.right: menu.left
+        anchors.rightMargin: 4
         anchors.verticalCenter: parent.verticalCenter
         text: root.item.chip
         color: Config.secondaryTextColor
         font.pixelSize: 12
     }
 
+    HomeTileMenu {
+        id: menu
+
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        plain: true
+    }
+
     TapHandler {
         id: tap
 
         longPressThreshold: Preferences.holdSeconds
-        onTapped: root.tapped()
+        onTapped: (eventPoint) => {
+            if (root.inMenu(eventPoint.position.x))
+                root.held(root.width - menu.touchSize / 2, root.height / 2)
+            else
+                root.tapped()
+        }
         onLongPressed: root.held(tap.point.pressPosition.x, tap.point.pressPosition.y)
     }
 }

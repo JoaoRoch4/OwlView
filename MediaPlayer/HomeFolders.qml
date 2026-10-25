@@ -125,6 +125,21 @@ ListView {
                     Layout.fillWidth: true
                 }
             }
+
+            // The item menu, as the tiles' ⋮ (a hold opens it too).
+            AbstractButton {
+                Layout.preferredWidth: 40
+                Layout.preferredHeight: 40
+                Layout.rightMargin: -8
+                Accessible.name: qsTr("More")
+                onClicked: root.held(row.folder.url, row.folder.name, row, row.width - 28,
+                                     row.height / 2)
+
+                HomeTileMenu {
+                    anchors.centerIn: parent
+                    plain: true
+                }
+            }
         }
     }
 

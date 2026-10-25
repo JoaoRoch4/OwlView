@@ -371,6 +371,10 @@ Rectangle {
             library: root.library
             feed: root.feed
             onChosen: (row) => root.playlistChosen(row)
+            onOpened: (row) => {
+                root.library.show(row)
+                root.windowChosen("playlist")
+            }
         }
     }
 }

@@ -14,7 +14,8 @@ import io.qt.filenameprovider
 // entry's picture, with the count and the playlist icon over its right part
 // and the edge of a stack above it), its name and "3 items · 12:04"; then
 // "New playlist". A tap plays one from its first entry (Main.qml: an empty
-// one opens the playlist drawer instead).
+// one opens the playlist drawer instead); its ⋮ plays it, opens it in the
+// playlist drawer, renames it or closes it.
 ListView {
     id: root
 
@@ -22,6 +23,8 @@ ListView {
     required property HomeFeed feed
 
     signal chosen(int row)
+    // Shown in the playlist drawer, over the home screen.
+    signal opened(int row)
 
     model: root.library
     topMargin: 4
@@ -146,7 +149,74 @@ ListView {
                     elide: Text.ElideRight
                 }
             }
+
+            AbstractButton {
+                id: more
+
+                Layout.preferredWidth: 40
+                Layout.preferredHeight: 40
+                Layout.rightMargin: -8
+                Accessible.name: qsTr("More")
+                onClicked: {
+                    menu.row = row.index
+                    menu.name = row.name
+                    menu.popup(more, 0, more.height)
+                }
+
+                HomeTileMenu {
+                    anchors.centerIn: parent
+                    plain: true
+                }
+            }
         }
+    }
+
+    // One menu for every row: the list may recycle a row while it is open.
+    SmoothMenu {
+        id: menu
+
+        property int row: -1
+        property string name
+
+        margins: 8
+
+        MenuItem {
+            text: qsTr("Play")
+            onTriggered: root.chosen(menu.row)
+        }
+        MenuItem {
+            text: qsTr("Open")
+            onTriggered: root.opened(menu.row)
+        }
+        MenuItem {
+            text: qsTr("Rename")
+            onTriggered: rename.open()
+        }
+        MenuItem {
+            // The last one stays (PlaylistLibrary::close refuses it).
+            enabled: root.library.count > 1
+            text: qsTr("Close")
+            onTriggered: confirm.open()
+        }
+    }
+
+    RenameDialog {
+        id: rename
+
+        name: menu.name
+        onRenamed: (name) => {
+            const playlist = root.library.at(menu.row)
+            if (playlist)
+                playlist.title = name.trim()
+        }
+    }
+
+    ConfirmDialog {
+        id: confirm
+
+        question: qsTr("Close \"%1\"? Its files stay where they are.").arg(menu.name)
+        confirmText: qsTr("Close")
+        onConfirmed: root.library.close(menu.row)
     }
 
     footer: AbstractButton {
