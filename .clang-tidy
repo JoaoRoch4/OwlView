@@ -9,8 +9,13 @@
 # initializers, ranges, sign comparisons (Qt's sizes are signed), enum sizes
 # (Qt's roles and the Q_ENUMs QML reads are int), and return {...} for a named
 # type (it hides which type comes back).
+#
+# Also left out (2026-10-25, the user's choice): bitwise-pointer-cast. Casts a
+# C API forces are std::bit_cast, not reinterpret_cast, and that check flags
+# exactly those (see CLAUDE.md, "Casts a C API forces").
 Checks: >
   bugprone-*,
+  -bugprone-bitwise-pointer-cast,
   -bugprone-easily-swappable-parameters,
   clang-analyzer-*,
   cppcoreguidelines-pro-type-cstyle-cast,
