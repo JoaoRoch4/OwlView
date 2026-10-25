@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .common import Failure, PREFIX
+from .variant import Variant
 
 
 # run-termux.sh's log, in Termux's $TMPDIR (the container's /tmp too).
@@ -23,6 +24,12 @@ class Target:
     preset: str
     build_dir: Path
     parts: str  # What its build step builds, for the step's name.
+    # A Debug build: Gradle's assembleDebug makes the debuggable APK.
+    debuggable: bool = False
+
+    @property
+    def variant(self) -> Variant:
+        return Variant(self.debuggable)
 
     @property
     def cache(self) -> Path:
@@ -39,12 +46,17 @@ class Target:
 
     @property
     def unsigned_apk(self) -> Path:
-        return (self.build_dir / "android-build/build/outputs/apk/release/"
-                "android-build-release-unsigned.apk")
+        """What Gradle made: assembleRelease's unsigned APK, or
+        assembleDebug's (already signed by Gradle with the debug key, and
+        signed again with it by sign())."""
+        outputs = self.build_dir / "android-build/build/outputs/apk"
+        if self.debuggable:
+            return outputs / "debug/android-build-debug.apk"
+        return outputs / "release/android-build-release-unsigned.apk"
 
     @property
     def signed_apk(self) -> Path:
-        return self.build_dir / "android-build/MediaPlayerApp-signed.apk"
+        return self.build_dir / "android-build" / self.variant.signed_name
 
 
 APK = Target("android", Path("build"), "C++, QML, Gradle")
@@ -54,6 +66,11 @@ TERMUX = Target("termux", Path("build-termux"), "C++, QML")
 
 
 APK_MAX = Target("android-max", Path("build-max"), "C++, QML, Gradle")
+
+
+# The debuggable APK (-D): the C++ in Debug, in build-debug/.
+APK_DEBUG = Target("android-debug", Path("build-debug"), "C++ (Debug), QML, "
+                   "Gradle", debuggable=True)
 
 
 TERMUX_MAX = Target("termux-max", Path("build-termux-max"), "C++, QML")

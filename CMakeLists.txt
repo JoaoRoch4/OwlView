@@ -198,6 +198,8 @@ endif()
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
 set_target_properties(MediaPlayerApp PROPERTIES
     QT_ANDROID_PACKAGE_NAME "com.example.qtmediaplayer"
+    # The manifest's labels come from android/build.gradle's appLabel (the
+    # debuggable APK is "Media Player (debug)"); this one only names it to Qt.
     QT_ANDROID_APP_NAME "Media Player"
     # android/res: the launcher icon (Qt logo with a play badge).
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"

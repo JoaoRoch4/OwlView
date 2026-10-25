@@ -10,13 +10,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .common import Failure, capture, running_natively, step, stream, termux
+from .variant import APP_PACKAGE, current
 
-
-PACKAGE = "com.example.qtmediaplayer"
-
-
-# The manifest's activity since Open with (2026-10-18), a QtActivity subclass.
-ACTIVITY = f"{PACKAGE}/.PlayerActivity"
+# The app's package; current().package is the one this run installs (the
+# app's, or the debuggable APK's beside it). Never frozen by the boost (a
+# prefix: the debuggable one too).
+PACKAGE = APP_PACKAGE
 
 
 # What adb and pm print for an APK signed with another key than the
@@ -131,10 +130,11 @@ def check_same_key(lines: list[str]) -> None:
     """Stops when the installed app is signed with another key. Never
     uninstalls it: that loses the playlists, positions and settings."""
     if any(OTHER_KEY in line for line in lines):
+        package = current().package
         raise Failure(
-            f"the installed {PACKAGE} is signed with another key (the debug "
+            f"the installed {package} is signed with another key (the debug "
             "key before 2026-10-25?); it updates only once uninstalled, which "
-            f"loses its data: adb uninstall {PACKAGE}, then run this again")
+            f"loses its data: adb uninstall {package}, then run this again")
 
 
 def install_with_adb(serial: str, apk: Path) -> None:
@@ -144,7 +144,8 @@ def install_with_adb(serial: str, apk: Path) -> None:
         check_same_key(lines)
         if code != 0:
             raise Failure("adb install failed")
-    _, out = capture(adb(serial, "shell", "dumpsys", "package", PACKAGE))
+    _, out = capture(adb(serial, "shell", "dumpsys", "package",
+                         current().package))
     for line in out.splitlines():
         if "lastUpdateTime" in line or "versionName" in line:
             print(line.strip())
@@ -173,9 +174,9 @@ def install_with_rish(apk: Path) -> None:
 def open_app(serial: str | None) -> bool:
     """Starts the app; True when it started."""
     if serial:
-        args = adb(serial, "shell", "am", "start", "-n", ACTIVITY)
-    else:
-        args = termux("am", "start", "-n", ACTIVITY)  # Termux's own am.
+        args = adb(serial, "shell", "am", "start", "-n", current().activity)
+    else:  # Termux's own am.
+        args = termux("am", "start", "-n", current().activity)
     code, out = capture(args)
     return code == 0 and "Error" not in out and "does not exist" not in out
 
@@ -184,7 +185,7 @@ def follow_log(serial: str) -> None:
     """The app's logcat, minus the system's chatter, until Ctrl+C."""
     pid = ""
     for _ in range(10):
-        _, out = capture(adb(serial, "shell", "pidof", PACKAGE))
+        _, out = capture(adb(serial, "shell", "pidof", current().package))
         pid = out.strip()
         if pid:
             break
@@ -193,7 +194,8 @@ def follow_log(serial: str) -> None:
         raise Failure("the app is not running, so there is no log to follow")
     noise = ("Oplus", "BufferQueue", "BufferPool", "VRI[", "ViewRootImpl",
              "HWUI", "ResourcesManager")
-    print(f"\n==> log of {PACKAGE} (pid {pid}); Ctrl+C to stop", flush=True)
+    print(f"\n==> log of {current().package} (pid {pid}); Ctrl+C to stop",
+          flush=True)
     try:
         stream(adb(serial, "logcat", f"--pid={pid}", "*:I"),
                show=lambda line: not any(tag in line for tag in noise))

@@ -73,6 +73,18 @@
             }
         },
         {
+            "name": "android-debug",
+            "inherits": "android",
+            "displayName": "Android arm64 APK, debuggable",
+            "description": "The android preset as a Debug build, in build-debug/: the C++ at -O0 with full debug info (no frame pointer omitted), and androiddeployqt then runs Gradle's assembleDebug, whose build type (android/build.gradle) makes com.example.qtmediaplayer.debug, \"Media Player (debug)\", debuggable, signed with the debug key and installed beside the app (buildApk.py --debuggable). Qt and vcpkg's libraries stay their release builds.",
+            "binaryDir": "${sourceDir}/build-debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
+            }
+        },
+        {
             "name": "termux-max",
             "inherits": "termux",
             "displayName": "Termux:X11 (Linux), maximum optimization",
@@ -145,6 +157,13 @@
         {
             "name": "android",
             "configurePreset": "android",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
+            "name": "android-debug",
+            "configurePreset": "android-debug",
             "targets": [
                 "apk"
             ]

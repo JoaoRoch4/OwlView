@@ -25,6 +25,7 @@ from buildapk.checks import Job, Sources, check_jobs
 from buildapk.cli import make_parser
 from buildapk.common import worker_command
 from buildapk.java import gradle_properties
+from buildapk.targets import APK, APK_DEBUG, APK_MAX, preset
 
 
 class CommandLineTest(unittest.TestCase):
@@ -158,6 +159,40 @@ class StopTest(unittest.TestCase):
         finally:
             os.killpg(other.pid, signal.SIGKILL)
             other.wait()
+
+
+class VariantTest(unittest.TestCase):
+    """The two APKs: the app, and the debuggable one beside it."""
+
+    def test_each_with_its_package_key_and_file(self) -> None:
+        self.assertEqual(APK_MAX.variant.package, "com.example.qtmediaplayer")
+        self.assertEqual(APK_DEBUG.variant.package,
+                         "com.example.qtmediaplayer.debug")
+        # The class keeps the app's namespace in both.
+        self.assertEqual(APK_DEBUG.variant.activity,
+                         "com.example.qtmediaplayer.debug/"
+                         "com.example.qtmediaplayer.PlayerActivity")
+        self.assertTrue(APK.variant.keystore.endswith("release.keystore"))
+        self.assertTrue(APK_DEBUG.variant.keystore.endswith("debug.keystore"))
+        self.assertNotEqual(APK.signed_apk.name, APK_DEBUG.signed_apk.name)
+        self.assertIn("/debug/", str(APK_DEBUG.unsigned_apk))
+        self.assertIn("/release/", str(APK.unsigned_apk))
+
+    def test_its_preset_is_a_debug_build(self) -> None:
+        cwd = os.getcwd()
+        os.chdir(Path(__file__).resolve().parents[2])
+        try:
+            cache = preset(APK_DEBUG)["cacheVariables"]
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(cache["CMAKE_BUILD_TYPE"], "Debug")
+        self.assertIn("-O0", cache["CMAKE_CXX_FLAGS_DEBUG"])
+
+    def test_not_with_the_release_only_options(self) -> None:
+        for extra in (["-x"], ["-t"], ["-g"]):
+            with mock.patch("sys.argv", ["buildApk.py", "-D", *extra]), \
+                    mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+                runner.main(Path(__file__).resolve().parents[2])
 
 
 class CheckJobsTest(unittest.TestCase):

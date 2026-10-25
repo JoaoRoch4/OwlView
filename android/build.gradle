@@ -85,16 +85,29 @@ android {
         checkReleaseBuilds = false
     }
 
-    // QtMediaPlayer: the release build debuggable (2026-10-25, the user's
-    // request, "pro android logar"): `run-as` reads and saves the app's
-    // files, Qt honours `am start`'s applicationArguments and extraenvvars,
-    // a debugger or simpleperf can attach, and Android keeps more of the
-    // app's state in its reports. The cost: ART runs the Java side without
-    // its full ahead-of-time code (little here: the app is C++), and the
-    // app is no build to publish as it is.
+    // QtMediaPlayer: two APKs (2026-10-25, the user's choice: "dois apks
+    // diferentes escolhendo no build e com assinaturas diferentes"), picked
+    // by the CMake preset: androiddeployqt runs assembleRelease for a Release
+    // build (presets android, android-max) and assembleDebug for a Debug one
+    // (android-debug, buildApk.py -D), whose C++ is built at -O0 with full
+    // debug info.
+    // - release: the app, com.example.qtmediaplayer, not debuggable, signed
+    //   by buildApk.py with the release key;
+    // - debug: com.example.qtmediaplayer.debug, "Media Player (debug)",
+    //   debuggable (run-as reaches its files, a debugger or simpleperf
+    //   attaches, Qt honours am start's applicationArguments and
+    //   extraenvvars), signed with the debug key. A package of its own, so it
+    //   installs beside the app (two keys can't share one package) with data
+    //   of its own.
+    // The labels go to the manifest's ${appLabel}: QT_ANDROID_APP_NAME no
+    // longer names the app.
     buildTypes {
         release {
-            debuggable = true
+            manifestPlaceholders = [appLabel: 'Media Player']
+        }
+        debug {
+            applicationIdSuffix = '.debug'
+            manifestPlaceholders = [appLabel: 'Media Player (debug)']
         }
     }
 

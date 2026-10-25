@@ -31,9 +31,10 @@ from .phone import (
 from .runlog import LOGS, follow_file, log_this_run, stop_logging
 from .signing import sign
 from .targets import (
-    APK, APK_MAX, CLOUD, PREVIEW_LOG, TERMUX, TERMUX_LOG, TERMUX_MAX,
+    APK, APK_DEBUG, APK_MAX, CLOUD, PREVIEW_LOG, TERMUX, TERMUX_LOG, TERMUX_MAX,
     TERMUX_PREVIEW, Target,
 )
+from .variant import choose
 
 
 def install_and_open(args: argparse.Namespace, target: Target) -> None:
@@ -271,6 +272,10 @@ def main(root: Path) -> int:
                      "--doc has nothing to do")
     if args.jobs is not None and args.jobs < 1:
         parser.error("--jobs takes 1 or more")
+    if args.debuggable and (args.termux or args.cloud or
+                            args.max_optimization):
+        parser.error("--debuggable is the APK's Debug build here: not with "
+                     "--termux, --preview, --cloud or --max-optimization")
     if args.background and args.log:
         parser.error("--background gives the terminal back: nothing would "
                      "follow --log there")
@@ -280,8 +285,13 @@ def main(root: Path) -> int:
         target = TERMUX_PREVIEW
     elif args.termux:
         target = TERMUX_MAX if args.max_optimization else TERMUX
+    elif args.debuggable:
+        target = APK_DEBUG
     else:
         target = APK_MAX if args.max_optimization else APK
+    # Which package to install, open and follow (the app's, or the
+    # debuggable APK's beside it).
+    choose(target.debuggable)
 
     if not args.native_rerun:
         return launch(args, target)

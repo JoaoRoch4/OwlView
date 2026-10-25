@@ -13,6 +13,8 @@ examples:
   ./buildApk.py                     build, sign, install, open the APK
   ./buildApk.py -x                  the same with ThinLTO and -O3 (build-max/)
   ./buildApk.py -xC                 -x, checked before installing (-C)
+  ./buildApk.py -D                  the debuggable APK (…debug, debug key,
+                                    C++ in Debug, build-debug/), beside the app
   ./buildApk.py -bxl                -x, no boost (-b), then follow the log (-l)
   ./buildApk.py -xv                 -x with Gradle at info and the Maven tree
   ./buildApk.py -xn                 build and sign only, no install
@@ -37,7 +39,7 @@ letters (combine the ones without a value; one with a value goes last, as
   -g cloud    -P PORT              -C check      -N no-check    -a ast
   -i ir       -s asm               -d doc        -j JOBS        -o TEXT
   -k check-only                    -v verbose    -e usage       -T tail
-  -K stop     -B background        -L FILE       -h help
+  -K stop     -B background        -L FILE       -D debuggable  -h help
 
 the run itself goes on in a process of its own, writing its log, which this
 terminal follows (tail -F): Ctrl+C stops the run (the boost undone), a
@@ -139,6 +141,12 @@ install, open
     flag("-L", "--log-file", metavar="FILE",
          help="the run's log there, instead of logs/buildApk-<preset>-<date>"
          ".log")
+    flag("-D", "--debuggable", action="store_true",
+         help="the debuggable APK instead of the app: package "
+         "com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed "
+         "with the debug key, its C++ in Debug with full debug info (preset "
+         "android-debug, in build-debug/), installed beside the app with "
+         "data of its own")
     flag("-K", "--stop", action="store_true",
          help="stop the newest run still going (its worker, ninja, the "
          "compilers and the check tools), the boost undone")
