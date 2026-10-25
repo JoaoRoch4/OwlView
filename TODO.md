@@ -80,6 +80,7 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 ## Depois
 
+- [ ] **`buildApk.py` em vários módulos, compilado** (pedido em 2026-10-25, para depois da fusão do `lint.py` e do `cmake/checks.py` nele). Dividir o script, hoje com mais de 1000 linhas, em módulos (por exemplo boost, vcpkg/configure/build, checagens, assinatura/instalação, nuvem, linha de comando) dentro do projeto, e compilar o conjunto para um ELF ARM64 com o Nuitka, como o `tools/build_arm.py` do `~/apkmod`. O ELF só roda no Termux nativo (bionic); a entrada pelo container continua sendo o `.py`.
 - [x] **Preview na barra de busca** (2026-10-16: `SeekPreview`; teste acima).
 - [x] **`yt-dlp` embutido, fase 1: tocar links** (2026-10-16, `LinkResolver`). Testado no celular: 29,5 s para resolver, tocou.
 - [x] **Baixar com o yt-dlp** (fase 2, 2026-10-16/17): aba Downloads, HD, serviço, lista salva (teste acima).
