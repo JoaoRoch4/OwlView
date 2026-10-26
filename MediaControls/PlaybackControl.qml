@@ -14,7 +14,8 @@ import QtMultimedia
 // playlist on the right. Info sits in the top corner since the handoff of
 // 2026-10-23 (Main.qml). The buttons only report taps; what
 // they change lives in C++ (PlayerSession's loop mode, PlaylistModel's
-// shuffle).
+// shuffle). A picture on show (still) has nothing to play: no play, rate or
+// volume.
 Item {
     id: root
 
@@ -26,6 +27,8 @@ Item {
     // PlayerSession.LoopMode: 0 off, 1 the current entry, 2 the playlist.
     property int loopMode: 0
     property bool isPlaylistVisible: false
+    // A picture on show: play, the rate and the volume go.
+    property bool still: false
     // From 0 to 1; both volume sliders show and set it.
     property real volume: 1
     property int rateIndex: 2
@@ -90,6 +93,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 72
             height: 64
+            visible: !root.still
             source: root.playIcon
             iconSize: 64
             onClicked: root.togglePlay()
@@ -116,7 +120,8 @@ Item {
     Row {
         id: utilities
 
-        readonly property real column: width / 5
+        // ☰, rate, volume, full screen, playlist; a picture's three.
+        readonly property real column: width / (root.still ? 3 : 5)
 
         visible: root.compact
         anchors.left: parent.left
@@ -134,6 +139,7 @@ Item {
             onClicked: root.menuTapped()
         }
         Item {
+            visible: !root.still
             width: utilities.column
             height: parent.height
 
@@ -148,6 +154,7 @@ Item {
         BarButton {
             id: volumeButton
 
+            visible: !root.still
             anchors.verticalCenter: parent.verticalCenter
             width: utilities.column
             source: ControlImages.iconSource("Volume_Icon")
@@ -221,6 +228,7 @@ Item {
             PlaybackRateControl {
                 id: rateLandscape
 
+                visible: !root.still
                 anchors.verticalCenter: parent.verticalCenter
                 listAtLeft: true
                 rateIndex: root.rateIndex
@@ -250,7 +258,8 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 56
                 height: 56
-                source: root.playIcon
+                visible: !root.still
+            source: root.playIcon
                 iconSize: 56
                 onClicked: root.togglePlay()
             }
@@ -275,6 +284,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
 
             AudioControl {
+                visible: !root.still
                 anchors.verticalCenter: parent.verticalCenter
                 sliderWidth: Math.max(40, Math.min(96, wide.sideWidth - 124))
                 volume: root.volume

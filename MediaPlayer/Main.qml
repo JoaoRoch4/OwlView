@@ -651,6 +651,7 @@ ApplicationWindow {
         mediaPlayer: mediaPlayer
         compact: root.compactControls
         isPlaylistVisible: playlistInfo.open
+        still: root.showingImage
         shuffle: session.shuffle
         loopMode: session.loopMode
 

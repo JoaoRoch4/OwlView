@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Shapes
 import Config
 
 // The playback rate: "1.0x ▾" in the bar; a tap opens the rates in a list
@@ -43,11 +44,22 @@ AbstractButton {
                 font.pixelSize: 15
             }
 
-            Label {
+            // The ▾, drawn: Android's fonts have no glyph for it (a box).
+            Shape {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "▾"
-                color: "white"
-                font.pixelSize: 14
+                width: 8
+                height: 5
+
+                ShapePath {
+                    strokeWidth: -1
+                    fillColor: "white"
+                    startX: 0
+                    startY: 0
+
+                    PathLine { x: 8; y: 0 }
+                    PathLine { x: 4; y: 5 }
+                    PathLine { x: 0; y: 0 }
+                }
             }
         }
     }
