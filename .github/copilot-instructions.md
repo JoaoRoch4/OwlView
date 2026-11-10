@@ -9,9 +9,10 @@ summary of `CLAUDE.md` and must not contradict it.
 
 - **The phone** (Fedora container on Termux): builds run in **native Termux**
   through `native`, with Termux's Qt 6.12, NDK r30 and Termux's own vcpkg.
-- **The Fedora PC** (`~/qtmobilemedia`): nothing builds locally yet (no
-  `native`, no Android Qt, no PC preset). Build and test through GitHub
-  Actions.
+- **The Fedora PC** (`~/qtmobilemedia`): builds the APK with the `pc-android`
+  presets (Qt 6.12.0 in `/opt/Qt`, paths from
+  `~/.config/environment.d/qtmediaplayer.conf`); the APK is signed there with
+  the release key. Tests still run on GitHub Actions.
 
 ## Build and validation
 

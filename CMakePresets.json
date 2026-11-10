@@ -151,6 +151,78 @@
                 "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=4",
                 "MEDIAPLAYER_QML_AOT": "ON"
             }
+        },
+        {
+            "name": "pc-base",
+            "hidden": true,
+            "displayName": "Android arm64 APK on the PC (common part)",
+            "description": "The android preset for the Fedora PC (x86_64): the official Qt 6.12.0 for Android and its desktop Qt (gcc_64) as the host under $env{QT_BASE} (/opt/Qt/6.12.0), the official NDK r30 (30.0.16248370) under $env{ANDROID_HOME}, $env{VCPKG_ROOT}'s vcpkg with the project's triplet arm64-android36 and vcpkg's x64-linux as the host triplet, KDAB's OpenSSL at $env{ANDROID_OPENSSL_ROOT}. The variables come from ~/.config/environment.d/qtmediaplayer.conf. No auto-format: the PC's clang-format is another version than Termux's. The APK comes out unsigned; it is signed on the phone, with the release key, which stays there.",
+            "generator": "Ninja",
+            "environment": {
+                "ANDROID_NDK_HOME": "$env{ANDROID_HOME}/ndk/30.0.16248370",
+                "VCPKG_FORCE_SYSTEM_BINARIES": "1",
+                "CCACHE_BASEDIR": "${sourceDir}",
+                "CCACHE_NOHASHDIR": "1"
+            },
+            "cacheVariables": {
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+                "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{QT_BASE}/android_arm64_v8a/lib/cmake/Qt6/qt.toolchain.cmake",
+                "VCPKG_TARGET_TRIPLET": "arm64-android36",
+                "VCPKG_HOST_TRIPLET": "x64-linux",
+                "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
+                "VCPKG_OVERLAY_PORTS": "${sourceDir}/ports",
+                "ANDROID_PLATFORM": "android-36",
+                "ANDROID_SDK_ROOT": "$env{ANDROID_HOME}",
+                "ANDROID_NDK_ROOT": "$env{ANDROID_HOME}/ndk/30.0.16248370",
+                "QT_HOST_PATH": "$env{QT_BASE}/gcc_64",
+                "QT_HOST_PATH_CMAKE_DIR": "$env{QT_BASE}/gcc_64/lib/cmake",
+                "QT_ANDROID_ABIS": "arm64-v8a",
+                "ANDROID_OPENSSL_ROOT": "$env{ANDROID_OPENSSL_ROOT}",
+                "QT_ANDROID_SDK_BUILD_TOOLS_REVISION": "37.0.0",
+                "MEDIAPLAYER_AUTO_FORMAT": "OFF",
+                "CMAKE_C_COMPILER_LAUNCHER": "ccache",
+                "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
+            }
+        },
+        {
+            "name": "pc-android",
+            "inherits": "pc-base",
+            "displayName": "Android arm64 APK, on the PC",
+            "description": "The android preset's build (Release, -O3 with line tables) on the PC, in build/, the compile database clangd reads.",
+            "binaryDir": "${sourceDir}/build",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only"
+            }
+        },
+        {
+            "name": "pc-android-debug",
+            "inherits": "pc-base",
+            "displayName": "Android arm64 APK, debuggable, on the PC",
+            "description": "android-debug on the PC, in build-debug/: com.example.qtmediaplayer.debug, -O0 with full debug info, signed with the debug key.",
+            "binaryDir": "${sourceDir}/build-debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
+            }
+        },
+        {
+            "name": "pc-android-max",
+            "inherits": "pc-android",
+            "displayName": "Android arm64 APK, maximum optimization, on the PC",
+            "description": "android-max on the PC, in build-max/: ThinLTO with its cache (16 jobs: the Ryzen's cores), -O3 tuned for the phone's Cortex-A73, identical code folding, QML compiled to C++.",
+            "binaryDir": "${sourceDir}/build-max",
+            "cacheVariables": {
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "OFF",
+                "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only",
+                "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=16 -Wl,--thinlto-cache-dir=${sourceDir}/build-max/thinlto-cache",
+                "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=16 -Wl,--thinlto-cache-dir=${sourceDir}/build-max/thinlto-cache",
+                "MEDIAPLAYER_QML_AOT": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -197,6 +269,27 @@
         {
             "name": "android-ci-max",
             "configurePreset": "android-ci-max",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
+            "name": "pc-android",
+            "configurePreset": "pc-android",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
+            "name": "pc-android-debug",
+            "configurePreset": "pc-android-debug",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
+            "name": "pc-android-max",
+            "configurePreset": "pc-android-max",
             "targets": [
                 "apk"
             ]
