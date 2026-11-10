@@ -79,7 +79,7 @@ exposed as models, properties, invokables and signals.
   foreground services, pickers); C++ calls it through `QJniObject`, or
   `src/jnicall.h` when the Java exception matters.
 - The app ships its own FFmpeg (vcpkg, overlay in `ports/ffmpeg/`) in place of
-  Qt Multimedia's, and KDAB's OpenSSL for https.
+  Qt Multimedia's, with TLS through mbedTLS; KDAB's OpenSSL stays for Qt's TLS.
 
 ## Project conventions
 
