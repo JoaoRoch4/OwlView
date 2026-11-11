@@ -23,6 +23,13 @@ O que já foi concluído, tirado do `TODO.md` em 2026-11-10 (os itens marcados `
 - [x] **Liberar os Firefox** (2026-10-17).
 - [x] **Aba Info para imagens:** com uma imagem aberta ela dizia "Nothing playing"; mostrar nome, formato, resolução e tamanho (`MediaInfo` olhava só o player). *(Feito em 2026-10-24, Tarefa 10: `imageSections`, com pasta, orientação EXIF e animada; falta conferir no celular com uma foto tirada em pé e um GIF.)*
 
+## A chave de release no PC (2026-11-10)
+
+Tirado do `CLAUDE.md` em 2026-11-10, quando ele foi aparado de novo.
+
+- A pedido do usuário, a chave de release foi copiada do Termux para o PC (`~/.android/release.keystore` e `~/.android/release.pass`, modo 600, fora de qualquer repositório). O SHA-256 dos arquivos é o mesmo nos dois.
+- No mesmo dia, o app instalado no celular estava assinado com uma terceira chave (`~/keys/joao.jks`, SHA-256 `a54725fd…`). O usuário mandou desinstalar e instalar o APK assinado com a chave de release, que voltou a valer.
+
 ## O CLAUDE.md antigo (até 2026-11-10)
 
 O `CLAUDE.md` inteiro como estava antes de ser aparado, com o histórico de cada componente, o que foi conferido e quando, e por quê. Os títulos desceram um nível.
