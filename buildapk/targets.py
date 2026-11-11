@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .common import Failure, PREFIX
+from .common import Failure, PREFIX, on_pc
 from .variant import Variant
 
 
@@ -16,6 +18,18 @@ TERMUX_LOG = Path(f"{PREFIX}/tmp/qtmediaplayer.log")
 
 
 PREVIEW_LOG = Path(f"{PREFIX}/tmp/qmlpreview.log")  # qml-preview.sh's.
+
+
+# What a preset's values take from the environment (the presets pc-*).
+ENV_MACRO = re.compile(r"\$env\{(\w+)\}")
+
+
+def expand(value: str) -> str:
+    """A preset value with $env{NAME} and ${sourceDir} as CMake expands them
+    (the root: main() went there first)."""
+    value = ENV_MACRO.sub(lambda found: os.environ.get(found.group(1), ""),
+                          value)
+    return value.replace("${sourceDir}", str(Path.cwd()))
 
 
 @dataclass(frozen=True)
@@ -90,7 +104,12 @@ class Target:
                 merged = merge(merged, resolve(parent))
             return merge(merged, found)
 
-        return resolve(self.preset)
+        resolved = resolve(self.preset)
+        for key in ("cacheVariables", "environment"):
+            resolved[key] = {name: expand(value) if isinstance(value, str)
+                             else value
+                             for name, value in resolved[key].items()}
+        return resolved
 
     def cached(self, name: str) -> str | None:
         """A variable's value in its CMake cache; None without one."""
@@ -122,6 +141,27 @@ TERMUX_MAX = Target("termux-max", Path("build-termux-max"), "C++, QML")
 
 TERMUX_PREVIEW = Target("termux-preview", Path("build-termux-preview"),
                         "C++, QML")
+
+
+# On the PC (on_pc()): the same three APKs from the presets pc-*, in the same
+# build dirs (the PC's own checkout).
+PC_APK = Target("pc-android", Path("build"), "C++, QML, Gradle")
+
+
+PC_APK_MAX = Target("pc-android-max", Path("build-max"), "C++, QML, Gradle")
+
+
+PC_APK_DEBUG = Target("pc-android-debug", Path("build-debug"),
+                      "C++ (Debug), QML, Gradle", debuggable=True)
+
+
+def for_here(target: Target) -> Target:
+    """The target as this machine builds it: on the PC, an APK's pc-*
+    preset."""
+    if not on_pc():
+        return target
+    return {APK: PC_APK, APK_MAX: PC_APK_MAX,
+            APK_DEBUG: PC_APK_DEBUG}.get(target, target)
 
 
 # --cloud: the APK GitHub Actions built (.github/workflows/build-apk.yml), its

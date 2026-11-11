@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""Compiles buildApk (buildApk.py and the buildapk package) into one ARM64
-executable for native Termux, with Nuitka: ./buildApk-termux at the root.
+"""Compiles buildApk (buildApk.py and the buildapk package) into one
+executable with Nuitka, for where it runs: ./buildApk-termux (ARM64, native
+Termux) on the phone, ./buildApk-linux (x86_64, glibc) on the Linux PC
+(2026-11-10, the user's request: --elf for each). The Windows one is
+build_exe.py's.
 
-    python3 buildapk/build_elf.py            # from the root, either side
+    python3 buildapk/build_elf.py            # from the root, or ./buildApk.py --elf
     python3 buildapk/build_elf.py --clean    # the environment anew too
+
+On the PC it is plain: buildapk/.venv-linux (this Python, Nuitka and
+patchelf), Nuitka with one job per thread, then the same test. What follows
+is the phone's.
 
 It runs natively (from the container it runs itself again through `native`):
 the executable links Termux's bionic libc and Python, which the container
@@ -46,6 +53,17 @@ OUTPUT = ROOT / "buildApk-termux"
 # newer than the sources, so only a tested build may take its place.
 STAGED = ROOT / "buildApk-termux.new"
 PREFIX = "/data/data/com.termux/files/usr"
+# On the Linux PC (no Termux under it, no `native`): its own names.
+LINUX = not Path(PREFIX).is_dir() and shutil.which("native") is None
+if LINUX:
+    VENV = PACKAGE / ".venv-linux"
+    STAMP = VENV / ".requirements-installed"
+    BUILD = PACKAGE / "build" / "nuitka-linux"
+    OUTPUT = ROOT / "buildApk-linux"
+    STAGED = ROOT / "buildApk-linux.new"
+# Nuitka's standalone mode on Linux rewrites rpaths with patchelf, which
+# Fedora lacks unless installed: its wheel, in the PC's environment only.
+LINUX_EXTRA = ("patchelf==0.19.3.0",)
 JOB_MEMORY_MB = 700
 MIN_JOBS, MAX_JOBS = 2, 4
 
@@ -150,12 +168,14 @@ def environment(clean: bool) -> None:
     if clean and VENV.exists():
         shutil.rmtree(VENV)
     if not VENV.exists():
-        run([f"{PREFIX}/bin/python3", "-m", "venv", str(VENV)])
+        run([sys.executable if LINUX else f"{PREFIX}/bin/python3", "-m",
+             "venv", str(VENV)])
     if STAMP.exists() and STAMP.stat().st_mtime >= REQUIREMENTS.stat().st_mtime:
         print("(the environment is up to date with requirements-elf.txt)")
         return
     run([venv_python(), "-m", "pip", "install", "--upgrade", "pip"])
-    run([venv_python(), "-m", "pip", "install", "-r", str(REQUIREMENTS)])
+    run([venv_python(), "-m", "pip", "install", "-r", str(REQUIREMENTS),
+         *(LINUX_EXTRA if LINUX else ())])
     STAMP.touch()
 
 
@@ -192,18 +212,27 @@ def build() -> None:
     # on top of the last one's folder made an executable that couldn't import
     # encodings, and the clean one was quicker too (172 s against 253 s).
     shutil.rmtree(BUILD, ignore_errors=True)
-    env = nuitka_environment()
-    jobs = max(MIN_JOBS, min(MAX_JOBS, available_mb() // JOB_MEMORY_MB))
+    if LINUX:
+        BUILD.mkdir(parents=True)
+        env = dict(os.environ,
+                   PATH=f"{VENV / 'bin'}{os.pathsep}{os.environ['PATH']}")
+        jobs = os.cpu_count() or MAX_JOBS
+    else:
+        env = nuitka_environment()
+        jobs = max(MIN_JOBS, min(MAX_JOBS, available_mb() // JOB_MEMORY_MB))
     print(f"{jobs} compile jobs for {available_mb()} MB free")
     run([venv_python(), "-m", "nuitka", "--onefile", f"--jobs={jobs}",
          "--assume-yes-for-downloads", "--include-package=buildapk",
          "--nofollow-import-to=buildapk.tests",
          "--nofollow-import-to=buildapk.build_elf",
-         f"--output-dir={BUILD}", "--output-filename=buildApk-termux",
+         "--nofollow-import-to=buildapk.build_exe",
+         # buildapk/build/: Nuitka's work and build_exe.py's Windows Python.
+         "--nofollow-import-to=buildapk.build",
+         f"--output-dir={BUILD}", f"--output-filename={OUTPUT.name}",
          str(ROOT / "buildApk.py")], cwd=BUILD, env=env)
     # Beside OUTPUT (the executable finds the project from its own folder),
     # not in its place yet.
-    shutil.copy2(BUILD / "buildApk-termux", STAGED)
+    shutil.copy2(BUILD / OUTPUT.name, STAGED)
     print(f"{STAGED} ({STAGED.stat().st_size / 1e6:.1f} MB)")
 
 
@@ -212,9 +241,13 @@ def test() -> None:
     done = subprocess.run([str(STAGED), "--usage"], capture_output=True,
                           text=True, cwd=ROOT, check=False)
     if done.returncode or not done.stdout.startswith("examples:"):
-        raise Failure("the executable didn't run (./buildApk-termux left as "
+        raise Failure(f"the executable didn't run (./{OUTPUT.name} left as "
                       "it was):\n" + done.stdout + done.stderr)
     print(done.stdout.splitlines()[0])
+    if LINUX:
+        # --usage alone there: the light run's AST needs clang-check to read
+        # the PCH the NDK's clang wrote, another version than the PC's.
+        return
     run([str(STAGED), "-xkb", "-N", "-a", "-o", "naturalorder"], cwd=ROOT)
 
 
@@ -226,15 +259,15 @@ def install() -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Compile buildApk into ./buildApk-termux (Nuitka), for "
-        "native Termux.")
+        description=f"Compile buildApk into ./{OUTPUT.name} (Nuitka), for "
+        "where it runs (native Termux, or the Linux PC).")
     parser.add_argument("-c", "--clean", action="store_true",
                         help="make the environment anew (the build always is)")
     parser.add_argument("--no-test", action="store_true",
                         help="don't run the executable afterwards")
     args = parser.parse_args()
     os.chdir(ROOT)
-    if not sys.prefix.startswith(PREFIX):
+    if not LINUX and not sys.prefix.startswith(PREFIX):
         if shutil.which("native") is None:
             print("build_elf: `native` is not on PATH (see ~/native-run)",
                   file=sys.stderr)
@@ -242,7 +275,8 @@ def main() -> int:
         sys.stdout.flush()
         os.execvp("native", ["native", f"{PREFIX}/bin/python3",
                              "buildapk/build_elf.py", *sys.argv[1:]])
-    os.environ["PATH"] = f"{PREFIX}/bin:/system/bin:{os.environ['PATH']}"
+    if not LINUX:
+        os.environ["PATH"] = f"{PREFIX}/bin:/system/bin:{os.environ['PATH']}"
     try:
         with step("env"):
             environment(args.clean)

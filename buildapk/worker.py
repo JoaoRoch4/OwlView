@@ -12,7 +12,7 @@ from pathlib import Path
 from .boost import Boost
 from .checks import CheckOptions, Lint
 from .cmakebuild import CMakeBuild
-from .common import JDK, PREFIX, TERMUX_HOME, Failure, step
+from .common import JDK, PREFIX, TERMUX_HOME, Failure, on_pc, step
 from .gradle import VERBOSE_GRADLE, Gradle
 from .phone import ALERTS, Adb, Battery, Phone, Rish
 from .runlog import RunLog
@@ -68,7 +68,13 @@ class Worker:
         raise KeyboardInterrupt
 
     def environment(self) -> None:
-        """Termux's PATH, rish, and the JDK Gradle runs on."""
+        """Termux's PATH, rish, and the JDK Gradle runs on (on the PC,
+        its own: load_pc_environment() did the rest)."""
+        if self.args.verbose:
+            os.environ["GRADLE_OPTS"] = " ".join(
+                [os.environ.get("GRADLE_OPTS", ""), *VERBOSE_GRADLE]).strip()
+        if on_pc():
+            return
         # A job started by `native` has the container's PATH, which natively
         # misses Termux's own folders.
         os.environ["PATH"] = os.pathsep.join(
@@ -81,9 +87,6 @@ class Worker:
         else:
             print(f"buildApk: no {JDK} (pkg install openjdk-25): Gradle runs "
                   "on Termux's default java", file=sys.stderr)
-        if self.args.verbose:
-            os.environ["GRADLE_OPTS"] = " ".join(
-                [os.environ.get("GRADLE_OPTS", ""), *VERBOSE_GRADLE]).strip()
 
     def run(self) -> int:
         """The worker's run; its exit code."""
@@ -120,14 +123,18 @@ class Worker:
                               "where gh is")
             self.install_and_open()
             return
-        Battery.check(args.force)
+        # The battery and the boost are the phone's, when it builds.
+        phone_builds = not on_pc()
+        if phone_builds:
+            Battery.check(args.force)
+        boost = phone_builds and not args.no_boost
         if args.check_only:
             # Boosted too: the checks compile every file again.
-            with Boost(not args.no_boost):
+            with Boost(boost):
                 self.lint()
             return
         cmake = CMakeBuild(target)
-        with Boost(not args.no_boost):
+        with Boost(boost):
             cmake.clean(args.clean)
             cmake.vcpkg_install()
             cmake.configure()
@@ -163,6 +170,11 @@ class Worker:
         if serial is None and not Rish.works():
             # Not Android's installer: it calls Play Protect.
             ALERTS.no_access("O APK está pronto, mas não dá para instalar.")
+            if on_pc():
+                raise Failure(
+                    "no adb to install with: give the wireless debugging "
+                    "port (-P PORT, Developer options > Wireless debugging) "
+                    "and run again: what is built stays built")
             raise Failure(
                 "no adb and no Shizuku to install with. Start Shizuku "
                 "(then `native --adb` finds the wireless debugging port by "

@@ -5,9 +5,10 @@ from __future__ import annotations
 import argparse
 
 from .checks import CHECK_JOBS
-from .common import MAX_JOBS, MIN_JOBS
+from .common import MAX_JOBS, MIN_JOBS, on_pc
 from .targets import (
     APK, APK_DEBUG, APK_MAX, CLOUD, TERMUX, TERMUX_MAX, TERMUX_PREVIEW, Target,
+    for_here,
 )
 
 
@@ -158,6 +159,14 @@ install, open
          "e.g. a build running elsewhere; Ctrl+C stops")
     # Added by the container's run when it hands itself to `native`: no
     # questions there (see adb_serial).
+    flag("-E", "--elf", action="store_true",
+         help="compile buildApk itself into an executable for here "
+         "(buildApk-termux on the phone, buildApk-linux on the PC; "
+         "buildapk/build_elf.py), then stop")
+    flag("-W", "--exe", action="store_true",
+         help="compile buildApk itself into buildApk.exe for Windows "
+         "(MinGW-w64 under Wine, on the Linux PC; buildapk/build_exe.py), "
+         "then stop")
     flag("--native-rerun", action="store_true", help=argparse.SUPPRESS)
     # The container's run log, which the native re-run goes on writing.
     flag("--run-log", help=argparse.SUPPRESS)
@@ -207,6 +216,10 @@ class CommandLine:
                                 args.max_optimization):
             self.error("--debuggable is the APK's Debug build here: not with "
                        "--termux, --preview, --cloud or --max-optimization")
+        if on_pc() and (args.termux or args.unfreeze):
+            self.error("on the PC (no Termux here) it builds the APK with the "
+                       "presets pc-*: --termux, --preview and --unfreeze are "
+                       "the phone's")
         if args.background and args.log:
             self.error("--background gives the terminal back: nothing would "
                        "follow --log there")
@@ -221,5 +234,5 @@ class CommandLine:
         if args.termux:
             return TERMUX_MAX if args.max_optimization else TERMUX
         if args.debuggable:
-            return APK_DEBUG
-        return APK_MAX if args.max_optimization else APK
+            return for_here(APK_DEBUG)
+        return for_here(APK_MAX if args.max_optimization else APK)

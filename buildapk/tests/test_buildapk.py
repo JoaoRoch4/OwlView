@@ -23,10 +23,32 @@ from unittest import mock
 from buildapk import cloud, runner, stop
 from buildapk.checks import Job, Sources, ToolRunner, check_jobs, cpp
 from buildapk.checks.astdump import AstDump
-from buildapk.cli import make_parser
-from buildapk.common import worker_command
+from buildapk import cli, common, targets
+from buildapk.cli import CommandLine, make_parser
+from buildapk.common import native, termux, worker_command
 from buildapk.gradle import Gradle
-from buildapk.targets import APK, APK_DEBUG, APK_MAX
+from buildapk.targets import (
+    APK, APK_DEBUG, APK_MAX, CLOUD, PC_APK, PC_APK_DEBUG, PC_APK_MAX, TERMUX,
+    expand, for_here,
+)
+from buildapk.variant import Variant
+
+
+class Where:
+    """on_pc() as given in every module that asks it (common, targets,
+    cli), while the with block lasts."""
+
+    def __init__(self, pc: bool) -> None:
+        self.patches = [mock.patch.object(module, "on_pc", lambda: pc)
+                        for module in (common, targets, cli)]
+
+    def __enter__(self) -> None:
+        for patch in self.patches:
+            patch.start()
+
+    def __exit__(self, *_: object) -> None:
+        for patch in self.patches:
+            patch.stop()
 
 
 class CommandLineTest(unittest.TestCase):
@@ -241,7 +263,7 @@ class CheckJobsTest(unittest.TestCase):
 
 class WorkerCommandTest(unittest.TestCase):
     def test_the_elf_only_while_newer_than_every_source(self) -> None:
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory() as folder, Where(pc=False):
             cwd = os.getcwd()
             os.chdir(folder)
             try:
@@ -311,6 +333,99 @@ class GradlePropertiesTest(unittest.TestCase):
                 "org.gradle.jvmargs": "-Xmx1536m -Dx=y",
                 "android.useAndroidX": "true"})
             self.assertEqual(Gradle.properties(Path(folder, "none")), {})
+
+
+class PcTest(unittest.TestCase):
+    """On the PC (no Termux, no `native`): everything runs here, with the
+    presets pc-*."""
+
+    def setUp(self) -> None:
+        here = Where(pc=True)
+        here.__enter__()
+        self.addCleanup(here.__exit__)
+
+    def test_commands_run_here_without_native(self) -> None:
+        self.assertEqual(native("cmake", "--build"), ["cmake", "--build"])
+        self.assertEqual(termux("A=1", "adb"), ["env", "A=1", "adb"])
+
+    def test_the_pcs_own_elf_while_newer_than_every_source(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            cwd = os.getcwd()
+            os.chdir(folder)
+            try:
+                Path("buildapk").mkdir()
+                Path("buildApk.py").write_text("")
+                Path("buildApk-termux").write_text("")  # Not the PC's.
+                os.utime("buildApk-termux", (2e9, 2e9))
+                self.assertEqual(worker_command(),
+                                 [sys.executable, "buildApk.py"])
+                Path("buildApk-linux").write_text("")
+                os.utime("buildApk-linux", (2e9, 2e9))
+                self.assertEqual(worker_command(), ["./buildApk-linux"])
+                # Other programs' Python under buildapk/: not its sources.
+                for name in ("build/windows/python/x.py", ".venv-linux/y.py"):
+                    Path("buildapk", name).parent.mkdir(parents=True)
+                    Path("buildapk", name).write_text("")
+                    os.utime(Path("buildapk", name), (3e9, 3e9))
+                self.assertEqual(worker_command(), ["./buildApk-linux"])
+            finally:
+                os.chdir(cwd)
+
+    def test_the_apks_build_from_the_pc_presets(self) -> None:
+        self.assertEqual(for_here(APK), PC_APK)
+        self.assertEqual(for_here(APK_MAX), PC_APK_MAX)
+        self.assertEqual(for_here(APK_DEBUG), PC_APK_DEBUG)
+        self.assertEqual(for_here(CLOUD), CLOUD)
+        for target in (PC_APK, PC_APK_MAX, PC_APK_DEBUG):
+            self.assertTrue(target.configure_preset()["cacheVariables"])
+
+    def test_the_keys_are_the_pcs_own(self) -> None:
+        home = str(Path.home())
+        self.assertEqual(Variant(False).keystore,
+                         f"{home}/.android/release.keystore")
+        self.assertEqual(Variant(False).keystore_pass,
+                         f"file:{home}/.android/release.pass")
+
+    def test_preset_values_expand_the_environment(self) -> None:
+        with mock.patch.dict(os.environ, {"VCPKG_ROOT": "/v"}):
+            self.assertEqual(expand("$env{VCPKG_ROOT}/x;${sourceDir}/t"),
+                             f"/v/x;{os.getcwd()}/t")
+
+    def test_the_phone_only_options_are_refused(self) -> None:
+        for flags in (["-t"], ["-p"], ["-u"]):
+            with self.assertRaises(SystemExit), \
+                    mock.patch("sys.stderr", io.StringIO()):
+                CommandLine(flags).check()
+
+
+class WindowsTest(unittest.TestCase):
+    def test_linux_and_windows_told_apart(self) -> None:
+        with Where(pc=True):
+            with mock.patch.object(sys, "platform", "linux"):
+                self.assertEqual(common.system(), "Linux")
+            with mock.patch.object(sys, "platform", "win32"):
+                self.assertEqual(common.system(), "Windows")
+        with Where(pc=False):
+            self.assertEqual(common.system(), "Termux")
+
+    def test_windows_stops_before_anything_runs(self) -> None:
+        with Where(pc=True), \
+                mock.patch.object(runner, "on_windows", lambda: True), \
+                mock.patch.object(sys, "argv", ["buildApk.py", "-x"]), \
+                mock.patch.object(runner, "Front") as front, \
+                mock.patch("sys.stderr", io.StringIO()) as err:
+            self.assertEqual(runner.main(Path.cwd()), 2)
+        front.assert_not_called()
+        self.assertIn("Windows", err.getvalue())
+
+
+class PhoneTest(unittest.TestCase):
+    def test_the_phone_keeps_native_and_its_presets(self) -> None:
+        with Where(pc=False), \
+                mock.patch.object(common, "running_natively", lambda: False):
+            self.assertEqual(native("cmake"), ["native", "cmake"])
+            self.assertEqual(for_here(APK), APK)
+            self.assertNotEqual(for_here(TERMUX), PC_APK)
 
 
 if __name__ == "__main__":

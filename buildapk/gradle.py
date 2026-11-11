@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path
 
-from .common import Failure, TERMUX_HOME, capture, step, stream
+from .common import Failure, capture, step, stream, user_home
 from .runlog import LOGS
 from .targets import Target
 
@@ -18,7 +18,7 @@ from .targets import Target
 # assembleRelease (--info only when it runs --verbose itself), so Gradle's
 # settings go in through GRADLE_OPTS as -D properties, which need no
 # reconfigure.
-GRADLE_HOME = Path(f"{TERMUX_HOME}/.gradle")
+GRADLE_HOME = Path(user_home(), ".gradle")
 
 
 # A Maven coordinate in android/build.gradle: classpath, implementation, api,

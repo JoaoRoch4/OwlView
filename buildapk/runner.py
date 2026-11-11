@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 import traceback
 from pathlib import Path
 
 from .cli import USAGE, CommandLine
+from .common import load_pc_environment, on_windows, script_python
 from .front import Front
 from .runlog import LOGS, RunLog
 from .stop import RunStopper
@@ -21,11 +23,30 @@ def main(root: Path) -> int:
     # `native` runs jobs in the current directory, seen through the rootfs,
     # and every path here is relative to the root.
     os.chdir(root)
+    load_pc_environment()
     line = CommandLine()
     args = line.args
     if args.usage:
         print(USAGE, end="")
         return 0
+    if args.elf or args.exe:
+        # buildApk itself compiled: build_elf.py, then build_exe.py.
+        scripts = [name for name, wanted in (("build_elf.py", args.elf),
+                                             ("build_exe.py", args.exe))
+                   if wanted]
+        for script in scripts:
+            code = subprocess.call([script_python(), f"buildapk/{script}",
+                                    *(["--clean"] if args.clean else [])])
+            if code != 0:
+                return code
+        return 0
+    if on_windows():
+        print("buildApk: this is Windows. It builds on the phone (Termux) or "
+              "on the Linux PC (presets pc-*, which are Linux's: host "
+              "x64-linux, Qt's gcc_64); there are no Windows presets yet. "
+              "Boot Fedora, or use --cloud from Linux or the phone.",
+              file=sys.stderr)
+        return 2
     if args.stop:
         return RunStopper.stop_newest()
     if args.tail:

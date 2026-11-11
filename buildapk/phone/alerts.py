@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..common import capture, termux
+from ..common import capture, on_pc, termux
 
 # A tap on these notifications opens Developer options.
 DEVELOPER_OPTIONS = "am start -a android.settings.APPLICATION_DEVELOPMENT_SETTINGS"
@@ -19,7 +19,10 @@ class Alerts:
     @staticmethod
     def no_access(what: str) -> None:
         """Neither adb nor Shizuku answers: the user asked to be told
-        (2026-10-17). The id is adb-wifi's, so one replaces the other."""
+        (2026-10-17). The id is adb-wifi's, so one replaces the other. Not
+        from the PC: Termux:API is the phone's."""
+        if on_pc():
+            return
         capture(termux(
             "termux-notification", "--id", "adb-wifi", "--priority", "high",
             "--title", "buildApk: sem Shizuku nem depuração sem fio",
@@ -40,6 +43,10 @@ class Alerts:
         if self._adb_warned:
             return
         self._adb_warned = True
+        if on_pc():
+            print(f"\n(adb is down: {what}. Wireless debugging off, or its "
+                  "port changed? -P PORT connects again)", flush=True)
+            return
         print(f"\n(adb is down: {what}. Wireless debugging off, or its port "
               "changed? `native --adb` connects again)", flush=True)
         capture(termux(

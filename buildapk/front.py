@@ -11,7 +11,9 @@ from pathlib import Path
 
 from .checks import PyrightCheck
 from .cloud import CloudBuild
-from .common import Failure, native, running_natively, worker_command
+from .common import (
+    Failure, native, on_pc, running_natively, system, worker_command,
+)
 from .phone import Adb, Phone
 from .runlog import RunLog
 from .stop import RunStopper
@@ -35,13 +37,14 @@ class Front:
     def launch(self) -> int:
         """The run; its exit code (the worker's, when it was followed)."""
         args = self.args
-        if not running_natively() and shutil.which("native") is None:
+        if (not running_natively() and not on_pc() and
+                shutil.which("native") is None):
             print("buildApk: `native` is not on PATH (see ~/native-run)",
                   file=sys.stderr)
             return 1
         run_log = RunLog.start(self.target, Path(args.log_file)
                                if args.log_file else None)
-        print(f"log: {run_log}")
+        print(f"log: {run_log} (on {system()})")
         try:
             self.prepare()
         except Failure as failure:

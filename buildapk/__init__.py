@@ -66,6 +66,10 @@ the adb server both sides share, stays), then runs itself again through
 `native`, which maps the current directory into the rootfs and passes the
 arguments as they are.
 
+On the Linux PC (common.on_pc(): no Termux, no `native`) it all runs there,
+with the presets pc-*, without the battery check or the boost; on Windows
+(common.on_windows()) it stops at once, since the presets pc-* are Linux's.
+
 With --cloud the phone doesn't build: GitHub Actions does
 (.github/workflows/build-apk.yml, preset android-ci), and this script, in the
 container where gh is, waits for the run of GitHub's main, downloads its

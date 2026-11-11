@@ -29,8 +29,9 @@ class PyrightCheck:
         if not self.wanted():
             return
         if shutil.which("pyright") is None:
-            print("\n(pyright: none on this side, Termux's; a run started in "
-                  "the container checks the Python)")
+            print("\n(pyright: none on this side; a run started in the "
+                  "container, or where pyright is installed, checks the "
+                  "Python)")
             return
         with step("pyright (strict)"):
             if stream(["pyright"])[0] != 0:

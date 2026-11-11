@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .common import TERMUX_HOME
+from .common import user_home
 
 # The app's package, and its classes' (android/build.gradle's namespace):
 # the debuggable APK adds a suffix to the first, never to the second.
@@ -38,9 +38,10 @@ class Variant:
     @property
     def keystore(self) -> str:
         """The release key (Termux's ~/.android, mode 600, in no
-        repository; the user keeps a copy) or Android's debug key."""
+        repository; the user keeps a copy; on the PC its copy in the PC's
+        ~/.android) or Android's debug key (the PC's own there)."""
         name = "debug" if self.debuggable else "release"
-        return f"{TERMUX_HOME}/.android/{name}.keystore"
+        return f"{user_home()}/.android/{name}.keystore"
 
     @property
     def key_alias(self) -> str:
@@ -52,7 +53,7 @@ class Variant:
         release key's from its file (never on a command line)."""
         if self.debuggable:
             return "pass:android"
-        return f"file:{TERMUX_HOME}/.android/release.pass"
+        return f"file:{user_home()}/.android/release.pass"
 
 
 _current = Variant(debuggable=False)

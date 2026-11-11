@@ -6,7 +6,7 @@ import shutil
 import sys
 import time
 
-from ..common import capture, running_natively, termux
+from ..common import capture, on_pc, running_natively, termux
 from .alerts import ALERTS, DEVELOPER_OPTIONS
 
 
@@ -15,15 +15,42 @@ class Adb:
 
     MDNS_PORT = "5038"  # A Fedora adb server of its own, for mDNS only.
 
+    # On the PC: the phone on the home network, then over Tailscale (from
+    # anywhere); ~/CLAUDE.md, "Celular".
+    PHONE_HOSTS = ("192.168.1.3", "100.91.24.11")
+
     @staticmethod
     def command(serial: str, *args: str) -> list[str]:
         """An adb command for the phone, run with Termux's adb."""
         return termux("adb", "-s", serial, *args)
 
     @staticmethod
-    def connect(port: str | None = None) -> str | None:
+    def connected() -> list[str]:
+        """The serials the local adb server has online."""
+        _, out = capture(["adb", "devices"], timeout=30)
+        return [line.split("\t")[0] for line in out.splitlines()[1:]
+                if line.endswith("\tdevice")]
+
+    @classmethod
+    def connect_from_pc(cls, port: str | None) -> str | None:
+        """The PC's adb (no `native` there): with a port, `adb connect` to
+        the phone's hosts in turn; without, a device already online."""
+        if port is None:
+            online = cls.connected()
+            return online[0] if online else None
+        for host in cls.PHONE_HOSTS:
+            serial = f"{host}:{port}"
+            capture(["adb", "connect", serial], timeout=20)
+            if serial in cls.connected():
+                return serial
+        return None
+
+    @classmethod
+    def connect(cls, port: str | None = None) -> str | None:
         """`native --adb [port]`: Termux's adb connected; its serial, or
         None."""
+        if on_pc():
+            return cls.connect_from_pc(port)
         # `native --adb` is native-run's own (also natively), not a command.
         code, out = capture(["native", "--adb", *([port] if port else [])],
                             timeout=60)
@@ -85,10 +112,10 @@ class Adb:
         # there (and opened Developer options on the phone) until the run
         # was killed.
         if prompt and sys.stdin.isatty():
-            capture(termux(*DEVELOPER_OPTIONS.split()))
+            if not on_pc():  # Termux's am: the phone's own screen.
+                capture(termux(*DEVELOPER_OPTIONS.split()))
             typed = input("Wireless debugging port (Developer options > "
-                          "Wireless debugging, opened on the phone; Enter to "
-                          "skip): ")
+                          "Wireless debugging on the phone; Enter to skip): ")
             if typed.strip():
                 serial = cls.connect(typed.strip())
                 if serial:
