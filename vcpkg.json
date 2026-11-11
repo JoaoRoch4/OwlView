@@ -2,8 +2,6 @@
   "name": "qtmobilemedia",
   "version": "0.0.1",
   "dependencies": [
-    "fmt",
-    "reflectcpp",
     {
       "name": "curl",
       "default-features": false,
@@ -12,12 +10,22 @@
       ]
     },
     {
-      "name": "libwebp",
+      "name": "ffmpeg",
       "default-features": false,
       "features": [
-        "simd"
-      ]
+        "avcodec",
+        "avformat",
+        "dav1d",
+        "mbedtls",
+        "swresample",
+        "swscale",
+        "vpx",
+        "xml2",
+        "zlib"
+      ],
+      "platform": "android"
     },
+    "fmt",
     {
       "name": "libavif",
       "default-features": false,
@@ -34,20 +42,12 @@
       "default-features": false
     },
     {
-      "name": "ffmpeg",
+      "name": "libwebp",
       "default-features": false,
-      "platform": "android",
       "features": [
-        "avcodec",
-        "avformat",
-        "swresample",
-        "swscale",
-        "dav1d",
-        "vpx",
-        "xml2",
-        "mbedtls",
-        "zlib"
+        "simd"
       ]
-    }
+    },
+    "reflectcpp"
   ]
 }
