@@ -1,0 +1,3 @@
+# Android Studio on the PC
+
+**Android Studio (the PC, 2026-11-10):** the root's `settings.gradle.kts` (+ `build.gradle.kts`, `gradle.properties`, a Gradle 9.8.1 wrapper) only `includeBuild`s the generated `build/android-build` (`qtAndroidBuild` in `gradle.properties`; `build-debug/…` with `qtPreset=pc-android-debug` for -O0 C++); run and debug its **debug variant only** (`com.example.qtmediaplayer.debug`; never the release package from Android Studio). Before launch: Gradle task `qtmobilemedia:qtBuild` (`cmake --build --preset <qtPreset>`). Java edits land in `android/src` (`android/build.gradle` reads it as `../../android/src`); the manifest and `res` there are copies: edit `android/`'s. C++ isn't indexed (no `externalNativeBuild`): CLion or clangd.

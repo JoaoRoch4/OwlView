@@ -1,0 +1,22 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="buildapk tests" type="tests" factoryName="Unittests" singleton="false">
+    <option name="ENV_FILES" value="" />
+    <option name="INTERPRETER_OPTIONS" value="" />
+    <option name="PARENT_ENVS" value="true" />
+    <option name="SDK_HOME" value="$PROJECT_DIR$/../miniforge3/envs/qt/bin/python" />
+    <option name="SDK_NAME" value="~/miniforge3/envs/qt" />
+    <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$" />
+    <option name="IS_MODULE_SDK" value="false" />
+    <option name="ADD_CONTENT_ROOTS" value="true" />
+    <option name="ADD_SOURCE_ROOTS" value="true" />
+    <module name="" />
+    <option name="RUN_TOOL" value="" />
+    <option name="RUN_AS_SCRIPT" value="" />
+    <option name="_new_pattern" value="&quot;&quot;" />
+    <option name="_new_runnerScript" value="&quot;&quot;" />
+    <option name="_new_additionalArguments" value="&quot;-t .&quot;" />
+    <option name="_new_target" value="&quot;$PROJECT_DIR$/buildapk/tests&quot;" />
+    <option name="_new_targetType" value="&quot;PATH&quot;" />
+    <method v="2" />
+  </configuration>
+</component>

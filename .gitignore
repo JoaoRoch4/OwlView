@@ -30,4 +30,31 @@ build-tests/
 /buildApk-termux
 /buildApk-termux.new
 /buildapk/.venv/
+# The Linux PC's (build_elf.py) and Windows' (build_exe.py).
+/buildApk-linux
+/buildApk-linux.new
+/buildApk.exe
+/buildApk.new.exe
+/buildapk/.venv-linux/
 /buildApk-legacy.py
+
+# Android Studio (the root's settings.gradle.kts): only codeStyles, editor.xml,
+# vcs.xml and runConfigurations/ are shared; the rest is this machine's.
+/.gradle/
+/.kotlin/
+/local.properties
+/.idea/caches/
+/.idea/misc.xml
+/.idea/*.local.json
+/.idea/modules.xml
+/.idea/modules/
+/.idea/*.iml
+/.idea/gradle.xml
+/.idea/deploymentTargetSelector.xml
+/.idea/libraries/
+/.idea/AndroidProjectSystem.xml
+/.idea/runConfigurations.xml
+
+# This machine's: Android Studio's analytics and Claude Code's settings backups.
+/.android/
+/.claude/*.bak-*

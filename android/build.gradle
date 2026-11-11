@@ -61,12 +61,23 @@ android {
     buildToolsVersion androidBuildToolsVersion
     ndkVersion = androidNdkVersion
 
+    // QtMediaPlayer: the Java comes from the repository's android/src when
+    // it is there (every preset builds one folder below the root:
+    // build/android-build -> ../../android/src), not from the copy
+    // androiddeployqt makes in src/. The files are the same, so the APK is
+    // too; but Android Studio, which opens this generated project through the
+    // root's settings.gradle.kts, then edits the real sources and not a copy
+    // the next clean would throw away. The manifest and res stay the
+    // generated ones (androiddeployqt fills the manifest and adds libs.xml).
+    def ownSrc = file('../../android/src')
+    def javaSrc = ownSrc.isDirectory() ? ownSrc : 'src'
+
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
-            java.srcDirs = [qtAndroidDir + '/src', 'src', 'java']
-            kotlin.srcDirs = [qtAndroidDir + '/src', 'src', 'kotlin']
-            aidl.srcDirs = [qtAndroidDir + '/src', 'src', 'aidl']
+            java.srcDirs = [qtAndroidDir + '/src', javaSrc, 'java']
+            kotlin.srcDirs = [qtAndroidDir + '/src', javaSrc, 'kotlin']
+            aidl.srcDirs = [qtAndroidDir + '/src', javaSrc, 'aidl']
             res.srcDirs = [qtAndroidDir + '/res', 'res']
             resources.srcDirs = ['resources']
             renderscript.srcDirs = ['src']
