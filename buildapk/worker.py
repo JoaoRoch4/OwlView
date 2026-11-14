@@ -147,7 +147,7 @@ class Worker:
             self.lint()
         if args.termux:
             if not args.no_run:
-                TermuxX11.open(args.preview)
+                TermuxX11.open(target.build_dir, args.preview)
                 if args.log and not args.native_rerun:
                     RunLog.follow(PREVIEW_LOG if args.preview else TERMUX_LOG)
         else:

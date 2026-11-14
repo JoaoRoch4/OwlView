@@ -1,5 +1,7 @@
 #!/bin/sh
-# Opens the Termux build (build-termux/MediaPlayerApp, ./buildApk.py --termux)
+# Opens the Termux build (build-termux/MediaPlayerApp, ./buildApk.py --termux;
+# MEDIAPLAYER_BUILD names another folder, as buildApk.py does for -tx's
+# build-termux-max)
 # on Termux:X11, alone, without a desktop: x11.sh, next to this script, brings
 # up the X server, a D-Bus session and Openbox (which maximizes the window) when
 # they aren't running, and Termux:X11 to the front. Arguments go to the app (a
@@ -14,8 +16,9 @@ P=/data/data/com.termux/files/usr
 # native's jobs inherit the container's PATH; termux-x11 and am call getprop.
 export PATH=$P/bin:/system/bin TMPDIR=$P/tmp
 unset LD_LIBRARY_PATH
-if [ ! -x build-termux/MediaPlayerApp ]; then
-  echo "run-termux: no build-termux/MediaPlayerApp; build it with ./buildApk.py --termux" >&2
+build=${MEDIAPLAYER_BUILD:-build-termux}
+if [ ! -x "$build/MediaPlayerApp" ]; then
+  echo "run-termux: no $build/MediaPlayerApp; build it with ./buildApk.py --termux" >&2
   exit 1
 fi
 sh x11.sh || exit 1
@@ -28,5 +31,5 @@ export XDG_RUNTIME_DIR=$TMPDIR/runtime-$(id -u)
 unset GALLIUM_DRIVER MESA_GL_VERSION_OVERRIDE
 # The D-Bus session x11.sh started or found.
 [ -f "$XDG_RUNTIME_DIR/apps-dbus.sh" ] && . "$XDG_RUNTIME_DIR/apps-dbus.sh"
-setsid -f ./build-termux/MediaPlayerApp "$@" >"$TMPDIR/qtmediaplayer.log" 2>&1 </dev/null
+setsid -f "./$build/MediaPlayerApp" "$@" >"$TMPDIR/qtmediaplayer.log" 2>&1 </dev/null
 echo "Media Player opening on Termux:X11 (log: $TMPDIR/qtmediaplayer.log)"
