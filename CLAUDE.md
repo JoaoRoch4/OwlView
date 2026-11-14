@@ -1,105 +1,105 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar com o código deste repositório.
 
-**The full history** (every component's narrative, what was measured or checked and when, why each decision was made) is in `done.md` (section "O CLAUDE.md antigo", the file as it stood on 2026-11-10 before it was trimmed, after the finished TODO items). Search it (`grep -n`) when you need the details of a component, a past bug or a decision; don't load it whole. Add new long narratives to `docs/`, not here: this file must stay under 40k characters.
+**O histórico completo** (a narrativa de cada componente, o que foi medido ou conferido e quando, por que cada decisão foi tomada) está em `done.md` (seção "O CLAUDE.md antigo", o arquivo como estava em 2026-11-10 antes de ser enxugado, depois dos itens concluídos do TODO). Procure nele (`grep -n`) quando precisar dos detalhes de um componente, de um bug antigo ou de uma decisão; não o carregue inteiro. Narrativas longas novas vão para `docs/`, não para cá: este arquivo precisa ficar abaixo de 40 mil caracteres.
 
-## What this is
+## O que é isto
 
-Media player for Android in Qt Quick (Qt 6.12, Qt Multimedia with its FFmpeg backend). It started as Qt's media player demo (qtdoc v6.12.0, `examples/demos/mediaplayer`, imported unchanged in the first commit `96d3fbe`). App `com.example.qtmediaplayer`, "Media Player"; on GitHub as `JoaoRoch4/qtmobilemedia` (private, `origin`). BSD-3-Clause; `src/reduce/` is MIT; the own FFmpeg LGPL-2.1-or-later; LibRaw is linked statically (`LGPL-2.1-only OR CDDL-1.0`: before publishing, its sources and objects go along, or CDDL applies). The launcher icon uses the Qt logo (a trademark: check Qt's guidelines before publishing).
+Player de mídia para Android em Qt Quick (Qt 6.12, Qt Multimedia com o backend FFmpeg). Começou como o demo de media player do Qt (qtdoc v6.12.0, `examples/demos/mediaplayer`, importado sem mudanças no primeiro commit, `96d3fbe`). App `com.example.qtmediaplayer`, "Media Player"; no GitHub como `JoaoRoch4/qtmobilemedia` (privado, `origin`). BSD-3-Clause; `src/reduce/` é MIT; o FFmpeg próprio é LGPL-2.1-or-later; a LibRaw é linkada estaticamente (`LGPL-2.1-only OR CDDL-1.0`: antes de publicar, as fontes e os objetos dela vão junto, ou vale a CDDL). O ícone do launcher usa o logo do Qt (uma marca registrada: confira as diretrizes do Qt antes de publicar).
 
-Pending work and what is left to check on the phone: `TODO.md` (Portuguese); what was finished, moved out of it: `done.md`. Handoffs in `docs/handoff/`; build-speed notes in `docs/otimizacoes-2026-10-25.md`.
+Trabalho pendente e o que falta conferir no celular: `TODO.md` (em português); o que foi concluído e saiu dele: `done.md`. Handoffs em `docs/handoff/`; notas sobre a velocidade do build em `docs/otimizacoes-2026-10-25.md`.
 
-## Where you are: phone or PC
+## Onde você está: celular ou PC
 
-- **The phone (OPPO A5, Android 16):** the project lives in the Fedora container on Termux as `~/QtMediaPlayer`; builds run in **native Termux** (`native …`, Termux's Qt 6.12, NDK r30, vcpkg). Everything below about `buildApk.py` assumes this.
-- **The Fedora PC (`~/qtmobilemedia`):** builds the APK with the `pc-*` presets or `./buildApk.py` (its `on_pc()` mode); the build, signing and adb-over-Tailscale workflow is the `pc-build` skill (`.claude/skills/pc-build/`). Never sign with `~/keys/joao.jks`.
-- **Android Studio (the PC):** debug variant only (`com.example.qtmediaplayer.debug`), never the release package; setup and workflow in `docs/android-studio.md`.
+- **O celular (OPPO A5, Android 16):** o projeto mora no container Fedora no Termux como `~/QtMediaPlayer`; os builds rodam no **Termux nativo** (`native …`, Qt 6.12 do Termux, NDK r30, vcpkg). Tudo abaixo sobre o `buildApk.py` parte desse cenário.
+- **O PC Fedora (`~/qtmobilemedia`):** gera o APK com os presets `pc-*` ou com o `./buildApk.py` (o modo `on_pc()` dele); o fluxo de build, assinatura e adb pelo Tailscale é a skill `pc-build` (`.claude/skills/pc-build/`). Nunca assine com `~/keys/joao.jks`.
+- **Android Studio (o PC):** só a variante debug (`com.example.qtmediaplayer.debug`), nunca o pacote release; configuração e fluxo em `docs/android-studio.md`.
 
-## Commands
+## Comandos
 
-**The project's scripts live in the project** (the user's rule): `buildApk.py`, `deploy.sh`, `run-termux.sh`, `qml-preview.sh` and `x11.sh` call nothing outside this folder except installed tools.
+**Os scripts do projeto ficam no projeto** (regra do usuário): `buildApk.py`, `deploy.sh`, `run-termux.sh`, `qml-preview.sh` e `x11.sh` não chamam nada fora desta pasta, exceto ferramentas instaladas.
 
 ```sh
-./buildApk.py              # build (native Termux), sign, install with adb, open
-./buildApk.py -C           # build, then the checks (a finding stops before installing)
-./buildApk.py --usage      # every option and example (-g cloud, -x max optimization, -D debuggable, -E/-W the ELF/exe, ...)
+./buildApk.py              # build (Termux nativo), assina, instala com adb, abre
+./buildApk.py -C           # build e depois as verificações (um achado para antes de instalar)
+./buildApk.py --usage      # todas as opções e exemplos (-g nuvem, -x otimização máxima, -D depurável, -E/-W o ELF/exe, ...)
 ```
 
-Only to build: `native sh -c 'cmake --preset android && cmake --build --preset android -j 3'`.
+Só o build: `native sh -c 'cmake --preset android && cmake --build --preset android -j 3'`.
 
-**Tests** (`tests/`, a CMake project of its own; one Qt Test executable per `tst_<name>.cpp`, built with the app sources it needs and a `ThumbService` stub in `tests/stubs/`):
-- The user wants them run **in the cloud**, not on the phone (slow and hot): push, then read the `Tests` run (`.github/workflows/tests.yml`, on pushes touching `src/`, `tests/` or the workflow; by hand `gh workflow run tests.yml --ref main`).
-- `tests/CMakePresets.json` has only `termux` and `ci` (no PC preset): on the PC, use the cloud.
-- On the phone, natively from `tests/`: `cmake --preset termux && cmake --build --preset termux && ctest --preset termux` (into `build-tests/`); one test: `ctest --preset termux -R <name>`.
-- New C++ logic comes with its test first (how to add one, and a moc gotcha: `tests/CLAUDE.md`).
+**Testes** (`tests/`, um projeto CMake próprio; um executável Qt Test por `tst_<name>.cpp`, compilado com os fontes do app de que ele precisa e um stub do `ThumbService` em `tests/stubs/`):
+- O usuário quer que eles rodem **na nuvem**, não no celular (lento e esquenta): faça o push e leia a execução `Tests` (`.github/workflows/tests.yml`, em pushes que mexem em `src/`, `tests/` ou no workflow; à mão, `gh workflow run tests.yml --ref main`).
+- `tests/CMakePresets.json` só tem `termux` e `ci` (nenhum preset de PC): no PC, use a nuvem.
+- No celular, nativo, a partir de `tests/`: `cmake --preset termux && cmake --build --preset termux && ctest --preset termux` (em `build-tests/`); um teste só: `ctest --preset termux -R <name>`.
+- Lógica C++ nova vem com o teste primeiro (como adicionar um, e uma pegadinha do moc: `tests/CLAUDE.md`).
 
-**`buildapk/` tests:** `python3 -m unittest discover -s buildapk/tests -t .` (never a bare `tests`: that is the CMake project).
+**Testes do `buildapk/`:** `python3 -m unittest discover -s buildapk/tests -t .` (nunca um `tests` sozinho: esse é o projeto CMake).
 
-**One C++ file:** `clangd --check=<file> --check-locations=false` must print no diagnostic (needs a native configure and build for `compile_commands.json` and the generated sources).
+**Um arquivo C++:** `clangd --check=<file> --check-locations=false` não pode imprimir nenhum diagnóstico (precisa de um configure e um build nativos para ter o `compile_commands.json` e os fontes gerados).
 
-**Cloud workflows:** `.github/workflows/build-apk.yml` (the unsigned APK as artifact `MediaPlayerApp-unsigned`, preset `android-ci-max`; then `all_qmllint` and `clang-tidy`, `continue-on-error`: read those steps' logs). `gh workflow run build-apk.yml --ref <branch> -f lint_only=true` lints only; `-f tidy_fix=true` uploads mechanical fixes as `tidy-fixes.patch`. A failed run is one `--cloud` won't take. A push sometimes starts no run: `gh workflow run build-apk.yml --ref main`.
+**Workflows na nuvem:** `.github/workflows/build-apk.yml` (o APK sem assinatura como artifact `MediaPlayerApp-unsigned`, preset `android-ci-max`; depois `all_qmllint` e `clang-tidy`, `continue-on-error`: leia os logs desses passos). `gh workflow run build-apk.yml --ref <branch> -f lint_only=true` só faz o lint; `-f tidy_fix=true` sobe as correções mecânicas como `tidy-fixes.patch`. O `--cloud` não aceita uma execução que falhou. Às vezes um push não dispara execução nenhuma: `gh workflow run build-apk.yml --ref main`.
 
-## buildApk.py and the `buildapk/` package
+## O buildApk.py e o pacote `buildapk/`
 
-- Internals (one class per file, pyright strict, `--exe`, front and worker, the steps and the boost, the checks): `buildapk/CLAUDE.md`. The checks (`-C`/`-k`) run only on request, never by default (the user's choice).
-- **After any change to `buildApk.py` or `buildapk/`, Claude recompiles the ELF** (the user: "sempre que mudar recompila igual cpp"): `python3 buildapk/build_elf.py` (on the phone: Nuitka in `buildapk/.venv`, about 5 min, run natively, `./buildApk-termux`; on the PC: `buildapk/.venv-linux`, `./buildApk-linux`; either way it tests the `.new` file before it takes the old one's place, and clears Nuitka's folder first). The worker runs the ELF only while it is newer than every source.
-- **Release key:** Termux's `~/.android/release.keystore` and its password in `~/.android/release.pass`, in no repository (the cloud's APK is unsigned; it is signed here). Without them the app can never be updated again. Never fall back to the debug key. The debuggable APK (`-D`) is another package (`.debug` suffix), with Termux's `~/.android/debug.keystore`. On `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, **never uninstall** by itself: that loses the playlists, positions and settings (no `run-as` on a release build) and the grants.
-- **Install:** `adb install -r` (Termux's adb); adb connected through `native --adb`, `--port`, mDNS through a Fedora adb server on 5038, else the prompt; without adb through `rish` (`pm install`). Never Android's installer (Play Protect), never switch wireless debugging on (drops Shizuku). adb down is always told (a line, a loud notification and a voice).
-- **Logs:** `logs/buildApk-<preset>-<date>.log` (newest 20); `-v` puts Gradle at info and writes `logs/maven-<preset>.txt`; `--cloud` keeps the run's log in `logs/cloud-<run>.log`. App logs: `./buildApk.py --log`, or `adb -s "$(native --adb)" logcat -s Qt qt.multimedia`, or `rish -c 'logcat -s Qt qt.multimedia'`.
+- Por dentro (uma classe por arquivo, pyright strict, `--exe`, front e worker, os passos e o boost, as verificações): `buildapk/CLAUDE.md`. As verificações (`-C`/`-k`) só rodam quando pedidas, nunca por padrão (escolha do usuário).
+- **Depois de qualquer mudança no `buildApk.py` ou no `buildapk/`, o Claude recompila o ELF** (o usuário: "sempre que mudar recompila igual cpp"): `python3 buildapk/build_elf.py` (no celular: Nuitka em `buildapk/.venv`, uns 5 min, rodando nativo, `./buildApk-termux`; no PC: `buildapk/.venv-linux`, `./buildApk-linux`; nos dois casos ele testa o arquivo `.new` antes de pôr no lugar do antigo, e limpa antes a pasta do Nuitka). O worker só roda o ELF enquanto ele for mais novo que todos os fontes.
+- **Chave de release:** a `~/.android/release.keystore` do Termux e a senha dela em `~/.android/release.pass`, em nenhum repositório (o APK da nuvem vem sem assinatura; ele é assinado aqui). Sem elas o app nunca mais pode ser atualizado. Nunca recorra à chave de debug. O APK depurável (`-D`) é outro pacote (sufixo `.debug`), com a `~/.android/debug.keystore` do Termux. Num `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, **nunca desinstale** por conta própria: isso perde as playlists, as posições e as configurações (sem `run-as` num build release) e as permissões concedidas.
+- **Instalação:** `adb install -r` (o adb do Termux); o adb conecta pelo `native --adb`, pelo `--port`, pelo mDNS através de um servidor adb do Fedora na 5038, senão pelo prompt; sem adb, pelo `rish` (`pm install`). Nunca o instalador do Android (Play Protect), nunca ligar a depuração sem fio (derruba o Shizuku). adb fora do ar é sempre avisado (uma linha, uma notificação de alerta e uma voz).
+- **Logs:** `logs/buildApk-<preset>-<date>.log` (os 20 mais novos); `-v` põe o Gradle em info e grava `logs/maven-<preset>.txt`; `--cloud` guarda o log da execução em `logs/cloud-<run>.log`. Logs do app: `./buildApk.py --log`, ou `adb -s "$(native --adb)" logcat -s Qt qt.multimedia`, ou `rish -c 'logcat -s Qt qt.multimedia'`.
 
-## Build configuration
+## Configuração do build
 
-- **Presets** (`CMakePresets.json`): the `pc-*` ones take their paths from `~/.config/environment.d/qtmediaplayer.conf` (`QT_BASE=/opt/Qt/6.12.0`, the official installer's), pin the official NDK `30.0.16248370`, and turn `MEDIAPLAYER_AUTO_FORMAT` off (the PC's clang-format is 22, Termux's 21.1.8). `pc-android-debug` signs with the PC's own debug key, not Termux's. `~/vcpkg` must contain the manifest's baseline (`git merge --ff-only origin/master` if vcpkg says "no version database entry").
-- **minSdk 36, NDK r30** (the user's choice: the app is for their phone). `ANDROID_PLATFORM android-36` in the presets; vcpkg triplet `triplets/arm64-android36.cmake` (static, `c++_shared`; FFmpeg built shared by a per-port override); host triplet `arm64-termux` from Termux's `~/vcpkg-triplets`. NDK r30 is patched by `~/android-sdk/termux-patch-ndk.sh` (rerun when Termux's clang changes version).
-- **Versions** (the latest stable of each, the user's rule): AGP 9.4.1, Gradle 9.8.1 (`android/gradle/wrapper/`), compile SDK `android-37.1` and build-tools 37.0.0 pinned, target SDK 37, JDK 25 for Gradle (the APK's Java target 17). Bumping one means the same number in Termux's SDK, `CMakeLists.txt` or the presets, and `build-apk.yml`.
-- **vcpkg:** the toolchain is Termux's `~/vcpkg/scripts/buildsystems/vcpkg.cmake`, chainloading Qt's. Baseline from the builtin registry (no network). A library only counts once `CMakeLists.txt` links it.
-- **Own FFmpeg:** `ports/ffmpeg/` overlays vcpkg's, shared, TLS through mbedTLS; its five `lib*.so` overwrite Qt Multimedia's in the APK. KDAB's OpenSSL serves only Qt's own TLS. Details and why: `ports/ffmpeg/CLAUDE.md`.
-- **Faster builds:** PCH on `MediaPlayerApp` only (Qt, std and `rfl/json.hpp` headers; **never a project header**); QML compiled to bytecode only unless `MEDIAPLAYER_QML_AOT`; ccache (`CCACHE_BASEDIR`, `-fno-pch-timestamp`); `-gline-tables-only`. No unity build (anonymous-namespace helpers share names). **Every `src/<name>.cpp` whose header has `Q_OBJECT` ends with `#include "moc_<name>.cpp"  // IWYU pragma: keep`** (a new one too).
-- `QT_ANDROID_LEGACY_PACKAGING TRUE`: youtubedl-android runs `libpython.so` as a process from the native library dir.
+- **Presets** (`CMakePresets.json`): os `pc-*` tiram os caminhos de `~/.config/environment.d/qtmediaplayer.conf` (`QT_BASE=/opt/Qt/6.12.0`, o do instalador oficial), fixam o NDK oficial `30.0.16248370` e desligam o `MEDIAPLAYER_AUTO_FORMAT` (o clang-format do PC é o 22, o do Termux o 21.1.8). O `pc-android-debug` assina com a chave de debug do próprio PC, não com a do Termux. O `~/vcpkg` precisa conter a baseline do manifesto (`git merge --ff-only origin/master` se o vcpkg disser "no version database entry").
+- **minSdk 36, NDK r30** (escolha do usuário: o app é para o celular dele). `ANDROID_PLATFORM android-36` nos presets; triplet do vcpkg `triplets/arm64-android36.cmake` (estático, `c++_shared`; o FFmpeg compilado como compartilhado por um override por port); triplet de host `arm64-termux`, do `~/vcpkg-triplets` do Termux. O NDK r30 recebe o patch do `~/android-sdk/termux-patch-ndk.sh` (rode de novo quando o clang do Termux mudar de versão).
+- **Versões** (a última estável de cada, regra do usuário): AGP 9.4.1, Gradle 9.8.1 (`android/gradle/wrapper/`), compile SDK `android-37.1` e build-tools 37.0.0 fixados, target SDK 37, JDK 25 para o Gradle (o alvo Java do APK é 17). Subir uma delas significa o mesmo número no SDK do Termux, no `CMakeLists.txt` ou nos presets, e no `build-apk.yml`.
+- **vcpkg:** o toolchain é o `~/vcpkg/scripts/buildsystems/vcpkg.cmake` do Termux, que encadeia (chainload) o do Qt. Baseline do registro builtin (sem rede). Uma biblioteca só conta depois que o `CMakeLists.txt` a linka.
+- **FFmpeg próprio:** o `ports/ffmpeg/` sobrepõe o do vcpkg (overlay), compartilhado, TLS pelo mbedTLS; as cinco `lib*.so` dele substituem as do Qt Multimedia no APK. O OpenSSL da KDAB só atende o TLS do próprio Qt. Detalhes e motivos: `ports/ffmpeg/CLAUDE.md`.
+- **Builds mais rápidos:** PCH só no `MediaPlayerApp` (headers do Qt, da std e `rfl/json.hpp`; **nunca um header do projeto**); QML compilado só para bytecode, a menos que `MEDIAPLAYER_QML_AOT`; ccache (`CCACHE_BASEDIR`, `-fno-pch-timestamp`); `-gline-tables-only`. Sem unity build (helpers em namespace anônimo repetem nomes). **Todo `src/<name>.cpp` cujo header tem `Q_OBJECT` termina com `#include "moc_<name>.cpp"  // IWYU pragma: keep`** (um novo também).
+- `QT_ANDROID_LEGACY_PACKAGING TRUE`: o youtubedl-android roda o `libpython.so` como processo a partir da pasta de bibliotecas nativas.
 
-## Architecture
+## Arquitetura
 
-**Rule (the user's): QML is for UI and I/O only.** Anything that decides something (what plays next, saving and restoring, positions, orientation, thumbnails, sorting, layout) lives in C++, exposed to QML as models, properties, invokables and signals. QML shows things, binds them, and passes taps on.
+**Regra (do usuário): QML é só para UI e I/O.** Tudo que decide alguma coisa (o que toca em seguida, salvar e restaurar, posições, orientação, miniaturas, ordenação, layout) fica em C++, exposto ao QML como models, propriedades, invokables e sinais. O QML mostra as coisas, faz os bindings e repassa os toques.
 
-**QML modules:** `MediaPlayer/` (window, drawers, home screen, menus, dialogs), `MediaControls/` (the playback bar), `Config/` (theme, colors, sizes). Adding a QML file or icon: list it in its module's `CMakeLists.txt` (`QML_FILES`/`RESOURCES`); the source tree's `qmldir` files are stale and unused. C++ QML types are in the executable's module `io.qt.filenameprovider` (the demo's name, kept).
+**Módulos QML:** `MediaPlayer/` (janela, drawers, tela inicial, menus, diálogos), `MediaControls/` (a barra de reprodução), `Config/` (tema, cores, tamanhos). Para adicionar um arquivo QML ou um ícone: liste-o no `CMakeLists.txt` do módulo dele (`QML_FILES`/`RESOURCES`); os arquivos `qmldir` da árvore de fontes estão desatualizados e não são usados. Os tipos QML em C++ ficam no módulo do executável, `io.qt.filenameprovider` (o nome do demo, mantido).
 
-**The core** (`main.cpp`, `Main.qml` as the hub, playlists, `PlayerSession`, `StateFile`, `ThumbService`, the list layouts, downloads, conversions, the Java side): `src/CLAUDE.md`. Every saved list goes through `StateFile`; **never write to disk or `fsync` on the GUI thread**: that caused the ANRs of 2026-10-18.
+**O núcleo** (`main.cpp`, `Main.qml` como hub, playlists, `PlayerSession`, `StateFile`, `ThumbService`, os layouts das listas, downloads, conversões, o lado Java): `src/CLAUDE.md`. Toda lista salva passa pelo `StateFile`; **nunca grave em disco nem faça `fsync` na thread da GUI**: isso causou os ANRs de 2026-10-18.
 
-**QML is strongly typed** (the user's rule): what C++ hands QML is typed, never a map (value types with `Q_GADGET` + `QML_VALUE_TYPE`, `FINAL` members, a defaulted `operator==`); every `Q_PROPERTY` is `FINAL`; enum parameters of invokables named with their class; QML enums start with a capital. In QML: no `var` properties, every function annotated, no default parameters, no `for…of`, no local arrow functions called later. qmllint's compiler category must stay clean (one line is exempt: `// qmllint disable compiler` on the seek bubble's `mapToItem`).
+**QML é fortemente tipado** (regra do usuário): o que o C++ entrega ao QML é tipado, nunca um map (value types com `Q_GADGET` + `QML_VALUE_TYPE`, membros `FINAL`, um `operator==` defaulted); todo `Q_PROPERTY` é `FINAL`; parâmetros enum de invokables nomeados com a classe; enums de QML começam com maiúscula. No QML: nenhuma propriedade `var`, toda função anotada, nenhum parâmetro default, nenhum `for…of`, nenhuma arrow function local chamada depois. A categoria compiler do qmllint precisa ficar limpa (uma linha é exceção: `// qmllint disable compiler` no `mapToItem` da bolha de seek).
 
-**UI conventions:** Material style, dark (`#121212`; **no pure black anywhere**, the user's rule), the highlight grey `#9E9E9E`. Icons in pairs `X.svg`/`X_Dark.svg` (`Config.iconName()`). The designs come from the user's Claude Design handoffs (README sections referenced in commits).
+**Convenções de UI:** estilo Material, escuro (`#121212`; **nenhum preto puro em lugar nenhum**, regra do usuário), o cinza de destaque `#9E9E9E`. Ícones em pares `X.svg`/`X_Dark.svg` (`Config.iconName()`). Os designs vêm dos handoffs do Claude Design do usuário (seções do README citadas nos commits).
 
-## Image Board Helper (the userscript)
+## Image Board Helper (o userscript)
 
-The user's userscript for Gelbooru-style boorus (`JoaoRoch4/ImageBoardHelper`, `~/projects/ImageBoardHelper`; Firefox for Android + Violentmonkey) sends videos to this app since its 1.14.0 (2026-11-13; on its `main` since 2026-11-14). Three buttons in a video post's ☰ menu, all one `intent://` link the browser hands Android:
+O userscript do usuário para boorus no estilo Gelbooru (`JoaoRoch4/ImageBoardHelper`, `~/projects/ImageBoardHelper`; Firefox para Android + Violentmonkey) manda vídeos para este app desde a 1.14.0 dele (2026-11-13; na `main` dele desde 2026-11-14). Três botões no menu ☰ de um post de vídeo, todos um link `intent://` que o navegador entrega ao Android:
 
-- **The contract:** `ACTION_VIEW` on the http(s) video link, `type=video/*`, `package=com.example.qtmediaplayer`, extra `S.com.example.qtmediaplayer.extra.MODE` = `play` (▶ Media Player), `download` (⬇ App) or `reduce` (⚡ 1080p, shown only past 1920×1088). It lands on the manifest's **BROWSABLE** stream-link filter, the only kind Firefox opens (the share aliases aren't BROWSABLE). `S.android.intent.extra.TITLE` and `l.position` (ms) ride along, not read yet. A change to the extra's name or values goes in both repositories together.
-- **Here:** `PlayerActivity.EXTRA_MODE`/`viewMode()` (an unknown value plays), `onNewIntent` → `fetch(link, reduce)` → `OpenWith::downloadRequested(link, reduce)`; a cold start reads it through `OpenWith::startDownload()`/`startReduce()`, and `startUrl()` doesn't play it. `Main.qml`'s `downloadShared(link, reduce)` → `DownloadManager::download()` or `downloadAndReduce()` (the flag is kept in `downloads.json`) → `saved(file, reduce)` → `ReduceManager::reduceIfHeavy()` queues the conversion into the own folder without asking, once ThumbService measures it past the decoder (`offerIfHeavy()` still asks for the other downloads). The engine reads local files only, so a link is always downloaded first.
-- **Referer:** an intent can't carry the site as Referer, which rule34's fast video host wants, so the script sends the origin host (slower). **Planned** (agreed 2026-11-13, not started): an HTTP server in the app on `127.0.0.1` with a token, which the script calls through `GM_xmlhttpRequest` (download with the site's Referer, convert, progress, without leaving the browser), its API typed in TypeScript on the script's side; the intent stays the fallback when the app isn't running.
-- Not yet checked on the phone (Wireless debugging was off; the cloud build hit `startup_failure`).
+- **O contrato:** `ACTION_VIEW` no link http(s) do vídeo, `type=video/*`, `package=com.example.qtmediaplayer`, extra `S.com.example.qtmediaplayer.extra.MODE` = `play` (▶ Media Player), `download` (⬇ App) ou `reduce` (⚡ 1080p, mostrado só acima de 1920×1088). Ele cai no filtro **BROWSABLE** de links de stream do manifesto, o único tipo que o Firefox abre (os aliases de compartilhamento não são BROWSABLE). `S.android.intent.extra.TITLE` e `l.position` (ms) vão junto, ainda não lidos. Uma mudança no nome ou nos valores do extra entra nos dois repositórios juntos.
+- **Aqui:** `PlayerActivity.EXTRA_MODE`/`viewMode()` (um valor desconhecido toca), `onNewIntent` → `fetch(link, reduce)` → `OpenWith::downloadRequested(link, reduce)`; um cold start lê o extra pelo `OpenWith::startDownload()`/`startReduce()`, e o `startUrl()` não o toca. `downloadShared(link, reduce)` do `Main.qml` → `DownloadManager::download()` ou `downloadAndReduce()` (a flag fica guardada em `downloads.json`) → `saved(file, reduce)` → `ReduceManager::reduceIfHeavy()` põe a conversão na fila para a pasta própria sem perguntar, assim que o ThumbService mede o vídeo acima do decodificador (o `offerIfHeavy()` continua perguntando nos outros downloads). O motor só lê arquivos locais, então um link sempre é baixado antes.
+- **Referer:** um intent não consegue levar o site como Referer, que o host rápido de vídeo do rule34 pede, então o script manda o host de origem (mais lento). **Planejado** (combinado em 2026-11-13, não começado): um servidor HTTP no app em `127.0.0.1` com token, que o script chama pelo `GM_xmlhttpRequest` (baixar com o Referer do site, converter, progresso, sem sair do navegador), com a API tipada em TypeScript do lado do script; o intent continua sendo o fallback quando o app não está rodando.
+- Ainda não conferido no celular (a depuração sem fio estava desligada; o build na nuvem deu `startup_failure`).
 
-## Code rules
+## Regras de código
 
-- **C++ format:** Google style (`.clang-format`); every build formats first (`MEDIAPLAYER_AUTO_FORMAT`): `native cmake --build build --target format`, or `format-check`. A reformat is its own commit. The C/C++ rule in `~/CLAUDE.md` applies.
-- **Casts a C API forces** (JNI `jlong` handles, FFmpeg `uint8_t**`, byte buffers): `std::bit_cast<T>(p)`, a comment naming the API when not plain; **no `reinterpret_cast` anywhere**, never `static_cast<T*>(static_cast<void*>(p))`; both sides the same size (`&onLine`, `&frame->data[0]`). Where the API takes bytes, `std::span<const std::byte>`/`std::as_bytes`.
-- **clang-tidy:** `.clang-tidy` at the root; `native cmake --build build --target tidy`. The plan: fix the findings, then `WarningsAsErrors` and `MEDIAPLAYER_TIDY_ON_BUILD`.
-- AST: `native cmake --build build --target ast`, then `clang-check -ast-dump -ast-dump-filter=<Name> build/ast/src/<file>.ast --`.
-- **qmlls:** reads the gitignored `.qmlls.ini` (`buildDir`: `build`, `build/Config`, `build/MediaControls`); go-to-definition into another module lands on the build's copy: edit the source.
+- **Formato do C++:** estilo Google (`.clang-format`); todo build formata antes (`MEDIAPLAYER_AUTO_FORMAT`): `native cmake --build build --target format`, ou `format-check`. Uma reformatação é um commit à parte. Vale a regra de C/C++ do `~/CLAUDE.md`.
+- **Casts que uma API C impõe** (handles `jlong` do JNI, `uint8_t**` do FFmpeg, buffers de bytes): `std::bit_cast<T>(p)`, com um comentário nomeando a API quando não for óbvio; **nenhum `reinterpret_cast` em lugar nenhum**, nunca `static_cast<T*>(static_cast<void*>(p))`; os dois lados do mesmo tamanho (`&onLine`, `&frame->data[0]`). Onde a API recebe bytes, `std::span<const std::byte>`/`std::as_bytes`.
+- **clang-tidy:** `.clang-tidy` na raiz; `native cmake --build build --target tidy`. O plano: corrigir os achados, depois `WarningsAsErrors` e `MEDIAPLAYER_TIDY_ON_BUILD`.
+- AST: `native cmake --build build --target ast`, depois `clang-check -ast-dump -ast-dump-filter=<Name> build/ast/src/<file>.ast --`.
+- **qmlls:** lê o `.qmlls.ini` ignorado pelo git (`buildDir`: `build`, `build/Config`, `build/MediaControls`); ir para a definição em outro módulo cai na cópia do build: edite o fonte.
 
-## Known issues and don'ts
+## Problemas conhecidos e o que não fazer
 
-- **Vulkan: don't.** MediaCodec frames reach the scene graph only as an `ExternalOES` GL texture; under Vulkan the video area is red. OpenGL ES with MediaCodec stays.
-- **Qt's accessibility bridge is off** (`QT_ANDROID_DISABLE_ACCESSIBILITY=1` in `PlayerActivity.onCreate`): it blocked Android's main thread on Qt's and caused the rotation ANRs. TalkBack can't read the app.
-- **Stale ThinLTO cache:** a `-x` build once linked `AARCH64_AUTH_RELR` relocations Android can't apply (the app died at load). Check with `llvm-readelf -d <so> | grep AUTH` (must print nothing); fix with `-xc`.
-- **Silent software fallback:** if MediaCodec isn't available when a video opens, FFmpeg decodes on the CPU without a word (no `c2.qti…` lines in the log; Info says "Software (FFmpeg)").
-- Qt for Android has no ICU: `QCollator`'s numeric mode is ignored. Use `naturalCompare()` (`src/naturalorder.h`).
-- `android.app.background_running` is set: event loops keep running in the background (downloads, conversions, playback).
-- **UI checks without the phone:** the Termux build on a private Xvfb at the phone's size (`Xvfb :99 -screen 0 720x1604x24`, `QT_SCALE_FACTOR=2 -qwindowgeometry 360x802+0+0`, a test `XDG_CONFIG_HOME`, `--scratch`), driven by `xdotool`, captured by `import -window root`. **Never capture the phone's screen or the real Termux:X11** while the user may be on it. Kill test processes through a script file (`pkill -f` natively also sees the container's processes, and a pattern in the command's own text kills that shell).
-- Thermal throttling, not priority, caps phone builds; less work (PCH, ccache, bytecode QML) is the gain.
+- **Vulkan: não.** Os quadros do MediaCodec só chegam ao scene graph como textura GL `ExternalOES`; no Vulkan a área do vídeo fica vermelha. Fica o OpenGL ES com MediaCodec.
+- **A ponte de acessibilidade do Qt está desligada** (`QT_ANDROID_DISABLE_ACCESSIBILITY=1` em `PlayerActivity.onCreate`): ela travava a thread principal do Android esperando a do Qt e causava os ANRs de rotação. O TalkBack não consegue ler o app.
+- **Cache do ThinLTO velho:** um build `-x` já linkou relocações `AARCH64_AUTH_RELR` que o Android não consegue aplicar (o app morria ao carregar). Confira com `llvm-readelf -d <so> | grep AUTH` (não pode imprimir nada); corrija com `-xc`.
+- **Fallback silencioso para software:** se o MediaCodec não estiver disponível quando um vídeo abre, o FFmpeg decodifica na CPU sem dizer nada (nenhuma linha `c2.qti…` no log; o Info mostra "Software (FFmpeg)").
+- O Qt para Android não tem ICU: o modo numérico do `QCollator` é ignorado. Use `naturalCompare()` (`src/naturalorder.h`).
+- `android.app.background_running` está ligado: os event loops continuam rodando em segundo plano (downloads, conversões, reprodução).
+- **Conferir a UI sem o celular:** o build do Termux num Xvfb privado do tamanho do celular (`Xvfb :99 -screen 0 720x1604x24`, `QT_SCALE_FACTOR=2 -qwindowgeometry 360x802+0+0`, um `XDG_CONFIG_HOME` de teste, `--scratch`), controlado pelo `xdotool`, capturado com `import -window root`. **Nunca capture a tela do celular nem o Termux:X11 de verdade** enquanto o usuário pode estar nele. Mate os processos de teste por um arquivo de script (o `pkill -f` nativo também enxerga os processos do container, e um padrão que aparece no próprio texto do comando mata aquela shell).
+- O que limita os builds no celular é o throttling térmico, não a prioridade; o ganho vem de fazer menos trabalho (PCH, ccache, QML em bytecode).
 
-## Claude Code in the repo
+## Claude Code no repositório
 
-- Check a Qt API in the Qt 6.12 docs search (`qt-development-skills`) before relying on memory; `qmlls-lsp@local` stays at user scope (phone only).
-- GitHub Actions with the Claude GitHub App: `claude.yml` (`@claude` in an issue or PR) and `claude-code-review.yml` (an automatic review of every PR; spends subscription usage and Actions minutes). The action trusts only workflow files identical to `main`'s.
-- GitHub Copilot CLI (`copilot`) can serve as an advisor: Plan mode, "Act only as an advisor. Do not edit files.", never approve its modification commands. `.github/copilot-instructions.md` is older than this file.
+- Confira uma API do Qt na busca da documentação do Qt 6.12 (`qt-development-skills`) antes de confiar na memória; o `qmlls-lsp@local` fica no escopo do usuário (só no celular).
+- GitHub Actions com o Claude GitHub App: `claude.yml` (`@claude` numa issue ou PR) e `claude-code-review.yml` (uma revisão automática de todo PR; gasta uso da assinatura e minutos do Actions). A action só confia em arquivos de workflow idênticos aos da `main`.
+- O GitHub Copilot CLI (`copilot`) pode servir de conselheiro: modo Plan, "Act only as an advisor. Do not edit files.", nunca aprove os comandos de modificação dele. O `.github/copilot-instructions.md` é mais antigo que este arquivo.
