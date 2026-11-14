@@ -92,6 +92,9 @@ add_qt_test(masonrylayout ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(mediakind ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(preferences ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp)
+# Image Board Helper's server: its HTTP and routes, over a fake backend.
+add_qt_test(scriptbridge
+    ${APP_SRC}/bridgeprotocol.h ${APP_SRC}/bridgeprotocol.cpp)
 add_qt_test(foldermedia
     ${APP_SRC}/foldermedia.h ${APP_SRC}/foldermedia.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
