@@ -11,11 +11,13 @@
 #include <string>
 
 namespace bridge {
-namespace {
-
 // The contract's shapes (types/qtmediaplayer.d.ts), as reflect-cpp reads and
 // writes them: the names are the JSON's, and an empty std::optional is left
-// out of the reply.
+// out of the reply. In a named namespace, not an anonymous one: reflect-cpp
+// counts a struct's fields through conversions that need linkage, and
+// std::optional<AppConversion> failed to compile there.
+namespace wire {
+
 using JobStatusName =
     rfl::Literal<"queued", "running", "done", "failed", "cancelled">;
 using ConversionStatusName =
@@ -61,6 +63,19 @@ struct AppDownloadState {
   std::optional<std::string> error;
   std::optional<AppConversion> reduce;
 };
+
+}  // namespace wire
+
+namespace {
+
+using wire::AppConversion;
+using wire::AppDownloadQueued;
+using wire::AppDownloadRequest;
+using wire::AppDownloadState;
+using wire::AppError;
+using wire::AppStatus;
+using wire::ConversionStatusName;
+using wire::JobStatusName;
 
 constexpr QByteArrayView kStatusPath("/v1/status");
 constexpr QByteArrayView kDownloadPath("/v1/download");
