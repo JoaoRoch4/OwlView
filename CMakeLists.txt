@@ -13,7 +13,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia)
+# Network: Image Board Helper's server (ScriptBridge, a QTcpServer).
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia
+    Network)
 # From vcpkg.json, built by Termux's vcpkg for arm64-android36 (the preset).
 find_package(fmt CONFIG REQUIRED)
 # Reads yt-dlp's JSON into a struct (LinkResolver).
@@ -36,6 +38,8 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
     src/main.cpp
+    src/bridgeprotocol.h
+    src/bridgeprotocol.cpp
     src/downloadmanager.h
     src/downloadmanager.cpp
     src/clipboard.h
@@ -126,6 +130,8 @@ qt_add_executable(MediaPlayerApp
     src/seedlists.h
     src/seedlists.cpp
     src/scenepreview.cpp
+    src/scriptbridge.h
+    src/scriptbridge.cpp
     src/seekpreview.h
     src/seekpreview.cpp
     src/statefile.h
@@ -328,8 +334,11 @@ if(ANDROID)
     # and while a video is reduced (mediaProcessing on Android 15+).
     # PlaybackService: playback in the background with its notification
     # (mediaPlayback), and the request to leave battery optimization.
+    # BridgeService: Image Board Helper's server kept answering in the
+    # background (specialUse).
     foreach(permission FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC
             FOREGROUND_SERVICE_MEDIA_PROCESSING FOREGROUND_SERVICE_MEDIA_PLAYBACK
+            FOREGROUND_SERVICE_SPECIAL_USE
             WAKE_LOCK POST_NOTIFICATIONS REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
         qt_add_android_permission(MediaPlayerApp
             NAME android.permission.${permission})
@@ -495,6 +504,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Svg
     Qt6::Quick
     Qt6::Multimedia
+    Qt6::Network
     fmt::fmt
     reflectcpp::reflectcpp
     CURL::libcurl
