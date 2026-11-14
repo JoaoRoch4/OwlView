@@ -33,14 +33,18 @@
         "dav1d"
       ]
     },
+    "libflac",
     {
       "name": "libjxl",
       "default-features": false
     },
+    "libmediainfo",
+    "libogg",
     {
       "name": "libraw",
       "default-features": false
     },
+    "libvorbis",
     {
       "name": "libwebp",
       "default-features": false,
@@ -48,6 +52,7 @@
         "simd"
       ]
     },
+    "miniaudio",
     "reflectcpp"
   ]
 }
