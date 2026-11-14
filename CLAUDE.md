@@ -70,6 +70,15 @@ Only to build: `native sh -c 'cmake --preset android && cmake --build --preset a
 
 **UI conventions:** Material style, dark (`#121212`; **no pure black anywhere**, the user's rule), the highlight grey `#9E9E9E`. Icons in pairs `X.svg`/`X_Dark.svg` (`Config.iconName()`). The designs come from the user's Claude Design handoffs (README sections referenced in commits).
 
+## Image Board Helper (the userscript)
+
+The user's userscript for Gelbooru-style boorus (`JoaoRoch4/ImageBoardHelper`, `~/projects/ImageBoardHelper`; Firefox for Android + Violentmonkey) sends videos to this app since its 1.14.0 (2026-11-13; branch `qtmediaplayer-app` until merged). Three buttons in a video post's ☰ menu, all one `intent://` link the browser hands Android:
+
+- **The contract:** `ACTION_VIEW` on the http(s) video link, `type=video/*`, `package=com.example.qtmediaplayer`, extra `S.com.example.qtmediaplayer.extra.MODE` = `play` (▶ Media Player), `download` (⬇ App) or `reduce` (⚡ 1080p, shown only past 1920×1088). It lands on the manifest's **BROWSABLE** stream-link filter, the only kind Firefox opens (the share aliases aren't BROWSABLE). `S.android.intent.extra.TITLE` and `l.position` (ms) ride along, not read yet. A change to the extra's name or values goes in both repositories together.
+- **Here:** `PlayerActivity.EXTRA_MODE`/`viewMode()` (an unknown value plays), `onNewIntent` → `fetch(link, reduce)` → `OpenWith::downloadRequested(link, reduce)`; a cold start reads it through `OpenWith::startDownload()`/`startReduce()`, and `startUrl()` doesn't play it. `Main.qml`'s `downloadShared(link, reduce)` → `DownloadManager::download()` or `downloadAndReduce()` (the flag is kept in `downloads.json`) → `saved(file, reduce)` → `ReduceManager::reduceIfHeavy()` queues the conversion into the own folder without asking, once ThumbService measures it past the decoder (`offerIfHeavy()` still asks for the other downloads). The engine reads local files only, so a link is always downloaded first.
+- **Referer:** an intent can't carry the site as Referer, which rule34's fast video host wants, so the script sends the origin host (slower). **Planned** (agreed 2026-11-13, not started): an HTTP server in the app on `127.0.0.1` with a token, which the script calls through `GM_xmlhttpRequest` (download with the site's Referer, convert, progress, without leaving the browser), its API typed in TypeScript on the script's side; the intent stays the fallback when the app isn't running.
+- Not yet checked on the phone (Wireless debugging was off; the cloud build hit `startup_failure`).
+
 ## Code rules
 
 - **C++ format:** Google style (`.clang-format`); every build formats first (`MEDIAPLAYER_AUTO_FORMAT`): `native cmake --build build --target format`, or `format-check`. A reformat is its own commit. The C/C++ rule in `~/CLAUDE.md` applies.
