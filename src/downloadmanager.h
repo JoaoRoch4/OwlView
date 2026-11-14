@@ -86,6 +86,9 @@ class DownloadManager : public QAbstractListModel {
 
   // Queues text if it is an http(s) link; false if it isn't.
   Q_INVOKABLE bool download(const QString& text);
+  // The same, and once saved the video is converted to 1080p if it is past
+  // the hardware decoder (Image Board Helper's ⚡ 1080p).
+  Q_INVOKABLE bool downloadAndReduce(const QString& text);
   // Stops a download waiting or in progress; its partial file goes.
   Q_INVOKABLE void cancel(int row);
   // Takes a download off the list, cancelled first; a saved file stays.
@@ -96,8 +99,8 @@ class DownloadManager : public QAbstractListModel {
   void countsChanged();
   void qualityChanged();
   // A download finished, saved as file (Main.qml offers a conversion when it
-  // is past the hardware decoder).
-  void saved(const QUrl& file);
+  // is past the hardware decoder, or starts one for reduce).
+  void saved(const QUrl& file, bool reduce);
 
  private:
   struct Entry {
@@ -109,6 +112,7 @@ class DownloadManager : public QAbstractListModel {
     double progress = -1;
     QString detail;
     QUrl file;
+    bool reduce = false;  // Converted once saved (downloadAndReduce).
   };
   struct Job {
     int id = 0;
@@ -121,6 +125,7 @@ class DownloadManager : public QAbstractListModel {
     bool cancelled = false;
   };
 
+  bool add(const QString& text, bool reduce);
   void run();  // The download thread.
   Outcome fetch(const Job& job);
   // Applies change to download id's entry on the GUI thread, from any thread;

@@ -98,12 +98,44 @@ void onShared(JNIEnv* env, jclass, jstring text, jboolean download) {
       [link, download] {
         if (!instance) return;
         if (download) {
-          emit instance->downloadRequested(link);
+          emit instance->downloadRequested(link, false);
         } else if (!link.isEmpty()) {
           emit instance->opened(QUrl(link));
         }
       },
       Qt::QueuedConnection);
+}
+
+// Java's PlayerActivity.fetch(String, boolean): a link opened with
+// EXTRA_MODE, to download, on Android's main thread.
+void onFetch(JNIEnv* env, jclass, jstring link, jboolean reduce) {
+  const char* chars = env->GetStringUTFChars(link, nullptr);
+  const QString text = QString::fromUtf8(chars);
+  env->ReleaseStringUTFChars(link, chars);
+  QMetaObject::invokeMethod(
+      qApp,
+      [text, reduce] {
+        if (instance) emit instance->downloadRequested(text, reduce);
+      },
+      Qt::QueuedConnection);
+}
+
+// The intent the app was started with, if it is an ACTION_VIEW whose
+// EXTRA_MODE asks for a download: that mode ("download" or "reduce").
+QString startViewMode(const QJniObject& intent) {
+  if (!intent.isValid() ||
+      intent.callObjectMethod("getAction", "()Ljava/lang/String;").toString() !=
+          QLatin1String("android.intent.action.VIEW")) {
+    return QString();
+  }
+  return QJniObject::callStaticObjectMethod(
+             kActivity, "viewMode",
+             "(Landroid/content/Intent;)Ljava/lang/String;", intent.object())
+      .toString();
+}
+
+QJniObject startIntent() {
+  return context().callObjectMethod("getIntent", "()Landroid/content/Intent;");
 }
 
 // The intent the app was started with, if it is a share (ACTION_SEND).
@@ -144,9 +176,12 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
     auto* const opened = std::bit_cast<void*>(&onOpened);
     // JNI's void*.
     auto* const shared = std::bit_cast<void*>(&onShared);
+    // JNI's void*.
+    auto* const fetch = std::bit_cast<void*>(&onFetch);
     return env.registerNativeMethods(
         kActivity, {{"opened", "(Ljava/lang/String;)V", opened},
-                    {"shared", "(Ljava/lang/String;Z)V", shared}});
+                    {"shared", "(Ljava/lang/String;Z)V", shared},
+                    {"fetch", "(Ljava/lang/String;Z)V", fetch}});
   }();
   Q_UNUSED(registered)
 #endif
@@ -161,11 +196,11 @@ QUrl OpenWith::startUrl() {
         isShareDownload(share) ? QString() : linkIn(sharedText(share));
     return link.isEmpty() ? QUrl() : QUrl(link);
   }
-  const QJniObject intent =
-      context().callObjectMethod("getIntent", "()Landroid/content/Intent;");
+  const QJniObject intent = startIntent();
   if (!intent.isValid() ||
       intent.callObjectMethod("getAction", "()Ljava/lang/String;").toString() !=
-          QLatin1String("android.intent.action.VIEW")) {
+          QLatin1String("android.intent.action.VIEW") ||
+      !startViewMode(intent).isEmpty()) {  // A download (startDownload).
     return QUrl();
   }
   const QJniObject data =
@@ -199,11 +234,25 @@ QUrl OpenWith::resolve(const QUrl& url) {
 
 QString OpenWith::startDownload() {
 #ifdef Q_OS_ANDROID
+  if (const QJniObject intent = startIntent();
+      !startViewMode(intent).isEmpty()) {
+    const QJniObject data =
+        intent.callObjectMethod("getData", "()Landroid/net/Uri;");
+    return data.isValid() ? data.toString() : QString();
+  }
   const QJniObject share = startShare();
   if (!share.isValid() || !isShareDownload(share)) return QString();
   return linkIn(sharedText(share));
 #else
   return QString();
+#endif
+}
+
+bool OpenWith::startReduce() {
+#ifdef Q_OS_ANDROID
+  return startViewMode(startIntent()) == QLatin1String("reduce");
+#else
+  return false;
 #endif
 }
 

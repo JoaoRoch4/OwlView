@@ -120,6 +120,10 @@ class ReduceManager : public QAbstractListModel {
   // A video just saved (a download): heavyFileFound once ThumbService has
   // measured it, if it is past the hardware decoder and shouldAsk.
   Q_INVOKABLE void offerIfHeavy(const QUrl& source);
+  // A video downloaded to be converted (⚡ 1080p): queued for the own folder,
+  // without asking, once ThumbService has measured it past the hardware
+  // decoder; a video that fits is left as it is.
+  Q_INVOKABLE void reduceIfHeavy(const QUrl& source);
   // "3840 × 2160, 60 fps", for the prompt.
   static QString summary(int width, int height, double fps);
 
@@ -171,13 +175,18 @@ class ReduceManager : public QAbstractListModel {
   void updateService();
   static QUrl pictureOf(const Entry& entry);
   void factsChanged(const QList<QUrl>& sources);
-  // An offerIfHeavy source: true once decided (measured, or no facts).
+  // offerIfHeavy's and reduceIfHeavy's start.
+  void watchHeavy(const QUrl& source, bool automatic);
+  // An offerIfHeavy or reduceIfHeavy source: true once decided (measured, or
+  // no facts).
   bool checkHeavy(const QUrl& source);
 
   QPointer<PlayerSession> session_;
   QList<Entry> entries_;
   // offerIfHeavy's sources still waiting for ThumbService's facts.
   QSet<QUrl> heavy_pending_;
+  // Those of them from reduceIfHeavy: converted without asking.
+  QSet<QUrl> heavy_automatic_;
   int next_id_ = 1;
   QHash<QString, QString> copies_;  // Original's URL → copy's path.
   QSet<QString> declined_;          // Originals' URLs.

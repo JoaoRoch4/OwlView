@@ -42,7 +42,8 @@ struct SavedDownload {
   int status = 0;   // DownloadManager::Status.
   int quality = 0;  // DownloadManager::Quality.
   std::string detail;
-  std::string file;  // The saved file's path, once done.
+  std::string file;     // The saved file's path, once done.
+  bool reduce = false;  // Converted once saved (downloadAndReduce).
 };
 
 // The file's name in the folder: the title, cut to 150 bytes, and the video's
@@ -251,7 +252,13 @@ void DownloadManager::setQuality(Quality quality) {
   emit qualityChanged();
 }
 
-bool DownloadManager::download(const QString& text) {
+bool DownloadManager::download(const QString& text) { return add(text, false); }
+
+bool DownloadManager::downloadAndReduce(const QString& text) {
+  return add(text, true);
+}
+
+bool DownloadManager::add(const QString& text, bool reduce) {
   const QUrl page(text.trimmed(), QUrl::StrictMode);
   if (!page.isValid() || page.host().isEmpty() ||
       (page.scheme() != QLatin1String("http") &&
@@ -263,6 +270,7 @@ bool DownloadManager::download(const QString& text) {
   entry.page = page;
   entry.title = page.toDisplayString();
   entry.quality = quality_;
+  entry.reduce = reduce;
   entry.detail = tr("Waiting");
   beginInsertRows(QModelIndex(), 0, 0);
   entries_.prepend(entry);
@@ -504,7 +512,7 @@ void DownloadManager::finish(int id, const Outcome& outcome) {
   save();
   emit countsChanged();
   updateService();
-  if (entry->status == Done) emit saved(entry->file);
+  if (entry->status == Done) emit saved(entry->file, entry->reduce);
 }
 
 int DownloadManager::rowOf(int id) const {
@@ -557,7 +565,7 @@ void DownloadManager::load() {
                        entry.title.toStdString(), static_cast<int>(status),
                        static_cast<int>(entry.quality),
                        entry.detail.toStdString(),
-                       entry.file.toLocalFile().toStdString()});
+                       entry.file.toLocalFile().toStdString(), entry.reduce});
     }
     return StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
@@ -571,6 +579,7 @@ void DownloadManager::load() {
     entry.status = enumOr(item.status, Failed);
     entry.quality = enumOr(item.quality, Up1080);
     entry.detail = QString::fromStdString(item.detail);
+    entry.reduce = item.reduce;
     const QString file = QString::fromStdString(item.file);
     if (!file.isEmpty()) entry.file = QUrl::fromLocalFile(file);
     if (entry.status == Done && !QFileInfo::exists(file)) continue;  // Gone.

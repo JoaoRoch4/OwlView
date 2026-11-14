@@ -433,11 +433,20 @@ QList<int> ReduceManager::choicesFor(const QUrl& source) {
 }
 
 void ReduceManager::offerIfHeavy(const QUrl& source) {
+  watchHeavy(source, false);
+}
+
+void ReduceManager::reduceIfHeavy(const QUrl& source) {
+  watchHeavy(source, true);
+}
+
+void ReduceManager::watchHeavy(const QUrl& source, bool automatic) {
   if (!available() || !source.isLocalFile() ||
-      mediaKindOf(PlaylistModel::nameOf(source)) != MediaKind::kVideo ||
-      checkHeavy(source)) {
+      mediaKindOf(PlaylistModel::nameOf(source)) != MediaKind::kVideo) {
     return;
   }
+  if (automatic) heavy_automatic_.insert(source);
+  if (checkHeavy(source)) return;
   // Measured in the background, from the metadata (ThumbService::want);
   // factsChanged comes back here.
   heavy_pending_.insert(source);
@@ -449,10 +458,17 @@ bool ReduceManager::checkHeavy(const QUrl& source) {
   if (!thumbs) return true;
   const ThumbService::Facts facts = thumbs->facts(source);
   if (facts.width <= 0 || facts.height <= 0 || facts.fps <= 0) {
-    return facts.tried != 0;  // Tried and unreadable: nothing to offer.
+    // Tried and unreadable: nothing to offer.
+    if (facts.tried != 0) heavy_automatic_.remove(source);
+    return facts.tried != 0;
   }
-  if (!vreduce::fits(facts.width, facts.height, facts.fps) &&
-      shouldAsk(source)) {
+  const bool automatic = heavy_automatic_.remove(source);
+  if (vreduce::fits(facts.width, facts.height, facts.fps)) return true;
+  if (automatic) {
+    // Asked for already: reduce() skips one queued, and a copy that exists
+    // plays in its place.
+    if (copyOf(source).isEmpty()) reduce(source, OwnFolder);
+  } else if (shouldAsk(source)) {
     emit heavyFileFound(source, summary(facts.width, facts.height, facts.fps));
   }
   return true;

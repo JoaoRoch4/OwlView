@@ -740,8 +740,14 @@ ApplicationWindow {
     DownloadManager {
         id: downloadManager
 
-        // Past the hardware decoder: a conversion offered, once measured.
-        onSaved: file => reduceManager.offerIfHeavy(file)
+        // Past the hardware decoder: a conversion offered, once measured, or
+        // started for a download asked to be converted (⚡ 1080p).
+        onSaved: (file, reduce) => {
+            if (reduce)
+                reduceManager.reduceIfHeavy(file)
+            else
+                reduceManager.offerIfHeavy(file)
+        }
     }
 
     // Videos past the hardware decoder reduced to 1080p (C++): the
@@ -793,17 +799,22 @@ ApplicationWindow {
             session.open(url)
         }
 
-        // The share sheet's "Download video".
-        function onDownloadRequested(link: string) {
-            root.downloadShared(link)
+        // The share sheet's "Download video", or a link opened to be
+        // downloaded (Image Board Helper's ⬇ App and ⚡ 1080p).
+        function onDownloadRequested(link: string, reduce: bool) {
+            root.downloadShared(link, reduce)
         }
     }
 
     // A link shared to "Download video": queued, and the screen handed back
-    // to the app it came from while it downloads in the background.
-    function downloadShared(link: string) {
-        if (link.length > 0 && downloadManager.download(link)) {
-            OpenWith.returnToSender(qsTr("Downloading %1").arg(link))
+    // to the app it came from while it downloads in the background; reduce:
+    // converted to 1080p once saved, if past the hardware decoder.
+    function downloadShared(link: string, reduce: bool) {
+        const queued = link.length > 0
+            && (reduce ? downloadManager.downloadAndReduce(link) : downloadManager.download(link))
+        if (queued) {
+            OpenWith.returnToSender(reduce ? qsTr("Downloading %1 to convert it to 1080p").arg(link)
+                                           : qsTr("Downloading %1").arg(link))
         } else {
             errorPopup.errorMsg = qsTr("What was shared holds no link to download.")
             errorPopup.open()
@@ -1136,7 +1147,7 @@ ApplicationWindow {
         // Started by the share sheet's "Download video".
         const shared = OpenWith.startDownload()
         if (shared !== "") {
-            root.downloadShared(shared)
+            root.downloadShared(shared, OpenWith.startReduce())
         }
     }
 }

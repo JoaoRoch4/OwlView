@@ -18,6 +18,13 @@ import org.qtproject.qt.android.bindings.QtActivity;
 // activity back (launchMode singleTask) and hand the new intent here, which
 // passes it to src/openwith.cpp. A cold start reads getIntent() there.
 public class PlayerActivity extends QtActivity {
+    // A link opened with this extra is downloaded instead of played:
+    // "download", or "reduce" (downloaded, then converted to 1080p when past
+    // the hardware decoder). Image Board Helper's ⬇ App and ⚡ 1080p send it
+    // from the browser, on the ACTION_VIEW filter for stream links (the
+    // browser opens only BROWSABLE ones, which the share aliases are not).
+    public static final String EXTRA_MODE = "com.example.qtmediaplayer.extra.MODE";
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         // Qt's accessibility bridge off, before QtActivity sets it up (its
@@ -47,7 +54,12 @@ public class PlayerActivity extends QtActivity {
         setIntent(intent);
         try {
             if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
-                opened(intent.getData().toString());
+                final String mode = viewMode(intent);
+                if (mode.isEmpty()) {
+                    opened(intent.getData().toString());
+                } else {
+                    fetch(intent.getData().toString(), mode.equals("reduce"));
+                }
             } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
                 shared(sharedText(intent), isShareDownload(intent));
             }
@@ -62,6 +74,13 @@ public class PlayerActivity extends QtActivity {
     public static String sharedText(Intent intent) {
         final CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
         return text == null ? null : text.toString();
+    }
+
+    // An ACTION_VIEW's EXTRA_MODE when it asks for a download ("download" or
+    // "reduce"); empty to play it, as any other value.
+    public static String viewMode(Intent intent) {
+        final String mode = intent.getStringExtra(EXTRA_MODE);
+        return "download".equals(mode) || "reduce".equals(mode) ? mode : "";
     }
 
     // Whether intent came through the "Download video" entry.
@@ -82,4 +101,5 @@ public class PlayerActivity extends QtActivity {
     // Registered by OpenWith (src/openwith.cpp).
     private static native void opened(String uri);
     private static native void shared(String text, boolean download);
+    private static native void fetch(String link, boolean reduce);
 }

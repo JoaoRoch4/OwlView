@@ -11,7 +11,9 @@
 // "Open with" from other apps: the files and stream links Android hands the
 // app (ACTION_VIEW, through the manifest's filters), as URLs to play, and the
 // links shared to it (ACTION_SEND, the share sheet's "Download video" and
-// "Play video"). A
+// "Play video"). A stream link whose PlayerActivity.EXTRA_MODE asks for it
+// (Image Board Helper's ⬇ App and ⚡ 1080p) is downloaded instead, and
+// converted afterwards for "reduce". A
 // content:// URI that stands for a file in the shared storage (the gallery's
 // MediaStore ones, the Files app's) becomes that file's path, so it has its
 // name, its folder and the item menu's file actions, and plays again after a
@@ -31,9 +33,11 @@ class OpenWith : public QObject {
   // What the app was started to open (a file, or a link shared to "Play
   // video"); empty for a plain start.
   static QUrl startUrl();
-  // The link the app was started to download ("Download video"); empty
-  // otherwise.
+  // The link the app was started to download ("Download video", or a link
+  // opened with EXTRA_MODE); empty otherwise.
   Q_INVOKABLE static QString startDownload();
+  // Whether that download is to be converted to 1080p (EXTRA_MODE "reduce").
+  Q_INVOKABLE static bool startReduce();
   // The first http(s) link in text (a share often puts a title first);
   // empty if none.
   static QString linkIn(const QString& text);
@@ -46,9 +50,10 @@ class OpenWith : public QObject {
  signals:
   // A file or link handed over while the app runs.
   void opened(const QUrl& url);
-  // A link shared to "Download video" while the app runs; empty if the
-  // shared text held none.
-  void downloadRequested(const QString& link);
+  // A link shared to "Download video", or opened with EXTRA_MODE, while the
+  // app runs; empty if the shared text held none. reduce: convert it to 1080p
+  // once saved, if past the hardware decoder.
+  void downloadRequested(const QString& link, bool reduce);
 };
 
 #endif  // OPENWITH_H
