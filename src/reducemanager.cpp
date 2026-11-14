@@ -474,6 +474,44 @@ bool ReduceManager::checkHeavy(const QUrl& source) {
   return true;
 }
 
+ReduceManager::Conversion ReduceManager::conversionOf(
+    const QUrl& source) const {
+  Conversion conversion;
+  // reduceIfHeavy waits for ThumbService's measure.
+  if (heavy_pending_.contains(source)) return conversion;
+  // The newest conversion of it (the list is newest first).
+  const auto entry =
+      std::find_if(entries_.cbegin(), entries_.cend(),
+                   [&](const Entry& item) { return item.source == source; });
+  if (entry != entries_.cend()) {
+    if (entry->fits) {
+      conversion.stage = Conversion::kFits;
+      return conversion;
+    }
+    conversion.stage = Conversion::kConverting;
+    conversion.status = entry->status;
+    conversion.progress = entry->progress;
+    return conversion;
+  }
+  const ThumbService* thumbs = ThumbService::instance();
+  const ThumbService::Facts facts =
+      thumbs ? thumbs->facts(source) : ThumbService::Facts();
+  const bool measured = facts.width > 0 && facts.height > 0 && facts.fps > 0;
+  if (!measured && facts.tried == 0) return conversion;  // Not yet.
+  if (measured && vreduce::fits(facts.width, facts.height, facts.fps)) {
+    conversion.stage = Conversion::kFits;
+    return conversion;
+  }
+  conversion.stage = Conversion::kConverting;
+  if (copyOf(source).isEmpty()) {
+    conversion.status = Failed;
+  } else {
+    conversion.status = Done;
+    conversion.progress = 1;
+  }
+  return conversion;
+}
+
 QString ReduceManager::summary(int width, int height, double fps) {
   return tr("%1 × %2, %3 fps")
       .arg(width)
@@ -589,6 +627,7 @@ void ReduceManager::finish(int id, const Outcome& outcome) {
   entry->progress = -1;
   if (outcome.fits) {
     entry->status = Failed;
+    entry->fits = true;
     entry->detail =
         tr("Plays in hardware already (%1): nothing to do.").arg(outcome.plan);
   } else if (!outcome.error.isEmpty()) {

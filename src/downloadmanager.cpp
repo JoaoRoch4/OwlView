@@ -45,6 +45,8 @@ struct SavedDownload {
   std::string detail;
   std::string file;     // The saved file's path, once done.
   bool reduce = false;  // Converted once saved (downloadAndReduce).
+  std::string referer;  // Sent as Referer (queue(): Image Board Helper).
+  bool named = false;   // The title was given, and stays.
 };
 
 // The file's name in the folder is ytdlp::outputTemplate()'s: a direct file's
@@ -54,6 +56,12 @@ struct SavedDownload {
 constexpr qint64 kPostIntervalMs = 500;
 
 QString processId(int id) { return QStringLiteral("download-%1").arg(id); }
+
+bool isWebLink(const QUrl& link) {
+  return link.isValid() && !link.host().isEmpty() &&
+         (link.scheme() == QLatin1String("http") ||
+          link.scheme() == QLatin1String("https"));
+}
 
 // yt-dlp's format for a quality: the best video up to that height in H.264
 // with AAC audio (what the phone decodes in hardware, and what an MP4 holds
@@ -253,25 +261,31 @@ void DownloadManager::setQuality(Quality quality) {
   emit qualityChanged();
 }
 
-bool DownloadManager::download(const QString& text) { return add(text, false); }
-
-bool DownloadManager::downloadAndReduce(const QString& text) {
-  return add(text, true);
+bool DownloadManager::download(const QString& text) {
+  return queue(QUrl(text.trimmed(), QUrl::StrictMode), QUrl(), QString(),
+               false) > 0;
 }
 
-bool DownloadManager::add(const QString& text, bool reduce) {
-  const QUrl page(text.trimmed(), QUrl::StrictMode);
-  if (!page.isValid() || page.host().isEmpty() ||
-      (page.scheme() != QLatin1String("http") &&
-       page.scheme() != QLatin1String("https"))) {
-    return false;
-  }
+bool DownloadManager::downloadAndReduce(const QString& text) {
+  return queue(QUrl(text.trimmed(), QUrl::StrictMode), QUrl(), QString(),
+               true) > 0;
+}
+
+int DownloadManager::queue(const QUrl& link, const QUrl& referer,
+                           const QString& title, bool reduce) {
+  if (!isWebLink(link)) return 0;
   Entry entry;
-  entry.id = next_id_++;
-  entry.page = page;
-  entry.title = page.toDisplayString();
-  entry.quality = quality_;
+  entry.page = link;
   entry.reduce = reduce;
+  if (isWebLink(referer)) entry.referer = referer;
+  entry.named = !title.isEmpty();
+  entry.title = entry.named ? title : link.toDisplayString();
+  return add(std::move(entry));
+}
+
+int DownloadManager::add(Entry entry) {
+  entry.id = next_id_++;
+  entry.quality = quality_;
   entry.detail = tr("Waiting");
   beginInsertRows(QModelIndex(), 0, 0);
   entries_.prepend(entry);
@@ -282,13 +296,21 @@ bool DownloadManager::add(const QString& text, bool reduce) {
   emit linkAdded(page);
   askForNotifications();
   updateService();
-  return true;
+  return entry.id;
+}
+
+std::optional<DownloadManager::State> DownloadManager::state(int id) const {
+  const int row = rowOf(id);
+  if (row < 0) return std::nullopt;
+  const Entry& entry = entries_.at(row);
+  return State{entry.status, entry.progress, entry.file, entry.detail,
+               entry.reduce};
 }
 
 void DownloadManager::enqueue(const Entry& entry) {
   {
     const QMutexLocker lock(&mutex_);
-    queue_.append({entry.id, entry.page, entry.quality});
+    queue_.append({entry.id, entry.page, entry.quality, entry.referer});
   }
   wake_.wakeOne();
 }
@@ -427,12 +449,12 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
       ++part;
       posted_percent = -1;
       post(id, [title = titleOf(destination.captured(1))](Entry& entry) {
-        entry.title = title;
+        if (!entry.named) entry.title = title;
         entry.progress = 0;
       });
     } else if (const auto already = kAlready.match(line); already.hasMatch()) {
       post(id, [title = titleOf(already.captured(1))](Entry& entry) {
-        entry.title = title;
+        if (!entry.named) entry.title = title;
         entry.progress = 1;
       });
     } else if (line.startsWith(QLatin1String("[Merger]"))) {
@@ -493,6 +515,13 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
             // progress (it implies --quiet).
             << QStringLiteral("--print-to-file")
             << QStringLiteral("after_move:filepath") << path_file;
+    if (!job.referer.isEmpty()) {
+      // The site, which its fast file host wants (Image Board Helper sends
+      // the file's link itself; yt-dlp's generic extractor takes it as it
+      // is), on every request of the run, the download's included.
+      options << QStringLiteral("--referer")
+              << job.referer.toString(QUrl::FullyEncoded);
+    }
     run = ytdlp::run(job.page, options, processId(job.id), on_line);
     if (run.error.isEmpty() || i + 1 == attempts.size() ||
         !ytdlp::worthRetrying(run.error)) {
@@ -550,7 +579,7 @@ void DownloadManager::finish(int id, const Outcome& outcome) {
   }
   if (outcome.error.isEmpty()) {
     entry->status = Done;
-    entry->title = titleOf(outcome.file);
+    if (!entry->named) entry->title = titleOf(outcome.file);
     emit linkNamed(entry->page, entry->title);
     entry->file = QUrl::fromLocalFile(outcome.file);
     entry->progress = 1;
@@ -622,7 +651,9 @@ void DownloadManager::load() {
                        entry.title.toStdString(), static_cast<int>(status),
                        static_cast<int>(entry.quality),
                        entry.detail.toStdString(),
-                       entry.file.toLocalFile().toStdString(), entry.reduce});
+                       entry.file.toLocalFile().toStdString(), entry.reduce,
+                       entry.referer.toString(QUrl::FullyEncoded).toStdString(),
+                       entry.named});
     }
     return StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
@@ -637,6 +668,8 @@ void DownloadManager::load() {
     entry.quality = enumOr(item.quality, Up1080);
     entry.detail = QString::fromStdString(item.detail);
     entry.reduce = item.reduce;
+    entry.referer = QUrl(QString::fromStdString(item.referer));
+    entry.named = item.named;
     const QString file = QString::fromStdString(item.file);
     if (!file.isEmpty()) entry.file = QUrl::fromLocalFile(file);
     if (entry.status == Done && !QFileInfo::exists(file)) continue;  // Gone.

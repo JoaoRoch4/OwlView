@@ -19,6 +19,7 @@
 #include <QVariant>
 #include <QWaitCondition>
 #include <functional>
+#include <optional>
 
 #include "statefile.h"
 #include "thumbservice.h"
@@ -89,6 +90,22 @@ class DownloadManager : public QAbstractListModel {
   // The same, and once saved the video is converted to 1080p if it is past
   // the hardware decoder (Image Board Helper's ⚡ 1080p).
   Q_INVOKABLE bool downloadAndReduce(const QString& text);
+
+  // Image Board Helper's server (ScriptBridge): link, downloaded with referer
+  // (if not empty) sent as Referer, which the site's fast host wants, listed
+  // as title (if not empty) instead of the file's name; reduce as
+  // downloadAndReduce. The download's id, or 0 if link isn't http(s).
+  int queue(const QUrl& link, const QUrl& referer, const QString& title,
+            bool reduce);
+  // A download the list still has, by id, for the server.
+  struct State {
+    Status status = Queued;
+    double progress = -1;  // 0 to 1; -1 while unknown.
+    QUrl file;             // Once done.
+    QString detail;        // The error, once failed.
+    bool reduce = false;   // Converted once saved.
+  };
+  std::optional<State> state(int id) const;
   // Stops a download waiting or in progress; its partial file goes.
   Q_INVOKABLE void cancel(int row);
   // Takes a download off the list, cancelled first; a saved file stays.
@@ -125,11 +142,16 @@ class DownloadManager : public QAbstractListModel {
     QString detail;
     QUrl file;
     bool reduce = false;  // Converted once saved (downloadAndReduce).
+    QUrl referer;         // Sent as Referer (queue()).
+    // The title was given (queue()): yt-dlp's name for the file doesn't
+    // replace it.
+    bool named = false;
   };
   struct Job {
     int id = 0;
     QUrl page;
     Quality quality = Up1080;
+    QUrl referer;
   };
   struct Outcome {
     QString file;   // The saved file's path.
@@ -137,7 +159,8 @@ class DownloadManager : public QAbstractListModel {
     bool cancelled = false;
   };
 
-  bool add(const QString& text, bool reduce);
+  // Queues entry (its page an http(s) link); its id.
+  int add(Entry entry);
   void run();  // The download thread.
   Outcome fetch(const Job& job);
   // Applies change to download id's entry on the GUI thread, from any thread;
