@@ -55,6 +55,14 @@ class Preferences : public QObject {
   // "en" or "pt_BR"; only kept until the translation comes (TODO.md).
   Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY
                  languageChanged FINAL)
+  // Image Board Helper's server (ScriptBridge, 127.0.0.1:8745): off by
+  // default; switched on, it makes the token if there is none yet.
+  Q_PROPERTY(bool scriptBridge READ scriptBridge WRITE setScriptBridge NOTIFY
+                 scriptBridgeChanged FINAL)
+  // What the userscript sends as "Authorization: Bearer <token>": 32 random
+  // bytes as unpadded base64url; empty until the server is first switched on.
+  Q_PROPERTY(
+      QString bridgeToken READ bridgeToken NOTIFY bridgeTokenChanged FINAL)
 
  public:
   // Where a 1080p copy goes; the numbers are saved.
@@ -114,6 +122,12 @@ class Preferences : public QObject {
   }
   QString language() const { return language_; }
   void setLanguage(const QString& language);
+  bool scriptBridge() const { return script_bridge_; }
+  void setScriptBridge(bool on);
+  QString bridgeToken() const { return bridge_token_; }
+  // A token in place of the old one, which stops working (the userscript
+  // needs the new one pasted in).
+  Q_INVOKABLE void newBridgeToken();
 
   // Whether seconds is one of the hold times the panel offers.
   static bool isHoldChoice(double seconds);
@@ -128,6 +142,8 @@ class Preferences : public QObject {
   void previewSoundChanged();
   void controlsStyleChanged();
   void languageChanged();
+  void scriptBridgeChanged();
+  void bridgeTokenChanged();
 
  private:
   // field = value, kept under key; false when it was that already.
@@ -154,6 +170,8 @@ class Preferences : public QObject {
   bool preview_sound_ = false;
   ControlsStyle controls_style_ = Bar;
   QString language_;
+  bool script_bridge_ = false;
+  QString bridge_token_;
 };
 
 #endif  // PREFERENCES_H

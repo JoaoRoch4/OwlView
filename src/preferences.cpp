@@ -2,8 +2,10 @@
 
 #include "preferences.h"
 
+#include <QByteArray>
 #include <QJSEngine>
 #include <QLatin1StringView>
+#include <QRandomGenerator>
 #include <QtGlobal>
 #include <algorithm>
 #include <array>
@@ -19,6 +21,19 @@ constexpr QLatin1StringView kEnglish("en");
 constexpr QLatin1StringView kPortuguese("pt_BR");
 
 Preferences* g_instance = nullptr;
+
+// ScriptBridge's token: 32 bytes from the system's secure source, as unpadded
+// base64url (43 characters a header and a copy and paste take as they are).
+QString makeToken() {
+  constexpr int kBytes = 32;
+  QByteArray bytes;
+  bytes.reserve(kBytes);
+  for (int i = 0; i < kBytes; ++i) {
+    bytes.append(static_cast<char>(QRandomGenerator::system()->bounded(256)));
+  }
+  return QString::fromLatin1(bytes.toBase64(QByteArray::Base64UrlEncoding |
+                                            QByteArray::OmitTrailingEquals));
+}
 
 }  // namespace
 
@@ -36,6 +51,10 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
   const QString language = settings_.value("language", kEnglish).toString();
   language_ = language == kPortuguese ? kPortuguese : kEnglish;
+  script_bridge_ = settings_.value("scriptBridge", false).toBool();
+  bridge_token_ = settings_.value("bridgeToken").toString();
+  // On with no token (a settings file edited by hand): one is made now.
+  if (script_bridge_ && bridge_token_.isEmpty()) newBridgeToken();
   g_instance = this;
 }
 
@@ -106,6 +125,17 @@ void Preferences::setPreviewSound(bool sound) {
 void Preferences::setLanguage(const QString& language) {
   if (language != kEnglish && language != kPortuguese) return;
   if (store(language_, language, "language")) emit languageChanged();
+}
+
+void Preferences::setScriptBridge(bool on) {
+  if (on && bridge_token_.isEmpty()) newBridgeToken();
+  if (store(script_bridge_, on, "scriptBridge")) emit scriptBridgeChanged();
+}
+
+void Preferences::newBridgeToken() {
+  if (store(bridge_token_, makeToken(), "bridgeToken")) {
+    emit bridgeTokenChanged();
+  }
 }
 
 #include "moc_preferences.cpp"  // IWYU pragma: keep

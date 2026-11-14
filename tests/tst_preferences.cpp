@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QByteArray>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QString>
@@ -107,6 +108,56 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.language(), QStringLiteral("en"));
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
     QCOMPARE(changed.count(), 0);
+  }
+
+  // Image Board Helper's server: off, with no token, until switched on.
+  void scriptBridgeStartsOffWithoutAToken() {
+    const Preferences prefs;
+    QVERIFY(!prefs.scriptBridge());
+    QVERIFY(prefs.bridgeToken().isEmpty());
+  }
+
+  // 32 random bytes as unpadded base64url: 43 characters of A-Z a-z 0-9 - _.
+  void switchingTheBridgeOnMakesAToken() {
+    Preferences prefs;
+    QSignalSpy token_changed(&prefs, &Preferences::bridgeTokenChanged);
+    prefs.setScriptBridge(true);
+    QVERIFY(prefs.scriptBridge());
+    const QString token = prefs.bridgeToken();
+    QCOMPARE(token.size(), 43);
+    const QByteArray bytes = QByteArray::fromBase64(
+        token.toLatin1(), QByteArray::Base64UrlEncoding |
+                              QByteArray::AbortOnBase64DecodingErrors);
+    QCOMPARE(bytes.size(), 32);
+    QCOMPARE(token_changed.count(), 1);
+    // Off and on again: the same token.
+    prefs.setScriptBridge(false);
+    prefs.setScriptBridge(true);
+    QCOMPARE(prefs.bridgeToken(), token);
+    QCOMPARE(token_changed.count(), 1);
+  }
+
+  void aNewTokenReplacesTheOld() {
+    Preferences prefs;
+    prefs.setScriptBridge(true);
+    const QString first = prefs.bridgeToken();
+    QSignalSpy token_changed(&prefs, &Preferences::bridgeTokenChanged);
+    prefs.newBridgeToken();
+    QCOMPARE(token_changed.count(), 1);
+    QVERIFY(prefs.bridgeToken() != first);
+    QCOMPARE(prefs.bridgeToken().size(), 43);
+  }
+
+  void theBridgeAndItsTokenSurviveARestart() {
+    QString token;
+    {
+      Preferences prefs;
+      prefs.setScriptBridge(true);
+      token = prefs.bridgeToken();
+    }
+    const Preferences prefs;
+    QVERIFY(prefs.scriptBridge());
+    QCOMPARE(prefs.bridgeToken(), token);
   }
 
   void instanceIsTheOneAlive() {
