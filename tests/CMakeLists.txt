@@ -14,6 +14,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick Test)
+# The screen tests load the app's QML modules from the resources, at
+# qrc:/qt/qml/<URI> (policy QTP0001), as the app does.
+qt_standard_project_setup(REQUIRES 6.8)
 find_package(reflectcpp CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
@@ -108,3 +111,57 @@ add_qt_test(homefeed ${LIBRARY_SOURCES}
     ${APP_SRC}/enumor.h
     ${APP_SRC}/tilelayout.h ${APP_SRC}/tilelayout.cpp
     ${APP_SRC}/justify.h ${APP_SRC}/justify.cpp)
+
+# The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
+# also tested by tapping and dragging): the app's own QML modules, built here
+# with the same URIs, and its C++ types as the io.qt.filenameprovider module,
+# so the QML under test runs on the real models. Stubs only where Android or
+# the hardware would come in (ThumbService). QML compiled to bytecode only, as
+# the app's default build.
+set(QT_QML_GENERATE_QMLLS_INI OFF)
+add_subdirectory(../Config app/Config)
+add_subdirectory(../MediaControls app/MediaControls)
+add_subdirectory(../MediaPlayer app/MediaPlayer)
+set_target_properties(Config MediaControls MediaPlayer PROPERTIES
+    QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
+
+qt_add_library(AppTypes STATIC)
+qt_add_qml_module(AppTypes
+    URI "io.qt.filenameprovider"
+    OUTPUT_DIRECTORY app/io/qt/filenameprovider
+    SOURCES
+        ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
+        ${APP_SRC}/positionbook.h ${APP_SRC}/positionbook.cpp
+        ${APP_SRC}/historylist.h ${APP_SRC}/historylist.cpp
+        ${APP_SRC}/onlinelist.h ${APP_SRC}/onlinelist.cpp
+        ${APP_SRC}/snapshotqueue.h ${APP_SRC}/snapshotqueue.cpp
+        ${APP_SRC}/seedlists.h ${APP_SRC}/seedlists.cpp
+        ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp
+        ${APP_SRC}/playlistsearch.h ${APP_SRC}/playlistsearch.cpp
+        ${APP_SRC}/tilelayout.h ${APP_SRC}/tilelayout.cpp
+        ${APP_SRC}/justify.h ${APP_SRC}/justify.cpp
+        ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp
+        ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+        ${APP_SRC}/enumor.h
+    DEPENDENCIES QtQuick
+)
+target_include_directories(AppTypes PUBLIC ${APP_SRC})
+target_link_libraries(AppTypes PUBLIC
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick reflectcpp::reflectcpp)
+
+# add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
+# (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.
+function(add_ui_test name)
+    add_executable(tst_ui_${name} tst_ui_${name}.cpp
+        ui/uiharness.h ui/uiharness.cpp ${ARGN})
+    target_include_directories(tst_ui_${name} PRIVATE ${APP_SRC} ui)
+    target_link_libraries(tst_ui_${name} PRIVATE
+        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test
+        AppTypes AppTypesplugin Configplugin MediaControlsplugin
+        MediaPlayerplugin)
+    add_test(NAME ui_${name} COMMAND tst_ui_${name})
+    set_tests_properties(ui_${name} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QML_IMPORT_TRACE=1")
+endfunction()
+
+add_ui_test(playlisttabs)

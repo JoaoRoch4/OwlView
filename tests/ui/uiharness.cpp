@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "uiharness.h"
+
+#include <QDebug>
+#include <QQmlComponent>
+#include <QQmlEngine>
+#include <QTest>
+
+namespace {
+
+QQuickItem* findIn(QQuickItem* item, const QString& name) {
+  if (!item) return nullptr;
+  if (item->objectName() == name) return item;
+  for (QQuickItem* child : item->childItems()) {
+    if (QQuickItem* found = findIn(child, name)) return found;
+  }
+  return nullptr;
+}
+
+}  // namespace
+
+UiHarness::UiHarness(QSize window) {
+  view_.setResizeMode(QQuickView::SizeRootObjectToView);
+  view_.resize(window);
+  view_.show();
+  if (!QTest::qWaitForWindowExposed(&view_)) {
+    qWarning() << "UiHarness: the window was never exposed";
+  }
+}
+
+UiHarness::~UiHarness() {
+  // The loaded items go before the test's C++ objects they point to.
+  const QList<QQuickItem*> items = view_.contentItem()->childItems();
+  for (QQuickItem* item : items) delete item;
+}
+
+QQuickItem* UiHarness::load(const QString& module, const QString& type,
+                            const QVariantMap& properties) {
+  QQmlComponent component(view_.engine());
+  component.loadFromModule(module, type);
+  if (component.isError()) {
+    qWarning().noquote() << "UiHarness: can't load" << module << type
+                         << component.errorString();
+    return nullptr;
+  }
+  QObject* object = component.createWithInitialProperties(properties);
+  auto* item = qobject_cast<QQuickItem*>(object);
+  if (!item) {
+    qWarning().noquote() << "UiHarness: can't make" << module << type
+                         << component.errorString();
+    delete object;
+    return nullptr;
+  }
+  item->setParentItem(view_.contentItem());
+  item->setWidth(view_.width());
+  if (item->height() <= 0) item->setHeight(view_.height());
+  return item;
+}
+
+QQuickItem* UiHarness::find(const QString& objectName) const {
+  return findIn(view_.contentItem(), objectName);
+}
+
+QQuickItem* UiHarness::inside(QQuickItem* item, const QString& objectName) {
+  return findIn(item, objectName);
+}
+
+QPoint UiHarness::centerOf(QQuickItem* item) const {
+  return item->mapToScene(QPointF(item->width() / 2, item->height() / 2))
+      .toPoint();
+}
+
+void UiHarness::tap(QQuickItem* item) {
+  QVERIFY2(item, "UiHarness::tap: no item");
+  QTest::mouseClick(&view_, Qt::LeftButton, {}, centerOf(item));
+}
+
+void UiHarness::hold(QQuickItem* item) {
+  QVERIFY2(item, "UiHarness::hold: no item");
+  const QPoint at = centerOf(item);
+  QTest::mousePress(&view_, Qt::LeftButton, {}, at);
+  // The hold itself, not a wait for its result.
+  QTest::qWait(900);
+  QTest::mouseRelease(&view_, Qt::LeftButton, {}, at);
+}
+
+void UiHarness::drag(QQuickItem* item, QPointF by, int steps) {
+  QVERIFY2(item, "UiHarness::drag: no item");
+  const QPoint from = centerOf(item);
+  QTest::mousePress(&view_, Qt::LeftButton, {}, from);
+  for (int step = 1; step <= steps; ++step) {
+    const QPointF at = QPointF(from) + by * step / steps;
+    QTest::mouseMove(&view_, at.toPoint(), 16);
+  }
+  QTest::mouseRelease(&view_, Qt::LeftButton, {},
+                      (QPointF(from) + by).toPoint(), 16);
+}
+
+void UiHarness::type(const QString& text) { QTest::keyClicks(&view_, text); }
