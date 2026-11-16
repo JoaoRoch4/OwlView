@@ -17,8 +17,33 @@
 // so their caller can't tell why they failed.
 namespace jni {
 
+// exception's causes, each with the line that threw it: " <- cause at frame"
+// for each; empty without one.
+inline QString causesOf(QJniEnvironment& env, const QJniObject& exception) {
+  QString causes;
+  QJniObject cause =
+      exception.callObjectMethod("getCause", "()Ljava/lang/Throwable;");
+  for (int depth = 0; cause.isValid() && depth < 5; ++depth) {
+    causes += QStringLiteral(" <- ") + cause.toString();
+    const QJniObject frames = cause.callObjectMethod(
+        "getStackTrace", "()[Ljava/lang/StackTraceElement;");
+    if (frames.isValid() &&
+        env->GetArrayLength(frames.object<jobjectArray>()) > 0) {
+      causes += QStringLiteral(" at ") +
+                QJniObject::fromLocalRef(env->GetObjectArrayElement(
+                                             frames.object<jobjectArray>(), 0))
+                    .toString();
+    }
+    cause = cause.callObjectMethod("getCause", "()Ljava/lang/Throwable;");
+  }
+  env.checkAndClearExceptions();
+  return causes;
+}
+
 // The pending exception, cleared: its message, else its class
 // ("android.content.ActivityNotFoundException"); empty when none is pending.
+// Its causes go to the log: an ExceptionInInitializerError says nothing by
+// itself, and yt-dlp's update failed with only that (2026-11-14).
 inline QString takeException(QJniEnvironment& env) {
   if (!env->ExceptionCheck()) return QString();
   const jthrowable thrown = env->ExceptionOccurred();
@@ -32,6 +57,10 @@ inline QString takeException(QJniEnvironment& env) {
                   .toString();
   }
   env.checkAndClearExceptions();
+  if (const QString causes = causesOf(env, exception); !causes.isEmpty()) {
+    qWarning("Java exception %s%s", qPrintable(exception.toString()),
+             qPrintable(causes));
+  }
   return message.isEmpty() ? QStringLiteral("Java exception") : message;
 }
 
