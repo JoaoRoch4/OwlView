@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QDir>
+#include <QSize>
 #include <QStandardPaths>
 #include <QTest>
 #include <QVariant>
@@ -64,7 +65,8 @@ class TestUiPlaylistTabs : public QObject {
     library.create();
     MediaLists lists;
     complete(lists, &library);
-    UiHarness ui;
+    // Wide enough for tab3 past the two fixed chips (the phone scrolls).
+    UiHarness ui(QSize(720, 802));
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
@@ -80,7 +82,8 @@ class TestUiPlaylistTabs : public QObject {
     library.create();
     MediaLists lists;
     complete(lists, &library);
-    UiHarness ui;
+    // Wide enough for tab3 past the two fixed chips (the phone scrolls).
+    UiHarness ui(QSize(720, 802));
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
