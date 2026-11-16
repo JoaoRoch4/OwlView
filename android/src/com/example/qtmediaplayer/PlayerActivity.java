@@ -11,12 +11,16 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.system.ErrnoException;
 import android.system.Os;
+import android.view.Display;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.Toast;
 
 import androidx.core.content.pm.ShortcutInfoCompat;
 import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
 
+import java.util.Arrays;
 import java.util.Collections;
 
 import org.qtproject.qt.android.bindings.QtActivity;
@@ -79,6 +83,54 @@ public class PlayerActivity extends QtActivity {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         // One question at a time: the others after the gallery's.
         if (requestCode == REQUEST_MEDIA) askNext();
+    }
+
+    // The display's refresh rates at its resolution (its modes), for
+    // ScreenRate (src/screenrate.cpp) to choose from: the app writes none in
+    // its code (the user's rule of 2026-11-16).
+    public static float[] refreshRates(Activity activity) {
+        final Display display = activity.getDisplay();
+        if (display == null) return new float[0];
+        final Display.Mode current = display.getMode();
+        final Display.Mode[] modes = display.getSupportedModes();
+        final float[] rates = new float[modes.length];
+        int count = 0;
+        for (Display.Mode mode : modes) {
+            if (sameSize(mode, current)) rates[count++] = mode.getRefreshRate();
+        }
+        return Arrays.copyOf(rates, count);
+    }
+
+    // The window's display mode at hz (one of refreshRates()), or Android's
+    // own choice for 0: the screen's rate (ScreenRate), the interface at the
+    // phone's own and a video alone in step with its frames.
+    public static void setRefreshRate(Activity activity, float hz) {
+        activity.runOnUiThread(() -> {
+            final Display display = activity.getDisplay();
+            if (display == null) return;
+            final Display.Mode current = display.getMode();
+            int id = 0;
+            if (hz > 0) {
+                for (Display.Mode mode : display.getSupportedModes()) {
+                    if (sameSize(mode, current)
+                        && Math.abs(mode.getRefreshRate() - hz) < 0.5f) {
+                        id = mode.getModeId();
+                        break;
+                    }
+                }
+            }
+            final Window window = activity.getWindow();
+            final WindowManager.LayoutParams params = window.getAttributes();
+            if (params.preferredDisplayModeId == id) return;
+            params.preferredDisplayModeId = id;
+            window.setAttributes(params);
+        });
+    }
+
+    // The same resolution: a mode of another one would rescale the screen.
+    private static boolean sameSize(Display.Mode mode, Display.Mode other) {
+        return mode.getPhysicalWidth() == other.getPhysicalWidth()
+            && mode.getPhysicalHeight() == other.getPhysicalHeight();
     }
 
     // Whether the app may read the phone's videos, music and pictures: the

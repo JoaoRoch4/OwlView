@@ -38,6 +38,9 @@ class ScenePreview : public QObject {
   // QML puts a muted player over the thumbnail, decoded by MediaCodec and
   // drawn straight from its texture (OpenGL ES), instead of the scenes.
   Q_PROPERTY(bool playing READ playing NOTIFY sourceChanged FINAL)
+  // The previewed video's frame rate (ThumbService's facts), for the
+  // screen's rate while it plays (ScreenRate); 0 when unknown.
+  Q_PROPERTY(double fps READ fps NOTIFY sourceChanged FINAL)
   // Main.qml's: whether the main video plays (then a hold shows the scenes,
   // leaving the hardware decoder to it).
   Q_PROPERTY(bool mainPlaying READ mainPlaying WRITE setMainPlaying NOTIFY
@@ -52,6 +55,7 @@ class ScenePreview : public QObject {
   qreal position() const;
   QString time() const;
   bool playing() const { return playing_; }
+  double fps() const;
   bool mainPlaying() const { return main_playing_; }
   void setMainPlaying(bool playing);
 

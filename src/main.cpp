@@ -5,10 +5,12 @@
 #include <QDir>
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQuickWindow>
 #include <QtPlugin>
 #include <memory>
 
 #include "filebrowser.h"
+#include "framehint.h"
 #include "mediaindex.h"
 #include "openwith.h"
 #include "preferences.h"
@@ -118,6 +120,13 @@ int main(int argc, char* argv[]) {
   engine.setInitialProperties(
       {{"source", source}, {"browse", parser.isSet(browse_option)}});
   engine.loadFromModule("MediaPlayer", "Main");
+  // Android's performance hints for the window's frames.
+  if (!engine.rootObjects().isEmpty()) {
+    if (auto* window =
+            qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
+      new FrameHint(window);  // The window's child: it goes with it.
+    }
+  }
 
   return app.exec();
 }

@@ -151,6 +151,12 @@ qt_add_executable(MediaPlayerApp
     src/linkkinds.cpp
     src/appaccess.h
     src/appaccess.cpp
+    src/framepacing.h
+    src/framepacing.cpp
+    src/screenrate.h
+    src/screenrate.cpp
+    src/framehint.h
+    src/framehint.cpp
 )
 # The generated QML type registrations include the headers by name.
 target_include_directories(MediaPlayerApp PRIVATE src)
@@ -473,6 +479,8 @@ if(ANDROID)
         QT_ANDROID_EXTRA_LIBS ${app_ffmpeg_libs})
     target_link_libraries(vreduce_core PUBLIC vreduce_plan mediandk)
     target_link_libraries(MediaPlayerApp PRIVATE vreduce_core)
+    # The NDK's APerformanceHint (FrameHint).
+    target_link_libraries(MediaPlayerApp PRIVATE android)
 endif()
 
 target_link_libraries(MediaPlayerApp PRIVATE

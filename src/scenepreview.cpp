@@ -177,4 +177,9 @@ void ScenePreview::tick() {
   }
 }
 
+double ScenePreview::fps() const {
+  const ThumbService* thumbs = ThumbService::instance();
+  return thumbs && !source_.isEmpty() ? thumbs->facts(source_).fps : 0;
+}
+
 #include "moc_scenepreview.cpp"  // IWYU pragma: keep
