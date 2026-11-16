@@ -4,10 +4,12 @@
 
 #include <QByteArray>
 #include <QDateTime>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QImageIOHandler>
 #include <QImageReader>
 #include <QMediaMetaData>
+#include <QPointer>
 #include <QSet>
 #include <QSize>
 #include <QVideoFrame>
@@ -24,6 +26,7 @@
 #include "preferences.h"
 #include "reduce/probe.hpp"
 #include "reducemanager.h"
+#include "snapshotqueue.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -188,35 +191,33 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
   emit playerChanged();
 }
 
-void PlayerSession::setLibrary(PlaylistLibrary* library) {
-  if (library == library_) return;
-  disconnectAll(library_connections_);
-  library_ = library;
-  if (library_) {
-    library_connections_ = {
-        connect(library_, &PlaylistLibrary::playingChanged, this,
-                [this] { follow(library_->playing()); }),
-        // In any playlist, or a playlist closed.
-        connect(library_, &PlaylistLibrary::entriesRemoved, this,
-                &PlayerSession::forgetRemoved),
-    };
-  }
-  follow(library_ ? library_->playing() : nullptr);
-  emit libraryChanged();
+void PlayerSession::setLinks(MediaList* links) {
+  if (links == links_) return;
+  links_ = links;
+  emit linksChanged();
+}
+
+void PlayerSession::setAddTarget(PlaylistModel* target) {
+  if (target == add_target_) return;
+  add_target_ = target;
+  emit addTargetChanged();
 }
 
 void PlayerSession::follow(PlayQueue* queue) {
   if (queue == queue_) return;
   if (!queue && player_) {
-    // The playing playlist was closed: nothing plays.
+    // The queue went (its playlist deleted): nothing plays.
     notePosition();
     player_->stop();
     unload();
   }
   disconnectAll(queue_connections_);
+  // A frozen list made here goes with the next one.
+  if (queue_ && queue_->parent() == this) queue_->deleteLater();
   queue_ = queue;
   if (queue_) {
     queue_connections_ = {
+        connect(queue_, &QObject::destroyed, this, &PlayerSession::queueGone),
         connect(queue_, &PlayQueue::currentRemoved, this,
                 [this] {
                   if (!player_) return;
@@ -243,6 +244,18 @@ void PlayerSession::follow(PlayQueue* queue) {
   emit currentLinkChanged();
 }
 
+void PlayerSession::queueGone() {
+  // Its QPointer is null by now: follow(nullptr) would see no change.
+  disconnectAll(queue_connections_);
+  if (player_) {
+    notePosition();
+    player_->stop();
+    unload();
+  }
+  emit queueChanged();
+  emit currentLinkChanged();
+}
+
 void PlayerSession::unload() {
   key_.clear();
   loaded_key_.clear();
@@ -256,13 +269,6 @@ void PlayerSession::setTall(bool tall) {
   if (tall == tall_) return;
   tall_ = tall;
   emit videoShapeChanged();
-}
-
-PlayQueue* PlayerSession::adoptShown() {
-  if (library_ && library_->shownIndex() != library_->playingIndex()) {
-    library_->setPlaying(library_->shownIndex());  // follow() through it.
-  }
-  return queue_;
 }
 
 ReduceManager* PlayerSession::reducer() const { return reducer_; }
@@ -282,25 +288,64 @@ void PlayerSession::setFullScreen(bool full_screen) {
   requestOrientation();
 }
 
-void PlayerSession::play(int index) {
-  adoptShown();
-  playEntry(index, true);
+void PlayerSession::playFrom(MediaList* list, int row) {
+  if (!list || row < 0 || row >= list->count()) return;
+  auto* queue = qobject_cast<PlayQueue*>(list);
+  // The history moves an entry to the top as it plays, and next must not
+  // skip: what isn't a queue plays from a copy of itself as it is now.
+  follow(queue ? queue : new SnapshotQueue(list->sources(), row, this));
+  playEntry(row, true);
 }
 
-void PlayerSession::playPlaylist(int row) {
-  PlaylistModel* playlist = library_ ? library_->at(row) : nullptr;
-  if (!playlist) return;
-  if (playlist->count() == 0) {
-    library_->show(row);
-    emit emptyPlaylistChosen(row);
+void PlayerSession::playOutside(const QUrl& source, const QString& title) {
+  if (source.isEmpty()) return;
+  if (!title.isEmpty()) titles_.insert(keyOf(source), title);
+  if (media::isLink(source)) {
+    // On through the links watched, the newest first.
+    QList<QUrl> sources{source};
+    const QString key = keyOf(source);
+    if (links_) {
+      for (const QUrl& link : links_->sources()) {
+        if (keyOf(link) != key) sources.append(link);
+      }
+    }
+    follow(new SnapshotQueue(sources, 0, this));
+    if (!title.isEmpty()) queue_->describe(source, title, -1, QUrl());
+    playEntry(0, true);
     return;
   }
-  library_->show(row);
-  library_->setPlaying(row);
+  auto* queue = new SnapshotQueue({source}, 0, this);
+  follow(queue);
+  playEntry(0, true);
+  if (!source.isLocalFile()) return;  // A content:// document: alone.
+  // The rest of its folder, in name order, once listed.
+  const QUrl folder =
+      QUrl::fromLocalFile(QFileInfo(source.toLocalFile()).absolutePath());
+  const QPointer<SnapshotQueue> waiting = queue;
+  folder_pool_.start([this, folder, waiting] {
+    const QList<QUrl> sources = mediaInFolder(folder);
+    QMetaObject::invokeMethod(
+        this,
+        [waiting, sources] {
+          if (waiting && !sources.isEmpty()) waiting->fill(sources);
+        },
+        Qt::QueuedConnection);
+  });
+}
+
+void PlayerSession::resumeQueue(PlayQueue* queue) {
+  if (!queue) return;
+  if (queue->count() == 0) {
+    emit emptyQueueChosen();
+    return;
+  }
+  follow(queue);
   // Where it was left (the entry, and in it the position PositionBook kept),
   // not from the top.
-  playEntry(playlist->resumeIndex(), true);
+  playEntry(queue->resumeIndex(), true);
 }
+
+void PlayerSession::restoreQueue(PlayQueue* queue) { follow(queue); }
 
 void PlayerSession::playEntry(int index, bool chosen) {
   if (!queue_ || index < 0 || index >= queue_->count()) return;
@@ -316,25 +361,6 @@ void PlayerSession::previous() {
   if (queue_) playEntry(queue_->previousIndex(), false);
 }
 
-void PlayerSession::open(const QUrl& source) {
-  // The playlist on show (adoptShown() plays it from now on).
-  if (auto* playlist = qobject_cast<PlaylistModel*>(adoptShown())) {
-    play(playlist->insertAfterCurrent(source));
-  }
-}
-
-void PlayerSession::playSource(const QUrl& source) {
-  const PlaylistLibrary::Place place =
-      library_ ? library_->locate(source) : PlaylistLibrary::Place{};
-  if (place.playlist < 0) {
-    open(source);
-    return;
-  }
-  library_->show(place.playlist);
-  library_->setPlaying(place.playlist);  // follow() through it.
-  playEntry(place.row, true);
-}
-
 bool PlayerSession::openLink(const QString& text) {
   // As the demo's test (^([a-z]+:){1,2}//.+): a scheme and an authority, so a
   // link with a host, or a file:/// path.
@@ -342,14 +368,13 @@ bool PlayerSession::openLink(const QString& text) {
   const bool link =
       url.isValid() && !url.scheme().isEmpty() &&
       (!url.host().isEmpty() || (url.isLocalFile() && !url.path().isEmpty()));
-  if (link) open(url);
+  if (link) playOutside(url, QString());
   return link;
 }
 
 void PlayerSession::add(const QList<QUrl>& sources) {
-  // To the playlist on show; it plays only when nothing does.
-  auto* target = library_ ? library_->shown()
-                          : qobject_cast<PlaylistModel*>(queue_.data());
+  // To addTarget; it plays only when nothing does.
+  PlaylistModel* target = add_target_;
   if (!target) return;
   const int first = target->append(sources);
   // Nothing on show: a picture or a link being resolved leaves the player
@@ -357,9 +382,9 @@ void PlayerSession::add(const QList<QUrl>& sources) {
   const bool idle = player_ &&
                     player_->playbackState() == QMediaPlayer::StoppedState &&
                     image_.isEmpty() && resolver_.status().isEmpty();
-  if (first >= 0 && (idle || !queue_)) {
-    adoptShown();
-    if (idle) playEntry(first, false);
+  if (first >= 0 && idle) {
+    follow(target);
+    playEntry(first, false);
   }
 }
 
@@ -369,10 +394,9 @@ void PlayerSession::addFolder(const QUrl& folder) {
     QMetaObject::invokeMethod(
         this,
         [this, folder, sources] {
-          // To the playlist on show (add()), named before it may change.
-          const PlayQueue* target =
-              library_ ? library_->shown() : queue_.data();
-          const QString playlist = target ? target->title() : QString();
+          // To addTarget (add()), named before it may change.
+          const QString playlist =
+              add_target_ ? add_target_->title() : QString();
           add(sources);
           emit folderAdded(folder, media::nameOf(folder),
                            static_cast<int>(sources.size()), playlist);
@@ -390,8 +414,8 @@ void PlayerSession::addPath(const QUrl& path) {
 }
 
 void PlayerSession::addNext(const QUrl& path) {
-  // After what plays, in the playlist that plays.
-  if (!queue_ && !adoptShown()) return;
+  // After what plays, in the queue that plays.
+  if (!queue_) return;
   if (!FileBrowser::isFolder(path)) {
     queue_->insertNext({path});
     return;
@@ -421,20 +445,12 @@ void PlayerSession::fileMoved(const QUrl& from, const QUrl& to) {
   if (!image_.isEmpty() && media::isAt(image_, old_path)) {
     setImage(QUrl(moved(keyOf(image_))));
   }
-  if (library_) {
-    library_->relocateAll(from, to);
-  } else if (queue_) {
-    queue_->relocate(from, to);
-  }
+  emit sourceMoved(from, to);
 }
 
 void PlayerSession::fileRemoved(const QUrl& url) {
-  // Its positions go with its entries (forgetRemoved).
-  if (library_) {
-    library_->removeAll(url);
-  } else if (queue_) {
-    queue_->removeAt(url);
-  }
+  // Its positions go with its entries (MediaLists).
+  emit sourceRemoved(url);
 }
 
 void PlayerSession::resume() {
@@ -473,9 +489,13 @@ void PlayerSession::reloadIfCurrent(const QUrl& source) {
 }
 
 QUrl PlayerSession::currentLink() const {
-  if (!queue_ || queue_->currentIndex() < 0) return QUrl();
-  const QUrl source = queue_->source(queue_->currentIndex());
+  const QUrl source = currentSource();
   return LinkResolver::isPage(source) ? source : QUrl();
+}
+
+QUrl PlayerSession::currentSource() const {
+  if (!queue_ || queue_->currentIndex() < 0) return QUrl();
+  return queue_->source(queue_->currentIndex());
 }
 
 void PlayerSession::cycleLoopMode() {
@@ -514,6 +534,7 @@ QString PlayerSession::currentLinkName() const {
 void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   if (!player_) return;
   notePosition();  // The entry being left.
+  emit played(source, titles_.take(keyOf(source)));
   if (mediaKindOf(media::nameOf(source)) == MediaKind::kImage) {
     showImage(source);
     return;
@@ -608,6 +629,8 @@ void PlayerSession::streamResolved(const LinkResolver::Stream& stream) {
     queue_->describe(stream.page, stream.title, stream.duration_ms,
                      stream.thumbnail);
   }
+  emit described(stream.page, stream.title, stream.duration_ms,
+                 stream.thumbnail);
   if (key != key_ || !player_) return;  // The user moved on.
   stream_without_challenge_ = !stream.challenge_solved;
   startMedia(stream.url);
@@ -679,19 +702,6 @@ void PlayerSession::notePosition() {
   // While a seek is pending, the saved position still stands.
   if (!player_ || key_.isEmpty() || seek_to_ > 0) return;
   positions_.note(key_, player_->position(), player_->duration());
-}
-
-void PlayerSession::forgetRemoved() {
-  // Only what no playlist holds any more: the same file may be in another.
-  if (library_) {
-    positions_.forgetAllBut(library_->allSources());
-  } else if (queue_) {
-    QSet<QUrl> sources;
-    for (int row = 0; row < queue_->count(); ++row) {
-      sources.insert(queue_->source(row));
-    }
-    positions_.forgetAllBut(sources);
-  }
 }
 
 void PlayerSession::applyResume() {

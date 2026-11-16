@@ -48,6 +48,8 @@ Rectangle {
 
     signal mediaChosen(url source)
     signal playlistChosen(int row)
+    // A playlist's drawer asked for (its "open" on the rail).
+    signal playlistOpened(int row)
     signal browseStorage()
     // "Add this folder": to the playlist on show (PlayerSession::addFolder).
     signal folderToPlaylist(url folder)
@@ -371,10 +373,7 @@ Rectangle {
             library: root.library
             feed: root.feed
             onChosen: (row) => root.playlistChosen(row)
-            onOpened: (row) => {
-                root.library.show(row)
-                root.windowChosen("playlist")
-            }
+            onOpened: (row) => root.playlistOpened(row)
         }
     }
 }

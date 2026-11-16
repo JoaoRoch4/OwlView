@@ -18,10 +18,11 @@
 #include "medialist.h"
 #include "onlinelist.h"
 #include "playlistdata.h"
+// Whole: library() returns it from a QPointer, inline.
+#include "playlistlibrary.h"
 #include "playqueue.h"
 #include "statefile.h"
 
-class PlaylistLibrary;
 class PositionBook;
 class SnapshotQueue;
 
@@ -58,6 +59,10 @@ class MediaLists : public QObject, public QQmlParserStatus {
   // "history", "online", or a playlist's id (its row as text, until ids).
   Q_PROPERTY(QString shownTab READ shownTab NOTIFY shownChanged FINAL)
   Q_PROPERTY(MediaList* shownList READ shownList NOTIFY shownChanged FINAL)
+  // Where "Add file", "Add folder" and a folder's + put what they get: the
+  // playlist on show, else the first one; null when there is none.
+  Q_PROPERTY(
+      PlaylistModel* addTarget READ addTarget NOTIFY addTargetChanged FINAL)
 
  public:
   explicit MediaLists(QObject* parent = nullptr);
@@ -77,6 +82,7 @@ class MediaLists : public QObject, public QQmlParserStatus {
   PlayQueue* savedQueue() const { return saved_queue_; }
   QString shownTab() const { return shown_tab_; }
   MediaList* shownList() const;
+  PlaylistModel* addTarget() const;
 
   Q_INVOKABLE void showTab(const QString& tab);
   // source played (title: a link's, if known): into the history, and into
@@ -104,6 +110,7 @@ class MediaLists : public QObject, public QQmlParserStatus {
   void queueChanged();
   void savedQueueChanged();
   void shownChanged();
+  void addTargetChanged();
 
  private:
   // A row left a list: the positions of what no list holds go.
@@ -113,6 +120,8 @@ class MediaLists : public QObject, public QQmlParserStatus {
   // as it is now, written within a second.
   void noteQueue();
   void restoreQueue();
+  // shownChanged, when the tab or the list it names is another.
+  void announceShown();
 
   QPointer<PlaylistLibrary> library_;
   QPointer<PositionBook> positions_;
@@ -121,6 +130,8 @@ class MediaLists : public QObject, public QQmlParserStatus {
   QPointer<PlayQueue> queue_;
   QPointer<PlayQueue> saved_queue_;
   QString shown_tab_;
+  QString announced_tab_;
+  QPointer<MediaList> announced_list_;
   QList<QMetaObject::Connection> queue_connections_;
   bool complete_ = false;
   SavedQueue pending_queue_;

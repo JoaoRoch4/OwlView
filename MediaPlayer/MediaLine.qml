@@ -32,6 +32,8 @@ Item {
     property real progressValue: -1
     property bool current: false
     property string actionText
+    // Not a file on the phone (a link): the history marks it 🌐.
+    property bool online: false
     // The ≡ handle (the playlist, not while searching).
     property bool handle: false
     property bool handleEnabled: true
@@ -119,6 +121,13 @@ Item {
             visible: root.current
         }
 
+        Label {
+            objectName: "onlineBadge"
+            visible: root.online
+            text: "🌐"
+            font.pixelSize: 13
+        }
+
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2
@@ -160,6 +169,7 @@ Item {
         Label {
             id: actionLabel
 
+            objectName: "tileAction"
             visible: root.actionText !== ""
             Layout.preferredWidth: 36
             Layout.fillHeight: true

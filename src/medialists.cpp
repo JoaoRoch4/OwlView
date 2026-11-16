@@ -30,6 +30,7 @@ MediaLists::MediaLists(QObject* parent)
       queue_state_(std::make_unique<StateFile>(QStringLiteral("queue.json"))) {
   watch(history_);
   watch(online_);
+  connect(this, &MediaLists::shownChanged, this, &MediaLists::addTargetChanged);
   // The queue as it was when it last changed: the player's queue may be gone
   // by the last write (the app closing).
   queue_state_->setSnapshot([this] {
@@ -59,7 +60,7 @@ void MediaLists::componentComplete() {
     shown_tab_ = library_ && library_->count() > 0
                      ? QString::number(library_->shownIndex())
                      : kHistory;
-    emit shownChanged();
+    announceShown();
   }
   restoreQueue();
 }
@@ -71,9 +72,26 @@ void MediaLists::setLibrary(PlaylistLibrary* library) {
   if (library_) {
     connect(library_, &PlaylistLibrary::entriesRemoved, this,
             &MediaLists::forgetRemoved);
+    // A playlist closed moves the one on show: the tab follows it.
+    connect(library_, &PlaylistLibrary::shownIndexChanged, this, [this] {
+      bool number = false;
+      static_cast<void>(shown_tab_.toInt(&number));
+      if (!number) return;
+      shown_tab_ = QString::number(library_->shownIndex());
+      QSettings().setValue(kTabKey, shown_tab_);
+      announceShown();
+    });
+    // A playlist made or closed: the first one may be another.
+    for (const auto rows : {&QAbstractItemModel::rowsInserted,
+                            &QAbstractItemModel::rowsRemoved}) {
+      connect(library_, rows, this, [this] {
+        emit addTargetChanged();
+        announceShown();
+      });
+    }
   }
   emit libraryChanged();
-  emit shownChanged();
+  announceShown();
 }
 
 void MediaLists::setPositions(PositionBook* positions) {
@@ -118,14 +136,30 @@ MediaList* MediaLists::shownList() const {
   return history_;
 }
 
+PlaylistModel* MediaLists::addTarget() const {
+  if (auto* shown = qobject_cast<PlaylistModel*>(shownList())) return shown;
+  return library_ ? library_->at(0) : nullptr;
+}
+
+void MediaLists::announceShown() {
+  // Once per change: showTab() moves the library's shown playlist too, which
+  // comes back here.
+  MediaList* list = shownList();
+  if (shown_tab_ == announced_tab_ && list == announced_list_) return;
+  announced_tab_ = shown_tab_;
+  announced_list_ = list;
+  emit shownChanged();
+}
+
 void MediaLists::showTab(const QString& tab) {
-  if (tab == shown_tab_) return;
+  // Not skipped when tab is the one kept: a playlist's row may name another
+  // playlist by now (one closed, one made), and the library shows it too.
   shown_tab_ = tab;
   QSettings().setValue(kTabKey, tab);
   bool number = false;
   const int row = tab.toInt(&number);
   if (number && library_) library_->show(row);
-  emit shownChanged();
+  announceShown();
 }
 
 void MediaLists::record(const QUrl& source, const QString& title) {

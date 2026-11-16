@@ -237,6 +237,35 @@ class TestMediaLists : public QObject {
     QCOMPARE(shown.count(), 3);
   }
 
+  // Closing a playlist before the one on show moves it: its tab follows.
+  void theShownTabFollowsAClose() {
+    PlaylistLibrary library;
+    library.create();
+    library.create();
+    MediaLists lists;
+    complete(lists, &library);
+    lists.showTab(QStringLiteral("2"));
+    PlaylistModel* shown = library.at(2);
+    QVERIFY(library.close(0));
+    QCOMPARE(lists.shownTab(), QStringLiteral("1"));
+    QCOMPARE(lists.shownList(), static_cast<MediaList*>(shown));
+  }
+
+  // "Add file" and a folder's + go to the playlist on show, else the first.
+  void addTargetIsTheShownPlaylistElseTheFirst() {
+    PlaylistLibrary library;
+    library.create();
+    MediaLists lists;
+    complete(lists, &library);
+    lists.showTab(QStringLiteral("online"));  // Whatever the last run kept.
+    QSignalSpy changed(&lists, &MediaLists::addTargetChanged);
+    lists.showTab(QStringLiteral("1"));
+    QCOMPARE(lists.addTarget(), library.at(1));
+    lists.showTab(QStringLiteral("history"));
+    QCOMPARE(lists.addTarget(), library.at(0));
+    QCOMPARE(changed.count(), 2);
+  }
+
   void nameForLooksEverywhere() {
     PlaylistLibrary library;
     MediaLists lists;

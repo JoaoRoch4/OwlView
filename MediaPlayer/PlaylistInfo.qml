@@ -17,17 +17,27 @@ import io.qt.filenameprovider
 // open, and the entries as frames at their pictures' shape (TileLayout) in
 // the view picked: Masonry (a feed in portrait, rows of two at most in
 // landscape), Double row (two side by side) or List; only List has the ≡
-// handles that reorder. It shows the C++
-// playlist (PlaylistModel, filtered by PlaylistSearch) and passes the user's
-// taps on.
+// handles that reorder. It shows the C++ list
+// on show (MediaLists.shownList: the history, the online list or a playlist,
+// filtered by PlaylistSearch) and passes the user's taps on. The header
+// offers what that list allows (MediaList's reorderable, clearable,
+// addable); a playlist's entries close with ✕, the history's and the online
+// list's go to a playlist with +.
 SlidingPanel {
     id: root
 
-    // The playlist on show (the library's), and the library for the tabs.
-    required property PlaylistModel playlist
-    required property PlaylistLibrary library
-    // The entry playing is marked only in the playlist that plays.
-    readonly property bool playingHere: root.library.playing === root.playlist
+    // The list on show, and every list (the tabs).
+    required property MediaList list
+    required property MediaLists lists
+    // The list as a playlist (sort, the kept scroll), else null.
+    readonly property PlaylistModel playlist: root.list as PlaylistModel
+    // What plays (PlayerSession.queue) and its current entry: marked here
+    // by its row when this list is the queue, else by its source.
+    property PlayQueue queue: null
+    property url currentSource
+    readonly property bool playingHere: root.queue !== null && root.queue === root.list
+    // Links wear 🌐 (the history: in the online list they all are links).
+    property bool markLinks: false
     required property ScenePreview preview
     // What a held entry offers (the item menu).
     required property FileActions fileActions
@@ -40,17 +50,38 @@ SlidingPanel {
     property bool searchOpen: false
 
     signal itemTapped(int index)
+    // The + of an entry of the history or the online list.
+    signal addToPlaylistTapped(url source)
     // The "add" button: the file browser opens.
     signal addTapped()
     // "Add folder": the file browser on Movies, to tap + on a folder.
     signal addFolderTapped()
     signal loopTapped()
 
+    // The current entry's row in this list; -1 when it isn't in it.
+    function currentRow(): int {
+        if (root.playingHere)
+            return root.queue.currentIndex
+        if (root.currentSource.toString() === "")
+            return -1
+        for (let row = 0; row < root.list.count; ++row) {
+            if (root.list.source(row).toString() === root.currentSource.toString())
+                return row
+        }
+        return -1
+    }
+
+    function isCurrent(row: int, source: url): bool {
+        return root.playingHere ? root.queue.currentIndex === row
+                                : root.currentSource.toString() !== ""
+                                  && source.toString() === root.currentSource.toString()
+    }
+
     // The entry playing, in the middle of the list.
     function showCurrent(): void {
-        const row = layout.rowOf(searchField.text === "" ? root.playlist.currentIndex : -1)
+        const row = layout.rowOf(searchField.text === "" ? root.currentRow() : -1)
         if (row >= 0)
-            list.positionViewAtIndex(row, ListView.Center)
+            tiles.positionViewAtIndex(row, ListView.Center)
     }
 
     // A drawer from the right edge, as the file browser is from the left;
@@ -77,10 +108,11 @@ SlidingPanel {
     // playing.
     function place(): void {
         const searching = searchField.text !== ""
-        const current = root.playlist.currentIndex
+        const current = root.currentRow()
         const moved = current >= 0 && root.seenCurrent !== -2 && current !== root.seenCurrent
         root.seenCurrent = current
-        if (!moved && !searching && list.showSourceRow(root.playlist.viewTop))
+        if (!moved && !searching && root.playlist !== null
+                && tiles.showSourceRow(root.playlist.viewTop))
             return
         root.showCurrent()
     }
@@ -91,13 +123,13 @@ SlidingPanel {
         if (visible) {
             root.placePending = true
         } else {
-            root.seenCurrent = root.playlist ? root.playlist.currentIndex : -2
+            root.seenCurrent = root.list ? root.currentRow() : -2
             MemoryCare.release(root.Window.window)
         }
     }
 
     // Another tab: its own place.
-    onPlaylistChanged: {
+    onListChanged: {
         root.seenCurrent = -2
         root.placePending = root.visible
     }
@@ -106,7 +138,7 @@ SlidingPanel {
         target: layout
 
         function onLaidOut() {
-            if (!root.placePending || !root.playlist)
+            if (!root.placePending || !root.list)
                 return
             root.placePending = false
             root.place()
@@ -145,17 +177,17 @@ SlidingPanel {
         id: itemActions
 
         fileActions: root.fileActions
-        playlist: root.playlist
+        playlist: root.list
     }
 
     // README §17: grey, not red (the files stay where they are).
     ConfirmDialog {
         id: clearPopup
 
-        question: qsTr("Clear the playlist?")
+        question: qsTr("Clear %1?").arg(root.list.title)
         confirmText: qsTr("Clear")
         danger: false
-        onConfirmed: root.playlist.clear()
+        onConfirmed: root.list.clear()
     }
 
     ColumnLayout {
@@ -190,7 +222,7 @@ SlidingPanel {
                     Layout.preferredWidth: implicitWidth
                     leftPadding: 6
                     rightPadding: 6
-                    text: qsTr("Playlist (%1)").arg(root.playlist.count)
+                    text: qsTr("%1 (%2)").arg(root.list.title).arg(root.list.count)
                     color: "white"
                     font.pixelSize: 16
                     font.bold: true
@@ -222,10 +254,12 @@ SlidingPanel {
                     }
                 }
 
-                // Puts the list in order (PlaylistModel::sort).
+                // Puts the list in order (PlaylistModel::sort): a playlist's.
                 HeaderButton {
+                    objectName: "headerSort"
+                    visible: root.playlist !== null
                     source: ControlImages.iconSource("Sort_Icon")
-                    enabled: root.playlist.count > 1
+                    enabled: root.list.count > 1
                     onClicked: sortMenu.popup()
 
                     SmoothMenu {
@@ -289,19 +323,24 @@ SlidingPanel {
                     layout: layout
                 }
 
-                // Empties the list, once confirmed.
+                // Empties the list, once confirmed (not the online list).
                 HeaderButton {
+                    objectName: "headerBin"
+                    visible: root.list.clearable
                     source: ControlImages.iconSource("Trash_Icon")
-                    enabled: root.playlist.count > 0
+                    enabled: root.list.count > 0
                     onClicked: clearPopup.open()
                 }
 
                 HeaderButton {
+                    visible: root.list.addable
                     source: ControlImages.iconSource("Add_folder")
                     onClicked: root.addFolderTapped()
                 }
 
                 HeaderButton {
+                    objectName: "headerAdd"
+                    visible: root.list.addable
                     source: ControlImages.iconSource("Add_file")
                     onClicked: root.addTapped()
                 }
@@ -311,7 +350,7 @@ SlidingPanel {
         PlaylistTabs {
             Layout.fillWidth: true
             Layout.preferredHeight: 30
-            library: root.library
+            lists: root.lists
         }
 
         SearchBox {
@@ -319,11 +358,11 @@ SlidingPanel {
 
             Layout.fillWidth: true
             visible: root.searchOpen
-            hint: qsTr("Search the playlist")
+            hint: qsTr("Search %1").arg(root.list.title)
         }
 
         TileView {
-            id: list
+            id: tiles
 
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -332,7 +371,7 @@ SlidingPanel {
             restoresScroll: false
             // Kept with the playlist (saved), unless the list is a search's.
             onTopScrolled: sourceRow => {
-                if (searchField.text === "" && root.playlist)
+                if (searchField.text === "" && root.playlist !== null)
                     root.playlist.viewTop = sourceRow
             }
             layout: TileLayout {
@@ -343,7 +382,7 @@ SlidingPanel {
                 model: PlaylistSearch {
                     id: search
 
-                    list: root.playlist
+                    list: root.list
                     text: searchField.text
                 }
                 // Nothing laid out while the drawer is closed.
@@ -370,7 +409,9 @@ SlidingPanel {
                 required property real duration
                 required property real aspect
                 required property string ext
+                required property bool isLink
 
+                objectName: "tile" + tile.listRow
                 width: tileWidth
                 height: tileHeight
                 feed: layout.feed && layout.mode === TileLayout.Masonry
@@ -384,10 +425,16 @@ SlidingPanel {
                 durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                 roomForDuration: showDuration
                 label: name
-                current: root.playingHere && root.playlist.currentIndex === listRow
-                actionText: "✕"
+                current: root.isCurrent(tile.listRow, tile.source)
+                online: root.markLinks && tile.isLink
+                actionText: root.list.addable ? "✕" : "+"
                 onTapped: root.itemTapped(tile.listRow)
-                onActionClicked: root.playlist.remove(tile.listRow)
+                onActionClicked: {
+                    if (root.list.addable)
+                        root.list.remove(tile.listRow)
+                    else
+                        root.addToPlaylistTapped(tile.source)
+                }
                 onHeld: (x, y) => itemActions.openFor(tile.source, tile.name, tile.listRow,
                                                       tile, x, y)
             }
@@ -404,7 +451,9 @@ SlidingPanel {
                 required property url thumbnail
                 required property real duration
                 required property string ext
+                required property bool isLink
 
+                objectName: "tile" + line.listRow
                 width: tileWidth
                 mediaSource: source
                 thumbnailUrl: thumbnail
@@ -414,27 +463,35 @@ SlidingPanel {
                 fileType: ext
                 durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                 label: name
-                current: root.playingHere && root.playlist.currentIndex === listRow
-                actionText: "✕"
-                // Not while searching: the entries between are hidden.
-                handle: true
+                current: root.isCurrent(line.listRow, line.source)
+                online: root.markLinks && line.isLink
+                actionText: root.list.addable ? "✕" : "+"
+                // Only where the order is the user's; not while searching:
+                // the entries between are hidden.
+                handle: root.list.reorderable
                 handleEnabled: searchField.text === ""
-                onDraggingChanged: list.raisedSourceRow = dragging ? sourceRow : -1
+                onDraggingChanged: tiles.raisedSourceRow = dragging ? sourceRow : -1
                 onDropped: distance => {
-                    const steps = Math.round(distance / (line.height + list.spacing))
-                    const to = Math.max(0, Math.min(root.playlist.count - 1,
+                    const steps = Math.round(distance / (line.height + tiles.spacing))
+                    const to = Math.max(0, Math.min(root.list.count - 1,
                                                     line.listRow + steps))
-                    root.playlist.move(line.listRow, to)
+                    root.list.move(line.listRow, to)
                 }
                 onTapped: root.itemTapped(line.listRow)
-                onActionClicked: root.playlist.remove(line.listRow)
+                onActionClicked: {
+                    if (root.list.addable)
+                        root.list.remove(line.listRow)
+                    else
+                        root.addToPlaylistTapped(line.source)
+                }
                 onHeld: (x, y) => itemActions.openFor(line.source, line.name, line.listRow,
                                                       line, x, y)
             }
 
             Label {
                 anchors.centerIn: parent
-                visible: root.playlist.count === 0
+                objectName: "emptyLabel"
+                visible: root.list.count === 0
                 text: qsTr("Nothing to play yet")
                 color: Config.secondaryTextColor
                 font.pixelSize: 15

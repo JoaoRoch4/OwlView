@@ -14,8 +14,8 @@
 #include "enumor.h"
 #include "mediaentry.h"
 #include "mediakind.h"
+#include "medialist.h"
 #include "naturalorder.h"
-#include "playlistmodel.h"
 #include "thumbservice.h"
 #include "timetext.h"
 
@@ -176,10 +176,10 @@ void HomeFeed::sortFolders(QList<HomeFolder>& folders) const {
       });
 }
 
-void HomeFeed::setLibrary(PlaylistLibrary* library) {
-  if (library == library_) return;
-  library_ = library;
-  emit libraryChanged();
+void HomeFeed::setLists(MediaLists* lists) {
+  if (lists == lists_) return;
+  lists_ = lists;
+  emit listsChanged();
   rebuild();
 }
 
@@ -296,7 +296,7 @@ QList<HomeItem> HomeFeed::folder(const QUrl& folder) const {
 }
 
 QList<HomeItem> HomeFeed::search(const QString& text) const {
-  // The first 500 found (the index's newest first, then the playlists'),
+  // The first 500 found (the index's newest first, then the lists'),
   // then in the order asked.
   QList<Sortable> found;
   const QString needle = text.trimmed();
@@ -308,9 +308,8 @@ QList<HomeItem> HomeFeed::search(const QString& text) const {
     found.append({item(medium, QFileInfo(medium.folder).fileName()),
                   medium.modified, medium.size});
   }
-  if (!library_) return sorted(std::move(found));
-  for (int list = 0; list < library_->count(); ++list) {
-    const PlaylistModel* playlist = library_->at(list);
+  if (!lists_) return sorted(std::move(found));
+  for (const MediaList* playlist : lists_->all()) {
     for (int row = 0; row < playlist->count(); ++row) {
       if (found.size() >= kSearchLimit) return sorted(std::move(found));
       const QString name = playlist->name(row);
@@ -506,14 +505,7 @@ bool HomeFeed::hasPosition(const QUrl& source) const {
 }
 
 QString HomeFeed::nameFor(const QUrl& source) const {
-  if (library_) {
-    for (int list = 0; list < library_->count(); ++list) {
-      const PlaylistModel* playlist = library_->at(list);
-      const int row = playlist->indexOf(source);
-      if (row >= 0) return playlist->name(row);
-    }
-  }
-  return media::nameOf(source);
+  return lists_ ? lists_->nameFor(source) : media::nameOf(source);
 }
 
 HomeItem HomeFeed::item(const QUrl& source, const QString& name,

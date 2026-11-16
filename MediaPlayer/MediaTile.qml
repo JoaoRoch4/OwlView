@@ -34,6 +34,8 @@ Item {
     property bool current: false
     // "✕", "+" or "✓"; empty for no button.
     property string actionText
+    // Not a file on the phone (a link): the history marks it 🌐.
+    property bool online: false
 
     readonly property int barHeight: feed ? 40 : 34
     readonly property int actionWidth: feed ? 36 : 32
@@ -86,6 +88,28 @@ Item {
         anchors.rightMargin: root.feed ? 10 : 8
         large: root.feed
         text: root.fileType
+    }
+
+    // A link, in the history: the corner opposite the extension's.
+    Rectangle {
+        objectName: "onlineBadge"
+        visible: root.online
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.topMargin: 6
+        anchors.leftMargin: root.feed ? 10 : 8
+        width: onlineLabel.implicitWidth + 8
+        height: onlineLabel.implicitHeight + 2
+        radius: 3
+        color: Config.overlayColor
+
+        Label {
+            id: onlineLabel
+
+            anchors.centerIn: parent
+            text: "🌐"
+            font.pixelSize: root.feed ? 13 : 11
+        }
     }
 
     Rectangle {
@@ -142,6 +166,7 @@ Item {
         }
 
         Label {
+            objectName: "tileAction"
             visible: root.actionText !== ""
             anchors.right: parent.right
             width: root.actionWidth
