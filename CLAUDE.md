@@ -38,7 +38,7 @@ Só o build: `native sh -c 'cmake --preset android && cmake --build --preset and
 
 **Um arquivo C++:** `clangd --check=<file> --check-locations=false` não pode imprimir nenhum diagnóstico (precisa de um configure e um build nativos para ter o `compile_commands.json` e os fontes gerados).
 
-**Workflows na nuvem:** `.github/workflows/build-apk.yml` (o APK sem assinatura como artifact `MediaPlayerApp-unsigned`, preset `android-ci-max`; depois `all_qmllint` e `clang-tidy`, `continue-on-error`: leia os logs desses passos). `gh workflow run build-apk.yml --ref <branch> -f lint_only=true` só faz o lint; `-f tidy_fix=true` sobe as correções mecânicas como `tidy-fixes.patch`. O `--cloud` não aceita uma execução que falhou. Às vezes um push não dispara execução nenhuma: `gh workflow run build-apk.yml --ref main`.
+**Workflows na nuvem:** `.github/workflows/build-apk.yml` (o APK sem assinatura como artifact `MediaPlayerApp-unsigned`, preset `android-ci-max`; depois `all_qmllint`, `continue-on-error`: leia o log desse passo). `gh workflow run build-apk.yml --ref <branch> -f lint_only=true` só faz o lint do QML. Desde 2026-11-15 ele guarda entre execuções o ccache e as bibliotecas do vcpkg (o vcpkg fica no commit de `.github/vcpkg-commit`, o do `~/vcpkg` do Termux: um vcpkg novo muda o hash ABI de todas e recompila tudo, uns 18 min). O clang-tidy é o `tidy.yml`, à parte para não segurar o `--cloud` (em pushes que mexem em `src/`; `gh workflow run tidy.yml -f tidy_fix=true` sobe as correções mecânicas como `tidy-fixes.patch`). O `--cloud` não aceita uma execução que falhou. Às vezes um push não dispara execução nenhuma: `gh workflow run build-apk.yml --ref main`.
 
 ## O buildApk.py e o pacote `buildapk/`
 

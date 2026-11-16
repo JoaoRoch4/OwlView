@@ -1,0 +1,148 @@
+# clang-tidy on src/ (.clang-tidy) in the cloud, apart from the APK's build
+# (build-apk.yml), which held ./buildApk.py --cloud ~10 min for it (the
+# user's request of 2026-11-15). It needs no build: a configure (the compile
+# database and vcpkg's headers, from build-apk.yml's binary cache) and the
+# moc files the sources include (#include "moc_<name>.cpp"), which CMake's
+# global autogen target makes. Like before, a finding doesn't fail the run:
+# the log ends with a count of the findings per check.
+name: clang-tidy
+
+on:
+  workflow_dispatch:
+    inputs:
+      tidy_fix:
+        description: 'Also apply the mechanical clang-tidy fixes and upload them as a patch'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'CMakeLists.txt'
+      - 'CMakePresets.json'
+      - 'vcpkg.json'
+      - 'vcpkg-configuration.json'
+      - '.clang-tidy'
+      - 'cmake/tidy.py'
+      - '.github/vcpkg-commit'
+      - '.github/workflows/tidy.yml'
+
+# A newer push makes an older check of the same branch pointless.
+concurrency:
+  group: tidy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tidy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      QT_VERSION: '6.12.0'
+      NDK_VERSION: '30.0.16248370'
+      # Only read: build-apk.yml saves the archives.
+      VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,read'
+      VCPKG_DISABLE_METRICS: '1'
+      # KDAB/android_openssl at the phone's commit, while CMakeLists.txt
+      # still includes it (as build-apk.yml).
+      OPENSSL_COMMIT: 'b71f1470962019bd89534a2919f5925f93bc5779'
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Ninja
+        run: sudo apt-get install -y --no-install-recommends ninja-build
+
+      # The same environment as build-apk.yml's, for the same configure.
+      - name: Android platform 37.1 and NDK r30
+        run: |
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$sdk" --licenses >/dev/null
+          "$sdk" "platforms;android-37.1" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Qt for Android, with the desktop Qt as its host
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: all_os
+          target: android
+          arch: android_arm64_v8a
+          modules: qtmultimedia qtimageformats qtshadertools
+          extra: --autodesktop
+          aqtversion: '>=3.3'
+          cache: true
+
+      - name: The desktop Qt as QT_HOST_PATH
+        run: |
+          [ "$(basename "$QT_ROOT_DIR")" = android_arm64_v8a ] || { echo "QT_ROOT_DIR=$QT_ROOT_DIR"; exit 1; }
+          host="$(dirname "$QT_ROOT_DIR")/gcc_64"
+          test -x "$host/bin/androiddeployqt"
+          echo "QT_HOST_PATH=$host" >> "$GITHUB_ENV"
+
+      # At the phone's commit, as build-apk.yml: the same ABI hashes, so its
+      # archives serve here.
+      - name: vcpkg
+        run: |
+          git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout -q "$(cat .github/vcpkg-commit)"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          mkdir -p vcpkg-archives
+
+      - name: vcpkg's binary cache
+        uses: actions/cache/restore@v6
+        with:
+          path: vcpkg-archives
+          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-newest
+          restore-keys: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-
+
+      - name: KDAB's OpenSSL for Android
+        run: |
+          dir="$RUNNER_TEMP/android_openssl"
+          git init -q "$dir"
+          git -C "$dir" remote add origin https://github.com/KDAB/android_openssl
+          git -C "$dir" sparse-checkout set ssl_3/arm64-v8a ssl_3/include
+          git -C "$dir" fetch -q --depth 1 --filter=blob:none origin "$OPENSSL_COMMIT"
+          git -C "$dir" checkout -q FETCH_HEAD
+          echo "ANDROID_OPENSSL_ROOT=$dir" >> "$GITHUB_ENV"
+
+      # The compile database of the APK's own preset, and every target's moc
+      # files (CMake's global autogen target), not the build.
+      - name: Configure (preset android-ci-max) and moc
+        run: |
+          cmake --preset android-ci-max -DCMAKE_GLOBAL_AUTOGEN_TARGET=ON
+          cmake --build build-ci --target autogen
+
+      # From PyPI at the version nearest the phone's (Termux's 21.1.8),
+      # without the PCH, which only the NDK's clang loads.
+      - name: clang-tidy
+        continue-on-error: true
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tidy"
+          "$RUNNER_TEMP/tidy/bin/pip" install --quiet clang-tidy==21.1.6
+          python3 cmake/tidy.py all build-ci/compile_commands.json . --no-pch \
+            --jobs 4 --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy"
+
+      # On request (workflow_dispatch with tidy_fix), the fixes of the checks
+      # whose fixes are mechanical, applied one file at a time, as a patch to
+      # apply and read on the phone: git apply tidy-fixes.patch.
+      - name: clang-tidy fixes
+        if: ${{ inputs.tidy_fix }}
+        continue-on-error: true
+        run: |
+          python3 cmake/tidy.py all build-ci/compile_commands.json . --no-pch \
+            --fix --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy" \
+            --checks='-*,google-readability-casting,google-readability-braces-around-statements,modernize-loop-convert,modernize-use-scoped-lock'
+          git diff -- src/ > tidy-fixes.patch
+          git diff --stat -- src/ | tail -1
+
+      - name: Upload the clang-tidy fixes
+        if: ${{ inputs.tidy_fix }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: tidy-fixes
+          path: tidy-fixes.patch
+          retention-days: 7

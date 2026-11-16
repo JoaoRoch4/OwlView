@@ -13,10 +13,6 @@ name: Build APK
 on:
   workflow_dispatch:
     inputs:
-      tidy_fix:
-        description: 'Also apply the mechanical clang-tidy fixes and upload them as a patch'
-        type: boolean
-        default: false
       lint_only:
         description: 'Only lint the QML (configure and all_qmllint, a few minutes), failing on a warning; no APK'
         type: boolean
@@ -36,7 +32,7 @@ on:
       - 'triplets/**'
       - 'ports/**'
       - 'cmake/**'
-      - '.clang-tidy'
+      - '.github/vcpkg-commit'
       - '.github/workflows/build-apk.yml'
 
 # A newer push makes an older build of the same branch pointless.
@@ -72,8 +68,35 @@ jobs:
           cache: gradle
           cache-dependency-path: android/build.gradle
 
-      - name: Ninja
-        run: sudo apt-get install -y --no-install-recommends ninja-build
+      - name: Ninja and ccache
+        run: sudo apt-get install -y --no-install-recommends ninja-build ccache
+
+      # The compiler's cache between runs (the user's request of 2026-11-15:
+      # each run compiled the whole app again): restored here from the
+      # newest run's, saved under this run's id after the build, so only
+      # what changed compiles. The NDK is installed afresh each run, so its
+      # clang is known by its pinned version, not its date; the PCH needs the
+      # sloppiness clang's PCH asks for (CMakeLists.txt adds
+      # -fno-pch-timestamp), and the files a build generates are newer than
+      # the compile's start.
+      - name: ccache's settings
+        run: |
+          {
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_NOHASHDIR=1"
+            echo "CCACHE_COMPILERCHECK=string:ndk-$NDK_VERSION"
+            echo "CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime"
+            echo "CCACHE_MAXSIZE=1G"
+          } >> "$GITHUB_ENV"
+
+      - name: ccache's cache
+        if: ${{ !inputs.lint_only }}
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-android-ci-max-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
+          restore-keys: ccache-android-ci-max-ndk${{ env.NDK_VERSION }}-
 
       # The platform and build-tools CMakeLists.txt and the preset pin, as on
       # the phone.
@@ -113,19 +136,26 @@ jobs:
           echo "Android Qt: $QT_ROOT_DIR; host Qt: $host"
 
       # The manifest's builtin-baseline is a commit of vcpkg's own history: a
-      # clone, not the runner's preinstalled copy, which may predate it.
+      # clone, not the runner's preinstalled copy, which may predate it. At
+      # the phone's commit (.github/vcpkg-commit, Termux's ~/vcpkg; move it
+      # with the phone's), not the newest: each library's ABI hash covers
+      # vcpkg's own scripts, so a newer checkout every run missed the binary
+      # cache and built every library again (FFmpeg, libjxl, LibRaw: 18 min).
       - name: vcpkg
         run: |
           git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout -q "$(cat .github/vcpkg-commit)"
           "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
           echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
           mkdir -p vcpkg-archives
 
+      # The newest archives any run saved (never this key itself: the save
+      # after the configure names them by their libraries' ABI hashes).
       - name: vcpkg's binary cache
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'triplets/**', 'ports/**') }}
+          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-newest
           restore-keys: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-
 
       # FFmpeg's https (and Qt's TLS) loads OpenSSL 3 at run time; Qt for
@@ -144,11 +174,47 @@ jobs:
       # android-ci with the maximum optimization (ThinLTO, -O3, QML compiled
       # to C++): the user's choice for the cloud build, 2026-10-18.
       - name: Configure (preset android-ci-max)
-        run: cmake --preset android-ci-max
+        run: |
+          cmake --preset android-ci-max \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+
+      # The libraries this run installed are named by their ABI hashes in
+      # vcpkg's status file: the archives of any other ABI go, and what is
+      # left is saved under a key of those hashes. A run that built a
+      # library leaves it for the next one (actions/cache with a fixed key
+      # never saved again after its first hit); one that built nothing finds
+      # its key taken, and saving is skipped with a warning.
+      - name: The libraries' ABI hashes
+        id: abi
+        run: |
+          abis="$(sed -n 's/^Abi: //p' build-ci/vcpkg_installed/vcpkg/status | sort -u)"
+          test -n "$abis"
+          find vcpkg-archives -name '*.zip' -print0 | while IFS= read -r -d '' zip; do
+            grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
+          done
+          du -sh vcpkg-archives
+          echo "key=vcpkg-arm64-android36-ndk$NDK_VERSION-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Save vcpkg's binary cache
+        uses: actions/cache/save@v6
+        with:
+          path: vcpkg-archives
+          key: ${{ steps.abi.outputs.key }}
 
       - name: Build the APK (C++, QML, androiddeployqt, Gradle)
         if: ${{ !inputs.lint_only }}
-        run: cmake --build --preset android-ci-max
+        run: |
+          ccache --zero-stats
+          cmake --build --preset android-ci-max
+          ccache --show-stats
+
+      # Also after a failed build: what compiled is kept.
+      - name: Save ccache's cache
+        if: ${{ !cancelled() && !inputs.lint_only }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-android-ci-max-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
 
       - name: The unsigned APK, for ./buildApk.py --cloud
         if: ${{ !inputs.lint_only }}
@@ -173,37 +239,3 @@ jobs:
         run: |
           cmake --build build-ci --target all_qmllint_json -- -k 0 || true
           python3 cmake/qmllint_check.py build-ci .
-
-      # clang-tidy on src/ (.clang-tidy), from PyPI at the version nearest the
-      # phone's (Termux's 21.1.8), without the PCH, which only the NDK's clang
-      # loads. Like qmllint, it doesn't fail the run: the log ends with a count
-      # of the findings per check.
-      - name: clang-tidy
-        if: ${{ !inputs.lint_only }}
-        continue-on-error: true
-        run: |
-          python3 -m venv "$RUNNER_TEMP/tidy"
-          "$RUNNER_TEMP/tidy/bin/pip" install --quiet clang-tidy==21.1.6
-          python3 cmake/tidy.py all build-ci/compile_commands.json . --no-pch \
-            --jobs 4 --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy"
-
-      # On request (workflow_dispatch with tidy_fix), the fixes of the checks
-      # whose fixes are mechanical, applied one file at a time, as a patch to
-      # apply and read on the phone: git apply tidy-fixes.patch.
-      - name: clang-tidy fixes
-        if: ${{ inputs.tidy_fix }}
-        continue-on-error: true
-        run: |
-          python3 cmake/tidy.py all build-ci/compile_commands.json . --no-pch \
-            --fix --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy" \
-            --checks='-*,google-readability-casting,google-readability-braces-around-statements,modernize-loop-convert,modernize-use-scoped-lock'
-          git diff -- src/ > tidy-fixes.patch
-          git diff --stat -- src/ | tail -1
-
-      - name: Upload the clang-tidy fixes
-        if: ${{ inputs.tidy_fix }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: tidy-fixes
-          path: tidy-fixes.patch
-          retention-days: 7
