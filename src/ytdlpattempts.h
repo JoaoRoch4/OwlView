@@ -22,6 +22,10 @@ struct Attempt {
   bool solves_challenge;  // Whether YouTube's JS challenge gets solved.
 };
 
+// youtube.com and its subdomains (www, m, music) and youtu.be; not a host
+// whose name only ends the same way (notyoutube.com).
+bool isYoutube(const QUrl& url);
+
 // The attempts for url, in order: one for a site other than YouTube.
 QList<Attempt> attemptsFor(const QUrl& url);
 

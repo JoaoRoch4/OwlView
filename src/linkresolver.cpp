@@ -4,6 +4,7 @@
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QList>
 #include <QMetaObject>
 #include <QStringList>
 #include <optional>
@@ -13,6 +14,7 @@
 #include "mediakind.h"
 #include "playlistmodel.h"
 #include "ytdlp.h"
+#include "ytdlpattempts.h"
 
 namespace {
 
@@ -27,9 +29,8 @@ struct Info {
   std::optional<std::string> protocol;
 };
 
-// The best single file with video and audio, else the best audio: never a
-// merged format, which has two URLs where the player opens one.
-constexpr char kFormat[] = "b/ba";
+// The format comes from ytdlp::playerFormat(): one URL, which the player
+// opens.
 constexpr char kPrint[] =
     "%(.{title,duration,url,thumbnail,format_id,protocol})j";
 
@@ -86,13 +87,24 @@ void LinkResolver::resolve(const QUrl& page) {
     post(generation, tr("Resolving the link…"));
     QElapsedTimer clock;
     clock.start();
-    const ytdlp::Run run =
-        ytdlp::run(page,
-                   {QStringLiteral("--no-playlist"), QStringLiteral("-f"),
-                    QString::fromUtf8(kFormat), QStringLiteral("--print"),
-                    QString::fromUtf8(kPrint)},
-                   processId(generation));
-    if (generation != generation_) return;  // Cancelled.
+    // YouTube first without its JS challenge, then with it when that fails
+    // the way the challenge can fix (ytdlpattempts.h); other sites once.
+    const QList<ytdlp::Attempt> attempts = ytdlp::attemptsFor(page);
+    ytdlp::Run run;
+    for (qsizetype i = 0; i < attempts.size(); ++i) {
+      QStringList options = attempts[i].options;
+      options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
+              << ytdlp::playerFormat(page, attempts[i])
+              << QStringLiteral("--print") << QString::fromUtf8(kPrint);
+      run = ytdlp::run(page, options, processId(generation));
+      if (generation != generation_) return;  // Cancelled.
+      if (run.error.isEmpty() || i + 1 == attempts.size() ||
+          !ytdlp::worthRetrying(run.error)) {
+        break;
+      }
+      qInfo("yt-dlp: %s; again, with YouTube's challenge solved",
+            qPrintable(run.error.left(200)));
+    }
     if (!run.error.isEmpty()) {
       fail(run.error);
       return;
