@@ -20,6 +20,7 @@
 
 #include "filebrowser.h"
 #include "foldermedia.h"
+#include "framepacing.h"
 #include "imageinfo.h"
 #include "mediaentry.h"
 #include "mediakind.h"
@@ -258,6 +259,7 @@ void PlayerSession::queueGone() {
 
 void PlayerSession::unload() {
   setVideoFps(0);
+  setVideoAspect(0, 0);
   key_.clear();
   loaded_key_.clear();
   resolver_.cancel();
@@ -549,6 +551,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   }
   resolver_.cancel();
   setVideoFps(0);  // The new one's comes with its metadata.
+  setVideoAspect(0, 0);
   offered_ = false;
   play_after_seek_ = play;
   auto_full_screen_ = play && chosen;
@@ -643,6 +646,7 @@ void PlayerSession::showImage(const QUrl& source) {
   // picture's.
   resolver_.cancel();
   setVideoFps(0);
+  setVideoAspect(0, 0);
   key_.clear();
   loaded_key_.clear();
   heavy_source_.clear();
@@ -725,6 +729,18 @@ void PlayerSession::applyResume() {
   }
 }
 
+bool PlayerSession::cropsToFill(double video_aspect, double screen_aspect) {
+  return framepacing::cropsToFill(video_aspect, screen_aspect);
+}
+
+void PlayerSession::setVideoAspect(int width, int height) {
+  const double aspect =
+      width > 0 && height > 0 ? static_cast<double>(width) / height : 0;
+  if (aspect == video_aspect_) return;
+  video_aspect_ = aspect;
+  emit videoAspectChanged();
+}
+
 void PlayerSession::setVideoFps(double fps) {
   if (fps == video_fps_) return;
   video_fps_ = fps;
@@ -740,6 +756,7 @@ void PlayerSession::readMetaData() {
   const bool turned = isTurned(meta.value(QMediaMetaData::Orientation).toInt());
   const int width = turned ? size.height() : size.width();
   const int height = turned ? size.width() : size.height();
+  setVideoAspect(width, height);
   setShape(width > height ? Shape::kWide : Shape::kTall);
   // Past the hardware decoder (FFmpeg then decodes it on the CPU): offered
   // for conversion, once per load, unless answered already.
@@ -786,6 +803,7 @@ void PlayerSession::watchFrames() {
         const QSize size = frame.size();
         const int width = turned ? size.height() : size.width();
         const int height = turned ? size.width() : size.height();
+        setVideoAspect(width, height);
         setShape(width > height ? Shape::kWide : Shape::kTall);
       });
 }

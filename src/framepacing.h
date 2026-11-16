@@ -35,6 +35,13 @@ double refreshRateFor(double fps, const QList<double>& rates);
 double screenRateFor(double video_fps, bool video_alone, double preview_fps,
                      const QList<double>& rates);
 
+// Whether a video of video_aspect (width / height) fills a screen of
+// screen_aspect in full screen, cropping the little that doesn't fit: when
+// their shapes differ by 12 % at most (2560x1080 on a 1604x720 screen
+// loses 6 % of its width), as against bars the whole length of the screen.
+// False for an unknown shape.
+bool cropsToFill(double video_aspect, double screen_aspect);
+
 }  // namespace framepacing
 
 #endif  // FRAMEPACING_H

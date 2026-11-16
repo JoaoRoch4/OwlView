@@ -52,6 +52,21 @@ class TestFramePacing : public QObject {
     QCOMPARE(framepacing::refreshesPerFrame(90, 0), 0);
   }
 
+  // Full screen, a video whose shape is the screen's but for a sliver fills
+  // it, cropping that sliver (2560x1080 on the phone's 1604x720, the user's
+  // request of 2026-11-16); one further off keeps its bars.
+  void aNearlySameShapeFillsTheScreen() {
+    const double screen = 1604.0 / 720;
+    QVERIFY(framepacing::cropsToFill(2560.0 / 1080, screen));
+    QVERIFY(framepacing::cropsToFill(screen, screen));
+    QVERIFY(framepacing::cropsToFill(2.0, screen));
+    QVERIFY(!framepacing::cropsToFill(16.0 / 9, screen));
+    QVERIFY(!framepacing::cropsToFill(4.0 / 3, screen));
+    QVERIFY(!framepacing::cropsToFill(9.0 / 16, screen));
+    QVERIFY(!framepacing::cropsToFill(0, screen));
+    QVERIFY(!framepacing::cropsToFill(2.37, 0));
+  }
+
   // No real rate (unknown, a broken file's timebase) or no modes known.
   void nothingToMatch() {
     QCOMPARE(framepacing::refreshRateFor(0, kNinety), 0.0);

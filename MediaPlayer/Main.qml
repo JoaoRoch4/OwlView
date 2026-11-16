@@ -472,6 +472,14 @@ ApplicationWindow {
             id: videoSurface
 
             anchors.fill: parent
+            // In full screen a video of nearly the screen's shape fills it,
+            // cropping a sliver (2560x1080 on this phone loses 6 % of its
+            // width, the user's request of 2026-11-16); any other keeps its
+            // bars.
+            fillMode: videoOutput.fullScreen
+                      && session.cropsToFill(session.videoAspect,
+                                             videoOutput.width / Math.max(1, videoOutput.height))
+                      ? VideoOutput.PreserveAspectCrop : VideoOutput.PreserveAspectFit
             // Scaled about its top left, then moved (PinchZoom keeps the
             // two so the zoomed video always covers the frame).
             transform: [
