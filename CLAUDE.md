@@ -33,6 +33,7 @@ Só o build: `native sh -c 'cmake --preset android && cmake --build --preset and
 - `tests/CMakePresets.json` só tem `termux` e `ci` (nenhum preset de PC): no PC, use a nuvem.
 - No celular, nativo, a partir de `tests/`: `cmake --preset termux && cmake --build --preset termux && ctest --preset termux` (em `build-tests/`); um teste só: `ctest --preset termux -R <name>`.
 - Lógica C++ nova vem com o teste primeiro (como adicionar um, e uma pegadinha do moc: `tests/CLAUDE.md`).
+- **Toda adição é testada no Qt Test, inclusive pela tela** (regra do usuário, 2026-11-15). Não basta testar o C++: o teste refaz o que o usuário faz. Ele carrega o QML, clica nos botões, arrasta de verdade (mover uma playlist ou um item da lista) e segura, e confere o efeito no model C++ e no que o QML mostra. Os eventos vêm do `QTest` (`mouseClick`, `mousePress`/`mouseMove`/`mouseRelease`, `keyClick`), nas posições dos itens na cena. Um recurso só está pronto com esses testes passando na nuvem. Como montar um: `tests/CLAUDE.md`.
 
 **Testes do `buildapk/`:** `python3 -m unittest discover -s buildapk/tests -t .` (nunca um `tests` sozinho: esse é o projeto CMake).
 
