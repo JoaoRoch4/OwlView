@@ -26,6 +26,39 @@ QStandardItemModel* itemsOf(QObject* parent,
   return model;
 }
 
+constexpr int kFolderRole = Qt::UserRole + 2;
+constexpr int kDepthRole = Qt::UserRole + 3;
+
+// The file browser's source: a folder open at the top (depth 0), two videos
+// in it (depth 1) and a folder in it (depth 1).
+QStandardItemModel* treeOf(QObject* parent) {
+  auto* model = new QStandardItemModel(parent);
+  model->setItemRoleNames({{kAspectRole, "aspect"},
+                           {kFolderRole, "isFolder"},
+                           {kDepthRole, "depth"}});
+  const auto add = [model](bool folder, int depth) {
+    auto* item = new QStandardItem;
+    item->setData(1.78, kAspectRole);
+    item->setData(folder, kFolderRole);
+    item->setData(depth, kDepthRole);
+    model->appendRow(item);
+  };
+  add(true, 0);
+  add(false, 1);
+  add(false, 1);
+  add(true, 1);
+  return model;
+}
+
+// The width of the first frame of the layout's row.
+int firstTileWidth(const TileLayout& layout, int row) {
+  const auto* tiles = qobject_cast<const QAbstractItemModel*>(
+      layout.data(layout.index(row), TileLayout::kTilesRole).value<QObject*>());
+  return tiles
+             ? tiles->data(tiles->index(0, 0), TileRow::kTileWidthRole).toInt()
+             : -1;
+}
+
 int itemsInRow(const TileLayout& layout, int row) {
   const auto* tiles = qobject_cast<const QAbstractItemModel*>(
       layout.data(layout.index(row), TileLayout::kTilesRole).value<QObject*>());
@@ -82,6 +115,27 @@ class TestTileLayout : public QObject {
     portrait(layout);
     QTRY_COMPARE(layout.rowCount(QModelIndex()), 3);
     for (int row = 0; row < 3; ++row) QCOMPARE(itemsInRow(layout, row), 1);
+  }
+
+  // The user's request of 2026-11-16: the frames take the whole width inside
+  // an open folder too; the folders' headers (and List's lines) keep the
+  // indent that shows the tree.
+  void framesInAFolderTakeTheWholeWidth() {
+    TileLayout layout;
+    layout.setFeed(true);
+    layout.setModel(treeOf(&layout));
+    portrait(layout);
+    // The header, the two videos (one row each, feed), the inner header.
+    QTRY_COMPARE(layout.rowCount(QModelIndex()), 4);
+    for (const int row : {1, 2}) {
+      QCOMPARE(layout.data(layout.index(row), TileLayout::kIndentRole).toInt(),
+               0);
+      QCOMPARE(firstTileWidth(layout, row), 340);
+    }
+    QCOMPARE(layout.data(layout.index(3), TileLayout::kIndentRole).toInt(), 20);
+    layout.setMode(TileLayout::List);
+    QTRY_COMPARE(layout.data(layout.index(1), TileLayout::kIndentRole).toInt(),
+                 20);
   }
 
   void listIsOneLinePerItem() {
