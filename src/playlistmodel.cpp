@@ -51,10 +51,10 @@ void PlaylistModel::restore(const SavedPlaylist& saved) {
   entries_.clear();
   entries_.reserve(static_cast<qsizetype>(saved.entries.size()));
   for (const SavedEntry& item : saved.entries) {
-    entries_.append(entryFor(QUrl(QString::fromStdString(item.source)),
-                             item.duration,
-                             QString::fromStdString(item.title.value_or("")),
-                             item.aspect.value_or(0)));
+    entries_.append(media::entryFor(
+        QUrl(QString::fromStdString(item.source)), item.duration,
+        QString::fromStdString(item.title.value_or("")),
+        item.aspect.value_or(0)));
   }
   // -1 stays -1: the player was closed (it read as the first entry before
   // 2026-10-25, which then loaded paused at start).
@@ -160,7 +160,7 @@ int PlaylistModel::append(const QList<QUrl>& sources) {
   const int first = count();
   beginInsertRows(QModelIndex(), first,
                   first + static_cast<int>(sources.size()) - 1);
-  for (const QUrl& source : sources) entries_.append(entryFor(source));
+  for (const QUrl& source : sources) entries_.append(media::entryFor(source));
   endInsertRows();
   emit countChanged();
   save();
@@ -170,7 +170,7 @@ int PlaylistModel::append(const QList<QUrl>& sources) {
 int PlaylistModel::insertAfterCurrent(const QUrl& source) {
   const int index = current_ + 1;
   beginInsertRows(QModelIndex(), index, index);
-  entries_.insert(index, entryFor(source));
+  entries_.insert(index, media::entryFor(source));
   endInsertRows();
   emit countChanged();
   save();
@@ -185,7 +185,7 @@ void PlaylistModel::insertAfterCurrent(const QList<QUrl>& sources) {
                   first + static_cast<int>(sources.size()) - 1);
   QList<Entry> block;
   block.reserve(sources.size());
-  for (const QUrl& source : sources) block.append(entryFor(source));
+  for (const QUrl& source : sources) block.append(media::entryFor(source));
   entries_.insert(first, sources.size(), Entry());
   std::ranges::move(block, entries_.begin() + first);
   endInsertRows();
@@ -397,25 +397,19 @@ int PlaylistModel::indexOf(const QUrl& source) const {
   return -1;
 }
 
-bool PlaylistModel::isAt(const QUrl& source, const QString& path) {
-  if (!source.isLocalFile() || path.isEmpty()) return false;
-  const QString file = source.toLocalFile();
-  // "Movies" must not match "Movies2/clip.mp4".
-  return file == path || file.startsWith(path + QLatin1Char('/'));
-}
-
 int PlaylistModel::relocate(const QUrl& from, const QUrl& to) {
   const QString old_path = from.toLocalFile();
   const QString new_path = to.toLocalFile();
   int moved = 0;
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
-    if (!isAt(entry.source, old_path)) continue;
+    if (!media::isAt(entry.source, old_path)) continue;
     const QUrl source = QUrl::fromLocalFile(
         new_path + entry.source.toLocalFile().mid(old_path.size()));
     if (entry.source == last_) last_ = source;
     if (entry.source == top_) top_ = source;
-    entry = entryFor(source, entry.duration_ms, entry.title, entry.aspect);
+    entry =
+        media::entryFor(source, entry.duration_ms, entry.title, entry.aspect);
     emit dataChanged(index(row), index(row));
     ++moved;
   }
@@ -426,46 +420,8 @@ int PlaylistModel::relocate(const QUrl& from, const QUrl& to) {
 void PlaylistModel::removeAt(const QUrl& url) {
   const QString path = url.toLocalFile();
   for (int row = count() - 1; row >= 0; --row) {
-    if (isAt(entries_.at(row).source, path)) remove(row);
+    if (media::isAt(entries_.at(row).source, path)) remove(row);
   }
-}
-
-QString PlaylistModel::nameOf(const QUrl& source) {
-  // A content:// URI ends in an encoded document id, such as
-  // "primary%3AMovies%2Fclip.mp4": decoded, its last segment is the name.
-  const QString path =
-      QUrl::fromPercentEncoding(source.path(QUrl::FullyEncoded).toUtf8());
-  const QString name = QFileInfo(path).fileName();
-  return name.isEmpty() ? source.toString() : name;
-}
-
-PlaylistModel::Entry PlaylistModel::entryFor(const QUrl& source,
-                                             qint64 duration_ms,
-                                             const QString& title,
-                                             double aspect) {
-  const QString name = nameOf(source);
-  const MediaKind kind = mediaKindOf(name);
-  Entry entry{.source = source,
-              .name = name,
-              .kind = kind,
-              // A link wears the design's "mp4" badge (README §15): what
-              // yt-dlp hands the player is an MP4 file.
-              .ext = kind == MediaKind::kNone
-                         ? QStringLiteral("mp4")
-                         : QFileInfo(name).suffix().toLower(),
-              .movie = kind != MediaKind::kAudio,
-              .duration_ms = duration_ms,
-              .title = title,
-              .aspect = aspect};
-  // What the page table knows already; the rest is learnt in the
-  // background (factsChanged).
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    const ThumbService::Facts facts = thumbs->facts(source);
-    if (entry.aspect <= 0) entry.aspect = facts.aspect;
-    if (entry.duration_ms < 0) entry.duration_ms = facts.duration_ms;
-    if (entry.aspect <= 0 || entry.duration_ms < 0) thumbs->want({source});
-  }
-  return entry;
 }
 
 void PlaylistModel::describe(const QUrl& source, const QString& title,
@@ -487,21 +443,11 @@ void PlaylistModel::describe(const QUrl& source, const QString& title,
 }
 
 void PlaylistModel::factsChanged(const QList<QUrl>& sources) {
-  ThumbService* thumbs = ThumbService::instance();
-  if (!thumbs) return;
   const QSet<QUrl> changed(sources.cbegin(), sources.cend());
   bool any = false;
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
-    if (!changed.contains(entry.source)) continue;
-    const ThumbService::Facts facts = thumbs->facts(entry.source);
-    const double aspect = facts.aspect > 0 ? facts.aspect : entry.aspect;
-    const qint64 duration = facts.duration_ms >= 0 && entry.duration_ms < 0
-                                ? facts.duration_ms
-                                : entry.duration_ms;
-    if (aspect == entry.aspect && duration == entry.duration_ms) continue;
-    entry.aspect = aspect;
-    entry.duration_ms = duration;
+    if (!changed.contains(entry.source) || !media::learnFacts(entry)) continue;
     emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
     any = true;
   }

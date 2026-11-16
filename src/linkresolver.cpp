@@ -10,8 +10,8 @@
 #include <rfl/json.hpp>
 #include <string>
 
+#include "mediaentry.h"
 #include "mediakind.h"
-#include "playlistmodel.h"
 #include "ytdlp.h"
 
 namespace {
@@ -56,7 +56,7 @@ bool LinkResolver::isPage(const QUrl& url) {
   const QString scheme = url.scheme();
   return (scheme == QLatin1String("http") ||
           scheme == QLatin1String("https")) &&
-         mediaKindOf(PlaylistModel::nameOf(url)) == MediaKind::kNone;
+         mediaKindOf(media::nameOf(url)) == MediaKind::kNone;
 }
 
 void LinkResolver::resolve(const QUrl& page) {

@@ -33,8 +33,8 @@
 #include "framegrabber.h"
 #include "imagefetch.h"
 #include "linkresolver.h"
+#include "mediaentry.h"
 #include "mediakind.h"
-#include "playlistmodel.h"
 #include "threadpriority.h"
 
 namespace {
@@ -252,8 +252,7 @@ void ThumbService::want(const QList<QUrl>& sources) {
     // video probed before sizes were kept is probed again), nothing to show,
     // or a probe that learnt nothing today.
     const Facts known = facts_.value(key);
-    const bool video =
-        mediaKindOf(PlaylistModel::nameOf(source)) == MediaKind::kVideo;
+    const bool video = mediaKindOf(media::nameOf(source)) == MediaKind::kVideo;
     if ((known.duration_ms >= 0 && (!video || known.width > 0)) ||
         known.no_picture || time - known.tried < kRetrySeconds ||
         probing_.contains(key)) {
@@ -430,7 +429,7 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     // gave.
     if (probe || remote.isEmpty()) return QImage();
     top = fitted(imagefetch::fetch(QUrl(remote)), kTop);
-  } else if (mediaKindOf(PlaylistModel::nameOf(source)) == MediaKind::kImage) {
+  } else if (mediaKindOf(media::nameOf(source)) == MediaKind::kImage) {
     QImageReader reader(source.isLocalFile() ? source.toLocalFile()
                                              : source.toString());
     reader.setAutoTransform(true);
@@ -487,8 +486,8 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     facts.no_picture = true;
     facts.tried = now();
   } else if (facts.duration_ms < 0 ||
-             (facts.width <= 0 && mediaKindOf(PlaylistModel::nameOf(source)) ==
-                                      MediaKind::kVideo)) {
+             (facts.width <= 0 &&
+              mediaKindOf(media::nameOf(source)) == MediaKind::kVideo)) {
     facts.tried = now();  // Unreadable: not probed again for a day.
   }
   noteFacts(source, key, facts);

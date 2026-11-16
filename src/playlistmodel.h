@@ -12,7 +12,7 @@
 #include <QString>
 #include <QUrl>
 
-#include "mediakind.h"
+#include "mediaentry.h"
 #include "playlistdata.h"
 
 // A playlist: its name, its entries (local files and links) and the current
@@ -133,11 +133,6 @@ class PlaylistModel : public QAbstractListModel {
   // downloaded from image.
   void describe(const QUrl& source, const QString& title, qint64 duration_ms,
                 const QUrl& image = QUrl());
-  // A source's file name: the last segment of its path, decoded (content://
-  // URIs end in an encoded document id), or the whole URL.
-  static QString nameOf(const QUrl& source);
-  // Whether source is the local file at path, or under that folder.
-  static bool isAt(const QUrl& source, const QString& path);
 
  signals:
   void countChanged();
@@ -154,21 +149,8 @@ class PlaylistModel : public QAbstractListModel {
   void currentRemoved();
 
  private:
-  struct Entry {
-    QUrl source;
-    QString name;
-    // From the name, once (a MIME lookup each time the list asked made every
-    // row's kind and extension cost one).
-    MediaKind kind = MediaKind::kNone;
-    QString ext;  // "mp4"; empty for a link.
-    bool movie = true;
-    qint64 duration_ms = -1;
-    QString title;  // A link's, from its page; it shows instead of name.
-    double aspect = 0;
-  };
+  using Entry = media::Entry;
 
-  Entry entryFor(const QUrl& source, qint64 duration_ms = -1,
-                 const QString& title = QString(), double aspect = 0);
   // ThumbService learnt the shapes or lengths of sources.
   void factsChanged(const QList<QUrl>& sources);
   int randomOther() const;

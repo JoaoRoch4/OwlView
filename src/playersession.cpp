@@ -19,6 +19,7 @@
 #include "filebrowser.h"
 #include "foldermedia.h"
 #include "imageinfo.h"
+#include "mediaentry.h"
 #include "mediakind.h"
 #include "preferences.h"
 #include "reduce/probe.hpp"
@@ -369,7 +370,7 @@ void PlayerSession::addFolder(const QUrl& folder) {
               library_ ? library_->shown() : playlist_.data();
           const QString playlist = target ? target->title() : QString();
           add(sources);
-          emit folderAdded(folder, PlaylistModel::nameOf(folder),
+          emit folderAdded(folder, media::nameOf(folder),
                            static_cast<int>(sources.size()), playlist);
         },
         Qt::QueuedConnection);
@@ -413,7 +414,7 @@ void PlayerSession::fileMoved(const QUrl& from, const QUrl& to) {
   // under the new name.
   key_ = moved(key_);
   loaded_key_ = moved(loaded_key_);
-  if (!image_.isEmpty() && PlaylistModel::isAt(image_, old_path)) {
+  if (!image_.isEmpty() && media::isAt(image_, old_path)) {
     setImage(QUrl(moved(keyOf(image_))));
   }
   if (library_) {
@@ -511,7 +512,7 @@ QString PlayerSession::currentLinkName() const {
 void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   if (!player_) return;
   notePosition();  // The entry being left.
-  if (mediaKindOf(PlaylistModel::nameOf(source)) == MediaKind::kImage) {
+  if (mediaKindOf(media::nameOf(source)) == MediaKind::kImage) {
     showImage(source);
     return;
   }
@@ -596,9 +597,9 @@ void PlayerSession::showImage(const QUrl& source) {
                                            : source.toString());
   // Only one that moves goes to AnimatedImage, which decodes at full size: a
   // still WebP or AVIF photo goes to Image, capped at the screen's pixels.
-  image_vector_ = isVectorImage(PlaylistModel::nameOf(source));
-  image_animated_ = isAnimatedImage(PlaylistModel::nameOf(source)) &&
-                    reader.supportsAnimation();
+  image_vector_ = isVectorImage(media::nameOf(source));
+  image_animated_ =
+      isAnimatedImage(media::nameOf(source)) && reader.supportsAnimation();
   QSize size = reader.size();
   if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
     size.transpose();
@@ -783,7 +784,7 @@ void PlayerSession::updateNotification() {
   QString title = meta.stringValue(QMediaMetaData::Title);
   const int current = playlist_ ? playlist_->currentIndex() : -1;
   if (title.isEmpty() && current >= 0) title = playlist_->name(current);
-  if (title.isEmpty()) title = PlaylistModel::nameOf(player_->source());
+  if (title.isEmpty()) title = media::nameOf(player_->source());
   QString artist = meta.stringValue(QMediaMetaData::ContributingArtist);
   if (artist.isEmpty()) {
     artist = meta.stringValue(QMediaMetaData::AlbumArtist);

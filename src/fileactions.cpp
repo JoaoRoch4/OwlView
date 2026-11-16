@@ -15,6 +15,7 @@
 
 #include "documents.h"
 #include "filebrowser.h"
+#include "mediaentry.h"
 #include "mediakind.h"
 #include "playlistmodel.h"
 #include "reducemanager.h"
@@ -220,8 +221,7 @@ void FileActions::paste(const QUrl& folder) {
   bool all_local = true;
   for (const QUrl& source : sources) {
     // Not a folder into itself, or into one of its own.
-    if (source.isLocalFile() &&
-        PlaylistModel::isAt(folder, source.toLocalFile())) {
+    if (source.isLocalFile() && media::isAt(folder, source.toLocalFile())) {
       emit failed(tr("“%1” can't go inside itself.").arg(fileName(source)));
       return;
     }
@@ -286,7 +286,7 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
     QStringList failures;
     QList<QUrl> gone;
     for (const QUrl& source : sources) {
-      const QString name = PlaylistModel::nameOf(source);
+      const QString name = media::nameOf(source);
       if (FileBrowser::isFolder(source)) {
         failures.append(name);  // Folders stay where they are.
         continue;
@@ -430,7 +430,7 @@ void FileActions::requestInfo(const QUrl& url) {
 QList<InfoRow> FileActions::infoOf(const QUrl& url, qint64 duration_ms) {
   QList<InfoRow> lines;
   if (!url.isLocalFile()) {  // A link, or a content:// file.
-    lines.append(line(tr("Name"), PlaylistModel::nameOf(url)));
+    lines.append(line(tr("Name"), media::nameOf(url)));
     lines.append(line(tr("Address"), url.toDisplayString()));
     return lines;
   }
@@ -471,7 +471,7 @@ QList<InfoRow> FileActions::infoOf(const QUrl& url, qint64 duration_ms) {
 
 QString FileActions::fileName(const QUrl& url) const {
   return url.isLocalFile() ? QFileInfo(url.toLocalFile()).fileName()
-                           : PlaylistModel::nameOf(url);
+                           : media::nameOf(url);
 }
 
 void FileActions::run(const QString& key, const QUrl& url, int playlist_row,

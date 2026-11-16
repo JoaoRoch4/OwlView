@@ -80,6 +80,8 @@ qt_add_executable(MediaPlayerApp
     src/inforows.h
     src/foldermedia.h
     src/foldermedia.cpp
+    src/mediaentry.h
+    src/mediaentry.cpp
     src/mediainfo.h
     src/mediainfo.cpp
     src/mediakind.h

@@ -12,6 +12,7 @@
 #include <random>
 
 #include "enumor.h"
+#include "mediaentry.h"
 #include "mediakind.h"
 #include "naturalorder.h"
 #include "playlistmodel.h"
@@ -512,14 +513,14 @@ QString HomeFeed::nameFor(const QUrl& source) const {
       if (row >= 0) return playlist->name(row);
     }
   }
-  return PlaylistModel::nameOf(source);
+  return media::nameOf(source);
 }
 
 HomeItem HomeFeed::item(const QUrl& source, const QString& name,
                         const QString& subtitle) const {
   IndexedMedia medium;
   medium.source = source;
-  medium.name = PlaylistModel::nameOf(source);
+  medium.name = media::nameOf(source);
   medium.kind = mediaKindOf(medium.name);
   HomeItem entry = item(medium, subtitle);
   entry.name = name;

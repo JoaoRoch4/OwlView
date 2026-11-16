@@ -13,7 +13,7 @@
 #include <string>
 #include <utility>
 
-#include "playlistmodel.h"
+#include "mediaentry.h"
 
 namespace {
 
@@ -87,14 +87,12 @@ PositionBook::PositionBook(QObject* parent)
   }
 }
 
-QString PositionBook::keyOf(const QUrl& source) {
-  return source.toString(QUrl::FullyEncoded);
-}
+QString PositionBook::keyOf(const QUrl& source) { return media::keyOf(source); }
 
 QString PositionBook::movedKey(const QString& key, const QString& old_path,
                                const QString& new_path) {
   const QUrl url(key);
-  if (!PlaylistModel::isAt(url, old_path)) return key;
+  if (!media::isAt(url, old_path)) return key;
   return keyOf(
       QUrl::fromLocalFile(new_path + url.toLocalFile().mid(old_path.size())));
 }
