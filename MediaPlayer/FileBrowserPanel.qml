@@ -112,11 +112,13 @@ SlidingPanel {
         toast.show(qsTr("Tap + on a folder to add it to “%1”").arg(playlist))
     }
 
-    width: !parent ? 0 : landscape ? parent.width : Math.round(parent.width * 0.9)
+    // The whole screen (the user's request of 2026-11-16; 90 % of it in
+    // portrait until then). Its leading edge rounds only while it slides.
+    width: parent ? parent.width : 0
     height: parent ? parent.height : 0
     x: -width * slideOut
     visible: slideOut < 1
-    radius: landscape ? 0 : 16
+    radius: landscape || slideOut === 0 ? 0 : 16
     topLeftRadius: 0
     bottomLeftRadius: 0
     color: landscape ? Config.landscapeDrawerColor : Config.drawerColor

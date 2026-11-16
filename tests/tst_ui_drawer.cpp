@@ -167,6 +167,20 @@ class TestUiDrawer : public QObject {
     scene.ui.shot(QStringLiteral("playlist"));
   }
 
+  // The user's request of 2026-11-16: open, the drawer takes the whole
+  // screen in portrait too (90 % of it before), square-edged, and its frames
+  // the whole width but for its margins.
+  void theDrawerFillsTheScreen() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.tile(0));
+    QCOMPARE(scene.drawer->x(), 0.0);
+    QCOMPARE(scene.drawer->width(), qreal(scene.ui.view().width()));
+    QCOMPARE(scene.drawer->property("radius").toReal(), 0.0);
+    // Its side margins (12 dp in portrait) and nothing else.
+    QCOMPARE(scene.tile(0)->width(), scene.drawer->width() - 24);
+  }
+
   // A tap on an entry passes its row on (Main.qml plays from the list).
   void tappingAnEntryPassesItsRow() {
     Scene scene;

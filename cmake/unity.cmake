@@ -117,7 +117,8 @@ endif()
 # what the Histórico/Online/playlists work changes (fileactions, homefeed,
 # imageinfo, linkresolver, mediainfo, playersession, playlistlibrary,
 # playlistmodel, playlistsearch, positionbook, scenepreview, seekpreview,
-# thumbservice, and its new files), and preferences (the hold's preview).
+# thumbservice, and its new files), preferences (the hold's preview) and
+# tilelayout (frames across the whole width in an open folder).
 mediaplayer_unity_blocks(MediaPlayerApp
     BLOCK:system
         src/clipboard.cpp src/haptics.cpp src/keyboard.cpp
@@ -132,7 +133,6 @@ mediaplayer_unity_blocks(MediaPlayerApp
         src/foldermedia.cpp src/mediaindex.cpp
     BLOCK:lists
         src/filebrowser.cpp src/homestream.cpp src/masonrylayout.cpp
-        src/tilelayout.cpp
 )
 
 # The video reducer's engine (src/reduce/; probe.cpp is vreduce_plan's alone).

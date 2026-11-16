@@ -80,13 +80,14 @@ SlidingPanel {
             tiles.positionViewAtIndex(row, ListView.Center)
     }
 
-    // A drawer from the right edge, as the file browser is from the left;
-    // the whole screen in landscape.
-    width: !parent ? 0 : landscape ? parent.width : Math.round(parent.width * 0.9)
+    // A drawer from the right edge, as the file browser is from the left:
+    // the whole screen (the user's request of 2026-11-16; 90 % of it in
+    // portrait until then). Its leading edge rounds only while it slides.
+    width: parent ? parent.width : 0
     height: parent ? parent.height : 0
     x: !parent ? 0 : parent.width - width * (1 - slideOut)
     visible: slideOut < 1
-    radius: landscape ? 0 : 16
+    radius: landscape || slideOut === 0 ? 0 : 16
     topRightRadius: 0
     bottomRightRadius: 0
     color: landscape ? Config.landscapeDrawerColor : Config.drawerColor

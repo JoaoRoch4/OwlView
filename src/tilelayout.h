@@ -32,8 +32,10 @@ class TileRow;
 // (landscape). Double: justified rows of rowHeight × 0.62, two frames each.
 // List: one line per item. The source's "aspect" role (width / height) gives
 // each frame its shape. A source with "isFolder" and "depth" roles (the file
-// browser) has its folders as header rows, and each run of files at one depth
-// is laid out indented by depth × indent.
+// browser) has its folders as header rows, indented by depth × indent (and
+// List's lines too); each run of files at one depth is laid out across the
+// whole width (since 2026-11-16, the user's request: in an open folder the
+// frames shrank by the indent).
 //
 // After a change only the rows it touches are replaced: the layout is greedy
 // from the start, so the rows before never change, and when no item moved

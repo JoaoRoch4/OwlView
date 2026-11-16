@@ -271,15 +271,17 @@ std::vector<TileLayout::Spec> TileLayout::specs() const {
       ++row;
       continue;
     }
-    // A run of files at one level, laid out together.
+    // A run of files at one level, laid out together, across the whole
+    // width at any depth (the user's request of 2026-11-16: in an open
+    // folder the frames shrank by its indent); the headers above them show
+    // the tree.
     int end = row;
     while (end < count && !folder(end) && depth(end) == level) ++end;
-    const double width = width_ - indent;
+    const double width = width_;
     if (feed_ && mode_ == Masonry) {
       for (int item = row; item < end; ++item) {
         Spec spec;
         spec.first = item;
-        spec.indent = indent;
         spec.height = qRound(std::min(width / aspect(item), feed_max_height_));
         spec.widths = {static_cast<int>(width)};
         spec.feed = true;
@@ -293,7 +295,6 @@ std::vector<TileLayout::Spec> TileLayout::specs() const {
            justify(aspects, width, row_height, gap_, kMaxPerRow)) {
         Spec spec;
         spec.first = row + justified.first;
-        spec.indent = indent;
         spec.height = justified.height;
         spec.widths = std::move(justified.widths);
         specs.push_back(std::move(spec));
