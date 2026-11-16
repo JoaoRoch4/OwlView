@@ -24,6 +24,7 @@ qt_add_qml_module(MediaPlayer
         "PlaylistInfo.qml"
         "PlaylistTabs.qml"
         "PlaylistsDialog.qml"
+        "StatusNotice.qml"
         "UrlPopup.qml"
         "SettingsInfo.qml"
         "ErrorPopup.qml"
