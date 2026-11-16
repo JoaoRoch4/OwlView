@@ -12,8 +12,14 @@ import io.qt.filenameprovider
 // link to save (or the one playing), in the quality picked, and the downloads
 // as the drawers' frames, in the files tab's view, from DownloadManager (C++:
 // yt-dlp, one at a time on a thread of its own). Each shows its progress or
-// its error; a tap on a saved one plays it, + adds it to the playlist, ✕
-// cancels one waiting or in progress, or takes it off the list.
+// its error; a tap on a saved one plays it, + adds it to the playlist, ↺
+// tries one that failed or was cancelled again, ✕ cancels one waiting or in
+// progress, or takes it off the list. A hold opens its menu (the user's
+// request of 2026-11-16): Try again, Cancel, Play, Add to a playlist…, Copy
+// link, Remove from the list, each where it applies. Named for the screen
+// tests: dl<row> (each entry), dlRetry/dlRemove (its buttons), and the
+// menu's items menuRetry, menuCancel, menuPlay, menuAddTo, menuCopy,
+// menuRemove.
 ColumnLayout {
     id: root
 
@@ -34,6 +40,25 @@ ColumnLayout {
     signal fileChosen(url file)
     // A saved file to add to the playlist.
     signal addChosen(url file)
+    // A saved file to put in a playlist picked (PlaylistsDialog).
+    signal addToChosen(url file)
+
+    // The entry the menu is for: its row, status and file.
+    property int menuRow: -1
+    property int menuStatus: -1
+    property url menuFile
+
+    function openMenu(row: int, status: int, file: url, item: Item, x: real, y: real): void {
+        root.menuRow = row
+        root.menuStatus = status
+        root.menuFile = file
+        Haptics.longPress()
+        entryMenu.popup(item, x, y)
+    }
+
+    function retryable(status: int): bool {
+        return status === DownloadManager.Failed || status === DownloadManager.Cancelled
+    }
 
     function start() {
         root.notALink = !root.downloads.download(link.text)
@@ -57,6 +82,51 @@ ColumnLayout {
     }
 
     spacing: 6
+
+    SmoothMenu {
+        id: entryMenu
+
+        MenuItem {
+            objectName: "menuRetry"
+            text: qsTr("Try again")
+            visible: root.retryable(root.menuStatus)
+            height: visible ? implicitHeight : 0
+            onTriggered: root.downloads.retry(root.menuRow)
+        }
+        MenuItem {
+            objectName: "menuCancel"
+            text: qsTr("Cancel")
+            visible: root.waiting(root.menuStatus)
+            height: visible ? implicitHeight : 0
+            onTriggered: root.downloads.cancel(root.menuRow)
+        }
+        MenuItem {
+            objectName: "menuPlay"
+            text: qsTr("Play")
+            visible: root.menuStatus === DownloadManager.Done
+            height: visible ? implicitHeight : 0
+            onTriggered: root.fileChosen(root.menuFile)
+        }
+        MenuItem {
+            objectName: "menuAddTo"
+            text: qsTr("Add to a playlist…")
+            visible: root.menuStatus === DownloadManager.Done
+            height: visible ? implicitHeight : 0
+            onTriggered: root.addToChosen(root.menuFile)
+        }
+        MenuItem {
+            objectName: "menuCopy"
+            text: qsTr("Copy link")
+            onTriggered: Clipboard.setText(root.downloads.pageAt(root.menuRow).toString())
+        }
+        MenuItem {
+            objectName: "menuRemove"
+            text: qsTr("Remove from the list")
+            visible: !root.waiting(root.menuStatus)
+            height: visible ? implicitHeight : 0
+            onTriggered: root.downloads.remove(root.menuRow)
+        }
+    }
 
     // The link, with paste inside it; the quality beside it in landscape;
     // then the download button.
@@ -256,6 +326,7 @@ ColumnLayout {
             readonly property bool feed: layout.feed && layout.mode === TileLayout.Masonry
             readonly property int barHeight: feed ? 50 : 40
 
+            objectName: "dl" + tile.sourceRow
             width: tileWidth
             height: tileHeight
             clip: true
@@ -376,9 +447,25 @@ ColumnLayout {
                         verticalAlignment: Text.AlignVCenter
                     }
 
+                    // Tries one that failed or was cancelled again.
+                    Label {
+                        id: retryLabel
+
+                        objectName: "dlRetry"
+                        visible: root.retryable(tile.status)
+                        width: 40
+                        height: parent.height
+                        text: "↺"
+                        color: "white"
+                        font.pixelSize: 20
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
                     Label {
                         id: removeLabel
 
+                        objectName: "dlRemove"
                         width: 40
                         height: parent.height
                         text: "✕"
@@ -391,9 +478,14 @@ ColumnLayout {
             }
 
             TapHandler {
+                longPressThreshold: Preferences.holdSeconds
+                onLongPressed: root.openMenu(tile.sourceRow, tile.status, tile.file, tile,
+                                             point.pressPosition.x, point.pressPosition.y)
                 onTapped: (eventPoint) => {
                     const on = eventPoint.position
-                    if (root.hits(removeLabel, tile, on)) {
+                    if (root.hits(retryLabel, tile, on)) {
+                        root.downloads.retry(tile.sourceRow)
+                    } else if (root.hits(removeLabel, tile, on)) {
                         if (root.waiting(tile.status))
                             root.downloads.cancel(tile.sourceRow)
                         else
@@ -420,6 +512,7 @@ ColumnLayout {
             required property url thumbnail
             required property string ext
 
+            objectName: "dl" + line.sourceRow
             width: tileWidth
             mediaSource: file
             thumbnailUrl: thumbnail
@@ -431,17 +524,22 @@ ColumnLayout {
                                                            : Config.secondaryTextColor
             progressValue: status === DownloadManager.Running ? Math.max(0, progress) : -1
             opacity: status === DownloadManager.Queued ? 0.55 : 1
-            actionText: "✕"
+            // One line has room for one button: ↺ where it applies (the menu
+            // still removes it), else ✕.
+            actionText: root.retryable(status) ? "↺" : "✕"
             onTapped: {
                 if (line.status === DownloadManager.Done)
                     root.fileChosen(line.file)
             }
             onActionClicked: {
-                if (root.waiting(line.status))
+                if (root.retryable(line.status))
+                    root.downloads.retry(line.sourceRow)
+                else if (root.waiting(line.status))
                     root.downloads.cancel(line.sourceRow)
                 else
                     root.downloads.remove(line.sourceRow)
             }
+            onHeld: (x, y) => root.openMenu(line.sourceRow, line.status, line.file, line, x, y)
         }
 
         Label {

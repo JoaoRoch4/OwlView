@@ -1074,6 +1074,7 @@ ApplicationWindow {
             root.closeOverlays()
         }
         onAddChosen: (path) => session.addPath(path)
+        onAddToPlaylistChosen: (file) => playlistsDialog.addTo(file)
         onUrlRequested: {
             root.closeOverlays()
             urlPopup.open()

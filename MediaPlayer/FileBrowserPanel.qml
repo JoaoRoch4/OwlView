@@ -59,6 +59,9 @@ SlidingPanel {
     signal fileChosen(url file)
     // A file or a folder to add to the playlist.
     signal addChosen(url path)
+    // A file to put in a playlist picked (PlaylistsDialog): the Downloads
+    // tab's menu.
+    signal addToPlaylistChosen(url file)
     // The link button: a link to open instead.
     signal urlRequested()
 
@@ -662,6 +665,7 @@ SlidingPanel {
             playingLinkName: root.playingLinkName
             onFileChosen: file => root.fileChosen(file)
             onAddChosen: file => root.addChosen(file)
+            onAddToChosen: file => root.addToPlaylistChosen(file)
         }
 
         ReductionsView {

@@ -323,11 +323,32 @@ void DownloadManager::remove(int row) {
   emit countsChanged();
 }
 
-void DownloadManager::retry(int /*row*/) {}
+void DownloadManager::retry(int row) {
+  if (!canRetry(row)) return;
+  Entry& entry = entries_[row];
+  // A new id: the last run may still be ending (a cancel kills yt-dlp), and
+  // what it reports, by its id, is no longer this entry's.
+  entry.id = next_id_++;
+  entry.status = Queued;
+  entry.progress = -1;
+  entry.detail = tr("Waiting");
+  emit dataChanged(index(row), index(row));
+  enqueue(entry);
+  save();
+  emit countsChanged();
+  updateService();
+}
 
-bool DownloadManager::canRetry(int /*row*/) const { return false; }
+bool DownloadManager::canRetry(int row) const {
+  if (row < 0 || row >= entries_.size()) return false;
+  const Status status = entries_.at(row).status;
+  return status == Failed || status == Cancelled;
+}
 
-QUrl DownloadManager::pageAt(int /*row*/) const { return {}; }
+QUrl DownloadManager::pageAt(int row) const {
+  if (row < 0 || row >= entries_.size()) return {};
+  return entries_.at(row).page;
+}
 
 void DownloadManager::clearFinished() {
   for (int row = static_cast<int>(entries_.size()) - 1; row >= 0; --row) {

@@ -148,7 +148,7 @@ if(TARGET vreduce_core)
 endif()
 
 # The QML. Out of every block: Main, VideoGestures, SettingsPanel,
-# RenameDialog and SceneThumbnail (being changed), what
+# RenameDialog, SceneThumbnail and DownloadsView (being changed), what
 # the Histórico/Online/playlists work changes (PlaylistInfo, PlaylistTabs,
 # FileBrowserPanel, ItemActions, MediaTile, MediaLine, HomeScreen,
 # HomePlaylists, and its new files), VectorPicture (built only with SVG
@@ -170,7 +170,7 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
         Icon HeaderButton ViewButton EqualizerBars ExtBadge FolderRow
         SectionLabel NewBadge CircleButton
     BLOCK:qml_views_a
-        Images SearchBox DownloadsView SmoothMenu EdgeDrag
+        Images SearchBox SmoothMenu EdgeDrag
     BLOCK:qml_views_b
         SlidingPanel TileView PinchZoom ReductionsView ComicView
 )
