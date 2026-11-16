@@ -5,19 +5,29 @@
 #include <QDebug>
 #include <QDir>
 #include <QImage>
+#include <QList>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QTest>
 
 namespace {
 
+void allIn(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
+  if (!item) return;
+  if (item->objectName() == name) found.append(item);
+  for (QQuickItem* child : item->childItems()) allIn(child, name, found);
+}
+
+// The visible one of the items named name: a list's old delegates linger,
+// hidden, after it shows another list; else the first (a test may look at
+// one hidden on purpose).
 QQuickItem* findIn(QQuickItem* item, const QString& name) {
-  if (!item) return nullptr;
-  if (item->objectName() == name) return item;
-  for (QQuickItem* child : item->childItems()) {
-    if (QQuickItem* found = findIn(child, name)) return found;
+  QList<QQuickItem*> found;
+  allIn(item, name, found);
+  for (QQuickItem* candidate : std::as_const(found)) {
+    if (candidate->isVisible()) return candidate;
   }
-  return nullptr;
+  return found.isEmpty() ? nullptr : found.constFirst();
 }
 
 }  // namespace
@@ -33,6 +43,7 @@ UiHarness::UiHarness(QSize window) {
 
 UiHarness::~UiHarness() {
   // The loaded items go before the test's C++ objects they point to.
+  qDeleteAll(popups_);
   const QList<QQuickItem*> items = view_.contentItem()->childItems();
   for (QQuickItem* item : items) delete item;
 }
@@ -57,7 +68,28 @@ QQuickItem* UiHarness::load(const QString& module, const QString& type,
   item->setParentItem(view_.contentItem());
   item->setWidth(view_.width());
   if (item->height() <= 0) item->setHeight(view_.height());
+  settle();
   return item;
+}
+
+QObject* UiHarness::loadPopup(const QString& module, const QString& type,
+                              const QVariantMap& properties) {
+  QQmlComponent component(view_.engine());
+  component.loadFromModule(module, type);
+  QVariantMap with_parent = properties;
+  with_parent.insert(QStringLiteral("parent"),
+                     QVariant::fromValue(view_.contentItem()));
+  QObject* popup = component.isError()
+                       ? nullptr
+                       : component.createWithInitialProperties(with_parent);
+  if (!popup) {
+    qWarning().noquote() << "UiHarness: can't make" << module << type
+                         << component.errorString();
+    return nullptr;
+  }
+  popups_.append(popup);
+  settle();
+  return popup;
 }
 
 QQuickItem* UiHarness::find(const QString& objectName) const {
@@ -71,6 +103,20 @@ QQuickItem* UiHarness::inside(QQuickItem* item, const QString& objectName) {
 QPoint UiHarness::centerOf(QQuickItem* item) const {
   return item->mapToScene(QPointF(item->width() / 2, item->height() / 2))
       .toPoint();
+}
+
+void UiHarness::settle() {
+  // Queued: the render thread swaps, this thread hears it.
+  bool drawn = false;
+  const QMetaObject::Connection connection = QObject::connect(
+      &view_, &QQuickWindow::frameSwapped, &view_, [&drawn] { drawn = true; },
+      Qt::QueuedConnection);
+  view_.update();
+  constexpr int kFrameWaitMs = 2000;
+  if (!QTest::qWaitFor([&drawn] { return drawn; }, kFrameWaitMs)) {
+    qWarning() << "UiHarness: no frame drawn";
+  }
+  QObject::disconnect(connection);
 }
 
 void UiHarness::shot(const QString& what) {
@@ -96,12 +142,14 @@ void UiHarness::touched(const QString& what) {
 
 void UiHarness::tap(QQuickItem* item) {
   QVERIFY2(item, "UiHarness::tap: no item");
+  settle();
   QTest::mouseClick(&view_, Qt::LeftButton, {}, centerOf(item));
   touched(QStringLiteral("tap-") + item->objectName());
 }
 
 void UiHarness::hold(QQuickItem* item) {
   QVERIFY2(item, "UiHarness::hold: no item");
+  settle();
   const QPoint at = centerOf(item);
   QTest::mousePress(&view_, Qt::LeftButton, {}, at);
   // The hold itself, not a wait for its result.
@@ -112,6 +160,7 @@ void UiHarness::hold(QQuickItem* item) {
 
 void UiHarness::drag(QQuickItem* item, QPointF by, int steps) {
   QVERIFY2(item, "UiHarness::drag: no item");
+  settle();
   const QPoint from = centerOf(item);
   QTest::mousePress(&view_, Qt::LeftButton, {}, from);
   for (int step = 1; step <= steps; ++step) {

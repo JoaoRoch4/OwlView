@@ -44,11 +44,13 @@ struct Scene {
   // view: TileLayout's mode for the drawer (0 Masonry, 3 List).
   bool open(int view = 0) {
     QSettings().setValue(QStringLiteral("views/playlist"), view);
-    library.at(0)->append({file("a.mp4"), file("b.mp4")});
-    library.create();
+    // Completed first: what a library holds when it completes seeds the
+    // history (the update of 2026-11-15), which isn't this test's.
     lists.classBegin();
     lists.setLibrary(&library);
     lists.componentComplete();
+    library.at(0)->append({file("a.mp4"), file("b.mp4")});
+    library.create();
     lists.record(file("a.mp4"), {});
     lists.record(link(), QStringLiteral("rule34 7"));
     lists.showTab(QStringLiteral("history"));
@@ -69,6 +71,17 @@ struct Scene {
                           lists.shownTab() == QLatin1String("history"));
     });
     return true;
+  }
+
+  // Shows tab and waits until its first entry, named first, is on screen
+  // (TileLayout lays a list out a while after it changes: a touch before
+  // would land on the last list's tiles).
+  bool show(const QString& tab, const QString& first) {
+    lists.showTab(tab);
+    return QTest::qWaitFor([&] {
+      QQuickItem* found = tile(0);
+      return found && found->property("label").toString() == first;
+    });
   }
 
   QQuickItem* tile(int row) const {
@@ -176,7 +189,7 @@ class TestUiDrawer : public QObject {
   void crossRemovesFromAPlaylist() {
     Scene scene;
     QVERIFY(scene.open());
-    scene.lists.showTab(QStringLiteral("0"));
+    QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
     QTRY_COMPARE(scene.in(0, "tileAction")
                      ? scene.in(0, "tileAction")->property("text")
                      : QVariant(),
@@ -203,7 +216,7 @@ class TestUiDrawer : public QObject {
     Scene scene;
     QVERIFY(scene.open(3));  // List.
     scene.library.at(0)->append({file("c.mp4")});
-    scene.lists.showTab(QStringLiteral("0"));
+    QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
     QTRY_VERIFY(scene.in(2, "lineHandle"));
     QQuickItem* handle = scene.in(0, "lineHandle");
     QVERIFY(handle->isVisible());

@@ -3,6 +3,8 @@
 #ifndef UIHARNESS_H
 #define UIHARNESS_H
 
+#include <QList>
+#include <QObject>
 #include <QPointF>
 #include <QQuickItem>
 #include <QQuickView>
@@ -31,7 +33,14 @@ class UiHarness {
   // the component's errors printed, when it can't be made.
   QQuickItem* load(const QString& module, const QString& type,
                    const QVariantMap& properties);
-  // The item named objectName anywhere in the scene; null if none.
+  // A popup type of module (a dialog, a menu: no item) with its initial
+  // properties, on this window; null, with the errors printed, when it
+  // can't be made. Its items show in the window's overlay, where find()
+  // reaches them.
+  QObject* loadPopup(const QString& module, const QString& type,
+                     const QVariantMap& properties);
+  // The item named objectName anywhere in the scene, a visible one first;
+  // null if none.
   QQuickItem* find(const QString& objectName) const;
   // The item named objectName inside item.
   static QQuickItem* inside(QQuickItem* item, const QString& objectName);
@@ -54,10 +63,14 @@ class UiHarness {
 
  private:
   QPoint centerOf(QQuickItem* item) const;
+  // Waits for a frame drawn: by then the layouts (polished before a frame)
+  // have placed their items, and a touch lands where the item is now.
+  void settle();
   // After a touch: UI_STEP_MS's pause, then a shot.
   void touched(const QString& what);
 
   QQuickView view_;
+  QList<QObject*> popups_;
   int shots_ = 0;
 };
 
