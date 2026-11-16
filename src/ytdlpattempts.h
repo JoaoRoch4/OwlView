@@ -47,6 +47,13 @@ QString playerFormat(const QUrl& url, const Attempt& attempt);
 // named by yt-dlp's title and id.
 QString outputTemplate(const QUrl& link);
 
+// yt-dlp's options for a download of a direct file (outputTemplate() names
+// it): its "unusual extension" check let off, since yt-dlp takes the
+// extension from the redirect's target and refused rule34video's
+// remote_control.php (2026-11-16), though the file saves under the link's
+// own .mp4 name. Nothing for anything else, which keeps the check.
+QStringList directFileOptions(const QUrl& link);
+
 }  // namespace ytdlp
 
 #endif  // YTDLPATTEMPTS_H

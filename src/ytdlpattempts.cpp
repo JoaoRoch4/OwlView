@@ -75,4 +75,6 @@ QString outputTemplate(const QUrl& link) {
   return name.replace(u'%', QStringLiteral("%%"));
 }
 
+QStringList directFileOptions(const QUrl& /*link*/) { return {}; }
+
 }  // namespace ytdlp

@@ -102,6 +102,22 @@ class TestYtdlpAttempts : public QObject {
                QStringLiteral("%(title).150B [%(id)s].%(ext)s"));
     }
   }
+
+  // yt-dlp refused rule34video's file as "php" (the redirect's target)
+  // although it saves under the link's .mp4 name: the check is let off for a
+  // direct file only.
+  void aDirectFileIsLetOffTheExtensionCheck() {
+    QCOMPARE(ytdlp::directFileOptions(QUrl(QStringLiteral(
+                 "https://rule34video.com/get_file/58/x/4533000/4533845/"
+                 "4533845_1080p.mp4/?download=true&download_filename=protocol-"
+                 "heat_1080p.mp4"))),
+             QStringList({QStringLiteral("--compat-options"),
+                          QStringLiteral("allow-unsafe-ext")}));
+    for (const char* link : {"https://www.youtube.com/watch?v=wTP2RUD_cL0",
+                             "https://x.test/post/123"}) {
+      QVERIFY(ytdlp::directFileOptions(QUrl(link)).isEmpty());
+    }
+  }
 };
 
 QTEST_MAIN(TestYtdlpAttempts)
