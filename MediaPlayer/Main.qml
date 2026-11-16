@@ -985,6 +985,12 @@ ApplicationWindow {
         files: fileBrowser
         downloads: downloadManager
         reducer: reduceManager
+        access: appAccess
+    }
+
+    // Android's accesses, for the settings panel's Permissions section.
+    AppAccess {
+        id: appAccess
     }
 
     // The top corner (README §1), right to left: the X, the gear (settings)

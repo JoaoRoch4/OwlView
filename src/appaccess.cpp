@@ -2,10 +2,116 @@
 
 #include "appaccess.h"
 
-AppAccess::AppAccess(QObject* parent) : QObject(parent) {}
+#include <QCoreApplication>
+#include <QGuiApplication>
+#include <algorithm>
 
-void AppAccess::request(const QString& /*key*/) {}
+#ifdef Q_OS_ANDROID
+#include <QJniEnvironment>
+#include <QJniObject>
+#endif
 
-void AppAccess::refresh() {}
+namespace {
+
+struct Access {
+  const char* key;
+  const char* title;
+  const char* detail;
+};
+
+// In the order the panel shows them: what the app uses first.
+constexpr Access kAccesses[] = {
+    {"media", QT_TRANSLATE_NOOP("AppAccess", "Videos, music and pictures"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "To show and play the phone's media. Asked at start.")},
+    {"allFiles", QT_TRANSLATE_NOOP("AppAccess", "All files"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "To rename, hide, paste and delete other apps' files. "
+                       "Asked when one of those needs it.")},
+    {"manageMedia", QT_TRANSLATE_NOOP("AppAccess", "Media management"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "To move media to the trash without asking each time.")},
+    {"writeSettings", QT_TRANSLATE_NOOP("AppAccess", "Modify system settings"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "For the screen's brightness and "
+                       "rotation while playing (later).")},
+    {"usage", QT_TRANSLATE_NOOP("AppAccess", "Usage access"),
+     QT_TRANSLATE_NOOP("AppAccess", "To see which app is in front (later).")},
+    {"overlay", QT_TRANSLATE_NOOP("AppAccess", "Display over other apps"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "For a floating player over other apps (later).")},
+    {"pictureInPicture", QT_TRANSLATE_NOOP("AppAccess", "Picture-in-picture"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "To keep a video playing in a small window.")},
+    {"wifi", QT_TRANSLATE_NOOP("AppAccess", "Wi-Fi control"),
+     QT_TRANSLATE_NOOP("AppAccess", "To turn Wi-Fi on for downloads (later).")},
+    {"shizuku", QT_TRANSLATE_NOOP("AppAccess", "Shizuku"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "For what Android allows only through "
+                       "Shizuku (later). Needs Shizuku running.")},
+};
+
+constexpr char kHelper[] = "com/example/qtmediaplayer/AppAccess";
+
+bool granted(const char* key) {
+#ifdef Q_OS_ANDROID
+  QJniEnvironment env;
+  const bool held = QJniObject::callStaticMethod<jboolean>(
+      kHelper, "granted", "(Landroid/content/Context;Ljava/lang/String;)Z",
+      QNativeInterface::QAndroidApplication::context().object(),
+      QJniObject::fromString(QString::fromLatin1(key)).object<jstring>());
+  env.checkAndClearExceptions();
+  return held;
+#else
+  Q_UNUSED(key);
+  return true;
+#endif
+}
+
+}  // namespace
+
+AppAccess::AppAccess(QObject* parent) : QObject(parent) {
+  for (const Access& access : kAccesses) {
+    items_.append({QString::fromLatin1(access.key),
+                   QCoreApplication::translate("AppAccess", access.title),
+                   QCoreApplication::translate("AppAccess", access.detail),
+                   granted(access.key)});
+  }
+  // Back from a Settings screen or Android's question: read them again.
+  if (qGuiApp) {
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState state) {
+              if (state == Qt::ApplicationActive) refresh();
+            });
+  }
+}
+
+void AppAccess::request(const QString& key) {
+#ifdef Q_OS_ANDROID
+  const bool known = std::ranges::any_of(
+      items_, [&key](const AccessItem& it) { return it.key == key; });
+  if (!known) return;
+  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([key] {
+    QJniEnvironment env;
+    QJniObject::callStaticMethod<void>(
+        kHelper, "request", "(Landroid/app/Activity;Ljava/lang/String;)V",
+        QNativeInterface::QAndroidApplication::context().object(),
+        QJniObject::fromString(key).object<jstring>());
+    env.checkAndClearExceptions();
+  });
+#else
+  Q_UNUSED(key);
+#endif
+}
+
+void AppAccess::refresh() {
+  bool changed = false;
+  for (AccessItem& item : items_) {
+    const bool held = granted(qPrintable(item.key));
+    changed = changed || held != item.granted;
+    item.granted = held;
+  }
+  if (changed) emit itemsChanged();
+}
 
 #include "moc_appaccess.cpp"  // IWYU pragma: keep

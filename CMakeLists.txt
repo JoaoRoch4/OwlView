@@ -285,6 +285,15 @@ if(ANDROID)
         qt_add_android_permission(MediaPlayerApp
             NAME android.permission.${permission})
     endforeach()
+    # The special accesses the settings panel lists (AppAccess, the user's
+    # request of 2026-11-16), each switched on its own Settings screen:
+    # media management, modifying system settings, usage access, drawing over
+    # other apps and Wi-Fi control. Most are for later work.
+    foreach(permission MANAGE_MEDIA WRITE_SETTINGS PACKAGE_USAGE_STATS
+            SYSTEM_ALERT_WINDOW CHANGE_WIFI_STATE ACCESS_WIFI_STATE)
+        qt_add_android_permission(MediaPlayerApp
+            NAME android.permission.${permission})
+    endforeach()
     # DownloadService and ReduceService (android/src/…): foreground services
     # with a progress notification and a wake lock, while yt-dlp downloads
     # and while a video is reduced (mediaProcessing on Android 15+).
