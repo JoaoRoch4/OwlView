@@ -64,6 +64,8 @@ add_qt_test(imageinfo ${PLAYLIST_SOURCES} ${APP_SRC}/inforows.h
     ${APP_SRC}/imageinfo.h ${APP_SRC}/imageinfo.cpp)
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})
 add_qt_test(mediaentry ${PLAYLIST_SOURCES})
+add_qt_test(historylist ${PLAYLIST_SOURCES} ${APP_SRC}/seendata.h
+    ${APP_SRC}/historylist.h ${APP_SRC}/historylist.cpp)
 add_qt_test(playlistsearch ${PLAYLIST_SOURCES}
     ${APP_SRC}/playlistsearch.h ${APP_SRC}/playlistsearch.cpp)
 add_qt_test(viewtops ${APP_SRC}/viewtops.h ${APP_SRC}/viewtops.cpp
