@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "ytdlpattempts.h"
+
+#include <QChar>
+#include <QStringView>
+
+#include "linkname.h"
+#include "mediakind.h"
+
+namespace ytdlp {
+
+namespace {
+
+bool onHost(const QString& host, QLatin1String domain) {
+  return host == domain || (host.endsWith(domain) &&
+                            host.at(host.size() - domain.size() - 1) == u'.');
+}
+
+bool isYoutubeMusic(const QUrl& url) {
+  return url.host().toLower() == QLatin1String("music.youtube.com");
+}
+
+}  // namespace
+
+bool isYoutube(const QUrl& url) {
+  const QString host = url.host().toLower();
+  return onHost(host, QLatin1String("youtube.com")) ||
+         onHost(host, QLatin1String("youtu.be"));
+}
+
+QList<Attempt> attemptsFor(const QUrl& url) {
+  if (!isYoutube(url)) return {Attempt{{}, true}};
+  return {Attempt{{QStringLiteral("--extractor-args"),
+                   QStringLiteral("youtube:player_skip=js")},
+                  false},
+          Attempt{{}, true}};
+}
+
+bool worthRetrying(const QString& error) {
+  // yt-dlp's words when the formats it found without the challenge don't
+  // work: their URLs refused (403), or none of them was the one asked for.
+  for (const QLatin1String words :
+       {QLatin1String("HTTP Error 403"),
+        QLatin1String("Requested format is not available"),
+        QLatin1String("No video formats found")}) {
+    if (error.contains(words, Qt::CaseInsensitive)) return true;
+  }
+  return false;
+}
+
+QString playerFormat(const QUrl& url, const Attempt& attempt) {
+  // A video page without the challenge may offer only its audio (251): asking
+  // for a file with both makes yt-dlp fail ("Requested format is not
+  // available"), and the next attempt solves the challenge, instead of the
+  // video playing as sound.
+  if (isYoutube(url) && !isYoutubeMusic(url) && !attempt.solves_challenge) {
+    return QStringLiteral("b");
+  }
+  // The best single file with video and audio, else the best audio: never a
+  // merged format, which has two URLs where the player opens one.
+  return QStringLiteral("b/ba");
+}
+
+namespace {
+
+// linkFileName() when it names a media file (a direct link), else empty.
+QString directFileName(const QUrl& link) {
+  const QString name = linkFileName(link);
+  if (name.isEmpty() || mediaKindOf(name) == MediaKind::kNone) return {};
+  return name;
+}
+
+}  // namespace
+
+QString outputTemplate(const QUrl& link) {
+  QString name = directFileName(link);
+  if (name.isEmpty()) {
+    return QStringLiteral("%(title).150B [%(id)s].%(ext)s");
+  }
+  // --windows-filenames sanitizes the template's fields, not its literal
+  // text: Android's shared storage refuses these, and % starts a field.
+  for (const QChar refused : QStringView(u"\\/:*?\"<>|")) {
+    name.replace(refused, u'_');
+  }
+  return name.replace(u'%', QStringLiteral("%%"));
+}
+
+QStringList directFileOptions(const QUrl& link) {
+  if (directFileName(link).isEmpty()) return {};
+  return {QStringLiteral("--compat-options"),
+          QStringLiteral("allow-unsafe-ext")};
+}
+
+}  // namespace ytdlp

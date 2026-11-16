@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The share sheet's first row (Direct Share): a link shared from YouTube,
+     YouTube Music or a browser goes straight to "Play video" or "Download
+     video" (AndroidManifest.xml's two aliases), shown there once
+     PlayerActivity publishes their shortcuts with these categories. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <share-target android:targetClass="com.example.qtmediaplayer.SharePlay">
+        <data android:mimeType="text/plain" />
+        <category android:name="com.example.qtmediaplayer.category.SHARE_PLAY" />
+    </share-target>
+    <share-target android:targetClass="com.example.qtmediaplayer.ShareDownload">
+        <data android:mimeType="text/plain" />
+        <category android:name="com.example.qtmediaplayer.category.SHARE_DOWNLOAD" />
+    </share-target>
+</shortcuts>

@@ -488,6 +488,21 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
   const bool tree = documents::treeDocumentOf(url).valid();
   if (kLocalOnly.contains(key) && !isLocal(url)) return;
   if (kFilesOnly.contains(key) && !isLocal(url) && !tree) return;
+  // Writing over another app's files needs "All files access": the gallery's
+  // permissions only read. Asked when an action needs it (the user's request
+  // of 2026-11-16), not at start. The trash goes through Android's media
+  // index and asks the user itself.
+  static const QStringList kNeedsAllFiles{
+      QStringLiteral("rename"), QStringLiteral("hide"),
+      QStringLiteral("unhide"), QStringLiteral("paste"),
+      QStringLiteral("delete")};
+  if (kNeedsAllFiles.contains(key) && !tree &&
+      !FileBrowser::hasAllFilesAccess()) {
+    FileBrowser::openAllFilesAccess();
+    emit failed(
+        tr("This needs “All files access”: switch it on, then try again."));
+    return;
+  }
   const bool row_action = key == QLatin1String("top") ||
                           key == QLatin1String("bottom") ||
                           key == QLatin1String("remove") ||

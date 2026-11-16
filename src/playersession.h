@@ -206,6 +206,9 @@ class PlayerSession : public QObject {
   void heavyVideoOpened(const QUrl& source, const QString& summary);
   // A link couldn't be opened; message says why (yt-dlp's words).
   void linkFailed(const QString& message);
+  // The player couldn't open what it was given, and nothing is left to try
+  // (a link is resolved again first, once: playbackError()).
+  void playbackFailed(const QString& message);
   // A video the user chose to play (play(), open()) is wide; once per load.
   // Not for next, previous or the end of a video: moving on keeps the screen
   // as it is.
@@ -238,6 +241,7 @@ class PlayerSession : public QObject {
   // Opens url (the media itself, or a page's stream) for the entry key_.
   void startMedia(const QUrl& url);
   void streamResolved(const LinkResolver::Stream& stream);
+  void playbackError(QMediaPlayer::Error error, const QString& message);
   void setImage(const QUrl& image);
   void notePosition();
   void forgetRemoved();
@@ -269,6 +273,11 @@ class PlayerSession : public QObject {
   QString key_;         // The loaded source, as in positions_.
   QString loaded_key_;  // The entry on the player (a page's is its stream).
   LinkResolver resolver_;
+  // The web link loaded (a page, or one played straight); empty for a file.
+  QUrl link_;
+  bool link_retried_ = false;  // Resolved again after the player failed.
+  // link_'s stream was got without YouTube's JS challenge.
+  bool stream_without_challenge_ = false;
   // A page's stream, by key, with when it was resolved: reused for an hour
   // (they expire), only for this run.
   QHash<QString, std::pair<LinkResolver::Stream, qint64>> streams_;

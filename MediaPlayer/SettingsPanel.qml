@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Effects
@@ -9,7 +11,8 @@ import Config
 import io.qt.filenameprovider
 
 // The settings panel (README §5), opened by the gear in the top corner: a
-// card with Playback, Files, Downloads, Conversions and Language. What it
+// card with Playback, Files, Downloads, Conversions, Language and Permissions
+// (Android's accesses, AppAccess). What it
 // sets lives in C++ (Preferences, and the speed, "Show hidden files" and the
 // download quality where they already were); it only shows and passes the
 // taps on. One choice open at a time.
@@ -18,6 +21,8 @@ Item {
 
     required property PlaybackControl playback
     required property FileBrowserPanel files
+    // Android's accesses, each a row: on when held; a tap asks for it.
+    required property AppAccess access
     required property DownloadManager downloads
     required property ReduceManager reducer
     // The choice whose options show ("" for none).
@@ -266,6 +271,32 @@ Item {
                         onPicked: (index) => {
                             Preferences.language = index === 1 ? "pt_BR" : "en"
                             root.openChoice = ""
+                        }
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    SettingsSectionTitle {
+                        text: qsTr("Permissions")
+                    }
+
+                    // On when Android grants it; a tap asks for it, in the app
+                    // or on its Settings screen (read again on return).
+                    Repeater {
+                        model: root.access.items
+
+                        delegate: SettingsToggle {
+                            required property accessItem modelData
+
+                            Layout.fillWidth: true
+                            objectName: "access-" + modelData.key
+                            label: modelData.title
+                            subtitle: modelData.detail
+                            on: modelData.granted
+                            onFlipped: root.access.request(modelData.key)
                         }
                     }
                 }

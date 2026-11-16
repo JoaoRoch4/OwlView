@@ -27,6 +27,7 @@
 #include "notifications.h"
 #include "threadpriority.h"
 #include "ytdlp.h"
+#include "ytdlpattempts.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -46,9 +47,9 @@ struct SavedDownload {
   bool reduce = false;  // Converted once saved (downloadAndReduce).
 };
 
-// The file's name in the folder: the title, cut to 150 bytes, and the video's
-// id, so two videos of the same name don't clash.
-constexpr char kOutput[] = "%(title).150B [%(id)s].%(ext)s";
+// The file's name in the folder is ytdlp::outputTemplate()'s: a direct file's
+// own name, else the title, cut to 150 bytes, and the video's id, so two
+// videos of the same name don't clash.
 // Progress at most this often, besides each new percent.
 constexpr qint64 kPostIntervalMs = 500;
 
@@ -435,27 +436,54 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
       });
     }
   };
-  const ytdlp::Run run = ytdlp::run(
-      job.page,
-      {QStringLiteral("--no-playlist"), QStringLiteral("-f"),
-       formatFor(job.quality),
-       // Video and audio joined (by FFmpeg) into an MP4, which every player
-       // opens.
-       QStringLiteral("--merge-output-format"), QStringLiteral("mp4"),
-       // Each progress report on a line of its own (QProcess reads lines).
-       QStringLiteral("--newline"),
-       // Dated today, not on the video's upload: newest first in the browser.
-       QStringLiteral("--no-mtime"),
-       // Android's shared storage refuses names with :*?"<>|.
-       QStringLiteral("--windows-filenames"), QStringLiteral("-P"),
-       QStringLiteral("home:") + folder_, QStringLiteral("-P"),
-       QStringLiteral("temp:") + work, QStringLiteral("-o"),
-       QString::fromUtf8(kOutput),
-       // Where it went, once moved. Not --print, which would silence the
-       // progress (it implies --quiet).
-       QStringLiteral("--print-to-file"), QStringLiteral("after_move:filepath"),
-       path_file},
-      processId(job.id), on_line);
+  // YouTube first without its JS challenge, then with it when that fails
+  // the way the challenge can fix, such as a 403 on the file (ytdlpattempts.h);
+  // other sites once.
+  const QList<ytdlp::Attempt> attempts = ytdlp::attemptsFor(job.page);
+  ytdlp::Run run;
+  for (qsizetype i = 0; i < attempts.size(); ++i) {
+    QStringList options = attempts[i].options;
+    options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
+            << formatFor(job.quality)
+            // Video and audio joined (by FFmpeg) into an MP4, which every
+            // player opens.
+            << QStringLiteral("--merge-output-format")
+            << QStringLiteral("mp4")
+            // Each progress report on a line of its own (QProcess reads
+            // lines).
+            << QStringLiteral("--newline")
+            // Dated today, not on the video's upload: newest first in the
+            // browser.
+            << QStringLiteral("--no-mtime")
+            // Android's shared storage refuses names with :*?"<>|.
+            << QStringLiteral("--windows-filenames") << QStringLiteral("-P")
+            << QStringLiteral("home:") + folder_ << QStringLiteral("-P")
+            << QStringLiteral("temp:") + work << QStringLiteral("-o")
+            << ytdlp::outputTemplate(job.page)
+            << ytdlp::directFileOptions(job.page)
+            // Where it went, once moved. Not --print, which would silence the
+            // progress (it implies --quiet).
+            << QStringLiteral("--print-to-file")
+            << QStringLiteral("after_move:filepath") << path_file;
+    run = ytdlp::run(job.page, options, processId(job.id), on_line);
+    if (run.error.isEmpty() || i + 1 == attempts.size() ||
+        !ytdlp::worthRetrying(run.error)) {
+      break;
+    }
+    {
+      const QMutexLocker lock(&mutex_);
+      if (cancelled_.contains(job.id)) break;
+    }
+    qInfo("yt-dlp: %s; again, with YouTube's challenge solved",
+          qPrintable(run.error.left(200)));
+    QDir(work).removeRecursively();
+    part = 0;
+    posted_percent = -1;
+    post(job.id, [](Entry& entry) {
+      entry.progress = -1;
+      entry.detail = tr("Trying again…");
+    });
+  }
   if (run.error.isEmpty()) {
     QFile file(path_file);
     if (file.open(QIODevice::ReadOnly)) {

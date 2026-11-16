@@ -124,6 +124,14 @@ qt_add_executable(MediaPlayerApp
     src/viewtops.cpp
     src/ytdlp.h
     src/ytdlp.cpp
+    src/ytdlpattempts.h
+    src/ytdlpattempts.cpp
+    src/linkname.h
+    src/linkname.cpp
+    src/linkkinds.h
+    src/linkkinds.cpp
+    src/appaccess.h
+    src/appaccess.cpp
 )
 # The generated QML type registrations include the headers by name.
 target_include_directories(MediaPlayerApp PRIVATE src)
@@ -269,6 +277,23 @@ if(ANDROID)
     # with "All files access" switched on in Settings.
     qt_add_android_permission(MediaPlayerApp
         NAME android.permission.MANAGE_EXTERNAL_STORAGE)
+    # The gallery's permissions (Android 13+), asked at start (PlayerActivity):
+    # with them the storage shows its videos, music and pictures, and "All
+    # files access" is asked only when an action needs it.
+    foreach(permission READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_IMAGES
+            READ_MEDIA_VISUAL_USER_SELECTED)
+        qt_add_android_permission(MediaPlayerApp
+            NAME android.permission.${permission})
+    endforeach()
+    # The special accesses the settings panel lists (AppAccess, the user's
+    # request of 2026-11-16), each switched on its own Settings screen:
+    # media management, modifying system settings, usage access, drawing over
+    # other apps and Wi-Fi control. Most are for later work.
+    foreach(permission MANAGE_MEDIA WRITE_SETTINGS PACKAGE_USAGE_STATS
+            SYSTEM_ALERT_WINDOW CHANGE_WIFI_STATE ACCESS_WIFI_STATE)
+        qt_add_android_permission(MediaPlayerApp
+            NAME android.permission.${permission})
+    endforeach()
     # DownloadService and ReduceService (android/src/…): foreground services
     # with a progress notification and a wake lock, while yt-dlp downloads
     # and while a video is reduced (mediaProcessing on Android 15+).

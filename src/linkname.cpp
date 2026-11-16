@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "linkname.h"
+
+#include <QFileInfo>
+#include <QStringList>
+#include <QUrlQuery>
+
+QString linkFileName(const QUrl& link) {
+  const QUrlQuery query(link);
+  for (const QLatin1String key :
+       {QLatin1String("download_filename"), QLatin1String("filename")}) {
+    if (query.hasQueryItem(key)) {
+      // FullyDecoded: "%2F" is a "/" here, so fileName() keeps only the name.
+      const QString name =
+          QFileInfo(query.queryItemValue(key, QUrl::FullyDecoded)).fileName();
+      if (!name.isEmpty()) return name;
+    }
+  }
+  const QStringList segments =
+      link.path(QUrl::FullyDecoded).split(u'/', Qt::SkipEmptyParts);
+  return segments.isEmpty() ? QString() : segments.last();
+}
