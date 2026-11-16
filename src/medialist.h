@@ -63,7 +63,7 @@ class MediaList : public QAbstractListModel {
   // The entry's name as the list shows it (a link's title, if known).
   Q_INVOKABLE virtual QString name(int row) const = 0;
   // The first entry for source; -1 if none.
-  virtual int indexOf(const QUrl& source) const = 0;
+  Q_INVOKABLE virtual int indexOf(const QUrl& source) const = 0;
   virtual QList<QUrl> sources() const = 0;
   // Points the entries at from (a file, or anything in that folder) at to,
   // as after a rename; returns how many moved.

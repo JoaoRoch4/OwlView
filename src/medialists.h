@@ -18,12 +18,12 @@
 #include "medialist.h"
 #include "onlinelist.h"
 #include "playlistdata.h"
-// Whole: library() returns it from a QPointer, inline.
+// Whole: library() and positions() return them from a QPointer, inline.
 #include "playlistlibrary.h"
 #include "playqueue.h"
+#include "positionbook.h"
 #include "statefile.h"
 
-class PositionBook;
 class SnapshotQueue;
 
 // The one place that knows every list: the playlists (PlaylistLibrary), the

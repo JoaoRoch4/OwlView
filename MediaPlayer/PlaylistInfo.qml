@@ -62,13 +62,7 @@ SlidingPanel {
     function currentRow(): int {
         if (root.playingHere)
             return root.queue.currentIndex
-        if (root.currentSource.toString() === "")
-            return -1
-        for (let row = 0; row < root.list.count; ++row) {
-            if (root.list.source(row).toString() === root.currentSource.toString())
-                return row
-        }
-        return -1
+        return root.currentSource.toString() === "" ? -1 : root.list.indexOf(root.currentSource)
     }
 
     function isCurrent(row: int, source: url): bool {
@@ -387,7 +381,7 @@ SlidingPanel {
                 }
                 // Nothing laid out while the drawer is closed.
                 active: root.visible
-                width: list.width
+                width: tiles.width
                 rowHeight: root.landscape ? 146 : 200
                 gap: 4
                 feed: !root.landscape
