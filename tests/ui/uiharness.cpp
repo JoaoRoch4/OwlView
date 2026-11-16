@@ -97,4 +97,7 @@ void UiHarness::drag(QQuickItem* item, QPointF by, int steps) {
                       (QPointF(from) + by).toPoint(), 16);
 }
 
-void UiHarness::type(const QString& text) { QTest::keyClicks(&view_, text); }
+void UiHarness::type(const QString& text) {
+  // QTest::keyClicks takes a QWidget only; a window gets one key at a time.
+  for (const QChar c : text) QTest::keyClick(&view_, c.toLatin1());
+}
