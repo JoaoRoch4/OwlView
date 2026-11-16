@@ -128,10 +128,12 @@ qt_add_executable(MediaPlayerApp
 # The generated QML type registrations include the headers by name.
 target_include_directories(MediaPlayerApp PRIVATE src)
 # Parsed once instead of in every source: the Qt, standard and reflect-cpp
-# headers that three or more of the app's sources include, counting the
+# headers that two or more of the app's sources include, counting the
 # project headers they pull in (each file took 70-120 s to compile on the
-# phone). Third-party headers only: a project header here would rebuild every
-# source at each edit.
+# phone; two since 2026-11-16, the user's request for a heavier PCH, which
+# brought in Qt Multimedia's and Qt Quick's). Third-party headers only: a
+# project header here would rebuild every source at each edit. The QML
+# modules have one of their own (cmake/unity.cmake).
 target_precompile_headers(MediaPlayerApp PRIVATE
     <algorithm>
     <atomic>
@@ -146,9 +148,32 @@ target_precompile_headers(MediaPlayerApp PRIVATE
     <string>
     <utility>
     <vector>
+    <array>
+    <bit>
+    <cmath>
+    <ranges>
+    <span>
+    <type_traits>
+    <sys/resource.h>
+    <QtGlobal>
     <QAbstractListModel>
+    <QAnyStringView>
     <QByteArray>
-    <QCollator>
+    <QByteArrayView>
+    <QChar>
+    <QCryptographicHash>
+    <QDate>
+    <QImageIOHandler>
+    <QJSEngine>
+    <QLatin1Char>
+    <QMediaMetaData>
+    <QMetaEnum>
+    <QQuickWindow>
+    <QRandomGenerator>
+    <QStringView>
+    <QTimeZone>
+    <QVideoFrame>
+    <QVideoSink>
     <QCoreApplication>
     <QDateTime>
     <QDir>
@@ -522,3 +547,6 @@ qt_generate_deploy_qml_app_script(
     DEPLOY_USER_QML_MODULES_ON_UNSUPPORTED_PLATFORM
 )
 install(SCRIPT ${deploy_script})
+
+# Unity blocks of the stable sources, and the QML modules' PCH.
+include(cmake/unity.cmake)

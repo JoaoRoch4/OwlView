@@ -40,6 +40,12 @@ class Sources:
         self.source_dir = os.path.realpath(Path.cwd())
         self.src = os.path.join(self.source_dir, "src") + os.sep
         self.database = os.path.join(self.build_dir, "compile_commands.json")
+        # clangd's database, with the unity blocks' members (CMake's lists
+        # only the blocks; cmake/clangd_database.py), so their headers get
+        # their own flags; the members themselves aren't checked.
+        clangd = os.path.join(self.build_dir, "clangd")
+        self.clangd_dir = (clangd if os.path.exists(
+            os.path.join(clangd, "compile_commands.json")) else self.build_dir)
         with open(self.database, encoding="utf-8") as f:
             entries: list[dict[str, str]] = json.load(f)
         self.entries: dict[str, dict[str, str]] = {}
@@ -103,7 +109,7 @@ class Sources:
                 work += [
                     Job("clangd", path,
                         ["clangd", f"--check={path}", "--check-locations=false",
-                         f"--compile-commands-dir={self.build_dir}"],
+                         f"--compile-commands-dir={self.clangd_dir}"],
                         directory, None),
                     # Without clang-analyzer-*: clang-check --analyze below
                     # runs that analyzer, and ignores NOLINT, which hid one
@@ -134,7 +140,7 @@ class Sources:
         if check:
             work += [Job("clangd", path,
                          ["clangd", f"--check={path}", "--check-locations=false",
-                          f"--compile-commands-dir={self.build_dir}"],
+                          f"--compile-commands-dir={self.clangd_dir}"],
                          self.source_dir, None)
                      for path in self.headers]
         return work

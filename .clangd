@@ -1,0 +1,8 @@
+# CMake's compile database plus the unity blocks' members, each with its
+# block's command (cmake/unity.cmake, cmake/clangd_database.py): CMake's own
+# lists only the blocks, and clangd then guessed a member's flags, at times
+# another target's. tests/ is its own CMake project and keeps finding its own.
+If:
+  PathExclude: tests/.*
+CompileFlags:
+  CompilationDatabase: build/clangd
