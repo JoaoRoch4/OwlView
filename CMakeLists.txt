@@ -235,13 +235,11 @@ qt_add_qml_module(MediaPlayerApp
 
 qt_add_ios_ffmpeg_libraries(MediaPlayerApp)
 
-# FFmpeg's https (and Qt's TLS) loads OpenSSL 3 at run time, and Qt for Android
-# doesn't ship it: without it every https URL fails with "I/O error". KDAB's
-# prebuilt libssl_3.so and libcrypto_3.so go into the APK (ANDROID_OPENSSL_ROOT,
-# set by the preset, is a sparse clone of github.com/KDAB/android_openssl).
+# TLS is mbedTLS's, built into FFmpeg (https streams) and libcurl (links'
+# thumbnails); yt-dlp's Python brings its own. Nothing here calls Qt's TLS (the
+# app uses no Qt Network), so KDAB's prebuilt OpenSSL, which only Qt's
+# qopensslbackend loaded, left the APK on 2026-11-14 (4.6 MB).
 if(ANDROID)
-    include(${ANDROID_OPENSSL_ROOT}/android_openssl.cmake)
-    add_android_openssl_libraries(MediaPlayerApp)
     # The in-app file browser (FileBrowser) reads the phone's storage itself,
     # with "All files access" switched on in Settings.
     qt_add_android_permission(MediaPlayerApp

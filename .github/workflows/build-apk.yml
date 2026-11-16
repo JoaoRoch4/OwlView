@@ -6,8 +6,8 @@
 #
 # The same app as the phone's build, through the preset android-ci
 # (CMakePresets.json): Qt 6.12.0 for Android with the desktop Qt as its host,
-# NDK r30 (the phone's), vcpkg at the manifest's baseline (fmt, reflectcpp),
-# KDAB's prebuilt OpenSSL.
+# NDK r30 (the phone's), vcpkg at the manifest's baseline (fmt, reflectcpp;
+# TLS by mbedTLS inside FFmpeg and libcurl).
 name: Build APK
 
 on:
@@ -53,8 +53,6 @@ jobs:
       # vcpkg's built libraries, kept between runs by actions/cache below.
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
-      # KDAB/android_openssl at the phone's commit (~/android_openssl).
-      OPENSSL_COMMIT: 'b71f1470962019bd89534a2919f5925f93bc5779'
 
     steps:
       - uses: actions/checkout@v7
@@ -157,19 +155,6 @@ jobs:
           path: vcpkg-archives
           key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-newest
           restore-keys: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-
-
-      # FFmpeg's https (and Qt's TLS) loads OpenSSL 3 at run time; Qt for
-      # Android doesn't ship it. As on the phone (~/android_openssl).
-      - name: KDAB's OpenSSL for Android
-        run: |
-          dir="$RUNNER_TEMP/android_openssl"
-          git init -q "$dir"
-          git -C "$dir" remote add origin https://github.com/KDAB/android_openssl
-          git -C "$dir" sparse-checkout set ssl_3/arm64-v8a ssl_3/include
-          git -C "$dir" fetch -q --depth 1 --filter=blob:none origin "$OPENSSL_COMMIT"
-          git -C "$dir" checkout -q FETCH_HEAD
-          test -f "$dir/android_openssl.cmake"
-          echo "ANDROID_OPENSSL_ROOT=$dir" >> "$GITHUB_ENV"
 
       # android-ci with the maximum optimization (ThinLTO, -O3, QML compiled
       # to C++): the user's choice for the cloud build, 2026-10-18.
