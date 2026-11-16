@@ -27,12 +27,15 @@ struct Info {
   std::optional<std::string> thumbnail;
   std::optional<std::string> format_id;
   std::optional<std::string> protocol;
+  std::optional<std::string> extractor;
+  // yt-dlp's generic extractor found a media file at the link itself.
+  std::optional<bool> direct;
 };
 
 // The format comes from ytdlp::playerFormat(): one URL, which the player
 // opens.
 constexpr char kPrint[] =
-    "%(.{title,duration,url,thumbnail,format_id,protocol})j";
+    "%(.{title,duration,url,thumbnail,format_id,protocol,extractor,direct})j";
 
 QString translate(const char* text) {
   return QCoreApplication::translate("LinkResolver", text);
@@ -53,6 +56,10 @@ LinkResolver::~LinkResolver() {
   pool_.waitForDone();  // A resolve in progress posts back to this.
 }
 
+bool LinkResolver::needsResolving(const QUrl& url) const {
+  return isPage(url) && kinds_.kindOf(url) != LinkKinds::Kind::kDirect;
+}
+
 bool LinkResolver::isPage(const QUrl& url) {
   const QString scheme = url.scheme();
   return (scheme == QLatin1String("http") ||
@@ -64,7 +71,17 @@ void LinkResolver::resolve(const QUrl& page) {
   cancel();
   const int generation = generation_;
   setStatus(tr("Resolving the link…"));
-  pool_.start([this, page, generation] {
+  // YouTube first without its JS challenge, then with it when that fails
+  // the way the challenge can fix (ytdlpattempts.h); straight with it once
+  // learnt to be needed (LinkKinds). Other sites once.
+  QList<ytdlp::Attempt> attempts = ytdlp::attemptsFor(page);
+  if (kinds_.kindOf(page) == LinkKinds::Kind::kChallenge &&
+      attempts.size() > 1) {
+    attempts.removeIf([](const ytdlp::Attempt& attempt) {
+      return !attempt.solves_challenge;
+    });
+  }
+  pool_.start([this, page, generation, attempts] {
     const auto fail = [this, page, generation](const QString& error) {
       QMetaObject::invokeMethod(
           this,
@@ -87,11 +104,9 @@ void LinkResolver::resolve(const QUrl& page) {
     post(generation, tr("Resolving the link…"));
     QElapsedTimer clock;
     clock.start();
-    // YouTube first without its JS challenge, then with it when that fails
-    // the way the challenge can fix (ytdlpattempts.h); other sites once.
-    const QList<ytdlp::Attempt> attempts = ytdlp::attemptsFor(page);
     ytdlp::Run run;
-    for (qsizetype i = 0; i < attempts.size(); ++i) {
+    qsizetype i = 0;
+    for (; i < attempts.size(); ++i) {
       QStringList options = attempts[i].options;
       options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
               << ytdlp::playerFormat(page, attempts[i])
@@ -130,13 +145,25 @@ void LinkResolver::resolve(const QUrl& page) {
     }
     stream.thumbnail =
         QUrl(QString::fromStdString(info->thumbnail.value_or("")));
+    stream.challenge_solved = attempts[i].solves_challenge;
+    const bool learnt_challenge = i > 0 && attempts[i].solves_challenge;
+    const bool direct = info->direct.value_or(false) &&
+                        info->extractor.value_or("") == "generic";
     qInfo("yt-dlp: resolved in %lld ms: format %s (%s) on %s", clock.elapsed(),
           info->format_id.value_or("?").c_str(),
           info->protocol.value_or("?").c_str(), qPrintable(stream.url.host()));
     QMetaObject::invokeMethod(
         this,
-        [this, stream, generation] {
+        [this, stream, generation, learnt_challenge, direct] {
           if (generation != generation_) return;
+          // What this resolve taught, for the next link of the site.
+          if (learnt_challenge) {
+            kinds_.learnChallenge(stream.page);
+          } else if (direct) {
+            kinds_.learnDirect(stream.page);
+          } else if (!stream.challenge_solved) {
+            kinds_.forget(stream.page);  // YouTube took it without.
+          }
           setStatus(QString());
           emit resolved(stream);
         },

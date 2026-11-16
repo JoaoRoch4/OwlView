@@ -143,6 +143,8 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                   save_timer_.stop();
                   notePosition();
                 }),
+        connect(player_, &QMediaPlayer::errorOccurred, this,
+                &PlayerSession::playbackError),
         connect(player_, &QMediaPlayer::metaDataChanged, this,
                 &PlayerSession::readMetaData),
         connect(player_, &QMediaPlayer::metaDataChanged, this,
@@ -528,13 +530,17 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   auto_full_screen_ = play && chosen;
   heavy_source_.clear();
   setShape(Shape::kUnknown);
-  if (LinkResolver::isPage(source)) {
+  link_ = LinkResolver::isPage(source) ? source : QUrl();
+  link_retried_ = false;
+  stream_without_challenge_ = false;
+  if (resolver_.needsResolving(source)) {
     constexpr qint64 kStreamLifeMs = qint64{60} * 60 * 1000;
     const auto cached = streams_.constFind(keyOf(source));
     if (cached != streams_.cend() &&
         QDateTime::currentMSecsSinceEpoch() - cached->second < kStreamLifeMs) {
       key_ = keyOf(source);
       seek_to_ = positions_.at(key_);
+      stream_without_challenge_ = !cached->first.challenge_solved;
       startMedia(cached->first.url);
       return;
     }
@@ -567,6 +573,33 @@ void PlayerSession::startMedia(const QUrl& url) {
   if (seek_to_ == 0 && play_after_seek_) player_->play();
 }
 
+void PlayerSession::playbackError(QMediaPlayer::Error /*error*/,
+                                  const QString& message) {
+  // Once per load, a link is tried again the slow way, and what was learnt of
+  // its site corrected: one played straight because it was learnt to be a
+  // direct file wasn't one, or YouTube refused a stream got without its JS
+  // challenge.
+  const bool played_straight = !link_.isEmpty() && player_->source() == link_;
+  if (!link_retried_ && keyOf(link_) == key_ &&
+      (played_straight || stream_without_challenge_)) {
+    link_retried_ = true;
+    if (played_straight) {
+      resolver_.kinds().forget(link_);
+    } else {
+      resolver_.kinds().learnChallenge(link_);
+    }
+    qInfo("player: %s on %s; resolving it again", qPrintable(message),
+          qPrintable(link_.host()));
+    streams_.remove(key_);
+    loaded_key_.clear();
+    player_->stop();
+    player_->setSource(QUrl());
+    resolver_.resolve(link_);
+    return;
+  }
+  emit playbackFailed(message);
+}
+
 void PlayerSession::streamResolved(const LinkResolver::Stream& stream) {
   const QString key = keyOf(stream.page);
   streams_.insert(key, {stream, QDateTime::currentMSecsSinceEpoch()});
@@ -575,6 +608,7 @@ void PlayerSession::streamResolved(const LinkResolver::Stream& stream) {
                         stream.thumbnail);
   }
   if (key != key_ || !player_) return;  // The user moved on.
+  stream_without_challenge_ = !stream.challenge_solved;
   startMedia(stream.url);
 }
 

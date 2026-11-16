@@ -354,6 +354,12 @@ ApplicationWindow {
             errorPopup.errorMsg = message
             errorPopup.open()
         }
+        // The player's errors, once PlayerSession has nothing left to try (a
+        // link is resolved again first).
+        onPlaybackFailed: (message) => {
+            errorPopup.errorMsg = message
+            errorPopup.open()
+        }
         onLeaveFullScreen: root.setFullScreen(false)
         // A folder's + in the browser: its spinner turns into ✓ and a toast.
         onFolderAdded: (folder, folderName, count, playlist) => {
@@ -403,10 +409,6 @@ ApplicationWindow {
         audioOutput: AudioOutput {
             id: audio
             volume: playbackControl.volume
-        }
-        onErrorOccurred: {
-            errorPopup.errorMsg = mediaPlayer.errorString
-            errorPopup.open()
         }
     }
 
