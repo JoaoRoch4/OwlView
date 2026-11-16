@@ -33,6 +33,12 @@ QQuickItem* findIn(QQuickItem* item, const QString& name) {
 }  // namespace
 
 UiHarness::UiHarness(QSize window) {
+  // Counted in a member, never on settle()'s stack: with a threaded render
+  // loop (the cloud's) a frameSwapped already queued lands after settle()
+  // returned, and wrote into a dead stack frame ("stack smashing detected").
+  QObject::connect(
+      &view_, &QQuickWindow::frameSwapped, &view_, [this] { ++frames_; },
+      Qt::QueuedConnection);
   view_.setResizeMode(QQuickView::SizeRootObjectToView);
   view_.resize(window);
   view_.show();
@@ -106,17 +112,14 @@ QPoint UiHarness::centerOf(QQuickItem* item) const {
 }
 
 void UiHarness::settle() {
-  // Queued: the render thread swaps, this thread hears it.
-  bool drawn = false;
-  const QMetaObject::Connection connection = QObject::connect(
-      &view_, &QQuickWindow::frameSwapped, &view_, [&drawn] { drawn = true; },
-      Qt::QueuedConnection);
+  // A frame drawn after this call: the render thread swaps, this thread
+  // hears it (the constructor's connection).
+  const int before = frames_;
   view_.update();
   constexpr int kFrameWaitMs = 2000;
-  if (!QTest::qWaitFor([&drawn] { return drawn; }, kFrameWaitMs)) {
+  if (!QTest::qWaitFor([&] { return frames_ != before; }, kFrameWaitMs)) {
     qWarning() << "UiHarness: no frame drawn";
   }
-  QObject::disconnect(connection);
 }
 
 void UiHarness::shot(const QString& what) {

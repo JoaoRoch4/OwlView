@@ -72,6 +72,7 @@ class UiHarness {
   QQuickView view_;
   QList<QObject*> popups_;
   int shots_ = 0;
+  int frames_ = 0;  // Frames swapped so far (settle()).
 };
 
 #endif  // UIHARNESS_H
