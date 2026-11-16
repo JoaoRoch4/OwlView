@@ -130,6 +130,8 @@ qt_add_executable(MediaPlayerApp
     src/linkname.cpp
     src/linkkinds.h
     src/linkkinds.cpp
+    src/appaccess.h
+    src/appaccess.cpp
 )
 # The generated QML type registrations include the headers by name.
 target_include_directories(MediaPlayerApp PRIVATE src)
