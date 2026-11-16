@@ -72,32 +72,48 @@ ApplicationWindow {
         root.setFullScreen(!videoOutput.fullScreen)
     }
 
-    // Shows the controls if hidden, and (re)starts the timer that hides them.
+    // The controls are up or coming up, not hidden nor fading out: a tap in
+    // the middle then plays or pauses (one during the fade in counts too).
+    readonly property bool controlsUp: root.controlsOverVideo
+        ? showControls.running || (seeker.opacity > 0 && !hideControls.running)
+        : seeker.showSeeker.running || (seeker.opacity > 0 && !seeker.hideSeeker.running)
+
+    // Shows the controls if hidden or fading out, and (re)starts the timer
+    // that hides them.
     function pokeControls() {
-        if (!seeker.opacity) {
-            if (root.controlsOverVideo) {
+        if (root.controlsOverVideo) {
+            hideControls.stop()
+            if (seeker.opacity < 1 && !showControls.running)
                 showControls.start()
-            } else {
+        } else {
+            seeker.hideSeeker.stop()
+            if (seeker.opacity < 1 && !seeker.showSeeker.running)
                 seeker.showSeeker.start()
-            }
         }
         timer.restart()
     }
 
-    // Hides the controls now (a picture's tap, a picture shown), unless
-    // something open over the player holds them.
+    // Hides the controls now (a tap or a swipe down, a picture shown), the
+    // way the timer does, unless something open over the player holds them.
     function hideControlsNow() {
         if (root.holdControls)
             return
         timer.stop()
-        showControls.stop()
-        hideControls.start()
+        if (root.controlsOverVideo) {
+            showControls.stop()
+            hideControls.start()
+        } else {
+            seeker.showSeeker.stop()
+            seeker.hideSeeker.start()
+        }
     }
 
-    // A single tap on the video, as in the Image Board Helper: it closes an open
-    // overlay, brings hidden controls back, or else plays or pauses. On a
+    // A single tap on the video, YouTube's way (the user's request of
+    // 2026-11-15; it used to play or pause wherever it fell): it closes an
+    // open overlay, or brings hidden controls back; with them up, a tap in
+    // the middle third plays or pauses and one on a side hides them. On a
     // picture it shows or hides the controls.
-    function tapVideo() {
+    function tapVideo(centre: bool) {
         if (root.overlayOpen) {
             closeOverlays()
             return
@@ -109,8 +125,12 @@ ApplicationWindow {
                 root.pokeControls()
             return
         }
-        if (!seeker.opacity) {
+        if (!root.controlsUp) {
             pokeControls()
+            return
+        }
+        if (!centre) {
+            root.hideControlsNow()
             return
         }
         if (mediaPlayer.playbackState === MediaPlayer.PlayingState) {
@@ -499,7 +519,7 @@ ApplicationWindow {
             controlsBand: videoOutput.fullScreen && seeker.opacity
                           ? playbackControl.height + seeker.height : 0
 
-            onSingleTapped: root.tapVideo()
+            onSingleTapped: (centre) => root.tapVideo(centre)
             // A drag sideways seeks: the video (and the seek bar) follow the
             // finger, a seek at most every 150 ms; the last one where it lifts.
             onScrubbed: (seconds) => {
@@ -544,8 +564,14 @@ ApplicationWindow {
             }
             onSwipedNext: playbackControl.playNextFile()
             onSwipedPrevious: playbackControl.playPreviousFile()
+            // Up brings the controls, down takes them away, neither pausing
+            // (YouTube's way); down with them already gone leaves full
+            // screen, as it used to.
+            onSwipedUp: root.pokeControls()
             onSwipedDown: {
-                if (videoOutput.fullScreen) {
+                if (root.controlsUp) {
+                    root.hideControlsNow()
+                } else if (videoOutput.fullScreen) {
                     root.toggleFullScreen()
                 }
             }
@@ -567,7 +593,8 @@ ApplicationWindow {
             sourceComponent: ComicView {
                 source: session.image
                 imageSize: session.imageSize
-                onTapped: root.tapVideo()
+                // A picture: shown or hidden controls, wherever it falls.
+                onTapped: root.tapVideo(true)
                 onSwipedNext: playbackControl.playNextFile()
                 onSwipedPrevious: playbackControl.playPreviousFile()
             }

@@ -1,9 +1,11 @@
 // The Image Board Helper's video gestures (its installVideoGestures and
 // installModalSwipe, same times and distances): hold for 2x while the finger
-// stays down; a tap shows the controls or plays/pauses once no second tap
-// follows; a double tap on the left or right third jumps seekStep seconds, in
-// the centre it toggles full screen; a quick swipe sideways plays the next or
-// previous file, and down leaves full screen. A slower drag sideways seeks
+// stays down; a tap (once no second tap follows) is passed on with whether it
+// was in the centre third, for Main.qml to show the controls or play/pause;
+// a double tap on the left or right third jumps seekStep seconds, in the
+// centre it toggles full screen; a quick swipe sideways plays the next or
+// previous file, up and down are passed on (the controls, YouTube's way,
+// the user's request of 2026-11-15). A slower drag sideways seeks
 // (the user's request, 2026-10-17): scrubSecondsPerWidth for the video's whole
 // width. Zoomed in by a pinch (PinchZoom, 2026-10-18), a drag moves the
 // picture instead (panned) and a double tap anywhere zooms back out. Main.qml
@@ -25,11 +27,13 @@ Item {
     // Zoomed in (PinchZoom): drags move the picture, not the video along.
     property bool zoomed: false
 
-    signal singleTapped()
+    // centre: the tap was in the middle third.
+    signal singleTapped(bool centre)
     signal centreDoubleTapped()
     signal seekRequested(int seconds)
     signal swipedNext()
     signal swipedPrevious()
+    signal swipedUp()
     signal swipedDown()
     // A still finger on a paused video (or a picture): Main.qml opens its menu.
     signal heldWhilePaused(real x, real y)
@@ -90,7 +94,7 @@ Item {
     Timer {
         id: tapTimer
         interval: 300
-        onTriggered: root.singleTapped()
+        onTriggered: root.singleTapped(press.firstTapSide === 0)
     }
 
     Timer {
@@ -190,6 +194,8 @@ Item {
                         dx < 0 ? root.swipedNext() : root.swipedPrevious()
                     } else if (dy > 90 && dy > Math.abs(dx) * 1.5) {
                         root.swipedDown()
+                    } else if (dy < -90 && -dy > Math.abs(dx) * 1.5) {
+                        root.swipedUp()
                     }
                 }
                 return
