@@ -46,6 +46,7 @@ add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 add_qt_test(threadpriority ${APP_SRC}/threadpriority.h)
 add_qt_test(enumor ${APP_SRC}/enumor.h)
 add_qt_test(timetext ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp)
+add_qt_test(ytdlpattempts ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cpp)
 add_qt_test(homestream ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h
     ${APP_SRC}/homestream.cpp ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(masonrylayout ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cpp
