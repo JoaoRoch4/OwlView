@@ -1,10 +1,14 @@
 # clang-tidy on src/ (.clang-tidy) in the cloud, apart from the APK's build
 # (build-apk.yml), which held ./buildApk.py --cloud ~10 min for it (the
-# user's request of 2026-11-15). It needs no build: a configure (the compile
-# database and vcpkg's headers, from build-apk.yml's binary cache) and the
-# moc files the sources include (#include "moc_<name>.cpp"), which CMake's
-# global autogen target makes. Like before, a finding doesn't fail the run:
-# the log ends with a count of the findings per check.
+# user's request of 2026-11-15). Only by hand since 2026-11-16 (the user's
+# request; on every push it took ~19 paid minutes, its 39 findings the same
+# each time): gh workflow run tidy.yml. It checks everything, the unity
+# blocks' stable sources too (MEDIAPLAYER_UNITY off: each source in the
+# compile database). It needs no build: a configure (the compile database and
+# vcpkg's headers, from build-apk.yml's binary cache) and the moc files the
+# sources include (#include "moc_<name>.cpp"), which CMake's global autogen
+# target makes. A finding doesn't fail the run: the log ends with a count of
+# the findings per check.
 name: clang-tidy
 
 on:
@@ -14,20 +18,8 @@ on:
         description: 'Also apply the mechanical clang-tidy fixes and upload them as a patch'
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths:
-      - 'src/**'
-      - 'CMakeLists.txt'
-      - 'CMakePresets.json'
-      - 'vcpkg.json'
-      - 'vcpkg-configuration.json'
-      - '.clang-tidy'
-      - 'cmake/tidy.py'
-      - '.github/vcpkg-commit'
-      - '.github/workflows/tidy.yml'
 
-# A newer push makes an older check of the same branch pointless.
+# A newer run makes an older check of the same branch pointless.
 concurrency:
   group: tidy-${{ github.ref }}
   cancel-in-progress: true
@@ -100,7 +92,8 @@ jobs:
       # files (CMake's global autogen target), not the build.
       - name: Configure (preset android-ci-max) and moc
         run: |
-          cmake --preset android-ci-max -DCMAKE_GLOBAL_AUTOGEN_TARGET=ON
+          cmake --preset android-ci-max -DCMAKE_GLOBAL_AUTOGEN_TARGET=ON \
+            -DMEDIAPLAYER_UNITY=OFF
           cmake --build build-ci --target autogen
 
       # From PyPI at the version nearest the phone's (Termux's 21.1.8),

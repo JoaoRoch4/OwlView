@@ -11,9 +11,9 @@
 #
 # Before editing a source, take it out of its block: an edit to a member
 # recompiles its whole block. A member is not in compile_commands.json (CMake
-# lists the block's unity_*.cxx instead), so the checks (buildApk.py -C,
-# tidy.yml, the tidy target) skip it: the user's call, stable files need no
-# clang-tidy. clangd still knows its flags, from <build>/clangd/ (below).
+# lists the block's unity_*.cxx instead), so the checks (buildApk.py -C, the
+# tidy target) skip it: the user's call, stable files need no clang-tidy;
+# tidy.yml, run by hand, turns the blocks off and checks everything. clangd still knows its flags, from <build>/clangd/ (below).
 # Keep a source out while it changes; put it back once it settles.
 #
 # Every block was compiled with -fsyntax-only on the phone on 2026-11-16 (no
