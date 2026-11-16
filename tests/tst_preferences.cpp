@@ -27,17 +27,20 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.holdSeconds(), 0.6);
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
     QCOMPARE(prefs.language(), QStringLiteral("en"));
-    QCOMPARE(prefs.holdPreview(), Preferences::Slides);
+    // A hold plays the video, as the Image Board Helper's (2026-11-16),
+    // muted.
+    QCOMPARE(prefs.holdPreview(), Preferences::Play);
+    QVERIFY(!prefs.previewSound());
     QCOMPARE(prefs.controlsStyle(), Preferences::Bar);
   }
 
   // The user's choice: Play only while the main video doesn't play.
   void previewPlaysOnlyWithPlayAndTheMainPaused() {
     Preferences prefs;
-    QVERIFY(!prefs.previewPlays(false));
-    prefs.setHoldPreview(Preferences::Play);
     QVERIFY(prefs.previewPlays(false));
     QVERIFY(!prefs.previewPlays(true));
+    prefs.setHoldPreview(Preferences::Slides);
+    QVERIFY(!prefs.previewPlays(false));
   }
 
   void holdSecondsRejectsOtherValues() {
@@ -63,7 +66,8 @@ class TestPreferences : public QObject {
       prefs.setOfferReduce(false);
       prefs.setReduceDestination(Preferences::OwnFolder);
       prefs.setLanguage(QStringLiteral("pt_BR"));
-      prefs.setHoldPreview(Preferences::Play);
+      prefs.setHoldPreview(Preferences::Slides);
+      prefs.setPreviewSound(true);
       prefs.setControlsStyle(Preferences::Floating);
     }
     const Preferences prefs;
@@ -73,7 +77,8 @@ class TestPreferences : public QObject {
     QVERIFY(!prefs.offerReduce());
     QCOMPARE(prefs.reduceDestination(), Preferences::OwnFolder);
     QCOMPARE(prefs.language(), QStringLiteral("pt_BR"));
-    QCOMPARE(prefs.holdPreview(), Preferences::Play);
+    QCOMPARE(prefs.holdPreview(), Preferences::Slides);
+    QVERIFY(prefs.previewSound());
     QCOMPARE(prefs.controlsStyle(), Preferences::Floating);
     // Kept as plain values, not serialized QVariants.
     QSettings settings;

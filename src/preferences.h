@@ -42,6 +42,10 @@ class Preferences : public QObject {
   // the video itself, muted, decoded and drawn on the GPU (2026-10-24).
   Q_PROPERTY(HoldPreview holdPreview READ holdPreview WRITE setHoldPreview
                  NOTIFY holdPreviewChanged FINAL)
+  // A held picture's video plays with its sound (the Image Board Helper's
+  // previewSound, the user's request of 2026-11-16); muted otherwise.
+  Q_PROPERTY(bool previewSound READ previewSound WRITE setPreviewSound NOTIFY
+                 previewSoundChanged FINAL)
   // The playback controls over the video: the full-width bar, or a floating
   // rounded panel off the edges, Haruna's (the user's request of
   // 2026-11-16).
@@ -97,6 +101,8 @@ class Preferences : public QObject {
   void setReduceDestination(ReduceDestination destination);
   HoldPreview holdPreview() const { return hold_preview_; }
   void setHoldPreview(HoldPreview preview);
+  bool previewSound() const { return true; }
+  void setPreviewSound(bool /*sound*/) {}
   ControlsStyle controlsStyle() const { return controls_style_; }
   void setControlsStyle(ControlsStyle style);
   // Whether a held picture plays its video: Play picked, and the main video
@@ -118,6 +124,7 @@ class Preferences : public QObject {
   void offerReduceChanged();
   void reduceDestinationChanged();
   void holdPreviewChanged();
+  void previewSoundChanged();
   void controlsStyleChanged();
   void languageChanged();
 
