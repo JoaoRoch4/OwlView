@@ -53,7 +53,7 @@ As cinco situações mais prováveis de dar problema, que nenhum teste óbvio co
 
 ---
 
-## Tarefa 0: worktree
+### Task 0: worktree
 
 **Arquivos:** nenhum.
 
@@ -81,7 +81,7 @@ Todas as tarefas seguintes trabalham dentro desse worktree.
 
 ## Fase 1: as peças neutras (nada muda para o usuário)
 
-### Tarefa 1: `mediaentry` — o que descreve uma mídia, fora do `PlaylistModel`
+### Task 1: `mediaentry` — o que descreve uma mídia, fora do `PlaylistModel`
 
 **Arquivos:**
 - Criar: `src/mediaentry.h`, `src/mediaentry.cpp`
@@ -129,7 +129,7 @@ void aLinkWearsMp4AndAudioIsNoMovie() {
 
 - [ ] **Passo 4: commit.** `git add src/mediaentry.* src/<os tocados> tests/tst_mediaentry.cpp tests/CMakeLists.txt CMakeLists.txt`, mensagem `mediaentry: what describes a medium, out of PlaylistModel`.
 
-### Tarefa 2: as interfaces `MediaList` e `PlayQueue`, e o `PlaylistModel` implementando-as
+### Task 2: as interfaces `MediaList` e `PlayQueue`, e o `PlaylistModel` implementando-as
 
 **Arquivos:**
 - Criar: `src/medialist.h/.cpp`, `src/playqueue.h/.cpp`
@@ -195,7 +195,7 @@ void aPlaylistIsAPlayQueue() {
 
 ## Fase 2: o Histórico, o Online e a fila
 
-### Tarefa 3: `HistoryList`
+### Task 3: `HistoryList`
 
 **Arquivos:**
 - Criar: `src/seendata.h` (os dados das duas listas automáticas), `src/historylist.h/.cpp`
@@ -279,7 +279,7 @@ void clearEmptiesIt() { HistoryList h; h.record(media("a.mp4"), {}); h.clear(); 
 
 - [ ] **Passo 4: commit.** Mensagem `History: what played, newest first, in history.json`.
 
-### Tarefa 4: `OnlineList`
+### Task 4: `OnlineList`
 
 **Arquivos:**
 - Criar: `src/onlinelist.h/.cpp`
@@ -320,7 +320,7 @@ void describeNamesALink() {
 
 - [ ] **Passo 2: implemente.** **Passo 3: rode os testes na nuvem**; esperado verde. **Passo 4: commit**, com a mensagem `Online: the links watched, kept for good in online.json`.
 
-### Tarefa 5: `SnapshotQueue`
+### Task 5: `SnapshotQueue`
 
 **Arquivos:**
 - Criar: `src/snapshotqueue.h/.cpp`
@@ -393,7 +393,7 @@ O teste compila também `historylist.*` e `seendata.h`.
 
 - [ ] **Passo 2: implemente.** **Passo 3: rode os testes na nuvem**; esperado verde. **Passo 4: commit**, com a mensagem `SnapshotQueue: a frozen list to play, saved in queue.json`.
 
-### Tarefa 6: a semeadura (migração) — `seedlists`
+### Task 6: a semeadura (migração) — `seedlists`
 
 **Arquivos:**
 - Criar: `src/seedlists.h/.cpp` (funções puras)
@@ -433,7 +433,7 @@ void keepsALinksTitle() {
 
 - [ ] **Passo 2: implemente.** **Passo 3: rode os testes na nuvem**; esperado verde. **Passo 4: commit**, com a mensagem `seedlists: today's tabs become History and Online, once`.
 
-### Tarefa 7: `MediaLists`, o objeto de composição
+### Task 7: `MediaLists`, o objeto de composição
 
 **Arquivos:**
 - Criar: `src/medialists.h/.cpp`
@@ -516,7 +516,7 @@ Fontes do teste: `${LIBRARY_SOURCES}` mais `positionbook`, `historylist`, `onlin
 
 - [ ] **Passo 4: commit.** Mensagem `MediaLists: the one place that knows every list`.
 
-### Tarefa 8: o `PlayerSession` toca filas e avisa o que tocou; a gaveta mostra o Histórico e o Online
+### Task 8: o `PlayerSession` toca filas e avisa o que tocou; a gaveta mostra o Histórico e o Online
 
 **Arquivos:**
 - Modificar:
@@ -582,7 +582,7 @@ Fontes do teste: `${LIBRARY_SOURCES}` mais `positionbook`, `historylist`, `onlin
 
 ## Fase 3: playlists de verdade
 
-### Tarefa 9: ids estáveis, fechar sem apagar, nenhuma playlist obrigatória
+### Task 9: ids estáveis, fechar sem apagar, nenhuma playlist obrigatória
 
 **Arquivos:**
 - Modificar: `src/playlistdata.h`, `src/playlistlibrary.h/.cpp`, `src/medialists.cpp` (o `shownTab` e o `queue.json` passam a usar ids), `MediaPlayer/PlaylistTabs.qml` (só as abertas), `MediaPlayer/HomePlaylists.qml` e `MediaPlayer/HomeScreen.qml`.
@@ -638,7 +638,7 @@ O `flushForTesting()` é novo e chama `state_.flushAndWait()`. Os testes de `tst
 
 - [ ] **Passo 4: commit.** Mensagem `Playlists: stable ids, closing keeps them, none required`.
 
-### Tarefa 10: o 📂 das playlists salvas na gaveta
+### Task 10: o 📂 das playlists salvas na gaveta
 
 **Arquivos:**
 - Criar: `MediaPlayer/SavedPlaylists.qml`, um `Popup` no estilo do `SmoothMenu`/`ConfirmDialog` do projeto. Ele lista as linhas com `open == false` (filtro `SavedPlaylists`, a mesma classe `OpenPlaylists` com `Q_PROPERTY(bool open …)` invertida), cada uma com reabrir (toque) e apagar.
@@ -648,7 +648,7 @@ O `flushForTesting()` é novo e chama `state_.flushAndWait()`. Os testes de `tst
 - [ ] **Passo 1: escreva o teste**: `OpenPlaylists f; f.setLibrary(&l); f.setOpen(false);` → com duas playlists e uma fechada, `rowCount() == 1` e `libraryRow` aponta a fechada.
 - [ ] **Passo 2: implemente.** **Passo 3: rode os testes e o lint na nuvem.** **Passo 4: commit**, com a mensagem `Drawer: the saved playlists, reopened from 📂`.
 
-### Tarefa 11: `PlaylistAdder` e a janela "Add to…"
+### Task 11: `PlaylistAdder` e a janela "Add to…"
 
 **Arquivos:**
 - Criar: `src/playlistadder.h/.cpp` e `MediaPlayer/AddToPlaylist.qml`
@@ -736,7 +736,7 @@ Fontes: `${LIBRARY_SOURCES}` mais `foldermedia` e `filebrowser`. Se o `filebrows
 
 ## Fase 4: `.m3u8` e o título do Image Board Helper
 
-### Tarefa 12: `m3u` — escrever e ler
+### Task 12: `m3u` — escrever e ler
 
 **Arquivos:**
 - Criar: `src/m3ufile.h/.cpp` (sem Qt Quick)
@@ -792,7 +792,7 @@ void relativeUnderContentIsDropped() {
 
 - [ ] **Passo 2: implemente.** **Passo 3: rode os testes na nuvem.** **Passo 4: commit**, com a mensagem `m3u: playlists written and read as .m3u8`.
 
-### Tarefa 13: exportar e importar
+### Task 13: exportar e importar
 
 **Arquivos:**
 - Criar:
@@ -835,7 +835,7 @@ void relativeUnderContentIsDropped() {
   - Importar esse arquivo cria "Filmes" com os mesmos itens.
   - Importar um `.m3u8` de stream mostra a mensagem.
 
-### Tarefa 14: o título que o Image Board Helper manda
+### Task 14: o título que o Image Board Helper manda
 
 **Arquivos:**
 - Modificar:
@@ -850,7 +850,7 @@ void relativeUnderContentIsDropped() {
 
 ---
 
-## Tarefa 15: documentação e fechamento
+### Task 15: documentação e fechamento
 
 **Arquivos:**
 - Modificar:
