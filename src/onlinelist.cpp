@@ -159,28 +159,25 @@ void OnlineList::remove(int row) {
 
 void OnlineList::record(const QUrl& source, const QString& title) {
   if (!media::isLink(source)) return;
-  QString kept = title;
-  qint64 duration_ms = -1;
-  double aspect = 0;
   if (const int was = indexOf(source); was >= 0) {
-    const media::Entry& old = entries_.at(was);
-    if (kept.isEmpty()) kept = old.title;
-    duration_ms = old.duration_ms;
-    aspect = old.aspect;
-    if (was == 0) {
-      // Already on top: only newer.
-      seen_at_[0] = now_();
-      if (kept != old.title) {
-        entries_[0].title = kept;
-        emit dataChanged(index(0), index(0), {kNameRole});
-      }
-      changed();
-      return;
+    if (was > 0) {
+      // Moved, not removed and inserted: a removal would make MediaLists
+      // forget its saved position.
+      beginMoveRows(QModelIndex(), was, was, QModelIndex(), 0);
+      entries_.move(was, 0);
+      seen_at_.move(was, 0);
+      endMoveRows();
     }
-    remove(was);
+    seen_at_[0] = now_();
+    if (!title.isEmpty() && title != entries_.at(0).title) {
+      entries_[0].title = title;
+      emit dataChanged(index(0), index(0), {kNameRole});
+    }
+    changed();
+    return;
   }
   beginInsertRows(QModelIndex(), 0, 0);
-  entries_.prepend(media::entryFor(source, duration_ms, kept, aspect));
+  entries_.prepend(media::entryFor(source, -1, title));
   seen_at_.prepend(now_());
   endInsertRows();
   emit countChanged();
