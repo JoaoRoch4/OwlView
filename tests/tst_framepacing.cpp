@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QList>
+#include <QTest>
+#include <limits>
+
+#include "framepacing.h"
+
+namespace {
+
+// Displays' modes as Android lists them (the app reads the phone's own).
+const QList<double> kNinety{60, 90};
+const QList<double> kOneTwenty{60, 90, 120};
+
+}  // namespace
+
+class TestFramePacing : public QObject {
+  Q_OBJECT
+
+ private slots:
+  // The work a frame may take: one refresh of the screen; 60 Hz's while the
+  // screen says nothing.
+  void aFramesBudgetIsOneRefresh() {
+    QCOMPARE(framepacing::frameBudgetNs(90), qint64{11'111'111});
+    QCOMPARE(framepacing::frameBudgetNs(60), qint64{16'666'666});
+    QCOMPARE(framepacing::frameBudgetNs(0), qint64{16'666'666});
+    QCOMPARE(framepacing::frameBudgetNs(-1), qint64{16'666'666});
+  }
+
+  // The highest rate that is a whole multiple of the video's: every frame
+  // shows for the same number of refreshes.
+  void theHighestWholeMultiple() {
+    QCOMPARE(framepacing::refreshRateFor(30, kNinety), 90.0);
+    QCOMPARE(framepacing::refreshRateFor(29.97, kNinety), 90.0);
+    QCOMPARE(framepacing::refreshRateFor(60, kNinety), 60.0);
+    QCOMPARE(framepacing::refreshRateFor(59.94, kNinety), 60.0);
+    QCOMPARE(framepacing::refreshRateFor(30, kOneTwenty), 120.0);
+    QCOMPARE(framepacing::refreshRateFor(23.976, kOneTwenty), 120.0);
+    // None fits: no preference.
+    QCOMPARE(framepacing::refreshRateFor(24, kNinety), 0.0);
+    QCOMPARE(framepacing::refreshRateFor(25, kNinety), 0.0);
+  }
+
+  // No real rate (unknown, a broken file's timebase) or no modes known.
+  void nothingToMatch() {
+    QCOMPARE(framepacing::refreshRateFor(0, kNinety), 0.0);
+    QCOMPARE(framepacing::refreshRateFor(-5, kNinety), 0.0);
+    QCOMPARE(framepacing::refreshRateFor(1000, kNinety), 0.0);
+    QCOMPARE(framepacing::refreshRateFor(
+                 std::numeric_limits<double>::quiet_NaN(), kNinety),
+             0.0);
+    QCOMPARE(framepacing::refreshRateFor(30, {}), 0.0);
+  }
+
+  // The user's rules: the interface at the phone's own rate (0, Android's
+  // choice); the video alone on screen, or a thumbnail's preview, at its.
+  void theScreensRate() {
+    // A 60 fps video, alone: 60 Hz; the interface over it: the phone's.
+    QCOMPARE(framepacing::screenRateFor(60, true, 0, kNinety), 60.0);
+    QCOMPARE(framepacing::screenRateFor(60, false, 0, kNinety), 0.0);
+    // A preview plays at its rate, the interface around it or not.
+    QCOMPARE(framepacing::screenRateFor(0, false, 60, kNinety), 60.0);
+    QCOMPARE(framepacing::screenRateFor(30, true, 60, kNinety), 60.0);
+    // Nothing plays.
+    QCOMPARE(framepacing::screenRateFor(0, false, 0, kNinety), 0.0);
+    QCOMPARE(framepacing::screenRateFor(0, true, 0, kNinety), 0.0);
+  }
+};
+
+QTEST_GUILESS_MAIN(TestFramePacing)
+#include "tst_framepacing.moc"
