@@ -2,8 +2,6 @@
 
 #include "medianotification.h"
 
-#include <QSettings>
-
 #include "notifications.h"
 
 #ifdef Q_OS_ANDROID
@@ -134,18 +132,9 @@ void MediaNotification::hide() {
 void MediaNotification::askOnce() {
   if (asked_) return;
   asked_ = true;
-  // Android 13+: the notification shows only with this granted.
+  // Android 13+: the notification shows only with this granted. Battery
+  // optimization is asked at start now (PlayerActivity, AppAccess).
   askForNotifications();
-#ifdef Q_OS_ANDROID
-  // Once ever: Android's own dialog, which the user may refuse; Settings
-  // has the switch afterwards.
-  QSettings settings;
-  if (settings.value("playback/backgroundAsked", false).toBool()) return;
-  settings.setValue("playback/backgroundAsked", true);
-  QJniObject::callStaticMethod<void>(kService, "askBackground",
-                                     "(Landroid/app/Activity;)V",
-                                     context().object());
-#endif
 }
 
 #include "moc_medianotification.cpp"  // IWYU pragma: keep

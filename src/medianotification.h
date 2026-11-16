@@ -13,9 +13,8 @@
 // running and give the notification, the lock screen and a headset previous,
 // play/pause, next and a seek bar. PlayerSession tells it what plays (show)
 // and when nothing is loaded (hide); the controls come back as signals, on
-// the GUI thread. The first play of a run also asks Android to leave the app
-// out of battery optimization (askBackground), once ever. Elsewhere it does
-// nothing.
+// the GUI thread. The first play of a run asks for the notifications'
+// permission. Elsewhere it does nothing.
 class MediaNotification : public QObject {
   Q_OBJECT
 

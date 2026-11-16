@@ -30,7 +30,10 @@ struct AccessItem {
 
 // The Android accesses the app asks for (the user's requests of 2026-11-16),
 // for the settings panel's Permissions section: the gallery's permissions
-// and Shizuku's, asked in the app; "All files access", media management,
+// and Shizuku's, asked in the app; battery optimization off (Android's own
+// question) and background activity not restricted (the app's page in
+// Android's Settings), both also asked at every start while off
+// (PlayerActivity); "All files access", media management,
 // modifying system settings, usage access, drawing over other apps,
 // picture-in-picture and Wi-Fi control, which Android only grants on its own
 // Settings screens, opened by request(). Their state is read again whenever

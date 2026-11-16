@@ -24,6 +24,14 @@ constexpr Access kAccesses[] = {
     {"media", QT_TRANSLATE_NOOP("AppAccess", "Videos, music and pictures"),
      QT_TRANSLATE_NOOP("AppAccess",
                        "To show and play the phone's media. Asked at start.")},
+    {"battery", QT_TRANSLATE_NOOP("AppAccess", "Battery optimization off"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "So Android doesn't stop playback, downloads and "
+                       "conversions in the background. Asked at start.")},
+    {"background", QT_TRANSLATE_NOOP("AppAccess", "Background activity"),
+     QT_TRANSLATE_NOOP("AppAccess",
+                       "Not restricted in the app's battery settings, for "
+                       "the same. Asked at start.")},
     {"allFiles", QT_TRANSLATE_NOOP("AppAccess", "All files"),
      QT_TRANSLATE_NOOP("AppAccess",
                        "To rename, hide, paste and delete other apps' files. "

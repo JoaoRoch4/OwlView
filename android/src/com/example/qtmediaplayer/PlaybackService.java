@@ -2,7 +2,6 @@
 
 package com.example.qtmediaplayer;
 
-import android.app.Activity;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -14,13 +13,11 @@ import android.content.pm.ServiceInfo;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
-import android.net.Uri;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
-import android.provider.Settings;
 
 // Playback in the background with its controls (the user's request,
 // 2026-10-25: music was cut once the app left the screen, Android freezing
@@ -108,24 +105,6 @@ public class PlaybackService extends Service {
         context.stopService(new Intent(context, PlaybackService.class));
         context.getSystemService(NotificationManager.class)
                .cancel(NOTIFICATION);
-    }
-
-    // Asks Android to leave the app out of battery optimization (ColorOS
-    // kills optimized apps in the background), once it is not already.
-    public static void askBackground(Activity activity) {
-        PowerManager power = activity.getSystemService(PowerManager.class);
-        if (power.isIgnoringBatteryOptimizations(activity.getPackageName())) {
-            return;
-        }
-        activity.runOnUiThread(() -> {
-            try {
-                activity.startActivity(new Intent(
-                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                        Uri.parse("package:" + activity.getPackageName())));
-            } catch (RuntimeException e) {
-                // No such screen on this phone: left as it is.
-            }
-        });
     }
 
     private static MediaSession session(Context context) {

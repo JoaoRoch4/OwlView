@@ -4,12 +4,14 @@ package com.example.qtmediaplayer;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Environment;
+import android.os.PowerManager;
 import android.os.Process;
 import android.provider.MediaStore;
 import android.provider.Settings;
@@ -31,6 +33,12 @@ public final class AppAccess {
                 return Environment.isExternalStorageManager()
                     || context.checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO)
                            == PackageManager.PERMISSION_GRANTED;
+            case "battery":
+                return context.getSystemService(PowerManager.class)
+                    .isIgnoringBatteryOptimizations(context.getPackageName());
+            case "background":
+                return !context.getSystemService(ActivityManager.class)
+                    .isBackgroundRestricted();
             case "allFiles":
                 return Environment.isExternalStorageManager();
             case "manageMedia":
@@ -65,6 +73,17 @@ public final class AppAccess {
                 if (!PlayerActivity.askMediaAccess(activity)) {
                     openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
                 }
+                break;
+            case "battery":
+                // Android's question; once granted, the app's page, where it
+                // can be switched back.
+                openForApp(activity, granted(activity, "battery")
+                    ? Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+                    : Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                break;
+            case "background":
+                // No screen of its own: the app's page, its battery usage.
+                openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
                 break;
             case "allFiles":
                 openForApp(activity, Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION);

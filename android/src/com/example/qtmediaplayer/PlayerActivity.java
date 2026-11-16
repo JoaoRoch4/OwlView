@@ -70,15 +70,15 @@ public class PlayerActivity extends QtActivity {
         }
         super.onCreate(savedInstanceState);
         publishShareTargets();
-        if (!askMediaAccess(this)) askShizuku();
+        if (!askMediaAccess(this)) askNext();
     }
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions,
                                            int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        // One question at a time: Shizuku's after the gallery's.
-        if (requestCode == REQUEST_MEDIA) askShizuku();
+        // One question at a time: the others after the gallery's.
+        if (requestCode == REQUEST_MEDIA) askNext();
     }
 
     // Whether the app may read the phone's videos, music and pictures: the
@@ -96,6 +96,27 @@ public class PlayerActivity extends QtActivity {
         if (hasMediaAccess(activity)) return false;
         activity.requestPermissions(MEDIA_PERMISSIONS, REQUEST_MEDIA);
         return true;
+    }
+
+    // What is asked after the gallery's permissions: Shizuku's, and the
+    // background.
+    private void askNext() {
+        askShizuku();
+        askBackground();
+    }
+
+    // Battery optimization, then the background restriction: ColorOS stops
+    // an optimized or restricted app in the background (playback, downloads,
+    // conversions). Asked at every start while either is on (the user's
+    // request of 2026-11-16), one per start; Settings' Permissions section
+    // has both. Until then the battery was asked once ever, at the first
+    // play (MediaNotification).
+    private void askBackground() {
+        if (!AppAccess.granted(this, "battery")) {
+            AppAccess.request(this, "battery");
+        } else if (!AppAccess.granted(this, "background")) {
+            AppAccess.request(this, "background");
+        }
     }
 
     // Shizuku's permission, asked once its service answers (it may not run,
