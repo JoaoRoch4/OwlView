@@ -51,6 +51,11 @@ add_qt_test(ytdlpattempts ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cp
     ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(linkname ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp)
+add_qt_test(linkkinds ${APP_SRC}/linkkinds.h ${APP_SRC}/linkkinds.cpp
+    ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
+    ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
+    ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
+    ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cpp)
 add_qt_test(homestream ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h
     ${APP_SRC}/homestream.cpp ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(masonrylayout ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cpp
