@@ -66,6 +66,23 @@ QJniObject callThrowing(const QJniObject& object, const char* name,
   return result;
 }
 
+// The calling thread's context class loader set to the app's. A thread Qt
+// attached to the JVM from C++ has none (null), and the library's updater
+// loads classes through it: commons-io's Java7Support failed in its static
+// initializer (NullPointerException in ClassLoader.loadClass, an
+// ExceptionInInitializerError), so yt-dlp never updated past the 2025.11.12
+// it ships, and YouTube refused that one (403; found 2026-11-16 by
+// jni::takeException's causes). Called before anything touches commons-io:
+// a class whose initializer failed stays broken for the whole run.
+void useAppClassLoader() {
+  const QJniObject loader =
+      context().callObjectMethod("getClassLoader", "()Ljava/lang/ClassLoader;");
+  QJniObject::callStaticObjectMethod("java/lang/Thread", "currentThread",
+                                     "()Ljava/lang/Thread;")
+      .callMethod<void>("setContextClassLoader", "(Ljava/lang/ClassLoader;)V",
+                        loader.object());
+}
+
 // Extracts Python, yt-dlp and FFmpeg the first time (seconds); the error, if
 // any.
 QString init() {
@@ -150,6 +167,7 @@ QString prepare(const StatusHandler& status) {
   QElapsedTimer clock;
   clock.start();
   status(translate("Preparing yt-dlp (the first time takes a while)…"));
+  useAppClassLoader();
   QString error = init();
   if (!error.isEmpty()) return error;
   qInfo("yt-dlp: prepared in %lld ms", clock.restart());
@@ -157,10 +175,12 @@ QString prepare(const StatusHandler& status) {
   // a day, whatever its result: the date used to be kept only when the
   // update worked, so one that failed (no network, GitHub's rate limit) was
   // tried again before every link and download of each new run.
+  // The key's "2": every try before useAppClassLoader() failed, so a run
+  // with it tries again at once instead of the day after.
   QSettings settings;
-  if (settings.value("linkresolver/updateTried").toDate() !=
+  if (settings.value("linkresolver/updateTried2").toDate() !=
       QDate::currentDate()) {
-    settings.setValue("linkresolver/updateTried", QDate::currentDate());
+    settings.setValue("linkresolver/updateTried2", QDate::currentDate());
     settings.sync();
     status(translate("Updating yt-dlp…"));
     const QString update_error = update();
