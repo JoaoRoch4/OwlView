@@ -96,10 +96,8 @@ QString shownPath(const QString& path) {
 
 #ifdef Q_OS_ANDROID
 
-// android.content.Intent.FLAG_ACTIVITY_NEW_TASK and
-// FLAG_GRANT_READ_URI_PERMISSION.
+// android.content.Intent.FLAG_ACTIVITY_NEW_TASK.
 constexpr jint kNewTask = 0x10000000;
-constexpr jint kGrantRead = 0x1;
 
 QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
@@ -774,8 +772,11 @@ void FileActions::openInFiles(const QUrl& url) {
       document.object(),
       javaString(QStringLiteral("vnd.android.document/directory"))
           .object<jstring>());
-  intent.callObjectMethod("addFlags", "(I)Landroid/content/Intent;",
-                          kNewTask | kGrantRead);
+  // No read grant: the URI is the storage provider's, not the app's, and
+  // Android refuses to grant what the app doesn't hold (SecurityException,
+  // "UID … does not have permission to content://…primary%3ADownload", the
+  // user's print of 2026-11-16). The Files app opens it by itself.
+  intent.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", kNewTask);
   QString error;
   jni::call(context(), "startActivity", "(Landroid/content/Intent;)V", error,
             intent.object());
