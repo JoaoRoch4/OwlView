@@ -28,6 +28,11 @@ class TestMediaEntry : public QObject {
     // Without one, the whole URL, as before.
     QCOMPARE(media::nameOf(QUrl(QStringLiteral("https://x.test/"))),
              QStringLiteral("https://x.test/"));
+    // A page's last segment names no file: YouTube's link showed as
+    // "watch" (2026-11-16).
+    QCOMPARE(media::nameOf(QUrl(QStringLiteral(
+                 "https://music.youtube.com/watch?v=WLX5wJ-Vxx0"))),
+             QStringLiteral("https://music.youtube.com/watch?v=WLX5wJ-Vxx0"));
     QCOMPARE(media::nameOf(QUrl::fromLocalFile("/m/a b.mp4")),
              QStringLiteral("a b.mp4"));
   }
