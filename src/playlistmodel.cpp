@@ -478,4 +478,6 @@ void PlaylistModel::save() {
   emit changed();
 }
 
+bool PlaylistModel::holds(const QUrl& /*path*/) const { return true; }
+
 #include "moc_playlistmodel.cpp"  // IWYU pragma: keep

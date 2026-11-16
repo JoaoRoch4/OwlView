@@ -13,6 +13,29 @@ class TestPlaylistModel : public QObject {
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
+  // The file browser's ✓ for the playlist + adds to (the user's report of
+  // 2026-11-16: a file added to another playlist showed ✓ in a new one).
+  void holdsAFileOrSomethingInAFolder() {
+    PlaylistModel model;
+    model.clear();
+    model.append({QUrl::fromLocalFile(QStringLiteral("/m/Movies/a.mp4")),
+                  QUrl(QStringLiteral("https://x.test/v"))});
+    QVERIFY(
+        model.holds(QUrl::fromLocalFile(QStringLiteral("/m/Movies/a.mp4"))));
+    QVERIFY(model.holds(QUrl::fromLocalFile(QStringLiteral("/m/Movies"))));
+    QVERIFY(model.holds(QUrl(QStringLiteral("https://x.test/v"))));
+    QVERIFY(
+        !model.holds(QUrl::fromLocalFile(QStringLiteral("/m/Movies/b.mp4"))));
+    // "Movies" isn't "Movies2".
+    QVERIFY(!model.holds(QUrl::fromLocalFile(QStringLiteral("/m/Movies2"))));
+    QVERIFY(!model.holds(QUrl::fromLocalFile(QStringLiteral("/m/Music"))));
+    // Another playlist holds nothing of this one's.
+    PlaylistModel other;
+    other.clear();
+    QVERIFY(
+        !other.holds(QUrl::fromLocalFile(QStringLiteral("/m/Movies/a.mp4"))));
+  }
+
   void appendThenNextWrapsOnlyWithLoop() {
     PlaylistModel model;
     model.clear();

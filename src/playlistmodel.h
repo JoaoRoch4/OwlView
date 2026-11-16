@@ -86,6 +86,9 @@ class PlaylistModel : public PlayQueue {
 
   // Appends sources; returns the first new index, or -1 for none.
   Q_INVOKABLE int append(const QList<QUrl>& sources);
+  // Whether an entry is path (a file or a link) or lies inside it (a
+  // folder): the file browser's ✓, for the playlist its + adds to.
+  Q_INVOKABLE bool holds(const QUrl& path) const;
   // Inserts source right after the current entry; returns its index.
   Q_INVOKABLE int insertAfterCurrent(const QUrl& source);
   // Puts the entries in order (the playlist panel's sort menu); the current
