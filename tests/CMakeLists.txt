@@ -74,6 +74,8 @@ add_qt_test(snapshotqueue ${PLAYLIST_SOURCES} ${APP_SRC}/seendata.h
 add_qt_test(seedlists ${PLAYLIST_SOURCES} ${APP_SRC}/seendata.h
     ${APP_SRC}/historylist.h ${APP_SRC}/historylist.cpp
     ${APP_SRC}/seedlists.h ${APP_SRC}/seedlists.cpp)
+add_qt_test(m3ufile ${PLAYLIST_SOURCES} ${APP_SRC}/m3ufile.h
+    ${APP_SRC}/m3ufile.cpp)
 add_qt_test(playlistsearch ${PLAYLIST_SOURCES}
     ${APP_SRC}/playlistsearch.h ${APP_SRC}/playlistsearch.cpp)
 add_qt_test(viewtops ${APP_SRC}/viewtops.h ${APP_SRC}/viewtops.cpp
