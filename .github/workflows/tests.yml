@@ -31,8 +31,32 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Ninja
-        run: sudo apt-get install -y --no-install-recommends ninja-build
+      - name: Ninja and ccache
+        run: sudo apt-get install -y --no-install-recommends ninja-build ccache
+
+      # The compiler's cache between runs (the user's request of 2026-11-16:
+      # each run compiled every test again, 15 of its 17 minutes), as
+      # build-apk.yml keeps its own: restored from the newest run's, saved
+      # under this run's id after the build, so only what changed compiles.
+      # The runner's gcc is known by its contents; the checkout's files are
+      # all new each run, hence the sloppiness on their dates.
+      - name: ccache's settings
+        run: |
+          {
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_NOHASHDIR=1"
+            echo "CCACHE_COMPILERCHECK=content"
+            echo "CCACHE_SLOPPINESS=time_macros,include_file_mtime,include_file_ctime"
+            echo "CCACHE_MAXSIZE=1G"
+          } >> "$GITHUB_ENV"
+
+      - name: ccache's cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-tests-x64-linux-${{ github.run_id }}
+          restore-keys: ccache-tests-x64-linux-
 
       # The desktop Qt, as the APK build's host Qt (QT_HOST_PATH is what the
       # tests' ci preset reads).
@@ -74,7 +98,18 @@ jobs:
 
       - name: Build
         working-directory: tests
-        run: cmake --build --preset ci
+        run: |
+          ccache --zero-stats
+          cmake --build --preset ci
+          ccache --show-stats
+
+      # Also after a failed build: what compiled is kept.
+      - name: Save ccache's cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-tests-x64-linux-${{ github.run_id }}
 
       - name: Run
         working-directory: tests

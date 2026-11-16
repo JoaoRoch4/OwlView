@@ -24,11 +24,18 @@ set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 enable_testing()
 
 # add_qt_test(<name> <sources...>): tst_<name>.cpp plus the app sources it
-# links, as a CTest test run without a display.
+# links, as a CTest test run without a display. The app sources (and the
+# stubs) of every test go into one static library, app_under_test, made at
+# the end: each was compiled again for each test that named it (200 compiles
+# of 39 files, most of the cloud's 15 minutes, 2026-11-16). The linker takes
+# from it only what a test uses, as before.
+set_property(GLOBAL PROPERTY APP_UNDER_TEST_SOURCES "")
 function(add_qt_test name)
-    add_executable(tst_${name} tst_${name}.cpp ${ARGN})
+    set_property(GLOBAL APPEND PROPERTY APP_UNDER_TEST_SOURCES ${ARGN})
+    add_executable(tst_${name} tst_${name}.cpp)
     target_include_directories(tst_${name} PRIVATE ${APP_SRC})
     target_link_libraries(tst_${name} PRIVATE
+        app_under_test
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test
         reflectcpp::reflectcpp)
     add_test(NAME ${name} COMMAND tst_${name})
@@ -148,6 +155,14 @@ add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
     ${APP_SRC}/enumor.h
     ${APP_SRC}/tilelayout.h ${APP_SRC}/tilelayout.cpp
     ${APP_SRC}/justify.h ${APP_SRC}/justify.cpp)
+
+# The library add_qt_test() gathered, each source once.
+get_property(app_under_test_sources GLOBAL PROPERTY APP_UNDER_TEST_SOURCES)
+list(REMOVE_DUPLICATES app_under_test_sources)
+add_library(app_under_test STATIC ${app_under_test_sources})
+target_include_directories(app_under_test PUBLIC ${APP_SRC})
+target_link_libraries(app_under_test PUBLIC
+    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick reflectcpp::reflectcpp)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
