@@ -170,24 +170,29 @@ void UiHarness::touched(const QString& what) {
 void UiHarness::tap(QQuickItem* item) {
   QVERIFY2(item, "UiHarness::tap: no item");
   settle();
+  // Named before: the touch may destroy the item (a tab's ✕ closes it),
+  // and reading it after was a use-after-free (the cloud's segfault).
+  const QString what = QStringLiteral("tap-") + item->objectName();
   QTest::mouseClick(&view_, Qt::LeftButton, {}, centerOf(item));
-  touched(QStringLiteral("tap-") + item->objectName());
+  touched(what);
 }
 
 void UiHarness::hold(QQuickItem* item) {
   QVERIFY2(item, "UiHarness::hold: no item");
   settle();
+  const QString what = QStringLiteral("hold-") + item->objectName();
   const QPoint at = centerOf(item);
   QTest::mousePress(&view_, Qt::LeftButton, {}, at);
   // The hold itself, not a wait for its result.
   QTest::qWait(900);
   QTest::mouseRelease(&view_, Qt::LeftButton, {}, at);
-  touched(QStringLiteral("hold-") + item->objectName());
+  touched(what);
 }
 
 void UiHarness::drag(QQuickItem* item, QPointF by, int steps) {
   QVERIFY2(item, "UiHarness::drag: no item");
   settle();
+  const QString what = QStringLiteral("drag-") + item->objectName();
   const QPoint from = centerOf(item);
   QTest::mousePress(&view_, Qt::LeftButton, {}, from);
   for (int step = 1; step <= steps; ++step) {
@@ -196,7 +201,7 @@ void UiHarness::drag(QQuickItem* item, QPointF by, int steps) {
   }
   QTest::mouseRelease(&view_, Qt::LeftButton, {},
                       (QPointF(from) + by).toPoint(), 16);
-  touched(QStringLiteral("drag-") + item->objectName());
+  touched(what);
 }
 
 void UiHarness::type(const QString& text) {
