@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from pathlib import Path
 from types import TracebackType
 
@@ -52,6 +52,10 @@ ALWAYS_FREEZE = (
 )
 
 
+# A web link no app claims for itself: only a browser opens it.
+ANY_SITE = "https://example.com"
+
+
 Shell = Callable[[str], str]
 
 
@@ -67,12 +71,40 @@ class Boost:
     (thermal status 2) ColorOS capped the big cores at 1804 of 2112 MHz and
     the little ones at 1612 of 2016, whatever the power mode; doing less
     work (precompiled headers, QML as bytecode, ccache) is what helps
-    there."""
+    there. With browsers_on (--browsers-on, the user's request of
+    2026-11-15) the browsers stay out of it, running."""
 
-    def __init__(self, enabled: bool) -> None:
+    def __init__(self, enabled: bool, browsers_on: bool = False) -> None:
         self.enabled = enabled
+        self.browsers_on = browsers_on
         self.shell: Shell | None = None
         self.state: dict[str, object] | None = None
+
+    @staticmethod
+    def to_freeze(running: set[str], third_party: set[str],
+                  kept: set[str]) -> list[str]:
+        """What a boost freezes: the user's apps that run, the heavy system
+        ones that run, and every Firefox installed, less what is kept."""
+        return sorted(
+            package for package in
+            (running & (third_party | set(HEAVY_SYSTEM_APPS))) |
+            (third_party & set(ALWAYS_FREEZE))
+            if package not in kept and not package.startswith(KEEP_PREFIXES))
+
+    @staticmethod
+    def browsers(shell: Shell, packages: Collection[str]) -> set[str]:
+        """Which of packages open any web link (a BROWSABLE http VIEW of
+        ANY_SITE), asked one package at a time, in one call to the phone:
+        asked for every app at once, Android answers with the default
+        browser alone."""
+        if not packages:
+            return set()
+        names = " ".join(sorted(packages))
+        out = shell(f"for p in {names}; do cmd package query-activities "
+                    "--brief -a android.intent.action.VIEW -c "
+                    f"android.intent.category.BROWSABLE -d {ANY_SITE} $p "
+                    "| grep -q / && echo $p; done")
+        return {line.strip() for line in out.splitlines()} & set(packages)
 
     @staticmethod
     def kept_packages(shell: Shell) -> set[str]:
@@ -156,12 +188,12 @@ class Boost:
             running = {line.strip().split(":")[0] for line in
                        shell("ps -A -o NAME").splitlines()[1:]}
             kept = self.kept_packages(shell)
-            frozen = sorted(
-                package for package in
-                (running & (third_party | set(HEAVY_SYSTEM_APPS))) |
-                (third_party & set(ALWAYS_FREEZE))
-                if package not in kept and
-                not package.startswith(KEEP_PREFIXES))
+            frozen = self.to_freeze(running, third_party, kept)
+            if self.browsers_on:
+                browsers = self.browsers(shell, frozen)
+                kept |= browsers
+                frozen = [package for package in frozen
+                          if package not in browsers]
             state: dict[str, object] = {"low_power": low_power,
                                         "high_performance_mode_on": perf,
                                         "frozen": frozen}

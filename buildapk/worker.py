@@ -130,11 +130,11 @@ class Worker:
         boost = phone_builds and not args.no_boost
         if args.check_only:
             # Boosted too: the checks compile every file again.
-            with Boost(boost):
+            with Boost(boost, args.browsers_on):
                 self.lint()
             return
         cmake = CMakeBuild(target)
-        with Boost(boost):
+        with Boost(boost, args.browsers_on):
             cmake.clean(args.clean)
             cmake.vcpkg_install()
             cmake.configure()

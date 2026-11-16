@@ -20,6 +20,7 @@ examples:
   ./buildApk.py -D                  the debuggable APK (…debug, debug key,
                                     C++ in Debug, build-debug/), beside the app
   ./buildApk.py -bxl                -x, no boost (-b), then follow the log (-l)
+  ./buildApk.py -xw                 -x, the browsers left running (-w)
   ./buildApk.py -xv                 -x with Gradle at info and the Maven tree
   ./buildApk.py -xn                 build and sign only, no install
   ./buildApk.py -xj2                two jobs at once, compile and checks
@@ -44,6 +45,7 @@ letters (combine the ones without a value; one with a value goes last, as
   -i ir       -s asm               -d doc        -j JOBS        -o TEXT
   -k check-only                    -v verbose    -e usage       -T tail
   -K stop     -B background        -L FILE       -D debuggable  -h help
+  -w browsers-on
 
 the run itself goes on in a process of its own, writing its log, which this
 terminal follows (tail -F): Ctrl+C stops the run (the boost undone), a
@@ -91,6 +93,10 @@ install, open
     flag("-b", "--no-boost", action="store_true",
          help="don't freeze the other apps or switch the phone to high "
          "performance while building")
+    flag("-w", "--browsers-on", action="store_true",
+         help="leave the browsers running while building (Firefox, Chrome, "
+         "whatever opens any web link): the boost freezes the other apps "
+         "only")
     flag("-u", "--unfreeze", action="store_true",
          help="only undo a boost a dead run left behind")
     flag("-f", "--force", action="store_true",
@@ -216,10 +222,13 @@ class CommandLine:
                                 args.max_optimization):
             self.error("--debuggable is the APK's Debug build here: not with "
                        "--termux, --preview, --cloud or --max-optimization")
-        if on_pc() and (args.termux or args.unfreeze):
+        if args.browsers_on and (args.no_boost or args.cloud):
+            self.error("--browsers-on keeps the browsers out of the boost: "
+                       "not with --no-boost or --cloud, which boost nothing")
+        if on_pc() and (args.termux or args.unfreeze or args.browsers_on):
             self.error("on the PC (no Termux here) it builds the APK with the "
-                       "presets pc-*: --termux, --preview and --unfreeze are "
-                       "the phone's")
+                       "presets pc-*: --termux, --preview, --unfreeze and "
+                       "--browsers-on are the phone's")
         if args.background and args.log:
             self.error("--background gives the terminal back: nothing would "
                        "follow --log there")
