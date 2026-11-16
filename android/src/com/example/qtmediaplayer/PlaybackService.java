@@ -10,6 +10,9 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
@@ -27,6 +30,10 @@ import android.os.SystemClock;
 // its MediaStyle notification with previous, play/pause and next. A partial
 // wake lock while it plays. src/medianotification.cpp drives it through the
 // static methods and hears the controls through command() and seekTo().
+// It also holds Android's audio focus while something plays (the user's
+// request of 2026-11-16: the app played on over another app's sound, and
+// another app's went on over this one's): another app taking it pauses this
+// one, until it gives it back after a call or a voice message.
 public class PlaybackService extends Service {
     private static final String CHANNEL = "playback";
     private static final int NOTIFICATION = 3;
@@ -40,6 +47,14 @@ public class PlaybackService extends Service {
     private static boolean playing;
     // The service runs (in the foreground): an update is a notification.
     private static boolean running;
+    private static AudioFocusRequest focusRequest;
+    private static boolean hasFocus;
+    // Paused by a passing loss of the focus (a call, a voice message): it
+    // plays again when the focus comes back.
+    private static boolean resumeOnGain;
+    // Lost to another app, and the player hasn't said it paused yet: an
+    // update that still says "playing" must not take the focus back.
+    private static boolean lostFocus;
 
     // Registered by MediaNotification (src/medianotification.cpp).
     private static native void command(int what);
@@ -75,6 +90,11 @@ public class PlaybackService extends Service {
                 .build());
         media.setActive(true);
         holdWakeLock(context, isPlaying);
+        if (!isPlaying) {
+            lostFocus = false;
+        } else if (!lostFocus) {
+            takeFocus(context);
+        }
         if (running) {
             // From the background too (the next entry, the screen off):
             // Android refuses to start a foreground service from there.
@@ -97,6 +117,7 @@ public class PlaybackService extends Service {
     // notification go.
     public static synchronized void hide(Context context) {
         holdWakeLock(context, false);
+        dropFocus(context);
         if (session != null) {
             session.setActive(false);
             session.release();
@@ -105,6 +126,65 @@ public class PlaybackService extends Service {
         context.stopService(new Intent(context, PlaybackService.class));
         context.getSystemService(NotificationManager.class)
                .cancel(NOTIFICATION);
+    }
+
+    // Asked as it starts playing: the other apps pause (or lower their
+    // sound, Android's choice for a short one). Refused (a call going on):
+    // this one pauses.
+    private static void takeFocus(Context context) {
+        if (hasFocus) return;
+        resumeOnGain = false;
+        AudioManager audio = context.getSystemService(AudioManager.class);
+        if (focusRequest == null) {
+            focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE)
+                            .build())
+                    .setOnAudioFocusChangeListener(PlaybackService::focusChanged,
+                            new Handler(Looper.getMainLooper()))
+                    .build();
+        }
+        hasFocus = audio.requestAudioFocus(focusRequest)
+                == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        if (!hasFocus) command(PAUSE);
+    }
+
+    // Nothing loaded any more: the focus goes back.
+    private static void dropFocus(Context context) {
+        resumeOnGain = false;
+        lostFocus = false;
+        if (!hasFocus || focusRequest == null) return;
+        hasFocus = false;
+        context.getSystemService(AudioManager.class)
+               .abandonAudioFocusRequest(focusRequest);
+    }
+
+    // Another app took the focus (for good: it plays now; for a while: a
+    // call, a voice message) or gave it back. A short sound that only asks
+    // the others to lower theirs is left to Android, which lowers this one.
+    private static synchronized void focusChanged(int change) {
+        switch (change) {
+            case AudioManager.AUDIOFOCUS_LOSS:
+                hasFocus = false;
+                resumeOnGain = false;
+                lostFocus = playing;
+                if (playing) command(PAUSE);
+                break;
+            case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+                hasFocus = false;
+                resumeOnGain = playing;
+                lostFocus = playing;
+                if (playing) command(PAUSE);
+                break;
+            case AudioManager.AUDIOFOCUS_GAIN:
+                hasFocus = true;
+                if (resumeOnGain) command(PLAY);
+                resumeOnGain = false;
+                break;
+            default:
+                break;
+        }
     }
 
     private static MediaSession session(Context context) {
