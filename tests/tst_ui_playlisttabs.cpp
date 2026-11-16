@@ -8,6 +8,7 @@
 
 #include "medialists.h"
 #include "playlistlibrary.h"
+#include "playlistmodel.h"
 #include "uiharness.h"
 
 namespace {
@@ -90,6 +91,45 @@ class TestUiPlaylistTabs : public QObject {
     QTRY_VERIFY(ui.find(QStringLiteral("tab3")));
     ui.tap(UiHarness::inside(ui.find(QStringLiteral("tab3")),
                              QStringLiteral("tabClose")));
+    QTRY_COMPARE(library.count(), 1);
+  }
+
+  // A playlist's chip held: Rename, the new name typed and confirmed.
+  void holdingAChipRenamesIt() {
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+                    QStringLiteral("PlaylistTabs"),
+                    {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
+    QTRY_VERIFY(ui.find(QStringLiteral("tab2")));
+    ui.hold(ui.find(QStringLiteral("tab2")));
+    QTRY_VERIFY(ui.find(QStringLiteral("tabRename")) &&
+                ui.find(QStringLiteral("tabRename"))->isVisible());
+    ui.tap(ui.find(QStringLiteral("tabRename")));
+    QTRY_VERIFY(ui.find(QStringLiteral("renameField")) &&
+                ui.find(QStringLiteral("renameField"))->hasActiveFocus());
+    ui.type(QStringLiteral("Filmes"));  // Over the old name, all selected.
+    ui.tap(ui.find(QStringLiteral("renameConfirm")));
+    QTRY_COMPARE(library.at(0)->title(), QStringLiteral("Filmes"));
+  }
+
+  // A playlist's chip held: Delete, as its ✕.
+  void holdingAChipDeletesIt() {
+    PlaylistLibrary library;
+    library.create();
+    MediaLists lists;
+    complete(lists, &library);
+    UiHarness ui(QSize(720, 802));
+    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+                    QStringLiteral("PlaylistTabs"),
+                    {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
+    QTRY_VERIFY(ui.find(QStringLiteral("tab3")));
+    ui.hold(ui.find(QStringLiteral("tab3")));
+    QTRY_VERIFY(ui.find(QStringLiteral("tabDelete")) &&
+                ui.find(QStringLiteral("tabDelete"))->isVisible());
+    ui.tap(ui.find(QStringLiteral("tabDelete")));
     QTRY_COMPARE(library.count(), 1);
   }
 

@@ -12,13 +12,18 @@ import io.qt.filenameprovider
 // with its name, its count, the bars on the one that plays and a ✕ that
 // closes it (none when only one is left); then + for a new one. A tap shows
 // that list (MediaLists.showTab); what plays is the player's to decide (C++).
-// The chips are named tab0, tab1… in that order, for the screen tests.
+// Holding a playlist's chip offers Rename and Delete (the user's request of
+// 2026-11-16). The chips are named tab0, tab1… in that order, and the menu's
+// items tabRename and tabDelete, for the screen tests.
 ListView {
     id: root
 
     // Every list (C++): the tab on show, and the playlists (its library).
     required property MediaLists lists
     readonly property PlaylistLibrary library: root.lists.library
+    // The playlist whose chip was held (its row), for the menu.
+    property int heldRow: -1
+    property string heldName
 
     // A chip of a list that is always there (the history, the online list).
     // An inline component sees none of this file's ids: lists comes in.
@@ -95,6 +100,12 @@ ListView {
         rightPadding: closeButton.visible ? 2 : 10
         Accessible.name: tab.name
         onClicked: root.lists.showTab(String(tab.index))
+        // A hold opens the playlist's menu, and is no tap.
+        onPressAndHold: {
+            root.heldRow = tab.index
+            root.heldName = tab.name
+            tabMenu.popup(tab)
+        }
 
         background: Rectangle {
             radius: 4
@@ -150,6 +161,30 @@ ListView {
                 }
             }
         }
+    }
+
+    SmoothMenu {
+        id: tabMenu
+
+        MenuItem {
+            objectName: "tabRename"
+            text: qsTr("Rename")
+            onTriggered: renameDialog.open()
+        }
+        // As its ✕: not the last one.
+        MenuItem {
+            objectName: "tabDelete"
+            text: qsTr("Delete playlist")
+            enabled: root.library.count > 1
+            onTriggered: root.library.close(root.heldRow)
+        }
+    }
+
+    RenameDialog {
+        id: renameDialog
+
+        name: root.heldName
+        onRenamed: (name) => root.library.rename(root.heldRow, name)
     }
 
     // A new "Playlist n", shown at once.

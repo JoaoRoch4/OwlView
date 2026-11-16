@@ -870,18 +870,37 @@ ApplicationWindow {
             session.playFrom(lists.shownList, index)
             root.closeOverlays()
         }
-        // Until "Add to…" asks which one: the playlist "Add file" fills.
-        onAddToPlaylistTapped: (source) => {
-            const target = lists.addTarget
-            if (target === null)
-                return
-            target.append([source])
-            playerToast.show(qsTr("Added to %1").arg(target.title))
-        }
+        // The history's and the online list's +: which playlist, asked.
+        onAddToPlaylistTapped: (source) => playlistsDialog.addTo(source)
+        onPlaylistsTapped: playlistsDialog.showPlaylists()
         onAddTapped: root.showBrowser()
         onAddFolderTapped: {
             root.showBrowser()
             fileBrowser.pickFolderFor(lists.addTarget ? lists.addTarget.title : "")
+        }
+    }
+
+    // Every playlist (the drawer's 🗄, "Add to a playlist…", the history's +):
+    // the one picked is shown, or takes what was being added.
+    PlaylistsDialog {
+        id: playlistsDialog
+
+        library: playlists
+        onPicked: (row) => {
+            const playlist = playlists.at(row)
+            if (playlist === null)
+                return
+            if (!playlistsDialog.addingSomething) {
+                lists.showTab(String(row))
+                root.showPlaylist()
+                return
+            }
+            if (playlist.holds(playlistsDialog.adding)) {
+                playerToast.show(qsTr("Already in %1").arg(playlist.title))
+                return
+            }
+            playlist.append([playlistsDialog.adding])
+            playerToast.show(qsTr("Added to %1").arg(playlist.title))
         }
     }
 
@@ -935,6 +954,7 @@ ApplicationWindow {
             errorPopup.open()
         }
         onReduceRequested: url => reducePrompt.ask(url, fileOps.fileName(url))
+        onAddToRequested: url => playlistsDialog.addTo(url)
     }
 
     // A file or link another app hands over while this one runs ("Open

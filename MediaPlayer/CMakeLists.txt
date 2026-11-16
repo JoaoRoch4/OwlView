@@ -23,6 +23,7 @@ qt_add_qml_module(MediaPlayer
         "PlayerMenuBar.qml"
         "PlaylistInfo.qml"
         "PlaylistTabs.qml"
+        "PlaylistsDialog.qml"
         "UrlPopup.qml"
         "SettingsInfo.qml"
         "ErrorPopup.qml"
@@ -115,6 +116,7 @@ qt_add_qml_module(MediaPlayer
         # The home screen's tab and the player's close button.
         "icons/house.svg"
         "icons/x.svg"
+        "icons/archive.svg"
         "icons/settings.svg"
     DEPENDENCIES
         TARGET Config

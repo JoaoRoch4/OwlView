@@ -45,6 +45,7 @@ AppDialog {
         OutlinedField {
             id: field
 
+            objectName: "renameField"
             Layout.fillWidth: true
             Layout.bottomMargin: 4
             inputMethodHints: Qt.ImhNoPredictiveText
@@ -61,6 +62,7 @@ AppDialog {
             }
 
             DialogButton {
+                objectName: "renameConfirm"
                 kind: "primary"
                 text: qsTr("Rename")
                 enabled: field.text.trim() !== ""

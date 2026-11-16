@@ -73,6 +73,7 @@ class FileActions : public QObject {
   void busyChanged();
   void failed(const QString& message);
   void reduceRequested(const QUrl& url);
+  void addToRequested(const QUrl& url);
   void infoReady(const QUrl& url, const QList<InfoRow>& rows);
 };
 

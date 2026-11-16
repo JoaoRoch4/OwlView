@@ -361,6 +361,7 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
     }
     actions.append(
         action("remove", tr("Remove from %1").arg(playlist->title())));
+    actions.append(action("addTo", tr("Add to a playlist…")));
     // A video opened from a link: saved by the Downloads tab.
     if (link && downloads_) {
       actions.append(withIcon(action("download", tr("Download")), "download"));
@@ -368,6 +369,8 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
   } else {
     actions.append(action("next", tr("Play next")));
     actions.append(action("end", tr("Add to the end of the playlist")));
+    // A file or a link: which playlist, asked (PlaylistsDialog).
+    if (!folder) actions.append(action("addTo", tr("Add to a playlist…")));
     if (folder) actions.append(action("alone", tr("Show this folder alone")));
     // Termux's files too (a tree document): copied by streams; its folders
     // only take a paste.
@@ -517,6 +520,8 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
     listAction(key, url, playlist_row, listOr(playlist));
   } else if (key == QLatin1String("next")) {
     if (session_) session_->addNext(url);
+  } else if (key == QLatin1String("addTo")) {
+    emit addToRequested(url);
   } else if (key == QLatin1String("end")) {
     if (session_) session_->addPath(url);
   } else if (key == QLatin1String("cut") || key == QLatin1String("copy")) {

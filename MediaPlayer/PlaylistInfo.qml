@@ -56,6 +56,8 @@ SlidingPanel {
     signal addTapped()
     // "Add folder": the file browser on Movies, to tap + on a folder.
     signal addFolderTapped()
+    // 🗄: every playlist, to show one or make one (PlaylistsDialog).
+    signal playlistsTapped()
     signal loopTapped()
 
     // The current entry's row in this list; -1 when it isn't in it.
@@ -338,6 +340,13 @@ SlidingPanel {
                     source: ControlImages.iconSource("Add_file")
                     onClicked: root.addTapped()
                 }
+
+                // Every playlist (the user's 2026-11-16 request), from any tab.
+                HeaderButton {
+                    objectName: "headerPlaylists"
+                    source: "icons/archive.svg"
+                    onClicked: root.playlistsTapped()
+                }
             }
         }
 
@@ -358,6 +367,7 @@ SlidingPanel {
         TileView {
             id: tiles
 
+            objectName: "drawerTiles"
             Layout.fillWidth: true
             Layout.fillHeight: true
             // A line dragged by its handle keeps the list still.

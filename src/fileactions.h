@@ -113,6 +113,8 @@ class FileActions : public QObject {
   void failed(const QString& message);
   // "Reduce to 1080p": Main.qml asks where the copy goes (ReduceManager).
   void reduceRequested(const QUrl& url);
+  // "Add to a playlist…": Main.qml asks which (PlaylistsDialog).
+  void addToRequested(const QUrl& url);
   // A file or folder was renamed (or hidden), or is gone: for the browser.
   void moved(const QUrl& from, const QUrl& to);
   void removed(const QUrl& url);
