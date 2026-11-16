@@ -11,11 +11,13 @@
 namespace media {
 
 QString nameOf(const QUrl& source) {
-  // A web link's is the file it names (linkFileName: a query's
-  // download_filename, or a path that ends in "/").
+  // A web link's is the media file it names (linkFileName: a query's
+  // download_filename, or a path that ends in "/"); a page's last segment
+  // ("watch" on YouTube) names none, and its whole URL stands until yt-dlp
+  // gives its title.
   if (!source.isLocalFile() && source.scheme() != QLatin1String("content")) {
     const QString name = linkFileName(source);
-    return name.isEmpty() ? source.toString() : name;
+    return mediaKindOf(name) == MediaKind::kNone ? source.toString() : name;
   }
   // A content:// URI ends in an encoded document id, such as
   // "primary%3AMovies%2Fclip.mp4": decoded, its last segment is the name.

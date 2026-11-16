@@ -15,9 +15,10 @@
 // online list each hold their own entries and none includes another's header.
 namespace media {
 
-// A source's file name: a web link's is the file it names (linkFileName()),
-// a file's or a content:// URI's the last segment of its path, decoded
-// (content:// URIs end in an encoded document id); else the whole URL.
+// A source's file name: a web link's is the media file it names
+// (linkFileName(); a page's, the whole URL), a file's or a content:// URI's
+// the last segment of its path, decoded (content:// URIs end in an encoded
+// document id); else the whole URL.
 QString nameOf(const QUrl& source);
 // Whether source is the local file at path, or under that folder.
 bool isAt(const QUrl& source, const QString& path);
