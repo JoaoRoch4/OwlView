@@ -2,35 +2,236 @@
 
 #include "medialists.h"
 
+#include <QByteArray>
+#include <QSettings>
+#include <rfl/json.hpp>
+#include <utility>
+
+#include "mediaentry.h"
+#include "playlistdata.h"
 #include "playlistlibrary.h"
+#include "playlistmodel.h"
 #include "positionbook.h"
+#include "seedlists.h"
 #include "snapshotqueue.h"
 
-// Stubs until the test has failed.
+namespace {
+
+const QString kHistory = QStringLiteral("history");
+const QString kOnline = QStringLiteral("online");
+const QString kTabKey = QStringLiteral("drawer/tab");
+
+}  // namespace
+
 MediaLists::MediaLists(QObject* parent)
     : QObject(parent),
       history_(new HistoryList(this)),
-      online_(new OnlineList(this)) {}
-MediaLists::~MediaLists() = default;
-void MediaLists::componentComplete() {}
-void MediaLists::setLibrary(PlaylistLibrary* library) { library_ = library; }
-void MediaLists::setPositions(PositionBook* positions) {
-  positions_ = positions;
+      online_(new OnlineList(this)),
+      queue_state_(std::make_unique<StateFile>(QStringLiteral("queue.json"))) {
+  watch(history_);
+  watch(online_);
+  // The queue as it was when it last changed: the player's queue may be gone
+  // by the last write (the app closing).
+  queue_state_->setSnapshot([this] {
+    return StateFile::Serializer([state = pending_queue_] {
+      return QByteArray::fromStdString(rfl::json::write(state));
+    });
+  });
+  shown_tab_ = QSettings().value(kTabKey).toString();
 }
-void MediaLists::setQueue(PlayQueue* queue) { queue_ = queue; }
-MediaList* MediaLists::shownList() const { return nullptr; }
-void MediaLists::showTab(const QString& /*tab*/) {}
-void MediaLists::record(const QUrl& /*source*/, const QString& /*title*/) {}
-void MediaLists::describe(const QUrl& /*source*/, const QString& /*title*/,
-                          qint64 /*duration_ms*/, const QUrl& /*image*/) {}
-void MediaLists::relocateAll(const QUrl& /*from*/, const QUrl& /*to*/) {}
-void MediaLists::removeAll(const QUrl& /*url*/) {}
-QList<MediaList*> MediaLists::all() const { return {}; }
-QSet<QUrl> MediaLists::allSources() const { return {}; }
-QString MediaLists::nameFor(const QUrl& /*source*/) const { return {}; }
-void MediaLists::flushForTesting() {}
-void MediaLists::forgetRemoved() {}
-void MediaLists::watch(QAbstractItemModel* /*model*/) {}
-void MediaLists::restoreQueue() {}
+
+MediaLists::~MediaLists() = default;
+
+void MediaLists::componentComplete() {
+  complete_ = true;
+  // The update of 2026-11-15: the tabs of before were the history.
+  if (library_ && !history_->hadFile() && !online_->hadFile()) {
+    const Seeds seeds =
+        seedsFrom(library_->savedState(), [this](const QString& key) -> qint64 {
+          return positions_ ? positions_->notedAt(key) : 0;
+        });
+    history_->seed(seeds.history);
+    online_->seed(seeds.online);
+    history_->flush();
+    online_->flush();
+  }
+  if (shown_tab_.isEmpty()) {
+    shown_tab_ = library_ && library_->count() > 0
+                     ? QString::number(library_->shownIndex())
+                     : kHistory;
+    emit shownChanged();
+  }
+  restoreQueue();
+}
+
+void MediaLists::setLibrary(PlaylistLibrary* library) {
+  if (library == library_) return;
+  if (library_) library_->disconnect(this);
+  library_ = library;
+  if (library_) {
+    connect(library_, &PlaylistLibrary::entriesRemoved, this,
+            &MediaLists::forgetRemoved);
+  }
+  emit libraryChanged();
+  emit shownChanged();
+}
+
+void MediaLists::setPositions(PositionBook* positions) {
+  if (positions == positions_) return;
+  positions_ = positions;
+  emit positionsChanged();
+}
+
+void MediaLists::setQueue(PlayQueue* queue) {
+  if (queue == queue_) return;
+  for (const QMetaObject::Connection& connection :
+       std::as_const(queue_connections_)) {
+    disconnect(connection);
+  }
+  queue_connections_.clear();
+  queue_ = queue;
+  if (auto* frozen = qobject_cast<SnapshotQueue*>(queue_.data())) {
+    queue_connections_ = {
+        connect(frozen, &SnapshotQueue::changed, this, &MediaLists::noteQueue),
+        connect(frozen, &QAbstractItemModel::rowsRemoved, this,
+                &MediaLists::forgetRemoved),
+    };
+  } else if (queue_) {
+    queue_connections_ = {
+        connect(queue_, &PlayQueue::currentIndexChanged, this,
+                &MediaLists::noteQueue),
+    };
+  }
+  if (library_) {
+    library_->setPlaying(static_cast<int>(
+        library_->all().indexOf(qobject_cast<PlaylistModel*>(queue_.data()))));
+  }
+  noteQueue();
+  emit queueChanged();
+}
+
+MediaList* MediaLists::shownList() const {
+  if (shown_tab_ == kOnline) return online_;
+  bool number = false;
+  const int row = shown_tab_.toInt(&number);
+  if (number && library_ && library_->at(row)) return library_->at(row);
+  return history_;
+}
+
+void MediaLists::showTab(const QString& tab) {
+  if (tab == shown_tab_) return;
+  shown_tab_ = tab;
+  QSettings().setValue(kTabKey, tab);
+  bool number = false;
+  const int row = tab.toInt(&number);
+  if (number && library_) library_->show(row);
+  emit shownChanged();
+}
+
+void MediaLists::record(const QUrl& source, const QString& title) {
+  history_->record(source, title);
+  online_->record(source, title);
+}
+
+void MediaLists::describe(const QUrl& source, const QString& title,
+                          qint64 duration_ms, const QUrl& image) {
+  history_->describe(source, title, duration_ms, image);
+  online_->describe(source, title, duration_ms, image);
+}
+
+void MediaLists::relocateAll(const QUrl& from, const QUrl& to) {
+  history_->relocate(from, to);
+  online_->relocate(from, to);
+  if (library_) library_->relocateAll(from, to);
+  if (auto* frozen = qobject_cast<SnapshotQueue*>(queue_.data())) {
+    frozen->relocate(from, to);
+  }
+}
+
+void MediaLists::removeAll(const QUrl& url) {
+  history_->removeAt(url);
+  online_->removeAt(url);
+  if (library_) library_->removeAll(url);
+  if (auto* frozen = qobject_cast<SnapshotQueue*>(queue_.data())) {
+    frozen->removeAt(url);
+  }
+}
+
+QList<MediaList*> MediaLists::all() const {
+  QList<MediaList*> lists{history_, online_};
+  if (library_) {
+    for (PlaylistModel* playlist : library_->all()) lists.append(playlist);
+  }
+  return lists;
+}
+
+QSet<QUrl> MediaLists::allSources() const {
+  QSet<QUrl> sources;
+  for (const MediaList* list : all()) {
+    for (const QUrl& source : list->sources()) sources.insert(source);
+  }
+  if (queue_) {
+    for (const QUrl& source : queue_->sources()) sources.insert(source);
+  }
+  return sources;
+}
+
+QString MediaLists::nameFor(const QUrl& source) const {
+  for (const MediaList* list : all()) {
+    const int row = list->indexOf(source);
+    if (row >= 0) return list->name(row);
+  }
+  return media::nameOf(source);
+}
+
+void MediaLists::flushForTesting() { queue_state_->flushAndWait(); }
+
+void MediaLists::forgetRemoved() {
+  if (positions_) positions_->forgetAllBut(allSources());
+}
+
+void MediaLists::watch(QAbstractItemModel* model) {
+  connect(model, &QAbstractItemModel::rowsRemoved, this,
+          &MediaLists::forgetRemoved);
+}
+
+void MediaLists::noteQueue() {
+  SavedQueue state;
+  if (const auto* frozen = qobject_cast<const SnapshotQueue*>(queue_.data())) {
+    state = frozen->snapshot();
+  } else if (auto* playlist = qobject_cast<PlaylistModel*>(queue_.data());
+             playlist && library_) {
+    state.playlist =
+        QString::number(library_->all().indexOf(playlist)).toStdString();
+    state.current = playlist->currentIndex();
+  }
+  pending_queue_ = std::move(state);
+  queue_state_->markDirty();
+}
+
+void MediaLists::restoreQueue() {
+  PlayQueue* queue = nullptr;
+  if (queue_state_->exists()) {
+    auto read = rfl::json::read<SavedQueue, rfl::DefaultIfMissing>(
+        queue_state_->load().toStdString());
+    if (!read) {
+      queue_state_->setAside();
+    } else if (!read->playlist.empty()) {
+      bool number = false;
+      const int row = QString::fromStdString(read->playlist).toInt(&number);
+      if (number && library_) queue = library_->at(row);
+    } else if (!read->entries.empty()) {
+      auto* frozen = new SnapshotQueue({}, -1, this);
+      frozen->restore(*read);
+      queue = frozen;
+    }
+  } else if (library_) {
+    // The update: the playlist that played before goes on.
+    queue = library_->at(library_->savedState().playing);
+  }
+  if (queue == saved_queue_) return;
+  saved_queue_ = queue;
+  emit savedQueueChanged();
+}
 
 #include "moc_medialists.cpp"  // IWYU pragma: keep

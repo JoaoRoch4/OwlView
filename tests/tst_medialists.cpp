@@ -91,6 +91,21 @@ class TestMediaLists : public QObject {
     QCOMPARE(positions.at(keyOf("gone.mp4")), 0);
   }
 
+  // Playing an entry of the history again moves it to the top; its saved
+  // position must not go with the move.
+  void replayingFromHistoryKeepsItsPosition() {
+    PositionBook positions;
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library, &positions);
+    lists.record(mediaUrl("a.mp4"), {});
+    lists.record(mediaUrl("b.mp4"), {});
+    positions.note(keyOf("a.mp4"), 60'000, 600'000);
+    lists.record(mediaUrl("a.mp4"), {});  // To the top again.
+    QCOMPARE(lists.history()->source(0), mediaUrl("a.mp4"));
+    QCOMPARE(positions.at(keyOf("a.mp4")), 60'000);
+  }
+
   void theQueueKeepsItsPositionsToo() {
     PositionBook positions;
     PlaylistLibrary library;

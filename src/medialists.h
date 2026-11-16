@@ -17,6 +17,7 @@
 #include "historylist.h"
 #include "medialist.h"
 #include "onlinelist.h"
+#include "playlistdata.h"
 #include "playqueue.h"
 #include "statefile.h"
 
@@ -108,6 +109,9 @@ class MediaLists : public QObject, public QQmlParserStatus {
   // A row left a list: the positions of what no list holds go.
   void forgetRemoved();
   void watch(QAbstractItemModel* model);
+  // The queue changed (another one, its entries or its current one): kept
+  // as it is now, written within a second.
+  void noteQueue();
   void restoreQueue();
 
   QPointer<PlaylistLibrary> library_;
@@ -119,6 +123,7 @@ class MediaLists : public QObject, public QQmlParserStatus {
   QString shown_tab_;
   QList<QMetaObject::Connection> queue_connections_;
   bool complete_ = false;
+  SavedQueue pending_queue_;
   // Last: its destructor writes a last snapshot of the queue.
   std::unique_ptr<StateFile> queue_state_;
 };

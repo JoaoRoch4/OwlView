@@ -51,7 +51,7 @@ class PositionBook : public QObject {
   // 0 when none is kept.
   qint64 at(const QString& key) const { return positions_.value(key).ms; }
   // When key's position was noted, in s since 1970; 0 when none is kept.
-  qint64 notedAt(const QString& /*key*/) const { return 0; }  // Stub: red.
+  qint64 notedAt(const QString& key) const { return positions_.value(key).at; }
   // The sources left in the middle, the most recently noted first, at most
   // limit.
   QList<Resumable> resumable(int limit) const;
