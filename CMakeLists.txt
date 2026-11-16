@@ -107,6 +107,8 @@ qt_add_executable(MediaPlayerApp
     src/playlistdata.h
     src/playlistlibrary.h
     src/playlistlibrary.cpp
+    src/m3ufile.h
+    src/m3ufile.cpp
     src/positionbook.h
     src/positionbook.cpp
     src/playlistsearch.h
