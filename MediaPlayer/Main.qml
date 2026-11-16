@@ -235,6 +235,20 @@ ApplicationWindow {
         onClicked: root.closeOverlays()
     }
 
+    // A video paused (not a picture): its controls stay up, YouTube's way
+    // (the user's request of 2026-11-16), ▶ waiting in the middle.
+    readonly property bool pausedVideo: mediaPlayer.hasVideo && !root.showingImage
+                                        && mediaPlayer.playbackState === MediaPlayer.PausedState
+
+    // Plays or pauses the video, and keeps the controls up a while.
+    function togglePlay(): void {
+        if (mediaPlayer.playbackState === MediaPlayer.PlayingState)
+            mediaPlayer.pause()
+        else
+            mediaPlayer.play()
+        root.pokeControls()
+    }
+
     // Anything open over the player keeps the controls up (README §1): the
     // panels, the bar's popups, the menus and dialogs.
     readonly property bool holdControls: root.overlayOpen || playbackControl.popupOpen
@@ -245,7 +259,7 @@ ApplicationWindow {
         id: timer
         interval: 3000
         onTriggered: {
-            if (root.holdControls) {
+            if (root.holdControls || root.pausedVideo) {
                 timer.restart()
             } else if (!seeker.isMediaSliderPressed) {
                 if (root.controlsOverVideo) {
@@ -665,6 +679,15 @@ ApplicationWindow {
         }
     }
 
+    // The video darkened under the controls lying over it (YouTube's), so
+    // the buttons in its middle read on any frame. It takes no touch.
+    Rectangle {
+        anchors.fill: videoOutput
+        visible: root.controlsOverVideo && !root.showingImage && mediaPlayer.hasVideo
+        color: "#121212"
+        opacity: 0.4 * seeker.opacity
+    }
+
     Image {
         id: defaultCoverArt
         anchors.horizontalCenter: videoOutput.horizontalCenter
@@ -725,6 +748,38 @@ ApplicationWindow {
         onFullScreenTapped: root.toggleFullScreen()
         // The ☰ button: the file browser, a drawer from the left.
         onMenuTapped: !fileBrowser.open ? root.showBrowser() : root.closeOverlays()
+    }
+
+    // Previous, play or pause and next in the video's middle while the
+    // controls lie over it (YouTube's); above the gestures, so a tap on a
+    // button stays its own and one beside them still reaches the video.
+    CenterTransport {
+        anchors.centerIn: videoOutput
+        opacity: seeker.opacity
+        visible: root.controlsOverVideo && !root.showingImage && mediaPlayer.hasVideo
+                 && opacity > 0
+        playing: mediaPlayer.playbackState === MediaPlayer.PlayingState
+        canSkip: session.queue !== null && session.queue.count > 1
+        onPlayTapped: root.togglePlay()
+        onPreviousTapped: {
+            session.previous()
+            root.pokeControls()
+        }
+        onNextTapped: {
+            session.next()
+            root.pokeControls()
+        }
+    }
+
+    // Paused from elsewhere too (the notification, another app's sound, a
+    // drawer): the controls come up, and stay while it is.
+    Connections {
+        target: mediaPlayer
+
+        function onPlaybackStateChanged() {
+            if (root.pausedVideo)
+                root.pokeControls()
+        }
     }
 
     // Back to the start: offered for 4 s when an entry that resumed where it

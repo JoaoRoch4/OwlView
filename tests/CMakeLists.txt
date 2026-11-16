@@ -194,3 +194,4 @@ endfunction()
 
 add_ui_test(playlisttabs)
 add_ui_test(drawer)
+add_ui_test(centertransport)
