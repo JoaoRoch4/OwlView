@@ -39,7 +39,8 @@ class Preferences : public QObject {
   Q_PROPERTY(ReduceDestination reduceDestination READ reduceDestination WRITE
                  setReduceDestination NOTIFY reduceDestinationChanged FINAL)
   // What holding a video's picture shows: its scenes one after another, or
-  // the video itself, muted, decoded and drawn on the GPU (2026-10-24).
+  // the video itself, decoded and drawn on the GPU (2026-10-24); the video,
+  // the Image Board Helper's way, since 2026-11-16 (the user's request).
   Q_PROPERTY(HoldPreview holdPreview READ holdPreview WRITE setHoldPreview
                  NOTIFY holdPreviewChanged FINAL)
   // A held picture's video plays with its sound (the Image Board Helper's
@@ -101,8 +102,8 @@ class Preferences : public QObject {
   void setReduceDestination(ReduceDestination destination);
   HoldPreview holdPreview() const { return hold_preview_; }
   void setHoldPreview(HoldPreview preview);
-  bool previewSound() const { return true; }
-  void setPreviewSound(bool /*sound*/) {}
+  bool previewSound() const { return preview_sound_; }
+  void setPreviewSound(bool sound);
   ControlsStyle controlsStyle() const { return controls_style_; }
   void setControlsStyle(ControlsStyle style);
   // Whether a held picture plays its video: Play picked, and the main video
@@ -149,7 +150,8 @@ class Preferences : public QObject {
   double hold_seconds_ = 0.6;
   bool offer_reduce_ = true;
   ReduceDestination reduce_destination_ = AskEachTime;
-  HoldPreview hold_preview_ = Slides;
+  HoldPreview hold_preview_ = Play;
+  bool preview_sound_ = false;
   ControlsStyle controls_style_ = Bar;
   QString language_;
 };

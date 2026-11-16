@@ -157,6 +157,8 @@ qt_add_executable(MediaPlayerApp
     src/screenrate.cpp
     src/framehint.h
     src/framehint.cpp
+    src/previewrub.h
+    src/previewrub.cpp
 )
 # The generated QML type registrations include the headers by name.
 target_include_directories(MediaPlayerApp PRIVATE src)

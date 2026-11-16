@@ -117,7 +117,7 @@ endif()
 # what the Histórico/Online/playlists work changes (fileactions, homefeed,
 # imageinfo, linkresolver, mediainfo, playersession, playlistlibrary,
 # playlistmodel, playlistsearch, positionbook, scenepreview, seekpreview,
-# thumbservice, and its new files).
+# thumbservice, and its new files), and preferences (the hold's preview).
 mediaplayer_unity_blocks(MediaPlayerApp
     BLOCK:system
         src/clipboard.cpp src/haptics.cpp src/keyboard.cpp
@@ -126,7 +126,7 @@ mediaplayer_unity_blocks(MediaPlayerApp
     BLOCK:base
         src/documents.cpp src/justify.cpp src/naturalorder.cpp
         src/timetext.cpp src/viewtops.cpp src/mediakind.cpp
-        src/preferences.cpp src/statefile.cpp
+        src/statefile.cpp
     BLOCK:media
         src/framegrabber.cpp src/thumbnailer.cpp src/imagefetch.cpp
         src/foldermedia.cpp src/mediaindex.cpp
@@ -147,8 +147,8 @@ if(TARGET vreduce_core)
     )
 endif()
 
-# The QML. Out of every block: Main, VideoGestures, SettingsPanel and
-# RenameDialog (being changed), what
+# The QML. Out of every block: Main, VideoGestures, SettingsPanel,
+# RenameDialog and SceneThumbnail (being changed), what
 # the Histórico/Online/playlists work changes (PlaylistInfo, PlaylistTabs,
 # FileBrowserPanel, ItemActions, MediaTile, MediaLine, HomeScreen,
 # HomePlaylists, and its new files), VectorPicture (built only with SVG
@@ -170,7 +170,7 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
         Icon HeaderButton ViewButton EqualizerBars ExtBadge FolderRow
         SectionLabel NewBadge CircleButton
     BLOCK:qml_views_a
-        Images SceneThumbnail SearchBox DownloadsView SmoothMenu EdgeDrag
+        Images SearchBox DownloadsView SmoothMenu EdgeDrag
     BLOCK:qml_views_b
         SlidingPanel TileView PinchZoom ReductionsView ComicView
 )

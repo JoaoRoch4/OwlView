@@ -31,8 +31,8 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   offer_reduce_ = settings_.value("offerReduce", true).toBool();
   reduce_destination_ = enumOr(
       settings_.value("reduceDestination", AskEachTime).toInt(), AskEachTime);
-  hold_preview_ =
-      enumOr(settings_.value("holdPreview", Slides).toInt(), Slides);
+  hold_preview_ = enumOr(settings_.value("holdPreview", Play).toInt(), Play);
+  preview_sound_ = settings_.value("previewSound", false).toBool();
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
   const QString language = settings_.value("language", kEnglish).toString();
   language_ = language == kPortuguese ? kPortuguese : kEnglish;
@@ -97,6 +97,10 @@ void Preferences::setControlsStyle(ControlsStyle style) {
 void Preferences::setHoldPreview(HoldPreview preview) {
   if (preview != Slides && preview != Play) return;
   if (store(hold_preview_, preview, "holdPreview")) emit holdPreviewChanged();
+}
+
+void Preferences::setPreviewSound(bool sound) {
+  if (store(preview_sound_, sound, "previewSound")) emit previewSoundChanged();
 }
 
 void Preferences::setLanguage(const QString& language) {
