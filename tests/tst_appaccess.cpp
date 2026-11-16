@@ -21,13 +21,16 @@ class TestAppAccess : public QObject {
       QVERIFY2(!item.title.isEmpty(), qPrintable(item.key));
       QVERIFY2(!item.detail.isEmpty(), qPrintable(item.key));
     }
+    // Battery optimization and the background restriction next: ColorOS
+    // stops the app in the background while either is on.
     QCOMPARE(keys,
-             QStringList({QStringLiteral("media"), QStringLiteral("allFiles"),
-                          QStringLiteral("manageMedia"),
-                          QStringLiteral("writeSettings"),
-                          QStringLiteral("usage"), QStringLiteral("overlay"),
-                          QStringLiteral("pictureInPicture"),
-                          QStringLiteral("wifi"), QStringLiteral("shizuku")}));
+             QStringList(
+                 {QStringLiteral("media"), QStringLiteral("battery"),
+                  QStringLiteral("background"), QStringLiteral("allFiles"),
+                  QStringLiteral("manageMedia"),
+                  QStringLiteral("writeSettings"), QStringLiteral("usage"),
+                  QStringLiteral("overlay"), QStringLiteral("pictureInPicture"),
+                  QStringLiteral("wifi"), QStringLiteral("shizuku")}));
   }
 
   // Off Android every one is held, and asking changes nothing.
