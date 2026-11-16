@@ -94,6 +94,8 @@ qt_add_executable(MediaPlayerApp
     src/medianotification.cpp
     src/memorycare.h
     src/memorycare.cpp
+    src/onlinelist.h
+    src/onlinelist.cpp
     src/openwith.h
     src/openwith.cpp
     src/playersession.h
