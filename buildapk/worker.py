@@ -13,6 +13,7 @@ from .boost import Boost
 from .checks import CheckOptions, Lint
 from .cmakebuild import CMakeBuild
 from .common import JDK, PREFIX, TERMUX_HOME, Failure, on_pc, step
+from .freememory import FreeMemory
 from .gradle import VERBOSE_GRADLE, Gradle
 from .phone import ALERTS, Adb, Battery, Phone, Rish
 from .runlog import RunLog
@@ -127,6 +128,8 @@ class Worker:
         phone_builds = not on_pc()
         if phone_builds:
             Battery.check(args.force)
+        if phone_builds and args.free_memory:
+            FreeMemory.run(args.browsers_on)
         boost = phone_builds and not args.no_boost
         if args.check_only:
             # Boosted too: the checks compile every file again.

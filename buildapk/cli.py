@@ -25,6 +25,9 @@ examples:
   ./buildApk.py -bxl                -x, no boost (-b), then follow the log (-l)
   ./buildApk.py -xw                 -x, the browsers and YouTube left running
                                     (-w)
+  ./buildApk.py -xMw                -x, the background apps closed first
+                                    (FreeMemory.py), browsers and YouTube
+                                    spared (-w)
   ./buildApk.py -xv                 -x with Gradle at info and the Maven tree
   ./buildApk.py -xn                 build and sign only, no install
   ./buildApk.py -xj2                two jobs at once, compile and checks
@@ -50,6 +53,7 @@ letters (combine the ones without a value; one with a value goes last, as
   -k check-only                    -v verbose    -e usage       -T tail
   -K stop     -B background        -L FILE       -D debuggable  -h help
   -w browsers-on                   -X rel-with-deb-info
+  -M free-memory
 
 the run itself goes on in a process of its own, writing its log, which this
 terminal follows (tail -F): Ctrl+C stops the run (the boost undone), a
@@ -101,6 +105,10 @@ install, open
          help="leave the browsers (Firefox, Chrome, whatever opens any web "
          "link), YouTube and YouTube Music running while building: the "
          "boost freezes the other apps only")
+    flag("-M", "--free-memory", action="store_true",
+         help="close the phone's background apps before building "
+         "(FreeMemory.py), as by hand; with --browsers-on the browsers, "
+         "YouTube and YouTube Music stay")
     flag("-u", "--unfreeze", action="store_true",
          help="only undo a boost a dead run left behind")
     flag("-f", "--force", action="store_true",
@@ -241,10 +249,14 @@ class CommandLine:
         if args.browsers_on and (args.no_boost or args.cloud):
             self.error("--browsers-on keeps the browsers out of the boost: "
                        "not with --no-boost or --cloud, which boost nothing")
-        if on_pc() and (args.termux or args.unfreeze or args.browsers_on):
+        if args.free_memory and args.cloud:
+            self.error("--free-memory makes room for a build here: not with "
+                       "--cloud")
+        if on_pc() and (args.termux or args.unfreeze or args.browsers_on or
+                        args.free_memory):
             self.error("on the PC (no Termux here) it builds the APK with the "
-                       "presets pc-*: --termux, --preview, --unfreeze and "
-                       "--browsers-on are the phone's")
+                       "presets pc-*: --termux, --preview, --unfreeze, "
+                       "--browsers-on and --free-memory are the phone's")
         if args.background and args.log:
             self.error("--background gives the terminal back: nothing would "
                        "follow --log there")
