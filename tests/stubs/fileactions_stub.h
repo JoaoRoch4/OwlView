@@ -12,8 +12,8 @@
 #include <QUrl>
 
 #include "inforows.h"
-
-class MediaList;
+// Whole: moc registers the MediaList* its invokables take.
+#include "medialist.h"
 
 // The screen tests' FileActions and FileAction (src/fileactions.h): the item
 // menu's QML API with nothing behind it (the real one renames, trashes and
