@@ -93,6 +93,10 @@ class MediaLists : public QObject, public QQmlParserStatus {
   // source played (title: a link's, if known): into the history, and into
   // the online list when it is a link.
   Q_INVOKABLE void record(const QUrl& source, const QString& title);
+  // A link downloaded, not played: into the online list alone.
+  Q_INVOKABLE void recordLink(const QUrl& source);
+  // A link's name, as its download learnt it.
+  Q_INVOKABLE void nameLink(const QUrl& source, const QString& title);
   // What a link's page says it is, for the history and the online list.
   Q_INVOKABLE void describe(const QUrl& source, const QString& title,
                             qint64 duration_ms, const QUrl& image);

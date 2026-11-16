@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QDir>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
 #include <QTest>
+#include <QUrl>
 #include <QVariant>
 
 #include "downloadmanager.h"
@@ -59,6 +61,19 @@ class TestDownloadManager : public QObject {
     downloads.retry(-1);
     QCOMPARE(downloads.rowCount({}), 1);
     QVERIFY(!downloads.canRetry(7));
+    downloads.cancel(0);
+  }
+
+  // A link downloaded goes into the online list too (Main.qml passes it on).
+  void aDownloadTellsItsLink() {
+    DownloadManager downloads;
+    QSignalSpy added(&downloads, &DownloadManager::linkAdded);
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+    QCOMPARE(added.count(), 1);
+    QCOMPARE(added.at(0).at(0).toUrl(),
+             QUrl(QStringLiteral("https://x.test/v")));
+    QVERIFY(!downloads.download(QStringLiteral("not a link")));
+    QCOMPARE(added.count(), 1);
     downloads.cancel(0);
   }
 

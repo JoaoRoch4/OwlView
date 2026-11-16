@@ -308,6 +308,21 @@ class TestMediaLists : public QObject {
     QCOMPARE(library.at(0)->count(), 2);
   }
 
+  // A link downloaded (the user's report of 2026-11-16: it didn't show in
+  // Online): into the online list, not the history, which is what played;
+  // named once yt-dlp names it.
+  void aDownloadedLinkGoesOnline() {
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    const QUrl link(QStringLiteral("https://x.test/v"));
+    lists.recordLink(link);
+    QCOMPARE(lists.online()->count(), 1);
+    QCOMPARE(lists.history()->count(), 0);
+    lists.nameLink(link, QStringLiteral("Me at the zoo"));
+    QCOMPARE(lists.online()->name(0), QStringLiteral("Me at the zoo"));
+  }
+
   void nameForLooksEverywhere() {
     PlaylistLibrary library;
     MediaLists lists;

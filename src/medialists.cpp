@@ -187,6 +187,10 @@ void MediaLists::record(const QUrl& source, const QString& title) {
   online_->record(source, title);
 }
 
+void MediaLists::recordLink(const QUrl& /*source*/) {}
+
+void MediaLists::nameLink(const QUrl& /*source*/, const QString& /*title*/) {}
+
 void MediaLists::describe(const QUrl& source, const QString& title,
                           qint64 duration_ms, const QUrl& image) {
   history_->describe(source, title, duration_ms, image);

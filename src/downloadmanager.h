@@ -109,6 +109,10 @@ class DownloadManager : public QAbstractListModel {
   // A download finished, saved as file (Main.qml offers a conversion when it
   // is past the hardware decoder, or starts one for reduce).
   void saved(const QUrl& file, bool reduce);
+  // A link went into the list (the online list takes it, Main.qml), and
+  // later yt-dlp's name for it.
+  void linkAdded(const QUrl& page);
+  void linkNamed(const QUrl& page, const QString& title);
 
  private:
   struct Entry {
