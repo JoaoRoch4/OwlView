@@ -28,6 +28,7 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
     QCOMPARE(prefs.language(), QStringLiteral("en"));
     QCOMPARE(prefs.holdPreview(), Preferences::Slides);
+    QCOMPARE(prefs.controlsStyle(), Preferences::Bar);
   }
 
   // The user's choice: Play only while the main video doesn't play.
@@ -63,6 +64,7 @@ class TestPreferences : public QObject {
       prefs.setReduceDestination(Preferences::OwnFolder);
       prefs.setLanguage(QStringLiteral("pt_BR"));
       prefs.setHoldPreview(Preferences::Play);
+      prefs.setControlsStyle(Preferences::Floating);
     }
     const Preferences prefs;
     QVERIFY(!prefs.resume());
@@ -72,6 +74,7 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.reduceDestination(), Preferences::OwnFolder);
     QCOMPARE(prefs.language(), QStringLiteral("pt_BR"));
     QCOMPARE(prefs.holdPreview(), Preferences::Play);
+    QCOMPARE(prefs.controlsStyle(), Preferences::Floating);
     // Kept as plain values, not serialized QVariants.
     QSettings settings;
     QCOMPARE(settings.value(QStringLiteral("prefs/reduceDestination")).toInt(),
@@ -83,6 +86,7 @@ class TestPreferences : public QObject {
       QSettings settings;
       settings.setValue(QStringLiteral("prefs/holdSeconds"), 3.0);
       settings.setValue(QStringLiteral("prefs/reduceDestination"), 9);
+      settings.setValue(QStringLiteral("prefs/controlsStyle"), 7);
       settings.setValue(QStringLiteral("prefs/language"), QStringLiteral("xx"));
       settings.sync();
     }
@@ -90,6 +94,7 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.holdSeconds(), 0.6);
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
     QCOMPARE(prefs.language(), QStringLiteral("en"));
+    QCOMPARE(prefs.controlsStyle(), Preferences::Bar);
     // And are refused when set.
     QSignalSpy changed(&prefs, &Preferences::languageChanged);
     prefs.setLanguage(QStringLiteral("fr"));

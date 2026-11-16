@@ -42,6 +42,11 @@ class Preferences : public QObject {
   // the video itself, muted, decoded and drawn on the GPU (2026-10-24).
   Q_PROPERTY(HoldPreview holdPreview READ holdPreview WRITE setHoldPreview
                  NOTIFY holdPreviewChanged FINAL)
+  // The playback controls over the video: the full-width bar, or a floating
+  // rounded panel off the edges, Haruna's (the user's request of
+  // 2026-11-16).
+  Q_PROPERTY(ControlsStyle controlsStyle READ controlsStyle WRITE
+                 setControlsStyle NOTIFY controlsStyleChanged FINAL)
   // "en" or "pt_BR"; only kept until the translation comes (TODO.md).
   Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY
                  languageChanged FINAL)
@@ -62,6 +67,13 @@ class Preferences : public QObject {
     Play = 1,
   };
   Q_ENUM(HoldPreview)
+
+  // The numbers are saved.
+  enum ControlsStyle {
+    Bar = 0,
+    Floating = 1,
+  };
+  Q_ENUM(ControlsStyle)
 
   explicit Preferences(QObject* parent = nullptr);
   ~Preferences() override;
@@ -85,6 +97,8 @@ class Preferences : public QObject {
   void setReduceDestination(ReduceDestination destination);
   HoldPreview holdPreview() const { return hold_preview_; }
   void setHoldPreview(HoldPreview preview);
+  ControlsStyle controlsStyle() const { return Floating; }
+  void setControlsStyle(ControlsStyle /*style*/) {}
   // Whether a held picture plays its video: Play picked, and the main video
   // not playing (it keeps the hardware decoder; the drawers pause it as they
   // open, so a hold there finds it paused).
@@ -104,6 +118,7 @@ class Preferences : public QObject {
   void offerReduceChanged();
   void reduceDestinationChanged();
   void holdPreviewChanged();
+  void controlsStyleChanged();
   void languageChanged();
 
  private:
@@ -128,6 +143,7 @@ class Preferences : public QObject {
   bool offer_reduce_ = true;
   ReduceDestination reduce_destination_ = AskEachTime;
   HoldPreview hold_preview_ = Slides;
+  ControlsStyle controls_style_ = Bar;
   QString language_;
 };
 
