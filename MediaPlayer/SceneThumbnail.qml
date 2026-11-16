@@ -11,9 +11,13 @@ import io.qt.filenameprovider
 // A file's thumbnail with the Image Board Helper's scene preview: while a
 // finger holds it, it shows the scenes ScenePreview (C++) steps through, with
 // a bar for the place in the video and the time. Lifting the finger brings
-// the thumbnail back. In Play mode (ScenePreview.playing) the video itself
-// plays there instead, muted: MediaCodec decodes it and its frames go to the
-// scene graph as textures (OpenGL ES), with no copy through the CPU.
+// the thumbnail back. In Play mode (ScenePreview.playing, the default since
+// 2026-11-16) the video itself plays there instead, muted unless Settings
+// say otherwise (Preferences.previewSound): MediaCodec decodes it and its
+// frames go to the scene graph as textures (OpenGL ES), with no copy through
+// the CPU. While it plays, sliding the held finger moves the video, the
+// Image Board Helper's rub (PreviewRub, C++): how far it slides, rubSpan
+// spanning the whole video.
 Rectangle {
     id: root
 
@@ -33,6 +37,9 @@ Rectangle {
     // How the thumbnail fills the frame: cropped (the drawers' frames have
     // its shape already), or whole inside it (a list line's 64 × 40).
     property int fillMode: Image.PreserveAspectCrop
+    // The finger's travel that spans the whole video in a rub: the card's
+    // width (a list line passes its own, wider than its 64 dp picture).
+    property real rubSpan: width
     readonly property bool previewing: preview !== null && preview.source.toString() !== ""
                                        && preview.source.toString() === source.toString()
 
@@ -78,26 +85,47 @@ Rectangle {
     readonly property bool playingPreview: root.previewing && root.preview.playing
     // The video playing in the frame while held (Play mode), if any.
     readonly property PlayingPreview played: player.item as PlayingPreview
-    // The played preview's place and time (the scenes' come from C++).
+    // The played preview's place (where a rub took it, while one does) and
+    // time; the scenes' come from C++.
+    readonly property real playedPosition: rub.active ? rub.target
+                                                      : played !== null ? played.position : 0
     readonly property real shownPosition: playingPreview && played !== null
-                                          ? (played.duration > 0 ? played.position / played.duration : 0)
+                                          ? (played.duration > 0 ? root.playedPosition / played.duration : 0)
                                           : root.previewing ? root.preview.position : 0
     readonly property string shownTime: playingPreview && played !== null
                                         ? (played.duration > 0
-                                           ? TimeText.clock(played.position) + " / " + TimeText.clock(played.duration)
+                                           ? TimeText.clock(root.playedPosition) + " / "
+                                             + TimeText.clock(played.duration)
                                            : "")
                                         : root.previewing ? root.preview.time : ""
 
-    // The video itself, muted (no audio output: nothing is heard).
+    // The video itself; heard only with Settings' "Hold preview with sound"
+    // (no audio output otherwise: nothing is decoded for it).
     component PlayingPreview: Item {
         property alias source: media.source
         readonly property real position: media.position
         readonly property real duration: media.duration
 
+        // A rub's (PreviewRub's signals).
+        function seek(ms: real): void {
+            media.position = ms
+        }
+        function pause(): void {
+            media.pause()
+        }
+        function resume(): void {
+            media.play()
+        }
+
+        AudioOutput {
+            id: sound
+        }
+
         MediaPlayer {
             id: media
 
             videoOutput: output
+            audioOutput: Preferences.previewSound ? sound : null
             loops: MediaPlayer.Infinite
             Component.onCompleted: play()
         }
@@ -166,20 +194,83 @@ Rectangle {
         }
     }
 
+    // The finger lifted, or taken by a list: the preview ends, unless the
+    // rub holds the finger (it took over from this TapHandler).
+    function fingerGone(): void {
+        if (root.previewing && !rubDrag.active)
+            root.preview.stop()
+    }
+
+    // Moves the playing preview where the finger slides it (the Image Board
+    // Helper's rub): paused while the finger moves, on the exact frame and
+    // playing again once it rests.
+    PreviewRub {
+        id: rub
+
+        objectName: "previewRub"
+        span: root.rubSpan
+        duration: root.played !== null ? root.played.duration : 0
+        position: root.played !== null ? root.played.position : 0
+        onBegun: {
+            if (root.played !== null)
+                root.played.pause()
+        }
+        onSeekRequested: (ms) => {
+            if (root.played !== null)
+                root.played.seek(ms)
+        }
+        onRested: (ms) => {
+            if (root.played === null)
+                return
+            root.played.seek(ms)
+            root.played.resume()
+        }
+        onLifted: (ms) => {
+            if (root.played !== null)
+                root.played.seek(ms)
+        }
+    }
+
     TapHandler {
+        id: hold
+
         enabled: root.previewEnabled && root.preview !== null
         // A still finger for 200 ms, as the Image Board Helper's HOLD_MS.
         longPressThreshold: 0.2
-        onLongPressed: root.preview.start(root.source)
-        onPressedChanged: {
-            if (!pressed && root.previewing) {
-                root.preview.stop()
-            }
+        onLongPressed: {
+            rub.press(point.position.x)
+            root.preview.start(root.source)
         }
-        onCanceled: {
-            if (root.previewing) {
+        onPressedChanged: {
+            if (!pressed)
+                Qt.callLater(root.fingerGone)
+        }
+        onCanceled: Qt.callLater(root.fingerGone)
+    }
+
+    // The held finger once the video plays: inert until then (a threshold no
+    // finger reaches leaves a drag to the list around; Qt refuses one past
+    // 32767 and falls back to its own), then it takes the
+    // finger for the rub and keeps it (no takeover: a list doesn't scroll
+    // from under it, a row of thumbnails sideways included).
+    DragHandler {
+        id: rubDrag
+
+        objectName: "rubDrag"
+        target: null
+        enabled: root.previewEnabled && root.preview !== null
+        dragThreshold: root.playingPreview ? 6 : 30000
+        grabPermissions: PointerHandler.CanTakeOverFromAnything
+        onCentroidChanged: {
+            if (active)
+                rub.move(centroid.position.x)
+        }
+        onActiveChanged: {
+            if (active)
+                return
+            rub.lift()
+            if (root.previewing)
                 root.preview.stop()
-            }
         }
     }
 

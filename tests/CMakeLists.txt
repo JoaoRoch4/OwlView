@@ -168,6 +168,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/clipboard.h ${APP_SRC}/clipboard.cpp
         ${APP_SRC}/inforows.h
         ${APP_SRC}/memorycare.h ${APP_SRC}/memorycare.cpp
+        ${APP_SRC}/previewrub.h ${APP_SRC}/previewrub.cpp
         stubs/fileactions_stub.h stubs/fileactions_stub.cpp
         stubs/scenepreview_stub.h
         stubs/playersession_stub.h
@@ -198,3 +199,4 @@ add_ui_test(drawer)
 add_ui_test(centertransport)
 add_ui_test(playlistsdialog)
 add_ui_test(statusnotice)
+add_ui_test(scenethumbnail)

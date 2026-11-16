@@ -31,7 +31,7 @@ class ScenePreview : public QObject {
   QUrl frame() const { return {}; }
   qreal position() const { return 0; }
   QString time() const { return {}; }
-  bool playing() const { return false; }
+  bool playing() const { return playing_; }
   double fps() const { return 0; }
   bool mainPlaying() const { return main_playing_; }
   void setMainPlaying(bool playing) {
@@ -42,12 +42,22 @@ class ScenePreview : public QObject {
 
   Q_INVOKABLE void start(const QUrl& source) {
     source_ = source;
+    playing_ = plays_on_start;
+    ++starts;
     emit sourceChanged();
   }
   Q_INVOKABLE void stop() {
     source_.clear();
+    playing_ = false;
+    ++stops;
     emit sourceChanged();
   }
+
+  // A test's: start() plays the video itself (Preferences' Play), and how
+  // many times each came.
+  bool plays_on_start = false;
+  int starts = 0;
+  int stops = 0;
 
  signals:
   void sourceChanged();
@@ -56,6 +66,7 @@ class ScenePreview : public QObject {
 
  private:
   QUrl source_;
+  bool playing_ = false;
   bool main_playing_ = false;
 };
 

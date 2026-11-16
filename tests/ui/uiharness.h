@@ -3,8 +3,10 @@
 #ifndef UIHARNESS_H
 #define UIHARNESS_H
 
+#include <QByteArray>
 #include <QList>
 #include <QObject>
+#include <QPoint>
 #include <QPointF>
 #include <QQuickItem>
 #include <QQuickView>
@@ -39,6 +41,10 @@ class UiHarness {
   // reaches them.
   QObject* loadPopup(const QString& module, const QString& type,
                      const QVariantMap& properties);
+  // A test's own QML (qml: a document importing the app's modules, to put
+  // an app type where the app puts it, such as in a sideways list), as
+  // load() does.
+  QQuickItem* loadInline(const QByteArray& qml, const QVariantMap& properties);
   // The item named objectName anywhere in the scene, a visible one first;
   // null if none.
   QQuickItem* find(const QString& objectName) const;
@@ -53,6 +59,13 @@ class UiHarness {
   // A finger put in the middle of item, moved by in steps (past the drag
   // threshold), then lifted.
   void drag(QQuickItem* item, QPointF by, int steps = 12);
+  // A gesture in parts, to look at the screen in the middle of it: a finger
+  // put in the middle of item, kept still for ms (a hold's time; the gesture
+  // itself, not a wait for its result), slid by in steps, lifted.
+  void press(QQuickItem* item);
+  void keep(int ms);
+  void slide(QPointF by, int steps = 12);
+  void lift();
   // Keys typed into the item with the focus.
   void type(const QString& text);
   // The window as it is now, into UI_SHOTS (when set) as
@@ -69,8 +82,11 @@ class UiHarness {
   // After a touch: UI_STEP_MS's pause, then a shot.
   void touched(const QString& what);
 
+  QQuickItem* adopt(QObject* object, const QString& what);
+
   QQuickView view_;
   QList<QObject*> popups_;
+  QPoint finger_;  // Where press() put the finger, slide() moved it.
   int shots_ = 0;
   int frames_ = 0;  // Frames swapped so far (settle()).
 };

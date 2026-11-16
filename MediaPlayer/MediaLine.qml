@@ -116,6 +116,8 @@ Item {
             thumbnail: root.thumbnailUrl
             preview: root.preview
             previewEnabled: root.previewable
+            // A rub spans the line, not the 64 dp picture.
+            rubSpan: root.width
             icon: root.icon
             iconSize: 20
             fillMode: Image.PreserveAspectFit

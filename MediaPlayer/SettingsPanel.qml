@@ -205,6 +205,16 @@ Item {
                             root.openChoice = ""
                         }
                     }
+
+                    // The Image Board Helper's previewSound (2026-11-16).
+                    SettingsToggle {
+                        Layout.fillWidth: true
+                        label: qsTr("Hold preview with sound")
+                        subtitle: qsTr("The held video plays with its sound; muted otherwise.")
+                        enabled: Preferences.holdPreview === Preferences.Play
+                        on: Preferences.previewSound
+                        onFlipped: Preferences.previewSound = !Preferences.previewSound
+                    }
                 }
 
                 ColumnLayout {

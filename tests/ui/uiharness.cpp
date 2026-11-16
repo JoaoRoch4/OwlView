@@ -9,6 +9,7 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QTest>
+#include <QUrl>
 
 namespace {
 
@@ -64,10 +65,33 @@ QQuickItem* UiHarness::load(const QString& module, const QString& type,
     return nullptr;
   }
   QObject* object = component.createWithInitialProperties(properties);
-  auto* item = qobject_cast<QQuickItem*>(object);
-  if (!item) {
+  if (!object) {
     qWarning().noquote() << "UiHarness: can't make" << module << type
                          << component.errorString();
+    return nullptr;
+  }
+  return adopt(object, module + QLatin1Char(' ') + type);
+}
+
+QQuickItem* UiHarness::loadInline(const QByteArray& qml,
+                                  const QVariantMap& properties) {
+  QQmlComponent component(view_.engine());
+  component.setData(qml, QUrl(QStringLiteral("qrc:/tests/inline.qml")));
+  QObject* object = component.isError()
+                        ? nullptr
+                        : component.createWithInitialProperties(properties);
+  if (!object) {
+    qWarning().noquote() << "UiHarness: can't make the inline QML"
+                         << component.errorString();
+    return nullptr;
+  }
+  return adopt(object, QStringLiteral("the inline QML"));
+}
+
+QQuickItem* UiHarness::adopt(QObject* object, const QString& what) {
+  auto* item = qobject_cast<QQuickItem*>(object);
+  if (!item) {
+    qWarning().noquote() << "UiHarness:" << what << "is no item";
     delete object;
     return nullptr;
   }
@@ -178,4 +202,31 @@ void UiHarness::drag(QQuickItem* item, QPointF by, int steps) {
 void UiHarness::type(const QString& text) {
   // QTest::keyClicks takes a QWidget only; a window gets one key at a time.
   for (const QChar c : text) QTest::keyClick(&view_, c.toLatin1());
+}
+
+void UiHarness::press(QQuickItem* item) {
+  QVERIFY2(item, "UiHarness::press: no item");
+  settle();
+  finger_ = centerOf(item);
+  QTest::mousePress(&view_, Qt::LeftButton, {}, finger_);
+}
+
+void UiHarness::keep(int ms) {
+  // The gesture's own time (a finger kept still), not a wait for a result.
+  QTest::qWait(ms);
+  touched(QStringLiteral("kept"));
+}
+
+void UiHarness::slide(QPointF by, int steps) {
+  const QPointF from(finger_);
+  for (int step = 1; step <= steps; ++step) {
+    QTest::mouseMove(&view_, (from + by * step / steps).toPoint(), 16);
+  }
+  finger_ = (from + by).toPoint();
+  touched(QStringLiteral("slid"));
+}
+
+void UiHarness::lift() {
+  QTest::mouseRelease(&view_, Qt::LeftButton, {}, finger_, 16);
+  touched(QStringLiteral("lifted"));
 }
