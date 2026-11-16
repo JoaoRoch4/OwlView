@@ -89,6 +89,9 @@ Item {
 
                 target: null
                 xAxis.enabled: false
+                // The ≡ keeps the finger: the list around it would otherwise
+                // take a drag that leans a little for a scroll.
+                grabPermissions: PointerHandler.CanTakeOverFromAnything
                 onActiveChanged: {
                     if (active) {
                         root.dragDistance = 0
