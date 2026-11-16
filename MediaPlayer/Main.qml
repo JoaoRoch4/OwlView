@@ -392,6 +392,22 @@ ApplicationWindow {
         }
     }
 
+    // Nothing of the interface over the video (the user's rule of
+    // 2026-11-16): full screen, the controls gone, no drawer, menu or home
+    // screen. Then the screen may take the video's rate (ScreenRate).
+    readonly property bool videoAlone: root.controlsOverVideo && !root.controlsUp
+                                       && seeker.opacity === 0 && !root.overlayOpen
+                                       && !home.visible
+
+    // The screen's refresh rate (C++): the phone's own for the interface, in
+    // step with the video while it plays alone, or with a thumbnail's
+    // preview while it plays.
+    ScreenRate {
+        videoFps: mediaPlayer.playbackState === MediaPlayer.PlayingState ? session.videoFps : 0
+        videoAlone: root.videoAlone
+        previewFps: scenePreview.playing ? scenePreview.fps : 0
+    }
+
     // The scene preview of a held video thumbnail (C++), for the playlist and
     // the file browser.
     ScenePreview {

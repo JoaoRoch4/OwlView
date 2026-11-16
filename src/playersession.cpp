@@ -257,6 +257,7 @@ void PlayerSession::queueGone() {
 }
 
 void PlayerSession::unload() {
+  setVideoFps(0);
   key_.clear();
   loaded_key_.clear();
   resolver_.cancel();
@@ -547,6 +548,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     return;
   }
   resolver_.cancel();
+  setVideoFps(0);  // The new one's comes with its metadata.
   offered_ = false;
   play_after_seek_ = play;
   auto_full_screen_ = play && chosen;
@@ -640,6 +642,7 @@ void PlayerSession::showImage(const QUrl& source) {
   // The player lets go of the last video first: its position is not this
   // picture's.
   resolver_.cancel();
+  setVideoFps(0);
   key_.clear();
   loaded_key_.clear();
   heavy_source_.clear();
@@ -722,9 +725,16 @@ void PlayerSession::applyResume() {
   }
 }
 
+void PlayerSession::setVideoFps(double fps) {
+  if (fps == video_fps_) return;
+  video_fps_ = fps;
+  emit videoFpsChanged();
+}
+
 void PlayerSession::readMetaData() {
   if (!player_ || !player_->hasVideo()) return;
   const QMediaMetaData meta = player_->metaData();
+  setVideoFps(meta.value(QMediaMetaData::VideoFrameRate).toDouble());
   const QSize size = meta.value(QMediaMetaData::Resolution).toSize();
   if (size.isEmpty()) return;  // The first frame will tell (watchFrames).
   const bool turned = isTurned(meta.value(QMediaMetaData::Orientation).toInt());

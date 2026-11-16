@@ -100,6 +100,9 @@ class PlayerSession : public QObject {
   // marks it in the list on show).
   Q_PROPERTY(
       QUrl currentSource READ currentSource NOTIFY currentLinkChanged FINAL)
+  // The loaded video's frame rate, from its file; 0 for none, audio or a
+  // picture (the screen's rate, ScreenRate).
+  Q_PROPERTY(double videoFps READ videoFps NOTIFY videoFpsChanged FINAL)
   // What repeats: nothing, the current entry (the player loops it) or the
   // whole playlist (it wraps around). The playback bar's loop button and the
   // playlist's header cycle it.
@@ -199,6 +202,7 @@ class PlayerSession : public QObject {
   QUrl currentLink() const;
   QString currentLinkName() const;
   QUrl currentSource() const;
+  double videoFps() const { return video_fps_; }
 
   LoopMode loopMode() const { return loop_mode_; }
   // Off, then the current entry, then the whole playlist, then off again.
@@ -215,6 +219,7 @@ class PlayerSession : public QObject {
   void imageChanged();
   void statusChanged();
   void currentLinkChanged();
+  void videoFpsChanged();
   void loopModeChanged();
   void reducerChanged();
   // A local video too heavy for the hardware decoder opened (summary: "3840 ×
@@ -269,6 +274,7 @@ class PlayerSession : public QObject {
   void streamResolved(const LinkResolver::Stream& stream);
   void playbackError(QMediaPlayer::Error error, const QString& message);
   void setImage(const QUrl& image);
+  void setVideoFps(double fps);
   void notePosition();
   void applyResume();
   void readMetaData();
@@ -318,6 +324,7 @@ class PlayerSession : public QObject {
   bool image_vector_ = false;
   QSize image_size_;    // image_'s, as shown (showImage).
   qint64 seek_to_ = 0;  // Where to seek once loaded; 0: done.
+  double video_fps_ = 0;
   bool play_after_seek_ = false;
   // The heavy video's question is up and the video was to play.
   bool play_after_prompt_ = false;
