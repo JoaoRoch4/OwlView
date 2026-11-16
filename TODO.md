@@ -39,6 +39,7 @@ Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir
 
 O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular. Confirmado antes: a rotação de vídeo deitado e o `<<` aparecendo.
 
+- [ ] **Logo vermelho no APK debug** (2026-11-16, `android/res-debug/`, source set `debug` do `android/build.gradle`): depois de um `./buildApk.py -D`, o "Media Player (debug)" mostra o logo do Qt vermelho e o release continua verde. Conferir que `build-debug/android-build/res-debug/` existe e que o PNG do logo no APK debug é o vermelho: `unzip -l <apk> | grep -i png` acha o nome (o AGP pode encurtar os caminhos de `res/`), e o `unzip -p <apk> <nome> | sha256sum` dele difere do do release. Com ícones temáticos ligados os dois ficam iguais (só a camada monocromática aparece), e o launcher pode manter o ícone antigo em cache até o app ser reinstalado.
 - [ ] A playlist volta ao reabrir o app, pausada na posição em que parou. *(Não voltava: o seek era feito enquanto o Qt ainda carregava o arquivo e se perdia, e a pausa seguinte apagava a posição salva. Corrigido em 2026-10-15.)*
 - [ ] O botão `<<` aparece por 4 s quando um vídeo retomado começa a tocar, e volta ao começo. *(Visto aparecendo em 2026-10-15; falta tocar nele.)*
 - [ ] **Sem ANRs** (`StateFile`, 2026-10-18): playlist, posições, downloads e conversões em JSON fora da thread da interface. Conferir `dumpsys activity exit-info com.example.qtmediaplayer` depois de um dia de uso, e que a migração do QSettings não perdeu a playlist.
