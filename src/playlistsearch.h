@@ -13,26 +13,26 @@
 #include <QString>
 #include <QVariant>
 
-#include "playlistmodel.h"
+#include "medialist.h"
 
-// The playlist as its panel shows it while searching: the entries whose name
-// (a link's title) holds the text, in any case, in the playlist's order. Each
-// row still knows its place in the playlist (role playlistRow), which is what
-// the panel passes on for play, remove and move.
+// A list as the drawer shows it while searching (a playlist, the history, the
+// online list): the entries whose name (a link's title) holds the text, in
+// any case, in the list's order. Each row still knows its place in the list
+// (role listRow), which is what the drawer passes on for play, remove and
+// move.
 class PlaylistSearch : public QSortFilterProxyModel {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(PlaylistModel* playlist READ playlist WRITE setPlaylist NOTIFY
-                 playlistChanged FINAL)
+  Q_PROPERTY(MediaList* list READ list WRITE setList NOTIFY listChanged FINAL)
   Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged FINAL)
 
  public:
-  enum Role { kPlaylistRowRole = Qt::UserRole + 100 };
+  enum Role { kListRowRole = Qt::UserRole + 100 };
 
   explicit PlaylistSearch(QObject* parent = nullptr);
 
-  PlaylistModel* playlist() const { return playlist_; }
-  void setPlaylist(PlaylistModel* playlist);
+  MediaList* list() const { return list_; }
+  void setList(MediaList* list);
   QString text() const { return text_; }
   void setText(const QString& text);
 
@@ -40,7 +40,7 @@ class PlaylistSearch : public QSortFilterProxyModel {
   QHash<int, QByteArray> roleNames() const override;
 
  signals:
-  void playlistChanged();
+  void listChanged();
   void textChanged();
 
  protected:
@@ -48,7 +48,7 @@ class PlaylistSearch : public QSortFilterProxyModel {
                         const QModelIndex& source_parent) const override;
 
  private:
-  QPointer<PlaylistModel> playlist_;
+  QPointer<MediaList> list_;
   QString text_;
 };
 

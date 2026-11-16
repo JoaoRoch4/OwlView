@@ -5,7 +5,6 @@
 
 #include <qqmlregistration.h>
 
-#include <QAbstractListModel>
 #include <QByteArray>
 #include <QHash>
 #include <QList>
@@ -14,6 +13,7 @@
 
 #include "mediaentry.h"
 #include "playlistdata.h"
+#include "playqueue.h"
 
 // A playlist: its name, its entries (local files and links) and the current
 // one, with each entry's name, thumbnail, shape and duration (ThumbService's
@@ -21,20 +21,9 @@
 // with shuffle and loop. PlaylistLibrary owns them and saves them all
 // (playlists.json): each change here emits changed(). QML only shows it and
 // passes the user's taps on.
-class PlaylistModel : public QAbstractListModel {
+class PlaylistModel : public PlayQueue {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(int count READ count NOTIFY countChanged FINAL)
-  // "Playlist 1", or the name the user gave it.
-  Q_PROPERTY(QString title READ title WRITE setTitle NOTIFY titleChanged FINAL)
-  Q_PROPERTY(int currentIndex READ currentIndex WRITE setCurrentIndex NOTIFY
-                 currentIndexChanged FINAL)
-  // PlayerSession's shuffle, handed to the playlist that plays.
-  Q_PROPERTY(
-      bool shuffle READ shuffle WRITE setShuffle NOTIFY shuffleChanged FINAL)
-  // Whether the end of the list wraps to its start (PlayerSession's loop
-  // mode sets it).
-  Q_PROPERTY(bool loop READ loop WRITE setLoop NOTIFY loopChanged FINAL)
   // The entry at the top of the drawer's list when the user last scrolled
   // it, for the drawer to open there again; -1 for none. Kept by its source,
   // so it follows sorts, moves and removals; saved.
@@ -42,43 +31,52 @@ class PlaylistModel : public QAbstractListModel {
       int viewTop READ viewTop WRITE setViewTop NOTIFY viewTopChanged FINAL)
 
  public:
-  enum Role {
-    kSourceRole = Qt::UserRole + 1,
-    kNameRole,
-    kIsMovieRole,
-    kThumbnailRole,  // image://thumb/… (ThumbService), at the size shown.
-    kDurationRole,   // In ms; -1 while unknown.
-    // The picture's shape, width / height (the thumbnail's, uncropped); 0
-    // while unknown. The drawers' frames take it (TileLayout).
-    kAspectRole,
-    // The file's extension in lower case ("mp4"), for the frame's corner;
-    // "mp4" for a link too (README §15).
-    kExtRole,
-    // ItemKind::Video, Audio, Image (mediaKindOf), or Link for a page.
-    kKindRole,
-  };
-
   // Empty; PlaylistLibrary restores the saved ones.
   explicit PlaylistModel(QObject* parent = nullptr);
 
   int rowCount(const QModelIndex& parent) const override;
   QVariant data(const QModelIndex& index, int role) const override;
-  QHash<int, QByteArray> roleNames() const override;
 
-  int count() const { return static_cast<int>(entries_.size()); }
-  int currentIndex() const { return current_; }
-  void setCurrentIndex(int index);
+  // MediaList: "Playlist 1", or the name the user gave it; sorted, dragged,
+  // emptied and added to from the drawer's header.
+  int count() const override { return static_cast<int>(entries_.size()); }
+  QString title() const override { return title_; }
+  bool reorderable() const override;
+  bool clearable() const override;
+  bool addable() const override;
+  QUrl source(int index) const override;
+  QString name(int index) const override;
+  int indexOf(const QUrl& source) const override;
+  QList<QUrl> sources() const override;
+  int relocate(const QUrl& from, const QUrl& to) override;
+  void removeAt(const QUrl& url) override;
+  void remove(int index) override;
+  // Empties the list (the playlist panel's bin); the player stops.
+  void clear() override;
+  void move(int from, int to) override;
+
+  // PlayQueue.
+  int currentIndex() const override { return current_; }
+  void setCurrentIndex(int index) override;
+  int nextIndex() const override;
+  int previousIndex() const override;
+  int resumeIndex() const override;
+  // PlayerSession's shuffle, handed to the playlist that plays.
+  void setShuffle(bool shuffle) override;
+  // Whether the end of the list wraps to its start (PlayerSession's loop
+  // mode sets it).
+  void setLoop(bool loop) override;
+  void insertNext(const QList<QUrl>& sources) override;
+  // Its title and length are kept; its thumbnail, if it has none yet, is
+  // downloaded from image.
+  void describe(const QUrl& source, const QString& title, qint64 duration_ms,
+                const QUrl& image) override;
+
   bool loop() const { return loop_; }
-  void setLoop(bool loop);
   bool shuffle() const { return shuffle_; }
-  void setShuffle(bool shuffle);
-  QString title() const { return title_; }
   void setTitle(const QString& title);
   int viewTop() const { return indexOf(top_); }
   void setViewTop(int index);
-  // Where playing the playlist goes on: the current entry, else the one
-  // played last (still there), else the first; -1 when empty.
-  int resumeIndex() const;
   // The sum of the lengths known, in ms (the playlist tab's "1:23:45").
   qint64 knownDurationMs() const { return known_duration_ms_; }
 
@@ -90,11 +88,6 @@ class PlaylistModel : public QAbstractListModel {
   Q_INVOKABLE int append(const QList<QUrl>& sources);
   // Inserts source right after the current entry; returns its index.
   Q_INVOKABLE int insertAfterCurrent(const QUrl& source);
-  // Inserts sources right after the current entry, in their order.
-  void insertAfterCurrent(const QList<QUrl>& sources);
-  Q_INVOKABLE void remove(int index);
-  // Empties the list (the playlist panel's bin); the player stops.
-  Q_INVOKABLE void clear();
   // Puts the entries in order (the playlist panel's sort menu); the current
   // entry stays current.
   // Not kByName: QML only reaches enum values that start with a capital.
@@ -109,44 +102,14 @@ class PlaylistModel : public QAbstractListModel {
   Q_INVOKABLE void shuffleOrder();
   // The list upside down.
   Q_INVOKABLE void reverse();
-  // Moves the entry at from to to (both as they are before the move).
-  Q_INVOKABLE void move(int from, int to);
-  Q_INVOKABLE QUrl source(int index) const;
-  // The entry's name as the list shows it (a link's title, if known).
-  Q_INVOKABLE QString name(int index) const;
 
-  // What plays after the current entry (also when it ends) or before it:
-  // a random other entry with shuffle on, wrapping around with loop on; -1
-  // for nothing.
-  int nextIndex() const;
-  int previousIndex() const;
   bool contains(const QUrl& source) const;
-  // The first entry for source; -1 if none.
-  int indexOf(const QUrl& source) const;
-  // Points the entries at from (a file, or anything in that folder) at to,
-  // as after a rename; returns how many moved.
-  int relocate(const QUrl& from, const QUrl& to);
-  // Removes the entries at url (a file, or anything in that folder).
-  void removeAt(const QUrl& url);
-  // What a link's page says it is (LinkResolver): its title stands for the
-  // name, and the length; both kept. Its thumbnail, if it has none yet, is
-  // downloaded from image.
-  void describe(const QUrl& source, const QString& title, qint64 duration_ms,
-                const QUrl& image = QUrl());
 
  signals:
-  void countChanged();
-  void currentIndexChanged();
-  void shuffleChanged();
-  void loopChanged();
-  void titleChanged();
   void viewTopChanged();
   // Anything saved changed (entries, their order, names or lengths, the
   // current one, the title): PlaylistLibrary writes playlists.json.
   void changed();
-  // The current entry was removed; currentIndex now points to the one that
-  // took its place, or is -1 when the list is empty.
-  void currentRemoved();
 
  private:
   using Entry = media::Entry;

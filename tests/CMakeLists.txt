@@ -41,6 +41,8 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
     ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp
     ${APP_SRC}/mediaentry.h ${APP_SRC}/mediaentry.cpp
+    ${APP_SRC}/medialist.h ${APP_SRC}/medialist.cpp
+    ${APP_SRC}/playqueue.h ${APP_SRC}/playqueue.cpp
     ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
 
 add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
@@ -62,6 +64,8 @@ add_qt_test(imageinfo ${PLAYLIST_SOURCES} ${APP_SRC}/inforows.h
     ${APP_SRC}/imageinfo.h ${APP_SRC}/imageinfo.cpp)
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})
 add_qt_test(mediaentry ${PLAYLIST_SOURCES})
+add_qt_test(playlistsearch ${PLAYLIST_SOURCES}
+    ${APP_SRC}/playlistsearch.h ${APP_SRC}/playlistsearch.cpp)
 add_qt_test(viewtops ${APP_SRC}/viewtops.h ${APP_SRC}/viewtops.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp)
 add_qt_test(tilelayout

@@ -17,7 +17,7 @@
 #include "naturalorder.h"
 #include "thumbservice.h"
 
-PlaylistModel::PlaylistModel(QObject* parent) : QAbstractListModel(parent) {
+PlaylistModel::PlaylistModel(QObject* parent) : PlayQueue(parent) {
   if (ThumbService* thumbs = ThumbService::instance()) {
     connect(thumbs, &ThumbService::factsChanged, this,
             &PlaylistModel::factsChanged);
@@ -114,12 +114,11 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const {
   }
 }
 
-QHash<int, QByteArray> PlaylistModel::roleNames() const {
-  return {{kSourceRole, "source"},     {kNameRole, "name"},
-          {kIsMovieRole, "isMovie"},   {kThumbnailRole, "thumbnail"},
-          {kDurationRole, "duration"}, {kAspectRole, "aspect"},
-          {kExtRole, "ext"},           {kKindRole, "kind"}};
-}
+// Stubs until the test has failed.
+bool PlaylistModel::reorderable() const { return false; }
+bool PlaylistModel::clearable() const { return false; }
+bool PlaylistModel::addable() const { return false; }
+QList<QUrl> PlaylistModel::sources() const { return {}; }
 
 void PlaylistModel::setCurrentIndex(int index) {
   if (index < -1 || index >= count() || index == current_) return;
@@ -146,13 +145,11 @@ int PlaylistModel::resumeIndex() const {
 void PlaylistModel::setShuffle(bool shuffle) {
   if (shuffle == shuffle_) return;
   shuffle_ = shuffle;
-  emit shuffleChanged();
 }
 
 void PlaylistModel::setLoop(bool loop) {
   if (loop == loop_) return;
   loop_ = loop;
-  emit loopChanged();
 }
 
 int PlaylistModel::append(const QList<QUrl>& sources) {
@@ -177,7 +174,7 @@ int PlaylistModel::insertAfterCurrent(const QUrl& source) {
   return index;
 }
 
-void PlaylistModel::insertAfterCurrent(const QList<QUrl>& sources) {
+void PlaylistModel::insertNext(const QList<QUrl>& sources) {
   if (sources.isEmpty()) return;
   // One block (a folder's files): one insert, one count change, one save.
   const int first = current_ + 1;

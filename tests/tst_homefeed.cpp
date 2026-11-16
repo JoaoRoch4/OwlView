@@ -171,7 +171,7 @@ class TestHomeFeed : public QObject {
     Fixture f;
     const QUrl page(QStringLiteral("https://example.com/watch?v=1"));
     f.library.at(0)->append({page});
-    f.library.at(0)->describe(page, QStringLiteral("A talk"), 600'000);
+    f.library.at(0)->describe(page, QStringLiteral("A talk"), 600'000, QUrl());
     f.positions.note(PositionBook::keyOf(page), 60'000, 600'000);
     f.feed.refresh();
     const HomeItem item = f.feed.continueWatching().at(0);
@@ -287,7 +287,8 @@ class TestHomeFeed : public QObject {
     f.library.at(0)->append(
         {f.url("Alpha.mp4"), page,
          QUrl::fromLocalFile(QStringLiteral("/m/alps.mkv"))});
-    f.library.at(0)->describe(page, QStringLiteral("ALPINE talk"), 1000);
+    f.library.at(0)->describe(page, QStringLiteral("ALPINE talk"), 1000,
+                              QUrl());
     // In the index and in the playlist: once; case doesn't matter.
     QCOMPARE(
         pluck(f.feed.search(QStringLiteral("alp")), &HomeItem::name),
@@ -332,7 +333,7 @@ class TestHomeFeed : public QObject {
     // Oldest first: a link only a playlist holds has no date, so it is last.
     const QUrl page(QStringLiteral("https://example.com/watch?v=ep"));
     f.library.at(0)->append({page});
-    f.library.at(0)->describe(page, QStringLiteral("ep live"), 1000);
+    f.library.at(0)->describe(page, QStringLiteral("ep live"), 1000, QUrl());
     f.feed.sortBy(HomeFeed::ByDate, true);
     QCOMPARE(
         pluck(f.feed.search(QStringLiteral("ep")), &HomeItem::name),

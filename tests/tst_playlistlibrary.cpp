@@ -246,7 +246,7 @@ class TestPlaylistLibrary : public QObject {
   void rowsDescribeEachPlaylist() {
     PlaylistLibrary library;
     library.at(0)->append({mediaUrl("a.mp4")});
-    library.at(0)->describe(mediaUrl("a.mp4"), QString(), 90'000);
+    library.at(0)->describe(mediaUrl("a.mp4"), QString(), 90'000, QUrl());
     const QModelIndex row = library.index(0);
     QCOMPARE(row.data(PlaylistLibrary::kNameRole).toString(),
              QStringLiteral("Playlist 1"));
