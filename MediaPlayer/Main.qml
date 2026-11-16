@@ -1060,6 +1060,7 @@ ApplicationWindow {
         playingLink: session.currentLink
         playingLinkName: session.currentLinkName
         playingSource: session.currentSource
+        target: lists.addTarget
         cornerRoom: root.cornerOverDrawers ? 136 : 0
         onOpenChanged: root.pauseForDrawer(open)
         // It plays on through the rest of its folder.

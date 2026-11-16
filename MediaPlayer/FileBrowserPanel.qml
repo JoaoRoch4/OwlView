@@ -45,8 +45,11 @@ SlidingPanel {
     // 0 the files, 1 the downloads, 2 the conversions.
     property int tab: 0
     property bool searchOpen: false
-    // What + added this time (URLs): its + turns into ✓.
-    property list<string> added
+    // The playlist + adds to (MediaLists.addTarget): ✓ on what it holds
+    // already, + on the rest, whatever another playlist holds (the user's
+    // report of 2026-11-16: a file added to one playlist showed ✓ for a new
+    // one).
+    property PlaylistModel target: null
     // Folders whose files are still going in (URLs): a spinner.
     property list<string> adding
     // The settings panel's "Show hidden files" (FileBrowser keeps it).
@@ -67,7 +70,13 @@ SlidingPanel {
 
     function add(url: url) {
         root.addChosen(url)
-        root.added.push(url.toString())
+    }
+
+    // Whether the playlist + adds to holds path (a file, or something in a
+    // folder). Its count is read for the binding: a ✓ follows what comes in
+    // and goes.
+    function inTarget(path: url): bool {
+        return root.target !== null && root.target.count >= 0 && root.target.holds(path)
     }
 
     // A folder's +: a spinner until PlayerSession says how many came in.
@@ -83,7 +92,6 @@ SlidingPanel {
         const at = root.adding.indexOf(key)
         if (at >= 0)
             root.adding.splice(at, 1)
-        root.added.push(key)
         toast.show(count === 1 ? qsTr("1 file from %1 added to “%2”").arg(folderName).arg(playlist)
                                : qsTr("%1 files from %2 added to “%3”").arg(count)
                                      .arg(folderName).arg(playlist))
@@ -574,7 +582,7 @@ SlidingPanel {
                     roomForDuration: showDuration
                     label: name
                     current: url.toString() === root.playingSource.toString()
-                    actionText: root.added.includes(url.toString()) ? "✓" : "+"
+                    actionText: root.inTarget(url) ? "✓" : "+"
                     onTapped: root.fileChosen(tile.url)
                     onActionClicked: root.add(tile.url)
                     onHeld: (x, y) => itemActions.openFor(tile.url, tile.name, -1, tile, x, y)
@@ -602,7 +610,7 @@ SlidingPanel {
                     durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                     label: name
                     current: url.toString() === root.playingSource.toString()
-                    actionText: root.added.includes(url.toString()) ? "✓" : "+"
+                    actionText: root.inTarget(url) ? "✓" : "+"
                     onTapped: root.fileChosen(line.url)
                     onActionClicked: root.add(line.url)
                     onHeld: (x, y) => itemActions.openFor(line.url, line.name, -1, line, x, y)
@@ -623,7 +631,7 @@ SlidingPanel {
                     label: name
                     countText: count
                     opened: expanded
-                    actionText: root.added.includes(url.toString()) ? "✓" : "+"
+                    actionText: root.inTarget(url) ? "✓" : "+"
                     busy: root.adding.includes(url.toString())
                     onTapped: browser.toggle(folder.sourceRow)
                     onActionClicked: {

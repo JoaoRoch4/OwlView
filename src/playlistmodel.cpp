@@ -478,6 +478,12 @@ void PlaylistModel::save() {
   emit changed();
 }
 
-bool PlaylistModel::holds(const QUrl& /*path*/) const { return true; }
+bool PlaylistModel::holds(const QUrl& path) const {
+  // A folder holds what lies in it ("Movies" not "Movies2/…": media::isAt).
+  const QString folder = path.isLocalFile() ? path.toLocalFile() : QString();
+  return std::ranges::any_of(entries_, [&](const Entry& entry) {
+    return entry.source == path || media::isAt(entry.source, folder);
+  });
+}
 
 #include "moc_playlistmodel.cpp"  // IWYU pragma: keep
