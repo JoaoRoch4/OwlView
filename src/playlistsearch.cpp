@@ -5,11 +5,11 @@
 PlaylistSearch::PlaylistSearch(QObject* parent)
     : QSortFilterProxyModel(parent) {}
 
-void PlaylistSearch::setPlaylist(PlaylistModel* playlist) {
-  if (playlist == playlist_) return;
-  playlist_ = playlist;
-  setSourceModel(playlist);
-  emit playlistChanged();
+void PlaylistSearch::setList(MediaList* list) {
+  if (list == list_) return;
+  list_ = list;
+  setSourceModel(list);
+  emit listChanged();
 }
 
 void PlaylistSearch::setText(const QString& text) {
@@ -22,21 +22,21 @@ void PlaylistSearch::setText(const QString& text) {
 }
 
 QVariant PlaylistSearch::data(const QModelIndex& index, int role) const {
-  if (role == kPlaylistRowRole) return mapToSource(index).row();
+  if (role == kListRowRole) return mapToSource(index).row();
   return QSortFilterProxyModel::data(index, role);
 }
 
 QHash<int, QByteArray> PlaylistSearch::roleNames() const {
   QHash<int, QByteArray> names = QSortFilterProxyModel::roleNames();
-  names.insert(kPlaylistRowRole, "playlistRow");
+  names.insert(kListRowRole, "listRow");
   return names;
 }
 
 bool PlaylistSearch::filterAcceptsRow(int source_row,
                                       const QModelIndex& source_parent) const {
-  if (text_.isEmpty() || !playlist_) return true;
-  return playlist_->index(source_row, 0, source_parent)
-      .data(PlaylistModel::kNameRole)
+  if (text_.isEmpty() || !list_) return true;
+  return list_->index(source_row, 0, source_parent)
+      .data(MediaList::kNameRole)
       .toString()
       .contains(text_, Qt::CaseInsensitive);
 }

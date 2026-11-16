@@ -22,6 +22,7 @@
 #include "medianotification.h"
 #include "playlistlibrary.h"
 #include "playlistmodel.h"
+#include "playqueue.h"
 #include "positionbook.h"
 
 class ReduceManager;
@@ -55,8 +56,8 @@ class PlayerSession : public QObject {
   // The playlists; the one playing is played.
   Q_PROPERTY(PlaylistLibrary* library READ library WRITE setLibrary NOTIFY
                  libraryChanged FINAL)
-  // The library's playing playlist; null when none plays.
-  Q_PROPERTY(PlaylistModel* playlist READ playlist NOTIFY playlistChanged FINAL)
+  // What plays (the library's playing playlist); null when nothing does.
+  Q_PROPERTY(PlayQueue* queue READ queue NOTIFY queueChanged FINAL)
   // Where each source was left (the home screen's Continue watching).
   Q_PROPERTY(PositionBook* positions READ positions CONSTANT FINAL)
   // Whether next and previous pick a random entry, in whichever playlist
@@ -111,7 +112,7 @@ class PlayerSession : public QObject {
   void setPlayer(QMediaPlayer* player);
   PlaylistLibrary* library() const { return library_; }
   void setLibrary(PlaylistLibrary* library);
-  PlaylistModel* playlist() const { return playlist_; }
+  PlayQueue* queue() const { return queue_; }
   bool shuffle() const { return shuffle_; }
   void setShuffle(bool shuffle);
   bool fullScreen() const { return full_screen_; }
@@ -191,7 +192,7 @@ class PlayerSession : public QObject {
  signals:
   void playerChanged();
   void libraryChanged();
-  void playlistChanged();
+  void queueChanged();
   void shuffleChanged();
   void fullScreenChanged();
   void videoShapeChanged();
@@ -231,9 +232,9 @@ class PlayerSession : public QObject {
   // chosen: the user picked this entry, so a wide video goes full screen.
   void playEntry(int index, bool chosen);
   // The library's playing playlist changed: played from now on.
-  void follow(PlaylistModel* playlist);
+  void follow(PlayQueue* queue);
   // The playlist on show plays from now on; returns it.
-  PlaylistModel* adoptShown();
+  PlayQueue* adoptShown();
   // Lets go of what was loaded: nothing on show.
   void unload();
   void load(const QUrl& source, bool play, bool chosen = false);
@@ -261,11 +262,11 @@ class PlayerSession : public QObject {
 
   QPointer<QMediaPlayer> player_;
   QPointer<PlaylistLibrary> library_;
-  QPointer<PlaylistModel> playlist_;
+  QPointer<PlayQueue> queue_;
   QPointer<ReduceManager> reducer_;
   QList<QMetaObject::Connection> player_connections_;
   QList<QMetaObject::Connection> library_connections_;
-  QList<QMetaObject::Connection> playlist_connections_;
+  QList<QMetaObject::Connection> queue_connections_;
   QMetaObject::Connection frame_connection_;
   QTimer save_timer_;
   QThreadPool folder_pool_;  // Lists folders, off the UI thread.

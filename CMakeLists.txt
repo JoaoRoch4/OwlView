@@ -78,8 +78,18 @@ qt_add_executable(MediaPlayerApp
     src/imageinfo.h
     src/imageinfo.cpp
     src/inforows.h
+    src/historylist.h
+    src/historylist.cpp
     src/foldermedia.h
     src/foldermedia.cpp
+    src/mediaentry.h
+    src/mediaentry.cpp
+    src/medialist.h
+    src/medialists.h
+    src/medialists.cpp
+    src/medialist.cpp
+    src/m3ufile.h
+    src/m3ufile.cpp
     src/mediainfo.h
     src/mediainfo.cpp
     src/mediakind.h
@@ -88,12 +98,16 @@ qt_add_executable(MediaPlayerApp
     src/medianotification.cpp
     src/memorycare.h
     src/memorycare.cpp
+    src/onlinelist.h
+    src/onlinelist.cpp
     src/openwith.h
     src/openwith.cpp
     src/playersession.h
     src/playersession.cpp
     src/playlistmodel.h
     src/playlistmodel.cpp
+    src/playqueue.h
+    src/playqueue.cpp
     src/playlistdata.h
     src/playlistlibrary.h
     src/playlistlibrary.cpp
@@ -105,7 +119,12 @@ qt_add_executable(MediaPlayerApp
     src/notifications.cpp
     src/reducemanager.h
     src/reducemanager.cpp
+    src/snapshotqueue.h
+    src/snapshotqueue.cpp
     src/scenepreview.h
+    src/seendata.h
+    src/seedlists.h
+    src/seedlists.cpp
     src/scenepreview.cpp
     src/seekpreview.h
     src/seekpreview.cpp

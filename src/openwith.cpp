@@ -69,16 +69,24 @@ QString mediaStorePath(const QUrl& url) {
   return path;
 }
 
-// Java's PlayerActivity.opened(String): a new intent's URI, on Android's
-// main thread.
-void onOpened(JNIEnv* env, jclass, jstring uri) {
-  const char* chars = env->GetStringUTFChars(uri, nullptr);
-  const QUrl url(QString::fromUtf8(chars), QUrl::StrictMode);
-  env->ReleaseStringUTFChars(uri, chars);
+// A Java string's UTF-8 as a QString; empty for null.
+QString fromJava(JNIEnv* env, jstring text) {
+  if (!text) return QString();
+  const char* chars = env->GetStringUTFChars(text, nullptr);
+  QString string = QString::fromUtf8(chars);
+  env->ReleaseStringUTFChars(text, chars);
+  return string;
+}
+
+// Java's PlayerActivity.opened(String, String): a new intent's URI and title,
+// on Android's main thread.
+void onOpened(JNIEnv* env, jclass, jstring uri, jstring title) {
+  const QUrl url(fromJava(env, uri), QUrl::StrictMode);
+  const QString name = fromJava(env, title);
   QMetaObject::invokeMethod(
       qApp,
-      [url] {
-        if (instance) emit instance->opened(OpenWith::resolve(url));
+      [url, name] {
+        if (instance) emit instance->opened(OpenWith::resolve(url), name);
       },
       Qt::QueuedConnection);
 }
@@ -100,7 +108,7 @@ void onShared(JNIEnv* env, jclass, jstring text, jboolean download) {
         if (download) {
           emit instance->downloadRequested(link, false);
         } else if (!link.isEmpty()) {
-          emit instance->opened(QUrl(link));
+          emit instance->opened(QUrl(link), QString());
         }
       },
       Qt::QueuedConnection);
@@ -179,9 +187,10 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
     // JNI's void*.
     auto* const fetch = std::bit_cast<void*>(&onFetch);
     return env.registerNativeMethods(
-        kActivity, {{"opened", "(Ljava/lang/String;)V", opened},
-                    {"shared", "(Ljava/lang/String;Z)V", shared},
-                    {"fetch", "(Ljava/lang/String;Z)V", fetch}});
+        kActivity,
+        {{"opened", "(Ljava/lang/String;Ljava/lang/String;)V", opened},
+         {"shared", "(Ljava/lang/String;Z)V", shared},
+         {"fetch", "(Ljava/lang/String;Z)V", fetch}});
   }();
   Q_UNUSED(registered)
 #endif
@@ -243,6 +252,26 @@ QString OpenWith::startDownload() {
   const QJniObject share = startShare();
   if (!share.isValid() || !isShareDownload(share)) return QString();
   return linkIn(sharedText(share));
+#else
+  return QString();
+#endif
+}
+
+QString OpenWith::startTitle() {
+#ifdef Q_OS_ANDROID
+  // The same intent startUrl() plays: an ACTION_VIEW not asking for a
+  // download.
+  const QJniObject intent = startIntent();
+  if (!intent.isValid() ||
+      intent.callObjectMethod("getAction", "()Ljava/lang/String;").toString() !=
+          QLatin1String("android.intent.action.VIEW") ||
+      !startViewMode(intent).isEmpty()) {
+    return QString();
+  }
+  return QJniObject::callStaticObjectMethod(
+             kActivity, "titleOf",
+             "(Landroid/content/Intent;)Ljava/lang/String;", intent.object())
+      .toString();
 #else
   return QString();
 #endif

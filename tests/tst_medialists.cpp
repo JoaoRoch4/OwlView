@@ -1,0 +1,252 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QByteArray>
+#include <QDir>
+#include <QFile>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QString>
+#include <QTest>
+#include <QUrl>
+
+#include "historylist.h"
+#include "medialists.h"
+#include "onlinelist.h"
+#include "playlistlibrary.h"
+#include "playlistmodel.h"
+#include "positionbook.h"
+#include "snapshotqueue.h"
+
+namespace {
+
+QString dataPath(const QString& name) {
+  return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
+         QLatin1Char('/') + name;
+}
+
+void writeData(const QString& name, const QByteArray& bytes) {
+  QFile file(dataPath(name));
+  QVERIFY(file.open(QIODevice::WriteOnly));
+  QCOMPARE(file.write(bytes), bytes.size());
+}
+
+QUrl mediaUrl(const char* name) {
+  return QUrl::fromLocalFile(QStringLiteral("/m/") + QLatin1String(name));
+}
+
+QString keyOf(const char* name) { return PositionBook::keyOf(mediaUrl(name)); }
+
+// MediaLists as Main.qml makes it: its parts set, then completed.
+void complete(MediaLists& lists, PlaylistLibrary* library,
+              PositionBook* positions = nullptr) {
+  lists.classBegin();
+  lists.setLibrary(library);
+  lists.setPositions(positions);
+  lists.componentComplete();
+}
+
+}  // namespace
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+class TestMediaLists : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  // Every test starts with no saved state.
+  void init() {
+    QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+        .removeRecursively();
+    QDir().mkpath(
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+  }
+
+  void recordFeedsBothListsByTheirRules() {
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    lists.record(mediaUrl("a.mp4"), {});
+    lists.record(QUrl(QStringLiteral("https://x.test/v")),
+                 QStringLiteral("rule34 7"));
+    QCOMPARE(lists.history()->count(), 2);
+    QCOMPARE(lists.online()->count(), 1);
+    QCOMPARE(lists.online()->name(0), QStringLiteral("rule34 7"));
+  }
+
+  // Review focus 2: positions go only with what no list holds, the history
+  // included.
+  void aFileOnlyInHistoryKeepsItsPosition() {
+    PositionBook positions;
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library, &positions);
+    lists.record(mediaUrl("a.mp4"), {});
+    positions.note(keyOf("a.mp4"), 60'000, 600'000);
+    positions.note(keyOf("gone.mp4"), 30'000, 600'000);  // In no list.
+    library.at(0)->append({mediaUrl("b.mp4")});
+    library.at(0)->remove(0);  // A row left a list: forgetAllBut runs.
+    QCOMPARE(positions.at(keyOf("a.mp4")), 60'000);
+    QCOMPARE(positions.at(keyOf("gone.mp4")), 0);
+  }
+
+  // Playing an entry of the history again moves it to the top; its saved
+  // position must not go with the move.
+  void replayingFromHistoryKeepsItsPosition() {
+    PositionBook positions;
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library, &positions);
+    lists.record(mediaUrl("a.mp4"), {});
+    lists.record(mediaUrl("b.mp4"), {});
+    positions.note(keyOf("a.mp4"), 60'000, 600'000);
+    lists.record(mediaUrl("a.mp4"), {});  // To the top again.
+    QCOMPARE(lists.history()->source(0), mediaUrl("a.mp4"));
+    QCOMPARE(positions.at(keyOf("a.mp4")), 60'000);
+  }
+
+  void theQueueKeepsItsPositionsToo() {
+    PositionBook positions;
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library, &positions);
+    SnapshotQueue queue({mediaUrl("ep1.mp4"), mediaUrl("ep2.mp4")}, 0);
+    lists.setQueue(&queue);
+    positions.note(keyOf("ep2.mp4"), 60'000, 600'000);
+    lists.history()->record(mediaUrl("x.mp4"), {});
+    lists.history()->remove(0);
+    QCOMPARE(positions.at(keyOf("ep2.mp4")), 60'000);
+  }
+
+  void renamesReachEveryList() {
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    const QUrl file = QUrl::fromLocalFile(QStringLiteral("/m/Movies/a.mp4"));
+    const QUrl moved = QUrl::fromLocalFile(QStringLiteral("/m/Films/a.mp4"));
+    lists.record(file, {});
+    library.at(0)->append({file});
+    SnapshotQueue queue({file}, 0);
+    lists.setQueue(&queue);
+    lists.relocateAll(QUrl::fromLocalFile(QStringLiteral("/m/Movies")),
+                      QUrl::fromLocalFile(QStringLiteral("/m/Films")));
+    QCOMPARE(lists.history()->source(0), moved);
+    QCOMPARE(library.at(0)->source(0), moved);
+    QCOMPARE(queue.source(0), moved);
+    lists.removeAll(QUrl::fromLocalFile(QStringLiteral("/m/Films")));
+    QCOMPARE(lists.history()->count(), 0);
+    QCOMPARE(library.at(0)->count(), 0);
+    QCOMPARE(queue.count(), 0);
+  }
+
+  // Review focus 1: the update seeds the history and the online list from
+  // today's tabs once, and the tabs stay.
+  void seedsOnceFromOldTabs() {
+    writeData(QStringLiteral("playlists.json"),
+              "{\"shown\":0,\"playing\":0,\"playlists\":[{\"name\":"
+              "\"Playlist 1\",\"current\":0,\"entries\":["
+              "{\"source\":\"file:///m/a.mp4\"},"
+              "{\"source\":\"https://x.test/v\"}]}]}");
+    {
+      PlaylistLibrary library;
+      MediaLists lists;
+      complete(lists, &library);
+      QCOMPARE(lists.history()->count(), 2);
+      QCOMPARE(lists.online()->count(), 1);
+      QCOMPARE(library.at(0)->count(), 2);
+    }
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    QCOMPARE(lists.history()->count(), 2);  // Not twice.
+  }
+
+  void seedsInPositionOrder() {
+    writeData(QStringLiteral("playlists.json"),
+              "{\"playlists\":[{\"entries\":["
+              "{\"source\":\"file:///m/a.mp4\"},"
+              "{\"source\":\"file:///m/b.mp4\"}]}]}");
+    PositionBook positions;
+    positions.setClockForTesting([] { return qint64{500}; });
+    positions.note(keyOf("b.mp4"), 60'000, 600'000);
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library, &positions);
+    QCOMPARE(lists.history()->source(0), mediaUrl("b.mp4"));
+  }
+
+  // With no queue.json (the update), the playlist that played goes on.
+  void theOldPlayingPlaylistIsTheSavedQueue() {
+    writeData(QStringLiteral("playlists.json"),
+              "{\"shown\":0,\"playing\":1,\"playlists\":["
+              "{\"name\":\"A\",\"entries\":[{\"source\":\"file:///m/a.mp4\"}]},"
+              "{\"name\":\"B\",\"current\":0,\"entries\":["
+              "{\"source\":\"file:///m/b.mp4\"}]}]}");
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    QCOMPARE(lists.savedQueue(), static_cast<PlayQueue*>(library.at(1)));
+  }
+
+  void aFrozenQueueComesBack() {
+    {
+      PlaylistLibrary library;
+      MediaLists lists;
+      complete(lists, &library);
+      SnapshotQueue queue({mediaUrl("ep1.mp4"), mediaUrl("ep2.mp4")}, 1);
+      lists.setQueue(&queue);
+      lists.flushForTesting();
+    }
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    PlayQueue* queue = lists.savedQueue();
+    QVERIFY(qobject_cast<SnapshotQueue*>(queue));
+    QCOMPARE(queue->count(), 2);
+    QCOMPARE(queue->currentIndex(), 1);
+  }
+
+  void aPlaylistQueueComesBackAsThatPlaylist() {
+    {
+      PlaylistLibrary library;
+      library.create();
+      MediaLists lists;
+      complete(lists, &library);
+      lists.setQueue(library.at(1));
+      lists.flushForTesting();
+    }
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    QCOMPARE(lists.savedQueue(), static_cast<PlayQueue*>(library.at(1)));
+  }
+
+  void theDrawerShowsATab() {
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    QSignalSpy shown(&lists, &MediaLists::shownChanged);
+    lists.showTab(QStringLiteral("history"));
+    QCOMPARE(lists.shownList(), static_cast<MediaList*>(lists.history()));
+    lists.showTab(QStringLiteral("online"));
+    QCOMPARE(lists.shownList(), static_cast<MediaList*>(lists.online()));
+    lists.showTab(QStringLiteral("0"));
+    QCOMPARE(lists.shownList(), static_cast<MediaList*>(library.at(0)));
+    QCOMPARE(lists.shownTab(), QStringLiteral("0"));
+    QCOMPARE(shown.count(), 3);
+  }
+
+  void nameForLooksEverywhere() {
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    const QUrl link(QStringLiteral("https://x.test/v"));
+    lists.record(link, QStringLiteral("T"));
+    QCOMPARE(lists.nameFor(link), QStringLiteral("T"));
+    QCOMPARE(lists.nameFor(mediaUrl("z.mp4")), QStringLiteral("z.mp4"));
+  }
+};
+
+QTEST_MAIN(TestMediaLists)
+#include "tst_medialists.moc"

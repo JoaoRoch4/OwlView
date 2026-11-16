@@ -71,14 +71,7 @@ PlaylistLibrary::PlaylistLibrary(QObject* parent)
 
   // A copy on the GUI thread; the JSON is made on the writing thread.
   state_.setSnapshot([this] {
-    SavedLibrary state;
-    state.shown = shown_;
-    state.playing = playing_;
-    state.playlists.reserve(static_cast<size_t>(models_.size()));
-    for (const PlaylistModel* model : std::as_const(models_)) {
-      state.playlists.push_back(model->snapshot());
-    }
-    return StateFile::Serializer([state = std::move(state)] {
+    return StateFile::Serializer([state = savedState()] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });
@@ -94,6 +87,17 @@ PlaylistLibrary::PlaylistLibrary(QObject* parent)
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
         QStringLiteral("/playlist.json"));
   }
+}
+
+SavedLibrary PlaylistLibrary::savedState() const {
+  SavedLibrary state;
+  state.shown = shown_;
+  state.playing = playing_;
+  state.playlists.reserve(static_cast<size_t>(models_.size()));
+  for (const PlaylistModel* model : std::as_const(models_)) {
+    state.playlists.push_back(model->snapshot());
+  }
+  return state;
 }
 
 int PlaylistLibrary::rowCount(const QModelIndex& parent) const {

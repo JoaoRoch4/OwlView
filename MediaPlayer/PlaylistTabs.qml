@@ -34,6 +34,7 @@ ListView {
         required property bool isPlaying
         readonly property bool shown: index === root.library.shownIndex
 
+        objectName: "tab" + tab.index
         height: 30
         leftPadding: 10
         rightPadding: closeButton.visible ? 2 : 10
@@ -73,6 +74,7 @@ ListView {
             AbstractButton {
                 id: closeButton
 
+                objectName: "tabClose"
                 anchors.verticalCenter: parent.verticalCenter
                 width: 26
                 height: 26
@@ -103,6 +105,7 @@ ListView {
         AbstractButton {
             id: newButton
 
+            objectName: "tabNew"
             x: root.spacing
             width: 30
             height: 30

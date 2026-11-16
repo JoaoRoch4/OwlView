@@ -26,9 +26,9 @@
 #include "enumor.h"
 #include "fileactions.h"
 #include "filebrowser.h"
+#include "mediaentry.h"
 #include "mediakind.h"
 #include "notifications.h"
-#include "playlistmodel.h"
 #include "preferences.h"
 #include "reduce/probe.hpp"
 #include "threadpriority.h"
@@ -297,7 +297,7 @@ void ReduceManager::reduce(const QUrl& source, Destination destination) {
   Entry entry;
   entry.id = next_id_++;
   entry.source = source;
-  entry.title = PlaylistModel::nameOf(source);
+  entry.title = media::nameOf(source);
   entry.destination = destination;
   entry.detail = tr("Waiting");
   beginInsertRows(QModelIndex(), 0, 0);
@@ -398,12 +398,12 @@ bool ReduceManager::canPlaceBeside(const QUrl& source) {
 QString ReduceManager::partOf(const QUrl& source, Destination destination) {
   // Hidden and not a video's name: the browser and the gallery skip it.
   return workFolder(source, destination) + QStringLiteral("/.") +
-         PlaylistModel::nameOf(source) + QStringLiteral(".reducing.part");
+         media::nameOf(source) + QStringLiteral(".reducing.part");
 }
 
 bool ReduceManager::knownHeavy(const QUrl& source) {
   if (!available() || !source.isLocalFile() ||
-      mediaKindOf(PlaylistModel::nameOf(source)) != MediaKind::kVideo) {
+      mediaKindOf(media::nameOf(source)) != MediaKind::kVideo) {
     return false;
   }
   const ThumbService* thumbs = ThumbService::instance();
@@ -442,7 +442,7 @@ void ReduceManager::reduceIfHeavy(const QUrl& source) {
 
 void ReduceManager::watchHeavy(const QUrl& source, bool automatic) {
   if (!available() || !source.isLocalFile() ||
-      mediaKindOf(PlaylistModel::nameOf(source)) != MediaKind::kVideo) {
+      mediaKindOf(media::nameOf(source)) != MediaKind::kVideo) {
     return;
   }
   if (automatic) heavy_automatic_.insert(source);
@@ -523,7 +523,7 @@ ReduceManager::Outcome ReduceManager::convert(const Job& job,
   Outcome outcome;
 #ifdef Q_OS_ANDROID
   QDir().mkpath(workFolder(job.source, job.destination));
-  const QString name = PlaylistModel::nameOf(job.source);
+  const QString name = media::nameOf(job.source);
   outcome.part = partOf(job.source, job.destination);
   auto reader = std::make_unique<FileReader>(pathOf(job.source));
   if (!reader->open()) {
@@ -623,8 +623,7 @@ void ReduceManager::finish(int id, const Outcome& outcome) {
 QString ReduceManager::place(Entry& entry, const QString& part,
                              QString& error) {
   const QUrl original = entry.source;
-  const QString base =
-      QFileInfo(PlaylistModel::nameOf(original)).completeBaseName();
+  const QString base = QFileInfo(media::nameOf(original)).completeBaseName();
   const bool apart = entry.destination == OwnFolder || !original.isLocalFile();
   const QString folder = workFolder(original, entry.destination);
   // First a whole copy under a name of its own: from here on nothing may

@@ -38,4 +38,15 @@ struct SavedLibrary {
   std::vector<SavedPlaylist> playlists;
 };
 
+// queue.json: what plays when it isn't a playlist (the history's, the online
+// list's or a folder's frozen list), or which playlist plays.
+struct SavedQueue {
+  int version = 1;
+  // A playlist's id (or, until ids, its row as text): that playlist plays.
+  // Empty: the entries below do.
+  std::string playlist;
+  int current = -1;
+  std::vector<SavedEntry> entries;
+};
+
 #endif  // PLAYLISTDATA_H

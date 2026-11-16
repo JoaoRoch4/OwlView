@@ -8,8 +8,8 @@
 #include <utility>
 
 #include "framegrabber.h"
+#include "mediaentry.h"
 #include "mediakind.h"
-#include "playlistmodel.h"
 #include "preferences.h"
 #include "thumbnailer.h"
 #include "thumbservice.h"
@@ -59,7 +59,7 @@ QString ScenePreview::time() const {
 
 void ScenePreview::start(const QUrl& source) {
   stop();
-  if (mediaKindOf(PlaylistModel::nameOf(source)) != MediaKind::kVideo) return;
+  if (mediaKindOf(media::nameOf(source)) != MediaKind::kVideo) return;
   // The decoder is this preview's while it runs: no thumbnail starts
   // (ThumbService), as the IBH lends a cover's decoder to its previews.
   if (ThumbService* thumbs = ThumbService::instance()) {

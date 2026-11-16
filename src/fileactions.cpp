@@ -15,8 +15,9 @@
 
 #include "documents.h"
 #include "filebrowser.h"
+#include "mediaentry.h"
 #include "mediakind.h"
-#include "playlistmodel.h"
+#include "playqueue.h"
 #include "reducemanager.h"
 #include "timetext.h"
 
@@ -220,8 +221,7 @@ void FileActions::paste(const QUrl& folder) {
   bool all_local = true;
   for (const QUrl& source : sources) {
     // Not a folder into itself, or into one of its own.
-    if (source.isLocalFile() &&
-        PlaylistModel::isAt(folder, source.toLocalFile())) {
+    if (source.isLocalFile() && media::isAt(folder, source.toLocalFile())) {
       emit failed(tr("“%1” can't go inside itself.").arg(fileName(source)));
       return;
     }
@@ -286,7 +286,7 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
     QStringList failures;
     QList<QUrl> gone;
     for (const QUrl& source : sources) {
-      const QString name = PlaylistModel::nameOf(source);
+      const QString name = media::nameOf(source);
       if (FileBrowser::isFolder(source)) {
         failures.append(name);  // Folders stay where they are.
         continue;
@@ -331,15 +331,15 @@ void FileActions::setSession(PlayerSession* session) {
   emit sessionChanged();
 }
 
-PlaylistModel* FileActions::playlistOr(PlaylistModel* playlist) const {
-  if (playlist) return playlist;
-  return session_ ? session_->playlist() : nullptr;
+MediaList* FileActions::listOr(MediaList* list) const {
+  if (list) return list;
+  return session_ ? session_->queue() : nullptr;
 }
 
 QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
-                                          PlaylistModel* in) const {
+                                          MediaList* in) const {
   QList<FileAction> actions;
-  PlaylistModel* playlist = playlistOr(in);
+  MediaList* playlist = listOr(in);
   const QFileInfo file(url.toLocalFile());
   const bool local = isLocal(url);
   // A content:// folder too (the file browser's Termux place).
@@ -348,12 +348,15 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
   const bool link = url.scheme() == QLatin1String("http") ||
                     url.scheme() == QLatin1String("https");
   if (playlist_row >= 0 && playlist) {
-    const int current = playlist->currentIndex();
+    const auto* queue = qobject_cast<const PlayQueue*>(playlist);
+    const int current = queue ? queue->currentIndex() : -1;
     if (playlist_row != current && playlist_row != current + 1) {
       actions.append(action("next", tr("Play next")));
     }
-    if (playlist_row > 0) actions.append(action("top", tr("Move to the top")));
-    if (playlist_row < playlist->count() - 1) {
+    if (playlist->reorderable() && playlist_row > 0) {
+      actions.append(action("top", tr("Move to the top")));
+    }
+    if (playlist->reorderable() && playlist_row < playlist->count() - 1) {
       actions.append(action("bottom", tr("Move to the end")));
     }
     actions.append(action("remove", tr("Remove from the playlist")));
@@ -412,12 +415,11 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
 void FileActions::requestInfo(const QUrl& url) {
   // The length the playlist knows, read here (the GUI thread's model).
   qint64 duration_ms = -1;
-  PlaylistModel* playlist = session_ ? session_->playlist() : nullptr;
-  const int row = playlist ? playlist->indexOf(url) : -1;
+  PlayQueue* queue = session_ ? session_->queue() : nullptr;
+  const int row = queue ? queue->indexOf(url) : -1;
   if (row >= 0) {
     duration_ms =
-        playlist->data(playlist->index(row), PlaylistModel::kDurationRole)
-            .toLongLong();
+        queue->data(queue->index(row), MediaList::kDurationRole).toLongLong();
   }
   info_pool_.start([this, url, duration_ms] {
     const QList<InfoRow> rows = infoOf(url, duration_ms);
@@ -430,7 +432,7 @@ void FileActions::requestInfo(const QUrl& url) {
 QList<InfoRow> FileActions::infoOf(const QUrl& url, qint64 duration_ms) {
   QList<InfoRow> lines;
   if (!url.isLocalFile()) {  // A link, or a content:// file.
-    lines.append(line(tr("Name"), PlaylistModel::nameOf(url)));
+    lines.append(line(tr("Name"), media::nameOf(url)));
     lines.append(line(tr("Address"), url.toDisplayString()));
     return lines;
   }
@@ -471,11 +473,11 @@ QList<InfoRow> FileActions::infoOf(const QUrl& url, qint64 duration_ms) {
 
 QString FileActions::fileName(const QUrl& url) const {
   return url.isLocalFile() ? QFileInfo(url.toLocalFile()).fileName()
-                           : PlaylistModel::nameOf(url);
+                           : media::nameOf(url);
 }
 
 void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
-                      const QString& name, PlaylistModel* playlist) {
+                      const QString& name, MediaList* playlist) {
   // What only a local file offers (actionsFor): for any other URL,
   // toLocalFile() is "", which QDir takes for the current folder.
   static const QStringList kLocalOnly{
@@ -508,7 +510,7 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
                           key == QLatin1String("remove") ||
                           (key == QLatin1String("next") && playlist_row >= 0);
   if (row_action) {
-    playlistAction(key, url, playlist_row, playlistOr(playlist));
+    listAction(key, url, playlist_row, listOr(playlist));
   } else if (key == QLatin1String("next")) {
     if (session_) session_->addNext(url);
   } else if (key == QLatin1String("end")) {
@@ -546,14 +548,15 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
   // "info" and "alone": the menu shows info(); the browser shows the folder.
 }
 
-void FileActions::playlistAction(const QString& key, const QUrl& url, int row,
-                                 PlaylistModel* playlist) {
+void FileActions::listAction(const QString& key, const QUrl& url, int row,
+                             MediaList* playlist) {
   if (!playlist) return;
   // The list may have changed since the menu opened.
   if (playlist->source(row) != url) row = playlist->indexOf(url);
   if (row < 0) return;
   if (key == QLatin1String("next")) {
-    const int current = playlist->currentIndex();
+    const auto* queue = qobject_cast<const PlayQueue*>(playlist);
+    const int current = queue ? queue->currentIndex() : -1;
     // Before the current entry, it lands where the current one was, which
     // moves up one: right after it.
     playlist->move(row, current < 0     ? 0

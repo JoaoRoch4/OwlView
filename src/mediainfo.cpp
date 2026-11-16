@@ -16,7 +16,7 @@
 
 #include "filebrowser.h"
 #include "imageinfo.h"
-#include "playlistmodel.h"
+#include "mediaentry.h"
 #include "timetext.h"
 
 #ifdef Q_OS_ANDROID
@@ -187,7 +187,7 @@ void MediaInfo::refresh() {
     const QUrl source = player_->source();
     const QMediaMetaData meta = player_->metaData();
 
-    QList<InfoRow> file{row(tr("Name"), PlaylistModel::nameOf(source))};
+    QList<InfoRow> file{row(tr("Name"), media::nameOf(source))};
     const QVariant format = meta.value(QMediaMetaData::FileFormat);
     if (format.isValid()) {
       file.append(

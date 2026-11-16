@@ -13,22 +13,6 @@ class TestPlaylistModel : public QObject {
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
-  // A link's name is the file it names (linkFileName): rule34video's path
-  // ends in "/", and the whole URL showed as its name; that name also tells
-  // LinkResolver it is a file to play, not a page for yt-dlp.
-  void aLinksNameIsItsFile() {
-    QCOMPARE(PlaylistModel::nameOf(QUrl(QStringLiteral(
-                 "https://rule34video.com/get_file/58/x/3127000/3127200/"
-                 "3127200_1080p.mp4/?download=true&download_filename=goddess-"
-                 "i-hmv-pmv-eolora_1080p.mp4"))),
-             QStringLiteral("goddess-i-hmv-pmv-eolora_1080p.mp4"));
-    // Without one, the whole URL, as before.
-    QCOMPARE(PlaylistModel::nameOf(QUrl(QStringLiteral("https://x.test/"))),
-             QStringLiteral("https://x.test/"));
-    QCOMPARE(PlaylistModel::nameOf(QUrl::fromLocalFile("/m/a b.mp4")),
-             QStringLiteral("a b.mp4"));
-  }
-
   void appendThenNextWrapsOnlyWithLoop() {
     PlaylistModel model;
     model.clear();

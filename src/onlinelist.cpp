@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "onlinelist.h"
+
+#include <QDateTime>
+#include <QSet>
+#include <optional>
+#include <rfl/json.hpp>
+#include <string>
+#include <utility>
+
+#include "mediakind.h"
+#include "thumbservice.h"
+
+namespace {
+
+SavedSeen savedOf(const media::Entry& entry, qint64 seen_at) {
+  SavedSeen item;
+  item.source = entry.source.toString(QUrl::FullyEncoded).toStdString();
+  item.seen_at = seen_at;
+  if (!entry.title.isEmpty()) item.title = entry.title.toStdString();
+  item.duration = entry.duration_ms;
+  if (entry.aspect > 0) item.aspect = entry.aspect;
+  return item;
+}
+
+media::Entry entryOf(const SavedSeen& item) {
+  return media::entryFor(
+      QUrl(QString::fromStdString(item.source)), item.duration,
+      QString::fromStdString(item.title.value_or("")), item.aspect.value_or(0));
+}
+
+}  // namespace
+
+OnlineList::OnlineList(QObject* parent)
+    : MediaList(parent),
+      now_([] { return QDateTime::currentSecsSinceEpoch(); }),
+      state_(QStringLiteral("online.json")) {
+  had_file_ = state_.exists();
+  if (had_file_) {
+    auto read = rfl::json::read<SavedSeenList, rfl::DefaultIfMissing>(
+        state_.load().toStdString());
+    if (read) {
+      for (const SavedSeen& item : read->entries) {
+        entries_.append(entryOf(item));
+        seen_at_.append(item.seen_at);
+      }
+    } else {
+      state_.setAside();
+    }
+  }
+  // A copy on the GUI thread; the JSON is made on the writing thread.
+  state_.setSnapshot([this] {
+    SavedSeenList state;
+    state.entries.reserve(static_cast<size_t>(entries_.size()));
+    for (qsizetype row = 0; row < entries_.size(); ++row) {
+      state.entries.push_back(savedOf(entries_.at(row), seen_at_.at(row)));
+    }
+    return StateFile::Serializer([state = std::move(state)] {
+      return QByteArray::fromStdString(rfl::json::write(state));
+    });
+  });
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    connect(thumbs, &ThumbService::factsChanged, this,
+            &OnlineList::factsChanged);
+  }
+}
+
+int OnlineList::rowCount(const QModelIndex& parent) const {
+  return parent.isValid() ? 0 : count();
+}
+
+QVariant OnlineList::data(const QModelIndex& index, int role) const {
+  if (!checkIndex(index, CheckIndexOption::IndexIsValid)) return {};
+  const media::Entry& entry = entries_.at(index.row());
+  switch (role) {
+    case kSourceRole:
+      return entry.source;
+    case kNameRole:
+      return entry.title.isEmpty() ? entry.name : entry.title;
+    case kIsMovieRole:
+      return entry.movie;
+    case kThumbnailRole:
+      return ThumbService::imageUrl(entry.source);
+    case kDurationRole:
+      return entry.duration_ms;
+    case kAspectRole:
+      return entry.aspect;
+    case kExtRole:
+      return entry.ext;
+    case kKindRole:
+      return static_cast<int>(itemKindOf(entry.kind));
+    case kIsLinkRole:
+      return media::isLink(entry.source);
+    default:
+      return {};
+  }
+}
+
+QString OnlineList::title() const { return tr("Online"); }
+
+QUrl OnlineList::source(int row) const {
+  return row >= 0 && row < count() ? entries_.at(row).source : QUrl();
+}
+
+QString OnlineList::name(int row) const {
+  return data(index(row), kNameRole).toString();
+}
+
+int OnlineList::indexOf(const QUrl& source) const {
+  const QString key = media::keyOf(source);
+  for (int row = 0; row < count(); ++row) {
+    if (media::keyOf(entries_.at(row).source) == key) return row;
+  }
+  return -1;
+}
+
+QList<QUrl> OnlineList::sources() const {
+  QList<QUrl> sources;
+  sources.reserve(entries_.size());
+  for (const media::Entry& entry : entries_) sources.append(entry.source);
+  return sources;
+}
+
+int OnlineList::relocate(const QUrl& from, const QUrl& to) {
+  const QString old_path = from.toLocalFile();
+  const QString new_path = to.toLocalFile();
+  int moved = 0;
+  for (int row = 0; row < count(); ++row) {
+    media::Entry& entry = entries_[row];
+    if (!media::isAt(entry.source, old_path)) continue;
+    const QUrl source = QUrl::fromLocalFile(
+        new_path + entry.source.toLocalFile().mid(old_path.size()));
+    entry =
+        media::entryFor(source, entry.duration_ms, entry.title, entry.aspect);
+    emit dataChanged(index(row), index(row));
+    ++moved;
+  }
+  if (moved > 0) changed();
+  return moved;
+}
+
+void OnlineList::removeAt(const QUrl& url) {
+  const QString path = url.toLocalFile();
+  for (int row = count() - 1; row >= 0; --row) {
+    if (media::isAt(entries_.at(row).source, path)) remove(row);
+  }
+}
+
+void OnlineList::remove(int row) {
+  if (row < 0 || row >= count()) return;
+  beginRemoveRows(QModelIndex(), row, row);
+  entries_.removeAt(row);
+  seen_at_.removeAt(row);
+  endRemoveRows();
+  emit countChanged();
+  changed();
+}
+
+void OnlineList::record(const QUrl& source, const QString& title) {
+  if (!media::isLink(source)) return;
+  if (const int was = indexOf(source); was >= 0) {
+    if (was > 0) {
+      // Moved, not removed and inserted: a removal would make MediaLists
+      // forget its saved position.
+      beginMoveRows(QModelIndex(), was, was, QModelIndex(), 0);
+      entries_.move(was, 0);
+      seen_at_.move(was, 0);
+      endMoveRows();
+    }
+    seen_at_[0] = now_();
+    if (!title.isEmpty() && title != entries_.at(0).title) {
+      entries_[0].title = title;
+      emit dataChanged(index(0), index(0), {kNameRole});
+    }
+    changed();
+    return;
+  }
+  beginInsertRows(QModelIndex(), 0, 0);
+  entries_.prepend(media::entryFor(source, -1, title));
+  seen_at_.prepend(now_());
+  endInsertRows();
+  emit countChanged();
+  changed();
+}
+
+void OnlineList::describe(const QUrl& source, const QString& title,
+                          qint64 duration_ms, const QUrl& /*image*/) {
+  const int row = indexOf(source);
+  if (row < 0) return;
+  media::Entry& entry = entries_[row];
+  if (!title.isEmpty()) entry.title = title;
+  if (duration_ms >= 0) entry.duration_ms = duration_ms;
+  emit dataChanged(index(row), index(row), {kNameRole, kDurationRole});
+  changed();
+}
+
+void OnlineList::seed(const QList<SavedSeen>& entries) {
+  if (!entries_.isEmpty() || entries.isEmpty()) return;
+  const qsizetype size = entries.size();
+  beginInsertRows(QModelIndex(), 0, static_cast<int>(size) - 1);
+  for (qsizetype row = 0; row < size; ++row) {
+    entries_.append(entryOf(entries.at(row)));
+    seen_at_.append(entries.at(row).seen_at);
+  }
+  endInsertRows();
+  emit countChanged();
+  changed();
+}
+
+void OnlineList::flush() { state_.flushAndWait(); }
+
+void OnlineList::factsChanged(const QList<QUrl>& sources) {
+  const QSet<QUrl> learnt(sources.cbegin(), sources.cend());
+  bool any = false;
+  for (int row = 0; row < count(); ++row) {
+    media::Entry& entry = entries_[row];
+    if (!learnt.contains(entry.source) || !media::learnFacts(entry)) continue;
+    emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
+    any = true;
+  }
+  if (any) changed();
+}
+
+void OnlineList::changed() { state_.markDirty(); }
+
+#include "moc_onlinelist.cpp"  // IWYU pragma: keep

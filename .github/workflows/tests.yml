@@ -43,6 +43,9 @@ jobs:
           host: linux
           target: desktop
           arch: linux_gcc_64
+          # The screen tests build the app's QML modules, and Main.qml
+          # imports QtMultimedia.
+          modules: 'qtmultimedia'
           aqtversion: '>=3.3'
           cache: true
 

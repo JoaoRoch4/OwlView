@@ -19,11 +19,11 @@ QString dataPath(const QString& name) {
          QLatin1Char('/') + name;
 }
 
-QUrl media(const char* name) {
+QUrl mediaUrl(const char* name) {
   return QUrl::fromLocalFile(QStringLiteral("/m/") + QLatin1String(name));
 }
 
-QString key(const char* name) { return PositionBook::keyOf(media(name)); }
+QString key(const char* name) { return PositionBook::keyOf(mediaUrl(name)); }
 
 constexpr qint64 kLength = 600'000;  // A 10 min video.
 
@@ -56,7 +56,7 @@ class TestPositionBook : public QObject {
     // No time was kept then: it reads as 0, the oldest.
     const QList<Resumable> resumable = book.resumable(10);
     QCOMPARE(resumable.size(), 1);
-    QCOMPARE(resumable.at(0).source, media("a.mp4"));
+    QCOMPARE(resumable.at(0).source, mediaUrl("a.mp4"));
     QCOMPARE(resumable.at(0).position_ms, 61'000);
     QCOMPARE(resumable.at(0).at, 0);
     QCOMPARE(resumable.at(0).duration_ms, 0);
@@ -121,9 +121,9 @@ class TestPositionBook : public QObject {
     book.note(key("c.mp4"), 70'000, kLength);
     const QList<Resumable> resumable = book.resumable(10);
     QCOMPARE(resumable.size(), 3);
-    QCOMPARE(resumable.at(0).source, media("b.mp4"));
-    QCOMPARE(resumable.at(1).source, media("c.mp4"));
-    QCOMPARE(resumable.at(2).source, media("a.mp4"));
+    QCOMPARE(resumable.at(0).source, mediaUrl("b.mp4"));
+    QCOMPARE(resumable.at(1).source, mediaUrl("c.mp4"));
+    QCOMPARE(resumable.at(2).source, mediaUrl("a.mp4"));
     QCOMPARE(resumable.at(0).at, 300);
     QCOMPARE(resumable.at(0).duration_ms, kLength);
   }
@@ -158,7 +158,7 @@ class TestPositionBook : public QObject {
     const PositionBook book;
     const QList<Resumable> resumable = book.resumable(10);
     QCOMPARE(resumable.size(), 1);
-    QCOMPARE(resumable.at(0).source, media("y/a.mp4"));
+    QCOMPARE(resumable.at(0).source, mediaUrl("y/a.mp4"));
     QCOMPARE(resumable.at(0).position_ms, 50'000);
     QCOMPARE(resumable.at(0).at, 1234);
     QCOMPARE(resumable.at(0).duration_ms, kLength);
@@ -174,6 +174,15 @@ class TestPositionBook : public QObject {
     QCOMPARE(book.at(key("a.mp4")), 0);
   }
 
+  // The update seeds the history in this order (seedsFrom).
+  void notedAtIsWhenItWasNoted() {
+    PositionBook book;
+    book.setClockForTesting([] { return qint64{123}; });
+    book.note(PositionBook::keyOf(mediaUrl("a.mp4")), 60'000, 600'000);
+    QCOMPARE(book.notedAt(PositionBook::keyOf(mediaUrl("a.mp4"))), 123);
+    QCOMPARE(book.notedAt(PositionBook::keyOf(mediaUrl("b.mp4"))), 0);
+  }
+
   void savesAndRestores() {
     {
       PositionBook book;
@@ -186,8 +195,8 @@ class TestPositionBook : public QObject {
   void renamingAFileMovesItInEveryPlaylist() {
     PlaylistLibrary library;
     library.create();
-    library.at(0)->append({media("x/a.mp4")});
-    library.at(1)->append({media("x/a.mp4")});
+    library.at(0)->append({mediaUrl("x/a.mp4")});
+    library.at(1)->append({mediaUrl("x/a.mp4")});
     PositionBook book;
     book.note(key("x/a.mp4"), 50'000, kLength);
 
@@ -196,8 +205,8 @@ class TestPositionBook : public QObject {
     library.relocateAll(from, to);
     book.move(from, to);
 
-    QCOMPARE(library.at(0)->source(0), media("y/a.mp4"));
-    QCOMPARE(library.at(1)->source(0), media("y/a.mp4"));
+    QCOMPARE(library.at(0)->source(0), mediaUrl("y/a.mp4"));
+    QCOMPARE(library.at(1)->source(0), mediaUrl("y/a.mp4"));
     QCOMPARE(book.at(key("y/a.mp4")), 50'000);
     QCOMPARE(book.at(key("x/a.mp4")), 0);
   }
@@ -205,8 +214,8 @@ class TestPositionBook : public QObject {
   void removingFromOnePlaylistKeepsThePositionIfAnotherHasIt() {
     PlaylistLibrary library;
     library.create();
-    library.at(0)->append({media("a.mp4"), media("b.mp4")});
-    library.at(1)->append({media("a.mp4")});
+    library.at(0)->append({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
+    library.at(1)->append({mediaUrl("a.mp4")});
     PositionBook book;
     book.note(key("a.mp4"), 50'000, kLength);
     book.note(key("b.mp4"), 70'000, kLength);
@@ -222,12 +231,12 @@ class TestPositionBook : public QObject {
   void deletingAFileForgetsItEverywhere() {
     PlaylistLibrary library;
     library.create();
-    library.at(0)->append({media("a.mp4")});
-    library.at(1)->append({media("a.mp4")});
+    library.at(0)->append({mediaUrl("a.mp4")});
+    library.at(1)->append({mediaUrl("a.mp4")});
     PositionBook book;
     book.note(key("a.mp4"), 50'000, kLength);
 
-    library.removeAll(media("a.mp4"));
+    library.removeAll(mediaUrl("a.mp4"));
     book.forgetAllBut(library.allSources());
 
     QCOMPARE(library.at(0)->count(), 0);

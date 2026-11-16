@@ -38,6 +38,9 @@ class OpenWith : public QObject {
   Q_INVOKABLE static QString startDownload();
   // Whether that download is to be converted to 1080p (EXTRA_MODE "reduce").
   Q_INVOKABLE static bool startReduce();
+  // The title startUrl() came with (Intent.EXTRA_TITLE, which the Image Board
+  // Helper sends as "rule34 <post>"); empty without one.
+  Q_INVOKABLE static QString startTitle();
   // The first http(s) link in text (a share often puts a title first);
   // empty if none.
   static QString linkIn(const QString& text);
@@ -48,8 +51,9 @@ class OpenWith : public QObject {
   static QUrl resolve(const QUrl& url);
 
  signals:
-  // A file or link handed over while the app runs.
-  void opened(const QUrl& url);
+  // A file or link handed over while the app runs, with the title it came
+  // with (the Image Board Helper's); empty without one.
+  void opened(const QUrl& url, const QString& title);
   // A link shared to "Download video", or opened with EXTRA_MODE, while the
   // app runs; empty if the shared text held none. reduce: convert it to 1080p
   // once saved, if past the hardware decoder.
