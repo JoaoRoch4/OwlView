@@ -45,11 +45,11 @@ Um objeto de composição, `MediaLists`, é o único que conhece todas. Ele não
 
 As cinco situações mais prováveis de dar problema, que nenhum teste óbvio cobriria. Cada uma ganhou um teste na tarefa dona do código:
 
-1. **Atualizar por cima dos dados reais.** O `playlists.json` antigo tem `shown`/`playing` como inteiros e nenhum `id`/`open`; o `positions.json` tem posições. Nada pode se perder, o Histórico é semeado uma vez só, e reabrir não duplica nada. Coberto na Tarefa 6 (`tst_seedlists`) e na Tarefa 9.
+1. **Atualizar por cima dos dados reais.** O `playlists.json` antigo tem `shown`/`playing` como inteiros e nenhum `id`/`open`; o `positions.json` tem posições. Nada pode se perder, o Histórico é semeado uma vez só, e reabrir não duplica nada. Coberto na Tarefa 6 (`tst_seedlists`) e na Tarefa 10.
 2. **Um arquivo renomeado ou apagado que só está no Histórico, no Online ou na fila.** O item segue o novo nome, e a posição do "Continue watching" não some. Coberto na Tarefa 7 (`tst_medialists`).
 3. **Tocar um item do Histórico.** O registro sobe esse item para o topo, mas a fila congelada não pode pular nem repetir no "próximo". Coberto na Tarefa 5 (`tst_snapshotqueue::historyReorderLeavesQueue`).
 4. **A mesma URL duas vezes**, com query string (`?id=1&t=2`), vira uma entrada só (chave `PositionBook::keyOf`). Coberto na Tarefa 3.
-5. **Importar um `.m3u8` que não é playlist** (stream HLS, vazio, com BOM, com CRLF, com caminho relativo): ele é recusado com motivo ou lido certo, e nunca trava. Coberto na Tarefa 13.
+5. **Importar um `.m3u8` que não é playlist** (stream HLS, vazio, com BOM, com CRLF, com caminho relativo): ele é recusado com motivo ou lido certo, e nunca trava. Coberto na Tarefa 14.
 
 ---
 
@@ -438,7 +438,7 @@ void keepsALinksTitle() {
 **Arquivos:**
 - Criar: `src/medialists.h/.cpp`
 - Modificar:
-  - `src/playlistlibrary.h/.cpp`: `QList<PlaylistModel*> all() const` e `SavedLibrary savedState() const`. O `shown` e o `playing` deixam de ser lidos e gravados pela biblioteca; ela mantém `setPlaying(int)` só como marca do papel `isPlaying`. Ainda não há id: isso vem na Tarefa 9.
+  - `src/playlistlibrary.h/.cpp`: `QList<PlaylistModel*> all() const` e `SavedLibrary savedState() const`. O `shown` e o `playing` deixam de ser lidos e gravados pela biblioteca; ela mantém `setPlaying(int)` só como marca do papel `isPlaying`. Ainda não há id: isso vem na Tarefa 10.
   - `src/homefeed.h/.cpp`: `library` vira `Q_PROPERTY(MediaLists* lists …)`. A busca e o `nameFor` percorrem `lists_->all()`.
   - `tests/tst_homefeed.cpp`: monta um `MediaLists` com uma `PlaylistLibrary`.
 - Teste: `tests/tst_medialists.cpp`
@@ -451,7 +451,7 @@ void keepsALinksTitle() {
     - `HistoryList* history` e `OnlineList* online` (CONSTANT, criados e possuídos por ele);
     - `PlayQueue* queue` (WRITE, ligado a `session.queue` no QML);
     - `PlayQueue* savedQueue` (READ, NOTIFY): a fila lida do `queue.json` na partida, ou `nullptr`;
-    - `QString shownTab` (NOTIFY `shownChanged`): `"history"`, `"online"` ou o id de uma playlist (até a Tarefa 9, o índice dela como texto). Fica guardado no QSettings, chave `drawer/tab`;
+    - `QString shownTab` (NOTIFY `shownChanged`): `"history"`, `"online"` ou o id de uma playlist (até a Tarefa 10, o índice dela como texto). Fica guardado no QSettings, chave `drawer/tab`;
     - `MediaList* shownList` (NOTIFY `shownChanged`).
   - Invokables:
     - `showTab(const QString& tab)`;
@@ -516,7 +516,59 @@ Fontes do teste: `${LIBRARY_SOURCES}` mais `positionbook`, `historylist`, `onlin
 
 - [ ] **Passo 4: commit.** Mensagem `MediaLists: the one place that knows every list`.
 
-### Task 8: o `PlayerSession` toca filas e avisa o que tocou; a gaveta mostra o Histórico e o Online
+### Task 8: a base dos testes de UI (regra do usuário de 2026-11-15)
+
+O usuário pediu que toda adição seja testada no Qt Test **pela tela**: o teste carrega o QML de verdade, toca, arrasta e segura com os eventos do `QTest`, e confere o efeito no model C++ e no que o QML mostra. Nesta tarefa, a base fica pronta e prova a si mesma com um comportamento que já existe. A partir daí, cada tarefa de UI traz seus testes de tela no lugar do "confira no celular".
+
+**Arquivos:**
+- Modificar: `tests/CMakeLists.txt`, `.github/workflows/tests.yml` (se o Qt do desktop precisar do módulo `qtmultimedia` em `modules:`), e `tests/CLAUDE.md` (como montar um teste de UI).
+- Criar: `tests/ui/uiharness.h/.cpp` e `tests/tst_ui_playlistinfo.cpp`.
+
+**O que decidir dentro da tarefa (investigue primeiro):** como os módulos `MediaPlayer`, `MediaControls` e `Config` e os tipos C++ do `io.qt.filenameprovider` chegam ao executável de teste com as mesmas URIs. Duas opções:
+- `add_subdirectory` dos `CMakeLists.txt` dos módulos, se eles não dependerem do alvo `MediaPlayerApp`;
+- um `qt_add_qml_module` de teste que lista os mesmos arquivos.
+
+Use stubs só onde entraria o Android ou o hardware. O `ThumbService` já tem stub (`tests/stubs/`). O que depender de Java fica atrás de `#ifdef Q_OS_ANDROID`, que no desktop já não roda. Registre a decisão no ledger como `Ruling:`.
+
+**Interfaces:**
+- `class UiHarness` (`tests/ui/uiharness.h`), usada por todo `tst_ui_*.cpp`:
+  - `explicit UiHarness(QSize window = {360, 802})`: um `QQuickView` offscreen (`QT_QPA_PLATFORM=offscreen`, como os outros testes) com a cena desse tamanho.
+  - `QQuickItem* load(const QString& module, const QString& type, const QVariantMap& properties)`: `QQmlComponent::loadFromModule`, propriedades iniciais incluídas (os `required` também), posto na raiz da cena. Devolve `nullptr` e imprime os erros do componente quando falha.
+  - `QQuickItem* find(const QString& objectName) const`: busca recursiva pelos filhos visuais.
+  - `void tap(QQuickItem* item)`: `QTest::mouseClick` no centro do item (`item->mapToScene`).
+  - `void hold(QQuickItem* item)`: aperta, espera 600 ms com `QTest::qWait` (passa dos 2× em 400 ms do segurar) e solta.
+  - `void drag(QQuickItem* item, QPointF by, int steps = 12)`: press no centro, `steps` `mouseMove` até `centro + by` (passando do `QStyleHints::startDragDistance`), e release.
+  - `void type(const QString& text)`: `QTest::keyClicks` na janela.
+- Os esperas usam `QTRY_COMPARE`/`QTRY_VERIFY`/`QSignalSpy::wait`, e nunca um `qWait` fixo para esperar o resultado. O toque espera 300 ms por um segundo toque, e as animações vão até 1 s, então use o tempo padrão do `QTRY_*` (5 s).
+- Os itens que os testes tocam ganham `objectName` no QML: `tile<listRow>`/`line<listRow>` nos delegates da gaveta, `tileAction`/`lineAction` no botão do canto, `lineHandle` na alça ≡, e `headerSort`, `headerBin`, `headerAddFile`, `headerAddFolder` e `headerLoop` no cabeçalho.
+
+- [ ] **Passo 1: escreva o teste que falha (`tests/tst_ui_playlistinfo.cpp`).** Ele carrega o `PlaylistInfo` do módulo `MediaPlayer` com um `PlaylistModel` de 3 itens, uma `PlaylistLibrary`, um `FileActions` e um `ScenePreview` de verdade (ou os stubs que a investigação mostrar necessários). Depois abre a gaveta (`open = true`, ou o que o `SlidingPanel` usar).
+
+```cpp
+void tappingATilePassesItsRow() {
+  // 3 entries; the drawer open in List view (layout.mode = TileLayout.List)
+  QSignalSpy tapped(drawer, SIGNAL(itemTapped(int)));
+  ui.tap(ui.find("line1"));
+  QTRY_COMPARE(tapped.count(), 1);
+  QCOMPARE(tapped.at(0).at(0).toInt(), 1);
+}
+void draggingTheHandleMovesTheEntry() {          // "mover", pedido do usuário
+  const QUrl first = list.source(0);
+  QQuickItem* handle = ui.find("line0")->findChild<QQuickItem*>("lineHandle");
+  ui.drag(handle, {0, 2.2 * ui.find("line0")->height()});
+  QTRY_COMPARE(list.source(2), first);
+}
+void theCrossRemovesTheEntry() {
+  ui.tap(ui.find("line0")->findChild<QQuickItem*>("lineAction"));
+  QTRY_COMPARE(list.count(), 2);
+}
+```
+
+- [ ] **Passo 2: monte a base** (CMake, `UiHarness` e os `objectName` no QML) até o teste compilar e falhar só pelo que falta.
+- [ ] **Passo 3: rode os testes na nuvem.** Esperado: os 3 testes de UI e todos os anteriores verdes.
+- [ ] **Passo 4: commit.** Mensagem `tests: UI tests drive the real QML with QTest`.
+
+### Task 9: o `PlayerSession` toca filas e avisa o que tocou; a gaveta mostra o Histórico e o Online
 
 **Arquivos:**
 - Modificar:
@@ -528,7 +580,7 @@ Fontes do teste: `${LIBRARY_SOURCES}` mais `positionbook`, `historylist`, `onlin
   - `MediaPlayer/MediaTile.qml` e `MediaPlayer/MediaLine.qml`: o selo 🌐 (`property bool online`).
 
 **Interfaces:**
-- O `PlayerSession` perde a propriedade `library` e os métodos `play(int)`, `playPlaylist(int)`, `open()`, `playSource()`, `add()`, `addFolder()` e `addPath()`, além do sinal `folderAdded`. O `addFolder` passa para o `PlaylistAdder` na Tarefa 11. O `forgetRemoved()` também sai: agora é o `MediaLists` que faz isso.
+- O `PlayerSession` perde a propriedade `library` e os métodos `play(int)`, `playPlaylist(int)`, `open()`, `playSource()`, `add()`, `addFolder()` e `addPath()`, além do sinal `folderAdded`. O `addFolder` passa para o `PlaylistAdder` na Tarefa 12. O `forgetRemoved()` também sai: agora é o `MediaLists` que faz isso.
 - Ele ganha:
   - `Q_INVOKABLE void playFrom(MediaList* list, int row)`: com um `qobject_cast<PlayQueue*>`, toca a própria fila ao vivo; senão, monta `new SnapshotQueue(list->sources(), row, this)`.
   - `Q_INVOKABLE void playAmong(const QUrl& source, const QList<QUrl>& order)`: monta uma `SnapshotQueue(order, order.indexOf(source))`.
@@ -550,7 +602,7 @@ Fontes do teste: `${LIBRARY_SOURCES}` mais `positionbook`, `historylist`, `onlin
 - O `PlaylistInfo.qml`:
   - `required property PlaylistModel playlist` vira `required property MediaList list`, mais `property url currentSource` (a fonte que toca, vinda de `session.queue`), que marca o item atual: `current: source === root.currentSource`;
   - o cabeçalho mostra ordenar, repetir e adicionar só com `list.reorderable`/`list.addable`, e a lixeira só com `list.clearable`;
-  - o botão do canto de cada quadro é **✕** numa playlist e **+** no Histórico e no Online. Nesta tarefa, o **+** ainda não faz nada além de emitir `addTapped(url)`; ele é ligado na Tarefa 11;
+  - o botão do canto de cada quadro é **✕** numa playlist e **+** no Histórico e no Online. Nesta tarefa, o **+** ainda não faz nada além de emitir `addTapped(url)`; ele é ligado na Tarefa 12;
   - o selo 🌐 aparece quando `isLink && list === lists.history`. Para a QML não comparar identidade, passe `property bool markLinks` do `Main.qml`;
   - o `itemTapped(row)` vira `session.playFrom(lists.shownList, row)`.
 - O `PlaylistTabs.qml`: antes das playlists, dois chips fixos sem ✕, "🕘 History" e "🌐 Online", que chamam `lists.showTab("history"|"online")`. O chip mostrado é `lists.shownTab`.
@@ -560,29 +612,61 @@ Fontes do teste: `${LIBRARY_SOURCES}` mais `positionbook`, `historylist`, `onlin
   - o "Play next" de uma lista que não é `PlayQueue` (Histórico, Online) chama `session_->addNext(url)`, que entra na fila que toca;
   - quem ainda usa `session.playlist` ou `playlistModel` no QML (`Main.qml`, `FileBrowserPanel` `playingSource`) passa a usar `session.queue`.
 
-- [ ] **Passo 1: implemente as mudanças de C++ e de QML.** O `PlayerSession` não tem teste de host (precisa do QtMultimedia); a garantia vem do build e do celular.
+- [ ] **Passo 1: escreva os testes de tela que falham (`tests/tst_ui_drawer.cpp`, com a `UiHarness` da Task 8).** Eles carregam o `PlaylistTabs` e o `PlaylistInfo` com um `MediaLists` de verdade (biblioteca com duas playlists; `lists.record` de um arquivo e de um link):
 
-- [ ] **Passo 2: lint e build na nuvem.**
+```cpp
+void historyAndOnlineComeFirst() {
+  QCOMPARE(tabText(0), QStringLiteral("🕘 History"));    // objectName "tab0"…
+  QCOMPARE(tabText(1), QStringLiteral("🌐 Online"));
+  ui.tap(ui.find("tab1"));
+  QTRY_COMPARE(lists.shownTab(), QStringLiteral("online"));
+}
+void historyMarksLinksAndOffersPlus() {           // lists.showTab("history")
+  QTRY_VERIFY(ui.find("tile0"));
+  QVERIFY(ui.find("tile0")->findChild<QQuickItem*>("onlineBadge")->isVisible());   // the link, newest
+  QVERIFY(!ui.find("tile1")->findChild<QQuickItem*>("onlineBadge")->isVisible());  // the file
+  QCOMPARE(ui.find("tile0")->findChild<QQuickItem*>("tileAction")->property("text").toString(), "+");
+}
+void headerFollowsTheList() {
+  QVERIFY(!ui.find("headerSort")->isVisible());     // History
+  QVERIFY(ui.find("headerBin")->isVisible());
+  lists.showTab("online");
+  QTRY_VERIFY(!ui.find("headerBin")->isVisible());
+  lists.showTab(library.idAt(0));                   // a playlist (the row as text before Task 10)
+  QTRY_VERIFY(ui.find("headerSort")->isVisible());
+}
+void tappingAHistoryItemPassesItsRow() {
+  QSignalSpy tapped(drawer, SIGNAL(itemTapped(int)));
+  ui.tap(ui.find("tile1"));
+  QTRY_COMPARE(tapped.count(), 1); QCOMPARE(tapped.at(0).at(0).toInt(), 1);
+}
+```
+
+O `PlayerSession` fica fora dos testes de tela se a Task 8 não trouxer o QtMultimedia. Nesse caso, a ligação `itemTapped → session.playFrom` é garantida pelo build e pelo `qmllint`.
+
+- [ ] **Passo 2: implemente as mudanças de C++ e de QML.**
+
+- [ ] **Passo 3: testes, lint e build na nuvem.**
   - `gh workflow run build-apk.yml --ref feat/historico-playlists -f lint_only=true`. Esperado: `all_qmllint` sem aviso de compiler.
   - Depois, `gh workflow run build-apk.yml --ref feat/historico-playlists`. Esperado: o artifact `MediaPlayerApp-unsigned` gerado.
   - Por fim, os testes na nuvem, verdes.
 
-- [ ] **Passo 3: commit.** Mensagem `Player: plays queues and says what played; History and Online tabs`.
+- [ ] **Passo 4: commit.** Mensagem `Player: plays queues and says what played; History and Online tabs`.
 
-- [ ] **Passo 4: confira no celular.** Instale com `./buildApk.py --cloud` (confira em `./buildApk.py --usage` como ele escolhe a execução da branch).
+- [ ] **Passo 5 (opcional, se o usuário quiser): instale no celular** com `./buildApk.py --cloud` (confira em `./buildApk.py --usage` como ele escolhe a execução da branch).
   - As abas antigas continuam.
   - O Histórico e o Online aparecem semeados.
   - Um vídeo tocado no navegador entra no Histórico e não entra em playlist nenhuma, e o "próximo" toca o arquivo seguinte da pasta.
   - Um link do Image Board Helper entra no Online e, com 🌐, no Histórico.
   - O "Continue watching" continua igual.
 
-  Anote o resultado no `TODO.md` na Tarefa 15.
+  Anote o resultado no `TODO.md` na Tarefa 16.
 
 ---
 
 ## Fase 3: playlists de verdade
 
-### Task 9: ids estáveis, fechar sem apagar, nenhuma playlist obrigatória
+### Task 10: ids estáveis, fechar sem apagar, nenhuma playlist obrigatória
 
 **Arquivos:**
 - Modificar: `src/playlistdata.h`, `src/playlistlibrary.h/.cpp`, `src/medialists.cpp` (o `shownTab` e o `queue.json` passam a usar ids), `MediaPlayer/PlaylistTabs.qml` (só as abertas), `MediaPlayer/HomePlaylists.qml` e `MediaPlayer/HomeScreen.qml`.
@@ -595,7 +679,7 @@ Fontes do teste: `${LIBRARY_SOURCES}` mais `positionbook`, `historylist`, `onlin
   - Linhas: **todas** as playlists, abertas e salvas.
   - Papéis novos: `kOpenRole` (`"open"`) e `kIdRole` (`"playlistId"`).
   - O `close(row)` passa a pôr `open = false`, e funciona mesmo na última. Nada é apagado e nada para de tocar.
-  - `Q_INVOKABLE void reopen(int row)` e `Q_INVOKABLE void remove(int row)`. O `remove` apaga de vez: tira a linha e faz `deleteLater` no modelo. Se ele estava tocando, o `PlayerSession` para pelo `destroyed`, como na Tarefa 8.
+  - `Q_INVOKABLE void reopen(int row)` e `Q_INVOKABLE void remove(int row)`. O `remove` apaga de vez: tira a linha e faz `deleteLater` no modelo. Se ele estava tocando, o `PlayerSession` para pelo `destroyed`, como na Tarefa 9.
   - `Q_INVOKABLE int rowOf(const QString& id) const`, `Q_INVOKABLE QString idAt(int row) const` e `PlaylistModel* byId(const QString& id) const`.
   - `Q_INVOKABLE int create()` continua devolvendo a linha.
   - Um `playlists.json` sem nenhuma playlist **não** ganha mais uma vazia.
@@ -634,21 +718,50 @@ O `flushForTesting()` é novo e chama `state_.flushAndWait()`. Os testes de `tst
   - A seção Playlists da Home lista todas. As salvas aparecem esmaecidas, com o texto "saved", e um toque numa delas chama `reopen(row)` e depois `session.resumeQueue(library.at(row))`.
   - O menu da playlist na Home oferece Rename, Close ou Reopen, e Delete (com confirmação).
 
-- [ ] **Passo 3: rode os testes, o lint e o build na nuvem.** Esperado: tudo verde.
+- [ ] **Passo 3: os testes de tela (`tst_ui_drawer`, mais casos), escritos antes da QML desta tarefa.**
 
-- [ ] **Passo 4: commit.** Mensagem `Playlists: stable ids, closing keeps them, none required`.
+```cpp
+void theCrossClosesTheTabAndKeepsThePlaylist() {
+  ui.tap(ui.find("tab2")->findChild<QQuickItem*>("tabClose"));   // the first playlist's ✕
+  QTRY_COMPARE(tabCount(), 3);                                   // History, Online, the other
+  QCOMPARE(library.count(), 2);
+  QVERIFY(!library.data(library.index(0), PlaylistLibrary::kOpenRole).toBool());
+}
+void aSavedPlaylistReopensFromHome() {             // HomePlaylists loaded alone
+  library.close(0);
+  QTRY_VERIFY(ui.find("homePlaylist0")->property("saved").toBool());
+  ui.tap(ui.find("homePlaylist0"));
+  QTRY_VERIFY(library.data(library.index(0), PlaylistLibrary::kOpenRole).toBool());
+}
+```
 
-### Task 10: o 📂 das playlists salvas na gaveta
+- [ ] **Passo 4: rode os testes, o lint e o build na nuvem.** Esperado: tudo verde.
+
+- [ ] **Passo 5: commit.** Mensagem `Playlists: stable ids, closing keeps them, none required`.
+
+### Task 11: o 📂 das playlists salvas na gaveta
 
 **Arquivos:**
 - Criar: `MediaPlayer/SavedPlaylists.qml`, um `Popup` no estilo do `SmoothMenu`/`ConfirmDialog` do projeto. Ele lista as linhas com `open == false` (filtro `SavedPlaylists`, a mesma classe `OpenPlaylists` com `Q_PROPERTY(bool open …)` invertida), cada uma com reabrir (toque) e apagar.
 - Modificar: `src/openplaylists.h/.cpp` (a propriedade `open`, que diz quais linhas aceitar), `MediaPlayer/PlaylistTabs.qml` (o chip 📂 no fim, visível com uma ou mais salvas) e `MediaPlayer/CMakeLists.txt`.
 - Teste: um caso em `tst_playlistlibrary` (ou em `tst_openplaylists`): o filtro com `open: false` lista só as fechadas.
 
-- [ ] **Passo 1: escreva o teste**: `OpenPlaylists f; f.setLibrary(&l); f.setOpen(false);` → com duas playlists e uma fechada, `rowCount() == 1` e `libraryRow` aponta a fechada.
+- [ ] **Passo 1: escreva os testes**: `OpenPlaylists f; f.setLibrary(&l); f.setOpen(false);` → com duas playlists e uma fechada, `rowCount() == 1` e `libraryRow` aponta a fechada. E, na tela (`tst_ui_drawer`):
+
+```cpp
+void theFolderChipReopensASavedPlaylist() {
+  library.close(1);
+  QTRY_VERIFY(ui.find("tabSaved")->isVisible());
+  ui.tap(ui.find("tabSaved"));
+  QTRY_VERIFY(ui.find("savedPlaylist0"));
+  ui.tap(ui.find("savedPlaylist0"));
+  QTRY_VERIFY(library.data(library.index(1), PlaylistLibrary::kOpenRole).toBool());
+  QTRY_COMPARE(lists.shownTab(), library.idAt(1));
+}
+```
 - [ ] **Passo 2: implemente.** **Passo 3: rode os testes e o lint na nuvem.** **Passo 4: commit**, com a mensagem `Drawer: the saved playlists, reopened from 📂`.
 
-### Task 11: `PlaylistAdder` e a janela "Add to…"
+### Task 12: `PlaylistAdder` e a janela "Add to…"
 
 **Arquivos:**
 - Criar: `src/playlistadder.h/.cpp` e `MediaPlayer/AddToPlaylist.qml`
@@ -725,18 +838,43 @@ Fontes: `${LIBRARY_SOURCES}` mais `foldermedia` e `filebrowser`. Se o `filebrows
 - [ ] **Passo 2: implemente o C++ e a QML.** Ligue o `AddToPlaylist` em todos os pontos da lista **Arquivos** acima.
 - [ ] **Passo 3: rode os testes, o lint e o build na nuvem.** Esperado: tudo verde.
 - [ ] **Passo 4: commit.** Mensagem `PlaylistAdder: + asks which playlist when there is a choice`.
-- [ ] **Passo 5: confira no celular.**
-  - Com uma playlist, o **+** do navegador adiciona direto e mostra o aviso.
-  - Com duas, a janela aparece.
-  - O **+** de um item do Histórico funciona.
-  - O "Add file" de uma playlist vai direto para ela.
-  - O ✕ fecha a aba, e o 📂 a reabre.
+- [ ] **Passo 5: os testes de tela (`tests/tst_ui_addtoplaylist.cpp`), escritos antes da QML desta tarefa.** Eles carregam o `PlaylistInfo` mostrando o Histórico e o `AddToPlaylist`, com um `PlaylistAdder` de verdade:
+
+```cpp
+void plusWithOnePlaylistAddsWithoutAsking() {     // library with 1 playlist
+  ui.tap(ui.find("tile0")->findChild<QQuickItem*>("tileAction"));
+  QTRY_COMPARE(library.at(0)->count(), 1);
+  QVERIFY(!ui.find("addToPlaylist")->isVisible());
+}
+void plusWithTwoAsksAndAddsWhereTapped() {        // library with 2 playlists
+  ui.tap(ui.find("tile0")->findChild<QQuickItem*>("tileAction"));
+  QTRY_VERIFY(ui.find("addToPlaylist")->isVisible());
+  ui.tap(ui.find("target1"));
+  QTRY_COMPARE(library.at(1)->count(), 1);
+  QCOMPARE(library.at(0)->count(), 0);
+}
+void aNewPlaylistFromTheDialog() {
+  ui.tap(ui.find("tile0")->findChild<QQuickItem*>("tileAction"));
+  ui.tap(ui.find("newPlaylist"));
+  ui.tap(ui.find("newPlaylistName")); ui.type(QStringLiteral("Filmes"));
+  ui.tap(ui.find("createPlaylist"));
+  QTRY_COMPARE(library.count(), 3);
+  QCOMPARE(library.at(2)->title(), QStringLiteral("Filmes"));
+  QCOMPARE(library.at(2)->count(), 1);
+}
+void addFileFromAPlaylistPinsIt() {               // a playlist shown; its header's Add file
+  ui.tap(ui.find("headerAddFile"));
+  QTRY_COMPARE(adder.pinned(), library.idAt(1));
+}
+```
+
+- [ ] **Passo 6: rode os testes de novo na nuvem.** Esperado: verde.
 
 ---
 
 ## Fase 4: `.m3u8` e o título do Image Board Helper
 
-### Task 12: `m3u` — escrever e ler
+### Task 13: `m3u` — escrever e ler
 
 **Arquivos:**
 - Criar: `src/m3ufile.h/.cpp` (sem Qt Quick)
@@ -792,7 +930,7 @@ void relativeUnderContentIsDropped() {
 
 - [ ] **Passo 2: implemente.** **Passo 3: rode os testes na nuvem.** **Passo 4: commit**, com a mensagem `m3u: playlists written and read as .m3u8`.
 
-### Task 13: exportar e importar
+### Task 14: exportar e importar
 
 **Arquivos:**
 - Criar:
@@ -830,12 +968,13 @@ void relativeUnderContentIsDropped() {
 - [ ] **Passo 2: implemente o Java, o C++ e a QML.**
 - [ ] **Passo 3: rode os testes, o lint e o build na nuvem.**
 - [ ] **Passo 4: commit.** Mensagem `Playlists: export and import .m3u8 through Android's pickers`.
-- [ ] **Passo 5: confira no celular.**
-  - Exportar "Filmes" para Download e abrir o arquivo num editor mostra o `#EXTM3U` certo.
-  - Importar esse arquivo cria "Filmes" com os mesmos itens.
-  - Importar um `.m3u8` de stream mostra a mensagem.
+- [ ] **Passo 5: os testes fora do Android (`tests/tst_playlistfiles.cpp` e um caso de tela).**
+  - `exportAt(row)` grava `<MusicLocation>/Playlists/Filmes.m3u8` (no modo de teste do `QStandardPaths`), e o arquivo começa com `#EXTM3U\n#PLAYLIST:Filmes`.
+  - `importOne()` emite `failed` com o texto do desktop.
+  - Na tela: o "Export .m3u8" do menu de uma playlist da Home chama `exportAt`, e o arquivo aparece.
+  - O seletor do Android não é testável fora do celular: o caminho de Java fica para a conferência no celular, se o usuário quiser.
 
-### Task 14: o título que o Image Board Helper manda
+### Task 15: o título que o Image Board Helper manda
 
 **Arquivos:**
 - Modificar:
@@ -846,17 +985,18 @@ void relativeUnderContentIsDropped() {
 - [ ] **Passo 1: implemente.** Não há teste de host: é JNI.
 - [ ] **Passo 2: rode o build na nuvem.**
 - [ ] **Passo 3: commit.** Mensagem `Open with: a link keeps the title the Image Board Helper sends`.
-- [ ] **Passo 4: confira no celular.** O ▶ Media Player do Image Board Helper num post deve fazer o item aparecer no Online como "rule34 <id>", e não com o nome do arquivo.
+- [ ] **Passo 4 (opcional, no celular, se o usuário quiser):** o ▶ Media Player do Image Board Helper num post deve fazer o item aparecer no Online como "rule34 <id>". O caminho C++ do título (`playOutside(url, title, …)` → `played` → `lists.record`) é coberto por um caso em `tst_medialists`: `record(link, "rule34 7")` dá `online()->name(0) == "rule34 7"`.
 
 ---
 
-### Task 15: documentação e fechamento
+### Task 16: documentação e fechamento
 
 **Arquivos:**
 - Modificar:
   - `src/CLAUDE.md`: no "núcleo", a linha do `PlaylistLibrary` vira as listas, as interfaces e o `MediaLists`, além do `PlaylistAdder`, do `m3u` e do `queue.json`;
   - `CLAUDE.md` da raiz, seção Arquitetura: uma frase que remete ao `src/CLAUDE.md`. O arquivo precisa ficar abaixo de 40 mil caracteres;
-  - `TODO.md`: um item "Histórico, Online e playlists de verdade (2026-11-15)", com o que falta conferir no celular (os passos "confira no celular" que não foram feitos);
+  - `TODO.md`: um item "Histórico, Online e playlists de verdade (2026-11-15)", com o que só o celular confere (os seletores do Android no exportar e importar, o título do Image Board Helper e a reprodução de verdade);
+  - `tests/CLAUDE.md`: como escrever um teste de tela com a `UiHarness`.
   - `docs/superpowers/specs/…-design.md`: só se algo mudou durante a implementação.
 
 - [ ] **Passo 1: escreva a documentação.** **Passo 2: commit**, com a mensagem `docs: History, Online and real playlists`.
