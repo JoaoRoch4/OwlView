@@ -115,6 +115,8 @@ qt_add_executable(MediaPlayerApp
     src/notifications.cpp
     src/reducemanager.h
     src/reducemanager.cpp
+    src/snapshotqueue.h
+    src/snapshotqueue.cpp
     src/scenepreview.h
     src/seendata.h
     src/scenepreview.cpp
