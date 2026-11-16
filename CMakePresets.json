@@ -12,7 +12,8 @@
                 "ANDROID_NDK_HOME": "/data/data/com.termux/files/home/android-sdk/ndk/30.0.16248370",
                 "VCPKG_FORCE_SYSTEM_BINARIES": "1",
                 "CCACHE_BASEDIR": "${sourceDir}",
-                "CCACHE_NOHASHDIR": "1"
+                "CCACHE_NOHASHDIR": "1",
+                "CCACHE_SLOPPINESS": "pch_defines,time_macros,include_file_mtime,include_file_ctime"
             },
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
@@ -46,7 +47,8 @@
             "environment": {
                 "VCPKG_FORCE_SYSTEM_BINARIES": "1",
                 "CCACHE_BASEDIR": "${sourceDir}",
-                "CCACHE_NOHASHDIR": "1"
+                "CCACHE_NOHASHDIR": "1",
+                "CCACHE_SLOPPINESS": "pch_defines,time_macros,include_file_mtime,include_file_ctime"
             },
             "cacheVariables": {
                 "CMAKE_SYSTEM_NAME": "Linux",
@@ -166,7 +168,8 @@
                 "ANDROID_NDK_HOME": "$env{ANDROID_HOME}/ndk/30.0.16248370",
                 "VCPKG_FORCE_SYSTEM_BINARIES": "1",
                 "CCACHE_BASEDIR": "${sourceDir}",
-                "CCACHE_NOHASHDIR": "1"
+                "CCACHE_NOHASHDIR": "1",
+                "CCACHE_SLOPPINESS": "pch_defines,time_macros,include_file_mtime,include_file_ctime"
             },
             "cacheVariables": {
                 "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",

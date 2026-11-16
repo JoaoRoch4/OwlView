@@ -197,6 +197,9 @@ target_precompile_headers(MediaPlayerApp PRIVATE
 # Without the PCH's timestamp in it, ccache can reuse the objects built with
 # it (its documentation asks for this with clang); on the target, not in the
 # preset's flags, which would replace the ones the NDK's toolchain sets.
+# ccache also needs the presets' CCACHE_SLOPPINESS (pch_defines,time_macros):
+# until 2026-11-15 it had none, and every source with the PCH was uncacheable
+# ("could not use precompiled header"), on the phone and the PC alike.
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     target_compile_options(MediaPlayerApp PRIVATE
         "SHELL:-Xclang -fno-pch-timestamp")
