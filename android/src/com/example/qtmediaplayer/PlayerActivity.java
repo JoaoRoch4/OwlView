@@ -2,15 +2,26 @@
 
 package com.example.qtmediaplayer;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.os.Environment;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.widget.Toast;
 
+import androidx.core.content.pm.ShortcutInfoCompat;
+import androidx.core.content.pm.ShortcutManagerCompat;
+import androidx.core.graphics.drawable.IconCompat;
+
+import java.util.Collections;
+
 import org.qtproject.qt.android.bindings.QtActivity;
+
+import rikka.shizuku.Shizuku;
 
 // Qt's activity, plus "Open with" and the share sheet while the app runs:
 // the manifest's ACTION_VIEW filters (videos, audio, pictures, stream links)
@@ -24,6 +35,18 @@ public class PlayerActivity extends QtActivity {
     // from the browser, on the ACTION_VIEW filter for stream links (the
     // browser opens only BROWSABLE ones, which the share aliases are not).
     public static final String EXTRA_MODE = "com.example.qtmediaplayer.extra.MODE";
+
+    // The gallery's permissions (the user's request of 2026-11-16): videos,
+    // music and pictures, asked at start; "All files access" only when an
+    // action needs it (src/filebrowser.cpp, src/fileactions.cpp).
+    public static final String[] MEDIA_PERMISSIONS = {
+        Manifest.permission.READ_MEDIA_VIDEO,
+        Manifest.permission.READ_MEDIA_AUDIO,
+        Manifest.permission.READ_MEDIA_IMAGES,
+        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+    };
+    private static final int REQUEST_MEDIA = 4201;
+    private static final int REQUEST_SHIZUKU = 4202;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -46,6 +69,84 @@ public class PlayerActivity extends QtActivity {
             // Left on: the app works as before.
         }
         super.onCreate(savedInstanceState);
+        publishShareTargets();
+        if (!askMediaAccess(this)) askShizuku();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // One question at a time: Shizuku's after the gallery's.
+        if (requestCode == REQUEST_MEDIA) askShizuku();
+    }
+
+    // Whether the app may read the phone's videos, music and pictures: the
+    // gallery's permissions, or "All files access".
+    public static boolean hasMediaAccess(Activity activity) {
+        return Environment.isExternalStorageManager()
+            || activity.checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO)
+                   == PackageManager.PERMISSION_GRANTED;
+    }
+
+    // Asks for the gallery's permissions unless they (or "All files access")
+    // are there; whether it asked. Android stops showing the question after
+    // two refusals.
+    public static boolean askMediaAccess(Activity activity) {
+        if (hasMediaAccess(activity)) return false;
+        activity.requestPermissions(MEDIA_PERMISSIONS, REQUEST_MEDIA);
+        return true;
+    }
+
+    // Shizuku's permission, asked once its service answers (it may not run,
+    // or not be installed: then nothing happens). Nothing uses it yet: asked
+    // now for later work (the user's request of 2026-11-16).
+    private void askShizuku() {
+        Shizuku.addBinderReceivedListenerSticky(new Shizuku.OnBinderReceivedListener() {
+            @Override
+            public void onBinderReceived() {
+                Shizuku.removeBinderReceivedListener(this);
+                try {
+                    if (!Shizuku.isPreV11()
+                        && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED
+                        && !Shizuku.shouldShowRequestPermissionRationale()) {
+                        Shizuku.requestPermission(REQUEST_SHIZUKU);
+                    }
+                } catch (RuntimeException e) {
+                    // Its service went away meanwhile.
+                }
+            }
+        });
+    }
+
+    // "Play video" and "Download video" as share targets (res/xml/shortcuts.xml):
+    // in the share sheet's first row, not among every app that takes text.
+    private void publishShareTargets() {
+        final IconCompat icon = IconCompat.createWithResource(this, getApplicationInfo().icon);
+        final Intent open = new Intent(Intent.ACTION_MAIN).setClass(this, PlayerActivity.class);
+        try {
+            ShortcutManagerCompat.pushDynamicShortcut(this,
+                new ShortcutInfoCompat.Builder(this, "share-play")
+                    .setShortLabel("Play video")
+                    .setIcon(icon)
+                    .setIntent(open)
+                    .setLongLived(true)
+                    .setCategories(Collections.singleton(
+                        "com.example.qtmediaplayer.category.SHARE_PLAY"))
+                    .build());
+            ShortcutManagerCompat.pushDynamicShortcut(this,
+                new ShortcutInfoCompat.Builder(this, "share-download")
+                    .setShortLabel("Download video")
+                    .setIcon(icon)
+                    .setIntent(open)
+                    .setLongLived(true)
+                    .setCategories(Collections.singleton(
+                        "com.example.qtmediaplayer.category.SHARE_DOWNLOAD"))
+                    .build());
+        } catch (RuntimeException e) {
+            // A launcher's limit or a busy ShortcutManager: the share sheet
+            // still lists the two entries among the others.
+        }
     }
 
     @Override

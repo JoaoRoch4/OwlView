@@ -67,6 +67,9 @@ bool allFilesAccess() {
 #endif
 }
 
+// Whether the storage's videos, music and pictures can be listed (below).
+bool mediaAccess();
+
 // Whether path is folder or inside it.
 bool isUnder(const QString& path, const QString& folder) {
   return path == folder || path.startsWith(folder + QLatin1Char('/'));
@@ -104,6 +107,16 @@ QList<Node> listLocal(const QString& folder) {
 
 QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
+}
+
+// Whether the storage's videos, music and pictures can be listed: the
+// gallery's permissions (asked at start, PlayerActivity) or "All files
+// access". With the first, Android's storage shows the media files only,
+// which is what the browser lists anyway.
+bool mediaAccess() {
+  return QJniObject::callStaticMethod<jboolean>(
+      "com/example/qtmediaplayer/PlayerActivity", "hasMediaAccess",
+      "(Landroid/app/Activity;)Z", context().object());
 }
 
 QJniObject resolver() {
@@ -256,6 +269,10 @@ void pickTermux() {
   });
 }
 
+#else
+
+bool mediaAccess() { return true; }
+
 #endif
 
 }  // namespace
@@ -308,7 +325,7 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
   ascending_ = settings_.value("ascending", true).toBool();
   scramble_seed_ = QRandomGenerator::global()->generate();
   show_hidden_ = settings_.value("showHidden", false).toBool();
-  has_access_ = allFilesAccess();
+  has_access_ = mediaAccess();
 
   watcher_.setObjectName(QStringLiteral("browser"));
   changed_timer_.setSingleShot(true);
@@ -552,6 +569,24 @@ int FileBrowser::keptTop() const {
 }
 
 void FileBrowser::requestAccess() {
+#ifdef Q_OS_ANDROID
+  if (!mediaAccess()) {
+    // The gallery's permissions: Android's own question, in the app.
+    QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
+      QJniObject::callStaticMethod<jboolean>(
+          "com/example/qtmediaplayer/PlayerActivity", "askMediaAccess",
+          "(Landroid/app/Activity;)Z", context().object());
+      QJniEnvironment().checkAndClearExceptions();
+    });
+    return;
+  }
+#endif
+  openAllFilesAccess();
+}
+
+bool FileBrowser::hasAllFilesAccess() { return allFilesAccess(); }
+
+void FileBrowser::openAllFilesAccess() {
 #ifdef Q_OS_ANDROID
   QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
     QJniEnvironment env;
@@ -818,7 +853,7 @@ void FileBrowser::watch() {
 }
 
 void FileBrowser::checkAccess() {
-  const bool access = allFilesAccess();
+  const bool access = mediaAccess();
   if (access == has_access_) return;
   has_access_ = access;
   emit hasAccessChanged();

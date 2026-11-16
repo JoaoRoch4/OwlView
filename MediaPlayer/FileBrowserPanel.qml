@@ -489,7 +489,8 @@ SlidingPanel {
                 onTextChanged: browser.search = text
             }
 
-            // Until "All files access" is on (Android); Termux needs none.
+            // Until the gallery's permissions are given (Android); Termux
+            // needs none.
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -502,7 +503,7 @@ SlidingPanel {
 
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("To show your videos, music and pictures, the app needs access to all files. Android opens the switch for it.")
+                    text: qsTr("To show your videos, music and pictures, the app needs permission to read them.")
                     color: "white"
                     font.pixelSize: 16
                     wrapMode: Text.Wrap

@@ -90,6 +90,89 @@
                 <data android:mimeType="application/x-mpegURL" />
             </intent-filter>
 
+            <!-- Links to a media file, by the end of their path, for links a
+                 browser opens without a MIME type: rule34's, and
+                 rule34video's get_file, whose path ends in ".mp4/"
+                 (src/linkname.h). Played straight, without yt-dlp
+                 (LinkKinds). One pattern each: Android's advanced patterns
+                 have no alternation. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="*" />
+                <data android:pathAdvancedPattern=".*\\.mp4" />
+                <data android:pathAdvancedPattern=".*\\.mp4/" />
+                <data android:pathAdvancedPattern=".*\\.m4v" />
+                <data android:pathAdvancedPattern=".*\\.m4v/" />
+                <data android:pathAdvancedPattern=".*\\.webm" />
+                <data android:pathAdvancedPattern=".*\\.webm/" />
+                <data android:pathAdvancedPattern=".*\\.mkv" />
+                <data android:pathAdvancedPattern=".*\\.mkv/" />
+                <data android:pathAdvancedPattern=".*\\.mov" />
+                <data android:pathAdvancedPattern=".*\\.mov/" />
+                <data android:pathAdvancedPattern=".*\\.3gp" />
+                <data android:pathAdvancedPattern=".*\\.3gp/" />
+                <data android:pathAdvancedPattern=".*\\.ts" />
+                <data android:pathAdvancedPattern=".*\\.ts/" />
+                <data android:pathAdvancedPattern=".*\\.m3u8" />
+                <data android:pathAdvancedPattern=".*\\.m3u8/" />
+                <data android:pathAdvancedPattern=".*\\.mp3" />
+                <data android:pathAdvancedPattern=".*\\.mp3/" />
+                <data android:pathAdvancedPattern=".*\\.m4a" />
+                <data android:pathAdvancedPattern=".*\\.m4a/" />
+                <data android:pathAdvancedPattern=".*\\.aac" />
+                <data android:pathAdvancedPattern=".*\\.aac/" />
+                <data android:pathAdvancedPattern=".*\\.ogg" />
+                <data android:pathAdvancedPattern=".*\\.ogg/" />
+                <data android:pathAdvancedPattern=".*\\.oga" />
+                <data android:pathAdvancedPattern=".*\\.oga/" />
+                <data android:pathAdvancedPattern=".*\\.opus" />
+                <data android:pathAdvancedPattern=".*\\.opus/" />
+                <data android:pathAdvancedPattern=".*\\.flac" />
+                <data android:pathAdvancedPattern=".*\\.flac/" />
+                <data android:pathAdvancedPattern=".*\\.wav" />
+                <data android:pathAdvancedPattern=".*\\.wav/" />
+            </intent-filter>
+
+            <!-- YouTube's and YouTube Music's pages, resolved by yt-dlp (its JS
+                 challenge first skipped: ytdlpattempts.h). YouTube's own app
+                 keeps its verified links; this one is offered with it ("Open
+                 with", a browser's "Open in app"). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="youtube.com" />
+                <data android:host="www.youtube.com" />
+                <data android:host="m.youtube.com" />
+                <data android:host="music.youtube.com" />
+                <data android:pathPrefix="/watch" />
+                <data android:pathPrefix="/shorts/" />
+                <data android:pathPrefix="/live/" />
+                <data android:pathPrefix="/embed/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="youtu.be" />
+            </intent-filter>
+
+            <!-- Share targets (res/xml/shortcuts.xml): "Play video" and
+                 "Download video" in the share sheet's first row, published
+                 by PlayerActivity, instead of among every app that takes
+                 text. -->
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+
             <meta-data
                 android:name="android.app.lib_name"
                 android:value="-- %%INSERT_APP_LIB_NAME%% --" />
@@ -173,6 +256,16 @@
             android:name="com.example.qtmediaplayer.TreePicker"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:exported="false" />
+
+        <!-- Shizuku's binder reaches the app through this provider; the
+             permission is asked at start (PlayerActivity), for later work. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

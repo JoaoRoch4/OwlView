@@ -59,9 +59,11 @@ struct BrowserPlace {
 // ContentResolver query per folder; local folders are watched and listed again
 // when they change.
 //
-// On Android local folders need "All files access" (MANAGE_EXTERNAL_STORAGE):
-// until then hasAccess is false for them and requestAccess() opens the switch
-// in Settings. The Termux place needs no such access.
+// On Android local folders need the gallery's permissions (READ_MEDIA_*,
+// asked at start) or "All files access": until then hasAccess is false for
+// them and requestAccess() asks for the first. "All files access" is asked
+// only when an action needs it (FileActions: openAllFilesAccess()). The
+// Termux place needs no such access.
 class FileBrowser : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
@@ -145,7 +147,11 @@ class FileBrowser : public QAbstractListModel {
   // Lists the folder on show and those opened in it again (the drawer
   // opening).
   Q_INVOKABLE void refresh();
+  // The gallery's permissions when missing, else "All files access".
   Q_INVOKABLE void requestAccess();
+  // "All files access" (MANAGE_EXTERNAL_STORAGE), and its switch in Settings.
+  static bool hasAllFilesAccess();
+  static void openAllFilesAccess();
   // Folders first, then files by name, date (modified), size or type, or
   // scrambled; kept for the next run. The enum named with its class: QML's
   // compiler resolves the signature as written.

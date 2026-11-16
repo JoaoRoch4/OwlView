@@ -275,6 +275,14 @@ if(ANDROID)
     # with "All files access" switched on in Settings.
     qt_add_android_permission(MediaPlayerApp
         NAME android.permission.MANAGE_EXTERNAL_STORAGE)
+    # The gallery's permissions (Android 13+), asked at start (PlayerActivity):
+    # with them the storage shows its videos, music and pictures, and "All
+    # files access" is asked only when an action needs it.
+    foreach(permission READ_MEDIA_VIDEO READ_MEDIA_AUDIO READ_MEDIA_IMAGES
+            READ_MEDIA_VISUAL_USER_SELECTED)
+        qt_add_android_permission(MediaPlayerApp
+            NAME android.permission.${permission})
+    endforeach()
     # DownloadService and ReduceService (android/src/…): foreground services
     # with a progress notification and a wake lock, while yt-dlp downloads
     # and while a video is reduced (mediaProcessing on Android 15+).
