@@ -147,7 +147,8 @@ if(TARGET vreduce_core)
     )
 endif()
 
-# The QML. Out of every block: Main and VideoGestures (being changed), what
+# The QML. Out of every block: Main, VideoGestures and SettingsPanel (being
+# changed), what
 # the Histórico/Online/playlists work changes (PlaylistInfo, PlaylistTabs,
 # FileBrowserPanel, ItemActions, MediaTile, MediaLine, HomeScreen,
 # HomePlaylists, and its new files), VectorPicture (built only with SVG
@@ -163,7 +164,7 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
         AppDialog DialogButton OutlinedField ConfirmDialog RenameDialog Toast
         ErrorPopup UrlPopup
     BLOCK:qml_settings
-        SettingsPanel SettingsToggle SettingsChoice SettingsInfo MetadataInfo
+        SettingsToggle SettingsChoice SettingsInfo MetadataInfo
         PlayerMenuBar ReducePrompt
     BLOCK:qml_widgets
         Icon HeaderButton ViewButton EqualizerBars ExtBadge FolderRow

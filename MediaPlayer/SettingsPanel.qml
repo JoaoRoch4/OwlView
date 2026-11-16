@@ -145,6 +145,21 @@ Item {
                         on: Preferences.keepScreenOn
                         onFlipped: Preferences.keepScreenOn = !Preferences.keepScreenOn
                     }
+
+                    // In Preferences.ControlsStyle's order.
+                    SettingsChoice {
+                        Layout.fillWidth: true
+                        label: qsTr("Playback controls")
+                        subtitle: qsTr("Over the video: a bar across the bottom, or a floating panel off the edges.")
+                        options: [qsTr("Bar"), qsTr("Floating")]
+                        current: Preferences.controlsStyle
+                        open: root.openChoice === "controls"
+                        onToggled: root.toggle("controls")
+                        onPicked: (index) => {
+                            Preferences.controlsStyle = index
+                            root.openChoice = ""
+                        }
+                    }
                 }
 
                 ColumnLayout {

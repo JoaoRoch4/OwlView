@@ -97,8 +97,8 @@ class Preferences : public QObject {
   void setReduceDestination(ReduceDestination destination);
   HoldPreview holdPreview() const { return hold_preview_; }
   void setHoldPreview(HoldPreview preview);
-  ControlsStyle controlsStyle() const { return Floating; }
-  void setControlsStyle(ControlsStyle /*style*/) {}
+  ControlsStyle controlsStyle() const { return controls_style_; }
+  void setControlsStyle(ControlsStyle style);
   // Whether a held picture plays its video: Play picked, and the main video
   // not playing (it keeps the hardware decoder; the drawers pause it as they
   // open, so a hold there finds it paused).

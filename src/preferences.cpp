@@ -33,6 +33,7 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
       settings_.value("reduceDestination", AskEachTime).toInt(), AskEachTime);
   hold_preview_ =
       enumOr(settings_.value("holdPreview", Slides).toInt(), Slides);
+  controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
   const QString language = settings_.value("language", kEnglish).toString();
   language_ = language == kPortuguese ? kPortuguese : kEnglish;
   g_instance = this;
@@ -83,6 +84,13 @@ void Preferences::setReduceDestination(ReduceDestination destination) {
   if (destination < AskEachTime || destination > OwnFolder) return;
   if (store(reduce_destination_, destination, "reduceDestination")) {
     emit reduceDestinationChanged();
+  }
+}
+
+void Preferences::setControlsStyle(ControlsStyle style) {
+  if (style != Bar && style != Floating) return;
+  if (store(controls_style_, style, "controlsStyle")) {
+    emit controlsStyleChanged();
   }
 }
 
