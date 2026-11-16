@@ -48,9 +48,10 @@ Steps, each timed:
              project's Python (pyrightconfig.json);
   sign       apksigner with the release key (Termux's
              ~/.android/release.keystore, its password in release.pass);
-  install    adb install -r, to the phone over wireless debugging, connecting
-             Termux's adb when it isn't (see adb_serial); without adb, pm
-             install through rish (Shizuku).
+  install    adb install -r -g (every runtime permission granted), to the
+             phone over wireless debugging, connecting Termux's adb when it
+             isn't (see adb_serial); without adb, pm install -r -g through
+             rish (Shizuku).
              Never Android's installer, which calls Play Protect: with neither,
              the script stops;
   open       am start; with --termux, run-termux.sh on Termux:X11.

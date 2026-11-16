@@ -58,14 +58,16 @@ class Phone:
                 f"{package}, then run this again")
 
     def install(self, apk: Path) -> None:
-        """adb install -r (then the package's version and update time), or
-        pm install as the shell user through rish."""
+        """adb install -r -g (then the package's version and update time),
+        or pm install -r -g as the shell user through rish. -g grants every
+        runtime permission the manifest asks for (the user's request of
+        2026-11-16): no prompt on the phone after an install."""
         if self.serial is None:
             self._install_with_rish(apk)
             return
         with step(f"install (adb, {self.serial})"):
             code, lines = stream(Adb.command(self.serial, "install", "-r",
-                                             str(apk)))
+                                             "-g", str(apk)))
             self.check_same_key(lines)
             if code != 0:
                 raise Failure("adb install failed")
@@ -81,7 +83,7 @@ class Phone:
             tmp = f"/data/local/tmp/{self.SHARED_APK.name}"
             code, lines = stream([
                 "rish", "-c", f"cp {self.SHARED_APK} {tmp} && rm "
-                f"{self.SHARED_APK} && pm install -r {tmp}; status=$?; "
+                f"{self.SHARED_APK} && pm install -r -g {tmp}; status=$?; "
                 f"rm -f {tmp}; exit $status"])
             self.check_same_key(lines)  # rish exits 0 whatever happened.
             if code != 0:
