@@ -10,9 +10,10 @@ from .common import (
 from .gradle import Gradle
 from .targets import Target
 
-VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json",
-                "triplets/arm64-android36.cmake", "ports/ffmpeg/build.sh.in",
-                "ports/ffmpeg/portfile.cmake")
+# What vcpkg install depends on: these files, and everything in the project's
+# overlay ports and triplets (vcpkg_inputs()).
+VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json")
+VCPKG_FOLDERS = ("ports", "triplets")
 
 
 class CMakeBuild:
@@ -22,6 +23,18 @@ class CMakeBuild:
 
     def __init__(self, target: Target) -> None:
         self.target = target
+
+    @staticmethod
+    def vcpkg_inputs() -> list[Path]:
+        """What a vcpkg install is current with: VCPKG_INPUTS, and every
+        file and folder of ports/ and triplets/ (a folder's date changes when
+        a file in it is removed). A list of named files missed a new port or
+        patch until 2026-11-14."""
+        inputs = [Path(name) for name in VCPKG_INPUTS if Path(name).exists()]
+        for folder in map(Path, VCPKG_FOLDERS):
+            if folder.exists():
+                inputs += [folder, *sorted(folder.rglob("*"))]
+        return inputs
 
     def clean(self, asked: bool) -> None:
         """Deletes the build dir when asked, or when its toolchain isn't the
@@ -72,13 +85,12 @@ class CMakeBuild:
                 raise Failure(f"no vcpkg triplet {name}: neither in "
                               f"{', '.join(map(str, overlays))} "
                               f"nor among vcpkg's own")
-        inputs = [Path(name) for name in VCPKG_INPUTS if Path(name).exists()]
         stamp = target.vcpkg_stamp
         if (stamp.exists() and
                 all(stamp.stat().st_mtime >= path.stat().st_mtime
-                    for path in inputs)):
-            print("\n==> vcpkg: installed (vcpkg.json, "
-                  "vcpkg-configuration.json and the preset unchanged since)")
+                    for path in self.vcpkg_inputs())):
+            print("\n==> vcpkg: installed (the manifests, the presets, "
+                  "ports/ and triplets/ unchanged since)")
             return
         environment = [f"{name}={value}" for name, value
                        in settings.get("environment", {}).items()]
@@ -98,10 +110,13 @@ class CMakeBuild:
         stamp.touch()
 
     def configure(self) -> None:
-        """cmake --preset, when there is no cache yet or the preset
-        changed."""
+        """cmake --preset, when no configure has finished yet or the preset
+        changed. A failed generate step leaves the cache without build.ninja
+        (-D's first configure, 2026-11-14), and ninja can't build from it."""
         target = self.target
-        if (target.cache.exists() and target.cache.stat().st_mtime >=
+        if (target.cache.exists() and
+                (target.build_dir / "build.ninja").exists() and
+                target.cache.stat().st_mtime >=
                 Path("CMakePresets.json").stat().st_mtime):
             print(f"\n==> configure: {target.build_dir}/ is configured "
                   "(ninja reruns CMake when a CMakeLists.txt or the vcpkg "

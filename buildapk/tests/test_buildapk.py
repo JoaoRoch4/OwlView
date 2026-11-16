@@ -20,11 +20,12 @@ from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
-from buildapk import cloud, runner, stop
+from buildapk import cloud, cmakebuild, runner, stop
 from buildapk.checks import Job, Sources, ToolRunner, check_jobs, cpp
 from buildapk.checks.astdump import AstDump
 from buildapk import cli, common, targets
 from buildapk.cli import CommandLine, make_parser
+from buildapk.cmakebuild import CMakeBuild
 from buildapk.common import native, termux, worker_command
 from buildapk.gradle import Gradle
 from buildapk.targets import (
@@ -426,6 +427,73 @@ class PhoneTest(unittest.TestCase):
             self.assertEqual(native("cmake"), ["native", "cmake"])
             self.assertEqual(for_here(APK), APK)
             self.assertNotEqual(for_here(TERMUX), PC_APK)
+
+
+class ConfigureTest(unittest.TestCase):
+    """configure() skips CMake only on a configure that finished."""
+
+    @staticmethod
+    def runs_cmake(files: list[str]) -> bool:
+        """Whether configure() runs CMake with these files in build/, each
+        newer than CMakePresets.json."""
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as folder:
+            os.chdir(folder)
+            try:
+                presets = Path("CMakePresets.json")
+                presets.write_text("{}")
+                old = time.time() - 60
+                os.utime(presets, (old, old))
+                Path("build").mkdir()
+                for name in files:
+                    Path("build", name).write_text("")
+                commands: list[list[str]] = []
+
+                def ran(args: list[str]) -> tuple[int, list[str]]:
+                    commands.append(args)
+                    return 0, []
+
+                with mock.patch.object(cmakebuild, "stream", ran), \
+                        mock.patch("builtins.print"):
+                    CMakeBuild(targets.Target(
+                        "android", Path("build"), "C++")).configure()
+                return bool(commands)
+            finally:
+                os.chdir(cwd)
+
+    def test_not_again_on_a_finished_configure(self) -> None:
+        self.assertFalse(self.runs_cmake(["CMakeCache.txt", "build.ninja"]))
+
+    def test_again_after_a_failed_one(self) -> None:
+        # A failed generate step leaves the cache without build.ninja (-D's
+        # first configure on the phone, 2026-11-14), and ninja can't build.
+        self.assertTrue(self.runs_cmake(["CMakeCache.txt"]))
+
+    def test_without_a_cache(self) -> None:
+        self.assertTrue(self.runs_cmake([]))
+
+
+class VcpkgInputsTest(unittest.TestCase):
+    def test_every_overlay_port_and_triplet_counts(self) -> None:
+        cwd = os.getcwd()
+        with tempfile.TemporaryDirectory() as folder:
+            os.chdir(folder)
+            try:
+                for name in ("vcpkg.json", "ports/ffmpeg/0060-new.patch",
+                             "ports/curl/portfile.cmake",
+                             "triplets/arm64-android36.cmake"):
+                    Path(name).parent.mkdir(parents=True, exist_ok=True)
+                    Path(name).write_text("")
+                inputs = {str(path) for path in CMakeBuild.vcpkg_inputs()}
+            finally:
+                os.chdir(cwd)
+        # A new port or patch is a new file, a removed one changes its
+        # folder: both newer than the last install's stamp.
+        self.assertLessEqual({"vcpkg.json", "ports", "ports/curl",
+                              "ports/ffmpeg/0060-new.patch",
+                              "ports/curl/portfile.cmake", "triplets",
+                              "triplets/arm64-android36.cmake"}, inputs)
+        self.assertNotIn("vcpkg-configuration.json", inputs)  # Not there.
 
 
 if __name__ == "__main__":
