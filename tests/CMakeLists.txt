@@ -53,6 +53,19 @@ add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 add_qt_test(threadpriority ${APP_SRC}/threadpriority.h)
 add_qt_test(framepacing ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp)
 add_qt_test(previewrub ${APP_SRC}/previewrub.h ${APP_SRC}/previewrub.cpp)
+# The downloads' list, cancel and retry: yt-dlp is the host's own (QProcess)
+# here, and the storage a temporary folder (stubs/filebrowser_stub.cpp).
+add_qt_test(downloadmanager
+    ${APP_SRC}/downloadmanager.h ${APP_SRC}/downloadmanager.cpp
+    ${APP_SRC}/ytdlp.h ${APP_SRC}/ytdlp.cpp
+    ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cpp
+    ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
+    ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
+    ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
+    ${APP_SRC}/notifications.h ${APP_SRC}/notifications.cpp
+    ${APP_SRC}/threadpriority.h ${APP_SRC}/enumor.h
+    stubs/filebrowser_stub.cpp
+    ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
 add_qt_test(enumor ${APP_SRC}/enumor.h)
 add_qt_test(timetext ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cpp

@@ -93,6 +93,13 @@ class DownloadManager : public QAbstractListModel {
   Q_INVOKABLE void cancel(int row);
   // Takes a download off the list, cancelled first; a saved file stays.
   Q_INVOKABLE void remove(int row);
+  // The ↺ of one that failed or was cancelled: queued again, the same page,
+  // quality and conversion (downloadAndReduce).
+  Q_INVOKABLE void retry(int row);
+  // Whether row failed or was cancelled (its ↺ and "Try again").
+  Q_INVOKABLE bool canRetry(int row) const;
+  // The page row downloads (the menu's "Copy link"); empty out of range.
+  Q_INVOKABLE QUrl pageAt(int row) const;
   Q_INVOKABLE void clearFinished();
 
  signals:

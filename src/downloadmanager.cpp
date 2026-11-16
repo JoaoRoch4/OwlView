@@ -323,6 +323,12 @@ void DownloadManager::remove(int row) {
   emit countsChanged();
 }
 
+void DownloadManager::retry(int /*row*/) {}
+
+bool DownloadManager::canRetry(int /*row*/) const { return false; }
+
+QUrl DownloadManager::pageAt(int /*row*/) const { return {}; }
+
 void DownloadManager::clearFinished() {
   for (int row = static_cast<int>(entries_.size()) - 1; row >= 0; --row) {
     const Status status = entries_.at(row).status;
