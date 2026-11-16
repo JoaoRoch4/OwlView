@@ -12,4 +12,6 @@ QString playerFormat(const QUrl& /*url*/, const Attempt& /*attempt*/) {
   return {};
 }
 
+QString outputTemplate(const QUrl& /*link*/) { return {}; }
+
 }  // namespace ytdlp

@@ -33,6 +33,15 @@ class TestYtdlpAttempts : public QObject {
         ytdlp::attemptsFor(QUrl(QStringLiteral("https://vimeo.com/76979871")));
     QCOMPARE(attempts.size(), 1);
     QVERIFY(attempts[0].options.isEmpty());
+    // rule34's and rule34video's are direct links: no JS challenge there.
+    for (const char* link :
+         {"https://api-cdn-mp4.rule34.xxx/images/1234/abcd.mp4?5678",
+          "https://rule34video.com/get_file/58/x/3127000/3127200/"
+          "3127200_1080p.mp4/?download=true"}) {
+      const QList<Attempt> direct = ytdlp::attemptsFor(QUrl(link));
+      QCOMPARE(direct.size(), 1);
+      QVERIFY(direct[0].options.isEmpty());
+    }
     // Not a host whose name merely ends like YouTube's.
     QCOMPARE(
         ytdlp::attemptsFor(QUrl(QStringLiteral("https://notyoutube.com/x")))
@@ -70,6 +79,28 @@ class TestYtdlpAttempts : public QObject {
              QStringLiteral("b/ba"));
     QCOMPARE(ytdlp::playerFormat(other, ytdlp::attemptsFor(other)[0]),
              QStringLiteral("b/ba"));
+  }
+
+  // rule34video's CDN answers at remote_control.php: without the link's own
+  // name, yt-dlp saved a video as "remote_control [remote_control].php".
+  void aDirectFileKeepsItsName() {
+    QCOMPARE(ytdlp::outputTemplate(QUrl(QStringLiteral(
+                 "https://rule34video.com/get_file/58/x/3127000/3127200/"
+                 "3127200_1080p.mp4/?download=true&download_filename=goddess-"
+                 "i-hmv-pmv-eolora_1080p.mp4"))),
+             QStringLiteral("goddess-i-hmv-pmv-eolora_1080p.mp4"));
+    // A template: % doubled; and no character Android's storage refuses.
+    QCOMPARE(ytdlp::outputTemplate(QUrl(QStringLiteral(
+                 "https://x.test/f?filename=50%25%20off%3A%20a%3Fb.mp4"))),
+             QStringLiteral("50%% off_ a_b.mp4"));
+  }
+
+  void aPageIsNamedByItsTitle() {
+    for (const char* link : {"https://www.youtube.com/watch?v=wTP2RUD_cL0",
+                             "https://x.test/", "https://x.test/post/123"}) {
+      QCOMPARE(ytdlp::outputTemplate(QUrl(link)),
+               QStringLiteral("%(title).150B [%(id)s].%(ext)s"));
+    }
   }
 };
 

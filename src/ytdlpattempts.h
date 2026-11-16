@@ -35,6 +35,14 @@ bool worthRetrying(const QString& error);
 // may play as audio.
 QString playerFormat(const QUrl& url, const Attempt& attempt);
 
+// yt-dlp's -o for a download of link. A link straight to a media file
+// (linkFileName() with a video, audio or picture extension) keeps that name:
+// yt-dlp follows a redirect and names the file after its target, and
+// rule34video's CDN answers at remote_control.php, so a video was saved as
+// "remote_control [remote_control].php" (2026-11-16). Anything else is
+// named by yt-dlp's title and id.
+QString outputTemplate(const QUrl& link);
+
 }  // namespace ytdlp
 
 #endif  // YTDLPATTEMPTS_H
