@@ -14,6 +14,7 @@
 #include <QUrl>
 #include <memory>
 
+#include "devicelist.h"
 #include "historylist.h"
 #include "medialist.h"
 #include "onlinelist.h"
@@ -49,6 +50,8 @@ class MediaLists : public QObject, public QQmlParserStatus {
                  positionsChanged FINAL)
   Q_PROPERTY(HistoryList* history READ history CONSTANT FINAL)
   Q_PROPERTY(OnlineList* online READ online CONSTANT FINAL)
+  // The device's videos (MediaIndex's), "📱 Device".
+  Q_PROPERTY(DeviceList* device READ device CONSTANT FINAL)
   // What plays (PlayerSession.queue): saved as queue.json.
   Q_PROPERTY(
       PlayQueue* queue READ queue WRITE setQueue NOTIFY queueChanged FINAL)
@@ -77,6 +80,7 @@ class MediaLists : public QObject, public QQmlParserStatus {
   void setPositions(PositionBook* positions);
   HistoryList* history() const { return history_; }
   OnlineList* online() const { return online_; }
+  DeviceList* device() const { return device_; }
   PlayQueue* queue() const { return queue_; }
   void setQueue(PlayQueue* queue);
   PlayQueue* savedQueue() const { return saved_queue_; }
@@ -127,6 +131,7 @@ class MediaLists : public QObject, public QQmlParserStatus {
   QPointer<PositionBook> positions_;
   HistoryList* history_;
   OnlineList* online_;
+  DeviceList* device_;
   QPointer<PlayQueue> queue_;
   QPointer<PlayQueue> saved_queue_;
   QString shown_tab_;

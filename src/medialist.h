@@ -58,6 +58,9 @@ class MediaList : public QAbstractListModel {
   virtual bool reorderable() const = 0;
   virtual bool clearable() const = 0;
   virtual bool addable() const = 0;
+  // Whether an entry can leave it (the item menu's "Remove from"): not the
+  // device's, whose files are the list.
+  virtual bool removable() const { return true; }
 
   Q_INVOKABLE virtual QUrl source(int row) const = 0;
   // The entry's name as the list shows it (a link's title, if known).

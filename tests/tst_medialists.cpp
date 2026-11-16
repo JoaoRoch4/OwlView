@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QDir>
 #include <QFile>
+#include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
@@ -264,6 +265,47 @@ class TestMediaLists : public QObject {
     lists.showTab(QStringLiteral("history"));
     QCOMPARE(lists.addTarget(), library.at(0));
     QCOMPARE(changed.count(), 2);
+  }
+
+  // "📱 Device": the device's videos, a list as the others.
+  void theDeviceTabShowsTheDeviceList() {
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    lists.showTab(QStringLiteral("device"));
+    QCOMPARE(lists.shownTab(), QStringLiteral("device"));
+    QCOMPARE(lists.shownList(), static_cast<MediaList*>(lists.device()));
+    QVERIFY(lists.all().contains(lists.device()));
+  }
+
+  // The update of 2026-11-16 (the user's request): until 2026-11-15 all
+  // that played went into the playlist on show, so "Playlist 1" was the
+  // history twice over. What the history holds leaves the playlists, once;
+  // what is added by hand later stays.
+  void playedVideosLeaveThePlaylistsOnce() {
+    const QString key = QStringLiteral("lists/playedLeftPlaylists");
+    QSettings().remove(key);
+    {  // Before the update: played, and in the playlist.
+      PlaylistLibrary library;
+      MediaLists lists;
+      complete(lists, &library);
+      lists.record(mediaUrl("a.mp4"), {});
+      library.at(0)->append({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
+    }
+    QSettings().remove(key);  // The update not done yet.
+    {
+      PlaylistLibrary library;
+      MediaLists lists;
+      complete(lists, &library);
+      QCOMPARE(library.at(0)->count(), 1);
+      QCOMPARE(library.at(0)->source(0), mediaUrl("b.mp4"));
+      QCOMPARE(lists.history()->indexOf(mediaUrl("a.mp4")), 0);
+      library.at(0)->append({mediaUrl("a.mp4")});  // By hand.
+    }
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    QCOMPARE(library.at(0)->count(), 2);
   }
 
   void nameForLooksEverywhere() {

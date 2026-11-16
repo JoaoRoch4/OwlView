@@ -27,6 +27,7 @@ MediaLists::MediaLists(QObject* parent)
     : QObject(parent),
       history_(new HistoryList(this)),
       online_(new OnlineList(this)),
+      device_(new DeviceList(this)),
       queue_state_(std::make_unique<StateFile>(QStringLiteral("queue.json"))) {
   watch(history_);
   watch(online_);

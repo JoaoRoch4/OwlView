@@ -124,7 +124,12 @@ add_qt_test(medialists ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
     ${APP_SRC}/onlinelist.h ${APP_SRC}/onlinelist.cpp
     ${APP_SRC}/snapshotqueue.h ${APP_SRC}/snapshotqueue.cpp
     ${APP_SRC}/seedlists.h ${APP_SRC}/seedlists.cpp
+    ${APP_SRC}/devicelist.h ${APP_SRC}/devicelist.cpp
+    ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp)
+add_qt_test(devicelist ${PLAYLIST_SOURCES}
+    ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
+    ${APP_SRC}/devicelist.h ${APP_SRC}/devicelist.cpp)
 add_qt_test(mediaindex
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
@@ -135,6 +140,7 @@ add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
     ${APP_SRC}/snapshotqueue.h ${APP_SRC}/snapshotqueue.cpp
     ${APP_SRC}/seedlists.h ${APP_SRC}/seedlists.cpp
     ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp
+    ${APP_SRC}/devicelist.h ${APP_SRC}/devicelist.cpp
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/homefeed.h ${APP_SRC}/homefeed.cpp
     ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h ${APP_SRC}/homestream.cpp
@@ -168,6 +174,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/snapshotqueue.h ${APP_SRC}/snapshotqueue.cpp
         ${APP_SRC}/seedlists.h ${APP_SRC}/seedlists.cpp
         ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp
+        ${APP_SRC}/devicelist.h ${APP_SRC}/devicelist.cpp
+        ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
         ${APP_SRC}/playlistsearch.h ${APP_SRC}/playlistsearch.cpp
         ${APP_SRC}/tilelayout.h ${APP_SRC}/tilelayout.cpp
         ${APP_SRC}/justify.h ${APP_SRC}/justify.cpp
