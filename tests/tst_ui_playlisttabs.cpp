@@ -143,7 +143,8 @@ class TestUiPlaylistTabs : public QObject {
     PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
-    UiHarness ui;
+    // Wide enough for + past the three fixed chips (the phone scrolls).
+    UiHarness ui(QSize(720, 802));
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
