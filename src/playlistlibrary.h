@@ -69,6 +69,9 @@ class PlaylistLibrary : public QAbstractListModel {
   // -1: nothing plays.
   Q_INVOKABLE void setPlaying(int row);
   Q_INVOKABLE PlaylistModel* at(int row) const;
+  // Whether the playlist at row holds path (PlaylistModel::holds): for QML,
+  // which can't call into what at() returns (qmllint's compiler category).
+  Q_INVOKABLE bool holds(int row, const QUrl& path) const;
   // Every playlist, in order.
   QList<PlaylistModel*> all() const { return models_; }
   // What playlists.json holds of them now (the update's seeds).

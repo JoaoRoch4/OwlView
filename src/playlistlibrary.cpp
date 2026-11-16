@@ -136,6 +136,11 @@ PlaylistModel* PlaylistLibrary::at(int row) const {
   return row >= 0 && row < count() ? models_.at(row) : nullptr;
 }
 
+bool PlaylistLibrary::holds(int row, const QUrl& path) const {
+  const PlaylistModel* playlist = at(row);
+  return playlist && playlist->holds(path);
+}
+
 int PlaylistLibrary::create() {
   auto* model = new PlaylistModel(this);
   {

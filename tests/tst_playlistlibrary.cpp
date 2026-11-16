@@ -48,6 +48,17 @@ class TestPlaylistLibrary : public QObject {
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
   }
 
+  // The playlists window's ✓ (PlaylistsDialog): each playlist its own.
+  void holdsAsksThePlaylistAtRow() {
+    PlaylistLibrary library;
+    library.create();
+    const QUrl file = QUrl::fromLocalFile(QStringLiteral("/m/a.mp4"));
+    library.at(0)->append({file});
+    QVERIFY(library.holds(0, file));
+    QVERIFY(!library.holds(1, file));
+    QVERIFY(!library.holds(5, file));
+  }
+
   void migratesTheSinglePlaylistJson() {
     writeData(
         QStringLiteral("playlist.json"),
