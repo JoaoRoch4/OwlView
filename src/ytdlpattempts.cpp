@@ -62,9 +62,20 @@ QString playerFormat(const QUrl& url, const Attempt& attempt) {
   return QStringLiteral("b/ba");
 }
 
+namespace {
+
+// linkFileName() when it names a media file (a direct link), else empty.
+QString directFileName(const QUrl& link) {
+  const QString name = linkFileName(link);
+  if (name.isEmpty() || mediaKindOf(name) == MediaKind::kNone) return {};
+  return name;
+}
+
+}  // namespace
+
 QString outputTemplate(const QUrl& link) {
-  QString name = linkFileName(link);
-  if (name.isEmpty() || mediaKindOf(name) == MediaKind::kNone) {
+  QString name = directFileName(link);
+  if (name.isEmpty()) {
     return QStringLiteral("%(title).150B [%(id)s].%(ext)s");
   }
   // --windows-filenames sanitizes the template's fields, not its literal
@@ -75,6 +86,10 @@ QString outputTemplate(const QUrl& link) {
   return name.replace(u'%', QStringLiteral("%%"));
 }
 
-QStringList directFileOptions(const QUrl& /*link*/) { return {}; }
+QStringList directFileOptions(const QUrl& link) {
+  if (directFileName(link).isEmpty()) return {};
+  return {QStringLiteral("--compat-options"),
+          QStringLiteral("allow-unsafe-ext")};
+}
 
 }  // namespace ytdlp

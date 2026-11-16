@@ -460,6 +460,7 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
             << QStringLiteral("home:") + folder_ << QStringLiteral("-P")
             << QStringLiteral("temp:") + work << QStringLiteral("-o")
             << ytdlp::outputTemplate(job.page)
+            << ytdlp::directFileOptions(job.page)
             // Where it went, once moved. Not --print, which would silence the
             // progress (it implies --quiet).
             << QStringLiteral("--print-to-file")
