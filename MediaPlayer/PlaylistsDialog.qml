@@ -36,6 +36,12 @@ AppDialog {
         root.open()
     }
 
+    // Whether the playlist at row holds what is being added.
+    function holds(row: int): bool {
+        const playlist = root.library.at(row)
+        return playlist !== null && playlist.holds(root.adding)
+    }
+
     function pick(row: int): void {
         root.close()
         root.picked(row)
@@ -70,9 +76,7 @@ AppDialog {
                 required property int count
                 required property bool isPlaying
                 // The entry going in is there already.
-                readonly property bool holding: root.addingSomething
-                                                && root.library.at(entry.index) !== null
-                                                && root.library.at(entry.index).holds(root.adding)
+                readonly property bool holding: root.addingSomething && root.holds(entry.index)
 
                 objectName: "playlist" + entry.index
                 width: list.width

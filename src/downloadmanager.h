@@ -98,8 +98,9 @@ class DownloadManager : public QAbstractListModel {
   Q_INVOKABLE void retry(int row);
   // Whether row failed or was cancelled (its ↺ and "Try again").
   Q_INVOKABLE bool canRetry(int row) const;
-  // The page row downloads (the menu's "Copy link"); empty out of range.
-  Q_INVOKABLE QUrl pageAt(int row) const;
+  // The page row downloads, as text (the menu's "Copy link"); empty out of
+  // range.
+  Q_INVOKABLE QString linkAt(int row) const;
   Q_INVOKABLE void clearFinished();
 
  signals:

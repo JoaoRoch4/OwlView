@@ -345,9 +345,9 @@ bool DownloadManager::canRetry(int row) const {
   return status == Failed || status == Cancelled;
 }
 
-QUrl DownloadManager::pageAt(int row) const {
+QString DownloadManager::linkAt(int row) const {
   if (row < 0 || row >= entries_.size()) return {};
-  return entries_.at(row).page;
+  return entries_.at(row).page.toString();
 }
 
 void DownloadManager::clearFinished() {

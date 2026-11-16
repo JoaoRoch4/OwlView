@@ -104,7 +104,7 @@ ListView {
         onPressAndHold: {
             root.heldRow = tab.index
             root.heldName = tab.name
-            tabMenu.popup(tab)
+            tabMenu.popup(tab, 0, tab.height)
         }
 
         background: Rectangle {

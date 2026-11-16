@@ -95,7 +95,7 @@ class TestUiDownloads : public QObject {
     QTRY_VERIFY(scene.ui.find(QStringLiteral("menuRemove")) &&
                 scene.ui.find(QStringLiteral("menuRemove"))->isVisible());
     scene.ui.tap(scene.ui.find(QStringLiteral("menuRemove")));
-    QTRY_COMPARE(scene.downloads.rowCount(), 0);
+    QTRY_COMPARE(scene.downloads.rowCount({}), 0);
   }
 };
 

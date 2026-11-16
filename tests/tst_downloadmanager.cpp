@@ -44,7 +44,7 @@ class TestDownloadManager : public QObject {
     QVERIFY2(
         status == DownloadManager::Queued || status == DownloadManager::Running,
         qPrintable(QString::number(status)));
-    QCOMPARE(downloads.rowCount(), 1);  // The same entry, not a new one.
+    QCOMPARE(downloads.rowCount({}), 1);  // The same entry, not a new one.
     QVERIFY(!downloads.canRetry(0));
     downloads.cancel(0);
   }
@@ -57,7 +57,7 @@ class TestDownloadManager : public QObject {
     downloads.retry(0);
     downloads.retry(7);
     downloads.retry(-1);
-    QCOMPARE(downloads.rowCount(), 1);
+    QCOMPARE(downloads.rowCount({}), 1);
     QVERIFY(!downloads.canRetry(7));
     downloads.cancel(0);
   }
@@ -66,8 +66,8 @@ class TestDownloadManager : public QObject {
   void eachEntryTellsItsPage() {
     DownloadManager downloads;
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
-    QCOMPARE(downloads.pageAt(0), QUrl(QStringLiteral("https://x.test/v")));
-    QCOMPARE(downloads.pageAt(3), QUrl());
+    QCOMPARE(downloads.linkAt(0), QStringLiteral("https://x.test/v"));
+    QCOMPARE(downloads.linkAt(3), QString());
     downloads.cancel(0);
   }
 };

@@ -117,7 +117,7 @@ ColumnLayout {
         MenuItem {
             objectName: "menuCopy"
             text: qsTr("Copy link")
-            onTriggered: Clipboard.setText(root.downloads.pageAt(root.menuRow).toString())
+            onTriggered: Clipboard.setText(root.downloads.linkAt(root.menuRow))
         }
         MenuItem {
             objectName: "menuRemove"
