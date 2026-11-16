@@ -1,16 +1,20 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QDir>
+#include <QFile>
 #include <QPointF>
 #include <QQuickItem>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
 
+#include "devicelist.h"
 #include "fileactions_stub.h"
+#include "mediaindex.h"
 #include "medialist.h"
 #include "medialists.h"
 #include "onlinelist.h"
@@ -209,6 +213,29 @@ class TestUiDrawer : public QObject {
     QTRY_VERIFY(scene.tile(1)->property("current").toBool());
     QVERIFY(!scene.tile(0)->property("current").toBool());
     scene.ui.shot(QStringLiteral("current"));
+  }
+
+  // "📱 Device": the phone's videos (MediaIndex), each with + (to a
+  // playlist), no bin, no sorting.
+  void theDeviceTabListsThePhonesVideos() {
+    QTemporaryDir dir;
+    QFile video(dir.filePath(QStringLiteral("clip.mp4")));
+    QVERIFY(video.open(QIODevice::WriteOnly));
+    video.write("x");
+    video.close();
+    MediaIndex index({dir.path()});
+    index.rescan();
+    QTRY_VERIFY(!index.scanning());
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.lists.device()->setIndex(&index);
+    QVERIFY(scene.show(QStringLiteral("device"), QStringLiteral("clip.mp4")));
+    scene.ui.shot(QStringLiteral("device"));
+    QCOMPARE(scene.in(0, "tileAction")->property("text"),
+             QVariant(QStringLiteral("+")));
+    QVERIFY(!scene.in(0, "onlineBadge")->isVisible());
+    QVERIFY(!scene.ui.find(QStringLiteral("headerBin"))->isVisible());
+    QVERIFY(!scene.ui.find(QStringLiteral("headerSort"))->isVisible());
   }
 
   // In List, a playlist's entry is dragged by its ≡ two places down.

@@ -59,7 +59,8 @@ class MediaLists : public QObject, public QQmlParserStatus {
   // list made here), for PlayerSession to go on with; null for none.
   Q_PROPERTY(
       PlayQueue* savedQueue READ savedQueue NOTIFY savedQueueChanged FINAL)
-  // "history", "online", or a playlist's id (its row as text, until ids).
+  // "history", "online", "device", or a playlist's id (its row as text,
+  // until ids).
   Q_PROPERTY(QString shownTab READ shownTab NOTIFY shownChanged FINAL)
   Q_PROPERTY(MediaList* shownList READ shownList NOTIFY shownChanged FINAL)
   // Where "Add file", "Add folder" and a folder's + put what they get: the

@@ -39,7 +39,7 @@ class TestUiPlaylistTabs : public QObject {
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
   }
 
-  void historyAndOnlineComeFirst() {
+  void historyOnlineAndDeviceComeFirst() {
     PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
@@ -52,13 +52,19 @@ class TestUiPlaylistTabs : public QObject {
              QStringLiteral("🕘 History"));
     QCOMPARE(ui.find(QStringLiteral("tab1"))->property("label").toString(),
              QStringLiteral("🌐 Online"));
+    QCOMPARE(ui.find(QStringLiteral("tab2"))->property("label").toString(),
+             QStringLiteral("📱 Device"));
+    ui.tap(ui.find(QStringLiteral("tab2")));
+    QTRY_COMPARE(lists.shownTab(), QStringLiteral("device"));
     ui.tap(ui.find(QStringLiteral("tab1")));
     QTRY_COMPARE(lists.shownTab(), QStringLiteral("online"));
     ui.tap(ui.find(QStringLiteral("tab0")));
     QTRY_COMPARE(lists.shownTab(), QStringLiteral("history"));
-    // Neither closes.
-    QVERIFY(!UiHarness::inside(ui.find(QStringLiteral("tab0")),
-                               QStringLiteral("tabClose")));
+    // None closes.
+    for (const char* fixed : {"tab0", "tab1", "tab2"}) {
+      QVERIFY(!UiHarness::inside(ui.find(QLatin1String(fixed)),
+                                 QStringLiteral("tabClose")));
+    }
   }
 
   void tappingAChipShowsIt() {
@@ -66,13 +72,13 @@ class TestUiPlaylistTabs : public QObject {
     library.create();
     MediaLists lists;
     complete(lists, &library);
-    // Wide enough for tab3 past the two fixed chips (the phone scrolls).
+    // Wide enough for tab4 past the three fixed chips (the phone scrolls).
     UiHarness ui(QSize(720, 802));
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
-    QTRY_VERIFY(ui.find(QStringLiteral("tab3")));
-    ui.tap(ui.find(QStringLiteral("tab3")));
+    QTRY_VERIFY(ui.find(QStringLiteral("tab4")));
+    ui.tap(ui.find(QStringLiteral("tab4")));
     QTRY_COMPARE(lists.shownTab(), QStringLiteral("1"));
     QCOMPARE(library.shownIndex(), 1);
     QCOMPARE(lists.shownList(), static_cast<MediaList*>(library.at(1)));
@@ -83,13 +89,13 @@ class TestUiPlaylistTabs : public QObject {
     library.create();
     MediaLists lists;
     complete(lists, &library);
-    // Wide enough for tab3 past the two fixed chips (the phone scrolls).
+    // Wide enough for tab4 past the three fixed chips (the phone scrolls).
     UiHarness ui(QSize(720, 802));
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
-    QTRY_VERIFY(ui.find(QStringLiteral("tab3")));
-    ui.tap(UiHarness::inside(ui.find(QStringLiteral("tab3")),
+    QTRY_VERIFY(ui.find(QStringLiteral("tab4")));
+    ui.tap(UiHarness::inside(ui.find(QStringLiteral("tab4")),
                              QStringLiteral("tabClose")));
     QTRY_COMPARE(library.count(), 1);
   }
@@ -99,12 +105,12 @@ class TestUiPlaylistTabs : public QObject {
     PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
-    UiHarness ui;
+    UiHarness ui(QSize(720, 802));
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
-    QTRY_VERIFY(ui.find(QStringLiteral("tab2")));
-    ui.hold(ui.find(QStringLiteral("tab2")));
+    QTRY_VERIFY(ui.find(QStringLiteral("tab3")));
+    ui.hold(ui.find(QStringLiteral("tab3")));
     QTRY_VERIFY(ui.find(QStringLiteral("tabRename")) &&
                 ui.find(QStringLiteral("tabRename"))->isVisible());
     ui.tap(ui.find(QStringLiteral("tabRename")));
@@ -125,8 +131,8 @@ class TestUiPlaylistTabs : public QObject {
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
-    QTRY_VERIFY(ui.find(QStringLiteral("tab3")));
-    ui.hold(ui.find(QStringLiteral("tab3")));
+    QTRY_VERIFY(ui.find(QStringLiteral("tab4")));
+    ui.hold(ui.find(QStringLiteral("tab4")));
     QTRY_VERIFY(ui.find(QStringLiteral("tabDelete")) &&
                 ui.find(QStringLiteral("tabDelete"))->isVisible());
     ui.tap(ui.find(QStringLiteral("tabDelete")));

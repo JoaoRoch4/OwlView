@@ -8,7 +8,8 @@ import Config
 import io.qt.filenameprovider
 
 // The playlist drawer's tabs (the handoff of 2026-10-23, README §8): first
-// "🕘 History" and "🌐 Online", which never close; then a chip per playlist
+// "🕘 History", "🌐 Online" and "📱 Device" (the phone's videos), which never
+// close; then a chip per playlist
 // with its name, its count, the bars on the one that plays and a ✕ that
 // closes it (none when only one is left); then + for a new one. A tap shows
 // that list (MediaLists.showTab); what plays is the player's to decide (C++).
@@ -83,6 +84,13 @@ ListView {
             tab: "online"
             label: "🌐 " + qsTr("Online")
         }
+
+        FixedChip {
+            objectName: "tab2"
+            lists: root.lists
+            tab: "device"
+            label: "📱 " + qsTr("Device")
+        }
     }
 
     delegate: AbstractButton {
@@ -94,7 +102,7 @@ ListView {
         required property bool isPlaying
         readonly property bool shown: root.lists.shownTab === String(tab.index)
 
-        objectName: "tab" + (tab.index + 2)
+        objectName: "tab" + (tab.index + 3)
         height: 30
         leftPadding: 10
         rightPadding: closeButton.visible ? 2 : 10

@@ -2,32 +2,141 @@
 
 #include "devicelist.h"
 
+#include <QSet>
+#include <utility>
+
 #include "mediaindex.h"
+#include "mediakind.h"
+#include "thumbservice.h"
 
-DeviceList::DeviceList(QObject* parent) : MediaList(parent) {}
-
-void DeviceList::setIndex(MediaIndex* /*index*/) {}
-
-int DeviceList::rowCount(const QModelIndex& /*parent*/) const { return 0; }
-
-QVariant DeviceList::data(const QModelIndex& /*index*/, int /*role*/) const {
-  return {};
+DeviceList::DeviceList(QObject* parent) : MediaList(parent) {
+  setIndex(MediaIndex::instance());
+  if (ThumbService* thumbs = ThumbService::instance()) {
+    // A video's length and shape, learnt after it was listed.
+    connect(
+        thumbs, &ThumbService::factsChanged, this,
+        [this](const QList<QUrl>& sources) {
+          const QSet<QUrl> learnt(sources.cbegin(), sources.cend());
+          for (int row = 0; row < count(); ++row) {
+            media::Entry& entry = entries_[row];
+            if (!learnt.contains(entry.source) || !media::learnFacts(entry)) {
+              continue;
+            }
+            emit dataChanged(index(row), index(row),
+                             {kAspectRole, kDurationRole});
+          }
+        });
+  }
 }
 
-QString DeviceList::title() const { return {}; }
+void DeviceList::setIndex(MediaIndex* index) {
+  disconnect(index_connection_);
+  index_ = index;
+  if (index_) {
+    index_connection_ =
+        connect(index_, &MediaIndex::changed, this, &DeviceList::indexChanged);
+  }
+  indexChanged();
+}
 
-QUrl DeviceList::source(int /*row*/) const { return {}; }
+int DeviceList::rowCount(const QModelIndex& parent) const {
+  return parent.isValid() ? 0 : count();
+}
 
-QString DeviceList::name(int /*row*/) const { return {}; }
+QVariant DeviceList::data(const QModelIndex& index, int role) const {
+  if (!checkIndex(index, CheckIndexOption::IndexIsValid)) return {};
+  const media::Entry& entry = entries_.at(index.row());
+  switch (role) {
+    case kSourceRole:
+      return entry.source;
+    case kNameRole:
+      return entry.name;
+    case kIsMovieRole:
+      return entry.movie;
+    case kThumbnailRole:
+      return ThumbService::imageUrl(entry.source);
+    case kDurationRole:
+      return entry.duration_ms;
+    case kAspectRole:
+      return entry.aspect;
+    case kExtRole:
+      return entry.ext;
+    case kKindRole:
+      return static_cast<int>(itemKindOf(entry.kind));
+    case kIsLinkRole:
+      return false;
+    default:
+      return {};
+  }
+}
 
-int DeviceList::indexOf(const QUrl& /*source*/) const { return -1; }
+QString DeviceList::title() const { return tr("Device"); }
 
-QList<QUrl> DeviceList::sources() const { return {}; }
+QUrl DeviceList::source(int row) const {
+  return row >= 0 && row < count() ? entries_.at(row).source : QUrl();
+}
 
-int DeviceList::relocate(const QUrl& /*from*/, const QUrl& /*to*/) { return 0; }
+QString DeviceList::name(int row) const {
+  return row >= 0 && row < count() ? entries_.at(row).name : QString();
+}
 
-void DeviceList::removeAt(const QUrl& /*url*/) {}
+int DeviceList::indexOf(const QUrl& source) const {
+  for (int row = 0; row < count(); ++row) {
+    if (entries_.at(row).source == source) return row;
+  }
+  return -1;
+}
 
-void DeviceList::indexChanged() {}
+QList<QUrl> DeviceList::sources() const {
+  QList<QUrl> sources;
+  sources.reserve(entries_.size());
+  for (const media::Entry& entry : entries_) sources.append(entry.source);
+  return sources;
+}
+
+int DeviceList::relocate(const QUrl& from, const QUrl& to) {
+  // Until the next walk finds it there.
+  const QString old_path = from.toLocalFile();
+  const QString new_path = to.toLocalFile();
+  int moved = 0;
+  for (int row = 0; row < count(); ++row) {
+    media::Entry& entry = entries_[row];
+    if (!media::isAt(entry.source, old_path)) continue;
+    entry = media::entryFor(
+        QUrl::fromLocalFile(new_path +
+                            entry.source.toLocalFile().mid(old_path.size())),
+        entry.duration_ms, entry.title, entry.aspect);
+    emit dataChanged(index(row), index(row));
+    ++moved;
+  }
+  return moved;
+}
+
+void DeviceList::removeAt(const QUrl& url) {
+  const QString path = url.toLocalFile();
+  for (int row = count() - 1; row >= 0; --row) {
+    if (!media::isAt(entries_.at(row).source, path)) continue;
+    beginRemoveRows(QModelIndex(), row, row);
+    entries_.removeAt(row);
+    endRemoveRows();
+    emit countChanged();
+  }
+}
+
+void DeviceList::indexChanged() {
+  // The index lists newest first already.
+  QList<media::Entry> videos;
+  if (index_) {
+    for (const IndexedMedia& medium : index_->media()) {
+      if (medium.kind == MediaKind::kVideo) {
+        videos.append(media::entryFor(medium.source));
+      }
+    }
+  }
+  beginResetModel();
+  entries_ = std::move(videos);
+  endResetModel();
+  emit countChanged();
+}
 
 #include "moc_devicelist.cpp"  // IWYU pragma: keep

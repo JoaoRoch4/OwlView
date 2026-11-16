@@ -357,8 +357,11 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
     if (playlist->reorderable() && playlist_row < playlist->count() - 1) {
       actions.append(action("bottom", tr("Move to the end")));
     }
-    actions.append(
-        action("remove", tr("Remove from %1").arg(playlist->title())));
+    // Not from the device's: its files are the list.
+    if (playlist->removable()) {
+      actions.append(
+          action("remove", tr("Remove from %1").arg(playlist->title())));
+    }
     actions.append(action("addTo", tr("Add to a playlist…")));
     // A video opened from a link: saved by the Downloads tab.
     if (link && downloads_) {

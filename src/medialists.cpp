@@ -19,6 +19,9 @@ namespace {
 
 const QString kHistory = QStringLiteral("history");
 const QString kOnline = QStringLiteral("online");
+const QString kDevice = QStringLiteral("device");
+// Set once the played videos left the playlists (the update of 2026-11-16).
+const QString kPlayedLeftKey = QStringLiteral("lists/playedLeftPlaylists");
 const QString kTabKey = QStringLiteral("drawer/tab");
 
 }  // namespace
@@ -56,6 +59,21 @@ void MediaLists::componentComplete() {
     online_->seed(seeds.online);
     history_->flush();
     online_->flush();
+  }
+  // The update of 2026-11-16 (the user's request): until 2026-11-15 all that
+  // played went into the playlist on show, so the playlists held the history
+  // twice over. What the history holds leaves them, once; the history keeps
+  // it, and what is added by hand later stays.
+  QSettings settings;
+  if (library_ && !settings.value(kPlayedLeftKey, false).toBool()) {
+    settings.setValue(kPlayedLeftKey, true);
+    for (PlaylistModel* playlist : library_->all()) {
+      for (int row = playlist->count() - 1; row >= 0; --row) {
+        if (history_->indexOf(playlist->source(row)) >= 0) {
+          playlist->remove(row);
+        }
+      }
+    }
   }
   if (shown_tab_.isEmpty()) {
     shown_tab_ = library_ && library_->count() > 0
@@ -131,6 +149,7 @@ void MediaLists::setQueue(PlayQueue* queue) {
 
 MediaList* MediaLists::shownList() const {
   if (shown_tab_ == kOnline) return online_;
+  if (shown_tab_ == kDevice) return device_;
   bool number = false;
   const int row = shown_tab_.toInt(&number);
   if (number && library_ && library_->at(row)) return library_->at(row);
@@ -177,6 +196,7 @@ void MediaLists::describe(const QUrl& source, const QString& title,
 void MediaLists::relocateAll(const QUrl& from, const QUrl& to) {
   history_->relocate(from, to);
   online_->relocate(from, to);
+  device_->relocate(from, to);
   if (library_) library_->relocateAll(from, to);
   if (auto* frozen = qobject_cast<SnapshotQueue*>(queue_.data())) {
     frozen->relocate(from, to);
@@ -186,6 +206,7 @@ void MediaLists::relocateAll(const QUrl& from, const QUrl& to) {
 void MediaLists::removeAll(const QUrl& url) {
   history_->removeAt(url);
   online_->removeAt(url);
+  device_->removeAt(url);
   if (library_) library_->removeAll(url);
   if (auto* frozen = qobject_cast<SnapshotQueue*>(queue_.data())) {
     frozen->removeAt(url);
@@ -193,7 +214,8 @@ void MediaLists::removeAll(const QUrl& url) {
 }
 
 QList<MediaList*> MediaLists::all() const {
-  QList<MediaList*> lists{history_, online_};
+  // The device's too: a video on the phone keeps its saved position.
+  QList<MediaList*> lists{history_, online_, device_};
   if (library_) {
     for (PlaylistModel* playlist : library_->all()) lists.append(playlist);
   }
