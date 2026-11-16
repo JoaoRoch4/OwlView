@@ -78,6 +78,8 @@ qt_add_executable(MediaPlayerApp
     src/imageinfo.h
     src/imageinfo.cpp
     src/inforows.h
+    src/historylist.h
+    src/historylist.cpp
     src/foldermedia.h
     src/foldermedia.cpp
     src/mediaentry.h
@@ -112,6 +114,7 @@ qt_add_executable(MediaPlayerApp
     src/reducemanager.h
     src/reducemanager.cpp
     src/scenepreview.h
+    src/seendata.h
     src/scenepreview.cpp
     src/seekpreview.h
     src/seekpreview.cpp
