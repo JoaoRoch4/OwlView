@@ -119,6 +119,8 @@ qt_add_executable(MediaPlayerApp
     src/snapshotqueue.cpp
     src/scenepreview.h
     src/seendata.h
+    src/seedlists.h
+    src/seedlists.cpp
     src/scenepreview.cpp
     src/seekpreview.h
     src/seekpreview.cpp
