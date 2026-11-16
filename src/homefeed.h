@@ -22,7 +22,7 @@
 #include "homestream.h"
 #include "mediaindex.h"
 #include "mediakind.h"
-#include "playlistlibrary.h"
+#include "medialists.h"
 #include "positionbook.h"
 #include "tilelayout.h"
 
@@ -43,8 +43,9 @@
 class HomeFeed : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(PlaylistLibrary* library READ library WRITE setLibrary NOTIFY
-                 libraryChanged FINAL)
+  // Every list (MediaLists): the playlists, the history, the online list.
+  Q_PROPERTY(
+      MediaLists* lists READ lists WRITE setLists NOTIFY listsChanged FINAL)
   Q_PROPERTY(PositionBook* positions READ positions WRITE setPositions NOTIFY
                  positionsChanged FINAL)
   Q_PROPERTY(QList<HomeItem> continueWatching READ continueWatching NOTIFY
@@ -90,8 +91,8 @@ class HomeFeed : public QObject {
   // With the index main() made (MediaIndex::instance()), if any.
   explicit HomeFeed(QObject* parent = nullptr);
 
-  PlaylistLibrary* library() const { return library_; }
-  void setLibrary(PlaylistLibrary* library);
+  MediaLists* lists() const { return lists_; }
+  void setLists(MediaLists* lists);
   PositionBook* positions() const { return positions_; }
   void setPositions(PositionBook* positions);
   void setIndex(MediaIndex* index);
@@ -131,7 +132,7 @@ class HomeFeed : public QObject {
   // The files of folder (a folders() url), newest first, dated.
   Q_INVOKABLE QList<HomeItem> folder(const QUrl& folder) const;
   // The media whose name holds text, whatever its case: the index's, then
-  // the playlists' not found there, each source once; all of them (500 at
+  // the lists' not found there, each source once; all of them (500 at
   // most) for blank text, as the search opens.
   Q_INVOKABLE QList<HomeItem> search(const QString& text) const;
   // A playlist's line on the home screen: "3 items · 12:04" (no length
@@ -155,7 +156,7 @@ class HomeFeed : public QObject {
   void setNowForTesting(const QDateTime& now);
 
  signals:
-  void libraryChanged();
+  void listsChanged();
   void positionsChanged();
   void feedChanged();
   void scanningChanged();
@@ -175,8 +176,8 @@ class HomeFeed : public QObject {
   void factsChanged(const QList<QUrl>& sources);
   void setScanning(bool scanning);
   bool hasPosition(const QUrl& source) const;
-  // What a source is called: its playlist name (a link's title) if a
-  // playlist holds it, else its file name.
+  // What a source is called: the name a list gives it (a link's title) if
+  // one holds it, else its file name.
   QString nameFor(const QUrl& source) const;
   HomeItem item(const QUrl& source, const QString& name,
                 const QString& subtitle) const;
@@ -196,7 +197,7 @@ class HomeFeed : public QObject {
   // ThumbService asked for the facts of what a stream shows.
   void wantShown(const HomeStream* stream) const;
 
-  QPointer<PlaylistLibrary> library_;
+  QPointer<MediaLists> lists_;
   QPointer<PositionBook> positions_;
   QPointer<MediaIndex> index_;
   QMetaObject::Connection index_connection_;

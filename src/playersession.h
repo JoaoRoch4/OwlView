@@ -19,22 +19,23 @@
 #include <QUrl>
 
 #include "linkresolver.h"
+#include "medialist.h"
 #include "medianotification.h"
-#include "playlistlibrary.h"
 #include "playlistmodel.h"
 #include "playqueue.h"
 #include "positionbook.h"
 
 class ReduceManager;
 
-// Plays the playlists and remembers where each entry was, out of QML:
-// - the library's playing playlist is the one played: next(), previous(),
-//   the end of an entry and "play next" stay in it; a tap on an entry, a file
-//   opened or added go to the playlist on show, which then plays (the
-//   handoff's prototype); closing the playing one stops the player;
-// - play(), next(), previous(), open(), add(), addFolder() and resume() pick
-//   and load entries; at the end of one, the next plays; removing the current
-//   one plays the entry that took its place;
+// Plays a queue and remembers where each entry was, out of QML:
+// - the queue is the list the user played from (2026-11-15): a playlist
+//   plays itself; the history, the online list, a folder or a link play from
+//   a frozen copy made here (SnapshotQueue). next(), previous(), the end of
+//   an entry and "play next" stay in it. It knows no list by name: Main.qml
+//   hands it what to play and passes played() on to the history (MediaLists);
+// - playFrom(), playOutside(), resumeQueue(), next(), previous() and
+//   resume() pick and load entries; at the end of one, the next plays;
+//   removing the current one plays the entry that took its place;
 // - a video past the hardware decoder is held while heavyVideoOpened's
 //   question is up (continueAfterPrompt());
 // - each entry's position is saved (PositionBook): loading an entry seeks
@@ -53,11 +54,15 @@ class PlayerSession : public QObject {
   Q_MOC_INCLUDE("reducemanager.h")
   Q_PROPERTY(QMediaPlayer* player READ player WRITE setPlayer NOTIFY
                  playerChanged FINAL)
-  // The playlists; the one playing is played.
-  Q_PROPERTY(PlaylistLibrary* library READ library WRITE setLibrary NOTIFY
-                 libraryChanged FINAL)
-  // What plays (the library's playing playlist); null when nothing does.
+  // What plays; null when nothing does.
   Q_PROPERTY(PlayQueue* queue READ queue NOTIFY queueChanged FINAL)
+  // The links watched (the online list): a link opened goes on through them.
+  Q_PROPERTY(
+      MediaList* links READ links WRITE setLinks NOTIFY linksChanged FINAL)
+  // Where add(), addFolder() and addPath() put what they get: the playlist
+  // on show, else the first one (until "Add to a playlist…" asks).
+  Q_PROPERTY(PlaylistModel* addTarget READ addTarget WRITE setAddTarget NOTIFY
+                 addTargetChanged FINAL)
   // Where each source was left (the home screen's Continue watching).
   Q_PROPERTY(PositionBook* positions READ positions CONSTANT FINAL)
   // Whether next and previous pick a random entry, in whichever playlist
@@ -91,6 +96,10 @@ class PlayerSession : public QObject {
   Q_PROPERTY(QUrl currentLink READ currentLink NOTIFY currentLinkChanged FINAL)
   Q_PROPERTY(QString currentLinkName READ currentLinkName NOTIFY
                  currentLinkChanged FINAL)
+  // The queue's current entry, whatever it is; empty when none (the drawer
+  // marks it in the list on show).
+  Q_PROPERTY(
+      QUrl currentSource READ currentSource NOTIFY currentLinkChanged FINAL)
   // What repeats: nothing, the current entry (the player loops it) or the
   // whole playlist (it wraps around). The playback bar's loop button and the
   // playlist's header cycle it.
@@ -110,9 +119,11 @@ class PlayerSession : public QObject {
 
   QMediaPlayer* player() const { return player_; }
   void setPlayer(QMediaPlayer* player);
-  PlaylistLibrary* library() const { return library_; }
-  void setLibrary(PlaylistLibrary* library);
   PlayQueue* queue() const { return queue_; }
+  MediaList* links() const { return links_; }
+  void setLinks(MediaList* links);
+  PlaylistModel* addTarget() const { return add_target_; }
+  void setAddTarget(PlaylistModel* target);
   bool shuffle() const { return shuffle_; }
   void setShuffle(bool shuffle);
   bool fullScreen() const { return full_screen_; }
@@ -128,26 +139,29 @@ class PlayerSession : public QObject {
   ReduceManager* reducer() const;
   void setReducer(ReduceManager* reducer);
 
-  // Plays the entry at index of the playlist on show, from its saved
-  // position; that playlist plays from then on.
-  Q_INVOKABLE void play(int index);
-  // Plays the library's playlist at row where it was left (its current
-  // entry, else the one played last, else the first; the home screen); an
-  // empty one is only shown (emptyPlaylistChosen).
-  Q_INVOKABLE void playPlaylist(int row);
+  // Plays the entry at row of list, from its saved position, and goes on in
+  // it: a playlist plays itself, any other list a copy of it as it is now.
+  Q_INVOKABLE void playFrom(MediaList* list, int row);
+  // Plays source with nothing of a list around it (a file from the browser
+  // or the home screen, a link opened or shared): a link goes on through the
+  // online list (links), a local file through its folder's media in name
+  // order (listed in the background), anything else alone. title: a link's,
+  // when its sender gave one (the Image Board Helper).
+  Q_INVOKABLE void playOutside(const QUrl& source, const QString& title);
+  // Plays queue where it was left (its current entry, else the one played
+  // last, else the first; the home screen's playlists); an empty one only
+  // says so (emptyQueueChosen).
+  Q_INVOKABLE void resumeQueue(PlayQueue* queue);
+  // queue plays from now on, nothing loaded yet (app start: resume() loads
+  // its current entry).
+  Q_INVOKABLE void restoreQueue(PlayQueue* queue);
   Q_INVOKABLE void next();
   Q_INVOKABLE void previous();
-  // Adds source after the current entry and plays it.
-  Q_INVOKABLE void open(const QUrl& source);
-  // A file chosen on the home screen: played where a playlist holds it
-  // already (PlaylistLibrary::locate, the one that plays first), so a second
-  // tap adds nothing; else opened in the playlist on show (open()).
-  Q_INVOKABLE void playSource(const QUrl& source);
   // Opens a link typed or pasted in (http, https, rtsp…, or a file:/// path)
-  // as open() does; false, and nothing opens, when text isn't one.
+  // as playOutside() does; false, and nothing opens, when text isn't one.
   Q_INVOKABLE bool openLink(const QString& text);
-  // Appends sources; plays the first of them when nothing is on show (no
-  // video playing or paused, no picture, no link being resolved).
+  // Appends sources to addTarget; plays the first of them when nothing is on
+  // show (no video playing or paused, no picture, no link being resolved).
   Q_INVOKABLE void add(const QList<QUrl>& sources);
   // Appends the videos, audio files and pictures in folder (a local path, or
   // a content:// tree from Android's folder picker), in natural name order;
@@ -158,10 +172,10 @@ class PlayerSession : public QObject {
   // Right after the current entry, without playing it: a file, or a folder's
   // media in order ("play next").
   Q_INVOKABLE void addNext(const QUrl& path);
-  // A file or folder was renamed (FileActions): every playlist, the saved
-  // positions and what plays follow it to its new place.
+  // A file or folder was renamed (FileActions): the saved positions and what
+  // plays follow it to its new place; sourceMoved() tells the lists.
   void fileMoved(const QUrl& from, const QUrl& to);
-  // A file or folder is gone: its entries leave every playlist.
+  // A file or folder is gone: sourceRemoved() tells the lists.
   void fileRemoved(const QUrl& url);
   // Loads the current entry paused at its saved position (app start).
   Q_INVOKABLE void resume();
@@ -184,6 +198,7 @@ class PlayerSession : public QObject {
 
   QUrl currentLink() const;
   QString currentLinkName() const;
+  QUrl currentSource() const;
 
   LoopMode loopMode() const { return loop_mode_; }
   // Off, then the current entry, then the whole playlist, then off again.
@@ -191,8 +206,9 @@ class PlayerSession : public QObject {
 
  signals:
   void playerChanged();
-  void libraryChanged();
   void queueChanged();
+  void linksChanged();
+  void addTargetChanged();
   void shuffleChanged();
   void fullScreenChanged();
   void videoShapeChanged();
@@ -223,18 +239,27 @@ class PlayerSession : public QObject {
   // the playlist named playlist (the file browser's ✓ and toast).
   void folderAdded(const QUrl& folder, const QString& folderName, int count,
                    const QString& playlist);
-  // playPlaylist() on an empty playlist: the drawer shows it to fill it.
-  void emptyPlaylistChosen(int row);
+  // resumeQueue() on an empty playlist: the drawer shows it to fill it.
+  void emptyQueueChosen();
+  // source was loaded to play or show (title: a link's, when its sender gave
+  // one): the history and the online list take it (MediaLists::record).
+  void played(const QUrl& source, const QString& title);
+  // What a link's page says it is (yt-dlp): its title, length and picture.
+  void described(const QUrl& source, const QString& title, qint64 duration_ms,
+                 const QUrl& image);
+  // A file or folder was renamed, or is gone: every list follows.
+  void sourceMoved(const QUrl& from, const QUrl& to);
+  void sourceRemoved(const QUrl& url);
 
  private:
   enum class Shape { kUnknown, kWide, kTall };
 
   // chosen: the user picked this entry, so a wide video goes full screen.
   void playEntry(int index, bool chosen);
-  // The library's playing playlist changed: played from now on.
+  // queue plays from now on; one made here goes once another replaces it.
   void follow(PlayQueue* queue);
-  // The playlist on show plays from now on; returns it.
-  PlayQueue* adoptShown();
+  // The queue that played was deleted (a playlist deleted): nothing plays.
+  void queueGone();
   // Lets go of what was loaded: nothing on show.
   void unload();
   void load(const QUrl& source, bool play, bool chosen = false);
@@ -245,7 +270,6 @@ class PlayerSession : public QObject {
   void playbackError(QMediaPlayer::Error error, const QString& message);
   void setImage(const QUrl& image);
   void notePosition();
-  void forgetRemoved();
   void applyResume();
   void readMetaData();
   void watchFrames();
@@ -261,11 +285,11 @@ class PlayerSession : public QObject {
   void applyModes();
 
   QPointer<QMediaPlayer> player_;
-  QPointer<PlaylistLibrary> library_;
   QPointer<PlayQueue> queue_;
+  QPointer<MediaList> links_;
+  QPointer<PlaylistModel> add_target_;
   QPointer<ReduceManager> reducer_;
   QList<QMetaObject::Connection> player_connections_;
-  QList<QMetaObject::Connection> library_connections_;
   QList<QMetaObject::Connection> queue_connections_;
   QMetaObject::Connection frame_connection_;
   QTimer save_timer_;
@@ -279,6 +303,8 @@ class PlayerSession : public QObject {
   bool link_retried_ = false;  // Resolved again after the player failed.
   // link_'s stream was got without YouTube's JS challenge.
   bool stream_without_challenge_ = false;
+  // The titles playOutside() was given, by key, for played().
+  QHash<QString, QString> titles_;
   // A page's stream, by key, with when it was resolved: reused for an hour
   // (they expire), only for this run.
   QHash<QString, std::pair<LinkResolver::Stream, qint64>> streams_;

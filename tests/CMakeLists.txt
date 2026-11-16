@@ -114,8 +114,13 @@ add_qt_test(medialists ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
 add_qt_test(mediaindex
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
-add_qt_test(homefeed ${LIBRARY_SOURCES}
+add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
     ${APP_SRC}/positionbook.h ${APP_SRC}/positionbook.cpp
+    ${APP_SRC}/historylist.h ${APP_SRC}/historylist.cpp
+    ${APP_SRC}/onlinelist.h ${APP_SRC}/onlinelist.cpp
+    ${APP_SRC}/snapshotqueue.h ${APP_SRC}/snapshotqueue.cpp
+    ${APP_SRC}/seedlists.h ${APP_SRC}/seedlists.cpp
+    ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/homefeed.h ${APP_SRC}/homefeed.cpp
     ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h ${APP_SRC}/homestream.cpp

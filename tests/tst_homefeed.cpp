@@ -20,6 +20,7 @@
 
 #include "homefeed.h"
 #include "mediaindex.h"
+#include "medialists.h"
 #include "playlistlibrary.h"
 #include "playlistmodel.h"
 #include "positionbook.h"
@@ -55,13 +56,18 @@ struct Fixture {
   MediaIndex index{{dir.path()}};
   PositionBook positions;
   PlaylistLibrary library;
+  MediaLists lists;
   HomeFeed feed;
 
   Fixture() {
+    // As Main.qml makes it: its library set, then completed.
+    lists.classBegin();
+    lists.setLibrary(&library);
+    lists.componentComplete();
     feed.setNowForTesting(noon());
     feed.setIndex(&index);
     feed.setPositions(&positions);
-    feed.setLibrary(&library);
+    feed.setLists(&lists);
   }
 
   QString path(const char* name) const {
@@ -404,10 +410,14 @@ class TestHomeFeed : public QObject {
     MediaIndex index({dir.filePath(QStringLiteral("missing"))});
     PositionBook positions;
     PlaylistLibrary library;
+    MediaLists lists;
+    lists.classBegin();
+    lists.setLibrary(&library);
+    lists.componentComplete();
     HomeFeed feed;
     feed.setIndex(&index);
     feed.setPositions(&positions);
-    feed.setLibrary(&library);
+    feed.setLists(&lists);
     QSignalSpy changed(&feed, &HomeFeed::feedChanged);
     feed.refresh();
     QVERIFY(feed.scanning());

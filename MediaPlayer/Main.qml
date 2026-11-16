@@ -325,27 +325,45 @@ ApplicationWindow {
         }
     }
 
-    // The playlists (C++), saved across runs: the drawer shows one (its tabs
-    // pick it), the player plays one (null once that one is closed).
+    // The playlists (C++), saved across runs.
     PlaylistLibrary {
         id: playlists
     }
-    readonly property PlaylistModel playlistModel: playlists.playing
 
-    // Plays the playlists, remembers each entry's position and turns the
-    // phone (C++); QML only shows things and passes the user's taps on.
+    // Every list (C++): the playlists, the history and the online list, the
+    // queue that plays (saved, and back at start) and the drawer's tab. What
+    // the player played, renamed or lost reaches every list through here.
+    MediaLists {
+        id: lists
+
+        library: playlists
+        positions: session.positions
+        queue: session.queue
+    }
+
+    // Plays a queue (a playlist, or a frozen copy of the list played from),
+    // remembers each entry's position and turns the phone (C++); QML only
+    // shows things and passes the user's taps on.
     PlayerSession {
         id: session
 
         player: mediaPlayer
-        library: playlists
+        // A link opened goes on through the links watched.
+        links: lists.online
+        addTarget: lists.addTarget
         fullScreen: videoOutput.fullScreen
 
         reducer: reduceManager
 
         onWideVideoOpened: root.setFullScreen(true)
         // An empty playlist chosen to play: shown, to be filled.
-        onEmptyPlaylistChosen: root.showPlaylist()
+        onEmptyQueueChosen: root.showPlaylist()
+        onPlayed: (source, title) => lists.record(source, title)
+        onDescribed: (source, title, durationMs, image) => {
+            lists.describe(source, title, durationMs, image)
+        }
+        onSourceMoved: (from, to) => lists.relocateAll(from, to)
+        onSourceRemoved: (url) => lists.removeAll(url)
         // Too heavy for the hardware decoder: where a 1080p copy would go.
         onHeavyVideoOpened: (source, summary) => {
             reducePrompt.offer(source, fileOps.fileName(source), summary)
@@ -550,11 +568,10 @@ ApplicationWindow {
                 gestures.showBadge(seeker.getTime(mediaPlayer.position), false)
             }
             onHeldWhilePaused: (x, y) => {
-                const row = root.playlistModel ? root.playlistModel.currentIndex : -1
-                if (row >= 0) {
-                    playingActions.openFor(root.playlistModel.source(row), root.playlistModel.name(row),
-                                           row, gestures, x, y)
-                }
+                const queue = session.queue
+                const row = queue ? queue.currentIndex : -1
+                if (row >= 0)
+                    playingActions.openFor(queue.source(row), queue.name(row), row, gestures, x, y)
             }
             onCentreDoubleTapped: root.toggleFullScreen()
             onSeekRequested: (seconds) => {
@@ -742,8 +759,11 @@ ApplicationWindow {
         z: home.visible ? 2 : 0
         // It places itself: a drawer from the right in portrait, the whole
         // screen in landscape.
-        playlist: playlists.shown
-        library: playlists
+        list: lists.shownList
+        lists: lists
+        queue: session.queue
+        currentSource: session.currentSource
+        markLinks: lists.shownTab === "history"
         fileActions: fileOps
         loopMode: session.loopMode
         onLoopTapped: session.cycleLoopMode()
@@ -755,13 +775,21 @@ ApplicationWindow {
         // Opened over the home screen by its rail: the player comes forward.
         onItemTapped: (index) => {
             root.hideHome()
-            session.play(index)
+            session.playFrom(lists.shownList, index)
             root.closeOverlays()
+        }
+        // Until "Add to…" asks which one: the playlist "Add file" fills.
+        onAddToPlaylistTapped: (source) => {
+            const target = lists.addTarget
+            if (target === null)
+                return
+            target.append([source])
+            playerToast.show(qsTr("Added to %1").arg(target.title))
         }
         onAddTapped: root.showBrowser()
         onAddFolderTapped: {
             root.showBrowser()
-            fileBrowser.pickFolderFor(playlists.shown ? playlists.shown.title : "")
+            fileBrowser.pickFolderFor(lists.addTarget ? lists.addTarget.title : "")
         }
     }
 
@@ -822,10 +850,11 @@ ApplicationWindow {
     Connections {
         target: OpenWith
 
-        function onOpened(url: url) {
+        // title: the sender's name for a link (the Image Board Helper's).
+        function onOpened(url: url, title: string) {
             root.closeOverlays()
             root.hideHome()
-            session.open(url)
+            session.playOutside(url, title)
         }
 
         // The share sheet's "Download video", or a link opened to be
@@ -938,12 +967,13 @@ ApplicationWindow {
         reducer: reduceManager
         playingLink: session.currentLink
         playingLinkName: session.currentLinkName
-        playingSource: root.playlistModel ? root.playlistModel.source(root.playlistModel.currentIndex) : ""
+        playingSource: session.currentSource
         cornerRoom: root.cornerOverDrawers ? 136 : 0
         onOpenChanged: root.pauseForDrawer(open)
+        // It plays on through the rest of its folder.
         onFileChosen: (file) => {
             root.hideHome()
-            session.open(file)
+            session.playOutside(file, "")
             root.closeOverlays()
         }
         onAddChosen: (path) => session.addPath(path)
@@ -1054,7 +1084,7 @@ ApplicationWindow {
     HomeFeed {
         id: homeFeed
 
-        library: playlists
+        lists: lists
         positions: session.positions
         active: home.visible
     }
@@ -1070,18 +1100,26 @@ ApplicationWindow {
         downloadsActive: downloadManager.active
         conversionsActive: reduceManager.active
         conversionsAvailable: reduceManager.available
-        canResume: root.playlistModel !== null && root.playlistModel.currentIndex >= 0
+        canResume: session.queue !== null && session.queue.currentIndex >= 0
         // Main.qml decides at start (Component.onCompleted).
         visible: false
         onVisibleChanged: Qt.callLater(root.excludeEdges)
+        // It plays on through the rest of its folder.
         onMediaChosen: (source) => {
             root.hideHome()
-            session.playSource(source)
+            session.playOutside(source, "")
         }
-        // An empty one opens the playlist drawer (onEmptyPlaylistChosen).
+        // Where it was left; an empty one opens the playlist drawer on it
+        // (onEmptyQueueChosen).
         onPlaylistChosen: (row) => {
             root.hideHome()
-            session.playPlaylist(row)
+            if (playlists.at(row) !== null && playlists.at(row).count === 0)
+                lists.showTab(String(row))
+            session.resumeQueue(playlists.at(row))
+        }
+        onPlaylistOpened: (row) => {
+            lists.showTab(String(row))
+            root.showPlaylist()
         }
         onFolderToPlaylist: (folder) => session.addFolder(folder)
         onBrowseStorage: {
@@ -1162,14 +1200,15 @@ ApplicationWindow {
     }
 
     // No opening video (the demo streamed Qt's sample from download.qt.io).
-    // The saved playlist comes back, its current entry paused where it was;
-    // a URL on the command line is added after it and played.
+    // The saved queue comes back, its current entry paused where it was; a
+    // URL on the command line (or "Open with") plays instead.
     Component.onCompleted: {
         Qt.callLater(root.excludeEdges)
         // Memory back to the system when the app leaves the screen.
         MemoryCare.watch(root)
+        session.restoreQueue(lists.savedQueue)
         if (source.toString().length > 0) {
-            session.open(source)
+            session.playOutside(source, OpenWith.startTitle())
         } else {
             session.resume()
         }

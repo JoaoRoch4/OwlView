@@ -359,7 +359,8 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
     if (playlist->reorderable() && playlist_row < playlist->count() - 1) {
       actions.append(action("bottom", tr("Move to the end")));
     }
-    actions.append(action("remove", tr("Remove from the playlist")));
+    actions.append(
+        action("remove", tr("Remove from %1").arg(playlist->title())));
     // A video opened from a link: saved by the Downloads tab.
     if (link && downloads_) {
       actions.append(withIcon(action("download", tr("Download")), "download"));
@@ -505,10 +506,13 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
         tr("This needs “All files access”: switch it on, then try again."));
     return;
   }
-  const bool row_action = key == QLatin1String("top") ||
-                          key == QLatin1String("bottom") ||
-                          key == QLatin1String("remove") ||
-                          (key == QLatin1String("next") && playlist_row >= 0);
+  // "Play next" moves an entry within a queue; from the history or the
+  // online list it goes into the queue that plays (addNext).
+  const bool in_queue = qobject_cast<PlayQueue*>(listOr(playlist)) != nullptr;
+  const bool row_action =
+      key == QLatin1String("top") || key == QLatin1String("bottom") ||
+      key == QLatin1String("remove") ||
+      (key == QLatin1String("next") && playlist_row >= 0 && in_queue);
   if (row_action) {
     listAction(key, url, playlist_row, listOr(playlist));
   } else if (key == QLatin1String("next")) {

@@ -7,14 +7,49 @@ import QtQuick.Controls.Material
 import Config
 import io.qt.filenameprovider
 
-// The playlist drawer's tabs (the handoff of 2026-10-23, README §8): a chip
-// per playlist with its name, its count, the bars on the one that plays and
-// a ✕ that closes it (none when only one is left), then + for a new one. A
-// tap shows that playlist; what plays is the library's to decide (C++).
+// The playlist drawer's tabs (the handoff of 2026-10-23, README §8): first
+// "🕘 History" and "🌐 Online", which never close; then a chip per playlist
+// with its name, its count, the bars on the one that plays and a ✕ that
+// closes it (none when only one is left); then + for a new one. A tap shows
+// that list (MediaLists.showTab); what plays is the player's to decide (C++).
+// The chips are named tab0, tab1… in that order, for the screen tests.
 ListView {
     id: root
 
-    required property PlaylistLibrary library
+    // Every list (C++): the tab on show, and the playlists (its library).
+    required property MediaLists lists
+    readonly property PlaylistLibrary library: root.lists.library
+
+    // A chip of a list that is always there (the history, the online list).
+    // An inline component sees none of this file's ids: lists comes in.
+    component FixedChip: AbstractButton {
+        id: chip
+
+        required property MediaLists lists
+        required property string tab
+        required property string label
+        readonly property bool shown: chip.lists.shownTab === chip.tab
+
+        height: 30
+        leftPadding: 10
+        rightPadding: 10
+        Accessible.name: chip.label
+        onClicked: chip.lists.showTab(chip.tab)
+
+        background: Rectangle {
+            radius: 4
+            color: chip.down ? Qt.rgba(1, 1, 1, 0.08)
+                 : chip.shown ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+        }
+
+        contentItem: Label {
+            text: chip.label
+            color: chip.shown ? "white" : "#bbbbbb"
+            font.pixelSize: 13
+            font.weight: Font.Medium
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
 
     implicitHeight: 30
     orientation: ListView.Horizontal
@@ -25,6 +60,26 @@ ListView {
     maximumFlickVelocity: Config.flickVelocity
     model: root.library
 
+    header: Row {
+        height: 30
+        spacing: root.spacing
+        rightPadding: root.spacing
+
+        FixedChip {
+            objectName: "tab0"
+            lists: root.lists
+            tab: "history"
+            label: "🕘 " + qsTr("History")
+        }
+
+        FixedChip {
+            objectName: "tab1"
+            lists: root.lists
+            tab: "online"
+            label: "🌐 " + qsTr("Online")
+        }
+    }
+
     delegate: AbstractButton {
         id: tab
 
@@ -32,14 +87,14 @@ ListView {
         required property string name
         required property int count
         required property bool isPlaying
-        readonly property bool shown: index === root.library.shownIndex
+        readonly property bool shown: root.lists.shownTab === String(tab.index)
 
-        objectName: "tab" + tab.index
+        objectName: "tab" + (tab.index + 2)
         height: 30
         leftPadding: 10
         rightPadding: closeButton.visible ? 2 : 10
         Accessible.name: tab.name
-        onClicked: root.library.show(tab.index)
+        onClicked: root.lists.showTab(String(tab.index))
 
         background: Rectangle {
             radius: 4
@@ -110,7 +165,7 @@ ListView {
             width: 30
             height: 30
             Accessible.name: qsTr("New playlist")
-            onClicked: root.library.show(root.library.create())
+            onClicked: root.lists.showTab(String(root.library.create()))
 
             background: Rectangle {
                 radius: 4
