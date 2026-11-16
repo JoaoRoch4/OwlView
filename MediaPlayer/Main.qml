@@ -900,6 +900,11 @@ ApplicationWindow {
     DownloadManager {
         id: downloadManager
 
+        // A link downloaded goes into the online list too (the user's report
+        // of 2026-11-16), named once yt-dlp names it.
+        onLinkAdded: (page) => lists.recordLink(page)
+        onLinkNamed: (page, title) => lists.nameLink(page, title)
+
         // Past the hardware decoder: a conversion offered, once measured, or
         // started for a download asked to be converted (⚡ 1080p).
         onSaved: (file, reduce) => {

@@ -279,6 +279,7 @@ bool DownloadManager::add(const QString& text, bool reduce) {
   enqueue(entry);
   save();
   emit countsChanged();
+  emit linkAdded(page);
   askForNotifications();
   updateService();
   return true;
@@ -550,6 +551,7 @@ void DownloadManager::finish(int id, const Outcome& outcome) {
   if (outcome.error.isEmpty()) {
     entry->status = Done;
     entry->title = titleOf(outcome.file);
+    emit linkNamed(entry->page, entry->title);
     entry->file = QUrl::fromLocalFile(outcome.file);
     entry->progress = 1;
     entry->detail =
