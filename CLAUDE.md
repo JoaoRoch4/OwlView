@@ -23,7 +23,7 @@ Trabalho pendente e o que falta conferir no celular: `TODO.md` (em português); 
 ```sh
 ./buildApk.py              # build (Termux nativo), assina, instala com adb, abre
 ./buildApk.py -C           # build e depois as verificações (um achado para antes de instalar)
-./buildApk.py --usage      # todas as opções e exemplos (-g nuvem, -x otimização máxima, -D depurável, -E/-W o ELF/exe, ...)
+./buildApk.py --usage      # todas as opções e exemplos (-g nuvem, -x otimização máxima, -D depurável, -X depurável em RelWithDebInfo, -E/-W o ELF/exe, ...)
 ```
 
 Só o build: `native sh -c 'cmake --preset android && cmake --build --preset android -j 3'`.

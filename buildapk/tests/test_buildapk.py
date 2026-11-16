@@ -29,8 +29,8 @@ from buildapk.cmakebuild import CMakeBuild
 from buildapk.common import native, termux, worker_command
 from buildapk.gradle import Gradle
 from buildapk.targets import (
-    APK, APK_DEBUG, APK_MAX, CLOUD, PC_APK, PC_APK_DEBUG, PC_APK_MAX, TERMUX,
-    expand, for_here,
+    APK, APK_DEBUG, APK_MAX, APK_RELDEBUG, CLOUD, PC_APK, PC_APK_DEBUG,
+    PC_APK_MAX, TERMUX, expand, for_here,
 )
 from buildapk.variant import Variant
 
@@ -215,6 +215,30 @@ class VariantTest(unittest.TestCase):
     def test_not_with_the_release_only_options(self) -> None:
         for extra in (["-x"], ["-t"], ["-g"]):
             with mock.patch("sys.argv", ["buildApk.py", "-D", *extra]), \
+                    mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+                runner.main(Path(__file__).resolve().parents[2])
+
+    def test_rel_with_deb_info_is_the_debuggable_app_optimized(self) -> None:
+        """-X: the debuggable APK of -D, its C++ in RelWithDebInfo, which Qt
+        would deploy as a release unless told otherwise."""
+        line = CommandLine(["-X"])
+        line.check()
+        target = line.target()
+        self.assertEqual(target, APK_RELDEBUG)
+        self.assertEqual(target.variant.package,
+                         "com.example.qtmediaplayer.debug")
+        self.assertIn("/debug/", str(target.unsigned_apk))
+        cwd = os.getcwd()
+        os.chdir(Path(__file__).resolve().parents[2])
+        try:
+            cache = APK_RELDEBUG.configure_preset()["cacheVariables"]
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(cache["CMAKE_BUILD_TYPE"], "RelWithDebInfo")
+        self.assertEqual(cache["QT_ANDROID_DEPLOYMENT_TYPE"], "DEBUG")
+        self.assertIn("-g", cache["CMAKE_CXX_FLAGS_RELWITHDEBINFO"].split())
+        for extra in (["-x"], ["-D"], ["-t"], ["-g"]):
+            with mock.patch("sys.argv", ["buildApk.py", "-X", *extra]), \
                     mock.patch("sys.stderr"), self.assertRaises(SystemExit):
                 runner.main(Path(__file__).resolve().parents[2])
 

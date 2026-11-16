@@ -8,6 +8,7 @@ vcpkg_installed/
 build-termux/
 build-max/
 build-debug/
+build-relwithdebinfo/
 build-termux-max/
 build-termux-preview/
 build-ci/

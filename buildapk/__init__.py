@@ -56,6 +56,11 @@ Steps, each timed:
              the script stops;
   open       am start; with --termux, run-termux.sh on Termux:X11.
 
+With --rel-with-deb-info (-X) it builds the debuggable APK of --debuggable
+(com.example.qtmediaplayer.debug, the debug key, beside the app) from the
+preset android-relwithdebinfo: the C++ at -O2 with full debug info, in
+build-relwithdebinfo/.
+
 With --max-optimization it builds from the presets android-max or termux-max
 (ThinLTO, -O3, tuned for the phone's cores) in build-max/ or
 build-termux-max/, leaving the everyday build dir and its compile database
@@ -103,7 +108,7 @@ arquivo"; one buildApk.py until that morning, then modules of functions):
   timed step, Termux's paths, the free memory), plain functions.
 buildapk/build_elf.py compiles it all into buildApk-termux.
 
-Usage: ./buildApk.py [-txcnrlbufpgCNasidkveDKTB] [-P PORT] [-j N] [-o TEXT]
+Usage: ./buildApk.py [-txcnrlbufpgCNasidkveDXKTB] [-P PORT] [-j N] [-o TEXT]
 [-L FILE]...
 Every option has a letter, and the letters combine (-bxl); ./buildApk.py
 --usage lists them with examples.

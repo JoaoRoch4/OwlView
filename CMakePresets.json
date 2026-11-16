@@ -88,6 +88,19 @@
             }
         },
         {
+            "name": "android-relwithdebinfo",
+            "inherits": "android",
+            "displayName": "Android arm64 APK, optimized with debug info, debuggable",
+            "description": "The android preset as a RelWithDebInfo build, in build-relwithdebinfo/: the C++ at -O2 with full debug info (no frame pointer omitted), registered as the debuggable app as android-debug is (QT_ANDROID_DEPLOYMENT_TYPE DEBUG: androiddeployqt runs Gradle's assembleDebug, though Qt would deploy a RelWithDebInfo build as a release): com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed with the debug key, installed beside the app (buildApk.py --rel-with-deb-info, -X). Near the app's speed, with what a debugger or simpleperf needs.",
+            "binaryDir": "${sourceDir}/build-relwithdebinfo",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "QT_ANDROID_DEPLOYMENT_TYPE": "DEBUG",
+                "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer"
+            }
+        },
+        {
             "name": "termux-max",
             "inherits": "termux",
             "displayName": "Termux:X11 (Linux), maximum optimization",
@@ -214,6 +227,19 @@
             }
         },
         {
+            "name": "pc-android-relwithdebinfo",
+            "inherits": "pc-base",
+            "displayName": "Android arm64 APK, optimized with debug info, debuggable, on the PC",
+            "description": "android-relwithdebinfo on the PC, in build-relwithdebinfo/: com.example.qtmediaplayer.debug, -O2 with full debug info, signed with the debug key.",
+            "binaryDir": "${sourceDir}/build-relwithdebinfo",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "QT_ANDROID_DEPLOYMENT_TYPE": "DEBUG",
+                "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer"
+            }
+        },
+        {
             "name": "pc-android-max",
             "inherits": "pc-android",
             "displayName": "Android arm64 APK, maximum optimization, on the PC",
@@ -240,6 +266,13 @@
         {
             "name": "android-debug",
             "configurePreset": "android-debug",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
+            "name": "android-relwithdebinfo",
+            "configurePreset": "android-relwithdebinfo",
             "targets": [
                 "apk"
             ]
@@ -287,6 +320,13 @@
         {
             "name": "pc-android-debug",
             "configurePreset": "pc-android-debug",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
+            "name": "pc-android-relwithdebinfo",
+            "configurePreset": "pc-android-relwithdebinfo",
             "targets": [
                 "apk"
             ]

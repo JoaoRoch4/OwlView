@@ -7,8 +7,8 @@ import argparse
 from .checks import CHECK_JOBS
 from .common import MAX_JOBS, MIN_JOBS, on_pc
 from .targets import (
-    APK, APK_DEBUG, APK_MAX, CLOUD, TERMUX, TERMUX_MAX, TERMUX_PREVIEW, Target,
-    for_here,
+    APK, APK_DEBUG, APK_MAX, APK_RELDEBUG, CLOUD, TERMUX, TERMUX_MAX,
+    TERMUX_PREVIEW, Target, for_here,
 )
 
 
@@ -19,6 +19,9 @@ examples:
   ./buildApk.py -xC                 -x, checked before installing (-C)
   ./buildApk.py -D                  the debuggable APK (…debug, debug key,
                                     C++ in Debug, build-debug/), beside the app
+  ./buildApk.py -X                  the same debuggable APK, its C++ optimized
+                                    with debug info (RelWithDebInfo,
+                                    build-relwithdebinfo/)
   ./buildApk.py -bxl                -x, no boost (-b), then follow the log (-l)
   ./buildApk.py -xw                 -x, the browsers left running (-w)
   ./buildApk.py -xv                 -x with Gradle at info and the Maven tree
@@ -45,7 +48,7 @@ letters (combine the ones without a value; one with a value goes last, as
   -i ir       -s asm               -d doc        -j JOBS        -o TEXT
   -k check-only                    -v verbose    -e usage       -T tail
   -K stop     -B background        -L FILE       -D debuggable  -h help
-  -w browsers-on
+  -w browsers-on                   -X rel-with-deb-info
 
 the run itself goes on in a process of its own, writing its log, which this
 terminal follows (tail -F): Ctrl+C stops the run (the boost undone), a
@@ -157,6 +160,11 @@ install, open
          "with the debug key, its C++ in Debug with full debug info (preset "
          "android-debug, in build-debug/), installed beside the app with "
          "data of its own")
+    flag("-X", "--rel-with-deb-info", action="store_true",
+         help="the debuggable APK as --debuggable makes it (package "
+         "com.example.qtmediaplayer.debug, the debug key, beside the app), "
+         "its C++ at -O2 with full debug info (RelWithDebInfo, preset "
+         "android-relwithdebinfo, in build-relwithdebinfo/)")
     flag("-K", "--stop", action="store_true",
          help="stop the newest run still going (its worker, ninja, the "
          "compilers and the check tools), the boost undone")
@@ -222,6 +230,13 @@ class CommandLine:
                                 args.max_optimization):
             self.error("--debuggable is the APK's Debug build here: not with "
                        "--termux, --preview, --cloud or --max-optimization")
+        if args.rel_with_deb_info and (args.termux or args.cloud or
+                                       args.max_optimization or
+                                       args.debuggable):
+            self.error("--rel-with-deb-info is the debuggable APK's "
+                       "RelWithDebInfo build here: not with --termux, "
+                       "--preview, --cloud, --max-optimization or "
+                       "--debuggable")
         if args.browsers_on and (args.no_boost or args.cloud):
             self.error("--browsers-on keeps the browsers out of the boost: "
                        "not with --no-boost or --cloud, which boost nothing")
@@ -244,4 +259,6 @@ class CommandLine:
             return TERMUX_MAX if args.max_optimization else TERMUX
         if args.debuggable:
             return for_here(APK_DEBUG)
+        if args.rel_with_deb_info:
+            return for_here(APK_RELDEBUG)
         return for_here(APK_MAX if args.max_optimization else APK)

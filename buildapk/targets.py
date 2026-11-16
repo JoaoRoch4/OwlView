@@ -136,6 +136,12 @@ APK_DEBUG = Target("android-debug", Path("build-debug"), "C++ (Debug), QML, "
                    "Gradle", debuggable=True)
 
 
+# The same debuggable APK with its C++ optimized and full debug info (-X), in
+# build-relwithdebinfo/.
+APK_RELDEBUG = Target("android-relwithdebinfo", Path("build-relwithdebinfo"),
+                      "C++ (RelWithDebInfo), QML, Gradle", debuggable=True)
+
+
 TERMUX_MAX = Target("termux-max", Path("build-termux-max"), "C++, QML")
 
 
@@ -143,7 +149,7 @@ TERMUX_PREVIEW = Target("termux-preview", Path("build-termux-preview"),
                         "C++, QML")
 
 
-# On the PC (on_pc()): the same three APKs from the presets pc-*, in the same
+# On the PC (on_pc()): the same four APKs from the presets pc-*, in the same
 # build dirs (the PC's own checkout).
 PC_APK = Target("pc-android", Path("build"), "C++, QML, Gradle")
 
@@ -155,13 +161,18 @@ PC_APK_DEBUG = Target("pc-android-debug", Path("build-debug"),
                       "C++ (Debug), QML, Gradle", debuggable=True)
 
 
+PC_APK_RELDEBUG = Target("pc-android-relwithdebinfo",
+                         Path("build-relwithdebinfo"),
+                         "C++ (RelWithDebInfo), QML, Gradle", debuggable=True)
+
+
 def for_here(target: Target) -> Target:
     """The target as this machine builds it: on the PC, an APK's pc-*
     preset."""
     if not on_pc():
         return target
-    return {APK: PC_APK, APK_MAX: PC_APK_MAX,
-            APK_DEBUG: PC_APK_DEBUG}.get(target, target)
+    return {APK: PC_APK, APK_MAX: PC_APK_MAX, APK_DEBUG: PC_APK_DEBUG,
+            APK_RELDEBUG: PC_APK_RELDEBUG}.get(target, target)
 
 
 # --cloud: the APK GitHub Actions built (.github/workflows/build-apk.yml), its
