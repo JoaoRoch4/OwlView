@@ -89,6 +89,13 @@ set(LIBRARY_SOURCES ${PLAYLIST_SOURCES}
 add_qt_test(playlistlibrary ${LIBRARY_SOURCES})
 add_qt_test(positionbook ${LIBRARY_SOURCES}
     ${APP_SRC}/positionbook.h ${APP_SRC}/positionbook.cpp)
+add_qt_test(medialists ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
+    ${APP_SRC}/positionbook.h ${APP_SRC}/positionbook.cpp
+    ${APP_SRC}/historylist.h ${APP_SRC}/historylist.cpp
+    ${APP_SRC}/onlinelist.h ${APP_SRC}/onlinelist.cpp
+    ${APP_SRC}/snapshotqueue.h ${APP_SRC}/snapshotqueue.cpp
+    ${APP_SRC}/seedlists.h ${APP_SRC}/seedlists.cpp
+    ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp)
 add_qt_test(mediaindex
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)

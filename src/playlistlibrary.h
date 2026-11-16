@@ -13,6 +13,7 @@
 #include <QTimer>
 #include <QUrl>
 
+#include "playlistdata.h"
 #include "playlistmodel.h"
 #include "statefile.h"
 
@@ -68,6 +69,10 @@ class PlaylistLibrary : public QAbstractListModel {
   // -1: nothing plays.
   Q_INVOKABLE void setPlaying(int row);
   Q_INVOKABLE PlaylistModel* at(int row) const;
+  // Every playlist, in order.
+  QList<PlaylistModel*> all() const { return models_; }
+  // What playlists.json holds of them now (the update's seeds).
+  SavedLibrary savedState() const;
 
   // Where a playlist holds source: the one that plays first, then the one on
   // show, then the others in order; playlist -1 when none does.

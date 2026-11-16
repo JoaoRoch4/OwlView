@@ -174,6 +174,15 @@ class TestPositionBook : public QObject {
     QCOMPARE(book.at(key("a.mp4")), 0);
   }
 
+  // The update seeds the history in this order (seedsFrom).
+  void notedAtIsWhenItWasNoted() {
+    PositionBook book;
+    book.setClockForTesting([] { return qint64{123}; });
+    book.note(PositionBook::keyOf(mediaUrl("a.mp4")), 60'000, 600'000);
+    QCOMPARE(book.notedAt(PositionBook::keyOf(mediaUrl("a.mp4"))), 123);
+    QCOMPARE(book.notedAt(PositionBook::keyOf(mediaUrl("b.mp4"))), 0);
+  }
+
   void savesAndRestores() {
     {
       PositionBook book;

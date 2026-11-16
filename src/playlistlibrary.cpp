@@ -96,6 +96,8 @@ PlaylistLibrary::PlaylistLibrary(QObject* parent)
   }
 }
 
+SavedLibrary PlaylistLibrary::savedState() const { return {}; }  // Stub: red.
+
 int PlaylistLibrary::rowCount(const QModelIndex& parent) const {
   return parent.isValid() ? 0 : count();
 }
