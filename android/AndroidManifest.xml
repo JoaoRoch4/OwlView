@@ -213,6 +213,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Qt's loader reads these of the activity started, which is
+                 this alias when the app was closed: without them it loads no
+                 native library and the app crashes (UnsatisfiedLinkError in
+                 QtNative.updateApplicationState, 2026-11-16: "Download video"
+                 with the app closed queued nothing). androiddeployqt fills
+                 every copy of the placeholders. -->
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
         </activity-alias>
         <activity-alias
             android:name="com.example.qtmediaplayer.SharePlay"
@@ -224,6 +239,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
             </intent-filter>
+            <!-- Qt's loader reads these of the activity started, which is
+                 this alias when the app was closed: without them it loads no
+                 native library and the app crashes (UnsatisfiedLinkError in
+                 QtNative.updateApplicationState, 2026-11-16: "Download video"
+                 with the app closed queued nothing). androiddeployqt fills
+                 every copy of the placeholders. -->
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="-- %%INSERT_APP_LIB_NAME%% --" />
+            <meta-data
+                android:name="android.app.arguments"
+                android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
+            <meta-data
+                android:name="android.app.background_running"
+                android:value="true" />
         </activity-alias>
 
         <!-- Keeps the app alive, with a progress notification, while yt-dlp
