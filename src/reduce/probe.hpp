@@ -27,14 +27,16 @@ struct OutputPlan {
   int bitrate = 0;
 };
 
-// Whether the phone's hardware decoder plays it: within 1920x1088 in either
-// orientation, and at most 489,600 macroblocks per second (1080p60). The
-// rate is rounded first: 1080p60 is exactly the limit, and phones record at
-// 60.03 or 59.94 fps. Constant-evaluated where it can be: the cases below
-// are checked as the app compiles.
+// Whether the phone plays it smoothly, so no 1080p copy is offered: within
+// 2560x1088 in either orientation, and at most 652,800 macroblocks per second
+// (2560x1080 at 60). The limit was the decoder's 1920x1088 at 1080p60 until
+// 2026-11-16, when the user found 2560x1080 at 60 fps playing without a
+// stutter. The rate is rounded first: phones record at 60.03 or 59.94 fps.
+// Constant-evaluated where it can be: the cases below are checked as the app
+// compiles.
 constexpr bool fits(int w, int h, double fps) {
-  constexpr int kLong = 1920, kShort = 1088;  // The decoder's size limit.
-  constexpr std::int64_t kMacroblocksPerSecond = 489'600;
+  constexpr int kLong = 2560, kShort = 1088;  // An ultrawide 1080p.
+  constexpr std::int64_t kMacroblocksPerSecond = 652'800;
   const bool size_ok =
       (w <= kLong && h <= kShort) || (w <= kShort && h <= kLong);
   // 16x16 macroblocks per frame, partial ones counted whole.
@@ -48,9 +50,14 @@ constexpr bool fits(int w, int h, double fps) {
 static_assert(fits(1920, 1080, 60.03));  // A phone's 1080p60.
 static_assert(fits(1920, 1080, 59.94));
 static_assert(fits(1080, 1920, 30));  // Tall.
-static_assert(fits(1920, 1088, 60));  // Exactly the limit.
+static_assert(fits(1920, 1088, 60));
+static_assert(fits(2560, 1080, 60));  // Ultrawide, the user's (2026-11-16).
+static_assert(fits(2560, 1088, 60));  // Exactly the limit.
+static_assert(fits(1080, 2560, 60));  // Tall.
 static_assert(!fits(1920, 1080, 120));
-static_assert(!fits(1920, 1080, 60.6));  // Rounds to 61.
+static_assert(!fits(2560, 1080, 60.6));  // Rounds to 61.
+static_assert(!fits(2560, 1080, 120));
+static_assert(!fits(2880, 1080, 30));  // Wider than ultrawide.
 static_assert(!fits(2560, 1440, 30));
 static_assert(!fits(3840, 2160, 24));
 

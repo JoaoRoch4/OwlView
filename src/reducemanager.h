@@ -26,8 +26,9 @@
 #include "statefile.h"
 
 // The drawer's Conversions tab (the user's request, 2026-10-18): videos the
-// phone's hardware decoder can't take (past 1920 × 1088, or past 1080p60:
-// FFmpeg then decodes them on the CPU, and they stutter) turned into a
+// phone can't play smoothly (vreduce::fits: past 2560 × 1088, or past
+// 2560x1080 at 60 fps; until 2026-11-16 past 1920 × 1088 or 1080p60) turned
+// into a
 // 1080p H.264 MP4 of up to 60 fps, by VideoReducer's engine (src/reduce/,
 // Android only) with the phone's hardware encoder. Asked for when such a
 // video opens (PlayerSession::heavyVideoOpened) or from the item menu. Where
