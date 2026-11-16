@@ -3,6 +3,8 @@
 #include "uiharness.h"
 
 #include <QDebug>
+#include <QDir>
+#include <QImage>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QTest>
@@ -71,9 +73,31 @@ QPoint UiHarness::centerOf(QQuickItem* item) const {
       .toPoint();
 }
 
+void UiHarness::shot(const QString& what) {
+  const QString folder = qEnvironmentVariable("UI_SHOTS");
+  if (folder.isEmpty()) return;
+  QDir().mkpath(folder);
+  const QString name =
+      QStringLiteral("%1/%2-%3-%4.png")
+          .arg(folder, QString::fromLatin1(QTest::currentTestFunction()))
+          .arg(++shots_, 2, 10, QLatin1Char('0'))
+          .arg(what);
+  if (!view_.grabWindow().save(name)) {
+    qWarning().noquote() << "UiHarness: can't save" << name;
+  }
+}
+
+void UiHarness::touched(const QString& what) {
+  // Only to watch a run: the tests wait for their results with QTRY_*.
+  const int pause = qEnvironmentVariableIntValue("UI_STEP_MS");
+  if (pause > 0) QTest::qWait(pause);
+  shot(what);
+}
+
 void UiHarness::tap(QQuickItem* item) {
   QVERIFY2(item, "UiHarness::tap: no item");
   QTest::mouseClick(&view_, Qt::LeftButton, {}, centerOf(item));
+  touched(QStringLiteral("tap-") + item->objectName());
 }
 
 void UiHarness::hold(QQuickItem* item) {
@@ -83,6 +107,7 @@ void UiHarness::hold(QQuickItem* item) {
   // The hold itself, not a wait for its result.
   QTest::qWait(900);
   QTest::mouseRelease(&view_, Qt::LeftButton, {}, at);
+  touched(QStringLiteral("hold-") + item->objectName());
 }
 
 void UiHarness::drag(QQuickItem* item, QPointF by, int steps) {
@@ -95,6 +120,7 @@ void UiHarness::drag(QQuickItem* item, QPointF by, int steps) {
   }
   QTest::mouseRelease(&view_, Qt::LeftButton, {},
                       (QPointF(from) + by).toPoint(), 16);
+  touched(QStringLiteral("drag-") + item->objectName());
 }
 
 void UiHarness::type(const QString& text) {

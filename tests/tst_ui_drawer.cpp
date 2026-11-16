@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QDir>
+#include <QPointF>
+#include <QQuickItem>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTest>
+#include <QUrl>
+#include <QVariant>
+
+#include "fileactions_stub.h"
+#include "medialist.h"
+#include "medialists.h"
+#include "onlinelist.h"
+#include "playlistlibrary.h"
+#include "playlistmodel.h"
+#include "scenepreview_stub.h"
+#include "uiharness.h"
+
+namespace {
+
+QUrl file(const char* name) {
+  return QUrl::fromLocalFile(QStringLiteral("/m/") + QLatin1String(name));
+}
+
+QUrl link() { return QUrl(QStringLiteral("https://x.test/v")); }
+
+QVariant listValue(MediaList* list) { return QVariant::fromValue(list); }
+
+// The drawer (PlaylistInfo.qml) as Main.qml makes it, over real lists: a
+// library of two playlists (the first holds a.mp4 and b.mp4), a history that
+// played a.mp4 and then a link (the link newest, so first), and the online
+// list with that link. The history on show.
+struct Scene {
+  PlaylistLibrary library;
+  MediaLists lists;
+  FileActions actions;
+  ScenePreview preview;
+  UiHarness ui;  // After the C++ objects: its items go first.
+  QQuickItem* drawer = nullptr;
+
+  // view: TileLayout's mode for the drawer (0 Masonry, 3 List).
+  bool open(int view = 0) {
+    QSettings().setValue(QStringLiteral("views/playlist"), view);
+    library.at(0)->append({file("a.mp4"), file("b.mp4")});
+    library.create();
+    lists.classBegin();
+    lists.setLibrary(&library);
+    lists.componentComplete();
+    lists.record(file("a.mp4"), {});
+    lists.record(link(), QStringLiteral("rule34 7"));
+    lists.showTab(QStringLiteral("history"));
+    drawer =
+        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistInfo"),
+                {{QStringLiteral("list"), listValue(lists.shownList())},
+                 {QStringLiteral("lists"), QVariant::fromValue(&lists)},
+                 {QStringLiteral("preview"), QVariant::fromValue(&preview)},
+                 {QStringLiteral("fileActions"), QVariant::fromValue(&actions)},
+                 {QStringLiteral("markLinks"), true},
+                 {QStringLiteral("open"), true}});
+    if (!drawer) return false;
+    // Main.qml's bindings: the list on show, and its links marked in the
+    // history.
+    QObject::connect(&lists, &MediaLists::shownChanged, drawer, [this] {
+      drawer->setProperty("list", listValue(lists.shownList()));
+      drawer->setProperty("markLinks",
+                          lists.shownTab() == QLatin1String("history"));
+    });
+    return true;
+  }
+
+  QQuickItem* tile(int row) const {
+    return ui.find(QStringLiteral("tile") + QString::number(row));
+  }
+
+  QQuickItem* in(int row, const char* name) const {
+    QQuickItem* found = tile(row);
+    return found ? UiHarness::inside(found, QLatin1String(name)) : nullptr;
+  }
+};
+
+}  // namespace
+
+// The playlist drawer as the finger uses it (the user's rule of 2026-11-15:
+// every addition tested through the screen too), over the history, the
+// online list and a playlist.
+class TestUiDrawer : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  // Every test starts with no saved state, the views and tabs included.
+  void init() {
+    QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
+        .removeRecursively();
+    QDir().mkpath(
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    QSettings().clear();
+  }
+
+  // The tabs start with the history and the online list; a tap shows one.
+  void historyAndOnlineComeFirst() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("tab1")));
+    QCOMPARE(scene.ui.find(QStringLiteral("tab0"))->property("label"),
+             QVariant(QStringLiteral("🕘 History")));
+    QCOMPARE(scene.ui.find(QStringLiteral("tab1"))->property("label"),
+             QVariant(QStringLiteral("🌐 Online")));
+    scene.ui.tap(scene.ui.find(QStringLiteral("tab1")));
+    QTRY_COMPARE(scene.lists.shownTab(), QStringLiteral("online"));
+    QTRY_COMPARE(scene.drawer->property("list").value<MediaList*>(),
+                 static_cast<MediaList*>(scene.lists.online()));
+  }
+
+  // In the history a link wears 🌐, a file doesn't, and each entry offers +
+  // (to a playlist) instead of ✕.
+  void historyMarksLinksAndOffersPlus() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.in(1, "onlineBadge"));
+    scene.ui.shot(QStringLiteral("history"));
+    QVERIFY(scene.in(0, "onlineBadge")->isVisible());   // The link, newest.
+    QVERIFY(!scene.in(1, "onlineBadge")->isVisible());  // The file.
+    QCOMPARE(scene.in(0, "tileAction")->property("text"),
+             QVariant(QStringLiteral("+")));
+    QCOMPARE(scene.in(1, "tileAction")->property("text"),
+             QVariant(QStringLiteral("+")));
+  }
+
+  // The header offers what the list allows: the history clears, the online
+  // list doesn't, a playlist sorts and adds too.
+  void headerFollowsTheList() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("headerBin")));
+    QVERIFY(!scene.ui.find(QStringLiteral("headerSort"))->isVisible());
+    QVERIFY(scene.ui.find(QStringLiteral("headerBin"))->isVisible());
+    QVERIFY(!scene.ui.find(QStringLiteral("headerAdd"))->isVisible());
+    scene.lists.showTab(QStringLiteral("online"));
+    QTRY_VERIFY(!scene.ui.find(QStringLiteral("headerBin"))->isVisible());
+    scene.ui.shot(QStringLiteral("online"));
+    scene.lists.showTab(QStringLiteral("0"));
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("headerSort"))->isVisible());
+    QVERIFY(scene.ui.find(QStringLiteral("headerAdd"))->isVisible());
+    QVERIFY(scene.ui.find(QStringLiteral("headerBin"))->isVisible());
+    scene.ui.shot(QStringLiteral("playlist"));
+  }
+
+  // A tap on an entry passes its row on (Main.qml plays from the list).
+  void tappingAnEntryPassesItsRow() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.tile(1));
+    QSignalSpy tapped(scene.drawer, SIGNAL(itemTapped(int)));
+    scene.ui.tap(scene.tile(1));
+    QTRY_COMPARE(tapped.count(), 1);
+    QCOMPARE(tapped.at(0).at(0).toInt(), 1);
+  }
+
+  // The + of a history entry asks to add that entry to a playlist.
+  void plusAsksToAddTheEntry() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.in(1, "tileAction"));
+    QSignalSpy asked(scene.drawer, SIGNAL(addToPlaylistTapped(QUrl)));
+    scene.ui.tap(scene.in(1, "tileAction"));
+    QTRY_COMPARE(asked.count(), 1);
+    QCOMPARE(asked.at(0).at(0).toUrl(), file("a.mp4"));
+  }
+
+  // A playlist's entry closes with ✕, and leaves the playlist.
+  void crossRemovesFromAPlaylist() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.lists.showTab(QStringLiteral("0"));
+    QTRY_COMPARE(scene.in(0, "tileAction")
+                     ? scene.in(0, "tileAction")->property("text")
+                     : QVariant(),
+                 QVariant(QStringLiteral("✕")));
+    scene.ui.tap(scene.in(0, "tileAction"));
+    QTRY_COMPARE(scene.library.at(0)->count(), 1);
+    QCOMPARE(scene.library.at(0)->source(0), file("b.mp4"));
+  }
+
+  // What plays is marked where it is in the list on show: in the history by
+  // its source (it plays from a copy of the list).
+  void theEntryPlayingIsMarked() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.tile(1));
+    scene.drawer->setProperty("currentSource", file("a.mp4"));
+    QTRY_VERIFY(scene.tile(1)->property("current").toBool());
+    QVERIFY(!scene.tile(0)->property("current").toBool());
+    scene.ui.shot(QStringLiteral("current"));
+  }
+
+  // In List, a playlist's entry is dragged by its ≡ two places down.
+  void draggingAnEntryMovesIt() {
+    Scene scene;
+    QVERIFY(scene.open(3));  // List.
+    scene.library.at(0)->append({file("c.mp4")});
+    scene.lists.showTab(QStringLiteral("0"));
+    QTRY_VERIFY(scene.in(2, "lineHandle"));
+    QQuickItem* handle = scene.in(0, "lineHandle");
+    QVERIFY(handle->isVisible());
+    const qreal step = scene.tile(1)->mapToScene(QPointF()).y() -
+                       scene.tile(0)->mapToScene(QPointF()).y();
+    QVERIFY(step > 0);
+    // Past the drag threshold, which the handle's translation leaves out.
+    scene.ui.drag(handle, QPointF(0, (2 * step) + 12));
+    QTRY_COMPARE(scene.library.at(0)->source(2), file("a.mp4"));
+    QCOMPARE(scene.library.at(0)->source(0), file("b.mp4"));
+  }
+};
+
+QTEST_MAIN(TestUiDrawer)
+#include "tst_ui_drawer.moc"

@@ -15,6 +15,10 @@
 // for the tests with the same URIs), touched with QTest's mouse and keys at
 // the items' places in the scene, as the user's finger would. Offscreen
 // (QT_QPA_PLATFORM=offscreen), the phone's size in dp.
+// To watch a run (the user's request of 2026-11-16), on an X server
+// (QT_QPA_PLATFORM=xcb: a private Xvfb, or Termux:X11): UI_STEP_MS=<ms>
+// pauses after each touch, and UI_SHOTS=<folder> saves the window after
+// each one, as <test>-<n>-<touch>.png.
 class UiHarness {
  public:
   explicit UiHarness(QSize window = QSize(360, 802));
@@ -42,13 +46,19 @@ class UiHarness {
   void drag(QQuickItem* item, QPointF by, int steps = 12);
   // Keys typed into the item with the focus.
   void type(const QString& text);
+  // The window as it is now, into UI_SHOTS (when set) as
+  // <test>-<n>-<what>.png.
+  void shot(const QString& what);
 
   QQuickView& view() { return view_; }
 
  private:
   QPoint centerOf(QQuickItem* item) const;
+  // After a touch: UI_STEP_MS's pause, then a shot.
+  void touched(const QString& what);
 
   QQuickView view_;
+  int shots_ = 0;
 };
 
 #endif  // UIHARNESS_H

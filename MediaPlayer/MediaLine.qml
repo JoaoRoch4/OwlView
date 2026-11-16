@@ -72,6 +72,7 @@ Item {
         Label {
             id: handleLabel
 
+            objectName: "lineHandle"
             visible: root.handle
             enabled: root.handleEnabled
             opacity: enabled ? 1 : 0.3

@@ -160,9 +160,20 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp
         ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
         ${APP_SRC}/enumor.h
+        # The drawer's (tst_ui_drawer): the light ones as they are, stubs
+        # where Android or the hardware would come in.
+        ${APP_SRC}/haptics.h ${APP_SRC}/haptics.cpp
+        ${APP_SRC}/keyboard.h ${APP_SRC}/keyboard.cpp
+        ${APP_SRC}/clipboard.h ${APP_SRC}/clipboard.cpp
+        ${APP_SRC}/inforows.h
+        ${APP_SRC}/memorycare.h ${APP_SRC}/memorycare.cpp
+        stubs/fileactions_stub.h stubs/fileactions_stub.cpp
+        stubs/scenepreview_stub.h
+        stubs/playersession_stub.h
     DEPENDENCIES QtQuick
 )
-target_include_directories(AppTypes PUBLIC ${APP_SRC})
+target_include_directories(AppTypes PUBLIC ${APP_SRC}
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
 target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick reflectcpp::reflectcpp)
 
@@ -182,3 +193,4 @@ function(add_ui_test name)
 endfunction()
 
 add_ui_test(playlisttabs)
+add_ui_test(drawer)
