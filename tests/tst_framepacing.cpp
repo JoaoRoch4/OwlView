@@ -41,6 +41,17 @@ class TestFramePacing : public QObject {
     QCOMPARE(framepacing::refreshRateFor(25, kNinety), 0.0);
   }
 
+  // The Info card's: refreshes per frame, when whole.
+  void refreshesPerFrame() {
+    QCOMPARE(framepacing::refreshesPerFrame(90, 30), 3);
+    QCOMPARE(framepacing::refreshesPerFrame(90, 29.97), 3);
+    QCOMPARE(framepacing::refreshesPerFrame(60, 60), 1);
+    QCOMPARE(framepacing::refreshesPerFrame(90, 24), 0);
+    QCOMPARE(framepacing::refreshesPerFrame(90, 120), 0);
+    QCOMPARE(framepacing::refreshesPerFrame(0, 30), 0);
+    QCOMPARE(framepacing::refreshesPerFrame(90, 0), 0);
+  }
+
   // No real rate (unknown, a broken file's timebase) or no modes known.
   void nothingToMatch() {
     QCOMPARE(framepacing::refreshRateFor(0, kNinety), 0.0);

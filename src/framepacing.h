@@ -17,6 +17,11 @@ namespace framepacing {
 // One refresh of a screen at refresh_hz, in ns; 60 Hz's when unknown.
 qint64 frameBudgetNs(double refresh_hz);
 
+// How many refreshes of a screen at refresh_hz each frame of a video at fps
+// shows for, when that is a whole number (3 for 30 fps at 90 Hz); 0 when it
+// isn't, or either rate isn't a real one (the Info card).
+int refreshesPerFrame(double refresh_hz, double fps);
+
 // The highest of rates (the display's modes) that is a whole multiple of
 // fps, so every frame of the video shows for the same number of refreshes;
 // 0 (no preference) when none is, without modes, or without a real rate

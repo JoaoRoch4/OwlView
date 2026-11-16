@@ -7,6 +7,7 @@
 #include <QMediaFormat>
 #include <QMediaMetaData>
 #include <QSGRendererInterface>
+#include <QScreen>
 #include <QSize>
 #include <QUrl>
 #include <QVideoFrame>
@@ -15,6 +16,7 @@
 #include <utility>
 
 #include "filebrowser.h"
+#include "framepacing.h"
 #include "imageinfo.h"
 #include "mediaentry.h"
 #include "timetext.h"
@@ -179,6 +181,7 @@ void MediaInfo::setImageAnimated(bool animated) {
 
 void MediaInfo::refresh() {
   QList<InfoSection> sections;
+  double video_fps = 0;  // For the screen's row (Rendering).
   if (!image_.isEmpty()) {
     // A picture: the player is empty meanwhile (PlayerSession::showImage).
     sections =
@@ -244,6 +247,7 @@ void MediaInfo::refresh() {
         video.append(row(tr("Rotation"), QStringLiteral("%1°").arg(rotation)));
       }
       const qreal fps = meta.value(QMediaMetaData::VideoFrameRate).toReal();
+      video_fps = fps;
       if (fps > 0) {
         video.append(row(tr("Frame rate"),
                          QStringLiteral("%1 fps").arg(fps, 0, 'g', 4)));
@@ -297,6 +301,17 @@ void MediaInfo::refresh() {
     if (const QSGRendererInterface* renderer = window_->rendererInterface()) {
       rendering.append(
           row(tr("Graphics API"), graphicsApiName(renderer->graphicsApi())));
+    }
+    // The screen's rate now (ScreenRate picks it while a video plays alone),
+    // and how many refreshes each of the video's frames shows for.
+    if (const QScreen* screen = window_->screen()) {
+      const double hz = screen->refreshRate();
+      const int per_frame = framepacing::refreshesPerFrame(hz, video_fps);
+      rendering.append(row(tr("Screen"),
+                           per_frame > 0 ? tr("%1 Hz, %n refresh(es) per frame",
+                                              nullptr, per_frame)
+                                               .arg(hz, 0, 'g', 4)
+                                         : tr("%1 Hz").arg(hz, 0, 'g', 4)));
     }
     if (!rendering.isEmpty()) {
       sections.append(section(tr("Rendering"), rendering));
