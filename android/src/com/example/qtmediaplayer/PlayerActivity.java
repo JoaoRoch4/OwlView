@@ -56,7 +56,7 @@ public class PlayerActivity extends QtActivity {
             if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
                 final String mode = viewMode(intent);
                 if (mode.isEmpty()) {
-                    opened(intent.getData().toString());
+                    opened(intent.getData().toString(), titleOf(intent));
                 } else {
                     fetch(intent.getData().toString(), mode.equals("reduce"));
                 }
@@ -74,6 +74,13 @@ public class PlayerActivity extends QtActivity {
     public static String sharedText(Intent intent) {
         final CharSequence text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT);
         return text == null ? null : text.toString();
+    }
+
+    // The title an ACTION_VIEW came with (Intent.EXTRA_TITLE: the Image Board
+    // Helper sends "rule34 <post>"), or "" without one.
+    public static String titleOf(Intent intent) {
+        final String title = intent.getStringExtra(Intent.EXTRA_TITLE);
+        return title == null ? "" : title;
     }
 
     // An ACTION_VIEW's EXTRA_MODE when it asks for a download ("download" or
@@ -99,7 +106,7 @@ public class PlayerActivity extends QtActivity {
     }
 
     // Registered by OpenWith (src/openwith.cpp).
-    private static native void opened(String uri);
+    private static native void opened(String uri, String title);
     private static native void shared(String text, boolean download);
     private static native void fetch(String link, boolean reduce);
 }
