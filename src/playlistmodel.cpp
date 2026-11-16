@@ -109,16 +109,25 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const {
       return entry.ext;
     case kKindRole:
       return static_cast<int>(itemKindOf(entry.kind));
+    case kIsLinkRole:
+      return media::isLink(entry.source);
     default:
       return {};
   }
 }
 
-// Stubs until the test has failed.
-bool PlaylistModel::reorderable() const { return false; }
-bool PlaylistModel::clearable() const { return false; }
-bool PlaylistModel::addable() const { return false; }
-QList<QUrl> PlaylistModel::sources() const { return {}; }
+bool PlaylistModel::reorderable() const { return true; }
+
+bool PlaylistModel::clearable() const { return true; }
+
+bool PlaylistModel::addable() const { return true; }
+
+QList<QUrl> PlaylistModel::sources() const {
+  QList<QUrl> sources;
+  sources.reserve(entries_.size());
+  for (const Entry& entry : entries_) sources.append(entry.source);
+  return sources;
+}
 
 void PlaylistModel::setCurrentIndex(int index) {
   if (index < -1 || index >= count() || index == current_) return;

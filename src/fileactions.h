@@ -15,6 +15,7 @@
 
 #include "downloadmanager.h"
 #include "inforows.h"
+#include "medialist.h"
 #include "playersession.h"
 
 // An entry of the item menu, as QML reads it (fileAction): key names what
@@ -83,12 +84,11 @@ class FileActions : public QObject {
   // What was copied or cut, into folder (a name taken gets " (2)").
   Q_INVOKABLE void paste(const QUrl& folder);
 
-  // The menu for url, in order. playlist_row is the entry's row in playlist
-  // (the drawer's, the one on show), or -1 for the file browser; no playlist
-  // means the one that plays (the paused video's menu).
-  Q_INVOKABLE QList<FileAction> actionsFor(
-      const QUrl& url, int playlist_row = -1,
-      PlaylistModel* playlist = nullptr) const;
+  // The menu for url, in order. list_row is the entry's row in list (the
+  // drawer's, the one on show), or -1 for the file browser; no list means
+  // the one that plays (the paused video's menu).
+  Q_INVOKABLE QList<FileAction> actionsFor(const QUrl& url, int list_row = -1,
+                                           MediaList* list = nullptr) const;
   // What info shows, worded, read off the GUI thread (a folder's items
   // counted over FUSE, the file's type): infoReady() brings it.
   Q_INVOKABLE void requestInfo(const QUrl& url);
@@ -101,9 +101,9 @@ class FileActions : public QObject {
 
   // Does an action of actionsFor(); name is rename's new name. Failures go
   // to failed().
-  Q_INVOKABLE void run(const QString& key, const QUrl& url,
-                       int playlist_row = -1, const QString& name = QString(),
-                       PlaylistModel* playlist = nullptr);
+  Q_INVOKABLE void run(const QString& key, const QUrl& url, int list_row = -1,
+                       const QString& name = QString(),
+                       MediaList* list = nullptr);
 
  signals:
   void sessionChanged();
@@ -124,10 +124,10 @@ class FileActions : public QObject {
 
  private:
   void pasteAcross(const QList<QUrl>& sources, const QUrl& folder);
-  void playlistAction(const QString& key, const QUrl& url, int row,
-                      PlaylistModel* playlist);
-  // playlist, or the one that plays.
-  PlaylistModel* playlistOr(PlaylistModel* playlist) const;
+  void listAction(const QString& key, const QUrl& url, int row,
+                  MediaList* list);
+  // list, or the one that plays.
+  MediaList* listOr(MediaList* list) const;
   void rename(const QUrl& url, const QString& name);
   void trash(const QUrl& url);
   void deleteForGood(const QUrl& url);

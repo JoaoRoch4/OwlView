@@ -339,11 +339,11 @@ SlidingPanel {
                 id: layout
 
                 // The entries that match the search (C++), each with its place
-                // in the playlist (playlistRow), which is what the taps pass on.
+                // in the playlist (listRow), which is what the taps pass on.
                 model: PlaylistSearch {
                     id: search
 
-                    playlist: root.playlist
+                    list: root.playlist
                     text: searchField.text
                 }
                 // Nothing laid out while the drawer is closed.
@@ -362,7 +362,7 @@ SlidingPanel {
                 required property int tileWidth
                 required property int tileHeight
                 required property bool showDuration
-                required property int playlistRow
+                required property int listRow
                 required property url source
                 required property string name
                 required property int kind
@@ -384,11 +384,11 @@ SlidingPanel {
                 durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                 roomForDuration: showDuration
                 label: name
-                current: root.playingHere && root.playlist.currentIndex === playlistRow
+                current: root.playingHere && root.playlist.currentIndex === listRow
                 actionText: "✕"
-                onTapped: root.itemTapped(tile.playlistRow)
-                onActionClicked: root.playlist.remove(tile.playlistRow)
-                onHeld: (x, y) => itemActions.openFor(tile.source, tile.name, tile.playlistRow,
+                onTapped: root.itemTapped(tile.listRow)
+                onActionClicked: root.playlist.remove(tile.listRow)
+                onHeld: (x, y) => itemActions.openFor(tile.source, tile.name, tile.listRow,
                                                       tile, x, y)
             }
 
@@ -397,7 +397,7 @@ SlidingPanel {
 
                 required property int tileWidth
                 required property int sourceRow
-                required property int playlistRow
+                required property int listRow
                 required property url source
                 required property string name
                 required property int kind
@@ -414,7 +414,7 @@ SlidingPanel {
                 fileType: ext
                 durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                 label: name
-                current: root.playingHere && root.playlist.currentIndex === playlistRow
+                current: root.playingHere && root.playlist.currentIndex === listRow
                 actionText: "✕"
                 // Not while searching: the entries between are hidden.
                 handle: true
@@ -423,12 +423,12 @@ SlidingPanel {
                 onDropped: distance => {
                     const steps = Math.round(distance / (line.height + list.spacing))
                     const to = Math.max(0, Math.min(root.playlist.count - 1,
-                                                    line.playlistRow + steps))
-                    root.playlist.move(line.playlistRow, to)
+                                                    line.listRow + steps))
+                    root.playlist.move(line.listRow, to)
                 }
-                onTapped: root.itemTapped(line.playlistRow)
-                onActionClicked: root.playlist.remove(line.playlistRow)
-                onHeld: (x, y) => itemActions.openFor(line.source, line.name, line.playlistRow,
+                onTapped: root.itemTapped(line.listRow)
+                onActionClicked: root.playlist.remove(line.listRow)
+                onHeld: (x, y) => itemActions.openFor(line.source, line.name, line.listRow,
                                                       line, x, y)
             }
 

@@ -5,7 +5,12 @@
 PlaylistSearch::PlaylistSearch(QObject* parent)
     : QSortFilterProxyModel(parent) {}
 
-void PlaylistSearch::setList(MediaList* /*list*/) {}  // Stub until red.
+void PlaylistSearch::setList(MediaList* list) {
+  if (list == list_) return;
+  list_ = list;
+  setSourceModel(list);
+  emit listChanged();
+}
 
 void PlaylistSearch::setText(const QString& text) {
   const QString trimmed = text.trimmed();
@@ -23,7 +28,7 @@ QVariant PlaylistSearch::data(const QModelIndex& index, int role) const {
 
 QHash<int, QByteArray> PlaylistSearch::roleNames() const {
   QHash<int, QByteArray> names = QSortFilterProxyModel::roleNames();
-  names.insert(kListRowRole, "playlistRow");  // Stub until red.
+  names.insert(kListRowRole, "listRow");
   return names;
 }
 

@@ -28,7 +28,7 @@ Item {
     property int playlistRow: -1
     // The playlist playlistRow is in (the drawer's); null for the one that
     // plays (the paused video's menu).
-    property PlaylistModel playlist: null
+    property MediaList playlist: null
     property list<fileAction> actions
     // The menu or one of its dialogs is up (the player's controls stay).
     readonly property bool busy: menu.opened || confirm.opened || rename.opened || info.opened

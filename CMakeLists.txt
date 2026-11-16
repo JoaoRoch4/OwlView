@@ -82,6 +82,8 @@ qt_add_executable(MediaPlayerApp
     src/foldermedia.cpp
     src/mediaentry.h
     src/mediaentry.cpp
+    src/medialist.h
+    src/medialist.cpp
     src/mediainfo.h
     src/mediainfo.cpp
     src/mediakind.h
@@ -96,6 +98,8 @@ qt_add_executable(MediaPlayerApp
     src/playersession.cpp
     src/playlistmodel.h
     src/playlistmodel.cpp
+    src/playqueue.h
+    src/playqueue.cpp
     src/playlistdata.h
     src/playlistlibrary.h
     src/playlistlibrary.cpp
