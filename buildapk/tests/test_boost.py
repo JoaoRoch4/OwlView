@@ -18,8 +18,9 @@ from buildapk.cli import make_parser
 
 
 class FakePhone:
-    """The shell of a phone with Firefox, Chrome and a game running, Firefox
-    the default browser; it keeps every command it was given."""
+    """The shell of a phone with Firefox, Chrome, YouTube, YouTube Music and
+    a game running, Firefox the default browser; it keeps every command it
+    was given."""
 
     BROWSERS = ("org.mozilla.firefox", "com.android.chrome")
 
@@ -32,6 +33,8 @@ class FakePhone:
             return "package:org.mozilla.firefox\npackage:com.game\n"
         if command.startswith("ps -A"):
             return ("NAME\norg.mozilla.firefox\ncom.android.chrome\n"
+                    "com.google.android.youtube\n"
+                    "com.google.android.apps.youtube.music\n"
                     "com.game\ncom.termux\n")
         if command.startswith("for p in"):  # Boost.browsers
             asked = command.split("for p in ", 1)[1].split(";", 1)[0].split()
@@ -86,10 +89,12 @@ class BoostTest(unittest.TestCase):
                 os.chdir(cwd)
         return suspended
 
-    def test_browsers_on_leaves_the_browsers_running(self) -> None:
+    def test_browsers_on_leaves_the_browsers_and_youtube_running(self) -> None:
         self.assertEqual(self.boosted(browsers_on=False),
                          {"com.android.chrome", "com.game",
-                          "org.mozilla.firefox"})
+                          "org.mozilla.firefox", "com.google.android.youtube",
+                          "com.google.android.apps.youtube.music"})
+        # The user's request of 2026-11-16: YouTube and YouTube Music too.
         self.assertEqual(self.boosted(browsers_on=True), {"com.game"})
 
 

@@ -23,7 +23,8 @@ examples:
                                     with debug info (RelWithDebInfo,
                                     build-relwithdebinfo/)
   ./buildApk.py -bxl                -x, no boost (-b), then follow the log (-l)
-  ./buildApk.py -xw                 -x, the browsers left running (-w)
+  ./buildApk.py -xw                 -x, the browsers and YouTube left running
+                                    (-w)
   ./buildApk.py -xv                 -x with Gradle at info and the Maven tree
   ./buildApk.py -xn                 build and sign only, no install
   ./buildApk.py -xj2                two jobs at once, compile and checks
@@ -97,9 +98,9 @@ install, open
          help="don't freeze the other apps or switch the phone to high "
          "performance while building")
     flag("-w", "--browsers-on", action="store_true",
-         help="leave the browsers running while building (Firefox, Chrome, "
-         "whatever opens any web link): the boost freezes the other apps "
-         "only")
+         help="leave the browsers (Firefox, Chrome, whatever opens any web "
+         "link), YouTube and YouTube Music running while building: the "
+         "boost freezes the other apps only")
     flag("-u", "--unfreeze", action="store_true",
          help="only undo a boost a dead run left behind")
     flag("-f", "--force", action="store_true",

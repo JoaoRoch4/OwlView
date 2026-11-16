@@ -52,6 +52,14 @@ ALWAYS_FREEZE = (
 )
 
 
+# Kept running with --browsers-on besides the browsers (the user's request of
+# 2026-11-16): YouTube and YouTube Music, which the user watches and
+# listens to while building.
+BROWSERS_ON_ALSO = (
+    "com.google.android.youtube", "com.google.android.apps.youtube.music",
+)
+
+
 # A web link no app claims for itself: only a browser opens it.
 ANY_SITE = "https://example.com"
 
@@ -72,7 +80,8 @@ class Boost:
     the little ones at 1612 of 2016, whatever the power mode; doing less
     work (precompiled headers, QML as bytecode, ccache) is what helps
     there. With browsers_on (--browsers-on, the user's request of
-    2026-11-15) the browsers stay out of it, running."""
+    2026-11-15) the browsers stay out of it, running, and YouTube and
+    YouTube Music too (2026-11-16)."""
 
     def __init__(self, enabled: bool, browsers_on: bool = False) -> None:
         self.enabled = enabled
@@ -190,7 +199,8 @@ class Boost:
             kept = self.kept_packages(shell)
             frozen = self.to_freeze(running, third_party, kept)
             if self.browsers_on:
-                browsers = self.browsers(shell, frozen)
+                browsers = (self.browsers(shell, frozen) |
+                            set(BROWSERS_ON_ALSO))
                 kept |= browsers
                 frozen = [package for package in frozen
                           if package not in browsers]
