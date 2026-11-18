@@ -110,8 +110,7 @@ TEST_CASE("the preset the options name") {
     return target_for(options, on_pc);
   };
   // build-standard/, not build/: ./build is this program's launcher.
-  CHECK(target({}) ==
-        Target{"android", "build-standard", "C++, QML, Gradle"});
+  CHECK(target({}) == Target{"android", "build-standard", "C++, QML, Gradle"});
   CHECK(target({"-x"}).preset == "android-max");
   CHECK(target({"-x"}).build_dir == "build-max");
   CHECK(target({"-t"}).preset == "termux");
@@ -165,6 +164,13 @@ TEST_CASE("the composed arguments give the same options back") {
 
   options = parsed({"--native-rerun", "--run-log", "x.log", "-t"});
   CHECK(compose_args(options) == std::vector<std::string>{"termux"});
+
+  // For ./buildApk.py, which takes no words: the same, with the dashes.
+  options = parsed({"max", "jobs", "2", "only", "-x"});
+  args = compose_args(options, Spelling::kDashes);
+  CHECK(args == std::vector<std::string>{"--max-optimization", "--jobs", "2",
+                                         "--only=-x"});
+  CHECK(parsed(args) == options);
 }
 
 TEST_CASE("what isn't ported yet is named, never ignored") {

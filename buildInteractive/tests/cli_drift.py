@@ -8,10 +8,15 @@ an option added to (or changed in) cli.py fails here until the table has it.
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 
-from buildapk.cli import make_parser
+# The app's root (ctest's working dir), where buildapk/ is: Python puts the
+# script's own folder on the path, not the current one.
+sys.path.insert(0, os.getcwd())
+
+from buildapk.cli import make_parser  # noqa: E402
 
 
 def from_python() -> list[tuple[str, str, str, int, str, int]]:

@@ -76,10 +76,15 @@ class Options {
 std::expected<Options, std::string> parse_args(
     std::span<const std::string> args);
 
-// The arguments that give these options back, as words in the table's
-// order: each flag's name, each value option's name and value (a pair per
-// value); the hidden ones left out.
-std::vector<std::string> compose_args(const Options& options);
+// How compose_args() writes an option: as a word (this program's, "max"),
+// or with its dashes ("--max-optimization"), which ./buildApk.py takes too.
+enum class Spelling { kWords, kDashes };
+
+// The arguments that give these options back, in the table's order: each
+// flag's name, each value option's name and value (a pair per value); the
+// hidden ones left out.
+std::vector<std::string> compose_args(const Options& options,
+                                      Spelling spelling = Spelling::kWords);
 
 // cli.py's CommandLine.check(): the first rule the options break, in its
 // words; nullopt when they go together. Like it, --preview turns --termux on.
