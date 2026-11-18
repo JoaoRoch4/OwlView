@@ -104,12 +104,41 @@ class TestThumbQueue : public QObject {
     QCOMPARE(queue.size(), 1);  // Nothing to make for b or c yet.
     queue.add(QStringLiteral("b"));
     queue.add(QStringLiteral("c"));
-    // Behind any raised already, as if raised when they came.
-    QCOMPARE(drain(queue), QStringList({"b", "c", "a"}));
+    // In the order they were raised, not the order their requests came.
+    QCOMPARE(drain(queue), QStringList({"c", "b", "a"}));
     // Used once: a later request for b is an ordinary one.
     queue.add(QStringLiteral("a"));
     queue.add(QStringLiteral("b"));
     QCOMPARE(drain(queue), QStringList({"a", "b"}));
+  }
+
+  // What the phone does (2026-11-18, the thumbnails still bottom up): a
+  // list makes its frames top to bottom, and each raises itself at once,
+  // before QML's reader thread hands the requests over, newest first. The
+  // raises' order wins.
+  void earlyRaisesKeepTheirOrderOverABackwardsBurst() {
+    ThumbQueue queue;
+    for (const char* key : {"a", "b", "c", "d"}) {
+      queue.raise(QString::fromLatin1(key));
+    }
+    for (const char* key : {"e", "d", "c", "b", "a"}) {
+      queue.add(QString::fromLatin1(key));
+    }
+    QCOMPARE(drain(queue), QStringList({"a", "b", "c", "d", "e"}));
+  }
+
+  // Raised early, one of them lowered (it left the screen) before its
+  // request came: the others keep their order.
+  void anEarlyRaiseLoweredLeavesTheOthers() {
+    ThumbQueue queue;
+    for (const char* key : {"a", "b", "c"}) {
+      queue.raise(QString::fromLatin1(key));
+    }
+    queue.lower(QStringLiteral("b"));
+    for (const char* key : {"c", "b", "a"}) {
+      queue.add(QString::fromLatin1(key));
+    }
+    QCOMPARE(drain(queue), QStringList({"a", "c", "b"}));
   }
 
   // A second request for a key keeps its place.

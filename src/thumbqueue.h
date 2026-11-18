@@ -3,6 +3,7 @@
 #ifndef THUMBQUEUE_H
 #define THUMBQUEUE_H
 
+#include <QHash>
 #include <QString>
 #include <algorithm>
 #include <deque>
@@ -24,16 +25,19 @@ class ThumbQueue {
   // Raises whose request hasn't come are kept this many, the newest.
   static constexpr int kMaxEarly = 64;
 
-  // A request for key: behind the others, or behind the raised ones when
-  // its frame was raised before QML's reader thread handed the request
-  // over. One already waiting keeps its place.
+  // A request for key: behind the others, or among the raised ones, in the
+  // order they were raised, when its frame was raised before QML's reader
+  // thread handed the request over. That is the usual case: a list's
+  // frames raise themselves as they are made, top to bottom, and the reader
+  // hands their requests over newest first (2026-11-18, the thumbnails
+  // still made from the bottom up while they took the requests' order).
+  // One already waiting keeps its place.
   void add(const QString& key) {
     if (contains(key)) return;
     if (const auto early = std::ranges::find(early_, key);
         early != early_.end()) {
       early_.erase(early);
-      order_.insert(order_.begin() + raised_, key);
-      ++raised_;
+      insertRaised(key);
       return;
     }
     order_.push_back(key);
@@ -42,22 +46,25 @@ class ThumbQueue {
   // key's frame is on screen with no picture: behind the frames raised
   // before it, ahead of every other. One raised already keeps its place.
   void raise(const QString& key) {
+    if (raised_at_.contains(key)) return;
+    raised_at_.insert(key, ++raises_);
     const auto at = std::ranges::find(order_, key);
     if (at == order_.end()) {
-      if (std::ranges::find(early_, key) != early_.end()) return;
       early_.push_back(key);
-      if (early_.size() > kMaxEarly) early_.pop_front();
+      if (early_.size() > kMaxEarly) {
+        raised_at_.remove(early_.front());
+        early_.pop_front();
+      }
       return;
     }
-    if (at - order_.begin() < raised_) return;
     order_.erase(at);
-    order_.insert(order_.begin() + raised_, key);
-    ++raised_;
+    insertRaised(key);
   }
 
   // key's frame left the screen (into the list's buffer): an ordinary
   // request again, first among them, as it is the closest to the screen.
   void lower(const QString& key) {
+    if (!raised_at_.remove(key)) return;
     std::erase(early_, key);
     const auto at = std::ranges::find(order_, key);
     if (at == order_.end() || at - order_.begin() >= raised_) return;
@@ -70,7 +77,10 @@ class ThumbQueue {
   void remove(const QString& key) {
     const auto at = std::ranges::find(order_, key);
     if (at == order_.end()) return;
-    if (at - order_.begin() < raised_) --raised_;
+    if (at - order_.begin() < raised_) {
+      --raised_;
+      raised_at_.remove(key);
+    }
     order_.erase(at);
   }
 
@@ -79,7 +89,10 @@ class ThumbQueue {
     if (order_.empty()) return {};
     QString key = std::move(order_.front());
     order_.pop_front();
-    if (raised_ > 0) --raised_;
+    if (raised_ > 0) {
+      --raised_;
+      raised_at_.remove(key);
+    }
     return key;
   }
 
@@ -91,9 +104,23 @@ class ThumbQueue {
   qsizetype size() const { return static_cast<qsizetype>(order_.size()); }
 
  private:
+  // Into the raised ones, by when it was raised.
+  void insertRaised(const QString& key) {
+    const quint64 when = raised_at_.value(key);
+    auto at = order_.begin();
+    while (at - order_.begin() < raised_ && raised_at_.value(*at) < when) {
+      ++at;
+    }
+    order_.insert(at, key);
+    ++raised_;
+  }
+
   std::deque<QString> order_;  // The raised ones, then the rest.
   qsizetype raised_ = 0;       // How many of order_'s first are raised.
   std::deque<QString> early_;  // Raised before their request, oldest first.
+  // When each raised key (in order_ or early_) was raised: raises_ then.
+  QHash<QString, quint64> raised_at_;
+  quint64 raises_ = 0;
 };
 
 #endif  // THUMBQUEUE_H
