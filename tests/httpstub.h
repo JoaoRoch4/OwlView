@@ -44,8 +44,13 @@ class HttpStub {
                     .arg(path));
   }
 
+  // Not a default argument: the nested Options, with its member
+  // initializers, isn't complete there yet (GCC refuses it).
+  void serve(const QString& path, const QByteArray& body) {
+    serve(path, body, Options());
+  }
   void serve(const QString& path, const QByteArray& body,
-             const Options& options = {}) {
+             const Options& options) {
     files_.insert(path, {body, options});
   }
 
