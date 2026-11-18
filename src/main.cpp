@@ -66,8 +66,15 @@ int main(int argc, char* argv[]) {
   const QCommandLineOption browse_option(
       "browse",
       QCoreApplication::translate("main", "Open the file browser at start."));
-  parser.addOptions(
-      {rhi_option, sw_decode_option, scratch_option, browse_option});
+  // Read by PlayerActivity (Java), before Qt starts: named here so the parser
+  // takes it.
+  const QCommandLineOption a11y_option(
+      "a11y", QCoreApplication::translate(
+                  "main",
+                  "Keep Qt's accessibility bridge on (Android), for "
+                  "uiautomator."));
+  parser.addOptions({rhi_option, sw_decode_option, scratch_option,
+                     browse_option, a11y_option});
   QStringList arguments = QCoreApplication::arguments();
 #ifdef Q_OS_ANDROID
   const QJniObject intent =
