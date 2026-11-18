@@ -38,8 +38,8 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
     src/main.cpp
-    src/bridgeprotocol.h
-    src/bridgeprotocol.cpp
+    src/bridgeserver.h
+    src/bridgeserver.cpp
     src/downloadmanager.h
     src/downloadmanager.cpp
     src/clipboard.h
@@ -302,6 +302,17 @@ qt_add_qml_module(MediaPlayerApp
 )
 
 qt_add_ios_ffmpeg_libraries(MediaPlayerApp)
+
+# Image Board Helper's server speaks the protocol of src/ts/bridge.mts, which
+# BridgeServer runs in a QJSEngine from :/ts/bridge.mjs: tsc's output,
+# committed, so this build needs no Node (src/ts/package.json makes it; the
+# cloud's Tests checks that it is current). tests/CMakeLists.txt embeds it
+# the same way.
+qt_add_resources(MediaPlayerApp "bridge_protocol"
+    PREFIX "/ts"
+    BASE "src/ts/dist"
+    FILES "src/ts/dist/bridge.mjs"
+)
 
 # TLS is mbedTLS's, built into FFmpeg (https streams) and libcurl (links'
 # thumbnails); yt-dlp's Python brings its own. Nothing here calls Qt's TLS (the

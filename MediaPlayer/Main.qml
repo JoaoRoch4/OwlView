@@ -1137,7 +1137,7 @@ ApplicationWindow {
         downloads: downloadManager
         reducer: reduceManager
         access: appAccess
-        bridge: scriptBridge
+        bridge: scriptBridge.server
     }
 
     // Android's accesses, for the settings panel's Permissions section.

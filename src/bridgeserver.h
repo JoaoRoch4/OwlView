@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef BRIDGESERVER_H
+#define BRIDGESERVER_H
+
+#include <qqmlregistration.h>
+
+#include <QElapsedTimer>
+#include <QJSValue>
+#include <QObject>
+#include <QString>
+#include <QTimer>
+#include <QtGlobal>
+#include <memory>
+
+class QJSEngine;
+class QTcpServer;
+class QTcpSocket;
+
+// What the protocol (src/ts/bridge.mts) asks of the app: src/ts/app.d.ts's
+// BridgeApp, one Q_INVOKABLE each, called from JavaScript on the GUI thread.
+// ScriptBridge's answers from the managers; the tests stand in their own.
+class BridgeApp : public QObject {
+  Q_OBJECT
+
+ public:
+  using QObject::QObject;
+
+  // The app's version name.
+  Q_INVOKABLE virtual QString version() const = 0;
+  // Queues a download of url (an http(s) link, checked), referer and title
+  // empty for none. Its id (> 0, valid while the app runs), or 0 if it
+  // couldn't be queued.
+  Q_INVOKABLE virtual int queueDownload(const QString& url,
+                                        const QString& referer,
+                                        const QString& title, bool reduce) = 0;
+  // A BridgeDownloadState object, made with qjsEngine(this); null for an id
+  // the app doesn't know (or no longer lists).
+  Q_INVOKABLE virtual QJSValue downloadState(int id) const = 0;
+
+  // Not the protocol's. Whether the calls above can be answered at all: the
+  // protocol replies 500 otherwise.
+  virtual bool ready() const { return true; }
+  // The downloads the script asked for that are still under way, for the
+  // notification.
+  virtual int underWay() const { return 0; }
+};
+
+// Image Board Helper's server (the user's userscript, root CLAUDE.md): an
+// HTTP server on 127.0.0.1 only, while the settings switch it on
+// (Preferences::scriptBridge). This is the transport; the protocol is
+// src/ts/bridge.mts, run in a QJSEngine of its own from the resources
+// (:/ts/bridge.mjs, tsc's output). Per connection it hands the bytes over as
+// they come, writes back what the protocol answers and closes; a connection
+// gets a few seconds however far it got. On Android a foreground service
+// (BridgeService.java) with an ongoing notification keeps the app alive in
+// the background, so the port answers while the user is in Firefox; the
+// notification says what the last request did and when.
+class BridgeServer : public QObject {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE("ScriptBridge makes it")
+  // The port answers.
+  Q_PROPERTY(bool listening READ listening NOTIFY stateChanged FINAL)
+  // Why it doesn't while switched on (the port taken, the protocol not
+  // loaded); empty otherwise.
+  Q_PROPERTY(QString error READ error NOTIFY stateChanged FINAL)
+  Q_PROPERTY(int port READ port NOTIFY stateChanged FINAL)
+  // The notification's text: what the last request did, and the downloads
+  // under way.
+  Q_PROPERTY(QString status READ status NOTIFY statusChanged FINAL)
+
+ public:
+  static constexpr quint16 kPort = 8745;
+
+  // app answers the protocol's calls, and outlives this. port 0 takes any
+  // free one (the tests).
+  explicit BridgeServer(BridgeApp* app, QObject* parent = nullptr,
+                        quint16 port = kPort);
+  ~BridgeServer() override;
+  BridgeServer(const BridgeServer&) = delete;
+  BridgeServer& operator=(const BridgeServer&) = delete;
+
+  bool listening() const { return server_ != nullptr; }
+  QString error() const { return error_; }
+  int port() const;
+  QString status() const { return status_; }
+
+ signals:
+  void stateChanged();
+  void statusChanged();
+
+ private:
+  // Listens or stops as the settings say, and starts the service while the
+  // app is on screen; again each time the app comes back to the screen (a
+  // port taken before may be free now).
+  void update();
+  // Loads the protocol the first time; false, with the error set, if it
+  // can't be.
+  bool loadProtocol();
+  void listen();
+  void close();
+  void accept();
+  void serve(QTcpSocket* socket);
+  // The protocol's export name called with args.
+  QJSValue call(const QString& name, const QJSValueList& args) const;
+  // A request answered: the notification follows, at most once a second.
+  void contact(const QString& event);
+  void setStatus(const QString& text);
+  void pushNotification();
+  void updateService();
+  void setError(const QString& error);
+
+  BridgeApp* app_;
+  const quint16 wanted_port_;
+  // Made on the first listen and kept until this goes: the sockets' parsers
+  // are its values. Declared before them, so it goes after them.
+  std::unique_ptr<QJSEngine> engine_;
+  QJSValue protocol_;             // bridge.mjs's exports.
+  QJSValue app_value_;            // app_, as JavaScript sees it.
+  QTcpServer* server_ = nullptr;  // While listening.
+  int connections_ = 0;           // Sockets open.
+  QString error_;
+  QString status_;
+  QString event_;          // The last request's (bridge.mts's BridgeEvent).
+  qint64 contact_ms_ = 0;  // When it came, since the epoch; 0 before any.
+  QTimer notify_timer_;    // The next push, while one is due.
+  QElapsedTimer last_push_;
+  bool service_on_ = false;
+};
+
+#endif  // BRIDGESERVER_H

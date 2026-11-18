@@ -13,7 +13,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Qml Quick Test)
+# Network: Image Board Helper's server (BridgeServer, a QTcpServer).
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Qml Quick Test)
 # The screen tests load the app's QML modules from the resources, at
 # qrc:/qt/qml/<URI> (policy QTP0001), as the app does.
 qt_standard_project_setup(REQUIRES 6.8)
@@ -36,7 +37,7 @@ function(add_qt_test name)
     target_include_directories(tst_${name} PRIVATE ${APP_SRC})
     target_link_libraries(tst_${name} PRIVATE
         app_under_test
-        Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test
+        Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
         reflectcpp::reflectcpp)
     add_test(NAME ${name} COMMAND tst_${name})
     set_tests_properties(${name} PROPERTIES
@@ -92,9 +93,18 @@ add_qt_test(masonrylayout ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(mediakind ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(preferences ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp)
-# Image Board Helper's server: its HTTP and routes, over a fake backend.
+# Image Board Helper's server: the transport with the real protocol
+# (src/ts/dist/bridge.mjs in Qt's V4), over a fake app, through real sockets.
+# The protocol's own cases are src/ts's (npm test).
 add_qt_test(scriptbridge
-    ${APP_SRC}/bridgeprotocol.h ${APP_SRC}/bridgeprotocol.cpp)
+    ${APP_SRC}/bridgeserver.h ${APP_SRC}/bridgeserver.cpp
+    ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+    ${APP_SRC}/notifications.h ${APP_SRC}/notifications.cpp)
+# The protocol at the app's own resource path (the root CMakeLists.txt).
+qt_add_resources(tst_scriptbridge "bridge_protocol"
+    PREFIX "/ts"
+    BASE "${APP_SRC}/ts/dist"
+    FILES "${APP_SRC}/ts/dist/bridge.mjs")
 add_qt_test(foldermedia
     ${APP_SRC}/foldermedia.h ${APP_SRC}/foldermedia.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
@@ -165,7 +175,7 @@ list(REMOVE_DUPLICATES app_under_test_sources)
 add_library(app_under_test STATIC ${app_under_test_sources})
 target_include_directories(app_under_test PUBLIC ${APP_SRC})
 target_link_libraries(app_under_test PUBLIC
-    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick reflectcpp::reflectcpp)
+    Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
@@ -219,12 +229,19 @@ qt_add_qml_module(AppTypes
         stubs/filebrowser_stub.cpp
         stubs/scenepreview_stub.h
         stubs/playersession_stub.h
+        # Image Board Helper's section (tst_ui_scriptbridge): the real server,
+        # with the protocol below.
+        ${APP_SRC}/bridgeserver.h ${APP_SRC}/bridgeserver.cpp
     DEPENDENCIES QtQuick
 )
+qt_add_resources(AppTypes "bridge_protocol"
+    PREFIX "/ts"
+    BASE "${APP_SRC}/ts/dist"
+    FILES "${APP_SRC}/ts/dist/bridge.mjs")
 target_include_directories(AppTypes PUBLIC ${APP_SRC}
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
 target_link_libraries(AppTypes PUBLIC
-    Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick reflectcpp::reflectcpp)
+    Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.
@@ -248,3 +265,4 @@ add_ui_test(playlistsdialog)
 add_ui_test(statusnotice)
 add_ui_test(scenethumbnail)
 add_ui_test(downloads)
+add_ui_test(scriptbridge)

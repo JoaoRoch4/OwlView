@@ -2,17 +2,13 @@
 
 #include "scriptbridge.h"
 
-#include <QByteArray>
 #include <QCoreApplication>
-#include <QGuiApplication>
-#include <QHostAddress>
-#include <QTcpServer>
-#include <QTcpSocket>
-#include <QTimer>
-#include <memory>
-
-#include "notifications.h"
-#include "preferences.h"
+#include <QJSEngine>
+#include <QJSValue>
+#include <QSet>
+#include <QString>
+#include <QUrl>
+#include <optional>
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
@@ -20,103 +16,159 @@
 
 namespace {
 
-// A connection gets this long for its request and the reply, however far it
-// got (Image Board Helper gives up after 1.5 s).
-constexpr int kConnectionMs = 5000;
-// Connections open at once; more are closed as they come.
-constexpr int kMaxConnections = 8;
-
-#ifdef Q_OS_ANDROID
-
-// android/src/com/example/qtmediaplayer/BridgeService.java.
-constexpr char kService[] = "com/example/qtmediaplayer/BridgeService";
-
-QJniObject context() {
-  return QJniObject(QNativeInterface::QAndroidApplication::context().object());
-}
-
-#endif
-
 // The APK's version name on Android; elsewhere the application's version.
 QString appVersion() {
 #ifdef Q_OS_ANDROID
+  const QJniObject context(
+      QNativeInterface::QAndroidApplication::context().object());
   const QString name =
       QJniObject::callStaticObjectMethod(
-          kService, "versionName",
-          "(Landroid/content/Context;)Ljava/lang/String;", context().object())
+          "com/example/qtmediaplayer/BridgeService", "versionName",
+          "(Landroid/content/Context;)Ljava/lang/String;", context.object())
           .toString();
   if (!name.isEmpty()) return name;
 #endif
   return QCoreApplication::applicationVersion();
 }
 
-bridge::JobStatus jobStatus(DownloadManager::Status status) {
+// The contract's AppJobStatus.
+QString jobStatus(DownloadManager::Status status) {
   switch (status) {
     case DownloadManager::Queued:
-      return bridge::JobStatus::kQueued;
+      return QStringLiteral("queued");
     case DownloadManager::Running:
-      return bridge::JobStatus::kRunning;
+      return QStringLiteral("running");
     case DownloadManager::Done:
-      return bridge::JobStatus::kDone;
+      return QStringLiteral("done");
     case DownloadManager::Failed:
-      return bridge::JobStatus::kFailed;
+      return QStringLiteral("failed");
     case DownloadManager::Cancelled:
-      return bridge::JobStatus::kCancelled;
+      return QStringLiteral("cancelled");
   }
-  return bridge::JobStatus::kFailed;
+  return QStringLiteral("failed");
 }
 
-bridge::Conversion conversion(const ReduceManager::Conversion& state) {
-  bridge::Conversion conversion;
-  switch (state.stage) {
+// The contract's AppDownloadState.reduce.status: waiting until the video is
+// measured, fits when it needs no conversion, else the conversion's.
+QString conversionStatus(const ReduceManager::Conversion& conversion) {
+  switch (conversion.stage) {
     case ReduceManager::Conversion::kMeasuring:
-      conversion.status = bridge::ConversionStatus::kWaiting;
-      return conversion;
+      return QStringLiteral("waiting");
     case ReduceManager::Conversion::kFits:
-      conversion.status = bridge::ConversionStatus::kFits;
-      return conversion;
+      return QStringLiteral("fits");
     case ReduceManager::Conversion::kConverting:
       break;
   }
-  conversion.progress = state.progress;
-  switch (state.status) {
+  switch (conversion.status) {
     case ReduceManager::Queued:
-      conversion.status = bridge::ConversionStatus::kQueued;
-      break;
+      return QStringLiteral("queued");
     case ReduceManager::Running:
-      conversion.status = bridge::ConversionStatus::kRunning;
-      break;
+      return QStringLiteral("running");
     case ReduceManager::Done:
-      conversion.status = bridge::ConversionStatus::kDone;
-      break;
+      return QStringLiteral("done");
     case ReduceManager::Failed:
-      conversion.status = bridge::ConversionStatus::kFailed;
-      break;
+      return QStringLiteral("failed");
     case ReduceManager::Cancelled:
-      conversion.status = bridge::ConversionStatus::kCancelled;
-      break;
+      return QStringLiteral("cancelled");
   }
-  return conversion;
+  return QStringLiteral("failed");
 }
+
+// What the protocol asks (src/ts/app.d.ts), answered from the managers the
+// bridge holds. No Q_OBJECT of its own: its invokables are BridgeApp's,
+// called through the virtual table.
+class ManagerApp : public BridgeApp {
+ public:
+  explicit ManagerApp(ScriptBridge* bridge)
+      : BridgeApp(bridge), bridge_(bridge), version_(appVersion()) {}
+
+  QString version() const override { return version_; }
+
+  int queueDownload(const QString& url, const QString& referer,
+                    const QString& title, bool reduce) override {
+    DownloadManager* downloads = bridge_->downloads();
+    if (!downloads) return 0;
+    const int id = downloads->queue(QUrl(url), QUrl(referer), title, reduce);
+    if (id > 0) asked_.insert(id);
+    return id;
+  }
+
+  QJSValue downloadState(int id) const override {
+    const DownloadManager* downloads = bridge_->downloads();
+    const std::optional<DownloadManager::State> download =
+        downloads ? downloads->state(id) : std::nullopt;
+    if (!download) return QJSValue(QJSValue::NullValue);
+    QJSEngine* engine = qjsEngine(this);
+    QJSValue state = engine->newObject();
+    state.setProperty(QStringLiteral("status"), jobStatus(download->status));
+    state.setProperty(QStringLiteral("progress"), download->progress);
+    state.setProperty(QStringLiteral("file"),
+                      download->status == DownloadManager::Done
+                          ? download->file.toLocalFile()
+                          : QString());
+    state.setProperty(QStringLiteral("error"),
+                      download->status == DownloadManager::Failed
+                          ? download->detail
+                          : QString());
+    QJSValue reduce(QJSValue::NullValue);
+    // The client follows a download asked to be converted until its
+    // conversion ends: once saved, it always gets one, waiting at first.
+    if (download->status == DownloadManager::Done && download->reduce) {
+      reduce = engine->newObject();
+      const ReduceManager* reducer = bridge_->reducer();
+      if (reducer) {
+        const ReduceManager::Conversion conversion =
+            reducer->conversionOf(download->file);
+        reduce.setProperty(QStringLiteral("status"),
+                           conversionStatus(conversion));
+        reduce.setProperty(
+            QStringLiteral("progress"),
+            conversion.stage == ReduceManager::Conversion::kConverting
+                ? conversion.progress
+                : -1.0);
+      } else {
+        reduce.setProperty(QStringLiteral("status"), QStringLiteral("failed"));
+        reduce.setProperty(QStringLiteral("progress"), -1.0);
+      }
+    }
+    state.setProperty(QStringLiteral("reduce"), reduce);
+    return state;
+  }
+
+  bool ready() const override { return bridge_->downloads() != nullptr; }
+
+  int underWay() const override {
+    const DownloadManager* downloads = bridge_->downloads();
+    if (!downloads) return 0;
+    // Those finished (or gone) drop out as they are counted.
+    for (auto it = asked_.begin(); it != asked_.end();) {
+      const std::optional<DownloadManager::State> state = downloads->state(*it);
+      if (state && (state->status == DownloadManager::Queued ||
+                    state->status == DownloadManager::Running)) {
+        ++it;
+      } else {
+        it = asked_.erase(it);
+      }
+    }
+    return static_cast<int>(asked_.size());
+  }
+
+ private:
+  const ScriptBridge* bridge_;
+  const QString version_;
+  // The ids of the downloads the script queued, while they may be under way.
+  mutable QSet<int> asked_;
+};
 
 }  // namespace
 
 ScriptBridge::ScriptBridge(QObject* parent)
-    : QObject(parent), version_(appVersion()) {
-  if (const Preferences* prefs = Preferences::instance()) {
-    connect(prefs, &Preferences::scriptBridgeChanged, this,
-            &ScriptBridge::update);
-  }
-  connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
-          [this](Qt::ApplicationState state) {
-            if (state == Qt::ApplicationActive) update();
-          });
-  // Once QML has set the managers.
-  QTimer::singleShot(0, this, &ScriptBridge::update);
-}
+    : QObject(parent),
+      app_(new ManagerApp(this)),
+      server_(new BridgeServer(app_, this)) {}
 
 ScriptBridge::~ScriptBridge() {
-  // The sockets go with the server, while this is still whole.
+  // Before the app it calls into.
   delete server_;
   server_ = nullptr;
 }
@@ -131,163 +183,6 @@ void ScriptBridge::setReducer(ReduceManager* reducer) {
   if (reducer == reducer_) return;
   reducer_ = reducer;
   emit reducerChanged();
-}
-
-void ScriptBridge::update() {
-  const Preferences* prefs = Preferences::instance();
-  const bool wanted = prefs && prefs->scriptBridge();
-  if (wanted && !server_) listen();
-  if (!wanted && server_) close();
-  if (!wanted) setError(QString());
-  updateService();
-}
-
-void ScriptBridge::listen() {
-  server_ = new QTcpServer(this);
-  connect(server_, &QTcpServer::newConnection, this, &ScriptBridge::accept);
-  // The loopback only: nothing on the network reaches it.
-  if (!server_->listen(QHostAddress::LocalHost, bridge::kPort)) {
-    const QString why = server_->errorString();
-    qWarning("bridge: can't listen on 127.0.0.1:%d: %s", bridge::kPort,
-             qPrintable(why));
-    delete server_;
-    server_ = nullptr;
-    setError(tr("Port %1 is taken (%2).").arg(bridge::kPort).arg(why));
-    return;
-  }
-  qInfo("bridge: listening on 127.0.0.1:%d", bridge::kPort);
-  setError(QString());
-  emit stateChanged();
-}
-
-void ScriptBridge::close() {
-  server_->close();
-  // Requests under way get no answer; their sockets go with the server.
-  for (QTcpSocket* socket : server_->findChildren<QTcpSocket*>()) {
-    socket->abort();
-  }
-  server_->deleteLater();
-  server_ = nullptr;
-  connections_ = 0;
-  qInfo("bridge: stopped");
-  emit stateChanged();
-}
-
-void ScriptBridge::accept() {
-  while (QTcpSocket* socket = server_->nextPendingConnection()) {
-    if (connections_ >= kMaxConnections) {
-      socket->abort();
-      socket->deleteLater();
-      continue;
-    }
-    serve(socket);
-  }
-}
-
-void ScriptBridge::serve(QTcpSocket* socket) {
-  ++connections_;
-  QPointer<QTcpServer> server = server_;
-  connect(socket, &QObject::destroyed, this, [this, server] {
-    // A socket of a server stopped since doesn't count any more.
-    if (server && server == server_) --connections_;
-  });
-  connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
-  // However far it got: a client that sends nothing, or never reads.
-  QTimer::singleShot(kConnectionMs, socket, [socket] {
-    socket->abort();
-    socket->deleteLater();
-  });
-  auto parser = std::make_shared<bridge::RequestParser>();
-  connect(socket, &QTcpSocket::readyRead, socket, [this, socket, parser] {
-    const QByteArray bytes = socket->readAll();
-    // Answered already: one request per connection.
-    if (parser->state() != bridge::RequestParser::State::kIncomplete) return;
-    const auto state = parser->feed(bytes);
-    if (state == bridge::RequestParser::State::kIncomplete) return;
-    bridge::Reply reply;
-    if (state == bridge::RequestParser::State::kComplete) {
-      const Preferences* prefs = Preferences::instance();
-      const QByteArray token =
-          prefs ? prefs->bridgeToken().toLatin1() : QByteArray();
-      bridge::Backend* backend = downloads_ ? this : nullptr;
-      reply = bridge::route(parser->request(), token, backend);
-      qInfo("bridge: %s %s: %d", parser->request().method.constData(),
-            parser->request().path.left(64).constData(), reply.status);
-    } else {
-      reply = bridge::refusal(*parser);
-      qInfo("bridge: refused (%d): %s", reply.status,
-            qPrintable(parser->error()));
-    }
-    socket->write(bridge::toHttp(reply));
-    socket->disconnectFromHost();
-  });
-}
-
-int ScriptBridge::queueDownload(const bridge::DownloadOrder& order) {
-  if (!downloads_) return 0;
-  return downloads_->queue(order.url, order.referer, order.title, order.reduce);
-}
-
-std::optional<bridge::DownloadState> ScriptBridge::downloadState(int id) const {
-  if (!downloads_) return std::nullopt;
-  const std::optional<DownloadManager::State> download = downloads_->state(id);
-  if (!download) return std::nullopt;
-  bridge::DownloadState state;
-  state.status = jobStatus(download->status);
-  state.progress = download->progress;
-  if (download->status == DownloadManager::Done) {
-    state.file = download->file.toLocalFile();
-    // The client follows a download asked to be converted until its
-    // conversion ends: it always gets one, waiting at first.
-    if (download->reduce) {
-      state.conversion =
-          reducer_ ? conversion(reducer_->conversionOf(download->file))
-                   : bridge::Conversion{bridge::ConversionStatus::kFailed};
-    }
-  } else if (download->status == DownloadManager::Failed) {
-    state.error = download->detail;
-  }
-  return state;
-}
-
-void ScriptBridge::updateService() {
-#ifdef Q_OS_ANDROID
-  if (!server_) {
-    if (service_on_) {
-      QJniObject::callStaticMethod<void>(
-          kService, "stop", "(Landroid/content/Context;)V", context().object());
-      service_on_ = false;
-    }
-    return;
-  }
-  // Android refuses a foreground service started from the background: the
-  // next time the app is on screen (update()). Started again each time,
-  // which only posts its notification again, in case Android stopped it.
-  if (qGuiApp->applicationState() != Qt::ApplicationActive) return;
-  // Its notification needs POST_NOTIFICATIONS (Android 13+).
-  askForNotifications();
-  const QJniObject title = QJniObject::fromString(tr("Image Board Helper"));
-  const QJniObject text = QJniObject::fromString(
-      tr("Listening on 127.0.0.1:%1 for the userscript").arg(bridge::kPort));
-  const jboolean started = QJniObject::callStaticMethod<jboolean>(
-      kService, "start",
-      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)Z",
-      context().object(), title.object<jstring>(), text.object<jstring>());
-  service_on_ = started != JNI_FALSE;
-  if (!service_on_) {
-    qWarning(
-        "bridge: Android refused the service; the port answers only "
-        "while the app runs in front");
-  }
-#else
-  service_on_ = server_ != nullptr;  // No service elsewhere.
-#endif
-}
-
-void ScriptBridge::setError(const QString& error) {
-  if (error == error_) return;
-  error_ = error;
-  emit stateChanged();
 }
 
 #include "moc_scriptbridge.cpp"  // IWYU pragma: keep
