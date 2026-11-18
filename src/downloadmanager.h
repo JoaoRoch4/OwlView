@@ -18,13 +18,16 @@
 #include <QUrl>
 #include <QVariant>
 #include <QWaitCondition>
+#include <array>
 #include <functional>
+#include <optional>
 
 #include "statefile.h"
 #include "thumbservice.h"
 
 // The file browser's Downloads tab: page links (YouTube and the other sites
-// yt-dlp knows) saved as files in the storage's Download folder, through
+// yt-dlp knows) saved as files in the folders chosen for videos and for
+// pictures (Movies and Pictures of the storage until then), through
 // yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
 // MP4 by youtubedl-android's FFmpeg). One download at a time, on a thread of
 // its own: playing a link (LinkResolver, on another) never waits for one. A
@@ -35,9 +38,15 @@
 class DownloadManager : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
-  // Where the files go, and its name for the user.
-  Q_PROPERTY(QUrl folder READ folder CONSTANT FINAL)
-  Q_PROPERTY(QString folderName READ folderName CONSTANT FINAL)
+  // Where videos (and GIFs) and pictures go, and their names for the user:
+  // the folders chosen in Settings, else the storage's Movies and Pictures.
+  Q_PROPERTY(QString videoFolder READ videoFolder NOTIFY foldersChanged FINAL)
+  Q_PROPERTY(
+      QString pictureFolder READ pictureFolder NOTIFY foldersChanged FINAL)
+  Q_PROPERTY(
+      QString videoFolderName READ videoFolderName NOTIFY foldersChanged FINAL)
+  Q_PROPERTY(QString pictureFolderName READ pictureFolderName NOTIFY
+                 foldersChanged FINAL)
   // The downloads waiting or in progress.
   Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
   // Whether any is over (done, failed or cancelled), to clear.
@@ -69,6 +78,10 @@ class DownloadManager : public QAbstractListModel {
   // decodes in hardware), or the audio alone.
   enum Quality { Up1080, Up720, Up480, AudioOnly };
   Q_ENUM(Quality)
+  // The two folders a download goes to: videos, GIFs and audio, or the other
+  // pictures.
+  enum FolderKind { Videos, Pictures };
+  Q_ENUM(FolderKind)
 
   explicit DownloadManager(QObject* parent = nullptr);
   ~DownloadManager() override;
@@ -77,8 +90,14 @@ class DownloadManager : public QAbstractListModel {
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 
-  QUrl folder() const { return QUrl::fromLocalFile(folder_); }
-  QString folderName() const;
+  // The folder downloads of kind go to: the one chosen, else the default.
+  QString folderOf(FolderKind kind) const;
+  // Chooses it, kept for the next run; empty goes back to the default.
+  void setFolder(FolderKind kind, const QString& path);
+  QString videoFolder() const { return folderOf(Videos); }
+  QString pictureFolder() const { return folderOf(Pictures); }
+  QString videoFolderName() const;
+  QString pictureFolderName() const;
   int active() const;
   bool hasFinished() const;
   Quality quality() const { return quality_; }
@@ -89,6 +108,22 @@ class DownloadManager : public QAbstractListModel {
   // The same, and once saved the video is converted to 1080p if it is past
   // the hardware decoder (Image Board Helper's ⚡ 1080p).
   Q_INVOKABLE bool downloadAndReduce(const QString& text);
+
+  // Image Board Helper's server (ScriptBridge): link, downloaded with referer
+  // (if not empty) sent as Referer, which the site's fast host wants, listed
+  // as title (if not empty) instead of the file's name; reduce as
+  // downloadAndReduce. The download's id, or 0 if link isn't http(s).
+  int queue(const QUrl& link, const QUrl& referer, const QString& title,
+            bool reduce);
+  // A download the list still has, by id, for the server.
+  struct State {
+    Status status = Queued;
+    double progress = -1;  // 0 to 1; -1 while unknown.
+    QUrl file;             // Once done.
+    QString detail;        // The error, once failed.
+    bool reduce = false;   // Converted once saved.
+  };
+  std::optional<State> state(int id) const;
   // Stops a download waiting or in progress; its partial file goes.
   Q_INVOKABLE void cancel(int row);
   // Takes a download off the list, cancelled first; a saved file stays.
@@ -106,6 +141,7 @@ class DownloadManager : public QAbstractListModel {
  signals:
   void countsChanged();
   void qualityChanged();
+  void foldersChanged();
   // A download finished, saved as file (Main.qml offers a conversion when it
   // is past the hardware decoder, or starts one for reduce).
   void saved(const QUrl& file, bool reduce);
@@ -125,11 +161,16 @@ class DownloadManager : public QAbstractListModel {
     QString detail;
     QUrl file;
     bool reduce = false;  // Converted once saved (downloadAndReduce).
+    QUrl referer;         // Sent as Referer (queue()).
+    // The title was given (queue()): yt-dlp's name for the file doesn't
+    // replace it.
+    bool named = false;
   };
   struct Job {
     int id = 0;
     QUrl page;
     Quality quality = Up1080;
+    QUrl referer;
   };
   struct Outcome {
     QString file;   // The saved file's path.
@@ -137,7 +178,8 @@ class DownloadManager : public QAbstractListModel {
     bool cancelled = false;
   };
 
-  bool add(const QString& text, bool reduce);
+  // Queues entry (its page an http(s) link); its id.
+  int add(Entry entry);
   void run();  // The download thread.
   Outcome fetch(const Job& job);
   // Applies change to download id's entry on the GUI thread, from any thread;
@@ -160,7 +202,14 @@ class DownloadManager : public QAbstractListModel {
   // ThumbService learnt the shapes or lengths of sources.
   void factsChanged(const QList<QUrl>& sources);
 
-  QString folder_;
+  // The folder a download of kind goes to now, and whether it was chosen
+  // (a chosen one that went away fails the download; the default is made).
+  struct Destination {
+    QString path;
+    bool chosen = false;
+  };
+  Destination destinationOf(FolderKind kind) const;
+
   QList<Entry> entries_;
   int next_id_ = 1;
   Quality quality_ = Up1080;
@@ -170,12 +219,16 @@ class DownloadManager : public QAbstractListModel {
   bool service_on_ = false;
 
   QThread* thread_ = nullptr;
-  QMutex mutex_;  // Guards what follows, shared with the thread.
+  // Guards what follows, shared with the thread (mutable: destinationOf()).
+  mutable QMutex mutex_;
   QWaitCondition wake_;
   QList<Job> queue_;
   int running_ = 0;  // The job in progress' id; 0 for none.
   QSet<int> cancelled_;
   bool quit_ = false;
+  // The folders chosen, by FolderKind; empty for the default. Read by the
+  // download thread when a download starts.
+  std::array<QString, 2> folders_;
 };
 
 #endif  // DOWNLOADMANAGER_H

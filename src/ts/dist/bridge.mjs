@@ -1,0 +1,440 @@
+// What ScriptBridge's server speaks (src/scriptbridge.cpp, root CLAUDE.md):
+// a minimal HTTP/1.1 (one request per connection), the bearer token and the
+// routes of Image Board Helper's contract (contract.d.ts, a copy of the
+// userscript's types/qtmediaplayer.d.ts). The C++ side keeps only the socket
+// and the managers behind `app` (app.d.ts); it runs this module in a
+// QJSEngine (Qt's V4), from the dist/bridge.mjs that tsc makes of it.
+//
+// Bytes cross between the two as Latin-1 strings, one character per byte,
+// so the sizes here are the wire's. The request's body is decoded from UTF-8
+// below, and every reply is ASCII (JSON escapes past it), since V4 has no
+// TextDecoder nor TextEncoder. Only syntax that tsc erases and nothing past
+// ES2016 (tsconfig.build.json): no optional chaining, no spread, no classes.
+/** The contract's version (AppStatus.api). */
+export const API = 1;
+/** The request line and headers. */
+export const MAX_HEAD = 8 * 1024;
+/** A download's body is a link and a few words: anything bigger is refused. */
+export const MAX_BODY = 64 * 1024;
+/** A title past this many characters is cut. */
+export const MAX_TITLE = 200;
+const STATUS_PATH = '/v1/status';
+const DOWNLOAD_PATH = '/v1/download';
+const DOWNLOAD_PREFIX = '/v1/download/';
+// A method or a header name (RFC 9110 §5.6.2).
+const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
+const DIGITS = /^[0-9]+$/;
+// HTTP's blanks around a value, as QByteArray::trimmed() took them: ASCII
+// only (String.prototype.trim() would also drop 0xA0, a byte like any other).
+const BLANKS = /^[ \t\n\v\f\r]+|[ \t\n\v\f\r]+$/g;
+// An http(s) link with a host: user info, a host name or [IPv6], a port, then
+// a path, query or fragment. Whitespace and control characters are checked
+// apart (CONTROLS).
+const WEB_LINK = /^https?:\/\/(?:[^\/?#@]*@)?(?:[^\/?#@:\[\]]+|\[[0-9A-Fa-f:.]+\])(?::([0-9]{1,5}))?(?:[\/?#].*)?$/i;
+const CONTROLS = /[\u0000- \u007f-\u009f]/;
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/g;
+// What a log line shows as is.
+const PRINTABLE = /[^\x21-\x7e]/g;
+const NON_ASCII = /[\u0080-\uffff]/g;
+const REASONS = {
+    200: 'OK',
+    202: 'Accepted',
+    400: 'Bad Request',
+    401: 'Unauthorized',
+    404: 'Not Found',
+    405: 'Method Not Allowed',
+    413: 'Content Too Large',
+    500: 'Internal Server Error',
+};
+export function newParser() {
+    return {
+        state: 'incomplete',
+        request: { method: '', path: '', authorization: '', body: '' },
+        error: '',
+        buffer: '',
+        bodyStart: -1,
+        bodySize: 0,
+    };
+}
+/** Takes the next bytes (Latin-1); once past incomplete, the state stays. */
+export function feed(parser, bytes) {
+    if (parser.state !== 'incomplete')
+        return parser.state;
+    parser.buffer += bytes;
+    if (parser.bodyStart < 0) {
+        const end = headEnd(parser.buffer);
+        if (end < 0 ? parser.buffer.length > MAX_HEAD : end > MAX_HEAD) {
+            return refuse(parser, 'tooLarge', `the request's head is over ${MAX_HEAD} bytes`);
+        }
+        if (end < 0)
+            return parser.state;
+        if (parseHead(parser, end) !== 'incomplete')
+            return parser.state;
+    }
+    return takeBody(parser);
+}
+// The blank line that ends the head: the end of "\n\n" or "\n\r\n",
+// whichever comes first; -1 until it has come.
+function headEnd(buffer) {
+    const lf = buffer.indexOf('\n\n');
+    const crlf = buffer.indexOf('\n\r\n');
+    if (lf < 0)
+        return crlf < 0 ? -1 : crlf + 3;
+    if (crlf < 0 || lf < crlf)
+        return lf + 2;
+    return crlf + 3;
+}
+function refuse(parser, state, error) {
+    parser.state = state;
+    parser.error = error;
+    parser.buffer = '';
+    return state;
+}
+// Reads the head in the buffer's first headSize bytes.
+function parseHead(parser, headSize) {
+    const lines = parser.buffer
+        .slice(0, headSize)
+        .split('\n')
+        .map((line) => (line.charAt(line.length - 1) === '\r' ? line.slice(0, -1) : line));
+    // The blank line that ended it.
+    while (lines.length > 0 && lines[lines.length - 1] === '')
+        lines.pop();
+    const first = lines.shift();
+    if (first === undefined)
+        return refuse(parser, 'bad', 'no request line');
+    // "GET /v1/status HTTP/1.1": one space between the three.
+    const parts = first.split(' ');
+    const method = parts[0];
+    const target = parts[1];
+    const version = parts[2];
+    if (parts.length !== 3 ||
+        method === undefined ||
+        target === undefined ||
+        !TOKEN.test(method) ||
+        target.charAt(0) !== '/' ||
+        (version !== 'HTTP/1.1' && version !== 'HTTP/1.0')) {
+        return refuse(parser, 'bad', 'bad request line');
+    }
+    let pathEnd = target.indexOf('?');
+    if (pathEnd < 0)
+        pathEnd = target.indexOf('#');
+    parser.request.method = method;
+    parser.request.path = pathEnd < 0 ? target : target.slice(0, pathEnd);
+    let length = -1;
+    let hasAuthorization = false;
+    for (const line of lines) {
+        const colon = line.indexOf(':');
+        // No name, a space before the colon, or a line folded into the last one.
+        if (colon <= 0 || !TOKEN.test(line.slice(0, colon)))
+            return refuse(parser, 'bad', 'bad header line');
+        const name = line.slice(0, colon).toLowerCase();
+        const value = line.slice(colon + 1).replace(BLANKS, '');
+        if (name === 'content-length') {
+            if (!DIGITS.test(value))
+                return refuse(parser, 'bad', 'bad Content-Length');
+            // Past twelve digits it is over the cap, whatever its value.
+            const size = value.length > 12 ? MAX_BODY + 1 : parseInt(value, 10);
+            if (length >= 0 && length !== size)
+                return refuse(parser, 'bad', 'two Content-Lengths');
+            length = size;
+        }
+        else if (name === 'transfer-encoding') {
+            return refuse(parser, 'bad', 'only bodies with a Content-Length');
+        }
+        else if (name === 'authorization') {
+            if (hasAuthorization)
+                return refuse(parser, 'bad', 'two Authorizations');
+            hasAuthorization = true;
+            parser.request.authorization = value;
+        }
+    }
+    parser.bodySize = length < 0 ? 0 : length;
+    if (parser.bodySize > MAX_BODY)
+        return refuse(parser, 'tooLarge', `the body is over ${MAX_BODY} bytes`);
+    parser.bodyStart = headSize;
+    return parser.state;
+}
+// Complete once the body is all in the buffer.
+function takeBody(parser) {
+    if (parser.buffer.length - parser.bodyStart < parser.bodySize)
+        return parser.state;
+    parser.request.body = parser.buffer.slice(parser.bodyStart, parser.bodyStart + parser.bodySize);
+    parser.buffer = '';
+    parser.state = 'complete';
+    return parser.state;
+}
+/**
+ * Whether a and b hold the same bytes, in a time that depends on their
+ * lengths only (not on where they differ). Two empty values are the same:
+ * route() refuses an empty token itself.
+ */
+export function sameSecret(a, b) {
+    // Every character of the longer one is compared, whatever came before: the
+    // time says nothing about how much of the token was right.
+    const size = Math.max(a.length, b.length);
+    let difference = a.length === b.length ? 0 : 1;
+    for (let i = 0; i < size; ++i) {
+        const x = i < a.length ? a.charCodeAt(i) : 0;
+        const y = i < b.length ? b.charCodeAt(i) : 0;
+        difference |= x ^ y;
+    }
+    return difference === 0;
+}
+// The Authorization header holds "Bearer <token>" (the scheme in any case).
+function authorized(authorization, token) {
+    if (token === '')
+        return false;
+    const value = authorization.replace(BLANKS, '');
+    const space = value.indexOf(' ');
+    if (space < 0 || value.slice(0, space).toLowerCase() !== 'bearer')
+        return false;
+    return sameSecret(value.slice(space + 1).replace(BLANKS, ''), token);
+}
+/**
+ * The reply to a parsed request. token is the one the settings show; an
+ * empty one lets nothing in. Methods other than GET and POST are refused
+ * first (a browser's preflight carries no token), then the token, then the
+ * route. app null: 500.
+ */
+export function route(request, token, app) {
+    const get = request.method === 'GET';
+    const post = request.method === 'POST';
+    if (!get && !post)
+        return wrongMethod('GET, POST');
+    if (!authorized(request.authorization, token)) {
+        const reply = failure(401, 'missing or wrong token');
+        reply.headers.push(['WWW-Authenticate', 'Bearer']);
+        return reply;
+    }
+    if (app === null)
+        return failure(500, "the app isn't ready");
+    // A call into the C++ side that throws is the app's failure, still a reply.
+    try {
+        return routeTo(request, get, app);
+    }
+    catch (error) {
+        return failure(500, `the app failed: ${String(error)}`);
+    }
+}
+function routeTo(request, get, app) {
+    const path = request.path;
+    if (path === STATUS_PATH) {
+        if (!get)
+            return wrongMethod('GET');
+        const status = { ok: true, app: 'QtMediaPlayer', version: app.version(), api: API };
+        return jsonReply(200, status, 'status');
+    }
+    if (path === DOWNLOAD_PATH) {
+        if (get)
+            return wrongMethod('POST');
+        return queue(request.body, app);
+    }
+    if (path.indexOf(DOWNLOAD_PREFIX) === 0) {
+        const id = downloadId(path.slice(DOWNLOAD_PREFIX.length));
+        if (id <= 0)
+            return failure(404, 'no such download');
+        if (!get)
+            return wrongMethod('GET');
+        return stateOf(id, app);
+    }
+    return failure(404, 'no such route');
+}
+// "/v1/download/<id>"'s id: digits only, 1 or more; 0 otherwise.
+function downloadId(digits) {
+    // Past nine digits it may not fit the app's int: no such download either way.
+    if (!DIGITS.test(digits) || digits.length > 9)
+        return 0;
+    return parseInt(digits, 10);
+}
+function queue(body, app) {
+    const text = fromUtf8(body);
+    if (text === null)
+        return failure(400, "the body isn't UTF-8");
+    let read;
+    try {
+        read = JSON.parse(text);
+    }
+    catch (error) {
+        return failure(400, `the body isn't JSON: ${String(error)}`);
+    }
+    if (typeof read !== 'object' || read === null || Array.isArray(read)) {
+        return failure(400, "the body isn't a download's JSON object");
+    }
+    const order = read;
+    const url = webLink(field(order, 'url'));
+    if (url === null)
+        return failure(400, "url isn't an http(s) link");
+    const refererField = field(order, 'referer');
+    const referer = refererField === undefined || refererField === null || refererField === '' ? '' : webLink(refererField);
+    if (referer === null)
+        return failure(400, "referer isn't an http(s) link");
+    const titleField = field(order, 'title');
+    if (titleField !== undefined && titleField !== null && typeof titleField !== 'string') {
+        return failure(400, "title isn't text");
+    }
+    const reduce = field(order, 'reduce');
+    if (reduce !== undefined && typeof reduce !== 'boolean')
+        return failure(400, "reduce isn't true or false");
+    const id = app.queueDownload(url, referer, typeof titleField === 'string' ? cleanTitle(titleField) : '', reduce === true);
+    if (!(id > 0))
+        return failure(500, "the download wasn't queued");
+    const queued = { ok: true, id };
+    return jsonReply(202, queued, 'queued');
+}
+// A field the body itself has, never one of Object.prototype's.
+function field(object, name) {
+    return Object.prototype.hasOwnProperty.call(object, name) ? object[name] : undefined;
+}
+// An http(s) link with a host, trimmed, as the managers take it; null if not.
+function webLink(value) {
+    if (typeof value !== 'string')
+        return null;
+    const link = value.replace(BLANKS, '');
+    if (CONTROLS.test(link))
+        return null;
+    const match = WEB_LINK.exec(link);
+    if (match === null)
+        return null;
+    if (match[1] !== undefined && parseInt(match[1], 10) > 65535)
+        return null;
+    return link;
+}
+// Whitespace runs as one space, as QString::simplified() did, then without
+// control characters, at most MAX_TITLE characters and never half of one.
+function cleanTitle(title) {
+    let clean = title.replace(/\s+/g, ' ').trim().replace(CONTROL_CHARACTERS, '').slice(0, MAX_TITLE);
+    const last = clean.charCodeAt(clean.length - 1);
+    if (last >= 0xd800 && last <= 0xdbff)
+        clean = clean.slice(0, -1);
+    return clean;
+}
+function stateOf(id, app) {
+    const state = app.downloadState(id);
+    if (state === null || state === undefined)
+        return failure(404, 'no such download');
+    const reply = { ok: true, id, status: state.status, progress: fraction(state.progress) };
+    if (state.file !== '')
+        reply.file = state.file;
+    if (state.error !== '')
+        reply.error = state.error;
+    if (state.reduce !== null && state.reduce !== undefined) {
+        reply.reduce = { status: state.reduce.status, progress: fraction(state.reduce.progress) };
+    }
+    return jsonReply(200, reply, 'progress');
+}
+// A progress JSON can carry: -1 (unknown) for NaN or infinity.
+function fraction(progress) {
+    return isFinite(progress) ? progress : -1;
+}
+/** The reply to a request the parser refused (400 or 413). */
+export function refusal(parser) {
+    return failure(parser.state === 'tooLarge' ? 413 : 400, parser.error === '' ? 'bad request' : parser.error);
+}
+function eventOf(status) {
+    if (status === 401)
+        return 'unauthorized';
+    if (status === 404)
+        return 'notFound';
+    if (status >= 500)
+        return 'error';
+    return 'badRequest';
+}
+function failure(status, error) {
+    const reply = { ok: false, error };
+    return jsonReply(status, reply, eventOf(status));
+}
+// The 405 of a method the route doesn't take; allow names those it does.
+function wrongMethod(allow) {
+    const reply = failure(405, 'method not allowed');
+    reply.headers.push(['Allow', allow]);
+    return reply;
+}
+// The JSON as ASCII: past it, each UTF-16 unit as its escape (a pair stays a
+// pair), so the C++ side's Latin-1 loses nothing and the length is the size.
+function jsonReply(status, value, event) {
+    const body = JSON.stringify(value).replace(NON_ASCII, (c) => `\\u${`000${c.charCodeAt(0).toString(16)}`.slice(-4)}`);
+    return { status, body, headers: [], event };
+}
+/**
+ * reply as HTTP/1.1: its status line, Content-Type: application/json,
+ * Content-Length, Cache-Control: no-store, X-Content-Type-Options: nosniff,
+ * Connection: close, its own headers, then the body.
+ */
+export function toHttp(reply) {
+    const reason = REASONS[reply.status] === undefined ? 'Error' : REASONS[reply.status];
+    let http = `HTTP/1.1 ${reply.status} ${reason}\r\n` +
+        'Content-Type: application/json\r\n' +
+        `Content-Length: ${reply.body.length}\r\n` +
+        'Cache-Control: no-store\r\n' +
+        'X-Content-Type-Options: nosniff\r\n' +
+        'Connection: close\r\n';
+    for (const [name, value] of reply.headers)
+        http += `${name}: ${value}\r\n`;
+    return `${http}\r\n${reply.body}`;
+}
+/**
+ * What the transport calls once feed() is past incomplete: the reply's bytes,
+ * a line for the log (the method and the path, never the token nor the body)
+ * and the event for the notification.
+ */
+export function respond(parser, token, app) {
+    if (parser.state === 'complete') {
+        const reply = route(parser.request, token, app);
+        const line = `${parser.request.method} ${parser.request.path.slice(0, 64)}`.replace(PRINTABLE, (c) => (c === ' ' ? c : '?'));
+        return { http: toHttp(reply), status: reply.status, event: reply.event, log: `${line}: ${reply.status}` };
+    }
+    const reply = refusal(parser);
+    return { http: toHttp(reply), status: reply.status, event: reply.event, log: `refused (${reply.status}): ${parser.error}` };
+}
+// UTF-8 bytes (Latin-1, one per character) as text; null if they aren't
+// UTF-8: a stray or missing continuation byte, an overlong form, a surrogate,
+// or past U+10FFFF.
+function fromUtf8(bytes) {
+    const units = [];
+    let i = 0;
+    while (i < bytes.length) {
+        const first = bytes.charCodeAt(i);
+        let size = 1;
+        let least = 0;
+        let code = first;
+        if (first >= 0x80) {
+            if (first >= 0xc2 && first <= 0xdf) {
+                size = 2;
+                least = 0x80;
+                code = first & 0x1f;
+            }
+            else if (first >= 0xe0 && first <= 0xef) {
+                size = 3;
+                least = 0x800;
+                code = first & 0x0f;
+            }
+            else if (first >= 0xf0 && first <= 0xf4) {
+                size = 4;
+                least = 0x10000;
+                code = first & 0x07;
+            }
+            else {
+                return null;
+            }
+            if (i + size > bytes.length)
+                return null;
+            for (let k = 1; k < size; ++k) {
+                const next = bytes.charCodeAt(i + k);
+                if ((next & 0xc0) !== 0x80)
+                    return null;
+                code = (code << 6) | (next & 0x3f);
+            }
+            if (code < least || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff))
+                return null;
+        }
+        if (code < 0x10000) {
+            units.push(String.fromCharCode(code));
+        }
+        else {
+            code -= 0x10000;
+            units.push(String.fromCharCode(0xd800 + (code >> 10), 0xdc00 + (code & 0x3ff)));
+        }
+        i += size;
+    }
+    return units.join('');
+}

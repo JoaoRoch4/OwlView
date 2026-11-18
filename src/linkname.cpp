@@ -21,3 +21,10 @@ QString linkFileName(const QUrl& link) {
       link.path(QUrl::FullyDecoded).split(u'/', Qt::SkipEmptyParts);
   return segments.isEmpty() ? QString() : segments.last();
 }
+
+QString storageSafeName(QString name) {
+  for (const QChar refused : QStringView(u"\\/:*?\"<>|")) {
+    name.replace(refused, u'_');
+  }
+  return name;
+}

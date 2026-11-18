@@ -114,3 +114,44 @@ jobs:
       - name: Run
         working-directory: tests
         run: ctest --preset ci
+
+  # Image Board Helper's server protocol (src/ts, which BridgeServer runs in a
+  # QJSEngine): its types, its tests, the committed dist/bridge.mjs as tsc
+  # makes it, and the contract the same as the userscript's (public repo).
+  protocol:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/ts
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: src/ts/package-lock.json
+
+      - run: npm ci
+
+      - name: Types (TypeScript 7, strict; the build's ES2016 without Node)
+        run: npm run -s check
+
+      - name: dist/bridge.mjs is what tsc makes of bridge.mts
+        run: |
+          npm run -s build
+          git diff --exit-code -- dist
+
+      - name: Tests (node:test)
+        run: npm test
+
+      - name: contract.d.ts is the userscript's types/qtmediaplayer.d.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl -fsSL -H "Accept: application/vnd.github.raw" \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            https://api.github.com/repos/JoaoRoch4/ImageBoardHelper/contents/types/qtmediaplayer.d.ts \
+            -o "$RUNNER_TEMP/contract.d.ts"
+          diff -u "$RUNNER_TEMP/contract.d.ts" contract.d.ts

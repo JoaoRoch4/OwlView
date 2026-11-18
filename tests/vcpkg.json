@@ -1,6 +1,10 @@
 {
   "name": "qtmobilemedia-tests",
   "dependencies": [
+    {
+      "name": "curl",
+      "default-features": false
+    },
     "reflectcpp"
   ]
 }

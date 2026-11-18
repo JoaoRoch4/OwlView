@@ -2,6 +2,7 @@
 
 #include "downloadmanager.h"
 
+#include <QAnyStringView>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -45,6 +46,8 @@ struct SavedDownload {
   std::string detail;
   std::string file;     // The saved file's path, once done.
   bool reduce = false;  // Converted once saved (downloadAndReduce).
+  std::string referer;  // Sent as Referer (queue(): Image Board Helper).
+  bool named = false;   // The title was given, and stays.
 };
 
 // The file's name in the folder is ytdlp::outputTemplate()'s: a direct file's
@@ -54,6 +57,12 @@ struct SavedDownload {
 constexpr qint64 kPostIntervalMs = 500;
 
 QString processId(int id) { return QStringLiteral("download-%1").arg(id); }
+
+bool isWebLink(const QUrl& link) {
+  return link.isValid() && !link.host().isEmpty() &&
+         (link.scheme() == QLatin1String("http") ||
+          link.scheme() == QLatin1String("https"));
+}
 
 // yt-dlp's format for a quality: the best video up to that height in H.264
 // with AAC audio (what the phone decodes in hardware, and what an MP4 holds
@@ -83,14 +92,17 @@ QJniObject context() {
 
 #endif
 
-// The storage's Download folder (the file browser's "Download" place); else
-// the system's.
-QString downloadFolder() {
-  const QString folder =
-      FileBrowser::storagePath() + QLatin1String("/Download");
-  return QFileInfo(folder).isDir() ? folder
-                                   : QStandardPaths::writableLocation(
-                                         QStandardPaths::DownloadLocation);
+// Where downloads of a kind go until a folder is chosen: the storage's
+// Movies and Pictures, as Android's own apps keep them.
+QString defaultFolder(DownloadManager::FolderKind kind) {
+  return FileBrowser::storagePath() + (kind == DownloadManager::Videos
+                                           ? QLatin1String("/Movies")
+                                           : QLatin1String("/Pictures"));
+}
+
+// Each folder's key in the "downloads" group of the settings.
+QAnyStringView folderKey(DownloadManager::FolderKind kind) {
+  return kind == DownloadManager::Videos ? "videoFolder" : "pictureFolder";
 }
 
 // What the user calls a file yt-dlp writes ("Title [id].f18.mp4"): its title.
@@ -127,11 +139,12 @@ QString progressText(int percent, const QString& size, const QString& speed,
 }  // namespace
 
 DownloadManager::DownloadManager(QObject* parent)
-    : QAbstractListModel(parent),
-      folder_(downloadFolder()),
-      list_file_(QStringLiteral("downloads.json")) {
+    : QAbstractListModel(parent), list_file_(QStringLiteral("downloads.json")) {
   settings_.beginGroup("downloads");
   quality_ = enumOr(settings_.value("quality", Up1080).toInt(), Up1080);
+  for (const FolderKind kind : {Videos, Pictures}) {
+    folders_[kind] = settings_.value(folderKey(kind)).toString();
+  }
   if (ThumbService* thumbs = ThumbService::instance()) {
     connect(thumbs, &ThumbService::factsChanged, this,
             &DownloadManager::factsChanged);
@@ -233,8 +246,39 @@ QHash<int, QByteArray> DownloadManager::roleNames() const {
           {kExtRole, "ext"}};
 }
 
-QString DownloadManager::folderName() const {
-  return QFileInfo(folder_).fileName();
+QString DownloadManager::folderOf(FolderKind kind) const {
+  return destinationOf(kind).path;
+}
+
+DownloadManager::Destination DownloadManager::destinationOf(
+    FolderKind kind) const {
+  // The download thread reads it too.
+  const QMutexLocker lock(&mutex_);
+  const QString& chosen = folders_[kind];
+  return chosen.isEmpty() ? Destination{defaultFolder(kind), false}
+                          : Destination{chosen, true};
+}
+
+void DownloadManager::setFolder(FolderKind kind, const QString& path) {
+  {
+    const QMutexLocker lock(&mutex_);
+    if (folders_[kind] == path) return;
+    folders_[kind] = path;
+  }
+  if (path.isEmpty()) {
+    settings_.remove(folderKey(kind));
+  } else {
+    settings_.setValue(folderKey(kind), path);
+  }
+  emit foldersChanged();
+}
+
+QString DownloadManager::videoFolderName() const {
+  return QFileInfo(videoFolder()).fileName();
+}
+
+QString DownloadManager::pictureFolderName() const {
+  return QFileInfo(pictureFolder()).fileName();
 }
 
 int DownloadManager::active() const {
@@ -253,25 +297,31 @@ void DownloadManager::setQuality(Quality quality) {
   emit qualityChanged();
 }
 
-bool DownloadManager::download(const QString& text) { return add(text, false); }
-
-bool DownloadManager::downloadAndReduce(const QString& text) {
-  return add(text, true);
+bool DownloadManager::download(const QString& text) {
+  return queue(QUrl(text.trimmed(), QUrl::StrictMode), QUrl(), QString(),
+               false) > 0;
 }
 
-bool DownloadManager::add(const QString& text, bool reduce) {
-  const QUrl page(text.trimmed(), QUrl::StrictMode);
-  if (!page.isValid() || page.host().isEmpty() ||
-      (page.scheme() != QLatin1String("http") &&
-       page.scheme() != QLatin1String("https"))) {
-    return false;
-  }
+bool DownloadManager::downloadAndReduce(const QString& text) {
+  return queue(QUrl(text.trimmed(), QUrl::StrictMode), QUrl(), QString(),
+               true) > 0;
+}
+
+int DownloadManager::queue(const QUrl& link, const QUrl& referer,
+                           const QString& title, bool reduce) {
+  if (!isWebLink(link)) return 0;
   Entry entry;
-  entry.id = next_id_++;
-  entry.page = page;
-  entry.title = page.toDisplayString();
-  entry.quality = quality_;
+  entry.page = link;
   entry.reduce = reduce;
+  if (isWebLink(referer)) entry.referer = referer;
+  entry.named = !title.isEmpty();
+  entry.title = entry.named ? title : link.toDisplayString();
+  return add(std::move(entry));
+}
+
+int DownloadManager::add(Entry entry) {
+  entry.id = next_id_++;
+  entry.quality = quality_;
   entry.detail = tr("Waiting");
   beginInsertRows(QModelIndex(), 0, 0);
   entries_.prepend(entry);
@@ -279,16 +329,24 @@ bool DownloadManager::add(const QString& text, bool reduce) {
   enqueue(entry);
   save();
   emit countsChanged();
-  emit linkAdded(page);
+  emit linkAdded(entry.page);
   askForNotifications();
   updateService();
-  return true;
+  return entry.id;
+}
+
+std::optional<DownloadManager::State> DownloadManager::state(int id) const {
+  const int row = rowOf(id);
+  if (row < 0) return std::nullopt;
+  const Entry& entry = entries_.at(row);
+  return State{entry.status, entry.progress, entry.file, entry.detail,
+               entry.reduce};
 }
 
 void DownloadManager::enqueue(const Entry& entry) {
   {
     const QMutexLocker lock(&mutex_);
-    queue_.append({entry.id, entry.page, entry.quality});
+    queue_.append({entry.id, entry.page, entry.quality, entry.referer});
   }
   wake_.wakeOne();
 }
@@ -391,6 +449,14 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
     entry.status = Running;
     entry.detail = tr("Starting…");
   });
+  // Read now, so a folder chosen while it waited counts. A chosen one that
+  // went away fails it; the default is made.
+  const Destination folder = destinationOf(Videos);
+  if (!folder.chosen) QDir().mkpath(folder.path);
+  if (!QFileInfo(folder.path).isDir() || !QFileInfo(folder.path).isWritable()) {
+    outcome.error = tr("Can't write to %1.").arg(folder.path);
+    return outcome;
+  }
   outcome.error = ytdlp::prepare([this, id = job.id](const QString& status) {
     post(id, [status](Entry& entry) { entry.detail = status; });
   });
@@ -401,7 +467,7 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
   }
 
   // yt-dlp writes in a folder of its own in the cache, and moves the file to
-  // the Download folder once whole: the folder never holds a partial file.
+  // the videos' folder once whole: that folder never holds a partial file.
   const QString work =
       QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
       QStringLiteral("/downloads/%1").arg(job.id);
@@ -427,12 +493,12 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
       ++part;
       posted_percent = -1;
       post(id, [title = titleOf(destination.captured(1))](Entry& entry) {
-        entry.title = title;
+        if (!entry.named) entry.title = title;
         entry.progress = 0;
       });
     } else if (const auto already = kAlready.match(line); already.hasMatch()) {
       post(id, [title = titleOf(already.captured(1))](Entry& entry) {
-        entry.title = title;
+        if (!entry.named) entry.title = title;
         entry.progress = 1;
       });
     } else if (line.startsWith(QLatin1String("[Merger]"))) {
@@ -485,7 +551,7 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
             << QStringLiteral("--no-mtime")
             // Android's shared storage refuses names with :*?"<>|.
             << QStringLiteral("--windows-filenames") << QStringLiteral("-P")
-            << QStringLiteral("home:") + folder_ << QStringLiteral("-P")
+            << QStringLiteral("home:") + folder.path << QStringLiteral("-P")
             << QStringLiteral("temp:") + work << QStringLiteral("-o")
             << ytdlp::outputTemplate(job.page)
             << ytdlp::directFileOptions(job.page)
@@ -493,6 +559,13 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
             // progress (it implies --quiet).
             << QStringLiteral("--print-to-file")
             << QStringLiteral("after_move:filepath") << path_file;
+    if (!job.referer.isEmpty()) {
+      // The site, which its fast file host wants (Image Board Helper sends
+      // the file's link itself; yt-dlp's generic extractor takes it as it
+      // is), on every request of the run, the download's included.
+      options << QStringLiteral("--referer")
+              << job.referer.toString(QUrl::FullyEncoded);
+    }
     run = ytdlp::run(job.page, options, processId(job.id), on_line);
     if (run.error.isEmpty() || i + 1 == attempts.size() ||
         !ytdlp::worthRetrying(run.error)) {
@@ -550,7 +623,7 @@ void DownloadManager::finish(int id, const Outcome& outcome) {
   }
   if (outcome.error.isEmpty()) {
     entry->status = Done;
-    entry->title = titleOf(outcome.file);
+    if (!entry->named) entry->title = titleOf(outcome.file);
     emit linkNamed(entry->page, entry->title);
     entry->file = QUrl::fromLocalFile(outcome.file);
     entry->progress = 1;
@@ -618,11 +691,17 @@ void DownloadManager::load() {
     for (const Entry& entry : std::as_const(entries_)) {
       // One under way at the end of the run is taken up again next time.
       const Status status = entry.status == Running ? Queued : entry.status;
-      state.push_back({entry.page.toString(QUrl::FullyEncoded).toStdString(),
-                       entry.title.toStdString(), static_cast<int>(status),
-                       static_cast<int>(entry.quality),
-                       entry.detail.toStdString(),
-                       entry.file.toLocalFile().toStdString(), entry.reduce});
+      // Named fields: a field added or moved can't take another's value.
+      state.push_back(
+          {.page = entry.page.toString(QUrl::FullyEncoded).toStdString(),
+           .title = entry.title.toStdString(),
+           .status = static_cast<int>(status),
+           .quality = static_cast<int>(entry.quality),
+           .detail = entry.detail.toStdString(),
+           .file = entry.file.toLocalFile().toStdString(),
+           .reduce = entry.reduce,
+           .referer = entry.referer.toString(QUrl::FullyEncoded).toStdString(),
+           .named = entry.named});
     }
     return StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
@@ -637,6 +716,8 @@ void DownloadManager::load() {
     entry.quality = enumOr(item.quality, Up1080);
     entry.detail = QString::fromStdString(item.detail);
     entry.reduce = item.reduce;
+    entry.referer = QUrl(QString::fromStdString(item.referer));
+    entry.named = item.named;
     const QString file = QString::fromStdString(item.file);
     if (!file.isEmpty()) entry.file = QUrl::fromLocalFile(file);
     if (entry.status == Done && !QFileInfo::exists(file)) continue;  // Gone.

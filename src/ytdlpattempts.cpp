@@ -80,9 +80,7 @@ QString outputTemplate(const QUrl& link) {
   }
   // --windows-filenames sanitizes the template's fields, not its literal
   // text: Android's shared storage refuses these, and % starts a field.
-  for (const QChar refused : QStringView(u"\\/:*?\"<>|")) {
-    name.replace(refused, u'_');
-  }
+  name = storageSafeName(name);
   return name.replace(u'%', QStringLiteral("%%"));
 }
 

@@ -11,8 +11,8 @@ import Config
 import io.qt.filenameprovider
 
 // The settings panel (README §5), opened by the gear in the top corner: a
-// card with Playback, Files, Downloads, Conversions, Language and Permissions
-// (Android's accesses, AppAccess). What it
+// card with Playback, Files, Downloads, Conversions, Image Board Helper,
+// Language and Permissions (Android's accesses, AppAccess). What it
 // sets lives in C++ (Preferences, and the speed, "Show hidden files" and the
 // download quality where they already were); it only shows and passes the
 // taps on. One choice open at a time.
@@ -25,6 +25,8 @@ Item {
     required property AppAccess access
     required property DownloadManager downloads
     required property ReduceManager reducer
+    // The userscript's server (ScriptBridge's).
+    required property BridgeServer bridge
     // The choice whose options show ("" for none).
     property string openChoice
 
@@ -273,6 +275,22 @@ Item {
                             Preferences.reduceDestination = index
                             root.openChoice = ""
                         }
+                    }
+                }
+
+                // The userscript's server (ScriptBridgeSettings): the switch,
+                // and the token to paste into the script while it is on.
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    SettingsSectionTitle {
+                        text: qsTr("Image Board Helper")
+                    }
+
+                    ScriptBridgeSettings {
+                        Layout.fillWidth: true
+                        server: root.bridge
                     }
                 }
 

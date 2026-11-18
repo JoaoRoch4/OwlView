@@ -13,7 +13,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia)
+# Network: Image Board Helper's server (ScriptBridge, a QTcpServer).
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia
+    Network)
 # From vcpkg.json, built by Termux's vcpkg for arm64-android36 (the preset).
 find_package(fmt CONFIG REQUIRED)
 # Reads yt-dlp's JSON into a struct (LinkResolver).
@@ -36,6 +38,8 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
     src/main.cpp
+    src/bridgeserver.h
+    src/bridgeserver.cpp
     src/downloadmanager.h
     src/downloadmanager.cpp
     src/clipboard.h
@@ -53,6 +57,10 @@ qt_add_executable(MediaPlayerApp
     src/haptics.cpp
     src/keyboard.h
     src/keyboard.cpp
+    src/curlcerts.h
+    src/curlcerts.cpp
+    src/filefetch.h
+    src/filefetch.cpp
     src/imagefetch.h
     src/imagefetch.cpp
     src/jnicall.h
@@ -126,6 +134,8 @@ qt_add_executable(MediaPlayerApp
     src/seedlists.h
     src/seedlists.cpp
     src/scenepreview.cpp
+    src/scriptbridge.h
+    src/scriptbridge.cpp
     src/seekpreview.h
     src/seekpreview.cpp
     src/statefile.h
@@ -145,6 +155,8 @@ qt_add_executable(MediaPlayerApp
     src/ytdlp.cpp
     src/ytdlpattempts.h
     src/ytdlpattempts.cpp
+    src/treepath.h
+    src/treepath.cpp
     src/linkname.h
     src/linkname.cpp
     src/linkkinds.h
@@ -297,6 +309,17 @@ qt_add_qml_module(MediaPlayerApp
 
 qt_add_ios_ffmpeg_libraries(MediaPlayerApp)
 
+# Image Board Helper's server speaks the protocol of src/ts/bridge.mts, which
+# BridgeServer runs in a QJSEngine from :/ts/bridge.mjs: tsc's output,
+# committed, so this build needs no Node (src/ts/package.json makes it; the
+# cloud's Tests checks that it is current). tests/CMakeLists.txt embeds it
+# the same way.
+qt_add_resources(MediaPlayerApp "bridge_protocol"
+    PREFIX "/ts"
+    BASE "src/ts/dist"
+    FILES "src/ts/dist/bridge.mjs"
+)
+
 # TLS is mbedTLS's, built into FFmpeg (https streams) and libcurl (links'
 # thumbnails); yt-dlp's Python brings its own. Nothing here calls Qt's TLS (the
 # app uses no Qt Network), so KDAB's prebuilt OpenSSL, which only Qt's
@@ -328,8 +351,11 @@ if(ANDROID)
     # and while a video is reduced (mediaProcessing on Android 15+).
     # PlaybackService: playback in the background with its notification
     # (mediaPlayback), and the request to leave battery optimization.
+    # BridgeService: Image Board Helper's server kept answering in the
+    # background (specialUse).
     foreach(permission FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC
             FOREGROUND_SERVICE_MEDIA_PROCESSING FOREGROUND_SERVICE_MEDIA_PLAYBACK
+            FOREGROUND_SERVICE_SPECIAL_USE
             WAKE_LOCK POST_NOTIFICATIONS REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)
         qt_add_android_permission(MediaPlayerApp
             NAME android.permission.${permission})
@@ -495,6 +521,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Svg
     Qt6::Quick
     Qt6::Multimedia
+    Qt6::Network
     fmt::fmt
     reflectcpp::reflectcpp
     CURL::libcurl

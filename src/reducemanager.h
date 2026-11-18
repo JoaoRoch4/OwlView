@@ -128,6 +128,19 @@ class ReduceManager : public QAbstractListModel {
   // "3840 × 2160, 60 fps", for the prompt.
   static QString summary(int width, int height, double fps);
 
+  // Where a video handed to reduceIfHeavy stands, for Image Board Helper's
+  // server (ScriptBridge): still to be measured, within the decoder (no
+  // conversion), or its conversion's status and progress. A heavy one with
+  // no conversion listed (none possible here, unreadable, or taken off the
+  // list) reads Failed; one whose copy exists, Done.
+  struct Conversion {
+    enum Stage { kMeasuring, kFits, kConverting };
+    Stage stage = kMeasuring;
+    Status status = Queued;  // kConverting's.
+    double progress = -1;    // kConverting's: 0 to 1; -1 while unknown.
+  };
+  Conversion conversionOf(const QUrl& source) const;
+
  signals:
   void sessionChanged();
   void countsChanged();
@@ -144,6 +157,9 @@ class ReduceManager : public QAbstractListModel {
     double progress = -1;
     QString detail;
     QUrl output;
+    // The engine found it within the decoder: Failed, "nothing to do"
+    // (conversionOf says kFits).
+    bool fits = false;
   };
   struct Job {
     int id = 0;

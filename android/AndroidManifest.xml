@@ -273,6 +273,19 @@
             android:foregroundServiceType="mediaProcessing|dataSync"
             android:exported="false" />
 
+        <!-- Keeps Image Board Helper's server (src/scriptbridge.cpp, on
+             127.0.0.1:8745 while the settings switch it on) answering while
+             the app is in the background, with an ongoing notification
+             (android/src/com/example/qtmediaplayer/BridgeService.java). -->
+        <service
+            android:name="com.example.qtmediaplayer.BridgeService"
+            android:foregroundServiceType="specialUse"
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="A local HTTP server on 127.0.0.1, switched on by the user, through which their own userscript (Image Board Helper, in the browser) hands this app downloads and follows their progress; Android would otherwise freeze the app while the user is in the browser." />
+        </service>
+
         <!-- Playback in the background with its controls: a MediaSession and
              its notification (src/medianotification.cpp,
              android/src/com/example/qtmediaplayer/PlaybackService.java). -->

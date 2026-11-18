@@ -13,4 +13,9 @@
 // none. Only a name, never a folder: a query's "../x.mp4" is "x.mp4".
 QString linkFileName(const QUrl& link);
 
+// name with the characters Android's shared storage refuses in a file name
+// (backslash, / : * ? " < > |) turned into _: a download's name taken from
+// its link.
+QString storageSafeName(QString name);
+
 #endif  // LINKNAME_H

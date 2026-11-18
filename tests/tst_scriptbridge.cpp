@@ -1,0 +1,305 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QByteArray>
+#include <QCoreApplication>
+#include <QHostAddress>
+#include <QJSEngine>
+#include <QJSValue>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QList>
+#include <QObject>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QString>
+#include <QTcpSocket>
+#include <QTest>
+
+#include "bridgeserver.h"
+#include "preferences.h"
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+
+// Image Board Helper's server as the app runs it: the transport
+// (BridgeServer) with the protocol tsc made (src/ts/dist/bridge.mjs, from the
+// resources) in Qt's own engine, asked through real sockets. That V4 runs
+// the protocol is proven here; the protocol's every case is src/ts's
+// (bridge.test.mts).
+
+namespace {
+
+struct Order {
+  QString url;
+  QString referer;
+  QString title;
+  bool reduce = false;
+};
+
+// The managers' stand-in: what was asked of it, and what it answers.
+class FakeApp : public BridgeApp {
+ public:
+  QString version() const override { return QStringLiteral("1.2.3"); }
+  int queueDownload(const QString& url, const QString& referer,
+                    const QString& title, bool reduce) override {
+    orders.append({url, referer, title, reduce});
+    return 7;
+  }
+  QJSValue downloadState(int id) const override {
+    if (id != 7) return QJSValue(QJSValue::NullValue);
+    QJSValue state = qjsEngine(this)->newObject();
+    state.setProperty(QStringLiteral("status"), QStringLiteral("done"));
+    state.setProperty(QStringLiteral("progress"), 1.0);
+    state.setProperty(QStringLiteral("file"), file);
+    state.setProperty(QStringLiteral("error"), QString());
+    state.setProperty(QStringLiteral("reduce"), QJSValue(QJSValue::NullValue));
+    return state;
+  }
+  bool ready() const override { return is_ready; }
+  int underWay() const override { return under_way; }
+
+  QList<Order> orders;
+  QString file = QStringLiteral("/storage/emulated/0/Download/a.mp4");
+  bool is_ready = true;
+  int under_way = 0;
+};
+
+// A request through a socket, written in pieces of chunk bytes (all at once
+// for 0), and the whole reply once the server closes.
+QByteArray ask(quint16 port, const QByteArray& request, int chunk = 0) {
+  QTcpSocket client;
+  client.connectToHost(QHostAddress::LocalHost, port);
+  if (!QTest::qWaitFor(
+          [&] { return client.state() == QAbstractSocket::ConnectedState; },
+          5000)) {
+    return "(no connection)";
+  }
+  const qsizetype step = chunk > 0 ? chunk : request.size();
+  for (qsizetype i = 0; i < request.size(); i += step) {
+    client.write(request.mid(i, step));
+    client.flush();
+    // The server reads each piece apart.
+    if (chunk > 0) QCoreApplication::processEvents();
+  }
+  QByteArray reply;
+  QTest::qWaitFor(
+      [&] {
+        reply += client.readAll();
+        return client.state() == QAbstractSocket::UnconnectedState;
+      },
+      5000);
+  return reply + client.readAll();
+}
+
+QByteArray get(const QByteArray& path, const QString& token) {
+  return "GET " + path + " HTTP/1.1\r\nAuthorization: Bearer " +
+         token.toLatin1() + "\r\n\r\n";
+}
+
+QByteArray post(const QByteArray& body, const QString& token) {
+  return "POST /v1/download HTTP/1.1\r\nAuthorization: Bearer " +
+         token.toLatin1() +
+         "\r\nContent-Type: application/json\r\nContent-Length: " +
+         QByteArray::number(body.size()) + "\r\n\r\n" + body;
+}
+
+int statusOf(const QByteArray& reply) {
+  // "HTTP/1.1 200 OK".
+  return reply.mid(9, 3).toInt();
+}
+
+QByteArray bodyOf(const QByteArray& reply) {
+  return reply.mid(reply.indexOf("\r\n\r\n") + 4);
+}
+
+QJsonObject json(const QByteArray& reply) {
+  return QJsonDocument::fromJson(bodyOf(reply)).object();
+}
+
+}  // namespace
+
+class TestScriptBridge : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  void init() {
+    QSettings settings;
+    settings.clear();
+    settings.sync();
+  }
+
+  // The settings' switch starts and stops it; port 0 takes a free one.
+  void listensWhileSwitchedOn() {
+    Preferences prefs;
+    FakeApp app;
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(!server.listening());
+    prefs.setScriptBridge(true);
+    QTRY_VERIFY(server.listening());
+    QVERIFY(server.port() > 0);
+    QVERIFY(server.error().isEmpty());
+    prefs.setScriptBridge(false);
+    QTRY_VERIFY(!server.listening());
+  }
+
+  // The protocol from the resources answers, in Qt's engine.
+  void answersTheStatus() {
+    Preferences prefs;
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray reply =
+        ask(server.port(), get("/v1/status", prefs.bridgeToken()));
+    QVERIFY2(reply.startsWith("HTTP/1.1 200 OK\r\n"), reply.constData());
+    QVERIFY(reply.contains("\r\nConnection: close\r\n"));
+    QVERIFY(!reply.toLower().contains("access-control-"));
+    const QJsonObject body = json(reply);
+    QCOMPARE(body.value("ok").toBool(), true);
+    QCOMPARE(body.value("app").toString(), QStringLiteral("QtMediaPlayer"));
+    QCOMPARE(body.value("version").toString(), QStringLiteral("1.2.3"));
+    QCOMPARE(body.value("api").toInt(), 1);
+    QTRY_COMPARE(server.status(), QStringLiteral("Status checked"));
+  }
+
+  // TCP hands the request over in pieces of any size; the body is UTF-8
+  // and reaches the app as text.
+  void queuesFromPieces() {
+    Preferences prefs;
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    app.under_way = 2;
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray body =
+        "{\"url\":\"https://api-cdn.rule34.xxx/images/1/a.mp4\",\"referer\":"
+        "\"https://rule34.xxx/\",\"title\":\"rule34 a\xc3\xa7\xc3\xa3o "
+        "\xf0\x9f\xa6\x8a\",\"reduce\":true}";
+    const QByteArray reply =
+        ask(server.port(), post(body, prefs.bridgeToken()), 3);
+    QCOMPARE(statusOf(reply), 202);
+    QCOMPARE(json(reply).value("id").toInt(), 7);
+    QCOMPARE(app.orders.size(), 1);
+    QCOMPARE(app.orders.first().url,
+             QStringLiteral("https://api-cdn.rule34.xxx/images/1/a.mp4"));
+    QCOMPARE(app.orders.first().referer, QStringLiteral("https://rule34.xxx/"));
+    QCOMPARE(app.orders.first().title,
+             QString::fromUtf8("rule34 a\xc3\xa7\xc3\xa3o \xf0\x9f\xa6\x8a"));
+    QVERIFY(app.orders.first().reduce);
+    // The notification's text: what came, and the downloads under way.
+    QTRY_COMPARE(server.status(),
+                 QStringLiteral("Download received · 2 downloads under way"));
+  }
+
+  // What the app answers crosses as ASCII (JSON escapes), so the Latin-1 of
+  // the socket loses nothing and Content-Length is the size.
+  void repliesKeepEveryCharacter() {
+    Preferences prefs;
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    app.file = QString::fromUtf8(
+        "/sdcard/Download/a\xc3\xa7\xc3\xa3o \xf0\x9f\xa6\x8a.mp4");
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray reply =
+        ask(server.port(), get("/v1/download/7", prefs.bridgeToken()));
+    QCOMPARE(statusOf(reply), 200);
+    for (const char c : reply) QVERIFY(static_cast<unsigned char>(c) < 0x80);
+    QVERIFY(reply.contains("\r\nContent-Length: " +
+                           QByteArray::number(bodyOf(reply).size()) + "\r\n"));
+    QCOMPARE(json(reply).value("file").toString(), app.file);
+    QCOMPARE(json(reply).value("status").toString(), QStringLiteral("done"));
+    // An id the app doesn't know: its null is a 404.
+    QCOMPARE(statusOf(ask(server.port(),
+                          get("/v1/download/8", prefs.bridgeToken()))),
+             404);
+  }
+
+  // The token is read at each request: a new one shuts the old out at once.
+  void aNewTokenShutsTheOldOneOut() {
+    Preferences prefs;
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QString old = prefs.bridgeToken();
+    QCOMPARE(statusOf(ask(server.port(), get("/v1/status", old))), 200);
+    prefs.newBridgeToken();
+    QVERIFY(prefs.bridgeToken() != old);
+    const QByteArray refused = ask(server.port(), get("/v1/status", old));
+    QCOMPARE(statusOf(refused), 401);
+    QVERIFY(refused.contains("\r\nWWW-Authenticate: Bearer\r\n"));
+    QTRY_COMPARE(server.status(), QStringLiteral("Wrong token refused"));
+    QCOMPARE(
+        statusOf(ask(server.port(), get("/v1/status", prefs.bridgeToken()))),
+        200);
+    QVERIFY(app.orders.isEmpty());
+  }
+
+  // Managers not set yet: the protocol's 500, after the token.
+  void anAppNotReadyIs500() {
+    Preferences prefs;
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    app.is_ready = false;
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    QCOMPARE(
+        statusOf(ask(server.port(), get("/v1/status", prefs.bridgeToken()))),
+        500);
+    QCOMPARE(statusOf(ask(server.port(), get("/v1/status", QString()))), 401);
+  }
+
+  // A request the parser refuses still gets JSON, then the connection goes.
+  void refusesGarbage() {
+    Preferences prefs;
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray reply = ask(server.port(), "NONSENSE\r\n\r\n");
+    QCOMPARE(statusOf(reply), 400);
+    QCOMPARE(json(reply).value("ok").toBool(true), false);
+    QCOMPARE(
+        statusOf(ask(server.port(), "OPTIONS /v1/download HTTP/1.1\r\n\r\n")),
+        405);
+  }
+
+  // Another server on the port: switched on, not listening, and why.
+  void aTakenPortIsAnError() {
+    Preferences prefs;
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    BridgeServer first(&app, nullptr, 0);
+    QTRY_VERIFY(first.listening());
+    BridgeServer second(&app, nullptr, static_cast<quint16>(first.port()));
+    QTRY_VERIFY(!second.error().isEmpty());
+    QVERIFY(!second.listening());
+    // Still answering on the first.
+    QCOMPARE(
+        statusOf(ask(first.port(), get("/v1/status", prefs.bridgeToken()))),
+        200);
+  }
+
+  // A client that never finishes its request is dropped, however far it
+  // got (the userscript itself gives up after 1.5 s).
+  void dropsAClientThatStalls() {
+    Preferences prefs;
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    QTcpSocket client;
+    client.connectToHost(QHostAddress::LocalHost, server.port());
+    QTRY_COMPARE(client.state(), QAbstractSocket::ConnectedState);
+    client.write("GET /v1/status HTTP/1.1\r\n");
+    QTRY_COMPARE_WITH_TIMEOUT(client.state(), QAbstractSocket::UnconnectedState,
+                              8000);
+    QVERIFY(client.readAll().isEmpty());
+  }
+};
+
+QTEST_GUILESS_MAIN(TestScriptBridge)
+#include "tst_scriptbridge.moc"

@@ -1,0 +1,21 @@
+{
+  // dist/bridge.mjs, which ScriptBridge loads from the APK's resources into a
+  // QJSEngine (Qt's V4): ES2016, the edition Qt documents for it, and no
+  // Node types, so nothing V4 lacks (Buffer, TextDecoder, URL) type-checks.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "target": "es2016",
+    "lib": ["es2016"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": [],
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "outDir": "dist",
+    "rootDir": ".",
+    "removeComments": false,
+    "newLine": "lf"
+  },
+  "include": [],
+  "files": ["bridge.mts", "contract.d.ts", "app.d.ts"]
+}

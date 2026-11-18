@@ -117,8 +117,9 @@ endif()
 # what the Histórico/Online/playlists work changes (fileactions, homefeed,
 # imageinfo, linkresolver, mediainfo, playersession, playlistlibrary,
 # playlistmodel, playlistsearch, positionbook, scenepreview, seekpreview,
-# thumbservice, and its new files), preferences (the hold's preview) and
-# tilelayout (frames across the whole width in an open folder).
+# thumbservice, and its new files), preferences (the hold's preview),
+# tilelayout (frames across the whole width in an open folder) and imagefetch
+# (its libcurl setup moved to curlcerts, 2026-11-18).
 mediaplayer_unity_blocks(MediaPlayerApp
     BLOCK:system
         src/clipboard.cpp src/haptics.cpp src/keyboard.cpp
@@ -129,7 +130,7 @@ mediaplayer_unity_blocks(MediaPlayerApp
         src/timetext.cpp src/viewtops.cpp src/mediakind.cpp
         src/statefile.cpp
     BLOCK:media
-        src/framegrabber.cpp src/thumbnailer.cpp src/imagefetch.cpp
+        src/framegrabber.cpp src/thumbnailer.cpp
         src/foldermedia.cpp src/mediaindex.cpp
     BLOCK:lists
         src/filebrowser.cpp src/homestream.cpp src/masonrylayout.cpp
