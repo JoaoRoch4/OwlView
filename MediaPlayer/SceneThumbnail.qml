@@ -244,6 +244,13 @@ Rectangle {
 
     // The finger lifted, or taken by a list: the preview ends, unless the
     // rub holds the finger (it took over from this TapHandler).
+    // Where the rub has the video now, in ms; -1 when it doesn't play.
+    function rubPlace(): real {
+        if (rub.active)
+            return rub.target
+        return root.played !== null ? root.played.position : -1
+    }
+
     // x (in this frame) from rubArea's left edge.
     function rubX(x: real): real {
         return root.mapToItem(root.rubArea, x, 0).x
@@ -324,8 +331,7 @@ Rectangle {
             if (active)
                 return
             // The place the rub left the video at, for the player.
-            const place: real = rub.active ? rub.target
-                                     : root.played !== null ? root.played.position : -1
+            const place = root.rubPlace()
             if (root.rubbed && place >= 0 && root.preview !== null)
                 root.preview.keepPlace(root.source, place)
             root.rubbed = false
