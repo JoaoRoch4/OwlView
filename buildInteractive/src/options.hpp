@@ -20,8 +20,9 @@ namespace build_interactive {
 // stage lands, an option is refused, never ignored.
 enum class Stage {
   kOne = 1,    // The arguments, the menu, the build, sign, install, open.
-  kTwo = 2,    // The phone's state: boost, unfreeze, free memory.
-  kThree = 3,  // The checks and their outputs, the cloud, Gradle's verbose.
+  kTwo = 2,    // The checks and their outputs, the cloud, Gradle's verbose.
+  kThree = 3,  // The phone's state: boost, unfreeze, free memory (the last,
+               // 2026-11-17, the user's choice).
   kNotHere,    // Compiles buildApk.py itself (-E, -W): not for the C++.
   kHidden,     // The worker's own (--native-rerun, --run-log).
 };
@@ -38,7 +39,8 @@ struct OptionSpec {
   Stage stage;
 };
 
-// Every option, in cli.py's order.
+// Every option, in the order argparse registers cli.py's (-h first), which
+// is the order of its "could match" lists.
 std::span<const OptionSpec> option_table();
 
 // The option with this long name (or alias); nullptr when none.
@@ -67,13 +69,16 @@ class Options {
   std::map<std::string, std::vector<std::string>, std::less<>> values_;
 };
 
-// The arguments as argparse reads them (long names by a unique prefix too);
-// the error is argparse's message, without its "usage:" lines.
+// The arguments as argparse reads them (long names by a unique prefix too),
+// plus words as CMake takes them: a long name without its dashes, whole or
+// by a unique prefix ("./build -b max log"), its value after it or after
+// "=". The error is argparse's message, without its "usage:" lines.
 std::expected<Options, std::string> parse_args(
     std::span<const std::string> args);
 
-// The arguments that give these options back: the flags' letters in one
-// token, then each value option with its value; the hidden ones left out.
+// The arguments that give these options back, as words in the table's
+// order: each flag's name, each value option's name and value (a pair per
+// value); the hidden ones left out.
 std::vector<std::string> compose_args(const Options& options);
 
 // cli.py's CommandLine.check(): the first rule the options break, in its

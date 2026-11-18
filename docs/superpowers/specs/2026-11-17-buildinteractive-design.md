@@ -6,7 +6,7 @@ Data: 2026-11-17. Pedido do usuário, por voz.
 
 Um subprojeto C++ em `buildInteractive/`, na raiz do QtMediaPlayer, que:
 
-- com argumentos, aceita os mesmos do `./buildApk.py` (as mesmas letras, que se combinam, e os mesmos nomes longos);
+- com argumentos, aceita os mesmos do `./buildApk.py` (as mesmas letras, que se combinam, e os mesmos nomes longos) e também **palavras soltas, como o CMake** (pedido do usuário: `./build -b max log`): um nome longo sem os traços, inteiro ou por um começo único, com o valor depois dele ou depois de `=`;
 - sozinho, sem argumentos, abre no terminal do Termux um menu com as opções do build, navegável pelas setas (a fileira extra de teclas do Termux) e por toque (o Termux manda os toques como cliques de mouse quando o programa liga o rastreamento de mouse);
 - **roda o build ele mesmo, no Termux nativo**, sem o Python e sem o proot (pedido do usuário: "o próprio código em C++ rode diretamente no Termux os comandos de build e o resto sem precisar do proot");
 - no proot só desenha o menu e repassa a execução ao binário nativo pelo `native` (que não tem stdin, por isso o menu fica do lado do proot);
@@ -20,6 +20,8 @@ Um subprojeto C++ em `buildInteractive/`, na raiz do QtMediaPlayer, que:
 
 ## Etapas
 
+O boost fica para a última etapa (escolha do usuário, 2026-11-17: "deixe o boost por último").
+
 1. **Argumentos, menu e o pipeline principal:**
    - a tabela de opções, o parser (letras combinadas, valor no fim como `-xj2`, `-o` repetível), todas as regras de conflito do `CommandLine.check()` com as mesmas mensagens, e o `target()`;
    - o menu FTXUI;
@@ -30,10 +32,10 @@ Um subprojeto C++ em `buildInteractive/`, na raiz do QtMediaPlayer, que:
      - `install -r -g` pelo adb próprio (o rish como reserva), e abrir o app;
      - `-t`/`-p` com o `run-termux.sh`/`qml-preview.sh`;
    - também `-n`, `-r`, `-l`, `-L`, `-B`, `-T`, `-K`, `-P`, `-e`.
-2. **O estado do celular:** boost/unboost, `-u`, `-w`, `-M`, com o `.buildApk-boost.json` exatamente no formato do Python (um boost morto de um tem de ser desfeito pelo `-u` do outro).
-3. **O resto:** `-C`/`-k`/`-N`/`-o`/`-a`/`-i`/`-s`/`-d` (com o cache `lint/state.json`), `-g`, `-v`. `-E`/`-W` não se aplicam (compilam o próprio buildApk Python).
+2. **As verificações e o resto:** `-C`/`-k`/`-N`/`-o`/`-a`/`-i`/`-s`/`-d` (com o cache `lint/state.json`), `-g`, `-v`. `-E`/`-W` não se aplicam (compilam o próprio buildApk Python).
+3. **O estado do celular, por último:** boost/unboost, `-u`, `-w`, `-M`, com o `.buildApk-boost.json` exatamente no formato do Python (um boost morto de um tem de ser desfeito pelo `-u` do outro).
 
-Até a etapa 2, nenhum build do buildInteractive faz o boost, e cada execução diz isso numa linha. O `-b` é aceito.
+Até a etapa 3, nenhum build do buildInteractive faz o boost, e cada execução diz isso numa linha. O `-b` é aceito.
 
 ## Restrições
 
@@ -60,5 +62,5 @@ Até a etapa 2, nenhum build do buildInteractive faz o boost, e cada execução 
   - `shell,v2,raw:` para os comandos, `exec:cmd package install -S` para instalar.
   - A porta vem, nesta ordem, do `-P`, da última que funcionou (nas configurações), do `native --adb` e da consulta mDNS (`_adb-tls-connect._tcp`).
 - **As configurações** ficam em `.buildInteractive.json` na raiz (ignorado pelo git), lido pelos dois lados: as opções marcadas, os valores e a última porta do adb.
-- **O lançador:** `./buildInteractive.sh` na raiz escolhe o binário do lado em que roda.
+- **O lançador:** `./build` na raiz (pedido do usuário: `./build -b max log`) escolhe o binário do lado em que roda. Para o nome ficar livre, o `build/` do app virou `build-standard/` (pedido do usuário, "renomeia a pasta pra build-standard"): os presets `android` e `pc-android`, o `targets.py`, o `.clangd` e o Android Studio (`gradle.properties`, `settings.gradle.kts`).
 - **O PC:** fica para depois. No PC, o binário manda usar o `./buildApk.py`.

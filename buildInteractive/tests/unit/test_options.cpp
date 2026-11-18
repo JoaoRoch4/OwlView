@@ -109,7 +109,9 @@ TEST_CASE("the preset the options name") {
     REQUIRE_FALSE(check(options, on_pc).has_value());
     return target_for(options, on_pc);
   };
-  CHECK(target({}) == Target{"android", "build", "C++, QML, Gradle"});
+  // build-standard/, not build/: ./build is this program's launcher.
+  CHECK(target({}) ==
+        Target{"android", "build-standard", "C++, QML, Gradle"});
   CHECK(target({"-x"}).preset == "android-max");
   CHECK(target({"-x"}).build_dir == "build-max");
   CHECK(target({"-t"}).preset == "termux");
@@ -122,15 +124,16 @@ TEST_CASE("the preset the options name") {
   CHECK(target({"-g"}) ==
         Target{"android-ci-max", "build-cloud", "GitHub Actions"});
   CHECK(target({"-x"}, true).preset == "pc-android-max");
+  CHECK(target({}, true).build_dir == "build-standard");
   CHECK(target({"-t"}).uses_gradle() == false);
   CHECK(target({}).unsigned_apk() ==
-        "build/android-build/build/outputs/apk/release/"
+        "build-standard/android-build/build/outputs/apk/release/"
         "android-build-release-unsigned.apk");
   CHECK(target({"-D"}).unsigned_apk() ==
         "build-debug/android-build/build/outputs/apk/debug/"
         "android-build-debug.apk");
   CHECK(target({}).signed_apk() ==
-        "build/android-build/MediaPlayerApp-signed.apk");
+        "build-standard/android-build/MediaPlayerApp-signed.apk");
 }
 
 TEST_CASE("the variant: the app, or the debuggable APK beside it") {
@@ -175,8 +178,8 @@ TEST_CASE("what isn't ported yet is named, never ignored") {
 }
 
 TEST_CASE("a shell line, quoted only where needed") {
-  std::vector<std::string> args = {"./build.sh", "max", "only", "a b", "it's"};
-  CHECK(shell_join(args) == "./build.sh max only 'a b' 'it'\\''s'");
+  std::vector<std::string> args = {"./build", "max", "only", "a b", "it's"};
+  CHECK(shell_join(args) == "./build max only 'a b' 'it'\\''s'");
 }
 
 TEST_CASE("every option of the table is found by its names") {
