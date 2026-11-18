@@ -9,7 +9,7 @@
 # 2026-11-18, the user's request). With the files there, nothing is
 # downloaded and the package index isn't updated: dpkg installs them as they
 # are. man-db's index, which apt rebuilt after every install, is switched
-# off (nobody reads a man page on a runner).
+# off (nobody reads a man page on a runner), and so is dpkg's fsync.
 #
 #   .github/apt-install.sh <list> <debs>
 set -euo pipefail
@@ -19,6 +19,9 @@ debs=$2
 mapfile -t packages < <(sed 's/#.*//' "$list" | xargs -n1)
 
 sudo rm -f /var/lib/man-db/auto-update
+# No fsync after each file: most of an install's time with the files at
+# hand (Go's own sources, about 17 s), and a runner is thrown away anyway.
+echo force-unsafe-io | sudo tee /etc/dpkg/dpkg.cfg.d/force-unsafe-io >/dev/null
 export DEBIAN_FRONTEND=noninteractive
 
 if [ -f "$debs/complete" ]; then
