@@ -307,7 +307,8 @@ add_ui_test(scriptbridge)
 # lrelease and built in at the app's resource path, :/i18n/ (the root
 # CMakeLists.txt), and the Language section switching the texts live.
 find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
-add_ui_test(translation ${APP_SRC}/apptranslator.h ${APP_SRC}/apptranslator.cpp)
+add_ui_test(translation ${APP_SRC}/apptranslator.h ${APP_SRC}/apptranslator.cpp
+    ${APP_SRC}/appaccess.h ${APP_SRC}/appaccess.cpp)
 qt_add_lrelease(
     TS_FILES "${APP_SRC}/../i18n/qtmediaplayer_pt_BR.ts"
     QM_FILES_OUTPUT_VARIABLE translation_qm_files)

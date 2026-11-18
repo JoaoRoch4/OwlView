@@ -57,6 +57,12 @@ class AppAccess : public QObject {
  signals:
   void itemsChanged();
 
+ protected:
+  // The titles again in the new language: a translator installed or removed
+  // sends the app a LanguageChange, and the QML's retranslate() doesn't
+  // reach strings C++ already made.
+  bool eventFilter(QObject* watched, QEvent* event) override;
+
  private:
   QList<AccessItem> items_;
 };

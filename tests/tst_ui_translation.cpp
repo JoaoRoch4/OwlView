@@ -5,11 +5,13 @@
 #include <QList>
 #include <QQuickItem>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
 #include <QTest>
 #include <QTranslator>
 
+#include "appaccess.h"
 #include "apptranslator.h"
 #include "preferences.h"
 #include "uiharness.h"
@@ -144,6 +146,23 @@ class TestUiTranslation : public QObject {
     QTRY_COMPARE(scene.label(), QStringLiteral("Idioma"));
     scene.prefs.setLanguage(QStringLiteral("en"));
     QTRY_COMPARE(scene.label(), QStringLiteral("Language"));
+  }
+
+  // Texts made in C++ (the Permissions section's) switch too, not only the
+  // QML's qsTr(): an AppAccess made in English follows a switch.
+  void thePermissionsSwitchToo() {
+    Scene scene;
+    AppAccess access;
+    QSignalSpy changed(&access, &AppAccess::itemsChanged);
+    QCOMPARE(access.items().first().title,
+             QStringLiteral("Videos, music and pictures"));
+    scene.prefs.setLanguage(QStringLiteral("pt_BR"));
+    QCOMPARE(access.items().first().title,
+             QStringLiteral("Vídeos, músicas e fotos"));
+    QCOMPARE(changed.count(), 1);
+    scene.prefs.setLanguage(QStringLiteral("en"));
+    QCOMPARE(access.items().first().title,
+             QStringLiteral("Videos, music and pictures"));
   }
 };
 

@@ -3,6 +3,7 @@
 #include "appaccess.h"
 
 #include <QCoreApplication>
+#include <QEvent>
 #include <QGuiApplication>
 #include <algorithm>
 
@@ -85,6 +86,10 @@ AppAccess::AppAccess(QObject* parent) : QObject(parent) {
                    QCoreApplication::translate("AppAccess", access.detail),
                    granted(access.key)});
   }
+  // A language switch: the titles again (eventFilter).
+  if (QCoreApplication* app = QCoreApplication::instance()) {
+    app->installEventFilter(this);
+  }
   // Back from a Settings screen or Android's question: read them again.
   if (qGuiApp) {
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
@@ -120,6 +125,20 @@ void AppAccess::refresh() {
     item.granted = held;
   }
   if (changed) emit itemsChanged();
+}
+
+bool AppAccess::eventFilter(QObject* watched, QEvent* event) {
+  if (event->type() == QEvent::LanguageChange) {
+    // items_ holds kAccesses in their order, one each.
+    for (qsizetype i = 0; i < items_.size(); ++i) {
+      items_[i].title =
+          QCoreApplication::translate("AppAccess", kAccesses[i].title);
+      items_[i].detail =
+          QCoreApplication::translate("AppAccess", kAccesses[i].detail);
+    }
+    emit itemsChanged();
+  }
+  return QObject::eventFilter(watched, event);
 }
 
 #include "moc_appaccess.cpp"  // IWYU pragma: keep
