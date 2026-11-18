@@ -10,6 +10,8 @@
 #include <QJniEnvironment>
 #include <bit>
 
+#include "softframes.h"
+
 namespace {
 
 // android.media.MediaMetadataRetriever.METADATA_KEY_DURATION,
@@ -25,7 +27,7 @@ constexpr jint kJpegQuality = 80;
 }  // namespace
 
 FrameGrabber::FrameGrabber(const QUrl& source)
-    : retriever_("android/media/MediaMetadataRetriever") {
+    : retriever_("android/media/MediaMetadataRetriever"), source_(source) {
   QJniEnvironment env;
   if (!retriever_.isValid()) return;
   const QJniObject location =
@@ -87,7 +89,9 @@ QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
       "getScaledFrameAtTime", "(JIII)Landroid/graphics/Bitmap;",
       static_cast<jlong>(at_ms * 1000), kOptionClosestSync,
       static_cast<jint>(max_side), static_cast<jint>(max_side));
-  if (env.checkAndClearExceptions() || !bitmap.isValid()) return QImage();
+  if (env.checkAndClearExceptions() || !bitmap.isValid()) {
+    return softFrame(at_ms, max_side);
+  }
   // ARGB_8888 is RGBA in memory, premultiplied; anything else is copied to
   // it first.
   const QJniObject argb = QJniObject::getStaticObjectField(
@@ -116,6 +120,12 @@ QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
   bitmap.callMethod<void>("recycle");
   if (env.checkAndClearExceptions()) return QImage();
   return image;
+}
+
+QImage FrameGrabber::softFrame(qint64 at_ms, int max_side) {
+  if (!source_.isLocalFile()) return QImage();
+  if (!soft_) soft_ = std::make_unique<SoftFrames>(source_.toLocalFile());
+  return soft_->keyFrame(at_ms, max_side);
 }
 
 QImage FrameGrabber::coverArt() {

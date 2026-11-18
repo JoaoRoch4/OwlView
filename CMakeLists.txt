@@ -544,6 +544,8 @@ if(ANDROID)
         QT_ANDROID_EXTRA_LIBS ${app_ffmpeg_libs})
     target_link_libraries(vreduce_core PUBLIC vreduce_plan mediandk)
     target_link_libraries(MediaPlayerApp PRIVATE vreduce_core)
+    # FrameGrabber's frames past the hardware decoder, by this FFmpeg.
+    target_sources(MediaPlayerApp PRIVATE src/softframes.h src/softframes.cpp)
     # The NDK's APerformanceHint (FrameHint).
     target_link_libraries(MediaPlayerApp PRIVATE android)
 endif()

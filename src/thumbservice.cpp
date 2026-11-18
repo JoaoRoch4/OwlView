@@ -35,6 +35,7 @@
 #include "linkresolver.h"
 #include "mediaentry.h"
 #include "mediakind.h"
+#include "reduce/probe.hpp"
 #include "threadpriority.h"
 
 namespace {
@@ -46,6 +47,10 @@ constexpr float kWebpQuality = 72;
 constexpr qsizetype kMaxFacts = 20000;
 // "No picture" is tried again after a day, as the IBH's "nothing loads".
 constexpr qint64 kRetrySeconds = qint64{24} * 60 * 60;
+// When FrameGrabber learnt to decode past the hardware decoder in software
+// (2026-11-18 13:00 -04:00): a video past it found with no picture before
+// that is tried again at once, not a day later.
+constexpr qint64 kSoftFramesSince = 1795021200;
 // Past this the oldest pages go, down to the second.
 constexpr qint64 kPagesMaxBytes = static_cast<qint64>(256) << 20;
 constexpr qint64 kPagesKeepBytes = static_cast<qint64>(192) << 20;
@@ -159,8 +164,15 @@ ThumbService::ThumbService(QObject* parent)
     if (read) {
       for (const auto& [key, saved] : *read) {
         const QString k = QString::fromStdString(key);
-        facts_.insert(k, {saved.aspect, saved.duration, saved.none, saved.tried,
-                          saved.width, saved.height, saved.fps});
+        Facts facts{saved.aspect, saved.duration, saved.none, saved.tried,
+                    saved.width,  saved.height,   saved.fps};
+        if (facts.no_picture && facts.tried < kSoftFramesSince &&
+            facts.width > 0 &&
+            !vreduce::fits(facts.width, facts.height, facts.fps)) {
+          facts.no_picture = false;
+          facts.tried = 0;
+        }
+        facts_.insert(k, facts);
         used_.insert(k, saved.used);
         if (saved.image) {
           remote_.insert(k, QString::fromStdString(*saved.image));
@@ -475,8 +487,9 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
         // The key frame nearest 30% of the way in (the user's choice,
         // 2026-10-24; the opening one, 100 ms in, since 2026-10-16). Even
         // past the hardware decoder (more than 1920 × 1088 here): one frame,
-        // made once, is cheap enough on the CPU, as the retriever falls back
-        // to it.
+        // made once, is cheap enough on the CPU. The retriever doesn't fall
+        // back to it (a 4K or 2560 × 1080 video had no thumbnail,
+        // 2026-11-18): FrameGrabber decodes it with FFmpeg (SoftFrames).
         const qint64 at =
             facts.duration_ms > 0 ? facts.duration_ms * 3 / 10 : 0;
         top = grabber.frame(at, kTop);
