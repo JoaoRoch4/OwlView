@@ -2,6 +2,8 @@
 
 #include <sqlite3.h>
 
+#include <QByteArray>
+#include <QLatin1String>
 #include <QList>
 #include <QString>
 #include <QStringList>
@@ -48,6 +50,28 @@ QStringList tablesOf(const QString& path, int* version) {
   sqlite3_finalize(query);
   sqlite3_close(db);
   return tables;
+}
+
+// The columns of table, in order, read without MediaDb.
+QStringList columnsOf(const QString& path, const char* table) {
+  QStringList columns;
+  sqlite3* db = nullptr;
+  if (sqlite3_open_v2(path.toUtf8().constData(), &db, SQLITE_OPEN_READONLY,
+                      nullptr) != SQLITE_OK) {
+    sqlite3_close(db);
+    return columns;
+  }
+  const QByteArray sql = QByteArray("PRAGMA table_info(") + table + ')';
+  sqlite3_stmt* query = nullptr;
+  sqlite3_prepare_v2(db, sql.constData(), -1, &query, nullptr);
+  while (sqlite3_step(query) == SQLITE_ROW) {
+    columns.append(QString::fromUtf8(
+        static_cast<const char*>(sqlite3_column_blob(query, 1)),
+        sqlite3_column_bytes(query, 1)));
+  }
+  sqlite3_finalize(query);
+  sqlite3_close(db);
+  return columns;
 }
 
 }  // namespace
@@ -98,8 +122,11 @@ class TestMediaDb : public QObject {
   }
 
   // The posts' tags (the Image Board Helper's downloads, a later step) have
-  // their tables already: the tags with their type, and which file has
-  // which. Version 1 of the schema.
+  // their tables already, tied to a medium's id, not to its path (the
+  // user's call: a file moved or renamed outside the app keeps its tags):
+  // media (its path now, its origin, a site's post, and a fingerprint of
+  // its content, which find it again), tags with their type, and which
+  // medium has which. Version 1 of the schema.
   void theTagsHaveTheirTables() {
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("media.db"));
@@ -108,10 +135,16 @@ class TestMediaDb : public QObject {
     }
     int version = 0;
     const QStringList tables = tablesOf(path, &version);
-    QVERIFY2(tables.contains(QStringLiteral("files")),
-             qPrintable(tables.join(u',')));
-    QVERIFY(tables.contains(QStringLiteral("tags")));
-    QVERIFY(tables.contains(QStringLiteral("file_tags")));
+    for (const char* table : {"files", "media", "tags", "media_tags"}) {
+      QVERIFY2(tables.contains(QLatin1String(table)),
+               qPrintable(tables.join(u',')));
+    }
+    QCOMPARE(
+        columnsOf(path, "media"),
+        QStringList({QStringLiteral("id"), QStringLiteral("path"),
+                     QStringLiteral("origin"), QStringLiteral("fingerprint")}));
+    QCOMPARE(columnsOf(path, "media_tags"),
+             QStringList({QStringLiteral("media"), QStringLiteral("tag")}));
     QCOMPARE(version, 1);
   }
 

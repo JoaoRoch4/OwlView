@@ -11,6 +11,7 @@
 
 #include "filebrowser.h"
 #include "framehint.h"
+#include "mediadb.h"
 #include "mediaindex.h"
 #include "openwith.h"
 #include "preferences.h"
@@ -103,6 +104,9 @@ int main(int argc, char* argv[]) {
   const auto thumbs = std::make_shared<ThumbService>();
   // The home screen's media (HomeFeed finds it), walked when it asks; made
   // before the engine, so it outlives the feed.
+  // The app's database (media.db): what the walks find, for the drawer's
+  // sort. Made before the index, which writes into it, so it outlives it.
+  MediaDb media_db(MediaDb::defaultPath());
   MediaIndex media_index(MediaIndex::rootsIn(FileBrowser::storagePath()));
   QQmlApplicationEngine engine;
   engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider(thumbs));

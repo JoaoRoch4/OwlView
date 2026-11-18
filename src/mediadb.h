@@ -15,10 +15,12 @@ struct sqlite3;
 // The app's database (SQLite, vcpkg's, media.db in the app's data, the
 // user's request of 2026-11-18): what the files say (size, date modified,
 // folder), so the drawer's sort by date, size or folder reads none of them;
-// MediaIndex writes what its walks find, from its thread. Room for the
-// posts' tags (tags, file_tags: the Image Board Helper's downloads, a later
-// step). One connection behind a mutex, for any thread; nothing is written
-// from the GUI's (src/CLAUDE.md).
+// MediaIndex writes what its walks find, from its thread (the only writer:
+// main() makes the index after the database, so it is gone first). Room
+// for the posts' tags, tied to a medium's id, not its path (media, tags,
+// media_tags: the Image Board Helper's downloads, a later step). One
+// connection behind a mutex, for any thread; nothing is written from the
+// GUI's (src/CLAUDE.md).
 class MediaDb {
  public:
   struct KeptFile {

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <utility>
 
+#include "mediadb.h"
 #include "threadpriority.h"
 
 namespace {
@@ -88,6 +89,20 @@ void MediaIndex::run() {
     }
     QList<IndexedMedia> found = walk();
     if (stop_) return;  // Unfinished: nobody reads it any more.
+    // What the files said, for the drawer's sort (MediaDb), from this
+    // thread.
+    if (MediaDb* db = MediaDb::instance()) {
+      QList<MediaDb::KeptFile> kept;
+      kept.reserve(found.size());
+      for (const IndexedMedia& medium : std::as_const(found)) {
+        FileFacts facts;
+        facts.size = medium.size;
+        facts.modified = medium.modified.toMSecsSinceEpoch();
+        facts.folder = medium.folder;
+        kept.append({medium.source.toLocalFile(), facts});
+      }
+      db->putFiles(kept);
+    }
     {
       const QMutexLocker lock(&mutex_);
       media_ = std::move(found);
