@@ -4,7 +4,7 @@ Para a próxima sessão do Claude. A conversa inteira está em `docs/transcricao
 
 ## Onde está
 
-- **Branch `script-bridge`** do QtMediaPlayer, na worktree `~/projects/QtMediaPlayer/.claude/worktrees/script-bridge`. Só local: não está no GitHub.
+- **Branch `script-bridge`** do QtMediaPlayer, na worktree `~/projects/QtMediaPlayer/.claude/worktrees/script-bridge`. No GitHub desde 2026-11-18 (`origin/script-bridge`, sem PR; os workflows do app só disparam sozinhos no `main`).
 - Rebaseada no `main` do app (`0de33be`) em 2026-11-18. Conflitos resolvidos: `downloadmanager.cpp` (o `--referer` entrou no laço de tentativas do yt-dlp, e o `named` convive com o `emit linkNamed`), `Main.qml` e `SettingsPanel.qml` (Permissões e Image Board Helper lado a lado).
 - Commits nela, por cima do `main`: os 6 do servidor de 2026-11-14 (`bridgeprotocol`, `Preferences`, `DownloadManager`/`ReduceManager`, `ScriptBridge` + `BridgeService` + a seção nas Configurações, CLAUDE.md), o design (`8892a0e`) e um WIP (`c24cd3b`) com `src/ts/contract.d.ts` (cópia idêntica do `types/qtmediaplayer.d.ts` do script) e `src/ts/app.d.ts` (a fachada que o C++ entrega ao TS).
 - **Nada foi compilado ainda**, nem o C++ antigo da branch.
