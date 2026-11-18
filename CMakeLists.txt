@@ -63,6 +63,8 @@ qt_add_executable(MediaPlayerApp
     src/keyboard.cpp
     src/curlcerts.h
     src/curlcerts.cpp
+    src/folderpicker.h
+    src/folderpicker.cpp
     src/filefetch.h
     src/filefetch.cpp
     src/imagefetch.h

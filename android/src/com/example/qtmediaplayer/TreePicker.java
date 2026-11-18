@@ -18,6 +18,12 @@ import android.provider.DocumentsContract;
 public class TreePicker extends Activity {
     // The folder to open the picker at, as a document URI.
     public static final String EXTRA_INITIAL = "initial";
+    // A downloads' folder (DownloadManager::FolderKind, src/folderpicker.cpp):
+    // the URI picked goes straight back to picked(), and no grant is kept
+    // (the downloads write by path). -1, absent: Termux's place, as before.
+    public static final String EXTRA_PURPOSE = "purpose";
+
+    private static native void picked(int purpose, String uri);
     private static final int PICK = 1;
 
     @Override
@@ -34,7 +40,11 @@ public class TreePicker extends Activity {
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
+        final int purpose = getIntent().getIntExtra(EXTRA_PURPOSE, -1);
         if (request == PICK && result == RESULT_OK && data != null
+                && data.getData() != null && purpose >= 0) {
+            picked(purpose, data.getData().toString());
+        } else if (request == PICK && result == RESULT_OK && data != null
                 && data.getData() != null) {
             final int flags = data.getFlags()
                     & (Intent.FLAG_GRANT_READ_URI_PERMISSION
