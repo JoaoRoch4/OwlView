@@ -250,6 +250,9 @@ ThumbService::ThumbService(QObject* parent)
   });
   thread_->setObjectName(QStringLiteral("thumbs"));
   thread_->start();
+  watch_timer_.setInterval(5000);
+  connect(&watch_timer_, &QTimer::timeout, this, &ThumbService::watch);
+  watch_timer_.start();
   QTimer::singleShot(kSweepDelayMs, this,
                      [this] { readers_.start([this] { sweep(); }); });
   instance_ = this;
@@ -413,12 +416,14 @@ void ThumbService::forget(const QUrl& source) {
 void ThumbService::borrowDecoder() {
   const QMutexLocker lock(&mutex_);
   ++borrowed_;
+  qInfo("thumbs: decoder lent (%d)", borrowed_);
 }
 
 void ThumbService::returnDecoder() {
   {
     const QMutexLocker lock(&mutex_);
     if (borrowed_ > 0) --borrowed_;
+    qInfo("thumbs: decoder back (%d lent)", borrowed_);
   }
   wake_.wakeAll();
 }
@@ -523,14 +528,19 @@ void ThumbService::run() {
       if (quit_) return;
       if (!jobs_.empty()) {
         job = jobs_.take(order_.take());
+        making_ = job ? job->key : QStringLiteral("(no job!)");
       } else {
         probe = probes_.front();
         probes_.pop_front();
         probing_.remove(keyOf(probe));
+        making_ = QStringLiteral("probe ") + keyOf(probe);
       }
+      making_since_ = now() * 1000;
     }
     if (!job) {
       make(probe, keyOf(probe), true);
+      const QMutexLocker lock(&mutex_);
+      making_.clear();
       continue;
     }
     // Made by an earlier job meanwhile: read, not made again.
@@ -546,7 +556,38 @@ void ThumbService::run() {
       response->finish(fitted(top, response->level()),
                        top.isNull() ? QStringLiteral("no picture") : QString());
     }
+    const QMutexLocker lock(&mutex_);
+    making_.clear();
   }
+}
+
+void ThumbService::watch() {
+  QString state;
+  {
+    const QMutexLocker lock(&mutex_);
+    const int open = ThumbResponse::openCount();
+    if (!order_.empty() || !probes_.empty() || borrowed_ > 0 ||
+        !making_.isEmpty() || open > 0) {
+      const QString doing =
+          making_.isEmpty() ? QStringLiteral("idle")
+                            : QStringLiteral("making %1 for %2 s")
+                                  .arg(making_.left(14))
+                                  .arg((now() * 1000 - making_since_) / 1000);
+      state = QStringLiteral(
+                  "%1 waiting (%2 on screen), %3 probes, decoder lent %4, "
+                  "%5 answers open, %6")
+                  .arg(order_.size())
+                  .arg(order_.raisedCount())
+                  .arg(probes_.size())
+                  .arg(borrowed_)
+                  .arg(open)
+                  .arg(doing);
+    }
+  }
+  if (state == watched_) return;
+  watched_ = state;
+  qInfo("thumbs: %s",
+        qUtf8Printable(state.isEmpty() ? QStringLiteral("all done") : state));
 }
 
 QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
@@ -762,6 +803,7 @@ QQuickTextureFactory* ThumbResponse::textureFactory() const {
 
 void ThumbResponse::finish(const QImage& image, const QString& error) {
   if (finished_.exchange(true)) return;
+  --open_;
   image_ = image;
   error_ = error;
   emit finished();  // Last: QML may delete this at once.

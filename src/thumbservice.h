@@ -162,6 +162,11 @@ class ThumbService : public QObject {
   void tell(const QUrl& source);  // Any thread: into the next factsChanged.
   bool hasRemoteImage(const QUrl& page) const;
   void sweep();
+  // The decoding thread's state in the log when it changes (watch_timer_):
+  // what waits, the decoder lent, what is being made and for how long, the
+  // answers QML still waits for (2026-11-18: the thread stood still with
+  // frames waiting, and nothing told why).
+  void watch();
   // facts_file_'s snapshot: a copy under the lock, the JSON made later on
   // the writing thread.
   StateFile::Serializer snapshotFacts();
@@ -187,6 +192,10 @@ class ThumbService : public QObject {
   StateFile facts_file_;
   QList<QUrl> changed_;  // GUI thread: sources whose facts came.
   QTimer changed_timer_;
+  QString making_;           // mutex_: the key being made ("" when none).
+  qint64 making_since_ = 0;  // mutex_: since when (ms since 1970).
+  QTimer watch_timer_;
+  QString watched_;  // GUI thread: watch()'s last line.
 };
 
 // One image request of QML's: finished once, from any thread, with the
@@ -194,7 +203,16 @@ class ThumbService : public QObject {
 class ThumbResponse : public QQuickImageResponse {
  public:
   ThumbResponse(std::shared_ptr<ThumbService> service, int level)
-      : service_(std::move(service)), level_(level) {}
+      : service_(std::move(service)), level_(level) {
+    ++open_;
+  }
+  ~ThumbResponse() override {
+    if (!finished_) --open_;
+  }
+  ThumbResponse(const ThumbResponse&) = delete;
+  ThumbResponse& operator=(const ThumbResponse&) = delete;
+  // Responses made and not finished yet (ThumbService::watch()).
+  static int openCount() { return open_; }
 
   QQuickTextureFactory* textureFactory() const override;
   QString errorString() const override { return error_; }
@@ -210,6 +228,7 @@ class ThumbResponse : public QQuickImageResponse {
   QImage image_;
   QString error_;
   std::atomic<bool> finished_ = false;
+  static inline std::atomic<int> open_ = 0;
 };
 
 // image://thumb/<source>: hands QML's requests to the service.

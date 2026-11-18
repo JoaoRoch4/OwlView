@@ -87,6 +87,7 @@ class ThumbQueue {
     return std::ranges::find(order_, key) != order_.end();
   }
   bool empty() const { return order_.empty(); }
+  qsizetype raisedCount() const { return raised_; }
   qsizetype size() const { return static_cast<qsizetype>(order_.size()); }
 
  private:
