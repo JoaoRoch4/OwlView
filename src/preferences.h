@@ -59,8 +59,10 @@ class Preferences : public QObject {
   // default; switched on, it makes the token if there is none yet.
   Q_PROPERTY(bool scriptBridge READ scriptBridge WRITE setScriptBridge NOTIFY
                  scriptBridgeChanged FINAL)
-  // What the userscript sends as "Authorization: Bearer <token>": 32 random
-  // bytes as unpadded base64url; empty until the server is first switched on.
+  // What the userscript sends as "Authorization: Bearer <token>": 8 random
+  // letters and digits (no 0 O 1 l I); empty until the server is first
+  // switched on. A token made before 2026-11-18 (43 characters) stays until
+  // New token.
   Q_PROPERTY(
       QString bridgeToken READ bridgeToken NOTIFY bridgeTokenChanged FINAL)
 

@@ -2,13 +2,14 @@
 
 #include "preferences.h"
 
-#include <QByteArray>
 #include <QJSEngine>
+#include <QLatin1Char>
 #include <QLatin1StringView>
 #include <QRandomGenerator>
 #include <QtGlobal>
 #include <algorithm>
 #include <array>
+#include <string_view>
 
 #include "enumor.h"
 
@@ -22,17 +23,23 @@ constexpr QLatin1StringView kPortuguese("pt_BR");
 
 Preferences* g_instance = nullptr;
 
-// ScriptBridge's token: 32 bytes from the system's secure source, as unpadded
-// base64url (43 characters a header and a copy and paste take as they are).
+// ScriptBridge's token: 8 characters from the system's secure source, short
+// enough to type into the script (the user's request of 2026-11-18), from
+// letters and digits none of which another could be taken for (no 0 O 1 l I).
+// 57^8, about 1e14 tokens: a page can send the server requests but can't read
+// the answers, and guessing this many one request at a time takes millennia.
 QString makeToken() {
-  constexpr int kBytes = 32;
-  QByteArray bytes;
-  bytes.reserve(kBytes);
-  for (int i = 0; i < kBytes; ++i) {
-    bytes.append(static_cast<char>(QRandomGenerator::system()->bounded(256)));
+  constexpr std::string_view kAlphabet =
+      "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  constexpr int kLength = 8;
+  QString token;
+  token.reserve(kLength);
+  for (int i = 0; i < kLength; ++i) {
+    // bounded() draws without modulo bias.
+    token.append(QLatin1Char(kAlphabet[QRandomGenerator::system()->bounded(
+        static_cast<quint32>(kAlphabet.size()))]));
   }
-  return QString::fromLatin1(bytes.toBase64(QByteArray::Base64UrlEncoding |
-                                            QByteArray::OmitTrailingEquals));
+  return token;
 }
 
 }  // namespace

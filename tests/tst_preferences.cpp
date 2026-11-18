@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include <QByteArray>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QString>
@@ -117,18 +116,19 @@ class TestPreferences : public QObject {
     QVERIFY(prefs.bridgeToken().isEmpty());
   }
 
-  // 32 random bytes as unpadded base64url: 43 characters of A-Z a-z 0-9 - _.
+  // 8 characters, none that another could be taken for (0 O, 1 l I): what
+  // the user types into the script (the user's request of 2026-11-18).
   void switchingTheBridgeOnMakesAToken() {
     Preferences prefs(nullptr);
     QSignalSpy token_changed(&prefs, &Preferences::bridgeTokenChanged);
     prefs.setScriptBridge(true);
     QVERIFY(prefs.scriptBridge());
     const QString token = prefs.bridgeToken();
-    QCOMPARE(token.size(), 43);
-    const QByteArray bytes = QByteArray::fromBase64(
-        token.toLatin1(), QByteArray::Base64UrlEncoding |
-                              QByteArray::AbortOnBase64DecodingErrors);
-    QCOMPARE(bytes.size(), 32);
+    QCOMPARE(token.size(), 8);
+    for (const QChar c : token) {
+      QVERIFY2(c.isLetterOrNumber() && c.unicode() < 0x80, qPrintable(token));
+      QVERIFY2(!QStringLiteral("0O1lI").contains(c), qPrintable(token));
+    }
     QCOMPARE(token_changed.count(), 1);
     // Off and on again: the same token.
     prefs.setScriptBridge(false);
@@ -145,7 +145,7 @@ class TestPreferences : public QObject {
     prefs.newBridgeToken();
     QCOMPARE(token_changed.count(), 1);
     QVERIFY(prefs.bridgeToken() != first);
-    QCOMPARE(prefs.bridgeToken().size(), 43);
+    QCOMPARE(prefs.bridgeToken().size(), 8);
   }
 
   void theBridgeAndItsTokenSurviveARestart() {
