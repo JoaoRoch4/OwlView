@@ -253,6 +253,23 @@
                 "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=16 -Wl,--thinlto-cache-dir=${sourceDir}/build-max/thinlto-cache",
                 "MEDIAPLAYER_QML_AOT": "ON"
             }
+        },
+        {
+            "name": "linux-ci",
+            "displayName": "Linux desktop on the cloud's runner, for the X11 tour",
+            "description": "The app as a desktop program on GitHub's Ubuntu runner (.github/workflows/x11.yml): the desktop Qt in QT_ROOT_DIR, vcpkg.json's libraries for x64-linux, run on a virtual X11 screen of the phone's size and driven by xdotool (.github/x11/). Qt Multimedia's FFmpeg decodes in software there (no MediaCodec): what it checks is the screen.",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-linux-ci",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_TARGET_TRIPLET": "x64-linux",
+                "VCPKG_OVERLAY_PORTS": "${sourceDir}/ports",
+                "CMAKE_PREFIX_PATH": "$env{QT_ROOT_DIR}",
+                "MEDIAPLAYER_AUTO_FORMAT": "OFF",
+                "CMAKE_C_COMPILER_LAUNCHER": "ccache",
+                "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
+            }
         }
     ],
     "buildPresets": [
@@ -336,6 +353,13 @@
             "configurePreset": "pc-android-max",
             "targets": [
                 "apk"
+            ]
+        },
+        {
+            "name": "linux-ci",
+            "configurePreset": "linux-ci",
+            "targets": [
+                "MediaPlayerApp"
             ]
         }
     ]
