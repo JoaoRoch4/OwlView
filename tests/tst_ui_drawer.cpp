@@ -149,12 +149,13 @@ class TestUiDrawer : public QObject {
   }
 
   // The header offers what the list allows: the history clears, the online
-  // list doesn't, a playlist sorts and adds too.
+  // list doesn't, a playlist adds too; every one sorts (the fixed lists since
+  // 2026-11-18, the user's request).
   void headerFollowsTheList() {
     Scene scene;
     QVERIFY(scene.open());
     QTRY_VERIFY(scene.ui.find(QStringLiteral("headerBin")));
-    QVERIFY(!scene.ui.find(QStringLiteral("headerSort"))->isVisible());
+    QVERIFY(scene.ui.find(QStringLiteral("headerSort"))->isVisible());
     QVERIFY(scene.ui.find(QStringLiteral("headerBin"))->isVisible());
     QVERIFY(!scene.ui.find(QStringLiteral("headerAdd"))->isVisible());
     scene.lists.showTab(QStringLiteral("online"));
@@ -249,36 +250,67 @@ class TestUiDrawer : public QObject {
              QVariant(QStringLiteral("+")));
     QVERIFY(!scene.in(0, "onlineBadge")->isVisible());
     QVERIFY(!scene.ui.find(QStringLiteral("headerBin"))->isVisible());
-    QVERIFY(!scene.ui.find(QStringLiteral("headerSort"))->isVisible());
+    QVERIFY(scene.ui.find(QStringLiteral("headerSort"))->isVisible());
   }
 
-  // The search (🔍) on every list, as the phone shows the drawer: in
-  // portrait the player's corner buttons sit over its header's right end
-  // (Main.qml's cornerRoom), and nothing of the header may hide under them.
-  void theSearchShowsOnEveryList() {
+  // The search (🔍) and the sort on every list, in the window: in portrait
+  // (the phone's 360 wide) the corner buttons wait for the drawer to close
+  // (Main.qml's cornerOverDrawers), so the header has the whole width.
+  void theSearchAndSortShowOnEveryList() {
     Scene scene;
     QVERIFY(scene.open());
-    constexpr qreal kCornerRoom = 136;
-    scene.drawer->setProperty("cornerRoom", kCornerRoom);
-    const qreal free_right = scene.ui.view().width() - kCornerRoom;
+    const qreal free_right = scene.ui.view().width();
     for (const QString& tab :
          {QStringLiteral("history"), QStringLiteral("online"),
           QStringLiteral("device"), QStringLiteral("0")}) {
       scene.lists.showTab(tab);
       QTRY_COMPARE(scene.lists.shownTab(), tab);
-      QQuickItem* search = nullptr;
-      QTRY_VERIFY((search = scene.ui.find(QStringLiteral("headerSearch"))));
-      QTRY_VERIFY2(search->isVisible() && search->width() > 0, qPrintable(tab));
-      const QRectF place = search->mapRectToScene(
-          QRectF(0, 0, search->width(), search->height()));
-      QVERIFY2(place.left() >= 0 && place.right() <= free_right,
-               qPrintable(QStringLiteral("%1: %2..%3, free up to %4")
-                              .arg(tab)
-                              .arg(place.left())
-                              .arg(place.right())
-                              .arg(free_right)));
-      scene.ui.shot(QStringLiteral("search-") + tab);
+      for (const QString& name :
+           {QStringLiteral("headerSearch"), QStringLiteral("headerSort")}) {
+        QQuickItem* button = nullptr;
+        QTRY_VERIFY((button = scene.ui.find(name)));
+        QTRY_VERIFY2(button->isVisible() && button->width() > 0,
+                     qPrintable(tab + u' ' + name));
+        const QRectF place = button->mapRectToScene(
+            QRectF(0, 0, button->width(), button->height()));
+        QVERIFY2(place.left() >= 0 && place.right() <= free_right,
+                 qPrintable(QStringLiteral("%1 %2: %3..%4, free up to %5")
+                                .arg(tab, name)
+                                .arg(place.left())
+                                .arg(place.right())
+                                .arg(free_right)));
+      }
+      scene.ui.shot(QStringLiteral("header-") + tab);
     }
+  }
+
+  // A fixed list's order, picked in the sort menu: the history by name puts
+  // the file before the link (newest first otherwise), "Newest first" brings
+  // the list's own order back. A playlist's Scramble and Reverse aren't
+  // offered there.
+  void sortingAFixedListOrdersItsFrames() {
+    Scene scene;
+    QVERIFY(scene.open());
+    // The history, newest first: the link ("rule34 7"), then a.mp4.
+    QTRY_VERIFY(scene.tile(1));
+    QTRY_COMPARE(scene.tile(0)->property("label").toString(),
+                 QStringLiteral("rule34 7"));
+    scene.ui.tap(scene.ui.find(QStringLiteral("headerSort")));
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("sortNameUp")) &&
+                scene.ui.find(QStringLiteral("sortNameUp"))->isVisible());
+    QVERIFY(!scene.ui.find(QStringLiteral("sortScramble"))->isVisible());
+    QVERIFY(!scene.ui.find(QStringLiteral("sortReverse"))->isVisible());
+    QVERIFY(scene.ui.find(QStringLiteral("sortOwn"))->isVisible());
+    scene.ui.shot(QStringLiteral("menu"));
+    scene.ui.tap(scene.ui.find(QStringLiteral("sortNameUp")));
+    QTRY_COMPARE(scene.tile(0)->property("label").toString(),
+                 QStringLiteral("a.mp4"));
+    scene.ui.tap(scene.ui.find(QStringLiteral("headerSort")));
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("sortOwn")) &&
+                scene.ui.find(QStringLiteral("sortOwn"))->isVisible());
+    scene.ui.tap(scene.ui.find(QStringLiteral("sortOwn")));
+    QTRY_COMPARE(scene.tile(0)->property("label").toString(),
+                 QStringLiteral("rule34 7"));
   }
 
   // In List, a playlist's entry is dragged by its ≡ two places down.
