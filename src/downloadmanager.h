@@ -29,8 +29,9 @@
 // yt-dlp knows) saved as files in the folders chosen for videos and for
 // pictures (Movies and Pictures of the storage until then), through
 // yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
-// MP4 by youtubedl-android's FFmpeg). One download at a time, on a thread of
-// its own: playing a link (LinkResolver, on another) never waits for one. A
+// MP4 by youtubedl-android's FFmpeg). Up to kMaxRunning at once, each on a
+// thread of its own: playing a link (LinkResolver, on another) never waits
+// for one. A
 // list model of the downloads, newest first, with their progress; kept for
 // the next run, which takes up those left unfinished. On Android a foreground
 // service (DownloadService.java) keeps the app alive meanwhile, with the
@@ -49,6 +50,10 @@ class DownloadManager : public QAbstractListModel {
                  foldersChanged FINAL)
   // The downloads waiting or in progress.
   Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
+  // The downloads paused: neither waiting nor finished.
+  Q_PROPERTY(int paused READ paused NOTIFY countsChanged FINAL)
+  // How many run at once (kMaxRunning), for the Downloads tab's words.
+  Q_PROPERTY(int maxRunning READ maxRunning CONSTANT FINAL)
   // Whether any is over (done, failed or cancelled), to clear.
   Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged FINAL)
   // For the downloads to come; kept for the next run.
@@ -72,7 +77,8 @@ class DownloadManager : public QAbstractListModel {
   };
 
   // Not kQueued: QML only reaches enum values that start with a capital.
-  enum Status { Queued, Running, Done, Failed, Cancelled };
+  // Paused last: the numbers are saved (downloads.json).
+  enum Status { Queued, Running, Done, Failed, Cancelled, Paused };
   Q_ENUM(Status)
   // The tallest video wanted (H.264 and AAC preferred, which the phone
   // decodes in hardware), or the audio alone.
@@ -82,6 +88,11 @@ class DownloadManager : public QAbstractListModel {
   // pictures.
   enum FolderKind { Videos, Pictures };
   Q_ENUM(FolderKind)
+
+  // Downloads running at once, each a yt-dlp (a Python process of
+  // youtubedl-android's) or a libcurl transfer: the user's request of
+  // 2026-11-18; lower it if Android kills the app for memory.
+  static constexpr int kMaxRunning = 4;
 
   explicit DownloadManager(QObject* parent = nullptr);
   ~DownloadManager() override;
@@ -99,6 +110,8 @@ class DownloadManager : public QAbstractListModel {
   QString videoFolderName() const;
   QString pictureFolderName() const;
   int active() const;
+  static int maxRunning() { return kMaxRunning; }
+  int paused() const;
   bool hasFinished() const;
   Quality quality() const { return quality_; }
   void setQuality(Quality quality);
@@ -124,6 +137,18 @@ class DownloadManager : public QAbstractListModel {
     bool reduce = false;   // Converted once saved.
   };
   std::optional<State> state(int id) const;
+  // Pauses one waiting or in progress: its run stops, its work (the part
+  // downloaded) stays for resume(), kept across runs of the app.
+  Q_INVOKABLE void pause(int row);
+  // A paused one goes on from where it stopped.
+  Q_INVOKABLE void resume(int row);
+  // Every one waiting or in progress; then every paused one, the oldest
+  // first.
+  Q_INVOKABLE void pauseAll();
+  Q_INVOKABLE void resumeAll();
+  // The folder row's download works in (the part file, yt-dlp's temp:):
+  // for the tests.
+  QString workPath(int row) const;
   // Stops a download waiting or in progress; its partial file goes.
   Q_INVOKABLE void cancel(int row);
   // Takes a download off the list, cancelled first; a saved file stays.
@@ -165,9 +190,18 @@ class DownloadManager : public QAbstractListModel {
     // The title was given (queue()): yt-dlp's name for the file doesn't
     // replace it.
     bool named = false;
+    // Its run now: a number of its own each time it is queued (the id
+    // stays, which the userscript's server follows); what an older run
+    // reports is no longer this entry's.
+    int run = 0;
+    // The key of its work folder (workPathOf), kept across pauses, retries
+    // after a failure and runs of the app: the part downloaded is there.
+    QString work;
   };
   struct Job {
     int id = 0;
+    int run = 0;
+    QString work;
     QUrl page;
     Quality quality = Up1080;
     QUrl referer;
@@ -176,16 +210,22 @@ class DownloadManager : public QAbstractListModel {
     QString file;   // The saved file's path.
     QString error;  // Empty when it worked.
     bool cancelled = false;
+    bool paused = false;  // Stopped by pause() or by closing the app.
   };
 
   // Queues entry (its page an http(s) link); its id.
   int add(Entry entry);
   void run();  // The download thread.
   Outcome fetch(const Job& job);
-  // Applies change to download id's entry on the GUI thread, from any thread;
-  // nothing once it is cancelled or off the list.
-  void post(int id, std::function<void(Entry&)> change);
-  void finish(int id, const Outcome& outcome);
+  // Applies change to job's entry on the GUI thread, from any thread;
+  // nothing once it is paused, cancelled, off the list or run again.
+  void post(const Job& job, std::function<void(Entry&)> change);
+  void finish(const Job& job, const Outcome& outcome);
+  // The folder of a work key, under the app's data kept out of Android's
+  // backup and cache (workRoot()).
+  static QString workPathOf(const QString& work);
+  // Removes a work folder, off the GUI thread.
+  static void dropWork(const QString& work);
   int rowOf(int id) const;
   // Hands entry to the download thread.
   void enqueue(const Entry& entry);
@@ -212,19 +252,26 @@ class DownloadManager : public QAbstractListModel {
 
   QList<Entry> entries_;
   int next_id_ = 1;
+  int next_run_ = 1;
   Quality quality_ = Up1080;
   QSettings settings_;
   // downloads.json (after entries_: its last write reads them).
   StateFile list_file_;
   bool service_on_ = false;
 
-  QThread* thread_ = nullptr;
-  // Guards what follows, shared with the thread (mutable: destinationOf()).
+  // kMaxRunning of them, each taking the next job of the queue.
+  QList<QThread*> threads_;
+  // Guards what follows, shared with the threads (mutable: destinationOf()).
   mutable QMutex mutex_;
   QWaitCondition wake_;
   QList<Job> queue_;
-  int running_ = 0;  // The job in progress' id; 0 for none.
+  // The runs in progress, those to cancel and those to pause, by run.
+  QSet<int> running_;
   QSet<int> cancelled_;
+  QSet<int> paused_;
+  // The work folders a run is using: a job of the same one waits for it
+  // to end (a resume right after a pause).
+  QSet<QString> busy_works_;
   bool quit_ = false;
   // The folders chosen, by FolderKind; empty for the default. Read by the
   // download thread when a download starts.

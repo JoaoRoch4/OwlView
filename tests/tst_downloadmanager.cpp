@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <signal.h>
+
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QSettings>
@@ -11,6 +14,8 @@
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
+#include <memory>
+#include <utility>
 
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
@@ -33,6 +38,18 @@ QString fileAt(const DownloadManager& downloads, int row) {
       .toUrl()
       .toLocalFile();
 }
+
+// How many rows have status.
+int countOf(const DownloadManager& downloads, DownloadManager::Status status) {
+  int count = 0;
+  for (int row = 0; row < downloads.rowCount({}); ++row) {
+    if (statusAt(downloads, row) == status) ++count;
+  }
+  return count;
+}
+
+// Whether the process pid still runs.
+bool alive(qint64 pid) { return ::kill(static_cast<pid_t>(pid), 0) == 0; }
 
 // The folder a run of the fake yt-dlp was told to save in ("<pid> <temp>
 // <home>").
@@ -178,6 +195,274 @@ class TestDownloadManager : public QObject {
     QVERIFY2(detailAt(downloads, 0).contains(gone),
              qPrintable(detailAt(downloads, 0)));
     QVERIFY(ytdlp.starts().isEmpty());
+  }
+
+  // Up to 4 at once; the fifth waits its turn, the oldest first.
+  void fourRunAtOnce() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    for (int i = 0; i < 5; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Running), 4,
+                              kTimeoutMs);
+    QCOMPARE(countOf(downloads, DownloadManager::Queued), 1);
+    // Newest first on screen: the last row is the first one asked for.
+    QCOMPARE(statusAt(downloads, 4),
+             static_cast<int>(DownloadManager::Running));
+    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Queued));
+    QCOMPARE(downloads.property("maxRunning").toInt(), 4);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Done), 5,
+                              kTimeoutMs);
+    QVERIFY(!ytdlp.overlapped());
+  }
+
+  // Closing the app stops every run at once.
+  void quittingStopsEveryRun() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    auto downloads = std::make_unique<DownloadManager>();
+    downloads->setFolder(DownloadManager::Videos, dir.path());
+    for (int i = 0; i < 4; ++i) {
+      QVERIFY(downloads->download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 4, kTimeoutMs);
+    QList<qint64> pids;
+    for (const QString& start : ytdlp.starts()) {
+      pids.append(start.section(u' ', 0, 0).toLongLong());
+    }
+    QElapsedTimer clock;
+    clock.start();
+    downloads.reset();
+    QVERIFY2(clock.elapsed() < 5000,
+             qPrintable(QString::number(clock.elapsed())));
+    for (const qint64 pid : std::as_const(pids)) {
+      QTRY_VERIFY2_WITH_TIMEOUT(!alive(pid), qPrintable(QString::number(pid)),
+                                kTimeoutMs);
+    }
+  }
+
+  // Paused: yt-dlp stops, its work (the .part) stays; resumed, the next run
+  // goes on in the same folder, and never two at once in it.
+  void pauseKeepsTheWorkAndResumeGoesOnInIt() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
+    downloads.pause(0);
+    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    QVERIFY(!downloads.workPath(0).isEmpty());
+    QVERIFY(QDir(downloads.workPath(0)).exists());
+    downloads.resume(0);
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 2, kTimeoutMs);
+    QCOMPARE(ytdlp.starts().at(1).section(u' ', 1, 1), downloads.workPath(0));
+    QCOMPARE(ytdlp.starts().at(0).section(u' ', 1, 1), downloads.workPath(0));
+    QVERIFY(!ytdlp.overlapped());
+    downloads.cancel(0);
+  }
+
+  // A progress line of the stopped run, late, doesn't take it out of pause.
+  void aLateProgressLineDoesNotUnpause() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
+    const qint64 pid = ytdlp.starts().at(0).section(u' ', 0, 0).toLongLong();
+    downloads.pause(0);
+    QTRY_VERIFY_WITH_TIMEOUT(!alive(pid), kTimeoutMs);
+    QTest::qWait(300);  // What it had written arrives.
+    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    downloads.cancel(0);
+  }
+
+  // Resumed while the stopped run still ends: it waits for it, and ends.
+  void aResumeRightAfterAPauseStillCompletes() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
+    downloads.pause(0);
+    downloads.resume(0);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(), dir.path());
+    QVERIFY(!ytdlp.overlapped());
+  }
+
+  // Kept paused for the next run of the app; nothing starts.
+  void aPausedOneStaysPausedAfterRestart() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    {
+      DownloadManager downloads;
+      downloads.setFolder(DownloadManager::Videos, dir.path());
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+      QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
+      downloads.pause(0);
+    }
+    DownloadManager downloads;
+    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    QCOMPARE(downloads.property("paused").toInt(), 1);
+    QCOMPARE(downloads.active(), 0);
+    QTest::qWait(500);
+    QCOMPARE(ytdlp.starts().size(), 1);
+    downloads.cancel(0);
+  }
+
+  // "Clear finished" leaves a paused one: it isn't finished.
+  void clearingFinishedKeepsThePaused() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/a")));
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/b")));
+    downloads.pause(1);   // a.
+    downloads.cancel(0);  // b.
+    downloads.clearFinished();
+    QCOMPARE(downloads.rowCount({}), 1);
+    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    QCOMPARE(downloads.linkAt(0), QStringLiteral("https://x.test/a"));
+    downloads.cancel(0);
+  }
+
+  // Taken off the list, or cancelled, a paused one's work goes.
+  void removingOrCancellingAPausedOneDropsItsWork() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/a")));
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
+    downloads.pause(0);
+    const QString first = downloads.workPath(0);
+    QTRY_VERIFY(QDir(first).exists());
+    downloads.remove(0);
+    QTRY_VERIFY_WITH_TIMEOUT(!QDir(first).exists(), kTimeoutMs);
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/b")));
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 2, kTimeoutMs);
+    downloads.pause(0);
+    const QString second = downloads.workPath(0);
+    downloads.cancel(0);
+    QCOMPARE(statusAt(downloads, 0),
+             static_cast<int>(DownloadManager::Cancelled));
+    QTRY_VERIFY_WITH_TIMEOUT(!QDir(second).exists(), kTimeoutMs);
+  }
+
+  // Pause all: every one waiting or running; a new one still starts. Resume
+  // all: the oldest go first.
+  void pauseAllAndResumeAll() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    for (int i = 0; i < 5; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Running), 4,
+                              kTimeoutMs);
+    downloads.pauseAll();
+    QCOMPARE(countOf(downloads, DownloadManager::Paused), 5);
+    QCOMPARE(downloads.active(), 0);
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/new")));
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Running),
+                              kTimeoutMs);
+    // The paused runs gone first: a resumed one waits for its own to end.
+    for (const QString& start : ytdlp.starts().mid(0, 4)) {
+      QTRY_VERIFY_WITH_TIMEOUT(!alive(start.section(u' ', 0, 0).toLongLong()),
+                               kTimeoutMs);
+    }
+    downloads.resumeAll();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Running), 4,
+                              kTimeoutMs);
+    QCOMPARE(countOf(downloads, DownloadManager::Queued), 2);
+    // The oldest (the last rows) run; the newest paused ones wait.
+    QCOMPARE(statusAt(downloads, 5),
+             static_cast<int>(DownloadManager::Running));
+    QCOMPARE(statusAt(downloads, 1), static_cast<int>(DownloadManager::Queued));
+    downloads.pauseAll();
+  }
+
+  // Paused just as it ends: either it saved (Done, the file there) or it
+  // stopped (Paused, nothing there), never half of each.
+  void pauseRacingTheEndStaysConsistent() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+    downloads.pause(0);
+    QTRY_VERIFY_WITH_TIMEOUT(
+        statusAt(downloads, 0) == DownloadManager::Done ||
+            (statusAt(downloads, 0) == DownloadManager::Paused &&
+             ytdlp.starts().size() <= 1),
+        kTimeoutMs);
+    QTest::qWait(500);
+    const bool saved = statusAt(downloads, 0) == DownloadManager::Done;
+    const bool any = !QDir(dir.path()).entryList(QDir::Files).isEmpty();
+    QCOMPARE(any, saved);
+  }
+
+  // Cut by closing the app: they go on next time, in the same work.
+  void runsCutByQuittingGoOnInTheirWork() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    QStringList works;
+    {
+      DownloadManager downloads;
+      downloads.setFolder(DownloadManager::Videos, dir.path());
+      for (int i = 0; i < 4; ++i) {
+        QVERIFY(
+            downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+      }
+      QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 4, kTimeoutMs);
+      for (int row = 0; row < 4; ++row) works.append(downloads.workPath(row));
+    }
+    for (const QString& work : std::as_const(works))
+      QVERIFY(QDir(work).exists());
+    DownloadManager downloads;
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 8, kTimeoutMs);
+    QStringList again;
+    for (const QString& start : ytdlp.starts().mid(4)) {
+      again.append(start.section(u' ', 1, 1));
+    }
+    works.sort();
+    again.sort();
+    QCOMPARE(again, works);
+    downloads.pauseAll();
+  }
+
+  // The folder is read when a run starts: a resumed one goes to the new one.
+  void aResumedOneGoesToTheFolderOfNow() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
+    downloads.pause(0);
+    const QString later = dir.filePath(QStringLiteral("B"));
+    QVERIFY(QDir().mkpath(later));
+    downloads.setFolder(DownloadManager::Videos, later);
+    downloads.resume(0);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(), later);
   }
 };
 
