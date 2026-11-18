@@ -14,6 +14,7 @@
 #include <QSize>
 #include <QVideoFrame>
 #include <QVideoSink>
+#include <algorithm>
 #include <cstdlib>
 #include <string>
 #include <utility>
@@ -568,6 +569,13 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   if (keyOf(source) == loaded_key_) {  // Already loaded: go on from here.
     key_ = loaded_key_;
     seek_to_ = 0;
+    // Or from its scrub's place, with the way back to here.
+    if (const auto start = scrub_.take(key_, player_->position(),
+                                       QDateTime::currentMSecsSinceEpoch())) {
+      player_->setPosition(start->at);
+      offered_ = false;  // Its way back, not the start's.
+      if (start->back_to >= 0) emit returnOffered(start->back_to);
+    }
     if (play) player_->play();
     return;
   }
@@ -575,6 +583,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   setVideoFps(0);  // The new one's comes with its metadata.
   setVideoAspect(0, 0);
   offered_ = false;
+  return_to_ = -1;
   play_after_seek_ = play;
   auto_full_screen_ = play && chosen;
   heavy_source_.clear();
@@ -588,7 +597,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     if (cached != streams_.cend() &&
         QDateTime::currentMSecsSinceEpoch() - cached->second < kStreamLifeMs) {
       key_ = keyOf(source);
-      seek_to_ = positions_.at(key_);
+      seek_to_ = startOf(key_);
       stream_without_challenge_ = !cached->first.challenge_solved;
       startMedia(cached->first.url);
       return;
@@ -600,12 +609,12 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     player_->stop();
     player_->setSource(QUrl());
     key_ = keyOf(source);
-    seek_to_ = positions_.at(key_);
+    seek_to_ = startOf(key_);
     resolver_.resolve(source);
     return;
   }
   key_ = keyOf(source);
-  seek_to_ = positions_.at(key_);
+  seek_to_ = startOf(key_);
   // A video converted to 1080p plays from its copy (ReduceManager); the
   // original is checked for the decoder once its metadata comes.
   const QUrl copy = reducer_ ? reducer_->copyOf(source) : QUrl();
@@ -733,6 +742,21 @@ void PlayerSession::notePosition() {
   positions_.note(key_, player_->position(), player_->duration());
 }
 
+void PlayerSession::startNextAt(const QUrl& source, qint64 position_ms) {
+  if (source.isEmpty() || position_ms < 0) return;
+  scrub_.keep(keyOf(source), position_ms, QDateTime::currentMSecsSinceEpoch());
+}
+
+qint64 PlayerSession::startOf(const QString& key) {
+  const qint64 saved = positions_.at(key);
+  const auto start =
+      scrub_.take(key, saved, QDateTime::currentMSecsSinceEpoch());
+  if (!start) return saved;
+  return_to_ = start->back_to;
+  // 0 is "nothing to seek": the start itself is 1 ms in.
+  return std::max<qint64>(1, start->at);
+}
+
 void PlayerSession::applyResume() {
   // Qt's FFmpeg backend reports a file seekable while it is still loading,
   // and drops seeks until it is loaded: the seek would be lost, and the pause
@@ -743,7 +767,12 @@ void PlayerSession::applyResume() {
   }
   player_->setPosition(seek_to_);
   seek_to_ = 0;
-  offered_ = true;
+  // At a scrub's place: its way back, instead of going back to the start.
+  offered_ = return_to_ < 0;
+  if (return_to_ >= 0) {
+    emit returnOffered(return_to_);
+    return_to_ = -1;
+  }
   if (play_after_seek_) {
     player_->play();
   } else {

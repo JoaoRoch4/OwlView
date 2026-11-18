@@ -19,9 +19,12 @@ void startAt(PreviewRub& rub, qint64 t0, qint64 duration) {
 }  // namespace
 
 // A held thumbnail's video moved by the finger, the Image Board Helper's
-// rub (holdRub, the user's request of 2026-11-16): how far the finger
-// slides, not where it is, moves the video, the card's width spanning all
-// of it, at most 2 min.
+// rub (holdRub, the user's request of 2026-11-16), with the sensitivity of
+// 2026-11-18 (the user: "proporcional ao dedo em relação ao fim da
+// thumbnail e à duração do vídeo"): from where a slide starts, the card's
+// right edge is the video's end and its left edge the start, whatever the
+// video's length. Below, a 300 px card and a slide that starts at 110: 190
+// px to the end, 110 px to the start.
 class TestPreviewRub : public QObject {
   Q_OBJECT
 
@@ -37,34 +40,37 @@ class TestPreviewRub : public QObject {
     QVERIFY(!rub.active());
   }
 
-  // Half the card to the right on a 60 s video: 30 s forward, from where
-  // the video was when the rub began; the video waits paused (begun).
-  void halfTheCardIsHalfTheVideo() {
+  // Half the way to the right edge is half of what is left of the video;
+  // half the way to the left edge, half of what came before. The video
+  // waits paused (begun).
+  void theEdgesAreTheEnds() {
     PreviewRub rub;
     startAt(rub, 10'000, 60'000);
     QSignalSpy begun(&rub, &PreviewRub::begun);
     QSignalSpy seek(&rub, &PreviewRub::seekRequested);
     rub.move(110);  // Past the tremble: the rub starts here.
-    rub.move(260);  // 150 px more: half the card.
+    rub.move(205);  // Half of the 190 px: half of the 50 s left.
     QCOMPARE(begun.count(), 1);
     QVERIFY(rub.active());
-    QCOMPARE(rub.target(), qint64{40'000});
+    QCOMPARE(rub.target(), qint64{35'000});
     QVERIFY(!seek.isEmpty());
     QCOMPARE(seek.first().first().toLongLong(), qint64{10'000});
-    // To the left goes back: 75 px left of where it began, 15 s.
-    rub.move(35);
-    QCOMPARE(rub.target(), qint64{0});
-    rub.move(85);  // 25 px left: 5 s back.
+    rub.move(300);  // The right edge: the end.
+    QCOMPARE(rub.target(), qint64{59'950});
+    rub.move(55);  // Half of the 110 px: half of the 10 s before.
     QCOMPARE(rub.target(), qint64{5'000});
+    rub.move(0);  // The left edge: the start.
+    QCOMPARE(rub.target(), qint64{0});
   }
 
-  // A long video: the whole card spans 2 min, not all of it.
-  void aLongVideoSpansTwoMinutes() {
+  // The same slide on a ten times longer video goes ten times further: no
+  // cap on the span any more (it was 2 min).
+  void theSensitivityFollowsTheDuration() {
     PreviewRub rub;
     startAt(rub, 0, 600'000);
     rub.move(110);
-    rub.move(410);
-    QCOMPARE(rub.target(), qint64{120'000});
+    rub.move(205);
+    QCOMPARE(rub.target(), qint64{300'000});
   }
 
   // Never before the start, nor at the very end.
@@ -97,18 +103,18 @@ class TestPreviewRub : public QObject {
     startAt(rub, 0, 60'000);
     QSignalSpy rested(&rub, &PreviewRub::rested);
     rub.move(110);
-    rub.move(160);  // 50 px: 10 s.
+    rub.move(205);  // Half the way to the end: 30 s.
     QTRY_COMPARE(rested.count(), 1);
-    QCOMPARE(rested.first().first().toLongLong(), qint64{10'000});
+    QCOMPARE(rested.first().first().toLongLong(), qint64{30'000});
     QVERIFY(!rub.active());
-    rub.setPosition(11'000);  // It played on a second.
+    rub.setPosition(31'000);  // It played on a second.
     QSignalSpy begun(&rub, &PreviewRub::begun);
-    rub.move(165);  // A tremble from where it rested.
+    rub.move(210);  // A tremble from where it rested.
     QCOMPARE(begun.count(), 0);
-    rub.move(175);
-    rub.move(205);  // 30 px more: 6 s.
+    rub.move(220);  // The next slide starts here: 80 px to the end.
+    rub.move(260);  // Half of them: half of the 29 s left.
     QCOMPARE(begun.count(), 1);
-    QCOMPARE(rub.target(), qint64{17'000});
+    QCOMPARE(rub.target(), qint64{45'500});
   }
 
   // Lifted mid-rub: the exact target, no rest after.
@@ -118,10 +124,10 @@ class TestPreviewRub : public QObject {
     QSignalSpy lifted(&rub, &PreviewRub::lifted);
     QSignalSpy rested(&rub, &PreviewRub::rested);
     rub.move(110);
-    rub.move(160);
+    rub.move(205);
     rub.lift();
     QCOMPARE(lifted.count(), 1);
-    QCOMPARE(lifted.first().first().toLongLong(), qint64{10'000});
+    QCOMPARE(lifted.first().first().toLongLong(), qint64{30'000});
     QVERIFY(!rub.active());
     QTest::qWait(400);
     QCOMPARE(rested.count(), 0);

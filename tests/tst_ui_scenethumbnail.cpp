@@ -145,8 +145,11 @@ class TestUiSceneThumbnail : public QObject {
         .removeRecursively();
   }
 
-  // Held, the video plays; slid half a card to the right on a 60 s video,
-  // about half a minute on, the row still where it was; lifted, it stops.
+  // Held, the video plays; slid to the right on a 60 s video, the finger's
+  // way to the card's right edge is the rest of the video (the user's
+  // request of 2026-11-18): 62.5 of the 137.5 px left from where the slide
+  // started (162.5, past the tremble), about 27 s; the row still where it
+  // was; lifted, it stops, and the place is kept for the player.
   void holdThenSlideMovesTheVideo() {
     // The app's singleton (SceneThumbnail reads it).
     Preferences prefs(nullptr);
@@ -166,15 +169,60 @@ class TestUiSceneThumbnail : public QObject {
     PreviewRub* rub = rubOf(thumb);
     QVERIFY(rub);
     rub->setDuration(60'000);  // The test's file doesn't exist.
-    ui.slide(QPointF(150, 0));
+    ui.slide(QPointF(75, 0));
     QVERIFY(rub->active());
-    QVERIFY2(rub->target() > 20'000 && rub->target() <= 30'000,
+    QVERIFY2(rub->target() > 25'000 && rub->target() <= 30'000,
              qPrintable(QString::number(rub->target())));
     QCOMPARE(row->property("contentX").toReal(), 0.0);
     QCOMPARE(preview.stops, 0);  // The preview goes on under the finger.
+    const qint64 target = rub->target();
     ui.lift();
     QTRY_COMPARE(preview.stops, 1);
     QVERIFY(!rub->active());
+    QCOMPARE(preview.keeps, 1);
+    QCOMPARE(preview.kept_source, QUrl(QStringLiteral("file:///m/v0.mp4")));
+    QCOMPARE(preview.kept_ms, target);
+  }
+
+  // From anywhere on the card, the finger reaches the end at its right
+  // edge, whatever the video's length.
+  void theRightEdgeIsTheEnd() {
+    Preferences prefs(nullptr);
+    ScenePreview preview;
+    preview.plays_on_start = true;
+    UiHarness ui;
+    QVERIFY(ui.loadInline(
+        kRow, {{QStringLiteral("preview"), QVariant::fromValue(&preview)}}));
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb0")));
+    QQuickItem* thumb = ui.find(QStringLiteral("thumb0"));
+    ui.press(thumb);
+    ui.keep(400);
+    QTRY_COMPARE(preview.starts, 1);
+    PreviewRub* rub = rubOf(thumb);
+    QVERIFY(rub);
+    rub->setDuration(3'600'000);  // An hour.
+    ui.slide(QPointF(149, 0));    // To the card's last pixel.
+    QVERIFY2(rub->target() > 3'500'000,
+             qPrintable(QString::number(rub->target())));
+    ui.lift();
+    QTRY_COMPARE(preview.keeps, 1);
+  }
+
+  // A hold without a slide moves nothing: no place is kept.
+  void aHoldAloneKeepsNoPlace() {
+    Preferences prefs(nullptr);
+    ScenePreview preview;
+    preview.plays_on_start = true;
+    UiHarness ui;
+    QVERIFY(ui.loadInline(
+        kRow, {{QStringLiteral("preview"), QVariant::fromValue(&preview)}}));
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb0")));
+    ui.press(ui.find(QStringLiteral("thumb0")));
+    ui.keep(400);
+    QTRY_COMPARE(preview.starts, 1);
+    ui.lift();
+    QTRY_COMPARE(preview.stops, 1);
+    QCOMPARE(preview.keeps, 0);
   }
 
   // Without the hold, a slide is the row's: it scrolls, nothing previews.

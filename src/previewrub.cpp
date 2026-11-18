@@ -7,9 +7,8 @@
 
 namespace {
 
-// The Image Board Helper's SCRUB_SLOP, RUB_SPAN_S and RUB_REST_MS.
+// The Image Board Helper's SCRUB_SLOP and RUB_REST_MS.
 constexpr qreal kTremblePx = 8;
-constexpr qint64 kMaxSpanMs = 120'000;
 constexpr int kRestMs = 250;
 // A seek decodes from the keyframe before it: one at a time, about.
 constexpr int kSeekIntervalMs = 100;
@@ -74,13 +73,8 @@ void PreviewRub::move(qreal x) {
     setActive(true);
     emit begun();
   }
-  const qreal span = span_ > 0 ? span_ : 1;
-  const auto moved = static_cast<qint64>(
-      std::llround((x - from_x_) / span *
-                   static_cast<qreal>(std::min(duration_, kMaxSpanMs))));
-  const qint64 target =
-      std::clamp(from_ms_ + moved, qint64{0},
-                 std::max<qint64>(0, duration_ - kEndMarginMs));
+  const qint64 target = std::clamp(
+      targetAt(x), qint64{0}, std::max<qint64>(0, duration_ - kEndMarginMs));
   if (target != target_) {
     target_ = target;
     emit targetChanged();
@@ -91,6 +85,22 @@ void PreviewRub::move(qreal x) {
     seekNow();
   }
   rest_timer_.start();
+}
+
+qint64 PreviewRub::targetAt(qreal x) const {
+  // From where the slide started, the room to the right edge is what is
+  // left of the video, the room to the left edge what came before it.
+  const qreal right = span_ - from_x_;
+  const qreal left = from_x_;
+  if (x >= from_x_) {
+    if (right <= 0) return from_ms_;
+    const qreal part = std::min<qreal>(1, (x - from_x_) / right);
+    return from_ms_ +
+           std::llround(part * static_cast<qreal>(duration_ - from_ms_));
+  }
+  if (left <= 0) return from_ms_;
+  const qreal part = std::min<qreal>(1, (from_x_ - x) / left);
+  return from_ms_ - std::llround(part * static_cast<qreal>(from_ms_));
 }
 
 void PreviewRub::lift() {

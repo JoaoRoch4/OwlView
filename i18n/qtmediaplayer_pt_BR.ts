@@ -984,7 +984,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../MediaPlayer/HomePlaylists.qml" line="+159"/>
+        <location filename="../MediaPlayer/HomePlaylists.qml" line="+259"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -1117,7 +1117,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../MediaPlayer/HomeScreen.qml" line="+63"/>
+        <location filename="../MediaPlayer/HomeScreen.qml" line="+69"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -1297,7 +1297,7 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+604"/>
+        <location line="+621"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -1881,6 +1881,14 @@
         <location line="-7"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
+    </message>
+</context>
+<context>
+    <name>ReturnButton</name>
+    <message>
+        <location filename="../MediaPlayer/ReturnButton.qml" line="+28"/>
+        <source>Back to %1</source>
+        <translation>Voltar para %1</translation>
     </message>
 </context>
 <context>

@@ -24,6 +24,7 @@
 #include "playlistmodel.h"
 #include "playqueue.h"
 #include "positionbook.h"
+#include "scrubplace.h"
 
 class ReduceManager;
 
@@ -41,7 +42,10 @@ class ReduceManager;
 // - each entry's position is saved (PositionBook): loading an entry seeks
 // there
 //   once the media is loaded, then plays or stays paused, and
-//   resumedPlaying() marks when to offer going back to the start;
+//   resumedPlaying() marks when to offer going back to the start; a video
+//   scrubbed on its thumbnail just before starts at the scrub's place
+//   instead (startNextAt(), ScrubPlace), and returnOffered() offers the
+//   saved position;
 // - the video's shape comes from its metadata (rotation tag included) or else
 //   from its first frame; a wide video opened to play asks once for full
 //   screen, and in full screen the phone turns to the video's shape;
@@ -191,6 +195,9 @@ class PlayerSession : public QObject {
   void fileRemoved(const QUrl& url);
   // Loads the current entry paused at its saved position (app start).
   Q_INVOKABLE void resume();
+  // A thumbnail's rub left source at position_ms (ScenePreview::placeKept):
+  // played soon, it starts there (ScrubPlace).
+  Q_INVOKABLE void startNextAt(const QUrl& source, qint64 position_ms);
   // The player's X (README §1): the position noted and written now, the
   // player stopped and emptied, and no current entry (the playlist keeps
   // them all); the next start resumes nothing.
@@ -256,6 +263,9 @@ class PlayerSession : public QObject {
   void leaveFullScreen();
   // Playing started from a saved position.
   void resumedPlaying();
+  // A video started at its scrub's place: the way back to position_ms, the
+  // position it had saved (Main.qml's button with the play backwards).
+  void returnOffered(qint64 position_ms);
   // addFolder() is over: count files of folder (named folderName) went into
   // the playlist named playlist (the file browser's ✓ and toast).
   void folderAdded(const QUrl& folder, const QString& folderName, int count,
@@ -294,6 +304,9 @@ class PlayerSession : public QObject {
   void setVideoAspect(int width, int height);
   void notePosition();
   void applyResume();
+  // Where key starts: its saved position, or its scrub's place (then
+  // return_to_ is set for returnOffered).
+  qint64 startOf(const QString& key);
   void readMetaData();
   void watchFrames();
   void setShape(Shape shape);
@@ -341,6 +354,8 @@ class PlayerSession : public QObject {
   bool image_vector_ = false;
   QSize image_size_;    // image_'s, as shown (showImage).
   qint64 seek_to_ = 0;  // Where to seek once loaded; 0: done.
+  ScrubPlace scrub_;
+  qint64 return_to_ = -1;  // returnOffered's, once seek_to_ is applied.
   double video_fps_ = 0;
   double video_aspect_ = 0;
   bool play_after_seek_ = false;

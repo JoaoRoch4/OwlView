@@ -121,7 +121,8 @@ endif()
 # helpers (context, translate) clash with those of openwith, fileactions and
 # linkresolver, thumbservice and framegrabber (the notification's
 # picture and the thumbnails past 1080p, 2026-11-18), and openwith (the
-# system's App info opening the settings). The blocks of
+# system's App info opening the settings), scenepreview and previewrub (the
+# rub's edges and the place it keeps, 2026-11-18). The blocks of
 # 2026-11-18 (the user's request: what the Termux build compiled alone and
 # hadn't changed for two days) keep apart the files whose
 # anonymous-namespace names clash: seekpreview and
@@ -145,7 +146,7 @@ mediaplayer_unity_blocks(MediaPlayerApp
         src/seekpreview.cpp src/framehint.cpp
         src/screenrate.cpp src/framepacing.cpp src/mediainfo.cpp
     BLOCK:preview_b
-        src/scenepreview.cpp src/previewrub.cpp src/imageinfo.cpp
+        src/imageinfo.cpp
     BLOCK:lists_a
         src/medialist.cpp src/playqueue.cpp src/historylist.cpp
         src/devicelist.cpp src/medialists.cpp src/mediaentry.cpp
@@ -174,7 +175,8 @@ endif()
 # The QML. Out of every block: what changes now (Main, PlaylistInfo,
 # SettingsPanel, DownloadsView, DownloadFolders, ScriptBridgeSettings,
 # SceneThumbnail: the frames on screen raised, SearchBox: its magnifier an
-# icon, HomeScreen and HomePlaylists: the fixed lists, 2026-11-18),
+# icon, HomeScreen and HomePlaylists: the fixed lists, MediaLine: the rub's
+# area, 2026-11-18),
 # VectorPicture (built only with SVG support) and the modules' loaders.
 # qml_views_c and _d (2026-11-18, the user's request) hold what the Termux
 # build compiled alone and hadn't changed for two days. qmlcachegen puts
@@ -200,7 +202,7 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
     BLOCK:qml_views_b
         SlidingPanel TileView PinchZoom ReductionsView ComicView
     BLOCK:qml_views_c
-        VideoGestures ItemActions MediaTile MediaLine
+        VideoGestures ItemActions MediaTile
     BLOCK:qml_views_d
         RenameDialog StatusNotice PlaylistsDialog PlaylistTabs
         FileBrowserPanel

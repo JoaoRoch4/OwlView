@@ -16,8 +16,10 @@ import io.qt.filenameprovider
 // say otherwise (Preferences.previewSound): MediaCodec decodes it and its
 // frames go to the scene graph as textures (OpenGL ES), with no copy through
 // the CPU. While it plays, sliding the held finger moves the video, the
-// Image Board Helper's rub (PreviewRub, C++): how far it slides, rubSpan
-// spanning the whole video.
+// Image Board Helper's rub (PreviewRub, C++): from where the slide starts,
+// rubArea's right edge is the video's end and its left edge the start. The
+// place the finger leaves it at is kept (ScenePreview.keepPlace): played
+// soon after, the video starts there, with a way back to where it was.
 Rectangle {
     id: root
 
@@ -37,9 +39,11 @@ Rectangle {
     // How the thumbnail fills the frame: cropped (the drawers' frames have
     // its shape already), or whole inside it (a list line's 64 × 40).
     property int fillMode: Image.PreserveAspectCrop
-    // The finger's travel that spans the whole video in a rub: the card's
-    // width (a list line passes its own, wider than its 64 dp picture).
-    property real rubSpan: width
+    // What a rub spans, its edges the video's ends: the card (a list line
+    // passes itself, wider than its 64 dp picture).
+    property Item rubArea: root
+    // A rub went on since the finger came down: its place is kept on lift.
+    property bool rubbed: false
     readonly property bool previewing: preview !== null && preview.source.toString() !== ""
                                        && preview.source.toString() === source.toString()
 
@@ -240,6 +244,11 @@ Rectangle {
 
     // The finger lifted, or taken by a list: the preview ends, unless the
     // rub holds the finger (it took over from this TapHandler).
+    // x (in this frame) from rubArea's left edge.
+    function rubX(x: real): real {
+        return root.mapToItem(root.rubArea, x, 0).x
+    }
+
     function fingerGone(): void {
         if (root.previewing && !rubDrag.active)
             root.preview.stop()
@@ -252,10 +261,11 @@ Rectangle {
         id: rub
 
         objectName: "previewRub"
-        span: root.rubSpan
+        span: root.rubArea.width
         duration: root.played !== null ? root.played.duration : 0
         position: root.played !== null ? root.played.position : 0
         onBegun: {
+            root.rubbed = true
             if (root.played !== null)
                 root.played.pause()
         }
@@ -282,7 +292,8 @@ Rectangle {
         // A still finger for 200 ms, as the Image Board Helper's HOLD_MS.
         longPressThreshold: 0.2
         onLongPressed: {
-            rub.press(point.position.x)
+            root.rubbed = false
+            rub.press(root.rubX(point.position.x))
             root.preview.start(root.source)
         }
         onPressedChanged: {
@@ -307,11 +318,17 @@ Rectangle {
         grabPermissions: PointerHandler.CanTakeOverFromAnything
         onCentroidChanged: {
             if (active)
-                rub.move(centroid.position.x)
+                rub.move(root.rubX(centroid.position.x))
         }
         onActiveChanged: {
             if (active)
                 return
+            // The place the rub left the video at, for the player.
+            const place: real = rub.active ? rub.target
+                                     : root.played !== null ? root.played.position : -1
+            if (root.rubbed && place >= 0 && root.preview !== null)
+                root.preview.keepPlace(root.source, place)
+            root.rubbed = false
             rub.lift()
             if (root.previewing)
                 root.preview.stop()

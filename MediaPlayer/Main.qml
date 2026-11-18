@@ -388,6 +388,11 @@ ApplicationWindow {
             restartButton.visible = true
             restartTimer.restart()
         }
+        // Started at a thumbnail's scrub: the way back to where it was.
+        onReturnOffered: (position) => {
+            restartButton.visible = false
+            returnButton.show(position)
+        }
     }
 
     // Nothing of the interface over the video (the user's rule of
@@ -413,6 +418,8 @@ ApplicationWindow {
 
         // Play mode plays a held picture only while this doesn't play.
         mainPlaying: mediaPlayer.playbackState === MediaPlayer.PlayingState
+        // A thumbnail's rub: that video starts there when it plays soon.
+        onPlaceKept: (source, position) => session.startNextAt(source, position)
     }
 
     // The frame under the finger on the seek bar (C++).
@@ -834,6 +841,16 @@ ApplicationWindow {
             interval: 4000
             onTriggered: restartButton.visible = false
         }
+    }
+
+    // Where restartButton is: the two never show together.
+    ReturnButton {
+        id: returnButton
+
+        objectName: "returnButton"
+        anchors.right: restartButton.right
+        anchors.verticalCenter: restartButton.verticalCenter
+        onReturned: (position) => mediaPlayer.position = position
     }
 
     PlaylistInfo {

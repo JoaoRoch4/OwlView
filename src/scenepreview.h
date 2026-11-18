@@ -63,11 +63,17 @@ class ScenePreview : public QObject {
   Q_INVOKABLE void start(const QUrl& source);
   // The finger lifted: the thumbnail comes back.
   Q_INVOKABLE void stop();
+  // A rub on source's thumbnail left it at position_ms: placeKept, for
+  // the player to start there (PlayerSession::startNextAt, in Main.qml).
+  Q_INVOKABLE void keepPlace(const QUrl& source, qint64 position_ms) {
+    emit placeKept(source, position_ms);
+  }
 
  signals:
   void sourceChanged();
   void frameChanged();
   void mainPlayingChanged();
+  void placeKept(const QUrl& source, qint64 position_ms);
 
  private:
   void grab(const QUrl& source, const QList<int>& missing, int generation);

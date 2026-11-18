@@ -10,9 +10,13 @@
 
 // A held thumbnail's video moved by the finger: the Image Board Helper's
 // rub (holdRub, the user's request of 2026-11-16). Sliding sideways moves
-// the video, to the right forward, to the left back, from wherever it is:
-// how far the finger slides counts, not where it sits, the card's width
-// (span) spanning the whole video, at most 2 min. While the finger moves
+// the video, to the right forward, to the left back, from wherever it is.
+// The sensitivity follows the finger and the video (the user's request of
+// 2026-11-18; until then the card spanned at most 2 min): from where a
+// slide starts, the way to the right edge of the span (the card's width,
+// x counted from its left edge) is what is left of the video, and the way
+// to the left edge what came before, so both ends are always in reach.
+// While the finger moves
 // the video waits paused, sought at most every 100 ms; once it rests
 // 250 ms, the exact frame, and the video plays on from there (rested); the
 // next slide starts from that place. A tremble within 8 px moves nothing.
@@ -21,7 +25,7 @@
 class PreviewRub : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  // The width under the finger that spans the whole video, in px.
+  // The width under the finger, its left edge at x 0, in px.
   Q_PROPERTY(qreal span READ span WRITE setSpan NOTIFY spanChanged FINAL)
   // The video's length and where it plays now, in ms (the player's).
   Q_PROPERTY(qint64 duration READ duration WRITE setDuration NOTIFY
@@ -69,6 +73,8 @@ class PreviewRub : public QObject {
  private:
   void setActive(bool active);
   void seekNow();
+  // Where the finger at x takes the video, unclamped.
+  qint64 targetAt(qreal x) const;
 
   qreal span_ = 0;
   qint64 duration_ = 0;

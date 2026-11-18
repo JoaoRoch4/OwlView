@@ -52,17 +52,28 @@ class ScenePreview : public QObject {
     ++stops;
     emit sourceChanged();
   }
+  Q_INVOKABLE void keepPlace(const QUrl& source, qint64 position_ms) {
+    kept_source = source;
+    kept_ms = position_ms;
+    ++keeps;
+    emit placeKept(source, position_ms);
+  }
 
   // A test's: start() plays the video itself (Preferences' Play), and how
   // many times each came.
   bool plays_on_start = false;
   int starts = 0;
   int stops = 0;
+  // The last keepPlace(), and how many came.
+  QUrl kept_source;
+  qint64 kept_ms = -1;
+  int keeps = 0;
 
  signals:
   void sourceChanged();
   void frameChanged();
   void mainPlayingChanged();
+  void placeKept(const QUrl& source, qint64 position_ms);
 
  private:
   QUrl source_;
