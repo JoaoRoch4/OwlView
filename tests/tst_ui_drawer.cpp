@@ -2,11 +2,8 @@
 
 #include <QDir>
 #include <QFile>
-#include <QJSValue>
-#include <QMetaType>
 #include <QPointF>
 #include <QQuickItem>
-#include <QSequentialIterable>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -328,27 +325,16 @@ class TestUiDrawer : public QObject {
   void theShownOrderFollowsTheSort() {
     Scene scene;
     QVERIFY(scene.open());
-    // QML hands the list<url> back as a sequence (or a JS array): each
-    // item read as a url.
+    // A typed QML function (shownOrder(): list<url>) is registered as
+    // returning a QList<QUrl>: asked for a QVariant, invokeMethod() finds no
+    // such method and calls nothing.
     const auto shown = [&scene] {
-      QVariant order;
-      QMetaObject::invokeMethod(scene.drawer, "shownOrder",
-                                Q_RETURN_ARG(QVariant, order));
-      QList<QUrl> urls;
-      if (order.metaType() == QMetaType::fromType<QJSValue>()) {
-        const QJSValue array = order.value<QJSValue>();
-        const int length = array.property(QStringLiteral("length")).toInt();
-        for (int i = 0; i < length; ++i) {
-          urls.append(QUrl(array.property(i).toString()));
-        }
-      } else if (order.canConvert<QSequentialIterable>()) {
-        for (const QVariant& item : order.value<QSequentialIterable>()) {
-          urls.append(item.toUrl());
-        }
-      } else {
-        qWarning("shownOrder() gave a %s", order.typeName());
+      QList<QUrl> order;
+      if (!QMetaObject::invokeMethod(scene.drawer, "shownOrder",
+                                     Q_RETURN_ARG(QList<QUrl>, order))) {
+        qWarning("shownOrder() couldn't be called");
       }
-      return urls;
+      return order;
     };
     QTRY_COMPARE(shown(), scene.lists.history()->sources());
     scene.ui.tap(scene.ui.find(QStringLiteral("headerSort")));
