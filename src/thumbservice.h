@@ -98,6 +98,10 @@ class ThumbService : public QObject {
 
   // The page table: what is known of source (no disk, no decoding).
   Facts facts(const QUrl& source) const;
+  // The largest picture made of source (a WebP file), or empty when none is
+  // made yet: what the media notification shows (the user's request of
+  // 2026-11-18). Told through factsChanged once one is made.
+  QString picturePath(const QUrl& source) const;
   // Their shapes and lengths, learnt in the background (low priority).
   void want(const QList<QUrl>& sources);
   // A link's page names its picture (yt-dlp's "thumbnail"): fetched when the

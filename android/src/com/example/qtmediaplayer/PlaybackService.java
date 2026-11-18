@@ -10,6 +10,8 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -44,6 +46,11 @@ public class PlaybackService extends Service {
     private static PowerManager.WakeLock wakeLock;
     private static String title = "";
     private static String artist = "";
+    // The video's thumbnail (ThumbService's WebP), decoded once per file:
+    // the session's art (the lock screen, the system's media panel) and the
+    // notification's large icon. Null for none.
+    private static String artPath = "";
+    private static Bitmap art;
     private static boolean playing;
     // The service runs (in the foreground): an update is a notification.
     private static boolean running;
@@ -86,18 +93,25 @@ public class PlaybackService extends Service {
     // What plays now; starts the service the first time (from the app on
     // screen, as Android asks of a foreground service).
     public static synchronized void show(Context context, String newTitle,
-                                         String newArtist, boolean isPlaying,
-                                         long positionMs, long durationMs,
-                                         float speed) {
+                                         String newArtist, String newArt,
+                                         boolean isPlaying, long positionMs,
+                                         long durationMs, float speed) {
         title = newTitle != null ? newTitle : "";
         artist = newArtist != null ? newArtist : "";
+        String path = newArt != null ? newArt : "";
+        if (!path.equals(artPath)) {
+            artPath = path;
+            // A file that can't be read leaves no picture, as before.
+            art = path.isEmpty() ? null : BitmapFactory.decodeFile(path);
+        }
         playing = isPlaying;
         MediaSession media = session(context);
-        media.setMetadata(new MediaMetadata.Builder()
+        MediaMetadata.Builder metadata = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
-                .build());
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs);
+        if (art != null) metadata.putBitmap(MediaMetadata.METADATA_KEY_ART, art);
+        media.setMetadata(metadata.build());
         media.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY
                         | PlaybackState.ACTION_PAUSE
@@ -276,6 +290,7 @@ public class PlaybackService extends Service {
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(title)
                 .setContentText(artist)
+                .setLargeIcon(art)
                 .setContentIntent(tap)
                 .setOngoing(playing)
                 .setOnlyAlertOnce(true)

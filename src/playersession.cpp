@@ -28,6 +28,7 @@
 #include "reduce/probe.hpp"
 #include "reducemanager.h"
 #include "snapshotqueue.h"
+#include "thumbservice.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -82,6 +83,16 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   if (const Preferences* prefs = Preferences::instance()) {
     connect(prefs, &Preferences::keepScreenOnChanged, this,
             &PlayerSession::updateKeepScreenOn);
+  }
+  // The video's thumbnail in the notification: one made after it started
+  // playing shows once made.
+  if (const ThumbService* thumbs = ThumbService::instance()) {
+    connect(thumbs, &ThumbService::factsChanged, this,
+            [this](const QList<QUrl>& sources) {
+              if (player_ && sources.contains(player_->source())) {
+                updateNotification();
+              }
+            });
   }
   // The notification's controls (and the lock screen's, a headset's).
   connect(&notification_, &MediaNotification::playRequested, this, [this] {
@@ -874,8 +885,11 @@ void PlayerSession::updateNotification() {
   }
   if (artist.isEmpty() && queue_) artist = queue_->title();
   const bool playing = player_->playbackState() == QMediaPlayer::PlayingState;
-  const QString shown = QStringLiteral("%1\n%2\n%3\n%4\n%5")
-                            .arg(title, artist)
+  const ThumbService* thumbs = ThumbService::instance();
+  const QString art =
+      thumbs ? thumbs->picturePath(player_->source()) : QString();
+  const QString shown = QStringLiteral("%1\n%2\n%3\n%4\n%5\n%6")
+                            .arg(title, artist, art)
                             .arg(playing ? 1 : 0)
                             .arg(player_->duration())
                             .arg(player_->playbackRate());
@@ -883,7 +897,7 @@ void PlayerSession::updateNotification() {
   notified_ = shown;
   notified_position_ = player_->position();
   notified_clock_.start();
-  notification_.show(title, artist, playing, notified_position_,
+  notification_.show(title, artist, art, playing, notified_position_,
                      player_->duration(), player_->playbackRate());
 }
 

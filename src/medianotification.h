@@ -22,9 +22,10 @@ class MediaNotification : public QObject {
   explicit MediaNotification(QObject* parent = nullptr);
   ~MediaNotification() override;
 
-  // What plays, and where: shows the notification, or updates it.
-  void show(const QString& title, const QString& artist, bool playing,
-            qint64 position_ms, qint64 duration_ms, double speed);
+  // What plays, and where: shows the notification, or updates it. art is a
+  // picture file (the video's thumbnail), or empty for none.
+  void show(const QString& title, const QString& artist, const QString& art,
+            bool playing, qint64 position_ms, qint64 duration_ms, double speed);
   // Nothing loaded: the notification and the service go.
   void hide();
   bool shown() const { return shown_; }

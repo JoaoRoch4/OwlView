@@ -240,6 +240,16 @@ ThumbService::Facts ThumbService::facts(const QUrl& source) const {
   return facts_.value(key);
 }
 
+QString ThumbService::picturePath(const QUrl& source) const {
+  if (source.isEmpty()) return {};
+  const QString key = keyOf(source);
+  for (auto level = kLevels.rbegin(); level != kLevels.rend(); ++level) {
+    const QString path = pagePath(key, *level);
+    if (QFileInfo::exists(path)) return path;
+  }
+  return {};
+}
+
 void ThumbService::want(const QList<QUrl>& sources) {
   const qint64 time = now();
   const QMutexLocker lock(&mutex_);

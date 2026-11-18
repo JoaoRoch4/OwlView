@@ -98,22 +98,25 @@ MediaNotification::MediaNotification(QObject* parent) : QObject(parent) {
 MediaNotification::~MediaNotification() { hide(); }
 
 void MediaNotification::show(const QString& title, const QString& artist,
-                             bool playing, qint64 position_ms,
-                             qint64 duration_ms, double speed) {
+                             const QString& art, bool playing,
+                             qint64 position_ms, qint64 duration_ms,
+                             double speed) {
   if (playing) askOnce();
   shown_ = true;
 #ifdef Q_OS_ANDROID
   QJniObject::callStaticMethod<void>(
       kService, "show",
       "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;"
-      "ZJJF)V",
+      "Ljava/lang/String;ZJJF)V",
       context().object(), QJniObject::fromString(title).object<jstring>(),
       QJniObject::fromString(artist).object<jstring>(),
+      QJniObject::fromString(art).object<jstring>(),
       static_cast<jboolean>(playing), static_cast<jlong>(position_ms),
       static_cast<jlong>(duration_ms), static_cast<jfloat>(speed));
 #else
   Q_UNUSED(title)
   Q_UNUSED(artist)
+  Q_UNUSED(art)
   Q_UNUSED(position_ms)
   Q_UNUSED(duration_ms)
   Q_UNUSED(speed)

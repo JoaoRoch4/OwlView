@@ -32,6 +32,8 @@ ThumbService::Facts ThumbService::facts(const QUrl& source) const {
   return facts_.value(source.toString());
 }
 
+QString ThumbService::picturePath(const QUrl& /*source*/) const { return {}; }
+
 void ThumbService::want(const QList<QUrl>& /*sources*/) {}
 void ThumbService::setRemoteImage(const QUrl& /*page*/, const QUrl& /*image*/) {
 }

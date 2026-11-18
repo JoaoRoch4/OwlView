@@ -119,7 +119,8 @@ endif()
 # fixed lists' sort and the database (playersession, playlistmodel,
 # playlistsearch, snapshotqueue, entryorder, mediadb), and ytdlp, whose
 # helpers (context, translate) clash with those of openwith, fileactions and
-# linkresolver. The blocks of 2026-11-18 (the user's request: what the
+# linkresolver, and thumbservice (the notification's picture and the
+# thumbnails past 1080p, 2026-11-18). The blocks of 2026-11-18 (the user's request: what the
 # Termux build compiled alone and hadn't changed for two days) keep apart
 # the files whose anonymous-namespace names clash: seekpreview and
 # scenepreview (kWidth, kHeight), historylist and onlinelist (savedOf,
@@ -139,7 +140,7 @@ mediaplayer_unity_blocks(MediaPlayerApp
     BLOCK:lists
         src/filebrowser.cpp src/homestream.cpp src/masonrylayout.cpp
     BLOCK:preview_a
-        src/thumbservice.cpp src/seekpreview.cpp src/framehint.cpp
+        src/seekpreview.cpp src/framehint.cpp
         src/screenrate.cpp src/framepacing.cpp src/mediainfo.cpp
     BLOCK:preview_b
         src/scenepreview.cpp src/previewrub.cpp src/imageinfo.cpp
