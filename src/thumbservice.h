@@ -27,6 +27,7 @@
 #include <memory>
 
 #include "statefile.h"
+#include "thumbqueue.h"
 
 class ThumbResponse;
 
@@ -48,9 +49,9 @@ class ThumbResponse;
 // - Residency: QML asks for image://thumb/<source> at the size it shows
 //   (sourceSize, quantized to the levels): only what is on screen loads, at
 //   the level that fits. A page on the disk is read by two threads; a missing
-//   one is made on a single decoding thread, newest request first (what is on
-//   screen now), and a request whose frame scrolled away is dropped before it
-//   starts (QQuickImageResponse::cancel).
+//   one is made on a single decoding thread, the frames on screen first, top
+//   to bottom (raise(); ThumbQueue), and a request whose frame scrolled away
+//   is dropped before it starts (QQuickImageResponse::cancel).
 // - Decoders: one at a time, as the phone has few (the IBH keeps one for the
 //   player); the scene and seek previews borrow it (borrowDecoder).
 class ThumbService : public QObject {
@@ -97,6 +98,15 @@ class ThumbService : public QObject {
   // a page whose picture yt-dlp hasn't named yet (setRemoteImage), so its
   // frame loads once it has.
   static QUrl imageUrl(const QUrl& source);
+  // The source an image://thumb/ address or provider id names (the
+  // generation after it left out).
+  static QUrl sourceOfId(const QString& id);
+
+  // image's frame came on screen with no picture: made before the frames
+  // off it (a list's buffer), after those that came on screen before it.
+  void raise(const QUrl& image);
+  // image's frame left the screen: back among the others.
+  void lower(const QUrl& image);
 
   // The page table: what is known of source (no disk, no decoding).
   Facts facts(const QUrl& source) const;
@@ -161,12 +171,13 @@ class ThumbService : public QObject {
 
   mutable QMutex mutex_;  // Guards what follows, shared with the threads.
   QWaitCondition wake_;
-  QHash<QString, Facts> facts_;            // By key (the source's SHA-1).
-  QHash<QString, QString> remote_;         // A page's picture URL, by key.
-  QHash<QString, qint64> used_;            // When each key was last wanted (s).
-  std::deque<std::shared_ptr<Job>> jobs_;  // Newest first.
-  std::deque<QUrl> probes_;                // Oldest first, after the jobs.
-  QSet<QString> probing_;                  // The probes' keys.
+  QHash<QString, Facts> facts_;     // By key (the source's SHA-1).
+  QHash<QString, QString> remote_;  // A page's picture URL, by key.
+  QHash<QString, qint64> used_;     // When each key was last wanted (s).
+  QHash<QString, std::shared_ptr<Job>> jobs_;  // By key.
+  ThumbQueue order_;         // jobs_' keys, in the order they are made.
+  std::deque<QUrl> probes_;  // Oldest first, after the jobs.
+  QSet<QString> probing_;    // The probes' keys.
   int borrowed_ = 0;
   bool quit_ = false;
   std::atomic<bool> compress_{false};  // Read by the threads, unlocked.
@@ -237,6 +248,10 @@ class ThumbLevel : public QObject {
   }
   // ThumbService::redoAll(), for the settings panel.
   Q_INVOKABLE static void redoAll();
+  // ThumbService::raise() and lower(), for a frame (SceneThumbnail) whose
+  // picture is loading: image is its image://thumb/ address.
+  Q_INVOKABLE static void raise(const QUrl& image);
+  Q_INVOKABLE static void lower(const QUrl& image);
 };
 
 #endif  // THUMBSERVICE_H

@@ -172,7 +172,8 @@ if(TARGET vreduce_core)
 endif()
 
 # The QML. Out of every block: what changes now (Main, PlaylistInfo,
-# SettingsPanel, DownloadsView, DownloadFolders, ScriptBridgeSettings),
+# SettingsPanel, DownloadsView, DownloadFolders, ScriptBridgeSettings,
+# SceneThumbnail: the frames on screen raised, 2026-11-18),
 # VectorPicture (built only with SVG support) and the modules' loaders.
 # qml_views_c and _d (2026-11-18, the user's request) hold what the Termux
 # build compiled alone and hadn't changed for two days. qmlcachegen puts
@@ -198,8 +199,7 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
     BLOCK:qml_views_b
         SlidingPanel TileView PinchZoom ReductionsView ComicView
     BLOCK:qml_views_c
-        VideoGestures ItemActions MediaTile MediaLine SceneThumbnail
-        HomePlaylists
+        VideoGestures ItemActions MediaTile MediaLine HomePlaylists
     BLOCK:qml_views_d
         HomeScreen RenameDialog StatusNotice PlaylistsDialog PlaylistTabs
         FileBrowserPanel

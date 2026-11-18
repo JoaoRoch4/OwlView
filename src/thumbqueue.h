@@ -1,0 +1,98 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef THUMBQUEUE_H
+#define THUMBQUEUE_H
+
+#include <QString>
+#include <algorithm>
+#include <deque>
+
+// The order in which ThumbService's decoding thread makes the pictures it
+// was asked for, by key (the user's request of 2026-11-18: "dá prioridade
+// aos blocos que estão sendo exibidos no momento", as the Image Board
+// Helper only mounts a cover for a card on screen). In front, the frames on
+// screen with no picture yet (raise(), from SceneThumbnail), in the order
+// they came on screen, which is a list's own, top to bottom; behind them,
+// every other request in the order it came. Until then it was all newest
+// first, and a list asks for the frames it keeps ready below the screen
+// (ListView.cacheBuffer) after the ones on it, while QML's reader thread
+// hands its own jobs over newest first too: the farthest were made first,
+// from the bottom up.
+// Not thread-safe: ThumbService keeps it under its mutex.
+class ThumbQueue {
+ public:
+  // Raises whose request hasn't come are kept this many, the newest.
+  static constexpr int kMaxEarly = 64;
+
+  // A request for key: behind the others, or behind the raised ones when
+  // its frame was raised before QML's reader thread handed the request
+  // over. One already waiting keeps its place.
+  void add(const QString& key) {
+    if (contains(key)) return;
+    if (const auto early = std::ranges::find(early_, key);
+        early != early_.end()) {
+      early_.erase(early);
+      order_.insert(order_.begin() + raised_, key);
+      ++raised_;
+      return;
+    }
+    order_.push_back(key);
+  }
+
+  // key's frame is on screen with no picture: behind the frames raised
+  // before it, ahead of every other. One raised already keeps its place.
+  void raise(const QString& key) {
+    const auto at = std::ranges::find(order_, key);
+    if (at == order_.end()) {
+      if (std::ranges::find(early_, key) != early_.end()) return;
+      early_.push_back(key);
+      if (early_.size() > kMaxEarly) early_.pop_front();
+      return;
+    }
+    if (at - order_.begin() < raised_) return;
+    order_.erase(at);
+    order_.insert(order_.begin() + raised_, key);
+    ++raised_;
+  }
+
+  // key's frame left the screen (into the list's buffer): an ordinary
+  // request again, first among them, as it is the closest to the screen.
+  void lower(const QString& key) {
+    std::erase(early_, key);
+    const auto at = std::ranges::find(order_, key);
+    if (at == order_.end() || at - order_.begin() >= raised_) return;
+    order_.erase(at);
+    --raised_;
+    order_.insert(order_.begin() + raised_, key);
+  }
+
+  // Not wanted any more (its frame scrolled away before its turn).
+  void remove(const QString& key) {
+    const auto at = std::ranges::find(order_, key);
+    if (at == order_.end()) return;
+    if (at - order_.begin() < raised_) --raised_;
+    order_.erase(at);
+  }
+
+  // The next key to make; empty when none waits.
+  QString take() {
+    if (order_.empty()) return {};
+    QString key = std::move(order_.front());
+    order_.pop_front();
+    if (raised_ > 0) --raised_;
+    return key;
+  }
+
+  bool contains(const QString& key) const {
+    return std::ranges::find(order_, key) != order_.end();
+  }
+  bool empty() const { return order_.empty(); }
+  qsizetype size() const { return static_cast<qsizetype>(order_.size()); }
+
+ private:
+  std::deque<QString> order_;  // The raised ones, then the rest.
+  qsizetype raised_ = 0;       // How many of order_'s first are raised.
+  std::deque<QString> early_;  // Raised before their request, oldest first.
+};
+
+#endif  // THUMBQUEUE_H

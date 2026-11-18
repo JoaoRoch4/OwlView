@@ -2,16 +2,25 @@
 
 #include <QByteArray>
 #include <QDir>
+#include <QList>
 #include <QPointF>
+#include <QQmlEngine>
+#include <QQuickAsyncImageProvider>
+#include <QQuickImageResponse>
 #include <QQuickItem>
+#include <QSet>
+#include <QSize>
 #include <QStandardPaths>
+#include <QString>
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
+#include <utility>
 
 #include "preferences.h"
 #include "previewrub.h"
 #include "scenepreview_stub.h"
+#include "thumbservice_stub.h"
 #include "uiharness.h"
 
 namespace {
@@ -40,6 +49,80 @@ const QByteArray kRow =
     "        preview: row.preview\n"
     "    }\n"
     "}\n";
+
+// A drawer's list: 100 dp frames down a 400 dp screen, one more screen of
+// them made ready below it (cacheBuffer, as TileView's), each picture still
+// loading.
+const QByteArray kList =
+    "import QtQuick\n"
+    "import MediaPlayer\n"
+    "ListView {\n"
+    "    objectName: \"list\"\n"
+    "    width: 360\n"
+    "    height: 400\n"
+    "    cacheBuffer: height\n"
+    "    model: 30\n"
+    "    delegate: SceneThumbnail {\n"
+    "        required property int index\n"
+    "        objectName: \"thumb\" + index\n"
+    "        width: 360\n"
+    "        height: 100\n"
+    "        source: \"file:///m/v\" + index + \".mp4\"\n"
+    "        thumbnail: \"image://pending/\" + index\n"
+    "    }\n"
+    "}\n";
+
+constexpr int kFrame = 100;   // kList's frame height.
+constexpr int kScreen = 400;  // And the list's.
+
+// A picture that never comes (ThumbService's decoding thread, busy).
+class PendingResponse : public QQuickImageResponse {
+ public:
+  QQuickTextureFactory* textureFactory() const override { return nullptr; }
+  void cancel() override { emit finished(); }
+};
+
+class PendingProvider : public QQuickAsyncImageProvider {
+ public:
+  QQuickImageResponse* requestImageResponse(const QString& /*id*/,
+                                            const QSize& /*size*/) override {
+    return new PendingResponse;
+  }
+};
+
+// The frames each call names, in order: thumbScreenCalls() as indexes.
+QList<int> framesOf(const QString& call) {
+  QList<int> frames;
+  const QString prefix = call + QStringLiteral(" image://pending/");
+  for (const QString& line : std::as_const(thumbScreenCalls())) {
+    if (line.startsWith(prefix)) frames.append(line.mid(prefix.size()).toInt());
+  }
+  return frames;
+}
+
+// The frames raised and not lowered since.
+QSet<int> raisedNow() {
+  QSet<int> raised;
+  const QString prefix = QStringLiteral("image://pending/");
+  for (const QString& line : std::as_const(thumbScreenCalls())) {
+    const int frame = line.mid(line.indexOf(prefix) + prefix.size()).toInt();
+    if (line.startsWith(QStringLiteral("raise"))) {
+      raised.insert(frame);
+    } else {
+      raised.remove(frame);
+    }
+  }
+  return raised;
+}
+
+// The frames inside the list's screen, scrolled to content_y.
+QSet<int> onScreen(qreal content_y) {
+  QSet<int> frames;
+  for (int frame = 0; frame * kFrame < content_y + kScreen; ++frame) {
+    if ((frame + 1) * kFrame > content_y) frames.insert(frame);
+  }
+  return frames;
+}
 
 PreviewRub* rubOf(QQuickItem* thumb) {
   return thumb ? thumb->findChild<PreviewRub*>(QStringLiteral("previewRub"))
@@ -109,6 +192,38 @@ class TestUiSceneThumbnail : public QObject {
     ui.lift();
     QTRY_VERIFY(row->property("contentX").toReal() > 50);
     QCOMPARE(preview.starts, 0);
+  }
+
+  // The frames on screen whose pictures load go ahead of those the list
+  // keeps ready below it, top to bottom (the user's request of 2026-11-18:
+  // they were made from the bottom up); a scroll raises the frames that come
+  // on screen and lowers those that leave it.
+  void framesOnScreenAreRaisedInOrder() {
+    thumbScreenCalls().clear();
+    UiHarness ui(QSize(360, kScreen));
+    ui.view().engine()->addImageProvider(QStringLiteral("pending"),
+                                         new PendingProvider);
+    QQuickItem* list = ui.loadInline(kList, {});
+    QVERIFY(list);
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb7")));  // The buffer is made.
+    QTRY_COMPARE(framesOf(QStringLiteral("raise")), QList<int>({0, 1, 2, 3}));
+    QVERIFY(framesOf(QStringLiteral("lower")).isEmpty());
+
+    // A finger pushes the list up about two frames and rests before it
+    // lifts, so it doesn't fling on.
+    ui.press(ui.find(QStringLiteral("thumb2")));
+    ui.slide(QPointF(0, -230));
+    ui.keep(300);
+    ui.lift();
+    QTRY_VERIFY(!list->property("moving").toBool());
+    const qreal content_y = list->property("contentY").toReal();
+    QVERIFY2(content_y >= kFrame * 1.5, qPrintable(QString::number(content_y)));
+    QTRY_COMPARE(raisedNow(), onScreen(content_y));
+    QVERIFY(framesOf(QStringLiteral("lower")).contains(0));
+    for (const int frame : framesOf(QStringLiteral("raise"))) {
+      QVERIFY2(frame * kFrame < content_y + kScreen,
+               qPrintable(QString::number(frame)));  // Never one off screen.
+    }
   }
 
   // Held and lifted without sliding: the preview starts and ends.

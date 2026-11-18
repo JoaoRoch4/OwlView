@@ -271,6 +271,13 @@ ThumbService::~ThumbService() {
 
 ThumbService* ThumbService::instance() { return instance_; }
 
+QUrl ThumbService::sourceOfId(const QString& id) {
+  return QUrl(QString::fromUtf8(QByteArray::fromBase64(
+                  id.section(QLatin1Char('/'), 0, 0).toLatin1(),
+                  QByteArray::Base64UrlEncoding)),
+              QUrl::StrictMode);
+}
+
 QUrl ThumbService::imageUrl(const QUrl& source) {
   if (source.isEmpty()) return QUrl();
   if (LinkResolver::isPage(source)) {
@@ -318,6 +325,14 @@ void ThumbService::redoAll() {
 
 void ThumbLevel::redoAll() {
   if (ThumbService* thumbs = ThumbService::instance()) thumbs->redoAll();
+}
+
+void ThumbLevel::raise(const QUrl& image) {
+  if (ThumbService* thumbs = ThumbService::instance()) thumbs->raise(image);
+}
+
+void ThumbLevel::lower(const QUrl& image) {
+  if (ThumbService* thumbs = ThumbService::instance()) thumbs->lower(image);
 }
 
 bool ThumbService::hasRemoteImage(const QUrl& page) const {
@@ -443,24 +458,37 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
     });
     return response;
   }
-  // Made on the decoding thread, newest first; a second request for the same
-  // source joins the first.
+  // Made on the decoding thread, in order_'s order; a second request for the
+  // same source joins the first, in its place.
   const QMutexLocker lock(&mutex_);
-  for (auto it = jobs_.begin(); it != jobs_.end(); ++it) {
-    if ((*it)->key != key) continue;
+  if (const auto it = jobs_.constFind(key); it != jobs_.cend()) {
     (*it)->waiting.append(response);
-    std::shared_ptr<Job> job = *it;
-    jobs_.erase(it);
-    jobs_.push_front(std::move(job));
     return response;
   }
   auto job = std::make_shared<Job>();
   job->source = source;
   job->key = key;
   job->waiting.append(response);
-  jobs_.push_front(std::move(job));
+  jobs_.insert(key, std::move(job));
+  order_.add(key);
   wake_.wakeOne();
   return response;
+}
+
+void ThumbService::raise(const QUrl& image) {
+  const QUrl source = sourceOfId(image.path().mid(1));
+  if (source.isEmpty()) return;
+  const QString key = keyOf(source);
+  const QMutexLocker lock(&mutex_);
+  order_.raise(key);  // No wake: it adds no work.
+}
+
+void ThumbService::lower(const QUrl& image) {
+  const QUrl source = sourceOfId(image.path().mid(1));
+  if (source.isEmpty()) return;
+  const QString key = keyOf(source);
+  const QMutexLocker lock(&mutex_);
+  order_.lower(key);
 }
 
 void ThumbService::cancel(ThumbResponse* response) {
@@ -471,7 +499,10 @@ void ThumbService::cancel(ThumbResponse* response) {
       if (!(*it)->waiting.removeOne(response)) continue;
       // Scrolled away before its turn: the source goes back to waiting
       // until a frame shows it again (the IBH's queue).
-      if ((*it)->waiting.isEmpty()) jobs_.erase(it);
+      if ((*it)->waiting.isEmpty()) {
+        order_.remove(it.key());
+        jobs_.erase(it);
+      }
       dropped = true;
       break;
     }
@@ -491,8 +522,7 @@ void ThumbService::run() {
       }
       if (quit_) return;
       if (!jobs_.empty()) {
-        job = jobs_.front();
-        jobs_.pop_front();
+        job = jobs_.take(order_.take());
       } else {
         probe = probes_.front();
         probes_.pop_front();
@@ -739,12 +769,8 @@ void ThumbResponse::finish(const QImage& image, const QString& error) {
 
 QQuickImageResponse* ThumbProvider::requestImageResponse(
     const QString& id, const QSize& requested_size) {
-  // The source, before the generation (imageUrl).
-  const QUrl source(QString::fromUtf8(QByteArray::fromBase64(
-                        id.section(QLatin1Char('/'), 0, 0).toLatin1(),
-                        QByteArray::Base64UrlEncoding)),
-                    QUrl::StrictMode);
-  return service_->respond(service_, source, requested_size);
+  return service_->respond(service_, ThumbService::sourceOfId(id),
+                           requested_size);
 }
 
 #include "moc_thumbservice.cpp"  // IWYU pragma: keep

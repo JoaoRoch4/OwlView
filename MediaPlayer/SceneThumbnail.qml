@@ -56,6 +56,35 @@ Rectangle {
         return ThumbLevel.forPixels(side * Screen.devicePixelRatio)
     }
 
+    // While the picture loads, whether ThumbService was told the frame is on
+    // screen: those are made first, top to bottom, and the frames a list
+    // keeps ready off screen (its cacheBuffer) after them, as the Image Board
+    // Helper only mounts a card's cover once it is seen (the user's request
+    // of 2026-11-18; they were made from the bottom up).
+    property bool raised: false
+
+    // Whether any of the frame is inside the window.
+    function insideWindow(): bool {
+        const content = root.Window.contentItem
+        if (content === null || !root.visible || root.width <= 0 || root.height <= 0)
+            return false
+        const corner = root.mapToItem(content, 0, 0)
+        return corner.x < content.width && corner.x + root.width > 0
+               && corner.y < content.height && corner.y + root.height > 0
+    }
+
+    // Tells ThumbService when the frame comes on screen or leaves it.
+    function checkScreen(): void {
+        const shown = picture.status === Image.Loading && root.insideWindow()
+        if (shown === root.raised)
+            return
+        root.raised = shown
+        if (shown)
+            ThumbLevel.raise(root.thumbnail)
+        else
+            ThumbLevel.lower(root.thumbnail)
+    }
+
     color: Config.frameColor
     clip: true
 
@@ -69,6 +98,21 @@ Rectangle {
         fillMode: root.fillMode
         asynchronous: true
         visible: status === Image.Ready
+        // Made, or gone: nothing left to raise (a new request is a new one).
+        onStatusChanged: {
+            if (status !== Image.Loading)
+                root.raised = false
+        }
+    }
+
+    // Only while the picture loads: a scroll moves no frame by itself, so the
+    // frame looks where it is five times a second.
+    Timer {
+        interval: 200
+        repeat: true
+        triggeredOnStart: true
+        running: picture.status === Image.Loading
+        onTriggered: root.checkScreen()
     }
 
     Image {

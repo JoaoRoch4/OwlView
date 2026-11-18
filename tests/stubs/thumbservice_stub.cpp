@@ -4,6 +4,8 @@
 // knows no facts and makes no pictures; instance() is null unless a test
 // creates one.
 
+#include "thumbservice_stub.h"
+
 #include "thumbservice.h"
 
 std::atomic<ThumbService*> ThumbService::instance_ = nullptr;
@@ -56,4 +58,17 @@ void ThumbService::redoAll() {
 
 void ThumbLevel::redoAll() {
   if (ThumbService* thumbs = ThumbService::instance()) thumbs->redoAll();
+}
+
+QStringList& thumbScreenCalls() {
+  static QStringList calls;
+  return calls;
+}
+
+void ThumbLevel::raise(const QUrl& image) {
+  thumbScreenCalls().append(QStringLiteral("raise ") + image.toString());
+}
+
+void ThumbLevel::lower(const QUrl& image) {
+  thumbScreenCalls().append(QStringLiteral("lower ") + image.toString());
 }
