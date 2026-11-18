@@ -11,6 +11,7 @@
 
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
+#include "preferences.h"
 #include "uiharness.h"
 
 namespace {
@@ -22,6 +23,8 @@ int statusAt(const DownloadManager& downloads, int row) {
 
 // A download cancelled at once, shown in the Downloads tab.
 struct Scene {
+  // The app's singleton, which the tab's QML reads (main()'s in the app).
+  Preferences prefs{nullptr};
   DownloadManager downloads;
   UiHarness ui;  // After the list: its items go first.
 
@@ -45,6 +48,7 @@ struct Scene {
 // Downloads running, held by the fake yt-dlp, shown in the Downloads tab.
 struct LiveScene {
   FakeYtDlp ytdlp;  // First: it outlives the runs.
+  Preferences prefs{nullptr};
   QTemporaryDir dir;
   DownloadManager downloads;
   UiHarness ui;

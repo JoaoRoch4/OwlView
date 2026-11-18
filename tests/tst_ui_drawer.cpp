@@ -20,6 +20,7 @@
 #include "onlinelist.h"
 #include "playlistlibrary.h"
 #include "playlistmodel.h"
+#include "preferences.h"
 #include "scenepreview_stub.h"
 #include "uiharness.h"
 
@@ -38,6 +39,8 @@ QVariant listValue(MediaList* list) { return QVariant::fromValue(list); }
 // played a.mp4 and then a link (the link newest, so first), and the online
 // list with that link. The history on show.
 struct Scene {
+  // The app's singleton, which the drawer's QML reads (main()'s in the app).
+  Preferences prefs{nullptr};
   PlaylistLibrary library;
   MediaLists lists;
   FileActions actions;

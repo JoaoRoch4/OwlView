@@ -37,7 +37,7 @@ ColumnLayout {
         }
     }
 
-    FolderRow {
+    DownloadFolderRow {
         objectName: "folderVideos"
         Layout.fillWidth: true
         label: qsTr("Videos and GIFs")
@@ -46,7 +46,7 @@ ColumnLayout {
         onClicked: root.choose(DownloadManager.Videos)
     }
 
-    FolderRow {
+    DownloadFolderRow {
         objectName: "folderPictures"
         Layout.fillWidth: true
         label: qsTr("Pictures")
@@ -68,7 +68,7 @@ ColumnLayout {
 
     // A folder's row, as a settings row (SettingsToggle's look): its label
     // and path on the left, its name and › on the right.
-    component FolderRow: AbstractButton {
+    component DownloadFolderRow: AbstractButton {
         id: row
 
         property string label
