@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app's languages, for "App languages" in the system's App info
+     (Android 13+; the user's request of 2026-11-18). The choice there and
+     Preferences.language follow each other (AppLocale.java, applocale.cpp). -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="en" />
+    <locale android:name="pt-BR" />
+</locale-config>

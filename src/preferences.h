@@ -151,6 +151,9 @@ class Preferences : public QObject {
   void bridgeTokenChanged();
 
  private:
+  // Takes the language from Android's "App languages", when one is chosen
+  // there.
+  void adoptAppLocale();
   // field = value, kept under key; false when it was that already.
   template <typename T>
   bool store(T& field, const T& value, QAnyStringView key) {

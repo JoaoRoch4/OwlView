@@ -27,6 +27,7 @@
         android:hardwareAccelerated="true"
         android:label="${appLabel}"
         android:icon="-- %%INSERT_APP_ICON%% --"
+        android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="true">
         <activity
             android:name="com.example.qtmediaplayer.PlayerActivity"
@@ -40,6 +41,14 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- "Additional settings in the app" in the system's App info:
+                 the Settings panel (OpenWith.startSettings, settingsAsked;
+                 the user's request of 2026-11-18). -->
+            <intent-filter>
+                <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
             <!-- "Open with" a media player: files from other apps (file

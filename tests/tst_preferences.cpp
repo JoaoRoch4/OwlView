@@ -5,6 +5,7 @@
 #include <QString>
 #include <QTest>
 
+#include "applocale.h"
 #include "preferences.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
@@ -167,6 +168,19 @@ class TestPreferences : public QObject {
       QCOMPARE(Preferences::instance(), &prefs);
     }
     QVERIFY(Preferences::instance() == nullptr);
+  }
+
+  // Android's "App languages" tag as the app's language: any Portuguese is
+  // the app's Brazilian one, any English its English, others none.
+  void anAppLocaleTagIsALanguage() {
+    QCOMPARE(applocale::languageOf(QStringLiteral("pt-BR")),
+             QStringLiteral("pt_BR"));
+    QCOMPARE(applocale::languageOf(QStringLiteral("pt-PT")),
+             QStringLiteral("pt_BR"));
+    QCOMPARE(applocale::languageOf(QStringLiteral("en-US")),
+             QStringLiteral("en"));
+    QVERIFY(applocale::languageOf(QStringLiteral("fr")).isEmpty());
+    QVERIFY(applocale::languageOf(QString()).isEmpty());
   }
 };
 

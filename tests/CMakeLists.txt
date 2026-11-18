@@ -112,7 +112,8 @@ add_qt_test(masonrylayout ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cp
     ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h ${APP_SRC}/homestream.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(mediakind ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
-add_qt_test(preferences ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp)
+add_qt_test(preferences ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+    ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
 # Image Board Helper's server: the transport with the real protocol
 # (src/ts/dist/bridge.mjs in Qt's V4), over a fake app, through real sockets.
 # The protocol's own cases are src/ts's (npm test).

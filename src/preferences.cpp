@@ -2,6 +2,8 @@
 
 #include "preferences.h"
 
+#include <QCoreApplication>
+#include <QGuiApplication>
 #include <QJSEngine>
 #include <QLatin1Char>
 #include <QLatin1StringView>
@@ -11,6 +13,7 @@
 #include <array>
 #include <string_view>
 
+#include "applocale.h"
 #include "enumor.h"
 
 namespace {
@@ -58,6 +61,17 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
   const QString language = settings_.value("language", kEnglish).toString();
   language_ = language == kPortuguese ? kPortuguese : kEnglish;
+  // Android's "App languages" (the system's App info) wins: it may have been
+  // changed there while the app was closed, or while it was in the
+  // background.
+  adoptAppLocale();
+  if (const auto* app =
+          qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+    connect(app, &QGuiApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState state) {
+              if (state == Qt::ApplicationActive) adoptAppLocale();
+            });
+  }
   script_bridge_ = settings_.value("scriptBridge", false).toBool();
   bridge_token_ = settings_.value("bridgeToken").toString();
   // On with no token (a settings file edited by hand): one is made now.
@@ -131,7 +145,19 @@ void Preferences::setPreviewSound(bool sound) {
 
 void Preferences::setLanguage(const QString& language) {
   if (language != kEnglish && language != kPortuguese) return;
-  if (store(language_, language, "language")) emit languageChanged();
+  if (store(language_, language, "language")) {
+    // The same choice in the system's App info.
+    applocale::choose(language == kPortuguese ? QStringLiteral("pt-BR")
+                                              : QStringLiteral("en"));
+    emit languageChanged();
+  }
+}
+
+void Preferences::adoptAppLocale() {
+  const QString language = applocale::languageOf(applocale::chosen());
+  if (!language.isEmpty() && store(language_, language, "language")) {
+    emit languageChanged();
+  }
 }
 
 void Preferences::setScriptBridge(bool on) {

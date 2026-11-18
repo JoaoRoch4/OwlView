@@ -172,6 +172,16 @@ QString sharedText(const QJniObject& intent) {
 }
 
 #endif
+// Java's PlayerActivity.settingsAsked(): APPLICATION_PREFERENCES while the
+// app runs, on Android's main thread.
+void onSettingsAsked(JNIEnv* /*env*/, jclass) {
+  QMetaObject::invokeMethod(
+      qApp,
+      [] {
+        if (instance) emit instance->settingsAsked();
+      },
+      Qt::QueuedConnection);
+}
 
 }  // namespace
 
@@ -186,11 +196,14 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
     auto* const shared = std::bit_cast<void*>(&onShared);
     // JNI's void*.
     auto* const fetch = std::bit_cast<void*>(&onFetch);
+    // JNI's void*.
+    auto* const settings = std::bit_cast<void*>(&onSettingsAsked);
     return env.registerNativeMethods(
         kActivity,
         {{"opened", "(Ljava/lang/String;Ljava/lang/String;)V", opened},
          {"shared", "(Ljava/lang/String;Z)V", shared},
-         {"fetch", "(Ljava/lang/String;Z)V", fetch}});
+         {"fetch", "(Ljava/lang/String;Z)V", fetch},
+         {"settingsAsked", "()V", settings}});
   }();
   Q_UNUSED(registered)
 #endif
@@ -280,6 +293,18 @@ QString OpenWith::startTitle() {
 bool OpenWith::startReduce() {
 #ifdef Q_OS_ANDROID
   return startViewMode(startIntent()) == QLatin1String("reduce");
+#else
+  return false;
+#endif
+}
+
+bool OpenWith::startSettings() {
+#ifdef Q_OS_ANDROID
+  const QJniObject intent = startIntent();
+  return intent.isValid() &&
+         intent.callObjectMethod("getAction", "()Ljava/lang/String;")
+                 .toString() ==
+             QLatin1String("android.intent.action.APPLICATION_PREFERENCES");
 #else
   return false;
 #endif

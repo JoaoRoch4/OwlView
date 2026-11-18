@@ -38,6 +38,9 @@ class OpenWith : public QObject {
   Q_INVOKABLE static QString startDownload();
   // Whether that download is to be converted to 1080p (EXTRA_MODE "reduce").
   Q_INVOKABLE static bool startReduce();
+  // Whether the app was started for its settings ("Additional settings in
+  // the app" in the system's App info: APPLICATION_PREFERENCES).
+  Q_INVOKABLE static bool startSettings();
   // The title startUrl() came with (Intent.EXTRA_TITLE, which the Image Board
   // Helper sends as "rule34 <post>"); empty without one.
   Q_INVOKABLE static QString startTitle();
@@ -58,6 +61,8 @@ class OpenWith : public QObject {
   // app runs; empty if the shared text held none. reduce: convert it to 1080p
   // once saved, if past the hardware decoder.
   void downloadRequested(const QString& link, bool reduce);
+  // The system's App info asked for the app's settings while it runs.
+  void settingsAsked();
 };
 
 #endif  // OPENWITH_H

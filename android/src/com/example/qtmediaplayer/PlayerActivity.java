@@ -251,6 +251,8 @@ public class PlayerActivity extends QtActivity {
                 }
             } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
                 shared(sharedText(intent), isShareDownload(intent));
+            } else if (Intent.ACTION_APPLICATION_PREFERENCES.equals(intent.getAction())) {
+                settingsAsked();  // The system's App info.
             }
         } catch (UnsatisfiedLinkError e) {
             // Not registered yet (the QML hasn't loaded): the start intent's
@@ -298,4 +300,5 @@ public class PlayerActivity extends QtActivity {
     private static native void opened(String uri, String title);
     private static native void shared(String text, boolean download);
     private static native void fetch(String link, boolean reduce);
+    private static native void settingsAsked();
 }

@@ -119,8 +119,9 @@ endif()
 # fixed lists' sort and the database (playersession, playlistmodel,
 # playlistsearch, snapshotqueue, entryorder, mediadb), and ytdlp, whose
 # helpers (context, translate) clash with those of openwith, fileactions and
-# linkresolver, and thumbservice and framegrabber (the notification's
-# picture and the thumbnails past 1080p, 2026-11-18). The blocks of
+# linkresolver, thumbservice and framegrabber (the notification's
+# picture and the thumbnails past 1080p, 2026-11-18), and openwith (the
+# system's App info opening the settings). The blocks of
 # 2026-11-18 (the user's request: what the Termux build compiled alone and
 # hadn't changed for two days) keep apart the files whose
 # anonymous-namespace names clash: seekpreview and
@@ -155,7 +156,7 @@ mediaplayer_unity_blocks(MediaPlayerApp
         src/m3ufile.cpp src/tilelayout.cpp src/homefeed.cpp
         src/fileactions.cpp
     BLOCK:links
-        src/openwith.cpp src/linkresolver.cpp src/appaccess.cpp
+        src/linkresolver.cpp src/appaccess.cpp
 )
 
 # The video reducer's engine (src/reduce/; probe.cpp is vreduce_plan's alone).

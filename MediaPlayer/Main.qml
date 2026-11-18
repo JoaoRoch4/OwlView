@@ -982,6 +982,11 @@ ApplicationWindow {
         function onDownloadRequested(link: string, reduce: bool) {
             root.downloadShared(link, reduce)
         }
+
+        // "Additional settings in the app" in the system's App info.
+        function onSettingsAsked(): void {
+            root.showOverlay(settingsPanel)
+        }
     }
 
     // A link shared to "Download video": queued, and the screen handed back
@@ -1345,6 +1350,10 @@ ApplicationWindow {
         const shared = OpenWith.startDownload()
         if (shared !== "") {
             root.downloadShared(shared, OpenWith.startReduce())
+        }
+        // Started from the system's App info for the app's settings.
+        if (OpenWith.startSettings()) {
+            root.showOverlay(settingsPanel)
         }
     }
 }
