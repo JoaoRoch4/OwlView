@@ -1,0 +1,144 @@
+name: X11
+
+# The whole app on a virtual X11 screen of the phone's size (Xvfb), driven
+# by xdotool through a tour and pictured at each step (the user's request of
+# 2026-11-18): the screens as the phone shows them, without the phone. A
+# Linux desktop build (preset linux-ci, the desktop Qt and vcpkg.json's
+# libraries for x64-linux); Qt Multimedia's FFmpeg decodes in software here
+# (no MediaCodec), so what it checks is the screen. The tours are in
+# .github/x11/tours/; the pictures and the app's log are the artifact
+# x11-shots.
+#
+#   gh workflow run x11.yml --ref <branch> -f tour=basic
+#
+# Also on a push that changes the tour's own files, any branch: a manual run
+# needs the workflow on the default branch first.
+on:
+  workflow_dispatch:
+    inputs:
+      tour:
+        description: 'The tour (.github/x11/tours/<name>.sh)'
+        default: 'basic'
+  push:
+    paths:
+      - '.github/workflows/x11.yml'
+      - '.github/x11/**'
+
+concurrency:
+  group: x11-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  x11:
+    runs-on: ubuntu-24.04
+    # The first run builds vcpkg.json's libraries for x64-linux (libjxl,
+    # LibRaw, libavif with dav1d…); later ones take them from the cache.
+    timeout-minutes: 120
+    env:
+      QT_VERSION: '6.12.0'
+      VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
+      VCPKG_DISABLE_METRICS: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      # The build's (NASM: dav1d's x86 code), the X server, the tour's
+      # tools, the libraries Qt's xcb platform loads, Mesa's software
+      # OpenGL, and fonts for the tabs' emoji.
+      - name: Packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build ccache nasm \
+            xvfb xdotool imagemagick ffmpeg \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 \
+            libxcb-xkb1 libxkbcommon-x11-0 libegl1 libgl1-mesa-dri \
+            fonts-noto-core fonts-noto-color-emoji
+
+      - name: ccache's settings
+        run: |
+          {
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+            echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
+            echo "CCACHE_NOHASHDIR=1"
+            echo "CCACHE_COMPILERCHECK=content"
+            echo "CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime"
+            echo "CCACHE_MAXSIZE=1G"
+          } >> "$GITHUB_ENV"
+
+      - name: ccache's cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-x11-x64-linux-${{ github.run_id }}
+          restore-keys: ccache-x11-x64-linux-
+
+      - name: Qt ${{ env.QT_VERSION }} for the desktop
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          target: desktop
+          arch: linux_gcc_64
+          modules: 'qtmultimedia qtimageformats'
+          aqtversion: '>=3.3'
+          cache: true
+
+      # At the phone's commit, as build-apk.yml (each library's ABI hash
+      # covers vcpkg's scripts).
+      - name: vcpkg
+        run: |
+          git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout -q "$(cat .github/vcpkg-commit)"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          mkdir -p vcpkg-archives
+
+      - name: vcpkg's binary cache
+        uses: actions/cache/restore@v6
+        with:
+          path: vcpkg-archives
+          key: vcpkg-x11-x64-linux-${{ github.run_id }}
+          restore-keys: vcpkg-x11-x64-linux-
+
+      - name: Configure (preset linux-ci)
+        run: cmake --preset linux-ci
+
+      # Right after the configure, which builds the libraries: kept even if
+      # the app's build fails.
+      - name: Save vcpkg's binary cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: vcpkg-archives
+          key: vcpkg-x11-x64-linux-${{ github.run_id }}
+
+      - name: Build
+        run: |
+          ccache --zero-stats
+          cmake --build --preset linux-ci -j 4
+          ccache --show-stats
+
+      - name: Save ccache's cache
+        if: ${{ !cancelled() }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-x11-x64-linux-${{ github.run_id }}
+
+      - name: Tour (${{ inputs.tour || 'basic' }})
+        run: |
+          app=$(find build-linux-ci -maxdepth 2 -type f -name MediaPlayerApp -perm -u+x | head -1)
+          .github/x11/run.sh "$app" "${{ inputs.tour || 'basic' }}" "$RUNNER_TEMP/x11-shots"
+
+      - name: The pictures and the app's log
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: x11-shots
+          path: ${{ runner.temp }}/x11-shots
+          if-no-files-found: ignore
+          retention-days: 14

@@ -23,6 +23,8 @@ find_package(reflectcpp CONFIG REQUIRED)
 # them from a web server of their own (httpstub.h), on Qt Network.
 find_package(CURL CONFIG REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Network)
+# The app's database (MediaDb): what PlaylistSearch and MediaIndex use.
+find_package(unofficial-sqlite3 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 
@@ -53,6 +55,7 @@ endfunction()
 set(PLAYLIST_SOURCES
     ${APP_SRC}/playlistmodel.h ${APP_SRC}/playlistmodel.cpp
     ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
+    ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
     ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
@@ -163,6 +166,14 @@ add_qt_test(devicelist ${PLAYLIST_SOURCES}
     ${APP_SRC}/devicelist.h ${APP_SRC}/devicelist.cpp)
 add_qt_test(mediaindex
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
+    ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
+    ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
+    ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
+# The app's database: the files' facts, the tags' tables.
+add_qt_test(mediadb ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
+    ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
     ${APP_SRC}/positionbook.h ${APP_SRC}/positionbook.cpp
@@ -186,7 +197,8 @@ list(REMOVE_DUPLICATES app_under_test_sources)
 add_library(app_under_test STATIC ${app_under_test_sources})
 target_include_directories(app_under_test PUBLIC ${APP_SRC})
 target_link_libraries(app_under_test PUBLIC
-    Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp)
+    Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
+    unofficial::sqlite3::sqlite3)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
@@ -252,7 +264,8 @@ qt_add_resources(AppTypes "bridge_protocol"
 target_include_directories(AppTypes PUBLIC ${APP_SRC}
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
 target_link_libraries(AppTypes PUBLIC
-    Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp)
+    Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
+    unofficial::sqlite3::sqlite3)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.
