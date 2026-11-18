@@ -52,7 +52,8 @@ class Preferences : public QObject {
   // 2026-11-16).
   Q_PROPERTY(ControlsStyle controlsStyle READ controlsStyle WRITE
                  setControlsStyle NOTIFY controlsStyleChanged FINAL)
-  // "en" or "pt_BR"; only kept until the translation comes (TODO.md).
+  // "en" or "pt_BR": the language of the app's texts (AppTranslator, which
+  // switches them live on languageChanged).
   Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY
                  languageChanged FINAL)
   // Image Board Helper's server (ScriptBridge, 127.0.0.1:8745): off by

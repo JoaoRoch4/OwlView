@@ -308,19 +308,12 @@ Item {
                         text: qsTr("Language")
                     }
 
-                    // Kept only, until the translation comes (TODO.md). The
-                    // names are each language's own.
-                    SettingsChoice {
+                    // The texts switch at once (AppTranslator).
+                    LanguageSettings {
                         Layout.fillWidth: true
-                        label: qsTr("Language")
-                        options: ["English", "Português (Brasil)"]
-                        current: Preferences.language === "pt_BR" ? 1 : 0
                         open: root.openChoice === "language"
                         onToggled: root.toggle("language")
-                        onPicked: (index) => {
-                            Preferences.language = index === 1 ? "pt_BR" : "en"
-                            root.openChoice = ""
-                        }
+                        onChosen: root.openChoice = ""
                     }
                 }
 

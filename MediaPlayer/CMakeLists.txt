@@ -74,6 +74,7 @@ qt_add_qml_module(MediaPlayer
         "SettingsPanel.qml"
         "SettingsToggle.qml"
         "ScriptBridgeSettings.qml"
+        "LanguageSettings.qml"
         "SettingsChoice.qml"
         "AppDialog.qml"
         "DialogButton.qml"

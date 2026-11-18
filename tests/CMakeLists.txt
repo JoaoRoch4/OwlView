@@ -303,3 +303,15 @@ add_ui_test(scenethumbnail)
 add_ui_test(downloads)
 add_ui_test(downloadfolders)
 add_ui_test(scriptbridge)
+# The translations (AppTranslator): the app's own .ts, made into a .qm by
+# lrelease and built in at the app's resource path, :/i18n/ (the root
+# CMakeLists.txt), and the Language section switching the texts live.
+find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
+add_ui_test(translation ${APP_SRC}/apptranslator.h ${APP_SRC}/apptranslator.cpp)
+qt_add_lrelease(
+    TS_FILES "${APP_SRC}/../i18n/qtmediaplayer_pt_BR.ts"
+    QM_FILES_OUTPUT_VARIABLE translation_qm_files)
+qt_add_resources(tst_ui_translation "translations"
+    PREFIX "/i18n"
+    BASE "${CMAKE_CURRENT_BINARY_DIR}"
+    FILES ${translation_qm_files})

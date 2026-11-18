@@ -9,6 +9,7 @@
 #include <QtPlugin>
 #include <memory>
 
+#include "apptranslator.h"
 #include "filebrowser.h"
 #include "framehint.h"
 #include "mediadb.h"
@@ -119,6 +120,9 @@ int main(int argc, char* argv[]) {
   engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider(thumbs));
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,
                    &QGuiApplication::quit);
+  // The texts in the language of the settings (Preferences::language),
+  // before the QML loads; switched live, the engine retranslating.
+  const AppTranslator translator(preferences, engine);
 
   QUrl source;
   if (!parser.positionalArguments().isEmpty()) {

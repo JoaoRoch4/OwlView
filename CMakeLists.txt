@@ -14,8 +14,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
 # Network: Image Board Helper's server (ScriptBridge, a QTcpServer).
+# LinguistTools: lrelease, for the translations (i18n/); a cross build finds
+# it in the host Qt (QT_HOST_PATH).
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia
-    Network)
+    Network LinguistTools)
 # From vcpkg.json, built by Termux's vcpkg for arm64-android36 (the preset).
 find_package(fmt CONFIG REQUIRED)
 # Reads yt-dlp's JSON into a struct (LinkResolver).
@@ -91,6 +93,8 @@ qt_add_executable(MediaPlayerApp
     src/preferences.cpp
     src/applocale.h
     src/applocale.cpp
+    src/apptranslator.h
+    src/apptranslator.cpp
     src/imageinfo.h
     src/imageinfo.cpp
     src/inforows.h
@@ -355,6 +359,19 @@ qt_add_resources(MediaPlayerApp "bridge_protocol"
     PREFIX "/ts"
     BASE "src/ts/dist"
     FILES "src/ts/dist/bridge.mjs"
+)
+
+# The translations (AppTranslator): each i18n/qtmediaplayer_<lang>.ts made into
+# a .qm by lrelease at build time, built in as :/i18n/qtmediaplayer_<lang>.qm.
+# The .ts is updated by hand with lupdate (the command in CLAUDE.md).
+qt_add_lrelease(
+    TS_FILES "i18n/qtmediaplayer_pt_BR.ts"
+    QM_FILES_OUTPUT_VARIABLE mediaplayer_qm_files
+)
+qt_add_resources(MediaPlayerApp "translations"
+    PREFIX "/i18n"
+    BASE "${CMAKE_CURRENT_BINARY_DIR}"
+    FILES ${mediaplayer_qm_files}
 )
 
 # TLS is mbedTLS's, built into FFmpeg (https streams) and libcurl (links'

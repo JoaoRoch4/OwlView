@@ -1,0 +1,2212 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!DOCTYPE TS>
+<TS version="2.1" language="pt_BR" sourcelanguage="en">
+<context>
+    <name>AppAccess</name>
+    <message>
+        <location filename="../src/appaccess.cpp" line="+24"/>
+        <source>Videos, music and pictures</source>
+        <translation>Vídeos, músicas e fotos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To show and play the phone&apos;s media. Asked at start.</source>
+        <translation>Para mostrar e tocar a mídia do celular. Pedida ao abrir o app.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Battery optimization off</source>
+        <translation>Otimização de bateria desligada</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>So Android doesn&apos;t stop playback, downloads and conversions in the background. Asked at start.</source>
+        <translation>Para o Android não parar a reprodução, os downloads e as conversões em segundo plano. Pedida ao abrir o app.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Background activity</source>
+        <translation>Atividade em segundo plano</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Not restricted in the app&apos;s battery settings, for the same. Asked at start.</source>
+        <translation>Sem restrição nas configurações de bateria do app, pelo mesmo motivo. Pedida ao abrir o app.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>All files</source>
+        <translation>Todos os arquivos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To rename, hide, paste and delete other apps&apos; files. Asked when one of those needs it.</source>
+        <translation>Para renomear, ocultar, colar e apagar arquivos de outros apps. Pedida quando uma dessas ações precisa dela.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Media management</source>
+        <translation>Gerenciamento de mídia</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To move media to the trash without asking each time.</source>
+        <translation>Para mover mídia para a lixeira sem perguntar toda vez.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Modify system settings</source>
+        <translation>Modificar as configurações do sistema</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For the screen&apos;s brightness and rotation while playing (later).</source>
+        <translation>Para o brilho e a rotação da tela durante a reprodução (futuramente).</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Usage access</source>
+        <translation>Acesso ao uso</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To see which app is in front (later).</source>
+        <translation>Para saber qual app está na frente (futuramente).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Display over other apps</source>
+        <translation>Sobrepor a outros apps</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For a floating player over other apps (later).</source>
+        <translation>Para um player flutuante sobre outros apps (futuramente).</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Picture-in-picture</source>
+        <translation>Picture-in-picture</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To keep a video playing in a small window.</source>
+        <translation>Para continuar tocando um vídeo numa janela pequena.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wi-Fi control</source>
+        <translation>Controle do Wi-Fi</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>To turn Wi-Fi on for downloads (later).</source>
+        <translation>Para ligar o Wi-Fi para os downloads (futuramente).</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Shizuku</source>
+        <translation>Shizuku</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>For what Android allows only through Shizuku (later). Needs Shizuku running.</source>
+        <translation>Para o que o Android só permite pelo Shizuku (futuramente). Precisa do Shizuku rodando.</translation>
+    </message>
+</context>
+<context>
+    <name>BridgeServer</name>
+    <message>
+        <location filename="../src/bridgeserver.cpp" line="+64"/>
+        <source>Waiting for the script</source>
+        <translation>Esperando o script</translation>
+    </message>
+    <message>
+        <location line="+58"/>
+        <source>The server&apos;s protocol didn&apos;t load (%1).</source>
+        <translation>O protocolo do servidor não carregou (%1).</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Port %1 is taken (%2).</source>
+        <translation>A porta %1 está ocupada (%2).</translation>
+    </message>
+    <message>
+        <location line="+90"/>
+        <source>Status checked</source>
+        <translation>Status consultado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download received</source>
+        <translation>Download recebido</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Progress checked</source>
+        <translation>Progresso consultado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wrong token refused</source>
+        <translation>Token errado recusado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Unknown download or route</source>
+        <translation>Download ou rota desconhecidos</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Bad request refused</source>
+        <translation>Pedido inválido recusado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A request failed</source>
+        <translation>Um pedido falhou</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>1 download under way</source>
+        <translation>1 download em andamento</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 downloads under way</source>
+        <translation>%1 downloads em andamento</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <location line="+29"/>
+        <source>Image Board Helper server</source>
+        <translation>Servidor do Image Board Helper</translation>
+    </message>
+</context>
+<context>
+    <name>CenterTransport</name>
+    <message>
+        <location filename="../MediaControls/CenterTransport.qml" line="+57"/>
+        <source>Previous</source>
+        <translation>Anterior</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Play</source>
+        <translation>Tocar</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Next</source>
+        <translation>Próximo</translation>
+    </message>
+</context>
+<context>
+    <name>ConfirmDialog</name>
+    <message>
+        <location filename="../MediaPlayer/ConfirmDialog.qml" line="+38"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+</context>
+<context>
+    <name>DeviceList</name>
+    <message>
+        <location filename="../src/devicelist.cpp" line="+73"/>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+</context>
+<context>
+    <name>DownloadFolders</name>
+    <message>
+        <location filename="../MediaPlayer/DownloadFolders.qml" line="+43"/>
+        <source>Videos and GIFs</source>
+        <translation>Vídeos e GIFs</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Pictures</source>
+        <translation>Fotos</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Pick a folder in the phone&apos;s own storage.</source>
+        <translation>Escolha uma pasta no armazenamento do próprio celular.</translation>
+    </message>
+</context>
+<context>
+    <name>DownloadManager</name>
+    <message>
+        <location filename="../src/downloadmanager.cpp" line="+155"/>
+        <source>%1% of %2</source>
+        <translation>%1% de %2</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>%1 left</source>
+        <translation>faltam %1</translation>
+    </message>
+    <message>
+        <location line="+218"/>
+        <source>Paused</source>
+        <translation>Pausado</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+69"/>
+        <location line="+87"/>
+        <location line="+453"/>
+        <location line="+53"/>
+        <source>Waiting</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <location line="-535"/>
+        <source>Cancelled</source>
+        <translation>Cancelado</translation>
+    </message>
+    <message>
+        <location line="+105"/>
+        <location line="+161"/>
+        <source>Starting…</source>
+        <translation>Começando…</translation>
+    </message>
+    <message>
+        <location line="-154"/>
+        <location line="+163"/>
+        <location line="+59"/>
+        <source>Can&apos;t write to %1.</source>
+        <translation>Não dá para gravar em %1.</translation>
+    </message>
+    <message>
+        <location line="-169"/>
+        <source>Joining video and audio…</source>
+        <translation>Juntando vídeo e áudio…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Saving…</source>
+        <translation>Salvando…</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Part %1: %2</source>
+        <translation>Parte %1: %2</translation>
+    </message>
+    <message>
+        <location line="+60"/>
+        <source>Trying again…</source>
+        <translation>Tentando de novo…</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>yt-dlp didn&apos;t say where it saved the file.</source>
+        <translation>O yt-dlp não disse onde salvou o arquivo.</translation>
+    </message>
+    <message>
+        <location line="+51"/>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Stopped.</source>
+        <translation>Parado.</translation>
+    </message>
+    <message>
+        <location line="+60"/>
+        <source>Done · %1</source>
+        <translation>Concluído · %1</translation>
+    </message>
+    <message>
+        <location line="+139"/>
+        <source>Downloading %1 links</source>
+        <translation>Baixando %1 links</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Downloading</source>
+        <translation>Baixando</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 running · %2 waiting</source>
+        <translation>%1 em andamento · %2 na fila</translation>
+    </message>
+</context>
+<context>
+    <name>DownloadsView</name>
+    <message>
+        <location filename="../MediaPlayer/DownloadsView.qml" line="+88"/>
+        <source>Videos in %1, pictures in %2 · up to %3 at a time.</source>
+        <translation>Vídeos em %1, fotos em %2 · até %3 de cada vez.</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Try again</source>
+        <translation>Tentar de novo</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Resume</source>
+        <translation>Retomar</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Play</source>
+        <translation>Tocar</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Add to a playlist…</source>
+        <translation>Adicionar a uma playlist…</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Copy link</source>
+        <translation>Copiar link</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remove from the list</source>
+        <translation>Tirar da lista</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Link to save (YouTube…)</source>
+        <translation>Link para salvar (YouTube…)</translation>
+    </message>
+    <message>
+        <location line="+65"/>
+        <source>That isn&apos;t a link.</source>
+        <translation>Isso não é um link.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Quality</source>
+        <translation>Qualidade</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Download what&apos;s playing: %1</source>
+        <translation>Baixar o que está tocando: %1</translation>
+    </message>
+    <message>
+        <location line="+32"/>
+        <source>Pause all</source>
+        <translation>Pausar tudo</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Resume all</source>
+        <translation>Retomar tudo</translation>
+    </message>
+    <message>
+        <location line="+325"/>
+        <source>Nothing downloaded yet</source>
+        <translation>Nada baixado ainda</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>1080p</source>
+        <translation>1080p</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>720p</source>
+        <translation>720p</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>480p</source>
+        <translation>480p</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Audio</source>
+        <translation>Áudio</translation>
+    </message>
+</context>
+<context>
+    <name>FileActions</name>
+    <message>
+        <location filename="../src/fileactions.cpp" line="+90"/>
+        <location line="+2"/>
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location line="+102"/>
+        <source>“%1” to move here</source>
+        <translation>“%1” para mover para cá</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>“%1” to copy here</source>
+        <translation>“%1” para copiar para cá</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>“%1” can&apos;t go inside itself.</source>
+        <translation>“%1” não pode ir para dentro de si mesmo.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <location line="+77"/>
+        <source>Couldn&apos;t move “%1”.</source>
+        <translation>Não foi possível mover “%1”.</translation>
+    </message>
+    <message>
+        <location line="-54"/>
+        <location line="+54"/>
+        <source>Couldn&apos;t copy “%1”.</source>
+        <translation>Não foi possível copiar “%1”.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <location line="+19"/>
+        <source>Play next</source>
+        <translation>Tocar em seguida</translation>
+    </message>
+    <message>
+        <location line="-16"/>
+        <source>Move to the top</source>
+        <translation>Mover para o topo</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Move to the end</source>
+        <translation>Mover para o fim</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remove from %1</source>
+        <translation>Tirar de %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+9"/>
+        <source>Add to a playlist…</source>
+        <translation>Adicionar a uma playlist…</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Download</source>
+        <translation>Baixar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Add to the end of the playlist</source>
+        <translation>Adicionar ao fim da playlist</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Show this folder alone</source>
+        <translation>Mostrar só esta pasta</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Cut</source>
+        <translation>Recortar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Paste here</source>
+        <translation>Colar aqui</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Info</source>
+        <translation>Informações</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Reduce to 1080p</source>
+        <translation>Reduzir para 1080p</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Rename</source>
+        <translation>Renomear</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open in Files</source>
+        <translation>Abrir no Arquivos</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Show again</source>
+        <translation>Mostrar de novo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+2"/>
+        <source>Move to the trash</source>
+        <translation>Mover para a lixeira</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Delete for good</source>
+        <translation>Apagar de vez</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Delete the folder “%1” and everything in it for good? It can&apos;t be undone.</source>
+        <translation>Apagar de vez a pasta “%1” e tudo o que há nela? Não dá para desfazer.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Delete “%1” for good? It can&apos;t be undone.</source>
+        <translation>Apagar “%1” de vez? Não dá para desfazer.</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <location line="+6"/>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <source>Address</source>
+        <translation>Endereço</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+13"/>
+        <source>Folder</source>
+        <translation>Pasta</translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>State</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not found</source>
+        <translation>Não encontrado</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+4"/>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <location line="-3"/>
+        <source>Contents</source>
+        <translation>Conteúdo</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+0"/>
+        <source>%n item(s)</source>
+        <translation>
+            <numerusform>%n item</numerusform>
+            <numerusform>%n itens</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Duration</source>
+        <translation>Duração</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Modified</source>
+        <translation>Modificado</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Path</source>
+        <translation>Caminho</translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>This needs “All files access”: switch it on, then try again.</source>
+        <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
+    </message>
+    <message>
+        <location line="+78"/>
+        <source>“%1” can&apos;t be a name.</source>
+        <translation>“%1” não pode ser um nome.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>There is already a “%1” here.</source>
+        <translation>Já existe um “%1” aqui.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Couldn&apos;t rename “%1”.</source>
+        <translation>Não foi possível renomear “%1”.</translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <source>“%1” isn&apos;t in Android&apos;s media index, so it can&apos;t go to the trash; it can be deleted for good.</source>
+        <translation>“%1” não está no índice de mídia do Android, então não pode ir para a lixeira; dá para apagá-lo de vez.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <location line="+11"/>
+        <source>Android refused to move “%1” to the trash.</source>
+        <translation>O Android recusou mover “%1” para a lixeira.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Couldn&apos;t move “%1” to the trash.</source>
+        <translation>Não foi possível mover “%1” para a lixeira.</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Couldn&apos;t delete “%1”.</source>
+        <translation>Não foi possível apagar “%1”.</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Only folders in the phone&apos;s storage open in Files.</source>
+        <translation>Só pastas do armazenamento do celular abrem no Arquivos.</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Open the folder with</source>
+        <translation>Abrir a pasta com</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>No app opens folders: %1</source>
+        <translation>Nenhum app abre pastas: %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>No app opens folders here.</source>
+        <translation>Nenhum app abre pastas aqui.</translation>
+    </message>
+</context>
+<context>
+    <name>FileBrowser</name>
+    <message>
+        <location filename="../src/filebrowser.cpp" line="+302"/>
+        <location line="+133"/>
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location line="-29"/>
+        <source>1 file</source>
+        <translation>1 arquivo</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 files</source>
+        <translation>%1 arquivos</translation>
+    </message>
+</context>
+<context>
+    <name>FileBrowserPanel</name>
+    <message>
+        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+98"/>
+        <source>1 file from %1 added to “%2”</source>
+        <translation>1 arquivo de %1 adicionado a “%2”</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 files from %2 added to “%3”</source>
+        <translation>%1 arquivos de %2 adicionados a “%3”</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Tap + on a folder to add it to “%1”</source>
+        <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
+    </message>
+    <message>
+        <location line="+216"/>
+        <source>Name, A to Z</source>
+        <translation>Nome, de A a Z</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Name, Z to A</source>
+        <translation>Nome, de Z a A</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Newest first</source>
+        <translation>Mais novos primeiro</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Oldest first</source>
+        <translation>Mais antigos primeiro</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Largest first</source>
+        <translation>Maiores primeiro</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Smallest first</source>
+        <translation>Menores primeiro</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Type, A to Z</source>
+        <translation>Tipo, de A a Z</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Type, Z to A</source>
+        <translation>Tipo, de Z a A</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Scramble</source>
+        <translation>Embaralhar</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Show hidden files</source>
+        <translation>Mostrar arquivos ocultos</translation>
+    </message>
+    <message>
+        <location line="+134"/>
+        <source>Search the files</source>
+        <translation>Buscar nos arquivos</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>To show your videos, music and pictures, the app needs permission to read them.</source>
+        <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Allow access</source>
+        <translation>Permitir acesso</translation>
+    </message>
+    <message>
+        <location line="+124"/>
+        <source>Nothing matches</source>
+        <translation>Nada encontrado</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Nothing to play here</source>
+        <translation>Nada para tocar aqui</translation>
+    </message>
+</context>
+<context>
+    <name>HistoryList</name>
+    <message>
+        <location filename="../src/historylist.cpp" line="+101"/>
+        <source>History</source>
+        <translation>Histórico</translation>
+    </message>
+</context>
+<context>
+    <name>HomeBrowseRow</name>
+    <message>
+        <location filename="../MediaPlayer/HomeBrowseRow.qml" line="+17"/>
+        <location line="+27"/>
+        <source>Browse storage</source>
+        <translation>Navegar no armazenamento</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Every folder on the phone</source>
+        <translation>Todas as pastas do celular</translation>
+    </message>
+</context>
+<context>
+    <name>HomeFeed</name>
+    <message>
+        <location filename="../src/homefeed.cpp" line="+209"/>
+        <source>Today</source>
+        <translation>Hoje</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Yesterday</source>
+        <translation>Ontem</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>%1 KB</source>
+        <translation>%1 KB</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>1 item</source>
+        <translation>1 item</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 items</source>
+        <translation>%1 itens</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+216"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location line="-73"/>
+        <source>%1 left</source>
+        <translation>faltam %1</translation>
+    </message>
+    <message>
+        <location line="+74"/>
+        <source>1 file</source>
+        <translation>1 arquivo</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 files</source>
+        <translation>%1 arquivos</translation>
+    </message>
+</context>
+<context>
+    <name>HomeFolders</name>
+    <message>
+        <location filename="../MediaPlayer/HomeFolders.qml" line="+63"/>
+        <source>1 folder</source>
+        <translation>1 pasta</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 folders</source>
+        <translation>%1 pastas</translation>
+    </message>
+    <message>
+        <location line="+70"/>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+</context>
+<context>
+    <name>HomeForYou</name>
+    <message>
+        <location filename="../MediaPlayer/HomeForYou.qml" line="+29"/>
+        <source>All media · %1</source>
+        <translation>Todas as mídias · %1</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Continue watching</source>
+        <translation>Continuar assistindo</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Recently added</source>
+        <translation>Adicionados recentemente</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Recommended</source>
+        <translation>Recomendados</translation>
+    </message>
+</context>
+<context>
+    <name>HomeListBar</name>
+    <message>
+        <location filename="../MediaPlayer/HomeListBar.qml" line="+33"/>
+        <source>Sort</source>
+        <translation>Ordenar</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>View</source>
+        <translation>Visualização</translation>
+    </message>
+</context>
+<context>
+    <name>HomePlaylists</name>
+    <message>
+        <location filename="../MediaPlayer/HomePlaylists.qml" line="+159"/>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Play</source>
+        <translation>Tocar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Rename</source>
+        <translation>Renomear</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+16"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Close &quot;%1&quot;? Its files stay where they are.</source>
+        <translation>Fechar &quot;%1&quot;? Os arquivos dela ficam onde estão.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <location line="+46"/>
+        <source>New playlist</source>
+        <translation>Nova playlist</translation>
+    </message>
+</context>
+<context>
+    <name>HomeRail</name>
+    <message>
+        <location filename="../MediaPlayer/HomeRail.qml" line="+120"/>
+        <source>Hide the names</source>
+        <translation>Ocultar os nomes</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the names</source>
+        <translation>Mostrar os nomes</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>For you</source>
+        <translation>Para você</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Folders</source>
+        <translation>Pastas</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Playlists</source>
+        <translation>Playlists</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Search</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Sort</source>
+        <translation>Ordenar</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>View</source>
+        <translation>Visualização</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Add this folder</source>
+        <translation>Adicionar esta pasta</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Now playing</source>
+        <translation>Tocando agora</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Playlist</source>
+        <translation>Playlist</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Files</source>
+        <translation>Arquivos</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Conversions</source>
+        <translation>Conversões</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Open link</source>
+        <translation>Abrir link</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Settings</source>
+        <translation>Configurações</translation>
+    </message>
+</context>
+<context>
+    <name>HomeScreen</name>
+    <message>
+        <location filename="../MediaPlayer/HomeScreen.qml" line="+63"/>
+        <source>1 file from %1 added to “%2”</source>
+        <translation>1 arquivo de %1 adicionado a “%2”</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 files from %2 added to “%3”</source>
+        <translation>%1 arquivos de %2 adicionados a “%3”</translation>
+    </message>
+    <message>
+        <location line="+114"/>
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Search all media</source>
+        <translation>Buscar em todas as mídias</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>For you</source>
+        <translation>Para você</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Playlists</source>
+        <translation>Playlists</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Folders</source>
+        <translation>Pastas</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Search</source>
+        <translation>Buscar</translation>
+    </message>
+    <message>
+        <location line="+137"/>
+        <location line="+17"/>
+        <source>Nothing matches</source>
+        <translation>Nada encontrado</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>1 result</source>
+        <translation>1 resultado</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 results</source>
+        <translation>%1 resultados</translation>
+    </message>
+</context>
+<context>
+    <name>HomeSortMenu</name>
+    <message>
+        <location filename="../MediaPlayer/HomeSortMenu.qml" line="+16"/>
+        <source>Name, A to Z</source>
+        <translation>Nome, de A a Z</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Name, Z to A</source>
+        <translation>Nome, de Z a A</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Newest first</source>
+        <translation>Mais novos primeiro</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Oldest first</source>
+        <translation>Mais antigos primeiro</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Largest first</source>
+        <translation>Maiores primeiro</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Smallest first</source>
+        <translation>Menores primeiro</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Type, A to Z</source>
+        <translation>Tipo, de A a Z</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Type, Z to A</source>
+        <translation>Tipo, de Z a A</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Scramble</source>
+        <translation>Embaralhar</translation>
+    </message>
+</context>
+<context>
+    <name>HomeViewMenu</name>
+    <message>
+        <location filename="../MediaPlayer/HomeViewMenu.qml" line="+25"/>
+        <source>Masonry</source>
+        <translation>Mosaico</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>One column</source>
+        <translation>Uma coluna</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Double row</source>
+        <translation>Fileira dupla</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>List</source>
+        <translation>Lista</translation>
+    </message>
+</context>
+<context>
+    <name>ItemActions</name>
+    <message>
+        <location filename="../MediaPlayer/ItemActions.qml" line="+212"/>
+        <source>Info</source>
+        <translation>Informações</translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>Copied</source>
+        <translation>Copiado</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Copy all</source>
+        <translation>Copiar tudo</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+</context>
+<context>
+    <name>LanguageSettings</name>
+    <message>
+        <location filename="../MediaPlayer/LanguageSettings.qml" line="+29"/>
+        <source>Language</source>
+        <translation>Idioma</translation>
+    </message>
+</context>
+<context>
+    <name>LinkResolver</name>
+    <message>
+        <location filename="../src/linkresolver.cpp" line="+73"/>
+        <location line="+31"/>
+        <source>Resolving the link…</source>
+        <translation>Resolvendo o link…</translation>
+    </message>
+</context>
+<context>
+    <name>Main</name>
+    <message>
+        <location filename="../MediaPlayer/Main.qml" line="+26"/>
+        <source>Multimedia Player</source>
+        <translation>Player multimídia</translation>
+    </message>
+    <message>
+        <location line="+262"/>
+        <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
+        <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
+    </message>
+    <message>
+        <location line="+604"/>
+        <source>Already in %1</source>
+        <translation>Já está em %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Added to %1</source>
+        <translation>Adicionado a %1</translation>
+    </message>
+    <message>
+        <location line="+54"/>
+        <source>Queued in Conversions</source>
+        <translation>Na fila de Conversões</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reducing to 1080p — see Conversions</source>
+        <translation>Reduzindo para 1080p — veja em Conversões</translation>
+    </message>
+    <message>
+        <location line="+48"/>
+        <source>Downloading %1 to convert it to 1080p</source>
+        <translation>Baixando %1 para convertê-lo para 1080p</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Downloading %1</source>
+        <translation>Baixando %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>What was shared holds no link to download.</source>
+        <translation>O que foi compartilhado não tem nenhum link para baixar.</translation>
+    </message>
+    <message>
+        <location line="+173"/>
+        <source>Close the video</source>
+        <translation>Fechar o vídeo</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Settings</source>
+        <translation>Configurações</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Info</source>
+        <translation>Informações</translation>
+    </message>
+</context>
+<context>
+    <name>MediaInfo</name>
+    <message>
+        <location filename="../src/mediainfo.cpp" line="+193"/>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Format</source>
+        <translation>Formato</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Duration</source>
+        <translation>Duração</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Source</source>
+        <translation>Origem</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Link (%1)</source>
+        <translation>Link (%1)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>File</source>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+49"/>
+        <source>Codec</source>
+        <translation>Codec</translation>
+    </message>
+    <message>
+        <location line="-44"/>
+        <source>Resolution</source>
+        <translation>Resolução</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Rotation</source>
+        <translation>Rotação</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Frame rate</source>
+        <translation>Taxa de quadros</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+33"/>
+        <source>Bit rate</source>
+        <translation>Taxa de bits</translation>
+    </message>
+    <message>
+        <location line="-29"/>
+        <source>HDR</source>
+        <translation>HDR</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Waiting for the first frame</source>
+        <translation>Esperando o primeiro quadro</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+27"/>
+        <source>Software (FFmpeg)</source>
+        <translation>Software (FFmpeg)</translation>
+    </message>
+    <message>
+        <location line="-24"/>
+        <source>Hardware (MediaCodec)</source>
+        <translation>Hardware (MediaCodec)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hardware (MediaCodec %1)</source>
+        <translation>Hardware (MediaCodec %1)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+21"/>
+        <source>Decoder</source>
+        <translation>Decodificador</translation>
+    </message>
+    <message>
+        <location line="-19"/>
+        <source>Frames</source>
+        <translation>Quadros</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Video</source>
+        <translation>Vídeo</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Audio</source>
+        <translation>Áudio</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Graphics API</source>
+        <translation>API gráfica</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Screen</source>
+        <translation>Tela</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%1 Hz, %n refresh(es) per frame</source>
+        <translation>
+            <numerusform>%1 Hz, %n atualização por quadro</numerusform>
+            <numerusform>%1 Hz, %n atualizações por quadro</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 Hz</source>
+        <translation>%1 Hz</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Rendering</source>
+        <translation>Renderização</translation>
+    </message>
+</context>
+<context>
+    <name>MetadataInfo</name>
+    <message>
+        <location filename="../MediaPlayer/MetadataInfo.qml" line="+53"/>
+        <source>Copied</source>
+        <translation>Copiado</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <location line="+14"/>
+        <source>Copy all</source>
+        <translation>Copiar tudo</translation>
+    </message>
+    <message>
+        <location line="+73"/>
+        <source>Nothing playing</source>
+        <translation>Nada tocando</translation>
+    </message>
+</context>
+<context>
+    <name>NewBadge</name>
+    <message>
+        <location filename="../MediaPlayer/NewBadge.qml" line="+18"/>
+        <source>NEW</source>
+        <translation>NOVO</translation>
+    </message>
+</context>
+<context>
+    <name>OnlineList</name>
+    <message>
+        <location filename="../src/onlinelist.cpp" line="+100"/>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+</context>
+<context>
+    <name>PlayerMenuBar</name>
+    <message>
+        <location filename="../MediaPlayer/PlayerMenuBar.qml" line="+32"/>
+        <source>&amp;File</source>
+        <translation>&amp;Arquivo</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Open &amp;File</source>
+        <translation>Abrir &amp;arquivo</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Open &amp;URL</source>
+        <translation>Abrir &amp;URL</translation>
+    </message>
+</context>
+<context>
+    <name>PlaylistInfo</name>
+    <message>
+        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+199"/>
+        <source>Clear %1?</source>
+        <translation>Limpar %1?</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Clear</source>
+        <translation>Limpar</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <location line="+49"/>
+        <location line="+28"/>
+        <source>Newest first</source>
+        <translation>Mais novos primeiro</translation>
+    </message>
+    <message>
+        <location line="-20"/>
+        <source>Name, A to Z</source>
+        <translation>Nome, de A a Z</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Name, Z to A</source>
+        <translation>Nome, de Z a A</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Shortest first</source>
+        <translation>Mais curtos primeiro</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Longest first</source>
+        <translation>Mais longos primeiro</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Oldest first</source>
+        <translation>Mais antigos primeiro</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Largest first</source>
+        <translation>Maiores primeiro</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Smallest first</source>
+        <translation>Menores primeiro</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>By type (videos, audio, pictures, links)</source>
+        <translation>Por tipo (vídeos, áudios, fotos, links)</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>By folder</source>
+        <translation>Por pasta</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Scramble</source>
+        <translation>Embaralhar</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Reverse the order</source>
+        <translation>Inverter a ordem</translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>Search %1</source>
+        <translation>Buscar em %1</translation>
+    </message>
+    <message>
+        <location line="+138"/>
+        <source>Nothing to play yet</source>
+        <translation>Nada para tocar ainda</translation>
+    </message>
+</context>
+<context>
+    <name>PlaylistLibrary</name>
+    <message>
+        <location filename="../src/playlistlibrary.cpp" line="+273"/>
+        <source>Playlist %1</source>
+        <translation>Playlist %1</translation>
+    </message>
+</context>
+<context>
+    <name>PlaylistTabs</name>
+    <message>
+        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+78"/>
+        <source>History</source>
+        <translation>Histórico</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+    <message>
+        <location line="+64"/>
+        <source>Close this playlist</source>
+        <translation>Fechar esta playlist</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Rename</source>
+        <translation>Renomear</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Delete playlist</source>
+        <translation>Apagar a playlist</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>New playlist</source>
+        <translation>Nova playlist</translation>
+    </message>
+</context>
+<context>
+    <name>PlaylistsDialog</name>
+    <message>
+        <location filename="../MediaPlayer/PlaylistsDialog.qml" line="+50"/>
+        <source>Add to a playlist</source>
+        <translation>Adicionar a uma playlist</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Playlists</source>
+        <translation>Playlists</translation>
+    </message>
+    <message>
+        <location line="+73"/>
+        <source>New playlist</source>
+        <translation>Nova playlist</translation>
+    </message>
+</context>
+<context>
+    <name>ReduceManager</name>
+    <message>
+        <location filename="../src/reducemanager.cpp" line="+142"/>
+        <source>%1 × %2, %3 fps → %4 × %5</source>
+        <translation>%1 × %2, %3 fps → %4 × %5</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>%1 min left</source>
+        <translation>faltam %1 min</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 s left</source>
+        <translation>faltam %1 s</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The app has no software decoder for %1 (AV1 and VP9 only decode in hardware).</source>
+        <translation>O app não tem decodificador por software para %1 (AV1 e VP9 só decodificam em hardware).</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 failed: %2</source>
+        <translation>%1 falhou: %2</translation>
+    </message>
+    <message>
+        <location line="+125"/>
+        <location line="+476"/>
+        <location line="+30"/>
+        <source>Waiting</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <location line="-466"/>
+        <source>Cancelled</source>
+        <translation>Cancelada</translation>
+    </message>
+    <message>
+        <location line="+174"/>
+        <source>%1 × %2, %3 fps</source>
+        <translation>%1 × %2, %3 fps</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Opening…</source>
+        <translation>Abrindo…</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Couldn&apos;t read the video.</source>
+        <translation>Não foi possível ler o vídeo.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Converting needs Android&apos;s hardware encoder.</source>
+        <translation>A conversão precisa do codificador de hardware do Android.</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Plays in hardware already (%1): nothing to do.</source>
+        <translation>Já toca em hardware (%1): nada a fazer.</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>Couldn&apos;t save the copy as “%1”.</source>
+        <translation>Não foi possível salvar a cópia como “%1”.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>kept as “%1”</source>
+        <translation>guardada como “%1”</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Android refused the trash: kept beside the original</source>
+        <translation>O Android recusou a lixeira: guardada ao lado do original</translation>
+    </message>
+    <message>
+        <location line="+100"/>
+        <source>Reducing %1 videos</source>
+        <translation>Reduzindo %1 vídeos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reducing to 1080p</source>
+        <translation>Reduzindo para 1080p</translation>
+    </message>
+</context>
+<context>
+    <name>ReducePrompt</name>
+    <message>
+        <location filename="../MediaPlayer/ReducePrompt.qml" line="+102"/>
+        <source>Downloaded, but too heavy for the hardware decoder</source>
+        <translation>Baixado, mas pesado demais para o decodificador de hardware</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Too heavy for the hardware decoder</source>
+        <translation>Pesado demais para o decodificador de hardware</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reduce to 1080p</source>
+        <translation>Reduzir para 1080p</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>“%1” is %2. The phone decodes up to 1080p60 in hardware, so this one plays on the CPU and may stutter. Make a 1080p copy, up to 60 fps? It takes longer than the video lasts; the Conversions tab shows how long.</source>
+        <translation>“%1” é %2. O celular decodifica até 1080p60 em hardware, então este toca na CPU e pode travar. Fazer uma cópia em 1080p, até 60 fps? Leva mais tempo do que o vídeo dura; a aba Conversões mostra quanto.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>A 1080p copy of “%1”, up to 60 fps. It takes longer than the video lasts; the Conversions tab shows how long.</source>
+        <translation>Uma cópia em 1080p de “%1”, até 60 fps. Leva mais tempo do que o vídeo dura; a aba Conversões mostra quanto.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Where should the copy go?</source>
+        <translation>Onde a cópia deve ficar?</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Beside the original, as “… [1080p].mp4”</source>
+        <translation>Ao lado do original, como “… [1080p].mp4”</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>In place of the original (it goes to the trash)</source>
+        <translation>No lugar do original (que vai para a lixeira)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>In %1</source>
+        <translation>Em %1</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Keep it as it is</source>
+        <translation>Deixar como está</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Play it as it is</source>
+        <translation>Tocar como está</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+</context>
+<context>
+    <name>ReductionsView</name>
+    <message>
+        <location filename="../MediaPlayer/ReductionsView.qml" line="+134"/>
+        <source>Videos past 1080p60 reduced to 1080p show here. Hold a video and pick “Reduce to 1080p”, or answer when one opens.</source>
+        <translation>Os vídeos acima de 1080p60 reduzidos para 1080p aparecem aqui. Segure um vídeo e escolha “Reduzir para 1080p”, ou responda quando um abrir.</translation>
+    </message>
+</context>
+<context>
+    <name>RenameDialog</name>
+    <message>
+        <location filename="../MediaPlayer/RenameDialog.qml" line="+39"/>
+        <location line="+28"/>
+        <source>Rename</source>
+        <translation>Renomear</translation>
+    </message>
+    <message>
+        <location line="-7"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+</context>
+<context>
+    <name>ScriptBridgeSettings</name>
+    <message>
+        <location filename="../MediaPlayer/ScriptBridgeSettings.qml" line="+24"/>
+        <source>Server for the userscript</source>
+        <translation>Servidor para o userscript</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Downloads sent from the browser with the site&apos;s fast link, their progress shown there.</source>
+        <translation>Downloads enviados pelo navegador com o link rápido do site, com o progresso mostrado lá.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>On 127.0.0.1:%1; a notification keeps it answering while you are in the browser.</source>
+        <translation>Em 127.0.0.1:%1; uma notificação o mantém respondendo enquanto você está no navegador.</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Token (the script&apos;s “App token”)</source>
+        <translation>Token (o “App token” do script)</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Copied</source>
+        <translation>Copiado</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>New token</source>
+        <translation>Novo token</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsInfo</name>
+    <message>
+        <location filename="../MediaPlayer/SettingsInfo.qml" line="+49"/>
+        <source>Info</source>
+        <translation>Informações</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsPanel</name>
+    <message>
+        <location filename="../MediaPlayer/SettingsPanel.qml" line="+89"/>
+        <source>Settings</source>
+        <translation>Configurações</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Playback</source>
+        <translation>Reprodução</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Speed</source>
+        <translation>Velocidade</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Resume where it was left</source>
+        <translation>Retomar de onde parou</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reopening the app brings the playlist back, paused at its position.</source>
+        <translation>Reabrir o app traz a playlist de volta, pausada na posição em que estava.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Keep the screen on while playing</source>
+        <translation>Manter a tela ligada durante a reprodução</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Paused, it turns off as usual.</source>
+        <translation>Em pausa, ela apaga como de costume.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Playback controls</source>
+        <translation>Controles de reprodução</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Over the video: a bar across the bottom, or a floating panel off the edges.</source>
+        <translation>Sobre o vídeo: uma barra de lado a lado embaixo, ou um painel flutuante longe das bordas.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Bar</source>
+        <translation>Barra</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Floating</source>
+        <translation>Flutuante</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Files</source>
+        <translation>Arquivos</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Show hidden files</source>
+        <translation>Mostrar arquivos ocultos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Names starting with a dot.</source>
+        <translation>Nomes que começam com ponto.</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Hold to open the item menu</source>
+        <translation>Segurar para abrir o menu do item</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>0.4 s</source>
+        <translation>0,4 s</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>0.6 s</source>
+        <translation>0,6 s</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>1.0 s</source>
+        <translation>1,0 s</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Hold a video&apos;s picture</source>
+        <translation>Segurar a imagem de um vídeo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Play needs the video paused; the drawers pause it.</source>
+        <translation>Tocar precisa do vídeo em pausa; as gavetas o pausam.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Slides</source>
+        <translation>Slides</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Play</source>
+        <translation>Tocar</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Hold preview with sound</source>
+        <translation>Prévia ao segurar com som</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The held video plays with its sound; muted otherwise.</source>
+        <translation>O vídeo segurado toca com som; senão, sem som.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Quality</source>
+        <translation>Qualidade</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Up to %1 at a time.</source>
+        <translation>Até %1 de cada vez.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>1080p</source>
+        <translation>1080p</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>720p</source>
+        <translation>720p</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>480p</source>
+        <translation>480p</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Audio</source>
+        <translation>Áudio</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Conversions</source>
+        <translation>Conversões</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Offer a 1080p copy</source>
+        <translation>Oferecer uma cópia em 1080p</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>When a video past 1080p60 opens.</source>
+        <translation>Quando abre um vídeo acima de 1080p60.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Where the copy goes</source>
+        <translation>Onde a cópia fica</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Ask each time</source>
+        <translation>Perguntar toda vez</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Beside the original</source>
+        <translation>Ao lado do original</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>In place of the original</source>
+        <translation>No lugar do original</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>In %1</source>
+        <translation>Em %1</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Image Board Helper</source>
+        <translation>Image Board Helper</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Language</source>
+        <translation>Idioma</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>Permissions</source>
+        <translation>Permissões</translation>
+    </message>
+</context>
+<context>
+    <name>SnapshotQueue</name>
+    <message>
+        <location filename="../src/snapshotqueue.cpp" line="+58"/>
+        <source>Up next</source>
+        <translation>A seguir</translation>
+    </message>
+</context>
+<context>
+    <name>UrlPopup</name>
+    <message>
+        <location filename="../MediaPlayer/UrlPopup.qml" line="+37"/>
+        <source>Open a link</source>
+        <translation>Abrir um link</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>That is not a link.</source>
+        <translation>Isso não é um link.</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Open</source>
+        <translation>Abrir</translation>
+    </message>
+</context>
+<context>
+    <name>ViewButton</name>
+    <message>
+        <location filename="../MediaPlayer/ViewButton.qml" line="+32"/>
+        <source>Masonry</source>
+        <translation>Mosaico</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Double row</source>
+        <translation>Fileira dupla</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>List</source>
+        <translation>Lista</translation>
+    </message>
+</context>
+<context>
+    <name>main</name>
+    <message>
+        <location filename="../src/main.cpp" line="+45"/>
+        <source>Qt Quick MediaPlayer Example</source>
+        <translation>Exemplo de MediaPlayer em Qt Quick</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>The URL(s) to open.</source>
+        <translation>A(s) URL(s) a abrir.</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Qt Quick&apos;s graphics API (QSG_RHI_BACKEND), such as vulkan or opengl.</source>
+        <translation>A API gráfica do Qt Quick (QSG_RHI_BACKEND), como vulkan ou opengl.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Decode in software, without MediaCodec.</source>
+        <translation>Decodificar por software, sem o MediaCodec.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Keep a separate saved session (playlist and positions), leaving the usual one alone.</source>
+        <translation>Manter uma sessão salva à parte (playlist e posições), sem mexer na de sempre.</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Open the file browser at start.</source>
+        <translation>Abrir o navegador de arquivos ao iniciar.</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Keep Qt&apos;s accessibility bridge on (Android), for uiautomator.</source>
+        <translation>Manter ligada a ponte de acessibilidade do Qt (Android), para o uiautomator.</translation>
+    </message>
+</context>
+</TS>

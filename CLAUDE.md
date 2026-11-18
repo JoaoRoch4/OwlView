@@ -70,6 +70,8 @@ Só o build: `native sh -c 'cmake --preset android && cmake --build --preset and
 
 **QML é fortemente tipado** (regra do usuário): o que o C++ entrega ao QML é tipado, nunca um map (value types com `Q_GADGET` + `QML_VALUE_TYPE`, membros `FINAL`, um `operator==` defaulted); todo `Q_PROPERTY` é `FINAL`; parâmetros enum de invokables nomeados com a classe; enums de QML começam com maiúscula. No QML: nenhuma propriedade `var`, toda função anotada, nenhum parâmetro default, nenhum `for…of`, nenhuma arrow function local chamada depois. A categoria compiler do qmllint precisa ficar limpa (uma linha é exceção: `// qmllint disable compiler` no `mapToItem` da bolha de seek).
 
+**Tradução:** os textos são escritos em inglês (`qsTr`/`tr`) e traduzidos em `i18n/qtmediaplayer_pt_BR.ts` (o `AppTranslator` troca ao vivo, por `Preferences::language`). Texto novo ou mudado: regenere o `.ts` na raiz com `lupdate -source-language en -target-language pt_BR -locations relative -no-obsolete -extensions qml,cpp,h MediaPlayer MediaControls Config src -ts i18n/qtmediaplayer_pt_BR.ts` (o do Fedora, `/usr/lib64/qt6/bin/lupdate`, ou o `lupdate6` do Termux), traduza as entradas `unfinished` (português do Brasil, com acentos; `%1`/`%n` e os plurais intactos) e confira com `lrelease i18n/qtmediaplayer_pt_BR.ts -qm /tmp/x.qm` ("0 unfinished").
+
 **Convenções de UI:** estilo Material, escuro (`#121212`; **nenhum preto puro em lugar nenhum**, regra do usuário), o cinza de destaque `#9E9E9E`. Ícones em pares `X.svg`/`X_Dark.svg` (`Config.iconName()`). Os designs vêm dos handoffs do Claude Design do usuário (seções do README citadas nos commits).
 
 ## Image Board Helper (o userscript)
