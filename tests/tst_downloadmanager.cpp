@@ -2,10 +2,12 @@
 
 #include <signal.h>
 
+#include <QByteArray>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QFileInfoList>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -20,6 +22,7 @@
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
 #include "filebrowser.h"
+#include "httpstub.h"
 
 namespace {
 
@@ -50,6 +53,30 @@ int countOf(const DownloadManager& downloads, DownloadManager::Status status) {
 
 // Whether the process pid still runs.
 bool alive(qint64 pid) { return ::kill(static_cast<pid_t>(pid), 0) == 0; }
+
+// 64 KiB that differ along their length.
+QByteArray body() {
+  QByteArray bytes(64 * 1024, Qt::Uninitialized);
+  for (qsizetype i = 0; i < bytes.size(); ++i) {
+    bytes[i] = static_cast<char>(i % 251);
+  }
+  return bytes;
+}
+
+QByteArray contents(const QString& path) {
+  QFile file(path);
+  return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// The size of the .part files in a work folder.
+qint64 partSize(const QString& work) {
+  qint64 size = 0;
+  for (const QFileInfo& part :
+       QDir(work).entryInfoList({QStringLiteral("*.part")}, QDir::Files)) {
+    size += part.size();
+  }
+  return size;
+}
 
 // The folder a run of the fake yt-dlp was told to save in ("<pid> <temp>
 // <home>").
@@ -463,6 +490,109 @@ class TestDownloadManager : public QObject {
                               static_cast<int>(DownloadManager::Done),
                               kTimeoutMs);
     QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(), later);
+  }
+
+  // A link to a picture goes by libcurl, not yt-dlp, into the pictures'
+  // folder, under its link's name.
+  void anImageGoesToPicturesByCurl() {
+    FakeYtDlp ytdlp;
+    HttpStub server;
+    server.serve(QStringLiteral("/a.jpg"), body());
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    downloads.setFolder(DownloadManager::Videos,
+                        dir.filePath(QStringLiteral("V")));
+    QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("P"))) &&
+            QDir().mkpath(dir.filePath(QStringLiteral("V"))));
+    QVERIFY(
+        downloads.download(server.url(QStringLiteral("/a.jpg")).toString()));
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QCOMPARE(fileAt(downloads, 0), dir.filePath(QStringLiteral("P/a.jpg")));
+    QCOMPARE(contents(dir.filePath(QStringLiteral("P/a.jpg"))), body());
+    QVERIFY(ytdlp.starts().isEmpty());
+  }
+
+  // A GIF moves: it goes with the videos.
+  void aGifGoesToVideos() {
+    FakeYtDlp ytdlp;
+    HttpStub server;
+    server.serve(QStringLiteral("/b.gif"), body());
+    QTemporaryDir dir;
+    QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("P"))) &&
+            QDir().mkpath(dir.filePath(QStringLiteral("V"))));
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    downloads.setFolder(DownloadManager::Videos,
+                        dir.filePath(QStringLiteral("V")));
+    QVERIFY(
+        downloads.download(server.url(QStringLiteral("/b.gif")).toString()));
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QCOMPARE(fileAt(downloads, 0), dir.filePath(QStringLiteral("V/b.gif")));
+  }
+
+  // The file there already: done, nothing asked of the server.
+  void anImageAlreadyThereIsDone() {
+    HttpStub server;
+    server.serve(QStringLiteral("/a.jpg"), body());
+    QTemporaryDir dir;
+    QFile kept(dir.filePath(QStringLiteral("a.jpg")));
+    QVERIFY(kept.open(QIODevice::WriteOnly));
+    kept.write("x");
+    kept.close();
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Pictures, dir.path());
+    QVERIFY(
+        downloads.download(server.url(QStringLiteral("/a.jpg")).toString()));
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QVERIFY(server.requests().isEmpty());
+  }
+
+  // Paused halfway, the part stays; resumed, only the rest is asked for.
+  void anImagePausesAndResumes() {
+    HttpStub server;
+    server.serve(QStringLiteral("/a.jpg"), body(), {.chunk_ms = 50});
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Pictures, dir.path());
+    QVERIFY(
+        downloads.download(server.url(QStringLiteral("/a.jpg")).toString()));
+    QTRY_VERIFY_WITH_TIMEOUT(partSize(downloads.workPath(0)) > 0, kTimeoutMs);
+    downloads.pause(0);
+    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    QTest::qWait(500);
+    QVERIFY(partSize(downloads.workPath(0)) > 0);
+    downloads.resume(0);
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QCOMPARE(contents(dir.filePath(QStringLiteral("a.jpg"))), body());
+    QVERIFY(server.requests().last().value("range").startsWith("bytes="));
+  }
+
+  // The same picture asked twice at once: one file, both done.
+  void theSameImageTwiceEndsInOneFile() {
+    HttpStub server;
+    server.serve(QStringLiteral("/a.jpg"), body(), {.chunk_ms = 20});
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Pictures, dir.path());
+    const QString link = server.url(QStringLiteral("/a.jpg")).toString();
+    QVERIFY(downloads.download(link));
+    QVERIFY(downloads.download(link));
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Done), 2,
+                              kTimeoutMs);
+    QCOMPARE(fileAt(downloads, 0), fileAt(downloads, 1));
+    QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(), 1);
+    QCOMPARE(contents(dir.filePath(QStringLiteral("a.jpg"))), body());
   }
 };
 
