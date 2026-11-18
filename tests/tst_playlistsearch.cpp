@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QDateTime>
+#include <QFile>
+#include <QFileDevice>
+#include <QList>
+#include <QSettings>
 #include <QStandardPaths>
+#include <QString>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 
@@ -13,6 +20,10 @@ namespace {
 
 QUrl mediaUrl(const char* name) {
   return QUrl::fromLocalFile(QStringLiteral("/m/") + QLatin1String(name));
+}
+
+QString nameAt(const PlaylistSearch& search, int row) {
+  return search.data(search.index(row, 0), MediaList::kNameRole).toString();
 }
 
 }  // namespace
@@ -66,6 +77,127 @@ class TestPlaylistSearch : public QObject {
     QCOMPARE(list.sources(),
              (QList<QUrl>{mediaUrl("a.mp4"),
                           QUrl(QStringLiteral("https://x.test/v"))}));
+  }
+
+  // A fixed list's order (the drawer's sort on History, Online, Device):
+  // the rows in it, each still knowing its place in the list.
+  void aChosenOrderSortsTheRows() {
+    QSettings().remove(QStringLiteral("listOrder"));
+    PlaylistModel list;
+    list.append(
+        {mediaUrl("Gamma.mp4"), mediaUrl("Alpha.mp4"), mediaUrl("beta.mp4")});
+    PlaylistSearch search;
+    search.setList(&list);
+    search.setOrderKey(QStringLiteral("history"));
+    QVERIFY(!search.ordered());
+    search.sortBy(MediaList::ByName, true);
+    QVERIFY(search.ordered());
+    QCOMPARE(nameAt(search, 0), QStringLiteral("Alpha.mp4"));
+    QCOMPARE(nameAt(search, 1), QStringLiteral("beta.mp4"));
+    QCOMPARE(nameAt(search, 2), QStringLiteral("Gamma.mp4"));
+    QCOMPARE(
+        search.data(search.index(0, 0), PlaylistSearch::kListRowRole).toInt(),
+        1);
+    search.sortBy(MediaList::ByName, false);
+    QCOMPARE(nameAt(search, 0), QStringLiteral("Gamma.mp4"));
+  }
+
+  // Kept for the next time, per list: another key keeps its own.
+  void theOrderIsKeptPerList() {
+    QSettings().remove(QStringLiteral("listOrder"));
+    PlaylistModel list;
+    list.append({mediaUrl("b.mp4"), mediaUrl("a.mp4")});
+    {
+      PlaylistSearch search;
+      search.setList(&list);
+      search.setOrderKey(QStringLiteral("device"));
+      search.sortBy(MediaList::ByName, true);
+    }
+    PlaylistSearch device;
+    device.setList(&list);
+    device.setOrderKey(QStringLiteral("device"));
+    QVERIFY(device.ordered());
+    QCOMPARE(nameAt(device, 0), QStringLiteral("a.mp4"));
+    PlaylistSearch online;
+    online.setList(&list);
+    online.setOrderKey(QStringLiteral("online"));
+    QVERIFY(!online.ordered());
+    QCOMPARE(nameAt(online, 0), QStringLiteral("b.mp4"));
+  }
+
+  // "Newest first": the list's own order again, forgotten.
+  void theListsOwnOrderComesBack() {
+    QSettings().remove(QStringLiteral("listOrder"));
+    PlaylistModel list;
+    list.append({mediaUrl("b.mp4"), mediaUrl("a.mp4")});
+    PlaylistSearch search;
+    search.setList(&list);
+    search.setOrderKey(QStringLiteral("history"));
+    search.sortBy(MediaList::ByName, true);
+    search.ownOrder();
+    QVERIFY(!search.ordered());
+    QCOMPARE(nameAt(search, 0), QStringLiteral("b.mp4"));
+    PlaylistSearch again;
+    again.setList(&list);
+    again.setOrderKey(QStringLiteral("history"));
+    QVERIFY(!again.ordered());
+  }
+
+  // What plays next follows the order shown, the whole list, the search
+  // aside.
+  void theOrderedSourcesAreTheWholeList() {
+    QSettings().remove(QStringLiteral("listOrder"));
+    PlaylistModel list;
+    list.append({mediaUrl("c.mp4"), mediaUrl("a.mp4"), mediaUrl("b.mp4")});
+    PlaylistSearch search;
+    search.setList(&list);
+    search.setOrderKey(QStringLiteral("device"));
+    QCOMPARE(search.orderedSources(), list.sources());
+    search.sortBy(MediaList::ByName, true);
+    search.setText(QStringLiteral("c"));
+    QCOMPARE(search.rowCount(), 1);
+    QCOMPARE(
+        search.orderedSources(),
+        QList<QUrl>({mediaUrl("a.mp4"), mediaUrl("b.mp4"), mediaUrl("c.mp4")}));
+  }
+
+  // A sort by date (size, folder) reads each file once: the device's
+  // hundreds of videos would otherwise be read at every comparison, on the
+  // GUI thread. A row that changes keeps the date read when the order was
+  // picked; picking it again reads the files again.
+  void eachFileIsReadOnce() {
+    QSettings().remove(QStringLiteral("listOrder"));
+    QTemporaryDir dir;
+    const auto make = [&dir](const char* name, int seconds_ago) {
+      const QString path = dir.filePath(QLatin1String(name));
+      QFile file(path);
+      if (file.open(QIODevice::WriteOnly)) {
+        file.write("x");
+        file.setFileTime(QDateTime::currentDateTime().addSecs(-seconds_ago),
+                         QFileDevice::FileModificationTime);
+      }
+      return QUrl::fromLocalFile(path);
+    };
+    const QUrl a = make("a.mp4", 300);
+    const QUrl b = make("b.mp4", 100);
+    PlaylistModel list;
+    list.append({b, a});
+    PlaylistSearch search;
+    search.setList(&list);
+    search.setOrderKey(QStringLiteral("device"));
+    search.sortBy(MediaList::ByDate, true);  // Oldest first.
+    QCOMPARE(nameAt(search, 0), QStringLiteral("a.mp4"));
+    {
+      QFile file(a.toLocalFile());
+      QVERIFY(file.open(QIODevice::Append));
+      QVERIFY(file.setFileTime(QDateTime::currentDateTime(),
+                               QFileDevice::FileModificationTime));
+    }
+    // Its row changes, which sorts it again: by the date read before.
+    list.describe(a, QStringLiteral("a.mp4"), -1, QUrl());
+    QCOMPARE(nameAt(search, 0), QStringLiteral("a.mp4"));
+    search.sortBy(MediaList::ByDate, true);
+    QCOMPARE(nameAt(search, 0), QStringLiteral("b.mp4"));
   }
 };
 

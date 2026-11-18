@@ -52,6 +52,7 @@ endfunction()
 # that knows nothing (the real one decodes through Android and libwebp).
 set(PLAYLIST_SOURCES
     ${APP_SRC}/playlistmodel.h ${APP_SRC}/playlistmodel.cpp
+    ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
     ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp

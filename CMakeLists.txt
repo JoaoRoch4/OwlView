@@ -123,6 +123,8 @@ qt_add_executable(MediaPlayerApp
     src/positionbook.cpp
     src/playlistsearch.h
     src/playlistsearch.cpp
+    src/entryorder.h
+    src/entryorder.cpp
     src/notifications.h
     src/notifications.cpp
     src/reducemanager.h
