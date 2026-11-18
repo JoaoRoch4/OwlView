@@ -112,14 +112,18 @@ if(NOT MEDIAPLAYER_UNITY)
     return()
 endif()
 
-# The app's C++. Out of every block (being changed, 2026-11-16): main,
-# openwith, downloadmanager, reducemanager, ytdlp (and ytdlpattempts), and
-# what the Histórico/Online/playlists work changes (fileactions, homefeed,
-# imageinfo, linkresolver, mediainfo, playersession, playlistlibrary,
-# playlistmodel, playlistsearch, positionbook, scenepreview, seekpreview,
-# thumbservice, and its new files), preferences (the hold's preview),
-# tilelayout (frames across the whole width in an open folder) and imagefetch
-# (its libcurl setup moved to curlcerts, 2026-11-18).
+# The app's C++. Out of every block (being changed, 2026-11-18): main,
+# preferences, downloadmanager and the downloads' new files (filefetch,
+# curlcerts, treepath, folderpicker), linkname, ytdlpattempts, imagefetch,
+# reducemanager, the userscript's server (scriptbridge, bridgeserver), the
+# fixed lists' sort and the database (playersession, playlistmodel,
+# playlistsearch, snapshotqueue, entryorder, mediadb), and ytdlp, whose
+# helpers (context, translate) clash with those of openwith, fileactions and
+# linkresolver. The blocks of 2026-11-18 (the user's request: what the
+# Termux build compiled alone and hadn't changed for two days) keep apart
+# the files whose anonymous-namespace names clash: seekpreview and
+# scenepreview (kWidth, kHeight), historylist and onlinelist (savedOf,
+# entryOf), openwith and fileactions (context, cursor).
 mediaplayer_unity_blocks(MediaPlayerApp
     BLOCK:system
         src/clipboard.cpp src/haptics.cpp src/keyboard.cpp
@@ -134,6 +138,22 @@ mediaplayer_unity_blocks(MediaPlayerApp
         src/foldermedia.cpp src/mediaindex.cpp
     BLOCK:lists
         src/filebrowser.cpp src/homestream.cpp src/masonrylayout.cpp
+    BLOCK:preview_a
+        src/thumbservice.cpp src/seekpreview.cpp src/framehint.cpp
+        src/screenrate.cpp src/framepacing.cpp src/mediainfo.cpp
+    BLOCK:preview_b
+        src/scenepreview.cpp src/previewrub.cpp src/imageinfo.cpp
+    BLOCK:lists_a
+        src/medialist.cpp src/playqueue.cpp src/historylist.cpp
+        src/devicelist.cpp src/medialists.cpp src/mediaentry.cpp
+    BLOCK:lists_b
+        src/onlinelist.cpp src/seedlists.cpp src/linkkinds.cpp
+        src/playlistlibrary.cpp src/positionbook.cpp
+    BLOCK:library
+        src/m3ufile.cpp src/tilelayout.cpp src/homefeed.cpp
+        src/fileactions.cpp
+    BLOCK:links
+        src/openwith.cpp src/linkresolver.cpp src/appaccess.cpp
 )
 
 # The video reducer's engine (src/reduce/; probe.cpp is vreduce_plan's alone).
@@ -148,12 +168,12 @@ if(TARGET vreduce_core)
     )
 endif()
 
-# The QML. Out of every block: Main, VideoGestures, SettingsPanel,
-# RenameDialog, SceneThumbnail and DownloadsView (being changed), what
-# the Histórico/Online/playlists work changes (PlaylistInfo, PlaylistTabs,
-# FileBrowserPanel, ItemActions, MediaTile, MediaLine, HomeScreen,
-# HomePlaylists, and its new files), VectorPicture (built only with SVG
-# support) and the modules' loaders.
+# The QML. Out of every block: what changes now (Main, PlaylistInfo,
+# SettingsPanel, DownloadsView, DownloadFolders, ScriptBridgeSettings),
+# VectorPicture (built only with SVG support) and the modules' loaders.
+# qml_views_c and _d (2026-11-18, the user's request) hold what the Termux
+# build compiled alone and hadn't changed for two days. qmlcachegen puts
+# each file in a namespace of its own, so QML files never clash in a block.
 mediaplayer_qml_sources(player_blocks MediaPlayer
     BLOCK:qml_home_a
         HomeForYou HomeRow HomeGrid HomeListBar HomeMasonry HomeMasonryTile
@@ -174,6 +194,12 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
         Images SearchBox SmoothMenu EdgeDrag
     BLOCK:qml_views_b
         SlidingPanel TileView PinchZoom ReductionsView ComicView
+    BLOCK:qml_views_c
+        VideoGestures ItemActions MediaTile MediaLine SceneThumbnail
+        HomePlaylists
+    BLOCK:qml_views_d
+        HomeScreen RenameDialog StatusNotice PlaylistsDialog PlaylistTabs
+        FileBrowserPanel
 )
 mediaplayer_unity_blocks(MediaPlayer ${player_blocks})
 mediaplayer_qml_sources(controls_blocks MediaControls
