@@ -192,7 +192,10 @@ target_include_directories(MediaPlayerApp PRIVATE src)
 # phone; two since 2026-11-16, the user's request for a heavier PCH, which
 # brought in Qt Multimedia's and Qt Quick's). Third-party headers only: a
 # project header here would rebuild every source at each edit. The QML
-# modules have one of their own (cmake/unity.cmake).
+# modules have one of their own (cmake/unity.cmake). The last group (the
+# user's request of 2026-11-18) is what the sources out of every unity block
+# include, even only one of them: those are the ones an edit recompiles, so
+# their headers (libcurl, SQLite, Qt Network, ...) are worth parsing once.
 target_precompile_headers(MediaPlayerApp PRIVATE
     <algorithm>
     <atomic>
@@ -277,6 +280,28 @@ target_precompile_headers(MediaPlayerApp PRIVATE
     <rfl/json.hpp>
     "$<$<PLATFORM_ID:Android>:<QJniEnvironment$<ANGLE-R>>"
     "$<$<PLATFORM_ID:Android>:<QJniObject$<ANGLE-R>>"
+    # What the sources out of the blocks include.
+    <cstdio>
+    <cstdlib>
+    <expected>
+    <mutex>
+    <numeric>
+    <QCommandLineParser>
+    <QHostAddress>
+    <QIODevice>
+    <QJSValue>
+    <QProcess>
+    <QQmlApplicationEngine>
+    <QSortFilterProxyModel>
+    <QTcpServer>
+    <QTcpSocket>
+    <QUrlQuery>
+    <QUuid>
+    <QtPlugin>
+    <curl/curl.h>
+    <sqlite3.h>
+    <webp/decode.h>
+    "$<$<PLATFORM_ID:Android>:<jni.h$<ANGLE-R>>"
 )
 # Without the PCH's timestamp in it, ccache can reuse the objects built with
 # it (its documentation asks for this with clang); on the target, not in the
