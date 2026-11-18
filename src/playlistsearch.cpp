@@ -24,6 +24,7 @@ PlaylistSearch::PlaylistSearch(QObject* parent)
 void PlaylistSearch::setList(MediaList* list) {
   if (list == list_) return;
   list_ = list;
+  files_.clear();
   setSourceModel(list);
   emit listChanged();
 }
@@ -40,6 +41,7 @@ void PlaylistSearch::setText(const QString& text) {
 void PlaylistSearch::setOrderKey(const QString& key) {
   if (key == order_key_) return;
   order_key_ = key;
+  files_.clear();
   sort_key_.reset();
   ascending_ = true;
   if (!key.isEmpty()) {
@@ -58,6 +60,7 @@ void PlaylistSearch::setOrderKey(const QString& key) {
 
 void PlaylistSearch::sortBy(MediaList::SortKey key, bool ascending) {
   if (order_key_.isEmpty()) return;
+  files_.clear();  // Picked again: the files are read again.
   sort_key_ = key;
   ascending_ = ascending;
   saveOrder();
@@ -120,9 +123,18 @@ OrderFacts PlaylistSearch::factsAt(int row) const {
   // From the name, as an entry's (a link has none: kNone).
   const MediaKind kind =
       media::isLink(source) ? MediaKind::kNone : mediaKindOf(source.fileName());
-  return orderFacts(source, name,
-                    at.data(MediaList::kDurationRole).toLongLong(), kind,
-                    sort_key_.value_or(MediaList::ByName));
+  // ByName reads no file; the file's facts come from files_.
+  OrderFacts facts =
+      orderFacts(source, name, at.data(MediaList::kDurationRole).toLongLong(),
+                 kind, MediaList::ByName);
+  if (sort_key_ && needsFile(*sort_key_)) {
+    auto file = files_.find(source);
+    if (file == files_.end()) file = files_.insert(source, fileFacts(source));
+    facts.size = file->size;
+    facts.modified = file->modified;
+    facts.folder = file->folder;
+  }
+  return facts;
 }
 
 bool PlaylistSearch::lessThan(const QModelIndex& left,

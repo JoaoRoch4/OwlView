@@ -83,6 +83,10 @@ class PlaylistSearch : public QSortFilterProxyModel {
 
   QPointer<MediaList> list_;
   QString text_;
+  // What each file said when the order was picked (fileFacts), by source:
+  // read once, not at every comparison. Emptied when an order is picked or
+  // the list changes.
+  mutable QHash<QUrl, FileFacts> files_;
   QString order_key_;
   std::optional<MediaList::SortKey> sort_key_;
   bool ascending_ = true;

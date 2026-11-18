@@ -23,6 +23,17 @@ struct OrderFacts {
   int type = 4;          // Video, audio, picture, link, other.
 };
 
+// What a file says, for ByDate, BySize and ByFolder: one stat() each, so a
+// list's order reads each of its files once (PlaylistSearch keeps them).
+struct FileFacts {
+  qint64 size = -1;
+  qint64 modified = -1;  // Ms since 1970.
+  QString folder;
+};
+FileFacts fileFacts(const QUrl& source);
+// Whether key compares what the files say.
+bool needsFile(MediaList::SortKey key);
+
 // An entry's facts for key: the file is read only for ByDate, BySize and
 // ByFolder.
 OrderFacts orderFacts(const QUrl& source, const QString& name,

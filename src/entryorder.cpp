@@ -8,22 +8,34 @@
 
 #include "naturalorder.h"
 
+FileFacts fileFacts(const QUrl& source) {
+  FileFacts facts;
+  if (!source.isLocalFile()) return facts;
+  const QFileInfo file(source.toLocalFile());
+  if (file.exists()) {
+    facts.size = file.size();
+    facts.modified = file.lastModified().toMSecsSinceEpoch();
+  }
+  facts.folder = file.absolutePath();
+  return facts;
+}
+
+bool needsFile(MediaList::SortKey key) {
+  return key == MediaList::ByDate || key == MediaList::BySize ||
+         key == MediaList::ByFolder;
+}
+
 OrderFacts orderFacts(const QUrl& source, const QString& name,
                       qint64 duration_ms, MediaKind kind,
                       MediaList::SortKey key) {
   OrderFacts facts;
   facts.name = name;
   facts.duration_ms = duration_ms;
-  const bool needs_file = key == MediaList::ByDate ||
-                          key == MediaList::BySize ||
-                          key == MediaList::ByFolder;
-  if (needs_file && source.isLocalFile()) {
-    const QFileInfo file(source.toLocalFile());
-    if (file.exists()) {
-      facts.size = file.size();
-      facts.modified = file.lastModified().toMSecsSinceEpoch();
-    }
-    facts.folder = file.absolutePath();
+  if (needsFile(key)) {
+    const FileFacts file = fileFacts(source);
+    facts.size = file.size;
+    facts.modified = file.modified;
+    facts.folder = file.folder;
   }
   switch (kind) {
     case MediaKind::kVideo:
