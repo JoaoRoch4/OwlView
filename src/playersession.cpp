@@ -302,15 +302,13 @@ void PlayerSession::playFrom(MediaList* list, int row) {
 
 void PlayerSession::playInOrder(MediaList* list, int row,
                                 const QList<QUrl>& order) {
-  if (!list || row < 0 || row >= list->count()) return;
-  const int at = static_cast<int>(order.indexOf(list->source(row)));
-  if (qobject_cast<PlayQueue*>(list) || at < 0 ||
-      order.size() != list->count()) {
+  SnapshotQueue* queue = SnapshotQueue::inOrder(list, row, order, this);
+  if (!queue) {
     playFrom(list, row);
     return;
   }
-  follow(new SnapshotQueue(order, at, this));
-  playEntry(at, true);
+  follow(queue);
+  playEntry(queue->currentIndex(), true);
 }
 
 void PlayerSession::playOutside(const QUrl& source, const QString& title) {
