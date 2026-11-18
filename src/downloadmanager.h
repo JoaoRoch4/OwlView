@@ -176,8 +176,14 @@ class DownloadManager : public QAbstractListModel {
   void linkNamed(const QUrl& page, const QString& title);
 
  private:
+  // What fetches a download: yt-dlp (pages, videos, sound), or libcurl for
+  // a link straight to a picture (GIF included), which needs no yt-dlp.
+  enum class Engine { kYtDlp, kCurl };
+  static Engine engineOf(const QUrl& page);
+
   struct Entry {
     int id = 0;
+    Engine engine = Engine::kYtDlp;
     QUrl page;
     QString title;  // The link's, until yt-dlp names the file.
     Status status = Queued;
@@ -200,6 +206,7 @@ class DownloadManager : public QAbstractListModel {
   };
   struct Job {
     int id = 0;
+    Engine engine = Engine::kYtDlp;
     int run = 0;
     QString work;
     QUrl page;
@@ -217,6 +224,9 @@ class DownloadManager : public QAbstractListModel {
   int add(Entry entry);
   void run();  // The download thread.
   Outcome fetch(const Job& job);
+  // A picture's download, by libcurl (filefetch): into the work folder's
+  // part file, then moved to the pictures' folder (a GIF's: the videos').
+  Outcome fetchCurl(const Job& job);
   // Applies change to job's entry on the GUI thread, from any thread;
   // nothing once it is paused, cancelled, off the list or run again.
   void post(const Job& job, std::function<void(Entry&)> change);

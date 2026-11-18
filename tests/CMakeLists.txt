@@ -81,7 +81,11 @@ add_qt_test(downloadmanager
     ${APP_SRC}/notifications.h ${APP_SRC}/notifications.cpp
     ${APP_SRC}/threadpriority.h ${APP_SRC}/enumor.h
     stubs/filebrowser_stub.cpp
+    ${APP_SRC}/filefetch.h ${APP_SRC}/filefetch.cpp
+    ${APP_SRC}/curlcerts.h ${APP_SRC}/curlcerts.cpp
     ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
+# Pictures come by libcurl, from a web server in the test (httpstub.h).
+target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/enumor.h)
 add_qt_test(timetext ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cpp
@@ -245,6 +249,8 @@ qt_add_qml_module(AppTypes
         # The Downloads tab's (tst_ui_downloads): the real list, yt-dlp the
         # host's own, the storage a temporary folder.
         ${APP_SRC}/downloadmanager.h ${APP_SRC}/downloadmanager.cpp
+        ${APP_SRC}/filefetch.h ${APP_SRC}/filefetch.cpp
+        ${APP_SRC}/curlcerts.h ${APP_SRC}/curlcerts.cpp
         ${APP_SRC}/ytdlp.h ${APP_SRC}/ytdlp.cpp
         ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cpp
         ${APP_SRC}/notifications.h ${APP_SRC}/notifications.cpp
@@ -265,7 +271,7 @@ target_include_directories(AppTypes PUBLIC ${APP_SRC}
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
 target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3)
+    unofficial::sqlite3::sqlite3 CURL::libcurl)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.
