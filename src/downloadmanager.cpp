@@ -293,7 +293,7 @@ int DownloadManager::add(Entry entry) {
   enqueue(entry);
   save();
   emit countsChanged();
-  emit linkAdded(page);
+  emit linkAdded(entry.page);
   askForNotifications();
   updateService();
   return entry.id;
@@ -647,13 +647,17 @@ void DownloadManager::load() {
     for (const Entry& entry : std::as_const(entries_)) {
       // One under way at the end of the run is taken up again next time.
       const Status status = entry.status == Running ? Queued : entry.status;
-      state.push_back({entry.page.toString(QUrl::FullyEncoded).toStdString(),
-                       entry.title.toStdString(), static_cast<int>(status),
-                       static_cast<int>(entry.quality),
-                       entry.detail.toStdString(),
-                       entry.file.toLocalFile().toStdString(), entry.reduce,
-                       entry.referer.toString(QUrl::FullyEncoded).toStdString(),
-                       entry.named});
+      // Named fields: a field added or moved can't take another's value.
+      state.push_back(
+          {.page = entry.page.toString(QUrl::FullyEncoded).toStdString(),
+           .title = entry.title.toStdString(),
+           .status = static_cast<int>(status),
+           .quality = static_cast<int>(entry.quality),
+           .detail = entry.detail.toStdString(),
+           .file = entry.file.toLocalFile().toStdString(),
+           .reduce = entry.reduce,
+           .referer = entry.referer.toString(QUrl::FullyEncoded).toStdString(),
+           .named = entry.named});
     }
     return StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
