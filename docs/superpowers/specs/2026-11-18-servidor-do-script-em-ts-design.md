@@ -51,6 +51,12 @@ O que se ganha: o protocolo dos dois lados escrito na mesma língua e checado pe
 - `tests/tst_scriptbridge.cpp`, reduzido ao transporte: o servidor de verdade com o `.mjs` de verdade, pedidos por um `QTcpSocket`, e a fachada sobre um `DownloadManager` de teste. É ele que prova que o motor V4 roda o que o `tsc` gerou.
 - `tests/tst_ui_scriptbridge.cpp` (a regra do app: toda adição testada pela tela): a seção Image Board Helper como componente próprio (`ScriptBridgeSettings.qml`, que o `SettingsPanel` usa), com um `ScriptBridge` de verdade: ligar a chave põe o servidor a escutar, o token aparece, Copiar o põe na área de transferência, Novo token troca e o antigo deixa de valer.
 
+**A notificação fixa** (o usuário, 2026-11-18: "cria notificação fixa que mostra o status da conexão, que também ajuda o app a ficar ligado"). O `BridgeService` é o serviço em primeiro plano (`specialUse`) que a mantém. Medido no mesmo dia: o app em segundo plano não é congelado (o `cached_apps_freezer` deste celular está desligado), é **morto pelo lmkd** como processo em cache (`LOW_MEMORY`, importância 400). As isenções que o Shizuku daria já existem (lista branca de bateria, `RUN_ANY_IN_BACKGROUND`, standby 5), e o shell não muda a prioridade de morte de outro processo. O que protege é o serviço, que sobe o app para a importância 125. A notificação mostra:
+- título "Servidor do Image Board Helper";
+- texto com o estado: "Esperando o script" até o primeiro pedido; depois, o último ("Download recebido", "Progresso consultado", "Token errado recusado"…) e quantos downloads pedidos pelo script estão em andamento; o erro, se a porta não abriu;
+- a hora do último contato (`setWhen`, que o Android mostra como "2 min");
+- atualizada por `NotificationManager.notify()` com o mesmo id (vale com o app em segundo plano, onde um novo `startForegroundService` seria recusado), no máximo uma vez por segundo, sem som. O texto é montado no C++ (`tr()`, inglês e português), a partir do que o transporte já sabe de cada pedido.
+
 **O que sai:** `src/bridgeprotocol.{h,cpp}` e a parte do `tst_scriptbridge` que testava o protocolo em C++ (vira o teste do TS).
 
 **Criptografia:** nenhuma biblioteca nova. O token já sai de `QRandomGenerator::system()` (32 bytes do gerador seguro do sistema, base64url); a comparação em tempo constante são poucas linhas de TS; sem TLS. O usuário ofereceu o BoringSSL do vcpkg caso precise; por este desenho não precisa.
