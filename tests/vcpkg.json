@@ -5,6 +5,7 @@
       "name": "curl",
       "default-features": false
     },
-    "reflectcpp"
+    "reflectcpp",
+    "sqlite3"
   ]
 }

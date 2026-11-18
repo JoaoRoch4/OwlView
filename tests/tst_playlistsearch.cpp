@@ -11,6 +11,8 @@
 #include <QTest>
 #include <QUrl>
 
+#include "entryorder.h"
+#include "mediadb.h"
 #include "medialist.h"
 #include "playlistmodel.h"
 #include "playlistsearch.h"
@@ -197,6 +199,39 @@ class TestPlaylistSearch : public QObject {
     list.describe(a, QStringLiteral("a.mp4"), -1, QUrl());
     QCOMPARE(nameAt(search, 0), QStringLiteral("a.mp4"));
     search.sortBy(MediaList::ByDate, true);
+    QCOMPARE(nameAt(search, 0), QStringLiteral("b.mp4"));
+  }
+
+  // With the app's database (MediaDb, which the walks fill), a sort by date
+  // takes what it keeps and reads no file: here it says a.mp4 is the
+  // newest, the file says the oldest.
+  void theDatabaseSpeaksForTheFiles() {
+    QSettings().remove(QStringLiteral("listOrder"));
+    QTemporaryDir dir;
+    const auto make = [&dir](const char* name, int seconds_ago) {
+      const QString path = dir.filePath(QLatin1String(name));
+      QFile file(path);
+      if (file.open(QIODevice::WriteOnly)) {
+        file.write("x");
+        file.setFileTime(QDateTime::currentDateTime().addSecs(-seconds_ago),
+                         QFileDevice::FileModificationTime);
+      }
+      return QUrl::fromLocalFile(path);
+    };
+    const QUrl a = make("a.mp4", 300);
+    const QUrl b = make("b.mp4", 100);
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    FileFacts newest;
+    newest.size = 1;
+    newest.modified = QDateTime::currentMSecsSinceEpoch();
+    newest.folder = dir.path();
+    db.putFiles({{a.toLocalFile(), newest}});
+    PlaylistModel list;
+    list.append({a, b});
+    PlaylistSearch search;
+    search.setList(&list);
+    search.setOrderKey(QStringLiteral("device"));
+    search.sortBy(MediaList::ByDate, true);  // Oldest first.
     QCOMPARE(nameAt(search, 0), QStringLiteral("b.mp4"));
   }
 };

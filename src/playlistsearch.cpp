@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "enumor.h"
+#include "mediadb.h"
 #include "mediaentry.h"
 #include "mediakind.h"
 
@@ -129,7 +130,14 @@ OrderFacts PlaylistSearch::factsAt(int row) const {
                  kind, MediaList::ByName);
   if (sort_key_ && needsFile(*sort_key_)) {
     auto file = files_.find(source);
-    if (file == files_.end()) file = files_.insert(source, fileFacts(source));
+    if (file == files_.end()) {
+      // What the walks kept (MediaDb), else the file itself, once.
+      std::optional<FileFacts> kept;
+      if (MediaDb* db = MediaDb::instance(); db && source.isLocalFile()) {
+        kept = db->file(source.toLocalFile());
+      }
+      file = files_.insert(source, kept ? *kept : fileFacts(source));
+    }
     facts.size = file->size;
     facts.modified = file->modified;
     facts.folder = file->folder;

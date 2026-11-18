@@ -27,6 +27,15 @@ class SnapshotQueue : public PlayQueue {
   SnapshotQueue(const QList<QUrl>& sources, int current,
                 QObject* parent = nullptr);
 
+  // What plays when row of list is tapped in the drawer, a fixed list in
+  // the order shown (its sort, PlaylistSearch::orderedSources): a copy of
+  // order at the tapped entry, so next goes down the screen. None when the
+  // list plays itself (a PlayQueue: a playlist) or order isn't the whole
+  // list: PlayerSession then plays it as playFrom() does.
+  static SnapshotQueue* inOrder(const MediaList* list, int row,
+                                const QList<QUrl>& order,
+                                QObject* parent = nullptr);
+
   int rowCount(const QModelIndex& parent) const override;
   QVariant data(const QModelIndex& index, int role) const override;
 

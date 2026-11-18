@@ -5,8 +5,10 @@
 #include <QStandardPaths>
 #include <QTest>
 #include <QUrl>
+#include <memory>
 
 #include "historylist.h"
+#include "playlistmodel.h"
 #include "snapshotqueue.h"
 
 namespace {
@@ -131,6 +133,41 @@ class TestSnapshotQueue : public QObject {
     q.removeAt(QUrl::fromLocalFile(QStringLiteral("/m/T")));
     QCOMPARE(q.count(), 0);
     QCOMPARE(q.currentIndex(), -1);
+  }
+
+  // A tap on a fixed list sorted in the drawer (the user's request of
+  // 2026-11-18): what plays is a copy of the order shown, at the tapped
+  // entry, and next goes down the screen, not the list's own order.
+  void inOrderStartsAtTheTappedEntryAndFollowsTheOrder() {
+    HistoryList history;
+    history.record(mediaUrl("a.mp4"), {});
+    history.record(mediaUrl("c.mp4"), {});
+    history.record(mediaUrl("b.mp4"), {});  // Newest first: b, c, a.
+    const QList<QUrl> order{mediaUrl("a.mp4"), mediaUrl("b.mp4"),
+                            mediaUrl("c.mp4")};  // By name.
+    std::unique_ptr<SnapshotQueue> queue(
+        SnapshotQueue::inOrder(&history, 0, order));  // b, tapped.
+    QVERIFY(queue);
+    QCOMPARE(queue->sources(), order);
+    QCOMPARE(queue->currentIndex(), 1);
+    QCOMPARE(queue->source(queue->nextIndex()), mediaUrl("c.mp4"));
+    QCOMPARE(queue->source(queue->previousIndex()), mediaUrl("a.mp4"));
+  }
+
+  // A playlist plays itself (its order is its own), and an order that isn't
+  // the whole list (stale, or a search's) is no order: none, and the
+  // player plays the list as it is.
+  void inOrderOnlyForAWholeOrderOfAFixedList() {
+    PlaylistModel playlist;
+    playlist.append({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
+    QVERIFY(!SnapshotQueue::inOrder(&playlist, 0, playlist.sources()));
+    HistoryList history;
+    history.record(mediaUrl("a.mp4"), {});
+    history.record(mediaUrl("b.mp4"), {});
+    QVERIFY(!SnapshotQueue::inOrder(&history, 0, {mediaUrl("b.mp4")}));
+    QVERIFY(!SnapshotQueue::inOrder(&history, 0,
+                                    {mediaUrl("a.mp4"), mediaUrl("x.mp4")}));
+    QVERIFY(!SnapshotQueue::inOrder(&history, 5, history.sources()));
   }
 };
 
