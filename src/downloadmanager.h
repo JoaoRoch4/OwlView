@@ -107,6 +107,12 @@ class DownloadManager : public QAbstractListModel {
   void setFolder(FolderKind kind, const QString& path);
   QString videoFolder() const { return folderOf(Videos); }
   QString pictureFolder() const { return folderOf(Pictures); }
+  // Settings' row: Android's folder picker for kind (folderpicker.h); its
+  // answer comes back to setFolderFromTree(). Elsewhere only the signal.
+  Q_INVOKABLE void chooseFolder(DownloadManager::FolderKind kind);
+  // The picker's answer, a tree URI: its folder when it is on the phone's
+  // own storage (treepath.h); else folderRefused() and false.
+  bool setFolderFromTree(FolderKind kind, const QString& tree_uri);
   QString videoFolderName() const;
   QString pictureFolderName() const;
   int active() const;
@@ -167,6 +173,10 @@ class DownloadManager : public QAbstractListModel {
   void countsChanged();
   void qualityChanged();
   void foldersChanged();
+  void folderChoiceAsked(DownloadManager::FolderKind kind);
+  // A folder picked off the phone's own storage, which the downloads can't
+  // write by path.
+  void folderRefused();
   // A download finished, saved as file (Main.qml offers a conversion when it
   // is past the hardware decoder, or starts one for reduce).
   void saved(const QUrl& file, bool reduce);

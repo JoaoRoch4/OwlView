@@ -594,6 +594,42 @@ class TestDownloadManager : public QObject {
     QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(), 1);
     QCOMPARE(contents(dir.filePath(QStringLiteral("a.jpg"))), body());
   }
+
+  // Android's folder picker answers with a tree URI: one on the phone's own
+  // storage becomes the folder, by its path.
+  void aTreeOnTheInternalStorageIsTaken() {
+    DownloadManager downloads;
+    QVERIFY(downloads.setFolderFromTree(
+        DownloadManager::Pictures,
+        QStringLiteral("content://com.android.externalstorage.documents/tree/"
+                       "primary%3AX")));
+    QCOMPARE(downloads.folderOf(DownloadManager::Pictures),
+             FileBrowser::storagePath() + QStringLiteral("/X"));
+  }
+
+  // An SD card (or another app's provider) can't be written by path:
+  // refused, said so, the folder as it was.
+  void aTreeElsewhereIsRefused() {
+    DownloadManager downloads;
+    const QString before = downloads.folderOf(DownloadManager::Videos);
+    QSignalSpy refused(&downloads, &DownloadManager::folderRefused);
+    QVERIFY(!downloads.setFolderFromTree(
+        DownloadManager::Videos,
+        QStringLiteral("content://com.android.externalstorage.documents/tree/"
+                       "1234-5678%3ADCIM")));
+    QCOMPARE(refused.count(), 1);
+    QCOMPARE(downloads.folderOf(DownloadManager::Videos), before);
+  }
+
+  // Settings' row asks for the picker, for its kind.
+  void choosingAsksForTheKind() {
+    DownloadManager downloads;
+    QSignalSpy asked(&downloads, &DownloadManager::folderChoiceAsked);
+    downloads.chooseFolder(DownloadManager::Videos);
+    QCOMPARE(asked.count(), 1);
+    QCOMPARE(asked.at(0).at(0).value<DownloadManager::FolderKind>(),
+             DownloadManager::Videos);
+  }
 };
 
 QTEST_MAIN(TestDownloadManager)

@@ -28,10 +28,12 @@
 #include "enumor.h"
 #include "filebrowser.h"
 #include "filefetch.h"
+#include "folderpicker.h"
 #include "linkname.h"
 #include "mediakind.h"
 #include "notifications.h"
 #include "threadpriority.h"
+#include "treepath.h"
 #include "ytdlp.h"
 #include "ytdlpattempts.h"
 
@@ -307,6 +309,23 @@ void DownloadManager::setFolder(FolderKind kind, const QString& path) {
     settings_.setValue(folderKey(kind), path);
   }
   emit foldersChanged();
+}
+
+void DownloadManager::chooseFolder(DownloadManager::FolderKind kind) {
+  emit folderChoiceAsked(kind);
+  folderpicker::pick(this, kind);
+}
+
+bool DownloadManager::setFolderFromTree(FolderKind kind,
+                                        const QString& tree_uri) {
+  const std::optional<QString> path =
+      treeUriPath(tree_uri, FileBrowser::storagePath());
+  if (!path) {
+    emit folderRefused();
+    return false;
+  }
+  setFolder(kind, *path);
+  return true;
 }
 
 QString DownloadManager::videoFolderName() const {

@@ -83,6 +83,8 @@ add_qt_test(downloadmanager
     stubs/filebrowser_stub.cpp
     ${APP_SRC}/filefetch.h ${APP_SRC}/filefetch.cpp
     ${APP_SRC}/curlcerts.h ${APP_SRC}/curlcerts.cpp
+    ${APP_SRC}/treepath.h ${APP_SRC}/treepath.cpp
+    ${APP_SRC}/folderpicker.h ${APP_SRC}/folderpicker.cpp
     ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
 # Pictures come by libcurl, from a web server in the test (httpstub.h).
 target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
@@ -251,6 +253,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/downloadmanager.h ${APP_SRC}/downloadmanager.cpp
         ${APP_SRC}/filefetch.h ${APP_SRC}/filefetch.cpp
         ${APP_SRC}/curlcerts.h ${APP_SRC}/curlcerts.cpp
+        ${APP_SRC}/treepath.h ${APP_SRC}/treepath.cpp
+        ${APP_SRC}/folderpicker.h ${APP_SRC}/folderpicker.cpp
         ${APP_SRC}/ytdlp.h ${APP_SRC}/ytdlp.cpp
         ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cpp
         ${APP_SRC}/notifications.h ${APP_SRC}/notifications.cpp
