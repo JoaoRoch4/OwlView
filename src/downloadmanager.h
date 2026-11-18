@@ -50,6 +50,8 @@ class DownloadManager : public QAbstractListModel {
                  foldersChanged FINAL)
   // The downloads waiting or in progress.
   Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
+  // The downloads paused: neither waiting nor finished.
+  Q_PROPERTY(int paused READ paused NOTIFY countsChanged FINAL)
   // How many run at once (kMaxRunning), for the Downloads tab's words.
   Q_PROPERTY(int maxRunning READ maxRunning CONSTANT FINAL)
   // Whether any is over (done, failed or cancelled), to clear.
@@ -75,7 +77,8 @@ class DownloadManager : public QAbstractListModel {
   };
 
   // Not kQueued: QML only reaches enum values that start with a capital.
-  enum Status { Queued, Running, Done, Failed, Cancelled };
+  // Paused last: the numbers are saved (downloads.json).
+  enum Status { Queued, Running, Done, Failed, Cancelled, Paused };
   Q_ENUM(Status)
   // The tallest video wanted (H.264 and AAC preferred, which the phone
   // decodes in hardware), or the audio alone.
@@ -108,6 +111,7 @@ class DownloadManager : public QAbstractListModel {
   QString pictureFolderName() const;
   int active() const;
   static int maxRunning() { return kMaxRunning; }
+  int paused() const;
   bool hasFinished() const;
   Quality quality() const { return quality_; }
   void setQuality(Quality quality);
@@ -133,6 +137,18 @@ class DownloadManager : public QAbstractListModel {
     bool reduce = false;   // Converted once saved.
   };
   std::optional<State> state(int id) const;
+  // Pauses one waiting or in progress: its run stops, its work (the part
+  // downloaded) stays for resume(), kept across runs of the app.
+  Q_INVOKABLE void pause(int row);
+  // A paused one goes on from where it stopped.
+  Q_INVOKABLE void resume(int row);
+  // Every one waiting or in progress; then every paused one, the oldest
+  // first.
+  Q_INVOKABLE void pauseAll();
+  Q_INVOKABLE void resumeAll();
+  // The folder row's download works in (the part file, yt-dlp's temp:):
+  // for the tests.
+  QString workPath(int row) const;
   // Stops a download waiting or in progress; its partial file goes.
   Q_INVOKABLE void cancel(int row);
   // Takes a download off the list, cancelled first; a saved file stays.

@@ -44,6 +44,10 @@ QString jobStatus(DownloadManager::Status status) {
       return QStringLiteral("failed");
     case DownloadManager::Cancelled:
       return QStringLiteral("cancelled");
+    // The contract has no pause: the script follows it as waiting until it
+    // goes on (combined with the script-bridge's session, 2026-11-18).
+    case DownloadManager::Paused:
+      return QStringLiteral("queued");
   }
   return QStringLiteral("failed");
 }
@@ -144,7 +148,8 @@ class ManagerApp : public BridgeApp {
     for (auto it = asked_.begin(); it != asked_.end();) {
       const std::optional<DownloadManager::State> state = downloads->state(*it);
       if (state && (state->status == DownloadManager::Queued ||
-                    state->status == DownloadManager::Running)) {
+                    state->status == DownloadManager::Running ||
+                    state->status == DownloadManager::Paused)) {
         ++it;
       } else {
         it = asked_.erase(it);

@@ -302,6 +302,16 @@ void DownloadManager::setQuality(Quality quality) {
   emit qualityChanged();
 }
 
+int DownloadManager::paused() const { return 0; }
+void DownloadManager::pause(int row) { Q_UNUSED(row) }
+void DownloadManager::resume(int row) { Q_UNUSED(row) }
+void DownloadManager::pauseAll() {}
+void DownloadManager::resumeAll() {}
+QString DownloadManager::workPath(int row) const {
+  Q_UNUSED(row)
+  return {};
+}
+
 bool DownloadManager::download(const QString& text) {
   return queue(QUrl(text.trimmed(), QUrl::StrictMode), QUrl(), QString(),
                false) > 0;
