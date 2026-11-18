@@ -88,7 +88,10 @@ class Preferences : public QObject {
   };
   Q_ENUM(ControlsStyle)
 
-  explicit Preferences(QObject* parent = nullptr);
+  // No default for parent: QML makes a default-constructible singleton
+  // itself and never calls create() (checked 2026-11-18, Qt 6.11: the
+  // settings panel then changed an instance of its own, and C++ never heard).
+  explicit Preferences(QObject* parent);
   ~Preferences() override;
   Preferences(const Preferences&) = delete;
   Preferences& operator=(const Preferences&) = delete;
@@ -173,5 +176,8 @@ class Preferences : public QObject {
   bool script_bridge_ = false;
   QString bridge_token_;
 };
+
+// QML's singleton must be main()'s, through create() (the constructor above).
+static_assert(!std::is_default_constructible_v<Preferences>);
 
 #endif  // PREFERENCES_H

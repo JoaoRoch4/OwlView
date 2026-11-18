@@ -65,7 +65,8 @@ class TestUiSceneThumbnail : public QObject {
   // Held, the video plays; slid half a card to the right on a 60 s video,
   // about half a minute on, the row still where it was; lifted, it stops.
   void holdThenSlideMovesTheVideo() {
-    Preferences prefs;  // The app's singleton (SceneThumbnail reads it).
+    // The app's singleton (SceneThumbnail reads it).
+    Preferences prefs(nullptr);
     ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
@@ -95,7 +96,7 @@ class TestUiSceneThumbnail : public QObject {
 
   // Without the hold, a slide is the row's: it scrolls, nothing previews.
   void aQuickSlideScrollsTheRow() {
-    Preferences prefs;
+    Preferences prefs(nullptr);
     ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
@@ -112,7 +113,7 @@ class TestUiSceneThumbnail : public QObject {
 
   // Held and lifted without sliding: the preview starts and ends.
   void holdAndLiftEndsThePreview() {
-    Preferences prefs;
+    Preferences prefs(nullptr);
     ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;

@@ -60,7 +60,7 @@ int statusWith(int port, const QString& token) {
 
 // The settings' Image Board Helper section on the real server.
 struct Scene {
-  Preferences prefs;  // The app's singleton, which the section reads.
+  Preferences prefs{nullptr};  // The app's singleton, which the section reads.
   FakeApp app;
   BridgeServer server{&app, nullptr, 0};
   UiHarness ui;  // After the server: its items go first.

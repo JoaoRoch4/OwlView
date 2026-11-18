@@ -100,7 +100,7 @@ int main(int argc, char* argv[]) {
   // QML's last request; the provider and each response share it.
   // The settings panel's choices (Preferences): C++ reads them through
   // instance(), QML through the singleton, the same object.
-  Preferences preferences;
+  Preferences preferences(nullptr);
   const auto thumbs = std::make_shared<ThumbService>();
   // The home screen's media (HomeFeed finds it), walked when it asks; made
   // before the engine, so it outlives the feed.

@@ -21,7 +21,7 @@ class TestPreferences : public QObject {
   }
 
   void defaultsMatchTheHandoff() {
-    const Preferences prefs;
+    const Preferences prefs(nullptr);
     QVERIFY(prefs.resume());
     QVERIFY(prefs.keepScreenOn());
     QVERIFY(prefs.offerReduce());
@@ -37,7 +37,7 @@ class TestPreferences : public QObject {
 
   // The user's choice: Play only while the main video doesn't play.
   void previewPlaysOnlyWithPlayAndTheMainPaused() {
-    Preferences prefs;
+    Preferences prefs(nullptr);
     QVERIFY(prefs.previewPlays(false));
     QVERIFY(!prefs.previewPlays(true));
     prefs.setHoldPreview(Preferences::Slides);
@@ -45,7 +45,7 @@ class TestPreferences : public QObject {
   }
 
   void holdSecondsRejectsOtherValues() {
-    Preferences prefs;
+    Preferences prefs(nullptr);
     QSignalSpy changed(&prefs, &Preferences::holdSecondsChanged);
     prefs.setHoldSeconds(0.5);
     QCOMPARE(prefs.holdSeconds(), 0.6);
@@ -60,7 +60,7 @@ class TestPreferences : public QObject {
 
   void valuesSurviveARestart() {
     {
-      Preferences prefs;
+      Preferences prefs(nullptr);
       prefs.setResume(false);
       prefs.setKeepScreenOn(false);
       prefs.setHoldSeconds(1.0);
@@ -71,7 +71,7 @@ class TestPreferences : public QObject {
       prefs.setPreviewSound(true);
       prefs.setControlsStyle(Preferences::Floating);
     }
-    const Preferences prefs;
+    const Preferences prefs(nullptr);
     QVERIFY(!prefs.resume());
     QVERIFY(!prefs.keepScreenOn());
     QCOMPARE(prefs.holdSeconds(), 1.0);
@@ -96,7 +96,7 @@ class TestPreferences : public QObject {
       settings.setValue(QStringLiteral("prefs/language"), QStringLiteral("xx"));
       settings.sync();
     }
-    Preferences prefs;
+    Preferences prefs(nullptr);
     QCOMPARE(prefs.holdSeconds(), 0.6);
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
     QCOMPARE(prefs.language(), QStringLiteral("en"));
@@ -112,14 +112,14 @@ class TestPreferences : public QObject {
 
   // Image Board Helper's server: off, with no token, until switched on.
   void scriptBridgeStartsOffWithoutAToken() {
-    const Preferences prefs;
+    const Preferences prefs(nullptr);
     QVERIFY(!prefs.scriptBridge());
     QVERIFY(prefs.bridgeToken().isEmpty());
   }
 
   // 32 random bytes as unpadded base64url: 43 characters of A-Z a-z 0-9 - _.
   void switchingTheBridgeOnMakesAToken() {
-    Preferences prefs;
+    Preferences prefs(nullptr);
     QSignalSpy token_changed(&prefs, &Preferences::bridgeTokenChanged);
     prefs.setScriptBridge(true);
     QVERIFY(prefs.scriptBridge());
@@ -138,7 +138,7 @@ class TestPreferences : public QObject {
   }
 
   void aNewTokenReplacesTheOld() {
-    Preferences prefs;
+    Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     const QString first = prefs.bridgeToken();
     QSignalSpy token_changed(&prefs, &Preferences::bridgeTokenChanged);
@@ -151,11 +151,11 @@ class TestPreferences : public QObject {
   void theBridgeAndItsTokenSurviveARestart() {
     QString token;
     {
-      Preferences prefs;
+      Preferences prefs(nullptr);
       prefs.setScriptBridge(true);
       token = prefs.bridgeToken();
     }
-    const Preferences prefs;
+    const Preferences prefs(nullptr);
     QVERIFY(prefs.scriptBridge());
     QCOMPARE(prefs.bridgeToken(), token);
   }
@@ -163,7 +163,7 @@ class TestPreferences : public QObject {
   void instanceIsTheOneAlive() {
     QVERIFY(Preferences::instance() == nullptr);
     {
-      const Preferences prefs;
+      const Preferences prefs(nullptr);
       QCOMPARE(Preferences::instance(), &prefs);
     }
     QVERIFY(Preferences::instance() == nullptr);
