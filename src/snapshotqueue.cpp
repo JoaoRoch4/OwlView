@@ -247,4 +247,19 @@ int SnapshotQueue::randomOther() const {
   return index;
 }
 
+SnapshotQueue* SnapshotQueue::inOrder(const MediaList* list, int row,
+                                      const QList<QUrl>& order,
+                                      QObject* parent) {
+  if (!list || row < 0 || row >= list->count()) return nullptr;
+  if (qobject_cast<const PlayQueue*>(list)) return nullptr;  // A playlist.
+  // The list's own entries, each once: a stale order, or a search's, isn't.
+  const QList<QUrl> own = list->sources();
+  if (order.size() != own.size() || QSet<QUrl>(order.cbegin(), order.cend()) !=
+                                        QSet<QUrl>(own.cbegin(), own.cend())) {
+    return nullptr;
+  }
+  return new SnapshotQueue(
+      order, static_cast<int>(order.indexOf(list->source(row))), parent);
+}
+
 #include "moc_snapshotqueue.cpp"  // IWYU pragma: keep
