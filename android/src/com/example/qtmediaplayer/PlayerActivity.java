@@ -6,7 +6,6 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Environment;
@@ -53,12 +52,10 @@ public class PlayerActivity extends QtActivity {
     private static final int REQUEST_MEDIA = 4201;
     private static final int REQUEST_SHIZUKU = 4202;
 
-    // Qt's accessibility bridge kept on: the debug app (debuggable), or
-    // --a11y among the devArgs extra (am start ... --es devArgs "--a11y").
+    // Qt's accessibility bridge kept on only with --a11y among the devArgs
+    // extra (am start ... --es devArgs "--a11y"), in the debug app as in the
+    // release one: optional in both since 2026-11-18 (the user's request).
     private boolean accessibilityWanted() {
-        if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) {
-            return true;
-        }
         final String devArgs = getIntent() == null
                 ? null : getIntent().getStringExtra("devArgs");
         return devArgs != null
@@ -79,9 +76,10 @@ public class PlayerActivity extends QtActivity {
         // garbage collection) or waiting on its render thread, so Android's
         // main thread couldn't apply the new orientation, the window stayed
         // half turned and input timed out after 5 s. The cost: TalkBack
-        // can't read the app. Left on (the user's choice, 2026-11-18) in the
-        // debug app and with --a11y in devArgs, so uiautomator can read its
-        // buttons by name when Claude drives it over adb.
+        // can't read the app. Left on with --a11y in devArgs (the user's
+        // choice, 2026-11-18; always on in the debug app for a few hours that
+        // day), so uiautomator can read its buttons by name when Claude
+        // drives it over adb.
         if (!accessibilityWanted()) {
             try {
                 Os.setenv("QT_ANDROID_DISABLE_ACCESSIBILITY", "1", true);

@@ -97,7 +97,7 @@ O userscript do usuário para boorus no estilo Gelbooru (`JoaoRoch4/ImageBoardHe
 ## Problemas conhecidos e o que não fazer
 
 - **Vulkan: não.** Os quadros do MediaCodec só chegam ao scene graph como textura GL `ExternalOES`; no Vulkan a área do vídeo fica vermelha. Fica o OpenGL ES com MediaCodec.
-- **A ponte de acessibilidade do Qt está desligada** (`QT_ANDROID_DISABLE_ACCESSIBILITY=1` em `PlayerActivity.onCreate`): ela travava a thread principal do Android esperando a do Qt e causava os ANRs de rotação. O TalkBack não consegue ler o app.
+- **A ponte de acessibilidade do Qt está desligada** (`QT_ANDROID_DISABLE_ACCESSIBILITY=1` em `PlayerActivity.onCreate`): ela travava a thread principal do Android esperando a do Qt e causava os ANRs de rotação. O TalkBack não consegue ler o app. Ela só liga com `--a11y` no extra `devArgs` (`adb shell am start -n com.example.qtmediaplayer[.debug]/.PlayerActivity --es devArgs "--a11y"`), no app de debug e no de release: é o que deixa o `uiautomator dump` ler os botões pelo nome quando o Claude conduz o app pelo adb (desde 2026-11-18; por algumas horas daquele dia, o debug a ligava sempre).
 - **Cache do ThinLTO velho:** um build `-x` já linkou relocações `AARCH64_AUTH_RELR` que o Android não consegue aplicar (o app morria ao carregar). Confira com `llvm-readelf -d <so> | grep AUTH` (não pode imprimir nada); corrija com `-xc`.
 - **Fallback silencioso para software:** se o MediaCodec não estiver disponível quando um vídeo abre, o FFmpeg decodifica na CPU sem dizer nada (nenhuma linha `c2.qti…` no log; o Info mostra "Software (FFmpeg)").
 - O Qt para Android não tem ICU: o modo numérico do `QCollator` é ignorado. Use `naturalCompare()` (`src/naturalorder.h`).
