@@ -239,6 +239,7 @@ SlidingPanel {
 
                 // Closing the search drops its filter.
                 HeaderButton {
+                    objectName: "headerSearch"
                     source: "icons/search.svg"
                     active: root.searchOpen
                     onClicked: {

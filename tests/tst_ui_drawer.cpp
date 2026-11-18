@@ -252,6 +252,35 @@ class TestUiDrawer : public QObject {
     QVERIFY(!scene.ui.find(QStringLiteral("headerSort"))->isVisible());
   }
 
+  // The search (🔍) on every list, as the phone shows the drawer: in
+  // portrait the player's corner buttons sit over its header's right end
+  // (Main.qml's cornerRoom), and nothing of the header may hide under them.
+  void theSearchShowsOnEveryList() {
+    Scene scene;
+    QVERIFY(scene.open());
+    constexpr qreal kCornerRoom = 136;
+    scene.drawer->setProperty("cornerRoom", kCornerRoom);
+    const qreal free_right = scene.ui.view().width() - kCornerRoom;
+    for (const QString& tab :
+         {QStringLiteral("history"), QStringLiteral("online"),
+          QStringLiteral("device"), QStringLiteral("0")}) {
+      scene.lists.showTab(tab);
+      QTRY_COMPARE(scene.lists.shownTab(), tab);
+      QQuickItem* search = nullptr;
+      QTRY_VERIFY((search = scene.ui.find(QStringLiteral("headerSearch"))));
+      QTRY_VERIFY2(search->isVisible() && search->width() > 0, qPrintable(tab));
+      const QRectF place = search->mapRectToScene(
+          QRectF(0, 0, search->width(), search->height()));
+      QVERIFY2(place.left() >= 0 && place.right() <= free_right,
+               qPrintable(QStringLiteral("%1: %2..%3, free up to %4")
+                              .arg(tab)
+                              .arg(place.left())
+                              .arg(place.right())
+                              .arg(free_right)));
+      scene.ui.shot(QStringLiteral("search-") + tab);
+    }
+  }
+
   // In List, a playlist's entry is dragged by its ≡ two places down.
   void draggingAnEntryMovesIt() {
     Scene scene;

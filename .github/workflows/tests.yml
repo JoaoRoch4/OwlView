@@ -111,9 +111,22 @@ jobs:
           path: ${{ runner.temp }}/ccache
           key: ccache-tests-x64-linux-${{ github.run_id }}
 
+      # The screen tests save the window at each ui.shot() (UI_SHOTS): kept
+      # as an artifact, to see the drawers as the tests left them.
       - name: Run
         working-directory: tests
+        env:
+          UI_SHOTS: ${{ runner.temp }}/ui-shots
         run: ctest --preset ci
+
+      - name: The screen tests' pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-shots
+          path: ${{ runner.temp }}/ui-shots
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Image Board Helper's server protocol (src/ts, which BridgeServer runs in a
   # QJSEngine): its types, its tests, the committed dist/bridge.mjs as tsc
