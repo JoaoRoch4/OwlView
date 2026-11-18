@@ -2,6 +2,7 @@
 
 #include "downloadmanager.h"
 
+#include <QAnyStringView>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -91,14 +92,17 @@ QJniObject context() {
 
 #endif
 
-// The storage's Download folder (the file browser's "Download" place); else
-// the system's.
-QString downloadFolder() {
-  const QString folder =
-      FileBrowser::storagePath() + QLatin1String("/Download");
-  return QFileInfo(folder).isDir() ? folder
-                                   : QStandardPaths::writableLocation(
-                                         QStandardPaths::DownloadLocation);
+// Where downloads of a kind go until a folder is chosen: the storage's
+// Movies and Pictures, as Android's own apps keep them.
+QString defaultFolder(DownloadManager::FolderKind kind) {
+  return FileBrowser::storagePath() + (kind == DownloadManager::Videos
+                                           ? QLatin1String("/Movies")
+                                           : QLatin1String("/Pictures"));
+}
+
+// Each folder's key in the "downloads" group of the settings.
+QAnyStringView folderKey(DownloadManager::FolderKind kind) {
+  return kind == DownloadManager::Videos ? "videoFolder" : "pictureFolder";
 }
 
 // What the user calls a file yt-dlp writes ("Title [id].f18.mp4"): its title.
@@ -135,11 +139,12 @@ QString progressText(int percent, const QString& size, const QString& speed,
 }  // namespace
 
 DownloadManager::DownloadManager(QObject* parent)
-    : QAbstractListModel(parent),
-      folder_(downloadFolder()),
-      list_file_(QStringLiteral("downloads.json")) {
+    : QAbstractListModel(parent), list_file_(QStringLiteral("downloads.json")) {
   settings_.beginGroup("downloads");
   quality_ = enumOr(settings_.value("quality", Up1080).toInt(), Up1080);
+  for (const FolderKind kind : {Videos, Pictures}) {
+    folders_[kind] = settings_.value(folderKey(kind)).toString();
+  }
   if (ThumbService* thumbs = ThumbService::instance()) {
     connect(thumbs, &ThumbService::factsChanged, this,
             &DownloadManager::factsChanged);
@@ -241,8 +246,39 @@ QHash<int, QByteArray> DownloadManager::roleNames() const {
           {kExtRole, "ext"}};
 }
 
-QString DownloadManager::folderName() const {
-  return QFileInfo(folder_).fileName();
+QString DownloadManager::folderOf(FolderKind kind) const {
+  return destinationOf(kind).path;
+}
+
+DownloadManager::Destination DownloadManager::destinationOf(
+    FolderKind kind) const {
+  // The download thread reads it too.
+  const QMutexLocker lock(&mutex_);
+  const QString& chosen = folders_[kind];
+  return chosen.isEmpty() ? Destination{defaultFolder(kind), false}
+                          : Destination{chosen, true};
+}
+
+void DownloadManager::setFolder(FolderKind kind, const QString& path) {
+  {
+    const QMutexLocker lock(&mutex_);
+    if (folders_[kind] == path) return;
+    folders_[kind] = path;
+  }
+  if (path.isEmpty()) {
+    settings_.remove(folderKey(kind));
+  } else {
+    settings_.setValue(folderKey(kind), path);
+  }
+  emit foldersChanged();
+}
+
+QString DownloadManager::videoFolderName() const {
+  return QFileInfo(videoFolder()).fileName();
+}
+
+QString DownloadManager::pictureFolderName() const {
+  return QFileInfo(pictureFolder()).fileName();
 }
 
 int DownloadManager::active() const {
@@ -413,6 +449,14 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
     entry.status = Running;
     entry.detail = tr("Starting…");
   });
+  // Read now, so a folder chosen while it waited counts. A chosen one that
+  // went away fails it; the default is made.
+  const Destination folder = destinationOf(Videos);
+  if (!folder.chosen) QDir().mkpath(folder.path);
+  if (!QFileInfo(folder.path).isDir() || !QFileInfo(folder.path).isWritable()) {
+    outcome.error = tr("Can't write to %1.").arg(folder.path);
+    return outcome;
+  }
   outcome.error = ytdlp::prepare([this, id = job.id](const QString& status) {
     post(id, [status](Entry& entry) { entry.detail = status; });
   });
@@ -423,7 +467,7 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
   }
 
   // yt-dlp writes in a folder of its own in the cache, and moves the file to
-  // the Download folder once whole: the folder never holds a partial file.
+  // the videos' folder once whole: that folder never holds a partial file.
   const QString work =
       QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
       QStringLiteral("/downloads/%1").arg(job.id);
@@ -507,7 +551,7 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
             << QStringLiteral("--no-mtime")
             // Android's shared storage refuses names with :*?"<>|.
             << QStringLiteral("--windows-filenames") << QStringLiteral("-P")
-            << QStringLiteral("home:") + folder_ << QStringLiteral("-P")
+            << QStringLiteral("home:") + folder.path << QStringLiteral("-P")
             << QStringLiteral("temp:") + work << QStringLiteral("-o")
             << ytdlp::outputTemplate(job.page)
             << ytdlp::directFileOptions(job.page)

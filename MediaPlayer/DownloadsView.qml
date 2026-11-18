@@ -274,7 +274,7 @@ ColumnLayout {
             visible: root.landscape || !playingButton.visible
             Layout.fillWidth: !playingButton.visible
             Layout.leftMargin: 4
-            text: qsTr("Saved in %1, one at a time.").arg(root.downloads.folderName)
+            text: qsTr("Saved in %1, one at a time.").arg(root.downloads.videoFolderName)
             color: Config.secondaryTextColor
             font.pixelSize: 12
         }
@@ -284,7 +284,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.leftMargin: 4
         visible: !root.landscape && playingButton.visible
-        text: qsTr("Saved in %1, one at a time.").arg(root.downloads.folderName)
+        text: qsTr("Saved in %1, one at a time.").arg(root.downloads.videoFolderName)
         color: Config.secondaryTextColor
         font.pixelSize: 12
     }
