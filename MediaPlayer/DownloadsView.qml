@@ -13,13 +13,16 @@ import io.qt.filenameprovider
 // as the drawers' frames, in the files tab's view, from DownloadManager (C++:
 // yt-dlp, one at a time on a thread of its own). Each shows its progress or
 // its error; a tap on a saved one plays it, + adds it to the playlist, ↺
-// tries one that failed or was cancelled again, ✕ cancels one waiting or in
-// progress, or takes it off the list. A hold opens its menu (the user's
-// request of 2026-11-16): Try again, Cancel, Play, Add to a playlist…, Copy
-// link, Remove from the list, each where it applies. Named for the screen
-// tests: dl<row> (each entry), dlRetry/dlRemove (its buttons), and the
-// menu's items menuRetry, menuCancel, menuPlay, menuAddTo, menuCopy,
-// menuRemove.
+// tries one that failed or was cancelled again, ⏸ pauses one waiting or in
+// progress and ▶ takes a paused one up from where it stopped (2026-11-18),
+// ✕ cancels one waiting, in progress or paused, or takes it off the list;
+// the header's Pause all / Resume all does it to every one. A hold opens
+// its menu (the user's request of 2026-11-16): Try again, Pause, Resume,
+// Cancel, Play, Add to a playlist…, Copy link, Remove from the list, each
+// where it applies. Named for the screen tests: dl<row> (each entry),
+// dlRetry/dlPause/dlResume/dlRemove (its buttons), dlPauseAll, and the
+// menu's items menuRetry, menuPause, menuResume, menuCancel, menuPlay,
+// menuAddTo, menuCopy, menuRemove.
 ColumnLayout {
     id: root
 
@@ -81,6 +84,16 @@ ColumnLayout {
         return status === DownloadManager.Queued || status === DownloadManager.Running
     }
 
+    // Where the files go, and how many download at once.
+    readonly property string folderWords: qsTr("Videos in %1, pictures in %2 · up to %3 at a time.")
+        .arg(root.downloads.videoFolderName).arg(root.downloads.pictureFolderName)
+        .arg(root.downloads.maxRunning)
+
+    // Under way or paused: not over, so ✕ cancels it.
+    function unfinished(status: int): bool {
+        return root.waiting(status) || status === DownloadManager.Paused
+    }
+
     spacing: 6
 
     SmoothMenu {
@@ -94,9 +107,23 @@ ColumnLayout {
             onTriggered: root.downloads.retry(root.menuRow)
         }
         MenuItem {
+            objectName: "menuPause"
+            text: qsTr("Pause")
+            visible: root.waiting(root.menuStatus)
+            height: visible ? implicitHeight : 0
+            onTriggered: root.downloads.pause(root.menuRow)
+        }
+        MenuItem {
+            objectName: "menuResume"
+            text: qsTr("Resume")
+            visible: root.menuStatus === DownloadManager.Paused
+            height: visible ? implicitHeight : 0
+            onTriggered: root.downloads.resume(root.menuRow)
+        }
+        MenuItem {
             objectName: "menuCancel"
             text: qsTr("Cancel")
-            visible: root.waiting(root.menuStatus)
+            visible: root.unfinished(root.menuStatus)
             height: visible ? implicitHeight : 0
             onTriggered: root.downloads.cancel(root.menuRow)
         }
@@ -274,9 +301,39 @@ ColumnLayout {
             visible: root.landscape || !playingButton.visible
             Layout.fillWidth: !playingButton.visible
             Layout.leftMargin: 4
-            text: qsTr("Saved in %1, one at a time.").arg(root.downloads.videoFolderName)
+            text: root.folderWords
             color: Config.secondaryTextColor
             font.pixelSize: 12
+        }
+    }
+
+    // Every one under way paused, or every paused one taken up.
+    AbstractButton {
+        id: pauseAll
+
+        objectName: "dlPauseAll"
+        Layout.alignment: Qt.AlignRight
+        Layout.preferredHeight: 30
+        visible: root.downloads.active > 0 || root.downloads.paused > 0
+        leftPadding: 10
+        rightPadding: 10
+        text: root.downloads.active > 0 ? "⏸ " + qsTr("Pause all") : "▶ " + qsTr("Resume all")
+        onClicked: {
+            if (root.downloads.active > 0)
+                root.downloads.pauseAll()
+            else
+                root.downloads.resumeAll()
+        }
+
+        contentItem: Label {
+            text: pauseAll.text
+            color: "white"
+            font.pixelSize: 14
+            verticalAlignment: Text.AlignVCenter
+        }
+        background: Rectangle {
+            radius: 4
+            color: pauseAll.down ? Config.activeColor : Config.fieldColor
         }
     }
 
@@ -284,7 +341,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.leftMargin: 4
         visible: !root.landscape && playingButton.visible
-        text: qsTr("Saved in %1, one at a time.").arg(root.downloads.videoFolderName)
+        text: root.folderWords
         color: Config.secondaryTextColor
         font.pixelSize: 12
     }
@@ -330,7 +387,8 @@ ColumnLayout {
             width: tileWidth
             height: tileHeight
             clip: true
-            opacity: status === DownloadManager.Queued ? 0.55 : 1
+            opacity: status === DownloadManager.Queued || status === DownloadManager.Paused
+                     ? 0.55 : 1
 
             Rectangle {
                 anchors.fill: parent
@@ -462,6 +520,36 @@ ColumnLayout {
                         verticalAlignment: Text.AlignVCenter
                     }
 
+                    // Pauses one waiting or in progress.
+                    Label {
+                        id: pauseLabel
+
+                        objectName: "dlPause"
+                        visible: root.waiting(tile.status)
+                        width: 40
+                        height: parent.height
+                        text: "⏸"
+                        color: "white"
+                        font.pixelSize: 18
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    // Takes a paused one up from where it stopped.
+                    Label {
+                        id: resumeLabel
+
+                        objectName: "dlResume"
+                        visible: tile.status === DownloadManager.Paused
+                        width: 40
+                        height: parent.height
+                        text: "▶"
+                        color: "white"
+                        font.pixelSize: 18
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
                     Label {
                         id: removeLabel
 
@@ -485,8 +573,12 @@ ColumnLayout {
                     const on = eventPoint.position
                     if (root.hits(retryLabel, tile, on)) {
                         root.downloads.retry(tile.sourceRow)
+                    } else if (root.hits(pauseLabel, tile, on)) {
+                        root.downloads.pause(tile.sourceRow)
+                    } else if (root.hits(resumeLabel, tile, on)) {
+                        root.downloads.resume(tile.sourceRow)
                     } else if (root.hits(removeLabel, tile, on)) {
-                        if (root.waiting(tile.status))
+                        if (root.unfinished(tile.status))
                             root.downloads.cancel(tile.sourceRow)
                         else
                             root.downloads.remove(tile.sourceRow)
@@ -523,10 +615,13 @@ ColumnLayout {
             detailColor: status === DownloadManager.Failed ? Config.errorColor
                                                            : Config.secondaryTextColor
             progressValue: status === DownloadManager.Running ? Math.max(0, progress) : -1
-            opacity: status === DownloadManager.Queued ? 0.55 : 1
-            // One line has room for one button: ↺ where it applies (the menu
-            // still removes it), else ✕.
-            actionText: root.retryable(status) ? "↺" : "✕"
+            opacity: status === DownloadManager.Queued || status === DownloadManager.Paused
+                     ? 0.55 : 1
+            // One line has room for one button: ↺ (failed, cancelled), ▶
+            // (paused), ⏸ (under way), else ✕; the menu has the rest.
+            actionText: root.retryable(status) ? "↺"
+                        : status === DownloadManager.Paused ? "▶"
+                        : root.waiting(status) ? "⏸" : "✕"
             onTapped: {
                 if (line.status === DownloadManager.Done)
                     root.fileChosen(line.file)
@@ -534,8 +629,10 @@ ColumnLayout {
             onActionClicked: {
                 if (root.retryable(line.status))
                     root.downloads.retry(line.sourceRow)
+                else if (line.status === DownloadManager.Paused)
+                    root.downloads.resume(line.sourceRow)
                 else if (root.waiting(line.status))
-                    root.downloads.cancel(line.sourceRow)
+                    root.downloads.pause(line.sourceRow)
                 else
                     root.downloads.remove(line.sourceRow)
             }
