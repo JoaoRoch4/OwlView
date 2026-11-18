@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <signal.h>
+
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QSettings>
@@ -11,6 +14,8 @@
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
+#include <memory>
+#include <utility>
 
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
@@ -33,6 +38,18 @@ QString fileAt(const DownloadManager& downloads, int row) {
       .toUrl()
       .toLocalFile();
 }
+
+// How many rows have status.
+int countOf(const DownloadManager& downloads, DownloadManager::Status status) {
+  int count = 0;
+  for (int row = 0; row < downloads.rowCount({}); ++row) {
+    if (statusAt(downloads, row) == status) ++count;
+  }
+  return count;
+}
+
+// Whether the process pid still runs.
+bool alive(qint64 pid) { return ::kill(static_cast<pid_t>(pid), 0) == 0; }
 
 // The folder a run of the fake yt-dlp was told to save in ("<pid> <temp>
 // <home>").
@@ -178,6 +195,54 @@ class TestDownloadManager : public QObject {
     QVERIFY2(detailAt(downloads, 0).contains(gone),
              qPrintable(detailAt(downloads, 0)));
     QVERIFY(ytdlp.starts().isEmpty());
+  }
+
+  // Up to 4 at once; the fifth waits its turn, the oldest first.
+  void fourRunAtOnce() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    for (int i = 0; i < 5; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Running), 4,
+                              kTimeoutMs);
+    QCOMPARE(countOf(downloads, DownloadManager::Queued), 1);
+    // Newest first on screen: the last row is the first one asked for.
+    QCOMPARE(statusAt(downloads, 4),
+             static_cast<int>(DownloadManager::Running));
+    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Queued));
+    QCOMPARE(downloads.property("maxRunning").toInt(), 4);
+    ytdlp.release();
+    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Done), 5,
+                              kTimeoutMs);
+    QVERIFY(!ytdlp.overlapped());
+  }
+
+  // Closing the app stops every run at once.
+  void quittingStopsEveryRun() {
+    FakeYtDlp ytdlp;
+    QTemporaryDir dir;
+    auto downloads = std::make_unique<DownloadManager>();
+    downloads->setFolder(DownloadManager::Videos, dir.path());
+    for (int i = 0; i < 4; ++i) {
+      QVERIFY(downloads->download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 4, kTimeoutMs);
+    QList<qint64> pids;
+    for (const QString& start : ytdlp.starts()) {
+      pids.append(start.section(u' ', 0, 0).toLongLong());
+    }
+    QElapsedTimer clock;
+    clock.start();
+    downloads.reset();
+    QVERIFY2(clock.elapsed() < 5000,
+             qPrintable(QString::number(clock.elapsed())));
+    for (const qint64 pid : std::as_const(pids)) {
+      QTRY_VERIFY2_WITH_TIMEOUT(!alive(pid), qPrintable(QString::number(pid)),
+                                kTimeoutMs);
+    }
   }
 };
 
