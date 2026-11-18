@@ -15,7 +15,10 @@
 #include <QThread>
 #include <QUrl>
 #include <algorithm>
+#include <optional>
 
+#include "entryorder.h"
+#include "mediadb.h"
 #include "mediaindex.h"
 #include "mediakind.h"
 
@@ -84,6 +87,29 @@ class TestMediaIndex : public QObject {
     QCOMPARE(media.at(1).modified.toSecsSinceEpoch(),
              today.addDays(-1).toSecsSinceEpoch());
     QCOMPARE(media.at(2).folder, root + QStringLiteral("/sub"));
+  }
+
+  // What a walk finds goes into the app's database (MediaDb), from the
+  // walk's thread: the drawer's sort by date, size or folder reads it, not
+  // the files.
+  void aWalkKeepsWhatItFoundInTheDatabase() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QDateTime today = now();
+    writeFile(dir.filePath(QStringLiteral("a.mp4")), today);
+    QTemporaryDir data;
+    MediaDb db(data.filePath(QStringLiteral("media.db")));
+    MediaIndex index({dir.path()});
+    QSignalSpy changed(&index, &MediaIndex::changed);
+    index.rescan();
+    QTRY_COMPARE(changed.count(), 1);
+    const QString path =
+        QFileInfo(dir.path()).absoluteFilePath() + QStringLiteral("/a.mp4");
+    const std::optional<FileFacts> kept = db.file(path);
+    QVERIFY(kept.has_value());
+    QCOMPARE(kept->size, 1);
+    QCOMPARE(kept->modified / 1000, today.toSecsSinceEpoch());
+    QCOMPARE(kept->folder, QFileInfo(dir.path()).absoluteFilePath());
   }
 
   void skipsHiddenFoldersAndDepthPastThree() {

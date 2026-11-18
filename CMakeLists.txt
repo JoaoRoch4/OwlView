@@ -24,6 +24,10 @@ find_package(reflectcpp CONFIG REQUIRED)
 # libwebp for YouTube's WebP.
 find_package(CURL CONFIG REQUIRED)
 find_package(WebP CONFIG REQUIRED)
+# The app's database (MediaDb, media.db): the files' facts for the drawer's
+# sort, room for the posts' tags. vcpkg's, static: a bare -lsqlite would
+# link the phone's private copy.
+find_package(unofficial-sqlite3 CONFIG REQUIRED)
 # AVIF pictures (Qt Image Formats has none): libavif with dav1d, in a static
 # image format plugin of the app's own (qavif below).
 find_package(libavif CONFIG REQUIRED)
@@ -125,6 +129,8 @@ qt_add_executable(MediaPlayerApp
     src/playlistsearch.cpp
     src/entryorder.h
     src/entryorder.cpp
+    src/mediadb.h
+    src/mediadb.cpp
     src/notifications.h
     src/notifications.cpp
     src/reducemanager.h
@@ -528,6 +534,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     reflectcpp::reflectcpp
     CURL::libcurl
     WebP::webp
+    unofficial::sqlite3::sqlite3
     MediaControlsplugin
     MediaPlayerplugin
     Configplugin
