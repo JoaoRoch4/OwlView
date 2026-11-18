@@ -60,6 +60,29 @@ public class PlaybackService extends Service {
     private static native void command(int what);
     private static native void seekTo(long positionMs);
 
+    // command() and seekTo() exist only once Qt has loaded the app's library,
+    // which the activity does. Android may start a process for this service
+    // alone (a notification button after the app died, the app swiped away
+    // from the recent apps): there they don't, and a call threw
+    // UnsatisfiedLinkError and took the process down (seen 2026-11-18). False
+    // when there is no player to tell.
+    private static boolean send(int what) {
+        try {
+            command(what);
+            return true;
+        } catch (UnsatisfiedLinkError e) {
+            return false;
+        }
+    }
+
+    private static void sendSeek(long positionMs) {
+        try {
+            seekTo(positionMs);
+        } catch (UnsatisfiedLinkError e) {
+            // No player: nothing to seek.
+        }
+    }
+
     // What plays now; starts the service the first time (from the app on
     // screen, as Android asks of a foreground service).
     public static synchronized void show(Context context, String newTitle,
@@ -147,7 +170,7 @@ public class PlaybackService extends Service {
         }
         hasFocus = audio.requestAudioFocus(focusRequest)
                 == AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
-        if (!hasFocus) command(PAUSE);
+        if (!hasFocus) send(PAUSE);
     }
 
     // Nothing loaded any more: the focus goes back.
@@ -169,17 +192,17 @@ public class PlaybackService extends Service {
                 hasFocus = false;
                 resumeOnGain = false;
                 lostFocus = playing;
-                if (playing) command(PAUSE);
+                if (playing) send(PAUSE);
                 break;
             case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
                 hasFocus = false;
                 resumeOnGain = playing;
                 lostFocus = playing;
-                if (playing) command(PAUSE);
+                if (playing) send(PAUSE);
                 break;
             case AudioManager.AUDIOFOCUS_GAIN:
                 hasFocus = true;
-                if (resumeOnGain) command(PLAY);
+                if (resumeOnGain) send(PLAY);
                 resumeOnGain = false;
                 break;
             default:
@@ -196,12 +219,12 @@ public class PlaybackService extends Service {
         // The controls arrive on Android's main thread; the C++ side posts
         // them to Qt's.
         session.setCallback(new MediaSession.Callback() {
-            @Override public void onPlay() { command(PLAY); }
-            @Override public void onPause() { command(PAUSE); }
-            @Override public void onSkipToNext() { command(NEXT); }
-            @Override public void onSkipToPrevious() { command(PREVIOUS); }
-            @Override public void onStop() { command(STOP); }
-            @Override public void onSeekTo(long position) { seekTo(position); }
+            @Override public void onPlay() { send(PLAY); }
+            @Override public void onPause() { send(PAUSE); }
+            @Override public void onSkipToNext() { send(NEXT); }
+            @Override public void onSkipToPrevious() { send(PREVIOUS); }
+            @Override public void onStop() { send(STOP); }
+            @Override public void onSeekTo(long position) { sendSeek(position); }
         }, new Handler(Looper.getMainLooper()));
         Intent open = context.getPackageManager()
                 .getLaunchIntentForPackage(context.getPackageName());
@@ -279,8 +302,13 @@ public class PlaybackService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         int what = intent != null ? intent.getIntExtra("command", 0) : 0;
-        if (what != 0) {
-            command(what);  // A notification button.
+        // A notification button. With no player in this process, nothing
+        // plays: the service goes, its notification with it, instead of
+        // coming back to the foreground for a player that isn't there.
+        if (what != 0 && !send(what)) {
+            running = false;
+            stopSelf();
+            return START_NOT_STICKY;
         }
         startForeground(NOTIFICATION, build(this),
                         ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
@@ -297,7 +325,7 @@ public class PlaybackService extends Service {
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         // The app swiped away from the recent apps: the music stops with it.
-        command(STOP);
+        send(STOP);
         stopSelf();
     }
 
