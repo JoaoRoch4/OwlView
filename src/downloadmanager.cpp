@@ -27,6 +27,9 @@
 
 #include "enumor.h"
 #include "filebrowser.h"
+#include "filefetch.h"
+#include "linkname.h"
+#include "mediakind.h"
 #include "notifications.h"
 #include "threadpriority.h"
 #include "ytdlp.h"
@@ -237,6 +240,9 @@ QVariant DownloadManager::data(const QModelIndex& index, int role) const {
       if (!entry.file.isEmpty()) {
         return QFileInfo(entry.file.toLocalFile()).suffix().toLower();
       }
+      if (entry.engine == Engine::kCurl) {
+        return QFileInfo(linkFileName(entry.page)).suffix().toLower();
+      }
       return entry.quality == AudioOnly ? QStringLiteral("m4a")
                                         : QStringLiteral("mp4");
     default:
@@ -419,8 +425,16 @@ int DownloadManager::queue(const QUrl& link, const QUrl& referer,
   return add(std::move(entry));
 }
 
+DownloadManager::Engine DownloadManager::engineOf(const QUrl& page) {
+  const QString name = linkFileName(page);
+  return !name.isEmpty() && mediaKindOf(name) == MediaKind::kImage
+             ? Engine::kCurl
+             : Engine::kYtDlp;
+}
+
 int DownloadManager::add(Entry entry) {
   entry.id = next_id_++;
+  entry.engine = engineOf(entry.page);
   entry.run = next_run_++;
   entry.work = newWork();
   entry.quality = quality_;
@@ -449,6 +463,7 @@ void DownloadManager::enqueue(const Entry& entry) {
   {
     const QMutexLocker lock(&mutex_);
     queue_.append({.id = entry.id,
+                   .engine = entry.engine,
                    .run = entry.run,
                    .work = entry.work,
                    .page = entry.page,
@@ -565,7 +580,7 @@ void DownloadManager::run() {
       running_.insert(job.run);
       busy_works_.insert(job.work);
     }
-    Outcome outcome = fetch(job);
+    Outcome outcome = job.engine == Engine::kCurl ? fetchCurl(job) : fetch(job);
     {
       const QMutexLocker lock(&mutex_);
       running_.remove(job.run);
@@ -743,6 +758,87 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
   return outcome;
 }
 
+DownloadManager::Outcome DownloadManager::fetchCurl(const Job& job) {
+  Outcome outcome;
+  post(job, [](Entry& entry) {
+    entry.status = Running;
+    entry.detail = tr("Starting…");
+  });
+  const QString name = storageSafeName(linkFileName(job.page));
+  // A GIF moves: it goes with the videos.
+  const bool gif = QFileInfo(name).suffix().compare(QLatin1String("gif"),
+                                                    Qt::CaseInsensitive) == 0;
+  const Destination folder = destinationOf(gif ? Videos : Pictures);
+  if (!folder.chosen) QDir().mkpath(folder.path);
+  if (!QFileInfo(folder.path).isDir() || !QFileInfo(folder.path).isWritable()) {
+    outcome.error = tr("Can't write to %1.").arg(folder.path);
+    return outcome;
+  }
+  const QString target = folder.path + u'/' + name;
+  if (QFileInfo::exists(target)) {  // Saved before: as yt-dlp does.
+    outcome.file = target;
+    return outcome;
+  }
+  const QString work = workPathOf(job.work);
+  QDir().mkpath(work);
+  const QString part = work + u'/' + name + QLatin1String(".part");
+  QElapsedTimer since_post;
+  const filefetch::Result result = filefetch::fetch(
+      job.page, part, job.referer,
+      [this, &job, &since_post](const filefetch::Progress& progress) {
+        {
+          const QMutexLocker lock(&mutex_);
+          if (cancelled_.contains(job.run) || paused_.contains(job.run)) {
+            return false;  // Stopped: the part stays (or its run drops it).
+          }
+        }
+        if (since_post.isValid() && since_post.elapsed() < kPostIntervalMs) {
+          return true;
+        }
+        since_post.start();
+        const QLocale locale;
+        QString detail =
+            progress.total > 0
+                ? tr("%1 of %2")
+                      .arg(locale.formattedDataSize(progress.received),
+                           locale.formattedDataSize(progress.total))
+                : locale.formattedDataSize(progress.received);
+        if (progress.bytes_per_second > 0) {
+          detail += QStringLiteral(" · %1/s").arg(locale.formattedDataSize(
+              static_cast<qint64>(progress.bytes_per_second)));
+        }
+        const double fraction = progress.total > 0
+                                    ? static_cast<double>(progress.received) /
+                                          static_cast<double>(progress.total)
+                                    : -1;
+        post(job, [fraction, detail](Entry& entry) {
+          entry.progress = fraction;
+          entry.detail = detail;
+        });
+        return true;
+      });
+  if (result.stopped) {
+    outcome.error = tr("Stopped.");
+    return outcome;
+  }
+  if (!result.error.isEmpty()) {
+    outcome.error = result.error;
+    return outcome;
+  }
+  // Whole: into the folder. The same picture saved meanwhile (asked twice)
+  // is the same file.
+  if (!QFile::rename(part, target)) {
+    if (!QFileInfo::exists(target) &&
+        (!QFile::copy(part, target) || !QFile::remove(part))) {
+      outcome.error = tr("Can't write to %1.").arg(folder.path);
+      return outcome;
+    }
+  }
+  QDir(work).removeRecursively();
+  outcome.file = target;
+  return outcome;
+}
+
 void DownloadManager::post(const Job& job, std::function<void(Entry&)> change) {
   QMetaObject::invokeMethod(
       this,
@@ -874,6 +970,7 @@ void DownloadManager::load() {
     entry.referer = QUrl(QString::fromStdString(item.referer));
     entry.named = item.named;
     entry.run = next_run_++;
+    entry.engine = engineOf(entry.page);
     // One saved before 2026-11-18 had no work of its own.
     entry.work =
         item.work.empty() ? newWork() : QString::fromStdString(item.work);

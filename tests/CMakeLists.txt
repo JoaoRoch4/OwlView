@@ -249,6 +249,8 @@ qt_add_qml_module(AppTypes
         # The Downloads tab's (tst_ui_downloads): the real list, yt-dlp the
         # host's own, the storage a temporary folder.
         ${APP_SRC}/downloadmanager.h ${APP_SRC}/downloadmanager.cpp
+        ${APP_SRC}/filefetch.h ${APP_SRC}/filefetch.cpp
+        ${APP_SRC}/curlcerts.h ${APP_SRC}/curlcerts.cpp
         ${APP_SRC}/ytdlp.h ${APP_SRC}/ytdlp.cpp
         ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cpp
         ${APP_SRC}/notifications.h ${APP_SRC}/notifications.cpp
@@ -269,7 +271,7 @@ target_include_directories(AppTypes PUBLIC ${APP_SRC}
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
 target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3)
+    unofficial::sqlite3::sqlite3 CURL::libcurl)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.
