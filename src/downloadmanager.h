@@ -190,9 +190,18 @@ class DownloadManager : public QAbstractListModel {
     // The title was given (queue()): yt-dlp's name for the file doesn't
     // replace it.
     bool named = false;
+    // Its run now: a number of its own each time it is queued (the id
+    // stays, which the userscript's server follows); what an older run
+    // reports is no longer this entry's.
+    int run = 0;
+    // The key of its work folder (workPathOf), kept across pauses, retries
+    // after a failure and runs of the app: the part downloaded is there.
+    QString work;
   };
   struct Job {
     int id = 0;
+    int run = 0;
+    QString work;
     QUrl page;
     Quality quality = Up1080;
     QUrl referer;
@@ -201,16 +210,22 @@ class DownloadManager : public QAbstractListModel {
     QString file;   // The saved file's path.
     QString error;  // Empty when it worked.
     bool cancelled = false;
+    bool paused = false;  // Stopped by pause() or by closing the app.
   };
 
   // Queues entry (its page an http(s) link); its id.
   int add(Entry entry);
   void run();  // The download thread.
   Outcome fetch(const Job& job);
-  // Applies change to download id's entry on the GUI thread, from any thread;
-  // nothing once it is cancelled or off the list.
-  void post(int id, std::function<void(Entry&)> change);
-  void finish(int id, const Outcome& outcome);
+  // Applies change to job's entry on the GUI thread, from any thread;
+  // nothing once it is paused, cancelled, off the list or run again.
+  void post(const Job& job, std::function<void(Entry&)> change);
+  void finish(const Job& job, const Outcome& outcome);
+  // The folder of a work key, under the app's data kept out of Android's
+  // backup and cache (workRoot()).
+  static QString workPathOf(const QString& work);
+  // Removes a work folder, off the GUI thread.
+  static void dropWork(const QString& work);
   int rowOf(int id) const;
   // Hands entry to the download thread.
   void enqueue(const Entry& entry);
@@ -237,6 +252,7 @@ class DownloadManager : public QAbstractListModel {
 
   QList<Entry> entries_;
   int next_id_ = 1;
+  int next_run_ = 1;
   Quality quality_ = Up1080;
   QSettings settings_;
   // downloads.json (after entries_: its last write reads them).
@@ -249,8 +265,13 @@ class DownloadManager : public QAbstractListModel {
   mutable QMutex mutex_;
   QWaitCondition wake_;
   QList<Job> queue_;
-  QSet<int> running_;  // The jobs in progress, by id.
+  // The runs in progress, those to cancel and those to pause, by run.
+  QSet<int> running_;
   QSet<int> cancelled_;
+  QSet<int> paused_;
+  // The work folders a run is using: a job of the same one waits for it
+  // to end (a resume right after a pause).
+  QSet<QString> busy_works_;
   bool quit_ = false;
   // The folders chosen, by FolderKind; empty for the default. Read by the
   // download thread when a download starts.

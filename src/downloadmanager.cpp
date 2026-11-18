@@ -13,7 +13,9 @@
 #include <QRegularExpression>
 #include <QStandardPaths>
 #include <QStringList>
+#include <QThreadPool>
 #include <QTimer>
+#include <QUuid>
 #include <QVariantList>
 #include <QVariantMap>
 #include <algorithm>
@@ -48,6 +50,7 @@ struct SavedDownload {
   bool reduce = false;  // Converted once saved (downloadAndReduce).
   std::string referer;  // Sent as Referer (queue(): Image Board Helper).
   bool named = false;   // The title was given, and stays.
+  std::string work;     // Its work folder's key (the part downloaded).
 };
 
 // The file's name in the folder is ytdlp::outputTemplate()'s: a direct file's
@@ -56,7 +59,11 @@ struct SavedDownload {
 // Progress at most this often, besides each new percent.
 constexpr qint64 kPostIntervalMs = 500;
 
-QString processId(int id) { return QStringLiteral("download-%1").arg(id); }
+// A run's, unique among the runs of the app (each run a number of its own).
+QString processId(int run) { return QStringLiteral("download-%1").arg(run); }
+
+// A new work folder's key.
+QString newWork() { return QUuid::createUuid().toString(QUuid::Id128); }
 
 bool isWebLink(const QUrl& link) {
   return link.isValid() && !link.host().isEmpty() &&
@@ -103,6 +110,23 @@ QString defaultFolder(DownloadManager::FolderKind kind) {
 // Each folder's key in the "downloads" group of the settings.
 QAnyStringView folderKey(DownloadManager::FolderKind kind) {
   return kind == DownloadManager::Videos ? "videoFolder" : "pictureFolder";
+}
+
+// Where the downloads' work folders go: kept (not the cache, which Android
+// empties when space runs short, and a paused download would start over),
+// and on Android out of its automatic backup (getNoBackupFilesDir: the
+// manifest doesn't turn the backup off, and a big part file would overrun
+// its 25 MB and take the playlists' backup with it).
+QString workRoot() {
+#ifdef Q_OS_ANDROID
+  const QJniObject dir =
+      context().callObjectMethod("getNoBackupFilesDir", "()Ljava/io/File;");
+  if (dir.isValid()) {
+    return dir.callObjectMethod("getAbsolutePath", "()Ljava/lang/String;")
+        .toString();
+  }
+#endif
+  return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
 }
 
 // What the user calls a file yt-dlp writes ("Title [id].f18.mp4"): its title.
@@ -170,7 +194,8 @@ DownloadManager::~DownloadManager() {
     quit_ = true;
     queue_.clear();
     running = running_;
-    cancelled_.unite(running);
+    // As paused: their work stays, and the next run of the app goes on.
+    paused_.unite(running);
   }
   // Or closing the app would wait for the downloads to end.
   for (const int id : std::as_const(running)) ytdlp::cancel(processId(id));
@@ -293,7 +318,11 @@ int DownloadManager::active() const {
       }));
 }
 
-bool DownloadManager::hasFinished() const { return active() < entries_.size(); }
+bool DownloadManager::hasFinished() const {
+  return std::any_of(entries_.cbegin(), entries_.cend(), [](const Entry& e) {
+    return e.status == Done || e.status == Failed || e.status == Cancelled;
+  });
+}
 
 void DownloadManager::setQuality(Quality quality) {
   if (quality == quality_) return;
@@ -302,14 +331,70 @@ void DownloadManager::setQuality(Quality quality) {
   emit qualityChanged();
 }
 
-int DownloadManager::paused() const { return 0; }
-void DownloadManager::pause(int row) { Q_UNUSED(row) }
-void DownloadManager::resume(int row) { Q_UNUSED(row) }
-void DownloadManager::pauseAll() {}
-void DownloadManager::resumeAll() {}
+int DownloadManager::paused() const {
+  return static_cast<int>(
+      std::count_if(entries_.cbegin(), entries_.cend(),
+                    [](const Entry& entry) { return entry.status == Paused; }));
+}
+
+void DownloadManager::pause(int row) {
+  if (row < 0 || row >= entries_.size()) return;
+  Entry& entry = entries_[row];
+  if (entry.status != Queued && entry.status != Running) return;
+  bool running = false;
+  {
+    const QMutexLocker lock(&mutex_);
+    queue_.removeIf([&entry](const Job& job) { return job.run == entry.run; });
+    running = running_.contains(entry.run);
+    if (running) paused_.insert(entry.run);
+  }
+  if (running) ytdlp::cancel(processId(entry.run));
+  entry.status = Paused;
+  entry.detail = tr("Paused");
+  emit dataChanged(index(row), index(row));
+  save();
+  emit countsChanged();
+  updateService();
+}
+
+void DownloadManager::resume(int row) {
+  if (row < 0 || row >= entries_.size()) return;
+  Entry& entry = entries_[row];
+  if (entry.status != Paused) return;
+  entry.run = next_run_++;
+  entry.status = Queued;
+  entry.detail = tr("Waiting");
+  emit dataChanged(index(row), index(row));
+  enqueue(entry);
+  save();
+  emit countsChanged();
+  updateService();
+}
+
+void DownloadManager::pauseAll() {
+  for (int row = 0; row < entries_.size(); ++row) pause(row);
+}
+
+void DownloadManager::resumeAll() {
+  // entries_ is newest first: the oldest go first.
+  for (int row = static_cast<int>(entries_.size()) - 1; row >= 0; --row) {
+    resume(row);
+  }
+}
+
 QString DownloadManager::workPath(int row) const {
-  Q_UNUSED(row)
-  return {};
+  if (row < 0 || row >= entries_.size()) return {};
+  return workPathOf(entries_.at(row).work);
+}
+
+QString DownloadManager::workPathOf(const QString& work) {
+  return workRoot() + QStringLiteral("/downloads/") + work;
+}
+
+void DownloadManager::dropWork(const QString& work) {
+  if (work.isEmpty()) return;
+  QThreadPool::globalInstance()->start(
+      [path = workPathOf(work)] { QDir(path).removeRecursively(); });
 }
 
 bool DownloadManager::download(const QString& text) {
@@ -336,6 +421,8 @@ int DownloadManager::queue(const QUrl& link, const QUrl& referer,
 
 int DownloadManager::add(Entry entry) {
   entry.id = next_id_++;
+  entry.run = next_run_++;
+  entry.work = newWork();
   entry.quality = quality_;
   entry.detail = tr("Waiting");
   beginInsertRows(QModelIndex(), 0, 0);
@@ -361,23 +448,37 @@ std::optional<DownloadManager::State> DownloadManager::state(int id) const {
 void DownloadManager::enqueue(const Entry& entry) {
   {
     const QMutexLocker lock(&mutex_);
-    queue_.append({entry.id, entry.page, entry.quality, entry.referer});
+    queue_.append({.id = entry.id,
+                   .run = entry.run,
+                   .work = entry.work,
+                   .page = entry.page,
+                   .quality = entry.quality,
+                   .referer = entry.referer});
   }
-  wake_.wakeOne();
+  // All: one whose work is busy leaves it for another.
+  wake_.wakeAll();
 }
 
 void DownloadManager::cancel(int row) {
   if (row < 0 || row >= entries_.size()) return;
   Entry& entry = entries_[row];
-  if (entry.status != Queued && entry.status != Running) return;
+  if (entry.status != Queued && entry.status != Running &&
+      entry.status != Paused) {
+    return;
+  }
   bool running = false;
   {
     const QMutexLocker lock(&mutex_);
-    queue_.removeIf([&entry](const Job& job) { return job.id == entry.id; });
-    running = running_.contains(entry.id);
-    if (running) cancelled_.insert(entry.id);
+    queue_.removeIf([&entry](const Job& job) { return job.run == entry.run; });
+    // A paused one's run may still be ending: cancelled, not paused.
+    running = running_.contains(entry.run);
+    if (running) cancelled_.insert(entry.run);
   }
-  if (running) ytdlp::cancel(processId(entry.id));
+  if (running) {
+    ytdlp::cancel(processId(entry.run));  // Its thread drops the work.
+  } else {
+    dropWork(entry.work);
+  }
   entry.status = Cancelled;
   entry.progress = -1;
   entry.detail = tr("Cancelled");
@@ -389,6 +490,8 @@ void DownloadManager::cancel(int row) {
 
 void DownloadManager::remove(int row) {
   if (row < 0 || row >= entries_.size()) return;
+  // A failed one's work stays for its ↺: not off the list.
+  if (entries_.at(row).status == Failed) dropWork(entries_.at(row).work);
   cancel(row);
   beginRemoveRows(QModelIndex(), row, row);
   entries_.removeAt(row);
@@ -400,9 +503,11 @@ void DownloadManager::remove(int row) {
 void DownloadManager::retry(int row) {
   if (!canRetry(row)) return;
   Entry& entry = entries_[row];
-  // A new id: the last run may still be ending (a cancel kills yt-dlp), and
-  // what it reports, by its id, is no longer this entry's.
-  entry.id = next_id_++;
+  // A new run: the last may still be ending (a cancel kills yt-dlp), and
+  // what it reports is no longer this entry's. A failed one goes on in its
+  // work; a cancelled one's work went, and starts over in a new one.
+  entry.run = next_run_++;
+  if (entry.status == Cancelled) entry.work = newWork();
   entry.status = Queued;
   entry.progress = -1;
   entry.detail = tr("Waiting");
@@ -427,7 +532,8 @@ QString DownloadManager::linkAt(int row) const {
 void DownloadManager::clearFinished() {
   for (int row = static_cast<int>(entries_.size()) - 1; row >= 0; --row) {
     const Status status = entries_.at(row).status;
-    if (status == Queued || status == Running) continue;
+    if (status == Queued || status == Running || status == Paused) continue;
+    if (status == Failed) dropWork(entries_.at(row).work);
     beginRemoveRows(QModelIndex(), row, row);
     entries_.removeAt(row);
     endRemoveRows();
@@ -441,26 +547,44 @@ void DownloadManager::run() {
     Job job;
     {
       QMutexLocker lock(&mutex_);
-      while (!quit_ && queue_.isEmpty()) wake_.wait(&mutex_);
-      if (quit_) return;
-      job = queue_.takeFirst();
-      running_.insert(job.id);
+      // The first job whose work no run is using (a resume waits for its
+      // paused run to end).
+      for (;;) {
+        if (quit_) return;
+        const auto free = std::find_if(
+            queue_.begin(), queue_.end(), [this](const Job& queued) {
+              return !busy_works_.contains(queued.work);
+            });
+        if (free != queue_.end()) {
+          job = *free;
+          queue_.erase(free);
+          break;
+        }
+        wake_.wait(&mutex_);
+      }
+      running_.insert(job.run);
+      busy_works_.insert(job.work);
     }
     Outcome outcome = fetch(job);
     {
       const QMutexLocker lock(&mutex_);
-      running_.remove(job.id);
-      if (cancelled_.remove(job.id)) outcome.cancelled = true;
+      running_.remove(job.run);
+      busy_works_.remove(job.work);
+      if (cancelled_.remove(job.run)) outcome.cancelled = true;
+      if (paused_.remove(job.run)) outcome.paused = true;
     }
+    // Cancelled: the part isn't wanted. Here, now that nothing writes in it.
+    if (outcome.cancelled) QDir(workPathOf(job.work)).removeRecursively();
+    wake_.wakeAll();  // A job of the same work may go now.
     QMetaObject::invokeMethod(
-        this, [this, id = job.id, outcome] { finish(id, outcome); },
+        this, [this, job, outcome] { finish(job, outcome); },
         Qt::QueuedConnection);
   }
 }
 
 DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
   Outcome outcome;
-  post(job.id, [](Entry& entry) {
+  post(job, [](Entry& entry) {
     entry.status = Running;
     entry.detail = tr("Starting…");
   });
@@ -472,29 +596,32 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
     outcome.error = tr("Can't write to %1.").arg(folder.path);
     return outcome;
   }
-  outcome.error = ytdlp::prepare([this, id = job.id](const QString& status) {
-    post(id, [status](Entry& entry) { entry.detail = status; });
+  outcome.error = ytdlp::prepare([this, &job](const QString& status) {
+    post(job, [status](Entry& entry) { entry.detail = status; });
   });
   if (!outcome.error.isEmpty()) return outcome;
   {
     const QMutexLocker lock(&mutex_);
-    if (cancelled_.contains(job.id)) return outcome;  // While yt-dlp got ready.
+    if (cancelled_.contains(job.run) || paused_.contains(job.run)) {
+      return outcome;  // While yt-dlp got ready.
+    }
   }
 
-  // yt-dlp writes in a folder of its own in the cache, and moves the file to
-  // the videos' folder once whole: that folder never holds a partial file.
-  const QString work =
-      QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
-      QStringLiteral("/downloads/%1").arg(job.id);
-  QDir(work).removeRecursively();
+  // yt-dlp writes in the download's work folder and moves the file to the
+  // videos' folder once whole: that folder never holds a partial file. The
+  // work stays between runs (a pause, a failure, closing the app): yt-dlp
+  // goes on from its .part files (--continue, its default).
+  const QString work = workPathOf(job.work);
+  QDir().mkpath(work);
   const QString path_file = work + QLatin1String("/path.txt");
+  QFile::remove(path_file);  // An earlier run's.
 
   // On the thread that reads yt-dlp's output. HD comes in two parts, the
   // video then the audio, each from 0 to 100%, then joined.
   int posted_percent = -1;
   int part = 0;
   QElapsedTimer since_post;
-  const auto on_line = [this, id = job.id, &posted_percent, &part,
+  const auto on_line = [this, &job, &posted_percent, &part,
                         &since_post](const QString& line) {
     static const QRegularExpression kDestination(
         QStringLiteral(R"(^\[download\] Destination: (.+)$)"));
@@ -507,22 +634,22 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
         destination.hasMatch()) {
       ++part;
       posted_percent = -1;
-      post(id, [title = titleOf(destination.captured(1))](Entry& entry) {
+      post(job, [title = titleOf(destination.captured(1))](Entry& entry) {
         if (!entry.named) entry.title = title;
         entry.progress = 0;
       });
     } else if (const auto already = kAlready.match(line); already.hasMatch()) {
-      post(id, [title = titleOf(already.captured(1))](Entry& entry) {
+      post(job, [title = titleOf(already.captured(1))](Entry& entry) {
         if (!entry.named) entry.title = title;
         entry.progress = 1;
       });
     } else if (line.startsWith(QLatin1String("[Merger]"))) {
-      post(id, [](Entry& entry) {
+      post(job, [](Entry& entry) {
         entry.progress = -1;
         entry.detail = tr("Joining video and audio…");
       });
     } else if (line.startsWith(QLatin1String("[MoveFiles]"))) {
-      post(id, [](Entry& entry) {
+      post(job, [](Entry& entry) {
         entry.progress = -1;
         entry.detail = tr("Saving…");
       });
@@ -538,8 +665,8 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
           progressText(static_cast<int>(percent), report.captured(2),
                        report.captured(3), report.captured(4));
       if (part > 1) detail = tr("Part %1: %2").arg(part).arg(detail);
-      post(id, [progress = percent / 100,
-                detail = std::move(detail)](Entry& entry) {
+      post(job, [progress = percent / 100,
+                 detail = std::move(detail)](Entry& entry) {
         entry.progress = progress;
         entry.detail = detail;
       });
@@ -581,21 +708,21 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
       options << QStringLiteral("--referer")
               << job.referer.toString(QUrl::FullyEncoded);
     }
-    run = ytdlp::run(job.page, options, processId(job.id), on_line);
+    run = ytdlp::run(job.page, options, processId(job.run), on_line);
     if (run.error.isEmpty() || i + 1 == attempts.size() ||
         !ytdlp::worthRetrying(run.error)) {
       break;
     }
     {
       const QMutexLocker lock(&mutex_);
-      if (cancelled_.contains(job.id)) break;
+      if (cancelled_.contains(job.run) || paused_.contains(job.run)) break;
     }
     qInfo("yt-dlp: %s; again, with YouTube's challenge solved",
           qPrintable(run.error.left(200)));
     QDir(work).removeRecursively();
     part = 0;
     posted_percent = -1;
-    post(job.id, [](Entry& entry) {
+    post(job, [](Entry& entry) {
       entry.progress = -1;
       entry.detail = tr("Trying again…");
     });
@@ -611,16 +738,23 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
   } else {
     outcome.error = run.error;
   }
-  QDir(work).removeRecursively();
+  // Saved: the work is done with. Else it stays for the next run.
+  if (outcome.error.isEmpty()) QDir(work).removeRecursively();
   return outcome;
 }
 
-void DownloadManager::post(int id, std::function<void(Entry&)> change) {
+void DownloadManager::post(const Job& job, std::function<void(Entry&)> change) {
   QMetaObject::invokeMethod(
       this,
-      [this, id, change = std::move(change)] {
+      [this, id = job.id, run = job.run, change = std::move(change)] {
         const int row = rowOf(id);
-        if (row < 0 || entries_.at(row).status == Cancelled) return;
+        if (row < 0) return;
+        const Entry& entry = entries_.at(row);
+        // Another run's late line, or one stopped by the user.
+        if (entry.run != run || entry.status == Cancelled ||
+            entry.status == Paused) {
+          return;
+        }
         change(entries_[row]);
         emit dataChanged(index(row), index(row));
         updateService();
@@ -628,14 +762,19 @@ void DownloadManager::post(int id, std::function<void(Entry&)> change) {
       Qt::QueuedConnection);
 }
 
-void DownloadManager::finish(int id, const Outcome& outcome) {
-  const int row = rowOf(id);
+void DownloadManager::finish(const Job& job, const Outcome& outcome) {
+  const int row = rowOf(job.id);
   Entry* entry = row < 0 ? nullptr : &entries_[row];
   if (outcome.cancelled || !entry || entry->status == Cancelled) {
     // Cancelled after yt-dlp had ended: the user doesn't want the file.
     if (!outcome.file.isEmpty()) QFile::remove(outcome.file);
     return;
   }
+  // An older run (paused, then resumed): the new one reports.
+  if (entry->run != job.run) return;
+  const bool saved = outcome.error.isEmpty() && !outcome.file.isEmpty();
+  // Paused as it ended: saved, it is done; else it stays paused.
+  if (outcome.paused && !saved) return;
   if (outcome.error.isEmpty()) {
     entry->status = Done;
     if (!entry->named) entry->title = titleOf(outcome.file);
@@ -716,7 +855,8 @@ void DownloadManager::load() {
            .file = entry.file.toLocalFile().toStdString(),
            .reduce = entry.reduce,
            .referer = entry.referer.toString(QUrl::FullyEncoded).toStdString(),
-           .named = entry.named});
+           .named = entry.named,
+           .work = entry.work.toStdString()});
     }
     return StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
@@ -733,6 +873,10 @@ void DownloadManager::load() {
     entry.reduce = item.reduce;
     entry.referer = QUrl(QString::fromStdString(item.referer));
     entry.named = item.named;
+    entry.run = next_run_++;
+    // One saved before 2026-11-18 had no work of its own.
+    entry.work =
+        item.work.empty() ? newWork() : QString::fromStdString(item.work);
     const QString file = QString::fromStdString(item.file);
     if (!file.isEmpty()) entry.file = QUrl::fromLocalFile(file);
     if (entry.status == Done && !QFileInfo::exists(file)) continue;  // Gone.
