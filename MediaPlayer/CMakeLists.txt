@@ -33,6 +33,7 @@ qt_add_qml_module(MediaPlayer
         "SceneThumbnail.qml"
         "SearchBox.qml"
         "DownloadsView.qml"
+        "DownloadFolders.qml"
         "ItemActions.qml"
         "SmoothMenu.qml"
         "EdgeDrag.qml"
