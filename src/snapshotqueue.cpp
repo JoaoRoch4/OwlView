@@ -247,4 +247,14 @@ int SnapshotQueue::randomOther() const {
   return index;
 }
 
+SnapshotQueue* SnapshotQueue::inOrder(const MediaList* list, int row,
+                                      const QList<QUrl>& order,
+                                      QObject* parent) {
+  Q_UNUSED(list)
+  Q_UNUSED(row)
+  Q_UNUSED(order)
+  Q_UNUSED(parent)
+  return nullptr;
+}
+
 #include "moc_snapshotqueue.cpp"  // IWYU pragma: keep

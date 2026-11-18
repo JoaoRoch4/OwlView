@@ -319,6 +319,26 @@ class TestUiDrawer : public QObject {
     QTRY_VERIFY(top(0) < top(1));
   }
 
+  // What the drawer hands the player on a tap (Main.qml's playInOrder):
+  // the whole list in the order shown, by name after the sort, the list's
+  // own after "Newest first".
+  void theShownOrderFollowsTheSort() {
+    Scene scene;
+    QVERIFY(scene.open());
+    const auto shown = [&scene] {
+      QVariant order;
+      QMetaObject::invokeMethod(scene.drawer, "shownOrder",
+                                Q_RETURN_ARG(QVariant, order));
+      return order.value<QList<QUrl>>();
+    };
+    QTRY_COMPARE(shown(), scene.lists.history()->sources());
+    scene.ui.tap(scene.ui.find(QStringLiteral("headerSort")));
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("sortNameUp")) &&
+                scene.ui.find(QStringLiteral("sortNameUp"))->isVisible());
+    scene.ui.tap(scene.ui.find(QStringLiteral("sortNameUp")));
+    QTRY_COMPARE(shown(), QList<QUrl>({file("a.mp4"), link()}));
+  }
+
   // In List, a playlist's entry is dragged by its ≡ two places down.
   void draggingAnEntryMovesIt() {
     Scene scene;
