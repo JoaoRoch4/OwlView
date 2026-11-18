@@ -21,3 +21,5 @@ QString linkFileName(const QUrl& link) {
       link.path(QUrl::FullyDecoded).split(u'/', Qt::SkipEmptyParts);
   return segments.isEmpty() ? QString() : segments.last();
 }
+
+QString storageSafeName(QString name) { return name; }

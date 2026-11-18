@@ -19,6 +19,10 @@ find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Network Qml Quick Test)
 # qrc:/qt/qml/<URI> (policy QTP0001), as the app does.
 qt_standard_project_setup(REQUIRES 6.8)
 find_package(reflectcpp CONFIG REQUIRED)
+# The downloads' pictures come through libcurl (filefetch); its tests serve
+# them from a web server of their own (httpstub.h), on Qt Network.
+find_package(CURL CONFIG REQUIRED)
+find_package(Qt6 REQUIRED COMPONENTS Network)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 
@@ -88,6 +92,11 @@ add_qt_test(linkkinds ${APP_SRC}/linkkinds.h ${APP_SRC}/linkkinds.cpp
     ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cpp)
 add_qt_test(homestream ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h
     ${APP_SRC}/homestream.cpp ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
+# The downloads' pictures through libcurl, against a web server in the test.
+add_qt_test(filefetch ${APP_SRC}/filefetch.h ${APP_SRC}/filefetch.cpp)
+target_link_libraries(tst_filefetch PRIVATE CURL::libcurl Qt6::Network)
+# The downloads' folders, from the tree URI Android's folder picker gives.
+add_qt_test(treepath ${APP_SRC}/treepath.h ${APP_SRC}/treepath.cpp)
 add_qt_test(masonrylayout ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cpp
     ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h ${APP_SRC}/homestream.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)

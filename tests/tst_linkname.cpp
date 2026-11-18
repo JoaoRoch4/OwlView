@@ -50,6 +50,17 @@ class TestLinkName : public QObject {
                  "https://x.test/f?download_filename=..%2F..%2Fx.mp4"))),
              QStringLiteral("x.mp4"));
   }
+
+  // A picture downloaded by libcurl is saved under its link's name, with
+  // what Android's shared storage refuses turned into _.
+  void aSafeNameForTheStorage() {
+    QCOMPARE(storageSafeName(QStringLiteral("a:b?.jpg")),
+             QStringLiteral("a_b_.jpg"));
+    QCOMPARE(storageSafeName(QStringLiteral("\\/:*?\"<>|")),
+             QStringLiteral("_________"));
+    QCOMPARE(storageSafeName(QStringLiteral("plain name.gif")),
+             QStringLiteral("plain name.gif"));
+  }
 };
 
 QTEST_GUILESS_MAIN(TestLinkName)

@@ -36,7 +36,7 @@
 
 ---
 
-### Tarefa 1: as pastas por tipo e o yt-dlp falso dos testes
+### Task 1: as pastas por tipo e o yt-dlp falso dos testes
 
 **Arquivos:**
 - Criar: `tests/fakeytdlp.h`
@@ -91,7 +91,7 @@ echo "$home/fake-$$.mp4" > "$print"
 - [ ] **Passo 4:** os testes da Tarefa 1 e os antigos do `tst_downloadmanager` e do `tst_ui_downloads` passam.
 - [ ] **Passo 5:** commit `DownloadManager: videos and pictures each in a folder of their own, Movies and Pictures by default` com `tests/fakeytdlp.h`.
 
-### Tarefa 2: até 4 downloads ao mesmo tempo
+### Task 2: até 4 downloads ao mesmo tempo
 
 **Arquivos:**
 - Modificar: `src/downloadmanager.h`, `src/downloadmanager.cpp`
@@ -109,7 +109,7 @@ echo "$home/fake-$$.mp4" > "$print"
 - [ ] **Passo 4:** os testes passam, os antigos também.
 - [ ] **Passo 5:** commit `DownloadManager: up to 4 downloads at once`.
 
-### Tarefa 3: pausar e continuar
+### Task 3: pausar e continuar
 
 **Arquivos:**
 - Modificar: `src/downloadmanager.h`, `src/downloadmanager.cpp`
@@ -143,7 +143,7 @@ echo "$home/fake-$$.mp4" > "$print"
 - [ ] **Passo 4:** os testes passam; o `tst_ui_downloads` antigo também.
 - [ ] **Passo 5:** commit `DownloadManager: pause and resume, from where it stopped`.
 
-### Tarefa 4: imagens pela libcurl
+### Task 4: imagens pela libcurl
 
 **Arquivos:**
 - Criar: `src/curlcerts.h`, `src/curlcerts.cpp` (o `useCertificates` que hoje está no `imagefetch.cpp`, movido), `src/filefetch.h`, `src/filefetch.cpp`, `tests/tst_filefetch.cpp`, `tests/httpstub.h` (o servidor de teste)
@@ -188,7 +188,7 @@ Result fetch(const QUrl& url, const QString& part_path, const QUrl& referer,
 - [ ] **Passo 4:** os testes passam (`ctest -R 'filefetch|linkname|downloadmanager|ytdlpattempts'`).
 - [ ] **Passo 5:** commit `Downloads: pictures through libcurl, resumable, into the pictures folder` (com o `imagefetch.cpp` fora do bloco).
 
-### Tarefa 5: escolher a pasta pelo seletor do Android
+### Task 5: escolher a pasta pelo seletor do Android
 
 **Arquivos:**
 - Criar: `src/treepath.h`, `src/treepath.cpp`, `tests/tst_treepath.cpp`, `src/folderpicker.h`, `src/folderpicker.cpp`
@@ -209,7 +209,7 @@ Result fetch(const QUrl& url, const QString& part_path, const QUrl& referer,
 - [ ] **Passo 4:** os testes passam.
 - [ ] **Passo 5:** commit `Downloads: the folders picked with Android's folder picker`.
 
-### Tarefa 6: a aba Downloads com pausa
+### Task 6: a aba Downloads com pausa
 
 **Arquivos:**
 - Modificar: `MediaPlayer/DownloadsView.qml`
@@ -230,7 +230,7 @@ Result fetch(const QUrl& url, const QString& part_path, const QUrl& referer,
 - [ ] **Passo 4:** os testes passam, os antigos também.
 - [ ] **Passo 5:** commit `Downloads tab: pause, resume and pause all`.
 
-### Tarefa 7: as pastas nas Configurações
+### Task 7: as pastas nas Configurações
 
 **Arquivos:**
 - Criar: `MediaPlayer/DownloadFolders.qml` (as duas linhas de pasta e o aviso de recusa; uma linha é um `component FolderRow: AbstractButton` no próprio arquivo, com o visual do `SettingsToggle`: rótulo, o nome da pasta à direita, o caminho embaixo), `tests/tst_ui_downloadfolders.cpp`
@@ -250,7 +250,7 @@ Result fetch(const QUrl& url, const QString& part_path, const QUrl& referer,
 - [ ] **Passo 4:** os testes passam.
 - [ ] **Passo 5:** commit `Settings: where videos and pictures are saved`.
 
-### Tarefa 8: documentação e conferência completa
+### Task 8: documentação e conferência completa
 
 **Arquivos:**
 - Modificar: `src/CLAUDE.md` (a seção dos downloads: 4 threads, pausa e a pasta de trabalho, os dois motores, as pastas no QSettings, o `TreePicker` com `purpose`), `CLAUDE.md` (onde disser "um por vez" ou `Download`), `TODO.md` (em "Testar no celular": a lista abaixo), o comentário de topo do `downloadmanager.h` ("One download at a time…")
