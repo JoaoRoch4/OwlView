@@ -239,6 +239,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/justify.h ${APP_SRC}/justify.cpp
         ${APP_SRC}/timetext.h ${APP_SRC}/timetext.cpp
         ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+        ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp
         ${APP_SRC}/enumor.h
         # The drawer's (tst_ui_drawer): the light ones as they are, stubs
         # where Android or the hardware would come in.
