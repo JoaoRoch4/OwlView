@@ -3,6 +3,10 @@
   "version": "0.0.1",
   "dependencies": [
     {
+      "name": "boringssl",
+      "platform": "android"
+    },
+    {
       "name": "curl",
       "default-features": false,
       "features": [
@@ -53,6 +57,7 @@
       ]
     },
     "miniaudio",
-    "reflectcpp"
+    "reflectcpp",
+    "sqlite3"
   ]
 }
