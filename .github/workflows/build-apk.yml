@@ -66,8 +66,10 @@ jobs:
           cache: gradle
           cache-dependency-path: android/build.gradle
 
-      - name: Ninja and ccache
-        run: sudo apt-get install -y --no-install-recommends ninja-build ccache
+      # NASM and Go: vcpkg's BoringSSL port builds with them (its portfile asks
+      # for both, and Perl, which the runner has).
+      - name: Ninja, ccache, NASM and Go
+        run: sudo apt-get install -y --no-install-recommends ninja-build ccache nasm golang-go
 
       # The compiler's cache between runs (the user's request of 2026-11-15:
       # each run compiled the whole app again): restored here from the
