@@ -231,6 +231,10 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/onlinelist.h ${APP_SRC}/onlinelist.cpp
         ${APP_SRC}/snapshotqueue.h ${APP_SRC}/snapshotqueue.cpp
         ${APP_SRC}/seedlists.h ${APP_SRC}/seedlists.cpp
+        # The home screen's (tst_ui_hometitles): the feed and its tiles.
+        ${APP_SRC}/homefeed.h ${APP_SRC}/homefeed.cpp
+        ${APP_SRC}/homeitems.h
+        ${APP_SRC}/homestream.h ${APP_SRC}/homestream.cpp
         ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp
         ${APP_SRC}/devicelist.h ${APP_SRC}/devicelist.cpp
         ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
@@ -303,6 +307,7 @@ add_ui_test(scenethumbnail)
 add_ui_test(downloads)
 add_ui_test(downloadfolders)
 add_ui_test(scriptbridge)
+add_ui_test(hometitles)
 # The translations (AppTranslator): the app's own .ts, made into a .qm by
 # lrelease and built in at the app's resource path, :/i18n/ (the root
 # CMakeLists.txt), and the Language section switching the texts live.

@@ -4,7 +4,7 @@
 <context>
     <name>AppAccess</name>
     <message>
-        <location filename="../src/appaccess.cpp" line="+24"/>
+        <location filename="../src/appaccess.cpp" line="+25"/>
         <source>Videos, music and pictures</source>
         <translation>Vídeos, músicas e fotos</translation>
     </message>
@@ -861,7 +861,7 @@
 <context>
     <name>HomeFeed</name>
     <message>
-        <location filename="../src/homefeed.cpp" line="+209"/>
+        <location filename="../src/homefeed.cpp" line="+217"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -966,7 +966,17 @@
         <translation>Ordenar</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+18"/>
+        <source>Hide the titles</source>
+        <translation>Ocultar os títulos</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the titles</source>
+        <translation>Mostrar os títulos</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>View</source>
         <translation>Visualização</translation>
     </message>
@@ -1054,7 +1064,17 @@
         <translation>Visualização</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+22"/>
+        <source>Hide the titles</source>
+        <translation>Ocultar os títulos</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the titles</source>
+        <translation>Mostrar os títulos</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Add this folder</source>
         <translation>Adicionar esta pasta</translation>
     </message>

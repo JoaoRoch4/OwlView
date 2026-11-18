@@ -40,6 +40,18 @@ RowLayout {
         }
     }
 
+    // The "i": the masonry's titles over its pictures (HomeFeed.names), lit
+    // while on; only where the tiles have none of their own.
+    HeaderButton {
+        objectName: "namesButton"
+        visible: root.viewButton && (root.feed.view === TileLayout.Masonry
+                                     || root.feed.view === TileLayout.Single)
+        source: ControlImages.iconSource("Info_Icon")
+        active: root.feed.names
+        Accessible.name: root.feed.names ? qsTr("Hide the titles") : qsTr("Show the titles")
+        onClicked: root.feed.names = !root.feed.names
+    }
+
     HeaderButton {
         id: viewButton
 

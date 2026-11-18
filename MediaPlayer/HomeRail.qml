@@ -194,6 +194,18 @@ Rectangle {
                 }
             }
 
+            // The "i": the masonry's titles (HomeFeed.names), as the lists'
+            // top bars; For you's Recommended has it here alone.
+            RailItem {
+                objectName: "railNames"
+                visible: root.listTools && (root.feed.view === TileLayout.Masonry
+                                            || root.feed.view === TileLayout.Single)
+                lit: root.feed.names
+                label: root.feed.names ? qsTr("Hide the titles") : qsTr("Show the titles")
+                glyph: ControlImages.iconSource("Info_Icon")
+                onClicked: root.feed.names = !root.feed.names
+            }
+
             // The folder open, to the playlist on show (as the browser's +).
             RailItem {
                 visible: root.inFolder
@@ -276,7 +288,9 @@ Rectangle {
         property url glyph
         property int count: 0
         property bool showLabel: true
-        readonly property bool selected: key !== "" && key === root.tab
+        // A switch's item while it is on, lit as the tab on show.
+        property bool lit: false
+        readonly property bool selected: lit || (key !== "" && key === root.tab)
         readonly property color tint: selected ? "white" : Config.secondaryTextColor
 
         width: parent ? parent.width : 0

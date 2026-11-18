@@ -405,6 +405,19 @@ class TestHomeFeed : public QObject {
     QCOMPARE(HomeFeed().view(), TileLayout::Single);
   }
 
+  // The masonry's titles (the "i"): off at first, kept once on.
+  void namesAreOffAndKept() {
+    HomeFeed feed;
+    QVERIFY(!feed.names());
+    QSignalSpy changed(&feed, &HomeFeed::namesChanged);
+    feed.setNames(true);
+    feed.setNames(true);  // Already on: no second signal.
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(HomeFeed().names());
+    feed.setNames(false);
+    QVERIFY(!HomeFeed().names());
+  }
+
   void emptyIndexGivesEmptyListsNotNulls() {
     QTemporaryDir dir;
     MediaIndex index({dir.filePath(QStringLiteral("missing"))});

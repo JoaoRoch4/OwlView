@@ -59,6 +59,7 @@ HomeFeed::HomeFeed(QObject* parent)
   ascending_ = settings_.value("ascending", false).toBool();
   view_ = enumOr(settings_.value("view", TileLayout::Double).toInt(),
                  TileLayout::Double);
+  names_ = settings_.value("names", false).toBool();
   scramble_seed_ = QRandomGenerator::global()->generate();
   if (ThumbService* thumbs = ThumbService::instance()) {
     connect(thumbs, &ThumbService::factsChanged, this, &HomeFeed::factsChanged);
@@ -96,6 +97,13 @@ void HomeFeed::setView(TileLayout::ViewMode view) {
   view_ = view;
   settings_.setValue("view", static_cast<int>(view_));
   emit viewChanged();
+}
+
+void HomeFeed::setNames(bool names) {
+  if (names == names_) return;
+  names_ = names;
+  settings_.setValue("names", names_);
+  emit namesChanged();
 }
 
 void HomeFeed::nextView() {

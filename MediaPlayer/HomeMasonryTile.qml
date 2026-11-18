@@ -8,12 +8,15 @@ import io.qt.filenameprovider
 // A medium in the masonry (the Image Board Helper's "whole images"): its
 // picture alone, at the tile's shape (MasonryLayout made it the picture's),
 // with the chip (its length or file type), NEW and the progress line over
-// it; no name under it, as the IBH's feed. Rounded as HomeTile: a ring of
-// the screen's color, no mask.
+// it; no name under it, as the IBH's feed, unless showName (HomeFeed.names,
+// the "i" of 2026-11-18) puts it over the picture's foot: under it would
+// change the tile's height, which MasonryLayout gave the picture's shape.
+// Rounded as HomeTile: a ring of the screen's color, no mask.
 Item {
     id: root
 
     required property homeItem item
+    property bool showName: false
 
     signal tapped()
     // The item menu (as in the drawers): a tap on the ⋮, or a hold on a tile
@@ -81,7 +84,37 @@ Item {
             anchors.margins: 6
         }
 
+        // The name over the picture's foot, on a shade that keeps it legible
+        // on a light picture; left of the chip, over the progress line.
         Rectangle {
+            visible: root.showName && root.item.name !== ""
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            height: 40
+            gradient: Gradient {
+                GradientStop { position: 0; color: "transparent" }
+                GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.7) }
+            }
+
+            Label {
+                objectName: "tileName"
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.leftMargin: 8
+                anchors.rightMargin: chipBox.visible ? chipBox.width + 12 : 8
+                anchors.bottomMargin: 9
+                text: root.item.name
+                color: "white"
+                font.pixelSize: 13
+                elide: Text.ElideRight
+            }
+        }
+
+        Rectangle {
+            id: chipBox
+
             visible: root.item.chip !== ""
             anchors.right: parent.right
             anchors.bottom: parent.bottom

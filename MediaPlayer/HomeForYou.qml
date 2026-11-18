@@ -124,6 +124,7 @@ HomeMediaView {
                     y: tileY
                     width: tileWidth
                     height: tileHeight
+                    showName: root.feed.names
                     preview: root.preview
                     onTapped: root.chosen(tile.item.source)
                     onHeld: (x, y) => root.held(tile.item.source, tile.item.name, tile, x, y)

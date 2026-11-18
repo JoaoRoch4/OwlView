@@ -67,6 +67,11 @@ class HomeFeed : public QObject {
   // Masonry one big tile across, Double two, List lines; kept.
   Q_PROPERTY(TileLayout::ViewMode view READ view WRITE setView NOTIFY
                  viewChanged FINAL)
+  // The masonry's tiles (Masonry and One column) named over their picture,
+  // by the "i" beside the view button (the user's request, 2026-11-18:
+  // Recommended's tiles had no title); off by default, as the Image Board
+  // Helper's feed; kept.
+  Q_PROPERTY(bool names READ names WRITE setNames NOTIFY namesChanged FINAL)
   // The lists that grow as they are scrolled (HomeStream, 2026-10-25, the
   // user's "scroll infinito"), each in the order asked: For you's every
   // medium (allMedia), the folders (folderList), the files of the folder
@@ -108,6 +113,8 @@ class HomeFeed : public QObject {
   bool ascending() const { return ascending_; }
   TileLayout::ViewMode view() const { return view_; }
   void setView(TileLayout::ViewMode view);
+  bool names() const { return names_; }
+  void setNames(bool names);
   HomeStream* allMedia() const { return all_media_; }
   HomeStream* folderList() const { return folder_list_; }
   HomeStream* folderFiles() const { return folder_files_; }
@@ -165,6 +172,7 @@ class HomeFeed : public QObject {
   // in it now).
   void sortChanged();
   void viewChanged();
+  void namesChanged();
 
  private:
   // The index walked: its media, by folder.
@@ -210,6 +218,7 @@ class HomeFeed : public QObject {
   bool ascending_ = false;  // Newest first, as before the sort menu.
   quint32 scramble_seed_ = 0;
   TileLayout::ViewMode view_ = TileLayout::Double;
+  bool names_ = false;
 
   QList<IndexedMedia> media_;             // The index's, newest first.
   QHash<QString, QList<int>> by_folder_;  // Rows of media_, newest first.
