@@ -1,0 +1,11 @@
+# build-apk.yml's Ubuntu packages (.github/apt-install.sh). NASM and Go:
+# vcpkg's BoringSSL port builds with them (and Perl, which the runner has).
+ninja-build ccache nasm golang-go
+# What jurplel/install-qt-action installs for Qt 6 (its install-deps,
+# switched off so the files stay in the cache): the libraries the desktop
+# Qt and its tools load, and the headers its CMake packages look for.
+build-essential libgl1-mesa-dev libgstreamer-gl1.0-0 libpulse-dev
+libxcb-glx0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0
+libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 libxcb-sync1
+libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-dev
+libxkbcommon-x11-0 libxcb-xkb-dev libxcb-cursor0
