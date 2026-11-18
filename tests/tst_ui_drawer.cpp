@@ -287,14 +287,21 @@ class TestUiDrawer : public QObject {
   // A fixed list's order, picked in the sort menu: the history by name puts
   // the file before the link (newest first otherwise), "Newest first" brings
   // the list's own order back. A playlist's Scramble and Reverse aren't
-  // offered there.
+  // offered there. The frames are named by their row in the list (tile0 the
+  // link, tile1 a.mp4), so their places on screen tell the order.
   void sortingAFixedListOrdersItsFrames() {
     Scene scene;
     QVERIFY(scene.open());
-    // The history, newest first: the link ("rule34 7"), then a.mp4.
     QTRY_VERIFY(scene.tile(1));
-    QTRY_COMPARE(scene.tile(0)->property("label").toString(),
-                 QStringLiteral("rule34 7"));
+    QCOMPARE(scene.tile(0)->property("label").toString(),
+             QStringLiteral("rule34 7"));
+    QCOMPARE(scene.tile(1)->property("label").toString(),
+             QStringLiteral("a.mp4"));
+    const auto top = [&scene](int row) {
+      QQuickItem* tile = scene.tile(row);
+      return tile ? tile->mapToScene(QPointF(0, 0)).y() : -1.0;
+    };
+    QTRY_VERIFY(top(0) < top(1));  // Newest first: the link.
     scene.ui.tap(scene.ui.find(QStringLiteral("headerSort")));
     QTRY_VERIFY(scene.ui.find(QStringLiteral("sortNameUp")) &&
                 scene.ui.find(QStringLiteral("sortNameUp"))->isVisible());
@@ -303,14 +310,13 @@ class TestUiDrawer : public QObject {
     QVERIFY(scene.ui.find(QStringLiteral("sortOwn"))->isVisible());
     scene.ui.shot(QStringLiteral("menu"));
     scene.ui.tap(scene.ui.find(QStringLiteral("sortNameUp")));
-    QTRY_COMPARE(scene.tile(0)->property("label").toString(),
-                 QStringLiteral("a.mp4"));
+    QTRY_VERIFY(top(1) < top(0));  // By name: a.mp4 first.
+    scene.ui.shot(QStringLiteral("by-name"));
     scene.ui.tap(scene.ui.find(QStringLiteral("headerSort")));
     QTRY_VERIFY(scene.ui.find(QStringLiteral("sortOwn")) &&
                 scene.ui.find(QStringLiteral("sortOwn"))->isVisible());
     scene.ui.tap(scene.ui.find(QStringLiteral("sortOwn")));
-    QTRY_COMPARE(scene.tile(0)->property("label").toString(),
-                 QStringLiteral("rule34 7"));
+    QTRY_VERIFY(top(0) < top(1));
   }
 
   // In List, a playlist's entry is dragged by its ≡ two places down.

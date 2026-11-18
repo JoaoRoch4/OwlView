@@ -88,8 +88,11 @@ void PlaylistSearch::saveOrder() const {
 
 void PlaylistSearch::applyOrder() {
   // Column 0 by lessThan(), kept as the list changes (dynamicSortFilter);
-  // -1 is the list's own order.
-  sort(sort_key_ ? 0 : -1);
+  // -1 is the list's own order. Through -1 each time: sort() does nothing
+  // when the column and Qt's order are the same, and the key and direction
+  // live in lessThan(), which it doesn't see.
+  sort(-1);
+  if (sort_key_) sort(0);
 }
 
 QList<QUrl> PlaylistSearch::orderedSources() const {
