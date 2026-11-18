@@ -65,19 +65,24 @@ class HttpStub {
 
   static constexpr qsizetype kChunk = 8192;
 
+  // What a connection has sent so far, until its request is answered.
+  struct Incoming {
+    QByteArray head;
+    bool answered = false;
+  };
+
   void accept(QTcpSocket* socket) {
-    auto head = std::make_shared<QByteArray>();
+    auto incoming = std::make_shared<Incoming>();
     QObject::connect(socket, &QTcpSocket::disconnected, socket,
                      &QObject::deleteLater);
     QObject::connect(socket, &QTcpSocket::readyRead, socket,
-                     [this, socket, head] {
-                       if (head->isNull()) return;  // Answered already.
-                       head->append(socket->readAll());
-                       const qsizetype end = head->indexOf("\r\n\r\n");
+                     [this, socket, incoming] {
+                       if (incoming->answered) return;
+                       incoming->head.append(socket->readAll());
+                       const qsizetype end = incoming->head.indexOf("\r\n\r\n");
                        if (end < 0) return;
-                       const QByteArray request = head->left(end);
-                       *head = QByteArray();
-                       answer(socket, request);
+                       incoming->answered = true;
+                       answer(socket, incoming->head.left(end));
                      });
   }
 
