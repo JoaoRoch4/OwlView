@@ -57,6 +57,10 @@ qt_add_executable(MediaPlayerApp
     src/haptics.cpp
     src/keyboard.h
     src/keyboard.cpp
+    src/curlcerts.h
+    src/curlcerts.cpp
+    src/filefetch.h
+    src/filefetch.cpp
     src/imagefetch.h
     src/imagefetch.cpp
     src/jnicall.h
@@ -151,6 +155,8 @@ qt_add_executable(MediaPlayerApp
     src/ytdlp.cpp
     src/ytdlpattempts.h
     src/ytdlpattempts.cpp
+    src/treepath.h
+    src/treepath.cpp
     src/linkname.h
     src/linkname.cpp
     src/linkkinds.h

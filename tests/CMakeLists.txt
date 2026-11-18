@@ -93,7 +93,8 @@ add_qt_test(linkkinds ${APP_SRC}/linkkinds.h ${APP_SRC}/linkkinds.cpp
 add_qt_test(homestream ${APP_SRC}/homeitems.h ${APP_SRC}/homestream.h
     ${APP_SRC}/homestream.cpp ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 # The downloads' pictures through libcurl, against a web server in the test.
-add_qt_test(filefetch ${APP_SRC}/filefetch.h ${APP_SRC}/filefetch.cpp)
+add_qt_test(filefetch ${APP_SRC}/filefetch.h ${APP_SRC}/filefetch.cpp
+    ${APP_SRC}/curlcerts.h ${APP_SRC}/curlcerts.cpp)
 target_link_libraries(tst_filefetch PRIVATE CURL::libcurl Qt6::Network)
 # The downloads' folders, from the tree URI Android's folder picker gives.
 add_qt_test(treepath ${APP_SRC}/treepath.h ${APP_SRC}/treepath.cpp)

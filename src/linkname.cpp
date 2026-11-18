@@ -22,4 +22,9 @@ QString linkFileName(const QUrl& link) {
   return segments.isEmpty() ? QString() : segments.last();
 }
 
-QString storageSafeName(QString name) { return name; }
+QString storageSafeName(QString name) {
+  for (const QChar refused : QStringView(u"\\/:*?\"<>|")) {
+    name.replace(refused, u'_');
+  }
+  return name;
+}

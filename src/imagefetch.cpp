@@ -5,13 +5,12 @@
 #include <curl/curl.h>
 #include <webp/decode.h>
 
-#include <QFileInfo>
 #include <QString>
-#include <QStringList>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
-#include <mutex>
+
+#include "curlcerts.h"
 
 namespace imagefetch {
 namespace {
@@ -32,34 +31,10 @@ size_t append(char* data, size_t size, size_t count, void* user) {
   return length;
 }
 
-// The system's certificate authorities: Android's (in the Conscrypt APEX
-// since Android 14, kept up to date by Google Play, else the system's
-// folder), or a Linux bundle (Termux's, Fedora's, Debian's).
-void useCertificates(CURL* curl) {
-  for (const char* folder : {"/apex/com.android.conscrypt/cacerts",
-                             "/system/etc/security/cacerts"}) {
-    if (QFileInfo(QLatin1String(folder)).isDir()) {
-      curl_easy_setopt(curl, CURLOPT_CAPATH, folder);
-      return;
-    }
-  }
-  const QStringList bundles{
-      qEnvironmentVariable("PREFIX") + QLatin1String("/etc/tls/cert.pem"),
-      QStringLiteral("/etc/pki/tls/certs/ca-bundle.crt"),
-      QStringLiteral("/etc/ssl/certs/ca-certificates.crt")};
-  for (const QString& bundle : bundles) {
-    if (QFileInfo(bundle).isFile()) {
-      curl_easy_setopt(curl, CURLOPT_CAINFO, bundle.toLocal8Bit().constData());
-      return;
-    }
-  }
-}
-
 }  // namespace
 
 QByteArray get(const QUrl& url, qint64 max_bytes) {
-  static std::once_flag initialized;
-  std::call_once(initialized, [] { curl_global_init(CURL_GLOBAL_DEFAULT); });
+  curlcerts::init();
   if (url.scheme() != QLatin1String("https") &&
       url.scheme() != QLatin1String("http")) {
     return QByteArray();
@@ -79,7 +54,7 @@ QByteArray get(const QUrl& url, qint64 max_bytes) {
   curl_easy_setopt(curl, CURLOPT_USERAGENT, "MediaPlayer (libcurl)");
   curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, append);
   curl_easy_setopt(curl, CURLOPT_WRITEDATA, &body);
-  useCertificates(curl);
+  curlcerts::use(curl);
   const CURLcode result = curl_easy_perform(curl);
   if (result != CURLE_OK) {
     qWarning("imagefetch: %s: %s", address.constData(),
