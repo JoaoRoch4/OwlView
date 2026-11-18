@@ -321,9 +321,13 @@ bool DownloadManager::setFolderFromTree(FolderKind kind,
   const std::optional<QString> path =
       treeUriPath(tree_uri, FileBrowser::storagePath());
   if (!path) {
+    // What the picker gave, to see why (an SD card, a provider's shortcut).
+    qInfo("downloads: folder refused: %s", qPrintable(tree_uri));
     emit folderRefused();
     return false;
   }
+  qInfo("downloads: %s folder: %s", kind == Videos ? "videos" : "pictures",
+        qPrintable(*path));
   setFolder(kind, *path);
   return true;
 }
