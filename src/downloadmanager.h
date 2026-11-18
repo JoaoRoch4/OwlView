@@ -29,8 +29,9 @@
 // yt-dlp knows) saved as files in the folders chosen for videos and for
 // pictures (Movies and Pictures of the storage until then), through
 // yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
-// MP4 by youtubedl-android's FFmpeg). One download at a time, on a thread of
-// its own: playing a link (LinkResolver, on another) never waits for one. A
+// MP4 by youtubedl-android's FFmpeg). Up to kMaxRunning at once, each on a
+// thread of its own: playing a link (LinkResolver, on another) never waits
+// for one. A
 // list model of the downloads, newest first, with their progress; kept for
 // the next run, which takes up those left unfinished. On Android a foreground
 // service (DownloadService.java) keeps the app alive meanwhile, with the
@@ -49,6 +50,8 @@ class DownloadManager : public QAbstractListModel {
                  foldersChanged FINAL)
   // The downloads waiting or in progress.
   Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
+  // How many run at once (kMaxRunning), for the Downloads tab's words.
+  Q_PROPERTY(int maxRunning READ maxRunning CONSTANT FINAL)
   // Whether any is over (done, failed or cancelled), to clear.
   Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged FINAL)
   // For the downloads to come; kept for the next run.
@@ -83,6 +86,11 @@ class DownloadManager : public QAbstractListModel {
   enum FolderKind { Videos, Pictures };
   Q_ENUM(FolderKind)
 
+  // Downloads running at once, each a yt-dlp (a Python process of
+  // youtubedl-android's) or a libcurl transfer: the user's request of
+  // 2026-11-18; lower it if Android kills the app for memory.
+  static constexpr int kMaxRunning = 4;
+
   explicit DownloadManager(QObject* parent = nullptr);
   ~DownloadManager() override;
 
@@ -99,6 +107,7 @@ class DownloadManager : public QAbstractListModel {
   QString videoFolderName() const;
   QString pictureFolderName() const;
   int active() const;
+  static int maxRunning() { return kMaxRunning; }
   bool hasFinished() const;
   Quality quality() const { return quality_; }
   void setQuality(Quality quality);
@@ -218,12 +227,13 @@ class DownloadManager : public QAbstractListModel {
   StateFile list_file_;
   bool service_on_ = false;
 
-  QThread* thread_ = nullptr;
-  // Guards what follows, shared with the thread (mutable: destinationOf()).
+  // kMaxRunning of them, each taking the next job of the queue.
+  QList<QThread*> threads_;
+  // Guards what follows, shared with the threads (mutable: destinationOf()).
   mutable QMutex mutex_;
   QWaitCondition wake_;
   QList<Job> queue_;
-  int running_ = 0;  // The job in progress' id; 0 for none.
+  QSet<int> running_;  // The jobs in progress, by id.
   QSet<int> cancelled_;
   bool quit_ = false;
   // The folders chosen, by FolderKind; empty for the default. Read by the

@@ -150,30 +150,35 @@ DownloadManager::DownloadManager(QObject* parent)
             &DownloadManager::factsChanged);
   }
   load();
-  // Nice 10, and yt-dlp's process and threads, which it starts, with it.
-  thread_ = QThread::create([this] {
-    lowerThisThread();
-    run();
-  });
-  thread_->start();
+  // Nice 10, and yt-dlp's process and threads, which it starts, with them.
+  for (int i = 0; i < kMaxRunning; ++i) {
+    QThread* thread = QThread::create([this] {
+      lowerThisThread();
+      run();
+    });
+    thread->start();
+    threads_.append(thread);
+  }
   // Those left unfinished last time go on: the service, once the window is up.
   QTimer::singleShot(0, this, &DownloadManager::updateService);
 }
 
 DownloadManager::~DownloadManager() {
-  int running = 0;
+  QSet<int> running;
   {
     const QMutexLocker lock(&mutex_);
     quit_ = true;
     queue_.clear();
     running = running_;
-    if (running) cancelled_.insert(running);
+    cancelled_.unite(running);
   }
-  // Or closing the app would wait for the download to end.
-  if (running) ytdlp::cancel(processId(running));
-  wake_.wakeOne();
-  thread_->wait();
-  delete thread_;
+  // Or closing the app would wait for the downloads to end.
+  for (const int id : std::as_const(running)) ytdlp::cancel(processId(id));
+  wake_.wakeAll();
+  for (QThread* thread : std::as_const(threads_)) {
+    thread->wait();
+    delete thread;
+  }
 }
 
 int DownloadManager::rowCount(const QModelIndex& parent) const {
@@ -359,7 +364,7 @@ void DownloadManager::cancel(int row) {
   {
     const QMutexLocker lock(&mutex_);
     queue_.removeIf([&entry](const Job& job) { return job.id == entry.id; });
-    running = running_ == entry.id;
+    running = running_.contains(entry.id);
     if (running) cancelled_.insert(entry.id);
   }
   if (running) ytdlp::cancel(processId(entry.id));
@@ -429,12 +434,12 @@ void DownloadManager::run() {
       while (!quit_ && queue_.isEmpty()) wake_.wait(&mutex_);
       if (quit_) return;
       job = queue_.takeFirst();
-      running_ = job.id;
+      running_.insert(job.id);
     }
     Outcome outcome = fetch(job);
     {
       const QMutexLocker lock(&mutex_);
-      running_ = 0;
+      running_.remove(job.id);
       if (cancelled_.remove(job.id)) outcome.cancelled = true;
     }
     QMetaObject::invokeMethod(
@@ -757,15 +762,26 @@ void DownloadManager::updateService() {
   const auto running =
       std::find_if(entries_.cbegin(), entries_.cend(),
                    [](const Entry& entry) { return entry.status == Running; });
+  const auto running_count =
+      std::count_if(entries_.cbegin(), entries_.cend(),
+                    [](const Entry& entry) { return entry.status == Running; });
   const QString title =
       waiting > 1 ? tr("Downloading %1 links").arg(waiting) : tr("Downloading");
-  const QString text =
-      running == entries_.cend()
-          ? tr("Waiting")
-          : running->title + QStringLiteral(" · ") + running->detail;
-  const int percent = running == entries_.cend() || running->progress < 0
-                          ? -1
-                          : static_cast<int>(running->progress * 100);
+  // One under way: its title and progress; several: how many run and wait.
+  QString text;
+  int percent = -1;
+  if (running_count > 1) {
+    text = tr("%1 running · %2 waiting")
+               .arg(running_count)
+               .arg(waiting - running_count);
+  } else if (running != entries_.cend()) {
+    text = running->title + QStringLiteral(" · ") + running->detail;
+    if (running->progress >= 0) {
+      percent = static_cast<int>(running->progress * 100);
+    }
+  } else {
+    text = tr("Waiting");
+  }
   const QJniObject title_string = QJniObject::fromString(title);
   const QJniObject text_string = QJniObject::fromString(text);
   if (!service_on_) {
