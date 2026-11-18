@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QDateTime>
+#include <QFile>
+#include <QFileDevice>
 #include <QList>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 
@@ -155,6 +159,45 @@ class TestPlaylistSearch : public QObject {
     QCOMPARE(
         search.orderedSources(),
         QList<QUrl>({mediaUrl("a.mp4"), mediaUrl("b.mp4"), mediaUrl("c.mp4")}));
+  }
+
+  // A sort by date (size, folder) reads each file once: the device's
+  // hundreds of videos would otherwise be read at every comparison, on the
+  // GUI thread. A row that changes keeps the date read when the order was
+  // picked; picking it again reads the files again.
+  void eachFileIsReadOnce() {
+    QSettings().remove(QStringLiteral("listOrder"));
+    QTemporaryDir dir;
+    const auto make = [&dir](const char* name, int seconds_ago) {
+      const QString path = dir.filePath(QLatin1String(name));
+      QFile file(path);
+      if (file.open(QIODevice::WriteOnly)) {
+        file.write("x");
+        file.setFileTime(QDateTime::currentDateTime().addSecs(-seconds_ago),
+                         QFileDevice::FileModificationTime);
+      }
+      return QUrl::fromLocalFile(path);
+    };
+    const QUrl a = make("a.mp4", 300);
+    const QUrl b = make("b.mp4", 100);
+    PlaylistModel list;
+    list.append({b, a});
+    PlaylistSearch search;
+    search.setList(&list);
+    search.setOrderKey(QStringLiteral("device"));
+    search.sortBy(MediaList::ByDate, true);  // Oldest first.
+    QCOMPARE(nameAt(search, 0), QStringLiteral("a.mp4"));
+    {
+      QFile file(a.toLocalFile());
+      QVERIFY(file.open(QIODevice::Append));
+      QVERIFY(file.setFileTime(QDateTime::currentDateTime(),
+                               QFileDevice::FileModificationTime));
+    }
+    // Its row changes, which sorts it again: by the date read before.
+    list.describe(a, QStringLiteral("a.mp4"), -1, QUrl());
+    QCOMPARE(nameAt(search, 0), QStringLiteral("a.mp4"));
+    search.sortBy(MediaList::ByDate, true);
+    QCOMPARE(nameAt(search, 0), QStringLiteral("b.mp4"));
   }
 };
 
