@@ -5,10 +5,12 @@
 #include <QGuiApplication>
 #include <QQuickItem>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QVariant>
 
 #include "downloadmanager.h"
+#include "fakeytdlp.h"
 #include "uiharness.h"
 
 namespace {
@@ -38,6 +40,42 @@ struct Scene {
   }
 
   QQuickItem* entry() const { return ui.find(QStringLiteral("dl0")); }
+};
+
+// Downloads running, held by the fake yt-dlp, shown in the Downloads tab.
+struct LiveScene {
+  FakeYtDlp ytdlp;  // First: it outlives the runs.
+  QTemporaryDir dir;
+  DownloadManager downloads;
+  UiHarness ui;
+
+  bool open(int count) {
+    downloads.setFolder(DownloadManager::Videos, dir.path());
+    for (int i = 0; i < count; ++i) {
+      if (!downloads.download(QStringLiteral("https://x.test/v%1").arg(i))) {
+        return false;
+      }
+    }
+    QQuickItem* view = ui.load(
+        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadsView"),
+        {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
+    if (!view) return false;
+    view->setHeight(ui.view().height());
+    return QTest::qWaitFor(
+        [this, count] {
+          int running = 0;
+          for (int row = 0; row < count; ++row) {
+            if (statusAt(downloads, row) == DownloadManager::Running) ++running;
+          }
+          return running == count;
+        },
+        15000);
+  }
+
+  QQuickItem* in(int row, const char* name) const {
+    QQuickItem* entry = ui.find(QStringLiteral("dl") + QString::number(row));
+    return entry ? UiHarness::inside(entry, QLatin1String(name)) : nullptr;
+  }
 };
 
 }  // namespace
@@ -100,6 +138,84 @@ class TestUiDownloads : public QObject {
                 scene.ui.find(QStringLiteral("menuRemove"))->isVisible());
     scene.ui.tap(scene.ui.find(QStringLiteral("menuRemove")));
     QTRY_COMPARE(scene.downloads.rowCount({}), 0);
+  }
+
+  // ⏸ on one running pauses it; then ▶ shows in its place.
+  void thePauseButtonPausesIt() {
+    LiveScene scene;
+    QVERIFY(scene.open(1));
+    QTRY_VERIFY(scene.in(0, "dlPause") && scene.in(0, "dlPause")->isVisible());
+    scene.ui.tap(scene.in(0, "dlPause"));
+    QTRY_COMPARE(statusAt(scene.downloads, 0),
+                 static_cast<int>(DownloadManager::Paused));
+    QTRY_VERIFY(scene.in(0, "dlResume")->isVisible());
+    QVERIFY(!scene.in(0, "dlPause")->isVisible());
+    scene.ui.shot(QStringLiteral("paused"));
+  }
+
+  // ▶ on one paused takes it up again.
+  void theResumeButtonTakesItUp() {
+    LiveScene scene;
+    QVERIFY(scene.open(1));
+    scene.downloads.pause(0);
+    QTRY_VERIFY(scene.in(0, "dlResume") &&
+                scene.in(0, "dlResume")->isVisible());
+    scene.ui.tap(scene.in(0, "dlResume"));
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(scene.downloads, 0),
+                              static_cast<int>(DownloadManager::Running),
+                              15000);
+  }
+
+  // The header's Pause all, then Resume all.
+  void pauseAllPausesEveryOne() {
+    LiveScene scene;
+    QVERIFY(scene.open(2));
+    QQuickItem* all = nullptr;
+    QTRY_VERIFY((all = scene.ui.find(QStringLiteral("dlPauseAll"))) &&
+                all->isVisible());
+    QVERIFY(
+        all->property("text").toString().contains(QStringLiteral("Pause all")));
+    scene.ui.tap(all);
+    QTRY_COMPARE(scene.downloads.property("paused").toInt(), 2);
+    QTRY_VERIFY(all->property("text").toString().contains(
+        QStringLiteral("Resume all")));
+    scene.ui.shot(QStringLiteral("all-paused"));
+    scene.ui.tap(all);
+    QTRY_COMPARE_WITH_TIMEOUT(scene.downloads.active(), 2, 15000);
+  }
+
+  // Held: Pause on one running; on one paused, Resume and Remove.
+  void theMenuPausesAndResumes() {
+    LiveScene scene;
+    QVERIFY(scene.open(1));
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("dl0")));
+    scene.ui.hold(scene.ui.find(QStringLiteral("dl0")));
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("menuPause")) &&
+                scene.ui.find(QStringLiteral("menuPause"))->isVisible());
+    QVERIFY(!scene.ui.find(QStringLiteral("menuResume"))->isVisible());
+    scene.ui.tap(scene.ui.find(QStringLiteral("menuPause")));
+    QTRY_COMPARE(statusAt(scene.downloads, 0),
+                 static_cast<int>(DownloadManager::Paused));
+    QTest::qWait(500);  // The menu gone.
+    scene.ui.hold(scene.ui.find(QStringLiteral("dl0")));
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("menuResume"))->isVisible());
+    QVERIFY(scene.ui.find(QStringLiteral("menuRemove"))->isVisible());
+    scene.ui.tap(scene.ui.find(QStringLiteral("menuResume")));
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(scene.downloads, 0),
+                              static_cast<int>(DownloadManager::Running),
+                              15000);
+  }
+
+  // ✕ on one paused cancels it.
+  void theCrossCancelsAPausedOne() {
+    LiveScene scene;
+    QVERIFY(scene.open(1));
+    scene.downloads.pause(0);
+    QTRY_VERIFY(scene.in(0, "dlRemove") &&
+                scene.in(0, "dlRemove")->isVisible());
+    scene.ui.tap(scene.in(0, "dlRemove"));
+    QTRY_COMPARE(statusAt(scene.downloads, 0),
+                 static_cast<int>(DownloadManager::Cancelled));
   }
 };
 
