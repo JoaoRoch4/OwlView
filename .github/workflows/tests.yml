@@ -19,6 +19,7 @@ concurrency:
 
 permissions:
   contents: read
+  actions: write  # Pruning the old caches.
 
 jobs:
   tests:
@@ -110,6 +111,14 @@ jobs:
         with:
           path: ${{ runner.temp }}/ccache
           key: ccache-tests-x64-linux-${{ github.run_id }}
+
+      # Only the newest of each kind on this branch (prune-caches.sh: the
+      # old ones went past GitHub's 10 GB and evicted what builds need).
+      - name: Prune the old ccache-tests-x64-linux-*
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/prune-caches.sh ccache-tests-x64-linux- "ccache-tests-x64-linux-${{ github.run_id }}"
 
       # The screen tests save the window at each ui.shot() (UI_SHOTS): kept
       # as an artifact, to see the drawers as the tests left them.
