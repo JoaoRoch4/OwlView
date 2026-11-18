@@ -859,7 +859,8 @@ ApplicationWindow {
         // Opened over the home screen by its rail: the player comes forward.
         onItemTapped: (index) => {
             root.hideHome()
-            session.playFrom(lists.shownList, index)
+            // On in the order shown (a fixed list's picked one).
+            session.playInOrder(lists.shownList, index, playlistInfo.shownOrder())
             root.closeOverlays()
         }
         // The history's and the online list's +: which playlist, asked.

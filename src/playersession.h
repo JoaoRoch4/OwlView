@@ -149,6 +149,11 @@ class PlayerSession : public QObject {
   // Plays the entry at row of list, from its saved position, and goes on in
   // it: a playlist plays itself, any other list a copy of it as it is now.
   Q_INVOKABLE void playFrom(MediaList* list, int row);
+  // The same, going on in order (the drawer's sources as shown: a fixed
+  // list's order picked in its sort menu) instead of the list's; a playlist
+  // plays itself as playFrom().
+  Q_INVOKABLE void playInOrder(MediaList* list, int row,
+                               const QList<QUrl>& order);
   // Plays source with nothing of a list around it (a file from the browser
   // or the home screen, a link opened or shared): a link goes on through the
   // online list (links), a local file through its folder's media in name

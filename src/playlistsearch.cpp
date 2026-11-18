@@ -2,6 +2,22 @@
 
 #include "playlistsearch.h"
 
+#include <QSettings>
+#include <algorithm>
+#include <numeric>
+#include <vector>
+
+#include "enumor.h"
+#include "mediaentry.h"
+#include "mediakind.h"
+
+namespace {
+
+// The settings group of the fixed lists' orders.
+constexpr char kOrderGroup[] = "listOrder";
+
+}  // namespace
+
 PlaylistSearch::PlaylistSearch(QObject* parent)
     : QSortFilterProxyModel(parent) {}
 
@@ -19,6 +35,98 @@ void PlaylistSearch::setText(const QString& text) {
   text_ = trimmed;
   endFilterChange(QSortFilterProxyModel::Direction::Rows);
   emit textChanged();
+}
+
+void PlaylistSearch::setOrderKey(const QString& key) {
+  if (key == order_key_) return;
+  order_key_ = key;
+  sort_key_.reset();
+  ascending_ = true;
+  if (!key.isEmpty()) {
+    QSettings settings;
+    settings.beginGroup(QLatin1String(kOrderGroup));
+    settings.beginGroup(key);
+    const int saved = settings.value("key", -1).toInt();
+    if (saved >= 0) {
+      sort_key_ = enumOr(saved, MediaList::ByName);
+      ascending_ = settings.value("ascending", true).toBool();
+    }
+  }
+  applyOrder();
+  emit orderChanged();
+}
+
+void PlaylistSearch::sortBy(MediaList::SortKey key, bool ascending) {
+  if (order_key_.isEmpty()) return;
+  sort_key_ = key;
+  ascending_ = ascending;
+  saveOrder();
+  applyOrder();
+  emit orderChanged();
+}
+
+void PlaylistSearch::ownOrder() {
+  if (order_key_.isEmpty() || !sort_key_) return;
+  sort_key_.reset();
+  ascending_ = true;
+  saveOrder();
+  applyOrder();
+  emit orderChanged();
+}
+
+void PlaylistSearch::saveOrder() const {
+  QSettings settings;
+  settings.beginGroup(QLatin1String(kOrderGroup));
+  if (!sort_key_) {
+    settings.remove(order_key_);
+    return;
+  }
+  settings.beginGroup(order_key_);
+  settings.setValue("key", static_cast<int>(*sort_key_));
+  settings.setValue("ascending", ascending_);
+}
+
+void PlaylistSearch::applyOrder() {
+  // Column 0 by lessThan(), kept as the list changes (dynamicSortFilter);
+  // -1 is the list's own order.
+  sort(sort_key_ ? 0 : -1);
+}
+
+QList<QUrl> PlaylistSearch::orderedSources() const {
+  if (!list_) return {};
+  if (!sort_key_) return list_->sources();
+  std::vector<int> rows(static_cast<size_t>(list_->count()));
+  std::iota(rows.begin(), rows.end(), 0);
+  std::vector<OrderFacts> facts;
+  facts.reserve(rows.size());
+  for (const int row : rows) facts.push_back(factsAt(row));
+  std::ranges::stable_sort(rows, [&](int a, int b) {
+    return comesBefore(facts[static_cast<size_t>(a)],
+                       facts[static_cast<size_t>(b)], *sort_key_, ascending_);
+  });
+  QList<QUrl> sources;
+  sources.reserve(static_cast<qsizetype>(rows.size()));
+  for (const int row : rows) sources.append(list_->source(row));
+  return sources;
+}
+
+OrderFacts PlaylistSearch::factsAt(int row) const {
+  const QModelIndex at = list_->index(row, 0);
+  const QUrl source = at.data(MediaList::kSourceRole).toUrl();
+  const QString name = at.data(MediaList::kNameRole).toString();
+  // From the name, as an entry's (a link has none: kNone).
+  const MediaKind kind =
+      media::isLink(source) ? MediaKind::kNone : mediaKindOf(source.fileName());
+  return orderFacts(source, name,
+                    at.data(MediaList::kDurationRole).toLongLong(), kind,
+                    sort_key_.value_or(MediaList::ByName));
+}
+
+bool PlaylistSearch::lessThan(const QModelIndex& left,
+                              const QModelIndex& right) const {
+  if (!list_ || !sort_key_) return left.row() < right.row();
+  return comesBefore(factsAt(left.row()), factsAt(right.row()), *sort_key_,
+                     ascending_);
 }
 
 QVariant PlaylistSearch::data(const QModelIndex& index, int role) const {

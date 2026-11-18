@@ -93,14 +93,9 @@ class PlaylistModel : public PlayQueue {
   Q_INVOKABLE int insertAfterCurrent(const QUrl& source);
   // Puts the entries in order (the playlist panel's sort menu); the current
   // entry stays current.
-  // Not kByName: QML only reaches enum values that start with a capital.
-  // ByDate and BySize: a local file's date modified and size; ByType:
-  // videos, audio, pictures, then links; ByFolder: the folder's path. What
-  // can't be known (a link's size) goes last.
-  enum SortKey { ByName, ByDuration, ByDate, BySize, ByType, ByFolder };
-  Q_ENUM(SortKey)
-  // Named with its class, for QML's compiler (as FileBrowser::sortBy).
-  Q_INVOKABLE void sort(PlaylistModel::SortKey key, bool ascending);
+  // Once, by MediaList::SortKey (entryorder.h). Named with its class, for
+  // QML's compiler (as FileBrowser::sortBy).
+  Q_INVOKABLE void sort(MediaList::SortKey key, bool ascending);
   // A random order, once (unlike shuffle, which picks what plays next).
   Q_INVOKABLE void shuffleOrder();
   // The list upside down.

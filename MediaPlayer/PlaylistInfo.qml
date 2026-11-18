@@ -60,6 +60,21 @@ SlidingPanel {
     signal playlistsTapped()
     signal loopTapped()
 
+    // The sort menu's pick: a playlist reorders itself, a fixed list keeps
+    // the order (PlaylistSearch).
+    function sortBy(key: int, ascending: bool): void {
+        if (root.playlist !== null)
+            root.playlist.sort(key, ascending)
+        else
+            search.sortBy(key, ascending)
+    }
+
+    // The list's sources in the order shown, the search aside: what plays
+    // after a tapped entry follows it (Main.qml).
+    function shownOrder(): list<url> {
+        return search.orderedSources()
+    }
+
     // The current entry's row in this list; -1 when it isn't in it.
     function currentRow(): int {
         if (root.playingHere)
@@ -252,10 +267,11 @@ SlidingPanel {
                     }
                 }
 
-                // Puts the list in order (PlaylistModel::sort): a playlist's.
+                // Puts the list in order: a playlist reorders itself once
+                // (PlaylistModel::sort); a fixed list keeps the order picked
+                // (PlaylistSearch), until "Newest first" brings its own back.
                 HeaderButton {
                     objectName: "headerSort"
-                    visible: root.playlist !== null
                     source: ControlImages.iconSource("Sort_Icon")
                     enabled: root.list.count > 1
                     onClicked: sortMenu.popup()
@@ -263,54 +279,86 @@ SlidingPanel {
                     SmoothMenu {
                         id: sortMenu
 
+                        // A fixed list's own order (when another was picked);
+                        // "Newest first" by date for a playlist.
                         MenuItem {
-                            text: qsTr("Name, A to Z")
-                            onTriggered: root.playlist.sort(PlaylistModel.ByName, true)
-                        }
-                        MenuItem {
-                            text: qsTr("Name, Z to A")
-                            onTriggered: root.playlist.sort(PlaylistModel.ByName, false)
-                        }
-                        MenuItem {
-                            text: qsTr("Shortest first")
-                            onTriggered: root.playlist.sort(PlaylistModel.ByDuration, true)
-                        }
-                        MenuItem {
-                            text: qsTr("Longest first")
-                            onTriggered: root.playlist.sort(PlaylistModel.ByDuration, false)
-                        }
-                        MenuItem {
+                            objectName: "sortOwn"
                             text: qsTr("Newest first")
-                            onTriggered: root.playlist.sort(PlaylistModel.ByDate, false)
+                            visible: root.playlist === null
+                            height: visible ? implicitHeight : 0
+                            enabled: search.ordered
+                            onTriggered: search.ownOrder()
                         }
                         MenuItem {
+                            objectName: "sortNameUp"
+                            text: qsTr("Name, A to Z")
+                            onTriggered: root.sortBy(MediaList.ByName, true)
+                        }
+                        MenuItem {
+                            objectName: "sortNameDown"
+                            text: qsTr("Name, Z to A")
+                            onTriggered: root.sortBy(MediaList.ByName, false)
+                        }
+                        MenuItem {
+                            objectName: "sortShortest"
+                            text: qsTr("Shortest first")
+                            onTriggered: root.sortBy(MediaList.ByDuration, true)
+                        }
+                        MenuItem {
+                            objectName: "sortLongest"
+                            text: qsTr("Longest first")
+                            onTriggered: root.sortBy(MediaList.ByDuration, false)
+                        }
+                        MenuItem {
+                            objectName: "sortNewest"
+                            text: qsTr("Newest first")
+                            visible: root.playlist !== null
+                            height: visible ? implicitHeight : 0
+                            onTriggered: root.sortBy(MediaList.ByDate, false)
+                        }
+                        MenuItem {
+                            objectName: "sortOldest"
                             text: qsTr("Oldest first")
-                            onTriggered: root.playlist.sort(PlaylistModel.ByDate, true)
+                            onTriggered: root.sortBy(MediaList.ByDate, true)
                         }
                         MenuItem {
+                            objectName: "sortLargest"
                             text: qsTr("Largest first")
-                            onTriggered: root.playlist.sort(PlaylistModel.BySize, false)
+                            onTriggered: root.sortBy(MediaList.BySize, false)
                         }
                         MenuItem {
+                            objectName: "sortSmallest"
                             text: qsTr("Smallest first")
-                            onTriggered: root.playlist.sort(PlaylistModel.BySize, true)
+                            onTriggered: root.sortBy(MediaList.BySize, true)
                         }
                         MenuItem {
+                            objectName: "sortType"
                             text: qsTr("By type (videos, audio, pictures, links)")
-                            onTriggered: root.playlist.sort(PlaylistModel.ByType, true)
+                            onTriggered: root.sortBy(MediaList.ByType, true)
                         }
                         MenuItem {
+                            objectName: "sortFolder"
                             text: qsTr("By folder")
-                            onTriggered: root.playlist.sort(PlaylistModel.ByFolder, true)
+                            onTriggered: root.sortBy(MediaList.ByFolder, true)
                         }
-                        MenuSeparator {}
-                        // A random order, once (shuffle picks what plays next).
+                        MenuSeparator {
+                            visible: root.playlist !== null
+                            height: visible ? implicitHeight : 0
+                        }
+                        // A random order, once (shuffle picks what plays
+                        // next): a playlist's only.
                         MenuItem {
+                            objectName: "sortScramble"
                             text: qsTr("Scramble")
+                            visible: root.playlist !== null
+                            height: visible ? implicitHeight : 0
                             onTriggered: root.playlist.shuffleOrder()
                         }
                         MenuItem {
+                            objectName: "sortReverse"
                             text: qsTr("Reverse the order")
+                            visible: root.playlist !== null
+                            height: visible ? implicitHeight : 0
                             onTriggered: root.playlist.reverse()
                         }
                     }
@@ -390,6 +438,9 @@ SlidingPanel {
 
                     list: root.list
                     text: searchField.text
+                    // A fixed list's order is kept per tab; a playlist sorts
+                    // itself.
+                    orderKey: root.playlist === null ? root.lists.shownTab : ""
                 }
                 // Nothing laid out while the drawer is closed.
                 active: root.visible

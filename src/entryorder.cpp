@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "entryorder.h"
+
+#include <QDateTime>
+#include <QFileInfo>
+#include <QLatin1String>
+
+#include "naturalorder.h"
+
+OrderFacts orderFacts(const QUrl& source, const QString& name,
+                      qint64 duration_ms, MediaKind kind,
+                      MediaList::SortKey key) {
+  OrderFacts facts;
+  facts.name = name;
+  facts.duration_ms = duration_ms;
+  const bool needs_file = key == MediaList::ByDate ||
+                          key == MediaList::BySize ||
+                          key == MediaList::ByFolder;
+  if (needs_file && source.isLocalFile()) {
+    const QFileInfo file(source.toLocalFile());
+    if (file.exists()) {
+      facts.size = file.size();
+      facts.modified = file.lastModified().toMSecsSinceEpoch();
+    }
+    facts.folder = file.absolutePath();
+  }
+  switch (kind) {
+    case MediaKind::kVideo:
+      facts.type = 0;
+      break;
+    case MediaKind::kAudio:
+      facts.type = 1;
+      break;
+    case MediaKind::kImage:
+      facts.type = 2;
+      break;
+    case MediaKind::kNone:
+      facts.type = source.scheme().startsWith(QLatin1String("http")) ? 3 : 4;
+      break;
+  }
+  return facts;
+}
+
+bool comesBefore(const OrderFacts& a, const OrderFacts& b,
+                 MediaList::SortKey key, bool ascending) {
+  // Compares known numbers, the unknown (< 0) last; 0 when equal.
+  const auto numbers = [ascending](qint64 x, qint64 y) {
+    if ((x < 0) != (y < 0)) return x < 0 ? 1 : -1;
+    if (x == y) return 0;
+    return (x < y) == ascending ? -1 : 1;
+  };
+  int order = 0;
+  switch (key) {
+    case MediaList::ByDuration:
+      order = numbers(a.duration_ms, b.duration_ms);
+      break;
+    case MediaList::ByDate:
+      order = numbers(a.modified, b.modified);
+      break;
+    case MediaList::BySize:
+      order = numbers(a.size, b.size);
+      break;
+    case MediaList::ByType:
+      order = numbers(a.type, b.type);
+      break;
+    case MediaList::ByFolder:
+      if (a.folder.isEmpty() != b.folder.isEmpty()) {
+        return b.folder.isEmpty();  // Links last.
+      }
+      order = naturalCompare(a.folder, b.folder);
+      if (!ascending) order = -order;
+      break;
+    case MediaList::ByName:
+      break;
+  }
+  if (order != 0) return order < 0;
+  // Then by name, which is also ByName itself.
+  const int by_name = naturalCompare(a.name, b.name);
+  return key == MediaList::ByName && !ascending ? by_name > 0 : by_name < 0;
+}

@@ -30,6 +30,14 @@ class MediaList : public QAbstractListModel {
   Q_PROPERTY(bool addable READ addable CONSTANT FINAL)
 
  public:
+  // The drawer's sort (entryorder.h): a playlist reorders itself once
+  // (PlaylistModel::sort), a fixed list keeps the order chosen
+  // (PlaylistSearch). Not kByName: QML only reaches enum values that start
+  // with a capital. ByDate and BySize: a local file's date modified and
+  // size; ByType: videos, audio, pictures, then links; ByFolder: the
+  // folder's path. What can't be known (a link's size) goes last.
+  enum SortKey { ByName, ByDuration, ByDate, BySize, ByType, ByFolder };
+  Q_ENUM(SortKey)
   enum Role {
     kSourceRole = Qt::UserRole + 1,
     kNameRole,

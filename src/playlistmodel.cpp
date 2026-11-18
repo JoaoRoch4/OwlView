@@ -3,8 +3,6 @@
 #include "playlistmodel.h"
 
 #include <QByteArray>
-#include <QDateTime>
-#include <QFileInfo>
 #include <QHash>
 #include <QRandomGenerator>
 #include <QSet>
@@ -13,8 +11,8 @@
 #include <ranges>
 #include <utility>
 
+#include "entryorder.h"
 #include "mediakind.h"
-#include "naturalorder.h"
 #include "thumbservice.h"
 
 PlaylistModel::PlaylistModel(QObject* parent) : PlayQueue(parent) {
@@ -228,91 +226,24 @@ void PlaylistModel::clear() {
   save();
 }
 
-void PlaylistModel::sort(SortKey key, bool ascending) {
+void PlaylistModel::sort(MediaList::SortKey key, bool ascending) {
   if (count() < 2) return;
-  // Names in natural order ("ep2" before "ep10", naturalCompare), as the
-  // folder listing; a link's title stands for its name. Unknown values go
-  // last either way.
-  const auto name = [](const Entry& entry) {
-    return entry.title.isEmpty() ? entry.name : entry.title;
-  };
-  // What the files say, read once rather than at every comparison.
-  struct Facts {
-    qint64 size = -1;
-    qint64 modified = -1;
-    QString folder;
-    int kind = 4;  // Video, audio, picture, link, other.
-  };
-  QHash<QUrl, Facts> facts;
-  if (key != ByName && key != ByDuration) {
-    for (const Entry& entry : std::as_const(entries_)) {
-      Facts& fact = facts[entry.source];
-      if (entry.source.isLocalFile()) {
-        const QFileInfo file(entry.source.toLocalFile());
-        if (file.exists()) {
-          fact.size = file.size();
-          fact.modified = file.lastModified().toMSecsSinceEpoch();
-        }
-        fact.folder = file.absolutePath();
-      }
-      switch (entry.kind) {
-        case MediaKind::kVideo:
-          fact.kind = 0;
-          break;
-        case MediaKind::kAudio:
-          fact.kind = 1;
-          break;
-        case MediaKind::kImage:
-          fact.kind = 2;
-          break;
-        case MediaKind::kNone:
-          fact.kind =
-              entry.source.scheme().startsWith(QLatin1String("http")) ? 3 : 4;
-          break;
-      }
-    }
+  // Read once rather than at every comparison; a link's title stands for
+  // its name.
+  QHash<QUrl, OrderFacts> facts;
+  for (const Entry& entry : std::as_const(entries_)) {
+    facts.insert(entry.source,
+                 orderFacts(entry.source,
+                            entry.title.isEmpty() ? entry.name : entry.title,
+                            entry.duration_ms, entry.kind, key));
   }
-  // Compares known numbers, the unknown (< 0) last; 0 when equal.
-  const auto numbers = [ascending](qint64 a, qint64 b) {
-    if ((a < 0) != (b < 0)) return a < 0 ? 1 : -1;
-    if (a == b) return 0;
-    return (a < b) == ascending ? -1 : 1;
-  };
-  const auto before = [&](const Entry& a, const Entry& b) {
-    int order = 0;
-    switch (key) {
-      case ByDuration:
-        order = numbers(a.duration_ms, b.duration_ms);
-        break;
-      case ByDate:
-        order = numbers(facts.value(a.source).modified,
-                        facts.value(b.source).modified);
-        break;
-      case BySize:
-        order = numbers(facts.value(a.source).size, facts.value(b.source).size);
-        break;
-      case ByType:
-        order = numbers(facts.value(a.source).kind, facts.value(b.source).kind);
-        break;
-      case ByFolder: {
-        const QString& x = facts[a.source].folder;
-        const QString& y = facts[b.source].folder;
-        if (x.isEmpty() != y.isEmpty()) return y.isEmpty();  // Links last.
-        order = naturalCompare(x, y);
-        if (!ascending) order = -order;
-        break;
-      }
-      case ByName:
-        break;
-    }
-    if (order != 0) return order < 0;
-    // Then by name, which is also ByName itself.
-    const int by_name = naturalCompare(name(a), name(b));
-    return key == ByName && !ascending ? by_name > 0 : by_name < 0;
-  };
   const QUrl current = current_ >= 0 ? entries_.at(current_).source : QUrl();
   beginResetModel();
-  std::stable_sort(entries_.begin(), entries_.end(), before);
+  std::stable_sort(entries_.begin(), entries_.end(),
+                   [&](const Entry& a, const Entry& b) {
+                     return comesBefore(facts.value(a.source),
+                                        facts.value(b.source), key, ascending);
+                   });
   endResetModel();
   reordered(current);
 }
