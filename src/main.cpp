@@ -110,6 +110,12 @@ int main(int argc, char* argv[]) {
   // instance(), QML through the singleton, the same object.
   Preferences preferences(nullptr);
   const auto thumbs = std::make_shared<ThumbService>();
+  // Its pages compressed or plain, as the settings say, switched live.
+  thumbs->setCompress(preferences.compressThumbs());
+  QObject::connect(&preferences, &Preferences::compressThumbsChanged,
+                   thumbs.get(), [&preferences, &thumbs = *thumbs] {
+                     thumbs.setCompress(preferences.compressThumbs());
+                   });
   // The home screen's media (HomeFeed finds it), walked when it asks; made
   // before the engine, so it outlives the feed.
   // The app's database (media.db): what the walks find, for the drawer's

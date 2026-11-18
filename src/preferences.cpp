@@ -59,6 +59,7 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   hold_preview_ = enumOr(settings_.value("holdPreview", Play).toInt(), Play);
   preview_sound_ = settings_.value("previewSound", false).toBool();
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
+  compress_thumbs_ = settings_.value("compressThumbs", false).toBool();
   const QString language = settings_.value("language", kEnglish).toString();
   language_ = language == kPortuguese ? kPortuguese : kEnglish;
   // Android's "App languages" (the system's App info) wins: it may have been
@@ -141,6 +142,12 @@ void Preferences::setHoldPreview(HoldPreview preview) {
 
 void Preferences::setPreviewSound(bool sound) {
   if (store(preview_sound_, sound, "previewSound")) emit previewSoundChanged();
+}
+
+void Preferences::setCompressThumbs(bool compress) {
+  if (store(compress_thumbs_, compress, "compressThumbs")) {
+    emit compressThumbsChanged();
+  }
 }
 
 void Preferences::setLanguage(const QString& language) {

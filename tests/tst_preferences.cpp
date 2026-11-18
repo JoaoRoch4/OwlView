@@ -33,6 +33,8 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.holdPreview(), Preferences::Play);
     QVERIFY(!prefs.previewSound());
     QCOMPARE(prefs.controlsStyle(), Preferences::Bar);
+    // Thumbnails as plain BMP (2026-11-18).
+    QVERIFY(!prefs.compressThumbs());
   }
 
   // The user's choice: Play only while the main video doesn't play.
@@ -70,6 +72,7 @@ class TestPreferences : public QObject {
       prefs.setHoldPreview(Preferences::Slides);
       prefs.setPreviewSound(true);
       prefs.setControlsStyle(Preferences::Floating);
+      prefs.setCompressThumbs(true);
     }
     const Preferences prefs(nullptr);
     QVERIFY(!prefs.resume());
@@ -81,6 +84,7 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.holdPreview(), Preferences::Slides);
     QVERIFY(prefs.previewSound());
     QCOMPARE(prefs.controlsStyle(), Preferences::Floating);
+    QVERIFY(prefs.compressThumbs());
     // Kept as plain values, not serialized QVariants.
     QSettings settings;
     QCOMPARE(settings.value(QStringLiteral("prefs/reduceDestination")).toInt(),

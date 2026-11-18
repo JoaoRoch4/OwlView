@@ -217,6 +217,12 @@ Item {
                         on: Preferences.previewSound
                         onFlipped: Preferences.previewSound = !Preferences.previewSound
                     }
+
+                    // ThumbService's pages as WebP or plain BMP, and Redo
+                    // thumbnails (2026-11-18).
+                    ThumbSettings {
+                        Layout.fillWidth: true
+                    }
                 }
 
                 ColumnLayout {

@@ -52,6 +52,11 @@ class Preferences : public QObject {
   // 2026-11-16).
   Q_PROPERTY(ControlsStyle controlsStyle READ controlsStyle WRITE
                  setControlsStyle NOTIFY controlsStyleChanged FINAL)
+  // The thumbnails kept on the disk as compressed WebP; off, as plain BMP
+  // (the user's choice of 2026-11-18: no time spent compressing, at the
+  // cost of space). ThumbService reads both, so switching keeps the cache.
+  Q_PROPERTY(bool compressThumbs READ compressThumbs WRITE setCompressThumbs
+                 NOTIFY compressThumbsChanged FINAL)
   // "en" or "pt_BR": the language of the app's texts (AppTranslator, which
   // switches them live on languageChanged).
   Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY
@@ -120,6 +125,8 @@ class Preferences : public QObject {
   void setPreviewSound(bool sound);
   ControlsStyle controlsStyle() const { return controls_style_; }
   void setControlsStyle(ControlsStyle style);
+  bool compressThumbs() const { return compress_thumbs_; }
+  void setCompressThumbs(bool compress);
   // Whether a held picture plays its video: Play picked, and the main video
   // not playing (it keeps the hardware decoder; the drawers pause it as they
   // open, so a hold there finds it paused).
@@ -147,6 +154,7 @@ class Preferences : public QObject {
   void holdPreviewChanged();
   void previewSoundChanged();
   void controlsStyleChanged();
+  void compressThumbsChanged();
   void languageChanged();
   void scriptBridgeChanged();
   void bridgeTokenChanged();
@@ -178,6 +186,7 @@ class Preferences : public QObject {
   HoldPreview hold_preview_ = Play;
   bool preview_sound_ = false;
   ControlsStyle controls_style_ = Bar;
+  bool compress_thumbs_ = false;
   QString language_;
   bool script_bridge_ = false;
   QString bridge_token_;

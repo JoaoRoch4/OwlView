@@ -39,10 +39,12 @@ class ThumbResponse;
 //   (thumbs/v3/facts.json, StateFile), so lists lay their frames out at the
 //   right shape before any picture is made. Filled in the background, at low
 //   priority, from the metadata only (want()).
-// - Pages: each picture made once, at 640, 256 and 128 pixels a side, as
-//   compressed WebP files (libwebp) in the app's cache
-//   (thumbs/v4/<sha1>-<side>.webp), which Android's "Clear cache" empties.
-//   A new version of the format is a new folder; the old ones go in a sweep.
+// - Pages: each picture made once, at 640, 256 and 128 pixels a side, in
+//   the app's cache (thumbs/v4/<sha1>-<side>.bmp, or .webp), which
+//   Android's "Clear cache" empties: plain BMP, or compressed WebP
+//   (libwebp) with Preferences::compressThumbs (setCompress). Either is
+//   read, so switching keeps the cache. A new version of the layout is a
+//   new folder; the old ones go in a sweep.
 // - Residency: QML asks for image://thumb/<source> at the size it shows
 //   (sourceSize, quantized to the levels): only what is on screen loads, at
 //   the level that fits. A page on the disk is read by two threads; a missing
@@ -98,7 +100,8 @@ class ThumbService : public QObject {
 
   // The page table: what is known of source (no disk, no decoding).
   Facts facts(const QUrl& source) const;
-  // The largest picture made of source (a WebP file), or empty when none is
+  // The largest picture made of source (a BMP or WebP file), or empty when
+  // none is
   // made yet: what the media notification shows (the user's request of
   // 2026-11-18). Told through factsChanged once one is made.
   QString picturePath(const QUrl& source) const;
@@ -110,6 +113,15 @@ class ThumbService : public QObject {
   // source is another file now (a copy took its name): what was known of it
   // and its pages go, to be learnt again.
   void forget(const QUrl& source);
+  // New pages as compressed WebP (true) or plain BMP (false, the default):
+  // WebP took about 2 s a thumbnail in a Debug build (2026-11-18), with
+  // libwebp unoptimized, and held the decoding thread meanwhile. Any thread.
+  void setCompress(bool compress) { compress_ = compress; }
+  // Settings' "Redo thumbnails": every page goes, to be made again as it is
+  // next shown; a source found with no picture is tried again at once; and
+  // imageUrl() names a new generation, so QML's image cache doesn't hand an
+  // old picture back to a list that asks again.
+  void redoAll();
   // A preview takes the decoder: no thumbnail starts until it is given back.
   void borrowDecoder();
   void returnDecoder();
@@ -145,6 +157,7 @@ class ThumbService : public QObject {
   StateFile::Serializer snapshotFacts();
 
   static std::atomic<ThumbService*> instance_;
+  static std::atomic<int> generation_;  // redoAll()'s count, in imageUrl().
 
   mutable QMutex mutex_;  // Guards what follows, shared with the threads.
   QWaitCondition wake_;
@@ -156,6 +169,7 @@ class ThumbService : public QObject {
   QSet<QString> probing_;                  // The probes' keys.
   int borrowed_ = 0;
   bool quit_ = false;
+  std::atomic<bool> compress_{false};  // Read by the threads, unlocked.
 
   QThread* thread_ = nullptr;
   QThreadPool readers_;  // Pages already on the disk.
@@ -221,6 +235,8 @@ class ThumbLevel : public QObject {
   Q_INVOKABLE static int forPixels(double pixels) {
     return ThumbService::levelFor(static_cast<int>(pixels));
   }
+  // ThumbService::redoAll(), for the settings panel.
+  Q_INVOKABLE static void redoAll();
 };
 
 #endif  // THUMBSERVICE_H

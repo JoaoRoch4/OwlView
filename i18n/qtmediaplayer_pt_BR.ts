@@ -2052,7 +2052,7 @@
         <translation>O vídeo segurado toca com som; senão, sem som.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+18"/>
         <source>Downloads</source>
         <translation>Downloads</translation>
     </message>
@@ -2148,6 +2148,29 @@
         <location filename="../src/snapshotqueue.cpp" line="+58"/>
         <source>Up next</source>
         <translation>A seguir</translation>
+    </message>
+</context>
+<context>
+    <name>ThumbSettings</name>
+    <message>
+        <location filename="../MediaPlayer/ThumbSettings.qml" line="+20"/>
+        <source>Compress thumbnails</source>
+        <translation>Comprimir miniaturas</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Less space, slower to make. Off, they are made at once.</source>
+        <translation>Menos espaço, mais lentas de fazer. Desligado, saem na hora.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Thumbnails cleared</source>
+        <translation>Miniaturas apagadas</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Redo thumbnails</source>
+        <translation>Refazer miniaturas</translation>
     </message>
 </context>
 <context>

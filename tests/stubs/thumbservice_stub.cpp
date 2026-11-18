@@ -7,6 +7,7 @@
 #include "thumbservice.h"
 
 std::atomic<ThumbService*> ThumbService::instance_ = nullptr;
+std::atomic<int> ThumbService::generation_ = 0;
 
 ThumbService::ThumbService(QObject* parent)
     : QObject(parent), facts_file_(QStringLiteral("thumb-facts-test.json")) {
@@ -46,3 +47,13 @@ ThumbResponse* ThumbService::respond(
   return nullptr;
 }
 void ThumbService::cancel(ThumbResponse* /*response*/) {}
+
+// Counted, and told as an empty factsChanged, so a test sees the call.
+void ThumbService::redoAll() {
+  ++generation_;
+  emit factsChanged({});
+}
+
+void ThumbLevel::redoAll() {
+  if (ThumbService* thumbs = ThumbService::instance()) thumbs->redoAll();
+}

@@ -308,6 +308,7 @@ add_ui_test(downloads)
 add_ui_test(downloadfolders)
 add_ui_test(scriptbridge)
 add_ui_test(hometitles)
+add_ui_test(thumbsettings)
 # The translations (AppTranslator): the app's own .ts, made into a .qm by
 # lrelease and built in at the app's resource path, :/i18n/ (the root
 # CMakeLists.txt), and the Language section switching the texts live.

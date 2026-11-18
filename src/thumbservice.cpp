@@ -4,6 +4,7 @@
 
 #include <webp/encode.h>
 
+#include <QBuffer>
 #include <QByteArray>
 #include <QByteArrayView>
 #include <QCryptographicHash>
@@ -51,9 +52,11 @@ constexpr qint64 kRetrySeconds = qint64{24} * 60 * 60;
 // (2026-11-18 13:00 -04:00): a video past it found with no picture before
 // that is tried again at once, not a day later.
 constexpr qint64 kSoftFramesSince = 1795021200;
-// Past this the oldest pages go, down to the second.
-constexpr qint64 kPagesMaxBytes = static_cast<qint64>(256) << 20;
-constexpr qint64 kPagesKeepBytes = static_cast<qint64>(192) << 20;
+// Past this the oldest pages go, down to the second. Sized for plain BMP
+// pages (about 0.8 MB a 16:9 video, the three levels): some 1,200 videos;
+// WebP's (about 30 KB) never reach it.
+constexpr qint64 kPagesMaxBytes = static_cast<qint64>(1024) << 20;
+constexpr qint64 kPagesKeepBytes = static_cast<qint64>(768) << 20;
 constexpr int kChangedDelayMs = 200;
 constexpr int kSweepDelayMs = 15000;
 
@@ -89,9 +92,26 @@ QString keyOf(const QUrl& source) {
           .toHex());
 }
 
-QString pagePath(const QString& key, int level) {
+// A page's file: compressed WebP (webp) or plain BMP.
+QString pagePath(const QString& key, int level, bool webp) {
   return pagesDir() + QLatin1Char('/') + key + QLatin1Char('-') +
-         QString::number(level) + QStringLiteral(".webp");
+         QString::number(level) +
+         (webp ? QStringLiteral(".webp") : QStringLiteral(".bmp"));
+}
+
+// The page of key at level in whichever format it was made (the option may
+// have changed since); empty when there is none.
+QString pageOn(const QString& key, int level) {
+  for (const bool webp : {false, true}) {
+    QString path = pagePath(key, level, webp);
+    if (QFileInfo::exists(path)) return path;
+  }
+  return {};
+}
+
+bool isPageFile(const QString& name) {
+  return name.endsWith(QStringLiteral(".bmp")) ||
+         name.endsWith(QStringLiteral(".webp"));
 }
 
 // A request with no size gets the top page: 320, what it got until
@@ -109,6 +129,18 @@ QImage fitted(const QImage& image, int side) {
   }
   return image.scaled(side, side, Qt::KeepAspectRatio,
                       Qt::SmoothTransformation);
+}
+
+// Plain: the pixels as they are, behind BMP's header, which Android's
+// BitmapFactory reads too (the media notification's picture).
+QByteArray encodeBmp(const QImage& image) {
+  QByteArray bytes;
+  QBuffer buffer(&bytes);
+  if (!buffer.open(QIODevice::WriteOnly) ||
+      !image.convertToFormat(QImage::Format_RGB888).save(&buffer, "BMP")) {
+    return {};
+  }
+  return bytes;
 }
 
 QByteArray encodeWebp(const QImage& image) {
@@ -139,14 +171,28 @@ bool writePage(const QString& path, const QByteArray& bytes) {
 }
 
 QImage readPage(const QString& path) {
+  if (path.isEmpty()) return QImage();
+  if (!path.endsWith(QStringLiteral(".webp"))) {
+    return QImage(path, "BMP");
+  }
   QFile file(path);
   if (!file.open(QIODevice::ReadOnly)) return QImage();
   return imagefetch::decodeWebp(file.readAll());
 }
 
+// image as key's page at level, in the format asked for; the page in the
+// other format goes, so a key keeps one per level.
+void keepPage(const QString& key, int level, const QImage& image, bool webp) {
+  const QByteArray bytes = webp ? encodeWebp(image) : encodeBmp(image);
+  if (writePage(pagePath(key, level, webp), bytes)) {
+    QFile::remove(pagePath(key, level, !webp));
+  }
+}
+
 }  // namespace
 
 std::atomic<ThumbService*> ThumbService::instance_{nullptr};
+std::atomic<int> ThumbService::generation_{0};
 
 ThumbService::ThumbService(QObject* parent)
     : QObject(parent),
@@ -231,13 +277,47 @@ QUrl ThumbService::imageUrl(const QUrl& source) {
     const ThumbService* self = instance();
     if (!self || !self->hasRemoteImage(source)) return QUrl();
   }
-  // Base64url: QML's own decoding of the URL leaves it alone.
-  return QUrl(
+  // Base64url: QML's own decoding of the URL leaves it alone. It has no '/',
+  // so a generation after one (redoAll) is told apart by the provider.
+  QString address =
       QStringLiteral("image://thumb/") +
       QString::fromLatin1(source.toString(QUrl::FullyEncoded)
                               .toUtf8()
                               .toBase64(QByteArray::Base64UrlEncoding |
-                                        QByteArray::OmitTrailingEquals)));
+                                        QByteArray::OmitTrailingEquals));
+  if (const int generation = generation_; generation > 0) {
+    address += QLatin1Char('/') + QString::number(generation);
+  }
+  return QUrl(address);
+}
+
+void ThumbService::redoAll() {
+  // On this thread, not a reader's: a page the decoding thread makes from
+  // now on is a new one, and stays. A few thousand files take a fraction
+  // of a second.
+  int gone = 0;
+  for (const QDirListing::DirEntry& entry :
+       QDirListing(pagesDir(), QDirListing::IteratorFlag::FilesOnly)) {
+    if ((isPageFile(entry.fileName()) ||
+         entry.fileName().endsWith(QStringLiteral(".part"))) &&
+        QFile::remove(entry.filePath())) {
+      ++gone;
+    }
+  }
+  {
+    const QMutexLocker lock(&mutex_);
+    for (Facts& facts : facts_) {
+      facts.no_picture = false;
+      facts.tried = 0;
+    }
+  }
+  ++generation_;
+  facts_file_.markDirty();
+  qInfo("thumbs: redo, %d pages removed", gone);
+}
+
+void ThumbLevel::redoAll() {
+  if (ThumbService* thumbs = ThumbService::instance()) thumbs->redoAll();
 }
 
 bool ThumbService::hasRemoteImage(const QUrl& page) const {
@@ -256,8 +336,8 @@ QString ThumbService::picturePath(const QUrl& source) const {
   if (source.isEmpty()) return {};
   const QString key = keyOf(source);
   for (auto level = kLevels.rbegin(); level != kLevels.rend(); ++level) {
-    const QString path = pagePath(key, *level);
-    if (QFileInfo::exists(path)) return path;
+    QString path = pageOn(key, *level);
+    if (!path.isEmpty()) return path;
   }
   return {};
 }
@@ -307,7 +387,10 @@ void ThumbService::forget(const QUrl& source) {
     used_.remove(key);
     remote_.remove(key);
   }
-  for (const int level : kLevels) QFile::remove(pagePath(key, level));
+  for (const int level : kLevels) {
+    QFile::remove(pagePath(key, level, false));
+    QFile::remove(pagePath(key, level, true));
+  }
   facts_file_.markDirty();
   tell(source);
 }
@@ -330,7 +413,7 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
                                      const QSize& requested) {
   auto* response = new ThumbResponse(self, levelOfRequest(requested));
   const QString key = keyOf(source);
-  const QString page = pagePath(key, response->level());
+  const QString page = pageOn(key, response->level());
   {
     const QMutexLocker lock(&mutex_);
     used_.insert(key, now());
@@ -340,7 +423,7 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
       return response;
     }
   }
-  if (QFile::exists(page)) {  // On the disk: read by a reader thread.
+  if (!page.isEmpty()) {  // On the disk: read by a reader thread.
     readers_.start([page, response] {
       const QImage image = readPage(page);
       response->finish(
@@ -350,11 +433,11 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
   }
   // A smaller page missing beside the top one (made before the levels
   // changed): scaled from it by a reader thread, the media left alone.
-  const QString top_page = pagePath(key, kTop);
-  if (response->level() < kTop && QFile::exists(top_page)) {
-    readers_.start([page, top_page, response] {
+  const QString top_page = pageOn(key, kTop);
+  if (response->level() < kTop && !top_page.isEmpty()) {
+    readers_.start([key, top_page, response, webp = compress_.load()] {
       const QImage image = fitted(readPage(top_page), response->level());
-      if (!image.isNull()) writePage(page, encodeWebp(image));
+      if (!image.isNull()) keepPage(key, response->level(), image, webp);
       response->finish(
           image, image.isNull() ? QStringLiteral("unreadable") : QString());
     });
@@ -421,10 +504,9 @@ void ThumbService::run() {
       continue;
     }
     // Made by an earlier job meanwhile: read, not made again.
-    const QString top_page = pagePath(job->key, kTop);
-    const QImage top = QFile::exists(top_page)
-                           ? readPage(top_page)
-                           : make(job->source, job->key, false);
+    const QString top_page = pageOn(job->key, kTop);
+    const QImage top = !top_page.isEmpty() ? readPage(top_page)
+                                           : make(job->source, job->key, false);
     QList<ThumbResponse*> waiting;
     {
       const QMutexLocker lock(&mutex_);
@@ -501,8 +583,9 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     if (facts.aspect <= 0) {
       facts.aspect = static_cast<double>(top.width()) / top.height();
     }
+    const bool webp = compress_;
     for (const int level : kLevels) {
-      writePage(pagePath(key, level), encodeWebp(fitted(top, level)));
+      keepPage(key, level, fitted(top, level), webp);
     }
     facts.no_picture = false;
   } else if (!probe) {
@@ -590,7 +673,7 @@ StateFile::Serializer ThumbService::snapshotFacts() {
 
 void ThumbService::sweep() {
   // The thumbnails from before this service (thumbnails/<sha1>.jpg, then
-  // -640.jpg): made again here, as WebP. The scene and seek previews' files
+  // -640.jpg): made again here, as pages. The scene and seek previews' files
   // there stay. And v3's pages (before 2026-10-24), made again in v4 as
   // they are asked for.
   static const QRegularExpression kOld(
@@ -620,7 +703,7 @@ void ThumbService::sweep() {
       QFile::remove(entry.filePath());  // A write cut short.
       continue;
     }
-    if (!entry.fileName().endsWith(QStringLiteral(".webp"))) continue;
+    if (!isPageFile(entry.fileName())) continue;
     total += entry.size();
     files.emplace_back(entry.lastModified(QTimeZone::UTC).toMSecsSinceEpoch(),
                        entry.filePath());
@@ -656,8 +739,10 @@ void ThumbResponse::finish(const QImage& image, const QString& error) {
 
 QQuickImageResponse* ThumbProvider::requestImageResponse(
     const QString& id, const QSize& requested_size) {
+  // The source, before the generation (imageUrl).
   const QUrl source(QString::fromUtf8(QByteArray::fromBase64(
-                        id.toLatin1(), QByteArray::Base64UrlEncoding)),
+                        id.section(QLatin1Char('/'), 0, 0).toLatin1(),
+                        QByteArray::Base64UrlEncoding)),
                     QUrl::StrictMode);
   return service_->respond(service_, source, requested_size);
 }
