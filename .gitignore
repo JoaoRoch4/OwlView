@@ -59,3 +59,6 @@ build-tests/
 # This machine's: Android Studio's analytics and Claude Code's settings backups.
 /.android/
 /.claude/*.bak-*
+
+# src/ts: the protocol module's tools (npm ci there).
+/src/ts/node_modules/

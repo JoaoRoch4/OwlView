@@ -1,0 +1,15 @@
+{
+  "name": "qtmediaplayer-bridge",
+  "private": true,
+  "description": "The userscript server's protocol, run by ScriptBridge in a QJSEngine: dist/bridge.mjs is what tsc makes of bridge.mts, committed so the APK's build needs no Node.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check": "tsc -p tsconfig.json && tsc -p tsconfig.build.json --noEmit",
+    "test": "node --test bridge.test.mts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.2",
+    "typescript": "7.0.2"
+  }
+}
