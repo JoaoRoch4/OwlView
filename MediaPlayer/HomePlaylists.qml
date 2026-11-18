@@ -10,7 +10,10 @@ import MediaControls
 import Config
 import io.qt.filenameprovider
 
-// The home screen's Playlists (README §0): each with its cover (the first
+// The home screen's Playlists (README §0): first the lists that are always
+// there, as the drawer's tabs (🕘 History, 🌐 Online, 📱 Device; the user's
+// request of 2026-11-18), each opening in the playlist drawer; then each
+// playlist with its cover (the first
 // entry's picture, with the count and the playlist icon over its right part
 // and the edge of a stack above it), its name and "3 items · 12:04"; then
 // "New playlist". A tap plays one from its first entry (Main.qml: an empty
@@ -21,10 +24,14 @@ ListView {
 
     required property PlaylistLibrary library
     required property HomeFeed feed
+    // The fixed lists; none without it.
+    property MediaLists lists: null
 
     signal chosen(int row)
     // Shown in the playlist drawer, over the home screen.
     signal opened(int row)
+    // A fixed list's tab ("history", "online", "device"), for the drawer.
+    signal listOpened(string tab)
 
     model: root.library
     topMargin: 4
@@ -32,6 +39,98 @@ ListView {
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
+
+    // A list that is always there: its tab's sign where a playlist has its
+    // cover, its name and how many it holds.
+    component FixedRow: AbstractButton {
+        id: fixed
+
+        property string emoji
+        property string title
+        property string summary
+
+        implicitHeight: 88
+        leftPadding: 16
+        rightPadding: 16
+        topPadding: 10
+        bottomPadding: 10
+        Accessible.name: fixed.title
+
+        background: Rectangle {
+            color: fixed.down ? Config.currentLineColor : "transparent"
+        }
+
+        contentItem: RowLayout {
+            spacing: 16
+
+            Rectangle {
+                Layout.preferredWidth: 120
+                Layout.preferredHeight: 68
+                radius: 6
+                color: Config.frameColor
+
+                Label {
+                    anchors.centerIn: parent
+                    text: fixed.emoji
+                    font.pixelSize: 30
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 3
+
+                Label {
+                    Layout.fillWidth: true
+                    text: fixed.title
+                    color: "white"
+                    font.pixelSize: 16
+                    elide: Text.ElideRight
+                }
+
+                Label {
+                    Layout.fillWidth: true
+                    text: fixed.summary
+                    color: Config.secondaryTextColor
+                    font.pixelSize: 13
+                    elide: Text.ElideRight
+                }
+            }
+        }
+    }
+
+    header: Column {
+        width: root.width
+        visible: root.lists !== null
+        height: visible ? implicitHeight : 0
+
+        FixedRow {
+            objectName: "fixed_history"
+            width: root.width
+            emoji: "🕘"
+            title: root.lists !== null ? root.lists.history.title : ""
+            summary: root.lists !== null ? root.feed.playlistSummary(root.lists.history.count, 0) : ""
+            onClicked: root.listOpened("history")
+        }
+
+        FixedRow {
+            objectName: "fixed_online"
+            width: root.width
+            emoji: "🌐"
+            title: root.lists !== null ? root.lists.online.title : ""
+            summary: root.lists !== null ? root.feed.playlistSummary(root.lists.online.count, 0) : ""
+            onClicked: root.listOpened("online")
+        }
+
+        FixedRow {
+            objectName: "fixed_device"
+            width: root.width
+            emoji: "📱"
+            title: root.lists !== null ? root.lists.device.title : ""
+            summary: root.lists !== null ? root.feed.playlistSummary(root.lists.device.count, 0) : ""
+            onClicked: root.listOpened("device")
+        }
+    }
 
     delegate: AbstractButton {
         id: row
@@ -42,6 +141,7 @@ ListView {
         required property real durationMs
         required property url cover
 
+        objectName: "playlistRow" + row.index
         width: root.width
         implicitHeight: 88
         leftPadding: 16

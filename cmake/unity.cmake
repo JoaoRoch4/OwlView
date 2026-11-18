@@ -173,7 +173,8 @@ endif()
 
 # The QML. Out of every block: what changes now (Main, PlaylistInfo,
 # SettingsPanel, DownloadsView, DownloadFolders, ScriptBridgeSettings,
-# SceneThumbnail: the frames on screen raised, 2026-11-18),
+# SceneThumbnail: the frames on screen raised, SearchBox: its magnifier an
+# icon, HomeScreen and HomePlaylists: the fixed lists, 2026-11-18),
 # VectorPicture (built only with SVG support) and the modules' loaders.
 # qml_views_c and _d (2026-11-18, the user's request) hold what the Termux
 # build compiled alone and hadn't changed for two days. qmlcachegen puts
@@ -195,13 +196,13 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
         Icon HeaderButton ViewButton EqualizerBars ExtBadge FolderRow
         SectionLabel NewBadge CircleButton
     BLOCK:qml_views_a
-        Images SearchBox SmoothMenu EdgeDrag
+        Images SmoothMenu EdgeDrag
     BLOCK:qml_views_b
         SlidingPanel TileView PinchZoom ReductionsView ComicView
     BLOCK:qml_views_c
-        VideoGestures ItemActions MediaTile MediaLine HomePlaylists
+        VideoGestures ItemActions MediaTile MediaLine
     BLOCK:qml_views_d
-        HomeScreen RenameDialog StatusNotice PlaylistsDialog PlaylistTabs
+        RenameDialog StatusNotice PlaylistsDialog PlaylistTabs
         FileBrowserPanel
 )
 mediaplayer_unity_blocks(MediaPlayer ${player_blocks})

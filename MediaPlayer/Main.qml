@@ -1223,6 +1223,7 @@ ApplicationWindow {
         anchors.fill: parent
         feed: homeFeed
         library: playlists
+        mediaLists: lists
         fileActions: fileOps
         preview: scenePreview
         downloadsActive: downloadManager.active
@@ -1247,6 +1248,10 @@ ApplicationWindow {
         }
         onPlaylistOpened: (row) => {
             lists.showTab(String(row))
+            root.showPlaylist()
+        }
+        onListOpened: (tab) => {
+            lists.showTab(tab)
             root.showPlaylist()
         }
         onFolderToPlaylist: (folder) => session.addFolder(folder)

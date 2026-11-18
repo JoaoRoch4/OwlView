@@ -21,6 +21,9 @@ Rectangle {
 
     required property HomeFeed feed
     required property PlaylistLibrary library
+    // The lists that are always there, shown first in Playlists. Not
+    // "lists": Main.qml's binding would read this property, not its id.
+    property MediaLists mediaLists: null
     // The item menu's actions (Main.qml's FileActions), as in the drawers.
     required property FileActions fileActions
     // The scenes a held video's picture shows (Main.qml's ScenePreview).
@@ -50,6 +53,9 @@ Rectangle {
     signal playlistChosen(int row)
     // A playlist's drawer asked for (its "open" on the rail).
     signal playlistOpened(int row)
+    // A fixed list's tab ("history", "online", "device") to show in the
+    // playlist drawer.
+    signal listOpened(string tab)
     signal browseStorage()
     // "Add this folder": to the playlist on show (PlayerSession::addFolder).
     signal folderToPlaylist(url folder)
@@ -372,6 +378,8 @@ Rectangle {
         HomePlaylists {
             library: root.library
             feed: root.feed
+            lists: root.mediaLists
+            onListOpened: (tab) => root.listOpened(tab)
             onChosen: (row) => root.playlistChosen(row)
             onOpened: (row) => root.playlistOpened(row)
         }

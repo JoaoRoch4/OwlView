@@ -55,14 +55,18 @@ TextField {
         elide: Text.ElideRight
     }
 
-    Label {
+    // The app's search icon: a "⌕" (U+2315) came out as an empty box on
+    // the phone, which no font of Android's has (the user's print of
+    // 2026-11-18).
+    Icon {
+        objectName: "searchGlyph"
         visible: root.glyph
         anchors.left: parent.left
         anchors.leftMargin: 10
         anchors.verticalCenter: parent.verticalCenter
-        text: "⌕"
-        color: Config.secondaryTextColor
-        font.pixelSize: 20
+        source: "icons/search.svg"
+        size: 18
+        tint: Config.secondaryTextColor
     }
 
     ToolButton {
