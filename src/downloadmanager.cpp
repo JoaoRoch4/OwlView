@@ -772,9 +772,9 @@ void DownloadManager::finish(const Job& job, const Outcome& outcome) {
   }
   // An older run (paused, then resumed): the new one reports.
   if (entry->run != job.run) return;
-  const bool saved = outcome.error.isEmpty() && !outcome.file.isEmpty();
+  const bool kept = outcome.error.isEmpty() && !outcome.file.isEmpty();
   // Paused as it ended: saved, it is done; else it stays paused.
-  if (outcome.paused && !saved) return;
+  if (outcome.paused && !kept) return;
   if (outcome.error.isEmpty()) {
     entry->status = Done;
     if (!entry->named) entry->title = titleOf(outcome.file);
