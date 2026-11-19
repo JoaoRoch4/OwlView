@@ -219,8 +219,8 @@ class TestUiHomeRail : public QObject {
     Scene scene;
     QVERIFY(scene.open());
     scene.ui.tap(scene.ui.find(QStringLiteral("railSort")));
-    QObject* menu = scene.ui.view().rootObject()->findChild<QObject*>(
-        QStringLiteral("railSortMenu"));
+    QObject* menu =
+        scene.root->findChild<QObject*>(QStringLiteral("railSortMenu"));
     QVERIFY(menu);
     QTRY_VERIFY(menu->property("opened").toBool());
     QElapsedTimer elapsed;
