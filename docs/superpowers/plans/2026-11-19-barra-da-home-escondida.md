@@ -162,3 +162,28 @@
 - [ ] **Step 1:** `./buildApk.py` (build nativo, assina, instala com `adb install -r -g`, abre).
 - [ ] **Step 2:** conferir com o usuário: a barra some 300 ms depois do toque; arrastar para a esquerda e para a direita no meio da grade; a borda esquerda no meio traz a barra e fora dela é o Voltar; uma fileira de "Para você" rola sem mexer na barra; segurar uma miniatura e deslizar move a prévia; Voltar com a barra aberta recolhe (Review Focus 5).
 - [ ] **Step 3:** item no `TODO.md` com o que ficou por conferir, se algo ficar.
+
+---
+
+## Adendo: o cabeçalho B e as gavetas (spec, seção "Adendo")
+
+### Task 4: as opções da lista no cabeçalho da home
+
+**Files:**
+- Create: `MediaPlayer/HomeTools.qml` (Ordenar, Visualização, Títulos `objectName: "namesButton"`, Adicionar esta pasta `objectName: "addFolderButton"`; `required property HomeFeed feed`, `property bool listTools`, `property bool inFolder`, `readonly property bool menuOpen`, `signal addFolder()`)
+- Modify: `MediaPlayer/HomeRail.qml` (sai o bloco do meio, `listTools`, `inFolder`, `viewIcon()`; `property bool held` no lugar dos menus em `canRest()`; `readonly property real barsShown: 1 - Math.max(0, -shown)`)
+- Modify: `MediaPlayer/HomeListBar.qml` (só o título), `MediaPlayer/HomeScreen.qml` (o `HomeTools` na linha do título; a linha com `Layout.preferredHeight: 56 * rail.barsShown`, `clip`; `rail.held: tools.menuOpen`)
+- Modify: `cmake/unity.cmake` (tirar `HomeListBar`), `MediaPlayer/CMakeLists.txt`
+- Test: `tests/tst_ui_hometitles.cpp` (o `namesButton` agora no `HomeTools`), `tests/tst_ui_homerail.cpp` (o menu do `HomeTools` segura a barra; `barsShown` 0 escondida, 1 recolhida)
+
+Testes: `theViewButtonCyclesAndHoldPicks` (toque: `feed.view` passa à próxima; segurar abre o menu), `addFolderOnlyInAFolder` (invisível fora; dentro, um toque emite `addFolder`), `onlyWhereTheTilesHaveNoName` e `theButtonShowsAndHidesTheTitles` (de `hometitles`, no `HomeTools`), `anOpenMenuKeepsIt` (o menu do `HomeTools`), `theTopBarFollowsTheRail` (`barsShown` 1 → 0 ao esconder).
+
+### Task 5: os cabeçalhos das gavetas
+
+**Files:**
+- Create: `MediaPlayer/IdleHide.qml` (`Item`: `property bool touching`, `property bool held`, `property int hideAfter: 300`, `property bool hidden`, `readonly property real shown` animado de 1 a 0, `function wake(): void`, `function rest(): void`; a contagem só começa no primeiro toque)
+- Modify: `MediaPlayer/PlaylistInfo.qml`, `MediaPlayer/FileBrowserPanel.qml` (um `PointHandler` passivo → `touching`; a linha de botões e as abas com altura `× shown`, `visible: shown > 0`; `onVerticalOvershootChanged` da `TileView`: abaixo de -24 → `wake()`; `held: searchOpen`; `property alias headerHideAfter`; ao abrir, `wake()`)
+- Modify: `tests/tst_ui_drawer.cpp` (`headerHideAfter: 600000` no `open()`)
+- Create: `tests/tst_ui_drawerheader.cpp`
+
+Testes: `theHeaderHidesAfterATouch` (um toque na lista, solta: `QTRY` o cabeçalho com altura 0), `pullingDownAtTheTopBringsItBack` (`drag(list, {0, +120})` com a lista no topo: o cabeçalho volta), `pullingDownMidListLeavesIt` (rolada, `drag {0,+60}`: continua escondido), `anOpenSearchKeepsIt`.

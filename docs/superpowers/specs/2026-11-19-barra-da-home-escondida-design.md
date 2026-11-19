@@ -57,3 +57,24 @@ e o player não mudam.
 Como detectar "qualquer toque na home" sem roubar os eventos dos filhos
 (provavelmente um `TapHandler`/`PointHandler` passivo na raiz); como
 `Main.qml` pede a faixa da borda quando a home está visível.
+
+## Adendo de 2026-11-19: o cabeçalho B e as gavetas
+
+Pedidos do usuário na mesma conversa (design em
+https://claude.ai/artifact/KRkvJ1rgE2NpafqpMpkSU3, ele escolheu o **B**):
+
+- **O bloco do meio da barra sobe para o cabeçalho da home** ("esse sort e
+  formato põe em cima"): Ordenar, Visualização (um toque a próxima, segurar
+  as quatro), Títulos (i) e Adicionar esta pasta saem da `HomeRail` e entram
+  na linha do título, antes da busca, cada um só onde se aplica (como hoje).
+  A barra lateral fica só com a navegação. As linhas de topo das listas
+  (`HomeListBar`) perdem os mesmos botões e ficam só com o título.
+- **O cabeçalho da home recolhe com a barra:** some e volta junto com ela
+  (300 ms sem toque, arrasto para a esquerda; arrasto para a direita traz).
+  Um menu do cabeçalho aberto segura os dois.
+- **Os cabeçalhos das gavetas** (playlist e arquivos: a linha de botões e as
+  abas) somem 300 ms depois do último toque na gaveta e **voltam ao puxar a
+  lista para baixo estando no topo** (o `verticalOvershoot` da `TileView`).
+  Sem gesto lateral nas gavetas. A busca aberta segura o cabeçalho; ao abrir
+  a gaveta ele aparece e a contagem começa no primeiro toque (chamada do
+  Claude: sem isso ele sumiria antes de a pessoa ler).
