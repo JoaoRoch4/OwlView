@@ -49,6 +49,7 @@ ThumbResponse* ThumbService::respond(
   return nullptr;
 }
 void ThumbService::cancel(ThumbResponse* /*response*/) {}
+ThumbService::QueueState ThumbService::queueState() const { return {}; }
 
 // Counted, and told as an empty factsChanged, so a test sees the call.
 void ThumbService::redoAll() {

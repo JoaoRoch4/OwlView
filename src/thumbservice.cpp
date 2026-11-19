@@ -580,28 +580,38 @@ void ThumbService::run() {
   }
 }
 
+ThumbService::QueueState ThumbService::queueState() const {
+  const QMutexLocker lock(&mutex_);
+  QueueState state;
+  state.waiting = static_cast<int>(order_.size());
+  state.onScreen = static_cast<int>(order_.raisedCount());
+  state.probes = static_cast<int>(probes_.size());
+  state.decoderLent = borrowed_;
+  state.answersOpen = ThumbResponse::openCount();
+  state.making = making_;
+  state.makingForMs = making_.isEmpty() ? 0 : now() * 1000 - making_since_;
+  return state;
+}
+
 void ThumbService::watch() {
+  const QueueState queue = queueState();
   QString state;
-  {
-    const QMutexLocker lock(&mutex_);
-    const int open = ThumbResponse::openCount();
-    if (!order_.empty() || !probes_.empty() || borrowed_ > 0 ||
-        !making_.isEmpty() || open > 0) {
-      const QString doing =
-          making_.isEmpty() ? QStringLiteral("idle")
-                            : QStringLiteral("making %1 for %2 s")
-                                  .arg(making_.left(14))
-                                  .arg((now() * 1000 - making_since_) / 1000);
-      state = QStringLiteral(
-                  "%1 waiting (%2 on screen), %3 probes, decoder lent %4, "
-                  "%5 answers open, %6")
-                  .arg(order_.size())
-                  .arg(order_.raisedCount())
-                  .arg(probes_.size())
-                  .arg(borrowed_)
-                  .arg(open)
-                  .arg(doing);
-    }
+  if (queue.waiting > 0 || queue.probes > 0 || queue.decoderLent > 0 ||
+      !queue.making.isEmpty() || queue.answersOpen > 0) {
+    const QString doing = queue.making.isEmpty()
+                              ? QStringLiteral("idle")
+                              : QStringLiteral("making %1 for %2 s")
+                                    .arg(queue.making.left(14))
+                                    .arg(queue.makingForMs / 1000);
+    state = QStringLiteral(
+                "%1 waiting (%2 on screen), %3 probes, decoder lent %4, "
+                "%5 answers open, %6")
+                .arg(queue.waiting)
+                .arg(queue.onScreen)
+                .arg(queue.probes)
+                .arg(queue.decoderLent)
+                .arg(queue.answersOpen)
+                .arg(doing);
   }
   if (state == watched_) return;
   watched_ = state;

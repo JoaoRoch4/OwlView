@@ -136,6 +136,19 @@ class ThumbService : public QObject {
   void borrowDecoder();
   void returnDecoder();
 
+  // The decoding thread's queue now: what the log's "thumbs:" line says,
+  // and the debug bridge's /debug/state.
+  struct QueueState {
+    int waiting = 0;   // Pictures asked for and not made yet.
+    int onScreen = 0;  // Of them, frames on screen (raised).
+    int probes = 0;    // Facts to learn in the background.
+    int decoderLent = 0;
+    int answersOpen = 0;  // QML's requests not answered yet.
+    QString making;       // The key being made, "probe <key>"; empty: idle.
+    qint64 makingForMs = 0;
+  };
+  QueueState queueState() const;
+
   // The provider's side: a response for source at the requested size.
   ThumbResponse* respond(const std::shared_ptr<ThumbService>& self,
                          const QUrl& source, const QSize& requested);
