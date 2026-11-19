@@ -69,6 +69,8 @@ add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 add_qt_test(threadpriority ${APP_SRC}/threadpriority.h)
 add_qt_test(thumbqueue ${APP_SRC}/thumbqueue.h)
 add_qt_test(scrubplace ${APP_SRC}/scrubplace.h)
+# The debug bridge's log in memory (debuglog.h).
+add_qt_test(debuglog ${APP_SRC}/debuglog.h ${APP_SRC}/debuglog.cpp)
 add_qt_test(thumbprobe ${APP_SRC}/thumbprobe.h)
 add_qt_test(framepacing ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp)
 add_qt_test(previewrub ${APP_SRC}/previewrub.h ${APP_SRC}/previewrub.cpp)
