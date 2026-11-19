@@ -128,7 +128,7 @@ add_qt_test(scriptbridge
 qt_add_resources(tst_scriptbridge "bridge_protocol"
     PREFIX "/ts"
     BASE "${APP_SRC}/ts/dist"
-    FILES "${APP_SRC}/ts/dist/bridge.mjs")
+    FILES "${APP_SRC}/ts/dist/bridge.mjs" "${APP_SRC}/ts/dist/debug.mjs")
 add_qt_test(foldermedia
     ${APP_SRC}/foldermedia.h ${APP_SRC}/foldermedia.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
@@ -279,7 +279,7 @@ qt_add_qml_module(AppTypes
 qt_add_resources(AppTypes "bridge_protocol"
     PREFIX "/ts"
     BASE "${APP_SRC}/ts/dist"
-    FILES "${APP_SRC}/ts/dist/bridge.mjs")
+    FILES "${APP_SRC}/ts/dist/bridge.mjs" "${APP_SRC}/ts/dist/debug.mjs")
 target_include_directories(AppTypes PUBLIC ${APP_SRC}
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
 target_link_libraries(AppTypes PUBLIC

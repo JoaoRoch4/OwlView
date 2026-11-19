@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "check": "tsc -p tsconfig.json && tsc -p tsconfig.build.json --noEmit",
-    "test": "node --test bridge.test.mts"
+    "test": "node --test bridge.test.mts debug.test.mts"
   },
   "devDependencies": {
     "@types/node": "24.19.2",

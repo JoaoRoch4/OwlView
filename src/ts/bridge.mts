@@ -10,6 +10,9 @@
 // below, and every reply is ASCII (JSON escapes past it), since V4 has no
 // TextDecoder nor TextEncoder. Only syntax that tsc erases and nothing past
 // ES2016 (tsconfig.build.json): no optional chaining, no spread, no classes.
+// The debug app's routes (/debug/*) are debug.mts's.
+
+import { routeDebug } from './debug.mts'
 
 /** The contract's version (AppStatus.api). */
 export const API = 1
@@ -25,6 +28,8 @@ export interface BridgeRequest {
   method: string
   /** "/v1/status", without the query. */
   path: string
+  /** What follows the "?", without a fragment; absent or empty: none. */
+  query?: string
   /** The header's value, trimmed; empty if none. */
   authorization: string
   /** Its bytes, as Latin-1. */
@@ -74,6 +79,7 @@ export interface Answer {
 const STATUS_PATH = '/v1/status'
 const DOWNLOAD_PATH = '/v1/download'
 const DOWNLOAD_PREFIX = '/v1/download/'
+const DEBUG_PREFIX = '/debug/'
 
 // A method or a header name (RFC 9110 §5.6.2).
 const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/
@@ -105,7 +111,7 @@ const REASONS: { [status: number]: string } = {
 export function newParser(): Parser {
   return {
     state: 'incomplete',
-    request: { method: '', path: '', authorization: '', body: '' },
+    request: { method: '', path: '', query: '', authorization: '', body: '' },
     error: '',
     buffer: '',
     bodyStart: -1,
@@ -175,6 +181,10 @@ function parseHead(parser: Parser, headSize: number): ParseState {
   if (pathEnd < 0) pathEnd = target.indexOf('#')
   parser.request.method = method
   parser.request.path = pathEnd < 0 ? target : target.slice(0, pathEnd)
+  if (pathEnd >= 0 && target.charAt(pathEnd) === '?') {
+    const fragment = target.indexOf('#', pathEnd)
+    parser.request.query = target.slice(pathEnd + 1, fragment < 0 ? target.length : fragment)
+  }
 
   let length = -1
   let hasAuthorization = false
@@ -280,6 +290,15 @@ function routeTo(request: BridgeRequest, get: boolean, app: BridgeApp): Reply {
     if (id <= 0) return failure(404, 'no such download')
     if (!get) return wrongMethod('GET')
     return stateOf(id, app)
+  }
+  // The debug app's alone (the release app has no debug part: 404 as any).
+  if (path.indexOf(DEBUG_PREFIX) === 0 && app.debug !== undefined && app.debug !== null) {
+    const text = fromUtf8(request.body)
+    if (text === null) return failure(400, "the body isn't UTF-8")
+    const answer = routeDebug(request.method, path.slice(DEBUG_PREFIX.length), request.query === undefined ? '' : request.query, text, app.debug)
+    if (answer.allow !== '') return wrongMethod(answer.allow)
+    if (answer.status >= 400) return failure(answer.status, answer.error)
+    return jsonReply(answer.status, Object.assign({}, answer.value, { ok: true }), 'status')
   }
   return failure(404, 'no such route')
 }
@@ -390,7 +409,7 @@ function wrongMethod(allow: string): Reply {
 
 // The JSON as ASCII: past it, each UTF-16 unit as its escape (a pair stays a
 // pair), so the C++ side's Latin-1 loses nothing and the length is the size.
-function jsonReply(status: number, value: AppError | AppStatus | AppDownloadQueued | AppDownloadState, event: BridgeEvent): Reply {
+function jsonReply(status: number, value: AppError | AppStatus | AppDownloadQueued | AppDownloadState | DebugReply, event: BridgeEvent): Reply {
   const body = JSON.stringify(value).replace(NON_ASCII, (c) => `\\u${`000${c.charCodeAt(0).toString(16)}`.slice(-4)}`)
   return { status, body, headers: [], event }
 }

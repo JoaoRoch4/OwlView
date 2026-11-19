@@ -10,12 +10,15 @@
     "moduleResolution": "bundler",
     "types": [],
     "noEmit": false,
-    "allowImportingTsExtensions": false,
+    // bridge.mts imports './debug.mts' (what Node runs in the tests); the
+    // output names it './debug.mjs', the resource beside dist/bridge.mjs.
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "outDir": "dist",
     "rootDir": ".",
     "removeComments": false,
     "newLine": "lf"
   },
   "include": [],
-  "files": ["bridge.mts", "contract.d.ts", "app.d.ts"]
+  "files": ["bridge.mts", "debug.mts", "contract.d.ts", "app.d.ts"]
 }

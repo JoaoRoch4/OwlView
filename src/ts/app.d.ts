@@ -26,4 +26,34 @@ interface BridgeApp {
   queueDownload(url: string, referer: string, title: string, reduce: boolean): number
   /** null for an id the app doesn't know (or no longer lists). */
   downloadState(id: number): BridgeDownloadState | null
+  /**
+   * The debug app's DebugBridge (src/debugbridge.h); absent or null in the
+   * release app, where /debug/* is 404.
+   */
+  debug?: DebugApp | null
+}
+
+/**
+ * What the debug routes (debug.mts) ask of the app. Each answer is JSON
+ * text: DebugBridge lives in the QML engine, the protocol in an engine of
+ * its own, and a JavaScript value doesn't cross between them.
+ */
+interface DebugApp {
+  /** {thumbs, memory, screen}. */
+  state(): string
+  /** {lines: [{seq, time, text}], last}: the lines after since. */
+  log(since: number): string
+  /** {items: [...], truncated}, or {hidden: true}. */
+  tree(): string
+  /** {endsInMs}, {busy: true} or {hidden: true}. */
+  gesture(kind: 'tap' | 'hold' | 'drag', x1: number, y1: number, x2: number, y2: number, ms: number): string
+  /** {x, y}: the center of the first visible item named so; or {missing: true}. */
+  find(objectName: string): string
+  /** {done: true}, or {error}. args: the command's arguments as JSON text. */
+  command(name: string, args: string): string
+}
+
+/** A debug answer's fields, as the app's JSON had them (ok is added). */
+interface DebugReply {
+  [field: string]: unknown
 }

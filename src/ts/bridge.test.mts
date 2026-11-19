@@ -89,6 +89,7 @@ describe('the parser', () => {
     assert.deepEqual(parser.request, {
       method: 'POST',
       path: '/v1/download',
+      query: '',
       authorization: 'Bearer abc',
       body: '{"url":"https://x/y.mp4"}',
     })
@@ -134,13 +135,23 @@ describe('the parser', () => {
   })
 
   // The query never reaches the router: no token in the URL.
-  test('drops the query', () => {
+  test('keeps the query apart from the path', () => {
     const parser = newParser()
     feed(parser, 'GET /v1/status?token=abc HTTP/1.1\r\n\r\n')
     assert.equal(parser.request.path, '/v1/status')
+    assert.equal(parser.request.query, 'token=abc')
     const fragment = newParser()
     feed(fragment, 'GET /v1/status#x HTTP/1.1\r\n\r\n')
     assert.equal(fragment.request.path, '/v1/status')
+    assert.equal(fragment.request.query, '')
+    const both = newParser()
+    feed(both, 'GET /debug/log?since=3#top HTTP/1.1\r\n\r\n')
+    assert.equal(both.request.query, 'since=3')
+  })
+
+  test('a token in the query never lets a request in', () => {
+    const reply = route({ method: 'GET', path: '/v1/status', query: `token=${TOKEN}`, authorization: '', body: '' }, TOKEN, null)
+    assert.equal(reply.status, 401)
   })
 
   const badHeads: Record<string, string> = {

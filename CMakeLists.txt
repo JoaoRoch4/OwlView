@@ -358,7 +358,9 @@ qt_add_ios_ffmpeg_libraries(MediaPlayerApp)
 qt_add_resources(MediaPlayerApp "bridge_protocol"
     PREFIX "/ts"
     BASE "src/ts/dist"
-    FILES "src/ts/dist/bridge.mjs"
+    # debug.mjs: the debug app's routes, which bridge.mjs imports; in the
+    # release app too (an import can't be left out), where they stay 404.
+    FILES "src/ts/dist/bridge.mjs" "src/ts/dist/debug.mjs"
 )
 
 # The translations (AppTranslator): each i18n/qtmediaplayer_<lang>.ts made into
