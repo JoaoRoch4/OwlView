@@ -154,12 +154,13 @@ jobs:
           UI_SHOTS: ${{ runner.temp }}/ui-shots
         run: ctest --preset ci
 
-      # The home rail's gestures on a real X server (the user's request,
-      # 2026-11-19): the test itself on Xvfb at the phone's size in dp, a
-      # pause after each touch (UI_STEP_MS), the screen recorded by ffmpeg,
-      # the video and the shots kept with the others. Straight from the
-      # binary: ctest sets QT_QPA_PLATFORM=offscreen (add_ui_test).
-      - name: The home rail's gestures on X11, recorded
+      # The gestures on a real X server (the user's requests, 2026-11-19):
+      # the home rail's test and the drawer header's, each on Xvfb at the
+      # phone's size in dp, a pause after each touch (UI_STEP_MS), the
+      # screen recorded by ffmpeg into its own video, kept with the shots.
+      # Straight from the binaries: ctest sets QT_QPA_PLATFORM=offscreen
+      # (add_ui_test).
+      - name: The gestures on X11, recorded
         if: ${{ !cancelled() }}
         working-directory: tests
         env:
@@ -171,14 +172,23 @@ jobs:
           mkdir -p "$UI_SHOTS"
           Xvfb :99 -screen 0 360x802x24 -nolisten tcp &
           for _ in $(seq 50); do xdpyinfo -display :99 >/dev/null 2>&1 && break; sleep 0.1; done
-          ffmpeg -loglevel error -f x11grab -video_size 360x802 -framerate 30 \
-            -i :99 -pix_fmt yuv420p "$UI_SHOTS/homerail.mp4" &
-          recorder=$!
-          test="$(find ../build-tests -name tst_ui_homerail -type f -perm -u+x | head -1)"
           rc=0
-          "$test" || rc=$?
-          kill -INT "$recorder"
-          wait "$recorder" || true
+          # <video> <test binary> [test functions…]
+          record() {
+            local video=$1 name=$2
+            shift 2
+            local test
+            test="$(find ../build-tests -name "$name" -type f -perm -u+x | head -1)"
+            ffmpeg -loglevel error -f x11grab -video_size 360x802 -framerate 30 \
+              -i :99 -pix_fmt yuv420p "$UI_SHOTS/$video.mp4" &
+            local recorder=$!
+            "$test" "$@" || rc=1
+            kill -INT "$recorder"
+            wait "$recorder" || true
+          }
+          record homerail tst_ui_homerail
+          record drawer-header tst_ui_drawer \
+            theHeaderHidesAndAPullBringsItBack anOpenSearchKeepsTheHeader
           exit "$rc"
 
       - name: The screen tests' pictures
