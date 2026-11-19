@@ -1,0 +1,18 @@
+{
+  "name": "buildinteractive",
+  "version": "0.1.0",
+  "description": "The buildApk of QtMediaPlayer in C++, with a menu for the arrow keys and touch",
+  "dependencies": [
+    "doctest",
+    "ftxui",
+    "reflectcpp"
+  ],
+  "features": {
+    "adb": {
+      "description": "The native build: its own adb client over TLS (wireless debugging)",
+      "dependencies": [
+        "boringssl"
+      ]
+    }
+  }
+}
