@@ -14,8 +14,8 @@ import io.qt.filenameprovider
 // the playlists (C++) say what it lists; it passes the taps on: a medium to
 // play, a playlist to play, the storage to browse, a folder for the playlist,
 // and the windows the side rail (HomeRail) names: the player, the drawers,
-// the link, the settings. The rail also has the drawers' sort and view
-// buttons, for a folder's files, the folders and the search (HomeFeed's).
+// the link, the settings. The top line has the list's sort, view and
+// titles (HomeTools, HomeFeed's), and goes and comes back with the rail.
 Rectangle {
     id: root
 
@@ -172,9 +172,13 @@ Rectangle {
         anchors.rightMargin: root.SafeArea.margins.right
         spacing: 0
 
+        // Gone with the rail and back with it (HomeRail.barsShown).
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 56
+            Layout.preferredHeight: 56 * rail.barsShown
+            visible: rail.barsShown > 0
+            opacity: rail.barsShown
+            clip: true
             Layout.leftMargin: 16
             Layout.rightMargin: 4
             spacing: 4
@@ -209,6 +213,16 @@ Rectangle {
                 font.pixelSize: 22
                 font.weight: Font.Medium
                 elide: Text.ElideRight
+            }
+
+            // The list's sort, view, titles and "Add this folder" (design B).
+            HomeTools {
+                id: tools
+
+                feed: root.feed
+                listTools: root.searching || root.tab === "folders" || root.tab === "foryou"
+                inFolder: root.inFolder && !root.searching
+                onAddFolder: root.folderToPlaylist(root.folder.url)
             }
 
             CircleButton {
@@ -250,10 +264,8 @@ Rectangle {
         x: root.SafeArea.margins.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        feed: root.feed
         tab: root.tab
-        listTools: root.searching || root.tab === "folders" || root.tab === "foryou"
-        inFolder: root.inFolder && !root.searching
+        held: tools.menuOpen
         topInset: root.SafeArea.margins.top
         bottomInset: root.SafeArea.margins.bottom
         downloadsActive: root.downloadsActive
@@ -263,10 +275,6 @@ Rectangle {
         onChosen: (key) => {
             if (key === "search") {
                 root.openSearch()
-                return
-            }
-            if (key === "addfolder") {
-                root.folderToPlaylist(root.folder.url)
                 return
             }
             if (key !== "foryou" && key !== "folders" && key !== "playlists") {

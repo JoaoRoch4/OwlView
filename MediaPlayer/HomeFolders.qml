@@ -59,7 +59,6 @@ ListView {
             x: 16
             width: root.width - 32
             anchors.verticalCenter: parent.verticalCenter
-            feed: root.feed
             title: root.stream.total === 1 ? qsTr("1 folder")
                                            : qsTr("%1 folders").arg(root.stream.total)
         }

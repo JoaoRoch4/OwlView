@@ -183,11 +183,10 @@ endif()
 # each file in a namespace of its own, so QML files never clash in a block.
 mediaplayer_qml_sources(player_blocks MediaPlayer
     BLOCK:qml_home_a
-        HomeForYou HomeGrid HomeListBar HomeMasonry HomeMasonryTile
-        HomeMediaView
+        HomeForYou HomeMasonryTile HomeMediaView
     BLOCK:qml_home_b
-        HomeFolders HomeSortMenu HomeTile HomeViewMenu HomeLine
-        HomeBrowseRow HomeTileMenu
+        HomeSortMenu HomeTile HomeViewMenu HomeLine HomeBrowseRow
+        HomeTileMenu
     BLOCK:qml_dialogs
         AppDialog DialogButton OutlinedField ConfirmDialog Toast
         ErrorPopup UrlPopup
@@ -205,7 +204,6 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
         VideoGestures ItemActions MediaTile
     BLOCK:qml_views_d
         RenameDialog StatusNotice PlaylistsDialog PlaylistTabs
-        FileBrowserPanel
 )
 mediaplayer_unity_blocks(MediaPlayer ${player_blocks})
 mediaplayer_qml_sources(controls_blocks MediaControls

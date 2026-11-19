@@ -6,7 +6,6 @@ import QtQuick
 import QtQuick.Controls.Material
 import MediaControls
 import Config
-import io.qt.filenameprovider
 
 // The home screen's side rail (the user's request, 2026-10-24, in place of
 // the bottom bar): every window as a big icon, the tab on show white in a
@@ -19,18 +18,12 @@ import io.qt.filenameprovider
 // back folded.
 // The tabs (For you, Folders, Playlists) change the home screen; the others
 // open the search, the player, a drawer, the link dialog or the settings
-// (chosen). Where a list of files shows (listTools), the drawers' sort and
-// view buttons too, on HomeFeed's order and view (2026-10-25, the user's
-// request), and "Add this folder" in an open folder.
+// (chosen). The list's sort, view and titles went up to the top line
+// (HomeTools, 2026-11-19), which hides and comes back with the rail.
 Rectangle {
     id: root
 
-    required property HomeFeed feed
     property string tab
-    // A folder's files, the folders or the search on show: sort and view.
-    property bool listTools: false
-    // A folder open: it can go to the playlist whole.
-    property bool inFolder: false
     property int downloadsActive: 0
     property int conversionsActive: 0
     property bool conversionsAvailable: false
@@ -45,6 +38,8 @@ Rectangle {
     property bool touching: false
     // The idle time before it hides (the user's choice, 2026-11-19).
     property int hideAfter: 300
+    // Something else keeps it meanwhile (a menu of the top line open).
+    property bool held: false
 
     // Half the first size (the user's request, 2026-10-25).
     readonly property int railWidth: 36
@@ -52,6 +47,8 @@ Rectangle {
     // The width the content beside it keeps: the settled one, so the grids
     // lay out once a change, not at every step of the animation.
     readonly property real restWidth: hidden ? 0 : railWidth
+    // The home screen's top line follows it: 1 shown, 0 gone with the rail.
+    readonly property real barsShown: 1 - Math.max(0, -shown)
     // -1 hidden, 0 folded, 1 open; follows the finger while pulled.
     property real dragOpen: 0
     property bool dragging: false
@@ -117,7 +114,7 @@ Rectangle {
 
     function canRest(): bool {
         return root.visible && !root.hidden && !root.touching && !root.dragging
-                && !sortMenu.opened && !viewMenu.opened
+                && !root.held
     }
 
     function rest(): void {
@@ -128,6 +125,7 @@ Rectangle {
     }
 
     onTouchingChanged: root.rest()
+    onHeldChanged: root.rest()
     onExpandedChanged: root.rest()
     onVisibleChanged: {
         if (root.visible)
@@ -216,77 +214,6 @@ Rectangle {
                 glyph: Qt.resolvedUrl("icons/search.svg")
             }
 
-            // The drawers' header buttons, for the list on show.
-            Rectangle {
-                visible: root.listTools
-                x: 8
-                width: parent.width - 16
-                height: 1
-                color: Qt.rgba(1, 1, 1, 0.08)
-            }
-
-            // The order (HomeFeed.sortBy, kept for the next run), as the file
-            // browser's menu.
-            RailItem {
-                id: sortItem
-
-                visible: root.listTools
-                label: qsTr("Sort")
-                glyph: ControlImages.iconSource("Sort_Icon")
-                objectName: "railSort"
-                onClicked: sortMenu.popup(sortItem, sortItem.width, 0)
-
-                HomeSortMenu {
-                    id: sortMenu
-
-                    objectName: "railSortMenu"
-                    feed: root.feed
-                    onClosed: root.rest()
-                }
-            }
-
-            // Masonry, Double row, List, as the drawers' view button: a tap
-            // the next one, a hold the three.
-            RailItem {
-                id: viewItem
-
-                visible: root.listTools
-                label: qsTr("View")
-                glyph: root.viewIcon(root.feed.view)
-                onClicked: root.feed.nextView()
-                onPressAndHold: {
-                    Haptics.longPress()
-                    viewMenu.popup(viewItem, viewItem.width, 0)
-                }
-
-                HomeViewMenu {
-                    id: viewMenu
-
-                    feed: root.feed
-                    onClosed: root.rest()
-                }
-            }
-
-            // The "i": the masonry's titles (HomeFeed.names), as the lists'
-            // top bars; For you's Recommended has it here alone.
-            RailItem {
-                objectName: "railNames"
-                visible: root.listTools && (root.feed.view === TileLayout.Masonry
-                                            || root.feed.view === TileLayout.Single)
-                lit: root.feed.names
-                label: root.feed.names ? qsTr("Hide the titles") : qsTr("Show the titles")
-                glyph: ControlImages.iconSource("Info_Icon")
-                onClicked: root.feed.names = !root.feed.names
-            }
-
-            // The folder open, to the playlist on show (as the browser's +).
-            RailItem {
-                visible: root.inFolder
-                key: "addfolder"
-                label: qsTr("Add this folder")
-                glyph: ControlImages.iconSource("Add_folder")
-            }
-
             Rectangle {
                 x: 8
                 width: parent.width - 16
@@ -341,14 +268,6 @@ Rectangle {
                 glyph: Qt.resolvedUrl("icons/settings.svg")
             }
         }
-    }
-
-    // ViewButton's icons, for the view on show.
-    function viewIcon(mode: int): url {
-        return Qt.resolvedUrl(mode === TileLayout.Double ? "icons/grid-2x2.svg"
-                            : mode === TileLayout.List ? "icons/list.svg"
-                            : mode === TileLayout.Single ? "icons/square.svg"
-                                                         : "icons/masonry.svg")
     }
 
     // A 40 dp line: the icon (20 dp) centered in the folded rail, in a pill

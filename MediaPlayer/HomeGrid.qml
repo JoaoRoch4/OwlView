@@ -78,7 +78,6 @@ GridView {
 
         HomeListBar {
             width: parent.width
-            feed: root.feed
             title: root.title
         }
 

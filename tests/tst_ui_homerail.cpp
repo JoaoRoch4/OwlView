@@ -59,12 +59,18 @@ const QByteArray kScene =
     "}\n"
     "        }\n"
     "    }\n"
+    "    HomeTools {\n"
+    "        id: tools\n"
+    "        x: 200\n"
+    "        y: 20\n"
+    "        feed: scene.feed\n"
+    "        listTools: true\n"
+    "    }\n"
     "    HomeRail {\n"
     "        id: rail\n"
     "        objectName: \"rail\"\n"
     "        height: scene.height\n"
-    "        feed: scene.feed\n"
-    "        listTools: true\n"
+    "        held: tools.menuOpen\n"
     "    }\n"
     "    RailSwipe {\n"
     "        anchors.fill: parent\n"
@@ -218,9 +224,8 @@ class TestUiHomeRail : public QObject {
   void anOpenMenuKeepsIt() {
     Scene scene;
     QVERIFY(scene.open());
-    scene.ui.tap(scene.ui.find(QStringLiteral("railSort")));
-    QObject* menu =
-        scene.root->findChild<QObject*>(QStringLiteral("railSortMenu"));
+    scene.ui.tap(scene.ui.find(QStringLiteral("sortButton")));
+    QObject* menu = scene.root->findChild<QObject*>(QStringLiteral("sortMenu"));
     QVERIFY(menu);
     QTRY_VERIFY(menu->property("opened").toBool());
     QElapsedTimer elapsed;
@@ -229,6 +234,19 @@ class TestUiHomeRail : public QObject {
     QVERIFY(!scene.hidden());
     QMetaObject::invokeMethod(menu, "close");
     QTRY_VERIFY(scene.hidden());
+  }
+
+  // The home screen's top line goes and comes back with the rail
+  // (barsShown: HomeScreen's height for it).
+  void theTopBarFollowsTheRail() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QCOMPARE(scene.rail()->property("barsShown").toReal(), 1.0);
+    QTRY_VERIFY(scene.hidden());
+    QTRY_COMPARE(scene.rail()->property("barsShown").toReal(), 0.0);
+    scene.slow();
+    scene.ui.drag(scene.grid(), QPointF(60, 0));
+    QTRY_COMPARE(scene.rail()->property("barsShown").toReal(), 1.0);
   }
 
   void comingBackShowsItFolded() {
