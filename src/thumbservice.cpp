@@ -38,6 +38,7 @@
 #include "mediakind.h"
 #include "reduce/probe.hpp"
 #include "threadpriority.h"
+#include "thumbprobe.h"
 
 namespace {
 
@@ -368,6 +369,8 @@ void ThumbService::want(const QList<QUrl>& sources) {
     if (source.isEmpty() || LinkResolver::isPage(source)) continue;
     const QString key = keyOf(source);
     used_.insert(key, time);
+    // Over the network: not in the background (thumbprobe.h).
+    if (!thumbprobe::readsLocally(source)) continue;
     // Probed already (a shape the metadata lacks comes with the picture; a
     // video probed before sizes were kept is probed again), nothing to show,
     // or a probe that learnt nothing today.

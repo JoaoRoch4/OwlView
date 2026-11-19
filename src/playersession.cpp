@@ -573,7 +573,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
     if (const auto start = scrub_.take(key_, player_->position(),
                                        QDateTime::currentMSecsSinceEpoch())) {
       qInfo("scrub: %s (loaded) starts at %lld ms",
-            qUtf8Printable(key_.left(8)), start->at);
+            qUtf8Printable(key_.right(40)), start->at);
       player_->setPosition(start->at);
       offered_ = false;  // Its way back, not the start's.
       if (start->back_to >= 0) emit returnOffered(start->back_to);
@@ -747,7 +747,7 @@ void PlayerSession::notePosition() {
 void PlayerSession::startNextAt(const QUrl& source, qint64 position_ms) {
   if (source.isEmpty() || position_ms < 0) return;
   scrub_.keep(keyOf(source), position_ms, QDateTime::currentMSecsSinceEpoch());
-  qInfo("scrub: kept %s at %lld ms", qUtf8Printable(keyOf(source).left(8)),
+  qInfo("scrub: kept %s at %lld ms", qUtf8Printable(keyOf(source).right(40)),
         position_ms);
 }
 
@@ -759,13 +759,13 @@ qint64 PlayerSession::startOf(const QString& key) {
   if (!start) {
     if (!pending.isEmpty()) {
       qInfo("scrub: %s kept, %s plays from %lld ms: ignored",
-            qUtf8Printable(pending.left(8)), qUtf8Printable(key.left(8)),
+            qUtf8Printable(pending.right(40)), qUtf8Printable(key.right(40)),
             saved);
     }
     return saved;
   }
-  qInfo("scrub: %s starts at %lld ms (saved %lld)", qUtf8Printable(key.left(8)),
-        start->at, saved);
+  qInfo("scrub: %s starts at %lld ms (saved %lld)",
+        qUtf8Printable(key.right(40)), start->at, saved);
   return_to_ = start->back_to;
   // 0 is "nothing to seek": the start itself is 1 ms in.
   return std::max<qint64>(1, start->at);
