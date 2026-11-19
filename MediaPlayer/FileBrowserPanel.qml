@@ -45,6 +45,8 @@ SlidingPanel {
     // 0 the files, 1 the downloads, 2 the conversions.
     property int tab: 0
     property bool searchOpen: false
+    // How long the header waits after the last touch (the tests set more).
+    property alias headerHideAfter: headerHide.hideAfter
     // The playlist + adds to (MediaLists.addTarget): ✓ on what it holds
     // already, + on the rest, whatever another playlist holds (the user's
     // report of 2026-11-16: a file added to one playlist showed ✓ for a new
@@ -126,8 +128,10 @@ SlidingPanel {
     // Back on screen: what changed meanwhile (a download saved, Termux's
     // files) shows.
     onOpenChanged: {
-        if (open)
+        if (open) {
             browser.refresh()
+            headerHide.wake()
+        }
     }
 
     // Closed: its pictures went with its rows (TileLayout.active); what Qt
@@ -229,6 +233,28 @@ SlidingPanel {
         }
     }
 
+
+    // The header goes a moment after the last touch (the user's request,
+    // 2026-11-19) and comes back with a pull down at the list's top.
+    IdleHide {
+        id: headerHide
+
+        held: root.searchOpen || !root.open || root.tab !== 0
+    }
+
+    // Any finger on the drawer, for headerHide: on top of everything, a
+    // passive grab only, so the taps below get it as before (the panel's
+    // MouseArea would take it first from a handler on the panel itself).
+    Item {
+        anchors.fill: parent
+        z: 100
+
+        PointHandler {
+            target: null
+            onActiveChanged: headerHide.touching = active
+        }
+    }
+
     ColumnLayout {
         anchors.fill: root
         anchors.topMargin: 6
@@ -238,10 +264,15 @@ SlidingPanel {
         spacing: 6
 
         // One line, centered; its buttons narrow when the drawer is. Clear
-        // of the player's top corner buttons when they are over it.
+        // of the player's top corner buttons when they are over it. Gone a
+        // moment after the last touch, back with a pull at the list's top
+        // (IdleHide).
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 36
+            Layout.preferredHeight: 36 * headerHide.shown
+            visible: headerHide.shown > 0
+            opacity: headerHide.shown
+            clip: true
             Layout.rightMargin: root.cornerRoom
 
             RowLayout {
@@ -431,7 +462,9 @@ SlidingPanel {
                 id: places
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: 30
+                Layout.preferredHeight: 30 * headerHide.shown
+                visible: headerHide.shown > 0
+                opacity: headerHide.shown
                 orientation: ListView.Horizontal
                 spacing: 6
                 clip: true
@@ -542,6 +575,11 @@ SlidingPanel {
                 Layout.fillHeight: true
                 visible: browser.hasAccess
                 restoresScroll: false  // By item, for each folder: placeTop().
+                // A pull down at the top brings the header back.
+                onVerticalOvershootChanged: {
+                    if (verticalOvershoot < -24)
+                        headerHide.wake()
+                }
                 onTopScrolled: sourceRow => browser.keepTop(sourceRow)
                 layout: TileLayout {
                     id: layout

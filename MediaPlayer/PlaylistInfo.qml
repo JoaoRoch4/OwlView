@@ -48,6 +48,8 @@ SlidingPanel {
     // buttons (Main.qml), 136 dp where they show over the drawer.
     property real cornerRoom: 0
     property bool searchOpen: false
+    // How long the header waits after the last touch (the tests set more).
+    property alias headerHideAfter: headerHide.hideAfter
 
     signal itemTapped(int index)
     // The + of an entry of the history or the online list.
@@ -202,6 +204,32 @@ SlidingPanel {
         onConfirmed: root.list.clear()
     }
 
+    // The header goes a moment after the last touch (the user's request,
+    // 2026-11-19) and comes back with a pull down at the list's top.
+    IdleHide {
+        id: headerHide
+
+        held: root.searchOpen || !root.open
+    }
+
+    // Any finger on the drawer, for headerHide: on top of everything, a
+    // passive grab only, so the taps below get it as before (the panel's
+    // MouseArea would take it first from a handler on the panel itself).
+    Item {
+        anchors.fill: parent
+        z: 100
+
+        PointHandler {
+            target: null
+            onActiveChanged: headerHide.touching = active
+        }
+    }
+
+    onOpenChanged: {
+        if (root.open)
+            headerHide.wake()
+    }
+
     ColumnLayout {
         anchors.fill: root
         anchors.topMargin: 6
@@ -211,10 +239,15 @@ SlidingPanel {
         spacing: 6
 
         // One line, centered; its buttons narrow when the drawer is. Clear
-        // of the player's top corner buttons when they are over it.
+        // of the player's top corner buttons when they are over it. Gone a
+        // moment after the last touch, back with a pull at the list's top
+        // (IdleHide).
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 36
+            Layout.preferredHeight: 36 * headerHide.shown
+            visible: headerHide.shown > 0
+            opacity: headerHide.shown
+            clip: true
             Layout.rightMargin: root.cornerRoom
 
             RowLayout {
@@ -402,7 +435,10 @@ SlidingPanel {
 
         PlaylistTabs {
             Layout.fillWidth: true
-            Layout.preferredHeight: 30
+            Layout.preferredHeight: 30 * headerHide.shown
+            visible: headerHide.shown > 0
+            opacity: headerHide.shown
+            clip: true
             lists: root.lists
         }
 
@@ -418,6 +454,11 @@ SlidingPanel {
             id: tiles
 
             objectName: "drawerTiles"
+            // A pull down at the top brings the header back.
+            onVerticalOvershootChanged: {
+                if (verticalOvershoot < -24)
+                    headerHide.wake()
+            }
             Layout.fillWidth: true
             Layout.fillHeight: true
             // A line dragged by its handle keeps the list still.
