@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -129,6 +130,37 @@ class TestUiDebugBridge : public QObject {
             .value(QStringLiteral("busy"))
             .toBool());
     QTRY_VERIFY(scene.list()->property("contentY").toReal() > 200);
+  }
+
+  // A slow drag moves the list by about its length: the events carry the
+  // drag's own times, so the list sees a finger at 200 px/s, not a fling
+  // (QTest's clock gave each event 1 ms: the list flew off, 2026-11-19).
+  void aSlowDragIsNoFling() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.bridge.gesture(QStringLiteral("drag"), 180, 600, 180, 400, 1000);
+    QTest::qWait(1100);
+    QTRY_VERIFY(!scene.list()->property("moving").toBool());
+    const qreal moved = scene.list()->property("contentY").toReal();
+    QVERIFY2(moved > 150 && moved < 400, qPrintable(QString::number(moved)));
+  }
+
+  // Coordinates far off the window don't make millions of steps: the call
+  // returns at once, and the gesture ends in its time.
+  void farCoordinatesStayCheap() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QElapsedTimer took;
+    took.start();
+    const QJsonObject drag = parsed(
+        scene.bridge.gesture(QStringLiteral("drag"), 0, 0, 1e9, 1e12, 200));
+    QVERIFY2(took.elapsed() < 500, qPrintable(QString::number(took.elapsed())));
+    QCOMPARE(drag.value(QStringLiteral("endsInMs")).toInt(), 200);
+    QTRY_VERIFY_WITH_TIMEOUT(
+        !parsed(scene.bridge.gesture(QStringLiteral("tap"), 1, 1, 1, 1, 0))
+             .value(QStringLiteral("busy"))
+             .toBool(),
+        2000);
   }
 
   // scrollTo shows the 40th row; home and drawer go to Main.qml as signals.

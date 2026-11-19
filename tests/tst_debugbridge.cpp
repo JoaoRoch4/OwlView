@@ -10,6 +10,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 #include <QTcpSocket>
 #include <QTest>
 
@@ -105,6 +106,16 @@ QByteArray post(const QByteArray& path, const QByteArray& body) {
 
 int statusOf(const QByteArray& reply) { return reply.mid(9, 3).toInt(); }
 
+QStringList& seen() {
+  static QStringList lines;
+  return lines;
+}
+
+void capture(QtMsgType /*type*/, const QMessageLogContext& /*context*/,
+             const QString& text) {
+  seen().append(text);
+}
+
 QJsonObject json(const QByteArray& reply) {
   return QJsonDocument::fromJson(reply.mid(reply.indexOf("\r\n\r\n") + 4))
       .object();
@@ -173,6 +184,26 @@ class TestDebugBridge : public QObject {
                           post("/debug/command", "{\"name\":\"redoThumbs\"}"))),
              200);
     QCOMPARE(debug.commanded, QStringLiteral("redoThumbs"));
+  }
+
+  // The debug routes don't log each request: polling /debug/log would fill
+  // the log it reads with its own lines.
+  void debugRequestsAreNotLogged() {
+    Preferences prefs(nullptr);
+    BridgeServer::setDebugOverride(0, kToken);
+    FakeDebug debug;
+    FakeApp app;
+    app.debug_part = &debug;
+    BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    seen().clear();
+    const QtMessageHandler before = qInstallMessageHandler(capture);
+    ask(static_cast<quint16>(server.port()), get("/debug/log", kToken));
+    ask(static_cast<quint16>(server.port()), get("/v1/status", kToken));
+    qInstallMessageHandler(before);
+    QVERIFY2(!seen().join(u'|').contains(QStringLiteral("/debug/")),
+             qPrintable(seen().join(u'|')));
+    QVERIFY(seen().join(u'|').contains(QStringLiteral("/v1/status")));
   }
 
   // No debug part (the release app): 404.
