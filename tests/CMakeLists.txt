@@ -276,8 +276,12 @@ qt_add_qml_module(AppTypes
         # Image Board Helper's section (tst_ui_scriptbridge): the real server,
         # with the protocol below.
         ${APP_SRC}/bridgeserver.h ${APP_SRC}/bridgeserver.cpp
+        # The debug bridge, built as in the debug app (tst_ui_debugbridge).
+        ${APP_SRC}/debugbridge.h ${APP_SRC}/debugbridge.cpp
+        ${APP_SRC}/debuglog.h ${APP_SRC}/debuglog.cpp
     DEPENDENCIES QtQuick
 )
+target_compile_definitions(AppTypes PRIVATE MEDIAPLAYER_DEBUG_BRIDGE)
 qt_add_resources(AppTypes "bridge_protocol"
     PREFIX "/ts"
     BASE "${APP_SRC}/ts/dist"
@@ -285,8 +289,8 @@ qt_add_resources(AppTypes "bridge_protocol"
 target_include_directories(AppTypes PUBLIC ${APP_SRC}
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
 target_link_libraries(AppTypes PUBLIC
-    Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3 CURL::libcurl)
+    Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
+    reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.
@@ -312,6 +316,7 @@ add_ui_test(scenethumbnail)
 add_ui_test(searchbox)
 add_ui_test(homeplaylists)
 add_ui_test(returnbutton)
+add_ui_test(debugbridge)
 add_ui_test(downloads)
 add_ui_test(downloadfolders)
 add_ui_test(scriptbridge)

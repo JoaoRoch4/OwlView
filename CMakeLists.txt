@@ -152,6 +152,8 @@ qt_add_executable(MediaPlayerApp
     src/scenepreview.cpp
     src/scriptbridge.h
     src/scriptbridge.cpp
+    src/debugbridge.h
+    src/debugbridge.cpp
     src/seekpreview.h
     src/seekpreview.cpp
     src/statefile.h
@@ -421,6 +423,20 @@ endif()
 add_subdirectory(Config)
 add_subdirectory(MediaControls)
 add_subdirectory(MediaPlayer)
+
+# The debug bridge (docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md):
+# /debug/* on the app's server, to read the app and drive it. On in the
+# debug app's presets and the Termux ones, off in the release app, where
+# DebugBridge has no behaviour. Its taps go through QTest's injection (an
+# event sent straight to the window never reaches a list's drag), so the
+# debug app links Qt Test.
+option(MEDIAPLAYER_DEBUG_BRIDGE "Answer /debug/* on the app's server" OFF)
+if(MEDIAPLAYER_DEBUG_BRIDGE)
+    find_package(Qt6 REQUIRED COMPONENTS Test)
+    target_sources(MediaPlayerApp PRIVATE src/debuglog.h src/debuglog.cpp)
+    target_compile_definitions(MediaPlayerApp PRIVATE MEDIAPLAYER_DEBUG_BRIDGE)
+    target_link_libraries(MediaPlayerApp PRIVATE Qt6::Test)
+endif()
 
 # The QML preview build (preset termux-preview, ./buildApk.py --preview): QML
 # debugging on, so qmlpreview can swap edited .qml files into the running
