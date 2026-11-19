@@ -9,6 +9,7 @@
 #include <QPointer>
 
 #include "bridgeserver.h"
+#include "debugbridge.h"
 #include "downloadmanager.h"
 #include "reducemanager.h"
 
@@ -26,6 +27,10 @@ class ScriptBridge : public QObject {
   Q_PROPERTY(ReduceManager* reducer READ reducer WRITE setReducer NOTIFY
                  reducerChanged FINAL)
   Q_PROPERTY(BridgeServer* server READ server CONSTANT FINAL)
+  // The debug app's DebugBridge (Main.qml's): handed to the protocol while
+  // the debug bridge is on (BridgeServer::debugOverride).
+  Q_PROPERTY(
+      DebugBridge* debug READ debug WRITE setDebug NOTIFY debugChanged FINAL)
 
  public:
   explicit ScriptBridge(QObject* parent = nullptr);
@@ -38,14 +43,18 @@ class ScriptBridge : public QObject {
   ReduceManager* reducer() const { return reducer_; }
   void setReducer(ReduceManager* reducer);
   BridgeServer* server() const { return server_; }
+  DebugBridge* debug() const { return debug_; }
+  void setDebug(DebugBridge* debug);
 
  signals:
   void downloadsChanged();
   void reducerChanged();
+  void debugChanged();
 
  private:
   QPointer<DownloadManager> downloads_;
   QPointer<ReduceManager> reducer_;
+  QPointer<DebugBridge> debug_;
   BridgeApp* app_;        // Over the managers; a child.
   BridgeServer* server_;  // A child, deleted first: it calls into app_.
 };

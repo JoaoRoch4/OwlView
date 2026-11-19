@@ -22,6 +22,9 @@ class QTcpSocket;
 // ScriptBridge's answers from the managers; the tests stand in their own.
 class BridgeApp : public QObject {
   Q_OBJECT
+  // The debug app's DebugBridge, while the debug bridge is on: the
+  // protocol's /debug/* (src/ts/debug.mts). Null otherwise: 404.
+  Q_PROPERTY(QObject* debug READ debug NOTIFY debugChanged FINAL)
 
  public:
   using QObject::QObject;
@@ -44,6 +47,10 @@ class BridgeApp : public QObject {
   // The downloads the script asked for that are still under way, for the
   // notification.
   virtual int underWay() const { return 0; }
+  virtual QObject* debug() const { return nullptr; }
+
+ signals:
+  void debugChanged();
 };
 
 // Image Board Helper's server (the user's userscript, root CLAUDE.md): an
@@ -72,6 +79,17 @@ class BridgeServer : public QObject {
 
  public:
   static constexpr quint16 kPort = 8745;
+  // The debug app's (the debug bridge), apart from the release app's.
+  static constexpr quint16 kDebugPort = 8746;
+  // A debug token shorter than this switches nothing on.
+  static constexpr int kMinDebugToken = 16;
+
+  // The debug bridge (main.cpp, before the QML; the tests): while set with
+  // a token of kMinDebugToken or more, every server listens on port (0: any
+  // free one) with that token, whatever the settings say. An empty or short
+  // token clears it.
+  static void setDebugOverride(quint16 port, const QString& token);
+  static bool debugOverride();
 
   // app answers the protocol's calls, and outlives this. port 0 takes any
   // free one (the tests).

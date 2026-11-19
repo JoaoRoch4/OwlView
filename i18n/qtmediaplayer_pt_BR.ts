@@ -117,22 +117,27 @@
 <context>
     <name>BridgeServer</name>
     <message>
-        <location filename="../src/bridgeserver.cpp" line="+64"/>
+        <location filename="../src/bridgeserver.cpp" line="+89"/>
+        <source>Debug bridge</source>
+        <translation>Ponte de debug</translation>
+    </message>
+    <message>
+        <location line="+1"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+59"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>Port %1 is taken (%2).</source>
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
     <message>
-        <location line="+90"/>
+        <location line="+92"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>
@@ -2225,7 +2230,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/main.cpp" line="+45"/>
+        <location filename="../src/main.cpp" line="+56"/>
         <source>Qt Quick MediaPlayer Example</source>
         <translation>Exemplo de MediaPlayer em Qt Quick</translation>
     </message>
@@ -2258,6 +2263,11 @@
         <location line="+4"/>
         <source>Keep Qt&apos;s accessibility bridge on (Android), for uiautomator.</source>
         <translation>Manter ligada a ponte de acessibilidade do Qt (Android), para o uiautomator.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Answer /debug/* on 127.0.0.1:8746, with the token in the app&apos;s debug-bridge.token.</source>
+        <translation>Responder a /debug/* em 127.0.0.1:8746, com o token do debug-bridge.token do app.</translation>
     </message>
 </context>
 </TS>

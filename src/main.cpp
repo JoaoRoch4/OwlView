@@ -21,6 +21,13 @@
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #endif
+#ifdef MEDIAPLAYER_DEBUG_BRIDGE
+#include <QFile>
+#include <QStandardPaths>
+
+#include "bridgeserver.h"
+#include "debuglog.h"
+#endif
 
 // AVIF pictures (src/avifhandler.h), a static image format plugin.
 Q_IMPORT_PLUGIN(AvifPlugin)
@@ -35,6 +42,10 @@ Q_IMPORT_PLUGIN(HeifPlugin)
 // An exception ends the app, as in any Qt app.
 // NOLINTNEXTLINE(bugprone-exception-escape)
 int main(int argc, char* argv[]) {
+#ifdef MEDIAPLAYER_DEBUG_BRIDGE
+  // The debug app's log in memory, from its first line (/debug/log).
+  debuglog::install();
+#endif
   QGuiApplication app(argc, argv);
 
   QCoreApplication::setApplicationName("MediaPlayer Example");
@@ -76,6 +87,19 @@ int main(int argc, char* argv[]) {
                   "uiautomator."));
   parser.addOptions({rhi_option, sw_decode_option, scratch_option,
                      browse_option, a11y_option});
+#ifdef MEDIAPLAYER_DEBUG_BRIDGE
+  // The debug bridge (docs/superpowers/specs/2026-11-18-ponte-de-debug-
+  // design.md): its token is the file adb wrote into the app's own folder
+  // (run-as), which no other app can write: the activity is exported, so a
+  // token in the intent would let any app in.
+  const QCommandLineOption debug_bridge_option(
+      "debug-bridge",
+      QCoreApplication::translate(
+          "main",
+          "Answer /debug/* on 127.0.0.1:8746, with the token in the "
+          "app's debug-bridge.token."));
+  parser.addOption(debug_bridge_option);
+#endif
   QStringList arguments = QCoreApplication::arguments();
 #ifdef Q_OS_ANDROID
   const QJniObject intent =
@@ -103,6 +127,26 @@ int main(int argc, char* argv[]) {
     // QSettings (PlaylistModel, PlayerSession) files are per application name.
     QCoreApplication::setApplicationName("MediaPlayer Scratch");
   }
+#ifdef MEDIAPLAYER_DEBUG_BRIDGE
+  if (parser.isSet(debug_bridge_option)) {
+    // files/ on Android ($XDG_DATA_HOME/QtProject/<name>/ elsewhere): after
+    // --scratch, which renames the app.
+    QFile file(
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
+        QStringLiteral("/debug-bridge.token"));
+    const QString token = file.open(QIODevice::ReadOnly)
+                              ? QString::fromUtf8(file.readAll()).trimmed()
+                              : QString();
+    BridgeServer::setDebugOverride(BridgeServer::kDebugPort, token);
+    if (BridgeServer::debugOverride()) {
+      qInfo("bridge: debug bridge on 127.0.0.1:%d", BridgeServer::kDebugPort);
+    } else {
+      qWarning("bridge: debug bridge off: %s %s", qPrintable(file.fileName()),
+               token.isEmpty() ? "is missing or empty"
+                               : "holds a token under 16 characters");
+    }
+  }
+#endif
 
   // The thumbnails (image://thumb/…): made before the engine, so it outlives
   // QML's last request; the provider and each response share it.

@@ -131,6 +131,16 @@ qt_add_resources(tst_scriptbridge "bridge_protocol"
     PREFIX "/ts"
     BASE "${APP_SRC}/ts/dist"
     FILES "${APP_SRC}/ts/dist/bridge.mjs" "${APP_SRC}/ts/dist/debug.mjs")
+# The debug bridge on the debug app's server: the override, /debug/* through
+# the real protocol in V4 (debug.mjs beside bridge.mjs), over a fake part.
+add_qt_test(debugbridge
+    ${APP_SRC}/bridgeserver.h ${APP_SRC}/bridgeserver.cpp
+    ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+    ${APP_SRC}/notifications.h ${APP_SRC}/notifications.cpp)
+qt_add_resources(tst_debugbridge "debug_protocol"
+    PREFIX "/ts"
+    BASE "${APP_SRC}/ts/dist"
+    FILES "${APP_SRC}/ts/dist/bridge.mjs" "${APP_SRC}/ts/dist/debug.mjs")
 add_qt_test(foldermedia
     ${APP_SRC}/foldermedia.h ${APP_SRC}/foldermedia.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp

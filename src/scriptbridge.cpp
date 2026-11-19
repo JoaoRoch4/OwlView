@@ -88,6 +88,14 @@ class ManagerApp : public BridgeApp {
 
   QString version() const override { return version_; }
 
+  // The debug part only in the debug app, with the debug bridge on.
+  QObject* debug() const override {
+    if (!DebugBridge::available() || !BridgeServer::debugOverride()) {
+      return nullptr;
+    }
+    return bridge_->debug();
+  }
+
   int queueDownload(const QString& url, const QString& referer,
                     const QString& title, bool reduce) override {
     DownloadManager* downloads = bridge_->downloads();
@@ -188,6 +196,15 @@ void ScriptBridge::setReducer(ReduceManager* reducer) {
   if (reducer == reducer_) return;
   reducer_ = reducer;
   emit reducerChanged();
+}
+
+void ScriptBridge::setDebug(DebugBridge* debug) {
+  if (debug == debug_) return;
+  debug_ = debug;
+  // The protocol's engine must never collect it: QML made it.
+  if (debug) QJSEngine::setObjectOwnership(debug, QJSEngine::CppOwnership);
+  emit debugChanged();
+  emit app_->debugChanged();
 }
 
 #include "moc_scriptbridge.cpp"  // IWYU pragma: keep

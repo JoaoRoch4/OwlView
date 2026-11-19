@@ -50,6 +50,7 @@
                 "CCACHE_SLOPPINESS": "pch_defines,time_macros,include_file_mtime,include_file_ctime"
             },
             "cacheVariables": {
+                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_SYSTEM_NAME": "Linux",
                 "CMAKE_SYSTEM_PROCESSOR": "aarch64",
                 "CMAKE_BUILD_TYPE": "Release",
@@ -82,6 +83,7 @@
             "description": "The android preset as a Debug build, in build-debug/: the C++ at -O0 with full debug info (no frame pointer omitted), and androiddeployqt then runs Gradle's assembleDebug, whose build type (android/build.gradle) makes com.example.qtmediaplayer.debug, \"Media Player (debug)\", debuggable, signed with the debug key and installed beside the app (buildApk.py --debuggable). Qt and vcpkg's libraries stay their release builds.",
             "binaryDir": "${sourceDir}/build-debug",
             "cacheVariables": {
+                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
                 "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
@@ -94,6 +96,7 @@
             "description": "The android preset as a RelWithDebInfo build, in build-relwithdebinfo/: the C++ at -O2 with full debug info (no frame pointer omitted), registered as the debuggable app as android-debug is (QT_ANDROID_DEPLOYMENT_TYPE DEBUG: androiddeployqt runs Gradle's assembleDebug, though Qt would deploy a RelWithDebInfo build as a release): com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed with the debug key, installed beside the app (buildApk.py --rel-with-deb-info, -X). Near the app's speed, with what a debugger or simpleperf needs.",
             "binaryDir": "${sourceDir}/build-relwithdebinfo",
             "cacheVariables": {
+                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "QT_ANDROID_DEPLOYMENT_TYPE": "DEBUG",
                 "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",
@@ -221,6 +224,7 @@
             "description": "android-debug on the PC, in build-debug/: com.example.qtmediaplayer.debug, -O0 with full debug info, signed with the debug key.",
             "binaryDir": "${sourceDir}/build-debug",
             "cacheVariables": {
+                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
                 "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
@@ -233,6 +237,7 @@
             "description": "android-relwithdebinfo on the PC, in build-relwithdebinfo/: com.example.qtmediaplayer.debug, -O2 with full debug info, signed with the debug key.",
             "binaryDir": "${sourceDir}/build-relwithdebinfo",
             "cacheVariables": {
+                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "QT_ANDROID_DEPLOYMENT_TYPE": "DEBUG",
                 "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",

@@ -59,9 +59,35 @@ QByteArray protocolFailure() {
 
 }  // namespace
 
+namespace {
+
+// The debug bridge's port and token; off while the token is empty.
+struct DebugOverride {
+  quint16 port = 0;
+  QString token;
+};
+
+DebugOverride& debugOverrideState() {
+  static DebugOverride state;
+  return state;
+}
+
+}  // namespace
+
+void BridgeServer::setDebugOverride(quint16 port, const QString& token) {
+  DebugOverride& state = debugOverrideState();
+  state.port = port;
+  state.token = token.size() >= kMinDebugToken ? token : QString();
+}
+
+bool BridgeServer::debugOverride() {
+  return !debugOverrideState().token.isEmpty();
+}
+
 BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
     : QObject(parent), app_(app), wanted_port_(port) {
-  setStatus(tr("Waiting for the script"));
+  setStatus(debugOverride() ? tr("Debug bridge")
+                            : tr("Waiting for the script"));
   notify_timer_.setSingleShot(true);
   connect(&notify_timer_, &QTimer::timeout, this,
           &BridgeServer::pushNotification);
@@ -86,12 +112,13 @@ BridgeServer::~BridgeServer() {
 }
 
 int BridgeServer::port() const {
-  return server_ ? server_->serverPort() : wanted_port_;
+  if (server_) return server_->serverPort();
+  return debugOverride() ? debugOverrideState().port : wanted_port_;
 }
 
 void BridgeServer::update() {
   const Preferences* prefs = Preferences::instance();
-  const bool wanted = prefs && prefs->scriptBridge();
+  const bool wanted = debugOverride() || (prefs && prefs->scriptBridge());
   if (wanted && !server_) listen();
   if (!wanted && server_) close();
   if (!wanted) setError(QString());
@@ -126,13 +153,14 @@ void BridgeServer::listen() {
   server_ = new QTcpServer(this);
   connect(server_, &QTcpServer::newConnection, this, &BridgeServer::accept);
   // The loopback only: nothing on the network reaches it.
-  if (!server_->listen(QHostAddress::LocalHost, wanted_port_)) {
+  const quint16 port =
+      debugOverride() ? debugOverrideState().port : wanted_port_;
+  if (!server_->listen(QHostAddress::LocalHost, port)) {
     const QString why = server_->errorString();
-    qWarning("bridge: can't listen on 127.0.0.1:%d: %s", wanted_port_,
-             qPrintable(why));
+    qWarning("bridge: can't listen on 127.0.0.1:%d: %s", port, qPrintable(why));
     delete server_;
     server_ = nullptr;
-    setError(tr("Port %1 is taken (%2).").arg(wanted_port_).arg(why));
+    setError(tr("Port %1 is taken (%2).").arg(port).arg(why));
     return;
   }
   qInfo("bridge: listening on 127.0.0.1:%d", server_->serverPort());
@@ -195,7 +223,9 @@ void BridgeServer::serve(QTcpSocket* socket) {
             .toString();
     if (state == QLatin1String("incomplete")) return;
     const Preferences* prefs = Preferences::instance();
-    const QString token = prefs ? prefs->bridgeToken() : QString();
+    const QString token = debugOverride() ? debugOverrideState().token
+                          : prefs         ? prefs->bridgeToken()
+                                          : QString();
     const bool ready = app_ && app_->ready();
     const QJSValue answer = call(
         QStringLiteral("respond"),
