@@ -44,6 +44,9 @@ class ScrubPlace {
     return Start{position_ms_, apart > kNearMs ? saved_ms : -1};
   }
 
+  // The last scrubbed key, empty once taken (the log's).
+  const QString& pending() const { return key_; }
+
  private:
   QString key_;  // The last scrubbed; empty once taken.
   qint64 position_ms_ = 0;
