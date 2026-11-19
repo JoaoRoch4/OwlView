@@ -31,6 +31,8 @@ Column {
     }
 
     ListView {
+        // RailSwipe leaves a finger on it to the row.
+        objectName: "sidewaysRow"
         width: root.width
         height: Config.homeTileHeight(root.tileWidth, 14)
         orientation: ListView.Horizontal

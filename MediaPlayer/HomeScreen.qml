@@ -159,13 +159,16 @@ Rectangle {
         }
     }
 
-    // Beside the rail folded; the rail opens over it, not pushing it (the
-    // grids would lay out again at every step and lose their scroll).
+    // Beside the rail at its settled width (none while it hides); the rail
+    // opens over it, not pushing it (the grids would lay out again at every
+    // step and lose their scroll).
     ColumnLayout {
+        id: content
+
         anchors.fill: parent
         anchors.topMargin: root.SafeArea.margins.top
         anchors.bottomMargin: root.SafeArea.margins.bottom
-        anchors.leftMargin: root.SafeArea.margins.left + rail.railWidth
+        anchors.leftMargin: root.SafeArea.margins.left + rail.restWidth
         anchors.rightMargin: root.SafeArea.margins.right
         spacing: 0
 
@@ -233,7 +236,7 @@ Rectangle {
     Rectangle {
         anchors.fill: parent
         visible: rail.shown > 0
-        color: Qt.rgba(0, 0, 0, 0.5 * rail.shown)
+        color: Qt.rgba(0, 0, 0, 0.5 * Math.max(0, rail.shown))
 
         MouseArea {
             anchors.fill: parent
@@ -276,6 +279,15 @@ Rectangle {
             root.tab = key
             root.closeSearch()
         }
+    }
+
+    // A finger sideways anywhere pulls the rail; not on For you's rows,
+    // which scroll, nor while a held thumbnail previews.
+    RailSwipe {
+        anchors.fill: parent
+        rail: rail
+        content: content
+        blocked: root.preview !== null && root.preview.source.toString() !== ""
     }
 
     // Over the content, as the file browser's.

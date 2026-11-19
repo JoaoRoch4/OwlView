@@ -9,17 +9,22 @@
 #include <QCoreApplication>
 #include <QJniEnvironment>
 #include <QJniObject>
+#include <array>
+#include <utility>
 #endif
 
-void SystemGestures::excludeSideBands(qreal top, qreal height, qreal width) {
+void SystemGestures::excludeSideBands(qreal top, qreal left_height,
+                                      qreal right_height, qreal width) {
 #ifdef Q_OS_ANDROID
   if (QNativeInterface::QAndroidApplication::sdkVersion() < 29) return;
   // The view wants pixels.
   const qreal ratio = qGuiApp->primaryScreen()->devicePixelRatio();
   const jint y = static_cast<jint>(top * ratio);
-  const jint bottom = static_cast<jint>((top + height) * ratio);
+  const jint left_bottom = static_cast<jint>((top + left_height) * ratio);
+  const jint right_bottom = static_cast<jint>((top + right_height) * ratio);
   const jint edge = static_cast<jint>(width * ratio);
-  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([y, bottom,
+  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([y, left_bottom,
+                                                                 right_bottom,
                                                                  edge] {
     QJniEnvironment env;
     const QJniObject window =
@@ -30,7 +35,10 @@ void SystemGestures::excludeSideBands(qreal top, qreal height, qreal width) {
     if (!view.isValid()) return;
     const jint view_width = view.callMethod<jint>("getWidth");
     QJniObject rects("java/util/ArrayList");
-    for (const jint left : {static_cast<jint>(0), (view_width - edge)}) {
+    const std::array<std::pair<jint, jint>, 2> bands{
+        {{0, left_bottom}, {view_width - edge, right_bottom}}};
+    for (const auto& [left, bottom] : bands) {
+      if (bottom <= y) continue;
       const QJniObject rect("android/graphics/Rect", "(IIII)V", left, y,
                             (left + edge), bottom);
       rects.callMethod<jboolean>("add", "(Ljava/lang/Object;)Z", rect.object());
@@ -41,7 +49,8 @@ void SystemGestures::excludeSideBands(qreal top, qreal height, qreal width) {
   });
 #else
   Q_UNUSED(top)
-  Q_UNUSED(height)
+  Q_UNUSED(left_height)
+  Q_UNUSED(right_height)
   Q_UNUSED(width)
 #endif
 }

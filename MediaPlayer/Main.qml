@@ -1062,7 +1062,9 @@ ApplicationWindow {
     readonly property bool overlayOpen: settingsInfo.visible || settingsPanel.visible
                                         || playlistInfo.open || fileBrowser.open
     function excludeEdges() {
-        SystemGestures.excludeSideBands((height - edgeBand) / 2,
+        // On the home screen the left band too: its rail comes back with a
+        // swipe from there (RailSwipe).
+        SystemGestures.excludeSideBands((height - edgeBand) / 2, edgeBand,
                                         home.visible ? 0 : edgeBand, edgeWidth)
     }
     onWidthChanged: Qt.callLater(root.excludeEdges)
