@@ -1,0 +1,246 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QByteArray>
+#include <QElapsedTimer>
+#include <QPointF>
+#include <QQuickItem>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QString>
+#include <QTest>
+#include <QVariant>
+
+#include "homefeed.h"
+#include "preferences.h"
+#include "uiharness.h"
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+
+namespace {
+
+// The home screen's parts as HomeScreen lays them out: the content beside
+// the rail at its settled width, a sideways row (For you's) and a list
+// that scrolls down, the rail, and the swipe over all of them.
+const QByteArray kScene =
+    "import QtQuick\n"
+    "import MediaPlayer\n"
+    "import io.qt.filenameprovider\n"
+    "Item {\n"
+    "    id: scene\n"
+    "    required property HomeFeed feed\n"
+    "    property bool blocked: false\n"
+    "    width: 360\n"
+    "    height: 802\n"
+    "    Item {\n"
+    "        id: content\n"
+    "        objectName: \"content\"\n"
+    "        x: rail.restWidth\n"
+    "        width: scene.width - x\n"
+    "        height: scene.height\n"
+    "        ListView {\n"
+    "            objectName: \"sidewaysRow\"\n"
+    "            y: 100\n"
+    "            width: parent.width\n"
+    "            height: 120\n"
+    "            orientation: ListView.Horizontal\n"
+    "            model: 20\n"
+    "            delegate: Rectangle { width: 100; height: 120; color: "
+    "\"#333\" }\n"
+    "        }\n"
+    "        ListView {\n"
+    "            objectName: \"grid\"\n"
+    "            y: 260\n"
+    "            width: parent.width\n"
+    "            height: parent.height - y\n"
+    "            model: 60\n"
+    "            delegate: Rectangle { width: 200; height: 80; color: \"#444\" "
+    "}\n"
+    "        }\n"
+    "    }\n"
+    "    HomeRail {\n"
+    "        id: rail\n"
+    "        objectName: \"rail\"\n"
+    "        height: scene.height\n"
+    "        feed: scene.feed\n"
+    "        listTools: true\n"
+    "    }\n"
+    "    RailSwipe {\n"
+    "        anchors.fill: parent\n"
+    "        rail: rail\n"
+    "        content: content\n"
+    "        blocked: scene.blocked\n"
+    "    }\n"
+    "}\n";
+
+struct Scene {
+  Preferences prefs{nullptr};  // The app's singleton.
+  HomeFeed feed;
+  UiHarness ui;  // After the feed: its items go first.
+  QQuickItem* root = nullptr;
+
+  bool open() {
+    root = ui.loadInline(
+        kScene, {{QStringLiteral("feed"), QVariant::fromValue(&feed)}});
+    return root != nullptr;
+  }
+  QQuickItem* rail() const { return ui.find(QStringLiteral("rail")); }
+  QQuickItem* grid() const { return ui.find(QStringLiteral("grid")); }
+  QQuickItem* row() const { return ui.find(QStringLiteral("sidewaysRow")); }
+  QQuickItem* content() const { return ui.find(QStringLiteral("content")); }
+  bool hidden() const { return rail()->property("hidden").toBool(); }
+  bool expanded() const { return rail()->property("expanded").toBool(); }
+  // The idle time out of the way, for the tests about the gestures.
+  void slow() const { rail()->setProperty("hideAfter", 5000); }
+};
+
+}  // namespace
+
+// The home rail hidden whole (the user's request, 2026-11-19): 300 ms
+// after the last touch, or swiped to the left anywhere on the home screen,
+// and back with a swipe to the right; not over a sideways row nor a held
+// thumbnail.
+class TestUiHomeRail : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  void init() {
+    QSettings settings;
+    settings.clear();
+    settings.sync();
+  }
+
+  void itHidesAfterAMomentIdle() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(!scene.hidden());
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), 1000);
+    QTRY_COMPARE(scene.rail()->width(), 0.0);
+    QCOMPARE(scene.content()->x(), 0.0);
+  }
+
+  void aHeldFingerKeepsIt() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.ui.press(scene.grid());
+    scene.ui.keep(600);
+    QVERIFY(!scene.hidden());
+    scene.ui.lift();
+    QTRY_VERIFY(scene.hidden());
+  }
+
+  void aSwipeRightBringsItBackThenOpensIt() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.slow();
+    scene.rail()->setProperty("hidden", true);
+    QTRY_COMPARE(scene.rail()->width(), 0.0);
+    scene.ui.drag(scene.grid(), QPointF(60, 0));
+    QTRY_VERIFY(!scene.hidden());
+    QVERIFY(!scene.expanded());
+    QTRY_COMPARE(scene.rail()->width(), 36.0);
+    QCOMPARE(scene.content()->x(), 36.0);
+    scene.ui.drag(scene.grid(), QPointF(120, 0));
+    QTRY_VERIFY(scene.expanded());
+    QTRY_COMPARE(scene.rail()->width(), 124.0);
+  }
+
+  void aSwipeLeftFoldsThenHides() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.slow();
+    scene.rail()->setProperty("expanded", true);
+    QTRY_COMPARE(scene.rail()->width(), 124.0);
+    scene.ui.drag(scene.grid(), QPointF(-100, 0));
+    QTRY_VERIFY(!scene.expanded());
+    QVERIFY(!scene.hidden());
+    QTRY_COMPARE(scene.rail()->width(), 36.0);
+    scene.ui.drag(scene.grid(), QPointF(-60, 0));
+    QTRY_VERIFY(scene.hidden());
+  }
+
+  void aShortSwipeSnapsBack() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.slow();
+    scene.ui.drag(scene.grid(), QPointF(-8, 0));
+    // The snap's animation, had it moved (no fixed qWait: tests/CLAUDE.md).
+    QElapsedTimer elapsed;
+    elapsed.start();
+    QTRY_VERIFY(elapsed.elapsed() > 300);
+    QVERIFY(!scene.hidden());
+    QTRY_COMPARE(scene.rail()->width(), 36.0);
+  }
+
+  void theSidewaysRowScrollsInstead() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.slow();
+    scene.ui.drag(scene.row(), QPointF(-150, 0));
+    QTRY_VERIFY(scene.row()->property("contentX").toReal() > 0);
+    QVERIFY(!scene.hidden());
+    QCOMPARE(scene.rail()->width(), 36.0);
+  }
+
+  void aVerticalScrollLeavesIt() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.slow();
+    scene.ui.drag(scene.grid(), QPointF(0, -300));
+    QTRY_VERIFY(scene.grid()->property("contentY").toReal() > 0);
+    QVERIFY(!scene.hidden());
+    QCOMPARE(scene.rail()->width(), 36.0);
+  }
+
+  void aHeldPreviewBlocksIt() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.slow();
+    scene.root->setProperty("blocked", true);
+    scene.ui.drag(scene.grid(), QPointF(-100, 0));
+    QVERIFY(!scene.hidden());
+    QCOMPARE(scene.rail()->width(), 36.0);
+  }
+
+  void aTapOnAnIconStillChooses() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QSignalSpy chosen(scene.rail(), SIGNAL(chosen(QString)));
+    scene.ui.tap(scene.ui.find(QStringLiteral("rail_foryou")));
+    QTRY_COMPARE(chosen.count(), 1);
+    QCOMPARE(chosen.at(0).at(0).toString(), QStringLiteral("foryou"));
+    QTRY_VERIFY(scene.hidden());
+  }
+
+  void anOpenMenuKeepsIt() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.ui.tap(scene.ui.find(QStringLiteral("railSort")));
+    QObject* menu = scene.ui.view().rootObject()->findChild<QObject*>(
+        QStringLiteral("railSortMenu"));
+    QVERIFY(menu);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QElapsedTimer elapsed;
+    elapsed.start();
+    QTRY_VERIFY(elapsed.elapsed() > 600);
+    QVERIFY(!scene.hidden());
+    QMetaObject::invokeMethod(menu, "close");
+    QTRY_VERIFY(scene.hidden());
+  }
+
+  void comingBackShowsItFolded() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.hidden());
+    scene.rail()->setVisible(false);
+    scene.rail()->setVisible(true);
+    QVERIFY(!scene.hidden());
+    QTRY_VERIFY(scene.hidden());
+  }
+};
+
+QTEST_MAIN(TestUiHomeRail)
+#include "tst_ui_homerail.moc"

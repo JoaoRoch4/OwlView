@@ -76,6 +76,8 @@ qt_add_executable(MediaPlayerApp
     src/justify.cpp
     src/systemgestures.h
     src/systemgestures.cpp
+    src/hittest.h
+    src/hittest.cpp
     src/linkresolver.h
     src/linkresolver.cpp
     src/mediaindex.h
