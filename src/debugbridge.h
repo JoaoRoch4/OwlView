@@ -29,10 +29,12 @@ class DebugBridge : public QObject {
   Q_PROPERTY(QQuickWindow* window READ window WRITE setWindow NOTIFY
                  windowChanged FINAL)
   // PlayerSession and MediaLists, reached by name (playOutside, showTab):
-  // the tests' stub PlayerSession has neither.
-  Q_PROPERTY(QObject* session READ session WRITE setSession NOTIFY
-                 sessionChanged FINAL)
-  Q_PROPERTY(QObject* lists READ lists WRITE setLists NOTIFY listsChanged FINAL)
+  // the tests' stub PlayerSession has neither. Not "session" and "lists":
+  // Main.qml's ids are those, and a binding there would read the property.
+  Q_PROPERTY(QObject* playerSession READ playerSession WRITE setPlayerSession
+                 NOTIFY playerSessionChanged FINAL)
+  Q_PROPERTY(QObject* mediaLists READ mediaLists WRITE setMediaLists NOTIFY
+                 mediaListsChanged FINAL)
   // What is on screen, as Main.qml knows it.
   Q_PROPERTY(bool homeShown READ homeShown WRITE setHomeShown NOTIFY
                  screenChanged FINAL)
@@ -53,10 +55,10 @@ class DebugBridge : public QObject {
 
   QQuickWindow* window() const { return window_; }
   void setWindow(QQuickWindow* window);
-  QObject* session() const { return session_; }
-  void setSession(QObject* session);
-  QObject* lists() const { return lists_; }
-  void setLists(QObject* lists);
+  QObject* playerSession() const { return session_; }
+  void setPlayerSession(QObject* session);
+  QObject* mediaLists() const { return lists_; }
+  void setMediaLists(QObject* lists);
   bool homeShown() const { return home_shown_; }
   void setHomeShown(bool shown);
   QString homeTab() const { return home_tab_; }
@@ -89,8 +91,8 @@ class DebugBridge : public QObject {
 
  signals:
   void windowChanged();
-  void sessionChanged();
-  void listsChanged();
+  void playerSessionChanged();
+  void mediaListsChanged();
   void screenChanged();
   // Main.qml shows the home screen on tab ("foryou", "folders",
   // "playlists").

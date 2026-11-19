@@ -34,16 +34,16 @@ void DebugBridge::setWindow(QQuickWindow* window) {
   emit windowChanged();
 }
 
-void DebugBridge::setSession(QObject* session) {
+void DebugBridge::setPlayerSession(QObject* session) {
   if (session == session_) return;
   session_ = session;
-  emit sessionChanged();
+  emit playerSessionChanged();
 }
 
-void DebugBridge::setLists(QObject* lists) {
+void DebugBridge::setMediaLists(QObject* lists) {
   if (lists == lists_) return;
   lists_ = lists;
-  emit listsChanged();
+  emit mediaListsChanged();
 }
 
 void DebugBridge::setHomeShown(bool shown) {

@@ -952,6 +952,38 @@ ApplicationWindow {
 
         downloads: downloadManager
         reducer: reduceManager
+        debug: debugBridge
+    }
+
+    // The debug bridge (/debug/* on the debug app's server, src/debugbridge.h):
+    // what is on screen, as only this file knows it, and the navigation it
+    // asks for. In the release app it does nothing and never signals.
+    DebugBridge {
+        id: debugBridge
+
+        window: root
+        playerSession: session
+        mediaLists: lists
+        homeShown: home.visible
+        homeTab: home.tab
+        drawer: playlistInfo.open ? "playlist"
+              : fileBrowser.open ? "browser"
+              : settingsPanel.visible ? "settings" : ""
+        onHomeRequested: (tab) => {
+            if (tab !== "")
+                home.show(tab)
+            root.showHome()
+        }
+        onDrawerRequested: (which) => {
+            if (which === "playlist")
+                root.showPlaylist()
+            else if (which === "browser")
+                root.showBrowser()
+            else if (which === "settings")
+                root.showOverlay(settingsPanel)
+            else
+                root.closeOverlays()
+        }
     }
 
     ReducePrompt {

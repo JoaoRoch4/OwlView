@@ -88,6 +88,10 @@ O userscript do usuário para boorus no estilo Gelbooru (`JoaoRoch4/ImageBoardHe
   - **Testar sem a tela do celular:** o build do Termux, rodado nativo com `QT_QPA_PLATFORM=offscreen --scratch` e um `XDG_CONFIG_HOME` próprio cujo `MediaPlayer Scratch.conf` (QtProject) tem `prefs/scriptBridge=true` e um `prefs/bridgeToken` conhecido; então, do container, `curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8745/v1/status`.
 - Ainda não conferido no celular (a depuração sem fio estava desligada; o build na nuvem deu `startup_failure`): o caminho do intent, o servidor pelo Firefox e o service.
 
+## A ponte de debug (o app de debug)
+
+Rotas `/debug/*` no servidor do app de debug (`com.example.qtmediaplayer.debug`, presets com `MEDIAPLAYER_DEBUG_BRIDGE`), para o Claude ler e conduzir o app sem tocar na tela pelo adb (design: `docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md`). Ligar: `adb shell run-as com.example.qtmediaplayer.debug sh -c 'echo <token de 16+> > files/debug-bridge.token'` e `adb shell am start -S -n com.example.qtmediaplayer.debug/com.example.qtmediaplayer.PlayerActivity --es devArgs "--debug-bridge"` (o token vem só pelo arquivo: a activity é exportada, e um token no intent deixaria outro app entrar). Usar, do container (ele divide a rede com o Android): `curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8746/debug/state` (também `log?since=N`, `tree`, e `POST` em `tap {x,y}|{objectName}`, `hold`, `drag {x1,y1,x2,y2,ms}`, `command {name, args}` com `home`, `drawer`, `showTab`, `scrollTo`, `play`, `redoThumbs`, `setPreference`). Em segundo plano estado, log e comandos respondem; árvore e toques dão 409 até a janela voltar. No release as rotas não existem (404). Código: `src/ts/debug.mts`, `src/debugbridge.{h,cpp}`, `src/debuglog.{h,cpp}`.
+
 ## Regras de código
 
 - **Formato do C++:** estilo Google (`.clang-format`); todo build formata antes (`MEDIAPLAYER_AUTO_FORMAT`): `native cmake --build build --target format`, ou `format-check`. Uma reformatação é um commit à parte. Vale a regra de C/C++ do `~/CLAUDE.md`.
