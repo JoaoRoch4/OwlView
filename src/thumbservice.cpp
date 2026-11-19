@@ -538,15 +538,31 @@ void ThumbService::run() {
       making_since_ = now() * 1000;
     }
     if (!job) {
+      QElapsedTimer took;
+      took.start();
       make(probe, keyOf(probe), true);
+      // A slow one holds every picture on screen back (2026-11-18: probes
+      // of 40 s each): where it was, never the whole address.
+      if (took.elapsed() > 2000) {
+        qInfo("thumbs: probe of %s://%s took %lld ms",
+              qUtf8Printable(probe.scheme()), qUtf8Printable(probe.host()),
+              took.elapsed());
+      }
       const QMutexLocker lock(&mutex_);
       making_.clear();
       continue;
     }
     // Made by an earlier job meanwhile: read, not made again.
     const QString top_page = pageOn(job->key, kTop);
+    QElapsedTimer took;
+    took.start();
     const QImage top = !top_page.isEmpty() ? readPage(top_page)
                                            : make(job->source, job->key, false);
+    if (took.elapsed() > 2000) {
+      qInfo("thumbs: picture of %s://%s took %lld ms",
+            qUtf8Printable(job->source.scheme()),
+            qUtf8Printable(job->source.host()), took.elapsed());
+    }
     QList<ThumbResponse*> waiting;
     {
       const QMutexLocker lock(&mutex_);
