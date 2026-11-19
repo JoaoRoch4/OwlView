@@ -59,7 +59,7 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   hold_preview_ = enumOr(settings_.value("holdPreview", Play).toInt(), Play);
   preview_sound_ = settings_.value("previewSound", false).toBool();
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
-  compress_thumbs_ = settings_.value("compressThumbs", false).toBool();
+  compress_thumbs_ = settings_.value("compressThumbs", true).toBool();
   const QString language = settings_.value("language", kEnglish).toString();
   language_ = language == kPortuguese ? kPortuguese : kEnglish;
   // Android's "App languages" (the system's App info) wins: it may have been

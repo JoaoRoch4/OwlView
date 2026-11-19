@@ -46,19 +46,20 @@ class TestUiThumbSettings : public QObject {
     settings.sync();
   }
 
-  // Off at first (plain BMP); the switch turns WebP on and off again.
+  // On at first (compressed WebP, since 2026-11-18); the switch turns
+  // plain BMP on and WebP back again.
   void theSwitchFlipsCompression() {
     Scene scene;
     QVERIFY(scene.open());
     QQuickItem* toggle = scene.find("compressThumbs");
     QVERIFY(toggle);
-    QVERIFY(!toggle->property("on").toBool());
-    scene.ui.tap(toggle);
-    QTRY_VERIFY(scene.prefs.compressThumbs());
-    QTRY_VERIFY(toggle->property("on").toBool());
-    scene.ui.shot(QStringLiteral("compressed"));
+    QVERIFY(toggle->property("on").toBool());
     scene.ui.tap(toggle);
     QTRY_VERIFY(!scene.prefs.compressThumbs());
+    QTRY_VERIFY(!toggle->property("on").toBool());
+    scene.ui.shot(QStringLiteral("plain"));
+    scene.ui.tap(toggle);
+    QTRY_VERIFY(scene.prefs.compressThumbs());
   }
 
   // Redo asks ThumbService once and says so, then is ready again.

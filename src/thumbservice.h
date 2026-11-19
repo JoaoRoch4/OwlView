@@ -185,7 +185,7 @@ class ThumbService : public QObject {
   QSet<QString> probing_;    // The probes' keys.
   int borrowed_ = 0;
   bool quit_ = false;
-  std::atomic<bool> compress_{false};  // Read by the threads, unlocked.
+  std::atomic<bool> compress_{true};  // Read by the threads, unlocked.
 
   QThread* thread_ = nullptr;
   QThreadPool readers_;  // Pages already on the disk.

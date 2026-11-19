@@ -52,9 +52,12 @@ class Preferences : public QObject {
   // 2026-11-16).
   Q_PROPERTY(ControlsStyle controlsStyle READ controlsStyle WRITE
                  setControlsStyle NOTIFY controlsStyleChanged FINAL)
-  // The thumbnails kept on the disk as compressed WebP; off, as plain BMP
-  // (the user's choice of 2026-11-18: no time spent compressing, at the
-  // cost of space). ThumbService reads both, so switching keeps the cache.
+  // The thumbnails kept on the disk as compressed WebP (the default since
+  // 2026-11-18, the user's choice after a benchmark on the phone: about
+  // 15 KB and 210 ms a thumbnail in a release build); off, as plain BMP, the
+  // fastest to make, about 880 KB. ThumbService reads both, so switching
+  // keeps the cache. A lossless WebP took 570 ms and 230 KB, and AVIF was
+  // no smaller than WebP for the time: neither is offered.
   Q_PROPERTY(bool compressThumbs READ compressThumbs WRITE setCompressThumbs
                  NOTIFY compressThumbsChanged FINAL)
   // "en" or "pt_BR": the language of the app's texts (AppTranslator, which
@@ -186,7 +189,7 @@ class Preferences : public QObject {
   HoldPreview hold_preview_ = Play;
   bool preview_sound_ = false;
   ControlsStyle controls_style_ = Bar;
-  bool compress_thumbs_ = false;
+  bool compress_thumbs_ = true;
   QString language_;
   bool script_bridge_ = false;
   QString bridge_token_;
