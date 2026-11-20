@@ -59,7 +59,7 @@ def main(root: Path) -> int:
         if newest is None:
             line.error(f"no run log in {LOGS}/ yet")
             return 2
-        RunLog.follow(newest)
+        RunLog.follow(newest, colored=True)
         return 0
     line.check()
     targets = line.targets()

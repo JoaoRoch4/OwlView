@@ -108,7 +108,9 @@ arquivo"; one buildApk.py until that morning, then modules of functions):
   its tasks and its daemon's log); x11.py: TermuxX11; signing.py: Signer;
   cloud.py: CloudBuild (--cloud);
 - runlog.py: RunLog (the run's log); tee.py: Tee; stamped.py: Stamped
-  (every line starts with the hour and the run's time); apkoutput.py:
+  (every line starts with the hour and the run's time); linecolor.py:
+  LineColor (the screen's colors: each line's time since the one before,
+  and its kind); apkoutput.py:
   ApkOutput (the APK step's output whole in logs/gradle-*.log, Gradle at
   info level, its gist on the screen; the daemon's in logs/java-*.log);
 - phone/: Battery, Adb, Rish, Alerts, Phone;

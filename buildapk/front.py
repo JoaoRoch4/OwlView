@@ -6,6 +6,7 @@ import argparse
 import shutil
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -14,6 +15,7 @@ from .cloud import CloudBuild
 from .common import (
     Failure, native, on_pc, running_natively, system, worker_command,
 )
+from .linecolor import LineColor
 from .phone import Adb, Phone
 from .runlog import RunLog
 from .stop import RunStopper
@@ -99,8 +101,16 @@ class Front:
         or None when a second Ctrl+C left it going."""
         # Not tail --pid: an exited worker stays a zombie until wait() reaps
         # it, and tail would take it for alive while this waited on tail.
+        colored = LineColor.wanted(sys.stdout)
         tail = subprocess.Popen(["tail", "-c", f"+{offset + 1}", "-F",
-                                 str(run_log)])
+                                 str(run_log)],
+                                stdout=subprocess.PIPE if colored else None,
+                                text=True, errors="replace")
+        painter: threading.Thread | None = None
+        if colored:
+            painter = threading.Thread(target=self.paint, args=(tail,),
+                                       daemon=True)
+            painter.start()
         try:
             try:
                 code = worker.wait()
@@ -122,7 +132,18 @@ class Front:
             return None
         tail.terminate()
         tail.wait()
+        if painter is not None:
+            painter.join(timeout=2)
         return code
+
+    @staticmethod
+    def paint(tail: subprocess.Popen[str]) -> None:
+        """tail's lines on this terminal, colored (LineColor)."""
+        assert tail.stdout is not None
+        colors = LineColor()
+        for line in tail.stdout:
+            sys.stdout.write(colors.paint(line))
+            sys.stdout.flush()
 
     def follow_app(self) -> None:
         """--log: the app's log, after a worker that succeeded."""

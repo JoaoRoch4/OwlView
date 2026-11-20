@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import time
 from pathlib import Path
 from typing import TextIO
 
 from .common import stream
+from .linecolor import LineColor
 from .stamped import Stamped
 from .targets import Target
 from .tee import Tee
@@ -66,10 +68,21 @@ class RunLog:
         return logs[-1] if logs else None
 
     @staticmethod
-    def follow(path: Path) -> None:
-        """A log file as it grows, until Ctrl+C."""
+    def follow(path: Path, colored: bool = False) -> None:
+        """A log file as it grows, until Ctrl+C; a run's log (colored) with
+        LineColor's colors on a terminal."""
         print(f"\n==> {path}; Ctrl+C to stop", flush=True)
+        args = ["tail", "-n", "+1", "-F", str(path)]
         try:
-            stream(["tail", "-n", "+1", "-F", str(path)])
+            if not (colored and LineColor.wanted(sys.stdout)):
+                stream(args)
+                return
+            colors = LineColor()
+            with subprocess.Popen(args, stdout=subprocess.PIPE, text=True,
+                                  errors="replace") as tail:
+                assert tail.stdout is not None
+                for line in tail.stdout:
+                    sys.stdout.write(colors.paint(line))
+                    sys.stdout.flush()
         except KeyboardInterrupt:
             print()
