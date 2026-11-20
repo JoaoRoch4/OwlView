@@ -961,65 +961,30 @@ Item {
         }
     }
 
-    // Pulls from the side edges: the file browser from the left, the playlist
-    // from the right, following the finger. A 200 dp band in the middle of
-    // each edge, the most Android keeps from its back gesture (SystemGestures);
-    // the rest of the edges still go back.
-    readonly property real edgeBand: Math.min(200, height)
-    readonly property real edgeWidth: 24
     readonly property bool overlayOpen: settingsInfo.visible || settingsPanel.visible
                                         || playlistInfo.open || fileBrowser.open
+    // The side bands kept from Android's back gesture (SystemGestures).
     function excludeEdges() {
         // On the home screen the left band too: its rail comes back with a
         // swipe from there (RailSwipe).
-        SystemGestures.excludeSideBands((height - edgeBand) / 2, edgeBand,
-                                        home.visible ? 0 : edgeBand, edgeWidth)
+        SystemGestures.excludeSideBands((height - edges.bandHeight) / 2, edges.bandHeight,
+                                        home.visible ? 0 : edges.bandHeight, edges.bandWidth)
     }
     onWidthChanged: Qt.callLater(root.excludeEdges)
     onHeightChanged: Qt.callLater(root.excludeEdges)
 
-    EdgeDrag {
-        x: 0
-        y: (root.height - root.edgeBand) / 2
-        width: root.edgeWidth
-        height: root.edgeBand
-        enabled: !root.overlayOpen
-        drawer: fileBrowser
-        fromLeft: true
-        onOpening: root.closeOverlays()
-    }
-    EdgeDrag {
-        x: root.width - root.edgeWidth
-        y: (root.height - root.edgeBand) / 2
-        width: root.edgeWidth
-        height: root.edgeBand
-        enabled: !root.overlayOpen
-        drawer: playlistInfo
-        fromLeft: false
-        onOpening: root.closeOverlays()
-    }
+    // The pulls from the edges: the drawers from the sides, the hidden
+    // controls from the bottom.
+    EdgePulls {
+        id: edges
 
-    // A pull up from the bottom of the video brings the hidden controls back.
-    // Above Android's home gesture, which owns the very bottom.
-    Item {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: root.edgeWidth
-        anchors.rightMargin: root.edgeWidth
-        anchors.bottomMargin: 24
-        height: 64
-        enabled: !seeker.opacity && !root.overlayOpen
-
-        DragHandler {
-            target: null
-            xAxis.enabled: false
-            onActiveTranslationChanged: {
-                if (active && activeTranslation.y < -24) {
-                    root.pokeControls()
-                }
-            }
-        }
+        anchors.fill: parent
+        leftDrawer: fileBrowser
+        rightDrawer: playlistInfo
+        blocked: root.overlayOpen
+        controlsHidden: !seeker.opacity
+        onOpening: root.closeOverlays()
+        onPulledUp: root.pokeControls()
     }
 
     // The drag-to-seek's throttle: where the drag began and where it is.

@@ -148,6 +148,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/DownloadsView.qml`
 - `MediaPlayer/EasedShade.qml`
 - `MediaPlayer/EdgeDrag.qml`
+- `MediaPlayer/EdgePulls.qml`
 - `MediaPlayer/EqualizerBars.qml`
 - `MediaPlayer/ErrorPopup.qml`
 - `MediaPlayer/ExtBadge.qml`
@@ -664,6 +665,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_downloadfolders.cpp`
 - `tests/tst_ui_downloads.cpp`
 - `tests/tst_ui_drawer.cpp`
+- `tests/tst_ui_edgepulls.cpp`
 - `tests/tst_ui_glass.cpp`
 - `tests/tst_ui_homeplaylists.cpp`
 - `tests/tst_ui_homerail.cpp`
