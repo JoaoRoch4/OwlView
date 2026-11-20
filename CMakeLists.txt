@@ -346,6 +346,22 @@ set_target_properties(MediaPlayerApp PROPERTIES
     # the user's choice on 2026-10-20, the app being for their phone.
     QT_ANDROID_MIN_SDK_VERSION 36
 )
+# Gradle's debug build type makes both debuggable APKs (androiddeployqt runs
+# assembleDebug for Debug and, as QT_ANDROID_DEPLOYMENT_TYPE DEBUG says, for
+# RelWithDebInfo): their package and label from here, which knows which one
+# it is (android/build.gradle reads them). The RelWithDebInfo one has a
+# package of its own (the user's request, 2026-11-20), a third app.
+if(ANDROID)
+    if(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+        set(debug_suffix ".relDbg")
+        set(debug_label "Media Player (relDbg)")
+    else()
+        set(debug_suffix ".debug")
+        set(debug_label "Media Player (debug)")
+    endif()
+    file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/android-build/qtmediaplayer.properties
+        CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\n")
+endif()
 
 qt_add_qml_module(MediaPlayerApp
     URI "io.qt.filenameprovider"

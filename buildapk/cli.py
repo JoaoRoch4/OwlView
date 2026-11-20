@@ -7,8 +7,8 @@ import argparse
 from .checks import CHECK_JOBS
 from .common import MAX_JOBS, MIN_JOBS, on_pc
 from .targets import (
-    APK, APK_DEBUG, APK_MAX, APK_RELDEBUG, CLOUD, TERMUX, TERMUX_MAX,
-    TERMUX_PREVIEW, Target, for_here,
+    APK, APK_DEBUG, APK_MAX, APK_RELDEBUG, CLOUD, CLOUD_DEBUG,
+    CLOUD_RELDEBUG, TERMUX, TERMUX_MAX, TERMUX_PREVIEW, Target, for_here,
 )
 
 
@@ -38,6 +38,11 @@ examples:
   ./buildApk.py -tl                 for Termux:X11, then follow its log
   ./buildApk.py -p                  live QML preview on Termux:X11
   ./buildApk.py -g                  GitHub Actions builds; the phone signs
+  ./buildApk.py -A                  every version, three apps side by side:
+                                    the app, …debug (-D) and …relDbg (-X),
+                                    signed and installed, none opened (-Ax:
+                                    the app with -x)
+  ./buildApk.py -Ag                 the three from GitHub Actions, at once
   ./buildApk.py -u                  undo a boost a dead run left behind
   ./buildApk.py -T                  follow the newest run's log (Ctrl+C)
   ./buildApk.py -K                  stop the newest run (the boost undone)
@@ -53,7 +58,7 @@ letters (combine the ones without a value; one with a value goes last, as
   -k check-only                    -v verbose    -e usage       -T tail
   -K stop     -B background        -L FILE       -D debuggable  -h help
   -w browsers-on                   -X rel-with-deb-info
-  -M free-memory
+  -M free-memory                    -A all
 
 the run itself goes on in a process of its own, writing its log, which this
 terminal follows (tail -F): Ctrl+C stops the run (the boost undone), a
@@ -174,6 +179,13 @@ install, open
          "com.example.qtmediaplayer.debug, the debug key, beside the app), "
          "its C++ at -O2 with full debug info (RelWithDebInfo, preset "
          "android-relwithdebinfo, in build-relwithdebinfo/)")
+    flag("-A", "--all", action="store_true",
+         help="every version, three apps side by side: the app (with "
+         "--max-optimization its -x build), --debuggable's "
+         "(…qtmediaplayer.debug) and --rel-with-deb-info's "
+         "(…qtmediaplayer.relDbg), each signed with its key and installed, "
+         "none opened; with --cloud the three built by GitHub Actions at "
+         "once")
     flag("-K", "--stop", action="store_true",
          help="stop the newest run still going (its worker, ninja, the "
          "compilers and the check tools), the boost undone")
@@ -235,6 +247,12 @@ class CommandLine:
                        "or --doc has nothing to do")
         if args.jobs is not None and args.jobs < 1:
             self.error("--jobs takes 1 or more")
+        if args.all and (args.termux or args.check_only or args.log or
+                         args.debuggable or args.rel_with_deb_info):
+            self.error("--all signs and installs the app and both "
+                       "debuggable APKs, opening none: not with --termux, "
+                       "--preview, --check-only or --log, nor --debuggable "
+                       "or --rel-with-deb-info (both are in it)")
         if args.debuggable and (args.termux or args.cloud or
                                 args.max_optimization):
             self.error("--debuggable is the APK's Debug build here: not with "
@@ -261,8 +279,19 @@ class CommandLine:
             self.error("--background gives the terminal back: nothing would "
                        "follow --log there")
 
+    def targets(self) -> list[Target]:
+        """The presets the arguments name: one, or with --all the app's and
+        both debuggable APKs', in that order."""
+        args = self.args
+        if not args.all:
+            return [self.target()]
+        if args.cloud:
+            return [CLOUD, CLOUD_DEBUG, CLOUD_RELDEBUG]
+        return [for_here(APK_MAX if args.max_optimization else APK),
+                for_here(APK_DEBUG), for_here(APK_RELDEBUG)]
+
     def target(self) -> Target:
-        """The preset the arguments name."""
+        """The preset the arguments name (with --all, the first)."""
         args = self.args
         if args.cloud:
             return CLOUD

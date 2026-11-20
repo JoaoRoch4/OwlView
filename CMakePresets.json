@@ -164,12 +164,25 @@
             "name": "android-ci-debug",
             "inherits": "android-ci",
             "displayName": "Android arm64 APK, on GitHub Actions, debuggable",
-            "description": "android-debug in the cloud (build-apk.yml run with debug: true): the C++ at -O0 with full debug info and the debug bridge, and Gradle's assembleDebug making com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed with the runner's own debug key (the artifact MediaPlayerApp-debug). In build-ci/ too.",
+            "description": "android-debug in the cloud (build-apk.yml run with variant debug): the C++ at -O0 with full debug info and the debug bridge, and Gradle's assembleDebug making com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed with the runner's own debug key (the artifact MediaPlayerApp-debug). In build-ci/ too.",
             "cacheVariables": {
                 "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
                 "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
+            }
+        },
+        {
+            "name": "android-ci-relwithdebinfo",
+            "inherits": "android-ci",
+            "displayName": "Android arm64 APK, on GitHub Actions, optimized with debug info, debuggable",
+            "description": "android-relwithdebinfo in the cloud (build-apk.yml run with variant relDbg): the C++ at -O2 with full debug info and the debug bridge, deployed as a debug APK, com.example.qtmediaplayer.relDbg, \"Media Player (relDbg)\", signed with the runner's own debug key (the artifact MediaPlayerApp-relDbg). In build-ci/ too.",
+            "cacheVariables": {
+                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "QT_ANDROID_DEPLOYMENT_TYPE": "DEBUG",
+                "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer"
             }
         },
         {
@@ -343,6 +356,13 @@
         {
             "name": "android-ci-debug",
             "configurePreset": "android-ci-debug",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
+            "name": "android-ci-relwithdebinfo",
+            "configurePreset": "android-ci-relwithdebinfo",
             "targets": [
                 "apk"
             ]

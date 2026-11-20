@@ -29,8 +29,9 @@ from buildapk.cmakebuild import CMakeBuild
 from buildapk.common import native, termux, worker_command
 from buildapk.gradle import Gradle
 from buildapk.targets import (
-    APK, APK_DEBUG, APK_MAX, APK_RELDEBUG, CLOUD, PC_APK, PC_APK_DEBUG,
-    PC_APK_MAX, TERMUX, expand, for_here,
+    APK, APK_DEBUG, APK_MAX, APK_RELDEBUG, CLOUD, CLOUD_DEBUG,
+    CLOUD_RELDEBUG, PC_APK, PC_APK_DEBUG, PC_APK_MAX, TERMUX, artifact,
+    expand, for_here,
 )
 from buildapk.variant import Variant
 
@@ -225,8 +226,9 @@ class VariantTest(unittest.TestCase):
         line.check()
         target = line.target()
         self.assertEqual(target, APK_RELDEBUG)
+        # A package of its own since 2026-11-20, beside the Debug one.
         self.assertEqual(target.variant.package,
-                         "com.example.qtmediaplayer.debug")
+                         "com.example.qtmediaplayer.relDbg")
         self.assertIn("/debug/", str(target.unsigned_apk))
         cwd = os.getcwd()
         os.chdir(Path(__file__).resolve().parents[2])
@@ -241,6 +243,102 @@ class VariantTest(unittest.TestCase):
             with mock.patch("sys.argv", ["buildApk.py", "-X", *extra]), \
                     mock.patch("sys.stderr"), self.assertRaises(SystemExit):
                 runner.main(Path(__file__).resolve().parents[2])
+
+
+class AllTest(unittest.TestCase):
+    """-A: every version, three apps side by side (the app, …debug and
+    …relDbg), signed and installed, none opened; with -g the three from the
+    cloud."""
+
+    def targets(self, *flags: str) -> list[targets.Target]:
+        line = CommandLine(["-A", *flags])
+        line.check()
+        return line.targets()
+
+    def test_the_three_apps(self) -> None:
+        with Where(pc=False):
+            self.assertEqual(self.targets(), [APK, APK_DEBUG, APK_RELDEBUG])
+            self.assertEqual(self.targets("-x"),
+                             [APK_MAX, APK_DEBUG, APK_RELDEBUG])
+        with Where(pc=True):
+            self.assertEqual(self.targets(),
+                             [PC_APK, PC_APK_DEBUG, targets.PC_APK_RELDEBUG])
+        packages = {target.variant.package
+                    for target in (APK, APK_DEBUG, APK_RELDEBUG)}
+        self.assertEqual(packages, {"com.example.qtmediaplayer",
+                                    "com.example.qtmediaplayer.debug",
+                                    "com.example.qtmediaplayer.relDbg"})
+        self.assertEqual(len({target.signed_apk.name for target in
+                              (APK, APK_DEBUG, APK_RELDEBUG)}), 3)
+
+    def test_from_the_cloud(self) -> None:
+        self.assertEqual(self.targets("-g"),
+                         [CLOUD, CLOUD_DEBUG, CLOUD_RELDEBUG])
+        self.assertEqual([artifact(t) for t in
+                          (CLOUD, CLOUD_DEBUG, CLOUD_RELDEBUG)],
+                         ["MediaPlayerApp-unsigned", "MediaPlayerApp-debug",
+                          "MediaPlayerApp-relDbg"])
+        self.assertEqual(CLOUD_RELDEBUG.variant.package,
+                         "com.example.qtmediaplayer.relDbg")
+        for target in (CLOUD_DEBUG, CLOUD_RELDEBUG):
+            self.assertIn("/debug/android-build-debug.apk",
+                          str(target.unsigned_apk))
+        self.assertEqual(len({t.build_dir for t in
+                              (CLOUD, CLOUD_DEBUG, CLOUD_RELDEBUG)}), 3)
+        cwd = os.getcwd()
+        os.chdir(Path(__file__).resolve().parents[2])
+        try:
+            debug = CLOUD_DEBUG.configure_preset()["cacheVariables"]
+            reldbg = CLOUD_RELDEBUG.configure_preset()["cacheVariables"]
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(debug["CMAKE_BUILD_TYPE"], "Debug")
+        self.assertEqual(reldbg["CMAKE_BUILD_TYPE"], "RelWithDebInfo")
+        self.assertEqual(reldbg["QT_ANDROID_DEPLOYMENT_TYPE"], "DEBUG")
+
+    def test_one_alone_without_it(self) -> None:
+        line = CommandLine(["-g"])
+        line.check()
+        self.assertEqual(line.targets(), [CLOUD])
+
+    def test_nothing_to_open_or_follow(self) -> None:
+        for extra in (["-l"], ["-t"], ["-p"], ["-k"], ["-D"], ["-X"]):
+            with mock.patch("sys.argv", ["buildApk.py", "-A", *extra]), \
+                    mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+                runner.main(Path(__file__).resolve().parents[2])
+
+    def test_the_cloud_runs_told_apart_by_their_title(self) -> None:
+        runs = [{"databaseId": 1, "displayTitle": "Fix the rail",
+                 "conclusion": "success"},
+                {"databaseId": 2, "displayTitle": "Build APK (debug)",
+                 "conclusion": ""},
+                {"databaseId": 3, "displayTitle": "Build APK (relDbg)",
+                 "conclusion": ""}]
+        for target, wanted in ((CLOUD, 1), (CLOUD_DEBUG, 2),
+                               (CLOUD_RELDEBUG, 3)):
+            self.assertEqual([r["databaseId"] for r in
+                              cloud.CloudBuild.runs_of(target, runs)],
+                             [wanted])
+        self.assertEqual(cloud.CloudBuild.dispatch_inputs(CLOUD), [])
+        self.assertEqual(cloud.CloudBuild.dispatch_inputs(CLOUD_RELDEBUG),
+                         ["-f", "variant=relDbg"])
+
+    def test_the_workflow_knows_each_variant(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/build-apk.yml").read_text()
+        self.assertIn("options: [release, debug, relDbg]", workflow)
+        self.assertIn("format('Build APK ({0})', inputs.variant)", workflow)
+        self.assertIn("name: MediaPlayerApp-${{ env.VARIANT }}", workflow)
+        for target in (CLOUD, CLOUD_DEBUG, CLOUD_RELDEBUG):
+            self.assertIn(f"'{target.preset}'", workflow)
+
+    def test_cmake_names_the_reldbg_package_for_gradle(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        cmake = (root / "CMakeLists.txt").read_text()
+        gradle = (root / "android/build.gradle").read_text()
+        self.assertIn('set(debug_suffix ".relDbg")', cmake)
+        self.assertIn("qtmediaplayer.properties", cmake)
+        self.assertIn("flavour.getProperty('debugSuffix', '.debug')", gradle)
 
 
 class CheckJobsTest(unittest.TestCase):

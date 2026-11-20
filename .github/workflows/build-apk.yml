@@ -9,6 +9,9 @@
 # NDK r30 (the phone's), vcpkg at the manifest's baseline (fmt, reflectcpp;
 # TLS by mbedTLS inside FFmpeg and libcurl).
 name: Build APK
+# A run of a debuggable variant is named so; buildApk.py -Ag tells the runs
+# apart by it (buildapk/cloud.py). Blank, a release run keeps GitHub's name.
+run-name: ${{ (inputs.variant == 'debug' || inputs.variant == 'relDbg') && format('Build APK ({0})', inputs.variant) || '' }}
 
 on:
   workflow_dispatch:
@@ -17,10 +20,11 @@ on:
         description: 'Only lint the QML (configure and all_qmllint, a few minutes), failing on a warning; no APK'
         type: boolean
         default: false
-      debug:
-        description: 'The debuggable APK instead (preset android-ci-debug, com.example.qtmediaplayer.debug, the debug bridge in): the artifact MediaPlayerApp-debug'
-        type: boolean
-        default: false
+      variant:
+        description: 'Which APK: release (the app, preset android-ci-max), debug (com.example.qtmediaplayer.debug, android-ci-debug) or relDbg (com.example.qtmediaplayer.relDbg, android-ci-relwithdebinfo); the artifact MediaPlayerApp-unsigned, -debug or -relDbg'
+        type: choice
+        options: [release, debug, relDbg]
+        default: release
   push:
     branches: [main]
     paths:
@@ -41,7 +45,7 @@ on:
 
 # A newer push makes an older build of the same branch pointless.
 concurrency:
-  group: build-apk-${{ github.ref }}${{ inputs.debug && '-debug' || '' }}
+  group: build-apk-${{ github.ref }}-${{ inputs.variant || 'release' }}
   cancel-in-progress: true
 
 permissions:
@@ -56,8 +60,9 @@ jobs:
       QT_VERSION: '6.12.0'
       NDK_VERSION: '30.0.16248370'
       # The release build (the user's choice, 2026-10-18), or with the input
-      # debug the debuggable app (2026-11-20, the user's request).
-      PRESET: ${{ inputs.debug && 'android-ci-debug' || 'android-ci-max' }}
+      # variant a debuggable app (2026-11-20, the user's request).
+      PRESET: ${{ inputs.variant == 'debug' && 'android-ci-debug' || inputs.variant == 'relDbg' && 'android-ci-relwithdebinfo' || 'android-ci-max' }}
+      VARIANT: ${{ inputs.variant || 'release' }}
       # vcpkg's built libraries, kept between runs by actions/cache below.
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
@@ -252,7 +257,7 @@ jobs:
         run: .github/prune-caches.sh ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}- "ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}"
 
       - name: The unsigned APK, for ./buildApk.py --cloud
-        if: ${{ !inputs.lint_only && !inputs.debug }}
+        if: ${{ !inputs.lint_only && env.VARIANT == 'release' }}
         uses: actions/upload-artifact@v7
         with:
           name: MediaPlayerApp-unsigned
@@ -262,12 +267,12 @@ jobs:
 
       # Signed by Gradle with the runner's debug key: on the phone, re-signed
       # with Termux's ~/.android/debug.keystore before it updates the debug
-      # app installed there.
+      # app installed there. Both debuggable builds are Gradle's debug type.
       - name: The debuggable APK
-        if: ${{ !inputs.lint_only && inputs.debug }}
+        if: ${{ !inputs.lint_only && env.VARIANT != 'release' }}
         uses: actions/upload-artifact@v7
         with:
-          name: MediaPlayerApp-debug
+          name: MediaPlayerApp-${{ env.VARIANT }}
           path: build-ci/android-build/build/outputs/apk/debug/android-build-debug.apk
           if-no-files-found: error
           retention-days: 7

@@ -41,10 +41,12 @@ class Target:
     parts: str  # What its build step builds, for the step's name.
     # A Debug build: Gradle's assembleDebug makes the debuggable APK.
     debuggable: bool = False
+    # Its package's suffix, when debuggable.
+    suffix: str = ".debug"
 
     @property
     def variant(self) -> Variant:
-        return Variant(self.debuggable)
+        return Variant(self.debuggable, self.suffix)
 
     @property
     def cache(self) -> Path:
@@ -136,10 +138,12 @@ APK_DEBUG = Target("android-debug", Path("build-debug"), "C++ (Debug), QML, "
                    "Gradle", debuggable=True)
 
 
-# The same debuggable APK with its C++ optimized and full debug info (-X), in
-# build-relwithdebinfo/.
+# A debuggable APK with its C++ optimized and full debug info (-X), in
+# build-relwithdebinfo/: com.example.qtmediaplayer.relDbg, a third app beside
+# the other two (2026-11-20).
 APK_RELDEBUG = Target("android-relwithdebinfo", Path("build-relwithdebinfo"),
-                      "C++ (RelWithDebInfo), QML, Gradle", debuggable=True)
+                      "C++ (RelWithDebInfo), QML, Gradle", debuggable=True,
+                      suffix=".relDbg")
 
 
 TERMUX_MAX = Target("termux-max", Path("build-termux-max"), "C++, QML")
@@ -163,7 +167,8 @@ PC_APK_DEBUG = Target("pc-android-debug", Path("build-debug"),
 
 PC_APK_RELDEBUG = Target("pc-android-relwithdebinfo",
                          Path("build-relwithdebinfo"),
-                         "C++ (RelWithDebInfo), QML, Gradle", debuggable=True)
+                         "C++ (RelWithDebInfo), QML, Gradle", debuggable=True,
+                         suffix=".relDbg")
 
 
 def for_here(target: Target) -> Target:
@@ -180,8 +185,30 @@ def for_here(target: Target) -> Target:
 CLOUD = Target("android-ci-max", Path("build-cloud"), "GitHub Actions")
 
 
+# --cloud --all: the debuggable APKs too, each from a run with the input
+# variant (presets android-ci-debug and android-ci-relwithdebinfo), signed by
+# Gradle with the runner's debug key and here again with Termux's.
+CLOUD_DEBUG = Target("android-ci-debug", Path("build-cloud-debug"),
+                     "GitHub Actions", debuggable=True)
+
+
+CLOUD_RELDEBUG = Target("android-ci-relwithdebinfo",
+                        Path("build-cloud-relwithdebinfo"), "GitHub Actions",
+                        debuggable=True, suffix=".relDbg")
+
+
 WORKFLOW = "build-apk.yml"
 
 
-ARTIFACT = "MediaPlayerApp-unsigned"
+def cloud_variant(target: Target) -> str:
+    """build-apk.yml's input variant for a cloud target: release, debug or
+    relDbg (the package's suffix)."""
+    return target.suffix.lstrip(".") if target.debuggable else "release"
+
+
+def artifact(target: Target) -> str:
+    """The name build-apk.yml uploads a cloud target's APK under."""
+    variant = cloud_variant(target)
+    return ("MediaPlayerApp-unsigned" if variant == "release"
+            else f"MediaPlayerApp-{variant}")
 

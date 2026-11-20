@@ -29,9 +29,11 @@ class Front:
 
     STOP_HINT = "./buildApk.py -K stops it"
 
-    def __init__(self, args: argparse.Namespace, target: Target) -> None:
+    def __init__(self, args: argparse.Namespace,
+                 targets: list[Target]) -> None:
         self.args = args
-        self.target = target
+        self.targets = targets
+        self.target = targets[0]
         self.serial: str | None = None
 
     def launch(self) -> int:
@@ -86,7 +88,7 @@ class Front:
         args = self.args
         PyrightCheck(args).run()
         if args.cloud and not running_natively():
-            CloudBuild.build()
+            CloudBuild.build(self.targets)
         if not (args.termux or args.no_install or args.unfreeze or
                 args.check_only):
             self.serial = Adb.serial(args.port)

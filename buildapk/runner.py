@@ -57,19 +57,20 @@ def main(root: Path) -> int:
         RunLog.follow(newest)
         return 0
     line.check()
-    target = line.target()
-    # Which package to install, open and follow (the app's, or the
-    # debuggable APK's beside it).
-    choose(target.debuggable)
+    targets = line.targets()
+    target = targets[0]
+    # Which package to install, open and follow (the app's, or a
+    # debuggable APK's beside it); with --all the worker sets each in turn.
+    choose(target.variant)
 
     if not args.native_rerun:
-        return Front(args, target).launch()
+        return Front(args, targets).launch()
     # The run's log first: whatever happens next (the detaching included)
     # is written there, not to the /dev/null the worker's streams go to.
     run_log = RunLog.start(target, Path(args.run_log) if args.run_log
                            else None, fresh=not args.run_log)
     try:
-        return Worker(args, target, run_log).run()
+        return Worker(args, targets, run_log).run()
     except SystemExit:
         raise
     except BaseException:  # Into the log: the front only sees the code.

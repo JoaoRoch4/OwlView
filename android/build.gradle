@@ -127,13 +127,22 @@ android {
     //   not PNG8:<out>, which keeps the alpha only on or off).
     // The labels go to the manifest's ${appLabel}: QT_ANDROID_APP_NAME no
     // longer names the app.
+    // - relDbg (2026-11-20, the user's request): the RelWithDebInfo build
+    //   (preset android-relwithdebinfo, buildApk.py -X) is a debug one to
+    //   Gradle too, so CMake names its package in qtmediaplayer.properties
+    //   (CMakeLists.txt): com.example.qtmediaplayer.relDbg, "Media Player
+    //   (relDbg)", a third app beside the other two.
+    def flavour = new Properties()
+    def flavourFile = file('qtmediaplayer.properties')
+    if (flavourFile.isFile()) flavourFile.withInputStream { flavour.load(it) }
     buildTypes {
         release {
             manifestPlaceholders = [appLabel: 'Media Player']
         }
         debug {
-            applicationIdSuffix = '.debug'
-            manifestPlaceholders = [appLabel: 'Media Player (debug)']
+            applicationIdSuffix = flavour.getProperty('debugSuffix', '.debug')
+            manifestPlaceholders = [appLabel: flavour.getProperty(
+                    'debugLabel', 'Media Player (debug)')]
         }
     }
 

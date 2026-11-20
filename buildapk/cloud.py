@@ -6,10 +6,13 @@ import json
 import re
 import shutil
 import time
+from typing import Any
 
 from .common import Failure, capture, step, stream
 from .runlog import LOGS
-from .targets import ARTIFACT, CLOUD, WORKFLOW
+from .targets import (
+    CLOUD_DEBUG, CLOUD_RELDEBUG, WORKFLOW, Target, artifact, cloud_variant,
+)
 
 
 # gh run watch, piped, prints the whole table again at every refresh; a
@@ -20,9 +23,23 @@ WATCH_STEP = re.compile(r"^ {2}(\S) (.+)$")
 WATCH_SKIP = ("Refreshing run status", "Triggered via")
 
 
+def run_title(target: Target) -> str | None:
+    """The title build-apk.yml gives a run of a debuggable variant (its
+    run-name), "Build APK (debug)"; a release run keeps GitHub's own (the
+    commit's message, or the workflow's): None."""
+    variant = cloud_variant(target)
+    return None if variant == "release" else f"Build APK ({variant})"
+
+
+# Every debuggable variant's title: a release run has none of them.
+DEBUG_TITLES = {run_title(target) for target in (CLOUD_DEBUG, CLOUD_RELDEBUG)}
+
+
 class CloudBuild:
     """--cloud: the APK of the commit on GitHub's main, built by GitHub
-    Actions, its run followed and its log kept; the phone signs it."""
+    Actions, its run followed and its log kept; the phone signs it. With
+    --all the debuggable APKs too, each from a run of its own (the input
+    variant)."""
 
     @staticmethod
     def git_out(*args: str) -> str:
@@ -30,14 +47,45 @@ class CloudBuild:
         code, out = capture(["git", *args], timeout=120)
         return out.strip() if code == 0 else ""
 
+    @staticmethod
+    def label(target: Target) -> str:
+        variant = cloud_variant(target)
+        return "cloud" if variant == "release" else f"cloud ({variant})"
+
+    @staticmethod
+    def runs_of(target: Target,
+                runs: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """The runs that build target's APK: a debuggable one's by their
+        title (run_title), the app's all the others."""
+        title = run_title(target)
+        if title is None:
+            return [run for run in runs
+                    if run.get("displayTitle") not in DEBUG_TITLES]
+        return [run for run in runs if run.get("displayTitle") == title]
+
+    @staticmethod
+    def dispatch_inputs(target: Target) -> list[str]:
+        """gh workflow run's inputs for a new run of target."""
+        variant = cloud_variant(target)
+        return [] if variant == "release" else ["-f", f"variant={variant}"]
+
     @classmethod
-    def build(cls) -> None:
-        """The APK of the commit on GitHub's main, built by GitHub Actions
-        (WORKFLOW): its run for that commit (the push started one), else one
-        started now; watched to its end, its unsigned APK downloaded into
-        build-cloud/. Runs in the container, where gh is; the phone signs it."""
+    def build(cls, targets: list[Target]) -> None:
+        """Each target's APK of the commit on GitHub's main, built by GitHub
+        Actions (WORKFLOW): every run found or started first, so they build
+        at once, then each watched to its end and its APK downloaded where
+        the target's unsigned_apk looks. Runs in the container, where gh
+        is; the phone signs them."""
         if shutil.which("gh") is None:
             raise Failure("--cloud needs gh (GitHub's CLI), logged in")
+        remote = cls.commit()
+        found = [(target, cls.run(target, remote)) for target in targets]
+        for target, run_id in found:
+            cls.finish(target, run_id)
+
+    @classmethod
+    def commit(cls) -> str:
+        """GitHub's main, which the cloud builds."""
         with step("cloud: the commit"):
             capture(["git", "fetch", "-q", "origin"], timeout=120)
             remote = cls.git_out("rev-parse", "origin/main")
@@ -51,24 +99,34 @@ class CloudBuild:
                 print("(uncommitted changes here are not in the cloud build)")
             print(f"main = {remote[:7]} "
                   f"{cls.git_out('log', '-1', '--format=%s', remote)}")
+        return remote
 
-        def runs() -> list[dict]:
+    @classmethod
+    def run(cls, target: Target, remote: str) -> str:
+        """The run building target's APK of commit remote: one running or
+        done well, else one started now. Its id."""
+
+        def runs() -> list[dict[str, Any]]:
             _, out = capture(["gh", "run", "list", "--workflow", WORKFLOW,
-                              "--commit", remote, "--limit", "5", "--json",
-                              "databaseId,status,conclusion"], timeout=60)
+                              "--commit", remote, "--limit", "10", "--json",
+                              "databaseId,status,conclusion,displayTitle"],
+                             timeout=60)
             try:
-                return json.loads(out or "[]")
+                return cls.runs_of(target, json.loads(out or "[]"))
             except ValueError:
                 return []
 
-        with step("cloud: the run"):
+        with step(f"{cls.label(target)}: the run"):
             found = [run for run in runs()
                      if run.get("conclusion") in ("", None, "success")]
             if not found:
-                # None yet (the push's paths had no app file), or only failed or
-                # cancelled ones: a new one.
+                # None yet (the push's paths had no app file, or nothing
+                # asked for the debuggable APK), or only failed or cancelled
+                # ones: a new one.
                 code, out = capture(["gh", "workflow", "run", WORKFLOW,
-                                     "--ref", "main"], timeout=60)
+                                     "--ref", "main",
+                                     *cls.dispatch_inputs(target)],
+                                    timeout=60)
                 if code != 0:
                     raise Failure(f"gh workflow run failed: {out.strip()}")
                 for _ in range(30):  # It takes a few seconds to be listed.
@@ -82,23 +140,32 @@ class CloudBuild:
                                   f"`gh run list --workflow {WORKFLOW}`")
             run_id = str(found[0]["databaseId"])
             print(f"run {run_id} ({found[0].get('status')})")
-        with step("cloud: the build"):
+        return run_id
+
+    @classmethod
+    def finish(cls, target: Target, run_id: str) -> None:
+        """The run watched to its end, its log kept, its APK downloaded."""
+        label = cls.label(target)
+        with step(f"{label}: the build"):
             watched = cls.watch(run_id)
             cls.log(run_id, failed=watched != 0)
             if watched != 0:
                 raise Failure(f"the cloud build failed (above; the whole log in "
                               f"{LOGS}/cloud-{run_id}.log)")
-        with step("cloud: download"):
-            folder = CLOUD.unsigned_apk.parent
+        with step(f"{label}: download"):
+            apk = target.unsigned_apk
+            folder = apk.parent
             shutil.rmtree(folder, ignore_errors=True)
             folder.mkdir(parents=True)
-            if capture(["gh", "run", "download", run_id, "--name", ARTIFACT,
+            name = artifact(target)
+            if capture(["gh", "run", "download", run_id, "--name", name,
                         "--dir", str(folder)], timeout=600)[0] != 0:
-                raise Failure(f"couldn't download {ARTIFACT} of run {run_id}")
-            if not CLOUD.unsigned_apk.exists():
-                raise Failure(f"no {CLOUD.unsigned_apk.name} in the artifact")
-            size_mb = CLOUD.unsigned_apk.stat().st_size / 1e6
-            print(f"{CLOUD.unsigned_apk} ({size_mb:.1f} MB, unsigned)")
+                raise Failure(f"couldn't download {name} of run {run_id}")
+            if not apk.exists():
+                raise Failure(f"no {apk.name} in the artifact")
+            size_mb = apk.stat().st_size / 1e6
+            state = "debug key" if target.debuggable else "unsigned"
+            print(f"{apk} ({size_mb:.1f} MB, {state})")
 
     @staticmethod
     def watch(run_id: str, interval: int = 15) -> int:

@@ -19,6 +19,7 @@ from .phone import ALERTS, Adb, Battery, Phone, Rish
 from .runlog import RunLog
 from .signing import Signer
 from .targets import PREVIEW_LOG, TERMUX_LOG, Target
+from .variant import choose
 from .x11 import TermuxX11
 
 
@@ -55,10 +56,12 @@ class Worker:
     <log>): the boost, the build's steps, the checks when asked, then the
     install. Its log is the run's; the front follows it."""
 
-    def __init__(self, args: argparse.Namespace, target: Target,
+    def __init__(self, args: argparse.Namespace, targets: list[Target],
                  run_log: Path) -> None:
         self.args = args
-        self.target = target
+        # One, or with --all the app's and the debuggable APK's.
+        self.targets = targets
+        self.target = targets[0]
         self.run_log = run_log
         self.pid_file = run_log.with_suffix(".pid")
 
@@ -118,11 +121,12 @@ class Worker:
             Boost.restore_leftover(Phone.shell())
             return
         if args.cloud:
-            # Built and downloaded on the container's side (cloud_build).
-            if not target.unsigned_apk.exists():
-                raise Failure("no cloud APK: run it from the container, "
-                              "where gh is")
-            self.install_and_open()
+            # Built and downloaded on the container's side (CloudBuild).
+            for each in self.targets:
+                if not each.unsigned_apk.exists():
+                    raise Failure(f"no cloud APK ({each.unsigned_apk}): run "
+                                  "it from the container, where gh is")
+            self.install_all()
             return
         # The battery and the boost are the phone's, when it builds.
         phone_builds = not on_pc()
@@ -136,36 +140,50 @@ class Worker:
             with Boost(boost, args.browsers_on):
                 self.lint()
             return
-        cmake = CMakeBuild(target)
         with Boost(boost, args.browsers_on):
-            cmake.clean(args.clean)
-            cmake.vcpkg_install()
-            cmake.configure()
-            if target.uses_gradle:
-                Gradle(target).report(args.verbose)
-            cmake.build(args.jobs)
-            if args.verbose and target.uses_gradle:
-                Gradle(target).maven_tree()
-            # Still boosted: the checks compile every file again.
-            self.lint()
+            for each in self.targets:
+                self.build(each)
         if args.termux:
             if not args.no_run:
                 TermuxX11.open(target.build_dir, args.preview)
                 if args.log and not args.native_rerun:
                     RunLog.follow(PREVIEW_LOG if args.preview else TERMUX_LOG)
         else:
-            self.install_and_open()
+            self.install_all()
 
-    def lint(self) -> None:
+    def build(self, target: Target) -> None:
+        """One target's build steps, then its checks when asked."""
+        args = self.args
+        cmake = CMakeBuild(target)
+        cmake.clean(args.clean)
+        cmake.vcpkg_install()
+        cmake.configure()
+        if target.uses_gradle:
+            Gradle(target).report(args.verbose)
+        cmake.build(args.jobs)
+        if args.verbose and target.uses_gradle:
+            Gradle(target).maven_tree()
+        # Still boosted: the checks compile every file again.
+        self.lint(target)
+
+    def lint(self, target: Target | None = None) -> None:
         """The checks and outputs asked, with the memory Gradle's idle
         daemon held."""
-        if self.target.uses_gradle and CheckOptions(self.args).on:
-            Gradle(self.target).stop()
-        Lint(self.args, self.target).run()
+        target = target or self.target
+        if target.uses_gradle and CheckOptions(self.args).on:
+            Gradle(target).stop()
+        Lint(self.args, target).run()
 
-    def install_and_open(self) -> None:
+    def install_all(self) -> None:
+        """Every target's APK signed, then installed; opened only when the
+        run makes one (--all opens none)."""
+        for target in self.targets:
+            choose(target.variant)
+            self.install_and_open(target, open_it=not self.args.all)
+
+    def install_and_open(self, target: Target, open_it: bool) -> None:
         """The APK's steps after the build: sign, install, open, log."""
-        args, target = self.args, self.target
+        args = self.args
         Signer(target).sign()
         if args.no_install:
             return
@@ -184,7 +202,7 @@ class Worker:
                 "itself) and run again: what is built stays built")
         phone = Phone(serial)
         phone.install(target.signed_apk)
-        if not args.no_run:
+        if open_it and not args.no_run:
             with step("open"):
                 if not phone.open():
                     raise Failure("could not open the app")
