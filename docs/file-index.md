@@ -212,6 +212,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/TileView.qml`
 - `MediaPlayer/Toast.qml`
 - `MediaPlayer/TopCorner.qml`
+- `MediaPlayer/UiMain.qml`
 - `MediaPlayer/UrlPopup.qml`
 - `MediaPlayer/VectorPicture.qml`
 - `MediaPlayer/VideoGestures.qml`
