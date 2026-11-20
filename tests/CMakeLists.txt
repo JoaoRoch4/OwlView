@@ -66,6 +66,7 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
 
 add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
+add_qt_test(devoptions ${APP_SRC}/devoptions.h ${APP_SRC}/devoptions.cpp)
 add_qt_test(threadpriority ${APP_SRC}/threadpriority.h)
 add_qt_test(thumbqueue ${APP_SRC}/thumbqueue.h)
 add_qt_test(scrubplace ${APP_SRC}/scrubplace.h)

@@ -55,6 +55,8 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
     src/main.cpp
+    src/devoptions.h
+    src/devoptions.cpp
     src/bridgeserver.h
     src/bridgeserver.cpp
     src/downloadmanager.h

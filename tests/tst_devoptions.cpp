@@ -1,0 +1,76 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QCoreApplication>
+#include <QDir>
+#include <QFile>
+#include <QStringList>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QUrl>
+
+#include "devoptions.h"
+
+// The command line main() reads before anything starts (DevOptions): the
+// URL to play, --browse, and the developer options, which only change the
+// app once applied.
+class TestDevOptions : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void nothingAskedIsTheDefaults() {
+    const DevOptions options = DevOptions::parse({QStringLiteral("app")});
+    QVERIFY(options.source.isEmpty());
+    QVERIFY(!options.browse);
+    QVERIFY(!options.scratch);
+    QVERIFY(!options.sw_decode);
+    QVERIFY(options.rhi.isEmpty());
+  }
+
+  // The first positional argument: a link, or a file of the current folder
+  // (QUrl::fromUserInput reads a name that isn't one as a host).
+  void theUrlToPlay() {
+    const DevOptions link = DevOptions::parse(
+        {QStringLiteral("app"), QStringLiteral("https://x.test/v")});
+    QCOMPARE(link.source, QUrl(QStringLiteral("https://x.test/v")));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    QFile clip(dir.filePath(QStringLiteral("clip.mp4")));
+    QVERIFY(clip.open(QIODevice::WriteOnly));
+    clip.close();
+    const QString before = QDir::currentPath();
+    QVERIFY(QDir::setCurrent(dir.path()));
+    const DevOptions file =
+        DevOptions::parse({QStringLiteral("app"), QStringLiteral("clip.mp4")});
+    QDir::setCurrent(before);
+    QCOMPARE(file.source, QUrl::fromLocalFile(clip.fileName()));
+  }
+
+  void theOptions() {
+    const DevOptions options = DevOptions::parse(
+        {QStringLiteral("app"), QStringLiteral("--browse"),
+         QStringLiteral("--scratch"), QStringLiteral("--sw-decode"),
+         QStringLiteral("--rhi=vulkan"), QStringLiteral("--a11y")});
+    QVERIFY(options.browse);
+    QVERIFY(options.scratch);
+    QVERIFY(options.sw_decode);
+    QCOMPARE(options.rhi, QStringLiteral("vulkan"));
+  }
+
+  // Applied: --scratch keeps a separate saved session (another app name,
+  // so other settings files); the others go to Qt's environment.
+  void applyingThem() {
+    const QString name = QCoreApplication::applicationName();
+    DevOptions::parse({QStringLiteral("app")}).apply();
+    QCOMPARE(QCoreApplication::applicationName(), name);
+    DevOptions::parse({QStringLiteral("app"), QStringLiteral("--scratch"),
+                       QStringLiteral("--rhi=opengl")})
+        .apply();
+    QCOMPARE(QCoreApplication::applicationName(),
+             QStringLiteral("MediaPlayer Scratch"));
+    QCOMPARE(qgetenv("QSG_RHI_BACKEND"), QByteArray("opengl"));
+    QCoreApplication::setApplicationName(name);
+  }
+};
+
+QTEST_GUILESS_MAIN(TestDevOptions)
+#include "tst_devoptions.moc"

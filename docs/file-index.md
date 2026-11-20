@@ -563,6 +563,8 @@ Files by class (extensions in braces):
 ## src/reduce/
 VideoReducer engine (MIT, snake_case): converts heavy videos to 1080p H.264 through MediaCodec.
 
+- `src/devoptions.cpp`
+- `src/devoptions.h`
 - `src/reduce/audio.cpp`
 - `src/reduce/audio.hpp`
 - `src/reduce/av.cpp`
@@ -615,6 +617,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_debuglog.cpp`
 - `tests/tst_devicelist.cpp`
+- `tests/tst_devoptions.cpp`
 - `tests/tst_downloadmanager.cpp`
 - `tests/tst_enumor.cpp`
 - `tests/tst_filefetch.cpp`
