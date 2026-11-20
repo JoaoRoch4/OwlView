@@ -10,6 +10,8 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar com o código d
 
 Player de mídia para Android em Qt Quick (Qt 6.12, Qt Multimedia com o backend FFmpeg). Começou como o demo de media player do Qt (qtdoc v6.12.0, `examples/demos/mediaplayer`, importado sem mudanças no primeiro commit, `96d3fbe`). App `com.example.qtmediaplayer`, "Media Player"; no GitHub como `JoaoRoch4/qtmobilemedia` (privado, `origin`). BSD-3-Clause; `src/reduce/` é MIT; o FFmpeg próprio é LGPL-2.1-or-later; a LibRaw é linkada estaticamente (`LGPL-2.1-only OR CDDL-1.0`: antes de publicar, as fontes e os objetos dela vão junto, ou vale a CDDL). O ícone do launcher usa o logo do Qt (uma marca registrada: confira as diretrizes do Qt antes de publicar).
 
+**`AutorTodo.md` vem antes de tudo** (o usuário, 2026-11-20): é escrito por ele e tem prioridade sobre o `TODO.md`. Não edite esse arquivo sem um pedido explícito. A exceção é uma tarefa concluída: troque o `[ ]` dela por `[✓]` e recorte-a para o `AutorDone.md` (no estilo do `done.md`; o arquivo é criado na primeira tarefa concluída). Tarefas novas suas vão para o `TODO.md`. Os SVGs e imagens dos links dele são só prova de conceito, nunca entram no projeto: desenhe um SVG próprio no código de design do app. Quando todas as tarefas do bloco entre chaves `{ … };` acabarem, apague o bloco inteiro.
+
 Trabalho pendente e o que falta conferir no celular: `TODO.md` (em português); o que foi concluído e saiu dele: `done.md`. Handoffs em `docs/handoff/`; notas sobre a velocidade do build em `docs/otimizacoes-2026-10-25.md`.
 
 ## Onde você está: celular ou PC
