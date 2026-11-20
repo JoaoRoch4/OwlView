@@ -36,6 +36,8 @@ Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir
 
 ## Testar no celular
 
+- [ ] **Se o `./buildApk.py -g` recusar o APK da nuvem** (anotado em 2026-11-20, a pedido do usuário): desde `68ba42a` um achado do qmllint deixa o Build APK vermelho, e o `--cloud` só aceita uma execução verde, mesmo com o APK compilado. Olhe primeiro o passo "qmllint" da execução (`gh run view <id> --log | grep "to fix"`): a divisão do `Main.qml` em `UiMain.qml` e componentes pode deixar alguns achados no começo. O X11 também pode falhar por um erro de execução do QML (`.github/x11/run.sh`, o log do app no artifact `x11-shots`).
+
 O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular. Confirmado antes: a rotação de vídeo deitado e o `<<` aparecendo.
 
 - [ ] **A ponte de debug** (2026-11-19, o plano `docs/superpowers/plans/2026-11-18-ponte-de-debug.md`): com o app de debug de um `./buildApk.py -D`, gravar o token (`run-as`), abrir com `--debug-bridge`, e conferir pelo `curl` do container: `/debug/state` (as miniaturas, a memória, a tela), `/debug/tree` (os botões com o lugar), `POST /debug/command {"name":"drawer","args":{"which":"playlist"}}` (abre a gaveta), `POST /debug/tap {"objectName":…}` e um `drag` que rola uma lista; com o app em segundo plano, `state` responde e `tree` dá 409. A notificação diz "Ponte de debug".
