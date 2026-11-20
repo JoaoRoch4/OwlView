@@ -78,3 +78,42 @@ https://claude.ai/artifact/KRkvJ1rgE2NpafqpMpkSU3, ele escolheu o **B**):
   Sem gesto lateral nas gavetas. A busca aberta segura o cabeçalho; ao abrir
   a gaveta ele aparece e a contagem começa no primeiro toque (chamada do
   Claude: sem isso ele sumiria antes de a pessoa ler).
+
+## Adendo de 2026-11-20: o Vulkanic Ashes no app, etapa 1
+
+Design system: https://claude.ai/artifact/R6MSLbq6Zs6wCxqzgNTHY9 (importado
+para esta conta); telas: https://claude.ai/artifact/K4GVZ7jeShiwz2tViJ66fG.
+Respostas do usuário: **em etapas**; **desfoque em todos os painéis**; **o vidro
+e o desfoque como opções nas Configurações**; **a lista rola por baixo do
+cabeçalho da home**; **com animações de saída**; **a sombra segue a animação**.
+
+**Etapa 1 (esta):**
+- `Config.qml`: os valores escuros do Ashes nos papéis que já existem
+  (`mainColor` #131313, `highlightColor` #888888, `drawerColor`, `frameColor`
+  #252525, `overlayColor`, `activeColor` `vulkan-deep` #2d3b6a…) e os papéis
+  novos (`railColor`, `railGlassColor`, `topBarGlassColor`, `drawerGlassColor`,
+  `depthColor` = `ash-50` #0e0e0e). Os cinco SVG pintados de #9E9E9E ficam
+  desencontrados do `highlightColor` novo: conhecido, vai para a etapa 2.
+- **Opções** (Configurações → Aparência): "Vidro" (`Preferences::glass`) e
+  "Desfoque" (`Preferences::glassBlur`, desativado com o vidro desligado). Os
+  dois começam ligados. Vidro desligado: as superfícies opacas de hoje.
+- **Vidro** (`GlassSurface.qml`, um só, usado pela barra, pelo cabeçalho da
+  home e pelas duas gavetas): o desfoque do que está atrás
+  (`ShaderEffectSource` + `MultiEffect`, `textureSize` reduzido, vivo só
+  enquanto o painel aparece), a cor translúcida, o reflexo de 135°
+  (`QtQuick.Shapes`), o grão (um SVG pequeno em `Image.Tile`) e a borda de luz.
+  A fonte nunca contém o painel: a barra e o cabeçalho desfocam a lista; as
+  gavetas, a `home` quando ela está na tela, senão o `videoOutput`.
+- **Profundidade**: `gradient-depth` sobre o conteúdo da home,
+  `gradient-depth-panel` nas gavetas, a sombra da barra e das miniaturas
+  (`RectangularShadow`, para a direita), a faixa sob o cabeçalho e as abas
+  (`gradient-bar-shadow` com a máscara `gradient-fade-down`, `MultiEffect`).
+- **A lista rola por baixo do cabeçalho**: ele flutua sobre a lista, e cada
+  lista da home ganha um `topMargin` do tamanho dele (`topInset`).
+- **Saída animada**: barra, cabeçalho e cabeçalho das gavetas saem deslizando,
+  perdendo opacidade e o desfoque, em `InCubic` (a entrada segue `OutCubic`);
+  as sombras andam e somem junto com o painel.
+- **Medir no celular** os quadros por segundo com o desfoque, sobre vídeo.
+
+**Etapa 2 (depois):** o tema claro e a opção Aparência de tema, os 86 hex
+soltos, o `DrawerHeader` de 4 botões, os SVG #9E9E9E.

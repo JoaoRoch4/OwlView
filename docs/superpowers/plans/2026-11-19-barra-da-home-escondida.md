@@ -187,3 +187,31 @@ Testes: `theViewButtonCyclesAndHoldPicks` (toque: `feed.view` passa à próxima;
 - Create: `tests/tst_ui_drawerheader.cpp`
 
 Testes: `theHeaderHidesAfterATouch` (um toque na lista, solta: `QTRY` o cabeçalho com altura 0), `pullingDownAtTheTopBringsItBack` (`drag(list, {0, +120})` com a lista no topo: o cabeçalho volta), `pullingDownMidListLeavesIt` (rolada, `drag {0,+60}`: continua escondido), `anOpenSearchKeepsIt`.
+
+---
+
+## Adendo: o Vulkanic Ashes no app, etapa 1 (spec, "Adendo de 2026-11-20")
+
+### Task 6: as opções Vidro e Desfoque
+- `src/preferences.{h,cpp}`: `Q_PROPERTY(bool glass …FINAL)` e `glassBlur`, chaves `glass`/`glassBlur`, padrão `true`. Teste em `tests/tst_preferences.cpp` (guarda e relê).
+- `MediaPlayer/SettingsPanel.qml`: seção "Appearance" com dois `SettingsToggle` (`objectName` `glassToggle`, `blurToggle`; o segundo `enabled: Preferences.glass`). Teste de tela: um toque inverte a preferência.
+- `lupdate` + tradução.
+
+### Task 7: o Config.qml no Ashes escuro
+- Valores escuros nos papéis atuais e os papéis novos do spec. Nenhum nome muda.
+
+### Task 8: GlassSurface, as sombras e a saída
+- `MediaPlayer/GlassSurface.qml`: `property Item backdrop`, `property color tint`, `property real shown` (0–1, a saída), lê `Preferences.glass`/`glassBlur`; `icons/glass-grain.svg`.
+- `MediaPlayer/EasedShade.qml` (o degradê t² de 9 paradas, horizontal) e `MediaPlayer/BarShadow.qml` (a faixa com a máscara).
+- Teste de tela `tst_ui_glass.cpp`: com as opções ligadas o efeito de desfoque existe e é visível; desligadas, não; a sombra some com `shown` 0.
+
+### Task 9: a home
+- `HomeScreen.qml`: o cabeçalho flutua, `GlassSurface` com a lista de fonte, `BarShadow`; `EasedShade` sobre o conteúdo; `HomeMediaView`/`HomeGrid`/`HomeMasonry`/`HomeFolders`/`HomePlaylists` ganham `topInset`.
+- `HomeRail.qml`: `GlassSurface` + `RectangularShadow` que seguem `shown`.
+- Miniaturas: `RectangularShadow` (`shadow-tile`).
+
+### Task 10: as gavetas
+- `PlaylistInfo.qml`, `FileBrowserPanel.qml`: `GlassSurface` (fonte vinda de `Main.qml`: `home` ou `videoOutput`), `drawerGlassColor`, `gradient-depth-panel`, a linha `gradient-edge`, o `BarShadow` sob as abas, a saída do cabeçalho.
+
+### Task 11: Ashes, celular
+- `drawerGlassColor` e `easing-exit` no Ashes; build no celular e medida de fps.
