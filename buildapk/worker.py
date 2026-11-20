@@ -14,10 +14,11 @@ from .checks import CheckOptions, Lint
 from .cmakebuild import CMakeBuild
 from .common import JDK, PREFIX, TERMUX_HOME, Failure, on_pc, step
 from .freememory import FreeMemory
-from .gradle import VERBOSE_GRADLE, Gradle
+from .gradle import INFO_GRADLE, VERBOSE_GRADLE, Gradle
 from .phone import ALERTS, Adb, Battery, Phone, Rish
 from .runlog import RunLog
 from .signing import Signer
+from .stamped import Stamped, clock, length
 from .targets import PREVIEW_LOG, TERMUX_LOG, Target
 from .variant import choose
 from .x11 import TermuxX11
@@ -74,9 +75,11 @@ class Worker:
     def environment(self) -> None:
         """Termux's PATH, rish, and the JDK Gradle runs on (on the PC,
         its own: load_pc_environment() did the rest)."""
-        if self.args.verbose:
-            os.environ["GRADLE_OPTS"] = " ".join(
-                [os.environ.get("GRADLE_OPTS", ""), *VERBOSE_GRADLE]).strip()
+        # Gradle at info level always: its whole output goes to the APK
+        # step's own log (ApkOutput), the screen shows its gist.
+        os.environ["GRADLE_OPTS"] = " ".join(
+            [os.environ.get("GRADLE_OPTS", ""),
+             *(VERBOSE_GRADLE if self.args.verbose else INFO_GRADLE)]).strip()
         if on_pc():
             return
         # A job started by `native` has the container's PATH, which natively
@@ -111,7 +114,10 @@ class Worker:
             return 130
         finally:
             self.pid_file.unlink(missing_ok=True)
-        print(f"\nDone in {time.monotonic() - start:.0f} s.")
+        began = Stamped.start_of(self.run_log)
+        ended = time.time()
+        print(f"\nDone in {length(ended - began)} ({clock(began)} → "
+              f"{clock(ended)}; this worker {time.monotonic() - start:.0f} s).")
         return 0
 
     def steps(self) -> None:
@@ -160,7 +166,7 @@ class Worker:
         cmake.configure()
         if target.uses_gradle:
             Gradle(target).report(args.verbose)
-        cmake.build(args.jobs)
+        cmake.build(args.jobs, args.verbose)
         if args.verbose and target.uses_gradle:
             Gradle(target).maven_tree()
         # Still boosted: the checks compile every file again.

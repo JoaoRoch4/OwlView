@@ -23,6 +23,11 @@ def main(root: Path) -> int:
     # `native` runs jobs in the current directory, seen through the rootfs,
     # and every path here is relative to the root.
     os.chdir(root)
+    # CMake takes the source folder from PWD when it names the same folder
+    # (the shell's, through ~/fedora or ~/projects): one build folder
+    # configured through two of them configured again and rebuilt it all
+    # (2026-11-20). The real path (root's) for every tool.
+    os.environ["PWD"] = str(root)
     load_pc_environment()
     line = CommandLine()
     args = line.args

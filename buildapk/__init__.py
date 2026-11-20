@@ -104,9 +104,13 @@ arquivo"; one buildApk.py until that morning, then modules of functions):
   variant.py: Variant (the app or the debuggable APK beside it);
 - boost.py: Boost (the other apps frozen while building);
 - cmakebuild.py: CMakeBuild (clean, vcpkg, configure, build); gradle.py:
-  Gradle (the Java side); x11.py: TermuxX11; signing.py: Signer;
+  Gradle (the Java side, and after a build the step `gradle and java`:
+  its tasks and its daemon's log); x11.py: TermuxX11; signing.py: Signer;
   cloud.py: CloudBuild (--cloud);
-- runlog.py: RunLog (the run's log); tee.py: Tee;
+- runlog.py: RunLog (the run's log); tee.py: Tee; stamped.py: Stamped
+  (every line starts with the hour and the run's time); apkoutput.py:
+  ApkOutput (the APK step's output whole in logs/gradle-*.log, Gradle at
+  info level, its gist on the screen; the daemon's in logs/java-*.log);
 - phone/: Battery, Adb, Rish, Alerts, Phone;
 - checks/: Job, CompileCommand, Sources, ToolRunner, CppChecks, QmlLint,
   PyrightCheck, CheckOptions, Lint;

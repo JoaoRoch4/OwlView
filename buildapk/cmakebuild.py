@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from .common import (
     Failure, available_mb, build_jobs, native, step, stream, termux,
 )
+from .apkoutput import ApkOutput
 from .gradle import Gradle
 from .targets import Target
 
@@ -126,23 +128,29 @@ class CMakeBuild:
             if stream(native("cmake", "--preset", target.preset))[0] != 0:
                 raise Failure(f"cmake --preset {target.preset} failed")
 
-    def build(self, jobs: int | None = None) -> None:
+    def build(self, jobs: int | None = None, verbose: bool = False) -> None:
         """C++ and QML, and for the APK androiddeployqt and Gradle, up to the
         unsigned APK; `jobs` compile jobs (--jobs), else as memory
-        allows."""
+        allows. The APK step's whole output goes to a file of its own
+        (ApkOutput), the screen gets its gist unless `verbose`."""
         target = self.target
         jobs = jobs or build_jobs()
         print(f"\n({jobs} compile jobs, {available_mb()} MB free)")
         command = native("cmake", "--build", "--preset", target.preset,
                          "-j", str(jobs))
+        began = time.time()
+        output = ApkOutput(target, began, verbose)
         with step(f"build ({target.parts})"):
-            code, lines = stream(command)
+            code, lines = stream(command, output.show)
             if code != 0 and any("Pointer tag" in line for line in lines):
                 print("\nld.lld hit Android's random 'Pointer tag' abort; "
                       "building again", flush=True)
-                code, lines = stream(command)
+                code, lines = stream(command, output.show)
+            ran_apk = output.close()
             if code != 0:
-                if target.uses_gradle and any("gradle" in line.lower()
-                                              for line in lines[-200:]):
+                if target.uses_gradle and ran_apk:
+                    output.tail()
                     Gradle.daemon_tail()
                 raise Failure("the build failed (see the output above)")
+        if target.uses_gradle:
+            Gradle.summary(lines, began, output)

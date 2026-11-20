@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import TextIO
 
 from .common import stream
+from .stamped import Stamped
 from .targets import Target
 from .tee import Tee
 
@@ -37,8 +38,9 @@ class RunLog:
         log = path.open("w" if fresh else "a", encoding="utf-8",
                         errors="replace")
         cls._open.update(log=log, stdout=sys.stdout, stderr=sys.stderr)
-        sys.stdout = Tee(sys.stdout, log)
-        sys.stderr = Tee(sys.stderr, log)
+        start = Stamped.start_of(path)
+        sys.stdout = Stamped(Tee(sys.stdout, log), start)
+        sys.stderr = Stamped(Tee(sys.stderr, log), start)
         runs = sorted(LOGS.glob("buildApk-*.log"),
                       key=lambda found: found.stat().st_mtime)
         for old in runs[:-RUN_LOGS]:

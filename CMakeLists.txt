@@ -18,6 +18,17 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 # it in the host Qt (QT_HOST_PATH).
 find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Svg Multimedia
     Network LinguistTools)
+# The APK's step (androiddeployqt, then Gradle) in Ninja's console pool, so its
+# output shows as it comes: Ninja holds a step's output until it ends, and
+# after "Copying MediaPlayerApp binary to apk folder" nothing showed for the
+# minute Gradle ran (the user's request of 2026-11-20). Qt's own function
+# gives USES_TERMINAL only with QT_ENABLE_VERBOSE_DEPLOYMENT, which also
+# makes androiddeployqt verbose; this one, defined after Qt's, wins.
+if(ANDROID)
+    function(_qt_internal_android_get_use_terminal_for_deployment out_var)
+        set(${out_var} USES_TERMINAL PARENT_SCOPE)
+    endfunction()
+endif()
 # From vcpkg.json, built by Termux's vcpkg for arm64-android36 (the preset).
 find_package(fmt CONFIG REQUIRED)
 # Reads yt-dlp's JSON into a struct (LinkResolver).
