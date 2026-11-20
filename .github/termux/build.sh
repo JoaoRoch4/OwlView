@@ -41,12 +41,14 @@ qmake6 -query QT_VERSION
 # download is a glibc binary) and kept in the cache.
 echo "==> vcpkg"
 commit=$(cat "$source_dir/.github/vcpkg-commit")
+# The whole history without the files' contents (blobless, as build-apk.yml
+# clones it): the manifest's baseline is another commit of it, which vcpkg
+# reads with git show.
 if [ ! -d "$HOME/vcpkg/.git" ]; then
-  git init -q "$HOME/vcpkg"
-  git -C "$HOME/vcpkg" remote add origin https://github.com/microsoft/vcpkg
+  git clone -q --filter=blob:none https://github.com/microsoft/vcpkg \
+    "$HOME/vcpkg"
 fi
-git -C "$HOME/vcpkg" fetch -q --depth 1 origin "$commit"
-git -C "$HOME/vcpkg" checkout -q FETCH_HEAD
+git -C "$HOME/vcpkg" checkout -q "$commit"
 if [ -x "$cache/vcpkg-tool/vcpkg" ]; then
   cp "$cache/vcpkg-tool/vcpkg" "$HOME/vcpkg/vcpkg"
 else
