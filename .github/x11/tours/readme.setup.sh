@@ -70,6 +70,12 @@ picture "$home/DCIM/Camera/IMG_20261120_101230.jpg" \
 picture "$home/Pictures/Webtoon/Tira longa.png" \
   "gradients=size=720x6000:c0=0x141e30:c1=0x243b55:c2=0xff6a00:c3=0xee0979:seed=11"
 
+# Pictures newest, videos and songs older: the Linux build's FrameGrabber is
+# a stub (no video thumbnails off Android), so the pictures, which have
+# theirs, lead "For you" (newest first).
+find "$home/Movies" "$home/Music" "$home/DCIM" "$home/Download" -type f \
+  \( -name '*.mp4' -o -name '*.mp3' \) -exec touch -d '-30 days' {} +
+
 # Brazilian Portuguese (Preferences: prefs/language), in --scratch's file.
 conf="${XDG_CONFIG_HOME:-$home/.config}/QtProject"
 mkdir -p "$conf"

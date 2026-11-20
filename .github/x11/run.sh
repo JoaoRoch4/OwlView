@@ -25,8 +25,10 @@ mkdir -p "$out"
 HOME=$(mktemp -d)
 export HOME
 export XDG_CONFIG_HOME=$HOME/.config XDG_DATA_HOME=$HOME/.local/share
-export XDG_CACHE_HOME=$HOME/.cache XDG_RUNTIME_DIR=$HOME/runtime
-mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+# The runtime folder outside the home: the file browser lists the home.
+XDG_RUNTIME_DIR=$(mktemp -d)
+export XDG_CACHE_HOME=$HOME/.cache XDG_RUNTIME_DIR
+chmod 700 "$XDG_RUNTIME_DIR"
 "$here/media.sh" "$HOME"
 # A tour's own media and settings, before the app starts (tours/<tour>.setup.sh).
 if [ -x "$here/tours/$tour.setup.sh" ]; then
