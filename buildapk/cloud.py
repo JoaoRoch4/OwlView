@@ -1,17 +1,19 @@
-"""--cloud: GitHub Actions builds the APK; its run followed and its log kept."""
+"""--cloud: GitHub Actions builds the APK, or the app for Termux:X11; its run
+followed and its log kept."""
 
 from __future__ import annotations
 
 import json
 import re
 import shutil
+import tarfile
 import time
 from typing import Any
 
 from .common import Failure, capture, step, stream
 from .runlog import LOGS
 from .targets import (
-    CLOUD_DEBUG, CLOUD_RELDEBUG, WORKFLOW, Target, artifact, cloud_variant,
+    CLOUD_DEBUG, CLOUD_RELDEBUG, Target, artifact, artifact_file,
 )
 
 
@@ -24,11 +26,13 @@ WATCH_SKIP = ("Refreshing run status", "Triggered via")
 
 
 def run_title(target: Target) -> str | None:
-    """The title build-apk.yml gives a run of a debuggable variant (its
-    run-name), "Build APK (debug)"; a release run keeps GitHub's own (the
-    commit's message, or the workflow's): None."""
-    variant = cloud_variant(target)
-    return None if variant == "release" else f"Build APK ({variant})"
+    """The title a target's workflow gives its run (the run-name):
+    build-termux.yml's always ("Build Termux (max)"), build-apk.yml's for a
+    debuggable variant ("Build APK (debug)"); a release APK's run keeps
+    GitHub's own (the commit's message, or the workflow's): None."""
+    if target.is_termux:
+        return f"Build Termux ({target.cloud})"
+    return None if target.cloud == "release" else f"Build APK ({target.cloud})"
 
 
 # Every debuggable variant's title: a release run has none of them.
@@ -49,8 +53,11 @@ class CloudBuild:
 
     @staticmethod
     def label(target: Target) -> str:
-        variant = cloud_variant(target)
-        return "cloud" if variant == "release" else f"cloud ({variant})"
+        """The steps' names: cloud, cloud (debug), cloud (termux, max)."""
+        variant = "" if target.cloud == "release" else target.cloud
+        parts = [part for part in ("termux" if target.is_termux else "",
+                                   variant) if part]
+        return f"cloud ({', '.join(parts)})" if parts else "cloud"
 
     @staticmethod
     def runs_of(target: Target,
@@ -65,17 +72,20 @@ class CloudBuild:
 
     @staticmethod
     def dispatch_inputs(target: Target) -> list[str]:
-        """gh workflow run's inputs for a new run of target."""
-        variant = cloud_variant(target)
-        return [] if variant == "release" else ["-f", f"variant={variant}"]
+        """gh workflow run's inputs for a new run of target (build-apk.yml's
+        release needs none: its push starts one too)."""
+        if target.cloud == "release" and not target.is_termux:
+            return []
+        return ["-f", f"variant={target.cloud}"]
 
     @classmethod
     def build(cls, targets: list[Target]) -> None:
-        """Each target's APK of the commit on GitHub's main, built by GitHub
-        Actions (WORKFLOW): every run found or started first, so they build
-        at once, then each watched to its end and its APK downloaded where
-        the target's unsigned_apk looks. Runs in the container, where gh
-        is; the phone signs them."""
+        """Each target's build of the commit on GitHub's main, by GitHub
+        Actions (its workflow): every run found or started first, so they
+        build at once, then each watched to its end and its artifact
+        downloaded: an APK where unsigned_apk looks (the phone signs it), or
+        the Termux executable into its build dir. Runs in the container,
+        where gh is."""
         if shutil.which("gh") is None:
             raise Failure("--cloud needs gh (GitHub's CLI), logged in")
         remote = cls.commit()
@@ -107,7 +117,8 @@ class CloudBuild:
         done well, else one started now. Its id."""
 
         def runs() -> list[dict[str, Any]]:
-            _, out = capture(["gh", "run", "list", "--workflow", WORKFLOW,
+            _, out = capture(["gh", "run", "list", "--workflow",
+                              target.workflow,
                               "--commit", remote, "--limit", "10", "--json",
                               "databaseId,status,conclusion,displayTitle"],
                              timeout=60)
@@ -123,7 +134,8 @@ class CloudBuild:
                 # None yet (the push's paths had no app file, or nothing
                 # asked for the debuggable APK), or only failed or cancelled
                 # ones: a new one.
-                code, out = capture(["gh", "workflow", "run", WORKFLOW,
+                code, out = capture(["gh", "workflow", "run",
+                                     target.workflow,
                                      "--ref", "main",
                                      *cls.dispatch_inputs(target)],
                                     timeout=60)
@@ -137,7 +149,7 @@ class CloudBuild:
                         break
                 if not found:
                     raise Failure("the new run didn't show up; see "
-                                  f"`gh run list --workflow {WORKFLOW}`")
+                                  f"`gh run list --workflow {target.workflow}`")
             run_id = str(found[0]["databaseId"])
             print(f"run {run_id} ({found[0].get('status')})")
         return run_id
@@ -153,19 +165,25 @@ class CloudBuild:
                 raise Failure(f"the cloud build failed (above; the whole log in "
                               f"{LOGS}/cloud-{run_id}.log)")
         with step(f"{label}: download"):
-            apk = target.unsigned_apk
-            folder = apk.parent
+            file = artifact_file(target)
+            folder = file.parent
             shutil.rmtree(folder, ignore_errors=True)
             folder.mkdir(parents=True)
             name = artifact(target)
             if capture(["gh", "run", "download", run_id, "--name", name,
                         "--dir", str(folder)], timeout=600)[0] != 0:
                 raise Failure(f"couldn't download {name} of run {run_id}")
-            if not apk.exists():
-                raise Failure(f"no {apk.name} in the artifact")
-            size_mb = apk.stat().st_size / 1e6
-            state = "debug key" if target.debuggable else "unsigned"
-            print(f"{apk} ({size_mb:.1f} MB, {state})")
+            if not file.exists():
+                raise Failure(f"no {file.name} in the artifact")
+            size_mb = file.stat().st_size / 1e6
+            if target.is_termux:
+                # The executable alone (build.sh): where run-termux.sh looks.
+                with tarfile.open(file) as archive:
+                    archive.extractall(folder, filter="data")
+                print(f"{folder}/MediaPlayerApp ({size_mb:.1f} MB packed)")
+            else:
+                state = "debug key" if target.debuggable else "unsigned"
+                print(f"{file} ({size_mb:.1f} MB, {state})")
 
     @staticmethod
     def watch(run_id: str, interval: int = 15) -> int:

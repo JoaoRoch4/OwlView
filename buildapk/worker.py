@@ -129,10 +129,15 @@ class Worker:
         if args.cloud:
             # Built and downloaded on the container's side (CloudBuild).
             for each in self.targets:
-                if not each.unsigned_apk.exists():
-                    raise Failure(f"no cloud APK ({each.unsigned_apk}): run "
-                                  "it from the container, where gh is")
-            self.install_all()
+                wanted = (each.build_dir / "MediaPlayerApp" if each.is_termux
+                          else each.unsigned_apk)
+                if not wanted.exists():
+                    raise Failure(f"no cloud build ({wanted}): run it from "
+                                  "the container, where gh is")
+            if args.termux:
+                self.open_termux()
+            else:
+                self.install_all()
             return
         # The battery and the boost are the phone's, when it builds.
         phone_builds = not on_pc()
@@ -150,12 +155,19 @@ class Worker:
             for each in self.targets:
                 self.build(each)
         if args.termux:
-            if not args.no_run:
-                TermuxX11.open(target.build_dir, args.preview)
-                if args.log and not args.native_rerun:
-                    RunLog.follow(PREVIEW_LOG if args.preview else TERMUX_LOG)
+            self.open_termux()
         else:
             self.install_all()
+
+    def open_termux(self) -> None:
+        """The Termux build opened on Termux:X11, unless --no-run or --all
+        (which makes them all and opens none)."""
+        args = self.args
+        if args.no_run or args.all:
+            return
+        TermuxX11.open(self.target.build_dir, args.preview)
+        if args.log and not args.native_rerun:
+            RunLog.follow(PREVIEW_LOG if args.preview else TERMUX_LOG)
 
     def build(self, target: Target) -> None:
         """One target's build steps, then its checks when asked."""

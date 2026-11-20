@@ -8,7 +8,9 @@ from .checks import CHECK_JOBS
 from .common import MAX_JOBS, MIN_JOBS, on_pc
 from .targets import (
     APK, APK_DEBUG, APK_MAX, APK_RELDEBUG, CLOUD, CLOUD_DEBUG,
-    CLOUD_RELDEBUG, TERMUX, TERMUX_MAX, TERMUX_PREVIEW, Target, for_here,
+    CLOUD_RELDEBUG, TERMUX, TERMUX_CLOUD, TERMUX_CLOUD_DEBUG,
+    TERMUX_CLOUD_MAX, TERMUX_CLOUD_RELDEBUG, TERMUX_DEBUG, TERMUX_MAX,
+    TERMUX_PREVIEW, TERMUX_RELDEBUG, Target, for_here,
 )
 
 
@@ -36,6 +38,12 @@ examples:
   ./buildApk.py -xka -o ytdlp       only src/ytdlp.cpp: its checks and AST
   ./buildApk.py -xkNa -o ytdlp      only its AST, no checks (-N)
   ./buildApk.py -tl                 for Termux:X11, then follow its log
+  ./buildApk.py -tD                 for Termux:X11 in Debug (-tX:
+                                    RelWithDebInfo; -tx: maximum)
+  ./buildApk.py -tg                 for Termux:X11 by GitHub Actions
+                                    (termux-docker), opened here; -tDg,
+                                    -tXg, -txg its other builds
+  ./buildApk.py -tAg                the four Termux builds from the cloud
   ./buildApk.py -p                  live QML preview on Termux:X11
   ./buildApk.py -g                  GitHub Actions builds; the phone signs
   ./buildApk.py -A                  every version, three apps side by side:
@@ -126,8 +134,10 @@ install, open
          "in the running app")
     flag("-g", "--cloud", action="store_true",
          help="let GitHub Actions build the APK of GitHub's main "
-         "(.github/workflows/build-apk.yml), then sign it here with the "
-         "release key and install it: no build on the phone")
+         "(.github/workflows/build-apk.yml), then sign it here with its key "
+         "and install it; with --termux the app for Termux:X11 "
+         "(build-termux.yml, in termux-docker), opened here: no build on "
+         "the phone")
     flag("-P", "--port",
          help="wireless debugging port, when Shizuku is down and mDNS finds "
          "nothing")
@@ -175,12 +185,15 @@ install, open
          "com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed "
          "with the debug key, its C++ in Debug with full debug info (preset "
          "android-debug, in build-debug/), installed beside the app with "
-         "data of its own")
+         "data of its own; with --termux, Termux:X11's Debug build "
+         "(termux-debug)")
     flag("-X", "--rel-with-deb-info", action="store_true",
          help="the debuggable APK as --debuggable makes it (package "
          "com.example.qtmediaplayer.debug, the debug key, beside the app), "
          "its C++ at -O2 with full debug info (RelWithDebInfo, preset "
-         "android-relwithdebinfo, in build-relwithdebinfo/)")
+         "android-relwithdebinfo, in build-relwithdebinfo/), package "
+         "com.example.qtmediaplayer.relDbg; with --termux, Termux:X11's "
+         "RelWithDebInfo build (termux-reldbg)")
     flag("-A", "--all", action="store_true",
          help="every version, three apps side by side: the app (always "
          "its --max-optimization build), --debuggable's "
@@ -230,10 +243,11 @@ class CommandLine:
         args = self.args
         args.termux = args.termux or args.preview
         outputs = args.ast or args.ir or args.asm
-        # The cloud always builds with maximum optimization (android-ci-max).
-        if args.cloud and (args.termux or args.clean or args.check_only):
-            self.error("--cloud builds the APK on GitHub: not with --termux, "
-                       "--preview, --clean or --check-only")
+        # The cloud's APK is always the maximum optimization's
+        # (android-ci-max); Termux's comes in each of its four builds.
+        if args.cloud and (args.preview or args.clean or args.check_only):
+            self.error("--cloud builds on GitHub: not with --preview, "
+                       "--clean or --check-only")
         if args.termux and (args.no_install or args.port or args.verbose):
             self.error("--no-install, --port and --verbose are for the APK, "
                        "not --termux (no Gradle there)")
@@ -253,28 +267,25 @@ class CommandLine:
                        "or --doc has nothing to do")
         if args.jobs is not None and args.jobs < 1:
             self.error("--jobs takes 1 or more")
-        if args.all and (args.termux or args.check_only or args.log or
+        if args.all and (args.preview or args.check_only or args.log or
                          args.debuggable or args.rel_with_deb_info):
-            self.error("--all signs and installs the app and both "
-                       "debuggable APKs, opening none: not with --termux, "
-                       "--preview, --check-only or --log, nor --debuggable "
-                       "or --rel-with-deb-info (both are in it)")
+            self.error("--all makes every build (the APKs, or with --termux "
+                       "Termux's four), opening none: not with --preview, "
+                       "--check-only or --log, nor --debuggable or "
+                       "--rel-with-deb-info (they are in it)")
         if args.opt_off and (not args.all or args.cloud or
                              args.max_optimization):
             self.error("--opt-off takes --all's app off -x's optimization: "
                        "only with --all, and not with --cloud (the cloud's "
                        "is always at -x's) nor --max-optimization")
-        if args.debuggable and (args.termux or args.cloud or
-                                args.max_optimization):
-            self.error("--debuggable is the APK's Debug build here: not with "
-                       "--termux, --preview, --cloud or --max-optimization")
-        if args.rel_with_deb_info and (args.termux or args.cloud or
+        if args.debuggable and (args.preview or args.max_optimization):
+            self.error("--debuggable is a Debug build: not with --preview or "
+                       "--max-optimization")
+        if args.rel_with_deb_info and (args.preview or
                                        args.max_optimization or
                                        args.debuggable):
-            self.error("--rel-with-deb-info is the debuggable APK's "
-                       "RelWithDebInfo build here: not with --termux, "
-                       "--preview, --cloud, --max-optimization or "
-                       "--debuggable")
+            self.error("--rel-with-deb-info is a RelWithDebInfo build: not "
+                       "with --preview, --max-optimization or --debuggable")
         if args.browsers_on and (args.no_boost or args.cloud):
             self.error("--browsers-on keeps the browsers out of the boost: "
                        "not with --no-boost or --cloud, which boost nothing")
@@ -296,6 +307,11 @@ class CommandLine:
         args = self.args
         if not args.all:
             return [self.target()]
+        if args.termux:
+            if args.cloud:
+                return [TERMUX_CLOUD, TERMUX_CLOUD_DEBUG, TERMUX_CLOUD_MAX,
+                        TERMUX_CLOUD_RELDEBUG]
+            return [TERMUX, TERMUX_DEBUG, TERMUX_MAX, TERMUX_RELDEBUG]
         if args.cloud:
             return [CLOUD, CLOUD_DEBUG, CLOUD_RELDEBUG]
         # The app always at -x's optimization (the user's request of
@@ -307,12 +323,20 @@ class CommandLine:
     def target(self) -> Target:
         """The preset the arguments name (with --all, the first)."""
         args = self.args
-        if args.cloud:
-            return CLOUD
         if args.preview:
             return TERMUX_PREVIEW
         if args.termux:
-            return TERMUX_MAX if args.max_optimization else TERMUX
+            if args.debuggable:
+                return TERMUX_CLOUD_DEBUG if args.cloud else TERMUX_DEBUG
+            if args.rel_with_deb_info:
+                return TERMUX_CLOUD_RELDEBUG if args.cloud else TERMUX_RELDEBUG
+            if args.max_optimization:
+                return TERMUX_CLOUD_MAX if args.cloud else TERMUX_MAX
+            return TERMUX_CLOUD if args.cloud else TERMUX
+        if args.cloud:
+            if args.debuggable:
+                return CLOUD_DEBUG
+            return CLOUD_RELDEBUG if args.rel_with_deb_info else CLOUD
         if args.debuggable:
             return for_here(APK_DEBUG)
         if args.rel_with_deb_info:

@@ -214,10 +214,8 @@ class VariantTest(unittest.TestCase):
         self.assertIn("-O0", cache["CMAKE_CXX_FLAGS_DEBUG"])
 
     def test_not_with_the_release_only_options(self) -> None:
-        for extra in (["-x"], ["-t"], ["-g"]):
-            with mock.patch("sys.argv", ["buildApk.py", "-D", *extra]), \
-                    mock.patch("sys.stderr"), self.assertRaises(SystemExit):
-                runner.main(Path(__file__).resolve().parents[2])
+        for extra in ("-x", "-p"):
+            self.assertTrue(refused("-D", extra), extra)
 
     def test_rel_with_deb_info_is_the_debuggable_app_optimized(self) -> None:
         """-X: the debuggable APK of -D, its C++ in RelWithDebInfo, which Qt
@@ -239,10 +237,20 @@ class VariantTest(unittest.TestCase):
         self.assertEqual(cache["CMAKE_BUILD_TYPE"], "RelWithDebInfo")
         self.assertEqual(cache["QT_ANDROID_DEPLOYMENT_TYPE"], "DEBUG")
         self.assertIn("-g", cache["CMAKE_CXX_FLAGS_RELWITHDEBINFO"].split())
-        for extra in (["-x"], ["-D"], ["-t"], ["-g"]):
-            with mock.patch("sys.argv", ["buildApk.py", "-X", *extra]), \
-                    mock.patch("sys.stderr"), self.assertRaises(SystemExit):
-                runner.main(Path(__file__).resolve().parents[2])
+        for extra in ("-x", "-D", "-p"):
+            self.assertTrue(refused("-X", extra), extra)
+
+
+def refused(*flags: str) -> bool:
+    """Whether the command line refuses flags: checked alone, never through
+    runner.main, which runs a combination that is valid (a real build
+    started from a test, 2026-11-20)."""
+    with mock.patch("sys.stderr"):
+        try:
+            CommandLine(list(flags)).check()
+        except SystemExit:
+            return True
+    return False
 
 
 class AllTest(unittest.TestCase):
@@ -302,16 +310,24 @@ class AllTest(unittest.TestCase):
         self.assertEqual(reldbg["CMAKE_BUILD_TYPE"], "RelWithDebInfo")
         self.assertEqual(reldbg["QT_ANDROID_DEPLOYMENT_TYPE"], "DEBUG")
 
+    def test_termux_four_builds(self) -> None:
+        self.assertEqual(self.targets("-t"),
+                         [TERMUX, targets.TERMUX_DEBUG, targets.TERMUX_MAX,
+                          targets.TERMUX_RELDEBUG])
+        self.assertEqual(self.targets("-tg"),
+                         [targets.TERMUX_CLOUD, targets.TERMUX_CLOUD_DEBUG,
+                          targets.TERMUX_CLOUD_MAX,
+                          targets.TERMUX_CLOUD_RELDEBUG])
+
     def test_one_alone_without_it(self) -> None:
         line = CommandLine(["-g"])
         line.check()
         self.assertEqual(line.targets(), [CLOUD])
 
     def test_nothing_to_open_or_follow(self) -> None:
-        for extra in (["-l"], ["-t"], ["-p"], ["-k"], ["-D"], ["-X"]):
-            with mock.patch("sys.argv", ["buildApk.py", "-A", *extra]), \
-                    mock.patch("sys.stderr"), self.assertRaises(SystemExit):
-                runner.main(Path(__file__).resolve().parents[2])
+        for extra in ("-l", "-p", "-k", "-D", "-X"):
+            self.assertTrue(refused("-A", extra), extra)
+        self.assertFalse(refused("-At"))
 
     def test_opt_off_only_with_all_here(self) -> None:
         for args in (["-O"], ["-AOg"], ["-AOx"]):
@@ -351,6 +367,69 @@ class AllTest(unittest.TestCase):
         self.assertIn('set(debug_suffix ".relDbg")', cmake)
         self.assertIn("qtmediaplayer.properties", cmake)
         self.assertIn("flavour.getProperty('debugSuffix', '.debug')", gradle)
+
+
+class TermuxTest(unittest.TestCase):
+    """Termux:X11's builds: -tD and -tX here, -tg and its variants from
+    build-termux.yml (termux-docker on an arm64 runner)."""
+
+    def target(self, *flags: str) -> targets.Target:
+        line = CommandLine(list(flags))
+        line.check()
+        return line.target()
+
+    def test_each_build_here(self) -> None:
+        self.assertEqual(self.target("-t"), TERMUX)
+        self.assertEqual(self.target("-tD"), targets.TERMUX_DEBUG)
+        self.assertEqual(self.target("-tX"), targets.TERMUX_RELDEBUG)
+        self.assertEqual(self.target("-tx"), targets.TERMUX_MAX)
+        cwd = os.getcwd()
+        os.chdir(Path(__file__).resolve().parents[2])
+        try:
+            for target, kind in ((targets.TERMUX_DEBUG, "Debug"),
+                                 (targets.TERMUX_RELDEBUG, "RelWithDebInfo")):
+                preset = target.configure_preset()
+                self.assertEqual(preset["cacheVariables"]["CMAKE_BUILD_TYPE"],
+                                 kind)
+                self.assertEqual(Path(expand(preset["binaryDir"])).name,
+                                 target.build_dir.name)
+                self.assertEqual(target.build_dir.name, f"build-{target.preset}")
+        finally:
+            os.chdir(cwd)
+
+    def test_each_build_from_the_cloud(self) -> None:
+        for flags, cloud_name in ((["-tg"], "release"), (["-tDg"], "debug"),
+                                  (["-txg"], "max"), (["-tXg"], "relDbg")):
+            target = self.target(*flags)
+            self.assertTrue(target.is_termux)
+            self.assertEqual(target.cloud, cloud_name)
+            self.assertEqual(target.workflow, "build-termux.yml")
+            self.assertEqual(artifact(target),
+                             f"MediaPlayerApp-termux-{cloud_name}")
+            self.assertEqual(cloud.run_title(target),
+                             f"Build Termux ({cloud_name})")
+            self.assertEqual(cloud.CloudBuild.dispatch_inputs(target),
+                             ["-f", f"variant={cloud_name}"])
+            self.assertEqual(targets.artifact_file(target).name,
+                             f"MediaPlayerApp-{target.preset}.tar.gz")
+        self.assertEqual(cloud.CloudBuild.label(targets.TERMUX_CLOUD_MAX),
+                         "cloud (termux, max)")
+        self.assertEqual(cloud.CloudBuild.label(CLOUD), "cloud")
+        self.assertEqual(cloud.CloudBuild.label(CLOUD_DEBUG), "cloud (debug)")
+
+    def test_the_debuggable_apks_alone_from_the_cloud(self) -> None:
+        self.assertEqual(self.target("-Dg"), CLOUD_DEBUG)
+        self.assertEqual(self.target("-Xg"), CLOUD_RELDEBUG)
+
+    def test_the_workflow_knows_each_variant(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        workflow = (root / ".github/workflows/build-termux.yml").read_text()
+        self.assertIn("options: [release, debug, max, relDbg]", workflow)
+        self.assertIn("MediaPlayerApp-termux-${{ env.VARIANT }}", workflow)
+        for target in (targets.TERMUX_CLOUD_DEBUG, targets.TERMUX_CLOUD_MAX,
+                       targets.TERMUX_CLOUD_RELDEBUG):
+            self.assertIn(f"'{target.preset}'", workflow)
+        self.assertIn("ubuntu-24.04-arm", workflow)
 
 
 class CheckJobsTest(unittest.TestCase):

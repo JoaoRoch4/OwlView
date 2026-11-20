@@ -43,6 +43,20 @@ class Target:
     debuggable: bool = False
     # Its package's suffix, when debuggable.
     suffix: str = ".debug"
+    # Built by GitHub Actions: the workflow's input variant (release, debug,
+    # relDbg, max); "" for a build here.
+    cloud: str = ""
+
+    @property
+    def workflow(self) -> str:
+        """The workflow that builds a cloud target: the app for Termux:X11's
+        (build-termux.yml) or the APK's (build-apk.yml)."""
+        return "build-termux.yml" if self.is_termux else "build-apk.yml"
+
+    @property
+    def is_termux(self) -> bool:
+        """For Termux:X11 (a termux preset, here or in the cloud)."""
+        return self.preset.startswith("termux")
 
     @property
     def variant(self) -> Variant:
@@ -149,6 +163,15 @@ APK_RELDEBUG = Target("android-relwithdebinfo", Path("build-relwithdebinfo"),
 TERMUX_MAX = Target("termux-max", Path("build-termux-max"), "C++, QML")
 
 
+# -tD and -tX (2026-11-20): Termux:X11's Debug and RelWithDebInfo builds.
+TERMUX_DEBUG = Target("termux-debug", Path("build-termux-debug"),
+                      "C++ (Debug), QML")
+
+
+TERMUX_RELDEBUG = Target("termux-reldbg", Path("build-termux-reldbg"),
+                         "C++ (RelWithDebInfo), QML")
+
+
 TERMUX_PREVIEW = Target("termux-preview", Path("build-termux-preview"),
                         "C++, QML")
 
@@ -182,33 +205,55 @@ def for_here(target: Target) -> Target:
 
 # --cloud: the APK GitHub Actions built (.github/workflows/build-apk.yml), its
 # artifact downloaded where unsigned_apk looks.
-CLOUD = Target("android-ci-max", Path("build-cloud"), "GitHub Actions")
+CLOUD = Target("android-ci-max", Path("build-cloud"), "GitHub Actions",
+               cloud="release")
 
 
 # --cloud --all: the debuggable APKs too, each from a run with the input
 # variant (presets android-ci-debug and android-ci-relwithdebinfo), signed by
 # Gradle with the runner's debug key and here again with Termux's.
 CLOUD_DEBUG = Target("android-ci-debug", Path("build-cloud-debug"),
-                     "GitHub Actions", debuggable=True)
+                     "GitHub Actions", debuggable=True, cloud="debug")
 
 
 CLOUD_RELDEBUG = Target("android-ci-relwithdebinfo",
                         Path("build-cloud-relwithdebinfo"), "GitHub Actions",
-                        debuggable=True, suffix=".relDbg")
+                        debuggable=True, suffix=".relDbg", cloud="relDbg")
 
 
-WORKFLOW = "build-apk.yml"
+# --termux --cloud (2026-11-20): the app for Termux:X11 built by
+# build-termux.yml in termux-docker, its executable downloaded into the build
+# dir run-termux.sh opens; one per termux preset.
+TERMUX_CLOUD = Target("termux", Path("build-termux-cloud"), "GitHub Actions",
+                      cloud="release")
 
 
-def cloud_variant(target: Target) -> str:
-    """build-apk.yml's input variant for a cloud target: release, debug or
-    relDbg (the package's suffix)."""
-    return target.suffix.lstrip(".") if target.debuggable else "release"
+TERMUX_CLOUD_DEBUG = Target("termux-debug", Path("build-termux-debug-cloud"),
+                            "GitHub Actions", cloud="debug")
+
+
+TERMUX_CLOUD_MAX = Target("termux-max", Path("build-termux-max-cloud"),
+                          "GitHub Actions", cloud="max")
+
+
+TERMUX_CLOUD_RELDEBUG = Target("termux-reldbg",
+                               Path("build-termux-reldbg-cloud"),
+                               "GitHub Actions", cloud="relDbg")
 
 
 def artifact(target: Target) -> str:
-    """The name build-apk.yml uploads a cloud target's APK under."""
-    variant = cloud_variant(target)
-    return ("MediaPlayerApp-unsigned" if variant == "release"
-            else f"MediaPlayerApp-{variant}")
+    """The name its workflow uploads a cloud target's build under."""
+    if target.is_termux:
+        return f"MediaPlayerApp-termux-{target.cloud}"
+    return ("MediaPlayerApp-unsigned" if target.cloud == "release"
+            else f"MediaPlayerApp-{target.cloud}")
+
+
+def artifact_file(target: Target) -> Path:
+    """Where the downloaded artifact's file lands: the APK where
+    unsigned_apk looks, or the Termux executable's tarball in the build dir
+    (unpacked there)."""
+    if target.is_termux:
+        return target.build_dir / f"MediaPlayerApp-{target.preset}.tar.gz"
+    return target.unsigned_apk
 

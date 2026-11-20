@@ -62,10 +62,17 @@ app and --debuggable's) from the preset android-relwithdebinfo: the C++ at
 -O2 with full debug info, in build-relwithdebinfo/. CMakeLists.txt names its
 package for Gradle, whose debug build type makes both debuggable APKs.
 
+With --termux, --debuggable (-tD) and --rel-with-deb-info (-tX) pick
+Termux:X11's Debug and RelWithDebInfo builds (presets termux-debug and
+termux-reldbg); with --cloud (-tg, -tDg, -txg, -tXg) GitHub Actions builds
+one of the four in termux-docker on an arm64 runner (build-termux.yml), and
+its executable lands in build-termux[-<preset>]-cloud/, opened from there.
+
 With --all (-A) it makes every version, three apps side by side: the app,
 --debuggable's and --rel-with-deb-info's, each signed with its key and
 installed, none opened; with --cloud the three are built by GitHub Actions
-at once (build-apk.yml's input variant: release, debug, relDbg).
+at once (build-apk.yml's input variant: release, debug, relDbg). With
+--termux, Termux's four builds, none opened (-tAg: the four from the cloud).
 
 With --max-optimization it builds from the presets android-max or termux-max
 (ThinLTO, -O3, tuned for the phone's cores) in build-max/ or
