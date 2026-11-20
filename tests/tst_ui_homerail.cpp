@@ -101,6 +101,10 @@ struct Scene {
   void slow() const { rail()->setProperty("hideAfter", 5000); }
 };
 
+// Left alone, the folded rail hides after foldedFor (5 s), then slides out:
+// past QTRY_'s 5 s by a little (5200 ms on the cloud's runner).
+constexpr int kIdleHidesMs = 8000;
+
 }  // namespace
 
 // The home rail hidden whole (the user's request, 2026-11-19): a second
@@ -175,7 +179,7 @@ class TestUiHomeRail : public QObject {
     QVERIFY(!scene.hidden());
     QTRY_COMPARE(scene.rail()->width(), 36.0);
     scene.ui.drag(scene.grid(), QPointF(-60, 0));
-    QTRY_VERIFY(scene.hidden());
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
   }
 
   void aShortSwipeSnapsBack() {
@@ -228,7 +232,7 @@ class TestUiHomeRail : public QObject {
     scene.ui.tap(scene.ui.find(QStringLiteral("rail_foryou")));
     QTRY_COMPARE(chosen.count(), 1);
     QCOMPARE(chosen.at(0).at(0).toString(), QStringLiteral("foryou"));
-    QTRY_VERIFY(scene.hidden());
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
   }
 
   void anOpenMenuKeepsIt() {
@@ -243,7 +247,7 @@ class TestUiHomeRail : public QObject {
     QTRY_VERIFY(elapsed.elapsed() > 600);
     QVERIFY(!scene.hidden());
     QMetaObject::invokeMethod(menu, "close");
-    QTRY_VERIFY(scene.hidden());
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
   }
 
   // The home screen's top line goes and comes back with the rail
@@ -252,7 +256,7 @@ class TestUiHomeRail : public QObject {
     Scene scene;
     QVERIFY(scene.open());
     QCOMPARE(scene.rail()->property("barsShown").toReal(), 1.0);
-    QTRY_VERIFY(scene.hidden());
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
     QTRY_COMPARE(scene.rail()->property("barsShown").toReal(), 0.0);
     scene.slow();
     scene.ui.drag(scene.grid(), QPointF(60, 0));
@@ -262,11 +266,11 @@ class TestUiHomeRail : public QObject {
   void comingBackShowsItFolded() {
     Scene scene;
     QVERIFY(scene.open());
-    QTRY_VERIFY(scene.hidden());
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
     scene.rail()->setVisible(false);
     scene.rail()->setVisible(true);
     QVERIFY(!scene.hidden());
-    QTRY_VERIFY(scene.hidden());
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
   }
 };
 
