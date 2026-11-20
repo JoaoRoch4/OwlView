@@ -256,13 +256,19 @@ class AllTest(unittest.TestCase):
         return line.targets()
 
     def test_the_three_apps(self) -> None:
+        # The app always at its fastest (-x's build; the user's request of
+        # 2026-11-20): -A built it at the plain preset unless -x was given.
         with Where(pc=False):
-            self.assertEqual(self.targets(), [APK, APK_DEBUG, APK_RELDEBUG])
+            self.assertEqual(self.targets(),
+                             [APK_MAX, APK_DEBUG, APK_RELDEBUG])
             self.assertEqual(self.targets("-x"),
                              [APK_MAX, APK_DEBUG, APK_RELDEBUG])
+            # --opt-off: the plain preset, quicker to build.
+            self.assertEqual(self.targets("-O"),
+                             [APK, APK_DEBUG, APK_RELDEBUG])
         with Where(pc=True):
             self.assertEqual(self.targets(),
-                             [PC_APK, PC_APK_DEBUG, targets.PC_APK_RELDEBUG])
+                             [PC_APK_MAX, PC_APK_DEBUG, targets.PC_APK_RELDEBUG])
         packages = {target.variant.package
                     for target in (APK, APK_DEBUG, APK_RELDEBUG)}
         self.assertEqual(packages, {"com.example.qtmediaplayer",
@@ -304,6 +310,12 @@ class AllTest(unittest.TestCase):
     def test_nothing_to_open_or_follow(self) -> None:
         for extra in (["-l"], ["-t"], ["-p"], ["-k"], ["-D"], ["-X"]):
             with mock.patch("sys.argv", ["buildApk.py", "-A", *extra]), \
+                    mock.patch("sys.stderr"), self.assertRaises(SystemExit):
+                runner.main(Path(__file__).resolve().parents[2])
+
+    def test_opt_off_only_with_all_here(self) -> None:
+        for args in (["-O"], ["-AOg"], ["-AOx"]):
+            with mock.patch("sys.argv", ["buildApk.py", *args]), \
                     mock.patch("sys.stderr"), self.assertRaises(SystemExit):
                 runner.main(Path(__file__).resolve().parents[2])
 

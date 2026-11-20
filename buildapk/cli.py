@@ -40,8 +40,10 @@ examples:
   ./buildApk.py -g                  GitHub Actions builds; the phone signs
   ./buildApk.py -A                  every version, three apps side by side:
                                     the app, …debug (-D) and …relDbg (-X),
-                                    signed and installed, none opened (-Ax:
-                                    the app with -x)
+                                    signed and installed, none opened (the
+                                    app at -x's optimization)
+  ./buildApk.py -AO                 the same, the app at the plain preset
+                                    (quicker to build, slower on the phone)
   ./buildApk.py -Ag                 the three from GitHub Actions, at once
   ./buildApk.py -u                  undo a boost a dead run left behind
   ./buildApk.py -T                  follow the newest run's log (Ctrl+C)
@@ -58,7 +60,7 @@ letters (combine the ones without a value; one with a value goes last, as
   -k check-only                    -v verbose    -e usage       -T tail
   -K stop     -B background        -L FILE       -D debuggable  -h help
   -w browsers-on                   -X rel-with-deb-info
-  -M free-memory                    -A all
+  -M free-memory                    -A all        -O opt-off
 
 the run itself goes on in a process of its own, writing its log, which this
 terminal follows (tail -F): Ctrl+C stops the run (the boost undone), a
@@ -180,12 +182,16 @@ install, open
          "its C++ at -O2 with full debug info (RelWithDebInfo, preset "
          "android-relwithdebinfo, in build-relwithdebinfo/)")
     flag("-A", "--all", action="store_true",
-         help="every version, three apps side by side: the app (with "
-         "--max-optimization its -x build), --debuggable's "
+         help="every version, three apps side by side: the app (always "
+         "its --max-optimization build), --debuggable's "
          "(…qtmediaplayer.debug) and --rel-with-deb-info's "
          "(…qtmediaplayer.relDbg), each signed with its key and installed, "
          "none opened; with --cloud the three built by GitHub Actions at "
          "once")
+    flag("-O", "--opt-off", action="store_true",
+         help="with --all, the app at its plain preset (android, in build/) "
+         "instead of --max-optimization's: quicker to build, slower on the "
+         "phone")
     flag("-K", "--stop", action="store_true",
          help="stop the newest run still going (its worker, ninja, the "
          "compilers and the check tools), the boost undone")
@@ -253,6 +259,11 @@ class CommandLine:
                        "debuggable APKs, opening none: not with --termux, "
                        "--preview, --check-only or --log, nor --debuggable "
                        "or --rel-with-deb-info (both are in it)")
+        if args.opt_off and (not args.all or args.cloud or
+                             args.max_optimization):
+            self.error("--opt-off takes --all's app off -x's optimization: "
+                       "only with --all, and not with --cloud (the cloud's "
+                       "is always at -x's) nor --max-optimization")
         if args.debuggable and (args.termux or args.cloud or
                                 args.max_optimization):
             self.error("--debuggable is the APK's Debug build here: not with "
@@ -287,8 +298,11 @@ class CommandLine:
             return [self.target()]
         if args.cloud:
             return [CLOUD, CLOUD_DEBUG, CLOUD_RELDEBUG]
-        return [for_here(APK_MAX if args.max_optimization else APK),
-                for_here(APK_DEBUG), for_here(APK_RELDEBUG)]
+        # The app always at -x's optimization (the user's request of
+        # 2026-11-20: the version kept on the phone is the fast one).
+        # --opt-off: the plain preset, quicker to build.
+        app = APK if args.opt_off else APK_MAX
+        return [for_here(app), for_here(APK_DEBUG), for_here(APK_RELDEBUG)]
 
     def target(self) -> Target:
         """The preset the arguments name (with --all, the first)."""
