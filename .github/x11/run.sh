@@ -28,6 +28,10 @@ export XDG_CONFIG_HOME=$HOME/.config XDG_DATA_HOME=$HOME/.local/share
 export XDG_CACHE_HOME=$HOME/.cache XDG_RUNTIME_DIR=$HOME/runtime
 mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
 "$here/media.sh" "$HOME"
+# A tour's own media and settings, before the app starts (tours/<tour>.setup.sh).
+if [ -x "$here/tours/$tour.setup.sh" ]; then
+  "$here/tours/$tour.setup.sh" "$HOME"
+fi
 
 export DISPLAY=:99
 Xvfb :99 -screen 0 720x1604x24 -nolisten tcp &
