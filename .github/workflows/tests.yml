@@ -116,6 +116,9 @@ jobs:
           "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
           echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
           mkdir -p vcpkg-archives
+          # Downloads GitHub refuses the runners (.github/vcpkg-downloads/README.md).
+          mkdir -p "$RUNNER_TEMP/vcpkg/downloads"
+          cp .github/vcpkg-downloads/*.patch "$RUNNER_TEMP/vcpkg/downloads/"
 
       - name: vcpkg's binary cache
         uses: actions/cache@v6
