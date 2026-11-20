@@ -47,6 +47,12 @@ class Preferences : public QObject {
   // previewSound, the user's request of 2026-11-16); muted otherwise.
   Q_PROPERTY(bool previewSound READ previewSound WRITE setPreviewSound NOTIFY
                  previewSoundChanged FINAL)
+  // The Vulkanic Ashes glass on the rail, Home's top line and the drawers
+  // (the user's request of 2026-11-20), and the blur of what is behind it,
+  // which costs the GPU a pass a frame: both in Settings → Appearance.
+  Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged FINAL)
+  Q_PROPERTY(bool glassBlur READ glassBlur WRITE setGlassBlur NOTIFY
+                 glassBlurChanged FINAL)
   // The playback controls over the video: the full-width bar, or a floating
   // rounded panel off the edges, Haruna's (the user's request of
   // 2026-11-16).
@@ -126,6 +132,10 @@ class Preferences : public QObject {
   void setHoldPreview(HoldPreview preview);
   bool previewSound() const { return preview_sound_; }
   void setPreviewSound(bool sound);
+  bool glass() const { return glass_; }
+  void setGlass(bool glass);
+  bool glassBlur() const { return glass_blur_; }
+  void setGlassBlur(bool blur);
   ControlsStyle controlsStyle() const { return controls_style_; }
   void setControlsStyle(ControlsStyle style);
   bool compressThumbs() const { return compress_thumbs_; }
@@ -156,6 +166,8 @@ class Preferences : public QObject {
   void reduceDestinationChanged();
   void holdPreviewChanged();
   void previewSoundChanged();
+  void glassChanged();
+  void glassBlurChanged();
   void controlsStyleChanged();
   void compressThumbsChanged();
   void languageChanged();
@@ -188,6 +200,8 @@ class Preferences : public QObject {
   ReduceDestination reduce_destination_ = AskEachTime;
   HoldPreview hold_preview_ = Play;
   bool preview_sound_ = false;
+  bool glass_ = true;
+  bool glass_blur_ = true;
   ControlsStyle controls_style_ = Bar;
   bool compress_thumbs_ = true;
   QString language_;
