@@ -66,6 +66,9 @@ SlidingPanel {
     property Item backdrop: null
     // How long the header waits after the last touch (the tests set more).
     property alias headerHideAfter: headerHide.hideAfter
+    // The room the floating header takes at the list's top, as it comes
+    // and goes.
+    readonly property real headerRoom: headerBar.height * headerHide.shown
     // The playlist + adds to (MediaLists.addTarget): ✓ on what it holds
     // already, + on the rest, whatever another playlist holds (the user's
     // report of 2026-11-16: a file added to one playlist showed ✓ for a new
@@ -339,197 +342,13 @@ SlidingPanel {
         id: column
 
         anchors.fill: root
-        anchors.topMargin: 6
+        // The Files list runs under the header (headerRoom); the other tabs
+        // start below it.
+        anchors.topMargin: root.tab === 0 ? 0 : headerBar.height
         anchors.leftMargin: root.landscape ? 20 : 12
         anchors.rightMargin: root.landscape ? 20 : 12
         anchors.bottomMargin: root.landscape ? 0 : 12
         spacing: 6
-
-        // One line, centered; its buttons narrow when the drawer is. Clear
-        // of the player's top corner buttons when they are over it. Gone a
-        // moment after the last touch, back with a pull at the list's top
-        // (IdleHide).
-        Item {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 36 * headerHide.shown
-            visible: headerHide.shown > 0
-            opacity: headerHide.shown
-            clip: true
-            Layout.rightMargin: root.cornerRoom
-
-            RowLayout {
-                anchors.centerIn: parent
-                width: Math.min(parent.width + 8, implicitWidth)
-                height: parent.height
-                spacing: 0
-
-                HeaderButton {
-                    source: "icons/arrow-left.svg"
-                    onClicked: root.open = false
-                }
-
-                // Never above the storage, which Android doesn't let apps read.
-                HeaderButton {
-                    source: "icons/arrow-up.svg"
-                    enabled: root.tab === 0 && browser.canGoUp
-                    onClicked: browser.goUp()
-                }
-
-                HeaderButton {
-                    source: "icons/folder_closed.svg"
-                    tint: root.tab === 0 ? "white" : Config.secondaryTextColor
-                    active: root.tab === 0
-                    onClicked: root.reselect(0)
-                }
-
-                // With the number waiting or under way, while any are.
-                HeaderButton {
-                    source: "icons/download.svg"
-                    tint: root.tab === 1 ? "white" : Config.secondaryTextColor
-                    active: root.tab === 1
-                    onClicked: root.reselect(1)
-
-                    CountBadge {
-                        count: root.downloads.active
-                    }
-                }
-
-                // The conversions to 1080p (Android only: MediaCodec).
-                HeaderButton {
-                    visible: root.reducer.available
-                    source: "icons/shrink.svg"
-                    tint: root.tab === 2 ? "white" : Config.secondaryTextColor
-                    active: root.tab === 2
-                    onClicked: root.reselect(2)
-
-                    CountBadge {
-                        count: root.reducer.active
-                    }
-                }
-
-                // A link to open (the URL popup).
-                HeaderButton {
-                    source: "icons/link.svg"
-                    onClicked: root.urlRequested()
-                }
-
-                HeaderButton {
-                    visible: root.tab === 0
-                    source: "icons/search.svg"
-                    active: root.searchOpen
-                    onClicked: {
-                        root.searchOpen = !root.searchOpen
-                        if (root.searchOpen) {
-                            searchField.forceActiveFocus()
-                        } else {
-                            searchField.text = ""
-                        }
-                    }
-                }
-
-                // The order of the files (FileBrowser::sortBy, kept for the
-                // next run); folders come first.
-                HeaderButton {
-                    visible: root.tab === 0
-                    source: ControlImages.iconSource("Sort_Icon")
-                    onClicked: sortMenu.popup()
-
-                    SmoothMenu {
-                        id: sortMenu
-
-                        MenuItem {
-                            text: qsTr("Name, A to Z")
-                            onTriggered: browser.sortBy(FileBrowser.ByName, true)
-                        }
-                        MenuItem {
-                            text: qsTr("Name, Z to A")
-                            onTriggered: browser.sortBy(FileBrowser.ByName, false)
-                        }
-                        MenuItem {
-                            text: qsTr("Newest first")
-                            onTriggered: browser.sortBy(FileBrowser.ByDate, false)
-                        }
-                        MenuItem {
-                            text: qsTr("Oldest first")
-                            onTriggered: browser.sortBy(FileBrowser.ByDate, true)
-                        }
-                        MenuItem {
-                            text: qsTr("Largest first")
-                            onTriggered: browser.sortBy(FileBrowser.BySize, false)
-                        }
-                        MenuItem {
-                            text: qsTr("Smallest first")
-                            onTriggered: browser.sortBy(FileBrowser.BySize, true)
-                        }
-                        MenuItem {
-                            text: qsTr("Type, A to Z")
-                            onTriggered: browser.sortBy(FileBrowser.ByType, true)
-                        }
-                        MenuItem {
-                            text: qsTr("Type, Z to A")
-                            onTriggered: browser.sortBy(FileBrowser.ByType, false)
-                        }
-                        // A random order, new at each tap.
-                        MenuItem {
-                            text: qsTr("Scramble")
-                            onTriggered: browser.sortBy(FileBrowser.Scrambled, true)
-                        }
-                        MenuSeparator {}
-                        // What "Hide" made disappear (names starting with a dot).
-                        MenuItem {
-                            text: qsTr("Show hidden files")
-                            checkable: true
-                            checked: browser.showHidden
-                            onTriggered: browser.showHidden = checked
-                        }
-                    }
-                }
-
-                // Masonry, Double row, List: the downloads' too.
-                ViewButton {
-                    layout: layout
-                }
-
-                // The whole folder on show goes to the playlist.
-                HeaderButton {
-                    visible: root.tab === 0
-                    enabled: browser.hasAccess
-                    source: ControlImages.iconSource("Add_folder")
-                    onClicked: root.addFolder(browser.folderUrl)
-                }
-
-                // What was cut or copied goes into the folder on show.
-                HeaderButton {
-                    visible: root.tab === 0 && root.fileActions.canPaste
-                             && !root.fileActions.busy && browser.hasAccess
-                    source: "icons/paste.svg"
-                    ToolTip.visible: pressed
-                    ToolTip.text: root.fileActions.clipboardText
-                    onClicked: root.fileActions.paste(browser.folderUrl)
-                }
-
-                BusyIndicator {
-                    visible: root.fileActions.busy || (root.tab === 0 && browser.busy)
-                    running: visible
-                    Layout.preferredWidth: 28
-                    Layout.preferredHeight: 28
-                }
-
-                // The downloads that are over leave the list (not their files).
-                HeaderButton {
-                    visible: root.tab === 1 && root.downloads.hasFinished
-                    source: ControlImages.iconSource("Trash_Icon")
-                    onClicked: root.downloads.clearFinished()
-                }
-
-                // So do the conversions (not their copies).
-                HeaderButton {
-                    visible: root.tab === 2 && root.reducer.hasFinished
-                    source: ControlImages.iconSource("Trash_Icon")
-                    onClicked: root.reducer.clearFinished()
-                }
-            }
-        }
 
         // Files.
         ColumnLayout {
@@ -540,90 +359,12 @@ SlidingPanel {
             visible: root.tab === 0
             spacing: 6
 
-            // The storage, its usual folders and Termux; then the folder on
-            // show when it isn't one of them.
-            ListView {
-                id: places
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: 30 * headerHide.shown
-                visible: headerHide.shown > 0
-                opacity: headerHide.shown
-                orientation: ListView.Horizontal
-                spacing: 6
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                model: browser.places
-                readonly property bool inPlace: browser.place >= 0
-                    && browser.places[browser.place].url.toString() === browser.folderUrl.toString()
-
-                delegate: AbstractButton {
-                    id: placeButton
-
-                    required property browserPlace modelData
-                    required property int index
-
-                    height: 30
-                    leftPadding: 10
-                    rightPadding: 10
-                    contentItem: Label {
-                        text: placeButton.modelData.name.toUpperCase()
-                        color: "white"
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
-                        verticalAlignment: Text.AlignVCenter
-                    }
-                    background: Rectangle {
-                        radius: 4
-                        color: browser.place === placeButton.index ? Config.activeColor
-                                                                   : "transparent"
-                    }
-                    onClicked: browser.openPlace(placeButton.index)
-                }
-
-                footer: Item {
-                    visible: !places.inPlace
-                    width: visible ? folderChip.width + 6 : 0
-                    height: 30
-
-                    Rectangle {
-                        id: folderChip
-
-                        x: 6
-                        width: folderLabel.implicitWidth + 20
-                        height: 30
-                        radius: 4
-                        color: Config.activeColor
-
-                        Label {
-                            id: folderLabel
-
-                            anchors.centerIn: parent
-                            text: "› " + browser.folderName
-                            color: "white"
-                            font.pixelSize: 13
-                            font.weight: Font.Medium
-                        }
-                    }
-                }
-            }
-
-            // The files whose name holds the text; folders stay, to look
-            // inside.
-            SearchBox {
-                id: searchField
-
-                Layout.fillWidth: true
-                visible: root.searchOpen
-                hint: qsTr("Search the files")
-                onTextChanged: browser.search = text
-            }
-
             // Until the gallery's permissions are given (Android); Termux
             // needs none.
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.topMargin: root.headerRoom
                 visible: !browser.hasAccess
                 spacing: 16
 
@@ -658,6 +399,7 @@ SlidingPanel {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: browser.hasAccess
+                topMargin: root.headerRoom
                 restoresScroll: false  // By item, for each folder: placeTop().
                 // A pull down at the top brings the header back.
                 onVerticalOvershootChanged: {
@@ -813,15 +555,299 @@ SlidingPanel {
         }
     }
 
-    // The header's shadow on the Files list, leaving with it
-    // (gradient-bar-shadow).
+    // The header floats over the list as glass, its shadow under it (the
+    // user's request, 2026-11-20: "o cabeçalho das gavetas fica em cima não
+    // ocupando espaço com sombra", as Home's top line): the Files list runs
+    // under it and keeps headerRoom free at its top. A moment after the last
+    // touch it slides up and out, back with a pull at the list's top or a
+    // scroll up (IdleHide); on the other tabs it stays.
     Item {
-        visible: root.tab === 0
-        x: column.x + filesColumn.x
-        y: column.y + filesColumn.y + list.y
-        width: filesColumn.width
+        id: headerBar
+
+        width: root.width
+        height: headerColumn.implicitHeight + 12
+        y: -height * (1 - headerHide.shown)
+        visible: headerHide.shown > 0
+
+        GlassSurface {
+            anchors.fill: parent
+            backdrop: column
+            tint: Config.drawerGlassColor
+            opaqueColor: root.landscape ? Config.landscapeDrawerColor : Config.drawerColor
+            shown: headerHide.shown
+        }
+
+        ColumnLayout {
+            id: headerColumn
+
+            x: column.x
+            y: 6
+            width: column.width
+            spacing: 6
+            opacity: headerHide.shown
+
+            // One line, centered; its buttons narrow when the drawer is. Clear
+            // of the player's top corner buttons when they are over it.
+            Item {
+                Layout.fillWidth: true
+                Layout.preferredHeight: 36
+                Layout.rightMargin: root.cornerRoom
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    width: Math.min(parent.width + 8, implicitWidth)
+                    height: parent.height
+                    spacing: 0
+
+                    HeaderButton {
+                        source: "icons/arrow-left.svg"
+                        onClicked: root.open = false
+                    }
+
+                    // Never above the storage, which Android doesn't let apps read.
+                    HeaderButton {
+                        source: "icons/arrow-up.svg"
+                        enabled: root.tab === 0 && browser.canGoUp
+                        onClicked: browser.goUp()
+                    }
+
+                    HeaderButton {
+                        source: "icons/folder_closed.svg"
+                        tint: root.tab === 0 ? "white" : Config.secondaryTextColor
+                        active: root.tab === 0
+                        onClicked: root.reselect(0)
+                    }
+
+                    // With the number waiting or under way, while any are.
+                    HeaderButton {
+                        source: "icons/download.svg"
+                        tint: root.tab === 1 ? "white" : Config.secondaryTextColor
+                        active: root.tab === 1
+                        onClicked: root.reselect(1)
+
+                        CountBadge {
+                            count: root.downloads.active
+                        }
+                    }
+
+                    // The conversions to 1080p (Android only: MediaCodec).
+                    HeaderButton {
+                        visible: root.reducer.available
+                        source: "icons/shrink.svg"
+                        tint: root.tab === 2 ? "white" : Config.secondaryTextColor
+                        active: root.tab === 2
+                        onClicked: root.reselect(2)
+
+                        CountBadge {
+                            count: root.reducer.active
+                        }
+                    }
+
+                    // A link to open (the URL popup).
+                    HeaderButton {
+                        source: "icons/link.svg"
+                        onClicked: root.urlRequested()
+                    }
+
+                    HeaderButton {
+                        visible: root.tab === 0
+                        source: "icons/search.svg"
+                        active: root.searchOpen
+                        onClicked: {
+                            root.searchOpen = !root.searchOpen
+                            if (root.searchOpen) {
+                                searchField.forceActiveFocus()
+                            } else {
+                                searchField.text = ""
+                            }
+                        }
+                    }
+
+                    // The order of the files (FileBrowser::sortBy, kept for the
+                    // next run); folders come first.
+                    HeaderButton {
+                        visible: root.tab === 0
+                        source: ControlImages.iconSource("Sort_Icon")
+                        onClicked: sortMenu.popup()
+
+                        SmoothMenu {
+                            id: sortMenu
+
+                            MenuItem {
+                                text: qsTr("Name, A to Z")
+                                onTriggered: browser.sortBy(FileBrowser.ByName, true)
+                            }
+                            MenuItem {
+                                text: qsTr("Name, Z to A")
+                                onTriggered: browser.sortBy(FileBrowser.ByName, false)
+                            }
+                            MenuItem {
+                                text: qsTr("Newest first")
+                                onTriggered: browser.sortBy(FileBrowser.ByDate, false)
+                            }
+                            MenuItem {
+                                text: qsTr("Oldest first")
+                                onTriggered: browser.sortBy(FileBrowser.ByDate, true)
+                            }
+                            MenuItem {
+                                text: qsTr("Largest first")
+                                onTriggered: browser.sortBy(FileBrowser.BySize, false)
+                            }
+                            MenuItem {
+                                text: qsTr("Smallest first")
+                                onTriggered: browser.sortBy(FileBrowser.BySize, true)
+                            }
+                            MenuItem {
+                                text: qsTr("Type, A to Z")
+                                onTriggered: browser.sortBy(FileBrowser.ByType, true)
+                            }
+                            MenuItem {
+                                text: qsTr("Type, Z to A")
+                                onTriggered: browser.sortBy(FileBrowser.ByType, false)
+                            }
+                            // A random order, new at each tap.
+                            MenuItem {
+                                text: qsTr("Scramble")
+                                onTriggered: browser.sortBy(FileBrowser.Scrambled, true)
+                            }
+                            MenuSeparator {}
+                            // What "Hide" made disappear (names starting with a dot).
+                            MenuItem {
+                                text: qsTr("Show hidden files")
+                                checkable: true
+                                checked: browser.showHidden
+                                onTriggered: browser.showHidden = checked
+                            }
+                        }
+                    }
+
+                    // Masonry, Double row, List: the downloads' too.
+                    ViewButton {
+                        layout: layout
+                    }
+
+                    // The whole folder on show goes to the playlist.
+                    HeaderButton {
+                        visible: root.tab === 0
+                        enabled: browser.hasAccess
+                        source: ControlImages.iconSource("Add_folder")
+                        onClicked: root.addFolder(browser.folderUrl)
+                    }
+
+                    // What was cut or copied goes into the folder on show.
+                    HeaderButton {
+                        visible: root.tab === 0 && root.fileActions.canPaste
+                                 && !root.fileActions.busy && browser.hasAccess
+                        source: "icons/paste.svg"
+                        ToolTip.visible: pressed
+                        ToolTip.text: root.fileActions.clipboardText
+                        onClicked: root.fileActions.paste(browser.folderUrl)
+                    }
+
+                    BusyIndicator {
+                        visible: root.fileActions.busy || (root.tab === 0 && browser.busy)
+                        running: visible
+                        Layout.preferredWidth: 28
+                        Layout.preferredHeight: 28
+                    }
+
+                    // The downloads that are over leave the list (not their files).
+                    HeaderButton {
+                        visible: root.tab === 1 && root.downloads.hasFinished
+                        source: ControlImages.iconSource("Trash_Icon")
+                        onClicked: root.downloads.clearFinished()
+                    }
+
+                    // So do the conversions (not their copies).
+                    HeaderButton {
+                        visible: root.tab === 2 && root.reducer.hasFinished
+                        source: ControlImages.iconSource("Trash_Icon")
+                        onClicked: root.reducer.clearFinished()
+                    }
+                }
+            }
+
+            // The storage, its usual folders and Termux; then the folder on
+            // show when it isn't one of them.
+            ListView {
+                id: places
+
+                Layout.fillWidth: true
+                Layout.preferredHeight: 30
+                visible: root.tab === 0
+                orientation: ListView.Horizontal
+                spacing: 6
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: browser.places
+                readonly property bool inPlace: browser.place >= 0
+                    && browser.places[browser.place].url.toString() === browser.folderUrl.toString()
+
+                delegate: AbstractButton {
+                    id: placeButton
+
+                    required property browserPlace modelData
+                    required property int index
+
+                    height: 30
+                    leftPadding: 10
+                    rightPadding: 10
+                    contentItem: Label {
+                        text: placeButton.modelData.name.toUpperCase()
+                        color: "white"
+                        font.pixelSize: 13
+                        font.weight: Font.Medium
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                    background: Rectangle {
+                        radius: 4
+                        color: browser.place === placeButton.index ? Config.activeColor
+                                                                   : "transparent"
+                    }
+                    onClicked: browser.openPlace(placeButton.index)
+                }
+
+                footer: Item {
+                    visible: !places.inPlace
+                    width: visible ? folderChip.width + 6 : 0
+                    height: 30
+
+                    Rectangle {
+                        id: folderChip
+
+                        x: 6
+                        width: folderLabel.implicitWidth + 20
+                        height: 30
+                        radius: 4
+                        color: Config.activeColor
+
+                        Label {
+                            id: folderLabel
+
+                            anchors.centerIn: parent
+                            text: "› " + browser.folderName
+                            color: "white"
+                            font.pixelSize: 13
+                            font.weight: Font.Medium
+                        }
+                    }
+                }
+            }
+
+            // The files whose name holds the text; folders stay, to look
+            // inside.
+            SearchBox {
+                id: searchField
+
+                Layout.fillWidth: true
+                visible: root.tab === 0 && root.searchOpen
+                hint: qsTr("Search the files")
+                onTextChanged: browser.search = text
+            }
+        }
 
         BarShadow {
+            anchors.top: parent.bottom
             width: parent.width
             shown: headerHide.shown
         }

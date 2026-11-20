@@ -147,6 +147,31 @@ class TestUiDrawer : public QObject {
     QTRY_VERIFY(search->isVisible());
   }
 
+  // The header floats over the list, taking no room of its own (the user's
+  // request, 2026-11-20: "o cabeçalho das gavetas fica em cima não ocupando
+  // espaço com sombra"): the list runs under it from the drawer's top, its
+  // first frame starts below it, and once it goes the frames move up into
+  // its place.
+  void theListRunsUnderTheHeader() {
+    Scene scene;
+    QVERIFY(scene.open(0, 1000));
+    QQuickItem* header = scene.ui.find(QStringLiteral("drawerHeader"));
+    QVERIFY(header);
+    QQuickItem* tiles = scene.ui.find(QStringLiteral("drawerTiles"));
+    QVERIFY(tiles);
+    QTRY_VERIFY(scene.tile(0));
+    const qreal header_bottom =
+        header->mapToScene(QPointF(0, header->height())).y();
+    QVERIFY(header_bottom > 40);
+    QVERIFY(tiles->mapToScene(QPointF()).y() < header_bottom);
+    QTRY_VERIFY(scene.tile(0)->mapToScene(QPointF()).y() >= header_bottom - 1);
+    const qreal first = scene.tile(0)->mapToScene(QPointF()).y();
+    scene.ui.press(tiles);
+    scene.ui.lift();
+    QTRY_VERIFY(!header->isVisible());
+    QTRY_VERIFY(scene.tile(0)->mapToScene(QPointF()).y() < first - 40);
+  }
+
   // The search open keeps the header.
   void anOpenSearchKeepsTheHeader() {
     Scene scene;

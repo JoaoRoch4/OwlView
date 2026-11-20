@@ -46,9 +46,10 @@ ListView {
         view: view
     }
 
-    // The source row of the first item at the top; -1 while empty.
+    // The source row of the first item at the top, below a header floating
+    // over the list (topMargin); -1 while empty.
     function topSourceRow(): int {
-        const top = Math.max(contentY, originY)
+        const top = Math.max(contentY + topMargin, originY)
         let row = indexAt(width / 2, top + 1)
         // A point in the gap between two rows hits neither: the next one.
         if (row < 0)
@@ -62,6 +63,11 @@ ListView {
         if (row < 0)
             return false
         positionViewAtIndex(row, ListView.Beginning)
+        // Clear of a header floating over the list: Beginning puts the row
+        // at the view's top edge, under it.
+        const item = itemAtIndex(row)
+        if (item !== null && item.y < contentY + topMargin)
+            contentY = Math.max(item.y - topMargin, originY - topMargin)
         return true
     }
 
