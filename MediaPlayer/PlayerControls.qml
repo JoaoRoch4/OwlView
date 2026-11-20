@@ -12,7 +12,7 @@ import io.qt.filenameprovider
 // it. It fills the window, as the video's frame does: what it lines up
 // with that frame (the veil, the seek bar's width, the middle buttons) it
 // takes from its geometry, since an anchor reaches only a parent or a
-// sibling. UiMain shows and hides them (seeker, bar, surface, shadow).
+// sibling. UiMain says when to show and hide them (show(), hide()).
 Item {
     id: root
 
@@ -47,15 +47,29 @@ Item {
     readonly property real barLift: !root.floating ? 0
         : root.compact ? 24 : 20
 
-    // The parts UiMain shows, hides and reads.
+    // The parts UiMain reads.
     readonly property alias seeker: seekBar
     readonly property alias bar: playbackBar
-    readonly property alias surface: controlsSurface
-    readonly property alias shadowImage: barShadow
     // Where the bar starts, and the controls with the seek bar while it
     // shows (controlsTop), in the window: what sits above them ends there.
     readonly property real barTop: playbackBar.y
     readonly property real controlsTop: seekBar.opacity ? seekBar.y : playbackBar.y
+    // The whole controls' show and hide over the video (UiMain's timing):
+    // faded, the bar sliding down off the window and back.
+    readonly property bool showing: showControls.running
+    readonly property bool hiding: hideControls.running
+    function show(): void {
+        showControls.start()
+    }
+    function hide(): void {
+        hideControls.start()
+    }
+    function stopShowing(): void {
+        showControls.stop()
+    }
+    function stopHiding(): void {
+        hideControls.stop()
+    }
     // The seek bar's own show and hide (UiMain's timing), through its id:
     // a lookup through the seeker alias can't compile to typed code.
     readonly property bool seekerShowing: seekBar.showSeeker.running
@@ -167,11 +181,13 @@ Item {
     // controls lie over it (YouTube's); above the gestures, so a tap on a
     // button stays its own and one beside them still reaches the video.
     CenterTransport {
-        x: root.videoFrame.x + (root.videoFrame.width - width) / 2
-        y: root.videoFrame.y + (root.videoFrame.height - height) / 2
+        id: centerTransport
+
+        x: root.videoFrame.x + (root.videoFrame.width - centerTransport.width) / 2
+        y: root.videoFrame.y + (root.videoFrame.height - centerTransport.height) / 2
         opacity: seekBar.opacity
         visible: root.overVideo && !root.showingImage && root.player.hasVideo
-                 && opacity > 0
+                 && centerTransport.opacity > 0
         playing: root.player.playbackState === MediaPlayer.PlayingState
         canSkip: root.playerSession.queue !== null && root.playerSession.queue.count > 1
         onPlayTapped: root.playTapped()
@@ -182,6 +198,53 @@ Item {
         onNextTapped: {
             root.playerSession.next()
             root.poked()
+        }
+    }
+
+    ParallelAnimation {
+        id: hideControls
+
+        NumberAnimation {
+            targets: [playbackBar, seekBar, controlsSurface, barShadow]
+            property: "opacity"
+            to: 0
+            duration: 1000
+            easing.type: Easing.InOutQuad
+        }
+        NumberAnimation {
+            target: playbackBar
+            property: "anchors.bottomMargin"
+            to: -playbackBar.height - seekBar.height
+            duration: 1000
+            easing.type: Easing.InOutQuad
+        }
+    }
+
+    ParallelAnimation {
+        id: showControls
+
+        NumberAnimation {
+            targets: [playbackBar, seekBar, barShadow]
+            property: "opacity"
+            to: 1
+            duration: 1000
+            easing.type: Easing.InOutQuad
+        }
+        // The surface's own opacity is inside it (ControlsSurface: the bar
+        // 0.5, full screen and the floating panel 0.75): whole here.
+        NumberAnimation {
+            target: controlsSurface
+            property: "opacity"
+            to: 1
+            duration: 1000
+            easing.type: Easing.InOutQuad
+        }
+        NumberAnimation {
+            target: playbackBar
+            property: "anchors.bottomMargin"
+            to: 0
+            duration: 1000
+            easing.type: Easing.InOutQuad
         }
     }
 }

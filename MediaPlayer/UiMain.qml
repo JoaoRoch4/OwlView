@@ -48,9 +48,9 @@ Item {
     // everything shown again (each way hides its own parts), and the timer
     // hides them the new way.
     onControlsOverVideoChanged: {
-        hideControls.stop()
+        controls.stopHiding()
         controls.stopHidingSeeker()
-        showControls.start()
+        controls.show()
         controls.showSeeker()
         timer.restart()
     }
@@ -70,16 +70,16 @@ Item {
     // The controls are up or coming up, not hidden nor fading out: a tap in
     // the middle then plays or pauses (one during the fade in counts too).
     readonly property bool controlsUp: root.controlsOverVideo
-        ? showControls.running || (controls.seeker.opacity > 0 && !hideControls.running)
+        ? controls.showing || (controls.seeker.opacity > 0 && !controls.hiding)
         : controls.seekerShowing || (controls.seeker.opacity > 0 && !controls.seekerHiding)
 
     // Shows the controls if hidden or fading out, and (re)starts the timer
     // that hides them.
     function pokeControls() {
         if (root.controlsOverVideo) {
-            hideControls.stop()
-            if (controls.seeker.opacity < 1 && !showControls.running)
-                showControls.start()
+            controls.stopHiding()
+            if (controls.seeker.opacity < 1 && !controls.showing)
+                controls.show()
         } else {
             controls.stopHidingSeeker()
             if (controls.seeker.opacity < 1 && !controls.seekerShowing)
@@ -95,8 +95,8 @@ Item {
             return
         timer.stop()
         if (root.controlsOverVideo) {
-            showControls.stop()
-            hideControls.start()
+            controls.stopShowing()
+            controls.hide()
         } else {
             controls.stopShowingSeeker()
             controls.hideSeeker()
@@ -217,7 +217,7 @@ Item {
         onPositionChanged: {
             if (!controls.seeker.opacity) {
                 if (root.controlsOverVideo) {
-                    showControls.start()
+                    controls.show()
                 } else {
                     controls.showSeeker()
                 }
@@ -256,7 +256,7 @@ Item {
                 timer.restart()
             } else if (!controls.seeker.isMediaSliderPressed) {
                 if (root.controlsOverVideo) {
-                    hideControls.start()
+                    controls.hide()
                 } else {
                     controls.hideSeeker()
                 }
@@ -1104,53 +1104,6 @@ Item {
         z: 1
         visible: home.visible && root.overlayOpen
         onClicked: root.closeOverlays()
-    }
-
-    ParallelAnimation {
-        id: hideControls
-
-        NumberAnimation {
-            targets: [controls.bar, controls.seeker, controls.surface, controls.shadowImage]
-            property: "opacity"
-            to: 0
-            duration: 1000
-            easing.type: Easing.InOutQuad
-        }
-        NumberAnimation {
-            target: controls.bar
-            property: "anchors.bottomMargin"
-            to: -controls.bar.height - controls.seeker.height
-            duration: 1000
-            easing.type: Easing.InOutQuad
-        }
-    }
-
-    ParallelAnimation {
-        id: showControls
-
-        NumberAnimation {
-            targets: [controls.bar, controls.seeker, controls.shadowImage]
-            property: "opacity"
-            to: 1
-            duration: 1000
-            easing.type: Easing.InOutQuad
-        }
-        // The surface's own opacity is inside it (ControlsSurface: the bar
-        // 0.5, full screen and the floating panel 0.75): whole here.
-        NumberAnimation {
-            target: controls.surface
-            property: "opacity"
-            to: 1
-            duration: 1000
-            easing.type: Easing.InOutQuad
-        }
-        NumberAnimation {
-            target: controls.bar
-            property: "anchors.bottomMargin"
-            to: 0
-            duration: 1000
-            easing.type: Easing.InOutQuad
-        }
     }
 
     // No opening video (the demo streamed Qt's sample from download.qt.io).
