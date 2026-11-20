@@ -1,7 +1,7 @@
 // Copyright (C) 2023 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
-// Delegates and loaders reach outer ids (session, root, playbackControl).
+// Delegates and loaders reach outer ids (session, root, controls).
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -49,9 +49,9 @@ Item {
     // hides them the new way.
     onControlsOverVideoChanged: {
         hideControls.stop()
-        seeker.hideSeeker.stop()
+        controls.seeker.hideSeeker.stop()
         showControls.start()
-        seeker.showSeeker.start()
+        controls.seeker.showSeeker.start()
         timer.restart()
     }
 
@@ -70,20 +70,20 @@ Item {
     // The controls are up or coming up, not hidden nor fading out: a tap in
     // the middle then plays or pauses (one during the fade in counts too).
     readonly property bool controlsUp: root.controlsOverVideo
-        ? showControls.running || (seeker.opacity > 0 && !hideControls.running)
-        : seeker.showSeeker.running || (seeker.opacity > 0 && !seeker.hideSeeker.running)
+        ? showControls.running || (controls.seeker.opacity > 0 && !hideControls.running)
+        : controls.seeker.showSeeker.running || (controls.seeker.opacity > 0 && !controls.seeker.hideSeeker.running)
 
     // Shows the controls if hidden or fading out, and (re)starts the timer
     // that hides them.
     function pokeControls() {
         if (root.controlsOverVideo) {
             hideControls.stop()
-            if (seeker.opacity < 1 && !showControls.running)
+            if (controls.seeker.opacity < 1 && !showControls.running)
                 showControls.start()
         } else {
-            seeker.hideSeeker.stop()
-            if (seeker.opacity < 1 && !seeker.showSeeker.running)
-                seeker.showSeeker.start()
+            controls.seeker.hideSeeker.stop()
+            if (controls.seeker.opacity < 1 && !controls.seeker.showSeeker.running)
+                controls.seeker.showSeeker.start()
         }
         timer.restart()
     }
@@ -98,8 +98,8 @@ Item {
             showControls.stop()
             hideControls.start()
         } else {
-            seeker.showSeeker.stop()
-            seeker.hideSeeker.start()
+            controls.seeker.showSeeker.stop()
+            controls.seeker.hideSeeker.start()
         }
     }
 
@@ -114,7 +114,7 @@ Item {
             return
         }
         if (root.showingImage) {
-            if (seeker.opacity)
+            if (controls.seeker.opacity)
                 root.hideControlsNow()
             else
                 root.pokeControls()
@@ -215,11 +215,11 @@ Item {
         anchors.fill: parent
         hoverEnabled: true
         onPositionChanged: {
-            if (!seeker.opacity) {
+            if (!controls.seeker.opacity) {
                 if (root.controlsOverVideo) {
                     showControls.start()
                 } else {
-                    seeker.showSeeker.start()
+                    controls.seeker.showSeeker.start()
                 }
             } else {
                 timer.restart()
@@ -244,7 +244,7 @@ Item {
 
     // Anything open over the player keeps the controls up (README §1): the
     // panels, the bar's popups, the menus and dialogs.
-    readonly property bool holdControls: root.overlayOpen || playbackControl.popupOpen
+    readonly property bool holdControls: root.overlayOpen || controls.bar.popupOpen
                                          || playingActions.busy || reducePrompt.opened
                                          || urlPopup.opened || errorPopup.opened
 
@@ -254,11 +254,11 @@ Item {
         onTriggered: {
             if (root.holdControls || root.pausedVideo) {
                 timer.restart()
-            } else if (!seeker.isMediaSliderPressed) {
+            } else if (!controls.seeker.isMediaSliderPressed) {
                 if (root.controlsOverVideo) {
                     hideControls.start()
                 } else {
-                    seeker.hideSeeker.start()
+                    controls.seeker.hideSeeker.start()
                 }
             } else {
                 timer.restart()
@@ -392,7 +392,7 @@ Item {
     // 2026-11-16): full screen, the controls gone, no drawer, menu or home
     // screen. Then the screen may take the video's rate (ScreenRate).
     readonly property bool videoAlone: root.controlsOverVideo && !root.controlsUp
-                                       && seeker.opacity === 0 && !root.overlayOpen
+                                       && controls.seeker.opacity === 0 && !root.overlayOpen
                                        && !home.visible
 
     // The screen's refresh rate (C++): the phone's own for the interface, in
@@ -436,11 +436,11 @@ Item {
         id: mediaPlayer
 
         // 2x while a finger holds the video.
-        playbackRate: gestures.held ? 2 : playbackControl.playbackRate
+        playbackRate: gestures.held ? 2 : controls.bar.playbackRate
         videoOutput: videoOutput.surface
         audioOutput: AudioOutput {
             id: audio
-            volume: playbackControl.volume
+            volume: controls.bar.volume
         }
     }
 
@@ -456,8 +456,10 @@ Item {
         // whole height in full screen, for a tall video in portrait and for a
         // picture (picture mode: the window is the picture's).
         readonly property bool whole: fullScreen || root.tallVideoBar || root.showingImage
-        anchors.bottom: whole ? parent.bottom : playbackControl.top
-        anchors.bottomMargin: !whole && root.compactControls ? seeker.implicitHeight : 0
+        // The bar's top (PlayerControls.barTop: no anchor reaches into it).
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: whole ? 0 : parent.height - controls.barTop
+                                          + (root.compactControls ? controls.seeker.implicitHeight : 0)
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: fullScreen || root.showingImage ? 0 : 20
@@ -468,8 +470,8 @@ Item {
         player: session
         showingImage: root.showingImage
         onComicTapped: root.tapVideo(true)
-        onComicNext: playbackControl.playNextFile()
-        onComicPrevious: playbackControl.playPreviousFile()
+        onComicNext: controls.bar.playNextFile()
+        onComicPrevious: controls.bar.playPreviousFile()
 
         VideoGestures {
             id: gestures
@@ -481,8 +483,8 @@ Item {
             onPanned: (dx, dy) => videoOutput.zoom.pan(dx, dy)
             onZoomResetRequested: videoOutput.zoom.reset()
             // In full screen the controls lie over the bottom of the video.
-            controlsBand: videoOutput.fullScreen && seeker.opacity
-                          ? playbackControl.height + seeker.height + root.barLift : 0
+            controlsBand: videoOutput.fullScreen && controls.seeker.opacity
+                          ? controls.bar.height + controls.seeker.height + controls.barLift : 0
 
             onSingleTapped: (centre) => root.tapVideo(centre)
             // A drag sideways seeks: the video (and the seek bar) follow the
@@ -500,7 +502,7 @@ Item {
                     scrubTimer.start()
                 }
                 gestures.showBadge((seconds < 0 ? "−" : "+") + Math.abs(Math.round(seconds))
-                                   + " s · " + seeker.getTime(scrubTimer.target), true)
+                                   + " s · " + controls.seeker.getTime(scrubTimer.target), true)
                 root.pokeControls()
             }
             onScrubFinished: (seconds) => {
@@ -510,7 +512,7 @@ Item {
                                                                 scrubTimer.from + seconds * 1000))
                     scrubTimer.from = -1
                 }
-                gestures.showBadge(seeker.getTime(mediaPlayer.position), false)
+                gestures.showBadge(controls.seeker.getTime(mediaPlayer.position), false)
             }
             onHeldWhilePaused: (x, y) => {
                 const queue = session.queue
@@ -526,8 +528,8 @@ Item {
                                                                 mediaPlayer.position + seconds * 1000))
                 }
             }
-            onSwipedNext: playbackControl.playNextFile()
-            onSwipedPrevious: playbackControl.playPreviousFile()
+            onSwipedNext: controls.bar.playNextFile()
+            onSwipedPrevious: controls.bar.playPreviousFile()
             // Up brings the controls, down takes them away, neither pausing
             // (YouTube's way); down with them already gone leaves full
             // screen, as it used to.
@@ -571,19 +573,6 @@ Item {
         }
     }
 
-    // The video darkened under the controls lying over it (YouTube's), so
-    // the buttons in its middle read on any frame. It takes no touch. Only
-    // under the bar, portrait or landscape: the floating panel's shadow sets
-    // it apart instead (the user, 2026-11-20: "deixa o véu nos controles
-    // fixos").
-    Rectangle {
-        anchors.fill: videoOutput
-        visible: root.controlsOverVideo && !root.floatingControls && !root.showingImage
-                 && mediaPlayer.hasVideo
-        color: "#121212"
-        opacity: 0.4 * seeker.opacity
-    }
-
     Image {
         id: defaultCoverArt
         anchors.horizontalCenter: videoOutput.horizontalCenter
@@ -592,107 +581,25 @@ Item {
         source: Images.plainIconSource("Default_CoverArt")
     }
 
-    // The controls over the video as a floating panel off the edges, rounded
-    // (Haruna's, the user's choice in Settings), instead of a bar across the
-    // bottom, with its shadow (ControlsSurface). Four layouts: the bar or the
-    // panel, each in portrait (two rows) and landscape (one). The panel is
-    // narrower and higher up than the bar (the user, 2026-11-20: "o
-    // retângulo do controle menor em modo flutuante e um pouco mais alto"):
-    // in portrait 20 dp from each side, in landscape at most 640 dp wide,
-    // centered. Lifted by a Translate, not by margins: the show and hide
-    // animations move the bar's bottom margin.
-    readonly property bool floatingControls: root.controlsOverVideo
-        && Preferences.controlsStyle === Preferences.Floating
-    // Its room from each side, and how far above the bottom it floats.
-    readonly property real barSide: !root.floatingControls ? 0
-        : root.compactControls ? 20 : Math.max(28, (root.width - 640) / 2)
-    readonly property real barLift: !root.floatingControls ? 0
-        : root.compactControls ? 24 : 20
+    // The playback controls (PlayerControls: the seek bar, the bar, its
+    // surface, the veil and the middle buttons).
+    PlayerControls {
+        id: controls
 
-    ControlsSurface {
-        id: background
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: root.barSide
-        anchors.rightMargin: root.barSide
-        anchors.top: seeker.opacity ? seeker.top : playbackControl.top
-        floating: root.floatingControls
-        fullScreen: videoOutput.fullScreen
-        transform: Translate { y: -root.barLift }
-    }
-
-    Image {
-        id: shadow
-        visible: !root.floatingControls
-        source: `icons/Shadow.png`
-        anchors.bottom: parent.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
-    }
-
-    PlaybackSeekControl {
-        id: seeker
-        anchors.left: videoOutput.left
-        anchors.right: videoOutput.right
-        // Inside the floating panel's rounded corners.
-        anchors.leftMargin: root.barSide + (root.floatingControls ? 14 : 0)
-        anchors.rightMargin: root.barSide + (root.floatingControls ? 14 : 0)
-        anchors.bottom: playbackControl.top
-        transform: Translate { y: -root.barLift }
-        mediaPlayer: mediaPlayer
+        anchors.fill: parent
+        player: mediaPlayer
+        playerSession: session
+        preview: seekPreview
+        videoFrame: videoOutput
+        overVideo: root.controlsOverVideo
+        showingImage: root.showingImage
         compact: root.compactControls
-        seekable: !root.showingImage
-        previewFrame: seekPreview.frame
-        onPreviewRequested: (ms) => seekPreview.request(ms)
-        onPreviewEnded: seekPreview.clear()
-    }
-
-    PlaybackControl {
-        id: playbackControl
-
-        anchors.bottom: parent.bottom
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: root.barSide
-        anchors.rightMargin: root.barSide
-        transform: Translate { y: -root.barLift }
-
-        mediaPlayer: mediaPlayer
-        compact: root.compactControls
-        isPlaylistVisible: playlistInfo.open
-        still: root.showingImage
-        shuffle: session.shuffle
-        loopMode: session.loopMode
-
-        onPlayNextFile: session.next()
-        onPlayPreviousFile: session.previous()
-        onShuffleTapped: session.shuffle = !session.shuffle
-        onLoopTapped: session.cycleLoopMode()
+        playlistOpen: playlistInfo.open
         onPlaylistTapped: !playlistInfo.open ? root.showPlaylist() : root.closeOverlays()
-        onFullScreenTapped: root.toggleFullScreen()
-        // The ☰ button: the file browser, a drawer from the left.
         onMenuTapped: !fileBrowser.open ? root.showBrowser() : root.closeOverlays()
-    }
-
-    // Previous, play or pause and next in the video's middle while the
-    // controls lie over it (YouTube's); above the gestures, so a tap on a
-    // button stays its own and one beside them still reaches the video.
-    CenterTransport {
-        anchors.centerIn: videoOutput
-        opacity: seeker.opacity
-        visible: root.controlsOverVideo && !root.showingImage && mediaPlayer.hasVideo
-                 && opacity > 0
-        playing: mediaPlayer.playbackState === MediaPlayer.PlayingState
-        canSkip: session.queue !== null && session.queue.count > 1
+        onFullScreenTapped: root.toggleFullScreen()
         onPlayTapped: root.togglePlay()
-        onPreviousTapped: {
-            session.previous()
-            root.pokeControls()
-        }
-        onNextTapped: {
-            session.next()
-            root.pokeControls()
-        }
+        onPoked: root.pokeControls()
     }
 
     // Paused from elsewhere too (the notification, another app's sound, a
@@ -715,10 +622,10 @@ Item {
         anchors.bottom: videoOutput.bottom
         anchors.rightMargin: 16
         // Clear of the seek bar, and in full screen of the controls too.
-        anchors.bottomMargin: 16 + (!seeker.opacity ? 0
-                                    : videoOutput.fullScreen ? playbackControl.height + seeker.height
-                                                               + root.barLift
-                                                             : seeker.height)
+        anchors.bottomMargin: 16 + (!controls.seeker.opacity ? 0
+                                    : videoOutput.fullScreen ? controls.bar.height + controls.seeker.height
+                                                               + controls.barLift
+                                                             : controls.seeker.height)
         width: 64
         height: 64
         visible: false
@@ -982,7 +889,7 @@ Item {
         leftDrawer: fileBrowser
         rightDrawer: playlistInfo
         blocked: root.overlayOpen
-        controlsHidden: !seeker.opacity
+        controlsHidden: !controls.seeker.opacity
         onOpening: root.closeOverlays()
         onPulledUp: root.pokeControls()
     }
@@ -1045,7 +952,9 @@ Item {
         width: Math.min(implicitWidth, parent.width - 10)
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: seeker.opacity ? seeker.top : playbackControl.top
+        // Down to the controls (PlayerControls.top).
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: parent.height - controls.top
         // Under the top corner's buttons, which open it (README §5–6).
         anchors.topMargin: 56 + root.SafeArea.margins.top
         anchors.rightMargin: 5
@@ -1061,11 +970,13 @@ Item {
         width: Math.min(380, parent.width - 10)
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.bottom: seeker.opacity ? seeker.top : playbackControl.top
+        // Down to the controls (PlayerControls.top).
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: parent.height - controls.top
         anchors.topMargin: 56 + root.SafeArea.margins.top
         anchors.rightMargin: 5
         visible: false
-        playback: playbackControl
+        playback: controls.bar
         files: fileBrowser
         downloads: downloadManager
         reducer: reduceManager
@@ -1088,7 +999,7 @@ Item {
     readonly property real cornerOpacity: (playlistInfo.open || fileBrowser.open)
                                           ? (root.cornerOverDrawers ? 1 : 0)
                                           : settingsInfo.visible || settingsPanel.visible
-                                            ? 1 : seeker.opacity
+                                            ? 1 : controls.seeker.opacity
 
     TopCorner {
         anchors.top: parent.top
@@ -1199,16 +1110,16 @@ Item {
         id: hideControls
 
         NumberAnimation {
-            targets: [playbackControl, seeker, background, shadow]
+            targets: [controls.bar, controls.seeker, controls.surface, controls.shadowImage]
             property: "opacity"
             to: 0
             duration: 1000
             easing.type: Easing.InOutQuad
         }
         NumberAnimation {
-            target: playbackControl
+            target: controls.bar
             property: "anchors.bottomMargin"
-            to: -playbackControl.height - seeker.height
+            to: -controls.bar.height - controls.seeker.height
             duration: 1000
             easing.type: Easing.InOutQuad
         }
@@ -1218,7 +1129,7 @@ Item {
         id: showControls
 
         NumberAnimation {
-            targets: [playbackControl, seeker, shadow]
+            targets: [controls.bar, controls.seeker, controls.shadowImage]
             property: "opacity"
             to: 1
             duration: 1000
@@ -1227,14 +1138,14 @@ Item {
         // The surface's own opacity is inside it (ControlsSurface: the bar
         // 0.5, full screen and the floating panel 0.75): whole here.
         NumberAnimation {
-            target: background
+            target: controls.surface
             property: "opacity"
             to: 1
             duration: 1000
             easing.type: Easing.InOutQuad
         }
         NumberAnimation {
-            target: playbackControl
+            target: controls.bar
             property: "anchors.bottomMargin"
             to: 0
             duration: 1000

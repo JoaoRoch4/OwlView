@@ -187,6 +187,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/NewBadge.qml`
 - `MediaPlayer/OutlinedField.qml`
 - `MediaPlayer/PinchZoom.qml`
+- `MediaPlayer/PlayerControls.qml`
 - `MediaPlayer/PlayerMenuBar.qml`
 - `MediaPlayer/PlaylistInfo.qml`
 - `MediaPlayer/PlaylistTabs.qml`
