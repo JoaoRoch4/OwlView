@@ -1,0 +1,140 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Window
+import QtMultimedia
+import io.qt.filenameprovider
+
+// The video's frame on screen (Main.qml's videoOutput, split out of it on
+// 2026-11-20 at the user's request): the video, or the picture in its place,
+// inside it, zoomed by a pinch (PinchZoom) and clipped to it, and a long
+// picture in the comic view. The gestures over it are Main.qml's, put in it
+// there: under the pinch and the comic view (z: 1), which let one finger
+// through to them.
+Item {
+    id: root
+
+    // What plays, and the picture on show.
+    required property PlayerSession player
+    // A picture entry on show, in place of the video.
+    property bool showingImage: false
+    property bool fullScreen: false
+    // The video's surface, for the MediaPlayer's videoOutput.
+    readonly property alias surface: videoSurface
+    // The pinch (zoomed, pan, reset), for the gestures.
+    readonly property alias zoom: pinch
+
+    // The comic view's tap and swipes.
+    signal comicTapped()
+    signal comicNext()
+    signal comicPrevious()
+
+    clip: pinch.zoomed
+
+    VideoOutput {
+        id: videoSurface
+
+        anchors.fill: parent
+        // In full screen a video of nearly the screen's shape fills it,
+        // cropping a sliver (2560x1080 on this phone loses 6 % of its
+        // width, the user's request of 2026-11-16); any other keeps its
+        // bars.
+        fillMode: root.fullScreen
+                  && root.player.cropsToFill(root.player.videoAspect,
+                                             root.width / Math.max(1, root.height))
+                  ? VideoOutput.PreserveAspectCrop : VideoOutput.PreserveAspectFit
+        // Scaled about its top left, then moved (PinchZoom keeps the
+        // two so the zoomed video always covers the frame).
+        transform: [
+            Scale {
+                xScale: pinch.zoom
+                yScale: pinch.zoom
+            },
+            Translate {
+                x: pinch.offsetX
+                y: pinch.offsetY
+            }
+        ]
+
+        // A long one is the comic view's (ComicView, below), in strips.
+        Image {
+            anchors.fill: parent
+            visible: root.showingImage && !root.player.imageAnimated && !root.player.imageVector
+                     && !root.player.imageLong
+            source: root.player.imageAnimated || root.player.imageVector || root.player.imageLong
+                    ? "" : root.player.image
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            autoTransform: true
+            // The screen's pixels at most: a camera photo in full would be a
+            // texture of tens of MB.
+            sourceSize.width: width * Screen.devicePixelRatio
+            sourceSize.height: height * Screen.devicePixelRatio
+        }
+
+        // Zoomed in, the picture again at three times the screen's pixels,
+        // over the first once decoded: sharp up close, and loaded only
+        // then (a camera photo in full would be tens of MB).
+        Image {
+            anchors.fill: parent
+            visible: pinch.zoom > 1.5 && status === Image.Ready
+            source: pinch.zoom > 1.5 && !root.player.imageAnimated && !root.player.imageVector
+                    && !root.player.imageLong ? root.player.image : ""
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+            autoTransform: true
+            sourceSize.width: width * Screen.devicePixelRatio * 3
+            sourceSize.height: height * Screen.devicePixelRatio * 3
+        }
+
+        AnimatedImage {
+            anchors.fill: parent
+            visible: root.player.imageAnimated
+            source: root.player.imageAnimated ? root.player.image : ""
+            fillMode: Image.PreserveAspectFit
+            asynchronous: true
+        }
+
+        // An SVG (VectorPicture.qml), loaded only while one shows.
+        Loader {
+            id: vectorPicture
+
+            anchors.fill: parent
+            active: root.player.imageVector
+            source: "VectorPicture.qml"
+        }
+        Binding {
+            target: vectorPicture.item
+            property: "source"
+            value: root.player.image
+            when: vectorPicture.status === Loader.Ready
+        }
+    }
+
+    // Over the gestures: one finger passes through to them, a second one
+    // makes a pinch.
+    PinchZoom {
+        id: pinch
+
+        z: 1
+        anchors.fill: parent
+    }
+
+    // A long picture (a webtoon's strip) at the screen's width, to scroll
+    // down; over the gestures, which it does itself (a tap, swipes).
+    Loader {
+        z: 1
+        anchors.fill: parent
+        active: root.player.imageLong
+        sourceComponent: ComicView {
+            source: root.player.image
+            imageSize: root.player.imageSize
+            // A picture: shown or hidden controls, wherever it falls.
+            onTapped: root.comicTapped()
+            onSwipedNext: root.comicNext()
+            onSwipedPrevious: root.comicPrevious()
+        }
+    }
+}

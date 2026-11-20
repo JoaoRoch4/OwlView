@@ -211,9 +211,11 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/ThumbSettings.qml`
 - `MediaPlayer/TileView.qml`
 - `MediaPlayer/Toast.qml`
+- `MediaPlayer/TopCorner.qml`
 - `MediaPlayer/UrlPopup.qml`
 - `MediaPlayer/VectorPicture.qml`
 - `MediaPlayer/VideoGestures.qml`
+- `MediaPlayer/VideoStage.qml`
 - `MediaPlayer/ViewButton.qml`
 - `MediaPlayer/icons/Default_CoverArt.svg`
 - `MediaPlayer/icons/Movie_Active.svg`
@@ -674,6 +676,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_searchbox.cpp`
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_thumbsettings.cpp`
+- `tests/tst_ui_topcorner.cpp`
 - `tests/tst_ui_translation.cpp`
 - `tests/tst_viewtops.cpp`
 - `tests/tst_ytdlpattempts.cpp`

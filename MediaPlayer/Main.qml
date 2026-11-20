@@ -444,17 +444,17 @@ ApplicationWindow {
 
         // 2x while a finger holds the video.
         playbackRate: gestures.held ? 2 : playbackControl.playbackRate
-        videoOutput: videoSurface
+        videoOutput: videoOutput.surface
         audioOutput: AudioOutput {
             id: audio
             volume: playbackControl.volume
         }
     }
 
-    // The video's frame on screen: the video (or the picture) inside it,
-    // zoomed by a pinch (PinchZoom) and clipped to it, and the gestures over
-    // it, not zoomed. It keeps the id the rest of the window anchors to.
-    Item {
+    // The video's frame on screen (VideoStage: the video or the picture,
+    // zoomed by a pinch and clipped to it), and the gestures over it, not
+    // zoomed. It keeps the id the rest of the window anchors to.
+    VideoStage {
         id: videoOutput
 
         anchors.top: fullScreen || Config.isMobileTarget ? parent.top : menuBar.bottom
@@ -471,89 +471,12 @@ ApplicationWindow {
         anchors.rightMargin: fullScreen || root.showingImage ? 0 : 20
         // A picture entry shows here too, in place of the video.
         visible: mediaPlayer.hasVideo || root.showingImage
-        clip: zoom.zoomed
 
-        property bool fullScreen: false
-
-        VideoOutput {
-            id: videoSurface
-
-            anchors.fill: parent
-            // In full screen a video of nearly the screen's shape fills it,
-            // cropping a sliver (2560x1080 on this phone loses 6 % of its
-            // width, the user's request of 2026-11-16); any other keeps its
-            // bars.
-            fillMode: videoOutput.fullScreen
-                      && session.cropsToFill(session.videoAspect,
-                                             videoOutput.width / Math.max(1, videoOutput.height))
-                      ? VideoOutput.PreserveAspectCrop : VideoOutput.PreserveAspectFit
-            // Scaled about its top left, then moved (PinchZoom keeps the
-            // two so the zoomed video always covers the frame).
-            transform: [
-                Scale {
-                    xScale: zoom.zoom
-                    yScale: zoom.zoom
-                },
-                Translate {
-                    x: zoom.offsetX
-                    y: zoom.offsetY
-                }
-            ]
-
-            // A long one is the comic view's (ComicView, below), in strips.
-            Image {
-                anchors.fill: parent
-                visible: root.showingImage && !session.imageAnimated && !session.imageVector
-                         && !session.imageLong
-                source: session.imageAnimated || session.imageVector || session.imageLong
-                        ? "" : session.image
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                autoTransform: true
-                // The screen's pixels at most: a camera photo in full would be a
-                // texture of tens of MB.
-                sourceSize.width: width * Screen.devicePixelRatio
-                sourceSize.height: height * Screen.devicePixelRatio
-            }
-
-            // Zoomed in, the picture again at three times the screen's pixels,
-            // over the first once decoded: sharp up close, and loaded only
-            // then (a camera photo in full would be tens of MB).
-            Image {
-                anchors.fill: parent
-                visible: zoom.zoom > 1.5 && status === Image.Ready
-                source: zoom.zoom > 1.5 && !session.imageAnimated && !session.imageVector
-                        && !session.imageLong ? session.image : ""
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-                autoTransform: true
-                sourceSize.width: width * Screen.devicePixelRatio * 3
-                sourceSize.height: height * Screen.devicePixelRatio * 3
-            }
-
-            AnimatedImage {
-                anchors.fill: parent
-                visible: session.imageAnimated
-                source: session.imageAnimated ? session.image : ""
-                fillMode: Image.PreserveAspectFit
-                asynchronous: true
-            }
-
-            // An SVG (VectorPicture.qml), loaded only while one shows.
-            Loader {
-                id: vectorPicture
-
-                anchors.fill: parent
-                active: session.imageVector
-                source: "VectorPicture.qml"
-            }
-            Binding {
-                target: vectorPicture.item
-                property: "source"
-                value: session.image
-                when: vectorPicture.status === Loader.Ready
-            }
-        }
+        player: session
+        showingImage: root.showingImage
+        onComicTapped: root.tapVideo(true)
+        onComicNext: playbackControl.playNextFile()
+        onComicPrevious: playbackControl.playPreviousFile()
 
         VideoGestures {
             id: gestures
@@ -561,9 +484,9 @@ ApplicationWindow {
             anchors.fill: parent
             playing: mediaPlayer.playbackState === MediaPlayer.PlayingState
             // Zoomed in: one finger moves the picture, a double tap zooms out.
-            zoomed: zoom.zoomed
-            onPanned: (dx, dy) => zoom.pan(dx, dy)
-            onZoomResetRequested: zoom.reset()
+            zoomed: videoOutput.zoom.zoomed
+            onPanned: (dx, dy) => videoOutput.zoom.pan(dx, dy)
+            onZoomResetRequested: videoOutput.zoom.reset()
             // In full screen the controls lie over the bottom of the video.
             controlsBand: videoOutput.fullScreen && seeker.opacity
                           ? playbackControl.height + seeker.height + root.barLift : 0
@@ -625,42 +548,19 @@ ApplicationWindow {
             }
         }
 
-        // Over the gestures: one finger passes through to them, a second one
-        // makes a pinch.
-        PinchZoom {
-            id: zoom
-
-            anchors.fill: parent
-        }
-
-        // A long picture (a webtoon's strip) at the screen's width, to scroll
-        // down; over the gestures, which it does itself (a tap, swipes).
-        Loader {
-            anchors.fill: parent
-            active: session.imageLong
-            sourceComponent: ComicView {
-                source: session.image
-                imageSize: session.imageSize
-                // A picture: shown or hidden controls, wherever it falls.
-                onTapped: root.tapVideo(true)
-                onSwipedNext: playbackControl.playNextFile()
-                onSwipedPrevious: playbackControl.playPreviousFile()
-            }
-        }
-
         // Another video or picture starts unzoomed.
         Connections {
             target: mediaPlayer
 
             function onSourceChanged() {
-                zoom.reset()
+                videoOutput.zoom.reset()
             }
         }
         Connections {
             target: session
 
             function onImageChanged() {
-                zoom.reset()
+                videoOutput.zoom.reset()
                 // Picture mode: its controls start hidden (after the switch
                 // to controls over the picture has shown them).
                 if (root.showingImage)
@@ -1232,43 +1132,18 @@ ApplicationWindow {
                                           : settingsInfo.visible || settingsPanel.visible
                                             ? 1 : seeker.opacity
 
-    CircleButton {
+    TopCorner {
         anchors.top: parent.top
         anchors.right: parent.right
         anchors.topMargin: 8 + root.SafeArea.margins.top
         anchors.rightMargin: 8
         opacity: root.cornerOpacity
         visible: opacity > 0
-        source: "icons/x.svg"
-        iconSize: 24
-        Accessible.name: qsTr("Close the video")
-        onClicked: root.closeVideo()
-    }
-
-    CircleButton {
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.topMargin: 8 + root.SafeArea.margins.top
-        anchors.rightMargin: 56
-        opacity: root.cornerOpacity
-        visible: opacity > 0
-        source: "icons/settings.svg"
-        active: settingsPanel.visible
-        Accessible.name: qsTr("Settings")
-        onClicked: settingsPanel.visible ? root.closeOverlays() : root.showOverlay(settingsPanel)
-    }
-
-    CircleButton {
-        anchors.top: parent.top
-        anchors.right: parent.right
-        anchors.topMargin: 8 + root.SafeArea.margins.top
-        anchors.rightMargin: 104
-        opacity: root.cornerOpacity
-        visible: opacity > 0
-        source: ControlImages.iconSource("Info_Icon")
-        active: settingsInfo.visible
-        Accessible.name: qsTr("Info")
-        onClicked: settingsInfo.visible ? root.closeOverlays() : root.showOverlay(settingsInfo)
+        settingsOn: settingsPanel.visible
+        infoOn: settingsInfo.visible
+        onCloseTapped: root.closeVideo()
+        onSettingsTapped: settingsPanel.visible ? root.closeOverlays() : root.showOverlay(settingsPanel)
+        onInfoTapped: settingsInfo.visible ? root.closeOverlays() : root.showOverlay(settingsInfo)
     }
 
     // Messages over the player (a conversion queued), above the controls.
