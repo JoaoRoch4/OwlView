@@ -49,9 +49,9 @@ Item {
     // hides them the new way.
     onControlsOverVideoChanged: {
         hideControls.stop()
-        controls.seeker.hideSeeker.stop()
+        controls.stopHidingSeeker()
         showControls.start()
-        controls.seeker.showSeeker.start()
+        controls.showSeeker()
         timer.restart()
     }
 
@@ -71,7 +71,7 @@ Item {
     // the middle then plays or pauses (one during the fade in counts too).
     readonly property bool controlsUp: root.controlsOverVideo
         ? showControls.running || (controls.seeker.opacity > 0 && !hideControls.running)
-        : controls.seeker.showSeeker.running || (controls.seeker.opacity > 0 && !controls.seeker.hideSeeker.running)
+        : controls.seekerShowing || (controls.seeker.opacity > 0 && !controls.seekerHiding)
 
     // Shows the controls if hidden or fading out, and (re)starts the timer
     // that hides them.
@@ -81,9 +81,9 @@ Item {
             if (controls.seeker.opacity < 1 && !showControls.running)
                 showControls.start()
         } else {
-            controls.seeker.hideSeeker.stop()
-            if (controls.seeker.opacity < 1 && !controls.seeker.showSeeker.running)
-                controls.seeker.showSeeker.start()
+            controls.stopHidingSeeker()
+            if (controls.seeker.opacity < 1 && !controls.seekerShowing)
+                controls.showSeeker()
         }
         timer.restart()
     }
@@ -98,8 +98,8 @@ Item {
             showControls.stop()
             hideControls.start()
         } else {
-            controls.seeker.showSeeker.stop()
-            controls.seeker.hideSeeker.start()
+            controls.stopShowingSeeker()
+            controls.hideSeeker()
         }
     }
 
@@ -219,7 +219,7 @@ Item {
                 if (root.controlsOverVideo) {
                     showControls.start()
                 } else {
-                    controls.seeker.showSeeker.start()
+                    controls.showSeeker()
                 }
             } else {
                 timer.restart()
@@ -258,7 +258,7 @@ Item {
                 if (root.controlsOverVideo) {
                     hideControls.start()
                 } else {
-                    controls.seeker.hideSeeker.start()
+                    controls.hideSeeker()
                 }
             } else {
                 timer.restart()
@@ -954,7 +954,7 @@ Item {
         anchors.top: parent.top
         // Down to the controls (PlayerControls.top).
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: parent.height - controls.top
+        anchors.bottomMargin: parent.height - controls.controlsTop
         // Under the top corner's buttons, which open it (README §5–6).
         anchors.topMargin: 56 + root.SafeArea.margins.top
         anchors.rightMargin: 5
@@ -972,7 +972,7 @@ Item {
         anchors.top: parent.top
         // Down to the controls (PlayerControls.top).
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: parent.height - controls.top
+        anchors.bottomMargin: parent.height - controls.controlsTop
         anchors.topMargin: 56 + root.SafeArea.margins.top
         anchors.rightMargin: 5
         visible: false

@@ -53,9 +53,25 @@ Item {
     readonly property alias surface: controlsSurface
     readonly property alias shadowImage: barShadow
     // Where the bar starts, and the controls with the seek bar while it
-    // shows, in the window: what sits above them ends there.
+    // shows (controlsTop), in the window: what sits above them ends there.
     readonly property real barTop: playbackBar.y
-    readonly property real top: seekBar.opacity ? seekBar.y : playbackBar.y
+    readonly property real controlsTop: seekBar.opacity ? seekBar.y : playbackBar.y
+    // The seek bar's own show and hide (UiMain's timing), through its id:
+    // a lookup through the seeker alias can't compile to typed code.
+    readonly property bool seekerShowing: seekBar.showSeeker.running
+    readonly property bool seekerHiding: seekBar.hideSeeker.running
+    function showSeeker(): void {
+        seekBar.showSeeker.start()
+    }
+    function hideSeeker(): void {
+        seekBar.hideSeeker.start()
+    }
+    function stopShowingSeeker(): void {
+        seekBar.showSeeker.stop()
+    }
+    function stopHidingSeeker(): void {
+        seekBar.hideSeeker.stop()
+    }
 
     signal playlistTapped()
     signal menuTapped()
@@ -112,7 +128,7 @@ Item {
                              + root.barSide + (root.floating ? 14 : 0)
         anchors.bottom: playbackBar.top
         transform: Translate { y: -root.barLift }
-        root.player: root.player
+        mediaPlayer: root.player
         compact: root.compact
         seekable: !root.showingImage
         previewFrame: root.preview.frame
@@ -130,7 +146,7 @@ Item {
         anchors.rightMargin: root.barSide
         transform: Translate { y: -root.barLift }
 
-        root.player: root.player
+        mediaPlayer: root.player
         compact: root.compact
         isPlaylistVisible: root.playlistOpen
         still: root.showingImage
