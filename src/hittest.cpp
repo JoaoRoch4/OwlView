@@ -17,4 +17,9 @@ bool HitTest::named(QQuickItem* item, QPointF scene_at, const QString& name) {
   return false;
 }
 
+QRectF HitTest::rectIn(QQuickItem* item, QQuickItem* target) {
+  if (item == nullptr || target == nullptr) return {};
+  return item->mapRectToItem(target, item->boundingRect());
+}
+
 #include "moc_hittest.cpp"  // IWYU pragma: keep

@@ -131,7 +131,7 @@ endif()
 mediaplayer_unity_blocks(MediaPlayerApp
     BLOCK:system
         src/clipboard.cpp src/haptics.cpp src/keyboard.cpp
-        src/notifications.cpp src/memorycare.cpp
+        src/notifications.cpp src/systemgestures.cpp src/memorycare.cpp
         src/medianotification.cpp
     BLOCK:base
         src/documents.cpp src/justify.cpp src/naturalorder.cpp
@@ -183,10 +183,14 @@ endif()
 # each file in a namespace of its own, so QML files never clash in a block.
 mediaplayer_qml_sources(player_blocks MediaPlayer
     BLOCK:qml_home_a
-        HomeForYou HomeMasonryTile HomeMediaView
+        HomeForYou HomeRow HomeGrid HomeListBar HomeMasonry HomeMasonryTile
+        HomeMediaView
     BLOCK:qml_home_b
-        HomeSortMenu HomeTile HomeViewMenu HomeLine HomeBrowseRow
-        HomeTileMenu
+        HomeFolders HomeRail HomeSortMenu HomeTile HomeViewMenu HomeLine
+        HomeBrowseRow HomeTileMenu
+    BLOCK:qml_surfaces
+        RailSwipe HomeTools IdleHide AppearanceSettings EasedShade
+        BarShadow GlassSurface GroundLight
     BLOCK:qml_dialogs
         AppDialog DialogButton OutlinedField ConfirmDialog Toast
         ErrorPopup UrlPopup
@@ -204,6 +208,7 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
         VideoGestures ItemActions MediaTile
     BLOCK:qml_views_d
         RenameDialog StatusNotice PlaylistsDialog PlaylistTabs
+        FileBrowserPanel
 )
 mediaplayer_unity_blocks(MediaPlayer ${player_blocks})
 mediaplayer_qml_sources(controls_blocks MediaControls

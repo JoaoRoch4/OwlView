@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
+import Config
 
 // A drawer's header that goes when the finger has been away a moment (the
 // user's request, 2026-11-19, as the home rail): hideAfter ms after the
@@ -33,10 +34,12 @@ Item {
             idle.stop()
     }
 
+    // Coming back it eases out; going it gathers speed (easing-exit), and
+    // what goes with it (its glass, its shadow) follows the same curve.
     Behavior on shown {
         NumberAnimation {
-            duration: 220
-            easing.type: Easing.OutCubic
+            duration: Config.panelExitMs
+            easing.type: root.hidden ? Easing.InCubic : Easing.OutCubic
         }
     }
 

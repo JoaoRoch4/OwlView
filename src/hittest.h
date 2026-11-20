@@ -7,13 +7,15 @@
 
 #include <QObject>
 #include <QPointF>
+#include <QRectF>
 #include <QString>
 
 class QQuickItem;
 
-// What lies under a finger, for QML gestures that give way to another
-// (RailSwipe to For you's sideways rows): Item.childAt and mapToItem return
-// types qmllint's compiler can't follow, so the walk is here.
+// Where items lie, for QML that needs it typed: what is under a finger
+// (RailSwipe gives way to For you's sideways rows) and where a panel sits
+// over another (GlassSurface): Item.childAt and mapToItem return types
+// qmllint's compiler can't follow, so the walks are here.
 class HitTest : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -27,6 +29,11 @@ class HitTest : public QObject {
   // level.
   Q_INVOKABLE static bool named(QQuickItem* item, QPointF scene_at,
                                 const QString& name);
+
+  // item's bounds in target's coordinates (an empty rectangle when either is
+  // null): what of target lies under item, for a glass panel's blur
+  // (GlassSurface), read again each frame while the panel moves.
+  Q_INVOKABLE static QRectF rectIn(QQuickItem* item, QQuickItem* target);
 };
 
 #endif  // HITTEST_H
