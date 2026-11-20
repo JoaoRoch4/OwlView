@@ -125,11 +125,12 @@ class TestUiDrawer : public QObject {
     QSettings().clear();
   }
 
-  // The header goes 300 ms after a touch on the drawer (the user's request,
-  // 2026-11-19), and a pull down at the list's top brings it back.
+  // The header goes a second after a touch on the drawer (the user's
+  // request, 2026-11-19; 1 s since 2026-11-20), and a pull down at the
+  // list's top brings it back.
   void theHeaderHidesAndAPullBringsItBack() {
     Scene scene;
-    QVERIFY(scene.open(0, 300));
+    QVERIFY(scene.open(0, 1000));
     QQuickItem* search = scene.ui.find(QStringLiteral("headerSearch"));
     QVERIFY(search);
     QQuickItem* tiles = scene.ui.find(QStringLiteral("drawerTiles"));

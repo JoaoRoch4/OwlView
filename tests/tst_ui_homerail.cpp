@@ -103,7 +103,7 @@ struct Scene {
 
 }  // namespace
 
-// The home rail hidden whole (the user's request, 2026-11-19): 300 ms
+// The home rail hidden whole (the user's request, 2026-11-19): a second
 // after the last touch, or swiped to the left anywhere on the home screen,
 // and back with a swipe to the right; not over a sideways row nor a held
 // thumbnail.
@@ -119,11 +119,13 @@ class TestUiHomeRail : public QObject {
     settings.sync();
   }
 
+  // A second without a finger (the user's choice, 2026-11-20).
   void itHidesAfterAMomentIdle() {
     Scene scene;
     QVERIFY(scene.open());
+    QCOMPARE(scene.rail()->property("hideAfter").toInt(), 1000);
     QVERIFY(!scene.hidden());
-    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), 1000);
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), 2500);
     QTRY_COMPARE(scene.rail()->width(), 0.0);
     QCOMPARE(scene.content()->x(), 0.0);
   }
@@ -132,7 +134,8 @@ class TestUiHomeRail : public QObject {
     Scene scene;
     QVERIFY(scene.open());
     scene.ui.press(scene.grid());
-    scene.ui.keep(600);
+    // Past the idle time (a second): only the finger keeps it.
+    scene.ui.keep(1500);
     QVERIFY(!scene.hidden());
     scene.ui.lift();
     QTRY_VERIFY(scene.hidden());

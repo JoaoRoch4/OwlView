@@ -36,8 +36,9 @@ Rectangle {
     property bool hidden: false
     // A finger on the home screen (RailSwipe): the rail stays meanwhile.
     property bool touching: false
-    // The idle time before it hides (the user's choice, 2026-11-19).
-    property int hideAfter: 300
+    // The idle time before it hides (the user's choice: 300 ms on
+    // 2026-11-19, a second since 2026-11-20).
+    property int hideAfter: 1000
     // Something else keeps it meanwhile (a menu of the top line open).
     property bool held: false
     // What lies behind it when open over Home's content: its glass blurs

@@ -4,7 +4,7 @@ import QtQuick
 import Config
 
 // A drawer's header that goes when the finger has been away a moment (the
-// user's request, 2026-11-19, as the home rail): hideAfter ms after the
+// user's request, 2026-11-19, as the home rail): hideAfter ms (1000) after the
 // last touch it slides out (shown 1 → 0), unless something holds it (the
 // search open); wake() brings it back, as a pull down at the top of the list
 // does. The count starts with the first touch, not when the drawer opens:
@@ -16,7 +16,8 @@ Item {
     property bool touching: false
     // Something keeps the header meanwhile.
     property bool held: false
-    property int hideAfter: 300
+    // A second, as the home rail (the user's choice, 2026-11-20).
+    property int hideAfter: 1000
     property bool hidden: false
     // 1 shown, 0 gone; for the header's height and opacity.
     property real shown: hidden ? 0 : 1
