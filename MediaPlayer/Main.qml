@@ -1391,10 +1391,12 @@ ApplicationWindow {
             duration: 1000
             easing.type: Easing.InOutQuad
         }
+        // The surface's own opacity is inside it (ControlsSurface: the bar
+        // 0.5, full screen and the floating panel 0.75): whole here.
         NumberAnimation {
             target: background
             property: "opacity"
-            to: 0.5
+            to: 1
             duration: 1000
             easing.type: Easing.InOutQuad
         }
