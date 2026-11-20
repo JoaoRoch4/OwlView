@@ -348,6 +348,7 @@ CMake helpers (unity blocks, clangd database, ...).
 Design specs, plans, handoffs, notes.
 
 - `docs/android-studio.md`
+- `docs/design.md`
 - `docs/handoff/2026-10-20-handoff.md`
 - `docs/handoff/2026-10-20-prompt.md`
 - `docs/handoff/2026-10-23-todo/PROMPT.md`

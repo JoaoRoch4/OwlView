@@ -77,7 +77,7 @@ Só o build: `native sh -c 'cmake --preset android && cmake --build --preset and
 
 **Tradução:** os textos são escritos em inglês (`qsTr`/`tr`) e traduzidos em `i18n/qtmediaplayer_pt_BR.ts` (o `AppTranslator` troca ao vivo, por `Preferences::language`). Texto novo ou mudado: regenere o `.ts` na raiz com `lupdate -source-language en -target-language pt_BR -locations relative -no-obsolete -extensions qml,cpp,h MediaPlayer MediaControls Config src -ts i18n/qtmediaplayer_pt_BR.ts` (o do Fedora, `/usr/lib64/qt6/bin/lupdate`, ou o `lupdate6` do Termux), traduza as entradas `unfinished` (português do Brasil, com acentos; `%1`/`%n` e os plurais intactos) e confira com `lrelease i18n/qtmediaplayer_pt_BR.ts -qm /tmp/x.qm` ("0 unfinished").
 
-**Convenções de UI:** estilo Material, escuro (`#121212`; **nenhum preto puro em lugar nenhum**, regra do usuário), o cinza de destaque `#9E9E9E`. Ícones em pares `X.svg`/`X_Dark.svg` (`Config.iconName()`). Os designs vêm dos handoffs do Claude Design do usuário (seções do README citadas nos commits).
+**Convenções de UI:** estilo Material, escuro (`#121212`; **nenhum preto puro em lugar nenhum**, regra do usuário), o cinza de destaque `#9E9E9E`. Ícones em pares `X.svg`/`X_Dark.svg` (`Config.iconName()`). Os designs vêm dos handoffs do Claude Design do usuário (seções do README citadas nos commits). **Tudo em camadas** (regra do usuário, 2026-11-20): o conteúdo de cada aba ocupa a tela inteira, e barras, cabeçalhos e trilhos flutuam por cima dele (vidro e sombra, nunca no layout); as regras, as sombras e como fazer uma camada nova estão em `docs/design.md`.
 
 ## Image Board Helper (o userscript)
 

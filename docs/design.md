@@ -1,0 +1,42 @@
+# O design do app
+
+As regras visuais que valem em toda tela. Leia antes de mexer na UI. As cores, o tema escuro e os ícones estão nas "Convenções de UI" do `CLAUDE.md`; o visual (vidro, profundidade, luz do canto de cima à esquerda) vem dos handoffs Vulkanic Ashes do usuário.
+
+## Tudo em camadas, cada aba com o espaço inteiro
+
+Regra do usuário, 2026-11-20: **"tudo em cima do outro, priorizando o espaço para cada aba ter o máximo de espaço sem achatar com outro elemento"**.
+
+- **O conteúdo de uma aba ocupa a tela inteira.** A lista, a grade ou o vídeo vai de borda a borda e de cima a baixo. Nenhuma barra, cabeçalho, trilho ou painel toma espaço do layout dela.
+- **Barras, cabeçalhos e trilhos flutuam por cima,** como camadas: vidro (`GlassSurface`, com o conteúdo de baixo como `backdrop`) e uma sombra embaixo. Nunca um item de um `ColumnLayout`/`RowLayout` que empurre ou encolha o conteúdo.
+- **O conteúdo corre por baixo da camada** e só reserva, no começo da lista, o espaço dela enquanto ela aparece: `topMargin` (ou um `topInset`) igual à altura da camada × `shown`. Quando a camada some, o conteúdo sobe para o lugar dela.
+- **Abrir ou fechar uma camada nunca refaz o layout do conteúdo:** as colunas, o tamanho dos quadros e a rolagem continuam os mesmos. A camada desliza (`y`) e esmaece (`opacity`); o conteúdo de baixo não muda de largura nem de altura.
+- **As camadas somem quando não estão em uso** (`IdleHide`): um momento depois do último toque. Elas voltam com uma rolagem para cima ou com um puxão no topo da lista. Uma busca aberta ou um menu da camada a seguram.
+- **Uma camada separa-se do que está embaixo pela sombra, não por um véu escuro.** Nada de overlay que escureça a tela inteira atrás de um painel, de uma barra ou dos controles do vídeo (AutorTodo: "na barra lateral usar uma sombra em vez de overlay escuro", "sem overlay que escurece o vídeo"). Ainda falta: o trilho aberto da Home escurece o conteúdo (o `Rectangle` com `drawerScrimColor` no `HomeScreen.qml`), e os controles do vídeo também.
+- **Contas que dependem do topo da lista descontam a camada.** O lugar salvo de uma lista é o primeiro item **abaixo** dela, e um lugar restaurado fica abaixo dela, não escondido embaixo (`TileView.topSourceRow()`/`showSourceRow()`).
+
+### Onde isso já vale
+
+| Camada | Arquivo | O espaço reservado |
+|---|---|---|
+| A linha do topo da Home | `HomeScreen.qml` (`topLine`) | `listTop` → `topInset` das listas |
+| O trilho (mini e aberto) | `HomeRail.qml` | nenhum: flutua sobre a grade, que não se refaz |
+| O cabeçalho da gaveta de arquivos (botões, lugares, busca) | `FileBrowserPanel.qml` (`headerBar`) | `headerRoom` → `topMargin` da lista |
+| O cabeçalho da gaveta da playlist (botões, abas, busca) | `PlaylistInfo.qml` (`headerBar`) | `headerRoom` → `topMargin` da lista |
+
+Nas abas Downloads e Conversões da gaveta de arquivos, o cabeçalho fica sempre à mostra, e a coluna começa abaixo dele.
+
+### Para uma camada nova
+
+1. Ponha a camada como irmã do conteúdo, depois dele no arquivo (fica por cima), nunca dentro do layout dele.
+2. Vidro: `GlassSurface { backdrop: <o conteúdo> }`. O `backdrop` nunca é um ancestral da camada, senão o efeito amostra a si mesmo.
+3. Sombra: `BarShadow { anchors.top: parent.bottom; shown: … }`.
+4. Saída e volta: `IdleHide`, `y: -height * (1 - shown)`.
+5. O conteúdo: `topMargin: <altura> * shown`.
+6. Teste pela tela (regra do projeto): o conteúdo começa sob a camada, o primeiro item fica abaixo dela, e ele sobe quando ela some. Exemplo: `tst_ui_drawer::theListRunsUnderTheHeader`.
+
+## Sombras
+
+- **Sempre suaves:** a `RectangularShadow` (`QtQuick.Effects`), cujo falloff o shader calcula, e não gradientes com paradas, que mostram degraus no tom escuro (o usuário, 2026-11-20: "suaviza as sombras, estão com um aspecto de escada").
+- A sombra de uma barra é a `BarShadow`, que tem um teste de pixels em `tst_ui_glass` (cada linha um pouco mais clara que a de cima).
+- A sombra sai junto com a camada dela (`shown`) e nunca fica para trás.
+- Nunca preto puro: a cor das sombras parte de `Config.depthColor`.
