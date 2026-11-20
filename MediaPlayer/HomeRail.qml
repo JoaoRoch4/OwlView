@@ -13,9 +13,10 @@ import Config
 // and names them; a pull back, a tap on the scrim or a choice folds it again.
 // Three places (the user's request, 2026-11-19): hidden (0 dp), folded (the
 // icons) and open (the names). RailSwipe, over the whole home screen, pulls
-// it a step left or right with the finger; hideAfter ms without a finger on
-// the home screen hide it whole, and the home screen showing again brings it
-// back folded.
+// it a step left or right with the finger. Left alone it steps down: open,
+// hideAfter ms without a finger fold it to the mini rail, which stays
+// foldedFor ms before it hides whole (the user's request, 2026-11-20); the
+// home screen showing again brings it back folded.
 // The tabs (For you, Folders, Playlists) change the home screen; the others
 // open the search, the player, a drawer, the link dialog or the settings
 // (chosen). The list's sort, view and titles went up to the top line
@@ -39,6 +40,9 @@ Rectangle {
     // The idle time before it hides (the user's choice: 300 ms on
     // 2026-11-19, a second since 2026-11-20).
     property int hideAfter: 1000
+    // How long the mini (folded) rail stays before it hides (the user's
+    // choice, 2026-11-20).
+    property int foldedFor: 5000
     // Something else keeps it meanwhile (a menu of the top line open).
     property bool held: false
     // What lies behind it when open over Home's content: its glass blurs
@@ -121,11 +125,16 @@ Rectangle {
                 && !root.held
     }
 
+    // Open, it folds first (hideAfter); folded, it hides (foldedFor). Set
+    // here, not bound: the timer restarts on the step's own change, before
+    // a binding on expanded would be sure to have moved.
     function rest(): void {
-        if (root.canRest())
-            idle.restart()
-        else
+        if (!root.canRest()) {
             idle.stop()
+            return
+        }
+        idle.interval = root.expanded ? root.hideAfter : root.foldedFor
+        idle.restart()
     }
 
     onTouchingChanged: root.rest()
@@ -142,12 +151,13 @@ Rectangle {
     Timer {
         id: idle
 
-        interval: root.hideAfter
         onTriggered: {
             if (!root.canRest())
                 return
-            root.expanded = false
-            root.hidden = true
+            if (root.expanded)
+                root.expanded = false  // onExpandedChanged starts foldedFor
+            else
+                root.hidden = true
         }
     }
 
