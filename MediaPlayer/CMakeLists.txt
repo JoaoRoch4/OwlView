@@ -77,6 +77,7 @@ qt_add_qml_module(MediaPlayer
         "UiMain.qml"
         "EdgePulls.qml"
         "PlayerControls.qml"
+        "RestartButton.qml"
         "GlassSurface.qml"
         "GroundLight.qml"
         "ScrollTop.qml"

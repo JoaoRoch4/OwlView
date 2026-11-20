@@ -377,10 +377,7 @@ Item {
             if (home.visible && !fileBrowser.open)
                 home.folderAdded(folderName, count, playlist)
         }
-        onResumedPlaying: {
-            restartButton.visible = true
-            restartTimer.restart()
-        }
+        onResumedPlaying: restartButton.offer()
         // Started at a thumbnail's scrub: the way back to where it was.
         onReturnOffered: (position) => {
             restartButton.visible = false
@@ -613,9 +610,10 @@ Item {
         }
     }
 
-    // Back to the start: offered for 4 s when an entry that resumed where it
-    // was left starts playing. Above the gestures, so its tap stays its own.
-    RoundButton {
+    // Back to the start (RestartButton), offered for 4 s when an entry that
+    // resumed where it was left starts playing. Above the gestures, so its
+    // tap stays its own.
+    RestartButton {
         id: restartButton
 
         anchors.right: videoOutput.right
@@ -626,33 +624,7 @@ Item {
                                     : videoOutput.fullScreen ? controls.bar.height + controls.seeker.height
                                                                + controls.barLift
                                                              : controls.seeker.height)
-        width: 64
-        height: 64
-        visible: false
-        // Material's insets and padding would shrink the circle.
-        padding: 0
-        topInset: 0
-        bottomInset: 0
-        leftInset: 0
-        rightInset: 0
-        text: "<<"
-        font.pixelSize: 22
-        font.bold: true
-        Material.foreground: "white"
-        background: Rectangle {
-            radius: width / 2
-            color: Qt.rgba(0, 0, 0, 0.6)
-        }
-        onClicked: {
-            mediaPlayer.position = 0
-            visible = false
-        }
-
-        Timer {
-            id: restartTimer
-            interval: 4000
-            onTriggered: restartButton.visible = false
-        }
+        onRestartTapped: mediaPlayer.position = 0
     }
 
     // Where restartButton is: the two never show together.

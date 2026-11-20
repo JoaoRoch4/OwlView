@@ -197,6 +197,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/ReducePrompt.qml`
 - `MediaPlayer/ReductionsView.qml`
 - `MediaPlayer/RenameDialog.qml`
+- `MediaPlayer/RestartButton.qml`
 - `MediaPlayer/ReturnButton.qml`
 - `MediaPlayer/SceneThumbnail.qml`
 - `MediaPlayer/ScriptBridgeSettings.qml`
@@ -673,6 +674,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_hometitles.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlisttabs.cpp`
+- `tests/tst_ui_restartbutton.cpp`
 - `tests/tst_ui_returnbutton.cpp`
 - `tests/tst_ui_scenethumbnail.cpp`
 - `tests/tst_ui_scriptbridge.cpp`
