@@ -250,6 +250,52 @@ class TestUiDrawer : public QObject {
     QCOMPARE(scene.tile(0)->width(), scene.drawer->width() - 24);
   }
 
+  // The list's place is kept only when an entry is opened from it (the
+  // user's choice of 2026-11-20, after AutorTodo's "o cursor te leva para o
+  // último item"): scrolled and closed, the drawer opens at the top again;
+  // an entry opened from the scrolled list, it opens there.
+  void thePlaceIsKeptOnlyWhenAnEntryIsOpened() {
+    Scene scene;
+    QVERIFY(scene.open(3));
+    QList<QUrl> many;
+    for (int i = 0; i < 40; ++i) {
+      many << file(qPrintable(
+          QStringLiteral("f%1.mp4").arg(i, 2, 10, QLatin1Char('0'))));
+    }
+    scene.library.at(0)->append(many);
+    QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
+    QQuickItem* tiles = scene.ui.find(QStringLiteral("drawerTiles"));
+    QVERIFY(tiles);
+    const auto top = [tiles] {
+      int row = -1;
+      QMetaObject::invokeMethod(tiles, "topSourceRow", Q_RETURN_ARG(int, row));
+      return row;
+    };
+    const auto reopen = [&scene] {
+      scene.drawer->setProperty("open", false);
+      QTRY_VERIFY(!scene.drawer->isVisible());
+      scene.drawer->setProperty("open", true);
+      QTRY_VERIFY(scene.drawer->isVisible());
+    };
+    QCOMPARE(top(), 0);
+    scene.ui.drag(tiles, QPointF(0, -500));
+    QTRY_VERIFY(top() > 3);
+    reopen();
+    QTRY_COMPARE(top(), 0);
+    // Scrolled again, and an entry opened from there.
+    scene.ui.drag(tiles, QPointF(0, -500));
+    QTRY_VERIFY(top() > 3);
+    QTRY_VERIFY(tiles->property("moving").toBool() == false);
+    const int kept = top();
+    QSignalSpy tapped(scene.drawer, SIGNAL(itemTapped(int)));
+    QQuickItem* entry = scene.tile(kept + 1);
+    QVERIFY(entry);
+    scene.ui.tap(entry);
+    QTRY_COMPARE(tapped.count(), 1);
+    reopen();
+    QTRY_COMPARE(top(), kept);
+  }
+
   // A tap on an entry passes its row on (Main.qml plays from the list).
   void tappingAnEntryPassesItsRow() {
     Scene scene;
