@@ -15,7 +15,8 @@ source_dir=$HOME/qtmobilemedia
 cache=$HOME/ci-cache
 
 echo "==> Termux's packages"
-yes | pkg update -o Dpkg::Options::=--force-confnew >/dev/null
+# yes dies of SIGPIPE once pkg is done: not a failure under pipefail.
+(yes || true) | pkg update -o Dpkg::Options::=--force-confnew >/dev/null
 pkg install -y x11-repo >/dev/null
 grep -v '^#' "$source_dir/.github/termux/packages.txt" | xargs pkg install -y \
   >/dev/null
