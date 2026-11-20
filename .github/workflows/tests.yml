@@ -39,11 +39,16 @@ jobs:
         id: image
         run: echo "id=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
 
+      # clang 21, the phone's compiler (the NDK's and Termux's), instead of
+      # the runner's GCC: its repository first, then it comes with the list.
+      - name: LLVM's apt repository (clang 21)
+        run: .github/llvm-apt.sh 21
+
       - name: Ubuntu packages' cache
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/apt-debs
-          key: apt-tests-${{ steps.image.outputs.id }}-${{ hashFiles('.github/apt/tests.txt', '.github/apt-install.sh') }}
+          key: apt-tests-${{ steps.image.outputs.id }}-${{ hashFiles('.github/apt/tests.txt', '.github/apt-install.sh', '.github/llvm-apt.sh') }}
 
       - name: Ubuntu packages (.github/apt/tests.txt)
         run: .github/apt-install.sh .github/apt/tests.txt "$RUNNER_TEMP/apt-debs"
@@ -52,7 +57,7 @@ jobs:
       # each run compiled every test again, 15 of its 17 minutes), as
       # build-apk.yml keeps its own: restored from the newest run's, saved
       # under this run's id after the build, so only what changed compiles.
-      # The runner's gcc is known by its contents; the checkout's files are
+      # The compiler (clang 21) is known by its contents; the checkout's files are
       # all new each run, hence the sloppiness on their dates.
       - name: ccache's settings
         run: |

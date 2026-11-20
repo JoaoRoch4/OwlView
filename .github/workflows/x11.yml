@@ -45,14 +45,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The build's (NASM: dav1d's x86 code), the X server, the tour's
-      # tools, the libraries Qt's xcb platform loads, Mesa's software
-      # OpenGL, and fonts for the tabs' emoji.
+      # clang 21, the phone's compiler (the NDK's and Termux's), instead of
+      # the runner's GCC: its repository before the packages.
+      - name: LLVM's apt repository (clang 21)
+        run: .github/llvm-apt.sh 21
+
+      # The build's (clang 21 and lld; NASM: dav1d's x86 code), the X
+      # server, the tour's tools, the libraries Qt's xcb platform loads,
+      # Mesa's software OpenGL, and fonts for the tabs' emoji.
       - name: Packages
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            ninja-build ccache nasm \
+            clang-21 lld-21 ninja-build ccache nasm \
             xvfb xdotool imagemagick ffmpeg \
             libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
             libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 \
