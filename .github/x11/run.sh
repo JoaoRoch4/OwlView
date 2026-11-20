@@ -94,4 +94,15 @@ if ! kill -0 "$app_pid" 2>/dev/null; then
   tail -50 "$out/app.log" >&2
   exit 1
 fi
+# The app's own QML failing at run time (2026-11-20, the user's "atualize o
+# build da nuvem junto", while Main.qml was split into components): no test
+# loads Main.qml whole, and qmllint misses what only shows running, such as
+# an anchor to an item that is no longer a sibling. Qt's notes (an image
+# without a picture) pass.
+errors=$(grep -E 'qrc:/qt/qml/(MediaPlayer|MediaControls|Config)/[^ ]+\.qml:[0-9]+(:[0-9]+)?: (ReferenceError|TypeError|Error|.*Cannot anchor|.*Unable to assign|.*Cannot assign|.*Binding loop|.*is not a function|.*is not defined)' "$out/app.log" | sort | uniq -c)
+if [ -n "$errors" ]; then
+  echo "The app's QML failed at run time:" >&2
+  echo "$errors" >&2
+  exit 1
+fi
 echo "Tour $tour: $step pictures in $out"

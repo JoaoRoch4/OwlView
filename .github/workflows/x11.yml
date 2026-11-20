@@ -12,7 +12,10 @@ name: X11
 #   gh workflow run x11.yml --ref <branch> -f tour=basic
 #
 # Also on a push that changes the tour's own files, any branch: a manual run
-# needs the workflow on the default branch first.
+# needs the workflow on the default branch first. And on a push that changes
+# the app's QML or C++ (2026-11-20, the user's "atualize o build da nuvem
+# junto"): the only run that loads Main.qml whole, failing on the app's QML
+# errors at run time (run.sh).
 on:
   workflow_dispatch:
     inputs:
@@ -23,6 +26,10 @@ on:
     paths:
       - '.github/workflows/x11.yml'
       - '.github/x11/**'
+      - 'MediaPlayer/**'
+      - 'MediaControls/**'
+      - 'Config/**'
+      - 'src/**'
 
 concurrency:
   group: x11-${{ github.ref }}
