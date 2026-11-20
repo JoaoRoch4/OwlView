@@ -42,7 +42,7 @@
             "name": "termux",
             "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Android" },
             "displayName": "Termux:X11 (Linux)",
-            "description": "Termux's own Qt 6.12, built as Linux (CMake on Termux defaults to Android, which sends qt_add_executable down Qt's APK path), for Termux:X11 (run-termux.sh). vcpkg.json's libraries from Termux's ~/vcpkg, triplet arm64-termux. Qt Multimedia here is GStreamer, not FFmpeg. Native Termux only.",
+            "description": "Termux's own Qt 6.12, built as Linux (CMake on Termux defaults to Android, which sends qt_add_executable down Qt's APK path), for Termux:X11 (run-termux.sh). vcpkg.json's libraries from Termux's ~/vcpkg, triplet arm64-termux. Qt Multimedia here is GStreamer, not FFmpeg. The triplet comes from triplets/, a byte-for-byte copy of Termux's ~/vcpkg-triplets since 2026-11-20 (the same ABI hashes), so the cloud's termux-docker builds the same (.github/workflows/build-termux.yml). Native Termux, or termux-docker.",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build-termux",
             "environment": {
@@ -52,6 +52,7 @@
                 "CCACHE_SLOPPINESS": "pch_defines,time_macros,include_file_mtime,include_file_ctime"
             },
             "cacheVariables": {
+                "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
                 "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_SYSTEM_NAME": "Linux",
                 "CMAKE_SYSTEM_PROCESSOR": "aarch64",
@@ -59,7 +60,7 @@
                 "CMAKE_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/vcpkg/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_TARGET_TRIPLET": "arm64-termux",
                 "VCPKG_HOST_TRIPLET": "arm64-termux",
-                "VCPKG_OVERLAY_TRIPLETS": "/data/data/com.termux/files/home/vcpkg-triplets",
+                "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache",
                 "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
             }
@@ -119,6 +120,30 @@
                 "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build-termux-max/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
                 "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build-termux-max/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
                 "MEDIAPLAYER_QML_AOT": "ON"
+            }
+        },
+        {
+            "name": "termux-debug",
+            "inherits": "termux",
+            "displayName": "Termux:X11 (Linux), Debug",
+            "description": "The termux preset as a Debug build, in build-termux-debug/: the C++ at -O0 with full debug info, no frame pointer omitted (buildApk.py -tD).",
+            "binaryDir": "${sourceDir}/build-termux-debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
+            }
+        },
+        {
+            "name": "termux-reldbg",
+            "inherits": "termux",
+            "displayName": "Termux:X11 (Linux), optimized with debug info",
+            "description": "The termux preset as a RelWithDebInfo build, in build-termux-reldbg/: the C++ at -O2 with full debug info, no frame pointer omitted (buildApk.py -tX).",
+            "binaryDir": "${sourceDir}/build-termux-reldbg",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer"
             }
         },
         {
@@ -348,6 +373,14 @@
         {
             "name": "termux-max",
             "configurePreset": "termux-max"
+        },
+        {
+            "name": "termux-debug",
+            "configurePreset": "termux-debug"
+        },
+        {
+            "name": "termux-reldbg",
+            "configurePreset": "termux-reldbg"
         },
         {
             "name": "termux-preview",

@@ -1,0 +1,62 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# The termux presets' build inside termux-docker (aarch64, on GitHub's arm64
+# runner): the same Termux, Qt and vcpkg triplet as the phone, so the cloud
+# makes what ./buildApk.py -t makes there (.github/workflows/build-termux.yml).
+#
+#   build.sh <preset>
+#
+# The repository is mounted at ~/qtmobilemedia and the caches at ~/ci-cache
+# (vcpkg's binary archives, its tool, ccache), which the workflow keeps
+# between runs. Writes ~/ci-cache/out/MediaPlayerApp-<preset>.tar.gz.
+set -euo pipefail
+
+preset=$1
+source_dir=$HOME/qtmobilemedia
+cache=$HOME/ci-cache
+
+echo "==> Termux's packages"
+yes | pkg update -o Dpkg::Options::=--force-confnew >/dev/null
+pkg install -y x11-repo >/dev/null
+grep -v '^#' "$source_dir/.github/termux/packages.txt" | xargs pkg install -y \
+  >/dev/null
+qmake6 -query QT_VERSION
+
+# The presets' toolchain file: Termux's ~/vcpkg, at the commit the phone's
+# is (.github/vcpkg-commit), its tool built from source (-musl: the bootstrap's
+# download is a glibc binary) and kept in the cache.
+echo "==> vcpkg"
+commit=$(cat "$source_dir/.github/vcpkg-commit")
+if [ ! -d "$HOME/vcpkg/.git" ]; then
+  git init -q "$HOME/vcpkg"
+  git -C "$HOME/vcpkg" remote add origin https://github.com/microsoft/vcpkg
+fi
+git -C "$HOME/vcpkg" fetch -q --depth 1 origin "$commit"
+git -C "$HOME/vcpkg" checkout -q FETCH_HEAD
+if [ -x "$cache/vcpkg-tool/vcpkg" ]; then
+  cp "$cache/vcpkg-tool/vcpkg" "$HOME/vcpkg/vcpkg"
+else
+  (cd "$HOME/vcpkg" && ./bootstrap-vcpkg.sh -musl -disableMetrics)
+  mkdir -p "$cache/vcpkg-tool"
+  cp "$HOME/vcpkg/vcpkg" "$cache/vcpkg-tool/vcpkg"
+fi
+
+export VCPKG_BINARY_SOURCES="clear;files,$cache/vcpkg-archives,readwrite"
+export VCPKG_DISABLE_METRICS=1
+export CCACHE_DIR=$cache/ccache CCACHE_MAXSIZE=2G
+mkdir -p "$cache/vcpkg-archives" "$CCACHE_DIR"
+
+cd "$source_dir"
+echo "==> configure ($preset)"
+cmake --preset "$preset"
+echo "==> build ($preset)"
+ccache --zero-stats >/dev/null
+cmake --build --preset "$preset" -j "$(nproc)"
+ccache --show-stats | head -12
+
+# The executable alone: the QML modules and image plugins are static, and Qt
+# is Termux's own on the phone.
+# Every termux preset builds in build-<preset> (CMakePresets.json).
+build_dir=build-$preset
+mkdir -p "$cache/out"
+tar -C "$build_dir" -czf "$cache/out/MediaPlayerApp-$preset.tar.gz" MediaPlayerApp
+ls -l "$cache/out"
