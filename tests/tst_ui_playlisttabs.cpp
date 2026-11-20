@@ -11,6 +11,7 @@
 #include "medialists.h"
 #include "playlistlibrary.h"
 #include "playlistmodel.h"
+#include "preferences.h"
 #include "uiharness.h"
 
 namespace {
@@ -29,6 +30,10 @@ void complete(MediaLists& lists, PlaylistLibrary* library) {
 // (History), tab1 (Online), then tab2… for the playlists.
 class TestUiPlaylistTabs : public QObject {
   Q_OBJECT
+
+  // The app's singleton (main()'s in the app): the dialogs' glass reads it
+  // (GlassSurface, 2026-11-20).
+  Preferences prefs_{nullptr};
 
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
