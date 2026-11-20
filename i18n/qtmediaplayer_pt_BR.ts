@@ -115,6 +115,29 @@
     </message>
 </context>
 <context>
+    <name>AppearanceSettings</name>
+    <message>
+        <location filename="../MediaPlayer/AppearanceSettings.qml" line="+20"/>
+        <source>Glass panels</source>
+        <translation>Painéis de vidro</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The rail, the top line and the drawers look like frosted glass.</source>
+        <translation>A barra lateral, a linha do topo e as gavetas parecem vidro fosco.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Blur behind the glass</source>
+        <translation>Desfoque atrás do vidro</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>What is under a panel shows blurred. Uses more battery.</source>
+        <translation>O que fica sob um painel aparece desfocado. Gasta mais bateria.</translation>
+    </message>
+</context>
+<context>
     <name>BridgeServer</name>
     <message>
         <location filename="../src/bridgeserver.cpp" line="+89"/>
@@ -751,7 +774,7 @@
 <context>
     <name>FileBrowserPanel</name>
     <message>
-        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+98"/>
+        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+103"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -766,7 +789,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+216"/>
+        <location line="+298"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -816,7 +839,7 @@
         <translation>Mostrar arquivos ocultos</translation>
     </message>
     <message>
-        <location line="+134"/>
+        <location line="+138"/>
         <source>Search the files</source>
         <translation>Buscar nos arquivos</translation>
     </message>
@@ -831,7 +854,7 @@
         <translation>Permitir acesso</translation>
     </message>
     <message>
-        <location line="+124"/>
+        <location line="+129"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -925,7 +948,7 @@
 <context>
     <name>HomeFolders</name>
     <message>
-        <location filename="../MediaPlayer/HomeFolders.qml" line="+63"/>
+        <location filename="../MediaPlayer/HomeFolders.qml" line="+64"/>
         <source>1 folder</source>
         <translation>1 pasta</translation>
     </message>
@@ -964,32 +987,9 @@
     </message>
 </context>
 <context>
-    <name>HomeListBar</name>
-    <message>
-        <location filename="../MediaPlayer/HomeListBar.qml" line="+33"/>
-        <source>Sort</source>
-        <translation>Ordenar</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>Hide the titles</source>
-        <translation>Ocultar os títulos</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Show the titles</source>
-        <translation>Mostrar os títulos</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>View</source>
-        <translation>Visualização</translation>
-    </message>
-</context>
-<context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../MediaPlayer/HomePlaylists.qml" line="+259"/>
+        <location filename="../MediaPlayer/HomePlaylists.qml" line="+261"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -1029,7 +1029,7 @@
 <context>
     <name>HomeRail</name>
     <message>
-        <location filename="../MediaPlayer/HomeRail.qml" line="+120"/>
+        <location filename="../MediaPlayer/HomeRail.qml" line="+201"/>
         <source>Hide the names</source>
         <translation>Ocultar os nomes</translation>
     </message>
@@ -1057,31 +1057,6 @@
         <location line="+6"/>
         <source>Search</source>
         <translation>Buscar</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>Sort</source>
-        <translation>Ordenar</translation>
-    </message>
-    <message>
-        <location line="+17"/>
-        <source>View</source>
-        <translation>Visualização</translation>
-    </message>
-    <message>
-        <location line="+22"/>
-        <source>Hide the titles</source>
-        <translation>Ocultar os títulos</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Show the titles</source>
-        <translation>Mostrar os títulos</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Add this folder</source>
-        <translation>Adicionar esta pasta</translation>
     </message>
     <message>
         <location line="+14"/>
@@ -1122,7 +1097,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../MediaPlayer/HomeScreen.qml" line="+69"/>
+        <location filename="../MediaPlayer/HomeScreen.qml" line="+73"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -1132,7 +1107,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+114"/>
+        <location line="+162"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -1157,13 +1132,13 @@
         <translation>Pastas</translation>
     </message>
     <message>
-        <location line="+10"/>
+        <location line="+20"/>
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location line="+137"/>
-        <location line="+17"/>
+        <location line="+154"/>
+        <location line="+18"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -1227,6 +1202,34 @@
     </message>
 </context>
 <context>
+    <name>HomeTools</name>
+    <message>
+        <location filename="../MediaPlayer/HomeTools.qml" line="+37"/>
+        <source>Sort</source>
+        <translation>Ordenar</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>View</source>
+        <translation>Visualização</translation>
+    </message>
+    <message>
+        <location line="+23"/>
+        <source>Hide the titles</source>
+        <translation>Ocultar os títulos</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Show the titles</source>
+        <translation>Mostrar os títulos</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Add this folder</source>
+        <translation>Adicionar esta pasta</translation>
+    </message>
+</context>
+<context>
     <name>HomeViewMenu</name>
     <message>
         <location filename="../MediaPlayer/HomeViewMenu.qml" line="+25"/>
@@ -1252,7 +1255,7 @@
 <context>
     <name>ItemActions</name>
     <message>
-        <location filename="../MediaPlayer/ItemActions.qml" line="+212"/>
+        <location filename="../MediaPlayer/ItemActions.qml" line="+220"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
@@ -1302,7 +1305,7 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+621"/>
+        <location line="+624"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -1312,7 +1315,7 @@
         <translation>Adicionado a %1</translation>
     </message>
     <message>
-        <location line="+54"/>
+        <location line="+86"/>
         <source>Queued in Conversions</source>
         <translation>Na fila de Conversões</translation>
     </message>
@@ -1337,7 +1340,7 @@
         <translation>O que foi compartilhado não tem nenhum link para baixar.</translation>
     </message>
     <message>
-        <location line="+173"/>
+        <location line="+178"/>
         <source>Close the video</source>
         <translation>Fechar o vídeo</translation>
     </message>
@@ -1563,7 +1566,7 @@
 <context>
     <name>PlaylistInfo</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+199"/>
+        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+206"/>
         <source>Clear %1?</source>
         <translation>Limpar %1?</translation>
     </message>
@@ -1573,7 +1576,7 @@
         <translation>Limpar</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+119"/>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
@@ -1639,12 +1642,12 @@
         <translation>Inverter a ordem</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+58"/>
         <source>Search %1</source>
         <translation>Buscar em %1</translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+143"/>
         <source>Nothing to play yet</source>
         <translation>Nada para tocar ainda</translation>
     </message>
@@ -2151,6 +2154,11 @@
     </message>
     <message>
         <location line="+17"/>
+        <source>Appearance</source>
+        <translation>Aparência</translation>
+    </message>
+    <message>
+        <location line="+14"/>
         <source>Permissions</source>
         <translation>Permissões</translation>
     </message>

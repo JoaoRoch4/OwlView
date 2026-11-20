@@ -36,6 +36,9 @@ class TestPreferences : public QObject {
     // Thumbnails as compressed WebP (2026-11-18, after a benchmark on the
     // phone: about 15 KB a thumbnail against BMP's 880).
     QVERIFY(prefs.compressThumbs());
+    // The Vulkanic Ashes glass and its blur, on (2026-11-20).
+    QVERIFY(prefs.glass());
+    QVERIFY(prefs.glassBlur());
   }
 
   // The user's choice: Play only while the main video doesn't play.
@@ -74,6 +77,8 @@ class TestPreferences : public QObject {
       prefs.setPreviewSound(true);
       prefs.setControlsStyle(Preferences::Floating);
       prefs.setCompressThumbs(false);
+      prefs.setGlass(false);
+      prefs.setGlassBlur(false);
     }
     const Preferences prefs(nullptr);
     QVERIFY(!prefs.resume());
@@ -86,6 +91,8 @@ class TestPreferences : public QObject {
     QVERIFY(prefs.previewSound());
     QCOMPARE(prefs.controlsStyle(), Preferences::Floating);
     QVERIFY(!prefs.compressThumbs());
+    QVERIFY(!prefs.glass());
+    QVERIFY(!prefs.glassBlur());
     // Kept as plain values, not serialized QVariants.
     QSettings settings;
     QCOMPARE(settings.value(QStringLiteral("prefs/reduceDestination")).toInt(),

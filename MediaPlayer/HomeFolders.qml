@@ -18,6 +18,29 @@ ListView {
     id: root
 
     required property HomeFeed feed
+    // Room kept free at the top: Home's top line floats over it (2026-11-20).
+    property real topInset: 0
+    // Each change brings the list back to its top (a tap on the rail's tab
+    // already on show, 2026-11-20).
+    property int toTopCount: 0
+    // A pull down at its top, and a scroll down from it: Home's top line
+    // comes back with the first and may go again after the second
+    // (2026-11-20).
+    signal pulledDown()
+    signal scrolledDown()
+
+    onVerticalOvershootChanged: {
+        if (verticalOvershoot < -24)
+            root.pulledDown()
+    }
+
+    onToTopCountChanged: scrollTop.run()
+
+    ScrollTop {
+        id: scrollTop
+
+        view: root
+    }
     readonly property HomeStream stream: root.feed.folderList
     readonly property bool bigRows: root.feed.view === TileLayout.Masonry
                                     || root.feed.view === TileLayout.Single
@@ -40,13 +63,17 @@ ListView {
 
     model: root.stream
     clip: true  // Scrolled, its rows stay under the home screen's top bar.
-    topMargin: 4
+    topMargin: 4 + root.topInset
     bottomMargin: 24
     cacheBuffer: height
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
-    onContentYChanged: root.more()
+    onContentYChanged: {
+        root.more()
+        if (contentY - originY > 48)
+            root.scrolledDown()
+    }
     onContentHeightChanged: root.more()
 
     header: Item {
@@ -59,7 +86,6 @@ ListView {
             x: 16
             width: root.width - 32
             anchors.verticalCenter: parent.verticalCenter
-            feed: root.feed
             title: root.stream.total === 1 ? qsTr("1 folder")
                                            : qsTr("%1 folders").arg(root.stream.total)
         }

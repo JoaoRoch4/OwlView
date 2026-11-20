@@ -58,6 +58,8 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
       settings_.value("reduceDestination", AskEachTime).toInt(), AskEachTime);
   hold_preview_ = enumOr(settings_.value("holdPreview", Play).toInt(), Play);
   preview_sound_ = settings_.value("previewSound", false).toBool();
+  glass_ = settings_.value("glass", true).toBool();
+  glass_blur_ = settings_.value("glassBlur", true).toBool();
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
   compress_thumbs_ = settings_.value("compressThumbs", true).toBool();
   const QString language = settings_.value("language", kEnglish).toString();
@@ -142,6 +144,14 @@ void Preferences::setHoldPreview(HoldPreview preview) {
 
 void Preferences::setPreviewSound(bool sound) {
   if (store(preview_sound_, sound, "previewSound")) emit previewSoundChanged();
+}
+
+void Preferences::setGlass(bool glass) {
+  if (store(glass_, glass, "glass")) emit glassChanged();
+}
+
+void Preferences::setGlassBlur(bool blur) {
+  if (store(glass_blur_, blur, "glassBlur")) emit glassBlurChanged();
 }
 
 void Preferences::setCompressThumbs(bool compress) {

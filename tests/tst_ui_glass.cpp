@@ -1,0 +1,171 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QByteArray>
+#include <QColor>
+#include <QImage>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QString>
+#include <QTest>
+#include <QVariant>
+
+#include "preferences.h"
+#include "uiharness.h"
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+
+namespace {
+
+// A striped backdrop with a glass panel over its right half, a bar's
+// shadow, and a shade over a white strip (the Vulkanic Ashes' depth).
+const QByteArray kScene =
+    "import QtQuick\n"
+    "import MediaPlayer\n"
+    "Item {\n"
+    "    id: scene\n"
+    "    width: 360\n"
+    "    height: 802\n"
+    "    property real panelShown: 1\n"
+    "    property real barShown: 1\n"
+    "    Item {\n"
+    "        id: back\n"
+    "        anchors.fill: parent\n"
+    "        Repeater {\n"
+    "            model: 20\n"
+    "            delegate: Rectangle {\n"
+    "                required property int index\n"
+    "                y: index * 40\n"
+    "                width: 360\n"
+    "                height: 20\n"
+    "                color: \"#c04040\"\n"
+    "            }\n"
+    "        }\n"
+    "    }\n"
+    "    GlassSurface {\n"
+    "        objectName: \"glass\"\n"
+    "        x: 180\n"
+    "        width: 180\n"
+    "        height: 400\n"
+    "        backdrop: back\n"
+    "        shown: scene.panelShown\n"
+    "    }\n"
+    "    BarShadow {\n"
+    "        objectName: \"barShadow\"\n"
+    "        y: 400\n"
+    "        width: 360\n"
+    "        shown: scene.barShown\n"
+    "    }\n"
+    "    Rectangle {\n"
+    "        y: 600\n"
+    "        width: 360\n"
+    "        height: 100\n"
+    "        color: \"white\"\n"
+    "        EasedShade {\n"
+    "            anchors.fill: parent\n"
+    "            from: 0\n"
+    "            to: 0.45\n"
+    "        }\n"
+    "    }\n"
+    "}\n";
+
+struct Scene {
+  Preferences prefs{nullptr};
+  UiHarness ui;
+  QQuickItem* root = nullptr;
+
+  bool open() {
+    root = ui.loadInline(kScene, {});
+    return root != nullptr;
+  }
+  QQuickItem* blur() const { return ui.find(QStringLiteral("glassBlur")); }
+  QQuickItem* sheen() const { return ui.find(QStringLiteral("glassSheen")); }
+};
+
+int lightness(const QImage& image, int x, int y) {
+  return QColor(image.pixel(x, y)).lightness();
+}
+
+}  // namespace
+
+// The Vulkanic Ashes glass, depth and light in the app (the user's request,
+// 2026-11-20), and its two switches in Settings → Appearance.
+class TestUiGlass : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  void init() {
+    QSettings settings;
+    settings.clear();
+    settings.sync();
+  }
+
+  // Both switches on (the defaults): the blur of what is behind, the sheen.
+  void glassBlursWhatIsBehind() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(scene.blur());
+    QVERIFY(scene.sheen());
+    QTRY_VERIFY(scene.blur()->isVisible());
+    QVERIFY(scene.sheen()->isVisible());
+    scene.ui.shot(QStringLiteral("glass"));
+  }
+
+  // The blur's switch off: the glass stays, without the blur.
+  void blurOffKeepsTheGlass() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.prefs.setGlassBlur(false);
+    QTRY_VERIFY(!scene.blur()->isVisible());
+    QVERIFY(scene.sheen()->isVisible());
+  }
+
+  // The glass off: no blur, no sheen, the opaque surface.
+  void glassOffIsOpaque() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.prefs.setGlass(false);
+    QTRY_VERIFY(!scene.blur()->isVisible());
+    QVERIFY(!scene.sheen()->isVisible());
+    scene.ui.shot(QStringLiteral("opaque"));
+  }
+
+  // A panel gone (its exit over): its blur stops, nothing left behind; so
+  // does a bar's shadow with its bar.
+  void theExitTakesTheEffectsAlong() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.blur()->isVisible());
+    scene.root->setProperty("panelShown", 0.0);
+    QTRY_VERIFY(!scene.blur()->isVisible());
+    QQuickItem* bar = scene.ui.find(QStringLiteral("barShadow"));
+    QVERIFY(bar);
+    QVERIFY(bar->isVisible());
+    scene.root->setProperty("barShown", 0.0);
+    QTRY_VERIFY(!bar->isVisible());
+  }
+
+  // The depth deepens away from the light: over white, the right is darker
+  // than the left.
+  void theShadeDeepensToTheRight() {
+    Scene scene;
+    QVERIFY(scene.open());
+    const QImage image = scene.ui.view().grabWindow();
+    QVERIFY(!image.isNull());
+    const qreal ratio = image.devicePixelRatio();
+    const int y = static_cast<int>(650 * ratio);
+    const int left = lightness(image, static_cast<int>(4 * ratio), y);
+    const int middle = lightness(image, static_cast<int>(180 * ratio), y);
+    const int right = lightness(image, static_cast<int>(355 * ratio), y);
+    QVERIFY2(left > middle && middle > right,
+             qPrintable(
+                 QStringLiteral("%1 %2 %3").arg(left).arg(middle).arg(right)));
+  }
+};
+
+QTEST_MAIN(TestUiGlass)
+#include "tst_ui_glass.moc"

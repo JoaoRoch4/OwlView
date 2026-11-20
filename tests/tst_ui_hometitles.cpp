@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QQuickItem>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
 #include <QTest>
@@ -18,7 +19,7 @@
 
 namespace {
 
-// A list's top line over a masonry tile, as HomeMasonry lays them out: the
+// The home screen's top line options (HomeTools) over a masonry tile: the
 // tile names itself while the feed says so.
 const QByteArray kScene =
     "import QtQuick\n"
@@ -27,10 +28,12 @@ const QByteArray kScene =
     "Column {\n"
     "    id: column\n"
     "    required property HomeFeed feed\n"
-    "    HomeListBar {\n"
-    "        width: column.width\n"
+    "    property bool inFolder: false\n"
+    "    HomeTools {\n"
+    "        objectName: \"homeTools\"\n"
     "        feed: column.feed\n"
-    "        title: \"Recommended\"\n"
+    "        listTools: true\n"
+    "        inFolder: column.inFolder\n"
     "    }\n"
     "    HomeMasonryTile {\n"
     "        width: 170\n"
@@ -45,11 +48,14 @@ struct Scene {
   Preferences prefs{nullptr};  // The app's singleton (the tiles' hold time).
   HomeFeed feed;
   UiHarness ui;  // After the feed: its items go first.
+  QQuickItem* root = nullptr;
 
   bool open() {
-    return ui.loadInline(kScene, {{QStringLiteral("feed"),
-                                   QVariant::fromValue(&feed)}}) != nullptr;
+    root = ui.loadInline(
+        kScene, {{QStringLiteral("feed"), QVariant::fromValue(&feed)}});
+    return root != nullptr;
   }
+  QQuickItem* tools() const { return ui.find(QStringLiteral("homeTools")); }
   QQuickItem* button() const { return ui.find(QStringLiteral("namesButton")); }
   QQuickItem* name() const { return ui.find(QStringLiteral("tileName")); }
 };
@@ -105,6 +111,38 @@ class TestUiHomeTitles : public QObject {
     QTRY_VERIFY(!button->isVisible());
     scene.feed.setView(TileLayout::List);
     QTRY_VERIFY(!button->isVisible());
+  }
+
+  // In the top line since design B (2026-11-19): a tap the next view, a
+  // hold the four in a menu.
+  void theViewButtonCyclesAndHoldPicks() {
+    Scene scene;
+    scene.feed.setView(TileLayout::Masonry);
+    QVERIFY(scene.open());
+    QQuickItem* view = scene.ui.find(QStringLiteral("viewButton"));
+    QVERIFY(view);
+    const TileLayout::ViewMode before = scene.feed.view();
+    scene.ui.tap(view);
+    QTRY_VERIFY(scene.feed.view() != before);
+    QObject* menu = scene.root->findChild<QObject*>(QStringLiteral("viewMenu"));
+    QVERIFY(menu);
+    scene.ui.hold(view);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QVERIFY(scene.tools()->property("menuOpen").toBool());
+  }
+
+  // "Add this folder" only in an open folder, where a tap asks for it.
+  void addFolderOnlyInAFolder() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QQuickItem* add = scene.ui.find(QStringLiteral("addFolderButton"));
+    QVERIFY(add);
+    QVERIFY(!add->isVisible());
+    scene.root->setProperty("inFolder", true);
+    QTRY_VERIFY(add->isVisible());
+    QSignalSpy asked(scene.tools(), SIGNAL(addFolder()));
+    scene.ui.tap(add);
+    QTRY_COMPARE(asked.count(), 1);
   }
 };
 

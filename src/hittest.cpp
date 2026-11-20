@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "hittest.h"
+
+#include <QQuickItem>
+
+bool HitTest::named(QQuickItem* item, QPointF scene_at, const QString& name) {
+  if (item == nullptr) return false;
+  QPointF at = item->mapFromScene(scene_at);
+  while (item != nullptr) {
+    if (item->objectName() == name) return true;
+    QQuickItem* child = item->childAt(at.x(), at.y());
+    if (child == nullptr) return false;
+    at = item->mapToItem(child, at);
+    item = child;
+  }
+  return false;
+}
+
+QRectF HitTest::rectIn(QQuickItem* item, QQuickItem* target) {
+  if (item == nullptr || target == nullptr) return {};
+  return item->mapRectToItem(target, item->boundingRect());
+}
+
+#include "moc_hittest.cpp"  // IWYU pragma: keep

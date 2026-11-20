@@ -24,6 +24,34 @@ ListView {
 
     required property PlaylistLibrary library
     required property HomeFeed feed
+    // Room kept free at the top: Home's top line floats over it (2026-11-20).
+    property real topInset: 0
+    // Each change brings the list back to its top (a tap on the rail's tab
+    // already on show, 2026-11-20).
+    property int toTopCount: 0
+    // A pull down at its top, and a scroll down from it: Home's top line
+    // comes back with the first and may go again after the second
+    // (2026-11-20).
+    signal pulledDown()
+    signal scrolledDown()
+
+    onVerticalOvershootChanged: {
+        if (verticalOvershoot < -24)
+            root.pulledDown()
+    }
+
+    onContentYChanged: {
+        if (contentY - originY > 48)
+            root.scrolledDown()
+    }
+
+    onToTopCountChanged: scrollTop.run()
+
+    ScrollTop {
+        id: scrollTop
+
+        view: root
+    }
     // The fixed lists; none without it.
     property MediaLists lists: null
 
@@ -34,7 +62,7 @@ ListView {
     signal listOpened(string tab)
 
     model: root.library
-    topMargin: 4
+    topMargin: 4 + root.topInset
     bottomMargin: 24
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration

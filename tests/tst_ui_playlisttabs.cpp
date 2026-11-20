@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QDir>
+#include <QQuickItem>
+#include <QSignalSpy>
 #include <QSize>
 #include <QStandardPaths>
 #include <QTest>
@@ -9,6 +11,7 @@
 #include "medialists.h"
 #include "playlistlibrary.h"
 #include "playlistmodel.h"
+#include "preferences.h"
 #include "uiharness.h"
 
 namespace {
@@ -27,6 +30,10 @@ void complete(MediaLists& lists, PlaylistLibrary* library) {
 // (History), tab1 (Online), then tab2… for the playlists.
 class TestUiPlaylistTabs : public QObject {
   Q_OBJECT
+
+  // The app's singleton (main()'s in the app): the dialogs' glass reads it
+  // (GlassSurface, 2026-11-20).
+  Preferences prefs_{nullptr};
 
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -82,6 +89,34 @@ class TestUiPlaylistTabs : public QObject {
     QTRY_COMPARE(lists.shownTab(), QStringLiteral("1"));
     QCOMPARE(library.shownIndex(), 1);
     QCOMPARE(lists.shownList(), static_cast<MediaList*>(library.at(1)));
+  }
+
+  // The chip already on show, tapped again: the list goes back to its top
+  // (reselected, the user's request of 2026-11-20); the list stays.
+  void tappingTheShownChipAsksForTheTop() {
+    PlaylistLibrary library;
+    library.create();
+    MediaLists lists;
+    complete(lists, &library);
+    UiHarness ui(QSize(720, 802));
+    QQuickItem* tabs =
+        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistTabs"),
+                {{QStringLiteral("lists"), QVariant::fromValue(&lists)}});
+    QVERIFY(tabs);
+    QSignalSpy reselected(tabs, SIGNAL(reselected()));
+    lists.showTab(QStringLiteral("history"));
+    QTRY_VERIFY(ui.find(QStringLiteral("tab0")));
+    ui.tap(ui.find(QStringLiteral("tab0")));
+    QTRY_COMPARE(reselected.count(), 1);
+    QCOMPARE(lists.shownTab(), QStringLiteral("history"));
+    ui.tap(ui.find(QStringLiteral("tab1")));
+    QTRY_COMPARE(lists.shownTab(), QStringLiteral("online"));
+    QCOMPARE(reselected.count(), 1);
+    QTRY_VERIFY(ui.find(QStringLiteral("tab4")));
+    ui.tap(ui.find(QStringLiteral("tab4")));
+    QTRY_COMPARE(lists.shownTab(), QStringLiteral("1"));
+    ui.tap(ui.find(QStringLiteral("tab4")));
+    QTRY_COMPARE(reselected.count(), 2);
   }
 
   void theCrossClosesATab() {

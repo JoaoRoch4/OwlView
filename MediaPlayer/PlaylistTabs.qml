@@ -24,6 +24,9 @@ ListView {
     readonly property PlaylistLibrary library: root.lists.library
     // The playlist whose chip was held (its row), for the menu.
     property int heldRow: -1
+    // A tap on the tab already on show: its list goes back to the top
+    // (the user's request, 2026-11-20).
+    signal reselected()
     property string heldName
 
     // A chip of a list that is always there (the history, the online list).
@@ -36,11 +39,19 @@ ListView {
         required property string label
         readonly property bool shown: chip.lists.shownTab === chip.tab
 
+        // A tap on the chip already on show (its list back to the top).
+        signal reselected()
+
         height: 30
         leftPadding: 10
         rightPadding: 10
         Accessible.name: chip.label
-        onClicked: chip.lists.showTab(chip.tab)
+        onClicked: {
+            if (chip.shown)
+                chip.reselected()
+            else
+                chip.lists.showTab(chip.tab)
+        }
 
         background: Rectangle {
             radius: 4
@@ -75,6 +86,7 @@ ListView {
             objectName: "tab0"
             lists: root.lists
             tab: "history"
+            onReselected: root.reselected()
             label: "🕘 " + qsTr("History")
         }
 
@@ -82,6 +94,7 @@ ListView {
             objectName: "tab1"
             lists: root.lists
             tab: "online"
+            onReselected: root.reselected()
             label: "🌐 " + qsTr("Online")
         }
 
@@ -89,6 +102,7 @@ ListView {
             objectName: "tab2"
             lists: root.lists
             tab: "device"
+            onReselected: root.reselected()
             label: "📱 " + qsTr("Device")
         }
     }
@@ -107,7 +121,12 @@ ListView {
         leftPadding: 10
         rightPadding: closeButton.visible ? 2 : 10
         Accessible.name: tab.name
-        onClicked: root.lists.showTab(String(tab.index))
+        onClicked: {
+            if (tab.shown)
+                root.reselected()
+            else
+                root.lists.showTab(String(tab.index))
+        }
         // A hold opens the playlist's menu, and is no tap.
         onPressAndHold: {
             root.heldRow = tab.index

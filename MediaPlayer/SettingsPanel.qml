@@ -328,6 +328,20 @@ Item {
                     spacing: 2
 
                     SettingsSectionTitle {
+                        text: qsTr("Appearance")
+                    }
+
+                    // The Vulkanic Ashes glass and its blur (2026-11-20).
+                    AppearanceSettings {
+                        Layout.fillWidth: true
+                    }
+                }
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+
+                    SettingsSectionTitle {
                         text: qsTr("Permissions")
                     }
 

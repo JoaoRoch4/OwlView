@@ -45,6 +45,27 @@ SlidingPanel {
     // 0 the files, 1 the downloads, 2 the conversions.
     property int tab: 0
     property bool searchOpen: false
+    // A tab tapped: shown; the one already on show, its list back to the
+    // top, the header with it (the user's request, 2026-11-20).
+    function reselect(tab: int): void {
+        if (root.tab !== tab) {
+            root.tab = tab
+            return
+        }
+        if (tab === 0)
+            list.toTop()
+        else if (tab === 1)
+            downloadsView.toTop()
+        else
+            reductionsView.toTop()
+        headerHide.wake()
+    }
+
+    // What lies behind the drawer, for its glass's blur (Main.qml: Home
+    // while it shows, else the video): never the drawer itself.
+    property Item backdrop: null
+    // How long the header waits after the last touch (the tests set more).
+    property alias headerHideAfter: headerHide.hideAfter
     // The playlist + adds to (MediaLists.addTarget): ✓ on what it holds
     // already, + on the rest, whatever another playlist holds (the user's
     // report of 2026-11-16: a file added to one playlist showed ✓ for a new
@@ -121,13 +142,16 @@ SlidingPanel {
     radius: landscape || slideOut === 0 ? 0 : 16
     topLeftRadius: 0
     bottomLeftRadius: 0
-    color: landscape ? Config.landscapeDrawerColor : Config.drawerColor
+    // Its surface is GlassSurface's (below).
+    color: "transparent"
 
     // Back on screen: what changed meanwhile (a download saved, Termux's
     // files) shows.
     onOpenChanged: {
-        if (open)
+        if (open) {
             browser.refresh()
+            headerHide.wake()
+        }
     }
 
     // Closed: its pictures went with its rows (TileLayout.active); what Qt
@@ -180,7 +204,8 @@ SlidingPanel {
 
         NumberAnimation {
             duration: 250
-            easing.type: Easing.OutCubic
+            // Closing, it gathers speed as it leaves (easing-exit).
+            easing.type: root.open ? Easing.OutCubic : Easing.InCubic
         }
     }
 
@@ -229,7 +254,80 @@ SlidingPanel {
         }
     }
 
+
+    // The drawer as frosted glass over Home or the video (the Vulkanic
+    // Ashes, 2026-11-20): what is behind, blurred (GlassSurface); the light
+    // from the top-left lit at its top (gradient-panel); deeper toward the
+    // bottom and toward the right, away from it; gradient-edge's glow along
+    // its top. Over its shadow, under its content.
+    GlassSurface {
+        anchors.fill: root
+        backdrop: root.backdrop
+        tint: Config.drawerGlassColor
+        opaqueColor: root.landscape ? Config.landscapeDrawerColor : Config.drawerColor
+        shown: 1 - root.slideOut
+    }
+
+    Rectangle {
+        width: root.width
+        height: 160
+        gradient: Gradient {
+            GradientStop { position: 0; color: Config.panelTopColor }
+            GradientStop { position: 1; color: Qt.rgba(29 / 255, 45 / 255, 70 / 255, 0) }
+        }
+    }
+
+    Rectangle {
+        anchors.bottom: root.bottom
+        width: root.width
+        height: root.height / 2
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.rgba(14 / 255, 14 / 255, 14 / 255, 0) }
+            GradientStop { position: 1; color: Config.depthColor }
+        }
+    }
+
+    EasedShade {
+        anchors.fill: root
+        from: 0
+        to: 0.7
+    }
+
+    Rectangle {
+        width: root.width
+        height: 2
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+
+            GradientStop { position: 0; color: Config.edgeStartColor }
+            GradientStop { position: 1; color: Config.edgeEndColor }
+        }
+    }
+
+    // The header goes a moment after the last touch (the user's request,
+    // 2026-11-19) and comes back with a pull down at the list's top.
+    IdleHide {
+        id: headerHide
+
+        held: root.searchOpen || !root.open || root.tab !== 0
+    }
+
+    // Any finger on the drawer, for headerHide: on top of everything, a
+    // passive grab only, so the taps below get it as before (the panel's
+    // MouseArea would take it first from a handler on the panel itself).
+    Item {
+        anchors.fill: parent
+        z: 100
+
+        PointHandler {
+            target: null
+            onActiveChanged: headerHide.touching = active
+        }
+    }
+
     ColumnLayout {
+        id: column
+
         anchors.fill: root
         anchors.topMargin: 6
         anchors.leftMargin: root.landscape ? 20 : 12
@@ -238,10 +336,15 @@ SlidingPanel {
         spacing: 6
 
         // One line, centered; its buttons narrow when the drawer is. Clear
-        // of the player's top corner buttons when they are over it.
+        // of the player's top corner buttons when they are over it. Gone a
+        // moment after the last touch, back with a pull at the list's top
+        // (IdleHide).
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: 36
+            Layout.preferredHeight: 36 * headerHide.shown
+            visible: headerHide.shown > 0
+            opacity: headerHide.shown
+            clip: true
             Layout.rightMargin: root.cornerRoom
 
             RowLayout {
@@ -266,7 +369,7 @@ SlidingPanel {
                     source: "icons/folder_closed.svg"
                     tint: root.tab === 0 ? "white" : Config.secondaryTextColor
                     active: root.tab === 0
-                    onClicked: root.tab = 0
+                    onClicked: root.reselect(0)
                 }
 
                 // With the number waiting or under way, while any are.
@@ -274,7 +377,7 @@ SlidingPanel {
                     source: "icons/download.svg"
                     tint: root.tab === 1 ? "white" : Config.secondaryTextColor
                     active: root.tab === 1
-                    onClicked: root.tab = 1
+                    onClicked: root.reselect(1)
 
                     CountBadge {
                         count: root.downloads.active
@@ -287,7 +390,7 @@ SlidingPanel {
                     source: "icons/shrink.svg"
                     tint: root.tab === 2 ? "white" : Config.secondaryTextColor
                     active: root.tab === 2
-                    onClicked: root.tab = 2
+                    onClicked: root.reselect(2)
 
                     CountBadge {
                         count: root.reducer.active
@@ -420,6 +523,8 @@ SlidingPanel {
 
         // Files.
         ColumnLayout {
+            id: filesColumn
+
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.tab === 0
@@ -431,7 +536,9 @@ SlidingPanel {
                 id: places
 
                 Layout.fillWidth: true
-                Layout.preferredHeight: 30
+                Layout.preferredHeight: 30 * headerHide.shown
+                visible: headerHide.shown > 0
+                opacity: headerHide.shown
                 orientation: ListView.Horizontal
                 spacing: 6
                 clip: true
@@ -542,6 +649,16 @@ SlidingPanel {
                 Layout.fillHeight: true
                 visible: browser.hasAccess
                 restoresScroll: false  // By item, for each folder: placeTop().
+                // A pull down at the top brings the header back.
+                onVerticalOvershootChanged: {
+                    if (verticalOvershoot < -24)
+                        headerHide.reveal()
+                }
+                // Scrolled down from the top: the header may go again.
+                onContentYChanged: {
+                    if (contentY - originY > 48)
+                        headerHide.unpin()
+                }
                 onTopScrolled: sourceRow => browser.keepTop(sourceRow)
                 layout: TileLayout {
                     id: layout
@@ -657,6 +774,8 @@ SlidingPanel {
         }
 
         DownloadsView {
+            id: downloadsView
+
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.tab === 1
@@ -671,11 +790,27 @@ SlidingPanel {
         }
 
         ReductionsView {
+            id: reductionsView
+
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.tab === 2
             reducer: root.reducer
             onFileChosen: file => root.fileChosen(file)
+        }
+    }
+
+    // The header's shadow on the Files list, leaving with it
+    // (gradient-bar-shadow).
+    Item {
+        visible: root.tab === 0
+        x: column.x + filesColumn.x
+        y: column.y + filesColumn.y + list.y
+        width: filesColumn.width
+
+        BarShadow {
+            width: parent.width
+            shown: headerHide.shown
         }
     }
 

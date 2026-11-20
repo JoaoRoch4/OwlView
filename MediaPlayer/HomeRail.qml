@@ -6,26 +6,25 @@ import QtQuick
 import QtQuick.Controls.Material
 import MediaControls
 import Config
-import io.qt.filenameprovider
 
 // The home screen's side rail (the user's request, 2026-10-24, in place of
 // the bottom bar): every window as a big icon, the tab on show white in a
 // pill, the others grey. Pulled sideways, or by ☰, it widens over the content
 // and names them; a pull back, a tap on the scrim or a choice folds it again.
+// Three places (the user's request, 2026-11-19): hidden (0 dp), folded (the
+// icons) and open (the names). RailSwipe, over the whole home screen, pulls
+// it a step left or right with the finger. Left alone it steps down: open,
+// hideAfter ms without a finger fold it to the mini rail, which stays
+// foldedFor ms before it hides whole (the user's request, 2026-11-20); the
+// home screen showing again brings it back folded.
 // The tabs (For you, Folders, Playlists) change the home screen; the others
 // open the search, the player, a drawer, the link dialog or the settings
-// (chosen). Where a list of files shows (listTools), the drawers' sort and
-// view buttons too, on HomeFeed's order and view (2026-10-25, the user's
-// request), and "Add this folder" in an open folder.
+// (chosen). The list's sort, view and titles went up to the top line
+// (HomeTools, 2026-11-19), which hides and comes back with the rail.
 Rectangle {
     id: root
 
-    required property HomeFeed feed
     property string tab
-    // A folder's files, the folders or the search on show: sort and view.
-    property bool listTools: false
-    // A folder open: it can go to the playlist whole.
-    property bool inFolder: false
     property int downloadsActive: 0
     property int conversionsActive: 0
     property bool conversionsAvailable: false
@@ -34,14 +33,36 @@ Rectangle {
     property real topInset: 0
     property real bottomInset: 0
     property bool expanded: false
+    // Out of the screen whole: the content takes its width.
+    property bool hidden: false
+    // A finger on the home screen (RailSwipe): the rail stays meanwhile.
+    property bool touching: false
+    // The idle time before it hides (the user's choice: 300 ms on
+    // 2026-11-19, a second since 2026-11-20).
+    property int hideAfter: 1000
+    // How long the mini (folded) rail stays before it hides (the user's
+    // choice, 2026-11-20).
+    property int foldedFor: 5000
+    // Something else keeps it meanwhile (a menu of the top line open).
+    property bool held: false
+    // What lies behind it when open over Home's content: its glass blurs
+    // it (GlassSurface; never the rail itself nor what holds it).
+    property Item backdrop: null
 
     // Half the first size (the user's request, 2026-10-25).
     readonly property int railWidth: 36
     readonly property int openWidth: 124
-    // 0 folded, 1 open; follows the finger while pulled.
+    // Its settled width (0 or folded): what the top line's buttons keep
+    // clear of it. The content runs under it at its full width (2026-11-20).
+    readonly property real restWidth: hidden ? 0 : railWidth
+    // The home screen's top line follows it: 1 shown, 0 gone with the rail.
+    readonly property real barsShown: 1 - Math.max(0, -shown)
+    // -1 hidden, 0 folded, 1 open; follows the finger while pulled.
     property real dragOpen: 0
     property bool dragging: false
-    readonly property real openness: dragging ? dragOpen : expanded ? 1 : 0
+    // Where the pull began.
+    property real pullFrom: 0
+    readonly property real openness: dragging ? dragOpen : hidden ? -1 : expanded ? 1 : 0
     property real shown: openness
 
     signal chosen(string key)
@@ -51,18 +72,118 @@ Rectangle {
         root.chosen(key)
     }
 
+    // The width at a place between -1 and 1, and back.
+    function widthAt(level: real): real {
+        return level < 0 ? root.railWidth * (1 + level)
+                         : root.railWidth + (root.openWidth - root.railWidth) * level
+    }
+
+    function levelAt(w: real): real {
+        return w < root.railWidth ? w / root.railWidth - 1
+                                  : (w - root.railWidth) / (root.openWidth - root.railWidth)
+    }
+
+    function beginPull(): void {
+        root.pullFrom = root.shown
+        root.dragOpen = root.shown
+        root.dragging = true
+    }
+
+    // dx: the finger's way from where the pull began, in px.
+    function pull(dx: real): void {
+        const w = root.widthAt(root.pullFrom) + dx
+        root.dragOpen = root.levelAt(Math.max(0, Math.min(root.openWidth, w)))
+    }
+
+    // A step on past 0.35 of it, as EdgeDrag; a flick (px/s) one step its way.
+    function endPull(velocity: real): void {
+        const at = root.dragOpen
+        let level = 0
+        if (velocity > 600)
+            level = Math.min(1, Math.floor(at) + 1)
+        else if (velocity < -600)
+            level = Math.max(-1, Math.ceil(at) - 1)
+        else if (at > root.pullFrom)
+            level = Math.min(1, Math.floor(at + 0.65))
+        else
+            level = Math.max(-1, Math.ceil(at - 0.65))
+        root.hidden = level === -1
+        root.expanded = level === 1
+        root.dragging = false
+        root.rest()
+    }
+
+    // Folded, and the idle time from the start.
+    function wake(): void {
+        root.hidden = false
+        root.expanded = false
+        root.rest()
+    }
+
+    function canRest(): bool {
+        return root.visible && !root.hidden && !root.touching && !root.dragging
+                && !root.held
+    }
+
+    // Open, it folds first (hideAfter); folded, it hides (foldedFor). Set
+    // here, not bound: the timer restarts on the step's own change, before
+    // a binding on expanded would be sure to have moved.
+    function rest(): void {
+        if (!root.canRest()) {
+            idle.stop()
+            return
+        }
+        idle.interval = root.expanded ? root.hideAfter : root.foldedFor
+        idle.restart()
+    }
+
+    onTouchingChanged: root.rest()
+    onHeldChanged: root.rest()
+    onExpandedChanged: root.rest()
+    onVisibleChanged: {
+        if (root.visible)
+            root.wake()
+        else
+            idle.stop()
+    }
+    Component.onCompleted: root.rest()
+
+    Timer {
+        id: idle
+
+        onTriggered: {
+            if (!root.canRest())
+                return
+            if (root.expanded)
+                root.expanded = false  // onExpandedChanged starts foldedFor
+            else
+                root.hidden = true
+        }
+    }
+
+    // Coming in it eases out; going away it gathers speed (easing-exit),
+    // its glass and shadow along.
     Behavior on shown {
         enabled: !root.dragging
 
         NumberAnimation {
-            duration: 220
-            easing.type: Easing.OutCubic
+            duration: Config.panelExitMs
+            easing.type: root.openness < root.shown ? Easing.InCubic : Easing.OutCubic
         }
     }
 
-    width: railWidth + (openWidth - railWidth) * shown
-    color: "#1b1b1b"
+    width: widthAt(shown)
+    color: "transparent"
     clip: true
+
+    // The rail as frosted glass (the Vulkanic Ashes, 2026-11-20).
+    GlassSurface {
+        anchors.fill: parent
+        backdrop: root.backdrop
+        tint: Config.railGlassColor
+        opaqueColor: Config.railColor
+        shown: Math.min(1, root.shown + 1)
+    }
 
     Rectangle {
         anchors.right: parent.right
@@ -70,35 +191,6 @@ Rectangle {
         anchors.bottom: parent.bottom
         width: 1
         color: Qt.rgba(1, 1, 1, 0.08)
-    }
-
-    // A pull sideways opens or folds it, at the finger's speed (EdgeDrag's
-    // rules: past a third of the way, or a flick).
-    DragHandler {
-        property real from: 0
-        property real velocity: 0
-
-        target: null
-        yAxis.enabled: false
-
-        onActiveChanged: {
-            if (active) {
-                from = root.shown
-                root.dragOpen = from
-                root.dragging = true
-                return
-            }
-            const open = velocity > 600 || (velocity > -600 && root.dragOpen > 0.35)
-            root.dragging = false
-            root.expanded = open
-        }
-        onActiveTranslationChanged: {
-            if (!active)
-                return
-            velocity = centroid.velocity.x
-            root.dragOpen = Math.max(0, Math.min(1, from + activeTranslation.x
-                                                       / (root.openWidth - root.railWidth)))
-        }
     }
 
     Flickable {
@@ -145,73 +237,6 @@ Rectangle {
                 key: "search"
                 label: qsTr("Search")
                 glyph: Qt.resolvedUrl("icons/search.svg")
-            }
-
-            // The drawers' header buttons, for the list on show.
-            Rectangle {
-                visible: root.listTools
-                x: 8
-                width: parent.width - 16
-                height: 1
-                color: Qt.rgba(1, 1, 1, 0.08)
-            }
-
-            // The order (HomeFeed.sortBy, kept for the next run), as the file
-            // browser's menu.
-            RailItem {
-                id: sortItem
-
-                visible: root.listTools
-                label: qsTr("Sort")
-                glyph: ControlImages.iconSource("Sort_Icon")
-                onClicked: sortMenu.popup(sortItem, sortItem.width, 0)
-
-                HomeSortMenu {
-                    id: sortMenu
-
-                    feed: root.feed
-                }
-            }
-
-            // Masonry, Double row, List, as the drawers' view button: a tap
-            // the next one, a hold the three.
-            RailItem {
-                id: viewItem
-
-                visible: root.listTools
-                label: qsTr("View")
-                glyph: root.viewIcon(root.feed.view)
-                onClicked: root.feed.nextView()
-                onPressAndHold: {
-                    Haptics.longPress()
-                    viewMenu.popup(viewItem, viewItem.width, 0)
-                }
-
-                HomeViewMenu {
-                    id: viewMenu
-
-                    feed: root.feed
-                }
-            }
-
-            // The "i": the masonry's titles (HomeFeed.names), as the lists'
-            // top bars; For you's Recommended has it here alone.
-            RailItem {
-                objectName: "railNames"
-                visible: root.listTools && (root.feed.view === TileLayout.Masonry
-                                            || root.feed.view === TileLayout.Single)
-                lit: root.feed.names
-                label: root.feed.names ? qsTr("Hide the titles") : qsTr("Show the titles")
-                glyph: ControlImages.iconSource("Info_Icon")
-                onClicked: root.feed.names = !root.feed.names
-            }
-
-            // The folder open, to the playlist on show (as the browser's +).
-            RailItem {
-                visible: root.inFolder
-                key: "addfolder"
-                label: qsTr("Add this folder")
-                glyph: ControlImages.iconSource("Add_folder")
             }
 
             Rectangle {
@@ -270,14 +295,6 @@ Rectangle {
         }
     }
 
-    // ViewButton's icons, for the view on show.
-    function viewIcon(mode: int): url {
-        return Qt.resolvedUrl(mode === TileLayout.Double ? "icons/grid-2x2.svg"
-                            : mode === TileLayout.List ? "icons/list.svg"
-                            : mode === TileLayout.Single ? "icons/square.svg"
-                                                         : "icons/masonry.svg")
-    }
-
     // A 40 dp line: the icon (20 dp) centered in the folded rail, in a pill
     // that stretches as the rail opens; the name fades in beside it.
     component RailItem: AbstractButton {
@@ -291,8 +308,9 @@ Rectangle {
         // A switch's item while it is on, lit as the tab on show.
         property bool lit: false
         readonly property bool selected: lit || (key !== "" && key === root.tab)
-        readonly property color tint: selected ? "white" : Config.secondaryTextColor
+        readonly property color tint: selected ? Config.secondaryColor : Config.secondaryTextColor
 
+        objectName: item.key !== "" ? "rail_" + item.key : ""
         width: parent ? parent.width : 0
         height: 40
         Accessible.name: label
@@ -345,12 +363,12 @@ Rectangle {
 
             Label {
                 visible: item.showLabel && root.shown > 0
-                opacity: root.shown
+                opacity: Math.max(0, root.shown)
                 x: 38 - item.leftPadding
                 width: root.openWidth - 42
                 anchors.verticalCenter: parent.verticalCenter
                 text: item.label
-                color: item.selected ? "white" : "#d0d0d0"
+                color: item.selected ? Config.secondaryColor : Config.railLabelColor
                 font.pixelSize: 13
                 font.weight: Font.Medium
                 elide: Text.ElideRight

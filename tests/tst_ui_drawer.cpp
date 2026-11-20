@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QPointF>
 #include <QQuickItem>
@@ -48,8 +49,10 @@ struct Scene {
   UiHarness ui;  // After the C++ objects: its items go first.
   QQuickItem* drawer = nullptr;
 
-  // view: TileLayout's mode for the drawer (0 Masonry, 3 List).
-  bool open(int view = 0) {
+  // view: TileLayout's mode for the drawer (0 Masonry, 3 List); hide_after:
+  // the header's idle time (IdleHide), out of the way unless a test is
+  // about it.
+  bool open(int view = 0, int hide_after = 600000) {
     QSettings().setValue(QStringLiteral("views/playlist"), view);
     // Completed first: what a library holds when it completes seeds the
     // history (the update of 2026-11-15), which isn't this test's.
@@ -68,6 +71,7 @@ struct Scene {
                  {QStringLiteral("preview"), QVariant::fromValue(&preview)},
                  {QStringLiteral("fileActions"), QVariant::fromValue(&actions)},
                  {QStringLiteral("markLinks"), true},
+                 {QStringLiteral("headerHideAfter"), hide_after},
                  {QStringLiteral("open"), true}});
     if (!drawer) return false;
     // Main.qml's bindings: the list on show, and its links marked in the
@@ -119,6 +123,42 @@ class TestUiDrawer : public QObject {
     QDir().mkpath(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
     QSettings().clear();
+  }
+
+  // The header goes a second after a touch on the drawer (the user's
+  // request, 2026-11-19; 1 s since 2026-11-20), and a pull down at the
+  // list's top brings it back.
+  void theHeaderHidesAndAPullBringsItBack() {
+    Scene scene;
+    QVERIFY(scene.open(0, 1000));
+    QQuickItem* search = scene.ui.find(QStringLiteral("headerSearch"));
+    QVERIFY(search);
+    QQuickItem* tiles = scene.ui.find(QStringLiteral("drawerTiles"));
+    QVERIFY(tiles);
+    // Opened, it stays until the first touch.
+    QElapsedTimer elapsed;
+    elapsed.start();
+    QTRY_VERIFY(elapsed.elapsed() > 600);
+    QVERIFY(search->isVisible());
+    scene.ui.press(tiles);
+    scene.ui.lift();
+    QTRY_VERIFY(!search->isVisible());
+    scene.ui.drag(tiles, QPointF(0, 150));
+    QTRY_VERIFY(search->isVisible());
+  }
+
+  // The search open keeps the header.
+  void anOpenSearchKeepsTheHeader() {
+    Scene scene;
+    QVERIFY(scene.open(0, 300));
+    QQuickItem* search = scene.ui.find(QStringLiteral("headerSearch"));
+    QVERIFY(search);
+    scene.ui.tap(search);
+    QTRY_VERIFY(scene.drawer->property("searchOpen").toBool());
+    QElapsedTimer elapsed;
+    elapsed.start();
+    QTRY_VERIFY(elapsed.elapsed() > 600);
+    QVERIFY(search->isVisible());
   }
 
   // The tabs start with the history and the online list; a tap shows one.

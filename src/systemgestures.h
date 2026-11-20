@@ -11,7 +11,8 @@
 // This keeps it off a band of each side edge (View
 // .setSystemGestureExclusionRects, Android 10+), where a pull opens the file
 // browser or the playlist instead (EdgeDrag.qml). Android honours at most
-// 200 dp of height per edge. Nothing elsewhere.
+// 200 dp of height per edge. Nothing elsewhere. On the home screen only the
+// left one, where a swipe brings its rail back (RailSwipe.qml).
 class SystemGestures : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -20,9 +21,11 @@ class SystemGestures : public QObject {
  public:
   using QObject::QObject;
 
-  // The band from top, height tall, width wide on both sides, in the
-  // window's units (dp); again after each resize or rotation.
-  Q_INVOKABLE void excludeSideBands(qreal top, qreal height, qreal width);
+  // The bands from top, left_height tall on the left side and right_height
+  // on the right (0: none there), width wide, in the window's units (dp);
+  // again after each resize or rotation.
+  Q_INVOKABLE void excludeSideBands(qreal top, qreal left_height,
+                                    qreal right_height, qreal width);
 };
 
 #endif  // SYSTEMGESTURES_H

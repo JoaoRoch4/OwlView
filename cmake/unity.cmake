@@ -188,6 +188,9 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
     BLOCK:qml_home_b
         HomeFolders HomeRail HomeSortMenu HomeTile HomeViewMenu HomeLine
         HomeBrowseRow HomeTileMenu
+    BLOCK:qml_surfaces
+        RailSwipe HomeTools IdleHide AppearanceSettings EasedShade
+        BarShadow GlassSurface GroundLight ScrollTop
     BLOCK:qml_dialogs
         AppDialog DialogButton OutlinedField ConfirmDialog Toast
         ErrorPopup UrlPopup

@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+import QtQuick
+import Config
+
+// A drawer's header that goes when the finger has been away a moment (the
+// user's request, 2026-11-19, as the home rail): hideAfter ms (1000) after the
+// last touch it slides out (shown 1 → 0), unless something holds it (the
+// search open); wake() brings it back, as a pull down at the top of the list
+// does. The count starts with the first touch, not when the drawer opens:
+// the header shows long enough to be read.
+Item {
+    id: root
+
+    // A finger on the drawer (a passive PointHandler there).
+    property bool touching: false
+    // Something keeps the header meanwhile.
+    property bool held: false
+    // A second, as the home rail (the user's choice, 2026-11-20).
+    property int hideAfter: 1000
+    property bool hidden: false
+    // 1 shown, 0 gone; for the header's height and opacity.
+    property real shown: hidden ? 0 : 1
+
+    // Brought back by a pull down at the list's top: it stays until the
+    // list is scrolled down again (2026-11-20: hiding a second after the
+    // pull's finger lifted, it looked as if the pull did nothing).
+    property bool pinned: false
+
+    // Shown again; the count waits for the next touch.
+    function wake(): void {
+        idle.stop()
+        root.hidden = false
+    }
+
+    // A pull down at the top: shown, and kept.
+    function reveal(): void {
+        root.pinned = true
+        root.wake()
+    }
+
+    // The list scrolled down from its top: the count may start again.
+    function unpin(): void {
+        if (!root.pinned)
+            return
+        root.pinned = false
+        root.rest()
+    }
+
+    function rest(): void {
+        if (!root.hidden && !root.touching && !root.held && !root.pinned)
+            idle.restart()
+        else
+            idle.stop()
+    }
+
+    // Coming back it eases out; going it gathers speed (easing-exit), and
+    // what goes with it (its glass, its shadow) follows the same curve.
+    Behavior on shown {
+        NumberAnimation {
+            duration: Config.panelExitMs
+            easing.type: root.hidden ? Easing.InCubic : Easing.OutCubic
+        }
+    }
+
+    onTouchingChanged: {
+        if (root.touching)
+            idle.stop()
+        else
+            root.rest()
+    }
+    onHeldChanged: {
+        if (root.held)
+            root.wake()
+        else
+            root.rest()
+    }
+
+    Timer {
+        id: idle
+
+        interval: root.hideAfter
+        onTriggered: {
+            if (!root.touching && !root.held && !root.pinned)
+                root.hidden = true
+        }
+    }
+}

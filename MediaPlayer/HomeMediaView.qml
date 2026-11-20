@@ -23,6 +23,14 @@ Item {
 
     // The scenes a held video's picture shows (Main.qml's ScenePreview).
     property ScenePreview preview: null
+    // Room kept free at the top: Home's top line floats over it (2026-11-20).
+    property real topInset: 0
+    // Each change: back to the top (HomeGrid, HomeMasonry).
+    property int toTopCount: 0
+
+    // From the list inside (HomeGrid, HomeMasonry): Home's top line.
+    signal pulledDown()
+    signal scrolledDown()
 
     signal chosen(url source)
     // Held: the item menu, for source (named name), at (x, y) of item.
@@ -46,6 +54,10 @@ Item {
             // One column: wider than any screen, so one column fits.
             minColumnWidth: root.feed.view === TileLayout.Single ? 100000 : 140
             preview: root.preview
+            topInset: root.topInset
+            toTopCount: root.toTopCount
+            onPulledDown: root.pulledDown()
+            onScrolledDown: root.scrolledDown()
             onChosen: (source) => root.chosen(source)
             onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }
@@ -63,6 +75,10 @@ Item {
             emptyText: root.emptyText
             lead: root.lead
             preview: root.preview
+            topInset: root.topInset
+            toTopCount: root.toTopCount
+            onPulledDown: root.pulledDown()
+            onScrolledDown: root.scrolledDown()
             onChosen: (source) => root.chosen(source)
             onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }

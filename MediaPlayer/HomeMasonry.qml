@@ -27,6 +27,31 @@ Flickable {
 
     // The scenes a held video's picture shows (Main.qml's ScenePreview).
     property ScenePreview preview: null
+    // Room kept free at the top: Home's top line floats over it (2026-11-20).
+    property real topInset: 0
+    // Each change brings the list back to its top (a tap on the rail's tab
+    // already on show, 2026-11-20).
+    property int toTopCount: 0
+    // A pull down at its top, and a scroll down from it: Home's top line
+    // comes back with the first and may go again after the second
+    // (2026-11-20).
+    signal pulledDown()
+    signal scrolledDown()
+
+    onVerticalOvershootChanged: {
+        if (verticalOvershoot < -24)
+            root.pulledDown()
+    }
+
+    onToTopCountChanged: scrollTop.run()
+
+    ScrollTop {
+        id: scrollTop
+
+        view: root
+    }
+
+    topMargin: root.topInset
 
     signal chosen(url source)
     // Held: the item menu, for source (named name), at (x, y) of item.
@@ -45,7 +70,11 @@ Flickable {
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
-    onContentYChanged: root.more()
+    onContentYChanged: {
+        root.more()
+        if (contentY - originY > 48)
+            root.scrolledDown()
+    }
     onContentHeightChanged: root.more()
 
     MasonryLayout {
@@ -78,7 +107,6 @@ Flickable {
 
         HomeListBar {
             width: parent.width
-            feed: root.feed
             title: root.title
         }
 

@@ -250,6 +250,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/homefeed.h ${APP_SRC}/homefeed.cpp
         ${APP_SRC}/homeitems.h
         ${APP_SRC}/homestream.h ${APP_SRC}/homestream.cpp
+        # The home rail's swipe (tst_ui_homerail).
+        ${APP_SRC}/hittest.h ${APP_SRC}/hittest.cpp
         ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp
         ${APP_SRC}/devicelist.h ${APP_SRC}/devicelist.cpp
         ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
@@ -331,6 +333,10 @@ add_ui_test(downloads)
 add_ui_test(downloadfolders)
 add_ui_test(scriptbridge)
 add_ui_test(hometitles)
+add_ui_test(homerail)
+add_ui_test(appearance)
+add_ui_test(glass)
+add_ui_test(scrolltop)
 add_ui_test(thumbsettings)
 # The translations (AppTranslator): the app's own .ts, made into a .qm by
 # lrelease and built in at the app's resource path, :/i18n/ (the root

@@ -10,6 +10,7 @@
 
 #include "playlistlibrary.h"
 #include "playlistmodel.h"
+#include "preferences.h"
 #include "uiharness.h"
 
 namespace {
@@ -25,6 +26,10 @@ QUrl file(const char* name) {
 // and where an entry goes with the playlists holding it already marked.
 class TestUiPlaylistsDialog : public QObject {
   Q_OBJECT
+
+  // The app's singleton (main()'s in the app): the dialogs' glass reads it
+  // (GlassSurface, 2026-11-20).
+  Preferences prefs_{nullptr};
 
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }

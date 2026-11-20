@@ -855,6 +855,9 @@ ApplicationWindow {
 
     PlaylistInfo {
         id: playlistInfo
+        // Its glass blurs what it covers: Home while it shows, else the
+        // video (never the drawer itself).
+        backdrop: home.visible ? home : videoOutput
 
         // Over the home screen when its rail opened it.
         z: home.visible ? 2 : 0
@@ -1062,7 +1065,9 @@ ApplicationWindow {
     readonly property bool overlayOpen: settingsInfo.visible || settingsPanel.visible
                                         || playlistInfo.open || fileBrowser.open
     function excludeEdges() {
-        SystemGestures.excludeSideBands((height - edgeBand) / 2,
+        // On the home screen the left band too: its rail comes back with a
+        // swipe from there (RailSwipe).
+        SystemGestures.excludeSideBands((height - edgeBand) / 2, edgeBand,
                                         home.visible ? 0 : edgeBand, edgeWidth)
     }
     onWidthChanged: Qt.callLater(root.excludeEdges)
@@ -1132,6 +1137,9 @@ ApplicationWindow {
 
     FileBrowserPanel {
         id: fileBrowser
+        // Its glass blurs what it covers: Home while it shows, else the
+        // video (never the drawer itself).
+        backdrop: home.visible ? home : videoOutput
 
         // Over the home screen when its rail opened it.
         z: home.visible ? 2 : 0

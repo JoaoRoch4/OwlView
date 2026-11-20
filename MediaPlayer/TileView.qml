@@ -35,6 +35,17 @@ ListView {
     // yet only have estimated heights).
     signal topScrolled(int sourceRow)
 
+    // Back to the top, smoothly (a tap on the tab already on show).
+    function toTop(): void {
+        scrollTop.run()
+    }
+
+    ScrollTop {
+        id: scrollTop
+
+        view: view
+    }
+
     // The source row of the first item at the top; -1 while empty.
     function topSourceRow(): int {
         const top = Math.max(contentY, originY)
