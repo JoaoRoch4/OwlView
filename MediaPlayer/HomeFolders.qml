@@ -18,6 +18,8 @@ ListView {
     id: root
 
     required property HomeFeed feed
+    // Room kept free at the top: Home's top line floats over it (2026-11-20).
+    property real topInset: 0
     readonly property HomeStream stream: root.feed.folderList
     readonly property bool bigRows: root.feed.view === TileLayout.Masonry
                                     || root.feed.view === TileLayout.Single
@@ -40,7 +42,7 @@ ListView {
 
     model: root.stream
     clip: true  // Scrolled, its rows stay under the home screen's top bar.
-    topMargin: 4
+    topMargin: 4 + root.topInset
     bottomMargin: 24
     cacheBuffer: height
     boundsBehavior: Flickable.DragAndOvershootBounds

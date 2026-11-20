@@ -48,6 +48,9 @@ SlidingPanel {
     // buttons (Main.qml), 136 dp where they show over the drawer.
     property real cornerRoom: 0
     property bool searchOpen: false
+    // What lies behind the drawer, for its glass's blur (Main.qml: Home
+    // while it shows, else the video): never the drawer itself.
+    property Item backdrop: null
     // How long the header waits after the last touch (the tests set more).
     property alias headerHideAfter: headerHide.hideAfter
 
@@ -107,7 +110,8 @@ SlidingPanel {
     radius: landscape || slideOut === 0 ? 0 : 16
     topRightRadius: 0
     bottomRightRadius: 0
-    color: landscape ? Config.landscapeDrawerColor : Config.drawerColor
+    // Its surface is GlassSurface's (below).
+    color: "transparent"
 
     // Once the list is laid out again (it empties while the drawer is
     // closed, or shows another playlist), placed by place().
@@ -165,7 +169,8 @@ SlidingPanel {
 
         NumberAnimation {
             duration: 250
-            easing.type: Easing.OutCubic
+            // Closing, it gathers speed as it leaves (easing-exit).
+            easing.type: root.open ? Easing.OutCubic : Easing.InCubic
         }
     }
 
@@ -204,6 +209,55 @@ SlidingPanel {
         onConfirmed: root.list.clear()
     }
 
+    // The drawer as frosted glass over Home or the video (the Vulkanic
+    // Ashes, 2026-11-20): what is behind, blurred (GlassSurface); the light
+    // from the top-left lit at its top (gradient-panel); deeper toward the
+    // bottom and toward the right, away from it; gradient-edge's glow along
+    // its top. Over its shadow, under its content.
+    GlassSurface {
+        anchors.fill: root
+        backdrop: root.backdrop
+        tint: Config.drawerGlassColor
+        opaqueColor: root.landscape ? Config.landscapeDrawerColor : Config.drawerColor
+        shown: 1 - root.slideOut
+    }
+
+    Rectangle {
+        width: root.width
+        height: 160
+        gradient: Gradient {
+            GradientStop { position: 0; color: Config.panelTopColor }
+            GradientStop { position: 1; color: Qt.rgba(29 / 255, 45 / 255, 70 / 255, 0) }
+        }
+    }
+
+    Rectangle {
+        anchors.bottom: root.bottom
+        width: root.width
+        height: root.height / 2
+        gradient: Gradient {
+            GradientStop { position: 0; color: Qt.rgba(14 / 255, 14 / 255, 14 / 255, 0) }
+            GradientStop { position: 1; color: Config.depthColor }
+        }
+    }
+
+    EasedShade {
+        anchors.fill: root
+        from: 0
+        to: 0.7
+    }
+
+    Rectangle {
+        width: root.width
+        height: 2
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+
+            GradientStop { position: 0; color: Config.edgeStartColor }
+            GradientStop { position: 1; color: Config.edgeEndColor }
+        }
+    }
+
     // The header goes a moment after the last touch (the user's request,
     // 2026-11-19) and comes back with a pull down at the list's top.
     IdleHide {
@@ -231,6 +285,8 @@ SlidingPanel {
     }
 
     ColumnLayout {
+        id: column
+
         anchors.fill: root
         anchors.topMargin: 6
         anchors.leftMargin: root.landscape ? 20 : 12
@@ -595,5 +651,13 @@ SlidingPanel {
                 font.pixelSize: 15
             }
         }
+    }
+
+    // The header's shadow on the list, leaving with it (gradient-bar-shadow).
+    BarShadow {
+        x: column.x
+        y: column.y + tiles.y
+        width: column.width
+        shown: headerHide.shown
     }
 }

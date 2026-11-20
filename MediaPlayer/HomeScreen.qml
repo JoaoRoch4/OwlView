@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Effects
 import QtQuick.Layouts
 import Config
 import io.qt.filenameprovider
@@ -48,6 +49,9 @@ Rectangle {
     // Board Helper's, as many columns as fit.
     readonly property int gridColumns: root.landscape ? 5 : 2
     readonly property int lineColumns: root.landscape ? 2 : 1
+    // What the top line keeps of the list's top while it shows: the list
+    // runs under it (2026-11-20).
+    readonly property real listTop: 56 * rail.barsShown
 
     signal mediaChosen(url source)
     signal playlistChosen(int row)
@@ -159,10 +163,18 @@ Rectangle {
         }
     }
 
+    // The light's glow on the ground, under everything (the Vulkanic
+    // Ashes' light from the top-left, 2026-11-20).
+    GroundLight {
+        anchors.fill: parent
+    }
+
     // Beside the rail at its settled width (none while it hides); the rail
     // opens over it, not pushing it (the grids would lay out again at every
-    // step and lose their scroll).
-    ColumnLayout {
+    // step and lose their scroll). The list runs under the top line, which
+    // floats over it as glass (2026-11-20): the list keeps listTop free at
+    // its top for it.
+    Item {
         id: content
 
         anchors.fill: parent
@@ -170,92 +182,135 @@ Rectangle {
         anchors.bottomMargin: root.SafeArea.margins.bottom
         anchors.leftMargin: root.SafeArea.margins.left + rail.restWidth
         anchors.rightMargin: root.SafeArea.margins.right
-        spacing: 0
-
-        // Gone with the rail and back with it (HomeRail.barsShown).
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.preferredHeight: 56 * rail.barsShown
-            visible: rail.barsShown > 0
-            opacity: rail.barsShown
-            clip: true
-            Layout.leftMargin: 16
-            Layout.rightMargin: 4
-            spacing: 4
-
-            CircleButton {
-                visible: root.searching || root.inFolder
-                Layout.leftMargin: -12
-                source: "icons/arrow-left.svg"
-                iconSize: 24
-                Accessible.name: qsTr("Back")
-                onClicked: root.back()
-            }
-
-            SearchBox {
-                id: field
-
-                visible: root.searching
-                Layout.fillWidth: true
-                Layout.rightMargin: 12
-                glyph: false
-                hint: qsTr("Search all media")
-                onTextChanged: searchTimer.restart()
-            }
-
-            Label {
-                visible: !root.searching
-                Layout.fillWidth: true
-                text: root.tab === "foryou" ? qsTr("For you")
-                    : root.tab === "playlists" ? qsTr("Playlists")
-                    : root.inFolder ? root.folder.name : qsTr("Folders")
-                color: "white"
-                font.pixelSize: 22
-                font.weight: Font.Medium
-                elide: Text.ElideRight
-            }
-
-            // The list's sort, view, titles and "Add this folder" (design B).
-            HomeTools {
-                id: tools
-
-                feed: root.feed
-                listTools: root.searching || root.tab === "folders" || root.tab === "foryou"
-                inFolder: root.inFolder && !root.searching
-                onAddFolder: root.folderToPlaylist(root.folder.url)
-            }
-
-            CircleButton {
-                visible: !root.searching
-                source: "icons/search.svg"
-                Accessible.name: qsTr("Search")
-                onClicked: root.openSearch()
-            }
-        }
 
         // Only while shown: hidden, its pictures go (the player needs the
         // memory more).
         Loader {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
+            id: listLoader
+
+            anchors.fill: parent
             active: root.visible
             sourceComponent: root.searching ? searchGrid
                            : root.tab === "foryou" ? forYou
                            : root.tab === "playlists" ? playlistList
                            : root.inFolder ? folderGrid : folderList
         }
+
+        // The depth: deeper away from the light, toward the right.
+        EasedShade {
+            anchors.fill: parent
+            from: 0
+            to: 0.45
+        }
+
+        // The top line, glass over the list: it slides up and out with the
+        // rail, its blur, sheen and shadow along (HomeRail.barsShown).
+        Item {
+            id: topLine
+
+            width: parent.width
+            height: 56
+            y: -height * (1 - rail.barsShown)
+            visible: rail.barsShown > 0
+
+            GlassSurface {
+                anchors.fill: parent
+                backdrop: listLoader
+                tint: Config.topBarGlassColor
+                opaqueColor: Config.mainColor
+                shown: rail.barsShown
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 16
+                anchors.rightMargin: 4
+                spacing: 4
+                opacity: rail.barsShown
+
+                CircleButton {
+                    visible: root.searching || root.inFolder
+                    Layout.leftMargin: -12
+                    source: "icons/arrow-left.svg"
+                    iconSize: 24
+                    Accessible.name: qsTr("Back")
+                    onClicked: root.back()
+                }
+
+                SearchBox {
+                    id: field
+
+                    visible: root.searching
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 12
+                    glyph: false
+                    hint: qsTr("Search all media")
+                    onTextChanged: searchTimer.restart()
+                }
+
+                Label {
+                    visible: !root.searching
+                    Layout.fillWidth: true
+                    text: root.tab === "foryou" ? qsTr("For you")
+                        : root.tab === "playlists" ? qsTr("Playlists")
+                        : root.inFolder ? root.folder.name : qsTr("Folders")
+                    color: "white"
+                    font.pixelSize: 22
+                    font.weight: Font.Medium
+                    elide: Text.ElideRight
+                }
+
+                // The list's sort, view, titles and "Add this folder" (design B).
+                HomeTools {
+                    id: tools
+
+                    feed: root.feed
+                    listTools: root.searching || root.tab === "folders" || root.tab === "foryou"
+                    inFolder: root.inFolder && !root.searching
+                    onAddFolder: root.folderToPlaylist(root.folder.url)
+                }
+
+                CircleButton {
+                    visible: !root.searching
+                    source: "icons/search.svg"
+                    Accessible.name: qsTr("Search")
+                    onClicked: root.openSearch()
+                }
+            }
+
+            BarShadow {
+                anchors.top: parent.bottom
+                width: parent.width
+                shown: rail.barsShown
+            }
+        }
     }
 
-    // The content dimmed while the rail is open; a tap folds it.
+    // The content dimmed while the rail is open (drawerScrimColor, #020202,
+    // never black); a tap folds it.
     Rectangle {
         anchors.fill: parent
         visible: rail.shown > 0
-        color: Qt.rgba(0, 0, 0, 0.5 * Math.max(0, rail.shown))
+        color: Qt.rgba(2 / 255, 2 / 255, 2 / 255, 0.65 * Math.max(0, rail.shown))
 
         MouseArea {
             anchors.fill: parent
             onClicked: rail.expanded = false
         }
+    }
+
+    // The rail's shadow on the content, away from the light (shadow-rail):
+    // it widens, narrows and leaves with the rail.
+    RectangularShadow {
+        x: rail.x
+        y: rail.y
+        width: rail.width
+        height: rail.height
+        visible: rail.width > 0
+        offset.x: 10
+        blur: 18
+        color: Config.depthColor
+        opacity: Math.min(1, rail.shown + 1)
     }
 
     HomeRail {
@@ -266,6 +321,7 @@ Rectangle {
         anchors.bottom: parent.bottom
         tab: root.tab
         held: tools.menuOpen
+        backdrop: content
         topInset: root.SafeArea.margins.top
         bottomInset: root.SafeArea.margins.bottom
         downloadsActive: root.downloadsActive
@@ -335,6 +391,7 @@ Rectangle {
 
         HomeForYou {
             feed: root.feed
+            topInset: root.listTop
             landscape: root.landscape
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -350,6 +407,7 @@ Rectangle {
 
         HomeFolders {
             feed: root.feed
+            topInset: root.listTop
             onOpened: (folder) => {
                 root.folder = folder
                 root.inFolder = true
@@ -364,6 +422,7 @@ Rectangle {
 
         HomeMediaView {
             feed: root.feed
+            topInset: root.listTop
             stream: root.feed.folderFiles
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -380,6 +439,7 @@ Rectangle {
 
         HomeMediaView {
             feed: root.feed
+            topInset: root.listTop
             stream: root.feed.searchResults
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -398,6 +458,7 @@ Rectangle {
         HomePlaylists {
             library: root.library
             feed: root.feed
+            topInset: root.listTop
             lists: root.mediaLists
             onListOpened: (tab) => root.listOpened(tab)
             onChosen: (row) => root.playlistChosen(row)

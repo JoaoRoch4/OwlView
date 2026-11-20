@@ -2,6 +2,7 @@
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Effects
 import Config
 import io.qt.filenameprovider
 
@@ -50,6 +51,16 @@ Item {
 
     Accessible.role: Accessible.Button
     Accessible.name: root.item.name
+
+    // Lifted off the ground, its shadow away from the light (shadow-tile,
+    // 2026-11-20).
+    RectangularShadow {
+        anchors.fill: parent
+        offset.x: 4
+        offset.y: 3
+        blur: 10
+        color: Config.depthColor
+    }
 
     Rectangle {
         anchors.fill: parent

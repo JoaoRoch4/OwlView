@@ -24,6 +24,8 @@ ListView {
 
     required property PlaylistLibrary library
     required property HomeFeed feed
+    // Room kept free at the top: Home's top line floats over it (2026-11-20).
+    property real topInset: 0
     // The fixed lists; none without it.
     property MediaLists lists: null
 
@@ -34,7 +36,7 @@ ListView {
     signal listOpened(string tab)
 
     model: root.library
-    topMargin: 4
+    topMargin: 4 + root.topInset
     bottomMargin: 24
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration

@@ -40,6 +40,9 @@ Rectangle {
     property int hideAfter: 300
     // Something else keeps it meanwhile (a menu of the top line open).
     property bool held: false
+    // What lies behind it when open over Home's content: its glass blurs
+    // it (GlassSurface; never the rail itself nor what holds it).
+    property Item backdrop: null
 
     // Half the first size (the user's request, 2026-10-25).
     readonly property int railWidth: 36
@@ -147,18 +150,29 @@ Rectangle {
         }
     }
 
+    // Coming in it eases out; going away it gathers speed (easing-exit),
+    // its glass and shadow along.
     Behavior on shown {
         enabled: !root.dragging
 
         NumberAnimation {
-            duration: 220
-            easing.type: Easing.OutCubic
+            duration: Config.panelExitMs
+            easing.type: root.openness < root.shown ? Easing.InCubic : Easing.OutCubic
         }
     }
 
     width: widthAt(shown)
-    color: "#1b1b1b"
+    color: "transparent"
     clip: true
+
+    // The rail as frosted glass (the Vulkanic Ashes, 2026-11-20).
+    GlassSurface {
+        anchors.fill: parent
+        backdrop: root.backdrop
+        tint: Config.railGlassColor
+        opaqueColor: Config.railColor
+        shown: Math.min(1, root.shown + 1)
+    }
 
     Rectangle {
         anchors.right: parent.right
@@ -283,7 +297,7 @@ Rectangle {
         // A switch's item while it is on, lit as the tab on show.
         property bool lit: false
         readonly property bool selected: lit || (key !== "" && key === root.tab)
-        readonly property color tint: selected ? "white" : Config.secondaryTextColor
+        readonly property color tint: selected ? Config.secondaryColor : Config.secondaryTextColor
 
         objectName: item.key !== "" ? "rail_" + item.key : ""
         width: parent ? parent.width : 0
@@ -343,7 +357,7 @@ Rectangle {
                 width: root.openWidth - 42
                 anchors.verticalCenter: parent.verticalCenter
                 text: item.label
-                color: item.selected ? "white" : "#d0d0d0"
+                color: item.selected ? Config.secondaryColor : Config.railLabelColor
                 font.pixelSize: 13
                 font.weight: Font.Medium
                 elide: Text.ElideRight

@@ -5,6 +5,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Effects
+import Config
 import QtQuick.Layouts
 import io.qt.filenameprovider
 
@@ -82,18 +83,25 @@ Item {
         background: Item {
             implicitWidth: 280
 
+            // Its shadow falls away from the light, right and down.
             RectangularShadow {
                 anchors.fill: parent
+                offset.x: 6
                 offset.y: 12
                 blur: 32
                 radius: 4
                 color: Qt.rgba(0, 0, 0, 0.6)
             }
 
-            Rectangle {
+            // Frosted glass over the screen (the Vulkanic Ashes,
+            // 2026-11-20): the window's content, blurred, not the overlay
+            // the menu itself is in.
+            GlassSurface {
                 anchors.fill: parent
                 radius: 4
-                color: "#424242"
+                backdrop: ApplicationWindow.contentItem
+                tint: Config.menuGlassColor
+                opaqueColor: Config.menuColor
             }
         }
 

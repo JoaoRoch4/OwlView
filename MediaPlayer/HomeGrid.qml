@@ -32,6 +32,10 @@ GridView {
 
     // The scenes a held video's picture shows (Main.qml's ScenePreview).
     property ScenePreview preview: null
+    // Room kept free at the top: Home's top line floats over it (2026-11-20).
+    property real topInset: 0
+
+    topMargin: root.topInset
 
     signal chosen(url source)
     // Held: the item menu, for source (named name), at (x, y) of item.

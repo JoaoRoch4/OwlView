@@ -2,6 +2,7 @@
 
 import QtQuick
 import QtQuick.Controls.Material
+import QtQuick.Effects
 import Config
 import io.qt.filenameprovider
 
@@ -57,6 +58,20 @@ Item {
     Item {
         anchors.fill: parent
         opacity: tap.pressed && !picture.previewing ? 0.7 : 1
+
+        // Lifted off the ground, its shadow away from the light
+        // (shadow-tile, 2026-11-20).
+        RectangularShadow {
+            x: frame.x
+            y: frame.y
+            width: frame.width
+            height: frame.height
+            radius: frame.radius
+            offset.x: 4
+            offset.y: 3
+            blur: 10
+            color: Config.depthColor
+        }
 
         Rectangle {
             id: frame

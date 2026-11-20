@@ -855,6 +855,9 @@ ApplicationWindow {
 
     PlaylistInfo {
         id: playlistInfo
+        // Its glass blurs what it covers: Home while it shows, else the
+        // video (never the drawer itself).
+        backdrop: home.visible ? home : videoOutput
 
         // Over the home screen when its rail opened it.
         z: home.visible ? 2 : 0
@@ -1134,6 +1137,9 @@ ApplicationWindow {
 
     FileBrowserPanel {
         id: fileBrowser
+        // Its glass blurs what it covers: Home while it shows, else the
+        // video (never the drawer itself).
+        backdrop: home.visible ? home : videoOutput
 
         // Over the home screen when its rail opened it.
         z: home.visible ? 2 : 0
