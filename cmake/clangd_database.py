@@ -10,9 +10,9 @@ not the sources it includes, so clangd guessed a member's flags from the file
 of the nearest name, another target's at times: src/clipboard.cpp took
 avifhandler.cpp's, an image plugin's, and showed 13 errors (2026-11-16). This
 writes <build dir>/clangd/compile_commands.json, which .clangd points clangd
-at. The checks keep reading CMake's own, so they skip the members (stable
-files need no clang-tidy, the user's call), but their clangd uses this one, so
-the members' headers get their own flags.
+at. The checks (buildApk.py -C, the tidy and ast targets) read it too: every
+source of the app is in a block since 2026-11-20, so with CMake's alone they
+would check nothing of src/.
 """
 
 from __future__ import annotations

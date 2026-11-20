@@ -42,8 +42,9 @@ Reduce/BridgeService, TreePicker, HeifDecoder; C++ calls it via QJniObject or jn
 - Never write to disk or fsync on the GUI thread (use `StateFile`).
 - C++: Google style, no `reinterpret_cast` (`std::bit_cast`), a `src/<name>.cpp`
   whose header has `Q_OBJECT` ends with `#include "moc_<name>.cpp"  // IWYU pragma: keep`,
-  PCH never holds a project header. Stable files sit in unity blocks
-  (`cmake/unity.cmake`): take a file out of its block before editing it.
+  PCH never holds a project header. Every source is in a unity block, packed
+  at configure time by `cmake/unity_blocks.py` (`cmake/unity.cmake`): edit
+  files in place, new ones join a block by themselves.
 - New QML file or resource: add it to its module's `CMakeLists.txt`.
 - New C++ logic comes with a Qt Test (`add_qt_test` in `tests/CMakeLists.txt`);
   UI features also get a screen test (`tests/ui/uiharness`). Tests run in the

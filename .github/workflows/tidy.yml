@@ -2,9 +2,8 @@
 # (build-apk.yml), which held ./buildApk.py --cloud ~10 min for it (the
 # user's request of 2026-11-15). Only by hand since 2026-11-16 (the user's
 # request; on every push it took ~19 paid minutes, its 39 findings the same
-# each time): gh workflow run tidy.yml. It checks everything, the unity
-# blocks' stable sources too (MEDIAPLAYER_UNITY off: each source in the
-# compile database). It needs no build: a configure (the compile database and
+# each time): gh workflow run tidy.yml. It checks everything with the unity
+# blocks off (MEDIAPLAYER_UNITY off: each source in the compile database). It needs no build: a configure (the compile database and
 # vcpkg's headers, from build-apk.yml's binary cache) and the moc files the
 # sources include (#include "moc_<name>.cpp"), which CMake's global autogen
 # target makes. A finding doesn't fail the run: the log ends with a count of

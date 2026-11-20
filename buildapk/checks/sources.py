@@ -39,13 +39,14 @@ class Sources:
         self.build_dir = os.path.realpath(build_dir)
         self.source_dir = os.path.realpath(Path.cwd())
         self.src = os.path.join(self.source_dir, "src") + os.sep
-        self.database = os.path.join(self.build_dir, "compile_commands.json")
-        # clangd's database, with the unity blocks' members (CMake's lists
-        # only the blocks; cmake/clangd_database.py), so their headers get
-        # their own flags; the members themselves aren't checked.
+        # clangd's database when the build made it: CMake's, plus each unity
+        # block's members under their block's command (CMake lists only the
+        # blocks; cmake/clangd_database.py). With every source in a block
+        # (2026-11-20), CMake's alone would leave nothing of src/ to check.
         clangd = os.path.join(self.build_dir, "clangd")
         self.clangd_dir = (clangd if os.path.exists(
             os.path.join(clangd, "compile_commands.json")) else self.build_dir)
+        self.database = os.path.join(self.clangd_dir, "compile_commands.json")
         with open(self.database, encoding="utf-8") as f:
             entries: list[dict[str, str]] = json.load(f)
         self.entries: dict[str, dict[str, str]] = {}
@@ -117,18 +118,18 @@ class Sources:
                     # a third of the checks' time.
                     Job("clang-tidy", path,
                         ["clang-tidy", "--quiet", "--checks=-clang-analyzer-*",
-                         "-p", self.build_dir, path],
+                         "-p", self.clangd_dir, path],
                         directory, None),
                     # The analyzer's report as text: no .plist files.
                     Job("clang-check", path,
-                        ["clang-check", "--analyze", "-p", self.build_dir,
+                        ["clang-check", "--analyze", "-p", self.clangd_dir,
                          "--extra-arg=-Xclang",
                          "--extra-arg=-analyzer-output=text", path],
                         None, None),
                 ]
             compile_args = CompileCommand(entry).without_output()
             commands = {
-                "ast": ["clang-check", "--ast-dump", "-p", self.build_dir,
+                "ast": ["clang-check", "--ast-dump", "-p", self.clangd_dir,
                         "--extra-arg=-fno-color-diagnostics", path],
                 "ir": [*compile_args, "-S", "-emit-llvm", "-o", "-"],
                 "asm": [*compile_args, "-S", "-fno-lto", "-o", "-"],

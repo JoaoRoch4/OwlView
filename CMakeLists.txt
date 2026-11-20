@@ -203,9 +203,10 @@ target_include_directories(MediaPlayerApp PRIVATE src)
 # brought in Qt Multimedia's and Qt Quick's). Third-party headers only: a
 # project header here would rebuild every source at each edit. The QML
 # modules have one of their own (cmake/unity.cmake). The last group (the
-# user's request of 2026-11-18) is what the sources out of every unity block
-# include, even only one of them: those are the ones an edit recompiles, so
-# their headers (libcurl, SQLite, Qt Network, ...) are worth parsing once.
+# user's request of 2026-11-18) is what fewer sources include, even only one
+# (libcurl, SQLite, Qt Network, ...): every source is in a unity block since
+# 2026-11-20, and cmake/unity_blocks.py may put any of them in any block, so
+# their headers are parsed once here instead of in whichever block.
 target_precompile_headers(MediaPlayerApp PRIVATE
     <algorithm>
     <atomic>
@@ -290,7 +291,7 @@ target_precompile_headers(MediaPlayerApp PRIVATE
     <rfl/json.hpp>
     "$<$<PLATFORM_ID:Android>:<QJniEnvironment$<ANGLE-R>>"
     "$<$<PLATFORM_ID:Android>:<QJniObject$<ANGLE-R>>"
-    # What the sources out of the blocks include.
+    # What fewer sources include.
     <cstdio>
     <cstdlib>
     <expected>
@@ -656,7 +657,7 @@ option(MEDIAPLAYER_TIDY_ON_BUILD "Run clang-tidy on src/ at each compile" OFF)
 if(Python3_FOUND AND CLANG_TIDY)
     add_custom_target(tidy
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/tidy.py all
-            ${CMAKE_BINARY_DIR}/compile_commands.json ${CMAKE_SOURCE_DIR}
+            ${CMAKE_BINARY_DIR}/clangd/compile_commands.json ${CMAKE_SOURCE_DIR}
             --clang-tidy ${CLANG_TIDY} --jobs 3
         COMMENT "clang-tidy on src/"
         USES_TERMINAL
@@ -681,7 +682,7 @@ endif()
 if(Python3_FOUND)
     add_custom_target(ast
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/emit_ast.py
-            ${CMAKE_BINARY_DIR}/compile_commands.json ${CMAKE_SOURCE_DIR}
+            ${CMAKE_BINARY_DIR}/clangd/compile_commands.json ${CMAKE_SOURCE_DIR}
             ${CMAKE_BINARY_DIR}/ast 3
         COMMENT "Clang ASTs of src/ in ${CMAKE_BINARY_DIR}/ast"
         USES_TERMINAL
@@ -708,5 +709,5 @@ qt_generate_deploy_qml_app_script(
 )
 install(SCRIPT ${deploy_script})
 
-# Unity blocks of the stable sources, and the QML modules' PCH.
+# Unity blocks of every source, and the QML modules' PCH.
 include(cmake/unity.cmake)
