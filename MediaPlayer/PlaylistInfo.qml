@@ -521,11 +521,9 @@ SlidingPanel {
                 if (verticalOvershoot < -24)
                     headerHide.reveal()
             }
-            // Scrolled down from the top: the header may go again.
-            onContentYChanged: {
-                if (contentY - originY > 48)
-                    headerHide.unpin()
-            }
+            // Where the list is as it scrolls: up brings the header back, down
+            // lets it go again (IdleHide.follow, as Home's top line).
+            onContentYChanged: headerHide.follow(contentY - originY)
             Layout.fillWidth: true
             Layout.fillHeight: true
             // A line dragged by its handle keeps the list still.

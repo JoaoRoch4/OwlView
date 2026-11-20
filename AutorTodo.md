@@ -5,7 +5,6 @@ Esse documento tem prioridade sobre o todo feito por agentes.
 
 ## Bugs
 
-- [ ] !!! Cabeçalho em cima some e nao volta mais nem com gesto de descer. Cabeçalhos da janela home tipo "para voce" tambem nao respeitam nenhom gesto !!!
 - [ ] !! quando clicado em uma aba nas gavetas o cursor te leva para o ultimo item !!
 - [ ] voltar do android apenas anula a açao atual e nao fecha o a direto no na pagina home
 - [ ] menu de contexto sem sombra
