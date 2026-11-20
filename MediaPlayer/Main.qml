@@ -1287,6 +1287,12 @@ ApplicationWindow {
         conversionsActive: reduceManager.active
         conversionsAvailable: reduceManager.available
         canResume: session.queue !== null && session.queue.currentIndex >= 0
+        // No touch while a drawer or the settings cover it (AutorTodo,
+        // 2026-11-20: "a gaveta não tá bloqueando o toque da home"): the
+        // drawers' MouseArea stops mouse events only, and Home's lists and
+        // its swipe's pointer handlers take touch, so a finger on a drawer
+        // still moved Home under it.
+        enabled: !root.overlayOpen
         // Main.qml decides at start (Component.onCompleted).
         visible: false
         onVisibleChanged: Qt.callLater(root.excludeEdges)
