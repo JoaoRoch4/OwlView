@@ -346,6 +346,11 @@ ColumnLayout {
         font.pixelSize: 12
     }
 
+    // Back to the top, smoothly (a tap on its tab, already on show).
+    function toTop(): void {
+        list.toTop()
+    }
+
     TileView {
         id: list
 

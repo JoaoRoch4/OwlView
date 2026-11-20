@@ -52,6 +52,9 @@ Rectangle {
     // What the top line keeps of the list's top while it shows: the list
     // runs under it (2026-11-20).
     readonly property real listTop: 56 * rail.barsShown
+    // Each change brings the list on show back to its top: a tap on the
+    // rail's tab already on show (the user's request, 2026-11-20).
+    property int toTopCount: 0
 
     signal mediaChosen(url source)
     signal playlistChosen(int row)
@@ -337,9 +340,14 @@ Rectangle {
                 root.windowChosen(key)
                 return
             }
-            // The tab on show again: out of its folder (the design's).
-            if (key === root.tab)
-                root.inFolder = false
+            // The tab on show again: out of its folder (the design's), else
+            // back to the top of its list.
+            if (key === root.tab) {
+                if (root.inFolder)
+                    root.inFolder = false
+                else
+                    ++root.toTopCount
+            }
             root.tab = key
             root.closeSearch()
         }
@@ -392,6 +400,7 @@ Rectangle {
         HomeForYou {
             feed: root.feed
             topInset: root.listTop
+            toTopCount: root.toTopCount
             landscape: root.landscape
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -408,6 +417,7 @@ Rectangle {
         HomeFolders {
             feed: root.feed
             topInset: root.listTop
+            toTopCount: root.toTopCount
             onOpened: (folder) => {
                 root.folder = folder
                 root.inFolder = true
@@ -423,6 +433,7 @@ Rectangle {
         HomeMediaView {
             feed: root.feed
             topInset: root.listTop
+            toTopCount: root.toTopCount
             stream: root.feed.folderFiles
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -440,6 +451,7 @@ Rectangle {
         HomeMediaView {
             feed: root.feed
             topInset: root.listTop
+            toTopCount: root.toTopCount
             stream: root.feed.searchResults
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -459,6 +471,7 @@ Rectangle {
             library: root.library
             feed: root.feed
             topInset: root.listTop
+            toTopCount: root.toTopCount
             lists: root.mediaLists
             onListOpened: (tab) => root.listOpened(tab)
             onChosen: (row) => root.playlistChosen(row)

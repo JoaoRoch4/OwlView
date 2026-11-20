@@ -27,6 +27,17 @@ Item {
         return status === ReduceManager.Queued || status === ReduceManager.Running
     }
 
+    // Back to the top, smoothly (a tap on its tab, already on show).
+    function toTop(): void {
+        scrollTop.run()
+    }
+
+    ScrollTop {
+        id: scrollTop
+
+        view: list
+    }
+
     ListView {
         id: list
 

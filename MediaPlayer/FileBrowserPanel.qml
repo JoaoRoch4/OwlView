@@ -45,6 +45,22 @@ SlidingPanel {
     // 0 the files, 1 the downloads, 2 the conversions.
     property int tab: 0
     property bool searchOpen: false
+    // A tab tapped: shown; the one already on show, its list back to the
+    // top, the header with it (the user's request, 2026-11-20).
+    function reselect(tab: int): void {
+        if (root.tab !== tab) {
+            root.tab = tab
+            return
+        }
+        if (tab === 0)
+            list.toTop()
+        else if (tab === 1)
+            downloadsView.toTop()
+        else
+            reductionsView.toTop()
+        headerHide.wake()
+    }
+
     // What lies behind the drawer, for its glass's blur (Main.qml: Home
     // while it shows, else the video): never the drawer itself.
     property Item backdrop: null
@@ -353,7 +369,7 @@ SlidingPanel {
                     source: "icons/folder_closed.svg"
                     tint: root.tab === 0 ? "white" : Config.secondaryTextColor
                     active: root.tab === 0
-                    onClicked: root.tab = 0
+                    onClicked: root.reselect(0)
                 }
 
                 // With the number waiting or under way, while any are.
@@ -361,7 +377,7 @@ SlidingPanel {
                     source: "icons/download.svg"
                     tint: root.tab === 1 ? "white" : Config.secondaryTextColor
                     active: root.tab === 1
-                    onClicked: root.tab = 1
+                    onClicked: root.reselect(1)
 
                     CountBadge {
                         count: root.downloads.active
@@ -374,7 +390,7 @@ SlidingPanel {
                     source: "icons/shrink.svg"
                     tint: root.tab === 2 ? "white" : Config.secondaryTextColor
                     active: root.tab === 2
-                    onClicked: root.tab = 2
+                    onClicked: root.reselect(2)
 
                     CountBadge {
                         count: root.reducer.active
@@ -753,6 +769,8 @@ SlidingPanel {
         }
 
         DownloadsView {
+            id: downloadsView
+
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.tab === 1
@@ -767,6 +785,8 @@ SlidingPanel {
         }
 
         ReductionsView {
+            id: reductionsView
+
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.tab === 2

@@ -72,6 +72,7 @@ qt_add_qml_module(MediaPlayer
         "BarShadow.qml"
         "GlassSurface.qml"
         "GroundLight.qml"
+        "ScrollTop.qml"
         "HomeSortMenu.qml"
         "HomeTile.qml"
         "HomeViewMenu.qml"

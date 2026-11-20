@@ -29,6 +29,17 @@ Flickable {
     property ScenePreview preview: null
     // Room kept free at the top: Home's top line floats over it (2026-11-20).
     property real topInset: 0
+    // Each change brings the list back to its top (a tap on the rail's tab
+    // already on show, 2026-11-20).
+    property int toTopCount: 0
+
+    onToTopCountChanged: scrollTop.run()
+
+    ScrollTop {
+        id: scrollTop
+
+        view: root
+    }
 
     topMargin: root.topInset
 

@@ -25,6 +25,8 @@ Item {
     property ScenePreview preview: null
     // Room kept free at the top: Home's top line floats over it (2026-11-20).
     property real topInset: 0
+    // Each change: back to the top (HomeGrid, HomeMasonry).
+    property int toTopCount: 0
 
     signal chosen(url source)
     // Held: the item menu, for source (named name), at (x, y) of item.
@@ -49,6 +51,7 @@ Item {
             minColumnWidth: root.feed.view === TileLayout.Single ? 100000 : 140
             preview: root.preview
             topInset: root.topInset
+            toTopCount: root.toTopCount
             onChosen: (source) => root.chosen(source)
             onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }
@@ -67,6 +70,7 @@ Item {
             lead: root.lead
             preview: root.preview
             topInset: root.topInset
+            toTopCount: root.toTopCount
             onChosen: (source) => root.chosen(source)
             onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }

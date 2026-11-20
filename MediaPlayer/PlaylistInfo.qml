@@ -491,6 +491,12 @@ SlidingPanel {
 
         PlaylistTabs {
             Layout.fillWidth: true
+            // The tab already on show, tapped again: back to the top, the
+            // header with it.
+            onReselected: {
+                tiles.toTop()
+                headerHide.wake()
+            }
             Layout.preferredHeight: 30 * headerHide.shown
             visible: headerHide.shown > 0
             opacity: headerHide.shown

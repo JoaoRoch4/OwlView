@@ -190,7 +190,7 @@ mediaplayer_qml_sources(player_blocks MediaPlayer
         HomeBrowseRow HomeTileMenu
     BLOCK:qml_surfaces
         RailSwipe HomeTools IdleHide AppearanceSettings EasedShade
-        BarShadow GlassSurface GroundLight
+        BarShadow GlassSurface GroundLight ScrollTop
     BLOCK:qml_dialogs
         AppDialog DialogButton OutlinedField ConfirmDialog Toast
         ErrorPopup UrlPopup
