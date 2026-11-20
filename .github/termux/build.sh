@@ -10,6 +10,19 @@
 # between runs. Writes ~/ci-cache/out/MediaPlayerApp-<preset>.tar.gz.
 set -euo pipefail
 
+# termux-exec, as Termux's login turns it on: scripts name /bin/sh and
+# /usr/bin/env, which Termux doesn't have (vcpkg's bootstrap, its ports). It
+# only rewrites the exec calls of a process started with it loaded, so the
+# script starts itself again that way.
+if [ -z "${LD_PRELOAD:-}" ]; then
+  for lib in libtermux-exec-ld-preload.so libtermux-exec.so; do
+    if [ -f "$PREFIX/lib/$lib" ]; then
+      LD_PRELOAD=$PREFIX/lib/$lib exec bash "$0" "$@"
+    fi
+  done
+fi
+echo "LD_PRELOAD=${LD_PRELOAD:-none}"
+
 preset=$1
 source_dir=$HOME/qtmobilemedia
 cache=$HOME/ci-cache
@@ -22,15 +35,6 @@ grep -v '^#' "$source_dir/.github/termux/packages.txt" | xargs pkg install -y \
   >/dev/null
 qmake6 -query QT_VERSION
 
-# termux-exec, as Termux's login turns it on: scripts name /bin/sh and
-# /usr/bin/env, which Termux doesn't have (vcpkg's bootstrap, its ports).
-for lib in libtermux-exec-ld-preload.so libtermux-exec.so; do
-  if [ -f "$PREFIX/lib/$lib" ]; then
-    export LD_PRELOAD=$PREFIX/lib/$lib
-    break
-  fi
-done
-echo "LD_PRELOAD=${LD_PRELOAD:-none}"
 
 # The presets' toolchain file: Termux's ~/vcpkg, at the commit the phone's
 # is (.github/vcpkg-commit), its tool built from source (-musl: the bootstrap's
@@ -46,7 +50,7 @@ git -C "$HOME/vcpkg" checkout -q FETCH_HEAD
 if [ -x "$cache/vcpkg-tool/vcpkg" ]; then
   cp "$cache/vcpkg-tool/vcpkg" "$HOME/vcpkg/vcpkg"
 else
-  (cd "$HOME/vcpkg" && ./bootstrap-vcpkg.sh -musl -disableMetrics)
+  (cd "$HOME/vcpkg" && bash ./bootstrap-vcpkg.sh -musl -disableMetrics)
   mkdir -p "$cache/vcpkg-tool"
   cp "$HOME/vcpkg/vcpkg" "$cache/vcpkg-tool/vcpkg"
 fi
