@@ -171,7 +171,6 @@ QString sharedText(const QJniObject& intent) {
       .toString();
 }
 
-#endif
 // Java's PlayerActivity.settingsAsked(): APPLICATION_PREFERENCES while the
 // app runs, on Android's main thread.
 void onSettingsAsked(JNIEnv* /*env*/, jclass) {
@@ -182,6 +181,8 @@ void onSettingsAsked(JNIEnv* /*env*/, jclass) {
       },
       Qt::QueuedConnection);
 }
+
+#endif
 
 }  // namespace
 
