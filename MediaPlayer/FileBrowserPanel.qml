@@ -657,7 +657,12 @@ SlidingPanel {
                 // Where the list is as it scrolls: up brings the header back, down
                 // lets it go again (IdleHide.follow, as Home's top line).
                 onContentYChanged: headerHide.follow(contentY - originY)
-                onTopScrolled: sourceRow => browser.keepTop(sourceRow)
+                // Not while the folder or the tab changes: the list still
+                // has the last one's scroll (as the playlist drawer's).
+                onTopScrolled: sourceRow => {
+                    if (!root.topPending)
+                        browser.keepTop(sourceRow)
+                }
                 layout: TileLayout {
                     id: layout
 

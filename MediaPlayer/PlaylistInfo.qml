@@ -529,9 +529,14 @@ SlidingPanel {
             // A line dragged by its handle keeps the list still.
             interactive: raisedSourceRow < 0
             restoresScroll: false
-            // Kept with the playlist (saved), unless the list is a search's.
+            // Kept with the playlist (saved), unless the list is a search's,
+            // and not while another tab comes in (AutorTodo, 2026-11-20: "o
+            // cursor te leva para o último item"): the new list still has
+            // the old one's scroll, clamped to its end if shorter, and that
+            // end was saved as its place before place() read it.
             onTopScrolled: sourceRow => {
-                if (searchField.text === "" && root.playlist !== null)
+                if (searchField.text === "" && root.playlist !== null
+                        && !root.placePending)
                     root.playlist.viewTop = sourceRow
             }
             layout: TileLayout {
