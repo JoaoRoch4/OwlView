@@ -11,7 +11,7 @@ Regra do usuário, 2026-11-20: **"tudo em cima do outro, priorizando o espaço p
 - **O conteúdo corre por baixo da camada** e só reserva, no começo da lista, o espaço dela enquanto ela aparece: `topMargin` (ou um `topInset`) igual à altura da camada × `shown`. Quando a camada some, o conteúdo sobe para o lugar dela.
 - **Abrir ou fechar uma camada nunca refaz o layout do conteúdo:** as colunas, o tamanho dos quadros e a rolagem continuam os mesmos. A camada desliza (`y`) e esmaece (`opacity`); o conteúdo de baixo não muda de largura nem de altura.
 - **As camadas somem quando não estão em uso** (`IdleHide`): um momento depois do último toque. Elas voltam com uma rolagem para cima ou com um puxão no topo da lista. Uma busca aberta ou um menu da camada a seguram.
-- **Uma camada separa-se do que está embaixo pela sombra, não por um véu escuro.** Nada de overlay que escureça a tela inteira atrás de um painel, de uma barra ou dos controles do vídeo (AutorTodo: "na barra lateral usar uma sombra em vez de overlay escuro", "sem overlay que escurece o vídeo"). Ainda falta: o trilho aberto da Home escurece o conteúdo (o `Rectangle` com `drawerScrimColor` no `HomeScreen.qml`), e os controles do vídeo também.
+- **Uma camada separa-se do que está embaixo pela sombra, não por um véu escuro.** Nada de overlay que escureça a tela inteira atrás de um painel, de uma barra ou dos controles do vídeo (AutorTodo: "na barra lateral usar uma sombra em vez de overlay escuro", "sem overlay que escurece o vídeo"). O trilho aberto da Home não escurece mais o conteúdo: a sombra dele aprofunda ao abrir (`RailShade.qml`). Ainda falta: os controles do vídeo.
 - **Contas que dependem do topo da lista descontam a camada.** O lugar salvo de uma lista é o primeiro item **abaixo** dela, e um lugar restaurado fica abaixo dela, não escondido embaixo (`TileView.topSourceRow()`/`showSourceRow()`).
 
 ### Onde isso já vale
@@ -19,7 +19,7 @@ Regra do usuário, 2026-11-20: **"tudo em cima do outro, priorizando o espaço p
 | Camada | Arquivo | O espaço reservado |
 |---|---|---|
 | A linha do topo da Home | `HomeScreen.qml` (`topLine`) | `listTop` → `topInset` das listas |
-| O trilho (mini e aberto) | `HomeRail.qml` | nenhum: flutua sobre a grade, que não se refaz |
+| O trilho (mini e aberto) | `HomeRail.qml`, a sombra em `RailShade.qml` | nenhum: flutua sobre a grade, que não se refaz |
 | O cabeçalho da gaveta de arquivos (botões, lugares, busca) | `FileBrowserPanel.qml` (`headerBar`) | `headerRoom` → `topMargin` da lista |
 | O cabeçalho da gaveta da playlist (botões, abas, busca) | `PlaylistInfo.qml` (`headerBar`) | `headerRoom` → `topMargin` da lista |
 

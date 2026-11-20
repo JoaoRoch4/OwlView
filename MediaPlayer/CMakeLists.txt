@@ -64,6 +64,7 @@ qt_add_qml_module(MediaPlayer
         "HomeFolders.qml"
         "HomePlaylists.qml"
         "HomeRail.qml"
+        "RailShade.qml"
         "RailSwipe.qml"
         "HomeTools.qml"
         "IdleHide.qml"

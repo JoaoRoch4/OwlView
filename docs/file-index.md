@@ -189,6 +189,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/PlaylistInfo.qml`
 - `MediaPlayer/PlaylistTabs.qml`
 - `MediaPlayer/PlaylistsDialog.qml`
+- `MediaPlayer/RailShade.qml`
 - `MediaPlayer/RailSwipe.qml`
 - `MediaPlayer/ReducePrompt.qml`
 - `MediaPlayer/ReductionsView.qml`

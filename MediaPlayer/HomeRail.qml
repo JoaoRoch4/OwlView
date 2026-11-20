@@ -10,7 +10,7 @@ import Config
 // The home screen's side rail (the user's request, 2026-10-24, in place of
 // the bottom bar): every window as a big icon, the tab on show white in a
 // pill, the others grey. Pulled sideways, or by ☰, it widens over the content
-// and names them; a pull back, a tap on the scrim or a choice folds it again.
+// and names them; a pull back, a tap on the content or a choice folds it again.
 // Three places (the user's request, 2026-11-19): hidden (0 dp), folded (the
 // icons) and open (the names). RailSwipe, over the whole home screen, pulls
 // it a step left or right with the finger. Left alone it steps down: open,
@@ -32,7 +32,7 @@ Rectangle {
     property bool canResume: false
     property real topInset: 0
     property real bottomInset: 0
-    property bool expanded: false
+    final property bool expanded: false
     // Out of the screen whole: the content takes its width.
     property bool hidden: false
     // A finger on the home screen (RailSwipe): the rail stays meanwhile.
@@ -63,7 +63,7 @@ Rectangle {
     // Where the pull began.
     property real pullFrom: 0
     readonly property real openness: dragging ? dragOpen : hidden ? -1 : expanded ? 1 : 0
-    property real shown: openness
+    final property real shown: openness
 
     signal chosen(string key)
 

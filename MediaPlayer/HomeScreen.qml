@@ -306,31 +306,11 @@ Rectangle {
         }
     }
 
-    // The content dimmed while the rail is open (drawerScrimColor, #020202,
-    // never black); a tap folds it.
-    Rectangle {
+    // The rail's shadow, and a tap on the content folding it (no veil:
+    // docs/design.md).
+    RailShade {
         anchors.fill: parent
-        visible: rail.shown > 0
-        color: Qt.rgba(2 / 255, 2 / 255, 2 / 255, 0.65 * Math.max(0, rail.shown))
-
-        MouseArea {
-            anchors.fill: parent
-            onClicked: rail.expanded = false
-        }
-    }
-
-    // The rail's shadow on the content, away from the light (shadow-rail):
-    // it widens, narrows and leaves with the rail.
-    RectangularShadow {
-        x: rail.x
-        y: rail.y
-        width: rail.width
-        height: rail.height
-        visible: rail.width > 0
-        offset.x: 10
-        blur: 18
-        color: Config.depthColor
-        opacity: Math.min(1, rail.shown + 1)
+        rail: rail
     }
 
     HomeRail {

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QByteArray>
+#include <QColor>
 #include <QElapsedTimer>
+#include <QImage>
 #include <QPointF>
 #include <QQuickItem>
 #include <QSettings>
@@ -22,7 +24,8 @@ namespace {
 
 // The home screen's parts as HomeScreen lays them out: the content beside
 // the rail at its settled width, a sideways row (For you's) and a list
-// that scrolls down, the rail, and the swipe over all of them.
+// that scrolls down, the rail's shade, the rail, and the swipe over all of
+// them.
 const QByteArray kScene =
     "import QtQuick\n"
     "import MediaPlayer\n"
@@ -65,6 +68,10 @@ const QByteArray kScene =
     "        y: 20\n"
     "        feed: scene.feed\n"
     "        listTools: true\n"
+    "    }\n"
+    "    RailShade {\n"
+    "        anchors.fill: parent\n"
+    "        rail: rail\n"
     "    }\n"
     "    HomeRail {\n"
     "        id: rail\n"
@@ -248,6 +255,40 @@ class TestUiHomeRail : public QObject {
     QVERIFY(!scene.hidden());
     QMetaObject::invokeMethod(menu, "close");
     QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
+  }
+
+  // The open rail sets itself apart by its shadow, not a veil (the user,
+  // 2026-11-20: "tira o véu do trilho e use sombra"): the content away from
+  // it keeps its color, beside it the shadow shows, deeper than folded; a
+  // tap on the content folds it.
+  void theOpenRailCastsAShadowNotAVeil() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.slow();
+    QQuickItem* shadow = scene.ui.find(QStringLiteral("railShadow"));
+    QVERIFY(shadow);
+    QCOMPARE(shadow->property("blur").toReal(), 18.0);
+    const QImage folded = scene.ui.view().grabWindow();
+    scene.rail()->setProperty("expanded", true);
+    QTRY_COMPARE(scene.rail()->width(), 124.0);
+    QTRY_COMPARE(shadow->property("blur").toReal(), 32.0);
+    const QImage open = scene.ui.view().grabWindow();
+    QVERIFY(!folded.isNull() && !open.isNull());
+    const qreal ratio = open.devicePixelRatio();
+    const auto at = [ratio](const QImage& image, int x, int y) {
+      return QColor(image.pixel(static_cast<int>(x * ratio),
+                                static_cast<int>(y * ratio)))
+          .lightness();
+    };
+    // A grid row (#444) away from the rail: as it was folded, no veil.
+    QCOMPARE(at(open, 220, 400), at(folded, 220, 400));
+    // Right beside the open rail, its shadow.
+    QVERIFY2(at(open, 130, 400) < at(open, 220, 400) - 5,
+             qPrintable(QStringLiteral("%1 %2")
+                            .arg(at(open, 130, 400))
+                            .arg(at(open, 220, 400))));
+    scene.ui.tap(scene.grid());
+    QTRY_VERIFY(!scene.expanded());
   }
 
   // The home screen's top line goes and comes back with the rail
