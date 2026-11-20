@@ -337,6 +337,7 @@ add_ui_test(homerail)
 add_ui_test(appearance)
 add_ui_test(glass)
 add_ui_test(scrolltop)
+add_ui_test(idlehide)
 add_ui_test(thumbsettings)
 # The translations (AppTranslator): the app's own .ts, made into a .qm by
 # lrelease and built in at the app's resource path, :/i18n/ (the root

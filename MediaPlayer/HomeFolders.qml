@@ -23,11 +23,11 @@ ListView {
     // Each change brings the list back to its top (a tap on the rail's tab
     // already on show, 2026-11-20).
     property int toTopCount: 0
-    // A pull down at its top, and a scroll down from it: Home's top line
-    // comes back with the first and may go again after the second
-    // (2026-11-20).
+    // A pull down at its top: Home's top line comes back (2026-11-20).
     signal pulledDown()
-    signal scrolledDown()
+    // Where the list is from its top, as it scrolls: Home's top line
+    // comes back when it goes up (IdleHide.follow).
+    signal scrolled(real y)
 
     onVerticalOvershootChanged: {
         if (verticalOvershoot < -24)
@@ -71,8 +71,7 @@ ListView {
     maximumFlickVelocity: Config.flickVelocity
     onContentYChanged: {
         root.more()
-        if (contentY - originY > 48)
-            root.scrolledDown()
+        root.scrolled(contentY - originY)
     }
     onContentHeightChanged: root.more()
 

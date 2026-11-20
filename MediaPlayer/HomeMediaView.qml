@@ -30,7 +30,9 @@ Item {
 
     // From the list inside (HomeGrid, HomeMasonry): Home's top line.
     signal pulledDown()
-    signal scrolledDown()
+    // Where the list is from its top, as it scrolls: Home's top line
+    // comes back when it goes up (IdleHide.follow).
+    signal scrolled(real y)
 
     signal chosen(url source)
     // Held: the item menu, for source (named name), at (x, y) of item.
@@ -57,7 +59,7 @@ Item {
             topInset: root.topInset
             toTopCount: root.toTopCount
             onPulledDown: root.pulledDown()
-            onScrolledDown: root.scrolledDown()
+            onScrolled: (y) => root.scrolled(y)
             onChosen: (source) => root.chosen(source)
             onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }
@@ -78,7 +80,7 @@ Item {
             topInset: root.topInset
             toTopCount: root.toTopCount
             onPulledDown: root.pulledDown()
-            onScrolledDown: root.scrolledDown()
+            onScrolled: (y) => root.scrolled(y)
             onChosen: (source) => root.chosen(source)
             onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }

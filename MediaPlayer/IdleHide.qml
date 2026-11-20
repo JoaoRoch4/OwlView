@@ -39,6 +39,30 @@ Item {
         root.wake()
     }
 
+    // Where the list is (its contentY from its top), as it scrolls: up by
+    // backAfter px since it last turned brings the header back and keeps it
+    // (the AutorTodo's bug of 2026-11-20: "não volta mais nem com gesto de
+    // descer"; a pull at the very top only, which a quick flick could miss,
+    // was the only way back), down again past the top's 48 px lets it go.
+    property real backAfter: 32
+    property real lastY: 0
+    // Where the scroll last changed direction.
+    property real turnY: 0
+    property bool goingDown: true
+
+    function follow(y: real): void {
+        const down = y > root.lastY
+        if (y !== root.lastY && down !== root.goingDown) {
+            root.turnY = root.lastY
+            root.goingDown = down
+        }
+        root.lastY = y
+        if (!down && root.turnY - y > root.backAfter)
+            root.reveal()
+        else if (down && y > 48 && y - root.turnY > root.backAfter / 2)
+            root.unpin()
+    }
+
     // The list scrolled down from its top: the count may start again.
     function unpin(): void {
         if (!root.pinned)

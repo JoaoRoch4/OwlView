@@ -419,7 +419,7 @@ Rectangle {
             topInset: root.listTop
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolledDown: topHide.unpin()
+            onScrolled: (y) => topHide.follow(y)
             landscape: root.landscape
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -438,7 +438,7 @@ Rectangle {
             topInset: root.listTop
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolledDown: topHide.unpin()
+            onScrolled: (y) => topHide.follow(y)
             onOpened: (folder) => {
                 root.folder = folder
                 root.inFolder = true
@@ -456,7 +456,7 @@ Rectangle {
             topInset: root.listTop
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolledDown: topHide.unpin()
+            onScrolled: (y) => topHide.follow(y)
             stream: root.feed.folderFiles
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -476,7 +476,7 @@ Rectangle {
             topInset: root.listTop
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolledDown: topHide.unpin()
+            onScrolled: (y) => topHide.follow(y)
             stream: root.feed.searchResults
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -498,7 +498,7 @@ Rectangle {
             topInset: root.listTop
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolledDown: topHide.unpin()
+            onScrolled: (y) => topHide.follow(y)
             lists: root.mediaLists
             onListOpened: (tab) => root.listOpened(tab)
             onChosen: (row) => root.playlistChosen(row)
