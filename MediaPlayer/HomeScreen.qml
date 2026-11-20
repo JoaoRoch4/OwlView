@@ -184,18 +184,19 @@ Rectangle {
         anchors.fill: parent
     }
 
-    // Beside the rail at its settled width (none while it hides); the rail
-    // opens over it, not pushing it (the grids would lay out again at every
-    // step and lose their scroll). The list runs under the top line, which
-    // floats over it as glass (2026-11-20): the list keeps listTop free at
-    // its top for it.
+    // The whole width: the rail floats over it, folded too (the user's
+    // request, 2026-11-20: the mini rail on top, not pushing the rest
+    // aside), its glass blurring what runs under it; the grids never lay
+    // out again as it comes and goes. The list runs under the top line,
+    // which floats over it as glass: the list keeps listTop free at its top
+    // for it.
     Item {
         id: content
 
         anchors.fill: parent
         anchors.topMargin: root.SafeArea.margins.top
         anchors.bottomMargin: root.SafeArea.margins.bottom
-        anchors.leftMargin: root.SafeArea.margins.left + rail.restWidth
+        anchors.leftMargin: root.SafeArea.margins.left
         anchors.rightMargin: root.SafeArea.margins.right
 
         // Only while shown: hidden, its pictures go (the player needs the
@@ -241,7 +242,8 @@ Rectangle {
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 16
+                // Clear of the folded rail floating over its left end.
+                anchors.leftMargin: 16 + rail.restWidth
                 anchors.rightMargin: 4
                 spacing: 4
                 opacity: topHide.shown

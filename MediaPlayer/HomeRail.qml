@@ -48,8 +48,8 @@ Rectangle {
     // Half the first size (the user's request, 2026-10-25).
     readonly property int railWidth: 36
     readonly property int openWidth: 124
-    // The width the content beside it keeps: the settled one, so the grids
-    // lay out once a change, not at every step of the animation.
+    // Its settled width (0 or folded): what the top line's buttons keep
+    // clear of it. The content runs under it at its full width (2026-11-20).
     readonly property real restWidth: hidden ? 0 : railWidth
     // The home screen's top line follows it: 1 shown, 0 gone with the rail.
     readonly property real barsShown: 1 - Math.max(0, -shown)
