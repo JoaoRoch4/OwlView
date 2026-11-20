@@ -79,7 +79,27 @@ exposed as models, properties, invokables and signals.
   foreground services, pickers); C++ calls it through `QJniObject`, or
   `src/jnicall.h` when the Java exception matters.
 - The app ships its own FFmpeg (vcpkg, overlay in `ports/ffmpeg/`) in place of
-  Qt Multimedia's, with TLS through mbedTLS; KDAB's OpenSSL stays for Qt's TLS.
+  Qt Multimedia's, with TLS through mbedTLS. **No OpenSSL in the APK** since
+  2026-11-14 (curl uses mbedTLS, yt-dlp brings its own): do not add KDAB's
+  OpenSSL back, and do not put BoringSSL in FFmpeg or curl (breaks
+  `CURLOPT_CAPATH` for Android's CAs).
+- Only the port's own files go in `ports/<port>/`: vcpkg hashes every file in
+  the folder into the port's ABI, so editing even a note there rebuilds FFmpeg
+  everywhere. Notes about a port live in `ports/CLAUDE.md`.
+
+## Nested CLAUDE.md files (read when working in that folder)
+
+- `src/CLAUDE.md`: the C++ core in detail (lists, `PlayerSession`, `StateFile`,
+  `ThumbService`, `ReduceManager`, `ScriptBridge`/`BridgeServer`, `DebugBridge`,
+  the Java side).
+- `tests/CLAUDE.md`: new test = `add_qt_test(<name> <app sources…>)` in
+  `tests/CMakeLists.txt`; screen tests use `tests/ui/uiharness.{h,cpp}`
+  (`find()` by `objectName`, `tap()`, `hold()`, `drag()`: real
+  `mousePress`/stepped `mouseMove`/`mouseRelease`, never one jump); wait with
+  `QTRY_*` or `QSignalSpy`, never a fixed `qWait`.
+- `buildapk/CLAUDE.md`: the build script's package (front and worker, steps,
+  checks, `--exe`).
+- `ports/CLAUDE.md`: the FFmpeg overlay and TLS decisions.
 
 ## Project conventions
 

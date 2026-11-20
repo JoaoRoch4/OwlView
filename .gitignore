@@ -62,3 +62,6 @@ build-tests/
 
 # src/ts: the protocol module's tools (npm ci there).
 /src/ts/node_modules/
+
+# The Copilot CLI's lock while it runs.
+.github/copilot/*.lock
