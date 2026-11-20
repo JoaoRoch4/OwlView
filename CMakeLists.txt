@@ -219,6 +219,9 @@ target_include_directories(MediaPlayerApp PRIVATE src)
 # 2026-11-20, and cmake/unity_blocks.py may put any of them in any block, so
 # their headers are parsed once here instead of in whichever block.
 target_precompile_headers(MediaPlayerApp PRIVATE
+    # The C++ standard library nearly whole (2026-11-20), the newer headers
+    # where the library has them; the lines below keep what the sources use.
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/pch_std.h"
     <algorithm>
     <atomic>
     <cstddef>
@@ -324,6 +327,53 @@ target_precompile_headers(MediaPlayerApp PRIVATE
     <sqlite3.h>
     <webp/decode.h>
     "$<$<PLATFORM_ID:Android>:<jni.h$<ANGLE-R>>"
+    # The rest of what the app's sources include (the user's request of
+    # 2026-11-20: every header the project uses in the PCH). Measured that
+    # day: in For you's block the PCH already held every header it parsed,
+    # its 53 s being the optimizer (29 s) and templates instantiated
+    # (rfl::json::read, 12 s), which no PCH keeps; these spare the blocks
+    # that include them a parse each. Not the image plugins' (QImageIOPlugin,
+    # avif, jxl, LibRaw): other targets, one source each. The Android-only
+    # ones and the debug app's are added below, where those are known.
+    <limits>
+    <random>
+    <string_view>
+    <malloc.h>
+    <unistd.h>
+    <QBuffer>
+    <QClipboard>
+    <QDebug>
+    <QDesktopServices>
+    <QEvent>
+    <QInputMethod>
+    <QJsonArray>
+    <QJsonDocument>
+    <QJsonObject>
+    <QJsonValue>
+    <QLatin1String>
+    <QLatin1StringView>
+    <QMediaFormat>
+    <QMetaProperty>
+    <QPixmapCache>
+    <QPointF>
+    <QQmlEngine>
+    <QQmlParserStatus>
+    <QQuickItem>
+    <QQuickTextureFactory>
+    <QRectF>
+    <QSGRendererInterface>
+    <QSaveFile>
+    <QScreen>
+    <QSignalBlocker>
+    <QTime>
+    <QTransform>
+    <QTranslator>
+    <QVideoFrameFormat>
+    <QtLogging>
+    <QtMath>
+    <QtTypes>
+    <rfl/DefaultIfMissing.hpp>
+    <webp/encode.h>
 )
 # Without the PCH's timestamp in it, ccache can reuse the objects built with
 # it (its documentation asks for this with clang); on the target, not in the
@@ -466,6 +516,8 @@ if(MEDIAPLAYER_DEBUG_BRIDGE)
     target_sources(MediaPlayerApp PRIVATE src/debuglog.h src/debuglog.cpp)
     target_compile_definitions(MediaPlayerApp PRIVATE MEDIAPLAYER_DEBUG_BRIDGE)
     target_link_libraries(MediaPlayerApp PRIVATE Qt6::Test)
+    # In the PCH with the rest (only the debug app links Qt Test).
+    target_precompile_headers(MediaPlayerApp PRIVATE <QTest>)
 endif()
 
 # The QML preview build (preset termux-preview, ./buildApk.py --preview): QML
@@ -615,6 +667,11 @@ if(ANDROID)
     target_sources(MediaPlayerApp PRIVATE src/softframes.h src/softframes.cpp)
     # The NDK's APerformanceHint (FrameHint).
     target_link_libraries(MediaPlayerApp PRIVATE android)
+    # Their headers in the app's PCH with the rest: FFmpeg's through a
+    # wrapper that gives them their extern "C".
+    target_precompile_headers(MediaPlayerApp PRIVATE
+        <android/performance_hint.h>
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/pch_ffmpeg.h")
 endif()
 
 target_link_libraries(MediaPlayerApp PRIVATE
