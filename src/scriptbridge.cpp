@@ -21,7 +21,7 @@ QString appVersion() {
 #ifdef Q_OS_ANDROID
   const QJniObject context(
       QNativeInterface::QAndroidApplication::context().object());
-  const QString name =
+  QString name =
       QJniObject::callStaticObjectMethod(
           "com/example/qtmediaplayer/BridgeService", "versionName",
           "(Landroid/content/Context;)Ljava/lang/String;", context.object())

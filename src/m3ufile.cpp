@@ -61,7 +61,9 @@ QByteArray write(const Playlist& playlist) {
   }
   for (const Item& item : playlist.items) {
     const qint64 seconds =
-        item.duration_ms < 0 ? -1 : qRound64(item.duration_ms / 1000.0);
+        item.duration_ms < 0
+            ? -1
+            : qRound64(static_cast<double>(item.duration_ms) / 1000.0);
     // simplified(): a line break in a title would end the line early.
     const QString title = item.title.isEmpty() ? media::nameOf(item.location)
                                                : item.title.simplified();

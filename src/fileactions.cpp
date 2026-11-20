@@ -464,8 +464,9 @@ QList<InfoRow> FileActions::infoOf(const QUrl& url, qint64 duration_ms) {
     lines.append(line(tr("Type"), QStringLiteral("%1 (%2)").arg(type.comment(),
                                                                 type.name())));
     lines.append(line(tr("Size"), QLocale().formattedDataSize(file.size())));
-    if (duration_ms > 0)
+    if (duration_ms > 0) {
       lines.append(line(tr("Duration"), clockText(duration_ms)));
+    }
   }
   lines.append(line(tr("Modified"), QLocale().toString(file.lastModified(),
                                                        QLocale::ShortFormat)));

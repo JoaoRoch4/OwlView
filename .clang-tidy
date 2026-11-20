@@ -13,11 +13,19 @@
 # Also left out (2026-10-25, the user's choice): bitwise-pointer-cast. Casts a
 # C API forces are std::bit_cast, not reinterpret_cast, and that check flags
 # exactly those (see CLAUDE.md, "Casts a C API forces").
+#
+# And (2026-11-20, the first tidy.yml run with every source in unity blocks):
+# suspicious-include, which flagged the #include "moc_<name>.cpp" every
+# Q_OBJECT source ends with (the project's rule, CLAUDE.md), 50 of 68
+# findings; and the analyzer's EnumCastOutOfRange, which flags Qt's own flag
+# enums (QUrl::FormattingOptions in qurl.h) and nothing of ours.
 Checks: >
   bugprone-*,
   -bugprone-bitwise-pointer-cast,
   -bugprone-easily-swappable-parameters,
+  -bugprone-suspicious-include,
   clang-analyzer-*,
+  -clang-analyzer-optin.core.EnumCastOutOfRange,
   cppcoreguidelines-pro-type-cstyle-cast,
   cppcoreguidelines-pro-type-reinterpret-cast,
   google-*,

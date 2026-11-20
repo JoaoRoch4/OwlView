@@ -309,6 +309,9 @@ void PlayerSession::playFrom(MediaList* list, int row) {
   // The history moves an entry to the top as it plays, and next must not
   // skip: what isn't a queue plays from a copy of itself as it is now.
   follow(queue ? queue : new SnapshotQueue(list->sources(), row, this));
+  // The analyzer misses that a SnapshotQueue made with this as parent is
+  // this's: a QObject child, deleted with it or by follow().
+  // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks)
   playEntry(row, true);
 }
 
@@ -336,6 +339,7 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
       }
     }
     follow(new SnapshotQueue(sources, 0, this));
+    // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): this owns it.
     if (!title.isEmpty()) queue_->describe(source, title, -1, QUrl());
     playEntry(0, true);
     return;
@@ -343,6 +347,7 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
   auto* queue = new SnapshotQueue({source}, 0, this);
   follow(queue);
   playEntry(0, true);
+  // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): this owns it.
   if (!source.isLocalFile()) return;  // A content:// document: alone.
   // The rest of its folder, in name order, once listed.
   const QUrl folder =

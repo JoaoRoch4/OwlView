@@ -156,10 +156,15 @@ class TestUiDebugBridge : public QObject {
         scene.bridge.gesture(QStringLiteral("drag"), 0, 0, 1e9, 1e12, 200));
     QVERIFY2(took.elapsed() < 500, qPrintable(QString::number(took.elapsed())));
     QCOMPARE(drag.value(QStringLiteral("endsInMs")).toInt(), 200);
+    // Free again: a tap starts. Kept once true, as QTRY_ evaluates the
+    // expression again after it holds, and a second tap would find the
+    // first one running.
+    bool started = false;
     QTRY_VERIFY_WITH_TIMEOUT(
-        !parsed(scene.bridge.gesture(QStringLiteral("tap"), 1, 1, 1, 1, 0))
-             .value(QStringLiteral("busy"))
-             .toBool(),
+        started = started || !parsed(scene.bridge.gesture(QStringLiteral("tap"),
+                                                          1, 1, 1, 1, 0))
+                                  .value(QStringLiteral("busy"))
+                                  .toBool(),
         2000);
   }
 

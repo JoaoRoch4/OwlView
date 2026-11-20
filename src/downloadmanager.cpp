@@ -811,6 +811,8 @@ DownloadManager::Outcome DownloadManager::fetchCurl(const Job& job) {
       [this, &job, &since_post](const filefetch::Progress& progress) {
         {
           const QMutexLocker lock(&mutex_);
+          // The analyzer guesses this null in the callback; it never is.
+          // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
           if (cancelled_.contains(job.run) || paused_.contains(job.run)) {
             return false;  // Stopped: the part stays (or its run drops it).
           }

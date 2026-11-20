@@ -120,7 +120,7 @@ QList<HomeItem> HomeFeed::sorted(QList<Sortable> files) const {
   } else {
     // The key in the order asked, what is unknown last, then by name.
     const auto before = [this](const Sortable& a, const Sortable& b) {
-      const auto by = [this](auto x, auto y) -> int {
+      const auto by = [this](const auto& x, const auto& y) -> int {
         const int order = x < y ? -1 : y < x ? 1 : 0;
         return ascending_ ? order : -order;
       };
@@ -178,8 +178,9 @@ void HomeFeed::sortFolders(QList<HomeFolder>& folders) const {
                   : b.size_bytes < a.size_bytes ? 1
                                                 : 0;
         }
-        if (order == 0)
+        if (order == 0) {
           order = naturalCompare(a.name, b.name);  // ByName, ByType.
+        }
         return ascending_ ? order < 0 : order > 0;
       });
 }

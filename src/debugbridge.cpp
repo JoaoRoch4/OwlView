@@ -3,6 +3,7 @@
 #include "debugbridge.h"
 
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
+#include <QElapsedTimer>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -254,15 +255,30 @@ QString DebugBridge::find(const QString& objectName) const {
 // injection, which the screen tests use too): an event sent straight to the
 // window skips QGuiApplication, so the item that took the press never gets
 // the moves, and a list never scrolls.
+//
+// QTest stamps each event 1 ms after the one before, whatever the time: a
+// drag over a second reached a list as a flick of a few ms, and it flung.
+// Each event carries the real time instead (never before the last one), and
+// a delay of 0 keeps the release from jumping the stamps past the
+// double-click interval, which would put the next gesture's 1 ms apart again.
 void DebugBridge::send(int type, QPointF point, bool /*down*/) {
   if (!window_) return;
+  static QElapsedTimer clock;
+  static int base = 0;
+  if (!clock.isValid()) {
+    clock.start();
+    base = QTest::lastMouseTimestamp;
+  }
+  // QTest adds 1 to it for the event.
+  QTest::lastMouseTimestamp = std::max(
+      QTest::lastMouseTimestamp, base + static_cast<int>(clock.elapsed()) - 1);
   const QPoint at = point.toPoint();
   if (type == QEvent::MouseButtonPress) {
-    QTest::mousePress(window_, Qt::LeftButton, Qt::NoModifier, at);
+    QTest::mousePress(window_, Qt::LeftButton, Qt::NoModifier, at, 0);
   } else if (type == QEvent::MouseMove) {
-    QTest::mouseMove(window_, at);
+    QTest::mouseMove(window_, at, 0);
   } else {
-    QTest::mouseRelease(window_, Qt::LeftButton, Qt::NoModifier, at);
+    QTest::mouseRelease(window_, Qt::LeftButton, Qt::NoModifier, at, 0);
   }
 }
 
@@ -276,8 +292,14 @@ QString DebugBridge::gesture(const QString& kind, double x1, double y1,
     return error(QStringLiteral("no gesture ") + kind);
   }
   const int length = tap ? kTapMs : std::max(ms, kStepMs);
-  const QPointF from(x1, y1);
-  const QPointF to = drag ? QPointF(x2, y2) : from;
+  // On the window: a finger can't leave the screen, and far coordinates
+  // would make millions of steps (and overflow an int).
+  const auto onWindow = [this](double x, double y) {
+    return QPointF(std::clamp(x, 0.0, std::max(0.0, window_->width() - 1.0)),
+                   std::clamp(y, 0.0, std::max(0.0, window_->height() - 1.0)));
+  };
+  const QPointF from = onWindow(x1, y1);
+  const QPointF to = drag ? onWindow(x2, y2) : from;
   busy_ = true;
   const int generation = ++generation_;
   send(QEvent::MouseButtonPress, from, true);

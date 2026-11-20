@@ -17,6 +17,10 @@ on:
         description: 'Only lint the QML (configure and all_qmllint, a few minutes), failing on a warning; no APK'
         type: boolean
         default: false
+      debug:
+        description: 'The debuggable APK instead (preset android-ci-debug, com.example.qtmediaplayer.debug, the debug bridge in): the artifact MediaPlayerApp-debug'
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -37,7 +41,7 @@ on:
 
 # A newer push makes an older build of the same branch pointless.
 concurrency:
-  group: build-apk-${{ github.ref }}
+  group: build-apk-${{ github.ref }}${{ inputs.debug && '-debug' || '' }}
   cancel-in-progress: true
 
 permissions:
@@ -51,6 +55,9 @@ jobs:
     env:
       QT_VERSION: '6.12.0'
       NDK_VERSION: '30.0.16248370'
+      # The release build (the user's choice, 2026-10-18), or with the input
+      # debug the debuggable app (2026-11-20, the user's request).
+      PRESET: ${{ inputs.debug && 'android-ci-debug' || 'android-ci-max' }}
       # vcpkg's built libraries, kept between runs by actions/cache below.
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
@@ -107,8 +114,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-android-ci-max-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
-          restore-keys: ccache-android-ci-max-ndk${{ env.NDK_VERSION }}-
+          key: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
+          restore-keys: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-
 
       # The platform and build-tools CMakeLists.txt and the preset pin, as on
       # the phone.
@@ -185,9 +192,9 @@ jobs:
 
       # android-ci with the maximum optimization (ThinLTO, -O3, QML compiled
       # to C++): the user's choice for the cloud build, 2026-10-18.
-      - name: Configure (preset android-ci-max)
+      - name: Configure (preset ${{ env.PRESET }})
         run: |
-          cmake --preset android-ci-max \
+          cmake --preset "$PRESET" \
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
 
       # The libraries this run installed are named by their ABI hashes in
@@ -225,7 +232,7 @@ jobs:
         if: ${{ !inputs.lint_only }}
         run: |
           ccache --zero-stats
-          cmake --build --preset android-ci-max
+          cmake --build --preset "$PRESET"
           ccache --show-stats
 
       # Also after a failed build: what compiled is kept.
@@ -234,22 +241,34 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-android-ci-max-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
+          key: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old ccache-android-ci-max-ndk${{ env.NDK_VERSION }}-*
+      - name: Prune the old ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-*
         if: ${{ !cancelled() && !inputs.lint_only }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh ccache-android-ci-max-ndk${{ env.NDK_VERSION }}- "ccache-android-ci-max-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}"
+        run: .github/prune-caches.sh ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}- "ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}"
 
       - name: The unsigned APK, for ./buildApk.py --cloud
-        if: ${{ !inputs.lint_only }}
+        if: ${{ !inputs.lint_only && !inputs.debug }}
         uses: actions/upload-artifact@v7
         with:
           name: MediaPlayerApp-unsigned
           path: build-ci/android-build/build/outputs/apk/release/android-build-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      # Signed by Gradle with the runner's debug key: on the phone, re-signed
+      # with Termux's ~/.android/debug.keystore before it updates the debug
+      # app installed there.
+      - name: The debuggable APK
+        if: ${{ !inputs.lint_only && inputs.debug }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: MediaPlayerApp-debug
+          path: build-ci/android-build/build/outputs/apk/debug/android-build-debug.apk
           if-no-files-found: error
           retention-days: 7
 

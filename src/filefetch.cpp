@@ -30,7 +30,7 @@ struct Transfer {
 
 size_t write(char* data, size_t size, size_t count, void* user) {
   auto* transfer = static_cast<Transfer*>(user);
-  const auto length = static_cast<qint64>(size * count);
+  const qint64 length = static_cast<qint64>(size) * static_cast<qint64>(count);
   if (transfer->file->write(data, length) != length) {
     transfer->write_failed = true;
     return 0;  // libcurl stops with CURLE_WRITE_ERROR.
@@ -105,8 +105,9 @@ Result fetch(const QUrl& url, const QString& part_path, const QUrl& referer,
     curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, report);
     curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &transfer);
     curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
-    if (!site.isEmpty())
+    if (!site.isEmpty()) {
       curl_easy_setopt(curl, CURLOPT_REFERER, site.constData());
+    }
     if (offset > 0) {
       curl_easy_setopt(curl, CURLOPT_RESUME_FROM_LARGE,
                        static_cast<curl_off_t>(offset));

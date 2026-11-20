@@ -17,7 +17,10 @@ SnapshotQueue::SnapshotQueue(const QList<QUrl>& sources, int current,
   for (const QUrl& source : sources) {
     entries_.append(media::entryFor(source));
   }
-  current_ = current >= 0 && current < count() ? current : -1;
+  // Not count(): a virtual call in a constructor skips the override.
+  current_ = current >= 0 && current < static_cast<int>(entries_.size())
+                 ? current
+                 : -1;
   if (ThumbService* thumbs = ThumbService::instance()) {
     connect(thumbs, &ThumbService::factsChanged, this,
             &SnapshotQueue::factsChanged);

@@ -119,13 +119,18 @@ class TestUiHomeRail : public QObject {
     settings.sync();
   }
 
-  // A second without a finger (the user's choice, 2026-11-20).
-  void itHidesAfterAMomentIdle() {
+  // Left alone it steps down (the user's choice, 2026-11-20): open, a
+  // second folds it; folded, five more hide it.
+  void itStepsDownWhenIdle() {
     Scene scene;
     QVERIFY(scene.open());
     QCOMPARE(scene.rail()->property("hideAfter").toInt(), 1000);
+    QCOMPARE(scene.rail()->property("foldedFor").toInt(), 5000);
+    scene.rail()->setProperty("expanded", true);
+    QTRY_VERIFY_WITH_TIMEOUT(!scene.expanded(), 2500);
     QVERIFY(!scene.hidden());
-    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), 2500);
+    QTRY_COMPARE(scene.rail()->width(), 36.0);
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), 7000);
     QTRY_COMPARE(scene.rail()->width(), 0.0);
     QCOMPARE(scene.content()->x(), 0.0);
   }
@@ -133,12 +138,14 @@ class TestUiHomeRail : public QObject {
   void aHeldFingerKeepsIt() {
     Scene scene;
     QVERIFY(scene.open());
+    scene.rail()->setProperty("foldedFor", 1000);
     scene.ui.press(scene.grid());
-    // Past the idle time (a second): only the finger keeps it.
+    // Past the folded rail's time (made a second here): only the finger
+    // keeps it.
     scene.ui.keep(1500);
     QVERIFY(!scene.hidden());
     scene.ui.lift();
-    QTRY_VERIFY(scene.hidden());
+    QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), 2500);
   }
 
   void aSwipeRightBringsItBackThenOpensIt() {

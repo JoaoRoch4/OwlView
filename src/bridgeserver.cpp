@@ -46,7 +46,7 @@ QJniObject androidContext() {
 // still JSON with ok, still no CORS.
 QByteArray protocolFailure() {
   const QByteArray body =
-      "{\"ok\":false,\"error\":\"the server's protocol failed\"}";
+      R"({"ok":false,"error":"the server's protocol failed"})";
   return "HTTP/1.1 500 Internal Server Error\r\n"
          "Content-Type: application/json\r\n"
          "Content-Length: " +
@@ -236,8 +236,9 @@ void BridgeServer::serve(QTcpSocket* socket) {
       socket->write(protocolFailure());
       contact(QStringLiteral("error"));
     } else {
-      qInfo("bridge: %s",
-            qPrintable(answer.property(QStringLiteral("log")).toString()));
+      // None for the debug routes (bridge.mts says why).
+      const QString log = answer.property(QStringLiteral("log")).toString();
+      if (!log.isEmpty()) qInfo("bridge: %s", qPrintable(log));
       // ASCII from the protocol (its replies escape past it).
       socket->write(
           answer.property(QStringLiteral("http")).toString().toLatin1());

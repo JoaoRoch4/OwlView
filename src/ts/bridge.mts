@@ -440,6 +440,11 @@ export function toHttp(reply: Reply): string {
 export function respond(parser: Parser, token: string, app: BridgeApp | null): Answer {
   if (parser.state === 'complete') {
     const reply = route(parser.request, token, app)
+    // None for the debug routes, read in a loop (GET /debug/log?since=N): a
+    // line each would fill the very log they read.
+    if (parser.request.path.indexOf(DEBUG_PREFIX) === 0) {
+      return { http: toHttp(reply), status: reply.status, event: reply.event, log: '' }
+    }
     const line = `${parser.request.method} ${parser.request.path.slice(0, 64)}`.replace(PRINTABLE, (c) => (c === ' ' ? c : '?'))
     return { http: toHttp(reply), status: reply.status, event: reply.event, log: `${line}: ${reply.status}` }
   }

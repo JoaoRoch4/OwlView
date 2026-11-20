@@ -66,7 +66,7 @@ namespace {
 
 // linkFileName() when it names a media file (a direct link), else empty.
 QString directFileName(const QUrl& link) {
-  const QString name = linkFileName(link);
+  QString name = linkFileName(link);
   if (name.isEmpty() || mediaKindOf(name) == MediaKind::kNone) return {};
   return name;
 }

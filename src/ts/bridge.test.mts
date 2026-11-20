@@ -654,4 +654,13 @@ describe('respond', () => {
     assert.equal(odd.log, `GET /?[2J${'a'.repeat(59)}: 401`)
     assert.ok(!odd.log.includes(TOKEN))
   })
+
+  // The debug routes are read in a loop (GET /debug/log?since=N): a line for
+  // each would fill the very log they read. Empty: the transport logs none.
+  test('a debug route has no log line', () => {
+    const auth = `Authorization: ${AUTH}\r\n`
+    assert.equal(answer(wire(`GET /debug/log?since=3 HTTP/1.1\r\n${auth}`)).log, '')
+    assert.equal(answer(wire(`POST /debug/tap HTTP/1.1\r\n${auth}`, '{"x":1,"y":1}')).log, '')
+    assert.equal(answer(wire(`GET /v1/status HTTP/1.1\r\n${auth}`)).log, 'GET /v1/status: 200')
+  })
 })

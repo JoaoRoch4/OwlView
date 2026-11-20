@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <ranges>
 #include <rfl/json.hpp>
 #include <string>
 #include <utility>
@@ -354,8 +355,8 @@ ThumbService::Facts ThumbService::facts(const QUrl& source) const {
 QString ThumbService::picturePath(const QUrl& source) const {
   if (source.isEmpty()) return {};
   const QString key = keyOf(source);
-  for (auto level = kLevels.rbegin(); level != kLevels.rend(); ++level) {
-    QString path = pageOn(key, *level);
+  for (const int level : std::ranges::reverse_view(kLevels)) {
+    QString path = pageOn(key, level);
     if (!path.isEmpty()) return path;
   }
   return {};

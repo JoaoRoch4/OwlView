@@ -16,6 +16,7 @@
                 "CCACHE_SLOPPINESS": "pch_defines,time_macros,include_file_mtime,include_file_ctime"
             },
             "cacheVariables": {
+                "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/vcpkg/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/Qt/6.12.0/android_arm64_v8a/lib/cmake/Qt6/qt.toolchain.cmake",
@@ -139,6 +140,7 @@
                 "VCPKG_FORCE_SYSTEM_BINARIES": "1"
             },
             "cacheVariables": {
+                "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{QT_ROOT_DIR}/lib/cmake/Qt6/qt.toolchain.cmake",
@@ -156,6 +158,18 @@
                 "MEDIAPLAYER_AUTO_FORMAT": "OFF",
                 "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only",
                 "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only"
+            }
+        },
+        {
+            "name": "android-ci-debug",
+            "inherits": "android-ci",
+            "displayName": "Android arm64 APK, on GitHub Actions, debuggable",
+            "description": "android-debug in the cloud (build-apk.yml run with debug: true): the C++ at -O0 with full debug info and the debug bridge, and Gradle's assembleDebug making com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed with the runner's own debug key (the artifact MediaPlayerApp-debug). In build-ci/ too.",
+            "cacheVariables": {
+                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
             }
         },
         {
@@ -186,6 +200,7 @@
                 "CCACHE_SLOPPINESS": "pch_defines,time_macros,include_file_mtime,include_file_ctime"
             },
             "cacheVariables": {
+                "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
                 "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
                 "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "$env{QT_BASE}/android_arm64_v8a/lib/cmake/Qt6/qt.toolchain.cmake",
@@ -321,6 +336,13 @@
         {
             "name": "android-ci",
             "configurePreset": "android-ci",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
+            "name": "android-ci-debug",
+            "configurePreset": "android-ci-debug",
             "targets": [
                 "apk"
             ]

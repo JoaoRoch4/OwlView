@@ -4,6 +4,7 @@
 
 #include <QTransform>
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstdint>
 
@@ -71,7 +72,7 @@ SoftFrames::SoftFrames(const QString& path) {
   if (matrix != nullptr &&
       matrix->size >= static_cast<size_t>(9 * sizeof(int32_t))) {
     // FFmpeg's matrix: int32_t[9].
-    const auto* values = reinterpret_cast<const int32_t*>(matrix->data);
+    const auto* values = std::bit_cast<const int32_t*>(matrix->data);
     const double degrees = av_display_rotation_get(values);
     if (!std::isnan(degrees)) state->turn = -degrees;
   }
