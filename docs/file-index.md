@@ -1,0 +1,724 @@
+# File index
+
+Generated from `git ls-files`. Regenerate after adding or removing files.
+Read `docs/AGENTS-QUICKSTART.md` first.
+
+## .claude/
+Claude Code settings and project skills (brainstorming, pc-build).
+
+- `.claude/settings.json`
+- `.claude/skills/brainstorming/SKILL.md`
+- `.claude/skills/brainstorming/builder-check-prompt.md`
+- `.claude/skills/brainstorming/scripts/frame-template.html`
+- `.claude/skills/brainstorming/scripts/helper.js`
+- `.claude/skills/brainstorming/scripts/server.cjs`
+- `.claude/skills/brainstorming/scripts/start-server.sh`
+- `.claude/skills/brainstorming/scripts/stop-server.sh`
+- `.claude/skills/brainstorming/visual-companion.md`
+- `.claude/skills/pc-build/SKILL.md`
+
+## .codex/
+
+- `.codex/config.toml`
+
+## .github/
+Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper scripts.
+
+- `.github/apt-install.sh`
+- `.github/apt/build-apk.txt`
+- `.github/apt/tests.txt`
+- `.github/copilot-instructions.md`
+- `.github/prune-caches.sh`
+- `.github/vcpkg-commit`
+- `.github/workflows/build-apk.yml`
+- `.github/workflows/claude-code-review.yml`
+- `.github/workflows/claude.yml`
+- `.github/workflows/tests.yml`
+- `.github/workflows/tidy.yml`
+- `.github/workflows/x11.yml`
+- `.github/x11/media.sh`
+- `.github/x11/run.sh`
+- `.github/x11/tours/basic.sh`
+
+## .idea/
+CLion/IDE settings.
+
+- `.idea/.gitignore`
+- `.idea/claudeCodeEditorTabs.xml`
+- `.idea/codeStyles/Project.xml`
+- `.idea/codeStyles/codeStyleConfig.xml`
+- `.idea/compiler.xml`
+- `.idea/developer-tools.xml`
+- `.idea/editor.xml`
+- `.idea/inspectionProfiles/profiles_settings.xml`
+- `.idea/jsonSchemas.xml`
+- `.idea/migrations.xml`
+- `.idea/runConfigurations/buildApk.xml`
+- `.idea/runConfigurations/build_elf.xml`
+- `.idea/runConfigurations/buildapk_tests.xml`
+- `.idea/vcs.xml`
+
+## .vscode/
+VS Code settings.
+
+- `.vscode/settings.json`
+- `.vscode/tasks.json`
+
+## Config/
+QML module: theme singleton (colors, sizes, icon names).
+
+- `Config/CMakeLists.txt`
+- `Config/Config.qml`
+- `Config/qmldir`
+
+## LICENSES/
+License texts.
+
+- `LICENSES/BSD-3-Clause.txt`
+- `LICENSES/ISC.txt`
+- `LICENSES/LGPL-2.1-only.txt`
+- `LICENSES/LGPL-2.1-or-later.txt`
+- `LICENSES/MIT.txt`
+
+## MediaControls/
+QML module: playback bar (seek, volume, rate, transport buttons).
+
+- `MediaControls/AudioControl.qml`
+- `MediaControls/BarButton.qml`
+- `MediaControls/CMakeLists.txt`
+- `MediaControls/CenterTransport.qml`
+- `MediaControls/ControlImages.qml`
+- `MediaControls/CustomButton.qml`
+- `MediaControls/CustomSlider.qml`
+- `MediaControls/PlaybackControl.qml`
+- `MediaControls/PlaybackRateControl.qml`
+- `MediaControls/PlaybackSeekControl.qml`
+- `MediaControls/icons/Add_file.svg`
+- `MediaControls/icons/Add_file_Dark.svg`
+- `MediaControls/icons/Add_folder.svg`
+- `MediaControls/icons/Add_folder_Dark.svg`
+- `MediaControls/icons/Error.svg`
+- `MediaControls/icons/FullScreen_Icon.svg`
+- `MediaControls/icons/FullScreen_Icon_Dark.svg`
+- `MediaControls/icons/Info_Icon.svg`
+- `MediaControls/icons/Info_Icon_Dark.svg`
+- `MediaControls/icons/Loop_Icon.svg`
+- `MediaControls/icons/Loop_Icon_Dark.svg`
+- `MediaControls/icons/Loop_Playlist.svg`
+- `MediaControls/icons/Menu_Icon.svg`
+- `MediaControls/icons/Menu_Icon_Dark.svg`
+- `MediaControls/icons/Mute_Icon.svg`
+- `MediaControls/icons/Mute_Icon_Dark.svg`
+- `MediaControls/icons/Next_Icon.svg`
+- `MediaControls/icons/Next_Icon_Dark.svg`
+- `MediaControls/icons/Play_Icon.svg`
+- `MediaControls/icons/Playlist_Active.svg`
+- `MediaControls/icons/Playlist_Icon.svg`
+- `MediaControls/icons/Playlist_Icon_Dark.svg`
+- `MediaControls/icons/Previous_Icon.svg`
+- `MediaControls/icons/Previous_Icon_Dark.svg`
+- `MediaControls/icons/Rate_Icon.svg`
+- `MediaControls/icons/Rate_Icon_Dark.svg`
+- `MediaControls/icons/Shuffle_Active.svg`
+- `MediaControls/icons/Shuffle_Icon.svg`
+- `MediaControls/icons/Shuffle_Icon_Dark.svg`
+- `MediaControls/icons/Single_Loop.svg`
+- `MediaControls/icons/Sort_Icon.svg`
+- `MediaControls/icons/Sort_Icon_Dark.svg`
+- `MediaControls/icons/Stop_Icon.svg`
+- `MediaControls/icons/Trash_Icon.svg`
+- `MediaControls/icons/Trash_Icon_Dark.svg`
+- `MediaControls/icons/Volume_Icon.svg`
+- `MediaControls/icons/Volume_Icon_Dark.svg`
+- `MediaControls/qmldir`
+
+## MediaPlayer/
+QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panels.
+
+- `MediaPlayer/AppDialog.qml`
+- `MediaPlayer/AppearanceSettings.qml`
+- `MediaPlayer/BarShadow.qml`
+- `MediaPlayer/CMakeLists.txt`
+- `MediaPlayer/CircleButton.qml`
+- `MediaPlayer/ComicView.qml`
+- `MediaPlayer/ConfirmDialog.qml`
+- `MediaPlayer/DialogButton.qml`
+- `MediaPlayer/DownloadFolders.qml`
+- `MediaPlayer/DownloadsView.qml`
+- `MediaPlayer/EasedShade.qml`
+- `MediaPlayer/EdgeDrag.qml`
+- `MediaPlayer/EqualizerBars.qml`
+- `MediaPlayer/ErrorPopup.qml`
+- `MediaPlayer/ExtBadge.qml`
+- `MediaPlayer/FileBrowserPanel.qml`
+- `MediaPlayer/FolderRow.qml`
+- `MediaPlayer/GlassSurface.qml`
+- `MediaPlayer/GroundLight.qml`
+- `MediaPlayer/HeaderButton.qml`
+- `MediaPlayer/HomeBrowseRow.qml`
+- `MediaPlayer/HomeFolders.qml`
+- `MediaPlayer/HomeForYou.qml`
+- `MediaPlayer/HomeGrid.qml`
+- `MediaPlayer/HomeLine.qml`
+- `MediaPlayer/HomeListBar.qml`
+- `MediaPlayer/HomeMasonry.qml`
+- `MediaPlayer/HomeMasonryTile.qml`
+- `MediaPlayer/HomeMediaView.qml`
+- `MediaPlayer/HomePlaylists.qml`
+- `MediaPlayer/HomeRail.qml`
+- `MediaPlayer/HomeRow.qml`
+- `MediaPlayer/HomeScreen.qml`
+- `MediaPlayer/HomeSortMenu.qml`
+- `MediaPlayer/HomeTile.qml`
+- `MediaPlayer/HomeTileMenu.qml`
+- `MediaPlayer/HomeTools.qml`
+- `MediaPlayer/HomeViewMenu.qml`
+- `MediaPlayer/Icon.qml`
+- `MediaPlayer/IdleHide.qml`
+- `MediaPlayer/Images.qml`
+- `MediaPlayer/ItemActions.qml`
+- `MediaPlayer/LanguageSettings.qml`
+- `MediaPlayer/Main.qml`
+- `MediaPlayer/MediaLine.qml`
+- `MediaPlayer/MediaTile.qml`
+- `MediaPlayer/MetadataInfo.qml`
+- `MediaPlayer/NewBadge.qml`
+- `MediaPlayer/OutlinedField.qml`
+- `MediaPlayer/PinchZoom.qml`
+- `MediaPlayer/PlayerMenuBar.qml`
+- `MediaPlayer/PlaylistInfo.qml`
+- `MediaPlayer/PlaylistTabs.qml`
+- `MediaPlayer/PlaylistsDialog.qml`
+- `MediaPlayer/RailSwipe.qml`
+- `MediaPlayer/ReducePrompt.qml`
+- `MediaPlayer/ReductionsView.qml`
+- `MediaPlayer/RenameDialog.qml`
+- `MediaPlayer/ReturnButton.qml`
+- `MediaPlayer/SceneThumbnail.qml`
+- `MediaPlayer/ScriptBridgeSettings.qml`
+- `MediaPlayer/ScrollTop.qml`
+- `MediaPlayer/SearchBox.qml`
+- `MediaPlayer/SectionLabel.qml`
+- `MediaPlayer/SettingsChoice.qml`
+- `MediaPlayer/SettingsInfo.qml`
+- `MediaPlayer/SettingsPanel.qml`
+- `MediaPlayer/SettingsToggle.qml`
+- `MediaPlayer/SlidingPanel.qml`
+- `MediaPlayer/SmoothMenu.qml`
+- `MediaPlayer/StatusNotice.qml`
+- `MediaPlayer/ThumbSettings.qml`
+- `MediaPlayer/TileView.qml`
+- `MediaPlayer/Toast.qml`
+- `MediaPlayer/UrlPopup.qml`
+- `MediaPlayer/VectorPicture.qml`
+- `MediaPlayer/VideoGestures.qml`
+- `MediaPlayer/ViewButton.qml`
+- `MediaPlayer/icons/Default_CoverArt.svg`
+- `MediaPlayer/icons/Movie_Active.svg`
+- `MediaPlayer/icons/Movie_Icon.svg`
+- `MediaPlayer/icons/Movie_Icon_Dark.svg`
+- `MediaPlayer/icons/Music_Active.svg`
+- `MediaPlayer/icons/Music_Icon.svg`
+- `MediaPlayer/icons/Music_Icon_Dark.svg`
+- `MediaPlayer/icons/Shadow.png`
+- `MediaPlayer/icons/Shadow@2x.png`
+- `MediaPlayer/icons/Warning_Icon.svg`
+- `MediaPlayer/icons/archive.svg`
+- `MediaPlayer/icons/arrow-left.svg`
+- `MediaPlayer/icons/arrow-up.svg`
+- `MediaPlayer/icons/chevron-down.svg`
+- `MediaPlayer/icons/copy.svg`
+- `MediaPlayer/icons/cut.svg`
+- `MediaPlayer/icons/download.svg`
+- `MediaPlayer/icons/folder_closed.svg`
+- `MediaPlayer/icons/folder_open.svg`
+- `MediaPlayer/icons/glass-grain.svg`
+- `MediaPlayer/icons/grid-2x2.svg`
+- `MediaPlayer/icons/grid-3x3.svg`
+- `MediaPlayer/icons/house.svg`
+- `MediaPlayer/icons/link.svg`
+- `MediaPlayer/icons/list.svg`
+- `MediaPlayer/icons/masonry.svg`
+- `MediaPlayer/icons/more_vert.svg`
+- `MediaPlayer/icons/paste.svg`
+- `MediaPlayer/icons/play_back.svg`
+- `MediaPlayer/icons/search.svg`
+- `MediaPlayer/icons/settings.svg`
+- `MediaPlayer/icons/shrink.svg`
+- `MediaPlayer/icons/square.svg`
+- `MediaPlayer/icons/x.svg`
+- `MediaPlayer/qmldir`
+
+## android/
+Gradle project and Java sources (activity, foreground services, pickers).
+
+- `android/AndroidManifest.xml`
+- `android/build.gradle`
+- `android/gradle/wrapper/gradle-wrapper.properties`
+- `android/res-debug/drawable-nodpi/qt_logo.png`
+- `android/res/drawable-nodpi/qt_logo.png`
+- `android/res/drawable/ic_launcher_foreground.xml`
+- `android/res/drawable/ic_launcher_logo_backing.xml`
+- `android/res/drawable/ic_launcher_monochrome.xml`
+- `android/res/drawable/ic_launcher_play_badge.xml`
+- `android/res/mipmap-anydpi/ic_launcher.xml`
+- `android/res/values/ic_launcher_background.xml`
+- `android/res/xml/locales_config.xml`
+- `android/res/xml/shortcuts.xml`
+- `android/src/com/example/qtmediaplayer/AppAccess.java`
+- `android/src/com/example/qtmediaplayer/AppLocale.java`
+- `android/src/com/example/qtmediaplayer/BridgeService.java`
+- `android/src/com/example/qtmediaplayer/DownloadService.java`
+- `android/src/com/example/qtmediaplayer/HeifDecoder.java`
+- `android/src/com/example/qtmediaplayer/PlaybackService.java`
+- `android/src/com/example/qtmediaplayer/PlayerActivity.java`
+- `android/src/com/example/qtmediaplayer/ReduceService.java`
+- `android/src/com/example/qtmediaplayer/TreePicker.java`
+- `android/src/com/example/qtmediaplayer/YtDlpLines.java`
+
+## buildInteractive/
+Interactive build helper.
+
+- `buildInteractive/.clangd`
+- `buildInteractive/CMakePresets.json`
+- `buildInteractive/src/options.hpp`
+- `buildInteractive/src/target.hpp`
+- `buildInteractive/tests/unit/test_options.cpp`
+- `buildInteractive/vcpkg-configuration.json`
+- `buildInteractive/vcpkg.json`
+
+## buildapk/
+Python package behind buildApk.py (one class per file, pyright strict).
+
+- `buildapk/CLAUDE.md`
+- `buildapk/__init__.py`
+- `buildapk/boost.py`
+- `buildapk/build_elf.py`
+- `buildapk/build_exe.py`
+- `buildapk/checks/__init__.py`
+- `buildapk/checks/astdump.py`
+- `buildapk/checks/cpp.py`
+- `buildapk/checks/job.py`
+- `buildapk/checks/lint.py`
+- `buildapk/checks/options.py`
+- `buildapk/checks/pyright.py`
+- `buildapk/checks/qmllint.py`
+- `buildapk/checks/sources.py`
+- `buildapk/checks/tools.py`
+- `buildapk/cli.py`
+- `buildapk/cloud.py`
+- `buildapk/cmakebuild.py`
+- `buildapk/common.py`
+- `buildapk/freememory.py`
+- `buildapk/front.py`
+- `buildapk/gradle.py`
+- `buildapk/phone/__init__.py`
+- `buildapk/phone/adb.py`
+- `buildapk/phone/alerts.py`
+- `buildapk/phone/battery.py`
+- `buildapk/phone/device.py`
+- `buildapk/phone/rish.py`
+- `buildapk/requirements-elf.txt`
+- `buildapk/runlog.py`
+- `buildapk/runner.py`
+- `buildapk/signing.py`
+- `buildapk/stop.py`
+- `buildapk/targets.py`
+- `buildapk/tee.py`
+- `buildapk/tests/__init__.py`
+- `buildapk/tests/test_boost.py`
+- `buildapk/tests/test_buildapk.py`
+- `buildapk/tests/test_clangd_database.py`
+- `buildapk/tests/test_freememory.py`
+- `buildapk/variant.py`
+- `buildapk/worker.py`
+- `buildapk/x11.py`
+
+## cmake/
+CMake helpers (unity blocks, clangd database, ...).
+
+- `cmake/clangd_database.py`
+- `cmake/emit_ast.py`
+- `cmake/format.py`
+- `cmake/qmllint_check.py`
+- `cmake/tidy.py`
+- `cmake/unity.cmake`
+
+## docs/
+Design specs, plans, handoffs, notes.
+
+- `docs/android-studio.md`
+- `docs/handoff/2026-10-20-handoff.md`
+- `docs/handoff/2026-10-20-prompt.md`
+- `docs/handoff/2026-10-23-todo/PROMPT.md`
+- `docs/handoff/2026-10-23-todo/QtMediaPlayer.dc.html`
+- `docs/handoff/2026-10-23-todo/README.md`
+- `docs/handoff/2026-10-23-todo/_ds/industry-074b2d75-2dad-478a-a827-23cf917b84e9/_ds_bundle.js`
+- `docs/handoff/2026-10-23-todo/_ds/industry-074b2d75-2dad-478a-a827-23cf917b84e9/styles.css`
+- `docs/handoff/2026-10-23-todo/android-frame.jsx`
+- `docs/handoff/2026-10-23-todo/icons/Add_file_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Add_folder_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Error.svg`
+- `docs/handoff/2026-10-23-todo/icons/FullScreen_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Info_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Loop_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Loop_Playlist.svg`
+- `docs/handoff/2026-10-23-todo/icons/Menu_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Movie_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Music_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Mute_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Next_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Play_Icon.svg`
+- `docs/handoff/2026-10-23-todo/icons/Playlist_Active.svg`
+- `docs/handoff/2026-10-23-todo/icons/Playlist_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Previous_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Rate_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Shadow.png`
+- `docs/handoff/2026-10-23-todo/icons/Shuffle_Active.svg`
+- `docs/handoff/2026-10-23-todo/icons/Shuffle_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Single_Loop.svg`
+- `docs/handoff/2026-10-23-todo/icons/Sort_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Stop_Icon.svg`
+- `docs/handoff/2026-10-23-todo/icons/Trash_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Volume_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/arrow-left.svg`
+- `docs/handoff/2026-10-23-todo/icons/arrow-up.svg`
+- `docs/handoff/2026-10-23-todo/icons/chevron-down.svg`
+- `docs/handoff/2026-10-23-todo/icons/copy.svg`
+- `docs/handoff/2026-10-23-todo/icons/cut.svg`
+- `docs/handoff/2026-10-23-todo/icons/download.svg`
+- `docs/handoff/2026-10-23-todo/icons/folder_closed.svg`
+- `docs/handoff/2026-10-23-todo/icons/folder_open.svg`
+- `docs/handoff/2026-10-23-todo/icons/grid-2x2.svg`
+- `docs/handoff/2026-10-23-todo/icons/grid-3x3.svg`
+- `docs/handoff/2026-10-23-todo/icons/house.svg`
+- `docs/handoff/2026-10-23-todo/icons/link.svg`
+- `docs/handoff/2026-10-23-todo/icons/list.svg`
+- `docs/handoff/2026-10-23-todo/icons/paste.svg`
+- `docs/handoff/2026-10-23-todo/icons/search.svg`
+- `docs/handoff/2026-10-23-todo/icons/settings.svg`
+- `docs/handoff/2026-10-23-todo/icons/shrink.svg`
+- `docs/handoff/2026-10-23-todo/icons/square.svg`
+- `docs/handoff/2026-10-23-todo/icons/x.svg`
+- `docs/handoff/2026-10-23-todo/support.js`
+- `docs/handoff/2026-11-18-servidor-do-script.md`
+- `docs/otimizacoes-2026-10-25.md`
+- `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
+- `docs/superpowers/plans/2026-10-23-handoff-todo.md`
+- `docs/superpowers/plans/2026-11-15-historico-online-playlists.md`
+- `docs/superpowers/plans/2026-11-18-downloads-paralelos.md`
+- `docs/superpowers/plans/2026-11-18-ponte-de-debug.md`
+- `docs/superpowers/plans/2026-11-19-barra-da-home-escondida.md`
+- `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
+- `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
+- `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
+- `docs/superpowers/specs/2026-11-17-buildinteractive-design.md`
+- `docs/superpowers/specs/2026-11-17-fita-de-previa-design.md`
+- `docs/superpowers/specs/2026-11-18-downloads-paralelos-design.md`
+- `docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md`
+- `docs/superpowers/specs/2026-11-18-servidor-do-script-em-ts-design.md`
+- `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
+- `docs/transcricao-2026-11-14.md`
+- `docs/transcricao-2026-11-17-18.md`
+
+## gradle/
+Gradle wrapper.
+
+- `gradle/gradle-daemon-jvm.properties`
+- `gradle/wrapper/gradle-wrapper.jar`
+- `gradle/wrapper/gradle-wrapper.properties`
+
+## i18n/
+Translations (pt_BR .ts).
+
+- `i18n/qtmediaplayer_pt_BR.ts`
+
+## ports/
+vcpkg overlay ports (FFmpeg with mbedTLS); only port files may live here.
+
+- `ports/CLAUDE.md`
+- `ports/ffmpeg/0003-fix-windowsinclude.patch`
+- `ports/ffmpeg/0004-dependencies.patch`
+- `ports/ffmpeg/0005-fix-nasm.patch`
+- `ports/ffmpeg/0007-fix-lib-naming.patch`
+- `ports/ffmpeg/0013-define-WINVER.patch`
+- `ports/ffmpeg/0024-fix-osx-host-c11.patch`
+- `ports/ffmpeg/0040-ffmpeg-add-av_stream_get_first_dts-for-chromium.patch`
+- `ports/ffmpeg/0045-use-prebuilt-bin2c.patch`
+- `ports/ffmpeg/0046-fix-msvc-detection.patch`
+- `ports/ffmpeg/0047-fix-msvc-utf8.patch`
+- `ports/ffmpeg/0049-fix-twolame-pkgconfig.patch`
+- `ports/ffmpeg/0050-fix-test-ld-absolute-lib-paths.patch`
+- `ports/ffmpeg/0051-fix-msvc-undef-flags.patch`
+- `ports/ffmpeg/0052-fix-disable-unstable-swscale-link.patch`
+- `ports/ffmpeg/FindFFMPEG.cmake.in`
+- `ports/ffmpeg/build.sh.in`
+- `ports/ffmpeg/portfile.cmake`
+- `ports/ffmpeg/usage`
+- `ports/ffmpeg/vcpkg-cmake-wrapper.cmake`
+- `ports/ffmpeg/vcpkg.json`
+
+## src/
+C++ core: playlists, PlayerSession, StateFile, ThumbService, managers, bridges (one .h/.cpp pair per class).
+
+Files by class (extensions in braces):
+
+- `CLAUDE` {md}
+- `appaccess` {cpp, h}
+- `applocale` {cpp, h}
+- `apptranslator` {cpp, h}
+- `avif` {json}
+- `avifhandler` {cpp, h}
+- `bridgeserver` {cpp, h}
+- `clipboard` {cpp, h}
+- `curlcerts` {cpp, h}
+- `debugbridge` {cpp, h}
+- `debuglog` {cpp, h}
+- `devicelist` {cpp, h}
+- `documents` {cpp, h}
+- `downloadmanager` {cpp, h}
+- `entryorder` {cpp, h}
+- `enumor` {h}
+- `fileactions` {cpp, h}
+- `filebrowser` {cpp, h}
+- `filefetch` {cpp, h}
+- `foldermedia` {cpp, h}
+- `folderpicker` {cpp, h}
+- `framegrabber` {cpp, h}
+- `framehint` {cpp, h}
+- `framepacing` {cpp, h}
+- `haptics` {cpp, h}
+- `heif` {json}
+- `heifhandler` {cpp, h}
+- `historylist` {cpp, h}
+- `hittest` {cpp, h}
+- `homefeed` {cpp, h}
+- `homeitems` {h}
+- `homestream` {cpp, h}
+- `imagefetch` {cpp, h}
+- `imageinfo` {cpp, h}
+- `inforows` {h}
+- `jnicall` {h}
+- `justify` {cpp, h}
+- `jxl` {json}
+- `jxlhandler` {cpp, h}
+- `keyboard` {cpp, h}
+- `linkkinds` {cpp, h}
+- `linkname` {cpp, h}
+- `linkresolver` {cpp, h}
+- `m3ufile` {cpp, h}
+- `main` {cpp}
+- `masonrylayout` {cpp, h}
+- `mediadb` {cpp, h}
+- `mediaentry` {cpp, h}
+- `mediaindex` {cpp, h}
+- `mediainfo` {cpp, h}
+- `mediakind` {cpp, h}
+- `medialist` {cpp, h}
+- `medialists` {cpp, h}
+- `medianotification` {cpp, h}
+- `memorycare` {cpp, h}
+- `naturalorder` {cpp, h}
+- `notifications` {cpp, h}
+- `onlinelist` {cpp, h}
+- `openwith` {cpp, h}
+- `playersession` {cpp, h}
+- `playlistdata` {h}
+- `playlistlibrary` {cpp, h}
+- `playlistmodel` {cpp, h}
+- `playlistsearch` {cpp, h}
+- `playqueue` {cpp, h}
+- `positionbook` {cpp, h}
+- `preferences` {cpp, h}
+- `previewrub` {cpp, h}
+- `raw` {json}
+- `rawhandler` {cpp, h}
+- `reducemanager` {cpp, h}
+- `scenepreview` {cpp, h}
+- `screenrate` {cpp, h}
+- `scriptbridge` {cpp, h}
+- `scrubplace` {h}
+- `seedlists` {cpp, h}
+- `seekpreview` {cpp, h}
+- `seendata` {h}
+- `snapshotqueue` {cpp, h}
+- `softframes` {cpp, h}
+- `statefile` {cpp, h}
+- `systemgestures` {cpp, h}
+- `threadpriority` {h}
+- `thumbnailer` {cpp, h}
+- `thumbprobe` {h}
+- `thumbqueue` {h}
+- `thumbservice` {cpp, h}
+- `tilelayout` {cpp, h}
+- `timetext` {cpp, h}
+- `treepath` {cpp, h}
+- `viewtops` {cpp, h}
+- `ytdlp` {cpp, h}
+- `ytdlpattempts` {cpp, h}
+
+## src/reduce/
+VideoReducer engine (MIT, snake_case): converts heavy videos to 1080p H.264 through MediaCodec.
+
+- `src/reduce/audio.cpp`
+- `src/reduce/audio.hpp`
+- `src/reduce/av.cpp`
+- `src/reduce/av.hpp`
+- `src/reduce/decode.cpp`
+- `src/reduce/decode.hpp`
+- `src/reduce/encode_mediacodec.cpp`
+- `src/reduce/encode_mediacodec.hpp`
+- `src/reduce/input.cpp`
+- `src/reduce/input.hpp`
+- `src/reduce/mux.cpp`
+- `src/reduce/mux.hpp`
+- `src/reduce/pipeline.cpp`
+- `src/reduce/pipeline.hpp`
+- `src/reduce/policy.cpp`
+- `src/reduce/policy.hpp`
+- `src/reduce/probe.cpp`
+- `src/reduce/probe.hpp`
+- `src/reduce/progress.cpp`
+- `src/reduce/progress.hpp`
+- `src/reduce/queue.hpp`
+- `src/reduce/scale.cpp`
+- `src/reduce/scale.hpp`
+
+## src/ts/
+TypeScript protocol for the Image Board Helper server and debug bridge; dist/ is committed.
+
+- `src/ts/app.d.ts`
+- `src/ts/bridge.mts`
+- `src/ts/bridge.test.mts`
+- `src/ts/contract.d.ts`
+- `src/ts/debug.mts`
+- `src/ts/debug.test.mts`
+- `src/ts/dist/bridge.mjs`
+- `src/ts/dist/debug.mjs`
+- `src/ts/package-lock.json`
+- `src/ts/package.json`
+- `src/ts/tsconfig.build.json`
+- `src/ts/tsconfig.json`
+
+## tests/
+Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen through uiharness.
+
+- `tests/CLAUDE.md`
+- `tests/CMakeLists.txt`
+- `tests/CMakePresets.json`
+- `tests/fakeytdlp.h`
+- `tests/httpstub.h`
+- `tests/tst_appaccess.cpp`
+- `tests/tst_debugbridge.cpp`
+- `tests/tst_debuglog.cpp`
+- `tests/tst_devicelist.cpp`
+- `tests/tst_downloadmanager.cpp`
+- `tests/tst_enumor.cpp`
+- `tests/tst_filefetch.cpp`
+- `tests/tst_foldermedia.cpp`
+- `tests/tst_framepacing.cpp`
+- `tests/tst_historylist.cpp`
+- `tests/tst_homefeed.cpp`
+- `tests/tst_homestream.cpp`
+- `tests/tst_imageinfo.cpp`
+- `tests/tst_linkkinds.cpp`
+- `tests/tst_linkname.cpp`
+- `tests/tst_m3ufile.cpp`
+- `tests/tst_masonrylayout.cpp`
+- `tests/tst_mediadb.cpp`
+- `tests/tst_mediaentry.cpp`
+- `tests/tst_mediaindex.cpp`
+- `tests/tst_mediakind.cpp`
+- `tests/tst_medialists.cpp`
+- `tests/tst_naturalorder.cpp`
+- `tests/tst_onlinelist.cpp`
+- `tests/tst_playlistlibrary.cpp`
+- `tests/tst_playlistmodel.cpp`
+- `tests/tst_playlistsearch.cpp`
+- `tests/tst_positionbook.cpp`
+- `tests/tst_preferences.cpp`
+- `tests/tst_previewrub.cpp`
+- `tests/tst_scriptbridge.cpp`
+- `tests/tst_scrubplace.cpp`
+- `tests/tst_seedlists.cpp`
+- `tests/tst_snapshotqueue.cpp`
+- `tests/tst_threadpriority.cpp`
+- `tests/tst_thumbprobe.cpp`
+- `tests/tst_thumbqueue.cpp`
+- `tests/tst_tilelayout.cpp`
+- `tests/tst_timetext.cpp`
+- `tests/tst_treepath.cpp`
+- `tests/tst_ui_appearance.cpp`
+- `tests/tst_ui_centertransport.cpp`
+- `tests/tst_ui_debugbridge.cpp`
+- `tests/tst_ui_downloadfolders.cpp`
+- `tests/tst_ui_downloads.cpp`
+- `tests/tst_ui_drawer.cpp`
+- `tests/tst_ui_glass.cpp`
+- `tests/tst_ui_homeplaylists.cpp`
+- `tests/tst_ui_homerail.cpp`
+- `tests/tst_ui_hometitles.cpp`
+- `tests/tst_ui_playlistsdialog.cpp`
+- `tests/tst_ui_playlisttabs.cpp`
+- `tests/tst_ui_returnbutton.cpp`
+- `tests/tst_ui_scenethumbnail.cpp`
+- `tests/tst_ui_scriptbridge.cpp`
+- `tests/tst_ui_scrolltop.cpp`
+- `tests/tst_ui_searchbox.cpp`
+- `tests/tst_ui_statusnotice.cpp`
+- `tests/tst_ui_thumbsettings.cpp`
+- `tests/tst_ui_translation.cpp`
+- `tests/tst_viewtops.cpp`
+- `tests/tst_ytdlpattempts.cpp`
+- `tests/vcpkg-configuration.json`
+- `tests/vcpkg.json`
+
+## tests/stubs/
+
+- `tests/stubs/fileactions_stub.cpp`
+- `tests/stubs/fileactions_stub.h`
+- `tests/stubs/filebrowser_stub.cpp`
+- `tests/stubs/playersession_stub.h`
+- `tests/stubs/scenepreview_stub.h`
+- `tests/stubs/thumbservice_stub.cpp`
+- `tests/stubs/thumbservice_stub.h`
+
+## tests/ui/
+
+- `tests/ui/uiharness.cpp`
+- `tests/ui/uiharness.h`
+
+## triplets/
+vcpkg triplets (arm64-android36).
+
+- `triplets/arm64-android36.cmake`
+
+## Repository root
+
+- `.clang-format`
+- `.clang-tidy`
+- `.clangd`
+- `.gitignore`
+- `.mcp.json`
+- `.qmllint.ini`
+- `CLAUDE.md`
+- `CMakeLists.txt`
+- `CMakePresets.json`
+- `Doxyfile`
+- `TODO.md`
+- `build.gradle.kts`
+- `buildApk.py`
+- `deploy.sh`
+- `done.md`
+- `gradle.properties`
+- `gradlew`
+- `gradlew.bat`
+- `pyrightconfig.json`
+- `qml-preview.sh`
+- `run-termux.sh`
+- `settings.gradle.kts`
+- `skills-lock.json`
+- `transcricao-2026-10-25.md`
+- `vcpkg-configuration.json`
+- `vcpkg.json`
+- `x11.sh`
