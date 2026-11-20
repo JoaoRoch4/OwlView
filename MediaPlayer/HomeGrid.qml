@@ -37,6 +37,16 @@ GridView {
     // Each change brings the list back to its top (a tap on the rail's tab
     // already on show, 2026-11-20).
     property int toTopCount: 0
+    // A pull down at its top, and a scroll down from it: Home's top line
+    // comes back with the first and may go again after the second
+    // (2026-11-20).
+    signal pulledDown()
+    signal scrolledDown()
+
+    onVerticalOvershootChanged: {
+        if (verticalOvershoot < -24)
+            root.pulledDown()
+    }
 
     onToTopCountChanged: scrollTop.run()
 
@@ -73,7 +83,11 @@ GridView {
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
-    onContentYChanged: root.more()
+    onContentYChanged: {
+        root.more()
+        if (contentY - originY > 48)
+            root.scrolledDown()
+    }
     onContentHeightChanged: root.more()
 
     // At the left margin, as the tiles: 16 dp each side.

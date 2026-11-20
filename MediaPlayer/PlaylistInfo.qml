@@ -519,7 +519,12 @@ SlidingPanel {
             // A pull down at the top brings the header back.
             onVerticalOvershootChanged: {
                 if (verticalOvershoot < -24)
-                    headerHide.wake()
+                    headerHide.reveal()
+            }
+            // Scrolled down from the top: the header may go again.
+            onContentYChanged: {
+                if (contentY - originY > 48)
+                    headerHide.unpin()
             }
             Layout.fillWidth: true
             Layout.fillHeight: true

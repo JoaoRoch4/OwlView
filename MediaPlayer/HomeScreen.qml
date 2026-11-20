@@ -51,7 +51,7 @@ Rectangle {
     readonly property int lineColumns: root.landscape ? 2 : 1
     // What the top line keeps of the list's top while it shows: the list
     // runs under it (2026-11-20).
-    readonly property real listTop: 56 * rail.barsShown
+    readonly property real listTop: 56 * topHide.shown
     // Each change brings the list on show back to its top: a tap on the
     // rail's tab already on show (the user's request, 2026-11-20).
     property int toTopCount: 0
@@ -145,10 +145,12 @@ Rectangle {
     color: Config.mainColor
 
     // Hidden: its rows went with the Loader; what Qt and the heap still hold
-    // goes back too, as the drawers do.
+    // goes back too, as the drawers do. Shown again: its top line too.
     onVisibleChanged: {
         if (!visible)
             MemoryCare.release(root.Window.window)
+        else
+            topHide.wake()
     }
 
     // Taps stay on the home screen, away from the player under it.
@@ -164,6 +166,16 @@ Rectangle {
             if (root.searching)
                 root.feed.searchFor(field.text)
         }
+    }
+
+    // The top line's coming and going (IdleHide, as the drawers' headers):
+    // a finger on Home (RailSwipe's) holds it, as does a menu of it or the
+    // search; Home showing again brings it back.
+    IdleHide {
+        id: topHide
+
+        touching: rail.touching
+        held: tools.menuOpen || root.searching
     }
 
     // The light's glow on the ground, under everything (the Vulkanic
@@ -206,22 +218,25 @@ Rectangle {
             to: 0.45
         }
 
-        // The top line, glass over the list: it slides up and out with the
-        // rail, its blur, sheen and shadow along (HomeRail.barsShown).
+        // The top line, glass over the list: a second after the last touch
+        // it slides up and out, its blur, sheen and shadow along; a pull
+        // down at the list's top brings it back (topHide). The rail goes and
+        // comes back on its own (the user's request, 2026-11-20: a swipe
+        // sideways brought both).
         Item {
             id: topLine
 
             width: parent.width
             height: 56
-            y: -height * (1 - rail.barsShown)
-            visible: rail.barsShown > 0
+            y: -height * (1 - topHide.shown)
+            visible: topHide.shown > 0
 
             GlassSurface {
                 anchors.fill: parent
                 backdrop: listLoader
                 tint: Config.topBarGlassColor
                 opaqueColor: Config.mainColor
-                shown: rail.barsShown
+                shown: topHide.shown
             }
 
             RowLayout {
@@ -229,7 +244,7 @@ Rectangle {
                 anchors.leftMargin: 16
                 anchors.rightMargin: 4
                 spacing: 4
-                opacity: rail.barsShown
+                opacity: topHide.shown
 
                 CircleButton {
                     visible: root.searching || root.inFolder
@@ -284,7 +299,7 @@ Rectangle {
             BarShadow {
                 anchors.top: parent.bottom
                 width: parent.width
-                shown: rail.barsShown
+                shown: topHide.shown
             }
         }
     }
@@ -401,6 +416,8 @@ Rectangle {
             feed: root.feed
             topInset: root.listTop
             toTopCount: root.toTopCount
+            onPulledDown: topHide.reveal()
+            onScrolledDown: topHide.unpin()
             landscape: root.landscape
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -418,6 +435,8 @@ Rectangle {
             feed: root.feed
             topInset: root.listTop
             toTopCount: root.toTopCount
+            onPulledDown: topHide.reveal()
+            onScrolledDown: topHide.unpin()
             onOpened: (folder) => {
                 root.folder = folder
                 root.inFolder = true
@@ -434,6 +453,8 @@ Rectangle {
             feed: root.feed
             topInset: root.listTop
             toTopCount: root.toTopCount
+            onPulledDown: topHide.reveal()
+            onScrolledDown: topHide.unpin()
             stream: root.feed.folderFiles
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -452,6 +473,8 @@ Rectangle {
             feed: root.feed
             topInset: root.listTop
             toTopCount: root.toTopCount
+            onPulledDown: topHide.reveal()
+            onScrolledDown: topHide.unpin()
             stream: root.feed.searchResults
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -472,6 +495,8 @@ Rectangle {
             feed: root.feed
             topInset: root.listTop
             toTopCount: root.toTopCount
+            onPulledDown: topHide.reveal()
+            onScrolledDown: topHide.unpin()
             lists: root.mediaLists
             onListOpened: (tab) => root.listOpened(tab)
             onChosen: (row) => root.playlistChosen(row)

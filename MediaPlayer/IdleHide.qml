@@ -22,14 +22,33 @@ Item {
     // 1 shown, 0 gone; for the header's height and opacity.
     property real shown: hidden ? 0 : 1
 
+    // Brought back by a pull down at the list's top: it stays until the
+    // list is scrolled down again (2026-11-20: hiding a second after the
+    // pull's finger lifted, it looked as if the pull did nothing).
+    property bool pinned: false
+
     // Shown again; the count waits for the next touch.
     function wake(): void {
         idle.stop()
         root.hidden = false
     }
 
+    // A pull down at the top: shown, and kept.
+    function reveal(): void {
+        root.pinned = true
+        root.wake()
+    }
+
+    // The list scrolled down from its top: the count may start again.
+    function unpin(): void {
+        if (!root.pinned)
+            return
+        root.pinned = false
+        root.rest()
+    }
+
     function rest(): void {
-        if (!root.hidden && !root.touching && !root.held)
+        if (!root.hidden && !root.touching && !root.held && !root.pinned)
             idle.restart()
         else
             idle.stop()
@@ -62,7 +81,7 @@ Item {
 
         interval: root.hideAfter
         onTriggered: {
-            if (!root.touching && !root.held)
+            if (!root.touching && !root.held && !root.pinned)
                 root.hidden = true
         }
     }

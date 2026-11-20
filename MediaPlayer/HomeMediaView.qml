@@ -28,6 +28,10 @@ Item {
     // Each change: back to the top (HomeGrid, HomeMasonry).
     property int toTopCount: 0
 
+    // From the list inside (HomeGrid, HomeMasonry): Home's top line.
+    signal pulledDown()
+    signal scrolledDown()
+
     signal chosen(url source)
     // Held: the item menu, for source (named name), at (x, y) of item.
     signal held(url source, string name, Item item, real x, real y)
@@ -52,6 +56,8 @@ Item {
             preview: root.preview
             topInset: root.topInset
             toTopCount: root.toTopCount
+            onPulledDown: root.pulledDown()
+            onScrolledDown: root.scrolledDown()
             onChosen: (source) => root.chosen(source)
             onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }
@@ -71,6 +77,8 @@ Item {
             preview: root.preview
             topInset: root.topInset
             toTopCount: root.toTopCount
+            onPulledDown: root.pulledDown()
+            onScrolledDown: root.scrolledDown()
             onChosen: (source) => root.chosen(source)
             onHeld: (source, name, item, x, y) => root.held(source, name, item, x, y)
         }
