@@ -173,8 +173,18 @@ SlidingPanel {
             root.topPending = false
             list.showSourceRow(row)
         } else if (!browser.busy) {
-            root.topPending = false  // Listed, and it isn't there (or none).
+            root.topPending = false  // Listed, and it isn't there (or none):
+            list.positionViewAtBeginning()  // the top.
         }
+    }
+
+    // The folder's place, kept (FileBrowser.keepTop) only when a file is
+    // opened from it, never as it scrolls (the user's choice of 2026-11-20,
+    // as the playlist drawer's).
+    function keepPlace(): void {
+        const row = list.topSourceRow()
+        if (row >= 0)
+            browser.keepTop(row)
     }
 
     Connections {
@@ -657,12 +667,6 @@ SlidingPanel {
                 // Where the list is as it scrolls: up brings the header back, down
                 // lets it go again (IdleHide.follow, as Home's top line).
                 onContentYChanged: headerHide.follow(contentY - originY)
-                // Not while the folder or the tab changes: the list still
-                // has the last one's scroll (as the playlist drawer's).
-                onTopScrolled: sourceRow => {
-                    if (!root.topPending)
-                        browser.keepTop(sourceRow)
-                }
                 layout: TileLayout {
                     id: layout
 
@@ -708,7 +712,10 @@ SlidingPanel {
                     label: name
                     current: url.toString() === root.playingSource.toString()
                     actionText: root.inTarget(url) ? "✓" : "+"
-                    onTapped: root.fileChosen(tile.url)
+                    onTapped: {
+                        root.keepPlace()
+                        root.fileChosen(tile.url)
+                    }
                     onActionClicked: root.add(tile.url)
                     onHeld: (x, y) => itemActions.openFor(tile.url, tile.name, -1, tile, x, y)
                 }
@@ -736,7 +743,10 @@ SlidingPanel {
                     label: name
                     current: url.toString() === root.playingSource.toString()
                     actionText: root.inTarget(url) ? "✓" : "+"
-                    onTapped: root.fileChosen(line.url)
+                    onTapped: {
+                        root.keepPlace()
+                        root.fileChosen(line.url)
+                    }
                     onActionClicked: root.add(line.url)
                     onHeld: (x, y) => itemActions.openFor(line.url, line.name, -1, line, x, y)
                 }

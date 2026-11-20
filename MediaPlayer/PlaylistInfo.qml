@@ -132,7 +132,23 @@ SlidingPanel {
         if (!moved && !searching && root.playlist !== null
                 && tiles.showSourceRow(root.playlist.viewTop))
             return
-        root.showCurrent()
+        if (moved)
+            root.showCurrent()
+        else
+            tiles.positionViewAtBeginning()  // Nothing kept yet: the top.
+    }
+
+    // The list's place, kept with the playlist (saved) only when an entry is
+    // opened from it, never as it scrolls (the user's choice of 2026-11-20,
+    // after AutorTodo's "o cursor te leva para o último item": a tab coming
+    // in still had the last tab's scroll, clamped to its end, and saved
+    // that); not a search's.
+    function keepPlace(): void {
+        if (searchField.text !== "" || root.playlist === null)
+            return
+        const row = tiles.topSourceRow()
+        if (row >= 0)
+            root.playlist.viewTop = row
     }
 
     // Closed: its pictures went with its rows (TileLayout.active); what Qt
@@ -529,16 +545,6 @@ SlidingPanel {
             // A line dragged by its handle keeps the list still.
             interactive: raisedSourceRow < 0
             restoresScroll: false
-            // Kept with the playlist (saved), unless the list is a search's,
-            // and not while another tab comes in (AutorTodo, 2026-11-20: "o
-            // cursor te leva para o último item"): the new list still has
-            // the old one's scroll, clamped to its end if shorter, and that
-            // end was saved as its place before place() read it.
-            onTopScrolled: sourceRow => {
-                if (searchField.text === "" && root.playlist !== null
-                        && !root.placePending)
-                    root.playlist.viewTop = sourceRow
-            }
             layout: TileLayout {
                 id: layout
 
@@ -596,7 +602,10 @@ SlidingPanel {
                 current: root.isCurrent(tile.listRow, tile.source)
                 online: root.markLinks && tile.isLink
                 actionText: root.list.addable ? "✕" : "+"
-                onTapped: root.itemTapped(tile.listRow)
+                onTapped: {
+                    root.keepPlace()
+                    root.itemTapped(tile.listRow)
+                }
                 onActionClicked: {
                     if (root.list.addable)
                         root.list.remove(tile.listRow)
@@ -645,7 +654,10 @@ SlidingPanel {
                                                     line.listRow + steps))
                     root.list.move(line.listRow, to)
                 }
-                onTapped: root.itemTapped(line.listRow)
+                onTapped: {
+                    root.keepPlace()
+                    root.itemTapped(line.listRow)
+                }
                 onActionClicked: {
                     if (root.list.addable)
                         root.list.remove(line.listRow)
