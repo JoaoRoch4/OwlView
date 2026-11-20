@@ -4,6 +4,8 @@ Este arquivo orienta o Claude Code (claude.ai/code) ao trabalhar com o código d
 
 **O histórico completo** (a narrativa de cada componente, o que foi medido ou conferido e quando, por que cada decisão foi tomada) está em `done.md` (seção "O CLAUDE.md antigo", o arquivo como estava em 2026-11-10 antes de ser enxugado, depois dos itens concluídos do TODO). Procure nele (`grep -n`) quando precisar dos detalhes de um componente, de um bug antigo ou de uma decisão; não o carregue inteiro. Narrativas longas novas vão para `docs/`, não para cá: este arquivo precisa ficar abaixo de 40 mil caracteres.
 
+**Orientação rápida para agentes:** `docs/AGENTS-QUICKSTART.md` (resumo de uma página: como funciona, regras, comandos) e `docs/file-index.md` (todos os arquivos versionados por pasta; regenere ao adicionar ou remover arquivos).
+
 ## O que é isto
 
 Player de mídia para Android em Qt Quick (Qt 6.12, Qt Multimedia com o backend FFmpeg). Começou como o demo de media player do Qt (qtdoc v6.12.0, `examples/demos/mediaplayer`, importado sem mudanças no primeiro commit, `96d3fbe`). App `com.example.qtmediaplayer`, "Media Player"; no GitHub como `JoaoRoch4/qtmobilemedia` (privado, `origin`). BSD-3-Clause; `src/reduce/` é MIT; o FFmpeg próprio é LGPL-2.1-or-later; a LibRaw é linkada estaticamente (`LGPL-2.1-only OR CDDL-1.0`: antes de publicar, as fontes e os objetos dela vão junto, ou vale a CDDL). O ícone do launcher usa o logo do Qt (uma marca registrada: confira as diretrizes do Qt antes de publicar).

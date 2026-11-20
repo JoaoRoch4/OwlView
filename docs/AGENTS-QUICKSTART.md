@@ -1,0 +1,92 @@
+# Agent quickstart
+
+One-page summary so an agent can orient fast. Sources of truth, in order:
+`CLAUDE.md` (rules, commands) → nested `src/`, `tests/`, `buildapk/`,
+`ports/CLAUDE.md` → `done.md` (history) → `TODO.md` (pending, Portuguese).
+`docs/file-index.md` lists every tracked file by folder.
+
+## What this is
+
+Android media player in Qt Quick (Qt 6.12, Qt Multimedia with FFmpeg backend),
+app `com.example.qtmediaplayer`, repo `JoaoRoch4/qtmobilemedia`. minSdk 36,
+NDK r30, OpenGL ES only (never Vulkan). Dark Material theme (`#121212`, no pure
+black, highlight `#9E9E9E`). UI strings in English, translated to pt_BR in
+`i18n/qtmediaplayer_pt_BR.ts`.
+
+## How it works (one screen)
+
+```
+Main.qml (hub, the only MediaPlayer + VideoOutput, bar, drawers, home)
+  ├─ PlaylistLibrary → PlaylistModel      several playlists / one playlist
+  ├─ HistoryList, OnlineList, SnapshotQueue   other lists (MediaList / PlayQueue)
+  ├─ MediaLists                           ties the lists together
+  ├─ PlayerSession ← PlayQueue            plays a queue; resume via PositionBook,
+  │                                       links via LinkResolver (yt-dlp), orientation
+  ├─ StateFile                            all saved JSON, written off the GUI thread
+  ├─ ThumbService                         WebP thumbnails, image://thumb/<base64url>
+  ├─ TileLayout / HomeFeed / HomeStream / MasonryLayout   list layouts as row models
+  ├─ MediaIndex / FileBrowser             storage walking, folder listing (threads)
+  ├─ DownloadManager (yt-dlp) / ReduceManager (+ src/reduce)  downloads, 1080p conversion
+  ├─ ScriptBridge + BridgeServer (+ src/ts)  HTTP 127.0.0.1:8745 for the userscript
+  └─ DebugBridge                          /debug/* routes, debug build only
+Java (android/src/com/example/qtmediaplayer): PlayerActivity, Playback/Download/
+Reduce/BridgeService, TreePicker, HeifDecoder; C++ calls it via QJniObject or jnicall.h.
+```
+
+## Hard rules
+
+- QML is UI and I/O only; anything that decides lives in C++ (models,
+  properties, invokables, signals). Exception: `src/ts/` protocol.
+- QML strongly typed: `Q_GADGET` + `QML_VALUE_TYPE`, every `Q_PROPERTY` `FINAL`,
+  no `var`, every function annotated; qmllint must stay at 0 warnings.
+- Never write to disk or fsync on the GUI thread (use `StateFile`).
+- C++: Google style, no `reinterpret_cast` (`std::bit_cast`), a `src/<name>.cpp`
+  whose header has `Q_OBJECT` ends with `#include "moc_<name>.cpp"  // IWYU pragma: keep`,
+  PCH never holds a project header. Stable files sit in unity blocks
+  (`cmake/unity.cmake`): take a file out of its block before editing it.
+- New QML file or resource: add it to its module's `CMakeLists.txt`.
+- New C++ logic comes with a Qt Test (`add_qt_test` in `tests/CMakeLists.txt`);
+  UI features also get a screen test (`tests/ui/uiharness`). Tests run in the
+  cloud (`gh workflow run tests.yml --ref main`).
+- No OpenSSL in the APK (mbedTLS). Only a port's own files go in `ports/<port>/`.
+- Release key only for signing; never uninstall the app on a signature mismatch.
+- After changing `buildApk.py` or `buildapk/`: `python3 buildapk/build_elf.py`.
+- New or changed text: regenerate and translate `i18n/qtmediaplayer_pt_BR.ts`.
+
+## Commands
+
+```sh
+./buildApk.py                 # build, sign, install, open (--usage lists all options)
+./buildApk.py -C              # build + checks (pyright, qmllint, clangd, clang-tidy)
+native sh -c 'cmake --preset android && cmake --build --preset android -j 3'
+clangd --check=src/<file>.cpp --check-locations=false      # must print no diagnostic
+python3 -m unittest discover -s buildapk/tests -t .        # buildapk tests
+# tests/: cmake --preset termux && cmake --build --preset termux && ctest --preset termux
+```
+
+On the Fedora PC use the `pc-*` presets (skill `pc-build`).
+
+## Where to look
+
+| Need | Look at |
+| --- | --- |
+| Playback, resume, orientation | `src/playersession.*`, `src/positionbook.*` |
+| Playlists and other lists | `src/playlistlibrary.*`, `src/playlistmodel.*`, `src/medialists.*` |
+| Saved state | `src/statefile.*` |
+| Thumbnails | `src/thumbservice.*`, `src/thumbqueue.*` |
+| Home screen | `src/homefeed.*`, `src/homestream.*`, `MediaPlayer/Home*.qml` |
+| Downloads / conversion | `src/downloadmanager.*`, `src/reducemanager.*`, `src/reduce/` |
+| Userscript server | `src/bridgeserver.*`, `src/scriptbridge.*`, `src/ts/bridge.mts` |
+| Debug bridge | `src/debugbridge.*`, `src/ts/debug.mts` |
+| Theme | `Config/Config.qml` |
+| Build script | `buildapk/` (`buildApk.py` is a launcher) |
+| CI | `.github/workflows/` |
+| Design history | `docs/superpowers/specs/`, `docs/superpowers/plans/`, `docs/handoff/` |
+
+## Project tooling
+
+- Skills (`.claude/skills/`): `brainstorming` (before any new feature),
+  `pc-build` (build/sign/install from the PC).
+- Plugins (`.claude/settings.json`): design, frontend-design, superpowers,
+  feature-dev, code-modernization, clangd-lsp, qt-development-skills.
+- MCP (`.mcp.json`): Sequential Thinking, Playwright, clion.
