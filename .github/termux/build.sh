@@ -22,6 +22,16 @@ grep -v '^#' "$source_dir/.github/termux/packages.txt" | xargs pkg install -y \
   >/dev/null
 qmake6 -query QT_VERSION
 
+# termux-exec, as Termux's login turns it on: scripts name /bin/sh and
+# /usr/bin/env, which Termux doesn't have (vcpkg's bootstrap, its ports).
+for lib in libtermux-exec-ld-preload.so libtermux-exec.so; do
+  if [ -f "$PREFIX/lib/$lib" ]; then
+    export LD_PRELOAD=$PREFIX/lib/$lib
+    break
+  fi
+done
+echo "LD_PRELOAD=${LD_PRELOAD:-none}"
+
 # The presets' toolchain file: Termux's ~/vcpkg, at the commit the phone's
 # is (.github/vcpkg-commit), its tool built from source (-musl: the bootstrap's
 # download is a glibc binary) and kept in the cache.
