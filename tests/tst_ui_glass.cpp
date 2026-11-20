@@ -149,6 +149,35 @@ class TestUiGlass : public QObject {
     QTRY_VERIFY(!bar->isVisible());
   }
 
+  // A bar's shadow fades smoothly downward (the user, 2026-11-20: "suaviza
+  // as sombras, estão com um aspecto de escada"): over the red stripe under
+  // it, each row a little lighter than the one above, never darker, from
+  // deep at its top to almost nothing at its bottom.
+  void theBarShadowFadesSmoothly() {
+    Scene scene;
+    QVERIFY(scene.open());
+    const QImage image = scene.ui.view().grabWindow();
+    QVERIFY(!image.isNull());
+    const qreal ratio = image.devicePixelRatio();
+    const int x = static_cast<int>(90 * ratio);
+    const int top = static_cast<int>(400 * ratio);
+    const int bottom = static_cast<int>(413 * ratio);
+    int last = lightness(image, x, top);
+    const int first = last;
+    for (int y = top + 1; y <= bottom; ++y) {
+      const int now = lightness(image, x, y);
+      QVERIFY2(
+          now >= last,
+          qPrintable(
+              QStringLiteral("row %1: %2 after %3").arg(y).arg(now).arg(last)));
+      last = now;
+    }
+    const int stripe = lightness(image, x, static_cast<int>(418 * ratio));
+    QVERIFY2(first < stripe - 30 && last > stripe - 15,
+             qPrintable(
+                 QStringLiteral("%1 %2 %3").arg(first).arg(last).arg(stripe)));
+  }
+
   // The depth deepens away from the light: over white, the right is darker
   // than the left.
   void theShadeDeepensToTheRight() {

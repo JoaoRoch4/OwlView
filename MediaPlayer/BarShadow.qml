@@ -5,9 +5,13 @@ import QtQuick.Effects
 import Config
 
 // A bar's shadow on the list under it (the Vulkanic Ashes'
-// gradient-bar-shadow masked by gradient-fade-down, 2026-11-20): a 14 dp
-// strip deepening toward the right, away from the light, and fading
-// downward. It leaves with its bar (shown, 0 gone), never left behind.
+// gradient-bar-shadow, 2026-11-20): a 14 dp strip fading downward. It
+// leaves with its bar (shown, 0 gone), never left behind. The shadow of a
+// bar just above the strip, blurred down into it, as every other shadow
+// in the app: RectangularShadow's falloff is worked out in its shader, so
+// it fades smoothly; the strip made of gradient stops under a mask showed
+// steps (the user, 2026-11-20: "suaviza as sombras, estão com um aspecto
+// de escada").
 Item {
     id: root
 
@@ -17,42 +21,17 @@ Item {
     implicitHeight: 14
     visible: shown > 0
     opacity: shown
+    // Only the part below the bar.
+    clip: true
 
-    EasedShade {
-        id: shade
-
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-        from: 0.35
-        to: 1
-    }
-
-    Rectangle {
-        id: fade
-
-        anchors.fill: parent
-        visible: false
-        layer.enabled: true
-        gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 1) }
-            GradientStop { position: 0.15; color: Qt.rgba(0, 0, 0, 0.82) }
-            GradientStop { position: 0.32; color: Qt.rgba(0, 0, 0, 0.6) }
-            GradientStop { position: 0.5; color: Qt.rgba(0, 0, 0, 0.38) }
-            GradientStop { position: 0.68; color: Qt.rgba(0, 0, 0, 0.2) }
-            GradientStop { position: 0.85; color: Qt.rgba(0, 0, 0, 0.07) }
-            GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) }
-        }
-    }
-
-    // The mask's alpha, smoothly (threshold 0, spread 1).
-    MultiEffect {
-        objectName: "barShadowEffect"
-        anchors.fill: parent
-        source: shade
-        maskEnabled: true
-        maskSource: fade
-        maskThresholdMin: 0
-        maskSpreadAtMin: 1
+    RectangularShadow {
+        // Past both ends, so the shadow is as deep at the edges as in the
+        // middle.
+        x: -blur
+        y: -height
+        width: root.width + 2 * blur
+        height: 32
+        blur: root.height * 1.4
+        color: Qt.rgba(Config.depthColor.r, Config.depthColor.g, Config.depthColor.b, 0.9)
     }
 }
