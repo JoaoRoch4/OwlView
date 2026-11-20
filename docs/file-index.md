@@ -142,6 +142,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/CircleButton.qml`
 - `MediaPlayer/ComicView.qml`
 - `MediaPlayer/ConfirmDialog.qml`
+- `MediaPlayer/ControlsSurface.qml`
 - `MediaPlayer/DialogButton.qml`
 - `MediaPlayer/DownloadFolders.qml`
 - `MediaPlayer/DownloadsView.qml`
@@ -652,6 +653,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_treepath.cpp`
 - `tests/tst_ui_appearance.cpp`
 - `tests/tst_ui_centertransport.cpp`
+- `tests/tst_ui_controlssurface.cpp`
 - `tests/tst_ui_debugbridge.cpp`
 - `tests/tst_ui_downloadfolders.cpp`
 - `tests/tst_ui_downloads.cpp`

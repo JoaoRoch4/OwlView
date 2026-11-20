@@ -566,7 +566,7 @@ ApplicationWindow {
             onZoomResetRequested: zoom.reset()
             // In full screen the controls lie over the bottom of the video.
             controlsBand: videoOutput.fullScreen && seeker.opacity
-                          ? playbackControl.height + seeker.height + root.barGap : 0
+                          ? playbackControl.height + seeker.height + root.barLift : 0
 
             onSingleTapped: (centre) => root.tapVideo(centre)
             // A drag sideways seeks: the video (and the seek bar) follow the
@@ -679,10 +679,14 @@ ApplicationWindow {
     }
 
     // The video darkened under the controls lying over it (YouTube's), so
-    // the buttons in its middle read on any frame. It takes no touch.
+    // the buttons in its middle read on any frame. It takes no touch. Only
+    // under the bar, portrait or landscape: the floating panel's shadow sets
+    // it apart instead (the user, 2026-11-20: "deixa o véu nos controles
+    // fixos").
     Rectangle {
         anchors.fill: videoOutput
-        visible: root.controlsOverVideo && !root.showingImage && mediaPlayer.hasVideo
+        visible: root.controlsOverVideo && !root.floatingControls && !root.showingImage
+                 && mediaPlayer.hasVideo
         color: "#121212"
         opacity: 0.4 * seeker.opacity
     }
@@ -697,24 +701,32 @@ ApplicationWindow {
 
     // The controls over the video as a floating panel off the edges, rounded
     // (Haruna's, the user's choice in Settings), instead of a bar across the
-    // bottom. Lifted by a Translate, not by margins: the show and hide
+    // bottom, with its shadow (ControlsSurface). Four layouts: the bar or the
+    // panel, each in portrait (two rows) and landscape (one). The panel is
+    // narrower and higher up than the bar (the user, 2026-11-20: "o
+    // retângulo do controle menor em modo flutuante e um pouco mais alto"):
+    // in portrait 20 dp from each side, in landscape at most 640 dp wide,
+    // centered. Lifted by a Translate, not by margins: the show and hide
     // animations move the bar's bottom margin.
     readonly property bool floatingControls: root.controlsOverVideo
         && Preferences.controlsStyle === Preferences.Floating
-    readonly property real barGap: root.floatingControls ? 12 : 0
+    // Its room from each side, and how far above the bottom it floats.
+    readonly property real barSide: !root.floatingControls ? 0
+        : root.compactControls ? 20 : Math.max(28, (root.width - 640) / 2)
+    readonly property real barLift: !root.floatingControls ? 0
+        : root.compactControls ? 24 : 20
 
-    Rectangle {
+    ControlsSurface {
         id: background
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.leftMargin: root.barGap
-        anchors.rightMargin: root.barGap
+        anchors.leftMargin: root.barSide
+        anchors.rightMargin: root.barSide
         anchors.top: seeker.opacity ? seeker.top : playbackControl.top
-        color: Config.mainColor
-        opacity: videoOutput.fullScreen || root.floatingControls ? 0.75 : 0.5
-        radius: root.floatingControls ? 16 : 0
-        transform: Translate { y: -root.barGap }
+        floating: root.floatingControls
+        fullScreen: videoOutput.fullScreen
+        transform: Translate { y: -root.barLift }
     }
 
     Image {
@@ -730,10 +742,10 @@ ApplicationWindow {
         anchors.left: videoOutput.left
         anchors.right: videoOutput.right
         // Inside the floating panel's rounded corners.
-        anchors.leftMargin: root.barGap * 2
-        anchors.rightMargin: root.barGap * 2
+        anchors.leftMargin: root.barSide + (root.floatingControls ? 14 : 0)
+        anchors.rightMargin: root.barSide + (root.floatingControls ? 14 : 0)
         anchors.bottom: playbackControl.top
-        transform: Translate { y: -root.barGap }
+        transform: Translate { y: -root.barLift }
         mediaPlayer: mediaPlayer
         compact: root.compactControls
         seekable: !root.showingImage
@@ -748,9 +760,9 @@ ApplicationWindow {
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: root.barGap
-        anchors.rightMargin: root.barGap
-        transform: Translate { y: -root.barGap }
+        anchors.leftMargin: root.barSide
+        anchors.rightMargin: root.barSide
+        transform: Translate { y: -root.barLift }
 
         mediaPlayer: mediaPlayer
         compact: root.compactControls
@@ -812,7 +824,7 @@ ApplicationWindow {
         // Clear of the seek bar, and in full screen of the controls too.
         anchors.bottomMargin: 16 + (!seeker.opacity ? 0
                                     : videoOutput.fullScreen ? playbackControl.height + seeker.height
-                                                               + root.barGap
+                                                               + root.barLift
                                                              : seeker.height)
         width: 64
         height: 64

@@ -71,6 +71,7 @@ qt_add_qml_module(MediaPlayer
         "AppearanceSettings.qml"
         "EasedShade.qml"
         "BarShadow.qml"
+        "ControlsSurface.qml"
         "GlassSurface.qml"
         "GroundLight.qml"
         "ScrollTop.qml"
