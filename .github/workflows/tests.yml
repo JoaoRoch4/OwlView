@@ -24,7 +24,9 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # 60, not 30 (2026-11-23): with no ccache (the caches cleared) the build
+    # alone took more than 30 min, and the run was cancelled every time.
+    timeout-minutes: 60
     env:
       QT_VERSION: '6.12.1'
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
