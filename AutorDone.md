@@ -16,3 +16,26 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
   *(2026-11-20: conferido pelo usuário no celular na Home; `ebea5db`.)* O cabeçalho só voltava com um puxão além do topo da lista (`verticalOvershoot < -24`), e um puxão rápido podia nem mover a lista (outro handler pegava o gesto; visto no Xvfb local com o build do Termux). Agora as listas dizem onde estão ao rolar (`scrolled(y)`), e o `IdleHide.follow()` acompanha a direção: subir 32 px desde a última virada traz o cabeçalho e o prende; descer de novo, longe do topo, o solta um segundo depois do dedo. O puxão no topo continua valendo. As gavetas (`FileBrowserPanel`, `PlaylistInfo`) usam a mesma regra desde o commit seguinte. Teste: `tst_ui_idlehide`.
 - [✓] Debug APK sem Unity novo.
   *(2026-11-20: os depuráveis já compilam em blocos unity; nada a mudar no build deles.)* Desde o `725d108` (2026-11-20 01:19) o `.debug` e o `.relDbg` compilam em blocos como o app: 27 blocos e nenhum fonte de `src/` sozinho, no celular (`build-debug/`, `build-relwithdebinfo/`) e na nuvem (runs `44690301232` e `44690338420`); o último build sem blocos foi o de debug de 2026-11-19 21:58, anterior a eles. No `./buildApk.py -Aw` das 06:11 os dois não mostraram nenhuma linha `Unity/` só porque estavam em dia (8,5 s e 7,2 s, nada a compilar), enquanto o `build/` recompilou tudo por um configure novo. A causa desse configure: cada pasta de build tinha sido configurada por um caminho diferente para o projeto (`~/projects`, `~/fedora/projects` e o caminho do rootfs, todos symlinks para a mesma pasta), e partir de outro caminho refaz o configure e muda todo comando de compilação. Corrigido no `buildApk.py`, que passa a resolver a raiz do projeto para o caminho real antes do CMake.
+
+- [✓] voltar do android apenas anula a açao atual e nao fecha o a direto no na pagina home
+  *(2026-11-23: `7d6c63f`, `42872e8`, `1070ebe`; ainda não conferido no celular.)* Desde o Qt 6.12, um Voltar que nenhum item aceita manda o app para segundo plano, e o `onClosing` que o `Main.qml` esperava nunca vinha: o Voltar sempre saía. A raiz do `UiMain` agora é um `BackScope`, que guarda o foco e aceita o Voltar enquanto há para onde voltar. O `BackStack` (C++) guarda os lugares desde a Home (a tela por baixo, Home numa aba ou o player, e o painel por cima, gaveta, configurações ou info, com a aba dele), e o Voltar reabre o anterior. Na Home, o Voltar fecha antes a busca, a pasta ou o trilho; com nada aberto, ela é a raiz e o app sai. Os popups pegam o foco, então o Qt os fecha antes.
+- [✓] Barra inteira: Aumentar o tempo para 2s.
+  *(2026-11-22: `0da7509`; o Tests da nuvem estava rodando no momento da mudança para cá.)* O trilho aberto da Home se recolhe depois de 2 s em vez de 1; o mini continua com os 5 s dele.
+- [✓] Gavetas e Input: As gavetas puxam a barra atrás delas; a gaveta não bloqueia o input da aba abaixo.
+  *(2026-11-20: `19e37a1`; marcado como feito pelo usuário.)* A `MouseArea` das gavetas só barrava eventos de mouse, e as listas e o swipe da Home recebem toque; a Home agora fica desabilitada enquanto uma gaveta ou as configurações a cobrem (`root.overlayOpen`).
+- [✓] Abas na gaveta da playlist: As abas não rolam mais horizontalmente. isso nao acontece na gaveta de arquivos
+  *(marcado como feito pelo usuário.)*
+- [✓] na brra lateral usar uma sombra em vez de overlay escuro
+  *(2026-11-20: `707f503`.)* O véu sobre o conteúdo saiu; a sombra do trilho (`RailShade.qml`) cresce enquanto ele abre (desfoque de 18 a 32, como uma gaveta) e um toque fora o recolhe. Teste: `tst_ui_homerail`.
+
+## Novo
+
+- [✓] cor e duração de cada linha no script (a saída do buildApk)
+  *(2026-11-20: `4a5e897`, depois da hora e duração em toda linha de `439d170`.)* Cada coluna numa cor: a hora em azul, o tempo da execução em magenta, o tempo desde a linha anterior conforme a demora (apagado, amarelo a partir de 1 s, vermelho a partir de 10 s) e o texto pelo tipo (passo em ciano, erro em vermelho, aviso em amarelo, o fim em verde). Só num terminal e nunca com `NO_COLOR`; o arquivo de log continua sem cor.
+
+## Substituir
+
+- [✓] o cabeçalho das gavetas fica em cima nao ocupando espaço com sombra
+  *(2026-11-20: `1cefc28`.)* A linha do cabeçalho, os lugares ou as abas da playlist e a busca saíram da coluna da gaveta para uma barra de vidro por cima da lista, com a `BarShadow` embaixo, que sobe e sai logo depois do último toque (como a linha do topo da Home). A lista corre por baixo dela e o lugar guardado conta essa margem. Teste: `tst_ui_drawer`.
+- [✓] sem overlay que escurece o video quando o controle aparecer. Ambos ja possuem sombra propria
+  *(2026-11-20: `955c474`, `9cf5856`.)* O painel flutuante perdeu o véu e projeta uma sombra (`ControlsSurface.qml`), mais estreito, mais alto e com bordas arredondadas; a barra fixa manteve o véu, a pedido do usuário naquele dia ("deixa o véu nos controles fixos"). Teste: `tst_ui_controlssurface`.
