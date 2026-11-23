@@ -70,6 +70,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Room on the runner's disk (2026-11-23: a relDbg built from nothing,
+      # vcpkg included, filled it during qmllint, "No space left on
+      # device"). The image's toolchains this build never uses go, and the
+      # Android SDK's other NDKs (ours is installed below, or kept).
+      - name: Free disk space
+        run: |
+          df -h / | tail -1
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          for ndk in "$sdk"/ndk/*; do
+            [ "$(basename "$ndk")" = "$NDK_VERSION" ] || sudo rm -rf "$ndk" &
+          done
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup \
+            /opt/hostedtoolcache/CodeQL /usr/local/share/powershell \
+            /usr/share/swift /usr/local/julia* /usr/local/share/chromium &
+          wait
+          df -h / | tail -1
+
       # AGP 9 and Gradle 9 want 17 or later; the phone builds with 25 too (buildApk.py's JAVA_HOME).
       - name: Java 25
         uses: actions/setup-java@v6
