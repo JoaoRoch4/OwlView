@@ -1,0 +1,41 @@
+# Image Board Helper
+
+O [Image Board Helper](https://github.com/JoaoRoch4/ImageBoardHelper) é um userscript para boorus no estilo Gelbooru (Firefox para Android + Violentmonkey). Desde a versão 1.14.0 ele manda vídeos para este app de dois jeitos: por links `intent://` e por um servidor HTTP local.
+
+## Pelos links `intent://`
+
+O menu ☰ de um post de vídeo ganha três botões, cada um um link `intent://` que o Firefox entrega ao Android:
+
+| Botão | Modo |
+| --- | --- |
+| ▶ Media Player | `play`: toca o link |
+| ⬇ App | `download`: baixa o vídeo |
+| ⚡ 1080p | `reduce`: baixa e converte para 1080p (só aparece acima de 1920×1088) |
+
+O contrato: `ACTION_VIEW` no link do vídeo, `type=video/*`, `package=com.example.qtmediaplayer` e o extra `S.com.example.qtmediaplayer.extra.MODE`. Ele cai no filtro **BROWSABLE** de links de stream do manifesto, o único tipo que o Firefox abre. Um intent não leva o site como Referer, então esse caminho baixa do host de origem, mais lento.
+
+## Pelo servidor local
+
+Em **Configurações → Image Board Helper**, o app abre um servidor só em `127.0.0.1:8745` (desligado por padrão). O contrato é o `types/qtmediaplayer.d.ts` do userscript, copiado byte a byte em `src/ts/contract.d.ts`.
+
+- Todo pedido leva `Authorization: Bearer <token>`. O token (8 letras e algarismos, sem os que se confundem) é criado na primeira vez que o servidor liga, com os botões Copiar e Novo token no painel. Ele nunca é lido da URL, e a comparação leva o mesmo tempo para qualquer token.
+- `GET /v1/status` → `{app, version, api: 1}`
+- `POST /v1/download {url, referer?, title?, reduce}` → 202 `{id}`
+- `GET /v1/download/<id>` → status, progresso, arquivo, erro e, com `reduce`, a conversão
+- Nenhum cabeçalho CORS: uma página pode mandar o POST, mas não lê a resposta, e o token é a guarda.
+
+O servidor passa o site como Referer ao yt-dlp, o que permite usar o host rápido de vídeo; o intent fica de reserva quando ele não responde.
+
+### Como é feito
+
+- O protocolo é TypeScript: `src/ts/bridge.mts`, compilado pelo `tsc` em `src/ts/dist/bridge.mjs` (commitado, para o build do APK não precisar de Node) e rodado num `QJSEngine`.
+- O C++ é só transporte: `src/bridgeserver.{h,cpp}` (o `QTcpServer` e o motor JS) e `src/scriptbridge.cpp` (a ponte para o `DownloadManager` e o `ReduceManager`).
+- O `BridgeService.java` é um foreground service que mantém o processo vivo enquanto você está no Firefox; a notificação mostra o que o último pedido fez.
+
+### Testar sem a tela do celular
+
+Rode o build do Termux nativo com `QT_QPA_PLATFORM=offscreen --scratch` e um `XDG_CONFIG_HOME` próprio cujo `MediaPlayer Scratch.conf` tenha `prefs/scriptBridge=true` e um `prefs/bridgeToken` conhecido. Depois:
+
+```sh
+curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8745/v1/status
+```

@@ -39,6 +39,8 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/x11/media.sh`
 - `.github/x11/run.sh`
 - `.github/x11/tours/basic.sh`
+- `.github/x11/tours/readme.setup.sh`
+- `.github/x11/tours/readme.sh`
 
 ## .idea/
 CLion/IDE settings.
@@ -432,6 +434,15 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
+- `docs/wiki/Arquitetura.md`
+- `docs/wiki/Compilando.md`
+- `docs/wiki/Home.md`
+- `docs/wiki/Image-Board-Helper.md`
+- `docs/wiki/Ponte-de-debug.md`
+- `docs/wiki/Regras-de-codigo.md`
+- `docs/wiki/Testes.md`
+- `docs/wiki/_Sidebar.md`
+- `docs/wiki/publish.sh`
 
 ## gradle/
 Gradle wrapper.
@@ -727,6 +738,7 @@ vcpkg triplets (arm64-android36).
 - `CMakeLists.txt`
 - `CMakePresets.json`
 - `Doxyfile`
+- `README.md`
 - `TODO.md`
 - `build.gradle.kts`
 - `buildApk.py`

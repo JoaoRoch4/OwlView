@@ -84,6 +84,12 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 ## Depois
 
+- [ ] **Terminar e publicar a wiki** (o usuário, 2026-11-23: "termina e publica na wiki", depois "coloca o resto da wiki pra depois"). O `README.md` e a `docs/wiki/` (Home, Arquitetura, Compilando, Testes, Image Board Helper, Ponte de debug, Regras de código) estão no `main`, sem imagens. Falta:
+  - **As capturas:** o roteiro `readme` do X11 (`.github/x11/tours/readme.sh`; `gh workflow run x11.yml --ref main -f tour=readme`) tira as telas para `docs/wiki/images/`. Confira cada uma: as posições do trilho são as de 2026-11-20 e podem ter mudado. Depois volte com elas ao README (a faixa de quatro telas) e à Home da wiki.
+  - **A página "Usando o app"** (`docs/wiki/Usando-o-app.md`), cada tela com a sua captura, e o link dela no README, na Home e no `_Sidebar.md`.
+  - **As imagens do Claude Design** (o usuário escolheu: "imagens no estilo dele, design no Claude Design"): a capa e os diagramas de Arquitetura, do Voltar e do scrub, no design system Vulkanic Ashes, estão no canvas https://claude.ai/artifact/PGj9XqMoo2aPhdEozHNXDr. Exportar em PNG para `docs/wiki/images/` (o Firefox do container renderiza: `firefox --headless --screenshot <png> --window-size=1280,<h> <url do .dc.html servido localmente>`, com a saída num pipe, senão não grava) e pôr cada um na página dele.
+  - **Publicar:** `docs/wiki/publish.sh` copia a pasta para a wiki do GitHub (já criada, com uma primeira página feita pelo usuário) e troca os links `X.md` por `X`.
+
 - [ ] **Qt 6.12.1 no celular** (o usuário, 2026-11-23: "coloca no todo, usa 6.12 no termux mesmo"). Hoje o celular compila com o 6.12.0 do começo ao fim, e a nuvem com o 6.12.1. O host e o alvo precisam ser a mesma versão: o `qmlcachegen` 6.12.0 do Termux com o alvo 6.12.1 quebrou o build `-x` (veja o `CLAUDE.md`, Configuração do build).
   - **O caminho simples:** esperar o pacote 6.12.1 do Termux (`apt-cache policy qt6-qtbase`, ou o `TERMUX_PKG_VERSION` de `x11-packages/qt6-qtbase/build.sh` no termux-packages, que estava em 6.12.0 em 2026-11-23). Quando chegar, atualize todos os `qt6-*` juntos. Depois troque o caminho no preset `android` para `~/Qt/6.12.1/android_arm64_v8a`, sem desligar a checagem de versão, e reconfigure com `-c`. O 6.12.1 de Android já está instalado lá.
   - **Compilar à mão (começado e parado em 2026-11-23):**
