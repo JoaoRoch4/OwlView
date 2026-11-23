@@ -14,7 +14,8 @@ import io.qt.filenameprovider
 // Appearance switches the glass off (the opaque surface instead) or only
 // its blur, which renders what is behind once more each frame: so the blur
 // only runs while the panel shows and something is behind it, at a quarter
-// of the size (the same look at this radius, a sixteenth of the work).
+// of the size (the same look at this radius, a sixteenth of the work), over
+// the window's own surface (an opaque base, or the sharp backdrop shows).
 // The panel's exit (shown, 1 to 0) takes the blur, sheen and edge with it.
 Item {
     id: root
@@ -35,8 +36,29 @@ Item {
     readonly property bool blurred: glass && Preferences.glassBlur && backdrop !== null
                                     && shown > 0 && visible && width > 0 && height > 0
 
-    // What of the backdrop lies under the panel, each frame while it can
-    // move (a drawer sliding, the rail widening).
+    // How far the blur reaches, in px. The backdrop is captured this far
+    // past the panel's sides, so its edges blur what lies around them, not
+    // the void past the capture (2026-11-23: a header 60 px tall, blurred
+    // with the void at 32 px, came out mostly see-through, the thumbnails
+    // under it sharp); 64, not 32: at 32 stripes 40 px apart still showed
+    // (contrast 53 → 33 under the glass, measured natively; 64: 6).
+    readonly property real reach: 64
+
+    // The window's surface under the blur: the sharp backdrop stays drawn
+    // under the panel (the capture can't hide it), and the blur keeps its
+    // alpha, so wherever the backdrop was transparent (between thumbnails,
+    // around text) it showed through sharp (2026-11-23: "o vidro não
+    // desfoca"; tst_ui_glass theBlurSoftensWhatIsBehind).
+    Rectangle {
+        anchors.fill: parent
+        visible: root.blurred
+        radius: root.radius
+        opacity: root.shown
+        color: Config.mainColor
+    }
+
+    // What of the backdrop lies under the panel, and reach px around it,
+    // each frame while it can move (a drawer sliding, the rail widening).
     ShaderEffectSource {
         id: behind
 
@@ -44,40 +66,56 @@ Item {
         sourceItem: root.blurred ? root.backdrop : null
         live: root.blurred
         hideSource: false
-        textureSize: Qt.size(Math.max(1, Math.ceil(root.width / 4)),
-                             Math.max(1, Math.ceil(root.height / 4)))
+        textureSize: Qt.size(Math.max(1, Math.ceil(blur.width / 4)),
+                             Math.max(1, Math.ceil(blur.height / 4)))
     }
 
     FrameAnimation {
         running: root.blurred
-        onTriggered: behind.sourceRect = HitTest.rectIn(root, root.backdrop)
+        onTriggered: behind.sourceRect = HitTest.rectIn(root, root.backdrop, root.reach)
     }
 
     MultiEffect {
+        id: blur
+
         objectName: "glassBlur"
-        anchors.fill: parent
+        x: -root.reach
+        y: -root.reach
+        width: root.width + 2 * root.reach
+        height: root.height + 2 * root.reach
         visible: root.blurred
         source: behind
+        // The margin is captured above; the effect's own would spill the
+        // blur past it.
+        autoPaddingEnabled: false
         blurEnabled: true
         blur: 1
-        blurMax: 32
+        blurMax: root.reach
         saturation: 0.4
         opacity: root.shown
-        maskEnabled: root.radius > 0
+        // Only the panel's own shape (and corners) of the wider blur.
+        maskEnabled: true
         maskSource: corners
         maskThresholdMin: 0.5
         maskSpreadAtMin: 0.2
     }
 
-    // The blur's mask: the panel's rounded shape.
-    Rectangle {
+    // The blur's mask: the panel's rounded shape, inside the blur's margin.
+    Item {
         id: corners
 
-        anchors.fill: parent
+        anchors.fill: blur
         visible: false
-        layer.enabled: root.radius > 0
-        radius: root.radius
-        color: "white"
+        layer.enabled: root.blurred
+
+        Rectangle {
+            x: root.reach
+            y: root.reach
+            width: root.width
+            height: root.height
+            radius: root.radius
+            color: "white"
+        }
     }
 
     Rectangle {

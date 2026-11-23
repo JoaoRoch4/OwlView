@@ -30,10 +30,12 @@ class HitTest : public QObject {
   Q_INVOKABLE static bool named(QQuickItem* item, QPointF scene_at,
                                 const QString& name);
 
-  // item's bounds in target's coordinates (an empty rectangle when either is
-  // null): what of target lies under item, for a glass panel's blur
-  // (GlassSurface), read again each frame while the panel moves.
-  Q_INVOKABLE static QRectF rectIn(QQuickItem* item, QQuickItem* target);
+  // item's bounds in target's coordinates, margin px wider on each side (an
+  // empty rectangle when either is null): what of target lies under item and
+  // around it, for a glass panel's blur (GlassSurface, its reach), read again
+  // each frame while the panel moves.
+  Q_INVOKABLE static QRectF rectIn(QQuickItem* item, QQuickItem* target,
+                                   qreal margin);
 };
 
 #endif  // HITTEST_H

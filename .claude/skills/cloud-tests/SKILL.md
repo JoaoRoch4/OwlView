@@ -51,6 +51,8 @@ days waits for the first green run.
 |---|---|---|
 | Every run `cancelled` after the job's whole timeout | the gestures step ran after a failed build, found no binary and waited on an ffmpeg a SIGINT never stopped | the step runs only `if: steps.build.outcome == 'success'`, skips a missing binary, stops ffmpeg with TERM, 10 min cap |
 | `'this' argument … has type 'const UiHarness'` | a `const` helper calling a non-const harness method | drop the `const` |
+| A shadow or blur test passes with nothing drawn, or reads the backdrop's colour everywhere | `QT_QPA_PLATFORM=offscreen` loads Qt Quick's **software** scene graph: no shader runs (RectangularShadow, MultiEffect draw nothing) | those tests run on xcb (`UI_GPU_PLATFORM`, the ci preset's `xcb` on the Run step's Xvfb) and `QSKIP` when `UiHarness::drawsShaders()` is false; judge a shader by its pixels, never by `isVisible` |
+| A floating header is pinned and never hides | a list under a header floating over it rests at `contentY = -topMargin`; `IdleHide.follow()` from 0 read that as a scroll up | `follow()` clamps to the first row (`Math.max(0, …)`) |
 | Configure rebuilds vcpkg every run (`Building curl…`) | the job never succeeds, so its caches never save; and its vcpkg isn't pinned to `.github/vcpkg-commit` like the others' | make the job green; pin the commit and save the vcpkg cache with `if: always()` (still open, 2026-11-23) |
 
 ## When a test fails
@@ -60,3 +62,12 @@ and reproduce the reasoning before changing anything (the
 `systematic-debugging` skill). A screen test failing on timing: wait with
 `QTRY_COMPARE`/`QTRY_VERIFY`, never a fixed `qWait`. After the fix, push
 and read the next run's result before saying it passes.
+
+A shader's look (blur, shadow) is quickest to probe in a QML file of a
+few lines, natively: Termux's `Xvfb`, `qml6` (Mesa llvmpipe, OpenGL) and
+`import -window root`, run through `native` from a folder under `~` (the
+container's Xvfb is invisible to Termux's `import`). Read pixels with
+`magick <png> -format "%[pixel:p{x,y}]" info:`. `grabToImage` renders again
+off-screen: don't judge a layered effect by it. The glass's blur was found
+this way (2026-11-23): see `MediaPlayer/GlassSurface.qml`, its opaque base
+and its `reach`.
