@@ -13,16 +13,18 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
-# The linker (the user's request, 2026-11-23): mold, faster than lld, where it
-# can: not with ThinLTO (the *-max presets), which mold only does through
-# LLVMgold.so, a plugin neither Termux's LLVM nor the NDK ship; those keep
-# lld and its --thinlto-* flags. An Android .so from mold 3.0 has what lld's
-# has (Android's packed RELR relocations, BIND_NOW, 16 KB pages). Without
-# ld.mold on PATH (pkg/apt install mold) the build stays on lld and says so.
+# The linker: lld, the NDK's (back from mold the same day, 2026-11-23, the
+# user's choice: "então volta pro lld", once mold turned out to keep no
+# cache, while lld's ThinLTO cache makes the -x relinks incremental).
+# -DMEDIAPLAYER_LINKER=mold still links the builds without ThinLTO with mold
+# (the *-max presets can't: mold does LTO only through LLVMgold.so, which
+# neither Termux's LLVM nor the NDK ship). An Android .so from mold 3.0 has
+# what lld's has (Android's packed RELR relocations, BIND_NOW, 16 KB pages).
+# Without ld.mold on PATH (pkg/apt install mold) it stays on lld and says so.
 # CMake's own CMAKE_LINKER_TYPE has no MOLD for Clang on Android, hence
 # -fuse-ld. Before every target, which take link options when made.
-set(MEDIAPLAYER_LINKER "mold" CACHE STRING "The linker: mold or lld (ThinLTO builds always lld)")
-set_property(CACHE MEDIAPLAYER_LINKER PROPERTY STRINGS mold lld)
+set(MEDIAPLAYER_LINKER "lld" CACHE STRING "The linker: lld or mold (ThinLTO builds always lld)")
+set_property(CACHE MEDIAPLAYER_LINKER PROPERTY STRINGS lld mold)
 if(MEDIAPLAYER_LINKER STREQUAL "mold" AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION)
     find_program(MEDIAPLAYER_MOLD ld.mold NO_CMAKE_FIND_ROOT_PATH)
     if(MEDIAPLAYER_MOLD)

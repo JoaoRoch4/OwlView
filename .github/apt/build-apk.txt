@@ -2,7 +2,5 @@
 # vcpkg's BoringSSL port builds with them (and Perl, which the runner has).
 # None of install-qt-action's X11 and OpenGL libraries: the desktop Qt is
 # only the host's tools here (moc, rcc, qmlcachegen, androiddeployqt,
-# qmllint, lrelease), none of which loads Qt GUI. mold: the linker of the
-# builds without ThinLTO, the debuggable variants (CMakeLists.txt's
-# MEDIAPLAYER_LINKER; the release, android-ci-max, stays on lld).
-ninja-build ccache nasm golang-go mold
+# qmllint, lrelease), none of which loads Qt GUI.
+ninja-build ccache nasm golang-go
