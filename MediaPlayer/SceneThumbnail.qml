@@ -150,7 +150,12 @@ Rectangle {
     // The video itself; heard only with Settings' "Hold preview with sound"
     // (no audio output otherwise: nothing is decoded for it).
     component PlayingPreview: Item {
+        id: playing
+
         property alias source: media.source
+        // Where it starts: where the last rub on this video left it
+        // (ScenePreview.placeOf), 0 for the start.
+        property real startAt: 0
         readonly property real position: media.position
         readonly property real duration: media.duration
 
@@ -172,10 +177,21 @@ Rectangle {
         MediaPlayer {
             id: media
 
+            // startAt applied (once).
+            property bool placed: false
+
             videoOutput: output
             audioOutput: Preferences.previewSound ? sound : null
             loops: MediaPlayer.Infinite
             Component.onCompleted: play()
+            // A position set before the media loads is lost: once it can
+            // seek, the first time.
+            onSeekableChanged: {
+                if (media.seekable && !media.placed && playing.startAt > 0) {
+                    media.placed = true
+                    media.position = playing.startAt
+                }
+            }
         }
 
         VideoOutput {
@@ -191,6 +207,7 @@ Rectangle {
 
         PlayingPreview {
             source: root.source
+            startAt: root.preview !== null ? Math.max(0, root.preview.placeOf(root.source)) : 0
         }
     }
 

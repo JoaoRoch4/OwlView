@@ -5,6 +5,7 @@
 
 #include <qqmlregistration.h>
 
+#include <QHash>
 #include <QObject>
 #include <QString>
 #include <QUrl>
@@ -56,7 +57,11 @@ class ScenePreview : public QObject {
     kept_source = source;
     kept_ms = position_ms;
     ++keeps;
+    places_.insert(source, position_ms);
     emit placeKept(source, position_ms);
+  }
+  Q_INVOKABLE qint64 placeOf(const QUrl& source) const {
+    return places_.value(source, -1);
   }
 
   // A test's: start() plays the video itself (Preferences' Play), and how
@@ -79,6 +84,7 @@ class ScenePreview : public QObject {
   QUrl source_;
   bool playing_ = false;
   bool main_playing_ = false;
+  QHash<QUrl, qint64> places_;
 };
 
 #endif  // SCENEPREVIEW_STUB_H

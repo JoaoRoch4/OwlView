@@ -64,9 +64,18 @@ class ScenePreview : public QObject {
   // The finger lifted: the thumbnail comes back.
   Q_INVOKABLE void stop();
   // A rub on source's thumbnail left it at position_ms: placeKept, for
-  // the player to start there (PlayerSession::startNextAt, in Main.qml).
+  // the player to start there (PlayerSession::startNextAt, in Main.qml),
+  // and the thumbnail's own player goes on from there when held again
+  // (placeOf; the user, 2026-11-23: "o próprio player na miniatura tem que
+  // parar ali também e continuar dali").
   Q_INVOKABLE void keepPlace(const QUrl& source, qint64 position_ms) {
+    places_.insert(source, position_ms);
     emit placeKept(source, position_ms);
+  }
+  // Where source's thumbnail player starts: where the last rub on it left
+  // it, -1 for none (from the start). Kept while the app runs.
+  Q_INVOKABLE qint64 placeOf(const QUrl& source) const {
+    return places_.value(source, -1);
   }
 
  signals:
@@ -94,6 +103,7 @@ class ScenePreview : public QObject {
   int next_ = 0;       // The scene due after it.
   qint64 duration_ms_ = -1;
   QHash<QUrl, qint64> durations_;  // Of the videos held before, in ms.
+  QHash<QUrl, qint64> places_;     // keepPlace's, by video, in ms.
 };
 
 #endif  // SCENEPREVIEW_H

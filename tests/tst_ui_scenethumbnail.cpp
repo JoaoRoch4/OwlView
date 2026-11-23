@@ -289,6 +289,46 @@ class TestUiSceneThumbnail : public QObject {
     ui.lift();
     QTRY_COMPARE(preview.stops, 1);
   }
+
+  // The thumbnail's own player stops where the rub left it and goes on from
+  // there (the user, 2026-11-23: "o próprio player na miniatura tem que
+  // parar ali também e continuar dali"): held again, the video starts at
+  // the kept place, not at 00:00. Never rubbed, it starts at 00:00.
+  void heldAgainGoesOnFromTheRub() {
+    Preferences prefs(nullptr);
+    ScenePreview preview;
+    preview.plays_on_start = true;
+    UiHarness ui;
+    QVERIFY(ui.loadInline(
+        kRow, {{QStringLiteral("preview"), QVariant::fromValue(&preview)}}));
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb0")));
+    QQuickItem* thumb = ui.find(QStringLiteral("thumb0"));
+    ui.press(thumb);
+    ui.keep(400);
+    QTRY_COMPARE(preview.starts, 1);
+    QObject* played = thumb->property("played").value<QObject*>();
+    QVERIFY(played);
+    QCOMPARE(played->property("startAt").toReal(), 0.0);
+    PreviewRub* rub = rubOf(thumb);
+    QVERIFY(rub);
+    rub->setDuration(60'000);
+    ui.slide(QPointF(75, 0));
+    ui.lift();
+    QTRY_COMPARE(preview.keeps, 1);
+    QVERIFY(preview.kept_ms > 0);
+    QCOMPARE(preview.placeOf(preview.kept_source), preview.kept_ms);
+
+    ui.press(thumb);
+    ui.keep(400);
+    QTRY_COMPARE(preview.starts, 2);
+    QTRY_VERIFY(thumb->property("played").value<QObject*>());
+    played = thumb->property("played").value<QObject*>();
+    QCOMPARE(played->property("startAt").toReal(),
+             static_cast<qreal>(preview.kept_ms));
+    ui.lift();
+    QTRY_COMPARE(preview.stops, 2);
+    QCOMPARE(preview.placeOf(QUrl(QStringLiteral("file:///m/v1.mp4"))), -1);
+  }
 };
 
 QTEST_MAIN(TestUiSceneThumbnail)
