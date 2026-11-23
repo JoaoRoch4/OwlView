@@ -42,25 +42,7 @@ Slowest blocks of the last build, from the container:
 - **Pushing to main cancels the running Build APK/Tests/X11 of the same group** (`cancel-in-progress`): hold workflow commits until a build someone waits for (an APK to install) ends, then push.
 - **Eviction**: a cache unused for 7 days goes, and past 10 GB the oldest; `.github/prune-caches.sh` keeps only the newest of each prefix.
 
-## Auditing the cloud's runs for anomalies
-
-Read-only: never push, dispatch, cancel, rerun or delete caches while
-auditing. Per run, `gh run view <id> --json jobs` (step timings),
-`gh run view <id> --log` and the job's annotations
-(`gh api repos/<owner>/<repo>/check-runs/<job id>/annotations`). Check:
-
-1. **Step durations**: which steps dominate; anything far slower than usual (qmllint, Gradle, androiddeployqt, apt, Qt, vcpkg).
-2. **Caches**: each restore (exact hit, a restore-key, or "Cache not found"), each save's size, the `builddir-*` cache, ccache's stats after the build (hit rate, size against `CCACHE_MAXSIZE`), vcpkg ports rebuilt that should have been restored.
-3. **Repeated work**: `Re-running CMake`, a second `vcpkg install`, the same object compiled twice, downloads every run.
-4. **Disk**: the `Free disk space` step's df before and after; low-space warnings.
-5. **Warnings and errors** that are new or suspicious, and the qmllint findings.
-6. **Unity blocks**: the count, and whether the post-build replan kept the times in `blocks.tsv`.
-7. **Cost**: minutes per run, and which anomaly costs the most.
-
-Compare a run only with one in the same state: a run after the caches
-were cleared is cold, not a regression. Report each anomaly with the run,
-the step, the log line quoted with its time, the likely cause and the file
-to change, ordered by the minutes it costs; and what looked normal.
+Running, watching and auditing the cloud's workflows: the `cloud-builds` skill.
 
 ## Common mistakes
 

@@ -16,6 +16,7 @@ Claude Code settings and project skills (brainstorming, pc-build).
 - `.claude/skills/brainstorming/scripts/stop-server.sh`
 - `.claude/skills/brainstorming/visual-companion.md`
 - `.claude/skills/build-optimization/SKILL.md`
+- `.claude/skills/cloud-builds/SKILL.md`
 - `.claude/skills/pc-build/SKILL.md`
 
 ## .codex/
