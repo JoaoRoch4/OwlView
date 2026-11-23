@@ -254,6 +254,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/homefeed.h ${APP_SRC}/homefeed.cpp
         ${APP_SRC}/homeitems.h
         ${APP_SRC}/homestream.h ${APP_SRC}/homestream.cpp
+        ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cpp
         # The home rail's swipe (tst_ui_homerail).
         ${APP_SRC}/hittest.h ${APP_SRC}/hittest.cpp
         ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp
@@ -338,6 +339,7 @@ add_ui_test(downloadfolders)
 add_ui_test(scriptbridge)
 add_ui_test(hometitles)
 add_ui_test(homerail)
+add_ui_test(homeback)
 add_ui_test(appearance)
 add_ui_test(glass)
 add_ui_test(controlssurface)

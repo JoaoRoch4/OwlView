@@ -37,8 +37,10 @@ Rectangle {
     // A folder open: its files in HomeFeed.folderFiles (showFolder).
     property bool inFolder: false
     property bool searching: false
-    // Something back() takes: the open rail, the search, a folder.
+    // Something back() takes: the open rail, the search, a folder, a tab
+    // other than For you.
     readonly property bool canGoBack: rail.expanded || root.searching || root.inFolder
+                                      || root.tab !== "foryou"
     readonly property bool landscape: width > height
     // For the rail's badges and its Conversions (Android only).
     property int downloadsActive: 0
@@ -100,8 +102,10 @@ Rectangle {
         root.closeSearch()
     }
 
-    // Back on the home screen: out of the search, else out of the folder;
-    // false when it was in neither.
+    // Back on the home screen: out of the search, else out of the folder,
+    // else back to For you (the user's request of 2026-11-23: "faz o voltar
+    // sempre retornar pra home foryou antes de fechar"); false on For you
+    // with nothing open, where the app goes.
     function back(): bool {
         if (rail.expanded) {
             rail.expanded = false
@@ -113,6 +117,10 @@ Rectangle {
         }
         if (root.inFolder) {
             root.inFolder = false
+            return true
+        }
+        if (root.tab !== "foryou") {
+            root.show("foryou")
             return true
         }
         return false

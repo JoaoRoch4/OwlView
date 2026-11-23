@@ -193,8 +193,9 @@ BackScope {
     // Android's Back (BackScope, while canGoBack): the way back through what
     // the user did (BackStack, the user's request of 2026-11-23): a drawer
     // or the settings reopen on their tab, the player comes back, Home at
-    // last. Home itself first leaves its search, folder or open rail; with
-    // nothing of that, it lets the app go. Whether it took it.
+    // last. Home itself first leaves its search, folder or open rail, then
+    // comes back to For you; only from For you with nothing open does it
+    // let the app go. Whether it took it.
     function back(): bool {
         if (home.visible && !root.overlayOpen)
             return home.back()
