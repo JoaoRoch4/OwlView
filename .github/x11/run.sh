@@ -98,8 +98,10 @@ fi
 # build da nuvem junto", while Main.qml was split into components): no test
 # loads Main.qml whole, and qmllint misses what only shows running, such as
 # an anchor to an item that is no longer a sibling. Qt's notes (an image
-# without a picture) pass.
-errors=$(grep -E 'qrc:/qt/qml/(MediaPlayer|MediaControls|Config)/[^ ]+\.qml:[0-9]+(:[0-9]+)?: (ReferenceError|TypeError|Error|.*Cannot anchor|.*Unable to assign|.*Cannot assign|.*Binding loop|.*is not a function|.*is not defined)' "$out/app.log" | sort | uniq -c)
+# without a picture) pass. grep finds nothing in a clean run and exits 1,
+# which pipefail and set -e turned into a silent failure of every clean run
+# (2026-11-20 to 2026-11-22): "|| true" makes no match a pass.
+errors=$({ grep -E 'qrc:/qt/qml/(MediaPlayer|MediaControls|Config)/[^ ]+\.qml:[0-9]+(:[0-9]+)?: (ReferenceError|TypeError|Error|.*Cannot anchor|.*Unable to assign|.*Cannot assign|.*Binding loop|.*is not a function|.*is not defined)' "$out/app.log" || true; } | sort | uniq -c)
 if [ -n "$errors" ]; then
   echo "The app's QML failed at run time:" >&2
   echo "$errors" >&2
