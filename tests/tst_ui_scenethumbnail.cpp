@@ -327,7 +327,8 @@ class TestUiSceneThumbnail : public QObject {
              static_cast<qreal>(preview.kept_ms));
     ui.lift();
     QTRY_COMPARE(preview.stops, 2);
-    QCOMPARE(preview.placeOf(QUrl(QStringLiteral("file:///m/v1.mp4"))), -1);
+    QCOMPARE(preview.placeOf(QUrl(QStringLiteral("file:///m/v1.mp4"))),
+             qint64{-1});
   }
 };
 

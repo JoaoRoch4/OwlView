@@ -56,7 +56,8 @@ struct Scene {
   QQuickItem* shadow() const {
     return ui.find(QStringLiteral("controlsShadow"));
   }
-  int lightness(int x, int y) const {
+  // Not const: QQuickWindow::grabWindow() isn't.
+  int lightness(int x, int y) {
     const QImage image = ui.view().grabWindow();
     const qreal ratio = image.devicePixelRatio();
     return QColor(image.pixel(static_cast<int>(x * ratio),

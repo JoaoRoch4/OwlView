@@ -24,9 +24,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    # 60, not 30 (2026-11-23): with no ccache (the caches cleared) the build
-    # alone took more than 30 min, and the run was cancelled every time.
-    timeout-minutes: 60
+    timeout-minutes: 30
     env:
       QT_VERSION: '6.12.1'
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
@@ -134,6 +132,7 @@ jobs:
         run: cmake --preset ci
 
       - name: Build
+        id: build
         working-directory: tests
         run: |
           ccache --zero-stats
@@ -170,8 +169,12 @@ jobs:
       # screen recorded by ffmpeg into its own video, kept with the shots.
       # Straight from the binaries: ctest sets QT_QPA_PLATFORM=offscreen
       # (add_ui_test).
+      # Only after a build that worked (2026-11-23: after a failed one it
+      # found no test binary, ran "" and its ffmpeg never ended, so every
+      # run waited out the job's whole timeout, cancelled, not failed).
       - name: The gestures on X11, recorded
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        timeout-minutes: 10
         working-directory: tests
         env:
           DISPLAY: ':99'
@@ -189,11 +192,18 @@ jobs:
             shift 2
             local test
             test="$(find ../build-tests -name "$name" -type f -perm -u+x | head -1)"
+            if [ -z "$test" ]; then
+              echo "::error::$name: no test binary"
+              rc=1
+              return
+            fi
             ffmpeg -loglevel error -f x11grab -video_size 360x802 -framerate 30 \
               -i :99 -pix_fmt yuv420p "$UI_SHOTS/$video.mp4" &
             local recorder=$!
             "$test" "$@" || rc=1
-            kill -INT "$recorder"
+            # TERM, not INT: a background job of a non-interactive bash starts
+            # with SIGINT ignored, and ffmpeg never saw it.
+            kill -TERM "$recorder"
             wait "$recorder" || true
           }
           record homerail tst_ui_homerail

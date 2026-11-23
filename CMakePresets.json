@@ -193,7 +193,7 @@
             "name": "android-ci-max",
             "inherits": "android-ci",
             "displayName": "Android arm64 APK, on GitHub Actions, maximum optimization",
-            "description": "The cloud build's preset (the user's choice, 2026-10-18): android-ci with android-max's optimizations, ThinLTO, -O3 tuned for the phone's Cortex-A73 cores (the instruction set stays ARMv8.0), lld's -O2 and identical code folding, QML bindings compiled to C++ (MEDIAPLAYER_QML_AOT). No ThinLTO cache: each run starts clean. In build-ci/ too.",
+            "description": "The cloud build's preset (the user's choice, 2026-10-18): android-ci with android-max's optimizations, ThinLTO, -O3 tuned for the phone's Cortex-A73 cores (the instruction set stays ARMv8.0), lld's -O2 and identical code folding, QML bindings compiled to C++ (MEDIAPLAYER_QML_AOT). ThinLTO's cache in build-ci/thinlto-cache (1 GB), kept between runs by build-apk.yml's builddir-* cache. In build-ci/ too.",
             "cacheVariables": {
                 "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
                 "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only",

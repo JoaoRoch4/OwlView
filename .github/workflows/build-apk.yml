@@ -66,6 +66,11 @@ jobs:
       # vcpkg's built libraries, kept between runs by actions/cache below.
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
+      # Also for a configure that runs without the preset (a later
+      # `cmake --build build-ci` that re-runs CMake): without it vcpkg fetched
+      # its own cmake 4.4.4, every port's ABI hash changed and all 40 were
+      # rebuilt inside the qmllint step (2026-11-23).
+      VCPKG_FORCE_SYSTEM_BINARIES: '1'
 
     steps:
       - uses: actions/checkout@v7
