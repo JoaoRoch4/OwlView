@@ -22,7 +22,10 @@ Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir
 ## Em aberto (decisões do usuário)
 
 - [ ] **PR #2 (draft)** `claude/confident-mayer-f6bbsc`: build para Linux desktop (preset `linux`). Testado só num container de nuvem; falta no PC do usuário e conferir que o preset `android` ainda configura no Termux. Decidir o destino dele.
-- [ ] **PC novo, fase A** (`docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`, 12 tarefas; design em `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`): design aprovado em 2026-10-20, **o plano ainda não**. Nenhuma tarefa começou. Não começar sem a aprovação.
+- [ ] **PC novo, fase A** (`docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`, 12 tarefas; design em `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`): design aprovado em 2026-10-20, **o plano ainda não**. Conferido em 2026-11-23: o plano em si não foi executado, mas parte do objetivo chegou por outros caminhos.
+  - **Feito por outro caminho:** os presets do PC (tarefa 1: `pc-base`, `pc-android`, `-debug`, `-relwithdebinfo`, `-max`, e o `linux-ci`, não a herança `android-x64-host`/`pc-qt-*` do plano); o `buildApk.py` rodando no PC (`on_pc()`, no lugar do `buildPc.py` da tarefa 6) e a skill `pc-build`; o Android Studio nos fontes reais (tarefa 8, `503441e`: o `build.gradle` lê o Java de `android/src`, com o projeto Gradle na raiz e `docs/android-studio.md`, no lugar do `qtmediaplayer.gradle` da tarefa 3).
+  - **Não feito:** o `checks.yml` (tarefa 2), o `setupPc.py` (4), a conexão e a chave do celular documentadas (5), o Qt Creator com AVDs e o MCP dele (7), o PC como servidor de build do celular por SSH, `--on-pc` (9), o Samba (10), o Claude Code no PC (11) e os `.java` em Kotlin (12; desde 2026-11-23 só os arquivos novos são `.kt`, e os existentes ficam até alguém pedir).
+  - Decidir com o usuário: refazer o plano com o que sobrou, ou dar a fase por encerrada.
 
 ## Testar no celular
 
