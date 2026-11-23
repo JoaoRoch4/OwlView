@@ -196,6 +196,8 @@ qt_add_executable(MediaPlayerApp
     src/linkkinds.cpp
     src/appaccess.h
     src/appaccess.cpp
+    src/backstack.h
+    src/backstack.cpp
     src/framepacing.h
     src/framepacing.cpp
     src/screenrate.h

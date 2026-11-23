@@ -190,20 +190,65 @@ BackScope {
         root.showHome()
     }
 
-    // Android's Back (BackScope, while canGoBack): it closes what is open,
-    // leaves the home screen's search or folder, takes the player back to
-    // the home screen; only the home screen itself lets the app go. Whether
-    // it took it.
+    // Android's Back (BackScope, while canGoBack): the way back through what
+    // the user did (BackStack, the user's request of 2026-11-23): a drawer
+    // or the settings reopen on their tab, the player comes back, Home at
+    // last. Home itself first leaves its search, folder or open rail; with
+    // nothing of that, it lets the app go. Whether it took it.
     function back(): bool {
-        if (root.overlayOpen) {
-            root.closeOverlays()
-            return true
+        if (home.visible && !root.overlayOpen)
+            return home.back()
+        root.restore(backStack.back())
+        return true
+    }
+
+    // Shows place again (BackStack's): the player under it (if something is
+    // still loaded there) or Home on its tab, and the panel over it.
+    function restore(place: backPlace): void {
+        root.closeOverlays()
+        if (place.player && home.canResume) {
+            root.hideHome()
+        } else {
+            // Its own tab keeps the folder or search open there.
+            if (place.home !== "" && place.home !== home.tab)
+                home.show(place.home)
+            if (!home.visible)
+                root.showHome()
         }
-        if (!home.visible) {
-            root.showHome()
-            return true
+        if (place.panel === "playlist") {
+            if (place.tab !== "")
+                lists.showTab(place.tab)
+            root.showPlaylist()
+        } else if (place.panel === "files") {
+            if (place.tab !== "")
+                fileBrowser.tab = Number(place.tab)
+            root.showBrowser()
+        } else if (place.panel === "settings") {
+            root.showOverlay(settingsPanel)
+        } else if (place.panel === "info") {
+            root.showOverlay(settingsInfo)
         }
-        return home.back()
+    }
+
+    // Where the app is now, for Back's history: the panel open (as
+    // BackPlace names it) and its tab.
+    readonly property string panelOpen: playlistInfo.open ? "playlist"
+                                      : fileBrowser.open ? "files"
+                                      : settingsPanel.visible ? "settings"
+                                      : settingsInfo.visible ? "info" : ""
+    readonly property string panelTab: playlistInfo.open ? lists.shownTab
+                                     : fileBrowser.open ? String(fileBrowser.tab) : ""
+    onPanelOpenChanged: Qt.callLater(root.notePlace)
+    onPanelTabChanged: Qt.callLater(root.notePlace)
+
+    // Once per change (Qt.callLater): closing one drawer and opening the
+    // next is one step.
+    function notePlace(): void {
+        backStack.reach(!home.visible, home.tab, root.panelOpen, root.panelTab)
+    }
+
+    BackStack {
+        id: backStack
     }
 
     // An open drawer pauses the video (by a button or a pull from the edge).
@@ -1027,7 +1072,11 @@ BackScope {
         enabled: !root.overlayOpen
         // Main.qml decides at start (Component.onCompleted).
         visible: false
-        onVisibleChanged: Qt.callLater(root.excludeEdges)
+        onVisibleChanged: {
+            Qt.callLater(root.excludeEdges)
+            Qt.callLater(root.notePlace)
+        }
+        onTabChanged: Qt.callLater(root.notePlace)
         // It plays on through the rest of its folder.
         onMediaChosen: (source) => {
             root.hideHome()

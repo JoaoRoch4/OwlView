@@ -101,6 +101,8 @@ add_qt_test(ytdlpattempts ${APP_SRC}/ytdlpattempts.h ${APP_SRC}/ytdlpattempts.cp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(linkname ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp)
 add_qt_test(appaccess ${APP_SRC}/appaccess.h ${APP_SRC}/appaccess.cpp)
+# Android's Back through the places the app went (BackStack).
+add_qt_test(backstack ${APP_SRC}/backstack.h ${APP_SRC}/backstack.cpp)
 add_qt_test(linkkinds ${APP_SRC}/linkkinds.h ${APP_SRC}/linkkinds.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
     ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
@@ -244,6 +246,7 @@ qt_add_qml_module(AppTypes
         ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
         ${APP_SRC}/positionbook.h ${APP_SRC}/positionbook.cpp
         ${APP_SRC}/historylist.h ${APP_SRC}/historylist.cpp
+        ${APP_SRC}/backstack.h ${APP_SRC}/backstack.cpp
         ${APP_SRC}/onlinelist.h ${APP_SRC}/onlinelist.cpp
         ${APP_SRC}/snapshotqueue.h ${APP_SRC}/snapshotqueue.cpp
         ${APP_SRC}/seedlists.h ${APP_SRC}/seedlists.cpp

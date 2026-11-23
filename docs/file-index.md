@@ -479,6 +479,7 @@ Files by class (extensions in braces):
 - `apptranslator` {cpp, h}
 - `avif` {json}
 - `avifhandler` {cpp, h}
+- `backstack` {cpp, h}
 - `bridgeserver` {cpp, h}
 - `clipboard` {cpp, h}
 - `curlcerts` {cpp, h}
@@ -621,6 +622,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/fakeytdlp.h`
 - `tests/httpstub.h`
 - `tests/tst_appaccess.cpp`
+- `tests/tst_backstack.cpp`
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_debuglog.cpp`
 - `tests/tst_devicelist.cpp`
