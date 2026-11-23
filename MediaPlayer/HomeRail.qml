@@ -37,9 +37,9 @@ Rectangle {
     property bool hidden: false
     // A finger on the home screen (RailSwipe): the rail stays meanwhile.
     property bool touching: false
-    // The idle time before it hides (the user's choice: 300 ms on
-    // 2026-11-19, a second since 2026-11-20).
-    property int hideAfter: 1000
+    // The idle time before the open rail folds (the user's choice: 300 ms
+    // on 2026-11-19, a second on 2026-11-20, two since 2026-11-22).
+    property int hideAfter: 2000
     // How long the mini (folded) rail stays before it hides (the user's
     // choice, 2026-11-20).
     property int foldedFor: 5000

@@ -130,15 +130,16 @@ class TestUiHomeRail : public QObject {
     settings.sync();
   }
 
-  // Left alone it steps down (the user's choice, 2026-11-20): open, a
-  // second folds it; folded, five more hide it.
+  // Left alone it steps down (the user's choice, 2026-11-20; two seconds
+  // open since 2026-11-22): open, two seconds fold it; folded, five more
+  // hide it.
   void itStepsDownWhenIdle() {
     Scene scene;
     QVERIFY(scene.open());
-    QCOMPARE(scene.rail()->property("hideAfter").toInt(), 1000);
+    QCOMPARE(scene.rail()->property("hideAfter").toInt(), 2000);
     QCOMPARE(scene.rail()->property("foldedFor").toInt(), 5000);
     scene.rail()->setProperty("expanded", true);
-    QTRY_VERIFY_WITH_TIMEOUT(!scene.expanded(), 2500);
+    QTRY_VERIFY_WITH_TIMEOUT(!scene.expanded(), 3500);
     QVERIFY(!scene.hidden());
     QTRY_COMPARE(scene.rail()->width(), 36.0);
     QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), 7000);
