@@ -79,6 +79,13 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 ## Depois
 
+- [ ] **Levar as otimizações do build à nuvem** (o usuário, 2026-11-23: "traz o otimizacoes pro build na nuvem", deixado para depois). Guardar junto com o ccache, nos mesmos `path:` do restore e do save:
+  - no `build-apk.yml`: o `build-ci/unitybuild/`, para os blocos e os tempos ficarem entre as execuções, e o `build-ci/thinlto-cache/`;
+  - no `x11.yml`: o `build-linux-ci/unitybuild/`;
+  - nos três `LINKER_FLAGS_RELEASE` do preset `android-ci-max`: `-Wl,--thinlto-cache-dir=${sourceDir}/build-ci/thinlto-cache` com uma política de 1 GB.
+
+  As flags `MODULE`, o import só do Material e o `keepDebugSymbols` já valem lá.
+
 - [ ] **Qt 6.12.1 no celular** (o usuário, 2026-11-23: "coloca no todo, usa 6.12 no termux mesmo"). Hoje o celular compila com o 6.12.0 do começo ao fim, e a nuvem com o 6.12.1. O host e o alvo precisam ser a mesma versão: o `qmlcachegen` 6.12.0 do Termux com o alvo 6.12.1 quebrou o build `-x` (veja o `CLAUDE.md`, Configuração do build).
   - **O caminho simples:** esperar o pacote 6.12.1 do Termux (`apt-cache policy qt6-qtbase`, ou o `TERMUX_PKG_VERSION` de `x11-packages/qt6-qtbase/build.sh` no termux-packages, que estava em 6.12.0 em 2026-11-23). Quando chegar, atualize todos os `qt6-*` juntos. Depois troque o caminho no preset `android` para `~/Qt/6.12.1/android_arm64_v8a`, sem desligar a checagem de versão, e reconfigure com `-c`. O 6.12.1 de Android já está instalado lá.
   - **Compilar à mão (começado e parado em 2026-11-23):**
