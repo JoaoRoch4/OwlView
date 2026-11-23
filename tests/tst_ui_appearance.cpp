@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QPointF>
 #include <QQuickItem>
 #include <QSettings>
 #include <QStandardPaths>
@@ -14,7 +15,7 @@
 
 // Settings → Appearance (the user's request, 2026-11-20): the Vulkanic
 // Ashes glass and its blur as two switches, the blur's only while the
-// glass is on.
+// glass is on; and how much shows through it, a slider (2026-11-23).
 class TestUiAppearance : public QObject {
   Q_OBJECT
 
@@ -68,6 +69,39 @@ class TestUiAppearance : public QObject {
     QTRY_VERIFY(prefs.glass());
     QTRY_VERIFY(blur->isEnabled());
     QVERIFY(blur->property("on").toBool());
+  }
+
+  // The slider sets how much shows through every glass panel: dragged to
+  // the right, more; to the left, less.
+  void theSliderSetsTheTransparency() {
+    Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+                    QStringLiteral("AppearanceSettings"), {}));
+    QQuickItem* slider = ui.find(QStringLiteral("glassSlider"));
+    QVERIFY(slider);
+    const double before = prefs.glassTransparency();
+    ui.drag(slider, QPointF(120, 0));
+    QTRY_VERIFY(prefs.glassTransparency() > before);
+    const double raised = prefs.glassTransparency();
+    ui.drag(slider, QPointF(-200, 0));
+    QTRY_VERIFY(prefs.glassTransparency() < raised);
+    ui.shot(QStringLiteral("slider"));
+  }
+
+  // No glass, nothing to see through: the slider is out of reach.
+  void noGlassNoSlider() {
+    Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+                    QStringLiteral("AppearanceSettings"), {}));
+    QQuickItem* slider = ui.find(QStringLiteral("glassSlider"));
+    QVERIFY(slider);
+    prefs.setGlass(false);
+    QTRY_VERIFY(!slider->isEnabled());
+    const double before = prefs.glassTransparency();
+    ui.drag(slider, QPointF(120, 0));
+    QCOMPARE(prefs.glassTransparency(), before);
   }
 };
 

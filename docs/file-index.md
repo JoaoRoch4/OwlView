@@ -188,6 +188,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/ItemActions.qml`
 - `MediaPlayer/LanguageSettings.qml`
 - `MediaPlayer/Main.qml`
+- `MediaPlayer/MediaDrawer.qml`
 - `MediaPlayer/MediaLine.qml`
 - `MediaPlayer/MediaTile.qml`
 - `MediaPlayer/MetadataInfo.qml`
@@ -505,6 +506,8 @@ Files by class (extensions in braces):
 - `devicelist` {cpp, h}
 - `documents` {cpp, h}
 - `downloadmanager` {cpp, h}
+- `draw` {cpp, h}
+- `drawwindows` {cpp, h}
 - `entryorder` {cpp, h}
 - `enumor` {h}
 - `fileactions` {cpp, h}
@@ -645,6 +648,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_devicelist.cpp`
 - `tests/tst_devoptions.cpp`
 - `tests/tst_downloadmanager.cpp`
+- `tests/tst_draw.cpp`
 - `tests/tst_enumor.cpp`
 - `tests/tst_filefetch.cpp`
 - `tests/tst_foldermedia.cpp`
@@ -690,6 +694,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_drawer.cpp`
 - `tests/tst_ui_edgepulls.cpp`
 - `tests/tst_ui_glass.cpp`
+- `tests/tst_ui_homeback.cpp`
 - `tests/tst_ui_homeplaylists.cpp`
 - `tests/tst_ui_homerail.cpp`
 - `tests/tst_ui_hometitles.cpp`

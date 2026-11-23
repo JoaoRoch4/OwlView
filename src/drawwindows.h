@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef DRAWWINDOWS_H
+#define DRAWWINDOWS_H
+
+#include <qqmlregistration.h>
+
+#include <QColor>
+#include <QList>
+#include <QObject>
+#include <QPointF>
+
+#include "draw.h"
+
+// One stop of a gradient a window draws (the glass's sheen): where, and
+// what colour.
+struct GlassStep {
+  Q_GADGET
+  QML_VALUE_TYPE(glassStep)
+  QML_STRUCTURED_VALUE
+  Q_PROPERTY(qreal position MEMBER position FINAL)
+  Q_PROPERTY(QColor color MEMBER color FINAL)
+
+ public:
+  qreal position = 0;
+  QColor color;
+
+  friend bool operator==(const GlassStep&, const GlassStep&) = default;
+};
+
+// Every window of the app (dialogs, menus, the drawers and the settings,
+// the bars floating over lists) as the Vulkanic Ashes' frosted glass, with
+// one set of parameters (the user's request of 2026-11-23: "sem mais cada
+// janela uma classe isolada"): what is behind, blurred, under the window's
+// tone, as much of it showing through as Settings → Appearance's slider says
+// (Preferences::glassTransparency), the same for all; the sheen from the
+// top-left, the lit edges. The kinds below only say their shape, tone,
+// shadow and light. GlassSurface draws one.
+class DrawWindows : public Draw {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE("DrawWindows is abstract: use DrawDialog, DrawMenu…")
+  // Settings → Appearance: the glass at all, and its blur.
+  Q_PROPERTY(bool glass READ glass NOTIFY styleChanged FINAL)
+  Q_PROPERTY(bool blurs READ blurs NOTIFY styleChanged FINAL)
+  // The surface over the blur: the tone, as translucent as the slider says;
+  // opaqueTone with the glass off.
+  Q_PROPERTY(QColor tint READ tint NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QColor opaqueTone READ opaqueTone NOTIFY styleChanged FINAL)
+  // What lies under the blur: the window's own ground (the sharp backdrop
+  // stays drawn under a window, and the blur keeps its alpha, so wherever
+  // what is behind was transparent it showed through sharp).
+  Q_PROPERTY(QColor baseColor READ baseColor CONSTANT FINAL)
+  // How far the blur reaches, in px: what is behind is captured this far
+  // past the window's sides, so its edges blur what lies around them, not
+  // the void (2026-11-23: at 32 stripes 40 px apart still showed through).
+  Q_PROPERTY(qreal reach READ reach CONSTANT FINAL)
+  // The blurred colours' saturation (MultiEffect's, -1 to 1).
+  Q_PROPERTY(qreal saturation READ saturation CONSTANT FINAL)
+  // Lit from the top: a gradient from lightColor, gone lightReach dp down
+  // (0 none).
+  Q_PROPERTY(QColor lightColor READ lightColor CONSTANT FINAL)
+  Q_PROPERTY(qreal lightReach READ lightReach CONSTANT FINAL)
+  // The sheen: white light from the top-left corner along the diagonal
+  // (gradient-glass-sheen), its stops from the corner (0) to the shorter
+  // side's length (1).
+  Q_PROPERTY(QList<GlassStep> sheen READ sheen CONSTANT FINAL)
+  // The lit edges, top and left, where the light comes from
+  // (shadow-glass-edge).
+  Q_PROPERTY(QColor edgeColor READ edgeColor CONSTANT FINAL)
+
+ public:
+  explicit DrawWindows(QObject* parent = nullptr);
+  ~DrawWindows() override;
+
+  bool glass() const;
+  bool blurs() const;
+  QColor tint() const;
+  // The glass off: the window's own opaque surface.
+  virtual QColor opaqueTone() const { return tone(); }
+  QColor baseColor() const;
+  qreal reach() const { return 64; }
+  qreal saturation() const { return 0.4; }
+  virtual QColor lightColor() const { return Qt::transparent; }
+  virtual qreal lightReach() const { return 0; }
+  QList<GlassStep> sheen() const;
+  QColor edgeColor() const;
+};
+
+// A dialog (README §5: AppDialog's, the settings' cards), the highest
+// window: corners of 16, a deep shadow, lit from the top by vulkan-navy
+// (gradient-dialog).
+class DrawDialog : public DrawWindows {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using DrawWindows::DrawWindows;
+  qreal radius() const override { return 16; }
+  QColor tone() const override;
+  qreal shadowBlur() const override { return 44; }
+  QPointF shadowOffset() const override { return {8, 16}; }
+  QColor shadowColor() const override;
+  QColor lightColor() const override;
+  qreal lightReach() const override { return 120; }
+};
+
+// A menu (README §11: the item's menu, the sort and view menus): ash-400,
+// corners of 4, a shadow close under it.
+class DrawMenu : public DrawWindows {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using DrawWindows::DrawWindows;
+  qreal radius() const override { return 4; }
+  QColor tone() const override;
+  qreal shadowBlur() const override { return 32; }
+  QPointF shadowOffset() const override { return {6, 12}; }
+  QColor shadowColor() const override;
+};
+
+// A drawer from a side of the screen (MediaDrawer: the playlist's, the
+// file browser's), square, lit at its top (gradient-panel), deeper toward
+// the bottom (depth) and toward the right (shade), the edge's glow along
+// its top (gradient-edge). README §8: its shadow falls toward the player in
+// portrait, none in landscape, where it fills the screen. Without the
+// glass, nearly opaque in portrait (the video faint behind it), opaque in
+// landscape.
+class DrawPanel : public DrawWindows {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(bool landscape READ landscape WRITE setLandscape NOTIFY
+                 styleChanged FINAL)
+  // The side it comes from: the file browser's from the left, its shadow
+  // falling to the right; the playlist's from the right.
+  Q_PROPERTY(
+      bool fromLeft READ fromLeft WRITE setFromLeft NOTIFY styleChanged FINAL)
+  // Its content's room from its sides and bottom, in dp.
+  Q_PROPERTY(qreal sideMargin READ sideMargin NOTIFY styleChanged FINAL)
+  Q_PROPERTY(qreal bottomMargin READ bottomMargin NOTIFY styleChanged FINAL)
+  // Deeper toward the bottom: a gradient over its lower half to this.
+  Q_PROPERTY(QColor depthColor READ depthColor CONSTANT FINAL)
+  // Deeper toward the right, away from the light: EasedShade's darkest.
+  Q_PROPERTY(qreal shade READ shade CONSTANT FINAL)
+  // The glow along its top, from one end to the other, and how thick.
+  Q_PROPERTY(QColor glowStart READ glowStart CONSTANT FINAL)
+  Q_PROPERTY(QColor glowEnd READ glowEnd CONSTANT FINAL)
+  Q_PROPERTY(qreal glowWidth READ glowWidth CONSTANT FINAL)
+
+ public:
+  using DrawWindows::DrawWindows;
+  qreal radius() const override { return 0; }
+  QColor tone() const override;
+  QColor opaqueTone() const override;
+  qreal shadowBlur() const override { return landscape_ ? 0 : 32; }
+  QPointF shadowOffset() const override;
+  QColor shadowColor() const override;
+  QColor lightColor() const override;
+  qreal lightReach() const override { return 160; }
+
+  bool landscape() const { return landscape_; }
+  void setLandscape(bool landscape);
+  bool fromLeft() const { return from_left_; }
+  void setFromLeft(bool from_left);
+  qreal sideMargin() const { return landscape_ ? 20 : 12; }
+  qreal bottomMargin() const { return landscape_ ? 0 : 12; }
+  QColor depthColor() const;
+  qreal shade() const { return 0.7; }
+  QColor glowStart() const;
+  QColor glowEnd() const;
+  qreal glowWidth() const { return 2; }
+
+ private:
+  bool landscape_ = false;
+  bool from_left_ = false;
+};
+
+// A bar floating over a list (Home's rail and top line, a drawer's header):
+// square, the panels' tone; its shadow falls under it (BarShadow). Its
+// lines keep padding from its top and bottom, and spacing between them.
+class DrawBar : public DrawWindows {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(qreal padding READ padding CONSTANT FINAL)
+  Q_PROPERTY(qreal spacing READ spacing CONSTANT FINAL)
+
+ public:
+  using DrawWindows::DrawWindows;
+  qreal radius() const override { return 0; }
+  QColor tone() const override;
+  qreal padding() const { return 6; }
+  qreal spacing() const { return 6; }
+};
+
+#endif  // DRAWWINDOWS_H

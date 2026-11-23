@@ -117,7 +117,7 @@
 <context>
     <name>AppearanceSettings</name>
     <message>
-        <location filename="../MediaPlayer/AppearanceSettings.qml" line="+20"/>
+        <location filename="../MediaPlayer/AppearanceSettings.qml" line="+24"/>
         <source>Glass panels</source>
         <translation>Painéis de vidro</translation>
     </message>
@@ -135,6 +135,21 @@
         <location line="+1"/>
         <source>What is under a panel shows blurred. Uses more battery.</source>
         <translation>O que fica sob um painel aparece desfocado. Gasta mais bateria.</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>Glass transparency</source>
+        <translation>Transparência do vidro</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>%1 %</source>
+        <translation>%1 %</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>How much of what is behind shows through the panels, the same for all of them.</source>
+        <translation>Quanto do que está atrás aparece pelos painéis, o mesmo em todos.</translation>
     </message>
 </context>
 <context>
@@ -160,7 +175,7 @@
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+93"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>
@@ -289,13 +304,13 @@
         <location line="+13"/>
         <location line="+69"/>
         <location line="+87"/>
-        <location line="+453"/>
+        <location line="+455"/>
         <location line="+53"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-535"/>
+        <location line="-537"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -308,12 +323,12 @@
     <message>
         <location line="-154"/>
         <location line="+163"/>
-        <location line="+59"/>
+        <location line="+61"/>
         <source>Can&apos;t write to %1.</source>
         <translation>Não dá para gravar em %1.</translation>
     </message>
     <message>
-        <location line="-169"/>
+        <location line="-171"/>
         <source>Joining video and audio…</source>
         <translation>Juntando vídeo e áudio…</translation>
     </message>
@@ -338,7 +353,7 @@
         <translation>O yt-dlp não disse onde salvou o arquivo.</translation>
     </message>
     <message>
-        <location line="+51"/>
+        <location line="+53"/>
         <source>%1 of %2</source>
         <translation>%1 de %2</translation>
     </message>
@@ -446,7 +461,7 @@
         <translation>Retomar tudo</translation>
     </message>
     <message>
-        <location line="+325"/>
+        <location line="+330"/>
         <source>Nothing downloaded yet</source>
         <translation>Nada baixado ainda</translation>
     </message>
@@ -671,7 +686,7 @@
         <translation>Duração</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+3"/>
         <source>Modified</source>
         <translation>Modificado</translation>
     </message>
@@ -774,7 +789,7 @@
 <context>
     <name>FileBrowserPanel</name>
     <message>
-        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+103"/>
+        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+122"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -789,7 +804,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+298"/>
+        <location line="+541"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -839,12 +854,12 @@
         <translation>Mostrar arquivos ocultos</translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+128"/>
         <source>Search the files</source>
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="+18"/>
+        <location line="-467"/>
         <source>To show your videos, music and pictures, the app needs permission to read them.</source>
         <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
     </message>
@@ -854,7 +869,7 @@
         <translation>Permitir acesso</translation>
     </message>
     <message>
-        <location line="+129"/>
+        <location line="+138"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -889,7 +904,7 @@
 <context>
     <name>HomeFeed</name>
     <message>
-        <location filename="../src/homefeed.cpp" line="+217"/>
+        <location filename="../src/homefeed.cpp" line="+218"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -948,7 +963,7 @@
 <context>
     <name>HomeFolders</name>
     <message>
-        <location filename="../MediaPlayer/HomeFolders.qml" line="+64"/>
+        <location filename="../MediaPlayer/HomeFolders.qml" line="+88"/>
         <source>1 folder</source>
         <translation>1 pasta</translation>
     </message>
@@ -989,7 +1004,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../MediaPlayer/HomePlaylists.qml" line="+261"/>
+        <location filename="../MediaPlayer/HomePlaylists.qml" line="+286"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -1029,7 +1044,7 @@
 <context>
     <name>HomeRail</name>
     <message>
-        <location filename="../MediaPlayer/HomeRail.qml" line="+201"/>
+        <location filename="../MediaPlayer/HomeRail.qml" line="+212"/>
         <source>Hide the names</source>
         <translation>Ocultar os nomes</translation>
     </message>
@@ -1097,7 +1112,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../MediaPlayer/HomeScreen.qml" line="+73"/>
+        <location filename="../MediaPlayer/HomeScreen.qml" line="+80"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -1107,7 +1122,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+162"/>
+        <location line="+185"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -1137,8 +1152,8 @@
         <translation>Buscar</translation>
     </message>
     <message>
-        <location line="+154"/>
-        <location line="+18"/>
+        <location line="+148"/>
+        <location line="+21"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -1295,64 +1310,9 @@
 <context>
     <name>Main</name>
     <message>
-        <location filename="../MediaPlayer/Main.qml" line="+26"/>
+        <location filename="../MediaPlayer/Main.qml" line="+25"/>
         <source>Multimedia Player</source>
         <translation>Player multimídia</translation>
-    </message>
-    <message>
-        <location line="+262"/>
-        <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
-        <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
-    </message>
-    <message>
-        <location line="+624"/>
-        <source>Already in %1</source>
-        <translation>Já está em %1</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Added to %1</source>
-        <translation>Adicionado a %1</translation>
-    </message>
-    <message>
-        <location line="+86"/>
-        <source>Queued in Conversions</source>
-        <translation>Na fila de Conversões</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Reducing to 1080p — see Conversions</source>
-        <translation>Reduzindo para 1080p — veja em Conversões</translation>
-    </message>
-    <message>
-        <location line="+48"/>
-        <source>Downloading %1 to convert it to 1080p</source>
-        <translation>Baixando %1 para convertê-lo para 1080p</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Downloading %1</source>
-        <translation>Baixando %1</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>What was shared holds no link to download.</source>
-        <translation>O que foi compartilhado não tem nenhum link para baixar.</translation>
-    </message>
-    <message>
-        <location line="+178"/>
-        <source>Close the video</source>
-        <translation>Fechar o vídeo</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Settings</source>
-        <translation>Configurações</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Info</source>
-        <translation>Informações</translation>
     </message>
 </context>
 <context>
@@ -1566,7 +1526,7 @@
 <context>
     <name>PlaylistInfo</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+206"/>
+        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+225"/>
         <source>Clear %1?</source>
         <translation>Limpar %1?</translation>
     </message>
@@ -1576,7 +1536,7 @@
         <translation>Limpar</translation>
     </message>
     <message>
-        <location line="+119"/>
+        <location line="+296"/>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
@@ -1642,12 +1602,12 @@
         <translation>Inverter a ordem</translation>
     </message>
     <message>
-        <location line="+58"/>
+        <location line="+62"/>
         <source>Search %1</source>
         <translation>Buscar em %1</translation>
     </message>
     <message>
-        <location line="+143"/>
+        <location line="-246"/>
         <source>Nothing to play yet</source>
         <translation>Nada para tocar ainda</translation>
     </message>
@@ -1663,22 +1623,22 @@
 <context>
     <name>PlaylistTabs</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+78"/>
+        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+90"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Online</source>
         <translation>Online</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+8"/>
         <source>Device</source>
         <translation>Dispositivo</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+69"/>
         <source>Close this playlist</source>
         <translation>Fechar esta playlist</translation>
     </message>
@@ -1872,7 +1832,7 @@
 <context>
     <name>ReductionsView</name>
     <message>
-        <location filename="../MediaPlayer/ReductionsView.qml" line="+134"/>
+        <location filename="../MediaPlayer/ReductionsView.qml" line="+145"/>
         <source>Videos past 1080p60 reduced to 1080p show here. Hold a video and pick “Reduce to 1080p”, or answer when one opens.</source>
         <translation>Os vídeos acima de 1080p60 reduzidos para 1080p aparecem aqui. Segure um vídeo e escolha “Reduzir para 1080p”, ou responda quando um abrir.</translation>
     </message>
@@ -2166,7 +2126,7 @@
 <context>
     <name>SnapshotQueue</name>
     <message>
-        <location filename="../src/snapshotqueue.cpp" line="+58"/>
+        <location filename="../src/snapshotqueue.cpp" line="+61"/>
         <source>Up next</source>
         <translation>A seguir</translation>
     </message>
@@ -2192,6 +2152,67 @@
         <location line="+0"/>
         <source>Redo thumbnails</source>
         <translation>Refazer miniaturas</translation>
+    </message>
+</context>
+<context>
+    <name>TopCorner</name>
+    <message>
+        <location filename="../MediaPlayer/TopCorner.qml" line="+27"/>
+        <source>Close the video</source>
+        <translation type="unfinished">Fechar o vídeo</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Settings</source>
+        <translation type="unfinished">Configurações</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Info</source>
+        <translation type="unfinished">Informações</translation>
+    </message>
+</context>
+<context>
+    <name>UiMain</name>
+    <message>
+        <location filename="../MediaPlayer/UiMain.qml" line="+331"/>
+        <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
+        <translation type="unfinished">Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
+    </message>
+    <message>
+        <location line="+415"/>
+        <source>Already in %1</source>
+        <translation type="unfinished">Já está em %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Added to %1</source>
+        <translation type="unfinished">Adicionado a %1</translation>
+    </message>
+    <message>
+        <location line="+86"/>
+        <source>Queued in Conversions</source>
+        <translation type="unfinished">Na fila de Conversões</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reducing to 1080p — see Conversions</source>
+        <translation type="unfinished">Reduzindo para 1080p — veja em Conversões</translation>
+    </message>
+    <message>
+        <location line="+48"/>
+        <source>Downloading %1 to convert it to 1080p</source>
+        <translation type="unfinished">Baixando %1 para convertê-lo para 1080p</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Downloading %1</source>
+        <translation type="unfinished">Baixando %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>What was shared holds no link to download.</source>
+        <translation type="unfinished">O que foi compartilhado não tem nenhum link para baixar.</translation>
     </message>
 </context>
 <context>
@@ -2238,7 +2259,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/main.cpp" line="+56"/>
+        <location filename="../src/devoptions.cpp" line="+24"/>
         <source>Qt Quick MediaPlayer Example</source>
         <translation>Exemplo de MediaPlayer em Qt Quick</translation>
     </message>
@@ -2248,7 +2269,7 @@
         <translation>A(s) URL(s) a abrir.</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+3"/>
         <source>Qt Quick&apos;s graphics API (QSG_RHI_BACKEND), such as vulkan or opengl.</source>
         <translation>A API gráfica do Qt Quick (QSG_RHI_BACKEND), como vulkan ou opengl.</translation>
     </message>

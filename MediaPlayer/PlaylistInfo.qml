@@ -5,7 +5,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
-import QtQuick.Effects
 import QtQuick.Layouts
 import MediaControls
 import Config
@@ -23,7 +22,7 @@ import io.qt.filenameprovider
 // offers what that list allows (MediaList's reorderable, clearable,
 // addable); a playlist's entries close with ✕, the history's and the online
 // list's go to a playlist with +.
-SlidingPanel {
+MediaDrawer {
     id: root
 
     // The list on show, and every list (the tabs).
@@ -43,19 +42,6 @@ SlidingPanel {
     required property FileActions fileActions
     // PlayerSession.LoopMode; a tap on its button asks for the next one.
     property int loopMode: PlayerSession.LoopOff
-    readonly property bool landscape: parent ? parent.width > parent.height : false
-    // Room the header leaves on the right for the player's top corner
-    // buttons (Main.qml), 136 dp where they show over the drawer.
-    property real cornerRoom: 0
-    property bool searchOpen: false
-    // What lies behind the drawer, for its glass's blur (Main.qml: Home
-    // while it shows, else the video): never the drawer itself.
-    property Item backdrop: null
-    // How long the header waits after the last touch (the tests set more).
-    property alias headerHideAfter: headerHide.hideAfter
-    // The room the floating header takes at the list's top, as it comes
-    // and goes.
-    readonly property real headerRoom: headerBar.height * headerHide.shown
 
     signal itemTapped(int index)
     // The + of an entry of the history or the online list.
@@ -113,8 +99,6 @@ SlidingPanel {
     radius: landscape || slideOut === 0 ? 0 : 16
     topRightRadius: 0
     bottomRightRadius: 0
-    // Its surface is GlassSurface's (below).
-    color: "transparent"
 
     // Once the list is laid out again (it empties while the drawer is
     // closed, or shows another playlist), placed by place().
@@ -193,23 +177,6 @@ SlidingPanel {
         }
     }
 
-    // README §8: a shadow toward the player in portrait (none full screen).
-    RectangularShadow {
-        anchors.fill: root
-        z: -1
-        visible: !root.landscape
-        offset.x: -10
-        blur: 32
-        radius: root.radius
-        color: Qt.rgba(0, 0, 0, 0.6)
-    }
-
-    // Taps on the panel stay on it, away from the video below.
-    MouseArea {
-        anchors.fill: root
-        preventStealing: true
-    }
-
     // The menu a held entry opens.
     ItemActions {
         id: itemActions
@@ -228,90 +195,8 @@ SlidingPanel {
         onConfirmed: root.list.clear()
     }
 
-    // The drawer as frosted glass over Home or the video (the Vulkanic
-    // Ashes, 2026-11-20): what is behind, blurred (GlassSurface); the light
-    // from the top-left lit at its top (gradient-panel); deeper toward the
-    // bottom and toward the right, away from it; gradient-edge's glow along
-    // its top. Over its shadow, under its content.
-    GlassSurface {
-        anchors.fill: root
-        backdrop: root.backdrop
-        tint: Config.drawerGlassColor
-        opaqueColor: root.landscape ? Config.landscapeDrawerColor : Config.drawerColor
-        shown: 1 - root.slideOut
-    }
-
-    Rectangle {
-        width: root.width
-        height: 160
-        gradient: Gradient {
-            GradientStop { position: 0; color: Config.panelTopColor }
-            GradientStop { position: 1; color: Qt.rgba(29 / 255, 45 / 255, 70 / 255, 0) }
-        }
-    }
-
-    Rectangle {
-        anchors.bottom: root.bottom
-        width: root.width
-        height: root.height / 2
-        gradient: Gradient {
-            GradientStop { position: 0; color: Qt.rgba(14 / 255, 14 / 255, 14 / 255, 0) }
-            GradientStop { position: 1; color: Config.depthColor }
-        }
-    }
-
-    EasedShade {
-        anchors.fill: root
-        from: 0
-        to: 0.7
-    }
-
-    Rectangle {
-        width: root.width
-        height: 2
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-
-            GradientStop { position: 0; color: Config.edgeStartColor }
-            GradientStop { position: 1; color: Config.edgeEndColor }
-        }
-    }
-
-    // The header goes a moment after the last touch (the user's request,
-    // 2026-11-19) and comes back with a pull down at the list's top.
-    IdleHide {
-        id: headerHide
-
-        held: root.searchOpen || !root.open
-    }
-
-    // Any finger on the drawer, for headerHide: on top of everything, a
-    // passive grab only, so the taps below get it as before (the panel's
-    // MouseArea would take it first from a handler on the panel itself).
-    Item {
-        anchors.fill: parent
-        z: 100
-
-        PointHandler {
-            target: null
-            onActiveChanged: headerHide.touching = active
-        }
-    }
-
-    onOpenChanged: {
-        if (root.open)
-            headerHide.wake()
-    }
-
-    ColumnLayout {
-        id: column
-
-        anchors.fill: root
-        anchors.leftMargin: root.landscape ? 20 : 12
-        anchors.rightMargin: root.landscape ? 20 : 12
-        anchors.bottomMargin: root.landscape ? 0 : 12
-        spacing: 6
-
+    // The drawer's body (MediaDrawer's), under its floating header.
+    body: [
         TileView {
             id: tiles
 
@@ -319,11 +204,11 @@ SlidingPanel {
             // A pull down at the top brings the header back.
             onVerticalOvershootChanged: {
                 if (verticalOvershoot < -24)
-                    headerHide.reveal()
+                    root.headerHide.reveal()
             }
             // Where the list is as it scrolls: up brings the header back, down
             // lets it go again (IdleHide.follow, as Home's top line).
-            onContentYChanged: headerHide.follow(contentY - originY)
+            onContentYChanged: root.headerHide.follow(contentY - originY)
             Layout.fillWidth: true
             Layout.fillHeight: true
             topMargin: root.headerRoom
@@ -462,255 +347,219 @@ SlidingPanel {
                 font.pixelSize: 15
             }
         }
-    }
-    // The header floats over the list as glass, its shadow under it (the
-    // user's request, 2026-11-20: "o cabeçalho das gavetas fica em cima não
-    // ocupando espaço com sombra", as Home's top line): the list runs under
-    // it and keeps headerRoom free at its top. A moment after the last touch
-    // it slides up and out, back with a pull at the list's top or a scroll
-    // up (IdleHide).
-    Item {
-        id: headerBar
+    ]
 
-        objectName: "drawerHeader"
-        width: root.width
-        height: headerColumn.implicitHeight + 12
-        y: -height * (1 - headerHide.shown)
-        visible: headerHide.shown > 0
+    // The header's lines (MediaDrawer's header, glass over the body).
+    headerItems: [
+        // One line, centered; its buttons narrow when the drawer is. Clear
+        // of the player's top corner buttons when they are over it.
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 36
+            Layout.rightMargin: root.cornerRoom
 
-        GlassSurface {
-            anchors.fill: parent
-            backdrop: column
-            tint: Config.drawerGlassColor
-            opaqueColor: root.landscape ? Config.landscapeDrawerColor : Config.drawerColor
-            shown: headerHide.shown
-        }
+            RowLayout {
+                anchors.centerIn: parent
+                width: Math.min(parent.width + 8, implicitWidth)
+                height: parent.height
+                spacing: 0
 
-        ColumnLayout {
-            id: headerColumn
+                HeaderButton {
+                    source: "icons/arrow-left.svg"
+                    onClicked: root.open = false
+                }
 
-            x: column.x
-            y: 6
-            width: column.width
-            spacing: 6
-            opacity: headerHide.shown
+                Label {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 40
+                    Layout.preferredWidth: implicitWidth
+                    leftPadding: 6
+                    rightPadding: 6
+                    text: qsTr("%1 (%2)").arg(root.list.title).arg(root.list.count)
+                    color: "white"
+                    font.pixelSize: 16
+                    font.bold: true
+                    elide: Text.ElideRight
+                    horizontalAlignment: Text.AlignHCenter
+                }
 
-            // One line, centered; its buttons narrow when the drawer is. Clear
-            // of the player's top corner buttons when they are over it.
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 36
-                Layout.rightMargin: root.cornerRoom
+                // Off, one, all: the playback bar's loop button, mirrored.
+                HeaderButton {
+                    source: root.loopMode === PlayerSession.LoopOne
+                            ? ControlImages.plainIconSource("Single_Loop")
+                            : root.loopMode === PlayerSession.LoopAll
+                              ? ControlImages.plainIconSource("Loop_Playlist")
+                              : ControlImages.iconSource("Loop_Icon")
+                    onClicked: root.loopTapped()
+                }
 
-                RowLayout {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width + 8, implicitWidth)
-                    height: parent.height
-                    spacing: 0
-
-                    HeaderButton {
-                        source: "icons/arrow-left.svg"
-                        onClicked: root.open = false
-                    }
-
-                    Label {
-                        Layout.fillWidth: true
-                        Layout.minimumWidth: 40
-                        Layout.preferredWidth: implicitWidth
-                        leftPadding: 6
-                        rightPadding: 6
-                        text: qsTr("%1 (%2)").arg(root.list.title).arg(root.list.count)
-                        color: "white"
-                        font.pixelSize: 16
-                        font.bold: true
-                        elide: Text.ElideRight
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    // Off, one, all: the playback bar's loop button, mirrored.
-                    HeaderButton {
-                        source: root.loopMode === PlayerSession.LoopOne
-                                ? ControlImages.plainIconSource("Single_Loop")
-                                : root.loopMode === PlayerSession.LoopAll
-                                  ? ControlImages.plainIconSource("Loop_Playlist")
-                                  : ControlImages.iconSource("Loop_Icon")
-                        onClicked: root.loopTapped()
-                    }
-
-                    // Closing the search drops its filter.
-                    HeaderButton {
-                        objectName: "headerSearch"
-                        source: "icons/search.svg"
-                        active: root.searchOpen
-                        onClicked: {
-                            root.searchOpen = !root.searchOpen
-                            if (root.searchOpen) {
-                                searchField.forceActiveFocus()
-                            } else {
-                                searchField.text = ""
-                            }
+                // Closing the search drops its filter.
+                HeaderButton {
+                    objectName: "headerSearch"
+                    source: "icons/search.svg"
+                    active: root.searchOpen
+                    onClicked: {
+                        root.searchOpen = !root.searchOpen
+                        if (root.searchOpen) {
+                            searchField.forceActiveFocus()
+                        } else {
+                            searchField.text = ""
                         }
                     }
+                }
 
-                    // Puts the list in order: a playlist reorders itself once
-                    // (PlaylistModel::sort); a fixed list keeps the order picked
-                    // (PlaylistSearch), until "Newest first" brings its own back.
-                    HeaderButton {
-                        objectName: "headerSort"
-                        source: ControlImages.iconSource("Sort_Icon")
-                        enabled: root.list.count > 1
-                        onClicked: sortMenu.popup()
+                // Puts the list in order: a playlist reorders itself once
+                // (PlaylistModel::sort); a fixed list keeps the order picked
+                // (PlaylistSearch), until "Newest first" brings its own back.
+                HeaderButton {
+                    objectName: "headerSort"
+                    source: ControlImages.iconSource("Sort_Icon")
+                    enabled: root.list.count > 1
+                    onClicked: sortMenu.popup()
 
-                        SmoothMenu {
-                            id: sortMenu
+                    SmoothMenu {
+                        id: sortMenu
 
-                            // A fixed list's own order (when another was picked);
-                            // "Newest first" by date for a playlist.
-                            MenuItem {
-                                objectName: "sortOwn"
-                                text: qsTr("Newest first")
-                                visible: root.playlist === null
-                                height: visible ? implicitHeight : 0
-                                enabled: search.ordered
-                                onTriggered: search.ownOrder()
-                            }
-                            MenuItem {
-                                objectName: "sortNameUp"
-                                text: qsTr("Name, A to Z")
-                                onTriggered: root.sortBy(MediaList.ByName, true)
-                            }
-                            MenuItem {
-                                objectName: "sortNameDown"
-                                text: qsTr("Name, Z to A")
-                                onTriggered: root.sortBy(MediaList.ByName, false)
-                            }
-                            MenuItem {
-                                objectName: "sortShortest"
-                                text: qsTr("Shortest first")
-                                onTriggered: root.sortBy(MediaList.ByDuration, true)
-                            }
-                            MenuItem {
-                                objectName: "sortLongest"
-                                text: qsTr("Longest first")
-                                onTriggered: root.sortBy(MediaList.ByDuration, false)
-                            }
-                            MenuItem {
-                                objectName: "sortNewest"
-                                text: qsTr("Newest first")
-                                visible: root.playlist !== null
-                                height: visible ? implicitHeight : 0
-                                onTriggered: root.sortBy(MediaList.ByDate, false)
-                            }
-                            MenuItem {
-                                objectName: "sortOldest"
-                                text: qsTr("Oldest first")
-                                onTriggered: root.sortBy(MediaList.ByDate, true)
-                            }
-                            MenuItem {
-                                objectName: "sortLargest"
-                                text: qsTr("Largest first")
-                                onTriggered: root.sortBy(MediaList.BySize, false)
-                            }
-                            MenuItem {
-                                objectName: "sortSmallest"
-                                text: qsTr("Smallest first")
-                                onTriggered: root.sortBy(MediaList.BySize, true)
-                            }
-                            MenuItem {
-                                objectName: "sortType"
-                                text: qsTr("By type (videos, audio, pictures, links)")
-                                onTriggered: root.sortBy(MediaList.ByType, true)
-                            }
-                            MenuItem {
-                                objectName: "sortFolder"
-                                text: qsTr("By folder")
-                                onTriggered: root.sortBy(MediaList.ByFolder, true)
-                            }
-                            MenuSeparator {
-                                visible: root.playlist !== null
-                                height: visible ? implicitHeight : 0
-                            }
-                            // A random order, once (shuffle picks what plays
-                            // next): a playlist's only.
-                            MenuItem {
-                                objectName: "sortScramble"
-                                text: qsTr("Scramble")
-                                visible: root.playlist !== null
-                                height: visible ? implicitHeight : 0
-                                onTriggered: root.playlist.shuffleOrder()
-                            }
-                            MenuItem {
-                                objectName: "sortReverse"
-                                text: qsTr("Reverse the order")
-                                visible: root.playlist !== null
-                                height: visible ? implicitHeight : 0
-                                onTriggered: root.playlist.reverse()
-                            }
+                        // A fixed list's own order (when another was picked);
+                        // "Newest first" by date for a playlist.
+                        MenuItem {
+                            objectName: "sortOwn"
+                            text: qsTr("Newest first")
+                            visible: root.playlist === null
+                            height: visible ? implicitHeight : 0
+                            enabled: search.ordered
+                            onTriggered: search.ownOrder()
+                        }
+                        MenuItem {
+                            objectName: "sortNameUp"
+                            text: qsTr("Name, A to Z")
+                            onTriggered: root.sortBy(MediaList.ByName, true)
+                        }
+                        MenuItem {
+                            objectName: "sortNameDown"
+                            text: qsTr("Name, Z to A")
+                            onTriggered: root.sortBy(MediaList.ByName, false)
+                        }
+                        MenuItem {
+                            objectName: "sortShortest"
+                            text: qsTr("Shortest first")
+                            onTriggered: root.sortBy(MediaList.ByDuration, true)
+                        }
+                        MenuItem {
+                            objectName: "sortLongest"
+                            text: qsTr("Longest first")
+                            onTriggered: root.sortBy(MediaList.ByDuration, false)
+                        }
+                        MenuItem {
+                            objectName: "sortNewest"
+                            text: qsTr("Newest first")
+                            visible: root.playlist !== null
+                            height: visible ? implicitHeight : 0
+                            onTriggered: root.sortBy(MediaList.ByDate, false)
+                        }
+                        MenuItem {
+                            objectName: "sortOldest"
+                            text: qsTr("Oldest first")
+                            onTriggered: root.sortBy(MediaList.ByDate, true)
+                        }
+                        MenuItem {
+                            objectName: "sortLargest"
+                            text: qsTr("Largest first")
+                            onTriggered: root.sortBy(MediaList.BySize, false)
+                        }
+                        MenuItem {
+                            objectName: "sortSmallest"
+                            text: qsTr("Smallest first")
+                            onTriggered: root.sortBy(MediaList.BySize, true)
+                        }
+                        MenuItem {
+                            objectName: "sortType"
+                            text: qsTr("By type (videos, audio, pictures, links)")
+                            onTriggered: root.sortBy(MediaList.ByType, true)
+                        }
+                        MenuItem {
+                            objectName: "sortFolder"
+                            text: qsTr("By folder")
+                            onTriggered: root.sortBy(MediaList.ByFolder, true)
+                        }
+                        MenuSeparator {
+                            visible: root.playlist !== null
+                            height: visible ? implicitHeight : 0
+                        }
+                        // A random order, once (shuffle picks what plays
+                        // next): a playlist's only.
+                        MenuItem {
+                            objectName: "sortScramble"
+                            text: qsTr("Scramble")
+                            visible: root.playlist !== null
+                            height: visible ? implicitHeight : 0
+                            onTriggered: root.playlist.shuffleOrder()
+                        }
+                        MenuItem {
+                            objectName: "sortReverse"
+                            text: qsTr("Reverse the order")
+                            visible: root.playlist !== null
+                            height: visible ? implicitHeight : 0
+                            onTriggered: root.playlist.reverse()
                         }
                     }
+                }
 
-                    // Masonry, Double row, List (a hold offers the three).
-                    ViewButton {
-                        layout: layout
-                    }
+                // Masonry, Double row, List (a hold offers the three).
+                ViewButton {
+                    layout: layout
+                }
 
-                    // Empties the list, once confirmed (not the online list).
-                    HeaderButton {
-                        objectName: "headerBin"
-                        visible: root.list.clearable
-                        source: ControlImages.iconSource("Trash_Icon")
-                        enabled: root.list.count > 0
-                        onClicked: clearPopup.open()
-                    }
+                // Empties the list, once confirmed (not the online list).
+                HeaderButton {
+                    objectName: "headerBin"
+                    visible: root.list.clearable
+                    source: ControlImages.iconSource("Trash_Icon")
+                    enabled: root.list.count > 0
+                    onClicked: clearPopup.open()
+                }
 
-                    HeaderButton {
-                        visible: root.list.addable
-                        source: ControlImages.iconSource("Add_folder")
-                        onClicked: root.addFolderTapped()
-                    }
+                HeaderButton {
+                    visible: root.list.addable
+                    source: ControlImages.iconSource("Add_folder")
+                    onClicked: root.addFolderTapped()
+                }
 
-                    HeaderButton {
-                        objectName: "headerAdd"
-                        visible: root.list.addable
-                        source: ControlImages.iconSource("Add_file")
-                        onClicked: root.addTapped()
-                    }
+                HeaderButton {
+                    objectName: "headerAdd"
+                    visible: root.list.addable
+                    source: ControlImages.iconSource("Add_file")
+                    onClicked: root.addTapped()
+                }
 
-                    // Every playlist (the user's 2026-11-16 request), from any tab.
-                    HeaderButton {
-                        objectName: "headerPlaylists"
-                        source: "icons/archive.svg"
-                        onClicked: root.playlistsTapped()
-                    }
+                // Every playlist (the user's 2026-11-16 request), from any tab.
+                HeaderButton {
+                    objectName: "headerPlaylists"
+                    source: "icons/archive.svg"
+                    onClicked: root.playlistsTapped()
                 }
             }
+        },
 
-            PlaylistTabs {
-                Layout.fillWidth: true
-                // The tab already on show, tapped again: back to the top, the
-                // header with it.
-                onReselected: {
-                    tiles.toTop()
-                    headerHide.wake()
-                }
-                Layout.preferredHeight: 30
-                clip: true
-                lists: root.lists
+        PlaylistTabs {
+            Layout.fillWidth: true
+            // The tab already on show, tapped again: back to the top, the
+            // header with it.
+            onReselected: {
+                tiles.toTop()
+                root.headerHide.wake()
             }
+            Layout.preferredHeight: 30
+            clip: true
+            lists: root.lists
+        },
 
-            SearchBox {
-                id: searchField
+        SearchBox {
+            id: searchField
 
-                Layout.fillWidth: true
-                visible: root.searchOpen
-                hint: qsTr("Search %1").arg(root.list.title)
-            }
+            Layout.fillWidth: true
+            visible: root.searchOpen
+            hint: qsTr("Search %1").arg(root.list.title)
         }
-
-        BarShadow {
-            anchors.top: parent.bottom
-            width: parent.width
-            shown: headerHide.shown
-        }
-    }
+    ]
 }

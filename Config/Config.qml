@@ -27,8 +27,6 @@ QtObject {
     // Very dark grey where it had black, never OLED black (the user's call):
     // the full screen and the controls' band use mainColor.
     readonly property color drawerColor : Qt.rgba(20 / 255, 20 / 255, 20 / 255, 0.97)
-    // The drawers in landscape, which fill the screen.
-    readonly property color landscapeDrawerColor : "#141414"
     // A frame with no picture yet (ash-300).
     readonly property color frameColor : "#252525"
     readonly property color popupColor : "#252525"
@@ -45,8 +43,7 @@ QtObject {
     readonly property color secondaryTextColor : "#9a9a9a"
     readonly property color errorColor : "#ff8a80"
 
-    // The rail (ash-200) and its names; NEW and the counts (vulkan-violet).
-    readonly property color railColor : "#1a1a1a"
+    // The rail's names; NEW and the counts (vulkan-violet).
     readonly property color railLabelColor : "#d0d0d0"
     readonly property color badgeColor : "#5a4485"
 
@@ -56,20 +53,13 @@ QtObject {
     // never black), and the ground glows faintly where it comes from.
     readonly property color depthColor : "#0e0e0e"
     readonly property color lightColor : Qt.rgba(1, 1, 1, 0.05)
-    // Glass surfaces, translucent so the blur behind shows (GlassSurface).
-    readonly property color railGlassColor : Qt.rgba(26 / 255, 26 / 255, 26 / 255, 0.78)
-    readonly property color topBarGlassColor : Qt.rgba(19 / 255, 19 / 255, 19 / 255, 0.8)
-    readonly property color drawerGlassColor : Qt.rgba(20 / 255, 20 / 255, 20 / 255, 0.74)
-    // Menus (ash-400) and dialogs (ash-200), opaque and as glass; the dark
-    // scrim behind a dialog (#020202, never a light one).
-    readonly property color menuColor : "#313131"
-    readonly property color menuGlassColor : Qt.rgba(49 / 255, 49 / 255, 49 / 255, 0.8)
-    readonly property color dialogColor : "#1a1a1a"
-    readonly property color dialogGlassColor : Qt.rgba(26 / 255, 26 / 255, 26 / 255, 0.78)
+    // The glass surfaces' look (tones, shadows, how much shows through) is
+    // C++'s, one tree of classes down to Draw (src/drawwindows.h), not
+    // colours here (2026-11-23).
+    // The dark scrim behind a dialog (#020202, never a light one).
     readonly property color dialogScrimColor : Qt.rgba(2 / 255, 2 / 255, 2 / 255, 0.72)
-    // gradient-panel's lit top (vulkan-navy at 0.97), and gradient-edge's
-    // ends (vulkan-indigo to vulkan-violet): the 2 dp glow on a drawer's top.
-    readonly property color panelTopColor : Qt.rgba(29 / 255, 45 / 255, 70 / 255, 0.97)
+    // gradient-edge's ends (vulkan-indigo to vulkan-violet): the 2 dp glow
+    // on a drawer's top.
     readonly property color edgeStartColor : "#384589"
     readonly property color edgeEndColor : "#5a4485"
     // A panel coming in eases out, one going away eases in (railSlide).

@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import MediaControls
+import io.qt.filenameprovider
 
 // The player's error, for 5 s. At most the window's width less a margin, the
 // text wrapped: FFmpeg's messages are long, and a phone is 360 dp wide.
@@ -21,9 +22,9 @@ Popup {
 
     onOpened: closeTimer.restart()
 
-    background: Rectangle {
-        color: Qt.rgba(0.07, 0.07, 0.09, 0.95)
-        radius: 16
+    background: GlassSurface {
+        draw: DrawDialog {}
+        backdrop: ApplicationWindow.contentItem
     }
 
     ColumnLayout {

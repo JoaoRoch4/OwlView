@@ -28,11 +28,30 @@ Nas abas Downloads e Conversões da gaveta de arquivos, o cabeçalho fica sempre
 ### Para uma camada nova
 
 1. Ponha a camada como irmã do conteúdo, depois dele no arquivo (fica por cima), nunca dentro do layout dele.
-2. Vidro: `GlassSurface { backdrop: <o conteúdo> }`. O `backdrop` nunca é um ancestral da camada, senão o efeito amostra a si mesmo.
+2. Vidro: `GlassSurface { draw: DrawBar {}; backdrop: <o conteúdo> }`. O `backdrop` nunca é um ancestral da camada, senão o efeito amostra a si mesmo.
 3. Sombra: `BarShadow { anchors.top: parent.bottom; shown: … }`.
 4. Saída e volta: `IdleHide`, `y: -height * (1 - shown)`.
 5. O conteúdo: `topMargin: <altura> * shown`.
 6. Teste pela tela (regra do projeto): o conteúdo começa sob a camada, o primeiro item fica abaixo dela, e ele sobe quando ela some. Exemplo: `tst_ui_drawer::theListRunsUnderTheHeader`.
+
+## Janelas: uma árvore de classes até `Draw`
+
+Desde 2026-11-23 (pedido do usuário: "sem mais cada janela uma classe isolada", "faz cada coisa ter uma classe … virtual até chegar na classe Draw", "as limitações do qml joga pra c++"), nenhuma janela escolhe o próprio visual. O que ela parece vem de uma classe C++ (`src/draw.h`, `src/drawwindows.h`), e o QML só desenha:
+
+```
+Draw                 (abstrata: raio, tom, sombra)
+└── DrawWindows      (abstrata: o vidro, igual para todas: transparência do slider, desfoque, alcance, saturação)
+    ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos, ErrorPopup, SettingsPanel, SettingsInfo
+    ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (todo menu, o ⋮ do ItemActions incluso)
+    ├── DrawPanel    quadrado, luz do topo                → as gavetas (MediaDrawer)
+    └── DrawBar      quadrado                             → trilho, linha do topo da Home, cabeçalho das gavetas
+```
+
+- **O renderizador é um só:** `GlassSurface { draw: DrawX {} }`. Um `Popup`/`Menu` o usa como `background:`; um painel o põe por baixo do conteúdo. Nada de `RectangularShadow`, tint ou gradiente próprio numa janela.
+- **"Virtual" é C++:** cada tipo sobrescreve as funções virtuais de `Draw`/`DrawWindows`. No QML não se sobrescreve função (a categoria compiler do qmllint ficaria suja), e um `Popup` não pode herdar de um `Item`. Por isso a árvore é C++. Classes QObject não podem ser templates (o moc não as lê).
+- **A transparência é uma só:** `Preferences::glassTransparency` (de 0 a 0,8, passo 0,05, padrão 0,2), o slider de Configurações → Aparência.
+- **As duas gavetas são filhas do `MediaDrawer.qml`** (pedido do usuário: "faz as duas gavetas serem filhas da mesma classe garantindo consistência"): a moldura, o vidro, o cabeçalho que se esconde e a área da lista estão nele; `PlaylistInfo` e `FileBrowserPanel` só dão `headerItems` e `body` (e a de arquivos, `fromLeft`, `bodyTop`, `headerKept`).
+- Os popups de velocidade e de volume (`MediaControls`) ainda desenham o próprio fundo: o `GlassSurface` mora no módulo `MediaPlayer`, que importa o `MediaControls`, não o contrário.
 
 ## Sombras
 

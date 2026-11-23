@@ -53,6 +53,11 @@ class Preferences : public QObject {
   Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged FINAL)
   Q_PROPERTY(bool glassBlur READ glassBlur WRITE setGlassBlur NOTIFY
                  glassBlurChanged FINAL)
+  // How much of what is behind shows through every glass panel, from 0
+  // (none) to 0.8, in steps of 0.05: Settings → Appearance's slider (the
+  // user's request of 2026-11-23). GlassSurface's tint is 1 less this.
+  Q_PROPERTY(double glassTransparency READ glassTransparency WRITE
+                 setGlassTransparency NOTIFY glassTransparencyChanged FINAL)
   // The playback controls over the video: the full-width bar, or a floating
   // rounded panel off the edges, Haruna's (the user's request of
   // 2026-11-16).
@@ -136,6 +141,9 @@ class Preferences : public QObject {
   void setGlass(bool glass);
   bool glassBlur() const { return glass_blur_; }
   void setGlassBlur(bool blur);
+  double glassTransparency() const { return glass_transparency_; }
+  // Clamped to 0…0.8 and rounded to 0.05.
+  void setGlassTransparency(double transparency);
   ControlsStyle controlsStyle() const { return controls_style_; }
   void setControlsStyle(ControlsStyle style);
   bool compressThumbs() const { return compress_thumbs_; }
@@ -168,6 +176,7 @@ class Preferences : public QObject {
   void previewSoundChanged();
   void glassChanged();
   void glassBlurChanged();
+  void glassTransparencyChanged();
   void controlsStyleChanged();
   void compressThumbsChanged();
   void languageChanged();
@@ -202,6 +211,7 @@ class Preferences : public QObject {
   bool preview_sound_ = false;
   bool glass_ = true;
   bool glass_blur_ = true;
+  double glass_transparency_ = 0.2;
   ControlsStyle controls_style_ = Bar;
   bool compress_thumbs_ = true;
   QString language_;

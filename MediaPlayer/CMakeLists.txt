@@ -39,6 +39,7 @@ qt_add_qml_module(MediaPlayer
         "SmoothMenu.qml"
         "EdgeDrag.qml"
         "SlidingPanel.qml"
+        "MediaDrawer.qml"
         "Icon.qml"
         "HeaderButton.qml"
         "ViewButton.qml"

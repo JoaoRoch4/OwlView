@@ -969,6 +969,7 @@ BackScope {
     SettingsInfo {
         id: settingsInfo
 
+        backdrop: home.visible ? home : videoOutput
         // At most the window's width less the margins: a phone is narrower
         // than the popup's implicit 380.
         width: Math.min(implicitWidth, parent.width - 10)
@@ -988,6 +989,7 @@ BackScope {
     SettingsPanel {
         id: settingsPanel
 
+        backdrop: home.visible ? home : videoOutput
         z: home.visible ? 2 : 0
         width: Math.min(380, parent.width - 10)
         anchors.right: parent.right

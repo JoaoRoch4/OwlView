@@ -39,6 +39,21 @@ class TestPreferences : public QObject {
     // The Vulkanic Ashes glass and its blur, on (2026-11-20).
     QVERIFY(prefs.glass());
     QVERIFY(prefs.glassBlur());
+    // How much shows through every glass panel (2026-11-23): the menu's
+    // alpha of 0.8, the glass the user approved.
+    QCOMPARE(prefs.glassTransparency(), 0.2);
+  }
+
+  // The glass's transparency: from none to 0.8 (the panels stay readable),
+  // in steps of 0.05 (a slider's, not 0.30000001).
+  void glassTransparencyIsClampedAndStepped() {
+    Preferences prefs(nullptr);
+    prefs.setGlassTransparency(1.5);
+    QCOMPARE(prefs.glassTransparency(), 0.8);
+    prefs.setGlassTransparency(-1);
+    QCOMPARE(prefs.glassTransparency(), 0.0);
+    prefs.setGlassTransparency(0.333);
+    QCOMPARE(prefs.glassTransparency(), 0.35);
   }
 
   // The user's choice: Play only while the main video doesn't play.
@@ -79,6 +94,7 @@ class TestPreferences : public QObject {
       prefs.setCompressThumbs(false);
       prefs.setGlass(false);
       prefs.setGlassBlur(false);
+      prefs.setGlassTransparency(0.55);
     }
     const Preferences prefs(nullptr);
     QVERIFY(!prefs.resume());
@@ -93,6 +109,7 @@ class TestPreferences : public QObject {
     QVERIFY(!prefs.compressThumbs());
     QVERIFY(!prefs.glass());
     QVERIFY(!prefs.glassBlur());
+    QCOMPARE(prefs.glassTransparency(), 0.55);
     // Kept as plain values, not serialized QVariants.
     QSettings settings;
     QCOMPARE(settings.value(QStringLiteral("prefs/reduceDestination")).toInt(),

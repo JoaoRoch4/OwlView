@@ -25,6 +25,7 @@ namespace {
 const QByteArray kScene =
     "import QtQuick\n"
     "import MediaPlayer\n"
+    "import io.qt.filenameprovider\n"
     "Item {\n"
     "    id: scene\n"
     "    width: 360\n"
@@ -50,6 +51,7 @@ const QByteArray kScene =
     "        x: 180\n"
     "        width: 180\n"
     "        height: 400\n"
+    "        draw: DrawBar {}\n"
     "        backdrop: back\n"
     "        shown: scene.panelShown\n"
     "    }\n"
@@ -107,6 +109,24 @@ int stripeContrast(const QImage& image, int x) {
   return std::abs(row(210) - row(230));
 }
 
+// How much of the backdrop's red shows through the panel: the mean of red
+// less green over most of it (x 200 to 340, y 20 to 380, in dp), 0 when the
+// panel shows only its own grey.
+int redness(const QImage& image) {
+  const qreal ratio = image.devicePixelRatio();
+  int sum = 0;
+  int count = 0;
+  for (int y = 20; y < 380; y += 5) {
+    for (int x = 200; x < 340; x += 5) {
+      const QColor color(image.pixel(static_cast<int>(x * ratio),
+                                     static_cast<int>(y * ratio)));
+      sum += color.red() - color.green();
+      ++count;
+    }
+  }
+  return sum / count;
+}
+
 }  // namespace
 
 // The Vulkanic Ashes glass, depth and light in the app (the user's request,
@@ -155,6 +175,55 @@ class TestUiGlass : public QObject {
             sharp,
         qPrintable(QStringLiteral("%1 against %2").arg(blurred).arg(sharp)));
     scene.ui.shot(QStringLiteral("blurred"));
+  }
+
+  // The blur shows what is behind, softened, not the panel's grey alone
+  // (2026-11-23: the drawers' glass drew nothing behind it, which the
+  // contrast above took for a blur).
+  void theBlurShowsWhatIsBehind() {
+    Scene scene;
+    QVERIFY(scene.open());
+    if (!scene.ui.drawsShaders()) {
+      QSKIP("No shaders offscreen (software scene graph): QT_QPA_PLATFORM=xcb");
+    }
+    QTRY_VERIFY(scene.blur()->isVisible());
+    int red = 0;
+    QTRY_VERIFY2((red = redness(scene.ui.view().grabWindow())) > 8,
+                 qPrintable(QString::number(red)));
+    // As a drawer comes: the blur switched off and on again, and the panel
+    // gone and back (a closed drawer isn't blurred; opening it starts the
+    // blur afresh).
+    scene.prefs.setGlassBlur(false);
+    QTRY_VERIFY(!scene.blur()->isVisible());
+    scene.prefs.setGlassBlur(true);
+    QTRY_VERIFY2((red = redness(scene.ui.view().grabWindow())) > 8,
+                 qPrintable(QStringLiteral("blur again: %1").arg(red)));
+    scene.root->setProperty("panelShown", 0.0);
+    QTRY_VERIFY(!scene.blur()->isVisible());
+    scene.root->setProperty("panelShown", 1.0);
+    QTRY_VERIFY2((red = redness(scene.ui.view().grabWindow())) > 8,
+                 qPrintable(QStringLiteral("shown again: %1").arg(red)));
+  }
+
+  // The slider's transparency (Settings → Appearance): more of it, more of
+  // what is behind shows through.
+  void theTransparencyLetsMoreThrough() {
+    Scene scene;
+    QVERIFY(scene.open());
+    if (!scene.ui.drawsShaders()) {
+      QSKIP("No shaders offscreen (software scene graph): QT_QPA_PLATFORM=xcb");
+    }
+    QTRY_VERIFY(scene.blur()->isVisible());
+    scene.prefs.setGlassTransparency(0.1);
+    int low = 0;
+    QTRY_VERIFY2((low = redness(scene.ui.view().grabWindow())) > 0,
+                 qPrintable(QString::number(low)));
+    scene.prefs.setGlassTransparency(0.7);
+    int high = 0;
+    QTRY_VERIFY2(
+        (high = redness(scene.ui.view().grabWindow())) > low + 10,
+        qPrintable(QStringLiteral("%1 against %2").arg(high).arg(low)));
+    scene.ui.shot(QStringLiteral("transparent"));
   }
 
   // The blur's switch off: the glass stays, without the blur.

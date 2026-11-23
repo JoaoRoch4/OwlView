@@ -6,6 +6,7 @@ import QtQuick
 import QtQuick.Controls.Material
 import MediaControls
 import Config
+import io.qt.filenameprovider
 
 // The home screen's side rail (the user's request, 2026-10-24, in place of
 // the bottom bar): every window as a big icon, the tab on show white in a
@@ -180,8 +181,7 @@ Rectangle {
     GlassSurface {
         anchors.fill: parent
         backdrop: root.backdrop
-        tint: Config.railGlassColor
-        opaqueColor: Config.railColor
+        draw: DrawBar {}
         shown: Math.min(1, root.shown + 1)
     }
 

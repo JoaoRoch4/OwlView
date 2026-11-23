@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import io.qt.filenameprovider
+
+// A drawer of the app, what the playlist's (PlaylistInfo) and the file
+// browser's (FileBrowserPanel) both are (the user's request of 2026-11-23:
+// "faz as duas gavetas serem filhas da mesma classe garantindo
+// consistência"): the frame, the glass, the header and how it hides are
+// drawn here once; a drawer only gives its header's lines (headerItems) and
+// its body (body).
+//
+// README §8: a shadow toward the player in portrait; the drawer as frosted
+// glass over Home or the video (the Vulkanic Ashes), deeper toward the
+// bottom and toward the right, away from the light, the edge's glow along
+// its top: every value DrawPanel's and DrawBar's (C++). The header floats over the body as glass, its shadow
+// under it (the user's request, 2026-11-20: "o cabeçalho das gavetas fica em
+// cima não ocupando espaço com sombra", as Home's top line): the list runs
+// under it and keeps headerRoom free at its top. A moment after the last
+// touch it slides up and out, back with a pull at the list's top or a
+// scroll up (IdleHide, which the body's list drives: headerHide).
+SlidingPanel {
+    id: root
+
+    // Its own ground is the glass (GlassSurface), never a fill of its own.
+    color: "transparent"
+
+    // The side it comes from: the file browser's from the left, its shadow
+    // falling to the right, toward the player; the playlist's from the right.
+    property bool fromLeft: false
+    readonly property bool landscape: parent ? parent.width > parent.height : false
+    // Room on the header's right for the player's top corner buttons, when
+    // they are over it.
+    property real cornerRoom: 0
+    property bool searchOpen: false
+    // What lies behind the drawer, for its glass.
+    property Item backdrop: null
+    // Something else keeps the header (the file browser's other tabs).
+    property bool headerKept: false
+    // The body's top: 0 runs it under the header (its list keeps headerRoom
+    // free), headerHeight puts it below.
+    property real bodyTop: 0
+    property alias headerHideAfter: headerHide.hideAfter
+    readonly property real headerRoom: headerBar.height * headerHide.shown
+    readonly property real headerHeight: headerBar.height
+    // The header's lines (the drawer's buttons, its search).
+    property alias headerItems: headerColumn.data
+    // The drawer's body: its list, and what goes with it.
+    property alias body: column.data
+    // The header's coming and going, for the body's list to drive: a pull
+    // down at its top reveal()s it, its scroll follow()s.
+    property alias headerHide: headerHide
+
+    // What the drawer and its header look like (C++: every value is
+    // there, this file only reads them).
+    DrawPanel {
+        id: look
+
+        landscape: root.landscape
+        fromLeft: root.fromLeft
+    }
+
+    DrawBar {
+        id: barLook
+    }
+
+    // Taps on the panel stay on it, away from the video below.
+    MouseArea {
+        anchors.fill: root
+        preventStealing: true
+    }
+
+    // Its glass and its shadow toward the player.
+    GlassSurface {
+        anchors.fill: root
+        z: -1
+        draw: look
+        backdrop: root.backdrop
+        shown: 1 - root.slideOut
+    }
+
+    Rectangle {
+        anchors.bottom: root.bottom
+        width: root.width
+        height: root.height / 2
+        gradient: Gradient {
+            GradientStop {
+                position: 0
+                color: Qt.rgba(look.depthColor.r, look.depthColor.g, look.depthColor.b, 0)
+            }
+            GradientStop { position: 1; color: look.depthColor }
+        }
+    }
+
+    EasedShade {
+        anchors.fill: root
+        from: 0
+        to: look.shade
+    }
+
+    Rectangle {
+        width: root.width
+        height: look.glowWidth
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+
+            GradientStop { position: 0; color: look.glowStart }
+            GradientStop { position: 1; color: look.glowEnd }
+        }
+    }
+
+    // The header goes a moment after the last touch (the user's request,
+    // 2026-11-19) and comes back with a pull down at the list's top; shown
+    // again each time the drawer opens.
+    IdleHide {
+        id: headerHide
+
+        held: root.searchOpen || !root.open || root.headerKept
+    }
+
+    Connections {
+        target: root
+
+        function onOpenChanged(): void {
+            if (root.open)
+                headerHide.wake()
+        }
+    }
+
+    // Any finger on the drawer, for headerHide: on top of everything, a
+    // passive grab only, so the taps below get it as before (the panel's
+    // MouseArea would take it first from a handler on the panel itself).
+    Item {
+        anchors.fill: parent
+        z: 100
+
+        PointHandler {
+            target: null
+            onActiveChanged: headerHide.touching = active
+        }
+    }
+
+    ColumnLayout {
+        id: column
+
+        anchors.fill: root
+        anchors.topMargin: root.bodyTop
+        anchors.leftMargin: look.sideMargin
+        anchors.rightMargin: look.sideMargin
+        anchors.bottomMargin: look.bottomMargin
+        spacing: barLook.spacing
+    }
+
+    Item {
+        id: headerBar
+
+        objectName: "drawerHeader"
+        width: root.width
+        height: headerColumn.implicitHeight + 2 * barLook.padding
+        y: -height * (1 - headerHide.shown)
+        visible: headerHide.shown > 0
+
+        GlassSurface {
+            anchors.fill: parent
+            draw: barLook
+            backdrop: column
+            shown: headerHide.shown
+        }
+
+        ColumnLayout {
+            id: headerColumn
+
+            x: column.x
+            y: barLook.padding
+            width: column.width
+            spacing: barLook.spacing
+            opacity: headerHide.shown
+        }
+
+        BarShadow {
+            anchors.top: parent.bottom
+            width: parent.width
+            shown: headerHide.shown
+        }
+    }
+}

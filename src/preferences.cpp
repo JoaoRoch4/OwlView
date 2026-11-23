@@ -11,6 +11,7 @@
 #include <QtGlobal>
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <string_view>
 
 #include "applocale.h"
@@ -21,6 +22,15 @@ namespace {
 // The panel's hold times (README §5).
 constexpr std::array kHoldChoices{0.4, 0.6, 1.0};
 constexpr double kDefaultHold = 0.6;
+// The glass's transparency: past 0.8 a panel's text is hard to read.
+constexpr double kMaxGlassTransparency = 0.8;
+constexpr double kDefaultGlassTransparency = 0.2;
+
+double glassTransparencyStep(double transparency) {
+  const double clamped = std::clamp(transparency, 0.0, kMaxGlassTransparency);
+  return std::round(clamped * 20) / 20;
+}
+
 constexpr QLatin1StringView kEnglish("en");
 constexpr QLatin1StringView kPortuguese("pt_BR");
 
@@ -60,6 +70,9 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   preview_sound_ = settings_.value("previewSound", false).toBool();
   glass_ = settings_.value("glass", true).toBool();
   glass_blur_ = settings_.value("glassBlur", true).toBool();
+  glass_transparency_ = glassTransparencyStep(
+      settings_.value("glassTransparency", kDefaultGlassTransparency)
+          .toDouble());
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
   compress_thumbs_ = settings_.value("compressThumbs", true).toBool();
   const QString language = settings_.value("language", kEnglish).toString();
@@ -152,6 +165,13 @@ void Preferences::setGlass(bool glass) {
 
 void Preferences::setGlassBlur(bool blur) {
   if (store(glass_blur_, blur, "glassBlur")) emit glassBlurChanged();
+}
+
+void Preferences::setGlassTransparency(double transparency) {
+  if (store(glass_transparency_, glassTransparencyStep(transparency),
+            "glassTransparency")) {
+    emit glassTransparencyChanged();
+  }
 }
 
 void Preferences::setCompressThumbs(bool compress) {

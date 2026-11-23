@@ -3,65 +3,69 @@
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Shapes
-import Config
 import io.qt.filenameprovider
 
-// A panel's frosted glass (the Vulkanic Ashes, 2026-11-20): what lies
-// behind it, blurred (glass-blur); the translucent surface (tint); the
-// light from the top-left caught as a sheen (gradient-glass-sheen) and a
-// lit edge (shadow-glass-edge); the frosting's grain (gradient-glass-grain).
-// The rail, Home's top line and the drawers lie on one. Settings →
-// Appearance switches the glass off (the opaque surface instead) or only
-// its blur, which renders what is behind once more each frame: so the blur
-// only runs while the panel shows and something is behind it, at a quarter
-// of the size (the same look at this radius, a sixteenth of the work), over
-// the window's own surface (an opaque base, or the sharp backdrop shows).
-// The panel's exit (shown, 1 to 0) takes the blur, sheen and edge with it.
+// Draws a window of the app as the Vulkanic Ashes' frosted glass
+// (2026-11-20), the one place that does (the user's request of 2026-11-23:
+// "sem mais cada janela uma classe isolada"). What it looks like is all
+// draw's, a kind of DrawWindows (DrawDialog, DrawMenu, DrawPanel, DrawBar,
+// C++: src/drawwindows.h): its shadow, what is behind blurred
+// (glass-blur), its tint, as translucent as Settings → Appearance's slider
+// says, the light from the top, the sheen from the top-left
+// (gradient-glass-sheen), the frosting's grain (gradient-glass-grain) and
+// the lit edges (shadow-glass-edge). A dialog or a menu takes one as its
+// background; a drawer, the settings and the bars lie on one.
+//
+// The blur renders what is behind once more each frame: it only runs while
+// the window shows and something is behind it, at a quarter of the size,
+// over the window's own surface (an opaque base: the sharp backdrop stays
+// drawn under the window, and the blur keeps its alpha). The window's exit
+// (shown, 1 to 0) takes the blur, sheen and edges with it.
 Item {
     id: root
 
-    // What lies behind the panel: never this item nor one holding it (it
+    // What it looks like.
+    required property DrawWindows draw
+    // What lies behind the window: never this item nor one holding it (it
     // would capture itself).
     property Item backdrop: null
-    property color tint: Config.drawerGlassColor
-    // The surface with the glass switched off.
-    property color opaqueColor: Config.drawerColor
-    // The panel's own place: 1 shown, 0 gone.
+    // The window's own place: 1 shown, 0 gone.
     property real shown: 1
-    // Its corners (a menu's 4, a dialog's 16): the surface, the sheen and
-    // the blur keep inside them.
-    property real radius: 0
 
-    readonly property bool glass: Preferences.glass
-    readonly property bool blurred: glass && Preferences.glassBlur && backdrop !== null
-                                    && shown > 0 && visible && width > 0 && height > 0
+    readonly property real radius: root.draw.radius
+    readonly property real reach: root.draw.reach
+    readonly property bool blurred: root.draw.blurs && root.backdrop !== null
+                                    && root.shown > 0 && root.visible
+                                    && root.width > 0 && root.height > 0
 
-    // How far the blur reaches, in px. The backdrop is captured this far
-    // past the panel's sides, so its edges blur what lies around them, not
-    // the void past the capture (2026-11-23: a header 60 px tall, blurred
-    // with the void at 32 px, came out mostly see-through, the thumbnails
-    // under it sharp); 64, not 32: at 32 stripes 40 px apart still showed
-    // (contrast 53 → 33 under the glass, measured natively; 64: 6).
-    readonly property real reach: 64
+    // Its shadow, falling away from the light.
+    RectangularShadow {
+        anchors.fill: parent
+        visible: root.draw.shadowBlur > 0
+        offset.x: root.draw.shadowOffset.x
+        offset.y: root.draw.shadowOffset.y
+        blur: root.draw.shadowBlur
+        radius: root.radius
+        color: root.draw.shadowColor
+        opacity: root.shown
+    }
 
-    // The window's surface under the blur: the sharp backdrop stays drawn
-    // under the panel (the capture can't hide it), and the blur keeps its
-    // alpha, so wherever the backdrop was transparent (between thumbnails,
-    // around text) it showed through sharp (2026-11-23: "o vidro não
-    // desfoca"; tst_ui_glass theBlurSoftensWhatIsBehind).
+    // The window's surface under the blur (the sharp backdrop would show
+    // through wherever it was transparent: 2026-11-23, "o vidro não
+    // desfoca").
     Rectangle {
         anchors.fill: parent
         visible: root.blurred
         radius: root.radius
         opacity: root.shown
-        color: Config.mainColor
+        color: root.draw.baseColor
     }
 
-    // What of the backdrop lies under the panel, and reach px around it,
-    // each frame while it can move (a drawer sliding, the rail widening).
+    // What of the backdrop lies under the window, and reach px around it.
     ShaderEffectSource {
         id: behind
 
+        objectName: "glassBehind"
         visible: false
         sourceItem: root.blurred ? root.backdrop : null
         live: root.blurred
@@ -70,9 +74,30 @@ Item {
                              Math.max(1, Math.ceil(blur.height / 4)))
     }
 
-    FrameAnimation {
-        running: root.blurred
-        onTriggered: behind.sourceRect = HitTest.rectIn(root, root.backdrop, root.reach)
+    // Placed again before each frame the window draws while the blur runs,
+    // since the window can move (a drawer sliding, the rail widening): the
+    // window's afterAnimating, not a FrameAnimation, which never ticked under
+    // the drawers' glass and left it capturing nothing (2026-11-23).
+    function place(): void {
+        behind.sourceRect = HitTest.rectIn(root, root.backdrop, root.reach)
+    }
+
+    onBlurredChanged: {
+        if (root.blurred)
+            root.place()
+    }
+    Component.onCompleted: {
+        if (root.blurred)
+            root.place()
+    }
+
+    Connections {
+        target: root.Window.window
+        enabled: root.blurred
+
+        function onAfterAnimating(): void {
+            root.place()
+        }
     }
 
     MultiEffect {
@@ -91,22 +116,25 @@ Item {
         blurEnabled: true
         blur: 1
         blurMax: root.reach
-        saturation: 0.4
+        saturation: root.draw.saturation
         opacity: root.shown
-        // Only the panel's own shape (and corners) of the wider blur.
+        // Only the window's own shape (and corners) of the wider blur.
         maskEnabled: true
         maskSource: corners
         maskThresholdMin: 0.5
         maskSpreadAtMin: 0.2
     }
 
-    // The blur's mask: the panel's rounded shape, inside the blur's margin.
+    // The blur's mask: the window's shape, inside the blur's margin. Its
+    // layer stays while there is glass: made again each time the blur came
+    // back (a drawer opening), the blur drew nothing (2026-11-23,
+    // tst_ui_glass theBlurShowsWhatIsBehind).
     Item {
         id: corners
 
         anchors.fill: blur
         visible: false
-        layer.enabled: root.blurred
+        layer.enabled: root.draw.glass
 
         Rectangle {
             x: root.reach
@@ -118,18 +146,35 @@ Item {
         }
     }
 
+    // The surface: the window's tone, as translucent as the slider says.
     Rectangle {
+        objectName: "glassTint"
         anchors.fill: parent
         radius: root.radius
-        color: root.glass ? root.tint : root.opaqueColor
+        color: root.draw.tint
     }
 
-    // The sheen: white light from the top-left corner, gone by 65 % of the
-    // diagonal.
+    // Lit from the top (gradient-dialog, gradient-panel).
+    Rectangle {
+        anchors.fill: parent
+        visible: root.draw.lightReach > 0
+        radius: root.radius
+        opacity: root.shown
+        gradient: Gradient {
+            GradientStop { position: 0; color: root.draw.lightColor }
+            GradientStop {
+                position: Math.min(1, root.draw.lightReach / Math.max(1, root.height))
+                color: Qt.rgba(root.draw.lightColor.r, root.draw.lightColor.g,
+                               root.draw.lightColor.b, 0)
+            }
+        }
+    }
+
+    // The sheen: white light from the top-left corner (draw.sheen's stops).
     Shape {
         objectName: "glassSheen"
         anchors.fill: parent
-        visible: root.glass
+        visible: root.draw.glass
         opacity: root.shown
         preferredRendererType: Shape.CurveRenderer
 
@@ -141,10 +186,22 @@ Item {
                 x2: Math.min(root.width, root.height)
                 y2: Math.min(root.width, root.height)
 
-                GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0.075) }
-                GradientStop { position: 0.22; color: Qt.rgba(1, 1, 1, 0.03) }
-                GradientStop { position: 0.45; color: Qt.rgba(1, 1, 1, 0.008) }
-                GradientStop { position: 0.65; color: Qt.rgba(1, 1, 1, 0) }
+                GradientStop {
+                    position: root.draw.sheen[0].position
+                    color: root.draw.sheen[0].color
+                }
+                GradientStop {
+                    position: root.draw.sheen[1].position
+                    color: root.draw.sheen[1].color
+                }
+                GradientStop {
+                    position: root.draw.sheen[2].position
+                    color: root.draw.sheen[2].color
+                }
+                GradientStop {
+                    position: root.draw.sheen[3].position
+                    color: root.draw.sheen[3].color
+                }
             }
             PathRectangle {
                 width: root.width
@@ -157,7 +214,7 @@ Item {
     // The frosting: 1 px lines on the diagonal every 4 px.
     Image {
         anchors.fill: parent
-        visible: root.glass
+        visible: root.draw.glass
         opacity: root.shown
         source: "icons/glass-grain.svg"
         fillMode: Image.Tile
@@ -167,20 +224,20 @@ Item {
     // The lit edges, top and left, where the light comes from (clear of
     // the corners).
     Rectangle {
-        visible: root.glass
+        visible: root.draw.glass
         x: root.radius
         width: parent.width - 2 * root.radius
         height: 1
         opacity: root.shown
-        color: Qt.rgba(1, 1, 1, 0.06)
+        color: root.draw.edgeColor
     }
 
     Rectangle {
-        visible: root.glass
+        visible: root.draw.glass
         y: root.radius
         width: 1
         height: parent.height - 2 * root.radius
         opacity: root.shown
-        color: Qt.rgba(1, 1, 1, 0.06)
+        color: root.draw.edgeColor
     }
 }

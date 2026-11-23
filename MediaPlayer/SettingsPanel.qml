@@ -4,7 +4,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Material
-import QtQuick.Effects
 import QtQuick.Layouts
 import MediaControls
 import Config
@@ -25,6 +24,8 @@ Item {
     required property AppAccess access
     required property DownloadManager downloads
     required property ReduceManager reducer
+    // What lies behind the card, for its glass (UiMain: Home or the video).
+    property Item backdrop: null
     // The userscript's server (ScriptBridge's).
     required property BridgeServer bridge
     // The choice whose options show ("" for none).
@@ -60,12 +61,11 @@ Item {
             root.openChoice = ""
     }
 
-    RectangularShadow {
-        anchors.fill: card
-        offset.y: 10
-        blur: 30
-        radius: card.radius
-        color: Qt.rgba(0, 0, 0, 0.55)
+    // A card as every dialog is (DrawDialog: its glass, shadow and light).
+    GlassSurface {
+        anchors.fill: parent
+        draw: DrawDialog {}
+        backdrop: root.backdrop
     }
 
     Rectangle {
@@ -73,7 +73,7 @@ Item {
 
         anchors.fill: parent
         radius: 16
-        color: Config.drawerColor
+        color: "transparent"
 
         // Taps stay on the card, away from the video below.
         MouseArea {

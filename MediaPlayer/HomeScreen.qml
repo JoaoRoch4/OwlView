@@ -245,8 +245,7 @@ Rectangle {
             GlassSurface {
                 anchors.fill: parent
                 backdrop: listLoader
-                tint: Config.topBarGlassColor
-                opaqueColor: Config.mainColor
+                draw: DrawBar {}
                 shown: topHide.shown
             }
 
