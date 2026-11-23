@@ -35,6 +35,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/workflows/claude.yml`
 - `.github/workflows/tests.yml`
 - `.github/workflows/tidy.yml`
+- `.github/workflows/warm-caches.yml`
 - `.github/workflows/x11.yml`
 - `.github/x11/media.sh`
 - `.github/x11/run.sh`

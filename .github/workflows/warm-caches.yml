@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: BSD-3-Clause
+#
+# Fills every cache the builds keep, in one go (the user's request of
+# 2026-11-23, "faz um script criar cache definitivo", after the caches were
+# cleared): it dispatches Build APK in its three variants (release, debug,
+# relDbg), Tests and X11 on the chosen branch, which run side by side and
+# each save its ccache, vcpkg archives, Ubuntu packages, Qt and build-dir
+# caches as usual. Only by hand, since it spends Actions minutes:
+#
+#   gh workflow run warm-caches.yml            # main
+#   gh workflow run warm-caches.yml --ref <branch>
+#
+# GitHub still evicts a cache unused for 7 days, and past the repository's
+# 10 GB the oldest; run it again then.
+
+name: Warm caches
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      REF: ${{ github.ref_name }}
+    steps:
+      - name: Build APK (release, debug, relDbg), Tests and X11
+        run: |
+          gh workflow run build-apk.yml --ref "$REF"
+          gh workflow run build-apk.yml --ref "$REF" -f variant=debug
+          gh workflow run build-apk.yml --ref "$REF" -f variant=relDbg
+          gh workflow run tests.yml --ref "$REF"
+          gh workflow run x11.yml --ref "$REF"
+          {
+            echo "### Dispatched on \`$REF\`"
+            echo
+            echo "Build APK (release, debug, relDbg), Tests and X11: each saves its caches when it ends."
+          } >> "$GITHUB_STEP_SUMMARY"
