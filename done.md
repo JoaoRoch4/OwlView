@@ -24,6 +24,7 @@ O que já foi concluído, tirado do `TODO.md` em 2026-11-10 (os itens marcados `
 
 ## Depois
 
+- [x] **As otimizações do build na nuvem** *(pedido em 2026-11-23: "traz o otimizacoes pro build na nuvem")*: o `build-apk.yml` guarda entre as execuções o `build-ci/unitybuild/` (os blocos unity e os tempos deles, para os blocos não se deslocarem e o ccache acertar) e o `build-ci/thinlto-cache/`, e o `x11.yml` o `build-linux-ci/unitybuild/`, num cache `builddir-*` à parte do ccache (caminhos novos no cache do ccache mudariam a versão dele, e a execução seguinte não restauraria nada), salvo só quando o configure criou o `blocks.tsv` e podado como os outros. O preset `android-ci-max` ganhou o `--thinlto-cache-dir` com 1 GB nas três flags de link. As flags `MODULE`, o import só do Material e o `keepDebugSymbols` já valiam lá.
 - [x] **Preview na barra de busca** (2026-10-16: `SeekPreview`; teste acima).
 - [x] **`yt-dlp` embutido, fase 1: tocar links** (2026-10-16, `LinkResolver`). Testado no celular: 29,5 s para resolver, tocou.
 - [x] **Baixar com o yt-dlp** (fase 2, 2026-10-16/17): aba Downloads, HD, serviço, lista salva (teste acima).

@@ -122,6 +122,23 @@ jobs:
           key: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
           restore-keys: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-
 
+      # The build dir's own caches (2026-11-23): cmake/unity_blocks.py's
+      # blocks and their compile times (build-ci/unitybuild), so the blocks
+      # stay put between runs and ccache hits them (packed afresh, a new
+      # file shifted every block after it and ccache missed nearly all),
+      # and ThinLTO's cache (android-ci-max only), which makes the link
+      # incremental. A cache apart from ccache's: new paths in that one
+      # would change its version, and the next run would restore nothing.
+      - name: The build dir's caches
+        if: ${{ !inputs.lint_only }}
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build-ci/unitybuild
+            build-ci/thinlto-cache
+          key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
+          restore-keys: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-
+
       # The platform and build-tools CMakeLists.txt and the preset pin, as on
       # the phone.
       - name: Android platform 37.1 and NDK r30
@@ -258,6 +275,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}- "ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}"
+
+      - name: Save the build dir's caches
+        if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build-ci/unitybuild/blocks.tsv') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            build-ci/unitybuild
+            build-ci/thinlto-cache
+          key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
+
+      - name: Prune the old builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-*
+        if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build-ci/unitybuild/blocks.tsv') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/prune-caches.sh builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}- "builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}"
 
       - name: The unsigned APK, for ./buildApk.py --cloud
         if: ${{ !inputs.lint_only && env.VARIANT == 'release' }}

@@ -89,6 +89,18 @@ jobs:
           key: ccache-x11-x64-linux-${{ github.run_id }}
           restore-keys: ccache-x11-x64-linux-
 
+      # The unity blocks and their compile times (build-linux-ci/unitybuild,
+      # 2026-11-23), so they stay put between runs and ccache hits them. A
+      # cache apart from ccache's: new paths in that one would change its
+      # version, and the next run would restore nothing.
+      - name: The build dir's caches
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            build-linux-ci/unitybuild
+          key: builddir-x11-x64-linux-${{ github.run_id }}
+          restore-keys: builddir-x11-x64-linux-
+
       - name: Qt ${{ env.QT_VERSION }} for the desktop
         uses: jurplel/install-qt-action@v4
         with:
@@ -160,6 +172,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh ccache-x11-x64-linux- "ccache-x11-x64-linux-${{ github.run_id }}"
+
+      - name: Save the build dir's caches
+        if: ${{ !cancelled() && hashFiles('build-linux-ci/unitybuild/blocks.tsv') != '' }}
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            build-linux-ci/unitybuild
+          key: builddir-x11-x64-linux-${{ github.run_id }}
+
+      - name: Prune the old builddir-x11-x64-linux-*
+        if: ${{ !cancelled() && hashFiles('build-linux-ci/unitybuild/blocks.tsv') != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/prune-caches.sh builddir-x11-x64-linux- "builddir-x11-x64-linux-${{ github.run_id }}"
 
       - name: Tour (${{ inputs.tour || 'basic' }})
         run: |
