@@ -16,7 +16,7 @@ tests: the `cloud-tests` skill.
 | Workflow | Starts on | What it gives |
 |---|---|---|
 | `build-apk.yml` | push to main; `gh workflow run build-apk.yml --ref main [-f variant=debug\|relDbg] [-f lint_only=true]` | artifact `MediaPlayerApp-unsigned` (release, `android-ci-max`), `-debug`, `-relDbg`; then qmllint, red on a finding |
-| `tests.yml` | push touching `src/`, `tests/` or itself; `gh workflow run tests.yml --ref main` | Qt Test (host and screen tests), job `protocol` (TypeScript) |
+| `tests.yml` | push touching `src/`, `tests/`, the QML or itself; `gh workflow run tests.yml --ref main` | Qt Test (host and screen tests), job `protocol` (TypeScript) |
 | `x11.yml` | push touching QML or `src/`; `-f tour=<name>` runs `.github/x11/tours/<name>.sh` | the whole app in Xvfb, artifact `x11-shots`; red on a QML runtime error |
 | `tidy.yml` | by hand only (`gh workflow run tidy.yml`, ~19 min) | clang-tidy; `-f tidy_fix=true` uploads `tidy-fixes.patch` |
 | `warm-caches.yml` | by hand only | dispatches the three Build APKs, Tests and X11 to refill every cache |

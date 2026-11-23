@@ -8,9 +8,14 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # The screen tests load the app's QML: a change there alone runs them
+    # too (2026-11-23: a fix to the drawer's QML ran no test).
     paths:
       - 'src/**'
       - 'tests/**'
+      - 'MediaPlayer/**'
+      - 'MediaControls/**'
+      - 'Config/**'
       - '.github/workflows/tests.yml'
 
 concurrency:

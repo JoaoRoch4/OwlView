@@ -34,7 +34,7 @@ Trabalho pendente e o que falta conferir no celular: `TODO.md` (em português); 
 Só o build: `native sh -c 'cmake --preset android && cmake --build --preset android -j 3'`.
 
 **Testes** (`tests/`, um projeto CMake próprio; um executável Qt Test por `tst_<name>.cpp`, compilado com os fontes do app de que ele precisa e um stub do `ThumbService` em `tests/stubs/`):
-- O usuário quer que eles rodem **na nuvem**, não no celular (lento e esquenta): faça o push e leia a execução `Tests` (`.github/workflows/tests.yml`, em pushes que mexem em `src/`, `tests/` ou no workflow; à mão, `gh workflow run tests.yml --ref main`).
+- O usuário quer que eles rodem **na nuvem**, não no celular (lento e esquenta): faça o push e leia a execução `Tests` (`.github/workflows/tests.yml`, em pushes que mexem em `src/`, `tests/`, no QML (`MediaPlayer/`, `MediaControls/`, `Config/`) ou no workflow; à mão, `gh workflow run tests.yml --ref main`).
 - `tests/CMakePresets.json` só tem `termux` e `ci` (nenhum preset de PC): no PC, use a nuvem.
 - No celular, nativo, a partir de `tests/`: `cmake --preset termux && cmake --build --preset termux && ctest --preset termux` (em `build-tests/`); um teste só: `ctest --preset termux -R <name>`.
 - Lógica C++ nova vem com o teste primeiro (como adicionar um, e uma pegadinha do moc: `tests/CLAUDE.md`).
