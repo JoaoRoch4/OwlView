@@ -13,6 +13,27 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 
+# The linker (the user's request, 2026-11-23): mold, faster than lld, where it
+# can: not with ThinLTO (the *-max presets), which mold only does through
+# LLVMgold.so, a plugin neither Termux's LLVM nor the NDK ship; those keep
+# lld and its --thinlto-* flags. An Android .so from mold 3.0 has what lld's
+# has (Android's packed RELR relocations, BIND_NOW, 16 KB pages). Without
+# ld.mold on PATH (pkg/apt install mold) the build stays on lld and says so.
+# CMake's own CMAKE_LINKER_TYPE has no MOLD for Clang on Android, hence
+# -fuse-ld. Before every target, which take link options when made.
+set(MEDIAPLAYER_LINKER "mold" CACHE STRING "The linker: mold or lld (ThinLTO builds always lld)")
+set_property(CACHE MEDIAPLAYER_LINKER PROPERTY STRINGS mold lld)
+if(MEDIAPLAYER_LINKER STREQUAL "mold" AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION)
+    find_program(MEDIAPLAYER_MOLD ld.mold NO_CMAKE_FIND_ROOT_PATH)
+    if(MEDIAPLAYER_MOLD)
+        add_link_options(-fuse-ld=mold)
+        message(STATUS "Linker: mold (${MEDIAPLAYER_MOLD})")
+    else()
+        message(WARNING "MEDIAPLAYER_LINKER is mold, but there is no ld.mold "
+            "on PATH: linking with lld")
+    endif()
+endif()
+
 # Network: Image Board Helper's server (ScriptBridge, a QTcpServer).
 # LinguistTools: lrelease, for the translations (i18n/); a cross build finds
 # it in the host Qt (QT_HOST_PATH).
