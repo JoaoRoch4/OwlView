@@ -348,6 +348,17 @@ add_ui_test(scrolltop)
 add_ui_test(idlehide)
 add_ui_test(backscope)
 add_ui_test(thumbsettings)
+# The screen tests that look at what a shader draws (RectangularShadow's
+# shadows, MultiEffect's blur): offscreen, Qt Quick falls back to its
+# software scene graph, which runs no shader, and they skip. On an X server
+# (the ci preset: xcb on the Run step's Xvfb, OpenGL through Mesa's
+# llvmpipe) they draw and are checked.
+set(UI_GPU_PLATFORM offscreen CACHE STRING
+    "QT_QPA_PLATFORM of the screen tests that need shaders (xcb needs DISPLAY)")
+foreach(name glass homerail controlssurface)
+    set_tests_properties(ui_${name} PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=${UI_GPU_PLATFORM};QML_IMPORT_TRACE=1")
+endforeach()
 # The translations (AppTranslator): the app's own .ts, made into a .qm by
 # lrelease and built in at the app's resource path, :/i18n/ (the root
 # CMakeLists.txt), and the Language section switching the texts live.

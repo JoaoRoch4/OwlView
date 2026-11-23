@@ -11,6 +11,7 @@
 #include <QTest>
 #include <QVariant>
 
+#include "preferences.h"
 #include "uiharness.h"
 
 namespace {
@@ -51,6 +52,8 @@ class TestUiBackScope : public QObject {
   Q_OBJECT
 
   struct Scene {
+    // The app's singleton: the Config the controls read asks for it.
+    Preferences prefs{nullptr};
     UiHarness ui;
     QQuickItem* root = nullptr;
 

@@ -50,7 +50,12 @@ Item {
     property real turnY: 0
     property bool goingDown: true
 
-    function follow(y: real): void {
+    function follow(contentTop: real): void {
+        // From the list's first row, never above it: a header floating over
+        // the list (its topMargin) puts a list at rest at -margin, and a
+        // follow() from 0 to there read as a scroll up and pinned the header
+        // as the drawer opened (2026-11-23, tst_ui_drawer: it never went).
+        const y = Math.max(0, contentTop)
         const down = y > root.lastY
         if (y !== root.lastY && down !== root.goingDown) {
             root.turnY = root.lastY

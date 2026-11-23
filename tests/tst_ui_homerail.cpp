@@ -269,6 +269,9 @@ class TestUiHomeRail : public QObject {
     QQuickItem* shadow = scene.ui.find(QStringLiteral("railShadow"));
     QVERIFY(shadow);
     QCOMPARE(shadow->property("blur").toReal(), 18.0);
+    if (!scene.ui.drawsShaders()) {
+      QSKIP("No shaders offscreen (software scene graph): QT_QPA_PLATFORM=xcb");
+    }
     const QImage folded = scene.ui.view().grabWindow();
     scene.rail()->setProperty("expanded", true);
     QTRY_COMPARE(scene.rail()->width(), 124.0);

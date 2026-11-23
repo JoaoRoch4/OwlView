@@ -157,11 +157,19 @@ jobs:
 
       # The screen tests save the window at each ui.shot() (UI_SHOTS): kept
       # as an artifact, to see the drawers as the tests left them.
+      # The screen tests that look at shaders' work (the shadows, the glass's
+      # blur) run on xcb (the ci preset's UI_GPU_PLATFORM), on this Xvfb with
+      # Mesa's OpenGL: offscreen, Qt Quick's software scene graph runs no
+      # shader and they read the backdrop's colour everywhere (2026-11-23).
       - name: Run
         working-directory: tests
         env:
           UI_SHOTS: ${{ runner.temp }}/ui-shots
-        run: ctest --preset ci
+          DISPLAY: ':98'
+        run: |
+          Xvfb :98 -screen 0 360x802x24 -nolisten tcp &
+          for _ in $(seq 50); do xdpyinfo -display :98 >/dev/null 2>&1 && break; sleep 0.1; done
+          ctest --preset ci
 
       # The gestures on a real X server (the user's requests, 2026-11-19):
       # the home rail's test and the drawer header's, each on Xvfb at the

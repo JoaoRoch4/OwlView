@@ -8,6 +8,7 @@
 #include <QList>
 #include <QQmlComponent>
 #include <QQmlEngine>
+#include <QSGRendererInterface>
 #include <QTest>
 #include <QUrl>
 
@@ -120,6 +121,15 @@ QObject* UiHarness::loadPopup(const QString& module, const QString& type,
   popups_.append(popup);
   settle();
   return popup;
+}
+
+bool UiHarness::drawsShaders() {
+  // Known once the window has drawn a frame.
+  if (!QTest::qWaitForWindowExposed(&view_)) return false;
+  view_.grabWindow();
+  const QSGRendererInterface* renderer = view_.rendererInterface();
+  return renderer != nullptr &&
+         renderer->graphicsApi() != QSGRendererInterface::Software;
 }
 
 QQuickItem* UiHarness::find(const QString& objectName) const {

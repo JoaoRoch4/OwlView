@@ -73,6 +73,10 @@ class UiHarness {
   void shot(const QString& what);
 
   QQuickView& view() { return view_; }
+  // Whether the scene graph runs shaders (OpenGL, Vulkan…): offscreen it is
+  // the software one, which leaves a RectangularShadow or a MultiEffect
+  // undrawn. Not const: QQuickWindow::rendererInterface() isn't.
+  bool drawsShaders();
 
  private:
   QPoint centerOf(QQuickItem* item) const;

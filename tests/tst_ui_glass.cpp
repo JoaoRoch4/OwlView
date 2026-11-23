@@ -10,6 +10,7 @@
 #include <QString>
 #include <QTest>
 #include <QVariant>
+#include <cstdlib>
 
 #include "preferences.h"
 #include "uiharness.h"
@@ -88,6 +89,24 @@ int lightness(const QImage& image, int x, int y) {
   return QColor(image.pixel(x, y)).lightness();
 }
 
+// How far a red stripe of the backdrop stands out from the white gap under
+// it, seen at x (in dp): the mean lightness of the stripe's middle row
+// (y 210) against the gap's (y 230), over 40 dp, past the frosting's 4 px
+// grain.
+int stripeContrast(const QImage& image, int x) {
+  const qreal ratio = image.devicePixelRatio();
+  const auto row = [&image, ratio, x](int y) {
+    int sum = 0;
+    for (int dx = 0; dx < 40; ++dx) {
+      sum += QColor(image.pixel(static_cast<int>((x + dx) * ratio),
+                                static_cast<int>(y * ratio)))
+                 .lightness();
+    }
+    return sum / 40;
+  };
+  return std::abs(row(210) - row(230));
+}
+
 }  // namespace
 
 // The Vulkanic Ashes glass, depth and light in the app (the user's request,
@@ -113,6 +132,29 @@ class TestUiGlass : public QObject {
     QTRY_VERIFY(scene.blur()->isVisible());
     QVERIFY(scene.sheen()->isVisible());
     scene.ui.shot(QStringLiteral("glass"));
+  }
+
+  // The blur draws (glass-blur): under the panel the backdrop's stripes run
+  // into each other, where with the blur off they show sharp through the
+  // tint.
+  void theBlurSoftensWhatIsBehind() {
+    Scene scene;
+    QVERIFY(scene.open());
+    if (!scene.ui.drawsShaders()) {
+      QSKIP("No shaders offscreen (software scene graph): QT_QPA_PLATFORM=xcb");
+    }
+    scene.prefs.setGlassBlur(false);
+    QTRY_VERIFY(!scene.blur()->isVisible());
+    const int sharp = stripeContrast(scene.ui.view().grabWindow(), 250);
+    QVERIFY2(sharp > 20, qPrintable(QString::number(sharp)));
+    scene.prefs.setGlassBlur(true);
+    QTRY_VERIFY(scene.blur()->isVisible());
+    int blurred = sharp;
+    QTRY_VERIFY2(
+        (blurred = stripeContrast(scene.ui.view().grabWindow(), 250)) * 3 <
+            sharp,
+        qPrintable(QStringLiteral("%1 against %2").arg(blurred).arg(sharp)));
+    scene.ui.shot(QStringLiteral("blurred"));
   }
 
   // The blur's switch off: the glass stays, without the blur.
@@ -156,6 +198,9 @@ class TestUiGlass : public QObject {
   void theBarShadowFadesSmoothly() {
     Scene scene;
     QVERIFY(scene.open());
+    if (!scene.ui.drawsShaders()) {
+      QSKIP("No shaders offscreen (software scene graph): QT_QPA_PLATFORM=xcb");
+    }
     const QImage image = scene.ui.view().grabWindow();
     QVERIFY(!image.isNull());
     const qreal ratio = image.devicePixelRatio();

@@ -90,6 +90,9 @@ class TestUiControlsSurface : public QObject {
   void theFloatingPanelIsRoundedAndCastsAShadow() {
     Scene scene;
     QVERIFY(scene.open(true));
+    if (!scene.ui.drawsShaders()) {
+      QSKIP("No shaders offscreen (software scene graph): QT_QPA_PLATFORM=xcb");
+    }
     QVERIFY(scene.shadow()->isVisible());
     QCOMPARE(scene.surface()->property("radius").toReal(), 22.0);
     const int video = scene.lightness(180, 300);
