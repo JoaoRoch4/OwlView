@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Material
 
 // Android's Back for what it holds (UiMain). Since Qt 6.12 a Back that no
 // item accepts sends the app to the background (moveTaskToBack in the
