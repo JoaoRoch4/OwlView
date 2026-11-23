@@ -159,6 +159,12 @@ android {
     packagingOptions {
         jniLibs {
             useLegacyPackaging = legacyPackaging.toBoolean()
+            // QtMediaPlayer: youtubedl-android's lib*.zip.so are zip archives
+            // named as libraries (Python's and FFmpeg's files, unpacked at
+            // run time), not ELF: stripReleaseDebugSymbols ran llvm-strip on
+            // each and failed eight times a build ("The file was not
+            // recognized as a valid object file").
+            keepDebugSymbols += ['**/*.zip.so']
         }
     }
 
