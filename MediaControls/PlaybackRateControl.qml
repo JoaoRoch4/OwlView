@@ -67,6 +67,8 @@ AbstractButton {
     Popup {
         id: rateList
 
+        // Android's Back closes it, not what lies under it.
+        focus: true
         x: root.listAtLeft ? 0 : (root.width - width) / 2
         y: -height - 4
         width: 96

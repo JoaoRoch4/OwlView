@@ -75,6 +75,7 @@ qt_add_qml_module(MediaPlayer
         "VideoStage.qml"
         "TopCorner.qml"
         "UiMain.qml"
+        "BackScope.qml"
         "EdgePulls.qml"
         "PlayerControls.qml"
         "RestartButton.qml"

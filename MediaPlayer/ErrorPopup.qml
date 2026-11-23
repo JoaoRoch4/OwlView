@@ -16,6 +16,8 @@ Popup {
     anchors.centerIn: Overlay.overlay
     width: Math.min(implicitWidth, (parent ? parent.width : implicitWidth) - 32)
     padding: 20
+    // Android's Back closes it, not what lies under it.
+    focus: true
 
     onOpened: closeTimer.restart()
 

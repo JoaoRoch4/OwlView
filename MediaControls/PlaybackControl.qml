@@ -164,6 +164,8 @@ Item {
             Popup {
                 id: volumePopup
 
+                // Android's Back closes it, not what lies under it.
+                focus: true
                 x: (volumeButton.width - width) / 2
                 y: -height - 8
                 width: 56

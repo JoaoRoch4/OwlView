@@ -33,16 +33,12 @@ ApplicationWindow {
     // --browse (a developer option): the file browser opens at start.
     required property bool browse
 
-    // Android's Back closes the window unless UiMain takes it.
-    onClosing: (close) => {
-        if (Qt.platform.os === "android" && ui.back())
-            close.accepted = false
-    }
-
     UiMain {
         id: ui
 
         anchors.fill: parent
+        // Android's Back reaches it (BackScope) only with the focus.
+        focus: true
         window: root
         source: root.source
         browse: root.browse

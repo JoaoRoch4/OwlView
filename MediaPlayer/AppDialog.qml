@@ -16,6 +16,8 @@ Popup {
     width: Math.min(460, (Overlay.overlay ? Overlay.overlay.width : 460) - 32)
     padding: 20
     modal: true
+    // Android's Back closes it (it has the focus), not what lies under it.
+    focus: true
 
     // Dark behind a dialog, never light (dialogScrimColor).
     Overlay.modal: Rectangle {

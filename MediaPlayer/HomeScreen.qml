@@ -37,6 +37,8 @@ Rectangle {
     // A folder open: its files in HomeFeed.folderFiles (showFolder).
     property bool inFolder: false
     property bool searching: false
+    // Something back() takes: the open rail, the search, a folder.
+    readonly property bool canGoBack: rail.expanded || root.searching || root.inFolder
     readonly property bool landscape: width > height
     // For the rail's badges and its Conversions (Android only).
     property int downloadsActive: 0

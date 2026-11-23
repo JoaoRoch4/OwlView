@@ -16,9 +16,13 @@ import io.qt.filenameprovider
 // request of 2026-11-20: "o main.qml faz só o básico e chama um ui_main
 // para coordenar"): the player and its C++ objects, the video, the
 // controls, the drawers, the settings and the home screen. Main.qml keeps
-// the window itself.
-Item {
+// the window itself. Its root is a BackScope: Android's Back comes here
+// (back()) while there is something to go back to.
+BackScope {
     id: root
+
+    canGoBack: root.overlayOpen || !home.visible || home.canGoBack
+    onGoBack: root.back()
 
     // The window (Main.qml's): full screen, and for the C++ objects that
     // need it.
@@ -186,10 +190,10 @@ Item {
         root.showHome()
     }
 
-    // Android's Back (Main.qml's onClosing), which closes the window when
-    // nothing takes it: it closes what is open, leaves the home screen's
-    // search or folder, takes the player back to the home screen; only the
-    // home screen itself lets the app go. Whether it took it.
+    // Android's Back (BackScope, while canGoBack): it closes what is open,
+    // leaves the home screen's search or folder, takes the player back to
+    // the home screen; only the home screen itself lets the app go. Whether
+    // it took it.
     function back(): bool {
         if (root.overlayOpen) {
             root.closeOverlays()

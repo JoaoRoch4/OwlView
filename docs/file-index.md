@@ -137,6 +137,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 
 - `MediaPlayer/AppDialog.qml`
 - `MediaPlayer/AppearanceSettings.qml`
+- `MediaPlayer/BackScope.qml`
 - `MediaPlayer/BarShadow.qml`
 - `MediaPlayer/CMakeLists.txt`
 - `MediaPlayer/CircleButton.qml`
@@ -661,6 +662,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_timetext.cpp`
 - `tests/tst_treepath.cpp`
 - `tests/tst_ui_appearance.cpp`
+- `tests/tst_ui_backscope.cpp`
 - `tests/tst_ui_centertransport.cpp`
 - `tests/tst_ui_controlssurface.cpp`
 - `tests/tst_ui_debugbridge.cpp`
