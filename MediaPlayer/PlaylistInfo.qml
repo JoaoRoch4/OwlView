@@ -138,7 +138,7 @@ SlidingPanel {
         if (moved)
             root.showCurrent()
         else
-            tiles.positionViewAtBeginning()  // Nothing kept yet: the top.
+            tiles.showTop()  // Nothing kept yet: the top.
     }
 
     // The list's place, kept with the playlist (saved) only when an entry is

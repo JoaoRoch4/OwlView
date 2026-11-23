@@ -57,6 +57,15 @@ ListView {
         return row >= 0 ? layout.firstOf(row) : -1
     }
 
+    // The list's first row at the top, clear of a header floating over it:
+    // positionViewAtBeginning() puts contentY at 0 whatever the topMargin,
+    // the first row under the header (2026-11-23, tst_ui_drawer: a playlist
+    // with no kept place opened on its second row).
+    function showTop(): void {
+        positionViewAtBeginning()
+        contentY = originY - topMargin
+    }
+
     // The row holding sourceRow's item at the top; false if there is none.
     function showSourceRow(sourceRow: int): bool {
         const row = layout.rowOf(sourceRow)
@@ -74,6 +83,18 @@ ListView {
     onMovementEnded: {
         if (layout.active && count > 0)
             topScrolled(topSourceRow())
+    }
+
+    // A list resting at its top stays at its top as a header floating over
+    // it (topMargin) comes, grows or goes: a Flickable keeps contentY when
+    // its margin changes, so a drawer placed at the top before its header
+    // was measured opened with its first row under the header (2026-11-23,
+    // tst_ui_drawer: contentY 0 under a topMargin of 84).
+    property real lastTopMargin: 0
+    onTopMarginChanged: {
+        if (!moving && contentY <= originY - lastTopMargin + 0.5)
+            contentY = originY - topMargin
+        lastTopMargin = topMargin
     }
 
     onContentYChanged: {

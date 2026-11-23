@@ -177,7 +177,7 @@ SlidingPanel {
             list.showSourceRow(row)
         } else if (!browser.busy) {
             root.topPending = false  // Listed, and it isn't there (or none):
-            list.positionViewAtBeginning()  // the top.
+            list.showTop()  // the top.
         }
     }
 
