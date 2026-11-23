@@ -38,7 +38,7 @@ Slowest blocks of the last build, from the container:
 
 - **Caches**: ccache per preset, vcpkg archives, Ubuntu .debs, Qt, and `builddir-*` (`unitybuild/` and `thinlto-cache/`). A cache's version includes its `path:` list: adding a path to an existing cache makes the next run restore nothing. New paths get a cache step of their own.
 - **No reconfigure inside a run**: the `-ci` presets set `MEDIAPLAYER_UNITY_REPLAN OFF`, so the post-build replan writes a stamp CMake doesn't watch (otherwise the qmllint step re-ran CMake, vcpkg and the merged blocks).
-- **After the caches are cleared** everything builds from nothing (vcpkg ~18 min): disk and time limits were set for cached builds. Build APK frees the runner's disk first; Tests has 60 min. Refill everything at once with `gh workflow run warm-caches.yml`.
+- **After the caches are cleared** everything builds from nothing (vcpkg ~18 min): disk and time limits were set for cached builds. Build APK frees the runner's disk first. Refill everything at once with `gh workflow run warm-caches.yml`.
 - **Pushing to main cancels the running Build APK/Tests/X11 of the same group** (`cancel-in-progress`): hold workflow commits until a build someone waits for (an APK to install) ends, then push.
 - **Eviction**: a cache unused for 7 days goes, and past 10 GB the oldest; `.github/prune-caches.sh` keeps only the newest of each prefix.
 

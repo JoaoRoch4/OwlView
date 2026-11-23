@@ -17,6 +17,7 @@ Claude Code settings and project skills (brainstorming, pc-build).
 - `.claude/skills/brainstorming/visual-companion.md`
 - `.claude/skills/build-optimization/SKILL.md`
 - `.claude/skills/cloud-builds/SKILL.md`
+- `.claude/skills/cloud-tests/SKILL.md`
 - `.claude/skills/pc-build/SKILL.md`
 
 ## .codex/

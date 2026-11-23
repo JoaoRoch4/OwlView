@@ -8,7 +8,8 @@ description: "Use for anything about QtMediaPlayer's GitHub Actions: dispatching
 The workflows build in GitHub Actions what the phone would build slowly.
 Minutes and the 10 GB cache budget are paid; a push to `main` can cancel
 what someone is waiting for. Build speed itself (PCH, unity blocks, ccache,
-linker): the `build-optimization` skill.
+linker): the `build-optimization` skill; the Tests workflow and failing
+tests: the `cloud-tests` skill.
 
 ## The workflows
 
@@ -51,8 +52,11 @@ still needs a green rerun. Chain it after the poll above, and notify.
 | Symptom (log or annotation) | Cause | Fix |
 |---|---|---|
 | `No space left on device` | a cold build (vcpkg, RelWithDebInfo objects) filled the runner | the `Free disk space` step in `build-apk.yml`; extend it if needed |
-| `The job has exceeded the maximum execution time` | a cold build (no ccache) | `timeout-minutes` (Tests: 60); refill with `warm-caches.yml` |
-| `cancelled` with no error | a newer run of the same group | expected; check what replaced it |
+| `The job has exceeded the maximum execution time` (the run shows `cancelled`) | something hung; the real failure is in an earlier step (Tests: the gestures step after a failed build) | read the earlier steps' logs; don't raise the timeout before finding what hung |
+| `cancelled` with no error and no timeout annotation | a newer run of the same group | expected; check what replaced it |
+| vcpkg rebuilds every port in a later step (`A suitable version of cmake was not found`, `Restored 0 package(s)`) | a configure without the preset lost `VCPKG_FORCE_SYSTEM_BINARIES`, vcpkg fetched its own cmake, every ABI hash changed | the job's `env:` sets it (Build APK); X11 and Tests should too if they ever reconfigure |
+| A cold run cancelled by a push saves nothing (its vcpkg ports are lost) | the save steps run only when not cancelled | don't push while a cold run builds vcpkg; `warm-caches.yml` after clearing |
+| `./buildApk.py -g`: "no adb and no Shizuku to install with" | the wireless-debugging port changed | `native --adb` (or the port the user gives: `-P <port>`), then `-g` again |
 | `[0/1] Re-running CMake...` in a later step | a CMake-watched file changed after the build | the `-ci` presets keep `MEDIAPLAYER_UNITY_REPLAN OFF` |
 | qmllint red, APK uploaded | a QML finding (`gh run view <id> --log \| grep "to fix"`) | fix the QML; `-g` refuses the run until then |
 | `startup_failure`, every run of a kind failing at once | the account (minutes, spending limit, billing) | ask the user to look at the run's page |
@@ -64,7 +68,10 @@ ccache per preset, vcpkg archives, Ubuntu `.deb`s, Qt, and `builddir-*`
 `.github/prune-caches.sh` keeps the newest of each prefix. Clearing them
 all (`gh cache delete --all`, only when the user asks) makes every next run
 cold: then `gh workflow run warm-caches.yml`, and judge no run's speed
-until the caches are back. A cache's version includes its `path:` list:
+until the caches are back. Measured 2026-11-23, cold against warm: Build APK
+release 0/103 ccache hits against 90/102 (88 %), a job of 4.6 min warm;
+debug 3.8 min warm. A job that never succeeds never saves the caches the
+`actions/cache` post step keeps (Tests' vcpkg and apt). A cache's version includes its `path:` list:
 a new path gets a cache step of its own.
 
 ## Auditing the runs for anomalies
