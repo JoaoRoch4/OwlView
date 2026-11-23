@@ -1147,6 +1147,9 @@ BackScope {
         // The home screen first (README §0), unless a file or link came to
         // play ("Open with", the command line) or the browser was asked for.
         home.visible = root.source.toString().length === 0 && !root.browse
+        // Where the app starts, for Back (BackStack): on a video nothing
+        // changes, so nothing would report it.
+        Qt.callLater(root.notePlace)
         if (root.browse) {
             root.showBrowser()
         }

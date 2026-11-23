@@ -37,6 +37,14 @@ BackPlace BackStack::back() {
     emit changed();
     return places_.last();
   }
+  // A panel alone (the app opened on a video, and nothing reported the
+  // player before the drawer opened): the panel closes, its screen stays.
+  if (places_.size() == 1 && !places_.first().panel.isEmpty()) {
+    places_.first().panel.clear();
+    places_.first().tab.clear();
+    emit changed();
+    return places_.first();
+  }
   // Nothing before (the app opened on a video, or the history ran out):
   // Home, on the tab it had.
   BackPlace home;

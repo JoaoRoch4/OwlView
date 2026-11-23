@@ -124,6 +124,15 @@ class TestBackStack : public QObject {
     QCOMPARE(stack.depth(), 0);
   }
 
+  // Opened on a video and a drawer opened over it before anything else was
+  // reported: Back closes the drawer, the player stays.
+  void aPanelAloneClosesToItsScreen() {
+    BackStack stack;
+    stack.visit(over(player(), QStringLiteral("playlist")));
+    QCOMPARE(stack.back(), player());
+    QCOMPARE(stack.back(), home(QString()));
+  }
+
   // Back at the start of the history: Home on the tab it was left at.
   void backWithNothingBeforeKeepsHomesTab() {
     BackStack stack;
