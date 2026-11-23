@@ -161,7 +161,8 @@ endforeach()
 # times and, when blocks would merge, writes unity/replan, on which the
 # configure depends, so the next build configures again and merges them, as
 # long as their summed times stay within MEDIAPLAYER_UNITY_SECONDS (0: the
-# slowest block's). The cloud starts with no times and packs by size.
+# slowest block's). The cloud keeps unitybuild/ in a cache of its own
+# (builddir-*), and merges at its next run's configure.
 set(MEDIAPLAYER_UNITY_SECONDS 0 CACHE STRING
     "Most seconds of compile a merged unity block may sum (0: the slowest block's)")
 set(unity_dir ${CMAKE_BINARY_DIR}/unity)
@@ -184,9 +185,21 @@ endif()
 # merge blocks (unity/replan); not at each edit.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ${CMAKE_SOURCE_DIR}/cmake/unity_blocks.py ${unity_replan})
+# The cloud (MEDIAPLAYER_UNITY_REPLAN OFF in the -ci presets) keeps the
+# times in the state for its next run, whose fresh runner configures anyway,
+# but never configures again in this one: the stamp it writes is one CMake
+# doesn't depend on. With it, the qmllint step after the build re-ran CMake,
+# vcpkg and the merged blocks (2026-11-23).
+option(MEDIAPLAYER_UNITY_REPLAN
+    "Configure again after a build whose times would merge unity blocks" ON)
+if(MEDIAPLAYER_UNITY_REPLAN)
+    set(unity_stamp ${unity_replan})
+else()
+    set(unity_stamp ${unity_dir}/replan-next-run)
+endif()
 if(TARGET MediaPlayerApp)
     add_custom_command(TARGET MediaPlayerApp POST_BUILD
-        COMMAND ${unity_command} --replan ${unity_replan}
+        COMMAND ${unity_command} --replan ${unity_stamp}
         VERBATIM)
 endif()
 foreach(target IN LISTS unity_targets)
