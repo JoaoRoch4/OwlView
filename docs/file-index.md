@@ -339,6 +339,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/tests/test_buildapk.py`
 - `buildapk/tests/test_clangd_database.py`
 - `buildapk/tests/test_freememory.py`
+- `buildapk/tests/test_unity_blocks.py`
 - `buildapk/variant.py`
 - `buildapk/worker.py`
 - `buildapk/x11.py`
@@ -352,6 +353,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/qmllint_check.py`
 - `cmake/tidy.py`
 - `cmake/unity.cmake`
+- `cmake/unity_blocks.py`
 
 ## docs/
 Design specs, plans, handoffs, notes.

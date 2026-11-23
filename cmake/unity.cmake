@@ -16,7 +16,8 @@
 # blocks and the names that kept files apart.
 #
 # The blocks are packed again at each configure only (not at each edit), so a
-# file that grows keeps its block until then. A member is not in CMake's
+# file that grows keeps its block until then; below, what keeps them between
+# configures and merges the fast ones. A member is not in CMake's
 # compile_commands.json, which lists the block's unity_*.cxx instead:
 # <build>/clangd/ (below) has every member under its block's command, for
 # clangd and for the checks (buildApk.py -C, the tidy and ast targets).
@@ -148,20 +149,46 @@ foreach(target MediaPlayerApp vreduce_core MediaPlayer MediaControls)
     endif()
 endforeach()
 
+# The blocks stay as they were (the user, 2026-11-23: "carregar todos os
+# arquivos dos blocos antigos"): <build>/unitybuild/blocks.tsv keeps the
+# build dir's blocks with the seconds each took, and a clean build (-c, which
+# keeps unitybuild/) packs the same blocks, so ccache finds them. Packing by
+# path order alone moved every block after a new file (backstack.cpp, 11-23:
+# the -x build that followed missed ccache in nearly every block); now a new
+# file starts a block of its own, and a gone one leaves its block. Fast
+# blocks merge whole ("faz os blocos unity que compilam rápido se unirem"):
+# after each build of the app, the packer reads ninja's log for the blocks'
+# times and, when blocks would merge, writes unity/replan, on which the
+# configure depends, so the next build configures again and merges them, as
+# long as their summed times stay within MEDIAPLAYER_UNITY_SECONDS (0: the
+# slowest block's). The cloud starts with no times and packs by size.
+set(MEDIAPLAYER_UNITY_SECONDS 0 CACHE STRING
+    "Most seconds of compile a merged unity block may sum (0: the slowest block's)")
 set(unity_dir ${CMAKE_BINARY_DIR}/unity)
+set(unity_state ${CMAKE_BINARY_DIR}/unitybuild/blocks.tsv)
+set(unity_replan ${unity_dir}/replan)
 file(WRITE ${unity_dir}/sources.txt "${listing}")
-execute_process(
-    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/unity_blocks.py
-        ${unity_dir}/sources.txt ${unity_dir}/blocks.cmake
-        ${CMAKE_BINARY_DIR}/unity-blocks.txt
-    RESULT_VARIABLE packed
-)
+set(unity_command ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/unity_blocks.py
+    ${unity_dir}/sources.txt ${unity_dir}/blocks.cmake
+    ${CMAKE_BINARY_DIR}/unity-blocks.txt
+    --state ${unity_state} --build ${CMAKE_BINARY_DIR}
+    --seconds ${MEDIAPLAYER_UNITY_SECONDS})
+execute_process(COMMAND ${unity_command} RESULT_VARIABLE packed)
 if(NOT packed EQUAL 0)
     message(FATAL_ERROR "cmake/unity_blocks.py failed (${packed})")
 endif()
-# Packed again when the packer or this file changes, not at each edit.
+if(NOT EXISTS ${unity_replan})
+    file(WRITE ${unity_replan} "")
+endif()
+# Packed again when the packer or this file changes, or when a build's times
+# merge blocks (unity/replan); not at each edit.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${CMAKE_SOURCE_DIR}/cmake/unity_blocks.py)
+    ${CMAKE_SOURCE_DIR}/cmake/unity_blocks.py ${unity_replan})
+if(TARGET MediaPlayerApp)
+    add_custom_command(TARGET MediaPlayerApp POST_BUILD
+        COMMAND ${unity_command} --replan ${unity_replan}
+        VERBATIM)
+endif()
 foreach(target IN LISTS unity_targets)
     set_target_properties(${target} PROPERTIES
         UNITY_BUILD ON

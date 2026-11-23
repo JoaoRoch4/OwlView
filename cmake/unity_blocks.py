@@ -205,10 +205,23 @@ class Source:
 class Block:
     name: str
     members: list[Source] = field(default_factory=list[Source])
+    # Seconds the block took to compile, as measured (or, merged, the sum of
+    # its parts'); None when it hasn't compiled as it is yet.
+    seconds: float | None = None
 
     @property
     def size(self) -> int:
         return sum(member.size for member in self.members)
+
+    def clashes(self, other: Block) -> bool:
+        return any(a.names & b.names for a in self.members
+                   for b in other.members)
+
+
+def _name(block: Block) -> None:
+    first = Path(block.members[0].path).name
+    stem = re.sub(r"(_qml)?\.(cpp|cxx|cc)$", "", first)
+    block.name = re.sub(r"\W", "_", stem)
 
 
 def pack(sources: list[Source], budget: int, cap: int) -> list[Block]:
@@ -225,16 +238,177 @@ def pack(sources: list[Source], budget: int, cap: int) -> list[Block]:
         else:
             blocks.append(Block("", [source]))
     for block in blocks:
-        first = Path(block.members[0].path).name
-        stem = re.sub(r"(_qml)?\.(cpp|cxx|cc)$", "", first)
-        block.name = re.sub(r"\W", "_", stem)
+        _name(block)
     return blocks
 
 
-def main() -> None:
-    if len(sys.argv) != 4:
-        sys.exit(__doc__)
-    listing, out, report = (Path(arg) for arg in sys.argv[1:])
+# Merging fast blocks (the user's request of 2026-11-23: "faz os blocos unity
+# que compilam rápido se unirem e carregar todos os arquivos dos blocos
+# antigos"). After a build, each block's compile time is read from ninja's
+# log and kept with its members in a state file outside the build dir, so a
+# clean build (-c) starts from the blocks it had, merged ones included. At the
+# next configure, blocks that compile fast join whole, every member of both,
+# while their summed times stay within the slowest block of the build dir
+# (merging then never makes the build's longest compile longer). A ccache hit
+# takes a second or so and says nothing about the block: samples under
+# MIN_SAMPLE are ignored. A merged block stays within CEILING times the byte
+# and member budget, for memory: lmkd kills Termux when it runs out.
+MIN_SAMPLE = 3.0
+CEILING = 4
+
+
+def merge(blocks: list[Block], seconds: float, budget: int,
+          cap: int) -> list[Block]:
+    """blocks with the fast ones merged: the fastest block joins the fastest
+    other one it can, while their times add up to at most seconds, their
+    bytes and members stay within CEILING budgets and no two members share a
+    name; again until no pair can. Blocks without a time stay as they are."""
+    blocks = list(blocks)
+    while True:
+        timed = sorted((b for b in blocks if b.seconds is not None),
+                       key=lambda b: (b.seconds or 0.0, b.members[0].path))
+        pair: tuple[Block, Block] | None = None
+        for a in timed:
+            for b in timed:
+                if (b is not a
+                        and (a.seconds or 0.0) + (b.seconds or 0.0) <= seconds
+                        and a.size + b.size <= budget * CEILING
+                        and len(a.members) + len(b.members) <= cap * CEILING
+                        and not a.clashes(b)):
+                    pair = (a, b)
+                    break
+            if pair:
+                break
+        if pair is None:
+            return blocks
+        a, b = pair
+        joined = Block("", sorted(a.members + b.members, key=lambda m: m.path),
+                       (a.seconds or 0.0) + (b.seconds or 0.0))
+        _name(joined)
+        blocks = [x for x in blocks if x is not a and x is not b] + [joined]
+
+
+@dataclass
+class Kept:
+    """A block of the state file: its members and its time."""
+    target: str
+    kind: str
+    seconds: float | None
+    members: list[str]
+
+
+def read_state(path: Path | None) -> list[Kept]:
+    """The blocks of the last plan, one a line: target, kind, seconds (- for
+    none) and the members, tab-separated."""
+    if path is None or not path.is_file():
+        return []
+    kept: list[Kept] = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        fields = line.split("\t")
+        if len(fields) < 4 or line.startswith("#"):
+            continue
+        target, kind, seconds = fields[:3]
+        kept.append(Kept(target, kind,
+                         None if seconds == "-" else float(seconds),
+                         fields[3:]))
+    return kept
+
+
+def write_state(path: Path, plan: dict[tuple[str, str], list[Block]]) -> None:
+    lines = ["# cmake/unity_blocks.py: this build dir's unity blocks and the "
+             "seconds each took to compile."]
+    for (target, kind), blocks in sorted(plan.items()):
+        for block in sorted(blocks, key=lambda b: b.members[0].path):
+            seconds = "-" if block.seconds is None else f"{block.seconds:.1f}"
+            lines.append("\t".join([target, kind, seconds,
+                                    *(m.path for m in block.members)]))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def plan_target(sources: list[Source], kept: list[Kept], budget: int,
+                cap: int) -> list[Block]:
+    """One target's blocks before merging: the kept blocks, with what is
+    gone taken out (a kept block whose members now share a name goes back
+    to packing), then the sources no kept block has, packed by size."""
+    present = {source.path: source for source in sources}
+    blocks: list[Block] = []
+    used: set[str] = set()
+    for old in sorted(kept, key=lambda k: k.members[0] if k.members else ""):
+        members = [present[p] for p in old.members
+                   if p in present and p not in used]
+        if not members:
+            continue
+        block = Block("", sorted(members, key=lambda m: m.path))
+        if any(a.names & b.names for i, a in enumerate(block.members)
+               for b in block.members[i + 1:]):
+            continue
+        if len(members) == len(old.members):
+            block.seconds = old.seconds
+        _name(block)
+        blocks.append(block)
+        used.update(m.path for m in members)
+    blocks += pack([s for s in sources if s.path not in used], budget, cap)
+    return blocks
+
+
+def unmerged(targets: dict[tuple[str, str], list[Source]],
+             budgets: dict[str, tuple[int, int]],
+             kept: list[Kept]) -> dict[tuple[str, str], list[Block]]:
+    """Every target's blocks as kept, with the new sources packed."""
+    return {(target, kind): plan_target(
+        sources, [k for k in kept if (k.target, k.kind) == (target, kind)],
+        *budgets[kind]) for (target, kind), sources in sorted(targets.items())}
+
+
+def make_plan(current: dict[tuple[str, str], list[Block]],
+              budgets: dict[str, tuple[int, int]],
+              seconds: float) -> dict[tuple[str, str], list[Block]]:
+    """current with the fast blocks merged, within seconds (0: the slowest
+    block's time, over every target)."""
+    if seconds <= 0:
+        seconds = max((b.seconds for blocks in current.values() for b in blocks
+                       if b.seconds is not None), default=0.0)
+    return {(target, kind): merge(blocks, seconds, *budgets[kind])
+            for (target, kind), blocks in current.items()}
+
+
+UNITY_OBJECT = re.compile(
+    r"CMakeFiles/([^/]+)\.dir/Unity/unity_(cpp|qml)_(.+)_cxx\.cxx\.o$")
+
+
+def measured(build: Path, since: float) -> dict[tuple[str, str, str], float]:
+    """(target, kind, block name) -> seconds of the blocks ninja compiled
+    after since (the plan's date), from <build>/.ninja_log; ccache hits (under
+    MIN_SAMPLE) left out."""
+    log = build / ".ninja_log"
+    if not log.is_file():
+        return {}
+    latest: dict[str, float] = {}
+    for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+        fields = line.split("\t")
+        if len(fields) < 4 or line.startswith("#"):
+            continue
+        try:
+            latest[fields[3]] = (int(fields[1]) - int(fields[0])) / 1000
+        except ValueError:
+            continue
+    times: dict[tuple[str, str, str], float] = {}
+    for output, seconds in latest.items():
+        match = UNITY_OBJECT.search(output)
+        if not match or seconds < MIN_SAMPLE:
+            continue
+        try:
+            if (build / output).stat().st_mtime < since:
+                continue
+        except OSError:
+            continue
+        times[(match.group(1), match.group(2), match.group(3))] = seconds
+    return times
+
+
+def read_listing(listing: Path) -> tuple[dict[str, tuple[int, int]],
+                                         dict[tuple[str, str], list[Source]]]:
     budgets: dict[str, tuple[int, int]] = {}
     targets: dict[tuple[str, str], list[Source]] = {}
     for line in listing.read_text(encoding="utf-8").splitlines():
@@ -254,11 +428,18 @@ def main() -> None:
                                                      errors="replace"))
         targets.setdefault((target, kind), []).append(
             Source(path, size, names))
+    return budgets, targets
+
+
+def render(plan: dict[tuple[str, str], list[Block]],
+           targets: dict[tuple[str, str], list[Source]],
+           budgets: dict[str, tuple[int, int]]) -> tuple[str, str]:
+    """The .cmake (each source's UNITY_GROUP) and the report."""
     lines = ["# Generated by cmake/unity_blocks.py; do not edit."]
     notes: list[str] = []
-    for (target, kind), sources in sorted(targets.items()):
+    for (target, kind), blocks in sorted(plan.items()):
         budget, cap = budgets[kind]
-        blocks = pack(sources, budget, cap)
+        blocks = sorted(blocks, key=lambda b: b.members[0].path)
         notes.append(f"{target} ({kind}, {budget} bytes, {cap} members): "
                      f"{len(blocks)} blocks")
         for block in blocks:
@@ -267,18 +448,94 @@ def main() -> None:
             lines.append(f"set_source_files_properties({paths}\n"
                          f"    TARGET_DIRECTORY {target}\n"
                          f"    PROPERTIES UNITY_GROUP {group})")
-            notes.append(f"  {group}: {block.size} bytes, "
+            seconds = ("" if block.seconds is None
+                       else f", {block.seconds:.1f} s")
+            notes.append(f"  {group}: {block.size} bytes{seconds}, "
                          f"{len(block.members)}: " + ", ".join(
                              Path(m.path).name for m in block.members))
+        sources = targets[(target, kind)]
         clashes = sorted({
             f"{Path(a.path).name} / {Path(b.path).name}: "
             + ", ".join(sorted(a.names & b.names))
             for i, a in enumerate(sources) for b in sources[i + 1:]
             if a.names & b.names})
         notes.extend(f"  apart: {clash}" for clash in clashes)
-    out.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    report.write_text("\n".join(notes) + "\n", encoding="utf-8")
+    return "\n".join(lines) + "\n", "\n".join(notes) + "\n"
 
+
+USAGE = """usage:
+  unity_blocks.py <list file> <out .cmake> <report> [--state FILE]
+                  [--build DIR] [--seconds N] [--replan STAMP]
+
+Packs the unity blocks into <out .cmake> (at configure). --state keeps the
+blocks, with their times, between configures and clean builds; --build is the
+build dir, whose ninja log gives the times of the blocks that compiled since
+<out .cmake> was written; --seconds caps a merged block's time (0, the
+default: the slowest block's). With --replan (after a build), only the times
+go into the state file, and <stamp>, which CMake's configure depends on, is
+written when the blocks would now be packed otherwise: the next build
+configures again and merges them."""
+
+
+def _apply(current: dict[tuple[str, str], list[Block]],
+           times: dict[tuple[str, str, str], float]) -> None:
+    for (target, kind), blocks in current.items():
+        for block in blocks:
+            if (key := (target, kind, block.name)) in times:
+                block.seconds = times[key]
+
+
+def run(args: list[str]) -> None:
+    options: dict[str, str] = {}
+    positional: list[str] = []
+    while args:
+        arg = args.pop(0)
+        if arg in ("--state", "--seconds", "--build", "--replan"):
+            if not args:
+                sys.exit(USAGE)
+            options[arg] = args.pop(0)
+        else:
+            positional.append(arg)
+    if len(positional) != 3:
+        sys.exit(USAGE)
+    listing, out, report = (Path(arg) for arg in positional)
+    state = Path(options["--state"]) if "--state" in options else None
+    seconds = float(options.get("--seconds", "0") or 0)
+    budgets, targets = read_listing(listing)
+    current = unmerged(targets, budgets, read_state(state))
+    # The blocks in use are the state's: the times of those that compiled
+    # since the last plan was written.
+    if "--build" in options and out.is_file():
+        _apply(current, measured(Path(options["--build"]),
+                                 out.stat().st_mtime))
+    if "--replan" in options:
+        if state is None or not out.is_file():
+            sys.exit(USAGE)
+        write_state(state, current)
+        cmake, _ = render(make_plan(current, budgets, seconds), targets,
+                          budgets)
+        if cmake != out.read_text(encoding="utf-8"):
+            Path(options["--replan"]).write_text(
+                "blocks to merge: configure again\n", encoding="utf-8")
+        return
+    plan = make_plan(current, budgets, seconds)
+    cmake, notes = render(plan, targets, budgets)
+    out.write_text(cmake, encoding="utf-8")
+    report.write_text(notes, encoding="utf-8")
+    if state is not None:
+        write_state(state, plan)
+
+
+def main() -> None:
+    if "--replan" not in sys.argv:
+        run(sys.argv[1:])
+        return
+    # After a build: a failure here must never fail the build.
+    try:
+        run(sys.argv[1:])
+    except Exception as error:  # noqa: BLE001
+        print(f"unity_blocks.py: the blocks' times weren't kept: {error}",
+              file=sys.stderr)
 
 if __name__ == "__main__":
     main()

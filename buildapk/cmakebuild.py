@@ -12,6 +12,9 @@ from .apkoutput import ApkOutput
 from .gradle import Gradle
 from .targets import Target
 
+# What a clean build keeps of its build dir.
+KEEP_ON_CLEAN = "unitybuild"
+
 # What vcpkg install depends on: these files, and everything in the project's
 # overlay ports and triplets (vcpkg_inputs()).
 VCPKG_INPUTS = ("vcpkg.json", "vcpkg-configuration.json", "CMakePresets.json")
@@ -53,8 +56,17 @@ class CMakeBuild:
                   f"on an existing cache, so {folder}/ starts over",
                   flush=True)
         with step("clean"):
-            if stream(native("rm", "-rf", str(folder)))[0] != 0:
-                raise Failure(f"could not remove {folder}/")
+            if not folder.exists():
+                return
+            # Everything but unitybuild/: the unity blocks and their compile
+            # times (cmake/unity_blocks.py), so the clean build packs the same
+            # blocks and ccache finds them (the user, 2026-11-23: "guarda
+            # dentro da pasta de build tipo build-max/unitybuild").
+            command = native("find", str(folder), "-mindepth", "1",
+                             "-maxdepth", "1", "!", "-name", KEEP_ON_CLEAN,
+                             "-exec", "rm", "-rf", "{}", "+")
+            if stream(command)[0] != 0:
+                raise Failure(f"could not empty {folder}/")
 
     def vcpkg_install(self) -> None:
         """vcpkg.json's libraries for the preset's triplet, when needed."""
