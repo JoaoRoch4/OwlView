@@ -79,6 +79,17 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 ## Depois
 
+- [ ] **Qt 6.12.1 no celular** (o usuário, 2026-11-23: "coloca no todo, usa 6.12 no termux mesmo"). Hoje o celular compila com o 6.12.0 do começo ao fim, e a nuvem com o 6.12.1. O host e o alvo precisam ser a mesma versão: o `qmlcachegen` 6.12.0 do Termux com o alvo 6.12.1 quebrou o build `-x` (veja o `CLAUDE.md`, Configuração do build).
+  - **O caminho simples:** esperar o pacote 6.12.1 do Termux (`apt-cache policy qt6-qtbase`, ou o `TERMUX_PKG_VERSION` de `x11-packages/qt6-qtbase/build.sh` no termux-packages, que estava em 6.12.0 em 2026-11-23). Quando chegar, atualize todos os `qt6-*` juntos. Depois troque o caminho no preset `android` para `~/Qt/6.12.1/android_arm64_v8a`, sem desligar a checagem de versão, e reconfigure com `-c`. O 6.12.1 de Android já está instalado lá.
+  - **Compilar à mão (começado e parado em 2026-11-23):**
+    - o que existe em `~/qt-host-6.12.1/` do container:
+      - os fontes 6.12.1 do `qtbase`, do `qtdeclarative` e do `qttools`, que vieram do repositório online pelo `aqt install-src linux_arm64 6.12.1` (o `download.qt.io` e as tags do GitHub não têm o 6.12.1);
+      - as receitas e os patches do Termux em `recipes/`;
+      - o `build.sh`, que instala em `~/Qt/6.12.1/termux_arm64` do Termux, nunca no `$PREFIX`, e compila pelo ccache com `-j 3`.
+    - Os patches do qtbase já estão aplicados. O do `src/gui/CMakeLists.txt` foi aplicado à mão, porque a linha mudou no 6.12.1.
+    - O configure precisa de `-DCMAKE_CROSSCOMPILING=OFF`, que o script já passa. Sem ele, o CMake trata o `CMAKE_SYSTEM_NAME=Linux` dentro do Termux como build cruzado e pede `QT_HOST_PATH`.
+    - Falta compilar os três módulos (horas, com o celular quente). Depois apontar `QT_HOST_PATH` e `QT_HOST_PATH_CMAKE_DIR` do preset para esse prefixo e conferir com o `-x`, que tem de passar o `Config_Config_qml.cpp`.
+
 - [ ] **Home, pedidos de 2026-11-18** (o usuário, pelos prints das 08:15 a 08:22; para depois):
   - **Ver tudo:** "Continue watching", "Recently added" e "Recommended" do For you ganham uma seta que abre a seção na tela inteira.
   - **"Continue watching" vira playlist** (uma playlist de verdade, ou um "salvar como playlist": decidir com o usuário).
