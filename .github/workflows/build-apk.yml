@@ -5,7 +5,7 @@
 # nor Gradle: no heat, no low-memory kills.
 #
 # The same app as the phone's build, through the preset android-ci
-# (CMakePresets.json): Qt 6.12.0 for Android with the desktop Qt as its host,
+# (CMakePresets.json): Qt 6.12.1 for Android with the desktop Qt as its host,
 # NDK r30 (the phone's), vcpkg at the manifest's baseline (fmt, reflectcpp;
 # TLS by mbedTLS inside FFmpeg and libcurl).
 name: Build APK
@@ -57,7 +57,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      QT_VERSION: '6.12.0'
+      QT_VERSION: '6.12.1'
       NDK_VERSION: '30.0.16248370'
       # The release build (the user's choice, 2026-10-18), or with the input
       # variant a debuggable app (2026-11-20, the user's request).
@@ -145,7 +145,7 @@ jobs:
       # (androiddeployqt, qmlcachegen, moc…), which Qt for Android builds with.
       # Host all_os: since Qt 6.7 the Android packages are published only under
       # all_os/android (linux_x64/android stops at 6.6), so with host linux aqt
-      # found no 6.12.0. The desktop Qt still comes for the runner (linux).
+      # found no 6.12.x. The desktop Qt still comes for the runner (linux).
       - name: Qt for Android, with the desktop Qt as its host
         uses: jurplel/install-qt-action@v4
         with:

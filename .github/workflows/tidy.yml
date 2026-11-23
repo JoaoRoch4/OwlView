@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
-      QT_VERSION: '6.12.0'
+      QT_VERSION: '6.12.1'
       NDK_VERSION: '30.0.16248370'
       # Only read: build-apk.yml saves the archives.
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,read'

@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- QtMediaPlayer: a copy of Qt 6.12.0's template
+<!-- QtMediaPlayer: a copy of Qt 6.12.0's template (the same in 6.12.1)
      (<Qt>/src/android/templates/AndroidManifest.xml) with DownloadService
      and TreePicker added, and Qt's activity replaced by PlayerActivity (its
      subclass), singleTask, with "Open with" filters. androiddeployqt fills in
