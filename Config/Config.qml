@@ -14,6 +14,12 @@ QtObject {
     // The theme in use (Colors.light: Settings → Appearance → Theme, or the
     // system's), for Material and the icons' _Dark variants.
     readonly property int activeTheme : Colors.light ? Config.Theme.Light : Config.Theme.Dark
+    // A white icon (icons/*.svg) on the theme's ground: its own white in
+    // dark (transparent: no colorizing effect), the ink in light, #09102b,
+    // the Vulkanic Ashes' black that the paired icons' light variants
+    // already are (the user's request of 2026-11-24: "deixa os svgs pretos
+    // no tema claro"). Icon's tint by default.
+    readonly property color iconTint: activeTheme === Config.Theme.Dark ? "transparent" : secondaryColor
 
     readonly property bool isMobileTarget : Qt.platform.os === "android" || Qt.platform.os === "ios"
     // The Vulkanic Ashes palette, dark and light, and nothing else: Colors

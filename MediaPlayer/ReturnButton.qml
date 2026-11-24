@@ -36,6 +36,8 @@ AbstractButton {
         objectName: "returnIcon"
         source: "icons/play_back.svg"
         size: 56
+        // Over the video: white in both themes.
+        tint: "transparent"
     }
 
     Timer {

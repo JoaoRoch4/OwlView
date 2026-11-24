@@ -54,6 +54,27 @@ const QByteArray kScene =
     "    }\n"
     "}\n";
 
+// The icons: a drawer header's, a Home button's, and the player's corner.
+const QByteArray kIcons =
+    "import QtQuick\n"
+    "import MediaPlayer\n"
+    "Column {\n"
+    "    width: 360\n"
+    "    HeaderButton {\n"
+    "        objectName: \"header\"\n"
+    "        source: \"icons/arrow-left.svg\"\n"
+    "    }\n"
+    "    CircleButton {\n"
+    "        objectName: \"circle\"\n"
+    "        source: \"icons/search.svg\"\n"
+    "    }\n"
+    "    TopCorner {}\n"
+    "}\n";
+
+QColor tintOf(const QQuickItem* item) {
+  return item ? item->property("tint").value<QColor>() : QColor();
+}
+
 QColor colorOf(const QQuickItem* item) {
   return item ? item->property("color").value<QColor>() : QColor();
 }
@@ -123,6 +144,29 @@ class TestUiLightTheme : public QObject {
     QTRY_COMPARE(colorOf(ui.find(QStringLiteral("menuLabel"))),
                  Colors::of(Colors::Navy));
     ui.shot(QStringLiteral("menu"));
+  }
+
+  // The white SVGs (icons/*.svg) on the ground are the ink in light,
+  // #09102b, as the paired icons' light variants are (the user's request
+  // of 2026-11-24: "deixa os svgs pretos no tema claro"); their own white,
+  // untinted, in dark. Over the player they stay white in both.
+  void theIconsAreTheInkInLight() {
+    Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.loadInline(kIcons, {}));
+    QQuickItem* header = ui.find(QStringLiteral("header"));
+    QQuickItem* circle = ui.find(QStringLiteral("circle"));
+    QQuickItem* corner = ui.find(QStringLiteral("cornerSettings"));
+    QVERIFY(header && circle && corner);
+    QCOMPARE(tintOf(header).alpha(), 0);
+    QCOMPARE(tintOf(circle).alpha(), 0);
+    prefs.setTheme(Preferences::Light);
+    const QColor ink = Colors::of(Colors::Navy);
+    QCOMPARE(ink, QColor(0x09, 0x10, 0x2b));
+    QTRY_COMPARE(tintOf(header), ink);
+    QTRY_COMPARE(tintOf(circle), ink);
+    QCOMPARE(tintOf(corner).alpha(), 0);
+    ui.shot(QStringLiteral("icons"));
   }
 
   // Back in dark, the same items are white again.

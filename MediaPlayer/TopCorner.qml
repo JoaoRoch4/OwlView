@@ -24,6 +24,8 @@ Row {
         objectName: "cornerClose"
         source: "icons/x.svg"
         iconSize: 24
+        // Over the player, dark in both themes: the SVGs' white.
+        tint: "transparent"
         Accessible.name: qsTr("Close the video")
         onClicked: root.closeTapped()
     }
@@ -31,6 +33,7 @@ Row {
     CircleButton {
         objectName: "cornerSettings"
         source: "icons/settings.svg"
+        tint: "transparent"
         active: root.settingsOn
         Accessible.name: qsTr("Settings")
         onClicked: root.settingsTapped()
@@ -39,6 +42,7 @@ Row {
     CircleButton {
         objectName: "cornerInfo"
         source: ControlImages.darkIconSource("Info_Icon")
+        tint: "transparent"
         active: root.infoOn
         Accessible.name: qsTr("Info")
         onClicked: root.infoTapped()

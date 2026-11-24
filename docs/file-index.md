@@ -219,6 +219,8 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/SlidingPanel.qml`
 - `MediaPlayer/SmoothMenu.qml`
 - `MediaPlayer/StatusNotice.qml`
+- `MediaPlayer/TabWindow.qml`
+- `MediaPlayer/TextTabs.qml`
 - `MediaPlayer/ThumbSettings.qml`
 - `MediaPlayer/TileView.qml`
 - `MediaPlayer/Toast.qml`
@@ -577,6 +579,7 @@ Files by class (extensions in braces):
 - `softframes` {cpp, h}
 - `statefile` {cpp, h}
 - `systemgestures` {cpp, h}
+- `tabs` {cpp, h}
 - `threadpriority` {h}
 - `thumbnailer` {cpp, h}
 - `thumbprobe` {h}
@@ -680,6 +683,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_scrubplace.cpp`
 - `tests/tst_seedlists.cpp`
 - `tests/tst_snapshotqueue.cpp`
+- `tests/tst_tabs.cpp`
 - `tests/tst_threadpriority.cpp`
 - `tests/tst_thumbprobe.cpp`
 - `tests/tst_thumbqueue.cpp`
@@ -700,6 +704,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_homeplaylists.cpp`
 - `tests/tst_ui_homerail.cpp`
 - `tests/tst_ui_hometitles.cpp`
+- `tests/tst_ui_lighttheme.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlisttabs.cpp`
 - `tests/tst_ui_restartbutton.cpp`
@@ -709,6 +714,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_scrolltop.cpp`
 - `tests/tst_ui_searchbox.cpp`
 - `tests/tst_ui_statusnotice.cpp`
+- `tests/tst_ui_tabwindow.cpp`
 - `tests/tst_ui_thumbsettings.cpp`
 - `tests/tst_ui_topcorner.cpp`
 - `tests/tst_ui_translation.cpp`

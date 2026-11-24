@@ -225,6 +225,8 @@ BackScope {
                 fileBrowser.tab = Number(place.tab)
             root.showBrowser()
         } else if (place.panel === "settings") {
+            if (place.tab !== "")
+                settingsPanel.tabs.current = place.tab
             root.showOverlay(settingsPanel)
         } else if (place.panel === "info") {
             root.showOverlay(settingsInfo)
@@ -238,7 +240,8 @@ BackScope {
                                       : settingsPanel.visible ? "settings"
                                       : settingsInfo.visible ? "info" : ""
     readonly property string panelTab: playlistInfo.open ? lists.shownTab
-                                     : fileBrowser.open ? String(fileBrowser.tab) : ""
+                                     : fileBrowser.open ? String(fileBrowser.tab)
+                                     : settingsPanel.visible ? settingsPanel.tabs.current : ""
     onPanelOpenChanged: Qt.callLater(root.notePlace)
     onPanelTabChanged: Qt.callLater(root.notePlace)
 
@@ -999,20 +1002,16 @@ BackScope {
         visible: false
     }
 
+    // A window of its own over everything, Home, the player and its
+    // controls (TabWindow); its ← is Back.
     SettingsPanel {
         id: settingsPanel
 
         backdrop: home.visible ? home : videoOutput
-        z: home.visible ? 2 : 0
-        width: Math.min(380, parent.width - 10)
-        anchors.right: parent.right
-        anchors.top: parent.top
-        // Down to the controls (PlayerControls.top).
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: parent.height - controls.controlsTop
-        anchors.topMargin: 56 + root.SafeArea.margins.top
-        anchors.rightMargin: 5
+        z: 3
+        anchors.fill: parent
         visible: false
+        onBackTapped: root.back()
         playback: controls.bar
         files: fileBrowser
         downloads: downloadManager

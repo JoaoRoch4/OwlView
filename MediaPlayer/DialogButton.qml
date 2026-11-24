@@ -33,6 +33,9 @@ AbstractButton {
                 visible: control.iconSource.toString() !== ""
                 size: 18
                 source: control.iconSource
+                // As its label: the ground's colour on a filled button.
+                tint: control.kind === "danger" || control.kind === "primary"
+                      ? Config.mainColor : Config.iconTint
             }
 
             Label {

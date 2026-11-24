@@ -50,7 +50,7 @@ class DrawWindows : public Draw {
   // What lies under the blur: the window's own ground (the sharp backdrop
   // stays drawn under a window, and the blur keeps its alpha, so wherever
   // what is behind was transparent it showed through sharp).
-  Q_PROPERTY(QColor baseColor READ baseColor CONSTANT FINAL)
+  Q_PROPERTY(QColor baseColor READ baseColor NOTIFY styleChanged FINAL)
   // How far the blur reaches, in px: what is behind is captured this far
   // past the window's sides, so its edges blur what lies around them, not
   // the void (2026-11-23: at 32 stripes 40 px apart still showed through).
@@ -59,7 +59,7 @@ class DrawWindows : public Draw {
   Q_PROPERTY(qreal saturation READ saturation CONSTANT FINAL)
   // Lit from the top: a gradient from lightColor, gone lightReach dp down
   // (0 none).
-  Q_PROPERTY(QColor lightColor READ lightColor CONSTANT FINAL)
+  Q_PROPERTY(QColor lightColor READ lightColor NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal lightReach READ lightReach CONSTANT FINAL)
   // The sheen: white light from the top-left corner along the diagonal
   // (gradient-glass-sheen), its stops from the corner (0) to the shorter
@@ -67,7 +67,12 @@ class DrawWindows : public Draw {
   Q_PROPERTY(QList<GlassStep> sheen READ sheen CONSTANT FINAL)
   // The lit edges, top and left, where the light comes from
   // (shadow-glass-edge).
-  Q_PROPERTY(QColor edgeColor READ edgeColor CONSTANT FINAL)
+  Q_PROPERTY(QColor edgeColor READ edgeColor NOTIFY styleChanged FINAL)
+  // The glow along the top (gradient-edge), from one end to the other, and
+  // how thick (0: none). The window draws it, over its own layers.
+  Q_PROPERTY(QColor glowStart READ glowStart CONSTANT FINAL)
+  Q_PROPERTY(QColor glowEnd READ glowEnd CONSTANT FINAL)
+  Q_PROPERTY(qreal glowWidth READ glowWidth CONSTANT FINAL)
 
  public:
   explicit DrawWindows(QObject* parent = nullptr);
@@ -85,6 +90,9 @@ class DrawWindows : public Draw {
   virtual qreal lightReach() const { return 0; }
   QList<GlassStep> sheen() const;
   QColor edgeColor() const;
+  QColor glowStart() const;
+  QColor glowEnd() const;
+  virtual qreal glowWidth() const { return 0; }
 };
 
 // A dialog (README §5: AppDialog's, the settings' cards), the highest
@@ -140,13 +148,9 @@ class DrawPanel : public DrawWindows {
   Q_PROPERTY(qreal sideMargin READ sideMargin NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal bottomMargin READ bottomMargin NOTIFY styleChanged FINAL)
   // Deeper toward the bottom: a gradient over its lower half to this.
-  Q_PROPERTY(QColor depthColor READ depthColor CONSTANT FINAL)
+  Q_PROPERTY(QColor depthColor READ depthColor NOTIFY styleChanged FINAL)
   // Deeper toward the right, away from the light: EasedShade's darkest.
   Q_PROPERTY(qreal shade READ shade CONSTANT FINAL)
-  // The glow along its top, from one end to the other, and how thick.
-  Q_PROPERTY(QColor glowStart READ glowStart CONSTANT FINAL)
-  Q_PROPERTY(QColor glowEnd READ glowEnd CONSTANT FINAL)
-  Q_PROPERTY(qreal glowWidth READ glowWidth CONSTANT FINAL)
 
  public:
   using DrawWindows::DrawWindows;
@@ -167,13 +171,29 @@ class DrawPanel : public DrawWindows {
   qreal bottomMargin() const { return landscape_ ? 0 : 12; }
   QColor depthColor() const;
   qreal shade() const { return 0.7; }
-  QColor glowStart() const;
-  QColor glowEnd() const;
-  qreal glowWidth() const { return 2; }
+  qreal glowWidth() const override { return 2; }
 
  private:
   bool landscape_ = false;
   bool from_left_ = false;
+};
+
+// A window filling the screen (SettingsPanel, the settings): square, no
+// shadow (nothing lies beside it), the panels' tone and their light from
+// the top, the edge's glow along its top; opaque without the glass.
+class DrawScreen : public DrawWindows {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using DrawWindows::DrawWindows;
+  qreal radius() const override { return 0; }
+  QColor tone() const override;
+  QColor opaqueTone() const override;
+  qreal shadowBlur() const override { return 0; }
+  QColor lightColor() const override;
+  qreal lightReach() const override { return 160; }
+  qreal glowWidth() const override { return 2; }
 };
 
 // A bar floating over a list (Home's rail and top line, a drawer's header):

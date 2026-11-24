@@ -61,7 +61,7 @@ ListView {
 
         contentItem: Label {
             text: chip.label
-            color: chip.shown ? "white" : "#bbbbbb"
+            color: chip.shown ? Config.secondaryColor : Config.dimTextColor
             font.pixelSize: 13
             font.weight: Font.Medium
             verticalAlignment: Text.AlignVCenter
@@ -151,7 +151,7 @@ ListView {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: tab.name
-                color: tab.shown ? "white" : "#bbbbbb"
+                color: tab.shown ? Config.secondaryColor : Config.dimTextColor
                 font.pixelSize: 13
                 font.weight: Font.Medium
                 font.capitalization: Font.AllUppercase

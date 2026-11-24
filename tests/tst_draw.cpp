@@ -1,10 +1,15 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QColor>
+#include <QList>
+#include <QMetaObject>
+#include <QMetaProperty>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QString>
 #include <QTest>
+#include <QVariant>
 
 #include "draw.h"
 #include "drawwindows.h"
@@ -162,6 +167,53 @@ class TestDraw : public QObject {
     QVERIFY(menu.shadowColor().alphaF() < 0.3F);
     // The glass's tint is the light tone, as translucent as before.
     QCOMPARE(panel.tint().rgb(), QColor(Qt::white).rgb());
+  }
+
+  // Whatever differs between the themes says so when the theme changes: a
+  // CONSTANT one stayed as QML first read it (the edges, the light, the
+  // base and the depth did, until a theme switch with the app open).
+  void whatTheThemeChangesNotifies() {
+    Preferences prefs(nullptr);
+    DrawDialog dialog;
+    DrawMenu menu;
+    DrawPanel panel;
+    DrawScreen screen;
+    DrawBar bar;
+    const QList<Draw*> kinds{&dialog, &menu, &panel, &screen, &bar};
+    for (Draw* draw : kinds) {
+      const QMetaObject* meta = draw->metaObject();
+      prefs.setTheme(Preferences::Dark);
+      QVariantList dark;
+      for (int i = 0; i < meta->propertyCount(); ++i) {
+        dark.append(meta->property(i).read(draw));
+      }
+      prefs.setTheme(Preferences::Light);
+      for (int i = 0; i < meta->propertyCount(); ++i) {
+        const QMetaProperty property = meta->property(i);
+        if (property.read(draw) == dark.at(i)) continue;
+        QVERIFY2(property.hasNotifySignal(),
+                 qPrintable(QStringLiteral("%1::%2").arg(
+                     QString::fromLatin1(meta->className()),
+                     QString::fromLatin1(property.name()))));
+      }
+    }
+  }
+
+  // The settings' window fills the screen: square, no shadow, the panels'
+  // light and their glow along its top; opaque with the glass off.
+  void theScreenIsAPanelFillingIt() {
+    Preferences prefs(nullptr);
+    DrawScreen screen;
+    DrawPanel panel;
+    QCOMPARE(screen.radius(), 0);
+    QCOMPARE(screen.shadowBlur(), 0);
+    QCOMPARE(screen.tone(), panel.tone());
+    QCOMPARE(screen.lightColor(), panel.lightColor());
+    QCOMPARE(screen.glowWidth(), panel.glowWidth());
+    QVERIFY(screen.glowWidth() > 0);
+    QCOMPARE(DrawMenu().glowWidth(), 0);
+    prefs.setGlass(false);
+    QCOMPARE(screen.tint().alphaF(), 1);
   }
 };
 

@@ -476,7 +476,7 @@ MediaDrawer {
 
                 HeaderButton {
                     source: "icons/folder_closed.svg"
-                    tint: root.tab === 0 ? "white" : Config.secondaryTextColor
+                    tint: root.tab === 0 ? Config.secondaryColor : Config.secondaryTextColor
                     active: root.tab === 0
                     onClicked: root.reselect(0)
                 }
@@ -484,7 +484,7 @@ MediaDrawer {
                 // With the number waiting or under way, while any are.
                 HeaderButton {
                     source: "icons/download.svg"
-                    tint: root.tab === 1 ? "white" : Config.secondaryTextColor
+                    tint: root.tab === 1 ? Config.secondaryColor : Config.secondaryTextColor
                     active: root.tab === 1
                     onClicked: root.reselect(1)
 
@@ -497,7 +497,7 @@ MediaDrawer {
                 HeaderButton {
                     visible: root.reducer.available
                     source: "icons/shrink.svg"
-                    tint: root.tab === 2 ? "white" : Config.secondaryTextColor
+                    tint: root.tab === 2 ? Config.secondaryColor : Config.secondaryTextColor
                     active: root.tab === 2
                     onClicked: root.reselect(2)
 

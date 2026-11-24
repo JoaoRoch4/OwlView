@@ -12,9 +12,9 @@ AbstractButton {
     id: control
 
     property url source
-    // The icon's color, for icons drawn in currentColor; transparent keeps
+    // The icon's color (Icon's): the theme's by default; transparent keeps
     // the SVG's own (white).
-    property color tint: "transparent"
+    property color tint: Config.iconTint
     property bool active: false
 
     implicitWidth: 32

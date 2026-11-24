@@ -12,6 +12,9 @@ AbstractButton {
     property url source
     property int iconSize: 22
     property bool active: false
+    // The icon's color (Icon's): the theme's by default; transparent over
+    // the player (TopCorner), white in both themes.
+    property color tint: Config.iconTint
 
     implicitWidth: 44
     implicitHeight: 44
@@ -21,6 +24,7 @@ AbstractButton {
             anchors.centerIn: parent
             size: control.iconSize
             source: control.source
+            tint: control.tint
         }
     }
 

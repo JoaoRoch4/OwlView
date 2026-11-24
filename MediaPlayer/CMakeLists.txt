@@ -92,6 +92,8 @@ qt_add_qml_module(MediaPlayer
         "NewBadge.qml"
         "CircleButton.qml"
         "SettingsPanel.qml"
+        "TabWindow.qml"
+        "TextTabs.qml"
         "SettingsToggle.qml"
         "ScriptBridgeSettings.qml"
         "ThumbSettings.qml"

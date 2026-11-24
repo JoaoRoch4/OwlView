@@ -103,6 +103,12 @@ QColor DrawWindows::edgeColor() const {
   return rgba(Qt::white, Colors::lightTheme() ? 0.7 : 0.06);
 }
 
+// gradient-edge: indigo to violet, the same in both themes.
+QColor DrawWindows::glowStart() const {
+  return Colors::of(Colors::VulkanIndigo);
+}
+QColor DrawWindows::glowEnd() const { return Colors::of(Colors::VulkanViolet); }
+
 QColor DrawDialog::tone() const { return Colors::of(Colors::DialogColor); }
 QColor DrawDialog::shadowColor() const { return shadow(0.55, 0.2); }
 QColor DrawDialog::lightColor() const { return topLight(0.9); }
@@ -128,8 +134,6 @@ QPointF DrawPanel::shadowOffset() const {
 QColor DrawPanel::shadowColor() const { return shadow(0.6, 0.18); }
 QColor DrawPanel::lightColor() const { return topLight(0.97); }
 QColor DrawPanel::depthColor() const { return Colors::of(Colors::Ash50); }
-QColor DrawPanel::glowStart() const { return Colors::of(Colors::VulkanIndigo); }
-QColor DrawPanel::glowEnd() const { return Colors::of(Colors::VulkanViolet); }
 
 void DrawPanel::setLandscape(bool landscape) {
   if (landscape_ == landscape) return;
@@ -142,6 +146,17 @@ void DrawPanel::setFromLeft(bool from_left) {
   from_left_ = from_left;
   emit styleChanged();
 }
+
+QColor DrawScreen::tone() const { return Colors::of(Colors::DrawerColor); }
+
+QColor DrawScreen::opaqueTone() const {
+  // The glass off: the panels' tone, opaque (the ground's white in light).
+  return rgba(Colors::lightTheme() ? Colors::of(Colors::Ash100)
+                                   : Colors::of(Colors::DrawerColor),
+              1.0);
+}
+
+QColor DrawScreen::lightColor() const { return topLight(0.97); }
 
 QColor DrawBar::tone() const { return Colors::of(Colors::DrawerColor); }
 

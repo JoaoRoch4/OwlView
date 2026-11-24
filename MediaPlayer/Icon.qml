@@ -2,17 +2,21 @@
 
 import QtQuick
 import QtQuick.Effects
+import Config
 
-// An SVG icon at its size, optionally tinted: the folder icons are drawn in
+// An SVG icon at its size, tinted: the folder icons are drawn in
 // currentColor, which comes out black, and the drawers' inactive tabs are
-// grey (as Qt's File System Explorer example colors its icons).
+// grey (as Qt's File System Explorer example colors its icons). By default
+// Config.iconTint: the SVG's white in dark, the ink in light; an icon on a
+// surface dark in both themes (the player, a picture's overlay) says
+// tint: "transparent".
 Item {
     id: root
 
     property url source
     property int size: 20
     // Transparent: the icon's own colors.
-    property color tint: "transparent"
+    property color tint: Config.iconTint
 
     implicitWidth: size
     implicitHeight: size

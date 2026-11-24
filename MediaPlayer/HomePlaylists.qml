@@ -228,6 +228,7 @@ ListView {
                                 size: 18
                                 // Over the overlay: the white variant.
                                 source: ControlImages.darkIconSource("Playlist_Icon")
+                                tint: "transparent"
                             }
                         }
                     }

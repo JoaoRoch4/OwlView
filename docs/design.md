@@ -41,9 +41,10 @@ Desde 2026-11-23 (pedido do usuário: "sem mais cada janela uma classe isolada",
 ```
 Draw                 (abstrata: raio, tom, sombra)
 └── DrawWindows      (abstrata: o vidro, igual para todas: transparência do slider, desfoque, alcance, saturação)
-    ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos, ErrorPopup, SettingsPanel, SettingsInfo
+    ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos, ErrorPopup, SettingsInfo
     ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (todo menu, o ⋮ do ItemActions incluso)
-    ├── DrawPanel    quadrado, luz do topo                → as gavetas (MediaDrawer)
+    ├── DrawPanel    quadrado, luz do topo, brilho        → as gavetas (MediaDrawer)
+    ├── DrawScreen   a tela inteira, sem sombra, brilho   → as janelas com abas (TabWindow: SettingsPanel)
     └── DrawBar      quadrado                             → trilho, linha do topo da Home, cabeçalho das gavetas
 ```
 
@@ -51,6 +52,7 @@ Draw                 (abstrata: raio, tom, sombra)
 - **"Virtual" é C++:** cada tipo sobrescreve as funções virtuais de `Draw`/`DrawWindows`. No QML não se sobrescreve função (a categoria compiler do qmllint ficaria suja), e um `Popup` não pode herdar de um `Item`. Por isso a árvore é C++. Classes QObject não podem ser templates (o moc não as lê).
 - **A transparência é uma só:** `Preferences::glassTransparency` (de 0 a 0,8, passo 0,05, padrão 0,2), o slider de Configurações → Aparência.
 - **As duas gavetas são filhas do `MediaDrawer.qml`** (pedido do usuário: "faz as duas gavetas serem filhas da mesma classe garantindo consistência"): a moldura, o vidro, o cabeçalho que se esconde e a área da lista estão nele; `PlaylistInfo` e `FileBrowserPanel` só dão `headerItems` e `body` (e a de arquivos, `fromLeft`, `bodyTop`, `headerKept`).
+- **Toda cor que muda com o tema notifica:** uma propriedade `CONSTANT` o QML lê uma vez só. Até 2026-11-24, `baseColor`, `lightColor`, `edgeColor` e `depthColor` eram `CONSTANT` e não acompanhavam uma troca de tema com o app aberto; o `tst_draw` (`whatTheThemeChangesNotifies`) agora reprova qualquer propriedade que muda entre os temas sem `NOTIFY`. O brilho do topo (`glowStart`, `glowEnd`, `glowWidth`; 0 = nenhum) é do `DrawWindows`, e cada janela o desenha por cima das próprias camadas.
 - Os popups de velocidade e de volume (`MediaControls`) ainda desenham o próprio fundo: o `GlassSurface` mora no módulo `MediaPlayer`, que importa o `MediaControls`, não o contrário.
 
 ## Cores: a classe `Colors` e o modo claro
@@ -61,7 +63,17 @@ Desde 2026-11-23 (pedidos do usuário: "cria a classe colors que já armazena a 
 - **O QML lê** `Colors.<papel>` (o singleton) ou `Config.<papel>`, que só repassa nomes da paleta; `Config.activeTheme` segue o tema (o `Material.theme` e os ícones `_Dark.svg`). Nenhuma cor nova no QML: um toque é `currentLineColor`/`pressedColor`, uma borda `ash500`, um nome esmaecido `secondaryTextColor`.
 - **O vidro é um material da paleta:** as janelas têm `DarkGlass` no escuro e `ClearGlass` no claro (nunca branco opaco), cada um com alfa próprio (0,85); o slider de transparência multiplica por cima. Com o vidro desligado, o tom sem o alfa.
 - **Sombras:** `Config.shadowColor` (ash-50 no escuro, navy no claro) com o alfa vezes `Config.shadowStrength` (1 no escuro, ¼ no claro).
-- **Ficam escuros nos dois temas:** o player, o que fica sobre imagens (fichas, faixas de nome, toasts) e os véus; ali o branco continua branco.
+- **Ficam escuros nos dois temas:** o player, o que fica sobre imagens (fichas, faixas de nome, toasts) e os véus; ali o branco continua branco. Um texto esmaecido sobre eles lê a metade escura, qualquer que seja o tema: `Colors.dark(Colors.DimTextColor)` (a faixa do nome do `MediaTile`).
+- **Os ícones** (pedido do usuário, 2026-11-24: "deixa os svgs pretos no tema claro"): os SVGs soltos de `MediaPlayer/icons/` são brancos; o `Icon` (e o `HeaderButton` e o `CircleButton`, que o usam) tem por padrão `tint: Config.iconTint`, transparente no escuro (o branco do SVG, sem o efeito de cor) e `#09102b` no claro, o navy da tinta, que é o "preto" da paleta e a cor das variantes claras dos ícones em par (`X.svg` contra `X_Dark.svg`). Um ícone sobre o player ou sobre o overlay de uma imagem diz `tint: "transparent"` (o `TopCorner`, o `ReturnButton`, a contagem do `HomePlaylists`). O `tst_ui_lighttheme` confere o texto e os ícones nos dois temas.
+
+## Abas: a classe-mãe `Tabs`
+
+Desde 2026-11-24 (pedido do usuário: "faz a janela própria de configurações com abas e cria a classe mãe tabs para todas as abas"; desenho nas pranchetas "Configurações" e "Barra de abas universal" de https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn), o estado de toda barra de abas é de uma classe C++, `Tabs` (`src/tabs.{h,cpp}`): `current` (a chave da aba aberta), `currentIndex`, `entries` (`tabEntry`: chave, título em `tr()`, ícone, contagem), `first` (para onde o Voltar volta) e `tap(key)`, que abre outra aba ou, na aba já aberta, emite `reselected` (a lista volta ao topo). Nenhuma barra guarda a própria aba. Um tipo só diz as suas abas (`entriesNow()`) e chama `refresh()` quando elas mudam; numa troca de idioma (`QEvent::LanguageChange`), os títulos são refeitos.
+
+- **`SettingsTabs`:** as oito seções das configurações; `conversions: false` (sem MediaCodec) tira Conversões, e se ela estava aberta, a primeira abre.
+- **`TabWindow.qml`:** uma janela própria que ocupa a tela (`DrawScreen`), com cabeçalho (← e título), a barra `TextTabs` e a página da aba aberta, que rola. As páginas são filhas dela, cada uma `visible` enquanto a aba dela está aberta; outra aba, ou um toque na aberta, começa do topo. O ← emite `backTapped`, que o `UiMain` liga ao Voltar. O `SettingsPanel` é uma `TabWindow`, e o `BackStack` guarda a aba dele e a reabre.
+- **`TextTabs.qml`:** a barra de abas de texto (títulos em maiúsculas; a aberta na tinta, sobre o brilho de 2 dp do índigo ao violeta; as outras em `secondaryTextColor`; um toque em `currentLineColor`). Desliza de lado quando as abas não cabem, mantendo a aberta à vista.
+- **Ainda não passaram pelo `Tabs`:** os ícones da gaveta de arquivos (o `tab` inteiro do `FileBrowserPanel`), as fichas da gaveta da playlist (`MediaLists.shownTab`) e o trilho da Home (o `tab` do `HomeScreen`). A ordem combinada: `FileTabs`, `HomeTabs` e, por último, o `MediaLists` derivando de `Tabs`, porque as abas dele nascem e fecham e têm contagem.
 ## Sombras
 
 - **Sempre suaves:** a `RectangularShadow` (`QtQuick.Effects`), cujo falloff o shader calcula, e não gradientes com paradas, que mostram degraus no tom escuro (o usuário, 2026-11-20: "suaviza as sombras, estão com um aspecto de escada").

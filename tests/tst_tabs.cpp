@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QCoreApplication>
+#include <QEvent>
+#include <QSignalSpy>
+#include <QStringList>
+#include <QTest>
+
+#include "tabs.h"
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+
+namespace {
+
+QStringList keysOf(const Tabs& tabs) {
+  QStringList keys;
+  for (const TabEntry& entry : tabs.entries()) keys.append(entry.key);
+  return keys;
+}
+
+}  // namespace
+
+// Every tab bar's state and decision in one class (the user's request of
+// 2026-11-23: "cria a classe mãe tabs para todas as abas"): which tab is
+// open, what a tap does, which one Back comes back to. The bars only draw.
+class TestTabs : public QObject {
+  Q_OBJECT
+
+ private slots:
+  // The settings' sections, in the panel's order; the first one open.
+  void theSettingsSections() {
+    SettingsTabs tabs;
+    QCOMPARE(
+        keysOf(tabs),
+        QStringList({QStringLiteral("playback"), QStringLiteral("files"),
+                     QStringLiteral("downloads"), QStringLiteral("conversions"),
+                     QStringLiteral("bridge"), QStringLiteral("language"),
+                     QStringLiteral("appearance"),
+                     QStringLiteral("permissions")}));
+    QCOMPARE(tabs.current(), QStringLiteral("playback"));
+    QCOMPARE(tabs.currentIndex(), 0);
+    QCOMPARE(tabs.first(), QStringLiteral("playback"));
+    for (const TabEntry& entry : tabs.entries()) {
+      QVERIFY2(!entry.title.isEmpty(), qPrintable(entry.key));
+      QCOMPARE(entry.count, -1);
+    }
+  }
+
+  // A tap on another tab opens it; on the one open, it says so instead
+  // (its list goes back to the top).
+  void aTapOpensOrReselects() {
+    SettingsTabs tabs;
+    QSignalSpy changed(&tabs, &Tabs::currentChanged);
+    QSignalSpy reselected(&tabs, &Tabs::reselected);
+    tabs.tap(QStringLiteral("appearance"));
+    QCOMPARE(tabs.current(), QStringLiteral("appearance"));
+    QCOMPARE(tabs.currentIndex(), 6);
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(reselected.count(), 0);
+    tabs.tap(QStringLiteral("appearance"));
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(reselected.count(), 1);
+    QCOMPARE(reselected.at(0).at(0).toString(), QStringLiteral("appearance"));
+  }
+
+  // A key it doesn't have changes nothing: Back's history may hold a tab
+  // since left out.
+  void anUnknownKeyIsIgnored() {
+    SettingsTabs tabs;
+    tabs.setCurrent(QStringLiteral("language"));
+    QSignalSpy changed(&tabs, &Tabs::currentChanged);
+    tabs.setCurrent(QStringLiteral("nowhere"));
+    tabs.tap(QStringLiteral("nowhere"));
+    QCOMPARE(tabs.current(), QStringLiteral("language"));
+    QCOMPARE(changed.count(), 0);
+  }
+
+  // Without MediaCodec (Termux:X11) there are no conversions: the tab goes,
+  // and if it was open, the first one opens.
+  void noConversionsNoTab() {
+    SettingsTabs tabs;
+    tabs.setCurrent(QStringLiteral("conversions"));
+    QSignalSpy entries(&tabs, &Tabs::entriesChanged);
+    tabs.setConversions(false);
+    QCOMPARE(entries.count(), 1);
+    QVERIFY(!keysOf(tabs).contains(QStringLiteral("conversions")));
+    QCOMPARE(tabs.current(), QStringLiteral("playback"));
+    tabs.setCurrent(QStringLiteral("bridge"));
+    QCOMPARE(tabs.currentIndex(), 3);
+    tabs.setConversions(true);
+    // The open tab stays open; only its index moves.
+    QCOMPARE(tabs.current(), QStringLiteral("bridge"));
+    QCOMPARE(tabs.currentIndex(), 4);
+  }
+
+  // A language switch: the titles again (C++'s tr() is read once).
+  void theTitlesFollowTheLanguage() {
+    SettingsTabs tabs;
+    QSignalSpy entries(&tabs, &Tabs::entriesChanged);
+    QEvent change(QEvent::LanguageChange);
+    QCoreApplication::sendEvent(QCoreApplication::instance(), &change);
+    QCOMPARE(entries.count(), 1);
+    QCOMPARE(tabs.current(), QStringLiteral("playback"));
+  }
+};
+
+QTEST_MAIN(TestTabs)
+#include "tst_tabs.moc"
