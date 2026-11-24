@@ -53,7 +53,7 @@ BASE = {
     "g3b": "#2d3b6a",
     "farGlass": "0.42",
     "glass": "0.28",
-    "frontGlass": "0.34",
+    "frontGlass": "0.26",
     "grain": "0.045",
     "edge": "#dde2f4",
     "lit": "#dde2f4",
@@ -63,6 +63,10 @@ BASE = {
     "glare": "0.7",
     "glareMid": "0.22",
     "shade": "0.35",
+    # Hairline scratches on every panel, brighter towards the light (the
+    # user's request: "um pouquinho arranhada para parecer vidro mesmo").
+    "scratch": "0.26",
+    "scratchInk": "#ffffff",
 }
 
 # Each package's folder and what it changes (the user's choice, 2026-11-24:
@@ -75,19 +79,19 @@ RED_BEHIND = {
     "g0b": "#9a3852",
     "g3a": "#c83c3c",
     "g3b": "#962e2e",
-    "farGlass": "0.62",
-    "glass": "0.46",
+    "farGlass": "0.5",
+    "glass": "0.36",
 }
 PACKAGES: dict[str, dict[str, str]] = {
     "res": {**RED_BEHIND, "f1": "#4c3434", "f2": "#1f1616"},
-    "res-debug": {**RED_BEHIND, "f1": "#d04545", "f2": "#8e2626", "frontGlass": "0.8"},
+    "res-debug": {**RED_BEHIND, "f1": "#d04545", "f2": "#8e2626", "frontGlass": "0.66"},
     "res-reldbg": {
         "g0a": "#3aa894",
         "g0b": "#2c8676",
         "g3a": "#3aac5e",
         "g3b": "#2c8848",
-        "farGlass": "0.62",
-        "glass": "0.46",
+        "farGlass": "0.5",
+        "glass": "0.36",
         "f1": "#344c3c",
         "f2": "#161f1a",
     },
