@@ -279,17 +279,34 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/qmldir`
 
 ## android/
-Gradle project and Java sources (activity, foreground services, pickers).
+Gradle project, Java sources (activity, foreground services, pickers) and the launcher icon (`launcher/` renders its PNGs into `res*/`).
 
 - `android/AndroidManifest.xml`
 - `android/build.gradle`
 - `android/gradle/wrapper/gradle-wrapper.properties`
-- `android/res-debug/drawable-nodpi/qt_logo.png`
-- `android/res/drawable-nodpi/qt_logo.png`
-- `android/res/drawable/ic_launcher_foreground.xml`
-- `android/res/drawable/ic_launcher_logo_backing.xml`
-- `android/res/drawable/ic_launcher_monochrome.xml`
-- `android/res/drawable/ic_launcher_play_badge.xml`
+- `android/launcher/foreground.svg.in`
+- `android/launcher/make_icons.py`
+- `android/launcher/monochrome.svg.in`
+- `android/res-debug/drawable-hdpi/ic_launcher_foreground.png`
+- `android/res-debug/drawable-mdpi/ic_launcher_foreground.png`
+- `android/res-debug/drawable-xhdpi/ic_launcher_foreground.png`
+- `android/res-debug/drawable-xxhdpi/ic_launcher_foreground.png`
+- `android/res-debug/drawable-xxxhdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-hdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-mdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-xhdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-xxhdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-xxxhdpi/ic_launcher_foreground.png`
+- `android/res/drawable-hdpi/ic_launcher_foreground.png`
+- `android/res/drawable-hdpi/ic_launcher_monochrome.png`
+- `android/res/drawable-mdpi/ic_launcher_foreground.png`
+- `android/res/drawable-mdpi/ic_launcher_monochrome.png`
+- `android/res/drawable-xhdpi/ic_launcher_foreground.png`
+- `android/res/drawable-xhdpi/ic_launcher_monochrome.png`
+- `android/res/drawable-xxhdpi/ic_launcher_foreground.png`
+- `android/res/drawable-xxhdpi/ic_launcher_monochrome.png`
+- `android/res/drawable-xxxhdpi/ic_launcher_foreground.png`
+- `android/res/drawable-xxxhdpi/ic_launcher_monochrome.png`
 - `android/res/mipmap-anydpi/ic_launcher.xml`
 - `android/res/values/ic_launcher_background.xml`
 - `android/res/xml/locales_config.xml`

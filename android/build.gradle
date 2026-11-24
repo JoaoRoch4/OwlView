@@ -73,6 +73,12 @@ android {
     // root's settings.gradle.kts, then edits the real sources and not a copy
     // the next clean would throw away. The manifest and res stay the
     // generated ones (androiddeployqt fills the manifest and adds libs.xml).
+    // QtMediaPlayer: which debuggable APK this is (debug or relDbg), written
+    // by CMakeLists.txt; read here, before sourceSets, which needs it too.
+    def flavour = new Properties()
+    def flavourFile = file('qtmediaplayer.properties')
+    if (flavourFile.isFile()) flavourFile.withInputStream { flavour.load(it) }
+
     def ownSrc = file('../../android/src')
     def javaSrc = ownSrc.isDirectory() ? ownSrc : 'src'
 
@@ -88,11 +94,13 @@ android {
             assets.srcDirs = ['assets']
             jniLibs.srcDirs = ['libs']
        }
-        // QtMediaPlayer: the debug APK's resources override main's by name
-        // (see buildTypes). Not AGP's default src/debug/res, which would sit
-        // inside the src/ androiddeployqt copies the Java into.
+        // QtMediaPlayer: the debuggable APKs' resources override main's by
+        // name (see buildTypes): res-debug/ for .debug, res-reldbg/ for
+        // .relDbg, both Gradle's debug build type, so CMake names the folder
+        // (debugRes). Not AGP's default src/debug/res, which would sit inside
+        // the src/ androiddeployqt copies the Java into.
         debug {
-            res.srcDirs = ['res-debug']
+            res.srcDirs = [flavour.getProperty('debugRes', 'res-debug')]
         }
     }
 
@@ -119,22 +127,18 @@ android {
     //   attaches, Qt honours am start's applicationArguments and
     //   extraenvvars), signed with the debug key. A package of its own, so it
     //   installs beside the app (two keys can't share one package) with data
-    //   of its own. Its launcher logo is red (2026-11-16, the user's request)
-    //   so the two tell apart on the home screen: res-debug/'s qt_logo.png,
-    //   made from res/'s with
-    //   magick qt_logo.png -fill '#E53935' -colorize 100 <out>.png
-    //   (same alpha, so the letters stay white through the icon's backing;
-    //   not PNG8:<out>, which keeps the alpha only on or off).
+    //   of its own. Its launcher icon is red (2026-11-16, the user's request;
+    //   the glass panels since 2026-11-24) so the apps tell apart on the home
+    //   screen: res-debug/'s ic_launcher_foreground.png, every density,
+    //   rendered by android/launcher/make_icons.py.
     // The labels go to the manifest's ${appLabel}: QT_ANDROID_APP_NAME no
     // longer names the app.
     // - relDbg (2026-11-20, the user's request): the RelWithDebInfo build
     //   (preset android-relwithdebinfo, buildApk.py -X) is a debug one to
     //   Gradle too, so CMake names its package in qtmediaplayer.properties
     //   (CMakeLists.txt): com.example.qtmediaplayer.relDbg, "Media Player
-    //   (relDbg)", a third app beside the other two.
-    def flavour = new Properties()
-    def flavourFile = file('qtmediaplayer.properties')
-    if (flavourFile.isFile()) flavourFile.withInputStream { flavour.load(it) }
+    //   (relDbg)", a third app beside the other two, with a green icon
+    //   (res-reldbg/).
     buildTypes {
         release {
             manifestPlaceholders = [appLabel: 'Media Player']

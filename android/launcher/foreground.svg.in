@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The launcher icon's foreground layer, 108 x 108 like an adaptive icon:
+     three glass panels, the front one with the play mark, and the stack's
+     shadow. make_icons.py fills in the colours of each package and the
+     scale that keeps the stack inside the 66 dp safe zone, then renders
+     it with rsvg-convert. Drawn on the canvas board "Logo" (2026-11-24). -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 108 108" width="108" height="108">
+  <defs>
+  <linearGradient id="tG0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g0a}"/><stop offset="1" stop-color="${g0b}"/></linearGradient>
+  <linearGradient id="tG1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g3a}"/><stop offset="1" stop-color="${g3b}"/></linearGradient>
+  <linearGradient id="tFront" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${f1}"/><stop offset="1" stop-color="${f2}"/></linearGradient>
+  <linearGradient id="tSheen" x1="0" y1="0" x2="0.7" y2="0.7"><stop offset="0" stop-color="#ffffff" stop-opacity="${sheen}"/><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+  <filter id="tShadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2"/></filter>
+  <filter id="tGround" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="tFrost" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
+  <filter id="tGrain" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+  <clipPath id="tC1"><rect x="32" y="35" width="44" height="44" rx="6"/></clipPath>
+  <clipPath id="tC2"><rect x="27" y="40" width="44" height="44" rx="6"/></clipPath>
+  </defs>
+  <g transform="translate(54 54) scale(${scale}) translate(-54 -57)">
+    <path d="M32 66 90 34 90 86 34 94Z" fill="${shadow}" opacity="0.5" filter="url(#tGround)"/>
+    <g id="tL0">
+    <rect x="37" y="30" width="44" height="44" rx="6" fill="url(#tG0)" opacity="${farGlass}"/>
+    <rect x="37" y="30" width="44" height="44" rx="6" fill="#808080" opacity="${grain}" filter="url(#tGrain)"/>
+    <rect x="37" y="30" width="44" height="44" rx="6" fill="url(#tSheen)" stroke="${edge}" stroke-width="0.8" stroke-opacity="0.5"/>
+    <path d="M37 68V36A6 6 0 0 1 43 30H75" fill="none" stroke="${lit}" stroke-width="1.4" stroke-linecap="round" opacity="0.7"/>
+    <rect x="34" y="38" width="44" height="44" rx="6" fill="${shadow}" opacity="0.75" filter="url(#tShadow)"/>
+    </g>
+    <g id="tL1">
+    <g clip-path="url(#tC1)"><rect x="32" y="35" width="44" height="44" fill="${bg}"/><use xlink:href="#tL0" filter="url(#tFrost)"/></g>
+    <rect x="32" y="35" width="44" height="44" rx="6" fill="url(#tG1)" opacity="${glass}"/>
+    <rect x="32" y="35" width="44" height="44" rx="6" fill="#808080" opacity="${grain}" filter="url(#tGrain)"/>
+    <rect x="32" y="35" width="44" height="44" rx="6" fill="url(#tSheen)" stroke="${edge}" stroke-width="0.8" stroke-opacity="0.6"/>
+    <path d="M32 73V41A6 6 0 0 1 38 35H70" fill="none" stroke="${lit}" stroke-width="1.5" stroke-linecap="round" opacity="0.8"/>
+    <rect x="29" y="43" width="44" height="44" rx="6" fill="${shadow}" opacity="0.85" filter="url(#tShadow)"/>
+    </g>
+    <g clip-path="url(#tC2)"><rect x="27" y="40" width="44" height="44" fill="${bg}"/><use xlink:href="#tL0" filter="url(#tFrost)"/><use xlink:href="#tL1" filter="url(#tFrost)"/></g>
+    <rect x="27" y="40" width="44" height="44" rx="6" fill="url(#tFront)" opacity="${frontGlass}"/>
+    <rect x="27" y="40" width="44" height="44" rx="6" fill="#808080" opacity="${grain}" filter="url(#tGrain)"/>
+    <rect x="27" y="40" width="44" height="44" rx="6" fill="url(#tSheen)" stroke="${frontEdge}" stroke-width="1"/>
+    <path d="M27 78V46A6 6 0 0 1 33 40H65" fill="none" stroke="${lit}" stroke-width="1.6" stroke-linecap="round" opacity="0.9"/>
+    <path d="M42 53 58 62 42 71Z" fill="${play}" opacity="1" stroke="${play}" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+</svg>

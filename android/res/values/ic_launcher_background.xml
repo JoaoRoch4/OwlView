@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Config.qml's mainColor in the dark theme. -->
-    <color name="ic_launcher_background">#09102B</color>
+    <!-- The dark ground the foreground's glass was rendered on
+         (android/launcher/make_icons.py's bg): the frost inside each panel
+         is painted in this colour, so the two must match. -->
+    <color name="ic_launcher_background">#131313</color>
 </resources>

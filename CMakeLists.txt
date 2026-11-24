@@ -427,7 +427,8 @@ set_target_properties(MediaPlayerApp PROPERTIES
     # The manifest's labels come from android/build.gradle's appLabel (the
     # debuggable APK is "Media Player (debug)"); this one only names it to Qt.
     QT_ANDROID_APP_NAME "Media Player"
-    # android/res: the launcher icon (Qt logo with a play badge).
+    # android/res: the launcher icon (glass panels with the play mark;
+    # android/launcher/make_icons.py renders it).
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
     QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
     # yt-dlp's library (android/build.gradle) runs libpython.so as a process
@@ -451,12 +452,16 @@ if(ANDROID)
     if(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
         set(debug_suffix ".relDbg")
         set(debug_label "Media Player (relDbg)")
+        set(debug_res "res-reldbg")
     else()
         set(debug_suffix ".debug")
         set(debug_label "Media Player (debug)")
+        set(debug_res "res-debug")
     endif()
+    # debugRes: the folder whose launcher icon overrides the app's (red for
+    # .debug, green for .relDbg).
     file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/android-build/qtmediaplayer.properties
-        CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\n")
+        CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\ndebugRes=${debug_res}\n")
 endif()
 
 qt_add_qml_module(MediaPlayerApp
