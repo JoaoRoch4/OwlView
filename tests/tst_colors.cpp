@@ -87,6 +87,9 @@ class TestColors : public QObject {
     QCOMPARE(colors.overlayColor().red(), 2);
     QCOMPARE(colors.dialogScrimColor().red(), 2);
     QVERIFY(colors.dialogScrimColor().alphaF() < dark_scrim.alphaF());
+    // What lies on those reads the dark half, the theme notwithstanding.
+    QCOMPARE(colors.dark(Colors::DimTextColor), QColor(0xbb, 0xbb, 0xbb));
+    QVERIFY(colors.dark(Colors::DimTextColor) != colors.dimTextColor());
   }
 
   // The windows' tones are glass, the same logic in both themes: dark glass

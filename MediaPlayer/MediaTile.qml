@@ -152,14 +152,16 @@ Item {
             large: root.feed
         }
 
+        // On the overlay, dark in both themes: the dark half's dim text.
         Label {
+            objectName: "tileLabel"
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.leftMargin: root.feed ? 32 : root.current ? 8 + bars.width + 6 : 8
             anchors.rightMargin: root.actionText !== "" ? root.actionWidth : root.feed ? 32 : 8
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
-            color: root.current ? "white" : Config.dimTextColor
+            color: root.current ? "white" : Colors.dark(Colors.DimTextColor)
             font.pixelSize: root.feed ? 15 : 13
             horizontalAlignment: root.feed ? Text.AlignHCenter : Text.AlignLeft
             elide: Text.ElideRight

@@ -47,7 +47,7 @@ Item {
                 anchors.centerIn: parent
                 size: root.feed ? 40 : 28
                 source: root.opened ? "icons/folder_open.svg" : "icons/folder_closed.svg"
-                tint: root.opened ? "white" : Config.highlightColor
+                tint: root.opened ? Config.secondaryColor : Config.highlightColor
             }
         }
 

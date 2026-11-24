@@ -139,9 +139,10 @@ Item {
             spacing: 2
 
             Label {
+                objectName: "lineLabel"
                 Layout.fillWidth: true
                 text: root.label
-                color: root.current ? "white" : Config.dimTextColor
+                color: root.current ? Config.secondaryColor : Config.dimTextColor
                 font.pixelSize: 14
                 elide: Text.ElideRight
             }

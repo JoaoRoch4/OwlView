@@ -36,11 +36,12 @@ TextField {
         topRightRadius: 4
 
         Rectangle {
+            objectName: "searchLine"
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
             height: root.activeFocus ? 2 : 1
-            color: root.activeFocus ? "white" : Config.secondaryTextColor
+            color: root.activeFocus ? Config.secondaryColor : Config.secondaryTextColor
         }
     }
 
@@ -72,12 +73,13 @@ TextField {
     ToolButton {
         id: clear
 
+        objectName: "searchClear"
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         visible: root.text !== ""
         text: "✕"
         font.pixelSize: 16
-        Material.foreground: "white"
+        Material.foreground: Config.secondaryColor
         onClicked: root.clear()
     }
 }

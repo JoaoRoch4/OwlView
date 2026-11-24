@@ -189,7 +189,7 @@ ColumnLayout {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     height: link.activeFocus ? 2 : 1
-                    color: link.activeFocus ? "white" : Config.secondaryTextColor
+                    color: link.activeFocus ? Config.secondaryColor : Config.secondaryTextColor
                 }
             }
 

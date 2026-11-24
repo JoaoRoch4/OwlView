@@ -141,6 +141,12 @@ class Colors : public QObject {
   static QColor of(Color color);
   // Both of color's values.
   static const Pair& pair(Color color);
+  // color's dark value whatever the theme, for what lies on a surface dark
+  // in both (the overlay over a picture, the player): QML's
+  // Colors.dark(Colors.DimTextColor) on MediaTile's bar.
+  Q_INVOKABLE QColor dark(Colors::Color color) const {
+    return pair(color).dark;
+  }
 
   bool isLight() const { return lightTheme(); }
 

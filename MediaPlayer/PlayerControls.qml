@@ -106,7 +106,7 @@ Item {
         height: root.videoFrame.height
         visible: root.overVideo && !root.floating && !root.showingImage
                  && root.player.hasVideo
-        color: "#121212"
+        color: Colors.playerColor
         opacity: 0.4 * seekBar.opacity
     }
 

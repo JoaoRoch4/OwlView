@@ -77,7 +77,9 @@ AbstractButton {
                 width: 20
                 height: 20
                 radius: 10
-                color: control.on ? Config.highlightColor : "#e0e0e0"
+                // ash-800 on or off (the canvas's knob, in both themes; #e0e0e0
+                // vanished on the light ground); the track tells which.
+                color: Config.highlightColor
                 border.width: 1
                 border.color: Config.ash500
 

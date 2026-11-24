@@ -150,16 +150,18 @@ Item {
             }
         }
 
+        // Under the picture, on the ground: the theme's ink.
         Label {
             id: name
 
+            objectName: "homeTileName"
             anchors.top: frame.bottom
             anchors.topMargin: 6
             width: parent.width
             height: Math.ceil(root.nameSize * 1.172)
             verticalAlignment: Text.AlignVCenter
             text: root.item.name
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: root.nameSize
             elide: Text.ElideRight
         }

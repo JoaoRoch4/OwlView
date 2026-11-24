@@ -146,7 +146,7 @@ ColumnLayout {
                     Label {
                         Layout.fillWidth: true
                         text: option.modelData
-                        color: option.chosen ? "white" : Config.dimTextColor
+                        color: option.chosen ? Config.secondaryColor : Config.dimTextColor
                         font.pixelSize: 14
                         elide: Text.ElideRight
                     }

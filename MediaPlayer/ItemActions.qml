@@ -77,7 +77,7 @@ Item {
         margins: 8
         topPadding: 8
         bottomPadding: 8
-        Material.foreground: "white"
+        Material.foreground: Config.secondaryColor
 
 
 
@@ -139,9 +139,10 @@ Item {
                     }
 
                     Label {
+                        objectName: "menuLabel"
                         anchors.verticalCenter: parent.verticalCenter
                         text: item.text
-                        color: item.modelData.danger ? "#ff8a80" : "white"
+                        color: item.modelData.danger ? Config.errorColor : Config.secondaryColor
                         font.pixelSize: 16
                     }
                 }
