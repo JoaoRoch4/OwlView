@@ -35,7 +35,7 @@ RoundButton {
     // The depth's color, never pure black (the user's rule).
     background: Rectangle {
         radius: width / 2
-        color: Qt.rgba(Config.depthColor.r, Config.depthColor.g, Config.depthColor.b, 0.6)
+        color: Qt.rgba(Config.playerColor.r, Config.playerColor.g, Config.playerColor.b, 0.6)
     }
     onClicked: {
         root.visible = false

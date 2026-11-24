@@ -173,7 +173,7 @@ ColumnLayout {
             verticalAlignment: TextInput.AlignVCenter
             placeholderText: qsTr("Link to save (YouTube…)")
             font.pixelSize: 15
-            color: "white"
+            color: Config.secondaryColor
             placeholderTextColor: Config.secondaryTextColor
             inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText
             onAccepted: root.start()
@@ -286,7 +286,7 @@ ColumnLayout {
                 Label {
                     Layout.fillWidth: true
                     text: qsTr("Download what's playing: %1").arg(root.playingLinkName)
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 14
                     elide: Text.ElideRight
                 }
@@ -327,7 +327,7 @@ ColumnLayout {
 
         contentItem: Label {
             text: pauseAll.text
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: 14
             verticalAlignment: Text.AlignVCenter
         }
@@ -457,7 +457,7 @@ ColumnLayout {
                     visible: tile.status === DownloadManager.Running
                     width: parent.width
                     height: 3
-                    color: Qt.rgba(1, 1, 1, 0.2)
+                    color: Config.ash500
 
                     Rectangle {
                         width: parent.width * Math.max(0, tile.progress)
@@ -476,7 +476,7 @@ ColumnLayout {
                     Label {
                         Layout.fillWidth: true
                         text: tile.title
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: tile.feed ? 15 : 13
                         elide: Text.ElideRight
                     }
@@ -504,7 +504,7 @@ ColumnLayout {
                         width: 40
                         height: parent.height
                         text: root.added.includes(tile.file.toString()) ? "✓" : "+"
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 22
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
@@ -519,7 +519,7 @@ ColumnLayout {
                         width: 40
                         height: parent.height
                         text: "↺"
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 20
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
@@ -534,7 +534,7 @@ ColumnLayout {
                         width: 40
                         height: parent.height
                         text: "⏸"
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 18
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
@@ -549,7 +549,7 @@ ColumnLayout {
                         width: 40
                         height: parent.height
                         text: "▶"
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 18
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
@@ -562,7 +562,7 @@ ColumnLayout {
                         width: 40
                         height: parent.height
                         text: "✕"
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 16
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter

@@ -1,0 +1,118 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "colors.h"
+
+#include <QGuiApplication>
+#include <QStyleHints>
+#include <array>
+
+#include "preferences.h"
+
+namespace {
+
+using Pair = Colors::Pair;
+
+// The glass's own alpha, out of 255 (0.85).
+constexpr int kGlassAlpha = 217;
+
+// The same in both themes.
+constexpr Pair both(const QColor& color) { return {color, color}; }
+
+// The palette, one Pair per Color (the Vulkanic Ashes tokens' values; an
+// alpha out of 255).
+constexpr std::array<Pair, Colors::kCount> palette() {
+  std::array<Pair, Colors::kCount> p{};
+  p[Colors::Ash50] = {QColor(0x0e, 0x0e, 0x0e), QColor(0xfa, 0xfa, 0xfb)};
+  p[Colors::Ash100] = {QColor(0x13, 0x13, 0x13), QColor(0xff, 0xff, 0xff)};
+  p[Colors::Ash200] = {QColor(0x1a, 0x1a, 0x1a), QColor(0xf5, 0xf5, 0xf7)};
+  p[Colors::Ash300] = {QColor(0x25, 0x25, 0x25), QColor(0xe9, 0xe9, 0xec)};
+  p[Colors::Ash400] = {QColor(0x31, 0x31, 0x31), QColor(0xff, 0xff, 0xff)};
+  p[Colors::Ash500] = {QColor(0x3e, 0x3e, 0x3e), QColor(0xd4, 0xd4, 0xd8)};
+  p[Colors::Ash600] = {QColor(0x4a, 0x4a, 0x4a), QColor(0xb4, 0xb4, 0xb9)};
+  p[Colors::Ash800] = {QColor(0x88, 0x88, 0x88), QColor(0x6e, 0x6e, 0x73)};
+  p[Colors::Ash900] = {QColor(0xb3, 0xb3, 0xb3), QColor(0x55, 0x55, 0x5b)};
+  p[Colors::VulkanNavy] = both(QColor(0x1d, 0x2d, 0x46));
+  p[Colors::VulkanDeep] = both(QColor(0x2d, 0x3b, 0x6a));
+  p[Colors::VulkanIndigo] = both(QColor(0x38, 0x45, 0x89));
+  p[Colors::VulkanBlue] = both(QColor(0x44, 0x57, 0x85));
+  p[Colors::VulkanPlum] = both(QColor(0x47, 0x36, 0x6d));
+  p[Colors::VulkanViolet] = both(QColor(0x5a, 0x44, 0x85));
+  p[Colors::VulkanMist] = both(QColor(0xdd, 0xe2, 0xf4));
+  p[Colors::Navy] = both(QColor(0x09, 0x10, 0x2b));
+  // The glass: white and the drawers' 20, 20, 20, each at 0.85; the
+  // slider's transparency on top (0.68 at its 20 %).
+  p[Colors::ClearGlass] = both(QColor(255, 255, 255, kGlassAlpha));
+  p[Colors::DarkGlass] = both(QColor(20, 20, 20, kGlassAlpha));
+  p[Colors::MainColor] = p[Colors::Ash100];
+  p[Colors::SecondaryColor] = {QColor(0xff, 0xff, 0xff), p[Colors::Navy].dark};
+  p[Colors::SecondaryTextColor] = {QColor(0x9a, 0x9a, 0x9a),
+                                   QColor(0x5c, 0x5f, 0x6b)};
+  p[Colors::DimTextColor] = {QColor(0xbb, 0xbb, 0xbb),
+                             QColor(0x3e, 0x42, 0x50)};
+  p[Colors::HighlightColor] = p[Colors::Ash800];
+  p[Colors::ActiveColor] = {p[Colors::VulkanDeep].dark,
+                            p[Colors::VulkanMist].dark};
+  p[Colors::BadgeColor] = p[Colors::VulkanViolet];
+  // The windows: dark glass (a menu and a dialog keep their ash tones,
+  // as glass), clear glass in light.
+  p[Colors::DrawerColor] = {p[Colors::DarkGlass].dark,
+                            p[Colors::ClearGlass].light};
+  p[Colors::MenuColor] = {QColor(0x31, 0x31, 0x31, kGlassAlpha),
+                          p[Colors::ClearGlass].light};
+  p[Colors::DialogColor] = {QColor(0x1a, 0x1a, 0x1a, kGlassAlpha),
+                            p[Colors::ClearGlass].light};
+  p[Colors::FrameColor] = p[Colors::Ash300];
+  p[Colors::FieldColor] = {QColor(255, 255, 255, 23), QColor(9, 16, 43, 15)};
+  p[Colors::CurrentLineColor] = {QColor(255, 255, 255, 20),
+                                 QColor(9, 16, 43, 20)};
+  p[Colors::PressedColor] = {QColor(255, 255, 255, 31), QColor(9, 16, 43, 31)};
+  p[Colors::ErrorColor] = {QColor(0xff, 0x8a, 0x80), QColor(0xc6, 0x28, 0x28)};
+  p[Colors::DialogScrimColor] = {QColor(2, 2, 2, 184), QColor(2, 2, 2, 122)};
+  p[Colors::OverlayColor] = both(QColor(2, 2, 2, 209));
+  p[Colors::PlayerColor] = both(p[Colors::Ash100].dark);
+  p[Colors::VideoColor] = both(QColor(0, 0, 0));
+  return p;
+}
+
+constexpr std::array<Pair, Colors::kCount> kPalette = palette();
+
+}  // namespace
+
+Colors::Colors(QObject* parent) : QObject(parent) {
+  // Settings → Appearance → Theme, and the system's scheme for "as the
+  // system".
+  if (Preferences* prefs = Preferences::instance(); prefs != nullptr) {
+    connect(prefs, &Preferences::themeChanged, this, &Colors::changed);
+  }
+  if (QGuiApplication::instance() != nullptr) {
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
+            this, &Colors::changed);
+  }
+}
+
+Colors::~Colors() = default;
+
+bool Colors::lightTheme() {
+  const Preferences* prefs = Preferences::instance();
+  if (prefs == nullptr) return false;
+  switch (prefs->theme()) {
+    case Preferences::Light:
+      return true;
+    case Preferences::System:
+      return QGuiApplication::instance() != nullptr &&
+             QGuiApplication::styleHints()->colorScheme() ==
+                 Qt::ColorScheme::Light;
+    case Preferences::Dark:
+      break;
+  }
+  return false;
+}
+
+const Colors::Pair& Colors::pair(Color color) { return kPalette.at(color); }
+
+QColor Colors::of(Color color) {
+  const Pair& value = pair(color);
+  return lightTheme() ? value.light : value.dark;
+}
+
+#include "moc_colors.cpp"  // IWYU pragma: keep

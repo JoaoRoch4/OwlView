@@ -42,14 +42,14 @@ Item {
                                       || volumePopup.opened
 
     readonly property url shuffleIcon: root.shuffle ? ControlImages.plainIconSource("Shuffle_Active")
-                                                    : ControlImages.iconSource("Shuffle_Icon")
+                                                    : ControlImages.darkIconSource("Shuffle_Icon")
     readonly property url loopIcon: root.loopMode === 1 ? ControlImages.plainIconSource("Single_Loop")
                                     : root.loopMode === 2 ? ControlImages.plainIconSource("Loop_Playlist")
-                                                          : ControlImages.iconSource("Loop_Icon")
+                                                          : ControlImages.darkIconSource("Loop_Icon")
     readonly property url playIcon: root.playing ? ControlImages.plainIconSource("Stop_Icon")
                                                  : ControlImages.plainIconSource("Play_Icon")
     readonly property url playlistIcon: root.isPlaylistVisible ? ControlImages.plainIconSource("Playlist_Active")
-                                                               : ControlImages.iconSource("Playlist_Icon")
+                                                               : ControlImages.darkIconSource("Playlist_Icon")
 
     signal playNextFile()
     signal playPreviousFile()
@@ -86,7 +86,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 72
             height: 48
-            source: ControlImages.iconSource("Previous_Icon")
+            source: ControlImages.darkIconSource("Previous_Icon")
             onClicked: root.playPreviousFile()
         }
         BarButton {
@@ -102,7 +102,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 72
             height: 48
-            source: ControlImages.iconSource("Next_Icon")
+            source: ControlImages.darkIconSource("Next_Icon")
             onClicked: root.playNextFile()
         }
         BarButton {
@@ -134,7 +134,7 @@ Item {
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             width: utilities.column
-            source: ControlImages.iconSource("Menu_Icon")
+            source: ControlImages.darkIconSource("Menu_Icon")
             iconSize: 22
             onClicked: root.menuTapped()
         }
@@ -157,7 +157,7 @@ Item {
             visible: !root.still
             anchors.verticalCenter: parent.verticalCenter
             width: utilities.column
-            source: ControlImages.iconSource("Volume_Icon")
+            source: ControlImages.darkIconSource("Volume_Icon")
             iconSize: 22
             onClicked: volumePopup.open()
 
@@ -194,7 +194,7 @@ Item {
         BarButton {
             anchors.verticalCenter: parent.verticalCenter
             width: utilities.column
-            source: ControlImages.iconSource("FullScreen_Icon")
+            source: ControlImages.darkIconSource("FullScreen_Icon")
             iconSize: 20
             onClicked: root.fullScreenTapped()
         }
@@ -223,7 +223,7 @@ Item {
             spacing: 8
 
             BarButton {
-                source: ControlImages.iconSource("Menu_Icon")
+                source: ControlImages.darkIconSource("Menu_Icon")
                 iconSize: 22
                 onClicked: root.menuTapped()
             }
@@ -253,7 +253,7 @@ Item {
             }
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
-                source: ControlImages.iconSource("Previous_Icon")
+                source: ControlImages.darkIconSource("Previous_Icon")
                 onClicked: root.playPreviousFile()
             }
             BarButton {
@@ -267,7 +267,7 @@ Item {
             }
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
-                source: ControlImages.iconSource("Next_Icon")
+                source: ControlImages.darkIconSource("Next_Icon")
                 onClicked: root.playNextFile()
             }
             BarButton {
@@ -299,7 +299,7 @@ Item {
             BarButton {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 36
-                source: ControlImages.iconSource("FullScreen_Icon")
+                source: ControlImages.darkIconSource("FullScreen_Icon")
                 iconSize: 20
                 onClicked: root.fullScreenTapped()
             }

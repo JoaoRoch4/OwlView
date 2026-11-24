@@ -23,7 +23,7 @@ Row {
         height: 16
         sourceSize.width: 16
         sourceSize.height: 16
-        source: ControlImages.iconSource("Mute_Icon")
+        source: ControlImages.darkIconSource("Mute_Icon")
     }
 
     CustomSlider {
@@ -44,6 +44,6 @@ Row {
         height: 20
         sourceSize.width: 20
         sourceSize.height: 20
-        source: ControlImages.iconSource("Volume_Icon")
+        source: ControlImages.darkIconSource("Volume_Icon")
     }
 }

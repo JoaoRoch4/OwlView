@@ -130,7 +130,7 @@ ListView {
                     Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignBaseline
                     text: row.folder.name
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 16
                     elide: Text.ElideRight
                 }

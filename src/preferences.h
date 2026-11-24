@@ -61,6 +61,10 @@ class Preferences : public QObject {
   // The playback controls over the video: the full-width bar, or a floating
   // rounded panel off the edges, Haruna's (the user's request of
   // 2026-11-16).
+  // The app's colours (Colors): the dark half, the light one, or the
+  // system's (the user's request of 2026-11-23: "cria um modo claro";
+  // Settings → Appearance → Theme).
+  Q_PROPERTY(Theme theme READ theme WRITE setTheme NOTIFY themeChanged FINAL)
   Q_PROPERTY(ControlsStyle controlsStyle READ controlsStyle WRITE
                  setControlsStyle NOTIFY controlsStyleChanged FINAL)
   // The thumbnails kept on the disk as compressed WebP (the default since
@@ -104,6 +108,13 @@ class Preferences : public QObject {
   Q_ENUM(HoldPreview)
 
   // The numbers are saved.
+  enum Theme {
+    Dark,
+    Light,
+    System,
+  };
+  Q_ENUM(Theme)
+
   enum ControlsStyle {
     Bar = 0,
     Floating = 1,
@@ -144,6 +155,8 @@ class Preferences : public QObject {
   double glassTransparency() const { return glass_transparency_; }
   // Clamped to 0…0.8 and rounded to 0.05.
   void setGlassTransparency(double transparency);
+  Theme theme() const { return theme_; }
+  void setTheme(Theme theme);
   ControlsStyle controlsStyle() const { return controls_style_; }
   void setControlsStyle(ControlsStyle style);
   bool compressThumbs() const { return compress_thumbs_; }
@@ -177,6 +190,7 @@ class Preferences : public QObject {
   void glassChanged();
   void glassBlurChanged();
   void glassTransparencyChanged();
+  void themeChanged();
   void controlsStyleChanged();
   void compressThumbsChanged();
   void languageChanged();
@@ -212,6 +226,7 @@ class Preferences : public QObject {
   bool glass_ = true;
   bool glass_blur_ = true;
   double glass_transparency_ = 0.2;
+  Theme theme_ = Dark;
   ControlsStyle controls_style_ = Bar;
   bool compress_thumbs_ = true;
   QString language_;

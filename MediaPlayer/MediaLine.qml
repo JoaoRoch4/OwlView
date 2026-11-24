@@ -79,7 +79,7 @@ Item {
             Layout.preferredWidth: 28
             Layout.fillHeight: true
             text: "≡"
-            color: "#cccccc"
+            color: Config.dimTextColor
             font.pixelSize: 22
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
@@ -180,7 +180,7 @@ Item {
             Layout.preferredWidth: 36
             Layout.fillHeight: true
             text: root.actionText
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: root.actionText === "✕" ? 14 : 20
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter

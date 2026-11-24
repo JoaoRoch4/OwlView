@@ -283,7 +283,7 @@ Rectangle {
                     text: root.tab === "foryou" ? qsTr("For you")
                         : root.tab === "playlists" ? qsTr("Playlists")
                         : root.inFolder ? root.folder.name : qsTr("Folders")
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 22
                     font.weight: Font.Medium
                     elide: Text.ElideRight

@@ -42,7 +42,7 @@ AbstractButton {
             Label {
                 Layout.fillWidth: true
                 text: control.label
-                color: "white"
+                color: Config.secondaryColor
                 font.pixelSize: 15
                 wrapMode: Text.Wrap
             }
@@ -68,8 +68,8 @@ AbstractButton {
                 width: parent.width - 4
                 height: 14
                 radius: 7
-                color: control.on ? Qt.rgba(158 / 255, 158 / 255, 158 / 255, 0.55)
-                                  : Qt.rgba(1, 1, 1, 0.25)
+                color: control.on ? Config.highlightColor
+                                  : Config.ash500
             }
 
             Rectangle {
@@ -79,7 +79,7 @@ AbstractButton {
                 radius: 10
                 color: control.on ? Config.highlightColor : "#e0e0e0"
                 border.width: 1
-                border.color: Qt.rgba(0, 0, 0, 0.25)
+                border.color: Config.ash500
 
                 Behavior on x {
                     NumberAnimation {

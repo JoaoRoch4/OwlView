@@ -2,36 +2,35 @@
 
 #include "drawwindows.h"
 
+#include <QGuiApplication>
+#include <QStyleHints>
+
+#include "colors.h"
 #include "preferences.h"
 
 namespace {
 
-// The Vulkanic Ashes' tokens.
-constexpr QColor kAsh50(0x13, 0x13, 0x13);   // The ground (Config.mainColor).
-constexpr QColor kAsh75(0x14, 0x14, 0x14);   // Panels and bars.
-constexpr QColor kAsh100(0x1a, 0x1a, 0x1a);  // Dialogs.
-constexpr QColor kAsh400(0x31, 0x31, 0x31);  // Menus.
-constexpr QColor kDepth(0x0e, 0x0e, 0x0e);   // Below the ground, never black.
-constexpr QColor kIndigo(0x38, 0x45, 0x89);  // gradient-edge's ends.
-constexpr QColor kViolet(0x5a, 0x44, 0x85);
-// vulkan-navy, the light from the top (gradient-panel, gradient-dialog).
-constexpr int kNavyR = 29;
-constexpr int kNavyG = 45;
-constexpr int kNavyB = 70;
 // With the slider never moved.
 constexpr double kDefaultTransparency = 0.2;
 
-QColor navy(double alpha) {
-  return QColor::fromRgbF(kNavyR / 255.0F, kNavyG / 255.0F, kNavyB / 255.0F,
-                          static_cast<float>(alpha));
+QColor rgba(const QColor& color, double alpha) {
+  QColor result = color;
+  result.setAlphaF(static_cast<float>(alpha));
+  return result;
 }
 
-QColor black(double alpha) {
-  return QColor::fromRgbF(0, 0, 0, static_cast<float>(alpha));
+// A shadow: black in dark, navy (the light theme's ink) in light, each at
+// its own strength (the design's shadow-* tokens).
+QColor shadow(double dark_alpha, double light_alpha) {
+  return Colors::lightTheme() ? rgba(Colors::of(Colors::Navy), light_alpha)
+                              : rgba(Qt::black, dark_alpha);
 }
 
-QColor white(double alpha) {
-  return QColor::fromRgbF(1, 1, 1, static_cast<float>(alpha));
+// The light from the top: vulkan-navy over dark, vulkan-mist over light.
+QColor topLight(double alpha) {
+  return rgba(Colors::lightTheme() ? Colors::of(Colors::VulkanMist)
+                                   : Colors::of(Colors::VulkanNavy),
+              alpha);
 }
 
 GlassStep step(qreal position, const QColor& color) {
@@ -51,6 +50,12 @@ DrawWindows::DrawWindows(QObject* parent) : Draw(parent) {
   connect(prefs, &Preferences::glassBlurChanged, this, &Draw::styleChanged);
   connect(prefs, &Preferences::glassTransparencyChanged, this,
           &Draw::styleChanged);
+  // And the theme (Colors), the system's scheme included.
+  connect(prefs, &Preferences::themeChanged, this, &Draw::styleChanged);
+  if (QGuiApplication::instance() != nullptr) {
+    connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
+            this, &Draw::styleChanged);
+  }
 }
 
 DrawWindows::~DrawWindows() = default;
@@ -68,49 +73,63 @@ bool DrawWindows::blurs() const {
 QColor DrawWindows::tint() const {
   if (!glass()) return opaqueTone();
   const Preferences* prefs = Preferences::instance();
+  // The tone's own alpha (clear glass in light) times what the slider
+  // leaves.
   QColor color = tone();
   color.setAlphaF(
+      color.alphaF() *
       static_cast<float>(1 - (prefs == nullptr ? kDefaultTransparency
                                                : prefs->glassTransparency())));
   return color;
 }
 
-QColor DrawWindows::baseColor() const { return kAsh50; }
-
-QList<GlassStep> DrawWindows::sheen() const {
-  // Gone by 65 % of the diagonal.
-  return {step(0, white(0.075)), step(0.22, white(0.03)),
-          step(0.45, white(0.008)), step(0.65, white(0))};
+QColor DrawWindows::opaqueTone() const {
+  // The glass off: the tone without its glass's alpha.
+  QColor color = tone();
+  color.setAlphaF(1);
+  return color;
 }
 
-QColor DrawWindows::edgeColor() const { return white(0.06); }
+QColor DrawWindows::baseColor() const { return Colors::of(Colors::Ash100); }
 
-QColor DrawDialog::tone() const { return kAsh100; }
-QColor DrawDialog::shadowColor() const { return black(0.55); }
-QColor DrawDialog::lightColor() const { return navy(0.9); }
+QList<GlassStep> DrawWindows::sheen() const {
+  // White light from the top-left, gone by 65 % of the diagonal.
+  return {step(0, rgba(Qt::white, 0.075)), step(0.22, rgba(Qt::white, 0.03)),
+          step(0.45, rgba(Qt::white, 0.008)), step(0.65, rgba(Qt::white, 0))};
+}
 
-QColor DrawMenu::tone() const { return kAsh400; }
-QColor DrawMenu::shadowColor() const { return black(0.6); }
+QColor DrawWindows::edgeColor() const {
+  // shadow-glass-edge: faint on dark glass, bright on light.
+  return rgba(Qt::white, Colors::lightTheme() ? 0.7 : 0.06);
+}
 
-QColor DrawPanel::tone() const { return kAsh75; }
+QColor DrawDialog::tone() const { return Colors::of(Colors::DialogColor); }
+QColor DrawDialog::shadowColor() const { return shadow(0.55, 0.2); }
+QColor DrawDialog::lightColor() const { return topLight(0.9); }
+
+QColor DrawMenu::tone() const { return Colors::of(Colors::MenuColor); }
+QColor DrawMenu::shadowColor() const { return shadow(0.6, 0.2); }
+
+QColor DrawPanel::tone() const { return Colors::of(Colors::DrawerColor); }
 
 QColor DrawPanel::opaqueTone() const {
-  // The video faintly behind a portrait drawer; none in landscape, where
-  // the drawer fills the screen.
-  QColor color = kAsh75;
-  if (!landscape_) color.setAlphaF(0.97F);
-  return color;
+  // The glass off: the drawers' tone without the glass (the ground's white
+  // in light), the video faintly behind a portrait drawer, none in
+  // landscape, where the drawer fills the screen.
+  return rgba(Colors::lightTheme() ? Colors::of(Colors::Ash100)
+                                   : Colors::of(Colors::DrawerColor),
+              landscape_ ? 1.0 : 0.97);
 }
 
 QPointF DrawPanel::shadowOffset() const {
   return {from_left_ ? 10.0 : -10.0, 0};
 }
 
-QColor DrawPanel::shadowColor() const { return black(0.6); }
-QColor DrawPanel::lightColor() const { return navy(0.97); }
-QColor DrawPanel::depthColor() const { return kDepth; }
-QColor DrawPanel::glowStart() const { return kIndigo; }
-QColor DrawPanel::glowEnd() const { return kViolet; }
+QColor DrawPanel::shadowColor() const { return shadow(0.6, 0.18); }
+QColor DrawPanel::lightColor() const { return topLight(0.97); }
+QColor DrawPanel::depthColor() const { return Colors::of(Colors::Ash50); }
+QColor DrawPanel::glowStart() const { return Colors::of(Colors::VulkanIndigo); }
+QColor DrawPanel::glowEnd() const { return Colors::of(Colors::VulkanViolet); }
 
 void DrawPanel::setLandscape(bool landscape) {
   if (landscape_ == landscape) return;
@@ -124,6 +143,6 @@ void DrawPanel::setFromLeft(bool from_left) {
   emit styleChanged();
 }
 
-QColor DrawBar::tone() const { return kAsh75; }
+QColor DrawBar::tone() const { return Colors::of(Colors::DrawerColor); }
 
 #include "moc_drawwindows.cpp"  // IWYU pragma: keep

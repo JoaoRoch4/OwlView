@@ -491,6 +491,19 @@ BackScope {
         }
     }
 
+    // Behind the video, over the whole player: completely black in both
+    // themes (Colors.videoColor, the user's request of 2026-11-23); the
+    // window's own ground would be the theme's (white in light). Home and
+    // the drawers lie over it with grounds of their own.
+    // Under everything on the window (z: -1): the notice and the menu bar
+    // declared above it stay over it.
+    Rectangle {
+        objectName: "videoBackground"
+        anchors.fill: parent
+        z: -1
+        color: Colors.videoColor
+    }
+
     // The video's frame on screen (VideoStage: the video or the picture,
     // zoomed by a pinch and clipped to it), and the gestures over it, not
     // zoomed. It keeps the id the rest of the window anchors to.

@@ -267,7 +267,7 @@ MediaDrawer {
                 Label {
                     Layout.fillWidth: true
                     text: qsTr("To show your videos, music and pictures, the app needs permission to read them.")
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 16
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
@@ -657,7 +657,7 @@ MediaDrawer {
                 rightPadding: 10
                 contentItem: Label {
                     text: placeButton.modelData.name.toUpperCase()
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 13
                     font.weight: Font.Medium
                     verticalAlignment: Text.AlignVCenter
@@ -689,7 +689,7 @@ MediaDrawer {
 
                         anchors.centerIn: parent
                         text: "› " + browser.folderName
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 13
                         font.weight: Font.Medium
                     }

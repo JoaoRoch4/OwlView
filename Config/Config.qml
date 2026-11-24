@@ -3,6 +3,7 @@
 
 pragma Singleton
 import QtQuick
+import io.qt.filenameprovider
 
 QtObject {
     enum Theme {
@@ -10,58 +11,57 @@ QtObject {
         Dark
     }
 
-    property int activeTheme : Config.Theme.Dark
+    // The theme in use (Colors.light: Settings → Appearance → Theme, or the
+    // system's), for Material and the icons' _Dark variants.
+    readonly property int activeTheme : Colors.light ? Config.Theme.Light : Config.Theme.Dark
 
     readonly property bool isMobileTarget : Qt.platform.os === "android" || Qt.platform.os === "ios"
-    // The Vulkanic Ashes system's dark values (2026-11-20, stage 1:
-    // https://claude.ai/artifact/R6MSLbq6Zs6wCxqzgNTHY9; the light theme is
-    // stage 2). The ground is ash-100, never black.
-    readonly property color mainColor : activeTheme ? "#131313" : "#FFFFFF"
-    readonly property color secondaryColor : activeTheme ? "#FFFFFF" : "#09102B"
-    // Grey since 2026-10-16 (it was Qt's green, #41CD52), as in the icons.
-    // ash-800 since 2026-11-20 (#9E9E9E before; the five SVGs inked
-    // #9E9E9E follow in stage 2).
-    readonly property color highlightColor : "#888888"
-
-    // The redesign's colors (Claude Design handoff, variant a, 2026-10-18).
-    // Very dark grey where it had black, never OLED black (the user's call):
-    // the full screen and the controls' band use mainColor.
-    readonly property color drawerColor : Qt.rgba(20 / 255, 20 / 255, 20 / 255, 0.97)
+    // The Vulkanic Ashes palette, dark and light, and nothing else: Colors
+    // (C++, src/colors.h, one enum) holds it and picks the theme's half;
+    // these names forward to it (2026-11-23: "coloca menos cores, só as
+    // listadas na paleta do vkashes"). The ground is ash-100, never black.
+    readonly property color mainColor : Colors.mainColor
+    // Text and icons: white in dark, navy in light.
+    readonly property color secondaryColor : Colors.secondaryColor
+    readonly property color secondaryTextColor : Colors.secondaryTextColor
+    readonly property color dimTextColor : Colors.dimTextColor
+    // Progress and state, never an action (ash-800).
+    readonly property color highlightColor : Colors.highlightColor
+    // What is selected: the tab, the place, the chip on show.
+    readonly property color activeColor : Colors.activeColor
+    // NEW and the counts (vulkan-violet).
+    readonly property color badgeColor : Colors.badgeColor
+    // The windows' tones: drawers and bars, menus, dialogs.
+    readonly property color drawerColor : Colors.drawerColor
+    readonly property color menuColor : Colors.menuColor
+    readonly property color dialogColor : Colors.dialogColor
     // A frame with no picture yet (ash-300).
-    readonly property color frameColor : "#252525"
-    readonly property color popupColor : "#252525"
-    // Bars over pictures (a frame's name, its duration): #020202, never
-    // black.
-    readonly property color overlayColor : Qt.rgba(2 / 255, 2 / 255, 2 / 255, 0.82)
-    readonly property color fieldColor : Qt.rgba(1, 1, 1, 0.09)
-    // A pressed-in header button, the current place or tab: vulkan-deep,
-    // always under white text (10.8:1).
-    readonly property color activeColor : "#2d3b6a"
-    // The current line in a list.
-    readonly property color currentLineColor : Qt.rgba(1, 1, 1, 0.08)
-    readonly property color dimTextColor : "#bbbbbb"
-    readonly property color secondaryTextColor : "#9a9a9a"
-    readonly property color errorColor : "#ff8a80"
-
-    // The rail's names; NEW and the counts (vulkan-violet).
-    readonly property color railLabelColor : "#d0d0d0"
-    readonly property color badgeColor : "#5a4485"
+    readonly property color frameColor : Colors.frameColor
+    readonly property color fieldColor : Colors.fieldColor
+    // The current line, a pressed row or chip, a hover.
+    readonly property color currentLineColor : Colors.currentLineColor
+    // A pressed button.
+    readonly property color pressedColor : Colors.pressedColor
+    readonly property color errorColor : Colors.errorColor
+    // Hairlines and borders (ash-500).
+    readonly property color ash500 : Colors.ash500
+    // The dark scrim behind a dialog (#020202, never a light one).
+    readonly property color dialogScrimColor : Colors.dialogScrimColor
+    // Over pictures (a frame's name, its duration): dark in both themes.
+    readonly property color overlayColor : Colors.overlayColor
+    // The player: dark in both themes.
+    readonly property color playerColor : Colors.playerColor
+    // gradient-edge's ends: the 2 dp glow on a drawer's top.
+    readonly property color vulkanIndigo : Colors.vulkanIndigo
+    readonly property color vulkanViolet : Colors.vulkanViolet
 
     // Light and depth (2026-11-20): one light from the top-left lights the
-    // app. Glass catches it (sheen, a lit edge), shadows fall away from it
-    // (to the right and down) in depthColor (ash-50, below the ground,
-    // never black), and the ground glows faintly where it comes from.
-    readonly property color depthColor : "#0e0e0e"
-    readonly property color lightColor : Qt.rgba(1, 1, 1, 0.05)
-    // The glass surfaces' look (tones, shadows, how much shows through) is
-    // C++'s, one tree of classes down to Draw (src/drawwindows.h), not
-    // colours here (2026-11-23).
-    // The dark scrim behind a dialog (#020202, never a light one).
-    readonly property color dialogScrimColor : Qt.rgba(2 / 255, 2 / 255, 2 / 255, 0.72)
-    // gradient-edge's ends (vulkan-indigo to vulkan-violet): the 2 dp glow
-    // on a drawer's top.
-    readonly property color edgeStartColor : "#384589"
-    readonly property color edgeEndColor : "#5a4485"
+    // app; shadows fall away from it (to the right and down). A shadow is
+    // ash-50 in dark (below the ground, never black) and navy in light, at
+    // a quarter of the strength (the design system's shadow tokens): a
+    // shadow's alpha times shadowStrength.
+    readonly property color shadowColor : Colors.light ? Colors.navy : Colors.ash50
+    readonly property real shadowStrength : Colors.light ? 0.25 : 1
     // A panel coming in eases out, one going away eases in (railSlide).
     readonly property int panelEnterMs : 220
     readonly property int panelExitMs : 220

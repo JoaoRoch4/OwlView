@@ -114,6 +114,8 @@ qt_add_executable(MediaPlayerApp
     src/systemgestures.cpp
     src/hittest.h
     src/hittest.cpp
+    src/colors.h
+    src/colors.cpp
     src/draw.h
     src/draw.cpp
     src/drawwindows.h

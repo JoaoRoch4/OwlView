@@ -190,7 +190,7 @@ Rectangle {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: 1
-        color: Qt.rgba(1, 1, 1, 0.08)
+        color: Config.currentLineColor
     }
 
     Flickable {
@@ -243,7 +243,7 @@ Rectangle {
                 x: 8
                 width: parent.width - 16
                 height: 1
-                color: Qt.rgba(1, 1, 1, 0.08)
+                color: Config.currentLineColor
             }
 
             RailItem {
@@ -325,7 +325,7 @@ Rectangle {
             width: Math.max(32, item.width - 4)
             height: 32
             radius: 16
-            color: item.down ? Qt.rgba(1, 1, 1, 0.12)
+            color: item.down ? Config.pressedColor
                  : item.selected ? Config.activeColor : "transparent"
         }
 
@@ -368,7 +368,7 @@ Rectangle {
                 width: root.openWidth - 42
                 anchors.verticalCenter: parent.verticalCenter
                 text: item.label
-                color: item.selected ? Config.secondaryColor : Config.railLabelColor
+                color: item.selected ? Config.secondaryColor : Config.dimTextColor
                 font.pixelSize: 13
                 font.weight: Font.Medium
                 elide: Text.ElideRight

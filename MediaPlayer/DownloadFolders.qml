@@ -98,7 +98,7 @@ ColumnLayout {
                 Label {
                     Layout.fillWidth: true
                     text: row.label
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 15
                     elide: Text.ElideRight
                 }

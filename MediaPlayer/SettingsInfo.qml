@@ -4,6 +4,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Config
 import QtQuick.Controls.Material
 import io.qt.filenameprovider
 
@@ -47,7 +48,7 @@ Rectangle {
         height: 56
         verticalAlignment: Text.AlignVCenter
         text: qsTr("Info")
-        color: "white"
+        color: Config.secondaryColor
         font.pixelSize: 18
     }
 

@@ -10,13 +10,13 @@ import Config
 Rectangle {
     id: root
 
-    property color shade: Config.depthColor
+    property color shade: Config.shadowColor
     property real from: 0
     property real to: 0.45
 
     function at(t: real): color {
         return Qt.rgba(root.shade.r, root.shade.g, root.shade.b,
-                       root.from + (root.to - root.from) * t * t)
+                       (root.from + (root.to - root.from) * t * t) * Config.shadowStrength)
     }
 
     gradient: Gradient {

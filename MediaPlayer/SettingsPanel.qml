@@ -87,7 +87,7 @@ Item {
             leftPadding: 16
             verticalAlignment: Text.AlignVCenter
             text: qsTr("Settings")
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: 18
         }
 

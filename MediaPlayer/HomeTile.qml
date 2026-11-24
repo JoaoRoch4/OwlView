@@ -70,7 +70,8 @@ Item {
             offset.x: 4
             offset.y: 3
             blur: 10
-            color: Config.depthColor
+            color: Qt.rgba(Config.shadowColor.r, Config.shadowColor.g, Config.shadowColor.b,
+                       Config.shadowStrength)
         }
 
         Rectangle {

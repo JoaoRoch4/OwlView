@@ -77,7 +77,7 @@ class DrawWindows : public Draw {
   bool blurs() const;
   QColor tint() const;
   // The glass off: the window's own opaque surface.
-  virtual QColor opaqueTone() const { return tone(); }
+  virtual QColor opaqueTone() const;
   QColor baseColor() const;
   qreal reach() const { return 64; }
   qreal saturation() const { return 0.4; }

@@ -54,7 +54,7 @@ Item {
         Label {
             Layout.fillWidth: !countLabel.visible
             text: root.label
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: 15
             elide: Text.ElideRight
             Layout.maximumWidth: root.width - (root.feed ? 160 : 140)
@@ -76,7 +76,7 @@ Item {
             Layout.preferredWidth: root.feed ? 48 : 44
             Layout.fillHeight: true
             text: root.busy ? "" : root.actionText
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: 22
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter

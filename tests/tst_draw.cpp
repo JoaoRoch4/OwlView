@@ -101,7 +101,8 @@ class TestDraw : public QObject {
                                     static_cast<const DrawWindows*>(&bar)}) {
       QVERIFY(kind->glass());
       QVERIFY(kind->blurs());
-      QCOMPARE(qRound(kind->tint().alphaF() * 100), 65);
+      // The glass's own 0.85 times the 0.65 the slider leaves.
+      QCOMPARE(qRound(kind->tint().alphaF() * 100), 55);
       QCOMPARE(kind->reach(), dialog.reach());
       QCOMPARE(kind->saturation(), dialog.saturation());
     }
@@ -117,8 +118,8 @@ class TestDraw : public QObject {
     prefs.setGlassTransparency(0.6);
     QCOMPARE(menuSpy.count(), 1);
     QCOMPARE(panelSpy.count(), 1);
-    QCOMPARE(qRound(menu.tint().alphaF() * 100), 40);
-    QCOMPARE(qRound(panel.tint().alphaF() * 100), 40);
+    QCOMPARE(qRound(menu.tint().alphaF() * 100), 34);
+    QCOMPARE(qRound(panel.tint().alphaF() * 100), 34);
   }
 
   // The glass off: no blur, and each window's own opaque surface (a
@@ -129,7 +130,8 @@ class TestDraw : public QObject {
     DrawPanel panel;
     const DrawMenu menu;
     QVERIFY(!panel.blurs());
-    QCOMPARE(menu.tint(), menu.tone());
+    QCOMPARE(menu.tint(), menu.opaqueTone());
+    QCOMPARE(menu.tint().alphaF(), 1.0F);
     QCOMPARE(qRound(panel.tint().alphaF() * 100), 97);
     QSignalSpy changed(&panel, &Draw::styleChanged);
     panel.setLandscape(true);
@@ -140,6 +142,26 @@ class TestDraw : public QObject {
     prefs.setGlassBlur(false);
     QVERIFY(panel.glass());
     QVERIFY(!panel.blurs());
+  }
+  // The light theme (Colors): every window's tone and shadow follow it,
+  // and every one hears the switch.
+  void theThemeReachesEveryWindow() {
+    Preferences prefs(nullptr);
+    DrawPanel panel;
+    DrawMenu menu;
+    const QColor dark_panel = panel.tone();
+    QSignalSpy changed(&panel, &Draw::styleChanged);
+    prefs.setTheme(Preferences::Light);
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(panel.tone().lightness() > dark_panel.lightness());
+    // Clear glass, not white.
+    QCOMPARE(menu.tone().rgb(), QColor(Qt::white).rgb());
+    QVERIFY(menu.tone().alphaF() < 1);
+    // Shadows in navy, not black, and lighter.
+    QVERIFY(menu.shadowColor().blue() > menu.shadowColor().red());
+    QVERIFY(menu.shadowColor().alphaF() < 0.3F);
+    // The glass's tint is the light tone, as translucent as before.
+    QCOMPARE(panel.tint().rgb(), QColor(Qt::white).rgb());
   }
 };
 

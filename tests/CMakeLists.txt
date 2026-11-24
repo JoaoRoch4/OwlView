@@ -122,9 +122,14 @@ add_qt_test(masonrylayout ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cp
 add_qt_test(mediakind ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
 add_qt_test(preferences ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
     ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
+# The palette, dark and light (2026-11-23).
+add_qt_test(colors ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
+    ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+    ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
 # What the app draws, as one tree of classes down to Draw (2026-11-23).
 add_qt_test(draw ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
     ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
+    ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
     ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
     ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
 # Image Board Helper's server: the transport with the real protocol
@@ -262,7 +267,9 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/masonrylayout.h ${APP_SRC}/masonrylayout.cpp
         # The home rail's swipe (tst_ui_homerail).
         ${APP_SRC}/hittest.h ${APP_SRC}/hittest.cpp
-        # Every window's look (GlassSurface reads a DrawWindows).
+        # Every window's look (GlassSurface reads a DrawWindows), and the
+        # palette Config forwards to.
+        ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
         ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
         ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
         ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp

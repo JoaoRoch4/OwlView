@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QColor>
 #include <QPointF>
 #include <QQuickItem>
 #include <QSettings>
@@ -7,6 +8,7 @@
 #include <QString>
 #include <QTest>
 
+#include "colors.h"
 #include "preferences.h"
 #include "uiharness.h"
 
@@ -87,6 +89,48 @@ class TestUiAppearance : public QObject {
     ui.drag(slider, QPointF(-200, 0));
     QTRY_VERIFY(prefs.glassTransparency() < raised);
     ui.shot(QStringLiteral("slider"));
+  }
+
+  // The theme, as three choices (the user's request of 2026-11-23: "cria um
+  // modo claro"): a tap picks one, and the palette follows.
+  void theThemeIsATap() {
+    Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+                    QStringLiteral("AppearanceSettings"), {}));
+    QQuickItem* light = ui.find(QStringLiteral("themeLight"));
+    QQuickItem* dark = ui.find(QStringLiteral("themeDark"));
+    QQuickItem* system = ui.find(QStringLiteral("themeSystem"));
+    QVERIFY(light);
+    QVERIFY(dark);
+    QVERIFY(system);
+    QCOMPARE(prefs.theme(), Preferences::Dark);
+    QVERIFY(dark->property("chosen").toBool());
+    ui.tap(light);
+    QTRY_COMPARE(prefs.theme(), Preferences::Light);
+    QTRY_VERIFY(light->property("chosen").toBool());
+    QVERIFY(!dark->property("chosen").toBool());
+    // An unchosen theme is framed in ash-500, the palette's borders.
+    auto* frame = dark->property("background").value<QQuickItem*>();
+    QVERIFY(frame);
+    auto* border = frame->property("border").value<QObject*>();
+    QVERIFY(border);
+    QTRY_COMPARE(border->property("color").value<QColor>(),
+                 Colors::of(Colors::Ash500));
+    // The slider isn't over the video: its handle is the theme's ink (navy),
+    // not the player's white.
+    QQuickItem* slider = ui.find(QStringLiteral("glassSlider"));
+    QVERIFY(slider);
+    QVERIFY(!slider->property("overVideo").toBool());
+    auto* handle = slider->property("handle").value<QQuickItem*>();
+    QVERIFY(handle);
+    QTRY_COMPARE(handle->property("color").value<QColor>(),
+                 Colors::of(Colors::Navy));
+    ui.shot(QStringLiteral("light"));
+    ui.tap(system);
+    QTRY_COMPARE(prefs.theme(), Preferences::System);
+    ui.tap(dark);
+    QTRY_COMPARE(prefs.theme(), Preferences::Dark);
   }
 
   // No glass, nothing to see through: the slider is out of reach.

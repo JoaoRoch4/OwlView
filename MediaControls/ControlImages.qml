@@ -11,6 +11,12 @@ QtObject {
         return Qt.resolvedUrl("icons/" + Config.iconName(fileName))
     }
 
+    // An icon on what is dark in both themes (the player, what lies over a
+    // picture): always the white X_Dark.svg.
+    function darkIconSource(fileName: string): url {
+        return Qt.resolvedUrl("icons/" + fileName + "_Dark.svg")
+    }
+
     // An icon with one variant only: X.svg.
     function plainIconSource(fileName: string): url {
         return Qt.resolvedUrl("icons/" + fileName + ".svg")

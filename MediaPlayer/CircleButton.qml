@@ -26,7 +26,7 @@ AbstractButton {
 
     background: Rectangle {
         radius: width / 2
-        color: control.down ? Qt.rgba(1, 1, 1, 0.12)
+        color: control.down ? Config.pressedColor
              : control.active ? Config.activeColor : "transparent"
     }
 }

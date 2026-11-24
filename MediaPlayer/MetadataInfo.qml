@@ -51,7 +51,7 @@ Item {
                     Layout.fillWidth: true
                     opacity: 0
                     text: qsTr("Copied")
-                    color: "#aaaaaa"
+                    color: Config.secondaryTextColor
                     font.pixelSize: 14
 
                     Behavior on opacity {
@@ -81,14 +81,14 @@ Item {
 
                     background: Rectangle {
                         radius: 18
-                        color: copyAll.down ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                        color: copyAll.down ? Config.pressedColor : "transparent"
                     }
 
                     contentItem: Label {
                         id: copyLabel
 
                         text: qsTr("Copy all")
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 14
                         font.weight: Font.Medium
                         horizontalAlignment: Text.AlignHCenter
@@ -137,7 +137,7 @@ Item {
                                 Layout.preferredWidth: block.width * 0.36
                                 Layout.alignment: Qt.AlignTop
                                 text: line.modelData.label
-                                color: "#aaaaaa"
+                                color: Config.secondaryTextColor
                                 font.pixelSize: 15
                                 elide: Text.ElideRight
                             }
@@ -145,7 +145,7 @@ Item {
                             Label {
                                 Layout.fillWidth: true
                                 text: line.modelData.value
-                                color: "white"
+                                color: Config.secondaryColor
                                 font.pixelSize: 15
                                 // Paths and codecs have long words.
                                 wrapMode: Text.WrapAnywhere
@@ -161,7 +161,7 @@ Item {
         visible: !root.sections.length
         anchors.centerIn: parent
         text: qsTr("Nothing playing")
-        color: "#aaaaaa"
+        color: Config.secondaryTextColor
         font.pixelSize: 16
     }
 }

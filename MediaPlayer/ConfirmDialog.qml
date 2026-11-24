@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
+import Config
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
@@ -24,7 +25,7 @@ AppDialog {
             Layout.fillWidth: true
             Layout.bottomMargin: 4
             text: root.question
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: root.danger ? 16 : 18
             lineHeight: 1.4
             wrapMode: Text.Wrap

@@ -42,7 +42,7 @@ AbstractButton {
             Label {
                 Layout.fillWidth: true
                 text: qsTr("Browse storage")
-                color: "white"
+                color: Config.secondaryColor
                 font.pixelSize: 16
                 elide: Text.ElideRight
             }

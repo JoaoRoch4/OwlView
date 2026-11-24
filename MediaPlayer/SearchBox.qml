@@ -26,7 +26,7 @@ TextField {
     rightPadding: clear.visible ? 40 : 12
     verticalAlignment: TextInput.AlignVCenter
     font.pixelSize: 15
-    color: "white"
+    color: Config.secondaryColor
     placeholderTextColor: Config.secondaryTextColor
     inputMethodHints: Qt.ImhNoPredictiveText
 

@@ -74,7 +74,7 @@ Item {
         Label {
             width: parent.width
             text: root.item.name
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: 14
             elide: Text.ElideRight
         }

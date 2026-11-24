@@ -15,7 +15,7 @@ TextField {
     topPadding: 0
     bottomPadding: 0
     verticalAlignment: TextInput.AlignVCenter
-    color: "white"
+    color: Config.secondaryColor
     placeholderTextColor: Config.secondaryTextColor
     font.pixelSize: 16
 

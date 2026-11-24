@@ -18,6 +18,78 @@ ColumnLayout {
 
     spacing: 2
 
+    // One of the themes, chosen with a tap; the one in use filled.
+    component ThemeChoice: AbstractButton {
+        id: choice
+
+        property int theme: Preferences.Dark
+        readonly property bool chosen: Preferences.theme === choice.theme
+
+        Layout.fillWidth: true
+        implicitHeight: 40
+        Accessible.role: Accessible.RadioButton
+        Accessible.name: choice.text
+        Accessible.checked: choice.chosen
+        onClicked: Preferences.theme = choice.theme
+
+        background: Rectangle {
+            radius: 6
+            color: choice.chosen ? Colors.activeColor
+                 : choice.down ? Colors.pressedColor : "transparent"
+            border.width: 1
+            // ash-500: the palette's hairlines and borders.
+            border.color: choice.chosen ? Colors.activeColor : Colors.ash500
+        }
+
+        contentItem: Label {
+            text: choice.text
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            color: Colors.secondaryColor
+            font.pixelSize: 14
+            elide: Text.ElideRight
+        }
+    }
+
+    // The theme (Colors): the dark half, the light one, or the system's (the
+    // user's request of 2026-11-23: "cria um modo claro").
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.leftMargin: 4
+        Layout.rightMargin: 4
+        Layout.bottomMargin: 8
+        spacing: 8
+
+        Label {
+            text: qsTr("Theme")
+            color: Config.secondaryColor
+            font.pixelSize: 15
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            ThemeChoice {
+                objectName: "themeDark"
+                theme: Preferences.Dark
+                text: qsTr("Dark")
+            }
+
+            ThemeChoice {
+                objectName: "themeLight"
+                theme: Preferences.Light
+                text: qsTr("Light")
+            }
+
+            ThemeChoice {
+                objectName: "themeSystem"
+                theme: Preferences.System
+                text: qsTr("As the system")
+            }
+        }
+    }
+
     SettingsToggle {
         objectName: "glassToggle"
         Layout.fillWidth: true
@@ -54,7 +126,7 @@ ColumnLayout {
             Label {
                 Layout.fillWidth: true
                 text: qsTr("Glass transparency")
-                color: "white"
+                color: Config.secondaryColor
                 font.pixelSize: 15
             }
 
@@ -78,6 +150,7 @@ ColumnLayout {
             id: slider
 
             objectName: "glassSlider"
+            overVideo: false
             Layout.fillWidth: true
             from: 0
             to: 0.8

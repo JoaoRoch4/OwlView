@@ -77,7 +77,7 @@ AbstractButton {
         bottomPadding: 8
 
         background: Rectangle {
-            color: Config.popupColor
+            color: Config.playerColor
             radius: 4
         }
 

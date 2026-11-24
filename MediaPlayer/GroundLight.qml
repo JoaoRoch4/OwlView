@@ -10,6 +10,15 @@ import Config
 Shape {
     id: root
 
+    // gradient-light: the ink (white) at alpha, on the dark ground only; on
+    // the white one there is nothing lighter to show.
+    function glow(alpha: real): color {
+        return Qt.rgba(Config.secondaryColor.r, Config.secondaryColor.g,
+                       Config.secondaryColor.b, alpha)
+    }
+
+    visible: Config.activeTheme === Config.Theme.Dark
+
     preferredRendererType: Shape.CurveRenderer
 
     ShapePath {
@@ -21,10 +30,10 @@ Shape {
             focalX: 0
             focalY: 0
 
-            GradientStop { position: 0; color: Config.lightColor }
-            GradientStop { position: 0.35; color: Qt.rgba(1, 1, 1, 0.025) }
-            GradientStop { position: 0.6; color: Qt.rgba(1, 1, 1, 0.008) }
-            GradientStop { position: 0.8; color: Qt.rgba(1, 1, 1, 0) }
+            GradientStop { position: 0; color: root.glow(0.05) }
+            GradientStop { position: 0.35; color: root.glow(0.025) }
+            GradientStop { position: 0.6; color: root.glow(0.008) }
+            GradientStop { position: 0.8; color: root.glow(0) }
         }
         startX: 0
         startY: 0

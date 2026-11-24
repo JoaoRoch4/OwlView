@@ -39,15 +39,20 @@ AbstractButton {
                 anchors.verticalCenter: parent.verticalCenter
                 text: control.text
                 font: control.font
-                color: "white"
+                // On a filled button the ground's colour (dark on the dark
+                // theme's light fills, white on the light theme's darker
+                // ones), else the ink.
+                color: control.kind === "danger" || control.kind === "primary"
+                       ? Config.mainColor : Config.secondaryColor
             }
         }
     }
 
     background: Rectangle {
         radius: 20
-        color: control.kind === "danger" ? (control.down ? "#b71c1c" : "#d32f2f")
+        color: control.kind === "danger" ? (control.down ? Qt.darker(Config.errorColor, 1.15)
+                                                         : Config.errorColor)
              : control.kind === "primary" ? Config.highlightColor
-             : control.down ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+             : control.down ? Config.pressedColor : "transparent"
     }
 }

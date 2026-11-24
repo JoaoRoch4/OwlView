@@ -38,7 +38,7 @@ Row {
 
     CircleButton {
         objectName: "cornerInfo"
-        source: ControlImages.iconSource("Info_Icon")
+        source: ControlImages.darkIconSource("Info_Icon")
         active: root.infoOn
         Accessible.name: qsTr("Info")
         onClicked: root.infoTapped()

@@ -53,6 +53,15 @@ Draw                 (abstrata: raio, tom, sombra)
 - **As duas gavetas são filhas do `MediaDrawer.qml`** (pedido do usuário: "faz as duas gavetas serem filhas da mesma classe garantindo consistência"): a moldura, o vidro, o cabeçalho que se esconde e a área da lista estão nele; `PlaylistInfo` e `FileBrowserPanel` só dão `headerItems` e `body` (e a de arquivos, `fromLeft`, `bodyTop`, `headerKept`).
 - Os popups de velocidade e de volume (`MediaControls`) ainda desenham o próprio fundo: o `GlassSurface` mora no módulo `MediaPlayer`, que importa o `MediaControls`, não o contrário.
 
+## Cores: a classe `Colors` e o modo claro
+
+Desde 2026-11-23 (pedidos do usuário: "cria a classe colors que já armazena a paleta do app e do estilo vkashes", "cria um modo claro", "coloca menos cores, só as listadas na paleta do vkashes", "põe as cores dentro de um enum", "troca o white de fundo por clearglass", "e cria o darkglass com a mesma lógica"), toda cor do app é uma das 37 do enum `Colors::Color` (`src/colors.{h,cpp}`), transcritas da prancheta "Paleta" de https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn: a rampa ash (9), os tons Vulkan (8), os dois vidros (`ClearGlass`, `DarkGlass`) e os 18 papéis do app. Uma tabela guarda a metade escura e a clara de cada uma; `Colors::of(Colors::X)` dá a do tema em uso.
+
+- **O tema** é `Preferences::theme` (Escuro, Claro, Como o sistema; Configurações → Aparência → Tema). `Colors::lightTheme()` o lê a cada consulta, então o C++ (a árvore `Draw`) e o QML veem sempre o mesmo.
+- **O QML lê** `Colors.<papel>` (o singleton) ou `Config.<papel>`, que só repassa nomes da paleta; `Config.activeTheme` segue o tema (o `Material.theme` e os ícones `_Dark.svg`). Nenhuma cor nova no QML: um toque é `currentLineColor`/`pressedColor`, uma borda `ash500`, um nome esmaecido `secondaryTextColor`.
+- **O vidro é um material da paleta:** as janelas têm `DarkGlass` no escuro e `ClearGlass` no claro (nunca branco opaco), cada um com alfa próprio (0,85); o slider de transparência multiplica por cima. Com o vidro desligado, o tom sem o alfa.
+- **Sombras:** `Config.shadowColor` (ash-50 no escuro, navy no claro) com o alfa vezes `Config.shadowStrength` (1 no escuro, ¼ no claro).
+- **Ficam escuros nos dois temas:** o player, o que fica sobre imagens (fichas, faixas de nome, toasts) e os véus; ali o branco continua branco.
 ## Sombras
 
 - **Sempre suaves:** a `RectangularShadow` (`QtQuick.Effects`), cujo falloff o shader calcula, e não gradientes com paradas, que mostram degraus no tom escuro (o usuário, 2026-11-20: "suaviza as sombras, estão com um aspecto de escada").

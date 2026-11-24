@@ -203,6 +203,15 @@ class TestUiGlass : public QObject {
     scene.root->setProperty("panelShown", 1.0);
     QTRY_VERIFY2((red = redness(scene.ui.view().grabWindow())) > 8,
                  qPrintable(QStringLiteral("shown again: %1").arg(red)));
+    // The glass panels switched off and on again in Settings (the user,
+    // 2026-11-23: "se você desabilitar os painéis de vidro e habilitar de
+    // novo eles perdem a transparência depois só reiniciando o app").
+    scene.prefs.setGlass(false);
+    QTRY_VERIFY(!scene.blur()->isVisible());
+    scene.prefs.setGlass(true);
+    QTRY_VERIFY(scene.blur()->isVisible());
+    QTRY_VERIFY2((red = redness(scene.ui.view().grabWindow())) > 8,
+                 qPrintable(QStringLiteral("glass again: %1").arg(red)));
   }
 
   // The slider's transparency (Settings → Appearance): more of it, more of

@@ -55,8 +55,8 @@ ListView {
 
         background: Rectangle {
             radius: 4
-            color: chip.down ? Qt.rgba(1, 1, 1, 0.08)
-                 : chip.shown ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+            color: chip.down ? Config.currentLineColor
+                 : chip.shown ? Config.activeColor : "transparent"
         }
 
         contentItem: Label {
@@ -136,8 +136,8 @@ ListView {
 
         background: Rectangle {
             radius: 4
-            color: tab.down ? Qt.rgba(1, 1, 1, 0.08)
-                 : tab.shown ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+            color: tab.down ? Config.currentLineColor
+                 : tab.shown ? Config.activeColor : "transparent"
         }
 
         contentItem: Row {
@@ -160,7 +160,7 @@ ListView {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: tab.count
-                color: "#9a9a9a"
+                color: Config.secondaryTextColor
                 font.pixelSize: 12
             }
 
@@ -177,11 +177,11 @@ ListView {
 
                 background: Rectangle {
                     radius: 13
-                    color: closeButton.down ? Qt.rgba(1, 1, 1, 0.18) : "transparent"
+                    color: closeButton.down ? Config.pressedColor : "transparent"
                 }
                 contentItem: Label {
                     text: "✕"
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 13
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
@@ -231,11 +231,11 @@ ListView {
 
             background: Rectangle {
                 radius: 4
-                color: newButton.down ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                color: newButton.down ? Config.currentLineColor : "transparent"
             }
             contentItem: Label {
                 text: "+"
-                color: "white"
+                color: Config.secondaryColor
                 font.pixelSize: 20
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter

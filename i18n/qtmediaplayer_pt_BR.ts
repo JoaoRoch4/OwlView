@@ -117,7 +117,27 @@
 <context>
     <name>AppearanceSettings</name>
     <message>
-        <location filename="../MediaPlayer/AppearanceSettings.qml" line="+24"/>
+        <location filename="../MediaPlayer/AppearanceSettings.qml" line="+63"/>
+        <source>Theme</source>
+        <translation>Tema</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Dark</source>
+        <translation>Escuro</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Light</source>
+        <translation>Claro</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>As the system</source>
+        <translation>Como o sistema</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Glass panels</source>
         <translation>Painéis de vidro</translation>
     </message>
@@ -789,7 +809,7 @@
 <context>
     <name>FileBrowserPanel</name>
     <message>
-        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+122"/>
+        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+114"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -804,7 +824,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+541"/>
+        <location line="+412"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -859,7 +879,7 @@
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="-467"/>
+        <location line="-438"/>
         <source>To show your videos, music and pictures, the app needs permission to read them.</source>
         <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
     </message>
@@ -1122,7 +1142,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+185"/>
+        <location line="+184"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -1270,7 +1290,7 @@
 <context>
     <name>ItemActions</name>
     <message>
-        <location filename="../MediaPlayer/ItemActions.qml" line="+220"/>
+        <location filename="../MediaPlayer/ItemActions.qml" line="+196"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
@@ -1526,7 +1546,7 @@
 <context>
     <name>PlaylistInfo</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+225"/>
+        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+192"/>
         <source>Clear %1?</source>
         <translation>Limpar %1?</translation>
     </message>
@@ -1536,7 +1556,7 @@
         <translation>Limpar</translation>
     </message>
     <message>
-        <location line="+296"/>
+        <location line="+185"/>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
@@ -1607,7 +1627,7 @@
         <translation>Buscar em %1</translation>
     </message>
     <message>
-        <location line="-246"/>
+        <location line="-217"/>
         <source>Nothing to play yet</source>
         <translation>Nada para tocar ainda</translation>
     </message>

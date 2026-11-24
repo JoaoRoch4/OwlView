@@ -60,8 +60,8 @@ Item {
         // any accessibility service on piled up into "not responding" (ANR,
         // 2026-10-18). The same for the times below.
         Accessible.ignored: true
-        backgroundColor: !Config.activeTheme ? "white" : Config.highlightColor
-        backgroundOpacity: !Config.activeTheme ? 0.8 : 0.25
+        backgroundColor: Config.highlightColor
+        backgroundOpacity: 0.25
         enabled: root.mediaPlayer.seekable
         to: 1.0
 
@@ -91,7 +91,8 @@ Item {
 
     component TimeLabel: Label {
         Accessible.ignored: true
-        color: Config.secondaryColor
+        // Over the video: white in both themes.
+        color: "white"
         font.bold: true
     }
 

@@ -48,7 +48,7 @@ AppDialog {
         Label {
             Layout.bottomMargin: 4
             text: root.addingSomething ? qsTr("Add to a playlist") : qsTr("Playlists")
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: 18
             font.bold: true
         }
@@ -81,7 +81,7 @@ AppDialog {
 
                 background: Rectangle {
                     radius: 8
-                    color: entry.down ? Qt.rgba(1, 1, 1, 0.12) : "transparent"
+                    color: entry.down ? Config.pressedColor : "transparent"
                 }
 
                 contentItem: RowLayout {
@@ -94,7 +94,7 @@ AppDialog {
                     Label {
                         Layout.fillWidth: true
                         text: entry.name
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 15
                         elide: Text.ElideRight
                     }
@@ -109,7 +109,7 @@ AppDialog {
                         objectName: "holding"
                         visible: entry.holding
                         text: "✓"
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 16
                     }
                 }

@@ -11,6 +11,10 @@ import Config
 Slider {
     id: slider
 
+    // Over the video (the seek bar, the volume): its handle white in both
+    // themes; elsewhere (Settings) the theme's ink. Not "onPlayer": a
+    // name of on and a capital is a signal handler's.
+    property bool overVideo: true
     property alias backgroundColor: track.color
     property alias backgroundOpacity: track.opacity
     readonly property real thickness: 10
@@ -58,7 +62,7 @@ Slider {
         implicitWidth: 20
         implicitHeight: 20
         radius: 10
-        color: Config.secondaryColor
+        color: slider.overVideo ? "white" : Config.secondaryColor
         visible: slider.enabled
     }
 }

@@ -75,15 +75,15 @@ AppDialog {
 
         background: Rectangle {
             radius: 20
-            color: choice.down ? Qt.rgba(1, 1, 1, 0.12)
-                 : choice.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+            color: choice.down ? Config.pressedColor
+                 : choice.hovered ? Config.currentLineColor : "transparent"
         }
 
         contentItem: Label {
             id: label
 
             text: choice.text
-            color: "white"
+            color: Config.secondaryColor
             font: choice.font
             lineHeight: 1.3
             wrapMode: Text.Wrap
@@ -104,7 +104,7 @@ AppDialog {
                                     : qsTr("Reduce to 1080p")
             font.pixelSize: 18
             lineHeight: 1.3
-            color: "white"
+            color: Config.secondaryColor
             wrapMode: Text.Wrap
         }
 
@@ -131,7 +131,7 @@ AppDialog {
         Label {
             Layout.fillWidth: true
             text: qsTr("Where should the copy go?")
-            color: "white"
+            color: Config.secondaryColor
             font.pixelSize: 14
         }
 

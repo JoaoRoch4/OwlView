@@ -35,7 +35,8 @@ Item {
         visible: root.rail.width > 0
         offset.x: 10 + 4 * open
         blur: 18 + 14 * open
-        color: Config.depthColor
+        color: Qt.rgba(Config.shadowColor.r, Config.shadowColor.g, Config.shadowColor.b,
+                       Config.shadowStrength)
         opacity: Math.min(1, root.rail.shown + 1)
     }
 }

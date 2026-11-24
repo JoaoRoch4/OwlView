@@ -26,12 +26,13 @@ Item {
         radius: root.radius
         offset.y: 6
         blur: 24
-        color: Qt.rgba(Config.depthColor.r, Config.depthColor.g, Config.depthColor.b, 0.8)
+        color: Qt.rgba(Config.playerColor.r, Config.playerColor.g, Config.playerColor.b, 0.8)
     }
 
     Rectangle {
         anchors.fill: parent
-        color: Config.mainColor
+        // The player is dark in both themes.
+        color: Config.playerColor
         opacity: root.fullScreen || root.floating ? 0.75 : 0.5
         radius: root.radius
     }

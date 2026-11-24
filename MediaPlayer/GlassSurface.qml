@@ -125,16 +125,21 @@ Item {
         maskSpreadAtMin: 0.2
     }
 
-    // The blur's mask: the window's shape, inside the blur's margin. Its
-    // layer stays while there is glass: made again each time the blur came
-    // back (a drawer opening), the blur drew nothing (2026-11-23,
-    // tst_ui_glass theBlurShowsWhatIsBehind).
+    // The blur's mask: the window's shape, inside the blur's margin. Always
+    // a layer: made again each time the blur came back (a drawer opening,
+    // the glass switched off and on in Settings), the blur kept the old
+    // layer's texture and drew nothing until the app restarted (2026-11-23,
+    // the user: "se você desabilitar os painéis de vidro e habilitar de novo
+    // eles perdem a transparência"; tst_ui_glass theBlurShowsWhatIsBehind).
+    // At a quarter of the size, as the blur: the mask's edge is soft anyway.
     Item {
         id: corners
 
         anchors.fill: blur
         visible: false
-        layer.enabled: root.draw.glass
+        layer.enabled: true
+        layer.textureSize: Qt.size(Math.max(1, Math.ceil(corners.width / 4)),
+                                   Math.max(1, Math.ceil(corners.height / 4)))
 
         Rectangle {
             x: root.reach

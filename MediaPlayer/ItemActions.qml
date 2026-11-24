@@ -89,7 +89,7 @@ Item {
             rightPadding: 16
             verticalAlignment: Text.AlignVCenter
             text: root.name
-            color: Qt.rgba(1, 1, 1, 0.38)
+            color: Config.secondaryTextColor
             font.pixelSize: 16
             font.bold: true
             elide: Text.ElideMiddle
@@ -98,7 +98,7 @@ Item {
         Rectangle {
             width: menu.availableWidth
             height: 1
-            color: Qt.rgba(1, 1, 1, 0.12)
+            color: Config.pressedColor
         }
 
         Repeater {
@@ -118,8 +118,8 @@ Item {
                 onTriggered: root.choose(modelData)
 
                 background: Rectangle {
-                    color: item.down ? Qt.rgba(1, 1, 1, 0.12)
-                         : item.hovered ? Qt.rgba(1, 1, 1, 0.06) : "transparent"
+                    color: item.down ? Config.pressedColor
+                         : item.hovered ? Config.currentLineColor : "transparent"
                 }
 
                 contentItem: Row {
@@ -194,7 +194,7 @@ Item {
 
             Label {
                 text: qsTr("Info")
-                color: "white"
+                color: Config.secondaryColor
                 font.pixelSize: 18
                 font.bold: true
             }
@@ -220,13 +220,13 @@ Item {
 
                     Label {
                         text: infoLine.modelData.label
-                        color: "#9a9a9a"
+                        color: Config.secondaryTextColor
                         font.pixelSize: 12
                     }
                     Label {
                         Layout.fillWidth: true
                         text: infoLine.modelData.value
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 15
                         wrapMode: Text.WrapAnywhere
                     }
@@ -249,7 +249,7 @@ Item {
                     Layout.fillWidth: true
                     visible: false
                     text: qsTr("Copied")
-                    color: "#9a9a9a"
+                    color: Config.secondaryTextColor
                     font.pixelSize: 14
 
                     Timer {

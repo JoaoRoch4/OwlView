@@ -32,6 +32,7 @@ Item {
         width: root.width + 2 * blur
         height: 32
         blur: root.height * 1.4
-        color: Qt.rgba(Config.depthColor.r, Config.depthColor.g, Config.depthColor.b, 0.9)
+        color: Qt.rgba(Config.shadowColor.r, Config.shadowColor.g, Config.shadowColor.b,
+                       0.9 * Config.shadowStrength)
     }
 }

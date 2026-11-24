@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QColor>
+#include <QMetaEnum>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QStandardPaths>
+#include <QTest>
+
+#include "colors.h"
+#include "preferences.h"
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+
+// The app's palette, the Vulkanic Ashes colours and only those, in one enum
+// with both halves (the user's requests of 2026-11-23: "cria a classe
+// colors…", "cria um modo claro", "coloca menos cores, só as listadas na
+// paleta", "põe as cores dentro de um enum"): the theme picks the half, the
+// player and what lies over pictures stay dark.
+class TestColors : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  void init() {
+    QSettings settings;
+    settings.clear();
+    settings.sync();
+  }
+
+  // The palette's 38: the ash ramp's 9, the Vulkan tones' 8, the two
+  // glasses, the 18 roles and the video's black; each with both halves,
+  // none left invalid.
+  void thePaletteIsTheEnum() {
+    const QMetaEnum colors = QMetaEnum::fromType<Colors::Color>();
+    QCOMPARE(colors.keyCount(), 38);
+    QCOMPARE(static_cast<int>(Colors::kCount), 38);
+    for (int i = 0; i < colors.keyCount(); ++i) {
+      const auto color = static_cast<Colors::Color>(colors.value(i));
+      QVERIFY2(Colors::pair(color).dark.isValid(), colors.key(i));
+      QVERIFY2(Colors::pair(color).light.isValid(), colors.key(i));
+    }
+  }
+
+  // Dark at first: the ash ground and white ink.
+  void darkFirst() {
+    Preferences prefs(nullptr);
+    const Colors colors;
+    QVERIFY(!colors.isLight());
+    QCOMPARE(colors.mainColor(), QColor(0x13, 0x13, 0x13));
+    QCOMPARE(colors.secondaryColor(), QColor(Qt::white));
+    QCOMPARE(colors.activeColor(), colors.vulkanDeep());
+  }
+
+  // Light: the ramp inverted, navy ink, vulkan-mist for what is selected;
+  // every colour says it changed.
+  void lightInvertsTheRamp() {
+    Preferences prefs(nullptr);
+    Colors colors;
+    QSignalSpy changed(&colors, &Colors::changed);
+    prefs.setTheme(Preferences::Light);
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(colors.isLight());
+    QCOMPARE(colors.mainColor(), QColor(Qt::white));
+    QCOMPARE(colors.secondaryColor(), colors.navy());
+    QCOMPARE(colors.activeColor(), colors.vulkanMist());
+    QCOMPARE(Colors::of(Colors::Ash900), QColor(0x55, 0x55, 0x5b));
+    // Text holds its contrast: the secondary text darker than the ground.
+    QVERIFY(colors.secondaryTextColor().lightness() <
+            colors.mainColor().lightness());
+    // A press is the ink at a little alpha: navy in light.
+    QCOMPARE(colors.pressedColor().rgb(), colors.navy().rgb());
+  }
+
+  // The player and what lies over pictures stay dark in light; the scrim
+  // stays dark, only lighter.
+  void thePlayerAndTheScrimsStayDark() {
+    Preferences prefs(nullptr);
+    const Colors colors;
+    const QColor dark_scrim = colors.dialogScrimColor();
+    prefs.setTheme(Preferences::Light);
+    QCOMPARE(colors.playerColor(), QColor(0x13, 0x13, 0x13));
+    // Behind the video: completely black, in both.
+    QCOMPARE(colors.videoColor(), QColor(0, 0, 0));
+    QCOMPARE(colors.overlayColor().red(), 2);
+    QCOMPARE(colors.dialogScrimColor().red(), 2);
+    QVERIFY(colors.dialogScrimColor().alphaF() < dark_scrim.alphaF());
+  }
+
+  // The windows' tones are glass, the same logic in both themes: dark glass
+  // in dark, clear glass (not white) in light, each with its own alpha.
+  void theWindowsAreGlass() {
+    Preferences prefs(nullptr);
+    const Colors colors;
+    QCOMPARE(colors.drawerColor(), colors.darkGlass());
+    QVERIFY(colors.drawerColor().alphaF() < 1);
+    QVERIFY(colors.menuColor().alphaF() < 1);
+    prefs.setTheme(Preferences::Light);
+    QCOMPARE(colors.drawerColor(), colors.clearGlass());
+    QCOMPARE(colors.menuColor(), colors.clearGlass());
+    QCOMPARE(colors.dialogColor(), colors.clearGlass());
+    QCOMPARE(colors.clearGlass().rgb(), QColor(Qt::white).rgb());
+    QVERIFY(colors.clearGlass().alphaF() < 1);
+  }
+
+  // The theme is kept, and an unknown one read back is the dark.
+  void theThemeIsKept() {
+    {
+      Preferences prefs(nullptr);
+      prefs.setTheme(Preferences::System);
+    }
+    {
+      const Preferences prefs(nullptr);
+      QCOMPARE(prefs.theme(), Preferences::System);
+    }
+    QSettings().setValue(QStringLiteral("prefs/theme"), 7);
+    const Preferences prefs(nullptr);
+    QCOMPARE(prefs.theme(), Preferences::Dark);
+  }
+};
+
+QTEST_MAIN(TestColors)
+#include "tst_colors.moc"

@@ -96,7 +96,7 @@ Item {
                     Label {
                         Layout.fillWidth: true
                         text: line.title
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 14
                         elide: Text.ElideMiddle
                     }
@@ -104,7 +104,7 @@ Item {
                     Label {
                         Layout.fillWidth: true
                         text: line.detail
-                        color: line.status === ReduceManager.Failed ? "#FF6B6B"
+                        color: line.status === ReduceManager.Failed ? Config.errorColor
                                                                     : Config.secondaryTextColor
                         font.pixelSize: 12
                         elide: Text.ElideRight
@@ -128,7 +128,7 @@ Item {
 
                     contentItem: Label {
                         text: "✕"
-                        color: "white"
+                        color: Config.secondaryColor
                         font.pixelSize: 16
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter

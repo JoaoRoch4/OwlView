@@ -44,7 +44,7 @@ AbstractButton {
             width: Math.min(parent.width, parent.height)
             height: width
             radius: width / 2
-            color: Qt.rgba(1, 1, 1, 0.12)
+            color: Config.pressedColor
             visible: control.down
         }
     }

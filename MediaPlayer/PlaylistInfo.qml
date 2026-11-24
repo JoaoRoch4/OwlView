@@ -376,7 +376,7 @@ MediaDrawer {
                     leftPadding: 6
                     rightPadding: 6
                     text: qsTr("%1 (%2)").arg(root.list.title).arg(root.list.count)
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 16
                     font.bold: true
                     elide: Text.ElideRight

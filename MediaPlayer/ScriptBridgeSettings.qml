@@ -50,7 +50,7 @@ ColumnLayout {
             Layout.fillWidth: true
             text: Preferences.bridgeToken
             textFormat: Text.PlainText
-            color: "white"
+            color: Config.secondaryColor
             font.family: "monospace"
             font.pixelSize: 13
             wrapMode: Text.WrapAnywhere

@@ -73,6 +73,7 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   glass_transparency_ = glassTransparencyStep(
       settings_.value("glassTransparency", kDefaultGlassTransparency)
           .toDouble());
+  theme_ = enumOr(settings_.value("theme", Dark).toInt(), Dark);
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
   compress_thumbs_ = settings_.value("compressThumbs", true).toBool();
   const QString language = settings_.value("language", kEnglish).toString();
@@ -141,6 +142,11 @@ void Preferences::setReduceDestination(ReduceDestination destination) {
   if (store(reduce_destination_, destination, "reduceDestination")) {
     emit reduceDestinationChanged();
   }
+}
+
+void Preferences::setTheme(Theme theme) {
+  if (theme != Dark && theme != Light && theme != System) return;
+  if (store(theme_, theme, "theme")) emit themeChanged();
 }
 
 void Preferences::setControlsStyle(ControlsStyle style) {

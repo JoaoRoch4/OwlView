@@ -110,7 +110,7 @@ ListView {
                 Label {
                     Layout.fillWidth: true
                     text: fixed.title
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 16
                     elide: Text.ElideRight
                 }
@@ -208,7 +208,7 @@ ListView {
                         anchors.bottom: parent.bottom
                         anchors.right: parent.right
                         width: Math.round(parent.width * 0.42)
-                        color: Qt.rgba(0, 0, 0, 0.72)
+                        color: Config.overlayColor
 
                         Column {
                             anchors.centerIn: parent
@@ -217,6 +217,7 @@ ListView {
                             Label {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: String(row.count)
+                                // Over the overlay, dark in both themes.
                                 color: "white"
                                 font.pixelSize: 16
                                 font.weight: Font.Bold
@@ -225,7 +226,8 @@ ListView {
                             Icon {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 size: 18
-                                source: ControlImages.iconSource("Playlist_Icon")
+                                // Over the overlay: the white variant.
+                                source: ControlImages.darkIconSource("Playlist_Icon")
                             }
                         }
                     }
@@ -252,7 +254,7 @@ ListView {
                     height: 4
                     topLeftRadius: 3
                     topRightRadius: 3
-                    color: "#3a3a3a"
+                    color: Config.ash500
                 }
             }
 
@@ -263,7 +265,7 @@ ListView {
                 Label {
                     Layout.fillWidth: true
                     text: row.name
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 16
                     elide: Text.ElideRight
                 }
@@ -370,7 +372,7 @@ ListView {
                     anchors.fill: parent
 
                     ShapePath {
-                        strokeColor: Qt.rgba(1, 1, 1, 0.28)
+                        strokeColor: Config.ash500
                         strokeWidth: 1
                         strokeStyle: ShapePath.DashLine
                         dashPattern: [3, 3]
@@ -398,7 +400,7 @@ ListView {
             Label {
                 Layout.fillWidth: true
                 text: qsTr("New playlist")
-                color: "white"
+                color: Config.secondaryColor
                 font.pixelSize: 16
                 elide: Text.ElideRight
             }

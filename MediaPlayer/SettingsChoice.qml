@@ -52,7 +52,7 @@ ColumnLayout {
                 Label {
                     Layout.fillWidth: true
                     text: root.label
-                    color: "white"
+                    color: Config.secondaryColor
                     font.pixelSize: 15
                     wrapMode: Text.Wrap
                 }
