@@ -7,8 +7,8 @@ three frosted glass panels with the play mark, and a monochrome layer for
 themed icons. The glass needs blur and grain, which a vector drawable can't
 do, so the foreground is a PNG per density, rendered here from
 foreground.svg.in. Each package gets its own colours (the user's request,
-2026-11-24): the app violet and indigo, .debug red, .relDbg green; the last
-two go to res-debug/ and res-reldbg/, which android/build.gradle's debug
+2026-11-24): the app red behind an ash front, .debug red all over, .relDbg
+green; the last two go to res-debug/ and res-reldbg/, which android/build.gradle's debug
 source set picks by qtmediaplayer.properties' debugRes (CMakeLists.txt).
 
 Run it again after changing a palette or an SVG, and commit the PNGs:
@@ -65,22 +65,22 @@ BASE = {
     "shade": "0.35",
 }
 
-# Each package's folder and what it changes. The debuggable ones tint the two
-# panels behind (debug rose to crimson, the hue of the app's errorColor;
-# relDbg teal to green), with denser glass and a hint of the hue in front, or
-# they would pass for the app at a glance.
+# Each package's folder and what it changes (the user's choice, 2026-11-24:
+# the red one became the app's). The app: the two panels behind rose to
+# crimson (the hue of the app's errorColor), denser glass than the base
+# palette's and a hint of red in the ash front. .debug: the front square red
+# too, all of it. .relDbg: the app's, in green (teal to green).
+RED_BEHIND = {
+    "g0a": "#c24868",
+    "g0b": "#9a3852",
+    "g3a": "#c83c3c",
+    "g3b": "#962e2e",
+    "farGlass": "0.62",
+    "glass": "0.46",
+}
 PACKAGES: dict[str, dict[str, str]] = {
-    "res": {},
-    "res-debug": {
-        "g0a": "#c24868",
-        "g0b": "#9a3852",
-        "g3a": "#c83c3c",
-        "g3b": "#962e2e",
-        "farGlass": "0.62",
-        "glass": "0.46",
-        "f1": "#4c3434",
-        "f2": "#1f1616",
-    },
+    "res": {**RED_BEHIND, "f1": "#4c3434", "f2": "#1f1616"},
+    "res-debug": {**RED_BEHIND, "f1": "#d04545", "f2": "#8e2626", "frontGlass": "0.8"},
     "res-reldbg": {
         "g0a": "#3aa894",
         "g0b": "#2c8676",

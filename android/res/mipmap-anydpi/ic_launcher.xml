@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The launcher icon: three glass panels with the play mark
      (android/launcher/make_icons.py renders the PNG layers), on the dark
-     ground. The .debug and .relDbg APKs take red and green foregrounds from
-     res-debug/ and res-reldbg/. -->
+     ground, the panels behind red. The .debug APK (all red) and the .relDbg
+     one (green) take their foregrounds from res-debug/ and res-reldbg/. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/ic_launcher_background" />
     <foreground android:drawable="@drawable/ic_launcher_foreground" />

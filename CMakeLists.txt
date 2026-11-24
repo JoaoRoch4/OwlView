@@ -458,8 +458,8 @@ if(ANDROID)
         set(debug_label "Media Player (debug)")
         set(debug_res "res-debug")
     endif()
-    # debugRes: the folder whose launcher icon overrides the app's (red for
-    # .debug, green for .relDbg).
+    # debugRes: the folder whose launcher icon overrides the app's (all red
+    # for .debug, green for .relDbg).
     file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/android-build/qtmediaplayer.properties
         CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\ndebugRes=${debug_res}\n")
 endif()
