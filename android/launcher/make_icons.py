@@ -58,6 +58,11 @@ BASE = {
     "edge": "#dde2f4",
     "lit": "#dde2f4",
     "sheen": "0.2",
+    # The light comes from the top right: the glare on each panel's corner
+    # there, the shade on its left side.
+    "glare": "0.7",
+    "glareMid": "0.22",
+    "shade": "0.35",
 }
 
 # Each package's folder and what it changes. The debuggable ones tint the two
