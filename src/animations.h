@@ -10,14 +10,15 @@
 
 // The root of how the app moves (the user's request of 2026-11-24: "cria a
 // classe animations", with "subs com tabAnin iconAnin windowSlideAnin etc"):
-// every number of every movement, as virtual values each kind overrides,
-// like Draw's tree for how things look: how long it takes and along which
-// curve, coming in and going away, how long it waits before going on its
-// own, how far it turns. QML only plays them (duration: anim.duration,
-// easing: anim.enterCurve, durationFor/curveFor when a binding knows which
-// way it goes) and types no number of its own ("quando você digita um valor
-// fixo no qml fica super difícil achar depois"), so every drawer slides
-// alike and every tab changes alike, and each value is found here.
+// every number of every movement and every wait, as virtual values each
+// kind overrides, like Draw's tree for how things look: how long it takes
+// and along which curve, coming in and going away, how long it waits before
+// going on its own, how far it turns. QML only plays them (duration:
+// anim.duration, easing: anim.enterCurve, durationFor/curveFor when a
+// binding knows which way it goes) and types no number of its own ("quando
+// você digita um valor fixo no qml fica super difícil achar depois"), so
+// every drawer slides alike and every tab changes alike, and each value is
+// found here.
 //
 // Animations                (abstract: the times and curves, even by default)
 // ├── SlideAnim             (abstract: in easing out, away easing in)
@@ -32,7 +33,16 @@
 // ├── FadeAnim              200 ms  something appearing in place, 1.5 s
 // ├── SpinAnim              900 ms  a spinner's turn (360°, forever)
 // ├── ScrollAnim            350 ms  back to the top of a list
-// └── TabAnim               160 ms  the open tab's mark and ink
+// ├── TabAnim               160 ms  the open tab's mark and ink
+// ├── NoticeAnim            (abstract: shown at once, gone by itself)
+// │   ├── ErrorNoticeAnim   5 s     the player's error
+// │   ├── ToastAnim         2.6–3.2 s by the text's length
+// │   ├── ReturnOfferAnim   6 s     the way back after a thumbnail's scrub
+// │   └── RestartOfferAnim  4 s     back to the start of a resumed entry
+// └── GestureAnim                   the video's gestures: hold 400 ms, a
+//                                   second tap within 300, a tap under 250,
+//                                   a scrub after 250, a swipe under 600,
+//                                   the badge for 700
 //
 // The values are constants: a movement's timing never changes while the app
 // runs. Plain virtual classes, not templates: moc can't read a QObject
@@ -221,6 +231,112 @@ class TabAnim : public Animations {
 
   int duration() const override { return 160; }
   QEasingCurve enterCurve() const override { return QEasingCurve::OutCubic; }
+};
+
+// Something shown over the screen that goes by itself (waitDuration): it
+// appears at once, nothing slides.
+class NoticeAnim : public Animations {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE("NoticeAnim is abstract: use one of its kinds (ToastAnim…)")
+
+ public:
+  using Animations::Animations;
+  ~NoticeAnim() override;
+
+  int duration() const override { return 0; }
+};
+
+// The player's error (ErrorPopup): long enough to read FFmpeg's messages.
+class ErrorNoticeAnim : public NoticeAnim {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using NoticeAnim::NoticeAnim;
+  ~ErrorNoticeAnim() override;
+
+  int waitDuration() const override { return 5000; }
+};
+
+// A short message at the bottom of a panel (Toast): about 2.6 s for a few
+// words, up to 3.2 s for a long line (waitFor).
+class ToastAnim : public NoticeAnim {
+  Q_OBJECT
+  QML_ELEMENT
+  // The longest it stays, whatever the text, in ms.
+  Q_PROPERTY(int longestWait READ longestWait CONSTANT FINAL)
+
+ public:
+  using NoticeAnim::NoticeAnim;
+  ~ToastAnim() override;
+
+  // The shortest: a few words.
+  int waitDuration() const override { return 2600; }
+  virtual int longestWait() const { return 3200; }
+
+  // How long a text of this many characters stays: 2 s and 25 ms a
+  // character, between waitDuration and longestWait.
+  Q_INVOKABLE int waitFor(int length) const;
+};
+
+// The way back to where a video was, after a scrub on its thumbnail started
+// it elsewhere (ReturnButton).
+class ReturnOfferAnim : public NoticeAnim {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using NoticeAnim::NoticeAnim;
+  ~ReturnOfferAnim() override;
+
+  int waitDuration() const override { return 6000; }
+};
+
+// Back to the start, when an entry resumed where it was left (RestartButton).
+class RestartOfferAnim : public NoticeAnim {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using NoticeAnim::NoticeAnim;
+  ~RestartOfferAnim() override;
+
+  int waitDuration() const override { return 4000; }
+};
+
+// The video's gestures (VideoGestures, the Image Board Helper's
+// installVideoGestures: the same times as the script): how long a finger
+// stays or moves for each to count, and the badge's ("2×", "+5s") moment
+// (waitDuration). The hold that opens a paused video's menu is the user's
+// setting (Preferences::holdSeconds), not here.
+class GestureAnim : public Animations {
+  Q_OBJECT
+  QML_ELEMENT
+  // A still finger on a playing video plays at 2× after this, in ms.
+  Q_PROPERTY(int holdDuration READ holdDuration CONSTANT FINAL)
+  // A first tap waits this long for a second one, in ms.
+  Q_PROPERTY(int doubleTapWindow READ doubleTapWindow CONSTANT FINAL)
+  // A press longer than this is no tap, in ms.
+  Q_PROPERTY(int tapDuration READ tapDuration CONSTANT FINAL)
+  // A drag sideways seeks only after this, so a quick swipe still moves to
+  // the next file, in ms.
+  Q_PROPERTY(int scrubDelay READ scrubDelay CONSTANT FINAL)
+  // A swipe is quicker than this, in ms.
+  Q_PROPERTY(int swipeDuration READ swipeDuration CONSTANT FINAL)
+
+ public:
+  using Animations::Animations;
+  ~GestureAnim() override;
+
+  // The badge appears at once.
+  int duration() const override { return 0; }
+  int waitDuration() const override { return 700; }
+  virtual int holdDuration() const { return 400; }
+  virtual int doubleTapWindow() const { return 300; }
+  virtual int tapDuration() const { return 250; }
+  virtual int scrubDelay() const { return 250; }
+  virtual int swipeDuration() const { return 600; }
 };
 
 #endif  // ANIMATIONS_H

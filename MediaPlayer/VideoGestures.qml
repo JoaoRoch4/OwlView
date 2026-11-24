@@ -63,6 +63,9 @@ Item {
         badgeTimer.restart()
     }
 
+    // Every time below: how long a finger stays or moves for each gesture.
+    readonly property GestureAnim anim: GestureAnim {}
+
     QtObject {
         id: press
 
@@ -71,8 +74,8 @@ Item {
         property real y: 0
         property double time: 0
         property int side: 0  // -1 left third, 0 centre, 1 right third
-        // A drag sideways that seeks: past 20 px and 250 ms, so a quick swipe
-        // still moves to the next file.
+        // A drag sideways that seeks: past 20 px and the anim's scrubDelay,
+        // so a quick swipe still moves to the next file.
         property bool scrubbing: false
         property real scrubSeconds: 0
         property int firstTapSide: 0
@@ -86,7 +89,7 @@ Item {
         id: holdTimer
         // 2× while playing at once; the menu of a paused video only after a
         // longer hold.
-        interval: root.playing ? 400 : Math.round(Preferences.holdSeconds * 1000)
+        interval: root.playing ? root.anim.holdDuration : Math.round(Preferences.holdSeconds * 1000)
         onTriggered: {
             if (!root.playing) {
                 // Its release is neither a tap nor a swipe.
@@ -102,13 +105,13 @@ Item {
     // A first tap waits this long to see whether a second one follows.
     Timer {
         id: tapTimer
-        interval: 300
+        interval: root.anim.doubleTapWindow
         onTriggered: root.singleTapped(press.firstTapSide === 0)
     }
 
     Timer {
         id: badgeTimer
-        interval: 700
+        interval: root.anim.waitDuration
         onTriggered: badge.visible = false
     }
 
@@ -150,7 +153,7 @@ Item {
                 return
             }
             if (!press.scrubbing && Math.abs(dx) > 20 && Math.abs(dx) > Math.abs(dy) * 1.5
-                    && Date.now() - press.time > 250) {
+                    && Date.now() - press.time > root.anim.scrubDelay) {
                 press.scrubbing = true
             }
             if (press.scrubbing) {
@@ -198,7 +201,7 @@ Item {
             const dy = mouse.y - press.y
             const elapsed = Date.now() - press.time
             if (Math.hypot(dx, dy) >= 10) {
-                if (elapsed < 600) {
+                if (elapsed < root.anim.swipeDuration) {
                     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
                         dx < 0 ? root.swipedNext() : root.swipedPrevious()
                     } else if (dy > 90 && dy > Math.abs(dx) * 1.5) {
@@ -209,7 +212,7 @@ Item {
                 }
                 return
             }
-            if (elapsed >= 250) {
+            if (elapsed >= root.anim.tapDuration) {
                 return
             }
             if (tapTimer.running) {

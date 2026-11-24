@@ -3,17 +3,18 @@
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Effects
+import io.qt.filenameprovider
 
 // A short message at the bottom of a panel (README §9, §12): 12 dp in from
 // its sides, 20 above its bottom, dark and round, for 2.6 to 3.2 s by its
-// length. Taps go through it.
+// length (ToastAnim). Taps go through it.
 Item {
     id: root
 
     function show(text: string) {
         label.text = text
-        // About 2.6 s for a few words, up to 3.2 s for a long line.
-        timer.interval = Math.min(3200, Math.max(2600, 2000 + text.length * 25))
+        // Longer for a longer line (ToastAnim).
+        timer.interval = timer.anim.waitFor(text.length)
         root.visible = true
         timer.restart()
     }
@@ -61,6 +62,8 @@ Item {
 
     Timer {
         id: timer
+
+        readonly property ToastAnim anim: ToastAnim {}
 
         onTriggered: root.visible = false
     }

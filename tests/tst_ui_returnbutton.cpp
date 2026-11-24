@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QElapsedTimer>
 #include <QMetaObject>
 #include <QQuickItem>
 #include <QSignalSpy>
@@ -49,15 +50,20 @@ class TestUiReturnButton : public QObject {
     QVERIFY(!button->isVisible());
   }
 
-  // Untouched, it goes away by itself.
+  // Untouched, it goes away by itself, after ReturnOfferAnim's 6 s.
   void itHidesAfterAWhile() {
     UiHarness ui;
     QQuickItem* button = ui.load(QStringLiteral("MediaPlayer"),
                                  QStringLiteral("ReturnButton"), {});
     QVERIFY(button);
+    QElapsedTimer clock;
+    clock.start();
     show(button, 5'000);
     QTRY_VERIFY(button->isVisible());
     QTRY_VERIFY_WITH_TIMEOUT(!button->isVisible(), 8'000);
+    // It stayed its time: a wait of 0 would hide it at once.
+    QVERIFY2(clock.elapsed() >= 5'500,
+             qPrintable(QString::number(clock.elapsed())));
   }
 };
 

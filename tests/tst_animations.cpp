@@ -108,6 +108,48 @@ class TestAnimations : public QObject {
     QCOMPARE(anim.loops(), 1);
   }
 
+  // What goes by itself appears at once and stays its time: the error 5 s,
+  // the way back 6 s, back to the start 4 s.
+  void noticesWait() {
+    ErrorNoticeAnim error;
+    QCOMPARE(error.duration(), 0);
+    QCOMPARE(error.waitDuration(), 5000);
+    ReturnOfferAnim back;
+    QCOMPARE(back.duration(), 0);
+    QCOMPARE(back.waitDuration(), 6000);
+    RestartOfferAnim restart;
+    QCOMPARE(restart.duration(), 0);
+    QCOMPARE(restart.waitDuration(), 4000);
+  }
+
+  // A toast stays 2 s and 25 ms a character, never under 2.6 s nor over
+  // 3.2 s: the times Toast.qml had.
+  void aToastStaysByItsLength() {
+    ToastAnim anim;
+    QCOMPARE(anim.duration(), 0);
+    QCOMPARE(anim.waitDuration(), 2600);
+    QCOMPARE(anim.longestWait(), 3200);
+    QCOMPARE(anim.waitFor(0), 2600);
+    QCOMPARE(anim.waitFor(10), 2600);  // "Added to X": a few words.
+    QCOMPARE(anim.waitFor(30), 2750);
+    QCOMPARE(anim.waitFor(48), 3200);
+    QCOMPARE(anim.waitFor(200), 3200);  // A long line.
+  }
+
+  // The video's gestures, the Image Board Helper's times: 2× after 400 ms,
+  // a second tap within 300, a tap under 250, a scrub after 250, a swipe
+  // under 600, the badge for 700.
+  void theGesturesTimes() {
+    GestureAnim anim;
+    QCOMPARE(anim.holdDuration(), 400);
+    QCOMPARE(anim.doubleTapWindow(), 300);
+    QCOMPARE(anim.tapDuration(), 250);
+    QCOMPARE(anim.scrubDelay(), 250);
+    QCOMPARE(anim.swipeDuration(), 600);
+    QCOMPARE(anim.waitDuration(), 700);
+    QCOMPARE(anim.duration(), 0);
+  }
+
   // One call for both ways, for the bindings that know which way they go.
   void eachWayByOneCall() {
     WindowSlideAnim anim;
@@ -129,6 +171,12 @@ class TestAnimations : public QObject {
     QVERIFY(ControlsAnim::staticMetaObject.indexOfProperty("settleDuration") >=
             0);
     QVERIFY(RailAnim::staticMetaObject.indexOfProperty("foldedDuration") >= 0);
+    QVERIFY(ToastAnim::staticMetaObject.indexOfProperty("longestWait") >= 0);
+    QVERIFY(ToastAnim::staticMetaObject.indexOfMethod("waitFor(int)") >= 0);
+    for (const char* name : {"holdDuration", "doubleTapWindow", "tapDuration",
+                             "scrubDelay", "swipeDuration"}) {
+      QVERIFY2(GestureAnim::staticMetaObject.indexOfProperty(name) >= 0, name);
+    }
   }
 };
 

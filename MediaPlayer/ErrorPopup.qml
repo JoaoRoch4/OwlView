@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import MediaControls
 import io.qt.filenameprovider
 
-// The player's error, for 5 s. At most the window's width less a margin, the
+// The player's error, for a while (ErrorNoticeAnim). At most the window's width less a margin, the
 // text wrapped: FFmpeg's messages are long, and a phone is 360 dp wide.
 Popup {
     id: errorPopup
@@ -50,7 +50,10 @@ Popup {
 
     Timer {
         id: closeTimer
-        interval: 5000
+
+        readonly property ErrorNoticeAnim anim: ErrorNoticeAnim {}
+
+        interval: closeTimer.anim.waitDuration
         onTriggered: errorPopup.close()
     }
 }

@@ -43,7 +43,9 @@ AbstractButton {
     Timer {
         id: hideTimer
 
-        interval: 6000
+        readonly property ReturnOfferAnim anim: ReturnOfferAnim {}
+
+        interval: hideTimer.anim.waitDuration
         onTriggered: root.visible = false
     }
 }

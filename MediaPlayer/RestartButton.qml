@@ -3,9 +3,10 @@
 import QtQuick
 import QtQuick.Controls.Material
 import Config
+import io.qt.filenameprovider
 
 // Back to the start (out of UiMain.qml since 2026-11-20, at the user's
-// request): offered for 4 s when an entry that resumed where it was left
+// request): offered for a while (RestartOfferAnim) when an entry that resumed where it was left
 // starts playing (offer()), gone at a tap. UiMain places it over the video
 // and rewinds the player (restartTapped).
 RoundButton {
@@ -13,7 +14,7 @@ RoundButton {
 
     signal restartTapped()
 
-    // Shown for 4 s.
+    // Shown for RestartOfferAnim's wait.
     function offer(): void {
         root.visible = true
         hideTimer.restart()
@@ -45,7 +46,9 @@ RoundButton {
     Timer {
         id: hideTimer
 
-        interval: 4000
+        readonly property RestartOfferAnim anim: RestartOfferAnim {}
+
+        interval: hideTimer.anim.waitDuration
         onTriggered: root.visible = false
     }
 }

@@ -2,6 +2,8 @@
 
 #include "animations.h"
 
+#include <algorithm>
+
 // Out of line, so each class's vtable lives here.
 Animations::~Animations() = default;
 SlideAnim::~SlideAnim() = default;
@@ -14,6 +16,12 @@ FadeAnim::~FadeAnim() = default;
 SpinAnim::~SpinAnim() = default;
 ScrollAnim::~ScrollAnim() = default;
 TabAnim::~TabAnim() = default;
+NoticeAnim::~NoticeAnim() = default;
+ErrorNoticeAnim::~ErrorNoticeAnim() = default;
+ToastAnim::~ToastAnim() = default;
+ReturnOfferAnim::~ReturnOfferAnim() = default;
+RestartOfferAnim::~RestartOfferAnim() = default;
+GestureAnim::~GestureAnim() = default;
 
 int Animations::durationFor(bool entering) const {
   return entering ? duration() : exitDuration();
@@ -21,6 +29,13 @@ int Animations::durationFor(bool entering) const {
 
 QEasingCurve Animations::curveFor(bool entering) const {
   return entering ? enterCurve() : exitCurve();
+}
+
+int ToastAnim::waitFor(int length) const {
+  constexpr int kBase = 2000;
+  constexpr int kPerCharacter = 25;
+  return std::clamp(kBase + (length * kPerCharacter), waitDuration(),
+                    longestWait());
 }
 
 #include "moc_animations.cpp"  // IWYU pragma: keep

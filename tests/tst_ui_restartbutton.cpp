@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QElapsedTimer>
 #include <QMetaObject>
 #include <QQuickItem>
 #include <QSignalSpy>
@@ -32,10 +33,15 @@ class TestUiRestartButton : public QObject {
     ui.tap(button);
     QTRY_COMPARE(restart.count(), 1);
     QVERIFY(!button->isVisible());
-    // Offered again and left alone: gone after its 4 s.
+    // Offered again and left alone: gone after RestartOfferAnim's 4 s, and
+    // not before (a wait of 0 would hide it at once).
+    QElapsedTimer clock;
+    clock.start();
     QVERIFY(QMetaObject::invokeMethod(button, "offer"));
     QVERIFY(button->isVisible());
     QTRY_VERIFY_WITH_TIMEOUT(!button->isVisible(), 6000);
+    QVERIFY2(clock.elapsed() >= 3500,
+             qPrintable(QString::number(clock.elapsed())));
     QCOMPARE(restart.count(), 1);
   }
 };
