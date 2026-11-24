@@ -26,12 +26,10 @@ Esse documento tem prioridade sobre o todo feito por agentes.
 
 ## Substituir
 
-- [ ] abas na na janela de config
 - [ ] um botao de desligar na barra lateral que fecha o app e desliga o servidor
 - [ ] boyao de desligar o servidor e mostrar o token na notificacao
 - [ ] thumbs de ponta a ponta na tela e exibir um thumb vertical inteira
 - [ ] em modo vertical exibir apenas uma thumb no modo coluna mes ela nao aparecendo inteira e adicianar modo duas colunas apes se estiver em modo vertical
-- [ ] todos os emojis por texto ou svg
 - [ ] diminuir o tamalho do texto que diz o formato. um texto pequeno no canto inferior direito com a finte do app e uma sombra
 - [ ] botoes do meio da tela apenas um svg trasparente bem pequeno com sombra (https://www.svgrepo.com/download/441499/play.svg)
 - [ ] tela de log na versao debug do app com barra de comandos

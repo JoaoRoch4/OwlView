@@ -35,6 +35,10 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 ## Substituir
 
+- [✓] abas na na janela de config
+  *(2026-11-24: `3f35ed9`, `a85386f`; ainda não conferido no celular.)* As configurações abrem numa janela própria de tela cheia (`TabWindow`), com uma barra de abas no topo (`TextTabs`): Reprodução, Arquivos, Downloads, Conversões, Image Board Helper, Idioma, Aparência e Permissões, uma página por aba. O estado das abas fica em C++, na classe-mãe `Tabs` (`SettingsTabs`), que hoje também serve às abas da gaveta de arquivos (`FileTabs`), ao trilho da Home (`HomeTabs`) e às playlists (`MediaLists`). O Voltar volta à aba anterior das configurações. Testes: `tst_tabs`, `tst_ui_tabwindow`, `tst_ui_icontabs`.
+- [✓] todos os emojis por texto ou svg
+  *(2026-11-24: `391cdce`; ainda não conferido no celular.)* Nenhum emoji sobrou na interface: todo símbolo que o app escrevia como texto virou um ícone SVG próprio, desenhado no estilo dos ícones do app, que segue a cor do tema (preto no claro). O redesenho dos ícones com a estética Vulkanic Ashes ficou no `TODO.md`.
 - [✓] o cabeçalho das gavetas fica em cima nao ocupando espaço com sombra
   *(2026-11-20: `1cefc28`.)* A linha do cabeçalho, os lugares ou as abas da playlist e a busca saíram da coluna da gaveta para uma barra de vidro por cima da lista, com a `BarShadow` embaixo, que sobe e sai logo depois do último toque (como a linha do topo da Home). A lista corre por baixo dela e o lugar guardado conta essa margem. Teste: `tst_ui_drawer`.
 - [✓] sem overlay que escurece o video quando o controle aparecer. Ambos ja possuem sombra propria
