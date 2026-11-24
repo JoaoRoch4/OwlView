@@ -522,6 +522,7 @@ C++ core: playlists, PlayerSession, StateFile, ThumbService, managers, bridges (
 Files by class (extensions in braces):
 
 - `CLAUDE` {md}
+- `animations` {cpp, h}
 - `appaccess` {cpp, h}
 - `applocale` {cpp, h}
 - `apptranslator` {cpp, h}
@@ -673,6 +674,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/CMakePresets.json`
 - `tests/fakeytdlp.h`
 - `tests/httpstub.h`
+- `tests/tst_animations.cpp`
 - `tests/tst_appaccess.cpp`
 - `tests/tst_backstack.cpp`
 - `tests/tst_colors.cpp`

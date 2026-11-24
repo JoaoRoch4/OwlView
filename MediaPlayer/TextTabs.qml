@@ -12,11 +12,13 @@ import io.qt.filenameprovider
 // edge's glow (gradient-edge, indigo to violet), the others dim, a press in
 // currentLineColor; a hairline under them all. It scrolls sideways when the
 // tabs don't fit, keeping the open one in sight. Which tab is open is
-// Tabs' (C++): a tap only goes to Tabs.tap().
+// Tabs' (C++): a tap only goes to Tabs.tap(). The glow and the ink come over
+// to the open tab as TabAnim says (Animations).
 Item {
     id: root
 
     required property Tabs tabs
+    readonly property TabAnim anim: TabAnim {}
 
     implicitHeight: 44
 
@@ -65,7 +67,8 @@ Item {
                 // tab bar.
                 Rectangle {
                     objectName: "tabGlow"
-                    visible: tab.chosen
+                    opacity: tab.chosen ? 1 : 0
+                    visible: opacity > 0
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
@@ -76,6 +79,13 @@ Item {
                         GradientStop { position: 0; color: Colors.vulkanIndigo }
                         GradientStop { position: 1; color: Colors.vulkanViolet }
                     }
+
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: root.anim.durationFor(tab.chosen)
+                            easing: root.anim.curveFor(tab.chosen)
+                        }
+                    }
                 }
             }
 
@@ -84,6 +94,13 @@ Item {
                 verticalAlignment: Text.AlignVCenter
                 color: tab.chosen ? Config.secondaryColor : Config.secondaryTextColor
                 font.pixelSize: 13
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: root.anim.durationFor(tab.chosen)
+                        easing: root.anim.curveFor(tab.chosen)
+                    }
+                }
                 font.weight: Font.Medium
                 font.letterSpacing: 0.78
                 font.capitalization: Font.AllUppercase

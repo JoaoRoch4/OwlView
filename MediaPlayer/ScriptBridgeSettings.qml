@@ -76,7 +76,10 @@ ColumnLayout {
                 Timer {
                     id: copiedTimer
 
-                    interval: 1500
+                    // How long the note stays (FadeAnim: Animations).
+                    readonly property FadeAnim anim: FadeAnim {}
+
+                    interval: copiedTimer.anim.waitDuration
                     onTriggered: copyButton.copied = false
                 }
             }

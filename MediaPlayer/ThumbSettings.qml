@@ -43,7 +43,10 @@ ColumnLayout {
         Timer {
             id: redoneTimer
 
-            interval: 1500
+            // How long the note stays (FadeAnim: Animations).
+            readonly property FadeAnim anim: FadeAnim {}
+
+            interval: redoneTimer.anim.waitDuration
             onTriggered: redoThumbs.done = false
         }
     }

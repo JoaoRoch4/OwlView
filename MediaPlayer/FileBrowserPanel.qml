@@ -214,9 +214,14 @@ MediaDrawer {
         enabled: !root.dragging
 
         NumberAnimation {
-            duration: 250
-            // Closing, it gathers speed as it leaves (easing-exit).
-            easing.type: root.open ? Easing.OutCubic : Easing.InCubic
+            id: filesSlide
+
+            // Opening it eases out; closing, it gathers speed as it leaves
+            // (easing-exit). The timing is WindowSlideAnim's (Animations).
+            readonly property WindowSlideAnim anim: WindowSlideAnim {}
+
+            duration: filesSlide.anim.durationFor(root.open)
+            easing: filesSlide.anim.curveFor(root.open)
         }
     }
 

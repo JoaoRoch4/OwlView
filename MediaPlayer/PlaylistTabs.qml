@@ -24,6 +24,8 @@ ListView {
 
     // Every list (C++): the tab on show, and the playlists (its library).
     required property MediaLists lists
+    // The open tab's fill and ink come over (Animations).
+    readonly property TabAnim anim: TabAnim {}
     readonly property PlaylistLibrary library: root.lists.library
     // The playlist whose chip was held (its row), for the menu.
     property int heldRow: -1
@@ -51,6 +53,8 @@ ListView {
         // Its icon before the label (icons/<name>.svg).
         required property string iconName
         readonly property bool shown: chip.lists.current === chip.tab
+        // The open chip's fill and ink come over (Animations).
+        readonly property TabAnim anim: TabAnim {}
 
         height: 30
         leftPadding: 10
@@ -62,6 +66,13 @@ ListView {
             radius: 4
             color: chip.down ? Config.currentLineColor
                  : chip.shown ? Config.activeColor : "transparent"
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: chip.anim.durationFor(chip.shown)
+                    easing: chip.anim.curveFor(chip.shown)
+                }
+            }
         }
 
         contentItem: Row {
@@ -79,6 +90,13 @@ ListView {
                 text: chip.label
                 color: chip.shown ? Config.secondaryColor : Config.dimTextColor
                 font.pixelSize: 13
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: chip.anim.durationFor(chip.shown)
+                        easing: chip.anim.curveFor(chip.shown)
+                    }
+                }
                 font.weight: Font.Medium
             }
         }
@@ -149,6 +167,13 @@ ListView {
             radius: 4
             color: tab.down ? Config.currentLineColor
                  : tab.shown ? Config.activeColor : "transparent"
+
+            Behavior on color {
+                ColorAnimation {
+                    duration: root.anim.durationFor(tab.shown)
+                    easing: root.anim.curveFor(tab.shown)
+                }
+            }
         }
 
         contentItem: Row {
@@ -164,6 +189,13 @@ ListView {
                 text: tab.name
                 color: tab.shown ? Config.secondaryColor : Config.dimTextColor
                 font.pixelSize: 13
+
+                Behavior on color {
+                    ColorAnimation {
+                        duration: root.anim.durationFor(tab.shown)
+                        easing: root.anim.curveFor(tab.shown)
+                    }
+                }
                 font.weight: Font.Medium
                 font.capitalization: Font.AllUppercase
             }

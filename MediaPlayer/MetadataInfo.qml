@@ -56,14 +56,18 @@ Item {
 
                     Behavior on opacity {
                         NumberAnimation {
-                            duration: 200
+                            id: copiedFade
+
+                            readonly property FadeAnim anim: FadeAnim {}
+
+                            duration: copiedFade.anim.duration
                         }
                     }
 
                     Timer {
                         id: copiedTimer
 
-                        interval: 1500
+                        interval: copiedFade.anim.waitDuration
                         onTriggered: copied.opacity = 0
                     }
                 }

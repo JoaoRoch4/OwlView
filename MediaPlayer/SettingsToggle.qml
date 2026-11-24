@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
+import io.qt.filenameprovider
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Config
@@ -85,7 +86,11 @@ AbstractButton {
 
                 Behavior on x {
                     NumberAnimation {
-                        duration: 150
+                        id: knobSlide
+
+                        readonly property IconAnim anim: IconAnim {}
+
+                        duration: knobSlide.anim.duration
                     }
                 }
             }

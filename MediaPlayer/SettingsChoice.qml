@@ -3,6 +3,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import io.qt.filenameprovider
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Config
@@ -78,11 +79,15 @@ ColumnLayout {
                 size: 18
                 source: "icons/chevron-down.svg"
                 tint: Config.dimTextColor
-                rotation: root.open ? 180 : 0
+                rotation: root.open ? chevronTurn.anim.turn : 0
 
                 Behavior on rotation {
                     NumberAnimation {
-                        duration: 150
+                        id: chevronTurn
+
+                        readonly property IconAnim anim: IconAnim {}
+
+                        duration: chevronTurn.anim.duration
                     }
                 }
             }

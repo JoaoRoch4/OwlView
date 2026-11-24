@@ -42,10 +42,10 @@ Rectangle {
     property bool touching: false
     // The idle time before the open rail folds (the user's choice: 300 ms
     // on 2026-11-19, a second on 2026-11-20, two since 2026-11-22).
-    property int hideAfter: 2000
+    property int hideAfter: railSlide.anim.waitDuration
     // How long the mini (folded) rail stays before it hides (the user's
     // choice, 2026-11-20).
-    property int foldedFor: 5000
+    property int foldedFor: railSlide.anim.foldedDuration
     // Something else keeps it meanwhile (a menu of the top line open).
     property bool held: false
     // What lies behind it when open over Home's content: its glass blurs
@@ -170,8 +170,14 @@ Rectangle {
         enabled: !root.dragging
 
         NumberAnimation {
-            duration: Config.panelExitMs
-            easing.type: root.openness < root.shown ? Easing.InCubic : Easing.OutCubic
+            id: railSlide
+
+            // Opening when it heads past where it is (RailAnim: Animations,
+            // with the waits above).
+            readonly property RailAnim anim: RailAnim {}
+
+            duration: railSlide.anim.durationFor(root.openness >= root.shown)
+            easing: railSlide.anim.curveFor(root.openness >= root.shown)
         }
     }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
+import io.qt.filenameprovider
 import Config
 
 // A drawer's header that goes when the finger has been away a moment (the
@@ -17,7 +18,7 @@ Item {
     // Something keeps the header meanwhile.
     property bool held: false
     // A second, as the home rail (the user's choice, 2026-11-20).
-    property int hideAfter: 1000
+    property int hideAfter: barSlide.anim.waitDuration
     property bool hidden: false
     // 1 shown, 0 gone; for the header's height and opacity.
     property real shown: hidden ? 0 : 1
@@ -87,8 +88,13 @@ Item {
     // what goes with it (its glass, its shadow) follows the same curve.
     Behavior on shown {
         NumberAnimation {
-            duration: Config.panelExitMs
-            easing.type: root.hidden ? Easing.InCubic : Easing.OutCubic
+            id: barSlide
+
+            // BarAnim (Animations): coming back is entering.
+            readonly property BarAnim anim: BarAnim {}
+
+            duration: barSlide.anim.durationFor(!root.hidden)
+            easing: barSlide.anim.curveFor(!root.hidden)
         }
     }
 

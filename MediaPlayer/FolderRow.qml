@@ -109,11 +109,15 @@ Item {
                 }
 
                 RotationAnimator on rotation {
+                    id: spin
+
+                    readonly property SpinAnim anim: SpinAnim {}
+
                     running: root.busy && root.visible
                     from: 0
-                    to: 360
-                    duration: 900
-                    loops: Animation.Infinite
+                    to: spin.anim.turn
+                    duration: spin.anim.duration
+                    loops: spin.anim.loops
                 }
             }
         }

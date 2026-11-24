@@ -55,6 +55,29 @@ Draw                 (abstrata: raio, tom, sombra)
 - **Toda cor que muda com o tema notifica:** uma propriedade `CONSTANT` o QML lê uma vez só. Até 2026-11-24, `baseColor`, `lightColor`, `edgeColor` e `depthColor` eram `CONSTANT` e não acompanhavam uma troca de tema com o app aberto; o `tst_draw` (`whatTheThemeChangesNotifies`) agora reprova qualquer propriedade que muda entre os temas sem `NOTIFY`. O brilho do topo (`glowStart`, `glowEnd`, `glowWidth`; 0 = nenhum) é do `DrawWindows`, e cada janela o desenha por cima das próprias camadas.
 - Os popups de velocidade e de volume (`MediaControls`) ainda desenham o próprio fundo: o `GlassSurface` mora no módulo `MediaPlayer`, que importa o `MediaControls`, não o contrário.
 
+## Movimento: a classe `Animations`
+
+Desde 2026-11-24 (pedido do usuário: "cria a classe animations", "deixa as animações mais para o lado do cpp e o qml só reproduz", "porque quando você digita um valor fixo no qml fica super difícil achar depois"), nenhum número de movimento fica escrito no QML. Os números moram numa árvore de classes C++ (`src/animations.h`), como a do `Draw`: a duração e a curva de entrada e de saída, quanto tempo a coisa fica antes de sair sozinha (`waitDuration`), quanto gira (`turn`) e quantas vezes repete (`loops`). O QML só reproduz: as animações do Qt (`NumberAnimation`, `ColorAnimation`, `Behavior`) continuam tocando no ritmo da tela, mas cada valor vem da classe.
+
+```
+Animations                (abstrata: tempos e curvas; linear por padrão)
+├── SlideAnim             (abstrata: entra desacelerando, sai acelerando)
+│   ├── WindowSlideAnim   250 ms             → as gavetas (PlaylistInfo, FileBrowserPanel)
+│   └── BarAnim           220 ms, some 1 s   → o cabeçalho das listas (IdleHide)
+│       └── RailAnim      dobra 2 s, some 5 s → o trilho da Home
+├── ControlsAnim          1 s, some 3 s      → os controles sobre o vídeo (Config.controlsAnim)
+├── IconAnim              150 ms, gira 180°  → o interruptor, a seta do SettingsChoice
+├── FadeAnim              200 ms, fica 1,5 s → os avisos "Copiado"/"Pronto"
+├── SpinAnim              900 ms, 360°, sem fim → o girador de pasta carregando
+├── ScrollAnim            350 ms             → voltar ao topo (ScrollTop)
+└── TabAnim               160 ms             → a aba aberta: o brilho e a cor chegam (TextTabs, PlaylistTabs)
+```
+
+- **Como o QML usa:** `readonly property XAnim anim: XAnim {}` dentro da animação ou do componente, e `duration: anim.duration`, `easing: anim.enterCurve`. Quando a direção importa, `anim.durationFor(entrando)` e `anim.curveFor(entrando)`: abrir, mostrar e chegar são "entrando".
+- **O `MediaControls` não importa os tipos do app:** o `ControlsAnim` chega a ele pelo `Config` (`Config.controlsAnim`), o mesmo caminho das cores. Uma instância só serve à barra e à seek bar, que se movem juntas.
+- **Um movimento novo:** uma classe nova na árvore (ou um valor novo numa que já existe), um teste no `tst_animations`, e o QML lendo dela. Nada de `duration: 300` no QML.
+- **Ainda no QML:** as esperas que não são de movimento (o fechamento do popup de erro, os botões sobre o vídeo que somem, as janelas dos gestos de toque e os atrasos de agrupamento).
+
 ## Cores: a classe `Colors` e o modo claro
 
 Desde 2026-11-23 (pedidos do usuário: "cria a classe colors que já armazena a paleta do app e do estilo vkashes", "cria um modo claro", "coloca menos cores, só as listadas na paleta do vkashes", "põe as cores dentro de um enum", "troca o white de fundo por clearglass", "e cria o darkglass com a mesma lógica"), toda cor do app é uma das 37 do enum `Colors::Color` (`src/colors.{h,cpp}`), transcritas da prancheta "Paleta" de https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn: a rampa ash (9), os tons Vulkan (8), os dois vidros (`ClearGlass`, `DarkGlass`) e os 18 papéis do app. Uma tabela guarda a metade escura e a clara de cada uma; `Colors::of(Colors::X)` dá a do tema em uso.

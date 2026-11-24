@@ -208,15 +208,15 @@ Item {
             targets: [playbackBar, seekBar, controlsSurface, barShadow]
             property: "opacity"
             to: 0
-            duration: 1000
-            easing.type: Easing.InOutQuad
+            duration: Config.controlsAnim.exitDuration
+            easing: Config.controlsAnim.exitCurve
         }
         NumberAnimation {
             target: playbackBar
             property: "anchors.bottomMargin"
             to: -playbackBar.height - seekBar.height
-            duration: 1000
-            easing.type: Easing.InOutQuad
+            duration: Config.controlsAnim.exitDuration
+            easing: Config.controlsAnim.exitCurve
         }
     }
 
@@ -227,8 +227,8 @@ Item {
             targets: [playbackBar, seekBar, barShadow]
             property: "opacity"
             to: 1
-            duration: 1000
-            easing.type: Easing.InOutQuad
+            duration: Config.controlsAnim.duration
+            easing: Config.controlsAnim.enterCurve
         }
         // The surface's own opacity is inside it (ControlsSurface: the bar
         // 0.5, full screen and the floating panel 0.75): whole here.
@@ -236,15 +236,15 @@ Item {
             target: controlsSurface
             property: "opacity"
             to: 1
-            duration: 1000
-            easing.type: Easing.InOutQuad
+            duration: Config.controlsAnim.duration
+            easing: Config.controlsAnim.enterCurve
         }
         NumberAnimation {
             target: playbackBar
             property: "anchors.bottomMargin"
             to: 0
-            duration: 1000
-            easing.type: Easing.InOutQuad
+            duration: Config.controlsAnim.duration
+            easing: Config.controlsAnim.enterCurve
         }
     }
 }

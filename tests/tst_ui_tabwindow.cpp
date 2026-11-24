@@ -115,13 +115,39 @@ class TestUiTabWindow : public QObject {
     scene.ui.tap(files);
     QTRY_COMPARE(scene.tabs()->current(), QStringLiteral("files"));
     QVERIFY(!scene.page("playback")->isVisible());
-    QCOMPARE(titleColor(files), Colors::of(Colors::SecondaryColor));
-    QCOMPARE(titleColor(scene.tab("playback")),
-             Colors::of(Colors::SecondaryTextColor));
-    QVERIFY(UiHarness::inside(files, QStringLiteral("tabGlow"))->isVisible());
-    QVERIFY(!UiHarness::inside(scene.tab("playback"), QStringLiteral("tabGlow"))
-                 ->isVisible());
+    // The ink and the glow come over as TabAnim says (Animations).
+    QTRY_COMPARE(titleColor(files), Colors::of(Colors::SecondaryColor));
+    QTRY_COMPARE(titleColor(scene.tab("playback")),
+                 Colors::of(Colors::SecondaryTextColor));
+    QTRY_VERIFY(
+        UiHarness::inside(files, QStringLiteral("tabGlow"))->isVisible());
+    QTRY_VERIFY(
+        !UiHarness::inside(scene.tab("playback"), QStringLiteral("tabGlow"))
+             ->isVisible());
     scene.ui.shot(QStringLiteral("files"));
+  }
+
+  // The open tab's glow fades in, never jumps (the user's request of
+  // 2026-11-24, TabAnim): right after the tap it is on its way, and it
+  // arrives whole; the old tab's goes the same way.
+  void theGlowComesOverTheOpenTab() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QQuickItem* files = scene.tab("files");
+    QVERIFY(files && scene.inSight(files));
+    QQuickItem* glow = UiHarness::inside(files, QStringLiteral("tabGlow"));
+    QQuickItem* old =
+        UiHarness::inside(scene.tab("playback"), QStringLiteral("tabGlow"));
+    QVERIFY(glow && old);
+    QCOMPARE(glow->opacity(), 0.0);
+    QCOMPARE(old->opacity(), 1.0);
+    scene.ui.tap(files);
+    QCOMPARE(scene.tabs()->current(), QStringLiteral("files"));
+    QVERIFY2(glow->opacity() < 1.0, "the glow jumped in");
+    QVERIFY2(old->opacity() > 0.0, "the old glow jumped out");
+    QTRY_COMPARE(glow->opacity(), 1.0);
+    QTRY_COMPARE(old->opacity(), 0.0);
+    QVERIFY(!old->isVisible());
   }
 
   // Eight tabs don't fit the phone's width: the bar slides under the

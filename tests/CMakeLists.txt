@@ -134,6 +134,7 @@ add_qt_test(draw ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
     ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
 # Every tab bar's state, the settings' sections first (2026-11-24).
 add_qt_test(tabs ${APP_SRC}/tabs.h ${APP_SRC}/tabs.cpp)
+add_qt_test(animations ${APP_SRC}/animations.h ${APP_SRC}/animations.cpp)
 # Image Board Helper's server: the transport with the real protocol
 # (src/ts/dist/bridge.mjs in Qt's V4), over a fake app, through real sockets.
 # The protocol's own cases are src/ts's (npm test).
@@ -276,6 +277,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
         # Every tab bar's state (SettingsPanel's SettingsTabs).
         ${APP_SRC}/tabs.h ${APP_SRC}/tabs.cpp
+        # Every movement's timing (the drawers, the bars, the tabs…).
+        ${APP_SRC}/animations.h ${APP_SRC}/animations.cpp
         ${APP_SRC}/medialists.h ${APP_SRC}/medialists.cpp
         ${APP_SRC}/devicelist.h ${APP_SRC}/devicelist.cpp
         ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
