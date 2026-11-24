@@ -39,10 +39,15 @@
 // │   ├── ToastAnim         2.6–3.2 s by the text's length
 // │   ├── ReturnOfferAnim   6 s     the way back after a thumbnail's scrub
 // │   └── RestartOfferAnim  4 s     back to the start of a resumed entry
-// └── GestureAnim                   the video's gestures: hold 400 ms, a
-//                                   second tap within 300, a tap under 250,
-//                                   a scrub after 250, a swipe under 600,
-//                                   the badge for 700
+// ├── GestureAnim                   the video's gestures: hold 400 ms, a
+// │                                 second tap within 300, a tap under 250,
+// │                                 a scrub after 250, a swipe under 600,
+// │                                 the badge for 700
+// ├── RubAnim               200 ms  the hold on a thumbnail that plays it
+// └── PaceAnim              (abstract: quick events gathered into one)
+//     ├── SearchPaceAnim    150 ms  the Home's search, once typing pauses
+//     ├── ScrubPaceAnim     150 ms  a drag-to-seek's seeks, one at most
+//     └── ThumbCheckPaceAnim 200 ms a loading thumbnail's look at the screen
 //
 // The values are constants: a movement's timing never changes while the app
 // runs. Plain virtual classes, not templates: moc can't read a QObject
@@ -337,6 +342,75 @@ class GestureAnim : public Animations {
   virtual int tapDuration() const { return 250; }
   virtual int scrubDelay() const { return 250; }
   virtual int swipeDuration() const { return 600; }
+};
+
+// The hold on a thumbnail that starts its preview, for a rub along it
+// (SceneThumbnail; the Image Board Helper's HOLD_MS).
+class RubAnim : public Animations {
+  Q_OBJECT
+  QML_ELEMENT
+  // A still finger starts the preview after this, in ms.
+  Q_PROPERTY(int holdDuration READ holdDuration CONSTANT FINAL)
+
+ public:
+  using Animations::Animations;
+  ~RubAnim() override;
+
+  // The preview starts at once.
+  int duration() const override { return 0; }
+  virtual int holdDuration() const { return 200; }
+};
+
+// Quick events gathered into one (waitDuration): the keys of a search, the
+// moves of a drag, the frames of a scroll. Nothing moves.
+class PaceAnim : public Animations {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE("PaceAnim is abstract: use one of its kinds (ScrubPaceAnim…)")
+
+ public:
+  using Animations::Animations;
+  ~PaceAnim() override;
+
+  int duration() const override { return 0; }
+};
+
+// The Home's search runs once typing pauses this long (HomeScreen).
+class SearchPaceAnim : public PaceAnim {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using PaceAnim::PaceAnim;
+  ~SearchPaceAnim() override;
+
+  int waitDuration() const override { return 150; }
+};
+
+// A drag on the video seeks at most this often, and where it lifts
+// (UiMain's scrub): a seek per move would choke the decoder.
+class ScrubPaceAnim : public PaceAnim {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using PaceAnim::PaceAnim;
+  ~ScrubPaceAnim() override;
+
+  int waitDuration() const override { return 150; }
+};
+
+// While its picture loads, a thumbnail looks this often whether it is still
+// on the screen (SceneThumbnail): a scroll moves no frame by itself.
+class ThumbCheckPaceAnim : public PaceAnim {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using PaceAnim::PaceAnim;
+  ~ThumbCheckPaceAnim() override;
+
+  int waitDuration() const override { return 200; }
 };
 
 #endif  // ANIMATIONS_H

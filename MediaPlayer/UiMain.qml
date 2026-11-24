@@ -552,7 +552,7 @@ BackScope {
 
             onSingleTapped: (centre) => root.tapVideo(centre)
             // A drag sideways seeks: the video (and the seek bar) follow the
-            // finger, a seek at most every 150 ms; the last one where it lifts.
+            // finger, a seek at most every ScrubPaceAnim's wait; the last one where it lifts.
             onScrubbed: (seconds) => {
                 if (!mediaPlayer.seekable) {
                     return
@@ -939,8 +939,9 @@ BackScope {
 
         property real from: -1
         property real target: 0
+        readonly property ScrubPaceAnim anim: ScrubPaceAnim {}
 
-        interval: 150
+        interval: scrubTimer.anim.waitDuration
         onTriggered: mediaPlayer.position = scrubTimer.target
     }
 

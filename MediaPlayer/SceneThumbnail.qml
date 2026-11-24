@@ -110,9 +110,13 @@ Rectangle {
     }
 
     // Only while the picture loads: a scroll moves no frame by itself, so the
-    // frame looks where it is five times a second.
+    // frame looks where it is every ThumbCheckPaceAnim's wait.
     Timer {
-        interval: 200
+        id: screenCheck
+
+        readonly property ThumbCheckPaceAnim anim: ThumbCheckPaceAnim {}
+
+        interval: screenCheck.anim.waitDuration
         repeat: true
         triggeredOnStart: true
         running: picture.status === Image.Loading
@@ -313,8 +317,10 @@ Rectangle {
         id: hold
 
         enabled: root.previewEnabled && root.preview !== null
-        // A still finger for 200 ms, as the Image Board Helper's HOLD_MS.
-        longPressThreshold: 0.2
+        readonly property RubAnim anim: RubAnim {}
+
+        // A still finger for RubAnim's hold (ms; the threshold is in s).
+        longPressThreshold: hold.anim.holdDuration / 1000
         onLongPressed: {
             root.rubbed = false
             rub.press(root.rubX(point.position.x))

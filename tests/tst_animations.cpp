@@ -150,6 +150,29 @@ class TestAnimations : public QObject {
     QCOMPARE(anim.duration(), 0);
   }
 
+  // A still finger on a thumbnail starts its preview after 200 ms, the
+  // Image Board Helper's HOLD_MS.
+  void aThumbnailsHold() {
+    RubAnim anim;
+    QCOMPARE(anim.holdDuration(), 200);
+    QCOMPARE(anim.duration(), 0);
+  }
+
+  // Quick events gathered into one: the search once typing pauses 150 ms,
+  // a drag's seeks at most every 150 ms, a loading thumbnail's look every
+  // 200 ms. Nothing moves.
+  void pacesGather() {
+    SearchPaceAnim search;
+    QCOMPARE(search.waitDuration(), 150);
+    QCOMPARE(search.duration(), 0);
+    ScrubPaceAnim scrub;
+    QCOMPARE(scrub.waitDuration(), 150);
+    QCOMPARE(scrub.duration(), 0);
+    ThumbCheckPaceAnim check;
+    QCOMPARE(check.waitDuration(), 200);
+    QCOMPARE(check.duration(), 0);
+  }
+
   // One call for both ways, for the bindings that know which way they go.
   void eachWayByOneCall() {
     WindowSlideAnim anim;

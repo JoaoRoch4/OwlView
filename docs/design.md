@@ -76,16 +76,21 @@ Animations                (abstrata: tempos e curvas; linear por padrão)
 │   ├── ToastAnim         2,6 a 3,2 s        → o Toast, pelo tamanho do texto (waitFor)
 │   ├── ReturnOfferAnim   fica 6 s           → o voltar depois do scrub numa miniatura (ReturnButton)
 │   └── RestartOfferAnim  fica 4 s           → voltar ao começo de uma entrada retomada (RestartButton)
-└── GestureAnim           os gestos sobre o vídeo (VideoGestures): 2× em 400 ms, segundo
-                          toque em 300, toque abaixo de 250, scrub depois de 250,
-                          swipe abaixo de 600, o selo por 700
+├── GestureAnim           os gestos sobre o vídeo (VideoGestures): 2× em 400 ms, segundo
+│                         toque em 300, toque abaixo de 250, scrub depois de 250,
+│                         swipe abaixo de 600, o selo por 700
+├── RubAnim               segura 200 ms      → a prévia de uma miniatura (SceneThumbnail)
+└── PaceAnim              (abstrata: junta eventos rápidos num só; nada se move)
+    ├── SearchPaceAnim    150 ms             → a busca da Home, quando a digitação para
+    ├── ScrubPaceAnim     150 ms             → o arrasto no vídeo: um seek no máximo a cada
+    └── ThumbCheckPaceAnim 200 ms            → a miniatura carregando confere se está na tela
 ```
 
 - **Como o QML usa:** `readonly property XAnim anim: XAnim {}` dentro da animação ou do componente, e `duration: anim.duration`, `easing: anim.enterCurve`. Quando a direção importa, `anim.durationFor(entrando)` e `anim.curveFor(entrando)`: abrir, mostrar e chegar são "entrando".
 - **O `MediaControls` não enxerga os tipos do app:** o `Config` guarda o `ControlsAnim` e repassa os valores dele como valores simples (`Config.controlsDuration`, `controlsEnterCurve`, …; `int` e `easingCurve`), como faz com as cores. Um `ControlsAnim` lido direto de lá dava "tipo não resolvido" no qmllint. Uma instância só serve à barra e à seek bar, que se movem juntas.
 - **Um movimento novo:** uma classe nova na árvore (ou um valor novo numa que já existe), um teste no `tst_animations`, e o QML lendo dela. Nada de `duration: 300` no QML.
 - **As esperas também** (pedido do usuário, 2026-11-24: "pode levar as esperas pra classe animations"): o que aparece e some sozinho é um `NoticeAnim`, e os tempos dos gestos são o `GestureAnim` (os mesmos do `installVideoGestures` do Image Board Helper). O segurar que abre o menu de um vídeo pausado é configuração do usuário (`Preferences::holdSeconds`) e continua lá. As distâncias dos gestos (10, 20, 60 e 90 px) não são tempo e ficam no `VideoGestures`.
-- **Ainda no QML:** os atrasos de agrupamento, que não são movimento nem espera visível: a busca da Home (150 ms), o scrub do player (150 ms) e a checagem das miniaturas carregando (200 ms).
+- **Os atrasos de agrupamento também** (pedido do usuário, 2026-11-24: "pode levar os atrasos de agrupamento também"): são um `PaceAnim`. Com eles, nenhum tempo fica escrito no QML; o que sobra de número nos gestos e nas listas é distância (px), não tempo.
 
 ## Cores: a classe `Colors` e o modo claro
 

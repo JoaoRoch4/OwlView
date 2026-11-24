@@ -22,6 +22,11 @@ ToastAnim::~ToastAnim() = default;
 ReturnOfferAnim::~ReturnOfferAnim() = default;
 RestartOfferAnim::~RestartOfferAnim() = default;
 GestureAnim::~GestureAnim() = default;
+RubAnim::~RubAnim() = default;
+PaceAnim::~PaceAnim() = default;
+SearchPaceAnim::~SearchPaceAnim() = default;
+ScrubPaceAnim::~ScrubPaceAnim() = default;
+ThumbCheckPaceAnim::~ThumbCheckPaceAnim() = default;
 
 int Animations::durationFor(bool entering) const {
   return entering ? duration() : exitDuration();

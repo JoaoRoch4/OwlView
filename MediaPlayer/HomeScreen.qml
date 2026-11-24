@@ -193,7 +193,9 @@ Rectangle {
     Timer {
         id: searchTimer
 
-        interval: 150
+        readonly property SearchPaceAnim anim: SearchPaceAnim {}
+
+        interval: searchTimer.anim.waitDuration
         onTriggered: {
             if (root.searching)
                 root.feed.searchFor(field.text)
