@@ -191,18 +191,23 @@ class TestUiDrawer : public QObject {
     Scene scene;
     QVERIFY(scene.open());
     QTRY_VERIFY(scene.ui.find(QStringLiteral("tab1")));
+    // Each with an SVG, no emoji (2026-11-24): a clock, a globe.
     QCOMPARE(scene.ui.find(QStringLiteral("tab0"))->property("label"),
-             QVariant(QStringLiteral("🕘 History")));
+             QVariant(QStringLiteral("History")));
+    QCOMPARE(scene.ui.find(QStringLiteral("tab0"))->property("iconName"),
+             QVariant(QStringLiteral("history")));
     QCOMPARE(scene.ui.find(QStringLiteral("tab1"))->property("label"),
-             QVariant(QStringLiteral("🌐 Online")));
+             QVariant(QStringLiteral("Online")));
+    QCOMPARE(scene.ui.find(QStringLiteral("tab1"))->property("iconName"),
+             QVariant(QStringLiteral("globe")));
     scene.ui.tap(scene.ui.find(QStringLiteral("tab1")));
     QTRY_COMPARE(scene.lists.shownTab(), QStringLiteral("online"));
     QTRY_COMPARE(scene.drawer->property("list").value<MediaList*>(),
                  static_cast<MediaList*>(scene.lists.online()));
   }
 
-  // In the history a link wears 🌐, a file doesn't, and each entry offers +
-  // (to a playlist) instead of ✕.
+  // In the history a link wears the globe, a file doesn't, and each entry
+  // offers the plus (to a playlist) instead of the x.
   void historyMarksLinksAndOffersPlus() {
     Scene scene;
     QVERIFY(scene.open());
@@ -210,10 +215,10 @@ class TestUiDrawer : public QObject {
     scene.ui.shot(QStringLiteral("history"));
     QVERIFY(scene.in(0, "onlineBadge")->isVisible());   // The link, newest.
     QVERIFY(!scene.in(1, "onlineBadge")->isVisible());  // The file.
-    QCOMPARE(scene.in(0, "tileAction")->property("text"),
-             QVariant(QStringLiteral("+")));
-    QCOMPARE(scene.in(1, "tileAction")->property("text"),
-             QVariant(QStringLiteral("+")));
+    QCOMPARE(scene.in(0, "tileAction")->property("icon"),
+             QVariant(QStringLiteral("plus")));
+    QCOMPARE(scene.in(1, "tileAction")->property("icon"),
+             QVariant(QStringLiteral("plus")));
   }
 
   // The header offers what the list allows: the history clears, the online
@@ -324,9 +329,9 @@ class TestUiDrawer : public QObject {
     QVERIFY(scene.open());
     QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
     QTRY_COMPARE(scene.in(0, "tileAction")
-                     ? scene.in(0, "tileAction")->property("text")
+                     ? scene.in(0, "tileAction")->property("icon")
                      : QVariant(),
-                 QVariant(QStringLiteral("✕")));
+                 QVariant(QStringLiteral("x")));
     scene.ui.tap(scene.in(0, "tileAction"));
     QTRY_COMPARE(scene.library.at(0)->count(), 1);
     QCOMPARE(scene.library.at(0)->source(0), file("b.mp4"));
@@ -360,8 +365,8 @@ class TestUiDrawer : public QObject {
     scene.lists.device()->setIndex(&index);
     QVERIFY(scene.show(QStringLiteral("device"), QStringLiteral("clip.mp4")));
     scene.ui.shot(QStringLiteral("device"));
-    QCOMPARE(scene.in(0, "tileAction")->property("text"),
-             QVariant(QStringLiteral("+")));
+    QCOMPARE(scene.in(0, "tileAction")->property("icon"),
+             QVariant(QStringLiteral("plus")));
     QVERIFY(!scene.in(0, "onlineBadge")->isVisible());
     QVERIFY(!scene.ui.find(QStringLiteral("headerBin"))->isVisible());
     QVERIFY(scene.ui.find(QStringLiteral("headerSort"))->isVisible());

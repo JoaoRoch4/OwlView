@@ -8,7 +8,8 @@ import Config
 import io.qt.filenameprovider
 
 // The playlist drawer's tabs (the handoff of 2026-10-23, README §8): first
-// "🕘 History", "🌐 Online" and "📱 Device" (the phone's videos), which never
+// History, Online and Device (the phone's videos), each with its icon
+// (a clock, a globe, a phone; SVGs since 2026-11-24, emoji before), which never
 // close; then a chip per playlist
 // with its name, its count, the bars on the one that plays and a ✕ that
 // closes it (none when only one is left); then + for a new one. A tap shows
@@ -37,6 +38,8 @@ ListView {
         required property MediaLists lists
         required property string tab
         required property string label
+        // Its icon before the label (icons/<name>.svg).
+        required property string iconName
         readonly property bool shown: chip.lists.shownTab === chip.tab
 
         // A tap on the chip already on show (its list back to the top).
@@ -59,12 +62,23 @@ ListView {
                  : chip.shown ? Config.activeColor : "transparent"
         }
 
-        contentItem: Label {
-            text: chip.label
-            color: chip.shown ? Config.secondaryColor : Config.dimTextColor
-            font.pixelSize: 13
-            font.weight: Font.Medium
-            verticalAlignment: Text.AlignVCenter
+        contentItem: Row {
+            spacing: 6
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "icons/" + chip.iconName + ".svg"
+                size: 14
+                tint: chip.shown ? Config.iconTint : Config.dimTextColor
+            }
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: chip.label
+                color: chip.shown ? Config.secondaryColor : Config.dimTextColor
+                font.pixelSize: 13
+                font.weight: Font.Medium
+            }
         }
     }
 
@@ -87,7 +101,8 @@ ListView {
             lists: root.lists
             tab: "history"
             onReselected: root.reselected()
-            label: "🕘 " + qsTr("History")
+            iconName: "history"
+            label: qsTr("History")
         }
 
         FixedChip {
@@ -95,7 +110,8 @@ ListView {
             lists: root.lists
             tab: "online"
             onReselected: root.reselected()
-            label: "🌐 " + qsTr("Online")
+            iconName: "globe"
+            label: qsTr("Online")
         }
 
         FixedChip {
@@ -103,7 +119,8 @@ ListView {
             lists: root.lists
             tab: "device"
             onReselected: root.reselected()
-            label: "📱 " + qsTr("Device")
+            iconName: "smartphone"
+            label: qsTr("Device")
         }
     }
 
@@ -179,12 +196,12 @@ ListView {
                     radius: 13
                     color: closeButton.down ? Config.pressedColor : "transparent"
                 }
-                contentItem: Label {
-                    text: "✕"
-                    color: Config.secondaryColor
-                    font.pixelSize: 13
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+                contentItem: Item {
+                    Icon {
+                        anchors.centerIn: parent
+                        source: "icons/x.svg"
+                        size: 14
+                    }
                 }
             }
         }
@@ -233,12 +250,12 @@ ListView {
                 radius: 4
                 color: newButton.down ? Config.currentLineColor : "transparent"
             }
-            contentItem: Label {
-                text: "+"
-                color: Config.secondaryColor
-                font.pixelSize: 20
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
+            contentItem: Item {
+                Icon {
+                    anchors.centerIn: parent
+                    source: "icons/plus.svg"
+                    size: 18
+                }
             }
         }
     }

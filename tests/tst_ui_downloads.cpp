@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QClipboard>
+#include <QColor>
 #include <QDir>
 #include <QGuiApplication>
 #include <QQuickItem>
@@ -9,6 +10,7 @@
 #include <QTest>
 #include <QVariant>
 
+#include "colors.h"
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
 #include "preferences.h"
@@ -142,6 +144,25 @@ class TestUiDownloads : public QObject {
                 scene.ui.find(QStringLiteral("menuRemove"))->isVisible());
     scene.ui.tap(scene.ui.find(QStringLiteral("menuRemove")));
     QTRY_COMPARE(scene.downloads.rowCount({}), 0);
+  }
+
+  // The entry's bar is the overlay, dark in both themes: in light its name
+  // and its state stay light, not the theme's navy ink.
+  void theBarReadsInLight() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.entry());
+    scene.prefs.setTheme(Preferences::Light);
+    QQuickItem* title =
+        UiHarness::inside(scene.entry(), QStringLiteral("dlTitle"));
+    QQuickItem* detail =
+        UiHarness::inside(scene.entry(), QStringLiteral("dlDetail"));
+    QVERIFY(title && detail);
+    QTRY_COMPARE(title->property("color").value<QColor>(),
+                 Colors::pair(Colors::SecondaryColor).dark);
+    QCOMPARE(detail->property("color").value<QColor>(),
+             Colors::pair(Colors::DimTextColor).dark);
+    scene.ui.shot(QStringLiteral("lightBar"));
   }
 
   // ⏸ on one running pauses it; then ▶ shows in its place.

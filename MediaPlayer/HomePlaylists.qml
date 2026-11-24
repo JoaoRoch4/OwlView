@@ -72,7 +72,8 @@ ListView {
     component FixedRow: AbstractButton {
         id: fixed
 
-        property string emoji
+        // Its icon (icons/<name>.svg) on the frame.
+        property string iconName
         property string title
         property string summary
 
@@ -96,10 +97,10 @@ ListView {
                 radius: 6
                 color: Config.frameColor
 
-                Label {
+                Icon {
                     anchors.centerIn: parent
-                    text: fixed.emoji
-                    font.pixelSize: 30
+                    source: "icons/" + fixed.iconName + ".svg"
+                    size: 28
                 }
             }
 
@@ -134,7 +135,7 @@ ListView {
         FixedRow {
             objectName: "fixed_history"
             width: root.width
-            emoji: "🕘"
+            iconName: "history"
             title: root.lists !== null ? root.lists.history.title : ""
             summary: root.lists !== null ? root.feed.playlistSummary(root.lists.history.count, 0) : ""
             onClicked: root.listOpened("history")
@@ -143,7 +144,7 @@ ListView {
         FixedRow {
             objectName: "fixed_online"
             width: root.width
-            emoji: "🌐"
+            iconName: "globe"
             title: root.lists !== null ? root.lists.online.title : ""
             summary: root.lists !== null ? root.feed.playlistSummary(root.lists.online.count, 0) : ""
             onClicked: root.listOpened("online")
@@ -152,7 +153,7 @@ ListView {
         FixedRow {
             objectName: "fixed_device"
             width: root.width
-            emoji: "📱"
+            iconName: "smartphone"
             title: root.lists !== null ? root.lists.device.title : ""
             summary: root.lists !== null ? root.feed.playlistSummary(root.lists.device.count, 0) : ""
             onClicked: root.listOpened("device")
@@ -389,12 +390,11 @@ ListView {
                     }
                 }
 
-                Label {
+                Icon {
                     anchors.centerIn: parent
-                    text: "+"
-                    color: Config.highlightColor
-                    font.pixelSize: 28
-                    font.weight: Font.Light
+                    source: "icons/plus.svg"
+                    size: 28
+                    tint: Config.highlightColor
                 }
             }
 

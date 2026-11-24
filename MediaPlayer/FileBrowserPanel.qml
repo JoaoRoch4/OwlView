@@ -345,7 +345,7 @@ MediaDrawer {
                     roomForDuration: showDuration
                     label: name
                     current: url.toString() === root.playingSource.toString()
-                    actionText: root.inTarget(url) ? "✓" : "+"
+                    actionIcon: root.inTarget(url) ? "check" : "plus"
                     onTapped: {
                         root.keepPlace()
                         root.fileChosen(tile.url)
@@ -376,7 +376,7 @@ MediaDrawer {
                     durationText: duration > 0 && kind !== ItemKind.Image ? TimeText.clock(duration) : ""
                     label: name
                     current: url.toString() === root.playingSource.toString()
-                    actionText: root.inTarget(url) ? "✓" : "+"
+                    actionIcon: root.inTarget(url) ? "check" : "plus"
                     onTapped: {
                         root.keepPlace()
                         root.fileChosen(line.url)
@@ -400,7 +400,7 @@ MediaDrawer {
                     label: name
                     countText: count
                     opened: expanded
-                    actionText: root.inTarget(url) ? "✓" : "+"
+                    actionIcon: root.inTarget(url) ? "check" : "plus"
                     busy: root.adding.includes(url.toString())
                     onTapped: browser.toggle(folder.sourceRow)
                     onActionClicked: {

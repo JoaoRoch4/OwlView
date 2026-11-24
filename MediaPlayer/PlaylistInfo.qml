@@ -271,7 +271,7 @@ MediaDrawer {
                 label: name
                 current: root.isCurrent(tile.listRow, tile.source)
                 online: root.markLinks && tile.isLink
-                actionText: root.list.addable ? "✕" : "+"
+                actionIcon: root.list.addable ? "x" : "plus"
                 onTapped: {
                     root.keepPlace()
                     root.itemTapped(tile.listRow)
@@ -312,7 +312,7 @@ MediaDrawer {
                 label: name
                 current: root.isCurrent(line.listRow, line.source)
                 online: root.markLinks && line.isLink
-                actionText: root.list.addable ? "✕" : "+"
+                actionIcon: root.list.addable ? "x" : "plus"
                 // Only where the order is the user's; not while searching:
                 // the entries between are hidden.
                 handle: root.list.reorderable

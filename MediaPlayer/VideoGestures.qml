@@ -45,6 +45,7 @@ Item {
     signal zoomResetRequested()
 
     function showBadge(text: string, sticky: bool) {
+        badgeIcon.source = ""
         badgeLabel.text = text
         badge.visible = true
         if (sticky) {
@@ -52,6 +53,14 @@ Item {
         } else {
             badgeTimer.restart()
         }
+    }
+
+    // The same badge with an icon (icons/<name>.svg: "play", "pause") in
+    // place of text, for a moment.
+    function showIcon(name: string) {
+        badgeIcon.source = "icons/" + name + ".svg"
+        badge.visible = true
+        badgeTimer.restart()
     }
 
     QtObject {
@@ -227,7 +236,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.topMargin: parent.height * 0.15
-        width: badgeLabel.implicitWidth + 32
+        width: (badgeIcon.visible ? badgeIcon.width : badgeLabel.implicitWidth) + 32
         height: badgeLabel.implicitHeight + 16
         radius: height / 2
         color: Qt.rgba(0, 0, 0, 0.6)
@@ -240,9 +249,21 @@ Item {
             // the seek bar (PlaybackSeekControl).
             Accessible.ignored: true
             anchors.centerIn: parent
+            visible: !badgeIcon.visible
             color: "white"
             font.pixelSize: 22
             font.bold: true
+        }
+
+        // Over the video: the SVG's white in both themes.
+        Icon {
+            id: badgeIcon
+
+            objectName: "badgeIcon"
+            anchors.centerIn: parent
+            visible: source.toString() !== ""
+            size: 24
+            tint: "transparent"
         }
     }
 }

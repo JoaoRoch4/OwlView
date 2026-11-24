@@ -145,6 +145,18 @@ qt_add_qml_module(MediaPlayer
         # The home screen's tab and the player's close button.
         "icons/house.svg"
         "icons/x.svg"
+        # In place of the emoji and symbols the UI wrote (2026-11-24, the
+        # user's request: "identifica todos os emojis usados na UI e os
+        # substitui por SVG", for a cleaner app).
+        "icons/check.svg"
+        "icons/plus.svg"
+        "icons/rotate-ccw.svg"
+        "icons/pause.svg"
+        "icons/play.svg"
+        "icons/history.svg"
+        "icons/globe.svg"
+        "icons/smartphone.svg"
+        "icons/drag-handle.svg"
         "icons/archive.svg"
         "icons/settings.svg"
     DEPENDENCIES

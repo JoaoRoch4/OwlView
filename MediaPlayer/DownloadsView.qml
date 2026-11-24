@@ -317,7 +317,7 @@ ColumnLayout {
         visible: root.downloads.active > 0 || root.downloads.paused > 0
         leftPadding: 10
         rightPadding: 10
-        text: root.downloads.active > 0 ? "⏸ " + qsTr("Pause all") : "▶ " + qsTr("Resume all")
+        text: root.downloads.active > 0 ? qsTr("Pause all") : qsTr("Resume all")
         onClicked: {
             if (root.downloads.active > 0)
                 root.downloads.pauseAll()
@@ -325,11 +325,21 @@ ColumnLayout {
                 root.downloads.resumeAll()
         }
 
-        contentItem: Label {
-            text: pauseAll.text
-            color: Config.secondaryColor
-            font.pixelSize: 14
-            verticalAlignment: Text.AlignVCenter
+        contentItem: Row {
+            spacing: 6
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                source: root.downloads.active > 0 ? "icons/pause.svg" : "icons/play.svg"
+                size: 14
+            }
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: pauseAll.text
+                color: Config.secondaryColor
+                font.pixelSize: 14
+            }
         }
         background: Rectangle {
             radius: 4
@@ -452,17 +462,20 @@ ColumnLayout {
                 height: tile.barHeight
                 color: Config.overlayColor
 
+                // On the overlay, dark in both themes, everything reads the
+                // palette's dark half (Colors.dark), the light theme's too.
+
                 // The progress along its top while it runs.
                 Rectangle {
                     visible: tile.status === DownloadManager.Running
                     width: parent.width
                     height: 3
-                    color: Config.ash500
+                    color: Colors.dark(Colors.Ash500)
 
                     Rectangle {
                         width: parent.width * Math.max(0, tile.progress)
                         height: 3
-                        color: Config.highlightColor
+                        color: Colors.dark(Colors.HighlightColor)
                     }
                 }
 
@@ -474,18 +487,21 @@ ColumnLayout {
                     spacing: 2
 
                     Label {
+                        objectName: "dlTitle"
                         Layout.fillWidth: true
                         text: tile.title
-                        color: Config.secondaryColor
+                        color: Colors.dark(Colors.SecondaryColor)
                         font.pixelSize: tile.feed ? 15 : 13
                         elide: Text.ElideRight
                     }
 
                     Label {
+                        objectName: "dlDetail"
                         Layout.fillWidth: true
                         text: tile.detail
-                        color: tile.status === DownloadManager.Failed ? Config.errorColor
-                                                                      : Config.dimTextColor
+                        color: tile.status === DownloadManager.Failed
+                               ? Colors.dark(Colors.ErrorColor)
+                               : Colors.dark(Colors.DimTextColor)
                         font.pixelSize: 12
                         elide: Text.ElideRight
                     }
@@ -497,75 +513,91 @@ ColumnLayout {
                     anchors.right: parent.right
                     height: parent.height
 
-                    Label {
+                    Item {
                         id: addLabel
 
                         visible: tile.status === DownloadManager.Done
                         width: 40
                         height: parent.height
-                        text: root.added.includes(tile.file.toString()) ? "✓" : "+"
-                        color: Config.secondaryColor
-                        font.pixelSize: 22
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+
+                        // On the bar, dark in both themes: white.
+                        Icon {
+                            anchors.centerIn: parent
+                            source: root.added.includes(tile.file.toString())
+                                    ? "icons/check.svg" : "icons/plus.svg"
+                            size: 22
+                            tint: "transparent"
+                        }
                     }
 
                     // Tries one that failed or was cancelled again.
-                    Label {
+                    Item {
                         id: retryLabel
 
                         objectName: "dlRetry"
                         visible: root.retryable(tile.status)
                         width: 40
                         height: parent.height
-                        text: "↺"
-                        color: Config.secondaryColor
-                        font.pixelSize: 20
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+
+                        // On the bar, dark in both themes: white.
+                        Icon {
+                            anchors.centerIn: parent
+                            source: "icons/rotate-ccw.svg"
+                            size: 20
+                            tint: "transparent"
+                        }
                     }
 
                     // Pauses one waiting or in progress.
-                    Label {
+                    Item {
                         id: pauseLabel
 
                         objectName: "dlPause"
                         visible: root.waiting(tile.status)
                         width: 40
                         height: parent.height
-                        text: "⏸"
-                        color: Config.secondaryColor
-                        font.pixelSize: 18
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+
+                        // On the bar, dark in both themes: white.
+                        Icon {
+                            anchors.centerIn: parent
+                            source: "icons/pause.svg"
+                            size: 18
+                            tint: "transparent"
+                        }
                     }
 
                     // Takes a paused one up from where it stopped.
-                    Label {
+                    Item {
                         id: resumeLabel
 
                         objectName: "dlResume"
                         visible: tile.status === DownloadManager.Paused
                         width: 40
                         height: parent.height
-                        text: "▶"
-                        color: Config.secondaryColor
-                        font.pixelSize: 18
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+
+                        // On the bar, dark in both themes: white.
+                        Icon {
+                            anchors.centerIn: parent
+                            source: "icons/play.svg"
+                            size: 18
+                            tint: "transparent"
+                        }
                     }
 
-                    Label {
+                    Item {
                         id: removeLabel
 
                         objectName: "dlRemove"
                         width: 40
                         height: parent.height
-                        text: "✕"
-                        color: Config.secondaryColor
-                        font.pixelSize: 16
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+
+                        // On the bar, dark in both themes: white.
+                        Icon {
+                            anchors.centerIn: parent
+                            source: "icons/x.svg"
+                            size: 18
+                            tint: "transparent"
+                        }
                     }
                 }
             }
@@ -622,11 +654,12 @@ ColumnLayout {
             progressValue: status === DownloadManager.Running ? Math.max(0, progress) : -1
             opacity: status === DownloadManager.Queued || status === DownloadManager.Paused
                      ? 0.55 : 1
-            // One line has room for one button: ↺ (failed, cancelled), ▶
-            // (paused), ⏸ (under way), else ✕; the menu has the rest.
-            actionText: root.retryable(status) ? "↺"
-                        : status === DownloadManager.Paused ? "▶"
-                        : root.waiting(status) ? "⏸" : "✕"
+            // One line has room for one button: again (failed, cancelled),
+            // play (paused), pause (under way), else the x; the menu has the
+            // rest.
+            actionIcon: root.retryable(status) ? "rotate-ccw"
+                        : status === DownloadManager.Paused ? "play"
+                        : root.waiting(status) ? "pause" : "x"
             onTapped: {
                 if (line.status === DownloadManager.Done)
                     root.fileChosen(line.file)

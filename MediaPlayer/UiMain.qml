@@ -134,10 +134,10 @@ BackScope {
         }
         if (mediaPlayer.playbackState === MediaPlayer.PlayingState) {
             mediaPlayer.pause()
-            gestures.showBadge("❚❚", false)
+            gestures.showIcon("pause")
         } else {
             mediaPlayer.play()
-            gestures.showBadge("▶", false)
+            gestures.showIcon("play")
         }
         pokeControls()
     }

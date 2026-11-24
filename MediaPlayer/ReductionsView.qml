@@ -126,12 +126,12 @@ Item {
                     onClicked: root.waiting(line.status) ? root.reducer.cancel(line.index)
                                                          : root.reducer.remove(line.index)
 
-                    contentItem: Label {
-                        text: "✕"
-                        color: Config.secondaryColor
-                        font.pixelSize: 16
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
+                    contentItem: Item {
+                        Icon {
+                            anchors.centerIn: parent
+                            source: "icons/x.svg"
+                            size: 18
+                        }
                     }
                 }
             }

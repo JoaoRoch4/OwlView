@@ -105,12 +105,11 @@ AppDialog {
                         font.pixelSize: 13
                     }
 
-                    Label {
+                    Icon {
                         objectName: "holding"
                         visible: entry.holding
-                        text: "✓"
-                        color: Config.secondaryColor
-                        font.pixelSize: 16
+                        source: "icons/check.svg"
+                        size: 18
                     }
                 }
             }

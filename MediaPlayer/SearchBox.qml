@@ -77,8 +77,13 @@ TextField {
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         visible: root.text !== ""
-        text: "✕"
-        font.pixelSize: 16
+        // The x's SVG in the theme's ink (Material tints it with its
+        // foreground); the text is only its name, for accessibility.
+        text: qsTr("Clear")
+        display: AbstractButton.IconOnly
+        icon.source: "icons/x.svg"
+        icon.width: 18
+        icon.height: 18
         Material.foreground: Config.secondaryColor
         onClicked: root.clear()
     }

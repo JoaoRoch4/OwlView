@@ -26,15 +26,16 @@ Item {
     property bool previewable: false
     property url icon
     property string fileType
-    // "▶ 04:12" without the arrow; empty: none.
+    // "04:12", shown after a play icon; empty: none.
     property string durationText
     // Room for the length (TileLayout's showDuration).
     property bool roomForDuration: true
     property string label
     property bool current: false
-    // "✕", "+" or "✓"; empty for no button.
-    property string actionText
-    // Not a file on the phone (a link): the history marks it 🌐.
+    // The button's icon (icons/<name>.svg): "x", "plus" or "check"; empty
+    // for no button.
+    property string actionIcon
+    // Not a file on the phone (a link): the history marks it with a globe.
     property bool online: false
 
     readonly property int barHeight: feed ? 40 : 34
@@ -47,7 +48,7 @@ Item {
     clip: true
 
     function inAction(x: real, y: real): bool {
-        return actionText !== "" && y >= height - barHeight
+        return actionIcon !== "" && y >= height - barHeight
                && x >= width - actionWidth
     }
 
@@ -98,17 +99,19 @@ Item {
         anchors.left: parent.left
         anchors.topMargin: 6
         anchors.leftMargin: root.feed ? 10 : 8
-        width: onlineLabel.implicitWidth + 8
-        height: onlineLabel.implicitHeight + 2
+        width: onlineIcon.width + 8
+        height: onlineIcon.height + 6
         radius: 3
         color: Config.overlayColor
 
-        Label {
-            id: onlineLabel
+        // On the overlay, dark in both themes: the SVG's white.
+        Icon {
+            id: onlineIcon
 
             anchors.centerIn: parent
-            text: "🌐"
-            font.pixelSize: root.feed ? 13 : 11
+            source: "icons/globe.svg"
+            size: root.feed ? 13 : 11
+            tint: "transparent"
         }
     }
 
@@ -118,18 +121,29 @@ Item {
         anchors.right: parent.right
         anchors.topMargin: root.feed ? 46 : 36
         anchors.rightMargin: root.feed ? 10 : 8
-        width: durationLabel.implicitWidth + 8
-        height: durationLabel.implicitHeight + 2
+        width: duration.implicitWidth + 8
+        height: duration.implicitHeight + 2
         radius: 3
         color: Config.overlayColor
 
-        Label {
-            id: durationLabel
+        Row {
+            id: duration
 
             anchors.centerIn: parent
-            text: "▶ " + root.durationText
-            color: "white"
-            font.pixelSize: 11
+            spacing: 3
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "icons/play.svg"
+                size: 9
+                tint: "transparent"
+            }
+
+            Label {
+                text: root.durationText
+                color: "white"
+                font.pixelSize: 11
+            }
         }
     }
 
@@ -158,7 +172,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.leftMargin: root.feed ? 32 : root.current ? 8 + bars.width + 6 : 8
-            anchors.rightMargin: root.actionText !== "" ? root.actionWidth : root.feed ? 32 : 8
+            anchors.rightMargin: root.actionIcon !== "" ? root.actionWidth : root.feed ? 32 : 8
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
             color: root.current ? "white" : Colors.dark(Colors.DimTextColor)
@@ -167,18 +181,24 @@ Item {
             elide: Text.ElideRight
         }
 
-        Label {
+        Item {
             objectName: "tileAction"
-            visible: root.actionText !== ""
+
+            // Which one it shows, for the tests.
+            readonly property string icon: root.actionIcon
+
+            visible: root.actionIcon !== ""
             anchors.right: parent.right
             width: root.actionWidth
             height: parent.height
-            text: root.actionText
-            color: "white"
-            font.pixelSize: root.actionText === "✕" ? (root.feed ? 16 : 14)
-                                                    : (root.feed ? 22 : 20)
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+
+            // On the bar, dark in both themes: white.
+            Icon {
+                anchors.centerIn: parent
+                source: root.actionIcon !== "" ? "icons/" + root.actionIcon + ".svg" : ""
+                size: root.actionIcon === "x" ? (root.feed ? 18 : 16) : (root.feed ? 22 : 20)
+                tint: "transparent"
+            }
         }
     }
 

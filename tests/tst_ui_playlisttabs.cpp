@@ -55,12 +55,15 @@ class TestUiPlaylistTabs : public QObject {
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
     QTRY_VERIFY(ui.find(QStringLiteral("tab2")));
+    // Each with an SVG before its title, no emoji (2026-11-24).
     QCOMPARE(ui.find(QStringLiteral("tab0"))->property("label").toString(),
-             QStringLiteral("🕘 History"));
+             QStringLiteral("History"));
     QCOMPARE(ui.find(QStringLiteral("tab1"))->property("label").toString(),
-             QStringLiteral("🌐 Online"));
+             QStringLiteral("Online"));
     QCOMPARE(ui.find(QStringLiteral("tab2"))->property("label").toString(),
-             QStringLiteral("📱 Device"));
+             QStringLiteral("Device"));
+    QCOMPARE(ui.find(QStringLiteral("tab2"))->property("iconName").toString(),
+             QStringLiteral("smartphone"));
     ui.tap(ui.find(QStringLiteral("tab2")));
     QTRY_COMPARE(lists.shownTab(), QStringLiteral("device"));
     ui.tap(ui.find(QStringLiteral("tab1")));

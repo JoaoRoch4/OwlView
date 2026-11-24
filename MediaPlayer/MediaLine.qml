@@ -31,8 +31,10 @@ Item {
     // A download's progress, 0 to 1, as a line along the bottom; -1 none.
     property real progressValue: -1
     property bool current: false
-    property string actionText
-    // Not a file on the phone (a link): the history marks it 🌐.
+    // The button's icon (icons/<name>.svg): "x", "plus", "check",
+    // "rotate-ccw", "play" or "pause"; empty for no button.
+    property string actionIcon
+    // Not a file on the phone (a link): the history marks it with a globe.
     property bool online: false
     // The ≡ handle (the playlist, not while searching).
     property bool handle: false
@@ -69,7 +71,7 @@ Item {
         anchors.leftMargin: root.handle ? 0 : 4
         spacing: 10
 
-        Label {
+        Item {
             id: handleLabel
 
             objectName: "lineHandle"
@@ -78,11 +80,13 @@ Item {
             opacity: enabled ? 1 : 0.3
             Layout.preferredWidth: 28
             Layout.fillHeight: true
-            text: "≡"
-            color: Config.dimTextColor
-            font.pixelSize: 22
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+
+            Icon {
+                anchors.centerIn: parent
+                source: "icons/drag-handle.svg"
+                size: 20
+                tint: Config.dimTextColor
+            }
 
             DragHandler {
                 id: handleDrag
@@ -127,11 +131,11 @@ Item {
             visible: root.current
         }
 
-        Label {
+        Icon {
             objectName: "onlineBadge"
             visible: root.online
-            text: "🌐"
-            font.pixelSize: 13
+            source: "icons/globe.svg"
+            size: 14
         }
 
         ColumnLayout {
@@ -173,18 +177,23 @@ Item {
             horizontalAlignment: Text.AlignRight
         }
 
-        Label {
+        Item {
             id: actionLabel
 
             objectName: "tileAction"
-            visible: root.actionText !== ""
+
+            // Which one it shows, for the tests.
+            readonly property string icon: root.actionIcon
+
+            visible: root.actionIcon !== ""
             Layout.preferredWidth: 36
             Layout.fillHeight: true
-            text: root.actionText
-            color: Config.secondaryColor
-            font.pixelSize: root.actionText === "✕" ? 14 : 20
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+
+            Icon {
+                anchors.centerIn: parent
+                source: root.actionIcon !== "" ? "icons/" + root.actionIcon + ".svg" : ""
+                size: root.actionIcon === "x" ? 16 : 20
+            }
         }
     }
 

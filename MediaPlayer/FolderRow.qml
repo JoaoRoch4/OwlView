@@ -18,9 +18,10 @@ Item {
     property string label
     property string countText
     property bool opened: false
-    property string actionText: "+"
+    // The button's icon (icons/<name>.svg): "plus", or "check" once added.
+    property string actionIcon: "plus"
     // Its files are going into the playlist: a spinner in the action's place
-    // (README §9), then ✓.
+    // (README §9), then the check.
     property bool busy: false
 
     signal tapped()
@@ -70,16 +71,19 @@ Item {
             font.pixelSize: 13
         }
 
-        Label {
+        Item {
             id: actionLabel
 
+            objectName: "folderAction"
             Layout.preferredWidth: root.feed ? 48 : 44
             Layout.fillHeight: true
-            text: root.busy ? "" : root.actionText
-            color: Config.secondaryColor
-            font.pixelSize: 22
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
+
+            Icon {
+                anchors.centerIn: parent
+                visible: !root.busy
+                source: "icons/" + root.actionIcon + ".svg"
+                size: 22
+            }
 
             // A half ring turning once in 0.9 s.
             Shape {
