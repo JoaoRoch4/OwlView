@@ -183,6 +183,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/HomeTools.qml`
 - `MediaPlayer/HomeViewMenu.qml`
 - `MediaPlayer/Icon.qml`
+- `MediaPlayer/IconTabs.qml`
 - `MediaPlayer/IdleHide.qml`
 - `MediaPlayer/Images.qml`
 - `MediaPlayer/ItemActions.qml`
@@ -266,6 +267,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/pause.svg`
 - `MediaPlayer/icons/play.svg`
 - `MediaPlayer/icons/play_back.svg`
+- `MediaPlayer/icons/playlist.svg`
 - `MediaPlayer/icons/plus.svg`
 - `MediaPlayer/icons/rotate-ccw.svg`
 - `MediaPlayer/icons/search.svg`
@@ -714,6 +716,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_homerail.cpp`
 - `tests/tst_ui_hometitles.cpp`
 - `tests/tst_ui_icons.cpp`
+- `tests/tst_ui_icontabs.cpp`
 - `tests/tst_ui_lighttheme.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlisttabs.cpp`

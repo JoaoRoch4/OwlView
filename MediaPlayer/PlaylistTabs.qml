@@ -12,8 +12,10 @@ import io.qt.filenameprovider
 // (a clock, a globe, a phone; SVGs since 2026-11-24, emoji before), which never
 // close; then a chip per playlist
 // with its name, its count, the bars on the one that plays and a ✕ that
-// closes it (none when only one is left); then + for a new one. A tap shows
-// that list (MediaLists.showTab); what plays is the player's to decide (C++).
+// closes it (none when only one is left); then + for a new one. They are
+// MediaLists' Tabs: a tap goes to Tabs.tap() (another list shows; the one on
+// show, reselected, goes back to the top); what plays is the player's to
+// decide (C++).
 // Holding a playlist's chip offers Rename and Delete (the user's request of
 // 2026-11-16). The chips are named tab0, tab1… in that order, and the menu's
 // items tabRename and tabDelete, for the screen tests.
@@ -30,6 +32,14 @@ ListView {
     signal reselected()
     property string heldName
 
+    Connections {
+        target: root.lists
+
+        function onReselected(key: string): void {
+            root.reselected()
+        }
+    }
+
     // A chip of a list that is always there (the history, the online list).
     // An inline component sees none of this file's ids: lists comes in.
     component FixedChip: AbstractButton {
@@ -40,21 +50,13 @@ ListView {
         required property string label
         // Its icon before the label (icons/<name>.svg).
         required property string iconName
-        readonly property bool shown: chip.lists.shownTab === chip.tab
-
-        // A tap on the chip already on show (its list back to the top).
-        signal reselected()
+        readonly property bool shown: chip.lists.current === chip.tab
 
         height: 30
         leftPadding: 10
         rightPadding: 10
         Accessible.name: chip.label
-        onClicked: {
-            if (chip.shown)
-                chip.reselected()
-            else
-                chip.lists.showTab(chip.tab)
-        }
+        onClicked: chip.lists.tap(chip.tab)
 
         background: Rectangle {
             radius: 4
@@ -100,7 +102,6 @@ ListView {
             objectName: "tab0"
             lists: root.lists
             tab: "history"
-            onReselected: root.reselected()
             iconName: "history"
             label: qsTr("History")
         }
@@ -109,7 +110,6 @@ ListView {
             objectName: "tab1"
             lists: root.lists
             tab: "online"
-            onReselected: root.reselected()
             iconName: "globe"
             label: qsTr("Online")
         }
@@ -118,7 +118,6 @@ ListView {
             objectName: "tab2"
             lists: root.lists
             tab: "device"
-            onReselected: root.reselected()
             iconName: "smartphone"
             label: qsTr("Device")
         }
@@ -131,19 +130,14 @@ ListView {
         required property string name
         required property int count
         required property bool isPlaying
-        readonly property bool shown: root.lists.shownTab === String(tab.index)
+        readonly property bool shown: root.lists.current === String(tab.index)
 
         objectName: "tab" + (tab.index + 3)
         height: 30
         leftPadding: 10
         rightPadding: closeButton.visible ? 2 : 10
         Accessible.name: tab.name
-        onClicked: {
-            if (tab.shown)
-                root.reselected()
-            else
-                root.lists.showTab(String(tab.index))
-        }
+        onClicked: root.lists.tap(String(tab.index))
         // A hold opens the playlist's menu, and is no tap.
         onPressAndHold: {
             root.heldRow = tab.index

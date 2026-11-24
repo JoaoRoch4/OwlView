@@ -59,8 +59,9 @@ class Tabs : public QObject {
   ~Tabs() override;
 
   QString current() const { return current_; }
-  // Opens key's tab; a key it doesn't have changes nothing.
-  void setCurrent(const QString& key);
+  // Opens key's tab; a key it doesn't have changes nothing. A kind with
+  // more to do when a tab opens (MediaLists) does it here.
+  virtual void setCurrent(const QString& key);
   int currentIndex() const { return indexOf(current_); }
   QList<TabEntry> entries() const { return entries_; }
   QString first() const;
@@ -78,16 +79,24 @@ class Tabs : public QObject {
  protected:
   // The tabs as they are now, titles in the language in use.
   virtual QList<TabEntry> entriesNow() const = 0;
+  // What refresh() does when the open tab is no longer among the entries.
+  enum class Missing {
+    First,  // The first one opens.
+    Keep,   // It stays: the kind moves it itself (MediaLists, after a close).
+  };
+  virtual Missing whenMissing() const { return Missing::First; }
   // Reads entriesNow() again (call it at the end of a kind's constructor
-  // too: a constructor can't reach it): the open tab stays, or the first
-  // opens when it went.
+  // too: a constructor can't reach it): the open tab stays, or, if it
+  // went, as whenMissing() says.
   void refresh();
+  // key as the open tab, unchecked (a kind whose entries come later, or
+  // that moves its tab itself).
+  void adopt(const QString& key);
+  int indexOf(const QString& key) const;
 
   bool eventFilter(QObject* watched, QEvent* event) override;
 
  private:
-  int indexOf(const QString& key) const;
-
   QList<TabEntry> entries_;
   QString current_;
 };
@@ -116,6 +125,56 @@ class SettingsTabs : public Tabs {
 
  private:
   bool conversions_ = true;
+};
+
+// The file browser's tabs (FileBrowserPanel's header, IconTabs): the files,
+// the downloads and the conversions (only with MediaCodec), the last two
+// counting what is under way (DownloadManager's and ReduceManager's
+// active).
+class FileTabs : public Tabs {
+  Q_OBJECT
+  QML_ELEMENT
+  // ReduceManager::available: false leaves Conversions out.
+  Q_PROPERTY(bool conversions READ conversions WRITE setConversions NOTIFY
+                 countsChanged FINAL)
+  Q_PROPERTY(int downloadCount READ downloadCount WRITE setDownloadCount NOTIFY
+                 countsChanged FINAL)
+  Q_PROPERTY(int conversionCount READ conversionCount WRITE setConversionCount
+                 NOTIFY countsChanged FINAL)
+
+ public:
+  explicit FileTabs(QObject* parent = nullptr);
+
+  bool conversions() const { return conversions_; }
+  void setConversions(bool conversions);
+  int downloadCount() const { return download_count_; }
+  void setDownloadCount(int count);
+  int conversionCount() const { return conversion_count_; }
+  void setConversionCount(int count);
+
+ signals:
+  void countsChanged();
+
+ protected:
+  QList<TabEntry> entriesNow() const override;
+
+ private:
+  bool conversions_ = true;
+  int download_count_ = 0;
+  int conversion_count_ = 0;
+};
+
+// Home's tabs (HomeScreen; the rail's first three lines): For you,
+// Folders, Playlists. For you is where Back comes back to.
+class HomeTabs : public Tabs {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  explicit HomeTabs(QObject* parent = nullptr);
+
+ protected:
+  QList<TabEntry> entriesNow() const override;
 };
 
 #endif  // TABS_H

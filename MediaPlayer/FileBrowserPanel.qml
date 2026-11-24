@@ -26,8 +26,8 @@ MediaDrawer {
     fromLeft: true
     // The Files list runs under the header (headerRoom); the other tabs
     // start below it, where the header stays.
-    bodyTop: root.tab === 0 ? 0 : root.headerHeight
-    headerKept: root.tab !== 0
+    bodyTop: root.tab === "files" ? 0 : root.headerHeight
+    headerKept: root.tab !== "files"
 
     required property ScenePreview preview
     // What a held file or folder offers (the item menu).
@@ -43,22 +43,30 @@ MediaDrawer {
     property string playingLinkName
     // What plays now, marked with the playing bars.
     property url playingSource
-    // 0 the files, 1 the downloads, 2 the conversions.
-    property int tab: 0
-    // A tab tapped: shown; the one already on show, its list back to the
-    // top, the header with it (the user's request, 2026-11-20).
-    function reselect(tab: int): void {
-        if (root.tab !== tab) {
-            root.tab = tab
-            return
+    // The tabs (Tabs, C++; IconTabs in the header): the files, the
+    // downloads and the conversions, counting what is under way.
+    readonly property FileTabs tabs: FileTabs {
+        conversions: root.reducer.available
+        downloadCount: root.downloads.active
+        conversionCount: root.reducer.active
+    }
+    // Which is open: "files", "downloads" or "conversions".
+    readonly property string tab: root.tabs.current
+
+    // A tap on the tab already on show: its list back to the top, the
+    // header with it (the user's request, 2026-11-20).
+    Connections {
+        target: root.tabs
+
+        function onReselected(key: string): void {
+            if (key === "files")
+                list.toTop()
+            else if (key === "downloads")
+                downloadsView.toTop()
+            else
+                reductionsView.toTop()
+            root.headerHide.wake()
         }
-        if (tab === 0)
-            list.toTop()
-        else if (tab === 1)
-            downloadsView.toTop()
-        else
-            reductionsView.toTop()
-        root.headerHide.wake()
     }
 
     // The playlist + adds to (MediaLists.addTarget): ✓ on what it holds
@@ -83,7 +91,7 @@ MediaDrawer {
 
     // The home screen's "Browse storage": the files tab at the storage.
     function openStorage() {
-        root.tab = 0
+        root.tabs.current = "files"
         browser.openPlace(0)
     }
 
@@ -118,7 +126,7 @@ MediaDrawer {
 
     // The playlist's "Add folder": the files tab on Movies, and how to go on.
     function pickFolderFor(playlist: string) {
-        root.tab = 0
+        root.tabs.current = "files"
         for (let i = 0; i < browser.places.length; ++i) {
             if (browser.places[i].name === "Movies") {
                 browser.openPlace(i)
@@ -248,7 +256,7 @@ MediaDrawer {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.tab === 0
+            visible: root.tab === "files"
             spacing: 6
 
             // Until the gallery's permissions are given (Android); Termux
@@ -425,7 +433,7 @@ MediaDrawer {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.tab === 1
+            visible: root.tab === "downloads"
             downloads: root.downloads
             landscape: root.landscape
             mode: layout.mode
@@ -441,7 +449,7 @@ MediaDrawer {
 
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: root.tab === 2
+            visible: root.tab === "conversions"
             reducer: root.reducer
             onFileChosen: file => root.fileChosen(file)
         }
@@ -470,40 +478,14 @@ MediaDrawer {
                 // Never above the storage, which Android doesn't let apps read.
                 HeaderButton {
                     source: "icons/arrow-up.svg"
-                    enabled: root.tab === 0 && browser.canGoUp
+                    enabled: root.tab === "files" && browser.canGoUp
                     onClicked: browser.goUp()
                 }
 
-                HeaderButton {
-                    source: "icons/folder_closed.svg"
-                    tint: root.tab === 0 ? Config.secondaryColor : Config.secondaryTextColor
-                    active: root.tab === 0
-                    onClicked: root.reselect(0)
-                }
-
-                // With the number waiting or under way, while any are.
-                HeaderButton {
-                    source: "icons/download.svg"
-                    tint: root.tab === 1 ? Config.secondaryColor : Config.secondaryTextColor
-                    active: root.tab === 1
-                    onClicked: root.reselect(1)
-
-                    CountBadge {
-                        count: root.downloads.active
-                    }
-                }
-
-                // The conversions to 1080p (Android only: MediaCodec).
-                HeaderButton {
-                    visible: root.reducer.available
-                    source: "icons/shrink.svg"
-                    tint: root.tab === 2 ? Config.secondaryColor : Config.secondaryTextColor
-                    active: root.tab === 2
-                    onClicked: root.reselect(2)
-
-                    CountBadge {
-                        count: root.reducer.active
-                    }
+                // The files, the downloads and the conversions (Android
+                // only: MediaCodec), the last two with the number under way.
+                IconTabs {
+                    tabs: root.tabs
                 }
 
                 // A link to open (the URL popup).
@@ -513,7 +495,7 @@ MediaDrawer {
                 }
 
                 HeaderButton {
-                    visible: root.tab === 0
+                    visible: root.tab === "files"
                     source: "icons/search.svg"
                     active: root.searchOpen
                     onClicked: {
@@ -529,7 +511,7 @@ MediaDrawer {
                 // The order of the files (FileBrowser::sortBy, kept for the
                 // next run); folders come first.
                 HeaderButton {
-                    visible: root.tab === 0
+                    visible: root.tab === "files"
                     source: ControlImages.iconSource("Sort_Icon")
                     onClicked: sortMenu.popup()
 
@@ -591,7 +573,7 @@ MediaDrawer {
 
                 // The whole folder on show goes to the playlist.
                 HeaderButton {
-                    visible: root.tab === 0
+                    visible: root.tab === "files"
                     enabled: browser.hasAccess
                     source: ControlImages.iconSource("Add_folder")
                     onClicked: root.addFolder(browser.folderUrl)
@@ -599,7 +581,7 @@ MediaDrawer {
 
                 // What was cut or copied goes into the folder on show.
                 HeaderButton {
-                    visible: root.tab === 0 && root.fileActions.canPaste
+                    visible: root.tab === "files" && root.fileActions.canPaste
                              && !root.fileActions.busy && browser.hasAccess
                     source: "icons/paste.svg"
                     ToolTip.visible: pressed
@@ -608,7 +590,7 @@ MediaDrawer {
                 }
 
                 BusyIndicator {
-                    visible: root.fileActions.busy || (root.tab === 0 && browser.busy)
+                    visible: root.fileActions.busy || (root.tab === "files" && browser.busy)
                     running: visible
                     Layout.preferredWidth: 28
                     Layout.preferredHeight: 28
@@ -616,14 +598,14 @@ MediaDrawer {
 
                 // The downloads that are over leave the list (not their files).
                 HeaderButton {
-                    visible: root.tab === 1 && root.downloads.hasFinished
+                    visible: root.tab === "downloads" && root.downloads.hasFinished
                     source: ControlImages.iconSource("Trash_Icon")
                     onClicked: root.downloads.clearFinished()
                 }
 
                 // So do the conversions (not their copies).
                 HeaderButton {
-                    visible: root.tab === 2 && root.reducer.hasFinished
+                    visible: root.tab === "conversions" && root.reducer.hasFinished
                     source: ControlImages.iconSource("Trash_Icon")
                     onClicked: root.reducer.clearFinished()
                 }
@@ -637,7 +619,7 @@ MediaDrawer {
 
             Layout.fillWidth: true
             Layout.preferredHeight: 30
-            visible: root.tab === 0
+            visible: root.tab === "files"
             orientation: ListView.Horizontal
             spacing: 6
             clip: true
@@ -703,7 +685,7 @@ MediaDrawer {
             id: searchField
 
             Layout.fillWidth: true
-            visible: root.tab === 0 && root.searchOpen
+            visible: root.tab === "files" && root.searchOpen
             hint: qsTr("Search the files")
             onTextChanged: browser.search = text
         }
@@ -713,28 +695,5 @@ MediaDrawer {
     // README §8–9: inside the panel, over the list.
     Toast {
         id: toast
-    }
-
-    component CountBadge: Rectangle {
-        id: badge
-
-        property int count: 0
-
-        visible: count > 0
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 2
-        width: 14
-        height: 14
-        radius: 7
-        color: Config.highlightColor
-
-        Label {
-            anchors.centerIn: parent
-            text: badge.count
-            color: Config.mainColor
-            font.pixelSize: 9
-            font.bold: true
-        }
     }
 }

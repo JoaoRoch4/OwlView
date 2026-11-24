@@ -29,8 +29,11 @@ Rectangle {
     required property FileActions fileActions
     // The scenes a held video's picture shows (Main.qml's ScenePreview).
     property ScenePreview preview: null
-    // "foryou", "folders" or "playlists".
-    property string tab: "foryou"
+    // Its tabs (Tabs, C++; the rail draws them): For you, Folders,
+    // Playlists.
+    readonly property HomeTabs tabs: HomeTabs {}
+    // Which is on show: "foryou", "folders" or "playlists".
+    readonly property string tab: root.tabs.current
     // The folder open in Folders (one of HomeFeed.folders), while inFolder: a
     // value type can't be null.
     property homeFolder folder
@@ -88,7 +91,7 @@ Rectangle {
         for (let i = 0; i < folders.length; ++i) {
             if (folders[i].url === url) {
                 root.closeSearch()
-                root.tab = "folders"
+                root.tabs.current = "folders"
                 root.folder = folders[i]
                 root.inFolder = true
                 return
@@ -97,9 +100,28 @@ Rectangle {
     }
 
     function show(tab: string) {
-        root.tab = tab
+        root.tabs.current = tab
         root.inFolder = false
         root.closeSearch()
+    }
+
+    Connections {
+        target: root.tabs
+
+        // Another tab: out of the search.
+        function onCurrentChanged(): void {
+            root.closeSearch()
+        }
+
+        // The tab on show again: out of its folder (the design's), else
+        // back to the top of its list; out of the search either way.
+        function onReselected(key: string): void {
+            if (root.inFolder)
+                root.inFolder = false
+            else
+                ++root.toTopCount
+            root.closeSearch()
+        }
     }
 
     // Back on the home screen: out of the search, else out of the folder,
@@ -328,7 +350,7 @@ Rectangle {
         x: root.SafeArea.margins.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        tab: root.tab
+        tabs: root.tabs
         held: tools.menuOpen
         backdrop: content
         topInset: root.SafeArea.margins.top
@@ -342,20 +364,9 @@ Rectangle {
                 root.openSearch()
                 return
             }
-            if (key !== "foryou" && key !== "folders" && key !== "playlists") {
-                root.windowChosen(key)
-                return
-            }
-            // The tab on show again: out of its folder (the design's), else
-            // back to the top of its list.
-            if (key === root.tab) {
-                if (root.inFolder)
-                    root.inFolder = false
-                else
-                    ++root.toTopCount
-            }
-            root.tab = key
-            root.closeSearch()
+            // The tabs go to Tabs (onReselected above); the rest opens
+            // something.
+            root.windowChosen(key)
         }
     }
 

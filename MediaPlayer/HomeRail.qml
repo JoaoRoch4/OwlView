@@ -18,14 +18,16 @@ import io.qt.filenameprovider
 // hideAfter ms without a finger fold it to the mini rail, which stays
 // foldedFor ms before it hides whole (the user's request, 2026-11-20); the
 // home screen showing again brings it back folded.
-// The tabs (For you, Folders, Playlists) change the home screen; the others
-// open the search, the player, a drawer, the link dialog or the settings
-// (chosen). The list's sort, view and titles went up to the top line
+// The tabs (HomeTabs: For you, Folders, Playlists) change the home screen
+// through Tabs.tap(); the others open the search, the player, a drawer, the
+// link dialog or the settings (chosen). The list's sort, view and titles went up to the top line
 // (HomeTools, 2026-11-19), which hides and comes back with the rail.
 Rectangle {
     id: root
 
-    property string tab
+    // Home's tabs (Tabs, C++): its first lines, which one is on show; a tap
+    // on one goes to Tabs.tap().
+    required property Tabs tabs
     property int downloadsActive: 0
     property int conversionsActive: 0
     property bool conversionsAvailable: false
@@ -215,22 +217,18 @@ Rectangle {
                 onClicked: root.expanded = !root.expanded
             }
 
-            RailItem {
-                key: "foryou"
-                label: qsTr("For you")
-                glyph: Qt.resolvedUrl("icons/house.svg")
-            }
+            // The tabs, as Tabs has them.
+            Repeater {
+                model: root.tabs.entries
 
-            RailItem {
-                key: "folders"
-                label: qsTr("Folders")
-                glyph: Qt.resolvedUrl("icons/folder_closed.svg")
-            }
+                delegate: RailItem {
+                    required property tabEntry modelData
 
-            RailItem {
-                key: "playlists"
-                label: qsTr("Playlists")
-                glyph: ControlImages.iconSource("Playlist_Icon")
+                    key: modelData.key
+                    label: modelData.title
+                    glyph: Qt.resolvedUrl("icons/" + modelData.icon + ".svg")
+                    isTab: true
+                }
             }
 
             RailItem {
@@ -305,9 +303,11 @@ Rectangle {
         property url glyph
         property int count: 0
         property bool showLabel: true
+        // One of Home's tabs (the others open something: chosen).
+        property bool isTab: false
         // A switch's item while it is on, lit as the tab on show.
         property bool lit: false
-        readonly property bool selected: lit || (key !== "" && key === root.tab)
+        readonly property bool selected: lit || (item.isTab && item.key === root.tabs.current)
         readonly property color tint: selected ? Config.secondaryColor : Config.secondaryTextColor
 
         objectName: item.key !== "" ? "rail_" + item.key : ""
@@ -315,8 +315,12 @@ Rectangle {
         height: 40
         Accessible.name: label
         onClicked: {
-            if (item.key !== "")
+            if (item.isTab) {
+                root.expanded = false
+                root.tabs.tap(item.key)
+            } else if (item.key !== "") {
                 root.choose(item.key)
+            }
         }
 
         background: Rectangle {
@@ -348,14 +352,15 @@ Rectangle {
                 width: Math.max(12, countText.implicitWidth + 6)
                 height: 12
                 radius: 6
-                color: Config.highlightColor
+                // NEW and the counts: vulkan-violet, white, in both themes.
+                color: Config.badgeColor
 
                 Label {
                     id: countText
 
                     anchors.centerIn: parent
                     text: String(item.count)
-                    color: Config.mainColor
+                    color: "white"
                     font.pixelSize: 8
                     font.bold: true
                 }

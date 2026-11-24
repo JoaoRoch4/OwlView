@@ -7,6 +7,7 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QUrl>
 
@@ -17,6 +18,7 @@
 #include "playlistmodel.h"
 #include "positionbook.h"
 #include "snapshotqueue.h"
+#include "tabs.h"
 
 namespace {
 
@@ -250,6 +252,80 @@ class TestMediaLists : public QObject {
     QVERIFY(library.close(0));
     QCOMPARE(lists.shownTab(), QStringLiteral("1"));
     QCOMPARE(lists.shownList(), static_cast<MediaList*>(shown));
+  }
+
+  // The drawer's chips are Tabs (the user's requests of 2026-11-23/24:
+  // "cria a classe mãe tabs para todas as abas", "faz o MediaLists derivar
+  // de Tabs"): History, Online, Device, then a tab per playlist with its
+  // name and count; current is the tab on show.
+  void theListsAreTabs() {
+    PlaylistLibrary library;
+    library.create();
+    MediaLists lists;
+    complete(lists, &library);
+    Tabs& tabs = lists;
+    QStringList keys;
+    for (const TabEntry& entry : tabs.entries()) keys.append(entry.key);
+    QCOMPARE(keys,
+             QStringList({QStringLiteral("history"), QStringLiteral("online"),
+                          QStringLiteral("device"), QStringLiteral("0"),
+                          QStringLiteral("1")}));
+    QCOMPARE(tabs.entries().at(0).icon, QStringLiteral("history"));
+    QCOMPARE(tabs.entries().at(1).icon, QStringLiteral("globe"));
+    QCOMPARE(tabs.entries().at(2).icon, QStringLiteral("smartphone"));
+    QCOMPARE(
+        tabs.entries().at(3).title,
+        library.data(library.index(0), PlaylistLibrary::kNameRole).toString());
+    QCOMPARE(tabs.first(), QStringLiteral("history"));
+    // A playlist made, renamed, filled: its tab follows.
+    QSignalSpy entries(&tabs, &Tabs::entriesChanged);
+    library.create();
+    QCOMPARE(tabs.entries().size(), 6);
+    QVERIFY(library.rename(2, QStringLiteral("Clips")));
+    QTRY_COMPARE(tabs.entries().at(5).title, QStringLiteral("Clips"));
+    library.at(2)->append({QUrl(QStringLiteral("file:///m/a.mp4"))});
+    QTRY_COMPARE(tabs.entries().at(5).count, 1);
+    QVERIFY(entries.count() >= 3);
+  }
+
+  // A tap opens a tab as showTab() does; on the one on show it says
+  // reselected (its list back to the top) and shows nothing new.
+  void aTapShowsOrReselects() {
+    PlaylistLibrary library;
+    MediaLists lists;
+    complete(lists, &library);
+    lists.showTab(QStringLiteral("history"));
+    QSignalSpy shown(&lists, &MediaLists::shownChanged);
+    QSignalSpy reselected(&lists, &Tabs::reselected);
+    lists.tap(QStringLiteral("0"));
+    QCOMPARE(lists.shownTab(), QStringLiteral("0"));
+    QCOMPARE(lists.current(), QStringLiteral("0"));
+    QCOMPARE(lists.shownList(), static_cast<MediaList*>(library.at(0)));
+    QCOMPARE(shown.count(), 1);
+    lists.tap(QStringLiteral("0"));
+    QCOMPARE(reselected.count(), 1);
+    QCOMPARE(shown.count(), 1);
+    // current as a property (Back's way back) is showTab.
+    lists.setCurrent(QStringLiteral("online"));
+    QCOMPARE(lists.shownList(), static_cast<MediaList*>(lists.online()));
+    QCOMPARE(QSettings().value(QStringLiteral("drawer/tab")).toString(),
+             QStringLiteral("online"));
+  }
+
+  // Closing a playlist before the one on show never passes through the
+  // history on the way: one change, to the playlist's new row.
+  void aCloseMovesTheTabInOneStep() {
+    PlaylistLibrary library;
+    library.create();
+    library.create();
+    MediaLists lists;
+    complete(lists, &library);
+    lists.showTab(QStringLiteral("2"));
+    QStringList seen;
+    connect(&lists, &Tabs::currentChanged, this,
+            [&] { seen.append(lists.current()); });
+    QVERIFY(library.close(0));
+    QCOMPARE(seen, QStringList({QStringLiteral("1")}));
   }
 
   // "Add file" and a folder's + go to the playlist on show, else the first.

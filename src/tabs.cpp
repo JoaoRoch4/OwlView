@@ -38,13 +38,20 @@ void Tabs::refresh() {
   const int index = currentIndex();
   entries_ = entriesNow();
   emit entriesChanged();
-  if (indexOf(current_) < 0) {
+  if (indexOf(current_) < 0 && whenMissing() == Missing::First) {
     current_ = first();
     emit currentChanged();
     emit currentIndexChanged();
   } else if (currentIndex() != index) {
     emit currentIndexChanged();
   }
+}
+
+void Tabs::adopt(const QString& key) {
+  if (key == current_) return;
+  current_ = key;
+  emit currentChanged();
+  emit currentIndexChanged();
 }
 
 bool Tabs::eventFilter(QObject* watched, QEvent* event) {
@@ -86,6 +93,71 @@ QList<TabEntry> SettingsTabs::entriesNow() const {
   entries.append(
       {.key = QStringLiteral("permissions"), .title = tr("Permissions")});
   return entries;
+}
+
+namespace {
+
+// A count to show: none at 0.
+int shown(int count) { return count > 0 ? count : -1; }
+
+}  // namespace
+
+FileTabs::FileTabs(QObject* parent) : Tabs(parent) { refresh(); }
+
+void FileTabs::setConversions(bool conversions) {
+  if (conversions_ == conversions) return;
+  conversions_ = conversions;
+  emit countsChanged();
+  refresh();
+}
+
+void FileTabs::setDownloadCount(int count) {
+  if (download_count_ == count) return;
+  download_count_ = count;
+  emit countsChanged();
+  refresh();
+}
+
+void FileTabs::setConversionCount(int count) {
+  if (conversion_count_ == count) return;
+  conversion_count_ = count;
+  emit countsChanged();
+  refresh();
+}
+
+QList<TabEntry> FileTabs::entriesNow() const {
+  QList<TabEntry> entries{
+      {.key = QStringLiteral("files"),
+       .title = tr("Files"),
+       .icon = QStringLiteral("folder_closed")},
+      {.key = QStringLiteral("downloads"),
+       .title = tr("Downloads"),
+       .icon = QStringLiteral("download"),
+       .count = shown(download_count_)},
+  };
+  if (conversions_) {
+    entries.append({.key = QStringLiteral("conversions"),
+                    .title = tr("Conversions"),
+                    .icon = QStringLiteral("shrink"),
+                    .count = shown(conversion_count_)});
+  }
+  return entries;
+}
+
+HomeTabs::HomeTabs(QObject* parent) : Tabs(parent) { refresh(); }
+
+QList<TabEntry> HomeTabs::entriesNow() const {
+  return {
+      {.key = QStringLiteral("foryou"),
+       .title = tr("For you"),
+       .icon = QStringLiteral("house")},
+      {.key = QStringLiteral("folders"),
+       .title = tr("Folders"),
+       .icon = QStringLiteral("folder_closed")},
+      {.key = QStringLiteral("playlists"),
+       .title = tr("Playlists"),
+       .icon = QStringLiteral("playlist")},
+  };
 }
 
 #include "moc_tabs.cpp"  // IWYU pragma: keep

@@ -481,7 +481,7 @@
         <translation>Retomar tudo</translation>
     </message>
     <message>
-        <location line="+357"/>
+        <location line="+363"/>
         <source>Nothing downloaded yet</source>
         <translation>Nada baixado ainda</translation>
     </message>
@@ -809,7 +809,7 @@
 <context>
     <name>FileBrowserPanel</name>
     <message>
-        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+114"/>
+        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+122"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -824,7 +824,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+412"/>
+        <location line="+386"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -879,7 +879,7 @@
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="-438"/>
+        <location line="-412"/>
         <source>To show your videos, music and pictures, the app needs permission to read them.</source>
         <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
     </message>
@@ -897,6 +897,24 @@
         <location line="+0"/>
         <source>Nothing to play here</source>
         <translation>Nada para tocar aqui</translation>
+    </message>
+</context>
+<context>
+    <name>FileTabs</name>
+    <message>
+        <location filename="../src/tabs.cpp" line="+131"/>
+        <source>Files</source>
+        <translation>Arquivos</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Conversions</source>
+        <translation>Conversões</translation>
     </message>
 </context>
 <context>
@@ -1064,7 +1082,7 @@
 <context>
     <name>HomeRail</name>
     <message>
-        <location filename="../MediaPlayer/HomeRail.qml" line="+212"/>
+        <location filename="../MediaPlayer/HomeRail.qml" line="+214"/>
         <source>Hide the names</source>
         <translation>Ocultar os nomes</translation>
     </message>
@@ -1074,22 +1092,7 @@
         <translation>Mostrar os nomes</translation>
     </message>
     <message>
-        <location line="+8"/>
-        <source>For you</source>
-        <translation>Para você</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Folders</source>
-        <translation>Pastas</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Playlists</source>
-        <translation>Playlists</translation>
-    </message>
-    <message>
-        <location line="+6"/>
+        <location line="+22"/>
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
@@ -1132,7 +1135,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../MediaPlayer/HomeScreen.qml" line="+80"/>
+        <location filename="../MediaPlayer/HomeScreen.qml" line="+83"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -1142,7 +1145,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+184"/>
+        <location line="+203"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -1172,7 +1175,7 @@
         <translation>Buscar</translation>
     </message>
     <message>
-        <location line="+148"/>
+        <location line="+137"/>
         <location line="+21"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
@@ -1234,6 +1237,24 @@
         <location line="+7"/>
         <source>Scramble</source>
         <translation>Embaralhar</translation>
+    </message>
+</context>
+<context>
+    <name>HomeTabs</name>
+    <message>
+        <location filename="../src/tabs.cpp" line="+12"/>
+        <source>For you</source>
+        <translation>Para você</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Folders</source>
+        <translation>Pastas</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Playlists</source>
+        <translation>Playlists</translation>
     </message>
 </context>
 <context>
@@ -1491,6 +1512,24 @@
     </message>
 </context>
 <context>
+    <name>MediaLists</name>
+    <message>
+        <location filename="../src/medialists.cpp" line="+201"/>
+        <source>History</source>
+        <translation>Histórico</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+</context>
+<context>
     <name>MetadataInfo</name>
     <message>
         <location filename="../MediaPlayer/MetadataInfo.qml" line="+53"/>
@@ -1643,22 +1682,22 @@
 <context>
     <name>PlaylistTabs</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+105"/>
+        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+106"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+8"/>
         <source>Online</source>
         <translation>Online</translation>
     </message>
     <message>
-        <location line="+9"/>
+        <location line="+8"/>
         <source>Device</source>
         <translation>Dispositivo</translation>
     </message>
     <message>
-        <location line="+69"/>
+        <location line="+64"/>
         <source>Close this playlist</source>
         <translation>Fechar esta playlist</translation>
     </message>
@@ -2114,7 +2153,7 @@
 <context>
     <name>SettingsTabs</name>
     <message>
-        <location filename="../src/tabs.cpp" line="+73"/>
+        <location filename="../src/tabs.cpp" line="-78"/>
         <source>Playback</source>
         <translation>Reprodução</translation>
     </message>

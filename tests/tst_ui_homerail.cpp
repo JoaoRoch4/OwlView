@@ -15,6 +15,7 @@
 
 #include "homefeed.h"
 #include "preferences.h"
+#include "tabs.h"
 #include "uiharness.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
@@ -77,6 +78,7 @@ const QByteArray kScene =
     "        id: rail\n"
     "        objectName: \"rail\"\n"
     "        height: scene.height\n"
+    "        tabs: HomeTabs {}\n"
     "        held: tools.menuOpen\n"
     "    }\n"
     "    RailSwipe {\n"
@@ -233,13 +235,27 @@ class TestUiHomeRail : public QObject {
     QCOMPARE(scene.rail()->width(), 36.0);
   }
 
+  // A tab's icon goes to Home's tabs (For you, open, is reselected); an
+  // action's still says chosen.
   void aTapOnAnIconStillChooses() {
     Scene scene;
     QVERIFY(scene.open());
+    auto* tabs = scene.rail()->property("tabs").value<Tabs*>();
+    QVERIFY(tabs);
+    QSignalSpy reselected(tabs, &Tabs::reselected);
     QSignalSpy chosen(scene.rail(), SIGNAL(chosen(QString)));
     scene.ui.tap(scene.ui.find(QStringLiteral("rail_foryou")));
+    QTRY_COMPARE(reselected.count(), 1);
+    QCOMPARE(reselected.at(0).at(0).toString(), QStringLiteral("foryou"));
+    scene.ui.tap(scene.ui.find(QStringLiteral("rail_folders")));
+    QTRY_COMPARE(tabs->current(), QStringLiteral("folders"));
+    QVERIFY(scene.ui.find(QStringLiteral("rail_folders"))
+                ->property("selected")
+                .toBool());
+    QCOMPARE(chosen.count(), 0);
+    scene.ui.tap(scene.ui.find(QStringLiteral("rail_settings")));
     QTRY_COMPARE(chosen.count(), 1);
-    QCOMPARE(chosen.at(0).at(0).toString(), QStringLiteral("foryou"));
+    QCOMPARE(chosen.at(0).at(0).toString(), QStringLiteral("settings"));
     QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
   }
 

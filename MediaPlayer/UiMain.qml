@@ -222,7 +222,7 @@ BackScope {
             root.showPlaylist()
         } else if (place.panel === "files") {
             if (place.tab !== "")
-                fileBrowser.tab = Number(place.tab)
+                fileBrowser.tabs.current = place.tab
             root.showBrowser()
         } else if (place.panel === "settings") {
             if (place.tab !== "")
@@ -240,7 +240,7 @@ BackScope {
                                       : settingsPanel.visible ? "settings"
                                       : settingsInfo.visible ? "info" : ""
     readonly property string panelTab: playlistInfo.open ? lists.shownTab
-                                     : fileBrowser.open ? String(fileBrowser.tab)
+                                     : fileBrowser.open ? fileBrowser.tab
                                      : settingsPanel.visible ? settingsPanel.tabs.current : ""
     onPanelOpenChanged: Qt.callLater(root.notePlace)
     onPanelTabChanged: Qt.callLater(root.notePlace)
@@ -1131,7 +1131,8 @@ BackScope {
             } else if (key === "settings") {
                 root.showOverlay(settingsPanel)
             } else {
-                fileBrowser.tab = key === "downloads" ? 1 : key === "conversions" ? 2 : 0
+                fileBrowser.tabs.current = key === "downloads" || key === "conversions"
+                                           ? key : "files"
                 root.showBrowser()
             }
         }

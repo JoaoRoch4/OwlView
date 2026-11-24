@@ -24,6 +24,7 @@
 #include "playqueue.h"
 #include "positionbook.h"
 #include "statefile.h"
+#include "tabs.h"
 
 class SnapshotQueue;
 
@@ -37,10 +38,12 @@ class SnapshotQueue;
 //   (PositionBook::forgetAllBut, whenever a row leaves a list);
 // - the queue that plays, in queue.json, and that queue back at start
 //   (savedQueue);
-// - which tab the drawer shows;
+// - which tab the drawer shows: it is the drawer's Tabs (History, Online,
+//   Device, then a tab per playlist; current is the tab on show, and a tap
+//   on the one on show says reselected);
 // - once, the history and the online list seeded from the tabs of before
 //   2026-11-15 (seedsFrom), when neither file exists.
-class MediaLists : public QObject, public QQmlParserStatus {
+class MediaLists : public Tabs, public QQmlParserStatus {
   Q_OBJECT
   QML_ELEMENT
   Q_INTERFACES(QQmlParserStatus)
@@ -50,7 +53,7 @@ class MediaLists : public QObject, public QQmlParserStatus {
                  positionsChanged FINAL)
   Q_PROPERTY(HistoryList* history READ history CONSTANT FINAL)
   Q_PROPERTY(OnlineList* online READ online CONSTANT FINAL)
-  // The device's videos (MediaIndex's), "📱 Device".
+  // The device's videos (MediaIndex's), the Device tab.
   Q_PROPERTY(DeviceList* device READ device CONSTANT FINAL)
   // What plays (PlayerSession.queue): saved as queue.json.
   Q_PROPERTY(
@@ -60,7 +63,7 @@ class MediaLists : public QObject, public QQmlParserStatus {
   Q_PROPERTY(
       PlayQueue* savedQueue READ savedQueue NOTIFY savedQueueChanged FINAL)
   // "history", "online", "device", or a playlist's id (its row as text,
-  // until ids).
+  // until ids): Tabs::current, by the name the app knew it.
   Q_PROPERTY(QString shownTab READ shownTab NOTIFY shownChanged FINAL)
   Q_PROPERTY(MediaList* shownList READ shownList NOTIFY shownChanged FINAL)
   // Where "Add file", "Add folder" and a folder's + put what they get: the
@@ -85,11 +88,13 @@ class MediaLists : public QObject, public QQmlParserStatus {
   PlayQueue* queue() const { return queue_; }
   void setQueue(PlayQueue* queue);
   PlayQueue* savedQueue() const { return saved_queue_; }
-  QString shownTab() const { return shown_tab_; }
+  QString shownTab() const { return current(); }
   MediaList* shownList() const;
   PlaylistModel* addTarget() const;
 
   Q_INVOKABLE void showTab(const QString& tab);
+  // Tabs': a tab opened (a tap, Back) is shown as showTab() shows it.
+  void setCurrent(const QString& key) override;
   // source played (title: a link's, if known): into the history, and into
   // the online list when it is a link.
   Q_INVOKABLE void record(const QUrl& source, const QString& title);
@@ -121,6 +126,13 @@ class MediaLists : public QObject, public QQmlParserStatus {
   void shownChanged();
   void addTargetChanged();
 
+ protected:
+  QList<TabEntry> entriesNow() const override;
+  // The tab on show after a playlist before it closed moves with it
+  // (shownIndexChanged comes after the row is gone): never to the history
+  // on the way.
+  Missing whenMissing() const override { return Missing::Keep; }
+
  private:
   // A row left a list: the positions of what no list holds go.
   void forgetRemoved();
@@ -139,7 +151,6 @@ class MediaLists : public QObject, public QQmlParserStatus {
   DeviceList* device_;
   QPointer<PlayQueue> queue_;
   QPointer<PlayQueue> saved_queue_;
-  QString shown_tab_;
   QString announced_tab_;
   QPointer<MediaList> announced_list_;
   QList<QMetaObject::Connection> queue_connections_;

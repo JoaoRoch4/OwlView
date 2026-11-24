@@ -94,6 +94,47 @@ class TestTabs : public QObject {
     QCOMPARE(tabs.currentIndex(), 4);
   }
 
+  // The file browser's tabs, as icons: the files, the downloads and the
+  // conversions, the last two counting what is under way (no count: -1).
+  void theFileBrowserTabs() {
+    FileTabs tabs;
+    QCOMPARE(keysOf(tabs),
+             QStringList({QStringLiteral("files"), QStringLiteral("downloads"),
+                          QStringLiteral("conversions")}));
+    QCOMPARE(tabs.entries().at(0).icon, QStringLiteral("folder_closed"));
+    QCOMPARE(tabs.entries().at(1).icon, QStringLiteral("download"));
+    QCOMPARE(tabs.entries().at(2).icon, QStringLiteral("shrink"));
+    QCOMPARE(tabs.entries().at(1).count, -1);
+    tabs.setCurrent(QStringLiteral("downloads"));
+    QSignalSpy entries(&tabs, &Tabs::entriesChanged);
+    tabs.setDownloadCount(2);
+    tabs.setConversionCount(1);
+    QCOMPARE(entries.count(), 2);
+    QCOMPARE(tabs.entries().at(1).count, 2);
+    QCOMPARE(tabs.entries().at(2).count, 1);
+    tabs.setDownloadCount(2);
+    QCOMPARE(entries.count(), 2);
+    tabs.setDownloadCount(0);
+    QCOMPARE(tabs.entries().at(1).count, -1);
+    // A count moving keeps the open tab.
+    QCOMPARE(tabs.current(), QStringLiteral("downloads"));
+    tabs.setConversions(false);
+    QCOMPARE(keysOf(tabs).size(), 2);
+    QCOMPARE(tabs.current(), QStringLiteral("downloads"));
+  }
+
+  // Home's tabs: For you first, where Back comes back to.
+  void theHomeTabs() {
+    HomeTabs tabs;
+    QCOMPARE(keysOf(tabs),
+             QStringList({QStringLiteral("foryou"), QStringLiteral("folders"),
+                          QStringLiteral("playlists")}));
+    QCOMPARE(tabs.first(), QStringLiteral("foryou"));
+    QCOMPARE(tabs.current(), QStringLiteral("foryou"));
+    QCOMPARE(tabs.entries().at(0).icon, QStringLiteral("house"));
+    QCOMPARE(tabs.entries().at(2).icon, QStringLiteral("playlist"));
+  }
+
   // A language switch: the titles again (C++'s tr() is read once).
   void theTitlesFollowTheLanguage() {
     SettingsTabs tabs;

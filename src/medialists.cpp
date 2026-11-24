@@ -27,7 +27,7 @@ const QString kTabKey = QStringLiteral("drawer/tab");
 }  // namespace
 
 MediaLists::MediaLists(QObject* parent)
-    : QObject(parent),
+    : Tabs(parent),
       history_(new HistoryList(this)),
       online_(new OnlineList(this)),
       device_(new DeviceList(this)),
@@ -42,7 +42,8 @@ MediaLists::MediaLists(QObject* parent)
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });
-  shown_tab_ = QSettings().value(kTabKey).toString();
+  adopt(QSettings().value(kTabKey).toString());
+  refresh();
 }
 
 MediaLists::~MediaLists() = default;
@@ -75,10 +76,10 @@ void MediaLists::componentComplete() {
       }
     }
   }
-  if (shown_tab_.isEmpty()) {
-    shown_tab_ = library_ && library_->count() > 0
-                     ? QString::number(library_->shownIndex())
-                     : kHistory;
+  if (current().isEmpty()) {
+    adopt(library_ && library_->count() > 0
+              ? QString::number(library_->shownIndex())
+              : kHistory);
     announceShown();
   }
   restoreQueue();
@@ -94,21 +95,28 @@ void MediaLists::setLibrary(PlaylistLibrary* library) {
     // A playlist closed moves the one on show: the tab follows it.
     connect(library_, &PlaylistLibrary::shownIndexChanged, this, [this] {
       bool number = false;
-      static_cast<void>(shown_tab_.toInt(&number));
+      static_cast<void>(current().toInt(&number));
       if (!number) return;
-      shown_tab_ = QString::number(library_->shownIndex());
-      QSettings().setValue(kTabKey, shown_tab_);
+      adopt(QString::number(library_->shownIndex()));
+      QSettings().setValue(kTabKey, current());
       announceShown();
     });
     // A playlist made or closed: the first one may be another.
     for (const auto rows : {&QAbstractItemModel::rowsInserted,
                             &QAbstractItemModel::rowsRemoved}) {
       connect(library_, rows, this, [this] {
+        refresh();
         emit addTargetChanged();
         announceShown();
       });
     }
+    // A playlist renamed or filled: its tab's title and count.
+    connect(library_, &QAbstractItemModel::dataChanged, this,
+            &MediaLists::refresh);
+    connect(library_, &QAbstractItemModel::modelReset, this,
+            &MediaLists::refresh);
   }
+  refresh();
   emit libraryChanged();
   announceShown();
 }
@@ -148,10 +156,10 @@ void MediaLists::setQueue(PlayQueue* queue) {
 }
 
 MediaList* MediaLists::shownList() const {
-  if (shown_tab_ == kOnline) return online_;
-  if (shown_tab_ == kDevice) return device_;
+  if (current() == kOnline) return online_;
+  if (current() == kDevice) return device_;
   bool number = false;
-  const int row = shown_tab_.toInt(&number);
+  const int row = current().toInt(&number);
   if (number && library_ && library_->at(row)) return library_->at(row);
   return history_;
 }
@@ -165,8 +173,8 @@ void MediaLists::announceShown() {
   // Once per change: showTab() moves the library's shown playlist too, which
   // comes back here.
   MediaList* list = shownList();
-  if (shown_tab_ == announced_tab_ && list == announced_list_) return;
-  announced_tab_ = shown_tab_;
+  if (current() == announced_tab_ && list == announced_list_) return;
+  announced_tab_ = current();
   announced_list_ = list;
   emit shownChanged();
 }
@@ -174,12 +182,37 @@ void MediaLists::announceShown() {
 void MediaLists::showTab(const QString& tab) {
   // Not skipped when tab is the one kept: a playlist's row may name another
   // playlist by now (one closed, one made), and the library shows it too.
-  shown_tab_ = tab;
+  adopt(tab);
   QSettings().setValue(kTabKey, tab);
   bool number = false;
   const int row = tab.toInt(&number);
   if (number && library_) library_->show(row);
   announceShown();
+}
+
+void MediaLists::setCurrent(const QString& key) {
+  if (indexOf(key) < 0) return;
+  showTab(key);
+}
+
+QList<TabEntry> MediaLists::entriesNow() const {
+  QList<TabEntry> entries{
+      {.key = kHistory,
+       .title = tr("History"),
+       .icon = QStringLiteral("history")},
+      {.key = kOnline, .title = tr("Online"), .icon = QStringLiteral("globe")},
+      {.key = kDevice,
+       .title = tr("Device"),
+       .icon = QStringLiteral("smartphone")},
+  };
+  if (library_ == nullptr) return entries;
+  for (int row = 0; row < library_->count(); ++row) {
+    const QModelIndex index = library_->index(row);
+    entries.append({.key = QString::number(row),
+                    .title = index.data(PlaylistLibrary::kNameRole).toString(),
+                    .count = index.data(PlaylistLibrary::kCountRole).toInt()});
+  }
+  return entries;
 }
 
 void MediaLists::record(const QUrl& source, const QString& title) {

@@ -92,6 +92,7 @@ qt_add_qml_module(MediaPlayer
         "NewBadge.qml"
         "CircleButton.qml"
         "SettingsPanel.qml"
+        "IconTabs.qml"
         "TabWindow.qml"
         "TextTabs.qml"
         "SettingsToggle.qml"
@@ -157,6 +158,9 @@ qt_add_qml_module(MediaPlayer
         "icons/globe.svg"
         "icons/smartphone.svg"
         "icons/drag-handle.svg"
+        # Home's Playlists tab (HomeTabs): MediaControls' Playlist_Icon_Dark,
+        # white, tinted in light as every icons/*.svg.
+        "icons/playlist.svg"
         "icons/archive.svg"
         "icons/settings.svg"
     DEPENDENCIES
