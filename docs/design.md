@@ -74,7 +74,7 @@ Animations                (abstrata: tempos e curvas; linear por padrão)
 ```
 
 - **Como o QML usa:** `readonly property XAnim anim: XAnim {}` dentro da animação ou do componente, e `duration: anim.duration`, `easing: anim.enterCurve`. Quando a direção importa, `anim.durationFor(entrando)` e `anim.curveFor(entrando)`: abrir, mostrar e chegar são "entrando".
-- **O `MediaControls` não importa os tipos do app:** o `ControlsAnim` chega a ele pelo `Config` (`Config.controlsAnim`), o mesmo caminho das cores. Uma instância só serve à barra e à seek bar, que se movem juntas.
+- **O `MediaControls` não enxerga os tipos do app:** o `Config` guarda o `ControlsAnim` e repassa os valores dele como valores simples (`Config.controlsDuration`, `controlsEnterCurve`, …; `int` e `easingCurve`), como faz com as cores. Um `ControlsAnim` lido direto de lá dava "tipo não resolvido" no qmllint. Uma instância só serve à barra e à seek bar, que se movem juntas.
 - **Um movimento novo:** uma classe nova na árvore (ou um valor novo numa que já existe), um teste no `tst_animations`, e o QML lendo dela. Nada de `duration: 300` no QML.
 - **Ainda no QML:** as esperas que não são de movimento (o fechamento do popup de erro, os botões sobre o vídeo que somem, as janelas dos gestos de toque e os atrasos de agrupamento).
 

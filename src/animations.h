@@ -134,8 +134,9 @@ class RailAnim : public BarAnim {
 
 // The player's controls over the video (the bars, the seek bar) fading and
 // sliding away 3 s after the last touch and back, slowly enough not to
-// startle. One for both modules: Config hands it to MediaControls, which
-// can't import the app's types itself.
+// startle. One for both modules: Config holds it and forwards its values
+// as plain ints and easing curves, since MediaControls can't name the app's
+// types.
 class ControlsAnim : public Animations {
   Q_OBJECT
   QML_ELEMENT

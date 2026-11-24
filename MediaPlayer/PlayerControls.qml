@@ -3,6 +3,7 @@
 import QtQuick
 import QtMultimedia
 import MediaControls
+import Config
 import io.qt.filenameprovider
 
 // The playback controls (out of UiMain.qml since 2026-11-20, at the user's
@@ -208,15 +209,15 @@ Item {
             targets: [playbackBar, seekBar, controlsSurface, barShadow]
             property: "opacity"
             to: 0
-            duration: Config.controlsAnim.exitDuration
-            easing: Config.controlsAnim.exitCurve
+            duration: Config.controlsExitDuration
+            easing: Config.controlsExitCurve
         }
         NumberAnimation {
             target: playbackBar
             property: "anchors.bottomMargin"
             to: -playbackBar.height - seekBar.height
-            duration: Config.controlsAnim.exitDuration
-            easing: Config.controlsAnim.exitCurve
+            duration: Config.controlsExitDuration
+            easing: Config.controlsExitCurve
         }
     }
 
@@ -227,8 +228,8 @@ Item {
             targets: [playbackBar, seekBar, barShadow]
             property: "opacity"
             to: 1
-            duration: Config.controlsAnim.duration
-            easing: Config.controlsAnim.enterCurve
+            duration: Config.controlsDuration
+            easing: Config.controlsEnterCurve
         }
         // The surface's own opacity is inside it (ControlsSurface: the bar
         // 0.5, full screen and the floating panel 0.75): whole here.
@@ -236,15 +237,15 @@ Item {
             target: controlsSurface
             property: "opacity"
             to: 1
-            duration: Config.controlsAnim.duration
-            easing: Config.controlsAnim.enterCurve
+            duration: Config.controlsDuration
+            easing: Config.controlsEnterCurve
         }
         NumberAnimation {
             target: playbackBar
             property: "anchors.bottomMargin"
             to: 0
-            duration: Config.controlsAnim.duration
-            easing: Config.controlsAnim.enterCurve
+            duration: Config.controlsDuration
+            easing: Config.controlsEnterCurve
         }
     }
 }

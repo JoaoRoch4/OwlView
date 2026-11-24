@@ -304,7 +304,7 @@ BackScope {
     Timer {
         id: timer
         // The controls hide this long after the last touch (ControlsAnim).
-        interval: Config.controlsAnim.waitDuration
+        interval: Config.controlsWait
         onTriggered: {
             if (root.holdControls || root.pausedVideo) {
                 timer.restart()

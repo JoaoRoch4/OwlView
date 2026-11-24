@@ -69,9 +69,17 @@ QtObject {
     readonly property color shadowColor : Colors.light ? Colors.navy : Colors.ash50
     readonly property real shadowStrength : Colors.light ? 0.25 : 1
     // The player's controls' timing (Animations: ControlsAnim), one for the
-    // bars here and the seek bar in MediaControls, which can't import the
-    // app's types itself. Every other movement holds its own kind.
+    // bars and the seek bar, which move together. Forwarded as plain values,
+    // as the colours are: MediaControls can't name the app's types, so it
+    // can't read a ControlsAnim (qmllint: unresolved type). Every other
+    // movement holds its own kind.
     readonly property ControlsAnim controlsAnim: ControlsAnim {}
+    readonly property int controlsDuration: controlsAnim.duration
+    readonly property int controlsExitDuration: controlsAnim.exitDuration
+    readonly property int controlsSettleDuration: controlsAnim.settleDuration
+    readonly property int controlsWait: controlsAnim.waitDuration
+    readonly property easingCurve controlsEnterCurve: controlsAnim.enterCurve
+    readonly property easingCurve controlsExitCurve: controlsAnim.exitCurve
 
     // Scrolling with momentum (the user found the lists stiff, 2026-10-17):
     // a flick glides further (Qt's defaults: 1500 and 2500) and the edges

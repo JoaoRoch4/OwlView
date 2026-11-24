@@ -211,15 +211,15 @@ Item {
             target: root
             properties: "opacity"
             to: 0
-            duration: Config.controlsAnim.exitDuration
-            easing: Config.controlsAnim.exitCurve
+            duration: Config.controlsExitDuration
+            easing: Config.controlsExitCurve
         }
         NumberAnimation {
             target: root
             properties: "anchors.bottomMargin"
             to: -root.height
-            duration: Config.controlsAnim.exitDuration
-            easing: Config.controlsAnim.exitCurve
+            duration: Config.controlsExitDuration
+            easing: Config.controlsExitCurve
         }
     }
 
@@ -229,15 +229,15 @@ Item {
             target: root
             properties: "opacity"
             to: 1
-            duration: Config.controlsAnim.duration
-            easing: Config.controlsAnim.enterCurve
+            duration: Config.controlsDuration
+            easing: Config.controlsEnterCurve
         }
         PropertyAnimation {
             target: root
             properties: "anchors.bottomMargin"
             to: 0
-            duration: Config.controlsAnim.settleDuration
-            easing: Config.controlsAnim.enterCurve
+            duration: Config.controlsSettleDuration
+            easing: Config.controlsEnterCurve
         }
     }
 }
