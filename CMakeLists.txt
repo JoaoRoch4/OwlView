@@ -75,6 +75,8 @@ pkg_check_modules(JXL REQUIRED libjxl libjxl_threads)
 find_package(libraw CONFIG REQUIRED)
 # The image boards' posts: their tags inside MP4 and Matroska (TagFile).
 find_package(taglib CONFIG REQUIRED)
+# ... and inside JPEG, PNG, WebP and TIFF as XMP (Exiv2, GPL-2.0-or-later).
+find_package(exiv2 CONFIG REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -734,6 +736,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     fmt::fmt
     reflectcpp::reflectcpp
     TagLib::tag
+    Exiv2::exiv2lib
     CURL::libcurl
     WebP::webp
     unofficial::sqlite3::sqlite3

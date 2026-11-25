@@ -3,6 +3,7 @@
 #ifndef TAGFILE_H
 #define TAGFILE_H
 
+#include <QByteArray>
 #include <QString>
 #include <optional>
 
@@ -30,6 +31,13 @@ bool writeTags(const QString& path, const PostInfo& info);
 // The copy writeTags() makes beside the file: <path>.tagging.<ext> (TagLib
 // knows a format by its extension).
 QString taggingCopyOf(const QString& path);
+
+// info as an XMP packet (Exiv2): dc:subject (the tags as "ns:name"),
+// lr:hierarchicalSubject ("ns|name": digiKam and Lightroom show a tree),
+// dc:creator, dc:source (the post's page), and the app's own qtmp: fields.
+// What JPEG, PNG, WebP, TIFF, a GIF and a .xmp beside a file keep.
+QByteArray xmpPacket(const PostInfo& info);
+std::optional<PostInfo> postInfoFromXmp(const QByteArray& packet);
 
 // The post's tags a file keeps; none if it keeps none.
 std::optional<PostInfo> readTags(const QString& path);

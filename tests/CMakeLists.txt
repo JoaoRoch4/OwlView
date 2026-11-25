@@ -27,6 +27,8 @@ find_package(Qt6 REQUIRED COMPONENTS Network)
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
 # The posts' tags inside videos (TagFile).
 find_package(taglib CONFIG REQUIRED)
+# ... and inside pictures, as XMP.
+find_package(exiv2 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 # The tests' fixtures (tests/data/), read where they are.
@@ -248,7 +250,7 @@ add_library(app_under_test STATIC ${app_under_test_sources})
 target_include_directories(app_under_test PUBLIC ${APP_SRC})
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3 TagLib::tag)
+    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here

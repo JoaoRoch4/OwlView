@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QRandomGenerator>
 #include <QTemporaryDir>
 #include <QTest>
@@ -111,6 +112,48 @@ class TestTagFile : public QObject {
 
  private slots:
   void mp4RoundTrip() { roundTrip("sample.mp4"); }
+  void jpegRoundTrip() { roundTrip("sample.jpg"); }
+  void pngRoundTrip() { roundTrip("sample.png"); }
+  void webpRoundTrip() { roundTrip("sample.webp"); }
+  void tiffRoundTrip() { roundTrip("sample.tiff"); }
+
+  // The XMP goes beside the pixels, never into them.
+  void pixelsUntouched() {
+    QTemporaryDir dir;
+    for (const char* name : {"sample.jpg", "sample.png"}) {
+      const QString path = copyFixture(name, dir);
+      const QImage before(path);
+      QVERIFY2(!before.isNull(), name);
+      QVERIFY(writeTags(path, post()));
+      QCOMPARE(QImage(path), before);
+    }
+  }
+
+  // digiKam's and Lightroom's tree: "ns|name", a general tag alone.
+  void hierarchicalSubject() {
+    const QByteArray packet = xmpPacket(post());
+    QVERIFY(packet.contains("lr:hierarchicalSubject"));
+    QVERIFY(packet.contains("creator|some_artist"));
+    QVERIFY(packet.contains("<rdf:li>landscape</rdf:li>"));
+    QVERIFY(packet.contains("creator:some_artist"));
+    const std::optional<PostInfo> back = postInfoFromXmp(packet);
+    QVERIFY(back.has_value());
+    QVERIFY(sameTags(back->tags, post().tags));
+    QCOMPARE(back->post, post().post);
+  }
+
+  // Nothing writes inside an AVIF: a .xmp beside it, the AVIF untouched.
+  void avifGetsASidecar() {
+    QTemporaryDir dir;
+    const QString path = copyFixture("sample.avif", dir);
+    const QByteArray before = bytesOf(path);
+    QVERIFY(writeTags(path, post()));
+    QCOMPARE(bytesOf(path), before);
+    QVERIFY(QFileInfo::exists(path + QStringLiteral(".xmp")));
+    const std::optional<PostInfo> read = readTags(path);
+    QVERIFY(read.has_value());
+    QVERIFY(sameTags(read->tags, post().tags));
+  }
   void matroskaRoundTrip() { roundTrip("sample.webm"); }
 
   // The tags go around the frames, never into them.
@@ -179,5 +222,5 @@ class TestTagFile : public QObject {
   }
 };
 
-QTEST_GUILESS_MAIN(TestTagFile)
+QTEST_MAIN(TestTagFile)
 #include "tst_tagfile.moc"

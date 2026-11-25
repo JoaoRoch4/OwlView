@@ -7,6 +7,14 @@
     },
     "reflectcpp",
     "sqlite3",
+    {
+      "name": "exiv2",
+      "default-features": false,
+      "features": [
+        "png",
+        "xmp"
+      ]
+    },
     "taglib"
   ]
 }

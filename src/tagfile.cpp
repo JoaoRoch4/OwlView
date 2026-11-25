@@ -105,6 +105,12 @@ QString taggingCopyOf(const QString& path) {
   return path + QStringLiteral(".tagging.") + QFileInfo(path).suffix();
 }
 
+QByteArray xmpPacket(const PostInfo&) { return {}; }
+
+std::optional<PostInfo> postInfoFromXmp(const QByteArray&) {
+  return std::nullopt;
+}
+
 TagFormat tagFormatOf(const QString& path) {
   static const QHash<QString, TagFormat> kFormats{
       {QStringLiteral("mp4"), TagFormat::kMp4},
