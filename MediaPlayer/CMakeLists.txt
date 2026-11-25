@@ -70,6 +70,7 @@ qt_add_qml_module(MediaPlayer
         "HomeTools.qml"
         "IdleHide.qml"
         "AppearanceSettings.qml"
+        "FullScreenFillChoice.qml"
         "EasedShade.qml"
         "BarShadow.qml"
         "ControlsSurface.qml"

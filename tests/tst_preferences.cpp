@@ -31,6 +31,11 @@ class TestPreferences : public QObject {
     // A hold plays the video, as the Image Board Helper's (2026-11-16),
     // muted.
     QCOMPARE(prefs.holdPreview(), Preferences::Play);
+    // Full screen (2026-11-25): a video's near-shape rule as before, and the
+    // whole app on the whole screen (bars hidden, the cutout used: the
+    // user's request).
+    QCOMPARE(prefs.fullScreenFill(), Preferences::NearShape);
+    QVERIFY(prefs.immersive());
     QVERIFY(!prefs.previewSound());
     QCOMPARE(prefs.controlsStyle(), Preferences::Bar);
     // Thumbnails as compressed WebP (2026-11-18, after a benchmark on the
@@ -95,8 +100,12 @@ class TestPreferences : public QObject {
       prefs.setGlass(false);
       prefs.setGlassBlur(false);
       prefs.setGlassTransparency(0.55);
+      prefs.setFullScreenFill(Preferences::WholeVideo);
+      prefs.setImmersive(false);
     }
     const Preferences prefs(nullptr);
+    QCOMPARE(prefs.fullScreenFill(), Preferences::WholeVideo);
+    QVERIFY(!prefs.immersive());
     QVERIFY(!prefs.resume());
     QVERIFY(!prefs.keepScreenOn());
     QCOMPARE(prefs.holdSeconds(), 1.0);
@@ -122,6 +131,7 @@ class TestPreferences : public QObject {
       settings.setValue(QStringLiteral("prefs/holdSeconds"), 3.0);
       settings.setValue(QStringLiteral("prefs/reduceDestination"), 9);
       settings.setValue(QStringLiteral("prefs/controlsStyle"), 7);
+      settings.setValue(QStringLiteral("prefs/fullScreenFill"), 9);
       settings.setValue(QStringLiteral("prefs/language"), QStringLiteral("xx"));
       settings.sync();
     }
@@ -130,6 +140,7 @@ class TestPreferences : public QObject {
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
     QCOMPARE(prefs.language(), QStringLiteral("en"));
     QCOMPARE(prefs.controlsStyle(), Preferences::Bar);
+    QCOMPARE(prefs.fullScreenFill(), Preferences::NearShape);
     // And are refused when set.
     QSignalSpy changed(&prefs, &Preferences::languageChanged);
     prefs.setLanguage(QStringLiteral("fr"));

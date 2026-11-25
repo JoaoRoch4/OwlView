@@ -156,6 +156,10 @@ void Preferences::setControlsStyle(ControlsStyle style) {
   }
 }
 
+void Preferences::setFullScreenFill(FullScreenFill) {}
+
+void Preferences::setImmersive(bool) {}
+
 void Preferences::setHoldPreview(HoldPreview preview) {
   if (preview != Slides && preview != Play) return;
   if (store(hold_preview_, preview, "holdPreview")) emit holdPreviewChanged();

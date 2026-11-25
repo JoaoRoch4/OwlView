@@ -67,6 +67,22 @@ class TestFramePacing : public QObject {
     QVERIFY(!framepacing::cropsToFill(2.37, 0));
   }
 
+  // The user's choice of how full screen fills (2026-11-25): the whole
+  // video never cropped, the near-shape rule, or always filled.
+  void fillModes() {
+    using framepacing::FillMode;
+    const double screen = 1604.0 / 720;
+    QVERIFY(!framepacing::cropsToFill(2560.0 / 1080, screen, FillMode::kWhole));
+    QVERIFY(!framepacing::cropsToFill(screen, screen, FillMode::kWhole));
+    QVERIFY(
+        framepacing::cropsToFill(2560.0 / 1080, screen, FillMode::kNearShape));
+    QVERIFY(!framepacing::cropsToFill(16.0 / 9, screen, FillMode::kNearShape));
+    QVERIFY(framepacing::cropsToFill(16.0 / 9, screen, FillMode::kAlways));
+    QVERIFY(framepacing::cropsToFill(9.0 / 16, screen, FillMode::kAlways));
+    QVERIFY(!framepacing::cropsToFill(0, screen, FillMode::kAlways));
+    QVERIFY(!framepacing::cropsToFill(2.37, 0, FillMode::kAlways));
+  }
+
   // No real rate (unknown, a broken file's timebase) or no modes known.
   void nothingToMatch() {
     QCOMPARE(framepacing::refreshRateFor(0, kNinety), 0.0);

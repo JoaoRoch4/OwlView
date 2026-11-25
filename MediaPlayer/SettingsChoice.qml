@@ -29,6 +29,7 @@ ColumnLayout {
     AbstractButton {
         id: header
 
+        objectName: root.objectName + "-header"
         Layout.fillWidth: true
         implicitHeight: Math.max(48, texts.implicitHeight + 8)
         leftPadding: 4
@@ -109,6 +110,8 @@ ColumnLayout {
                 id: option
 
                 required property int index
+                // "<the choice's objectName>-<index>", for the screen tests.
+                objectName: root.objectName + "-" + option.index
                 required property string modelData
                 readonly property bool chosen: index === root.current
 

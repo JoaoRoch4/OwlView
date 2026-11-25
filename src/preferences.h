@@ -43,6 +43,14 @@ class Preferences : public QObject {
   // the Image Board Helper's way, since 2026-11-16 (the user's request).
   Q_PROPERTY(HoldPreview holdPreview READ holdPreview WRITE setHoldPreview
                  NOTIFY holdPreviewChanged FINAL)
+  // How a video in full screen fills the screen (Settings → Playback), and
+  // whether the whole app takes the whole screen, the system bars hidden and
+  // the camera's cutout used (Settings → Appearance): the user's requests of
+  // 2026-11-25, for the whole app, not the player alone.
+  Q_PROPERTY(FullScreenFill fullScreenFill READ fullScreenFill WRITE
+                 setFullScreenFill NOTIFY fullScreenFillChanged FINAL)
+  Q_PROPERTY(bool immersive READ immersive WRITE setImmersive NOTIFY
+                 immersiveChanged FINAL)
   // A held picture's video plays with its sound (the Image Board Helper's
   // previewSound, the user's request of 2026-11-16); muted otherwise.
   Q_PROPERTY(bool previewSound READ previewSound WRITE setPreviewSound NOTIFY
@@ -107,6 +115,14 @@ class Preferences : public QObject {
   };
   Q_ENUM(HoldPreview)
 
+  // framepacing::FillMode's values, in the same order.
+  enum FullScreenFill {
+    WholeVideo,  // Never cropped: bars where the shapes differ.
+    NearShape,   // Cropped when the shapes differ by 12 % at most.
+    AlwaysFill,  // Cropped to fill, whatever the shape.
+  };
+  Q_ENUM(FullScreenFill)
+
   // The numbers are saved.
   enum Theme {
     Dark,
@@ -146,6 +162,10 @@ class Preferences : public QObject {
   void setReduceDestination(ReduceDestination destination);
   HoldPreview holdPreview() const { return hold_preview_; }
   void setHoldPreview(HoldPreview preview);
+  FullScreenFill fullScreenFill() const { return full_screen_fill_; }
+  void setFullScreenFill(FullScreenFill fill);
+  bool immersive() const { return immersive_; }
+  void setImmersive(bool edges);
   bool previewSound() const { return preview_sound_; }
   void setPreviewSound(bool sound);
   bool glass() const { return glass_; }
@@ -186,6 +206,8 @@ class Preferences : public QObject {
   void offerReduceChanged();
   void reduceDestinationChanged();
   void holdPreviewChanged();
+  void fullScreenFillChanged();
+  void immersiveChanged();
   void previewSoundChanged();
   void glassChanged();
   void glassBlurChanged();
@@ -222,6 +244,8 @@ class Preferences : public QObject {
   bool offer_reduce_ = true;
   ReduceDestination reduce_destination_ = AskEachTime;
   HoldPreview hold_preview_ = Play;
+  FullScreenFill full_screen_fill_ = WholeVideo;
+  bool immersive_ = false;
   bool preview_sound_ = false;
   bool glass_ = true;
   bool glass_blur_ = true;

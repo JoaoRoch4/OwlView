@@ -42,6 +42,12 @@ double screenRateFor(double video_fps, bool video_alone, double preview_fps,
 // False for an unknown shape.
 bool cropsToFill(double video_aspect, double screen_aspect);
 
+// How full screen fills the screen (Preferences::fullScreenFill, the user's
+// choice of 2026-11-25): the whole video, never cropped; the rule above; or
+// always filled, cropping what doesn't fit.
+enum class FillMode { kWhole, kNearShape, kAlways };
+bool cropsToFill(double video_aspect, double screen_aspect, FillMode mode);
+
 }  // namespace framepacing
 
 #endif  // FRAMEPACING_H

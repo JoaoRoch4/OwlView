@@ -49,6 +49,23 @@ class TestUiAppearance : public QObject {
     ui.shot(QStringLiteral("both-on"));
   }
 
+  // Full screen for the whole app (the user's request, 2026-11-25): on by
+  // default, a switch here, not on the player.
+  void theFullScreenSwitchIsTheWholeApps() {
+    Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+                    QStringLiteral("AppearanceSettings"), {}));
+    QQuickItem* full = ui.find(QStringLiteral("immersiveToggle"));
+    QVERIFY(full);
+    QVERIFY(full->property("on").toBool());
+    ui.tap(full);
+    QTRY_VERIFY(!prefs.immersive());
+    QTRY_VERIFY(!full->property("on").toBool());
+    ui.tap(full);
+    QTRY_VERIFY(prefs.immersive());
+  }
+
   // The glass off: the blur's switch is off and out of reach, and the blur
   // preference itself is kept for when the glass comes back.
   void noGlassNoBlur() {
