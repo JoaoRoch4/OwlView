@@ -16,7 +16,7 @@
 - Um subprocesso por download; cancelar mata o processo.
 - Só um download com `post` (o gatilho) vai pelo gallery-dl; o app nunca deduz isso do link nem do título, exceto no "Fill in tags", a pedido do usuário.
 - Falha do gallery-dl → o download segue pelo caminho de hoje (yt-dlp ou curl) sem tags; falha ao gravar no arquivo → o arquivo fica como veio, as tags só no banco; um arquivo que não relê depois da gravação volta à cópia original.
-- Namespaces: `tags_artist`→`creator:`, `tags_copyright`→`series:`, `tags_character`→`character:`, `tags_metadata`→`meta:`, `tags_general` e o resto de `tags`→sem namespace, `rating`→`rating:` (`g`/`general`→`general`, `s`/`sensitive`→`sensitive`, `q`/`questionable`→`questionable`, `e`/`explicit`→`explicit`). Nomes como o booru os escreve (`blue_sky`).
+- Namespaces: `tags_artist`→`creator:`, `tags_copyright`→`series:`, `tags_character`→`character:`, `tags_metadata`→`meta:`, `tags_general` e o resto de `tags`→sem namespace, `rating`→`rating:` (`g`, `s`, `general`, `safe`→`safe`, escolha do usuário; `sensitive`→`sensitive`, `q`/`questionable`→`questionable`, `e`/`explicit`→`explicit`). Nomes como o booru os escreve (`blue_sky`).
 - Ao reler, um prefixo só é namespace se for um destes cinco: `creator`, `series`, `character`, `meta`, `rating`.
 - SHA-256 do arquivo como veio do gallery-dl, antes da gravação; o `md5` do booru guardado ao lado.
 - Gallery-dl 1.32.21 e dependências fixadas: `requests==2.34.2`, `urllib3==2.8.0`, `idna==3.20`, `charset_normalizer==3.5.3`, `certifi==2026.11.20`.

@@ -69,7 +69,7 @@ Do `.json` do gallery-dl (testado com o safebooru, motor gelbooru v0.2; `-o tags
 | `tags_character` | `character:` |
 | `tags_metadata` | `meta:` |
 | `tags_general` (e o que sobrar de `tags`) | sem namespace |
-| `rating` | `rating:` (`general`, `sensitive`, `questionable`, `explicit`) |
+| `rating` | `rating:` (`safe`, `sensitive`, `questionable`, `explicit`; `g`, `s`, `general` e `safe` viram `safe`, escolha do usuário em 2026-11-25) |
 
 Fora das tags: `category` (o site), `id`, o link do post, `source`, `md5`, `file_url`. Os nomes ficam como o booru os escreve (`blue_sky`), sem trocar `_` por espaço: é o que o Hydrus e o próprio booru buscam.
 
