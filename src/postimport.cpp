@@ -62,7 +62,7 @@ bool moveFile(const QString& from, const QString& to) {
 
 Import importPost(const QStringList& files, const PostInfo& info,
                   const QString& videoFolder, const QString& pictureFolder,
-                  MediaDb* db, bool move, bool) {
+                  MediaDb* db, bool move, bool write) {
   Import result;
   for (const QString& file : files) {
     if (!QFileInfo::exists(file)) {
@@ -71,7 +71,6 @@ Import importPost(const QStringList& files, const PostInfo& info,
     }
     // The hash of the file as it came, before the tags change its bytes.
     const QString sha256 = sha256Of(file);
-    const bool in_file = writeTags(file, info);
     QString path = file;
     if (move) {
       const QString folder = folderFor(file, videoFolder, pictureFolder);
@@ -82,9 +81,16 @@ Import importPost(const QStringList& files, const PostInfo& info,
         continue;
       }
     }
+    // Written where it stays (a .xmp beside an AVIF goes with it), in place:
+    // just downloaded, it can come again, so no whole copy of a video.
+    const bool in_file = write && writeTags(path, info, TagWrite::kInPlace);
+    // A failed write on a format that takes tags may have damaged it.
+    const TagFormat format = tagFormatOf(path);
+    const bool redownload = write && !in_file && format != TagFormat::kNone &&
+                            format != TagFormat::kXmpSidecar;
     if (db) db->putPost(MediaDb::KeptPost{path, sha256, info});
-    result.files.append(
-        ImportedFile{path, static_cast<int>(info.tags.size()), in_file});
+    result.files.append(ImportedFile{path, static_cast<int>(info.tags.size()),
+                                     in_file, redownload});
   }
   return result;
 }

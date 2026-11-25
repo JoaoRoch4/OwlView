@@ -252,7 +252,9 @@ std::optional<PostInfo> postInfoFromXmp(const QByteArray& packet) {
   return postInfoOfXmp(xmp);
 }
 
-bool writesThroughACopy(qint64, TagWrite) { return true; }
+bool writesThroughACopy(qint64 size, TagWrite how) {
+  return how == TagWrite::kSafe && size <= kCopyUpTo;
+}
 
 TagFormat tagFormatOf(const QString& path) {
   static const QHash<QString, TagFormat> kFormats{
@@ -278,7 +280,23 @@ TagFormat tagFormatOf(const QString& path) {
   return kFormats.value(QFileInfo(path).suffix().toLower(), TagFormat::kNone);
 }
 
-bool writeTags(const QString& path, const PostInfo& info, TagWrite) {
+namespace {
+
+// info into the file at path itself, by its format's own way.
+bool writeInto(const QString& path, const PostInfo& info, TagFormat format) {
+  switch (format) {
+    case TagFormat::kXmpInside:
+      return writeXmpInPlace(path, info);
+    case TagFormat::kGif:
+      return writeGifInPlace(path, info);
+    default:
+      return writeInPlace(path, info, format);
+  }
+}
+
+}  // namespace
+
+bool writeTags(const QString& path, const PostInfo& info, TagWrite how) {
   const TagFormat format = tagFormatOf(path);
   if (format == TagFormat::kXmpSidecar) {
     // Nothing writes inside these: the packet beside the file.
@@ -289,25 +307,22 @@ bool writeTags(const QString& path, const PostInfo& info, TagWrite) {
            sidecar.write(packet) == packet.size() && sidecar.commit();
   }
   if (format == TagFormat::kNone) return false;
-  // A copy first, read back, then in the file's place: the file is never
-  // half written.
+  // A big file, or one just downloaded: in place, read back after (no whole
+  // copy of a video, the user's request of 2026-11-25).
+  if (!writesThroughACopy(QFileInfo(path).size(), how)) {
+    if (!writeInto(path, info, format)) return false;
+    const std::optional<PostInfo> read = readTags(path);
+    return read && read->post == info.post &&
+           read->tags.size() == info.tags.size();
+  }
+  // A small file the user had: a copy first, read back, then in the file's
+  // place, so it is never half written.
   // Named <file>.tagging.<ext>: TagLib knows a format by its extension.
   const QString copy = taggingCopyOf(path);
   QFile::remove(copy);
   if (!QFile::copy(path, copy)) return false;
   QFile(copy).setPermissions(QFile(path).permissions() | QFile::WriteOwner);
-  bool written = false;
-  switch (format) {
-    case TagFormat::kXmpInside:
-      written = writeXmpInPlace(copy, info);
-      break;
-    case TagFormat::kGif:
-      written = writeGifInPlace(copy, info);
-      break;
-    default:
-      written = writeInPlace(copy, info, format);
-      break;
-  }
+  const bool written = writeInto(copy, info, format);
   const std::optional<PostInfo> read = written ? readTags(copy) : std::nullopt;
   if (!read || read->post != info.post ||
       read->tags.size() != info.tags.size()) {
