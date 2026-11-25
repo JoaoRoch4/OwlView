@@ -813,6 +813,10 @@ class TestDownloadManager : public QObject {
     }
     DownloadManager again;
     QCOMPARE(again.postAt(0), boardPost(true).post.toString());
+    // The file's record (reflect-cpp, downloads.json): the post's tags and
+    // what the import did, back with the list.
+    QCOMPARE(detailAt(again, 0), QStringLiteral("Tags in the app only"));
+    QVERIFY(!again.canRetry(0));
   }
 };
 
