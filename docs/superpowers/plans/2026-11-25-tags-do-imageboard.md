@@ -344,6 +344,26 @@
 - [ ] **Step 4:** Tests e Build APK. Esperado: PASS; o APK tem `libQt6WebView*.so` e o plugin Android do WebView.
 - [ ] **Step 5:** Commit: `Settings: log in to rule34 in a WebView; its cookies and agent for gallery-dl`.
 
+### Task 14: `FileMetadata`: todos os campos no cartão Info
+
+(Pedido do usuário de 2026-11-25: "cria uma struct que mostra todos os campos possíveis em metadados de um arquivo mesmo não sendo usados e mostra no menu Info"; e "se não tiver no próprio player, cria um campo: source, url, site, webpage, download link".)
+
+**Files:**
+- Create: `src/filemetadata.h`, `src/filemetadata.cpp`, `tests/tst_filemetadata.cpp`
+- Modify: `src/mediainfo.{h,cpp}` (as seções vêm do `FileMetadata`), `src/downloadmanager.{h,cpp}` (`std::optional<DownloadRecord> recordOf(const QString& path) const`), `i18n/qtmediaplayer_pt_BR.ts`
+- Test: `tests/tst_ui_info.cpp` (novo)
+
+**Interfaces:**
+- Consumes: `MediaDb::postOfFile` (2), `readTags` (3–5), o registro do `downloads.json` (8).
+- Produces: `struct FileMetadata` com grupos `File` (nome, pasta, tamanho, MIME, criado, modificado), `Tags` (todas as chaves do `QMediaMetaData`), `Video` (codec, resolução, fps, bitrate, HDR, rotação, duração), `Audio` (codec, bitrate, taxa, canais), `Exif` (marca, modelo, lente, data da foto, exposição, abertura, ISO, distância focal, flash, GPS lat/lon/alt, orientação, espaço de cor, software), `Xmp` (`dc:subject`, `dc:creator`, `dc:source`, `lr:hierarchicalSubject`), `Post` (site, id, página, source, md5, SHA-256, tags por namespace) e `Origin` (fonte, site, página, link de download, referer, baixado em) — todos `QString`, vazio quando não há; `FileMetadata fileMetadataOf(const QString& path)` (arquivo, EXIF/XMP pelo Exiv2, post e origem); `void FileMetadata::takePlayer(const QMediaMetaData&)`; `QList<InfoSection> infoSectionsOf(const FileMetadata&)` — todo campo vira uma linha, vazio como "—"; um grupo inteiro vazio vem `collapsed`.
+- `InfoSection` ganha `bool collapsed` (o QML do Info recolhe).
+
+- [ ] **Step 1: Testes que falham:** `tst_filemetadata`: `everyFieldHasARow` (as linhas de `infoSectionsOf` cobrem todos os campos, vazios como "—"), `exifOfAJpeg` (uma fixture JPEG com EXIF gravado pelo Exiv2 no teste: marca, modelo, ISO), `postAndOrigin` (um arquivo com post no `MediaDb` e um registro de download: site, página, link de download, tags por namespace), `emptyGroupsCollapse`; `tst_ui_info`: o Info de um arquivo comum mostra "—" nos campos de Post e os grupos vazios recolhidos.
+- [ ] **Step 2:** Tests. Esperado: FAIL.
+- [ ] **Step 3:** Implemente; o `MediaInfo` passa a montar as seções pelo `FileMetadata` (as do decodificador e do renderizador continuam como hoje).
+- [ ] **Step 4:** Tests e X11. Esperado: PASS.
+- [ ] **Step 5:** Commit: `Info: every metadata field a file may have, empty ones as —`.
+
 ### Task 12: O Image Board Helper manda o gatilho
 
 **Files (repositório `~/projects/ImageBoardHelper`, numa branch nova a partir do `origin/main`; hoje o clone está em `rub-edges`):**
