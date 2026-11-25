@@ -40,9 +40,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # NASM and Go: vcpkg's BoringSSL port builds with them.
-      - name: Ninja, NASM and Go
-        run: sudo apt-get install -y --no-install-recommends ninja-build nasm golang-go
+      # NASM: the ports' assembly (Go left with BoringSSL, 2026-11-25).
+      - name: Ninja and NASM
+        run: sudo apt-get install -y --no-install-recommends ninja-build nasm
 
       # The same environment as build-apk.yml's, for the same configure.
       - name: Android platform 37.1 and NDK r30

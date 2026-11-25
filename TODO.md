@@ -84,6 +84,12 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 ## Depois
 
+- [ ] **Leitor de documentos e terminal dentro do app** (pedido do usuário de 2026-11-25):
+  - **Leitor de texto e PDF no estilo do Okular**, e **HTML, XML, Markdown e CSS** mostrados como uma página online (renderizados, não como código).
+  - **Um terminal** com os logs do app, comandos, Python, `adb shell` e `rish`, **acelerado pela GPU**.
+  - **A opção de baixar um Linux** ali dentro, e o **Claude Code** com o terminal em primeiro plano.
+  - O terminal pode **virar um app próprio**, além da janela dentro do player.
+
 - [ ] **Uma "STL" do app, no estilo do Unreal** (o usuário, 2026-11-24: "depois a gente pode até criar uma stl do app com todos os public virtuais estilo unreal"; antes, "pode usar virtual à vontade"): uma biblioteca-base própria (`src/core/`?) em que cada conceito é uma classe com a interface `public virtual` e as filhas sobrescrevem os hooks, como o `UObject`/`AActor` do Unreal. `Draw` (a árvore das janelas), `Tabs` (`SettingsTabs`, `FileTabs`, `HomeTabs`, `MediaLists`) e a `Animations` acima já seguem esse padrão e seriam os primeiros membros. Limites a lembrar: o moc não lê templates de `QObject`, e o QML só enxerga o que é `Q_PROPERTY`/`Q_INVOKABLE`. Antes, levantar quais classes de `src/` têm a mesma forma (as listas `MediaList`/`PlayQueue` já são interfaces) e propor a árvore.
 - [ ] **Redesenhar os SVGs com a estética do app** (o usuário, pela subtarefa dos emojis: "/design crie novos svgs com a estética do app"): um canvas com os ícones de `MediaPlayer/icons/` no estilo Vulkanic Ashes; cada ícone é um arquivo, então aplicar é trocar o conteúdo.
 
