@@ -135,8 +135,42 @@ class TestPostImport : public QObject {
     QCOMPARE(result.files.size(), qsizetype{1});
     const ImportedFile& imported = result.files.front();
     QVERIFY(!imported.inFile);
+    QVERIFY(!imported.redownload);
     QVERIFY(imported.tags > 0);
     QCOMPARE(bytesOf(imported.path), before);
+    QVERIFY(db.postByUrl(kPost).has_value());
+  }
+
+  // A taggable format whose write in place fails may be damaged: asked to
+  // be downloaded again (the user's call). A format with no tags inside
+  // (the .txt above) isn't.
+  void aFailedWriteAsksForTheFileAgain() {
+    MediaDb db(root_.filePath(QStringLiteral("h.db")));
+    const QString file = QDir(run()).filePath(QStringLiteral("broken.mp4"));
+    {
+      QFile out(file);
+      QVERIFY(out.open(QIODevice::WriteOnly));
+      out.write(QByteArray(200, 'x'));
+    }
+    const Import result =
+        importPost({file}, safebooru(), videos(), pictures(), &db);
+    QCOMPARE(result.files.size(), qsizetype{1});
+    QVERIFY(!result.files.front().inFile);
+    QVERIFY(result.files.front().redownload);
+  }
+
+  // Downloaded again: the tags to the app only, the file untouched.
+  void noWriteLeavesTheFileAlone() {
+    MediaDb db(root_.filePath(QStringLiteral("i.db")));
+    const QString file =
+        place("tags/sample.jpg", run(), QStringLiteral("again.jpg"));
+    const QByteArray before = bytesOf(file);
+    const Import result =
+        importPost({file}, safebooru(), videos(), pictures(), &db, true, false);
+    QCOMPARE(result.files.size(), qsizetype{1});
+    QVERIFY(!result.files.front().inFile);
+    QVERIFY(!result.files.front().redownload);
+    QCOMPARE(bytesOf(result.files.front().path), before);
     QVERIFY(db.postByUrl(kPost).has_value());
   }
 

@@ -62,7 +62,7 @@ bool moveFile(const QString& from, const QString& to) {
 
 Import importPost(const QStringList& files, const PostInfo& info,
                   const QString& videoFolder, const QString& pictureFolder,
-                  MediaDb* db, bool move) {
+                  MediaDb* db, bool move, bool) {
   Import result;
   for (const QString& file : files) {
     if (!QFileInfo::exists(file)) {

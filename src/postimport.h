@@ -18,6 +18,10 @@ struct ImportedFile {
   QString path;         // Where it is now.
   int tags = 0;         // How many tags the post has.
   bool inFile = false;  // Written inside the file (else in the app only).
+  // The write in place failed on a format that takes tags: the file may be
+  // damaged, so it is downloaded again (the user's call, 2026-11-25: "if it
+  // gets corrupted, download it again"), its tags then in the app only.
+  bool redownload = false;
 };
 struct Import {
   QList<ImportedFile> files;
@@ -28,9 +32,11 @@ struct Import {
 // info's tags written into it (TagFile), moved (move) into videoFolder
 // (videos, GIFs, audio) or pictureFolder under a name no file there has,
 // and the post kept in db. On a worker thread.
+// writeTags false: the tags go to db only, the file untouched (a file
+// downloaded again after a damaged write).
 Import importPost(const QStringList& files, const PostInfo& info,
                   const QString& videoFolder, const QString& pictureFolder,
-                  MediaDb* db, bool move = true);
+                  MediaDb* db, bool move = true, bool writeTags = true);
 
 // What gallery-dl brought (the fallback): each file's .json beside it read
 // for its info, imported as above, then the run's folder removed.

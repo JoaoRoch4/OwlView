@@ -680,7 +680,10 @@ class TestDownloadManager : public QObject {
     QVERIFY(kept.has_value());
     QVERIFY(kept->info.tags.contains(
         PostTag{QString(), QStringLiteral("landscape")}));
-    // The fake's file isn't a real MP4: the tags stay in the app.
+    // The fake's file isn't a real MP4: the write fails, so it may be
+    // damaged and is downloaded again (the user's call), its tags then in
+    // the app only.
+    QCOMPARE(ytdlp.starts().size(), 2);
     QCOMPARE(detailAt(downloads, 0), QStringLiteral("Tags in the app only"));
   }
 
