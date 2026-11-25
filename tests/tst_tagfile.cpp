@@ -106,7 +106,7 @@ class TestTagFile : public QObject {
     QCOMPARE(read->source, post().source);
     QCOMPARE(read->md5, post().md5);
     QVERIFY(sameTags(read->tags, post().tags));
-    QVERIFY(!QFileInfo::exists(path + QStringLiteral(".tagging")));
+    QVERIFY(!QFileInfo::exists(taggingCopyOf(path)));
   }
 
  private slots:
@@ -175,7 +175,7 @@ class TestTagFile : public QObject {
     }
     QVERIFY(!writeTags(path, post()));
     QCOMPARE(bytesOf(path), noise);
-    QVERIFY(!QFileInfo::exists(path + QStringLiteral(".tagging")));
+    QVERIFY(!QFileInfo::exists(taggingCopyOf(path)));
   }
 };
 

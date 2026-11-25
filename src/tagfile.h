@@ -27,6 +27,10 @@ TagFormat tagFormatOf(const QString& path);
 // written. Never on the GUI thread.
 bool writeTags(const QString& path, const PostInfo& info);
 
+// The copy writeTags() makes beside the file: <path>.tagging.<ext> (TagLib
+// knows a format by its extension).
+QString taggingCopyOf(const QString& path);
+
 // The post's tags a file keeps; none if it keeps none.
 std::optional<PostInfo> readTags(const QString& path);
 
