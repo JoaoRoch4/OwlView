@@ -145,6 +145,8 @@ qt_add_executable(MediaPlayerApp
     src/posttags.cpp
     src/tagfile.h
     src/tagfile.cpp
+    src/gifxmp.h
+    src/gifxmp.cpp
     src/preferences.h
     src/preferences.cpp
     src/applocale.h

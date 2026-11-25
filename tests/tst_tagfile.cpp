@@ -116,6 +116,7 @@ class TestTagFile : public QObject {
   void pngRoundTrip() { roundTrip("sample.png"); }
   void webpRoundTrip() { roundTrip("sample.webp"); }
   void tiffRoundTrip() { roundTrip("sample.tiff"); }
+  void gifRoundTrip() { roundTrip("sample.gif"); }
 
   // The XMP goes beside the pixels, never into them.
   void pixelsUntouched() {

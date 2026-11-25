@@ -77,7 +77,10 @@ add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 add_qt_test(posttags ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
 # The posts' tags inside the files, each format its own way.
 add_qt_test(tagfile ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
+    ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp
     ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
+# A GIF's XMP block, which no library writes.
+add_qt_test(gifxmp ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp)
 add_qt_test(devoptions ${APP_SRC}/devoptions.h ${APP_SRC}/devoptions.cpp)
 add_qt_test(threadpriority ${APP_SRC}/threadpriority.h)
 add_qt_test(thumbqueue ${APP_SRC}/thumbqueue.h)
