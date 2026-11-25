@@ -52,6 +52,9 @@ class Info : public QObject {
   // gathersOffThread(), so it touches nothing of the GUI's then.
   virtual QList<InfoSection> gather(const QUrl& url) = 0;
   virtual bool gathersOffThread() const { return false; }
+  // A subclass that gathers off the thread waits in its destructor, before
+  // its gather() can be gone.
+  void waitForGathering();
 
  private:
   void publish(int generation, const QList<InfoSection>& sections);

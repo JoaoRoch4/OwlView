@@ -15,6 +15,7 @@
 #include <QString>
 #include <QUrl>
 
+#include "info.h"
 #include "inforows.h"
 
 // What is playing and how, for the info tab, as sections of label/value
@@ -23,15 +24,13 @@
 // MediaCodec, with the Android component's name, or FFmpeg in software, told
 // by the frames' format) and the renderer's graphics API; for a picture on
 // show, its file and picture (imageSections) instead. QML only shows it.
-class MediaInfo : public QObject {
+class MediaInfo : public Info {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QMediaPlayer* player READ player WRITE setPlayer NOTIFY
                  playerChanged FINAL)
   Q_PROPERTY(QQuickWindow* window READ window WRITE setWindow NOTIFY
                  windowChanged FINAL)
-  Q_PROPERTY(
-      QList<InfoSection> sections READ sections NOTIFY sectionsChanged FINAL)
   // The picture on show in the video's place (PlayerSession::image), if any:
   // its sections instead of the player's (imageSections).
   Q_PROPERTY(QUrl image READ image WRITE setImage NOTIFY imageChanged FINAL)
@@ -45,21 +44,20 @@ class MediaInfo : public QObject {
   void setPlayer(QMediaPlayer* player);
   QQuickWindow* window() const { return window_; }
   void setWindow(QQuickWindow* window);
-  QList<InfoSection> sections() const { return sections_; }
   QUrl image() const { return image_; }
   void setImage(const QUrl& image);
   bool imageAnimated() const { return image_animated_; }
   void setImageAnimated(bool animated);
 
-  // Reads everything again; the renderer's details exist once the window
-  // has drawn.
-  Q_INVOKABLE void refresh();
-
  signals:
   void playerChanged();
   void windowChanged();
-  void sectionsChanged();
   void imageChanged();
+
+ protected:
+  // Everything read again (Info::refresh()); the renderer's details exist
+  // once the window has drawn. On the GUI thread: it reads the player.
+  QList<InfoSection> gather(const QUrl& url) override;
 
  private:
   enum class Decoding { kUnknown, kHardware, kSoftware };
@@ -71,7 +69,6 @@ class MediaInfo : public QObject {
   QPointer<QQuickWindow> window_;
   QList<QMetaObject::Connection> player_connections_;
   QMetaObject::Connection frame_connection_;
-  QList<InfoSection> sections_;
   QUrl image_;
   bool image_animated_ = false;
   Decoding decoding_ = Decoding::kUnknown;

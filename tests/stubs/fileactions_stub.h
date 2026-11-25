@@ -59,7 +59,7 @@ class FileActions : public QObject {
   // "Info" alone: enough for the menu to open.
   Q_INVOKABLE QList<FileAction> actionsFor(const QUrl& url, int list_row = -1,
                                            MediaList* list = nullptr) const;
-  Q_INVOKABLE void requestInfo(const QUrl& /*url*/) {}
+  Q_INVOKABLE qint64 durationOf(const QUrl& /*url*/) const { return -1; }
   Q_INVOKABLE QString fileName(const QUrl& url) const;
   Q_INVOKABLE void run(const QString& key, const QUrl& url, int list_row = -1,
                        const QString& name = QString(),
@@ -74,7 +74,6 @@ class FileActions : public QObject {
   void failed(const QString& message);
   void reduceRequested(const QUrl& url);
   void addToRequested(const QUrl& url);
-  void infoReady(const QUrl& url, const QList<InfoRow>& rows);
 };
 
 #endif  // FILEACTIONS_STUB_H

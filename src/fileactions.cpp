@@ -169,7 +169,6 @@ QJniObject mediaUri(const QString& path) {
 
 FileActions::FileActions(QObject* parent) : QObject(parent) {
   pool_.setMaxThreadCount(1);  // The default is one per core: 8 here.
-  info_pool_.setMaxThreadCount(1);
   // Back from Android's trash dialog.
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
           [this](Qt::ApplicationState state) {
@@ -179,7 +178,6 @@ FileActions::FileActions(QObject* parent) : QObject(parent) {
 
 FileActions::~FileActions() {
   pool_.waitForDone();  // A copy in progress posts back to this.
-  info_pool_.waitForDone();
 }
 
 void FileActions::setDownloads(DownloadManager* downloads) {
@@ -417,64 +415,12 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
   return actions;
 }
 
-void FileActions::requestInfo(const QUrl& url) {
-  // The length the playlist knows, read here (the GUI thread's model).
-  qint64 duration_ms = -1;
+qint64 FileActions::durationOf(const QUrl& url) const {
   PlayQueue* queue = session_ ? session_->queue() : nullptr;
   const int row = queue ? queue->indexOf(url) : -1;
-  if (row >= 0) {
-    duration_ms =
-        queue->data(queue->index(row), MediaList::kDurationRole).toLongLong();
-  }
-  info_pool_.start([this, url, duration_ms] {
-    const QList<InfoRow> rows = infoOf(url, duration_ms);
-    QMetaObject::invokeMethod(
-        this, [this, url, rows] { emit infoReady(url, rows); },
-        Qt::QueuedConnection);
-  });
-}
-
-QList<InfoRow> FileActions::infoOf(const QUrl& url, qint64 duration_ms) {
-  QList<InfoRow> lines;
-  if (!url.isLocalFile()) {  // A link, or a content:// file.
-    lines.append(line(tr("Name"), media::nameOf(url)));
-    lines.append(line(tr("Address"), url.toDisplayString()));
-    return lines;
-  }
-  const QString path = url.toLocalFile();
-  const QFileInfo file(path);
-  lines.append(line(tr("Name"), file.fileName()));
-  lines.append(line(tr("Folder"), shownPath(file.absolutePath())));
-  if (!file.exists()) {
-    lines.append(line(tr("State"), tr("Not found")));
-    return lines;
-  }
-  if (file.isDir()) {
-    // Counted, not listed: entryList() also sorted them all.
-    int count = 0;
-    for (const auto& entry :
-         QDirListing(path, QDirListing::IteratorFlag::IncludeHidden)) {
-      Q_UNUSED(entry);
-      ++count;
-    }
-    lines.append(line(tr("Type"), tr("Folder")));
-    lines.append(line(tr("Contents"), tr("%n item(s)", nullptr, count)));
-  } else {
-    const QMimeType type = QMimeDatabase().mimeTypeForFile(file);
-    lines.append(line(tr("Type"), QStringLiteral("%1 (%2)").arg(type.comment(),
-                                                                type.name())));
-    lines.append(line(tr("Size"), QLocale().formattedDataSize(file.size())));
-    if (duration_ms > 0) {
-      lines.append(line(tr("Duration"), clockText(duration_ms)));
-    }
-  }
-  lines.append(line(tr("Modified"), QLocale().toString(file.lastModified(),
-                                                       QLocale::ShortFormat)));
-  if (file.fileName().startsWith(QLatin1Char('.'))) {
-    lines.append(line(tr("Hidden"), tr("Yes")));
-  }
-  lines.append(line(tr("Path"), path));
-  return lines;
+  return row >= 0 ? queue->data(queue->index(row), MediaList::kDurationRole)
+                        .toLongLong()
+                  : -1;
 }
 
 QString FileActions::fileName(const QUrl& url) const {

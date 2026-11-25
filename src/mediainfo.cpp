@@ -99,7 +99,7 @@ QString graphicsApiName(QSGRendererInterface::GraphicsApi api) {
 
 }  // namespace
 
-MediaInfo::MediaInfo(QObject* parent) : QObject(parent) {
+MediaInfo::MediaInfo(QObject* parent) : Info(parent) {
 #ifdef Q_OS_ANDROID
   // Android lists the codecs once per process (MediaCodecList keeps them),
   // asking the media service: done on a thread of its own a few seconds in,
@@ -179,7 +179,7 @@ void MediaInfo::setImageAnimated(bool animated) {
   refresh();
 }
 
-void MediaInfo::refresh() {
+QList<InfoSection> MediaInfo::gather(const QUrl&) {
   QList<InfoSection> sections;
   double video_fps = 0;  // For the screen's row (Rendering).
   if (!image_.isEmpty()) {
@@ -318,8 +318,7 @@ void MediaInfo::refresh() {
     }
   }
 
-  sections_ = std::move(sections);
-  emit sectionsChanged();
+  return sections;
 }
 
 void MediaInfo::watchFrames() {

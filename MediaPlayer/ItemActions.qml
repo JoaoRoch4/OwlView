@@ -55,8 +55,11 @@ Item {
             rename.open()
             break
         case "info":
-            // Read off the GUI thread; shown when it comes (onInfoReady).
-            root.fileActions.requestInfo(root.url)
+            // Read off the GUI thread (FileInfo); shown at once, filled in.
+            fileInfo.durationMs = root.fileActions.durationOf(root.url)
+            fileInfo.url = root.url
+            fileInfo.refresh()
+            info.open()
             break
         default:
             if (action.key === "alone")
@@ -171,23 +174,17 @@ Item {
                                                   root.playlist)
     }
 
-    Connections {
-        target: root.fileActions
-
-        // Only for the item still asked about: the menu may have moved on.
-        function onInfoReady(url: url, rows: list<infoRow>) {
-            if (url.toString() !== root.url.toString())
-                return
-            info.lines = rows
-            info.open()
-        }
+    // The file manager's info panel (Info's subclass, C++).
+    FileInfo {
+        id: fileInfo
     }
 
-    // What FileActions.requestInfo() says about the item.
+    // What FileInfo says about the item: its file section's rows.
     AppDialog {
         id: info
 
-        property list<infoRow> lines
+        readonly property list<infoRow> lines: fileInfo.sections.length > 0
+                                               ? fileInfo.sections[0].rows : []
 
         ColumnLayout {
             width: parent.width

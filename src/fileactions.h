@@ -89,9 +89,8 @@ class FileActions : public QObject {
   // the one that plays (the paused video's menu).
   Q_INVOKABLE QList<FileAction> actionsFor(const QUrl& url, int list_row = -1,
                                            MediaList* list = nullptr) const;
-  // What info shows, worded, read off the GUI thread (a folder's items
-  // counted over FUSE, the file's type): infoReady() brings it.
-  Q_INVOKABLE void requestInfo(const QUrl& url);
+  // The length the playlist knows for url, -1 if none (FileInfo's).
+  Q_INVOKABLE qint64 durationOf(const QUrl& url) const;
   // The name rename starts from.
   Q_INVOKABLE QString fileName(const QUrl& url) const;
   // Moves path to Android's trash if the app may do it by itself (no
@@ -121,8 +120,6 @@ class FileActions : public QObject {
   // Something was pasted into folder: for the browser to list it again (a
   // tree's folder isn't watched).
   void pasted(const QUrl& folder);
-  // requestInfo()'s answer.
-  void infoReady(const QUrl& url, const QList<InfoRow>& rows);
 
  private:
   void pasteAcross(const QList<QUrl>& sources, const QUrl& folder);
@@ -139,9 +136,6 @@ class FileActions : public QObject {
   // the user said yes.
   void checkPendingTrash();
 
-  // What info shows for url; duration_ms is its playlist entry's (-1 for
-  // none). Touches nothing of this: it runs on info_pool_.
-  static QList<InfoRow> infoOf(const QUrl& url, qint64 duration_ms);
   // A paste or a delete starts or ends: busy while any runs.
   void jobStarted();
   void jobEnded();
@@ -156,7 +150,6 @@ class FileActions : public QObject {
   int jobs_ = 0;            // Pastes and deletes queued or under way.
   QSet<QString> deleting_;  // Paths being deleted, not asked twice.
   QThreadPool pool_;        // Copies and deletes, one at a time.
-  QThreadPool info_pool_;   // Info, not behind a long copy.
 };
 
 #endif  // FILEACTIONS_H

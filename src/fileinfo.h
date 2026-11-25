@@ -18,6 +18,7 @@ class FileInfo : public Info {
 
  public:
   explicit FileInfo(QObject* parent = nullptr);
+  ~FileInfo() override;
 
   qint64 durationMs() const { return duration_ms_; }
   void setDurationMs(qint64 duration_ms);
