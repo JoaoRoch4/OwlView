@@ -84,6 +84,7 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 ## Depois
 
+- [ ] **mpv na versão de PC** (o usuário, 2026-11-25: "fica pra versão de pc"): no celular o libmpv pela render API só tem o `mediacodec-copy` (perde o zero-copy de hoje) e depende do yt-dlp para o YouTube; no desktop o `vo=gpu-next` decodifica no hardware sem cópia (VA-API, NVDEC, com interop GL). Entraria pela render API (`mpv_render_context`, OpenGL, numa textura do scene graph; o `QOpenGLContext::getProcAddress` do Qt atende o mpv, sem glad no app). O vcpkg não tem libmpv nem libplacebo: dois overlays próprios (meson); glad, vulkan-headers, glslang/shaderc, spirv-cross, libass, harfbuzz, fribidi e lua já estão nele, e o FFmpeg próprio serviria aos dois. Ganhos: legendas ASS completas, os shaders de upscale do libplacebo, filtros que o backend FFmpeg do Qt Multimedia não expõe.
 - [ ] **Leitor de documentos e terminal dentro do app** (pedido do usuário de 2026-11-25):
   - **Leitor de texto e PDF no estilo do Okular**, e **HTML, XML, Markdown e CSS** mostrados como uma página online (renderizados, não como código).
   - **Um terminal** com os logs do app, comandos, Python, `adb shell` e `rish`, **acelerado pela GPU**.
