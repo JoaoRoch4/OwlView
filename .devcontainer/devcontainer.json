@@ -1,0 +1,53 @@
+{
+  "name": "QtMediaPlayer Codespace",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "postCreateCommand": "bash .devcontainer/install-tools.sh",
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "clangd.arguments": [
+          "--compile-commands-dir=${workspaceFolder}/build-linux-ci/clangd",
+          "--header-insertion=never",
+          "--clang-tidy"
+        ],
+        "C_Cpp.intelliSenseEngine": "disabled",
+        "[cpp]": {
+          "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+          "editor.formatOnSave": true
+        },
+        "[c]": {
+          "editor.defaultFormatter": "llvm-vs-code-extensions.vscode-clangd",
+          "editor.formatOnSave": true
+        },
+        "cmake.useCMakePresets": "always",
+        "cmake.configureOnOpen": false,
+        "python.analysis.typeCheckingMode": "strict",
+        "files.exclude": {
+          "**/build*/**": false
+        },
+        "files.watcherExclude": {
+          "**/build*/**": true,
+          "**/vcpkg_installed/**": true
+        },
+        "search.exclude": {
+          "**/build*": true,
+          "**/vcpkg_installed": true
+        }
+      },
+      "extensions": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-vscode.cmake-tools",
+        "theqtcompany.qt-core",
+        "theqtcompany.qt-qml",
+        "theqtcompany.qt-cpp",
+        "fwcd.kotlin",
+        "redhat.java",
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "github.vscode-github-actions",
+        "redhat.vscode-yaml",
+        "anthropic.claude-code"
+      ]
+    }
+  }
+}

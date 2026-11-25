@@ -31,6 +31,15 @@ O build roda **no próprio celular**, no Termux nativo (Qt 6.12 do Termux, NDK r
 
 Detalhes (presets, vcpkg, FFmpeg próprio, chaves, blocos unity, PC e Android Studio): [wiki: Compilando](docs/wiki/Compilando.md).
 
+## Codespaces
+
+Este repositório inclui `.devcontainer/devcontainer.json` para abrir um Codespace com ferramentas básicas de desenvolvimento.
+
+- As configurações de editor usam caminhos relativos ao workspace (`${workspaceFolder}`).
+- A instalação de ferramentas roda em `.devcontainer/install-tools.sh` via `postCreateCommand`.
+
+Depois de criar o Codespace, aguarde o `postCreateCommand` terminar para ter os pacotes e extensões prontos.
+
 ## Testes
 
 Um executável Qt Test por `tests/tst_<nome>.cpp`, inclusive testes **pela tela**, que carregam o QML de verdade e tocam, seguram e arrastam como o usuário. Rodam na nuvem a cada push que mexe em `src/` ou `tests/` (workflow `Tests`). O protocolo em TypeScript tem os seus testes em `src/ts` (`npm test`). Veja [wiki: Testes](docs/wiki/Testes.md).
