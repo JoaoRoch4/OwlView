@@ -3,12 +3,14 @@
 #include "posttags.h"
 
 #include <QHash>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QRegularExpression>
 #include <QSet>
-#include <QVariant>
 #include <array>
+#include <cstdint>
+#include <rfl/json.hpp>
+#include <string>
+#include <type_traits>
+#include <variant>
 
 namespace {
 
@@ -16,21 +18,38 @@ namespace {
 constexpr std::array kNamespaces{u"creator", u"series", u"character", u"meta",
                                  u"rating"};
 
+// gallery-dl's --write-metadata .json (reflect-cpp), the fields read; the
+// rest is ignored. gelbooru writes the id as a number, the Gelbooru 0.2
+// boards as text; a board may write a null source.
+struct GalleryDlPost {
+  std::string category;
+  std::optional<std::variant<std::int64_t, std::string>> id;
+  std::string md5;
+  std::string rating;
+  std::optional<std::string> source;
+  std::string file_url;
+  std::string tags;
+  std::string tags_artist;
+  std::string tags_character;
+  std::string tags_copyright;
+  std::string tags_metadata;
+  std::string tags_general;
+};
+
 // gallery-dl's lists, in the order the tags are kept, and their namespace.
 struct TagList {
-  const char* field;
+  std::string GalleryDlPost::* field;
   const char* ns;
 };
-constexpr std::array<TagList, 5> kLists{{{"tags_artist", "creator"},
-                                         {"tags_character", "character"},
-                                         {"tags_copyright", "series"},
-                                         {"tags_metadata", "meta"},
-                                         {"tags_general", ""}}};
+constexpr std::array<TagList, 5> kLists{
+    {{&GalleryDlPost::tags_artist, "creator"},
+     {&GalleryDlPost::tags_character, "character"},
+     {&GalleryDlPost::tags_copyright, "series"},
+     {&GalleryDlPost::tags_metadata, "meta"},
+     {&GalleryDlPost::tags_general, ""}}};
 
-// A field as text, whether the board wrote a string or a number (gelbooru's
-// id).
-QString text(const QJsonObject& object, const char* key) {
-  return object.value(QLatin1String(key)).toVariant().toString().trimmed();
+QString text(const std::string& value) {
+  return QString::fromStdString(value).trimmed();
 }
 
 QString ratingWord(const QString& rating) {
@@ -62,20 +81,30 @@ QStringList PostInfo::creators() const {
 
 std::optional<PostInfo> postInfoFromJson(const QByteArray& json,
                                          const QUrl& post) {
-  const QJsonDocument document = QJsonDocument::fromJson(json);
-  if (!document.isObject()) return std::nullopt;
-  const QJsonObject object = document.object();
+  const auto read =
+      rfl::json::read<GalleryDlPost, rfl::DefaultIfMissing>(json.toStdString());
+  if (!read) return std::nullopt;
+  const GalleryDlPost& board = *read;
   PostInfo info;
-  info.site = text(object, "category");
-  info.id = text(object, "id");
+  info.site = text(board.category);
+  if (board.id) {
+    info.id = std::visit(
+        [](const auto& id) {
+          if constexpr (std::is_same_v<std::decay_t<decltype(id)>,
+                                       std::string>) {
+            return text(id);
+          } else {
+            return QString::number(id);
+          }
+        },
+        *board.id);
+  }
   info.post = post;
-  info.md5 = text(object, "md5").toLower();
-  if (const QString source = text(object, "source"); !source.isEmpty()) {
-    info.source = QUrl(source);
+  info.md5 = text(board.md5).toLower();
+  if (board.source && !board.source->empty()) {
+    info.source = QUrl(text(*board.source));
   }
-  if (const QString file = text(object, "file_url"); !file.isEmpty()) {
-    info.file = QUrl(file);
-  }
+  if (!board.file_url.empty()) info.file = QUrl(text(board.file_url));
   // A name comes once, in the first list that has it; what only the whole
   // list (tags) has is general.
   QSet<QString> seen;
@@ -88,10 +117,10 @@ std::optional<PostInfo> postInfoFromJson(const QByteArray& json,
     }
   };
   for (const TagList& list : kLists) {
-    add(text(object, list.field), QLatin1String(list.ns));
+    add(text(board.*list.field), QLatin1String(list.ns));
   }
-  add(text(object, "tags"), QString());
-  if (const QString rating = text(object, "rating"); !rating.isEmpty()) {
+  add(text(board.tags), QString());
+  if (const QString rating = text(board.rating); !rating.isEmpty()) {
     info.tags.append(PostTag{QStringLiteral("rating"), ratingWord(rating)});
   }
   return info;
