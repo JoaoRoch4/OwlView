@@ -1,0 +1,20 @@
+{
+    "recommendations": [
+        "llvm-vs-code-extensions.vscode-clangd",
+        "ms-vscode.cmake-tools",
+        "theqtcompany.qt-core",
+        "theqtcompany.qt-qml",
+        "theqtcompany.qt-cpp",
+        "fwcd.kotlin",
+        "redhat.java",
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "github.vscode-github-actions",
+        "redhat.vscode-yaml",
+        "anthropic.claude-code"
+    ],
+    "unwantedRecommendations": [
+        "ms-vscode.cpptools",
+        "ms-vscode.cpptools-extension-pack"
+    ]
+}
