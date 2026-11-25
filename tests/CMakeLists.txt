@@ -85,6 +85,17 @@ add_qt_test(gallerydl ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp)
 add_qt_test(boardlogins ${APP_SRC}/boardlogins.h ${APP_SRC}/boardlogins.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
     ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp)
+# A post's import: the tags into the file, then the database.
+add_qt_test(postimport ${APP_SRC}/postimport.h ${APP_SRC}/postimport.cpp
+    ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
+    ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp
+    ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
+    ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp
+    ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
+    ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
+    ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp)
 # A GIF's XMP block, which no library writes.
 add_qt_test(gifxmp ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp)
 add_qt_test(devoptions ${APP_SRC}/devoptions.h ${APP_SRC}/devoptions.cpp)
