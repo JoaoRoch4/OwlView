@@ -75,7 +75,7 @@ Fora das tags: `category` (o site), `id`, o link do post, `source`, `md5`, `file
 
 ## O fluxo
 
-1. **O pedido:** o contrato ganha `post?: string` (o link da página do post) em `POST /v1/download`, e o intent ganha o extra opcional `S.com.example.qtmediaplayer.extra.POST`. Sem `post`, nada muda.
+1. **O pedido:** o contrato ganha `post?: AppPost` em `POST /v1/download`, e o intent os extras `POST_URL`, `POST_SITE` e `POST_ID` (o gatilho explícito, seção dos acréscimos). Sem `post`, nada muda.
 2. **Já baixado?** O `DownloadManager` procura o link do post no `MediaDb`; se o post já está lá, a lista mostra isso e nada é baixado.
 3. **O gallery-dl** (um terceiro caminho do `DownloadManager`, ao lado do `fetch` do yt-dlp e do `fetchCurl`): `python -m gallery_dl -o tags=true --write-metadata -D <cache>/<run> <post>`, numa thread de trabalho, cancelável como o yt-dlp. O progresso é indeterminado (o gallery-dl não imprime porcentagem como o yt-dlp).
 4. **A importação** (na mesma thread): lê o `.json` (reflect-cpp, `rfl::DefaultIfMissing`), monta as tags, calcula o **SHA-256 do arquivo como ele veio** (o hash do Hydrus; o `md5` do booru é o do mesmo conteúdo), grava as tags no arquivo (tabela acima), relê para conferir, e move o arquivo para a pasta de vídeos ou de imagens, com o nome seguro de hoje (`storageSafeName`).
@@ -94,13 +94,18 @@ Uma falha do gallery-dl (site que ele não entende, rede, Python) segue para o c
 - O job `protocol` (TypeScript): o campo `post` validado.
 - O `tests/vcpkg.json` ganha `taglib` e `exiv2`.
 
+## Acréscimos do usuário na aprovação (2026-11-25)
+
+1. **Um gatilho explícito no script, para o app não adivinhar.** O Image Board Helper marca o download como de um post (`src/post/app.ts`, que hoje manda `{url, referer, title, reduce}` e o intent com `MODE` e `TITLE`). O contrato ganha `post?: AppPost` no `POST /v1/download`, com `AppPost = { url: string, site: string, id: string }` (`url` = `modal.link`, a página do post; `site` = o host, `SITE`; `id` = `postId(modal.link)`), e o intent ganha os extras `S.com.example.qtmediaplayer.extra.POST_URL`, `…POST_SITE` e `…POST_ID`. **Só um download com `post` vai pelo gallery-dl**; o app nunca deduz isso do link do arquivo nem do título. Os dois repositórios mudam juntos (o `types/qtmediaplayer.d.ts` do script, a cópia `src/ts/contract.d.ts` aqui, o `bridge.mts` e os testes do job `protocol`), e o script sobe de versão (minor).
+2. **Voltar à página do post.** O link do post fica guardado (`media_urls`, e no `downloads.json` da entrada) e aparece como **"Open post page"** ("Abrir página do post") no menu do item da lista de downloads e no menu do arquivo (`FileActions`) de todo arquivo que tem um post no `MediaDb`; abre no navegador (`QDesktopServices::openUrl`, no Android o navegador padrão). Teste pela tela: o item do menu aparece só quando há post, e o toque abre o link certo.
+3. **Preencher os metadados que faltam pelo id do título.** Os downloads do rule34 (e dos outros boorus do script) têm o título `<site> <id>` (`rule34 1234567`, montado pelo script). Quando um download marcado tem `site` e `id` mas não tem `url`, o app monta a página do post (motor gelbooru v0.2: `https://<site>/index.php?page=post&s=view&id=<id>`). E para os downloads **antigos** da lista, feitos antes deste trabalho, cujo título tem esse formato e cujo arquivo não tem tags no banco, a lista oferece **"Fill in tags"** ("Preencher tags"): o gallery-dl roda só para os metadados (`--no-download --write-metadata`), e as tags vão para o arquivo e para o banco como num download novo. Esse é o único lugar em que o título é lido, e só a pedido do usuário.
+
 ## Decisões menores (do Claude, na revisão do design)
 
 - **O arquivo baixado** é todo arquivo que não é `.json` em `<cache>/<run>`; um post com vários arquivos (ugoira, galerias) importa cada um com as mesmas tags.
 - **O cache** é `QStandardPaths::CacheLocation`/`gallery-dl/<run>`.
 - **Fora do Android** (o build do Termux, o X11 e os testes): um `gallery-dl` no PATH, por `QProcess`, como o yt-dlp hoje (`ytdlp.h`).
 - **O banco** passa a `user_version = 2`: `media` ganha `sha256` e `md5`, e uma tabela `media_urls (media, url)` guarda o link do post, o `source` e o `file_url` (o Hydrus guarda as URLs de cada arquivo). A migração da versão 1 só acrescenta.
-- **O script também muda** (o contrato muda nos dois repositórios juntos): o Image Board Helper manda `post` com o link da página do post, no servidor e no intent.
 - **Na lista de downloads**, a linha de detalhe de um download do gallery-dl diz quantas tags vieram ("12 tags") ou "Sem tags" quando caiu no caminho de hoje, com o teste pela tela em `tst_ui_downloads` e as traduções no `.ts`.
 
 ## O que fica para quem constrói
