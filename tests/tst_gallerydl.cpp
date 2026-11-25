@@ -17,9 +17,10 @@
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
 // class (the link fails on its vtable).
-namespace {
-
-// What tests/data/gallerydl/fake-gallery-dl.py records (FAKE_ARGS).
+// What tests/data/gallerydl/fake-gallery-dl.py records (FAKE_ARGS), read by
+// reflect-cpp: in a named namespace, since a struct reflect-cpp reads as a
+// field of another needs linkage (an anonymous namespace's fails to build).
+namespace fake {
 struct SeenFile {
   std::string text;
   int mode = 0;
@@ -29,6 +30,11 @@ struct FakeRecord {
   std::optional<SeenFile> config;
   std::optional<SeenFile> cookies;
 };
+}  // namespace fake
+
+namespace {
+
+using fake::FakeRecord;
 
 const QUrl kPost(
     QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
