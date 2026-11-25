@@ -754,6 +754,28 @@ target_link_libraries(MediaPlayerApp PRIVATE
 set(MEDIAPLAYER_CXX_TARGETS
     MediaPlayerApp qavif qjxl qraw qheif vreduce_plan vreduce_core)
 find_package(Python3 COMPONENTS Interpreter QUIET)
+# gallery-dl for the image boards' posts (GalleryDl.kt): gallery-dl and
+# requests as pure-Python wheels, pinned in android/gallerydl/requirements.txt,
+# in one zip among the APK's assets (android-build/gallerydl-assets, which
+# build.gradle reads), made again only when the pins change.
+if(ANDROID)
+    if(NOT Python3_Interpreter_FOUND)
+        message(FATAL_ERROR "gallery-dl's zip needs Python 3 and pip")
+    endif()
+    set(gallerydl_zip
+        "${CMAKE_BINARY_DIR}/android-build/gallerydl-assets/gallerydl.zip")
+    add_custom_command(OUTPUT "${gallerydl_zip}"
+        COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gallerydl_zip.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/android/gallerydl/requirements.txt"
+            "${gallerydl_zip}" "${CMAKE_BINARY_DIR}/gallerydl-wheels"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/android/gallerydl/requirements.txt"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gallerydl_zip.py"
+        COMMENT "gallery-dl's zip for the APK"
+        VERBATIM)
+    add_custom_target(gallerydl_zip ALL DEPENDS "${gallerydl_zip}")
+    add_dependencies(MediaPlayerApp gallerydl_zip)
+endif()
 find_package(Git QUIET)
 find_program(CLANG_FORMAT clang-format)
 
