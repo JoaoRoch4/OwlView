@@ -31,8 +31,8 @@
 2. **Um nome que já existe na pasta de destino:** o arquivo novo ganha um nome livre, o antigo não é sobrescrito. Teste: `tst_postimport::neverOverwritesAFileInTheFolder` (Task 7).
 3. **Um gallery-dl cancelado ou morto no meio** (o app fechado): a pasta do run some no próximo início, e o download pode ser retomado. Teste: `tst_downloadmanager::galleryDlLeftoversGoAtStart` (Task 8).
 4. **Uma tag com `:` sem ser namespace** (`re:zero` geral, `series:re:zero`) e uma tag com vírgula no Matroska: relida igual. Testes: `tst_posttags::colonInANameIsNotANamespace` (Task 1) e `tst_tagfile::matroskaKeepsCommasInTags` (Task 3).
-6. **As credenciais vazando:** um download com chave e cookie não deixa nenhum dos dois no log, no `downloads.json` nem nos argumentos do processo, e a pasta do run some com os dois arquivos. Teste: `tst_gallerydl::credentialsOnlyInTheRunFolder` (Task 6).
 5. **Um arquivo que não dá para gravar** (só leitura, formato que a biblioteca recusa): o arquivo fica igual byte a byte, as tags vão para o banco, a lista diz "Tags in the app only". Teste: `tst_postimport::unwritableFileKeepsItsBytes` (Task 7).
+6. **As credenciais vazando:** um download com chave e cookie não deixa nenhum dos dois no log, no `downloads.json` nem nos argumentos do processo, e a pasta do run some com os dois arquivos. Teste: `tst_gallerydl::credentialsOnlyInTheRunFolder` (Task 6).
 
 ---
 
@@ -165,6 +165,7 @@
 
 **Interfaces:**
 - Produces:
+  - `struct BoardLogin { QString apiKey; QString userId; QString cookie; bool isEmpty() const; };` em `gallerydl.h` (a Task 6b guarda e entrega).
   - `namespace gallerydl { struct Run { QStringList files; QString metadata; /* o .json, vazio se não houve */ QString error; }; Run run(const QUrl& post, const QString& dir, bool metadataOnly, const QString& processId, const BoardLogin& login = {}); void cancel(const QString& processId); }`
   - Com `login` não vazio, escreve em `dir` um `config.json` (`{"extractor":{"rule34":{"api-key":…,"user-id":…}}}`) e um `cookies.txt` (Netscape, domínio `.rule34.xxx`), permissão 600, e passa `-c <dir>/config.json --cookies <dir>/cookies.txt`.
   - Argumentos sempre: `-o tags=true --write-metadata -D <dir>`; com `metadataOnly`, mais `--no-download`.
@@ -185,8 +186,8 @@
 - Modify: `CMakeLists.txt`, `tests/CMakeLists.txt`, `src/main.cpp` (cria o singleton)
 
 **Interfaces:**
+- Consumes: `BoardLogin` (Task 6, `gallerydl.h`).
 - Produces:
-  - `struct BoardLogin { QString apiKey; QString userId; QString cookie; bool isEmpty() const; };` (em `gallerydl.h`, que a Task 6 já usa)
   - `std::optional<std::pair<QString, QString>> parseApiKeyLine(const QString& text);` (o mesmo teste do script, `src/thumbs/marks.ts`: `api_key=([0-9a-f]{32,})` e `user_id=(\d+)`, em qualquer ordem)
   - `std::optional<QString> parseCookieHeader(const QString& text);` (aceita `user_id=…; pass_hash=…`, com ou sem o `Cookie:` na frente; exige os dois)
   - `class BoardLogins : public QObject` (QML_ELEMENT, `static BoardLogins* instance()`), por site (`"rule34.xxx"`): `Q_INVOKABLE bool setApiKey(const QString& site, const QString& line)`, `Q_INVOKABLE bool setCookie(const QString& site, const QString& text)`, `Q_INVOKABLE void clearApiKey(const QString& site)`, `Q_INVOKABLE void clearCookie(const QString& site)`, `Q_INVOKABLE bool hasApiKey(const QString& site) const`, `Q_INVOKABLE bool hasCookie(const QString& site) const`, `BoardLogin loginFor(const QString& site) const` (thread-safe, para a thread de download), sinal `changed()`. Guarda no `boards.json` pelo `StateFile` (permissão 600; o `StateFile` grava fora da GUI).
