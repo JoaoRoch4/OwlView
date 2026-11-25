@@ -64,6 +64,7 @@ class StateFile : public QObject {
   void write();
 
   QString path_;
+  bool private_ = false;
   std::function<Serializer()> snapshot_;
   bool dirty_ = false;
   QTimer timer_;

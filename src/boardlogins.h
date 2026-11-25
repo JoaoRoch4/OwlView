@@ -3,6 +3,7 @@
 #ifndef BOARDLOGINS_H
 #define BOARDLOGINS_H
 
+#include <QHash>
 #include <QMutex>
 #include <QObject>
 #include <QString>
@@ -53,7 +54,8 @@ class BoardLogins : public QObject {
 
  private:
   StateFile state_;
-  mutable QMutex mutex_;
+  mutable QMutex mutex_;               // logins_ is read from download threads.
+  QHash<QString, BoardLogin> logins_;  // By the board's host.
 };
 
 #endif  // BOARDLOGINS_H
