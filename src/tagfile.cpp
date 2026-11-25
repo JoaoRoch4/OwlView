@@ -16,6 +16,8 @@
 #include <mutex>
 #include <string>
 
+#include "gifxmp.h"
+
 namespace {
 
 // TagLib's text from a QString, and back (UTF-8 both ways).
@@ -184,6 +186,18 @@ std::optional<PostInfo> readXmpInside(const QString& path) {
   }
 }
 
+// info as XMP in the GIF at path, in place.
+bool writeGifInPlace(const QString& path, const PostInfo& info) {
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) return false;
+  const QByteArray tagged = gifWithXmp(file.readAll(), xmpPacket(info));
+  file.close();
+  if (tagged.isEmpty()) return false;
+  QSaveFile out(path);
+  return out.open(QIODevice::WriteOnly) && out.write(tagged) == tagged.size() &&
+         out.commit();
+}
+
 QString sidecarOf(const QString& path) { return path + QStringLiteral(".xmp"); }
 
 TagLib::FileRef openFile(const QString& path) {
@@ -255,7 +269,10 @@ TagFormat tagFormatOf(const QString& path) {
       {QStringLiteral("avif"), TagFormat::kXmpSidecar},
       {QStringLiteral("heif"), TagFormat::kXmpSidecar},
       {QStringLiteral("heic"), TagFormat::kXmpSidecar},
-      {QStringLiteral("jxl"), TagFormat::kXmpSidecar}};
+      {QStringLiteral("jxl"), TagFormat::kXmpSidecar},
+      {QStringLiteral("bmp"), TagFormat::kXmpSidecar},
+      {QStringLiteral("tga"), TagFormat::kXmpSidecar},
+      {QStringLiteral("ico"), TagFormat::kXmpSidecar}};
   return kFormats.value(QFileInfo(path).suffix().toLower(), TagFormat::kNone);
 }
 
@@ -269,10 +286,7 @@ bool writeTags(const QString& path, const PostInfo& info) {
            sidecar.open(QIODevice::WriteOnly) &&
            sidecar.write(packet) == packet.size() && sidecar.commit();
   }
-  if (format != TagFormat::kMp4 && format != TagFormat::kMatroska &&
-      format != TagFormat::kXmpInside) {
-    return false;
-  }
+  if (format == TagFormat::kNone) return false;
   // A copy first, read back, then in the file's place: the file is never
   // half written.
   // Named <file>.tagging.<ext>: TagLib knows a format by its extension.
@@ -280,9 +294,18 @@ bool writeTags(const QString& path, const PostInfo& info) {
   QFile::remove(copy);
   if (!QFile::copy(path, copy)) return false;
   QFile(copy).setPermissions(QFile(path).permissions() | QFile::WriteOwner);
-  const bool written = format == TagFormat::kXmpInside
-                           ? writeXmpInPlace(copy, info)
-                           : writeInPlace(copy, info, format);
+  bool written = false;
+  switch (format) {
+    case TagFormat::kXmpInside:
+      written = writeXmpInPlace(copy, info);
+      break;
+    case TagFormat::kGif:
+      written = writeGifInPlace(copy, info);
+      break;
+    default:
+      written = writeInPlace(copy, info, format);
+      break;
+  }
   const std::optional<PostInfo> read = written ? readTags(copy) : std::nullopt;
   if (!read || read->post != info.post ||
       read->tags.size() != info.tags.size()) {
@@ -299,6 +322,12 @@ bool writeTags(const QString& path, const PostInfo& info) {
 std::optional<PostInfo> readTags(const QString& path) {
   const TagFormat format = tagFormatOf(path);
   if (format == TagFormat::kXmpInside) return readXmpInside(path);
+  if (format == TagFormat::kGif) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
+    const std::optional<QByteArray> packet = gifXmp(file.readAll());
+    return packet ? postInfoFromXmp(*packet) : std::nullopt;
+  }
   if (format == TagFormat::kXmpSidecar) {
     QFile sidecar(sidecarOf(path));
     return sidecar.open(QIODevice::ReadOnly)
