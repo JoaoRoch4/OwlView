@@ -163,6 +163,22 @@ class TestGalleryDl : public QObject {
     QVERIFY(!left.contains(QStringLiteral("cookies.txt")));
   }
 
+  // A key alone (pasted, no browser login): no empty User-Agent, no null in
+  // gallery-dl's config, which would send an empty header.
+  void keyAloneWritesNoNulls() {
+    QTemporaryDir dir;
+    BoardLogin key_only;
+    key_only.apiKey = QStringLiteral("0123456789abcdef0123456789abcdef");
+    key_only.userId = QStringLiteral("42");
+    gallerydl::run(kPost, dir.path(), false, QStringLiteral("t8"), key_only);
+    const FakeRecord seen = recorded();
+    QVERIFY(seen.config.has_value());
+    QVERIFY2(seen.config->text.find("null") == std::string::npos,
+             seen.config->text.c_str());
+    QVERIFY(seen.config->text.find("user-agent") == std::string::npos);
+    QVERIFY(!seen.cookies.has_value());
+  }
+
   // The cookie's cf_clearance holds only with its browser's User-Agent.
   void userAgentGoesToGalleryDl() {
     QTemporaryDir dir;
