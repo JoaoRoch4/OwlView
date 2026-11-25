@@ -23,6 +23,8 @@
 #include "fakeytdlp.h"
 #include "filebrowser.h"
 #include "httpstub.h"
+#include "mediadb.h"
+#include "posttags.h"
 
 namespace {
 
@@ -83,6 +85,28 @@ qint64 partSize(const QString& work) {
 QString homeOf(const QString& start) { return start.section(u' ', 2); }
 
 constexpr int kTimeoutMs = 15000;
+
+// The post's tags as the script sends them (namespaced already).
+PostInfo boardPost(bool with_tags) {
+  PostInfo info;
+  info.site = QStringLiteral("rule34");
+  info.id = QStringLiteral("1");
+  info.post = QUrl(
+      QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
+  info.md5 = QStringLiteral("0123456789abcdef0123456789abcdef");
+  if (with_tags) {
+    info.tags = {{QStringLiteral("creator"), QStringLiteral("someone")},
+                 {QString(), QStringLiteral("landscape")},
+                 {QStringLiteral("rating"), QStringLiteral("safe")}};
+  }
+  return info;
+}
+
+void useFakeGalleryDl(const char* mode) {
+  qputenv("MEDIAPLAYER_GALLERYDL",
+          QByteArray(TESTS_DATA_DIR "/gallerydl/fake-gallery-dl.py"));
+  qputenv("FAKE_MODE", mode);
+}
 
 }  // namespace
 
@@ -629,6 +653,163 @@ class TestDownloadManager : public QObject {
     QCOMPARE(asked.count(), 1);
     QCOMPARE(asked.at(0).at(0).value<DownloadManager::FolderKind>(),
              DownloadManager::Videos);
+  }
+
+  // --- An image board's post (the script's trigger, 2026-11-25) ---
+
+  // With its tags: downloaded as any link (yt-dlp here), then imported.
+  void aPostWithTagsIsImported() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    QTemporaryDir dir;
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos,
+                        dir.filePath(QStringLiteral("V")));
+    QDir().mkpath(dir.filePath(QStringLiteral("V")));
+    const PostInfo post = boardPost(true);
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            post) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QCOMPARE(downloads.postAt(0), post.post.toString());
+    const std::optional<MediaDb::KeptPost> kept =
+        db.postOfFile(fileAt(downloads, 0));
+    QVERIFY(kept.has_value());
+    QVERIFY(kept->info.tags.contains(
+        PostTag{QString(), QStringLiteral("landscape")}));
+    // The fake's file isn't a real MP4: the tags stay in the app.
+    QCOMPARE(detailAt(downloads, 0), QStringLiteral("Tags in the app only"));
+  }
+
+  // Without tags (an old script): gallery-dl brings the file and its tags.
+  void aPostWithoutTagsGoesThroughGalleryDl() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    useFakeGalleryDl("ok");
+    QTemporaryDir dir;
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    QDir().mkpath(dir.filePath(QStringLiteral("P")));
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/a.jpg")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            boardPost(false)) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QVERIFY(ytdlp.starts().isEmpty());
+    QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(),
+             dir.filePath(QStringLiteral("P")));
+    QVERIFY(db.postOfFile(fileAt(downloads, 0)).has_value());
+  }
+
+  // gallery-dl failing, the download still happens, today's way, untagged.
+  void galleryDlFailureFallsBack() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    useFakeGalleryDl("fail");
+    QTemporaryDir dir;
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos,
+                        dir.filePath(QStringLiteral("V")));
+    QDir().mkpath(dir.filePath(QStringLiteral("V")));
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v")), QUrl(),
+                            QStringLiteral("rule34 1"), false,
+                            boardPost(false)) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QCOMPARE(ytdlp.starts().size(), 1);
+    QCOMPARE(detailAt(downloads, 0), QStringLiteral("No tags"));
+  }
+
+  // A post the app already has: nothing downloaded again.
+  void aPostAlreadyDownloadedIsNotFetched() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    QTemporaryDir dir;
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    const QString kept = dir.filePath(QStringLiteral("old.mp4"));
+    QVERIFY(db.putPost({kept, QStringLiteral("ab"), boardPost(true)}));
+    DownloadManager downloads;
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            boardPost(true)) > 0);
+    QTRY_COMPARE(statusAt(downloads, 0),
+                 static_cast<int>(DownloadManager::Done));
+    QCOMPARE(detailAt(downloads, 0), QStringLiteral("Already downloaded"));
+    QCOMPARE(fileAt(downloads, 0), kept);
+    QVERIFY(ytdlp.starts().isEmpty());
+  }
+
+  // What a gallery-dl run killed with the app left goes at the next start.
+  void galleryDlLeftoversGoAtStart() {
+    QString leftover;
+    {
+      DownloadManager downloads;
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
+      const QDir root =
+          QFileInfo(QFileInfo(downloads.workPath(0)).absolutePath())
+              .absolutePath();
+      leftover = root.filePath(QStringLiteral("gallerydl/7"));
+      QVERIFY(QDir().mkpath(leftover));
+      downloads.cancel(0);
+    }
+    DownloadManager again;
+    QTRY_VERIFY(!QFileInfo::exists(leftover));
+  }
+
+  // A download done before the posts' tags: filled in from its title's id.
+  void fillTagsForAnOldDownload() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    useFakeGalleryDl("ok");
+    QTemporaryDir dir;
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    DownloadManager downloads;
+    downloads.setFolder(DownloadManager::Videos,
+                        dir.filePath(QStringLiteral("V")));
+    QDir().mkpath(dir.filePath(QStringLiteral("V")));
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v")), QUrl(),
+                            QStringLiteral("rule34 1"), false) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                              static_cast<int>(DownloadManager::Done),
+                              kTimeoutMs);
+    QVERIFY(downloads.canFillTags(0));
+    downloads.fillTags(0);
+    QTRY_VERIFY_WITH_TIMEOUT(db.postOfFile(fileAt(downloads, 0)).has_value(),
+                             kTimeoutMs);
+    QTRY_VERIFY(!downloads.canFillTags(0));
+    QCOMPARE(
+        downloads.postAt(0),
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
+  }
+
+  // The post comes back with the list.
+  void aPostSurvivesARestart() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    QTemporaryDir dir;
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    {
+      DownloadManager downloads;
+      downloads.setFolder(DownloadManager::Videos,
+                          dir.filePath(QStringLiteral("V")));
+      QDir().mkpath(dir.filePath(QStringLiteral("V")));
+      QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
+                              QUrl(), QStringLiteral("rule34 1"), false,
+                              boardPost(true)) > 0);
+      QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
+                                static_cast<int>(DownloadManager::Done),
+                                kTimeoutMs);
+    }
+    DownloadManager again;
+    QCOMPARE(again.postAt(0), boardPost(true).post.toString());
   }
 };
 

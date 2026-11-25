@@ -123,7 +123,15 @@ add_qt_test(downloadmanager
     ${APP_SRC}/curlcerts.h ${APP_SRC}/curlcerts.cpp
     ${APP_SRC}/treepath.h ${APP_SRC}/treepath.cpp
     ${APP_SRC}/folderpicker.h ${APP_SRC}/folderpicker.cpp
-    ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
+    ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
+    ${APP_SRC}/postimport.h ${APP_SRC}/postimport.cpp
+    ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
+    ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp
+    ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp
+    ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
+    ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 # Pictures come by libcurl, from a web server in the test (httpstub.h).
 target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/enumor.h)

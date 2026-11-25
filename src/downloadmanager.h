@@ -22,6 +22,7 @@
 #include <functional>
 #include <optional>
 
+#include "posttags.h"
 #include "statefile.h"
 #include "thumbservice.h"
 
@@ -134,6 +135,19 @@ class DownloadManager : public QAbstractListModel {
   // downloadAndReduce. The download's id, or 0 if link isn't http(s).
   int queue(const QUrl& link, const QUrl& referer, const QString& title,
             bool reduce);
+  // The same for an image board's post (the script's trigger, 2026-11-25):
+  // with its tags, downloaded as above and then imported (the tags into the
+  // file and MediaDb); without them, through gallery-dl. A post MediaDb
+  // already has is not downloaded again.
+  int queue(const QUrl& link, const QUrl& referer, const QString& title,
+            bool reduce, const PostInfo& post);
+  // The post row downloads: its page; empty without a post.
+  Q_INVOKABLE QString postAt(int row) const;
+  // Whether row is a download done before the posts' tags (its title the
+  // script's "<site> <id>", its file without a post in MediaDb): its tags
+  // can be filled in (gallery-dl, the metadata only).
+  Q_INVOKABLE bool canFillTags(int row) const;
+  Q_INVOKABLE void fillTags(int row);
   // A download the list still has, by id, for the server.
   struct State {
     Status status = Queued;
