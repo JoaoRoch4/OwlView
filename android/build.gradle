@@ -14,6 +14,11 @@ buildscript {
     dependencies {
         //noinspection AndroidGradlePluginVersion
         classpath 'com.android.tools.build:gradle:9.4.1'
+        // The Kotlin compiler AGP's built-in Kotlin uses (2026-11-25, the first
+        // .kt, GalleryDl.kt): AGP 9.4.1 brings 2.2.0, which can't read the
+        // kotlin-stdlib 2.4 that kotlin-bom below pins (metadata 2.4, it
+        // reads up to 2.3). The same version as the bom, the latest stable.
+        classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21'
     }
 }
 
