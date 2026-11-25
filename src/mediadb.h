@@ -71,6 +71,10 @@ class MediaDb {
   void putFiles(const QList<KeptFile>& files);
 
  private:
+  // The post of the medium whose column is value (locks the mutex).
+  std::optional<KeptPost> postWhere(const char* column,
+                                    const QString& value) const;
+
   sqlite3* db_ = nullptr;
   mutable QMutex mutex_;
 };
