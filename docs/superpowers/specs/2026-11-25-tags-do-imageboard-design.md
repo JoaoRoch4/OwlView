@@ -41,6 +41,8 @@ O usuário quer uma biblioteca pessoal dos posts que baixa dos boorus, **no esti
 
 **Como rodar o gallery-dl no app:**
 - **(Escolhido) O app executa o `libpython.so` do youtubedl-android** como processo, com o zip do gallery-dl no `PYTHONPATH`: `python -m gallery_dl …`. Foi o que o teste descartável fez, com sucesso (um post do safebooru com o `.json` em 6,7 s).
+  **Um subprocesso por download** (escolha do usuário, 2026-11-25), o modelo do yt-dlp hoje: o Python abre quando o download começa e sai quando ele termina, devolvendo toda a memória ao Android; cancelar mata o processo na hora; uma falha do Python não derruba o app. Com 4 downloads ao mesmo tempo, 4 processos (estimativa: 30–60 MB de trabalho cada, só enquanto baixam; a cópia em disco e o código da `libpython` são um só).
+- O Python dentro do app (`dlopen` da `libpython3.12.so.1.0`, um subinterpretador por script, PEP 684): o mesmo tamanho de APK, mas memória que fica presa no app, cancelamento só por exceção injetada, e uma falha do Python derruba o app. Só compensaria com muitos scripts rodando ao mesmo tempo, o tempo todo.
 - A API do youtubedl-android só roda o yt-dlp: não serve.
 - Reescrever as APIs dos boorus em C++: perderia os cerca de 100 sites que o gallery-dl já entende e as correções que ele recebe.
 
