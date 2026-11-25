@@ -201,6 +201,10 @@ class TestTagFile : public QObject {
     QCOMPARE(tagFormatOf(QStringLiteral("b.avif")), TagFormat::kXmpSidecar);
     QCOMPARE(tagFormatOf(QStringLiteral("b.heic")), TagFormat::kXmpSidecar);
     QCOMPARE(tagFormatOf(QStringLiteral("b.jxl")), TagFormat::kXmpSidecar);
+    // No room for metadata inside a BMP, TGA or ICO: a .xmp beside it.
+    QCOMPARE(tagFormatOf(QStringLiteral("b.bmp")), TagFormat::kXmpSidecar);
+    QCOMPARE(tagFormatOf(QStringLiteral("b.tga")), TagFormat::kXmpSidecar);
+    QCOMPARE(tagFormatOf(QStringLiteral("b.ico")), TagFormat::kXmpSidecar);
     QCOMPARE(tagFormatOf(QStringLiteral("b.txt")), TagFormat::kNone);
   }
 
