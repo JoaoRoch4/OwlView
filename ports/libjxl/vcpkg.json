@@ -1,0 +1,17 @@
+{
+  "name": "libjxl",
+  "version-semver": "0.12.0",
+  "port-version": 1,
+  "description": "JPEG XL reference implementation, the decoder only (QtMediaPlayer's overlay: jxl_dec and jxl_threads)",
+  "homepage": "https://github.com/libjxl/libjxl",
+  "license": "BSD-3-Clause",
+  "dependencies": [
+    "brotli",
+    "highway",
+    "lcms",
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    }
+  ]
+}
