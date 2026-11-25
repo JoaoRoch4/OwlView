@@ -137,6 +137,8 @@ qt_add_executable(MediaPlayerApp
     src/masonrylayout.cpp
     src/naturalorder.h
     src/naturalorder.cpp
+    src/posttags.h
+    src/posttags.cpp
     src/preferences.h
     src/preferences.cpp
     src/applocale.h

@@ -27,6 +27,8 @@ find_package(Qt6 REQUIRED COMPONENTS Network)
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+# The tests' fixtures (tests/data/), read where they are.
+add_compile_definitions(TESTS_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 enable_testing()
 
@@ -66,6 +68,8 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
 
 add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
+# gallery-dl's metadata as Hydrus-style tags (the image boards' downloads).
+add_qt_test(posttags ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
 add_qt_test(devoptions ${APP_SRC}/devoptions.h ${APP_SRC}/devoptions.cpp)
 add_qt_test(threadpriority ${APP_SRC}/threadpriority.h)
 add_qt_test(thumbqueue ${APP_SRC}/thumbqueue.h)
