@@ -25,6 +25,8 @@ find_package(CURL CONFIG REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Network)
 # The app's database (MediaDb): what PlaylistSearch and MediaIndex use.
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
+# The posts' tags inside videos (TagFile).
+find_package(taglib CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 # The tests' fixtures (tests/data/), read where they are.
@@ -71,6 +73,9 @@ set(PLAYLIST_SOURCES
 add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 # gallery-dl's metadata as Hydrus-style tags (the image boards' downloads).
 add_qt_test(posttags ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
+# The posts' tags inside the files, each format its own way.
+add_qt_test(tagfile ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
 add_qt_test(devoptions ${APP_SRC}/devoptions.h ${APP_SRC}/devoptions.cpp)
 add_qt_test(threadpriority ${APP_SRC}/threadpriority.h)
 add_qt_test(thumbqueue ${APP_SRC}/thumbqueue.h)
@@ -243,7 +248,7 @@ add_library(app_under_test STATIC ${app_under_test_sources})
 target_include_directories(app_under_test PUBLIC ${APP_SRC})
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3)
+    unofficial::sqlite3::sqlite3 TagLib::tag)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here

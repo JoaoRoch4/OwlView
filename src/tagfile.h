@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef TAGFILE_H
+#define TAGFILE_H
+
+#include <QString>
+#include <optional>
+
+#include "posttags.h"
+
+// Where a file keeps a post's tags (the image boards' downloads, the user's
+// request of 2026-11-25: inside the file, the best way for each format).
+enum class TagFormat {
+  kMp4,         // MP4, M4V, MOV: TagLib's MP4 items.
+  kMatroska,    // WebM, MKV: TagLib's Matroska SimpleTags.
+  kXmpInside,   // JPEG, PNG, WebP, TIFF: XMP, by Exiv2.
+  kGif,         // GIF: the XMP application extension the XMP spec defines.
+  kXmpSidecar,  // AVIF, HEIF, JXL: a <file>.xmp beside it.
+  kNone,
+};
+// By the file's extension.
+TagFormat tagFormatOf(const QString& path);
+
+// Writes info's tags into the file at path: into a copy beside it first
+// (<path>.tagging), read back, and only then put in the file's place; on any
+// failure the file stays as it was and the copy goes. False if nothing was
+// written. Never on the GUI thread.
+bool writeTags(const QString& path, const PostInfo& info);
+
+// The post's tags a file keeps; none if it keeps none.
+std::optional<PostInfo> readTags(const QString& path);
+
+#endif  // TAGFILE_H

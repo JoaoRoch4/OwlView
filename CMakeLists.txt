@@ -73,6 +73,8 @@ find_package(libavif CONFIG REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(JXL REQUIRED libjxl libjxl_threads)
 find_package(libraw CONFIG REQUIRED)
+# The image boards' posts: their tags inside MP4 and Matroska (TagFile).
+find_package(taglib CONFIG REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -139,6 +141,8 @@ qt_add_executable(MediaPlayerApp
     src/naturalorder.cpp
     src/posttags.h
     src/posttags.cpp
+    src/tagfile.h
+    src/tagfile.cpp
     src/preferences.h
     src/preferences.cpp
     src/applocale.h
@@ -729,6 +733,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Network
     fmt::fmt
     reflectcpp::reflectcpp
+    TagLib::tag
     CURL::libcurl
     WebP::webp
     unofficial::sqlite3::sqlite3
