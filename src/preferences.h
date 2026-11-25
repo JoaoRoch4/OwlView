@@ -244,8 +244,8 @@ class Preferences : public QObject {
   bool offer_reduce_ = true;
   ReduceDestination reduce_destination_ = AskEachTime;
   HoldPreview hold_preview_ = Play;
-  FullScreenFill full_screen_fill_ = WholeVideo;
-  bool immersive_ = false;
+  FullScreenFill full_screen_fill_ = NearShape;
+  bool immersive_ = true;
   bool preview_sound_ = false;
   bool glass_ = true;
   bool glass_blur_ = true;

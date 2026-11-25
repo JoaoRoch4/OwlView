@@ -68,6 +68,8 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         anchors.topMargin: root.SafeArea.margins.top
+        anchors.leftMargin: root.SafeArea.margins.left
+        anchors.rightMargin: root.SafeArea.margins.right
         height: 56
 
         HeaderButton {
@@ -113,6 +115,8 @@ Item {
         anchors.top: bar.bottom
         anchors.bottom: parent.bottom
         anchors.bottomMargin: root.SafeArea.margins.bottom
+        anchors.leftMargin: root.SafeArea.margins.left
+        anchors.rightMargin: root.SafeArea.margins.right
         topMargin: 12
         bottomMargin: 16
         clip: true

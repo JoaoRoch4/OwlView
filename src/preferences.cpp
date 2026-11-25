@@ -67,6 +67,9 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   reduce_destination_ = enumOr(
       settings_.value("reduceDestination", AskEachTime).toInt(), AskEachTime);
   hold_preview_ = enumOr(settings_.value("holdPreview", Play).toInt(), Play);
+  full_screen_fill_ =
+      enumOr(settings_.value("fullScreenFill", NearShape).toInt(), NearShape);
+  immersive_ = settings_.value("immersive", true).toBool();
   preview_sound_ = settings_.value("previewSound", false).toBool();
   glass_ = settings_.value("glass", true).toBool();
   glass_blur_ = settings_.value("glassBlur", true).toBool();
@@ -156,9 +159,16 @@ void Preferences::setControlsStyle(ControlsStyle style) {
   }
 }
 
-void Preferences::setFullScreenFill(FullScreenFill) {}
+void Preferences::setFullScreenFill(FullScreenFill fill) {
+  if (fill != WholeVideo && fill != NearShape && fill != AlwaysFill) return;
+  if (store(full_screen_fill_, fill, "fullScreenFill")) {
+    emit fullScreenFillChanged();
+  }
+}
 
-void Preferences::setImmersive(bool) {}
+void Preferences::setImmersive(bool on) {
+  if (store(immersive_, on, "immersive")) emit immersiveChanged();
+}
 
 void Preferences::setHoldPreview(HoldPreview preview) {
   if (preview != Slides && preview != Play) return;

@@ -651,6 +651,10 @@ BackScope {
         id: controls
 
         anchors.fill: parent
+        // The whole app on the whole screen (Preferences::immersive): the
+        // controls clear the camera's cutout; the video under them doesn't.
+        anchors.leftMargin: root.SafeArea.margins.left
+        anchors.rightMargin: root.SafeArea.margins.right
         player: mediaPlayer
         playerSession: session
         preview: seekPreview

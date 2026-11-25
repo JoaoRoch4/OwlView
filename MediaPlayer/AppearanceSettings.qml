@@ -91,6 +91,15 @@ ColumnLayout {
     }
 
     SettingsToggle {
+        objectName: "immersiveToggle"
+        Layout.fillWidth: true
+        label: qsTr("Full screen")
+        subtitle: qsTr("The whole app on the whole screen: the system bars hidden (a swipe from the edge brings them back) and the camera's cutout used.")
+        on: Preferences.immersive
+        onFlipped: Preferences.immersive = !Preferences.immersive
+    }
+
+    SettingsToggle {
         objectName: "glassToggle"
         Layout.fillWidth: true
         label: qsTr("Glass panels")

@@ -80,6 +80,10 @@ TabWindow {
         visible: root.tabs.current === "playback"
         spacing: 2
 
+        FullScreenFillChoice {
+            Layout.fillWidth: true
+        }
+
         SettingsChoice {
             Layout.fillWidth: true
             label: qsTr("Speed")

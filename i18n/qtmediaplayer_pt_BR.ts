@@ -138,6 +138,16 @@
     </message>
     <message>
         <location line="+8"/>
+        <source>Full screen</source>
+        <translation>Tela cheia</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The whole app on the whole screen: the system bars hidden (a swipe from the edge brings them back) and the camera&apos;s cutout used.</source>
+        <translation>O app inteiro na tela toda: as barras do sistema escondidas (um gesto da borda as traz de volta) e o recorte da câmera usado.</translation>
+    </message>
+    <message>
+        <location line="+8"/>
         <source>Glass panels</source>
         <translation>Painéis de vidro</translation>
     </message>
@@ -824,7 +834,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+386"/>
+        <location line="+391"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -915,6 +925,34 @@
         <location line="+6"/>
         <source>Conversions</source>
         <translation>Conversões</translation>
+    </message>
+</context>
+<context>
+    <name>FullScreenFillChoice</name>
+    <message>
+        <location filename="../MediaPlayer/FullScreenFillChoice.qml" line="+21"/>
+        <source>Video in full screen</source>
+        <translation>Vídeo em tela cheia</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cropping never shows bars; the whole video always shows all of it.</source>
+        <translation>Cortar nunca deixa faixas; o vídeo inteiro sempre mostra tudo.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>The whole video, never cropped</source>
+        <translation>O vídeo inteiro, sem cortar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fill when its shape is close (crops up to 12 %)</source>
+        <translation>Preencher quando o formato for parecido (corta até 12 %)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Always fill the screen (crops what doesn&apos;t fit)</source>
+        <translation>Sempre preencher a tela (corta o que não couber)</translation>
     </message>
 </context>
 <context>
@@ -1082,7 +1120,7 @@
 <context>
     <name>HomeRail</name>
     <message>
-        <location filename="../MediaPlayer/HomeRail.qml" line="+214"/>
+        <location filename="../MediaPlayer/HomeRail.qml" line="+220"/>
         <source>Hide the names</source>
         <translation>Ocultar os nomes</translation>
     </message>
@@ -1145,7 +1183,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+203"/>
+        <location line="+205"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -1321,7 +1359,7 @@
         <translation>Copiado</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Copy all</source>
         <translation>Copiar tudo</translation>
     </message>
@@ -1537,7 +1575,7 @@
         <translation>Copiado</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+27"/>
         <location line="+14"/>
         <source>Copy all</source>
         <translation>Copiar tudo</translation>
@@ -1585,7 +1623,7 @@
 <context>
     <name>PlaylistInfo</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+192"/>
+        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+197"/>
         <source>Clear %1?</source>
         <translation>Limpar %1?</translation>
     </message>
@@ -1682,7 +1720,7 @@
 <context>
     <name>PlaylistTabs</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+106"/>
+        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+124"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -1697,7 +1735,7 @@
         <translation>Dispositivo</translation>
     </message>
     <message>
-        <location line="+64"/>
+        <location line="+78"/>
         <source>Close this playlist</source>
         <translation>Fechar esta playlist</translation>
     </message>
@@ -1951,7 +1989,7 @@
         <translation>Copiar</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+22"/>
         <source>New token</source>
         <translation>Novo token</translation>
     </message>
@@ -1980,7 +2018,7 @@
         <translation>Configurações</translation>
     </message>
     <message>
-        <location line="+26"/>
+        <location line="+30"/>
         <source>Speed</source>
         <translation>Velocidade</translation>
     </message>
@@ -2204,7 +2242,7 @@
 <context>
     <name>TabWindow</name>
     <message>
-        <location filename="../MediaPlayer/TabWindow.qml" line="+81"/>
+        <location filename="../MediaPlayer/TabWindow.qml" line="+83"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -2253,12 +2291,12 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../MediaPlayer/UiMain.qml" line="+334"/>
+        <location filename="../MediaPlayer/UiMain.qml" line="+335"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+428"/>
+        <location line="+432"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>

@@ -799,8 +799,11 @@ void PlayerSession::applyResume() {
   }
 }
 
-bool PlayerSession::cropsToFill(double video_aspect, double screen_aspect) {
-  return framepacing::cropsToFill(video_aspect, screen_aspect);
+bool PlayerSession::cropsToFill(double video_aspect, double screen_aspect,
+                                Preferences::FullScreenFill fill) {
+  // Preferences::FullScreenFill and framepacing::FillMode, the same order.
+  return framepacing::cropsToFill(video_aspect, screen_aspect,
+                                  static_cast<framepacing::FillMode>(fill));
 }
 
 void PlayerSession::setVideoAspect(int width, int height) {

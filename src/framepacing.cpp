@@ -49,7 +49,15 @@ double screenRateFor(double video_fps, bool video_alone, double preview_fps,
   return video_alone ? refreshRateFor(video_fps, rates) : 0;
 }
 
-bool cropsToFill(double video_aspect, double screen_aspect, FillMode) {
+bool cropsToFill(double video_aspect, double screen_aspect, FillMode mode) {
+  switch (mode) {
+    case FillMode::kWhole:
+      return false;
+    case FillMode::kAlways:
+      return video_aspect > 0 && screen_aspect > 0;
+    case FillMode::kNearShape:
+      break;
+  }
   return cropsToFill(video_aspect, screen_aspect);
 }
 

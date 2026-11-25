@@ -62,6 +62,15 @@ public class PlayerActivity extends QtActivity {
                 && Arrays.asList(devArgs.split(" ")).contains("--a11y");
     }
 
+    // The system bars come back on their own when the window loses the
+    // focus (a dialog, the shade): hidden again when it returns, if the
+    // whole app is on the whole screen (FullScreen.kt).
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) FullScreen.reapply(this);
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         // Qt's accessibility bridge off, before QtActivity sets it up (its

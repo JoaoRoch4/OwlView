@@ -11,6 +11,7 @@
 #include "devoptions.h"
 #include "filebrowser.h"
 #include "framehint.h"
+#include "immersive.h"
 #include "mediadb.h"
 #include "mediaindex.h"
 #include "openwith.h"
@@ -53,6 +54,10 @@ int main(int argc, char* argv[]) {
   // The settings panel's choices (Preferences): C++ reads them through
   // instance(), QML through the singleton, the same object.
   Preferences preferences(nullptr);
+  // The whole app on the whole screen, as Settings → Appearance says.
+  applyImmersive(preferences.immersive());
+  QObject::connect(&preferences, &Preferences::immersiveChanged, &preferences,
+                   [&preferences] { applyImmersive(preferences.immersive()); });
   const auto thumbs = std::make_shared<ThumbService>();
   // Its pages compressed or plain, as the settings say, switched live.
   thumbs->setCompress(preferences.compressThumbs());

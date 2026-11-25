@@ -233,6 +233,8 @@ qt_add_executable(MediaPlayerApp
     src/backstack.cpp
     src/framepacing.h
     src/framepacing.cpp
+    src/immersive.h
+    src/immersive.cpp
     src/screenrate.h
     src/screenrate.cpp
     src/framehint.h
