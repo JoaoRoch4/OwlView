@@ -6,6 +6,15 @@
       "default-features": false
     },
     "reflectcpp",
-    "sqlite3"
+    "sqlite3",
+    {
+      "name": "exiv2",
+      "default-features": false,
+      "features": [
+        "png",
+        "xmp"
+      ]
+    },
+    "taglib"
   ]
 }

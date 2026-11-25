@@ -96,7 +96,8 @@ android {
             res.srcDirs = [qtAndroidDir + '/res', 'res']
             resources.srcDirs = ['resources']
             renderscript.srcDirs = ['src']
-            assets.srcDirs = ['assets']
+            // QtMediaPlayer: gallery-dl's zip (cmake/gallerydl_zip.py).
+            assets.srcDirs = ['assets', 'gallerydl-assets']
             jniLibs.srcDirs = ['libs']
        }
         // QtMediaPlayer: the debuggable APKs' resources override main's by

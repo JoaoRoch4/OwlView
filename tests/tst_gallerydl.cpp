@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFile>
+#include <QFileInfo>
+#include <QTemporaryDir>
+#include <QTest>
+#include <algorithm>
+#include <future>
+#include <optional>
+#include <rfl/json.hpp>
+#include <string>
+#include <vector>
+
+#include "gallerydl.h"
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+// What tests/data/gallerydl/fake-gallery-dl.py records (FAKE_ARGS), read by
+// reflect-cpp: in a named namespace, since a struct reflect-cpp reads as a
+// field of another needs linkage (an anonymous namespace's fails to build).
+namespace fake {
+struct SeenFile {
+  std::string text;
+  int mode = 0;
+};
+struct FakeRecord {
+  std::vector<std::string> argv;
+  std::optional<SeenFile> config;
+  std::optional<SeenFile> cookies;
+};
+}  // namespace fake
+
+namespace {
+
+using fake::FakeRecord;
+
+const QUrl kPost(
+    QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
+
+BoardLogin login() {
+  BoardLogin login;
+  login.apiKey = QStringLiteral("0123456789abcdef0123456789abcdef");
+  login.userId = QStringLiteral("42");
+  login.cookie =
+      QStringLiteral("user_id=42; pass_hash=secretsecret; cf_clearance=cf");
+  login.userAgent = QStringLiteral("Mozilla/5.0 Test");
+  return login;
+}
+
+}  // namespace
+
+class TestGalleryDl : public QObject {
+  Q_OBJECT
+
+ private:
+  QTemporaryDir scratch_;
+
+  QString record() const {
+    return scratch_.filePath(QStringLiteral("record.json"));
+  }
+  FakeRecord recorded() const {
+    QFile file(record());
+    if (!file.open(QIODevice::ReadOnly)) return {};
+    const auto read = rfl::json::read<FakeRecord, rfl::DefaultIfMissing>(
+        file.readAll().toStdString());
+    return read ? *read : FakeRecord{};
+  }
+
+ private slots:
+  void initTestCase() {
+    qputenv("MEDIAPLAYER_GALLERYDL",
+            QByteArray(TESTS_DATA_DIR "/gallerydl/fake-gallery-dl.py"));
+    qputenv("FAKE_ARGS", record().toUtf8());
+  }
+
+  void init() { qputenv("FAKE_MODE", "ok"); }
+
+  void downloadsFileAndMetadata() {
+    QTemporaryDir dir;
+    const gallerydl::Run run =
+        gallerydl::run(kPost, dir.path(), false, QStringLiteral("t1"));
+    QCOMPARE(run.error, QString());
+    QCOMPARE(run.files, QStringList{dir.filePath(QStringLiteral("a.jpg"))});
+    QCOMPARE(run.metadata, dir.filePath(QStringLiteral("a.jpg.json")));
+    const std::vector<std::string> argv = recorded().argv;
+    for (const char* option : {"--write-metadata", "tags=true", "-D"}) {
+      QVERIFY2(std::ranges::find(argv, std::string(option)) != argv.end(),
+               option);
+    }
+    QCOMPARE(argv.back(), kPost.toString(QUrl::FullyEncoded).toStdString());
+  }
+
+  void metadataOnlyWritesNoFile() {
+    QTemporaryDir dir;
+    const gallerydl::Run run =
+        gallerydl::run(kPost, dir.path(), true, QStringLiteral("t2"));
+    QCOMPARE(run.error, QString());
+    QVERIFY(run.files.isEmpty());
+    QCOMPARE(run.metadata, dir.filePath(QStringLiteral("a.jpg.json")));
+    const std::vector<std::string> argv = recorded().argv;
+    QVERIFY(std::ranges::find(argv, std::string("--no-download")) !=
+            argv.end());
+  }
+
+  void failureSaysWhy() {
+    qputenv("FAKE_MODE", "fail");
+    QTemporaryDir dir;
+    const gallerydl::Run run =
+        gallerydl::run(kPost, dir.path(), false, QStringLiteral("t3"));
+    QVERIFY2(run.error.contains(QStringLiteral("unsupported URL")),
+             qPrintable(run.error));
+    QVERIFY(run.files.isEmpty());
+  }
+
+  void cancelStopsAtOnce() {
+    qputenv("FAKE_MODE", "hang");
+    QTemporaryDir dir;
+    QElapsedTimer clock;
+    clock.start();
+    auto running = std::async(std::launch::async, [&dir] {
+      return gallerydl::run(kPost, dir.path(), false, QStringLiteral("t4"));
+    });
+    QTest::qWait(500);
+    gallerydl::cancel(QStringLiteral("t4"));
+    const gallerydl::Run run = running.get();
+    QVERIFY2(clock.elapsed() < 5000,
+             qPrintable(QString::number(clock.elapsed())));
+    QVERIFY(!run.error.isEmpty());
+  }
+
+  void twoFilesBothListed() {
+    qputenv("FAKE_MODE", "two");
+    QTemporaryDir dir;
+    const gallerydl::Run run =
+        gallerydl::run(kPost, dir.path(), false, QStringLiteral("t5"));
+    QStringList files = run.files;
+    files.sort();
+    QCOMPARE(files, QStringList({dir.filePath(QStringLiteral("a.jpg")),
+                                 dir.filePath(QStringLiteral("b.jpg"))}));
+  }
+
+  // The key and the cookie reach gallery-dl in files of the run's own (600),
+  // gone once it ends; never on its command line.
+  void credentialsOnlyInTheRunFolder() {
+    QTemporaryDir dir;
+    const gallerydl::Run run =
+        gallerydl::run(kPost, dir.path(), false, QStringLiteral("t6"), login());
+    QCOMPARE(run.error, QString());
+    const FakeRecord seen = recorded();
+    for (const std::string& arg : seen.argv) {
+      QVERIFY2(arg.find("0123456789abcdef") == std::string::npos, arg.c_str());
+      QVERIFY2(arg.find("secretsecret") == std::string::npos, arg.c_str());
+    }
+    QVERIFY(seen.config.has_value());
+    QCOMPARE(seen.config->mode, 0600);
+    QVERIFY(seen.config->text.find("0123456789abcdef0123456789abcdef") !=
+            std::string::npos);
+    QVERIFY(seen.config->text.find("\"user-id\"") != std::string::npos);
+    QVERIFY(seen.cookies.has_value());
+    QCOMPARE(seen.cookies->mode, 0600);
+    QVERIFY(seen.cookies->text.find("pass_hash\tsecretsecret") !=
+            std::string::npos);
+    QVERIFY(seen.cookies->text.find(".rule34.xxx") != std::string::npos);
+    const QStringList left = QDir(dir.path()).entryList(QDir::Files);
+    QVERIFY2(!left.contains(QStringLiteral("config.json")),
+             qPrintable(left.join(u',')));
+    QVERIFY(!left.contains(QStringLiteral("cookies.txt")));
+  }
+
+  // A key alone (pasted, no browser login): no empty User-Agent, no null in
+  // gallery-dl's config, which would send an empty header.
+  void keyAloneWritesNoNulls() {
+    QTemporaryDir dir;
+    BoardLogin key_only;
+    key_only.apiKey = QStringLiteral("0123456789abcdef0123456789abcdef");
+    key_only.userId = QStringLiteral("42");
+    gallerydl::run(kPost, dir.path(), false, QStringLiteral("t8"), key_only);
+    const FakeRecord seen = recorded();
+    QVERIFY(seen.config.has_value());
+    QVERIFY2(seen.config->text.find("null") == std::string::npos,
+             seen.config->text.c_str());
+    QVERIFY(seen.config->text.find("user-agent") == std::string::npos);
+    QVERIFY(!seen.cookies.has_value());
+  }
+
+  // The cookie's cf_clearance holds only with its browser's User-Agent.
+  void userAgentGoesToGalleryDl() {
+    QTemporaryDir dir;
+    gallerydl::run(kPost, dir.path(), false, QStringLiteral("t7"), login());
+    const FakeRecord seen = recorded();
+    QVERIFY(seen.config.has_value());
+    QVERIFY(seen.config->text.find("Mozilla/5.0 Test") != std::string::npos);
+  }
+};
+
+QTEST_GUILESS_MAIN(TestGalleryDl)
+#include "tst_gallerydl.moc"

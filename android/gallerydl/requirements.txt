@@ -1,0 +1,8 @@
+# gallery-dl and what it needs, pure Python, pinned (the app's gallerydl.zip,
+# made by cmake/gallerydl_zip.py on youtubedl-android's Python 3.12).
+gallery-dl==1.32.21
+requests==2.34.2
+urllib3==2.8.0
+idna==3.20
+charset_normalizer==3.5.3
+certifi==2026.11.20

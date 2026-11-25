@@ -69,7 +69,7 @@ Do `.json` do gallery-dl (testado com o safebooru, motor gelbooru v0.2; `-o tags
 | `tags_character` | `character:` |
 | `tags_metadata` | `meta:` |
 | `tags_general` (e o que sobrar de `tags`) | sem namespace |
-| `rating` | `rating:` (`general`, `sensitive`, `questionable`, `explicit`) |
+| `rating` | `rating:` (`safe`, `sensitive`, `questionable`, `explicit`; `g`, `s`, `general` e `safe` viram `safe`, escolha do usuário em 2026-11-25) |
 
 Fora das tags: `category` (o site), `id`, o link do post, `source`, `md5`, `file_url`. Os nomes ficam como o booru os escreve (`blue_sky`), sem trocar `_` por espaço: é o que o Hydrus e o próprio booru buscam.
 
@@ -104,6 +104,12 @@ Uma falha do gallery-dl (site que ele não entende, rede, Python) segue para o c
    - **Do script:** a chave já fica guardada nele (`GM_getValue('r34ApiKey')`, a linha `&api_key=…&user_id=…`, `src/thumbs/marks.ts`), e vai no `AppPost` como `apiKey?: string`, só pelo servidor (nunca no intent, cujos extras outros apps podem ler). O cookie de login **não dá** para o script ler: o rule34 deixou de expor o `user_id` ao `document.cookie` em 2026-11-14 (`src/post/post.ts`), e o Violentmonkey não tem `GM_cookie`.
    - **Colar no menu:** Configurações → Image Board Helper ganha, por site (o rule34 primeiro), os campos **"API key"** (a mesma linha `&api_key=…&user_id=…`, o mesmo teste de formato do script) e **"Login cookie"** (o cabeçalho `Cookie` como o navegador mostra, `user_id=…; pass_hash=…`), cada um com Colar e Apagar, e uma linha que diz se está salvo ("Key saved", "Cookie saved"). A chave que chega do script substitui a guardada quando muda.
    - **Guardados com cuidado:** num arquivo próprio do app, `boards.json` (pelo `StateFile`, permissão 600, fora do backup), nunca no `downloads.json`, no log nem na linha de comando. Para cada run, o gallery-dl os recebe num `config.json` (`extractor.rule34.api-key`, `user-id`) e num `cookies.txt` (formato Netscape) dentro da pasta do run, com permissão 600, que somem com ela.
+
+5. **O Firefox é a base: o script manda as tags, e o login acontece no app** (o usuário, 2026-11-25, "pode ser 1 e 2", depois de saber que o rule34 põe a página do post atrás do Cloudflare e que a API dele, com a chave, devolve as tags por tipo em `fields=tag_info`).
+   - **Caminho principal, sem gallery-dl:** o script já está logado e já passou pelo Cloudflare. Ele manda no `AppPost` as tags por tipo (`tags: { artist, character, copyright, metadata, general }`, listas de nomes), mais `rating`, `md5`, `source` e o link do arquivo. Ele lê as tags da barra lateral da página do post (cada `li` tem a classe `tag-type-<tipo>`) ou, fora da página, pela API com a chave dele (`s=post&id=<id>&fields=tag_info`). O app baixa o arquivo como hoje (yt-dlp ou curl, com o Referer) e então importa: grava as tags no arquivo, registra no banco e não cria nenhum `.json`.
+   - **O gallery-dl fica de reserva:** um `post` sem `tags` (um script antigo, uma página sem a barra lateral), o "Fill in tags" e um link de post colado no app. No rule34, se ele bater no Cloudflare (`ChallengeError`), roda sem `tags=true` e o app pede o `tag_info` pela API, uma requisição por post.
+   - **Login pelo app (Qt WebView):** Configurações → Image Board Helper ganha "Log in to rule34". O botão abre o site num `WebView` do Qt, que no Android é o WebView do sistema (o Chromium dele), e você entra uma vez. O lado Kotlin lê os cookies do domínio pelo `CookieManager` do Android (inclusive os `HttpOnly`, que o script não vê, e o `cf_clearance`) e o User-Agent desse WebView, e os guarda no `boards.json`. O gallery-dl recebe os dois (`--cookies`, `-o user-agent=…`), porque o `cf_clearance` só vale com o mesmo User-Agent. Colar o cookie e a chave continua possível, como reserva.
+   - **O npm do app** (`src/ts`) entra onde o contrato e o protocolo mudarem, e o script é atualizado na mesma entrega.
 
 ## Decisões menores (do Claude, na revisão do design)
 

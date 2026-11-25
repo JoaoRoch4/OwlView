@@ -10,6 +10,7 @@
 #include <optional>
 
 #include "entryorder.h"
+#include "posttags.h"
 
 struct sqlite3;
 
@@ -27,6 +28,14 @@ class MediaDb {
   struct KeptFile {
     QString path;
     FileFacts facts;
+  };
+  // A post an image board's download brought (schema 2, Hydrus-style): the
+  // file's path now, the SHA-256 of the file as it came, and the post's
+  // facts and tags.
+  struct KeptPost {
+    QString path;
+    QString sha256;
+    PostInfo info;
   };
 
   // Opens path, made with its tables when new; isOpen() says whether it
@@ -49,10 +58,23 @@ class MediaDb {
   // or folder reads only the files no walk found (PlaylistSearch, and
   // PlaylistModel::sort, S6).
   static FileFacts factsOf(const QUrl& source);
+  // Keeps post (one transaction): its medium by the post's page (the same
+  // post again replaces the first, tags included), its URLs and its tags.
+  // Never from the GUI thread.
+  bool putPost(const KeptPost& post);
+  // The post kept for the page post, or for the file at path.
+  std::optional<KeptPost> postByUrl(const QUrl& post) const;
+  std::optional<KeptPost> postOfFile(const QString& path) const;
+  // A kept medium's file moved from to to (the 1080p copy, a rename).
+  void movePath(const QString& from, const QString& to);
   // Keeps these files' facts, in place of what was kept (one transaction).
   void putFiles(const QList<KeptFile>& files);
 
  private:
+  // The post of the medium whose column is value (locks the mutex).
+  std::optional<KeptPost> postWhere(const char* column,
+                                    const QString& value) const;
+
   sqlite3* db_ = nullptr;
   mutable QMutex mutex_;
 };

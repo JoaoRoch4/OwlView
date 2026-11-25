@@ -25,8 +25,14 @@ find_package(CURL CONFIG REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Network)
 # The app's database (MediaDb): what PlaylistSearch and MediaIndex use.
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
+# The posts' tags inside videos (TagFile).
+find_package(taglib CONFIG REQUIRED)
+# ... and inside pictures, as XMP.
+find_package(exiv2 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+# The tests' fixtures (tests/data/), read where they are.
+add_compile_definitions(TESTS_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
 enable_testing()
 
@@ -56,6 +62,7 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/playlistmodel.h ${APP_SRC}/playlistmodel.cpp
     ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
     ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
     ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
@@ -66,6 +73,31 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
 
 add_qt_test(naturalorder ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
+# gallery-dl's metadata as Hydrus-style tags (the image boards' downloads).
+add_qt_test(posttags ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
+# The posts' tags inside the files, each format its own way.
+add_qt_test(tagfile ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
+    ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
+# gallery-dl in a process of its own (a stand-in script plays it).
+add_qt_test(gallerydl ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp)
+# rule34's API key and login cookie, kept private.
+add_qt_test(boardlogins ${APP_SRC}/boardlogins.h ${APP_SRC}/boardlogins.cpp
+    ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
+    ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp)
+# A post's import: the tags into the file, then the database.
+add_qt_test(postimport ${APP_SRC}/postimport.h ${APP_SRC}/postimport.cpp
+    ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
+    ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp
+    ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
+    ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp
+    ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
+    ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
+    ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp)
+# A GIF's XMP block, which no library writes.
+add_qt_test(gifxmp ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp)
 add_qt_test(devoptions ${APP_SRC}/devoptions.h ${APP_SRC}/devoptions.cpp)
 add_qt_test(threadpriority ${APP_SRC}/threadpriority.h)
 add_qt_test(thumbqueue ${APP_SRC}/thumbqueue.h)
@@ -91,7 +123,15 @@ add_qt_test(downloadmanager
     ${APP_SRC}/curlcerts.h ${APP_SRC}/curlcerts.cpp
     ${APP_SRC}/treepath.h ${APP_SRC}/treepath.cpp
     ${APP_SRC}/folderpicker.h ${APP_SRC}/folderpicker.cpp
-    ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp)
+    ${APP_SRC}/thumbservice.h stubs/thumbservice_stub.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
+    ${APP_SRC}/postimport.h ${APP_SRC}/postimport.cpp
+    ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
+    ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp
+    ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp
+    ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
+    ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 # Pictures come by libcurl, from a web server in the test (httpstub.h).
 target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/enumor.h)
@@ -206,10 +246,12 @@ add_qt_test(mediaindex
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
     ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
     ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
     ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 # The app's database: the files' facts, the tags' tables.
 add_qt_test(mediadb ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
     ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
     ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
@@ -236,7 +278,7 @@ add_library(app_under_test STATIC ${app_under_test_sources})
 target_include_directories(app_under_test PUBLIC ${APP_SRC})
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3)
+    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here

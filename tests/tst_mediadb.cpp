@@ -9,6 +9,8 @@
 #include <QStringList>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
+#include <algorithm>
 #include <thread>
 #include <vector>
 
@@ -50,6 +52,47 @@ QStringList tablesOf(const QString& path, int* version) {
   sqlite3_finalize(query);
   sqlite3_close(db);
   return tables;
+}
+
+// A post as an image board's download keeps it.
+MediaDb::KeptPost keptPost(const QString& path, const QString& tag) {
+  MediaDb::KeptPost post;
+  post.path = path;
+  post.sha256 = QStringLiteral(
+      "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08");
+  post.info.site = QStringLiteral("rule34");
+  post.info.id = QStringLiteral("19445441");
+  post.info.post = QUrl(QStringLiteral(
+      "https://rule34.xxx/index.php?page=post&s=view&id=19445441"));
+  post.info.source = QUrl(QStringLiteral("https://x.com/someone/status/1"));
+  post.info.file =
+      QUrl(QStringLiteral("https://api-cdn.rule34.xxx/images/1/"
+                          "e1f777e9f979b6b26ee3513936a012b8.jpg"));
+  post.info.md5 = QStringLiteral("e1f777e9f979b6b26ee3513936a012b8");
+  post.info.tags = {
+      {QStringLiteral("character"), QStringLiteral("air_shakur_(umamusume)")},
+      {QStringLiteral("series"), QStringLiteral("umamusume")},
+      {QString(), tag},
+      {QStringLiteral("rating"), QStringLiteral("questionable")}};
+  return post;
+}
+
+// The same tags, whatever their order.
+bool sameTags(QList<PostTag> a, QList<PostTag> b) {
+  const auto byText = [](const PostTag& x, const PostTag& y) {
+    return x.text() < y.text();
+  };
+  std::ranges::sort(a, byText);
+  std::ranges::sort(b, byText);
+  return a == b;
+}
+
+// Runs sql on the database at path, without MediaDb.
+void execute(const QString& path, const char* sql) {
+  sqlite3* db = nullptr;
+  sqlite3_open(path.toUtf8().constData(), &db);
+  sqlite3_exec(db, sql, nullptr, nullptr, nullptr);
+  sqlite3_close(db);
 }
 
 // The columns of table, in order, read without MediaDb.
@@ -126,7 +169,8 @@ class TestMediaDb : public QObject {
   // user's call: a file moved or renamed outside the app keeps its tags):
   // media (its path now, its origin, a site's post, and a fingerprint of
   // its content, which find it again), tags with their type, and which
-  // medium has which. Version 1 of the schema.
+  // medium has which; since version 2, each medium's SHA-256 and md5 and
+  // its URLs (the post, its source, the file), Hydrus-style.
   void theTagsHaveTheirTables() {
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("media.db"));
@@ -135,17 +179,19 @@ class TestMediaDb : public QObject {
     }
     int version = 0;
     const QStringList tables = tablesOf(path, &version);
-    for (const char* table : {"files", "media", "tags", "media_tags"}) {
+    for (const char* table :
+         {"files", "media", "tags", "media_tags", "media_urls"}) {
       QVERIFY2(tables.contains(QLatin1String(table)),
                qPrintable(tables.join(u',')));
     }
     QCOMPARE(
         columnsOf(path, "media"),
         QStringList({QStringLiteral("id"), QStringLiteral("path"),
-                     QStringLiteral("origin"), QStringLiteral("fingerprint")}));
+                     QStringLiteral("origin"), QStringLiteral("fingerprint"),
+                     QStringLiteral("sha256"), QStringLiteral("md5")}));
     QCOMPARE(columnsOf(path, "media_tags"),
              QStringList({QStringLiteral("media"), QStringLiteral("tag")}));
-    QCOMPARE(version, 1);
+    QCOMPARE(version, 2);
   }
 
   // The walks write from their thread, the sort from others: none lost.
@@ -167,6 +213,97 @@ class TestMediaDb : public QObject {
         QVERIFY(db.file(QStringLiteral("/m/%1-%2.mp4").arg(t).arg(i)));
       }
     }
+  }
+
+  // An image board's post: found again by its page and by its file, the
+  // same tags, hashes and URLs.
+  void postRoundTrip() {
+    QTemporaryDir dir;
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    const MediaDb::KeptPost post =
+        keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("landscape"));
+    QVERIFY(db.putPost(post));
+    for (const std::optional<MediaDb::KeptPost>& kept :
+         {db.postByUrl(post.info.post), db.postOfFile(post.path)}) {
+      QVERIFY(kept.has_value());
+      QCOMPARE(kept->path, post.path);
+      QCOMPARE(kept->sha256, post.sha256);
+      QCOMPARE(kept->info.md5, post.info.md5);
+      QCOMPARE(kept->info.post, post.info.post);
+      QCOMPARE(kept->info.source, post.info.source);
+      QCOMPARE(kept->info.file, post.info.file);
+      QVERIFY(sameTags(kept->info.tags, post.info.tags));
+    }
+    QVERIFY(!db.postOfFile(QStringLiteral("/m/other.jpg")));
+  }
+
+  // A version 1 database (the app before the posts) opens as version 2,
+  // what it kept still there.
+  void versionOneGrowsToTwo() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    execute(path,
+            "CREATE TABLE files (path TEXT PRIMARY KEY, folder TEXT NOT NULL,"
+            " size INTEGER NOT NULL, modified INTEGER NOT NULL) WITHOUT ROWID;"
+            "CREATE TABLE media (id INTEGER PRIMARY KEY, path TEXT UNIQUE,"
+            " origin TEXT UNIQUE, fingerprint TEXT);"
+            "CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT NOT NULL,"
+            " type TEXT NOT NULL DEFAULT '', UNIQUE (name, type));"
+            "CREATE TABLE media_tags (media INTEGER NOT NULL, tag INTEGER NOT"
+            " NULL, PRIMARY KEY (media, tag)) WITHOUT ROWID;"
+            "INSERT INTO files VALUES ('/m/old.mp4', '/m', 7, 8);"
+            "PRAGMA user_version = 1;");
+    {
+      MediaDb db(path);
+      QVERIFY(db.isOpen());
+      const std::optional<FileFacts> old =
+          db.file(QStringLiteral("/m/old.mp4"));
+      QVERIFY(old.has_value());
+      QCOMPARE(old->size, qint64{7});
+      QVERIFY(db.putPost(
+          keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("landscape"))));
+    }
+    int version = 0;
+    QVERIFY(tablesOf(path, &version).contains(QStringLiteral("media_urls")));
+    QCOMPARE(version, 2);
+  }
+
+  void movePathFollowsTheFile() {
+    QTemporaryDir dir;
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    QVERIFY(db.putPost(
+        keptPost(QStringLiteral("/m/a.mp4"), QStringLiteral("landscape"))));
+    db.movePath(QStringLiteral("/m/a.mp4"), QStringLiteral("/m/a 1080p.mp4"));
+    QVERIFY(db.postOfFile(QStringLiteral("/m/a 1080p.mp4")).has_value());
+    QVERIFY(!db.postOfFile(QStringLiteral("/m/a.mp4")).has_value());
+  }
+
+  // The same post downloaded again: one medium, the second's tags.
+  void samePostTwiceIsOneMedia() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    {
+      MediaDb db(path);
+      QVERIFY(db.putPost(
+          keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("landscape"))));
+      QVERIFY(db.putPost(
+          keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("balcony"))));
+      const std::optional<MediaDb::KeptPost> kept =
+          db.postOfFile(QStringLiteral("/m/a.jpg"));
+      QVERIFY(kept.has_value());
+      QVERIFY(kept->info.tags.contains(
+          PostTag{QString(), QStringLiteral("balcony")}));
+      QVERIFY(!kept->info.tags.contains(
+          PostTag{QString(), QStringLiteral("landscape")}));
+    }
+    sqlite3* db = nullptr;
+    sqlite3_open(path.toUtf8().constData(), &db);
+    sqlite3_stmt* query = nullptr;
+    sqlite3_prepare_v2(db, "SELECT COUNT(*) FROM media", -1, &query, nullptr);
+    QCOMPARE(sqlite3_step(query), SQLITE_ROW);
+    QCOMPARE(sqlite3_column_int(query, 0), 1);
+    sqlite3_finalize(query);
+    sqlite3_close(db);
   }
 
   // main()'s: the one made last; none once it is gone.

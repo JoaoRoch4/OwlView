@@ -448,6 +448,17 @@ int DownloadManager::queue(const QUrl& link, const QUrl& referer,
   return add(std::move(entry));
 }
 
+int DownloadManager::queue(const QUrl& link, const QUrl& referer,
+                           const QString& title, bool reduce, const PostInfo&) {
+  return queue(link, referer, title, reduce);
+}
+
+QString DownloadManager::postAt(int) const { return {}; }
+
+bool DownloadManager::canFillTags(int) const { return false; }
+
+void DownloadManager::fillTags(int) {}
+
 DownloadManager::Engine DownloadManager::engineOf(const QUrl& page) {
   const QString name = linkFileName(page);
   return !name.isEmpty() && mediaKindOf(name) == MediaKind::kImage

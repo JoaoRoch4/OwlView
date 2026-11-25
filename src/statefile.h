@@ -56,11 +56,15 @@ class StateFile : public QObject {
   // The file couldn't be read: kept aside as <name>.bad (the next write
   // would replace it with an empty state).
   void setAside();
+  // The file readable and writable by its owner only (600): for secrets
+  // (BoardLogins' keys and cookies).
+  void setPrivate(bool owner_only);
 
  private:
   void write();
 
   QString path_;
+  bool private_ = false;
   std::function<Serializer()> snapshot_;
   bool dirty_ = false;
   QTimer timer_;

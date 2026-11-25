@@ -73,6 +73,10 @@ find_package(libavif CONFIG REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(JXL REQUIRED libjxl libjxl_threads)
 find_package(libraw CONFIG REQUIRED)
+# The image boards' posts: their tags inside MP4 and Matroska (TagFile).
+find_package(taglib CONFIG REQUIRED)
+# ... and inside JPEG, PNG, WebP and TIFF as XMP (Exiv2, GPL-2.0-or-later).
+find_package(exiv2 CONFIG REQUIRED)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -137,6 +141,18 @@ qt_add_executable(MediaPlayerApp
     src/masonrylayout.cpp
     src/naturalorder.h
     src/naturalorder.cpp
+    src/posttags.h
+    src/posttags.cpp
+    src/tagfile.h
+    src/tagfile.cpp
+    src/gifxmp.h
+    src/gifxmp.cpp
+    src/gallerydl.h
+    src/gallerydl.cpp
+    src/boardlogins.h
+    src/boardlogins.cpp
+    src/postimport.h
+    src/postimport.cpp
     src/preferences.h
     src/preferences.cpp
     src/applocale.h
@@ -729,6 +745,8 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Qt6::Network
     fmt::fmt
     reflectcpp::reflectcpp
+    TagLib::tag
+    Exiv2::exiv2lib
     CURL::libcurl
     WebP::webp
     unofficial::sqlite3::sqlite3
@@ -742,6 +760,28 @@ target_link_libraries(MediaPlayerApp PRIVATE
 set(MEDIAPLAYER_CXX_TARGETS
     MediaPlayerApp qavif qjxl qraw qheif vreduce_plan vreduce_core)
 find_package(Python3 COMPONENTS Interpreter QUIET)
+# gallery-dl for the image boards' posts (GalleryDl.kt): gallery-dl and
+# requests as pure-Python wheels, pinned in android/gallerydl/requirements.txt,
+# in one zip among the APK's assets (android-build/gallerydl-assets, which
+# build.gradle reads), made again only when the pins change.
+if(ANDROID)
+    if(NOT Python3_Interpreter_FOUND)
+        message(FATAL_ERROR "gallery-dl's zip needs Python 3 and pip")
+    endif()
+    set(gallerydl_zip
+        "${CMAKE_BINARY_DIR}/android-build/gallerydl-assets/gallerydl.zip")
+    add_custom_command(OUTPUT "${gallerydl_zip}"
+        COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gallerydl_zip.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}/android/gallerydl/requirements.txt"
+            "${gallerydl_zip}" "${CMAKE_BINARY_DIR}/gallerydl-wheels"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/android/gallerydl/requirements.txt"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gallerydl_zip.py"
+        COMMENT "gallery-dl's zip for the APK"
+        VERBATIM)
+    add_custom_target(gallerydl_zip ALL DEPENDS "${gallerydl_zip}")
+    add_dependencies(MediaPlayerApp gallerydl_zip)
+endif()
 find_package(Git QUIET)
 find_program(CLANG_FORMAT clang-format)
 

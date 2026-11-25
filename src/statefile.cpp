@@ -89,14 +89,19 @@ void StateFile::write() {
   clock.start();
   Serializer serialize = snapshot_();
   const qint64 snapshot_ms = clock.elapsed();
-  pool_.start([path = path_, serialize = std::move(serialize), snapshot_ms] {
+  pool_.start([path = path_, serialize = std::move(serialize), snapshot_ms,
+               owner_only = private_] {
     lowerThisThread();  // This file's own pool: only its writes run there.
     QElapsedTimer clock;
     clock.start();
     const QByteArray json = serialize();
     QSaveFile file(path);
-    if (!file.open(QIODevice::WriteOnly) || file.write(json) != json.size() ||
-        !file.commit()) {
+    // A private file is never readable by others, not even half written:
+    // the temporary one gets the permissions before anything goes in it.
+    if (!file.open(QIODevice::WriteOnly) ||
+        (owner_only &&
+         !file.setPermissions(QFile::ReadOwner | QFile::WriteOwner)) ||
+        file.write(json) != json.size() || !file.commit()) {
       qWarning("state: couldn't write %s", qPrintable(path));
       return;
     }
@@ -106,5 +111,7 @@ void StateFile::write() {
           clock.elapsed());
   });
 }
+
+void StateFile::setPrivate(bool owner_only) { private_ = owner_only; }
 
 #include "moc_statefile.cpp"  // IWYU pragma: keep
