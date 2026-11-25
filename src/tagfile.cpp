@@ -10,6 +10,11 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
+#include <QSaveFile>
+#include <array>
+#include <exiv2/exiv2.hpp>
+#include <mutex>
+#include <string>
 
 namespace {
 
@@ -70,6 +75,117 @@ QStringList tagsOfKeywords(const QString& keywords) {
   return tags;
 }
 
+// The app's own XMP namespace, for what dc: has no field for.
+constexpr char kQtmpUri[] = "https://qtmediaplayer.local/ns/1.0/";
+
+void setUpExiv2() {
+  static std::once_flag once;
+  std::call_once(once, [] {
+    Exiv2::XmpParser::initialize();
+    Exiv2::XmpProperties::registerNs(kQtmpUri, "qtmp");
+  });
+}
+
+std::string toStd(const QString& text) { return text.toStdString(); }
+
+// The keys this app writes, erased before writing again.
+constexpr std::array<const char*, 9> kXmpKeys{
+    "Xmp.dc.subject", "Xmp.lr.hierarchicalSubject",
+    "Xmp.dc.creator", "Xmp.dc.source",
+    "Xmp.qtmp.post",  "Xmp.qtmp.source",
+    "Xmp.qtmp.md5",   "Xmp.qtmp.site",
+    "Xmp.qtmp.id"};
+
+void putArray(Exiv2::XmpData& xmp, const char* key, Exiv2::TypeId type,
+              const QStringList& items) {
+  if (items.isEmpty()) return;
+  Exiv2::Value::UniquePtr value = Exiv2::Value::create(type);
+  for (const QString& item : items) value->read(toStd(item));
+  xmp.add(Exiv2::XmpKey(key), value.get());
+}
+
+void putText(Exiv2::XmpData& xmp, const char* key, const QString& text) {
+  if (!text.isEmpty()) xmp[key] = toStd(text);
+}
+
+// info into xmp, in place of what this app wrote before.
+void fillXmp(Exiv2::XmpData& xmp, const PostInfo& info) {
+  setUpExiv2();
+  for (const char* key : kXmpKeys) {
+    const auto it = xmp.findKey(Exiv2::XmpKey(key));
+    if (it != xmp.end()) xmp.erase(it);
+  }
+  QStringList subjects;
+  QStringList hierarchy;
+  for (const PostTag& tag : info.tags) {
+    subjects.append(tag.text());
+    hierarchy.append(tag.ns.isEmpty() ? tag.name
+                                      : tag.ns + QLatin1Char('|') + tag.name);
+  }
+  putArray(xmp, "Xmp.dc.subject", Exiv2::xmpBag, subjects);
+  putArray(xmp, "Xmp.lr.hierarchicalSubject", Exiv2::xmpBag, hierarchy);
+  putArray(xmp, "Xmp.dc.creator", Exiv2::xmpSeq, info.creators());
+  const QString post = info.post.toString(QUrl::FullyEncoded);
+  putText(xmp, "Xmp.dc.source", post);
+  putText(xmp, "Xmp.qtmp.post", post);
+  putText(xmp, "Xmp.qtmp.source", info.source.toString(QUrl::FullyEncoded));
+  putText(xmp, "Xmp.qtmp.md5", info.md5);
+  putText(xmp, "Xmp.qtmp.site", info.site);
+  putText(xmp, "Xmp.qtmp.id", info.id);
+}
+
+QString xmpText(const Exiv2::XmpData& xmp, const char* key) {
+  const auto it = xmp.findKey(Exiv2::XmpKey(key));
+  return it == xmp.end() ? QString() : QString::fromStdString(it->toString());
+}
+
+std::optional<PostInfo> postInfoOfXmp(const Exiv2::XmpData& xmp) {
+  PostInfo info;
+  info.post = QUrl(xmpText(xmp, "Xmp.qtmp.post"));
+  if (info.post.isEmpty()) info.post = QUrl(xmpText(xmp, "Xmp.dc.source"));
+  if (const auto it = xmp.findKey(Exiv2::XmpKey("Xmp.dc.subject"));
+      it != xmp.end()) {
+    for (size_t i = 0; i < it->count(); ++i) {
+      info.tags.append(
+          postTagFromText(QString::fromStdString(it->toString(i))));
+    }
+  }
+  if (info.post.isEmpty() && info.tags.isEmpty()) return std::nullopt;
+  info.source = QUrl(xmpText(xmp, "Xmp.qtmp.source"));
+  info.md5 = xmpText(xmp, "Xmp.qtmp.md5");
+  info.site = xmpText(xmp, "Xmp.qtmp.site");
+  info.id = xmpText(xmp, "Xmp.qtmp.id");
+  return info;
+}
+
+// info as XMP inside the picture at path (Exiv2), in place.
+bool writeXmpInPlace(const QString& path, const PostInfo& info) {
+  setUpExiv2();
+  try {
+    Exiv2::Image::UniquePtr image = Exiv2::ImageFactory::open(toStd(path));
+    image->readMetadata();
+    fillXmp(image->xmpData(), info);
+    image->writeMetadata();
+    return true;
+  } catch (const Exiv2::Error& error) {
+    qWarning("tags: %s: %s", qPrintable(path), error.what());
+    return false;
+  }
+}
+
+std::optional<PostInfo> readXmpInside(const QString& path) {
+  setUpExiv2();
+  try {
+    Exiv2::Image::UniquePtr image = Exiv2::ImageFactory::open(toStd(path));
+    image->readMetadata();
+    return postInfoOfXmp(image->xmpData());
+  } catch (const Exiv2::Error&) {
+    return std::nullopt;
+  }
+}
+
+QString sidecarOf(const QString& path) { return path + QStringLiteral(".xmp"); }
+
 TagLib::FileRef openFile(const QString& path) {
   return TagLib::FileRef(QFile::encodeName(path).constData(),
                          /*readAudioProperties=*/false);
@@ -105,10 +221,21 @@ QString taggingCopyOf(const QString& path) {
   return path + QStringLiteral(".tagging.") + QFileInfo(path).suffix();
 }
 
-QByteArray xmpPacket(const PostInfo&) { return {}; }
+QByteArray xmpPacket(const PostInfo& info) {
+  Exiv2::XmpData xmp;
+  fillXmp(xmp, info);
+  std::string packet;
+  if (Exiv2::XmpParser::encode(packet, xmp) != 0) return {};
+  return QByteArray::fromStdString(packet);
+}
 
-std::optional<PostInfo> postInfoFromXmp(const QByteArray&) {
-  return std::nullopt;
+std::optional<PostInfo> postInfoFromXmp(const QByteArray& packet) {
+  setUpExiv2();
+  Exiv2::XmpData xmp;
+  if (Exiv2::XmpParser::decode(xmp, packet.toStdString()) != 0) {
+    return std::nullopt;
+  }
+  return postInfoOfXmp(xmp);
 }
 
 TagFormat tagFormatOf(const QString& path) {
@@ -134,7 +261,16 @@ TagFormat tagFormatOf(const QString& path) {
 
 bool writeTags(const QString& path, const PostInfo& info) {
   const TagFormat format = tagFormatOf(path);
-  if (format != TagFormat::kMp4 && format != TagFormat::kMatroska) {
+  if (format == TagFormat::kXmpSidecar) {
+    // Nothing writes inside these: the packet beside the file.
+    const QByteArray packet = xmpPacket(info);
+    QSaveFile sidecar(sidecarOf(path));
+    return !packet.isEmpty() && QFileInfo::exists(path) &&
+           sidecar.open(QIODevice::WriteOnly) &&
+           sidecar.write(packet) == packet.size() && sidecar.commit();
+  }
+  if (format != TagFormat::kMp4 && format != TagFormat::kMatroska &&
+      format != TagFormat::kXmpInside) {
     return false;
   }
   // A copy first, read back, then in the file's place: the file is never
@@ -144,7 +280,9 @@ bool writeTags(const QString& path, const PostInfo& info) {
   QFile::remove(copy);
   if (!QFile::copy(path, copy)) return false;
   QFile(copy).setPermissions(QFile(path).permissions() | QFile::WriteOwner);
-  const bool written = writeInPlace(copy, info, format);
+  const bool written = format == TagFormat::kXmpInside
+                           ? writeXmpInPlace(copy, info)
+                           : writeInPlace(copy, info, format);
   const std::optional<PostInfo> read = written ? readTags(copy) : std::nullopt;
   if (!read || read->post != info.post ||
       read->tags.size() != info.tags.size()) {
@@ -160,6 +298,13 @@ bool writeTags(const QString& path, const PostInfo& info) {
 
 std::optional<PostInfo> readTags(const QString& path) {
   const TagFormat format = tagFormatOf(path);
+  if (format == TagFormat::kXmpInside) return readXmpInside(path);
+  if (format == TagFormat::kXmpSidecar) {
+    QFile sidecar(sidecarOf(path));
+    return sidecar.open(QIODevice::ReadOnly)
+               ? postInfoFromXmp(sidecar.readAll())
+               : std::nullopt;
+  }
   if (format != TagFormat::kMp4 && format != TagFormat::kMatroska) {
     return std::nullopt;
   }
