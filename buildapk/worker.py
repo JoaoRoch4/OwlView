@@ -65,6 +65,8 @@ class Worker:
         self.target = targets[0]
         self.run_log = run_log
         self.pid_file = run_log.with_suffix(".pid")
+        # Gradle's daemons stopped for the checks already, in this run.
+        self.gradle_stopped = False
 
     @staticmethod
     def interrupted(_signum: int, _frame: object) -> None:
@@ -166,12 +168,23 @@ class Worker:
             with Boost(boost, args.browsers_on):
                 self.lint()
             return
+        # One cycle (the user's request of 2026-11-25: -A doesn't repeat it):
+        # every build, then every check (Gradle's daemons stopped once), and
+        # with --all the installs too, the boost held throughout and undone
+        # at the very end; the daemons go after it (run()'s finally). One
+        # APK opens once installed: unboosted before, or a frozen app
+        # wouldn't open.
+        installs_inside = args.all and not args.termux
         with Boost(boost, args.browsers_on):
             for each in self.targets:
                 self.build(each)
+            for each in self.targets:
+                self.lint(each)
+            if installs_inside:
+                self.install_all()
         if args.termux:
             self.open_termux()
-        else:
+        elif not installs_inside:
             self.install_all()
 
     def open_termux(self) -> None:
@@ -185,7 +198,8 @@ class Worker:
             RunLog.follow(PREVIEW_LOG if args.preview else TERMUX_LOG)
 
     def build(self, target: Target) -> None:
-        """One target's build steps, then its checks when asked."""
+        """One target's build steps (its checks come after every build:
+        steps())."""
         args = self.args
         cmake = CMakeBuild(target)
         cmake.clean(args.clean)
@@ -196,15 +210,15 @@ class Worker:
         cmake.build(args.jobs, args.verbose)
         if args.verbose and target.uses_gradle:
             Gradle(target).maven_tree()
-        # Still boosted: the checks compile every file again.
-        self.lint(target)
 
     def lint(self, target: Target | None = None) -> None:
         """The checks and outputs asked, with the memory Gradle's idle
         daemon held."""
         target = target or self.target
-        if target.uses_gradle and CheckOptions(self.args).on:
+        if (target.uses_gradle and CheckOptions(self.args).on and
+                not self.gradle_stopped):
             Gradle(target).stop()
+            self.gradle_stopped = True
         Lint(self.args, target).run()
 
     def install_all(self) -> None:

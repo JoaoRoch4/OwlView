@@ -779,3 +779,74 @@ class DaemonsTest(unittest.TestCase):
             worker.run()
         stop_gradle.assert_not_called()
         stop_kotlin.assert_not_called()
+
+
+class AllCycleTest(unittest.TestCase):
+    """The user's request (2026-11-25): -A doesn't repeat the cycle. Every
+    build first, then every check (Gradle stopped once), the installs, and
+    only then the freeze undone and the daemons stopped."""
+
+    def run_steps(self, argv: list[str],
+                  targets: list[targets.Target]) -> list[str]:
+        from buildapk.worker import Worker
+        order: list[str] = []
+
+        class Recorder:
+            def __init__(self, *_: object) -> None:
+                pass
+
+            def __enter__(self) -> Recorder:
+                order.append("freeze")
+                return self
+
+            def __exit__(self, *_: object) -> None:
+                order.append("unfreeze")
+
+        with tempfile.TemporaryDirectory() as folder, \
+                Where(False), \
+                mock.patch("buildapk.worker.Battery.check"), \
+                mock.patch("buildapk.worker.Boost", Recorder), \
+                mock.patch.object(Worker, "build",
+                                  lambda _self, t: order.append(
+                                      f"build {t.preset}")), \
+                mock.patch.object(Worker, "lint",
+                                  lambda _self, t=None: order.append(
+                                      f"check {t.preset if t else '-'}")), \
+                mock.patch.object(Worker, "install_all",
+                                  lambda _self: order.append("install")):
+            args = make_parser().parse_args(argv)
+            Worker(args, targets, Path(folder) / "run.log").steps()
+        return order
+
+    def test_all_builds_everything_then_checks_then_installs(self) -> None:
+        all_three = [APK_MAX, APK_DEBUG, APK_RELDEBUG]
+        order = self.run_steps(["-A", "-C"], all_three)
+        self.assertEqual(order, [
+            "freeze",
+            *[f"build {t.preset}" for t in all_three],
+            *[f"check {t.preset}" for t in all_three],
+            "install",
+            "unfreeze",
+        ])
+
+    # One APK opens once installed: the freeze is undone before, or a
+    # frozen app wouldn't open.
+    def test_one_build_unfreezes_before_installing(self) -> None:
+        order = self.run_steps([], [APK])
+        self.assertEqual(order, ["freeze", f"build {APK.preset}",
+                                 f"check {APK.preset}", "unfreeze",
+                                 "install"])
+
+    # The checks of -A stop Gradle's daemon once, not before each.
+    def test_checks_stop_gradle_once(self) -> None:
+        from buildapk.worker import Worker
+        with tempfile.TemporaryDirectory() as folder, \
+                mock.patch("buildapk.worker.Lint") as lint, \
+                mock.patch.object(Gradle, "stop") as stop_gradle:
+            lint.return_value.run.return_value = None
+            args = make_parser().parse_args(["-A", "-C"])
+            worker = Worker(args, [APK_MAX, APK_DEBUG, APK_RELDEBUG],
+                            Path(folder) / "run.log")
+            for each in worker.targets:
+                worker.lint(each)
+        stop_gradle.assert_called_once_with()
