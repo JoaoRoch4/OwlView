@@ -113,12 +113,27 @@ class Worker:
             print("\nbuildApk: interrupted", file=sys.stderr)
             return 130
         finally:
+            self.stop_daemons()
             self.pid_file.unlink(missing_ok=True)
         began = Stamped.start_of(self.run_log)
         ended = time.time()
         print(f"\nDone in {length(ended - began)} ({clock(began)} → "
               f"{clock(ended)}; this worker {time.monotonic() - start:.0f} s).")
         return 0
+
+    def stop_daemons(self) -> None:
+        """Gradle's daemons and Kotlin's compile daemons a build here may
+        have started, stopped at its end whatever the end (the user's request
+        of 2026-11-25): idle, they kept their heaps for their timeouts, and
+        Android's lmkd takes Termux down when memory runs out. Once: gradlew
+        --stop stops every daemon of that Gradle. Nothing for a cloud run."""
+        if self.args.cloud or self.args.unfreeze:
+            return
+        gradle = next((t for t in self.targets if t.uses_gradle), None)
+        if gradle is None:
+            return
+        Gradle(gradle).stop()
+        Gradle.stop_kotlin()
 
     def steps(self) -> None:
         """What the arguments ask, in order."""
