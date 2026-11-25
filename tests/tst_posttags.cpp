@@ -68,7 +68,8 @@ class TestPostTags : public QObject {
     QVERIFY(info.creators().isEmpty());
   }
 
-  // gelbooru writes the id as a number and the rating as a word.
+  // gelbooru writes the id as a number and the rating as a word; its
+  // "general" is the app's rating:safe.
   void gelbooruTagsByNamespace() {
     const PostInfo info = infoOf("gelbooru.json");
     QCOMPARE(info.site, QStringLiteral("gelbooru"));
@@ -80,7 +81,7 @@ class TestPostTags : public QObject {
     QVERIFY(has(info, QStringLiteral("series"), QStringLiteral("touhou")));
     QVERIFY(has(info, QStringLiteral("meta"), QStringLiteral("highres")));
     QVERIFY(has(info, QString(), QStringLiteral("1girl")));
-    QVERIFY(has(info, QStringLiteral("rating"), QStringLiteral("general")));
+    QVERIFY(has(info, QStringLiteral("rating"), QStringLiteral("safe")));
   }
 
   // rule34's own tags list "skinny" twice; each tag comes once, though it
@@ -131,6 +132,20 @@ class TestPostTags : public QObject {
     QCOMPARE(postUrlFor(QStringLiteral("gelbooru.com"), QStringLiteral("7")),
              QUrl(QStringLiteral(
                  "https://gelbooru.com/index.php?page=post&s=view&id=7")));
+  }
+
+  // The user's choice: one word for what is safe, whatever the board says.
+  void safeIsSafe() {
+    for (const char* rating : {"g", "s", "general", "safe"}) {
+      const QByteArray json =
+          QByteArray("{\"category\":\"x\",\"id\":\"1\",\"rating\":\"") +
+          rating + "\"}";
+      const std::optional<PostInfo> info = postInfoFromJson(json, QUrl());
+      QVERIFY(info.has_value());
+      QVERIFY2(info->tags.contains(
+                   PostTag{QStringLiteral("rating"), QStringLiteral("safe")}),
+               rating);
+    }
   }
 
   void brokenJson() {
