@@ -107,4 +107,6 @@ void StateFile::write() {
   });
 }
 
+void StateFile::setPrivate(bool) {}
+
 #include "moc_statefile.cpp"  // IWYU pragma: keep
