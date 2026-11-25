@@ -79,6 +79,8 @@ add_qt_test(posttags ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
 add_qt_test(tagfile ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
     ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp
     ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
+# gallery-dl in a process of its own (a stand-in script plays it).
+add_qt_test(gallerydl ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp)
 # A GIF's XMP block, which no library writes.
 add_qt_test(gifxmp ${APP_SRC}/gifxmp.h ${APP_SRC}/gifxmp.cpp)
 add_qt_test(devoptions ${APP_SRC}/devoptions.h ${APP_SRC}/devoptions.cpp)

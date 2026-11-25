@@ -147,6 +147,8 @@ qt_add_executable(MediaPlayerApp
     src/tagfile.cpp
     src/gifxmp.h
     src/gifxmp.cpp
+    src/gallerydl.h
+    src/gallerydl.cpp
     src/preferences.h
     src/preferences.cpp
     src/applocale.h
