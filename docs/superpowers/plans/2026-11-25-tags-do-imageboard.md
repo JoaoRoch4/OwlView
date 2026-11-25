@@ -4,7 +4,7 @@
 
 **Goal:** um download marcado pelo Image Board Helper como de um post é baixado pelo gallery-dl, as tags do post vão organizadas por namespace para dentro do arquivo e para o `MediaDb` (estilo Hydrus), o `.json` é só cache, o app oferece "Open post page" e "Fill in tags", e o gallery-dl usa a chave da API e o cookie de login do rule34 (do script ou colados nas Configurações).
 
-**Architecture:** um terceiro motor no `DownloadManager` (`Engine::kGalleryDl`) roda o gallery-dl num subprocesso por download (no Android, o `libpython.so` do youtubedl-android com um zip próprio no `PYTHONPATH`; fora dele, um `gallery-dl` no PATH). Um importador lê o `.json` (`PostInfo`), grava as tags no arquivo por formato (`TagFile`: TagLib, Exiv2, um gravador de GIF, `.xmp` ao lado), registra no `MediaDb` v2 e apaga o cache. O script manda um gatilho explícito (`AppPost`) pelo servidor e pelo intent.
+**Architecture:** (atualizado em 2026-11-25, "1 e 2": o script manda as tags por tipo, e o app só baixa e importa; o gallery-dl fica de reserva; o login no rule34 acontece num Qt WebView do app.) Um terceiro motor no `DownloadManager` (`Engine::kGalleryDl`) roda o gallery-dl num subprocesso por download (no Android, o `libpython.so` do youtubedl-android com um zip próprio no `PYTHONPATH`; fora dele, um `gallery-dl` no PATH). Um importador lê o `.json` (`PostInfo`), grava as tags no arquivo por formato (`TagFile`: TagLib, Exiv2, um gravador de GIF, `.xmp` ao lado), registra no `MediaDb` v2 e apaga o cache. O script manda um gatilho explícito (`AppPost`) pelo servidor e pelo intent.
 
 **Tech Stack:** C++23, Qt 6.12, TagLib 2.3.1, Exiv2 0.28.9 (`xmp`, `png`), SQLite, reflect-cpp, Kotlin (lado Android), TypeScript 7 (`src/ts/` e o script), gallery-dl 1.32.21.
 
@@ -198,6 +198,8 @@
 - [ ] **Step 4:** Tests. Esperado: PASS.
 - [ ] **Step 5:** Commit: `BoardLogins: rule34's API key and login cookie, kept private`.
 
+> **Mudança de 2026-11-25 (o usuário: "pode ser 1 e 2"), que vale para as Tasks 7 a 13:** o caminho principal não usa o gallery-dl. O `AppPost` traz `tags` (por tipo), `rating`, `md5`, `source` e `file`. O importador recebe um `PostInfo` pronto, montado por `postInfoFromAppPost` (Task 9) ou por `postInfoFromJson` (o gallery-dl, só de reserva). O Qt WebView faz o login (Task 11c). Onde o texto de uma task abaixo diz "gallery-dl", leia "gallery-dl, só quando o post vem sem `tags`".
+
 ### Task 7: O importador de um post
 
 **Files:**
@@ -206,7 +208,7 @@
 
 **Interfaces:**
 - Consumes: `PostInfo`/`postInfoFromJson` (1), `MediaDb::putPost` (2), `writeTags` (3–5), `gallerydl::Run` (6).
-- Produces: `struct ImportedFile { QString path; int tags = 0; bool inFile = false; };` `struct Import { QList<ImportedFile> files; QString error; };` `Import importPost(const gallerydl::Run& run, const QUrl& post, const QString& videoFolder, const QString& pictureFolder, MediaDb* db);` — por arquivo: `postInfoFromJson` do `.json` dele (ou do `run.metadata`), SHA-256 do arquivo como veio, `writeTags`, move para a pasta pelo tipo (`mediaKindOf`: vídeo e GIF para `videoFolder`, imagem para `pictureFolder`, como o `fetchCurl` hoje) com o nome seguro de hoje (`storageSafeName`, e um sufixo ` (2)` se o nome existir), `putPost`; no fim apaga a pasta do run. Roda na thread de trabalho.
+- Produces: `struct ImportedFile { QString path; int tags = 0; bool inFile = false; };` `struct Import { QList<ImportedFile> files; QString error; };` `Import importPost(const QStringList& files, const PostInfo& info, const QString& videoFolder, const QString& pictureFolder, MediaDb* db, bool move = true);` (o caminho principal: os arquivos baixados pelo motor de hoje e o `PostInfo` do script) e `Import importGalleryRun(const gallerydl::Run& run, const QUrl& post, const QString& videoFolder, const QString& pictureFolder, MediaDb* db);` (a reserva: `postInfoFromJson` do `.json` de cada arquivo, depois `importPost`, depois apaga a pasta do run). Por arquivo: SHA-256 do arquivo como veio, `writeTags`, move para a pasta pelo tipo (`mediaKindOf`: vídeo e GIF para `videoFolder`, imagem para `pictureFolder`, como o `fetchCurl` hoje) com o nome seguro de hoje (`storageSafeName`, e um sufixo ` (2)` se o nome existir), `putPost`; no fim apaga a pasta do run. Roda na thread de trabalho.
 
 - [ ] **Step 1: Testes que falham** (um `MediaDb` num `QTemporaryDir`, o `run` montado à mão com as fixtures das Tasks 1 e 3):
   - `importsAndTags`: o arquivo está na pasta de imagens, `readTags` devolve as tags do `safebooru.json`, `postByUrl(post)` acha o post, a pasta do run não existe mais.
@@ -323,6 +325,25 @@
 - [ ] **Step 4:** Tests e X11 na branch. Esperado: PASS.
 - [ ] **Step 5:** Commit: `Settings: paste rule34's API key and login cookie`.
 
+### Task 11c: Login no rule34 pelo app (Qt WebView)
+
+**Files:**
+- Create: `MediaPlayer/BoardLogin.qml` (a página com o `WebView`), `android/src/com/example/qtmediaplayer/BoardCookies.kt`
+- Modify: `MediaPlayer/ScriptBridgeSettings.qml` (o botão "Log in to rule34"), `MediaPlayer/CMakeLists.txt`, `CMakeLists.txt` (`find_package(Qt6 COMPONENTS WebView)`, só no Android; `QtWebView::initialize()` no `main.cpp`, antes do `QGuiApplication`), `src/boardlogins.{h,cpp}`, os workflows (`qtwebview` nos módulos do Qt do Android em `build-apk.yml`)
+- Test: `tests/tst_boardlogins.cpp`, `tests/tst_ui_scriptbridge.cpp`
+
+**Interfaces:**
+- Consumes: `BoardLogins` (6b).
+- Produces: `Q_INVOKABLE bool BoardLogins::takeBrowserLogin(const QString& site, const QString& cookieHeader, const QString& userAgent);` (guarda o cookie e o User-Agent; falso se o cabeçalho não tem `pass_hash`), `BoardLogin` ganha `QString userAgent`, `gallerydl::run` passa `-o user-agent=<userAgent>` quando há um; `BoardCookies.kt`: `@JvmStatic fun cookiesFor(url: String): String` (o `CookieManager.getInstance().getCookie(url)`, inclusive os `HttpOnly`).
+- `BoardLogin.qml`: `WebView { url: "https://rule34.xxx/index.php?page=account&s=login&code=00" }`; a cada `loadingChanged` terminado com uma URL de `page=account&s=home`, chama `BoardLogins.takeBrowserLogin("rule34.xxx", <cookies pelo JNI>, webView.httpUserAgent)` e fecha com `qsTr("Logged in")`. Fora do Android (testes, X11) o botão fica escondido: o Qt WebView de desktop precisaria do WebEngine.
+- Traduções: `Log in to rule34` → `Entrar no rule34`; `Logged in` → `Conectado`.
+
+- [ ] **Step 1: Testes que falham:** `tst_boardlogins::browserLoginKeepsCookieAndAgent` (o cabeçalho e o User-Agent voltam em `loginFor`), `tst_boardlogins::browserLoginWithoutPassHashIsRefused`, `tst_gallerydl::userAgentGoesToGalleryDl` (o falso registra o `-o user-agent=…`), `tst_ui_scriptbridge::loginButtonOnlyOnAndroid` (no desktop, o botão não está visível).
+- [ ] **Step 2:** Tests. Esperado: FAIL.
+- [ ] **Step 3:** Implemente; Build APK na branch com o `qtwebview` instalado.
+- [ ] **Step 4:** Tests e Build APK. Esperado: PASS; o APK tem `libQt6WebView*.so` e o plugin Android do WebView.
+- [ ] **Step 5:** Commit: `Settings: log in to rule34 in a WebView; its cookies and agent for gallery-dl`.
+
 ### Task 12: O Image Board Helper manda o gatilho
 
 **Files (repositório `~/projects/ImageBoardHelper`, numa branch nova a partir do `origin/main`; hoje o clone está em `rub-edges`):**
@@ -330,7 +351,7 @@
 
 **Interfaces:**
 - Consumes: `AppPost` (Task 9).
-- `appDownload(fileUrl, reduce, title)` manda `post: { url: modal.link.href, site: SITE, id: postId(modal.link), apiKey }` no corpo, com `apiKey` = o `GM_getValue('r34ApiKey')` quando `SITE === 'rule34.xxx'` e houver chave (exporte o `apiKey()` de `src/thumbs/marks.ts`); `sendToApp` acrescenta aos `extras` do intent `S.${APP}.extra.POST_URL=${encodeURIComponent(modal.link.href)}`, `S.${APP}.extra.POST_SITE=${SITE}` e `S.${APP}.extra.POST_ID=${postId(modal.link)}` quando `mode !== 'play'`.
+- `appDownload(fileUrl, reduce, title)` manda `post: { url: modal.link.href, site: SITE, id: postId(modal.link), apiKey, tags, rating, md5, source, file }` no corpo; `tags` = `{ artist, character, copyright, metadata, general }` lidos da barra lateral da página do post (`li.tag-type-artist a`, …: o texto do link, espaços trocados por `_`), ou, quando o post está aberto no visualizador do script sem a barra, pela API com a chave (`s=post&id=<id>&json=1&fields=tag_info`, `type` `artist`/`character`/`copyright`/`metadata`/`tag`); `rating`, `md5`, `source` e `file` da mesma resposta ou da página; uma função nova `postTags(id): Promise<AppPostTags | null>` em `src/post/post.ts`, com teste em `tools/`; com `apiKey` = o `GM_getValue('r34ApiKey')` quando `SITE === 'rule34.xxx'` e houver chave (exporte o `apiKey()` de `src/thumbs/marks.ts`); `sendToApp` acrescenta aos `extras` do intent `S.${APP}.extra.POST_URL=${encodeURIComponent(modal.link.href)}`, `S.${APP}.extra.POST_SITE=${SITE}` e `S.${APP}.extra.POST_ID=${postId(modal.link)}` quando `mode !== 'play'`.
 
 - [ ] **Step 1:** Mude o contrato e o `app.ts`; suba a versão e o `CHANGELOG.md` ("2.2.0: the app downloads a post with gallery-dl and keeps its tags").
 - [ ] **Step 2:** `npm run build && npm run check`. Esperado: tudo verde (o build confere as duas versões iguais).
