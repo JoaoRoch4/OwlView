@@ -151,6 +151,18 @@ FileFacts MediaDb::factsOf(const QUrl& source) {
   return fileFacts(source);
 }
 
+bool MediaDb::putPost(const KeptPost&) { return false; }
+
+std::optional<MediaDb::KeptPost> MediaDb::postByUrl(const QUrl&) const {
+  return std::nullopt;
+}
+
+std::optional<MediaDb::KeptPost> MediaDb::postOfFile(const QString&) const {
+  return std::nullopt;
+}
+
+void MediaDb::movePath(const QString&, const QString&) {}
+
 void MediaDb::putFiles(const QList<KeptFile>& files) {
   if (files.isEmpty()) return;
   const QMutexLocker lock(&mutex_);

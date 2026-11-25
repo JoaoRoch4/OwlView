@@ -58,6 +58,7 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/playlistmodel.h ${APP_SRC}/playlistmodel.cpp
     ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
     ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
     ${APP_SRC}/linkname.h ${APP_SRC}/linkname.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
@@ -210,10 +211,12 @@ add_qt_test(mediaindex
     ${APP_SRC}/mediaindex.h ${APP_SRC}/mediaindex.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp
     ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
     ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
     ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp)
 # The app's database: the files' facts, the tags' tables.
 add_qt_test(mediadb ${APP_SRC}/mediadb.h ${APP_SRC}/mediadb.cpp
+    ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp
     ${APP_SRC}/entryorder.h ${APP_SRC}/entryorder.cpp
     ${APP_SRC}/naturalorder.h ${APP_SRC}/naturalorder.cpp
     ${APP_SRC}/mediakind.h ${APP_SRC}/mediakind.cpp)
