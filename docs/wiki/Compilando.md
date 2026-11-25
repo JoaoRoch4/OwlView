@@ -4,7 +4,7 @@ Há três lugares para compilar: o **celular** (Termux nativo), um **PC Fedora**
 
 ## No celular (Termux nativo)
 
-O projeto mora no container Fedora (proot) dentro do Termux, mas os builds rodam no Termux nativo, pelo comando `native`: o Qt 6.12.0 do Termux é o host, o Qt 6.12.0 `android_arm64_v8a` oficial é o alvo, com o NDK r30 (com patch para o clang do Termux) e o vcpkg do Termux. **O host e o alvo têm de ser a mesma versão:** o `qmlcachegen` do host gera C++ e bytecode amarrados à versão dele, e o 6.12.1 mudou os dois. O celular fica no 6.12.0 até o Termux ter o 6.12.1; a nuvem usa o 6.12.1 nos dois lados.
+O projeto mora no container Fedora (proot) dentro do Termux, mas os builds rodam no Termux nativo, pelo comando `native`: o Qt 6.12.1 do Termux é o host, o Qt 6.12.1 `android_arm64_v8a` oficial é o alvo, com o NDK r30 (com patch para o clang do Termux) e o vcpkg do Termux. **O host e o alvo têm de ser a mesma versão:** o `qmlcachegen` do host gera C++ e bytecode amarrados à versão dele, e o 6.12.1 mudou os dois. O celular e a nuvem usam o 6.12.1 nos dois lados.
 
 ```sh
 ./buildApk.py              # build, assina, instala pelo adb (-r -g) e abre

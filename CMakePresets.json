@@ -5,7 +5,7 @@
             "name": "android",
             "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Android" },
             "displayName": "Android arm64 APK",
-            "description": "Official Qt 6.12.0 for Android in Termux's ~/Qt, Termux's Qt as the host (the same version: qmlcachegen's output is tied to its Qt, and 6.12.1 changed it, so the phone stays on 6.12.0 until Termux has 6.12.1; the cloud builds with 6.12.1), the patched NDK r30, and vcpkg.json's libraries from Termux's ~/vcpkg (the project's triplet arm64-android36, built with that NDK for the app's minSdk 36). Native Termux only; build/ is the compile database clangd reads.",
+            "description": "Official Qt 6.12.1 for Android in Termux's ~/Qt, Termux's Qt 6.12.1 as the host (the same version, as the cloud: qmlcachegen's output is tied to its Qt), the patched NDK r30, and vcpkg.json's libraries from Termux's ~/vcpkg (the project's triplet arm64-android36, built with that NDK for the app's minSdk 36). Native Termux only; build/ is the compile database clangd reads.",
 
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build",
@@ -20,7 +20,7 @@
                 "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/vcpkg/scripts/buildsystems/vcpkg.cmake",
-                "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/Qt/6.12.0/android_arm64_v8a/lib/cmake/Qt6/qt.toolchain.cmake",
+                "VCPKG_CHAINLOAD_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/Qt/6.12.1/android_arm64_v8a/lib/cmake/Qt6/qt.toolchain.cmake",
                 "VCPKG_TARGET_TRIPLET": "arm64-android36",
                 "VCPKG_HOST_TRIPLET": "arm64-termux",
                 "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets;/data/data/com.termux/files/home/vcpkg-triplets",
