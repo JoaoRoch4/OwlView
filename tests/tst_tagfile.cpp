@@ -208,6 +208,32 @@ class TestTagFile : public QObject {
     QCOMPARE(tagFormatOf(QStringLiteral("b.txt")), TagFormat::kNone);
   }
 
+  // No whole copy of a big video (the user's request, 2026-11-25): a file
+  // just downloaded is written in place, an old one through a copy only
+  // while it is small.
+  void aCopyOnlyWhereItIsCheap() {
+    QVERIFY(!writesThroughACopy(10, TagWrite::kInPlace));
+    QVERIFY(!writesThroughACopy(kCopyUpTo * 16, TagWrite::kInPlace));
+    QVERIFY(writesThroughACopy(10, TagWrite::kSafe));
+    QVERIFY(writesThroughACopy(kCopyUpTo, TagWrite::kSafe));
+    QVERIFY(!writesThroughACopy(kCopyUpTo + 1, TagWrite::kSafe));
+  }
+
+  // In place, the same tags come back, for every format, and no copy is
+  // left beside it.
+  void inPlaceRoundTrip() {
+    for (const char* name : {"sample.mp4", "sample.webm", "sample.jpg",
+                             "sample.png", "sample.gif"}) {
+      QTemporaryDir dir;
+      const QString path = copyFixture(name, dir);
+      QVERIFY2(writeTags(path, post(), TagWrite::kInPlace), name);
+      const std::optional<PostInfo> read = readTags(path);
+      QVERIFY2(read.has_value(), name);
+      QVERIFY2(sameTags(read->tags, post().tags), name);
+      QVERIFY(!QFileInfo::exists(taggingCopyOf(path)));
+    }
+  }
+
   // A file TagLib can't read is left as it was, no copy beside it.
   void brokenVideoIsLeftAlone() {
     QTemporaryDir dir;

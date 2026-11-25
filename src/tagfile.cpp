@@ -252,6 +252,8 @@ std::optional<PostInfo> postInfoFromXmp(const QByteArray& packet) {
   return postInfoOfXmp(xmp);
 }
 
+bool writesThroughACopy(qint64, TagWrite) { return true; }
+
 TagFormat tagFormatOf(const QString& path) {
   static const QHash<QString, TagFormat> kFormats{
       {QStringLiteral("mp4"), TagFormat::kMp4},
@@ -276,7 +278,7 @@ TagFormat tagFormatOf(const QString& path) {
   return kFormats.value(QFileInfo(path).suffix().toLower(), TagFormat::kNone);
 }
 
-bool writeTags(const QString& path, const PostInfo& info) {
+bool writeTags(const QString& path, const PostInfo& info, TagWrite) {
   const TagFormat format = tagFormatOf(path);
   if (format == TagFormat::kXmpSidecar) {
     // Nothing writes inside these: the packet beside the file.

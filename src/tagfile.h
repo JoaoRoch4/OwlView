@@ -22,11 +22,21 @@ enum class TagFormat {
 // By the file's extension.
 TagFormat tagFormatOf(const QString& path);
 
-// Writes info's tags into the file at path: into a copy beside it first
-// (<path>.tagging), read back, and only then put in the file's place; on any
-// failure the file stays as it was and the copy goes. False if nothing was
-// written. Never on the GUI thread.
-bool writeTags(const QString& path, const PostInfo& info);
+// How writeTags() keeps a file safe (the user's request of 2026-11-25: no
+// whole copy of a big video). A file just downloaded is written in place:
+// if it goes wrong it can be downloaded again. One the user already had is
+// written through a copy beside it while that is cheap, kCopyUpTo bytes at
+// most, in place past that; either way read back after.
+enum class TagWrite { kInPlace, kSafe };
+inline constexpr qint64 kCopyUpTo = 64LL * 1024 * 1024;
+// Whether writeTags() goes through a copy for a file of size bytes.
+bool writesThroughACopy(qint64 size, TagWrite how);
+
+// Writes info's tags into the file at path, as how says; read back after,
+// and on a failure a copy is dropped and the file left as it was. False if
+// nothing was written. Never on the GUI thread.
+bool writeTags(const QString& path, const PostInfo& info,
+               TagWrite how = TagWrite::kSafe);
 
 // The copy writeTags() makes beside the file: <path>.tagging.<ext> (TagLib
 // knows a format by its extension).
