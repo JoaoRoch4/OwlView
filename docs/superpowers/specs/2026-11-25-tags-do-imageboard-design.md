@@ -1,0 +1,109 @@
+# As tags dos posts dos imageboards: gallery-dl, dentro do arquivo e num banco no estilo Hydrus
+
+Data: 2026-11-25. Pedido do usuário, em conversa (brainstorming).
+
+## Por quê
+
+O usuário quer uma biblioteca pessoal dos posts que baixa dos boorus, **no estilo do Hydrus Network**: cada arquivo reconhecido pelo conteúdo, com as tags do post separadas por namespace, pesquisável depois. As tags ficam **dentro do próprio arquivo** (elas viajam com ele, para o PC ou para outro app), e também no banco do app (`MediaDb`), que é o que a busca vai ler. O `.json` que o gallery-dl escreve é só um **cache temporário**: serve para levar os metadados do gallery-dl até o app e depois sai.
+
+## Objetivos
+
+1. Um download do Image Board Helper que traz o link do post é baixado pelo **próprio gallery-dl** (o arquivo e o `.json` do post num passo só), não pelo yt-dlp.
+2. As tags do post são **organizadas por namespace** e gravadas **dentro do arquivo**, no melhor formato de cada tipo (tabela abaixo).
+3. O arquivo, o post e as tags são registrados no `MediaDb`: hashes, URLs, tags com namespace.
+4. O `.json` vive numa pasta de cache e é apagado depois de importado (também depois de uma falha, na próxima limpeza).
+5. A conversão para 1080p (⚡, `ReduceManager`) leva as tags para o arquivo convertido.
+6. Ler as tags de volta de um arquivo (o leitor de cada formato), para os testes e para uma reimportação futura.
+
+## Fora deste trabalho
+
+- **A busca por tags na tela** (E/NÃO, autocompletar): é a parte 3, com um design próprio.
+- Siblings e parents de tags, avaliações, inbox/arquivo do Hydrus.
+- Importar arquivos que já estão no celular.
+- Áudio (raro nos boorus).
+
+## O que seria um fracasso mesmo funcionando
+
+- **Estragar um arquivo** ao gravar as tags. Toda gravação é testada por formato, e um arquivo que o leitor não consegue reler depois da gravação volta para a cópia original.
+- **Perder o download** porque as tags falharam. Se o gallery-dl falhar, o download segue pelo caminho de hoje (yt-dlp ou curl, com o link do arquivo), sem tags. Se a gravação no arquivo falhar, o arquivo fica como veio, e as tags vão só para o banco.
+- Gravar em disco na thread da GUI (regra do projeto).
+- Mudar alguma coisa nos downloads que não são de imageboard.
+
+## Restrições
+
+- **O Python do app** é o do youtubedl-android: 3.12.11 com OpenSSL 3.5.2, sem o `requests` (o teste descartável de 2026-11-25 achou só o `Cryptodome` e o `mutagen`). O app leva o gallery-dl e as dependências dele (`requests`, `urllib3`, `idna`, `charset_normalizer`, `certifi`: 12 MB de Python puro, uns 3–4 MB comprimidos) num zip próprio, com versões fixadas. Os certificados vêm do `certifi`.
+- **Bibliotecas** (no `vcpkg.json` desde `3a9f922`): TagLib 2.3.1 (`LGPL-2.1-only OR MPL-1.1`) e Exiv2 0.28.9 com `xmp` e `png` (**GPL-2.0-or-later**: tudo bem enquanto o APK for só do usuário; se um dia for publicado, o app inteiro vira GPL).
+- **O contrato com o script** (`types/qtmediaplayer.d.ts`, cópia em `src/ts/contract.d.ts`) muda nos dois repositórios juntos.
+- O `MediaDb` é uma conexão atrás de um mutex, para qualquer thread, e nunca é escrito da thread da GUI.
+- Toda adição é testada no Qt Test, na nuvem.
+
+## Caminhos considerados
+
+**Como rodar o gallery-dl no app:**
+- **(Escolhido) O app executa o `libpython.so` do youtubedl-android** como processo, com o zip do gallery-dl no `PYTHONPATH`: `python -m gallery_dl …`. Foi o que o teste descartável fez, com sucesso (um post do safebooru com o `.json` em 6,7 s).
+- A API do youtubedl-android só roda o yt-dlp: não serve.
+- Reescrever as APIs dos boorus em C++: perderia os cerca de 100 sites que o gallery-dl já entende e as correções que ele recebe.
+
+**Onde gravar as tags no arquivo** (escolha do usuário: "cada formato com a melhor opção"; as ferramentas são escolha do Claude):
+
+| Formato | Ferramenta | O que fica gravado |
+|---|---|---|
+| MP4/M4V/MOV | TagLib (MP4) | `©ART` = os `creator:` (separados por `; `), `©cmt` = o link do post, e um campo freeform `----:org.qtmediaplayer:tags` com uma entrada por tag (`namespace:tag`); freeforms `…:post`, `…:source`, `…:md5`, `…:site` |
+| WebM/MKV | TagLib (Matroska) | SimpleTags `ARTIST`, `URL` (o post), `KEYWORDS` (as tags `namespace:tag`, separadas por vírgula, como o Matroska define) |
+| JPEG, PNG, WebP, TIFF | Exiv2 (XMP) | `dc:subject` (as tags `namespace:tag`), `lr:hierarchicalSubject` (`namespace\|tag`: o digiKam e o Lightroom mostram em árvore), `dc:creator` (os criadores), `dc:source` (o post) |
+| GIF | gravador próprio | o mesmo pacote XMP, gerado pelo Exiv2 (`XmpParser::encode`), embutido na extensão de aplicação `XMP DataXMP` que a especificação do XMP define para o GIF, antes do byte final `0x3B` |
+| AVIF, HEIF, JXL | `<arquivo>.xmp` ao lado | nenhuma biblioteca grava dentro deles; o sidecar `.xmp` é o padrão do digiKam e do darktable |
+
+**O `.json` do gallery-dl:** cache temporário (escolha do usuário), não um arquivo guardado ao lado do download.
+
+## Como as tags são organizadas
+
+Do `.json` do gallery-dl (testado com o safebooru, motor gelbooru v0.2; `-o tags=true` separa as tags por tipo):
+
+| Campo | Namespace |
+|---|---|
+| `tags_artist` | `creator:` |
+| `tags_copyright` | `series:` |
+| `tags_character` | `character:` |
+| `tags_metadata` | `meta:` |
+| `tags_general` (e o que sobrar de `tags`) | sem namespace |
+| `rating` | `rating:` (`general`, `sensitive`, `questionable`, `explicit`) |
+
+Fora das tags: `category` (o site), `id`, o link do post, `source`, `md5`, `file_url`. Os nomes ficam como o booru os escreve (`blue_sky`), sem trocar `_` por espaço: é o que o Hydrus e o próprio booru buscam.
+
+## O fluxo
+
+1. **O pedido:** o contrato ganha `post?: string` (o link da página do post) em `POST /v1/download`, e o intent ganha o extra opcional `S.com.example.qtmediaplayer.extra.POST`. Sem `post`, nada muda.
+2. **Já baixado?** O `DownloadManager` procura o link do post no `MediaDb`; se o post já está lá, a lista mostra isso e nada é baixado.
+3. **O gallery-dl** (um terceiro caminho do `DownloadManager`, ao lado do `fetch` do yt-dlp e do `fetchCurl`): `python -m gallery_dl -o tags=true --write-metadata -D <cache>/<run> <post>`, numa thread de trabalho, cancelável como o yt-dlp. O progresso é indeterminado (o gallery-dl não imprime porcentagem como o yt-dlp).
+4. **A importação** (na mesma thread): lê o `.json` (reflect-cpp, `rfl::DefaultIfMissing`), monta as tags, calcula o **SHA-256 do arquivo como ele veio** (o hash do Hydrus; o `md5` do booru é o do mesmo conteúdo), grava as tags no arquivo (tabela acima), relê para conferir, e move o arquivo para a pasta de vídeos ou de imagens, com o nome seguro de hoje (`storageSafeName`).
+5. **O banco:** `media` (o caminho, `origin` = o link do post, o SHA-256, o md5), `tags (name, type)` com o namespace em `type`, `media_tags`. Os fatos do arquivo vão para `files`, como os das varreduras.
+6. **O cache:** a pasta `<cache>/<run>` e o `.json` saem depois da importação; o que sobrou de uma execução morta sai no próximo início.
+7. **Depois:** `saved(file, reduce)` como hoje; a conversão do `ReduceManager` copia as tags do original para o convertido e atualiza o caminho no banco.
+
+Uma falha do gallery-dl (site que ele não entende, rede, Python) segue para o caminho de hoje com o link do arquivo; a lista mostra que o arquivo veio sem tags.
+
+## Testes (Qt Test, na nuvem)
+
+- `tst_posttags`: do `.json` (fixtures de safebooru, rule34, gelbooru) para as tags com namespace.
+- `tst_tagwriter`: para cada formato, uma fixture pequena (MP4, WebM, JPEG, PNG, WebP, TIFF, GIF, AVIF): grava, relê, confere tags e que o conteúdo (frames/pixels) não mudou; um arquivo corrompido não é estragado mais.
+- `tst_mediadb`: posts, tags e a busca de um post já baixado.
+- `tst_downloadmanager`: o caminho do gallery-dl com um executor falso (sucesso, falha → caminho de hoje, cancelamento, post já baixado).
+- O job `protocol` (TypeScript): o campo `post` validado.
+- O `tests/vcpkg.json` ganha `taglib` e `exiv2`.
+
+## Decisões menores (do Claude, na revisão do design)
+
+- **O arquivo baixado** é todo arquivo que não é `.json` em `<cache>/<run>`; um post com vários arquivos (ugoira, galerias) importa cada um com as mesmas tags.
+- **O cache** é `QStandardPaths::CacheLocation`/`gallery-dl/<run>`.
+- **Fora do Android** (o build do Termux, o X11 e os testes): um `gallery-dl` no PATH, por `QProcess`, como o yt-dlp hoje (`ytdlp.h`).
+- **O banco** passa a `user_version = 2`: `media` ganha `sha256` e `md5`, e uma tabela `media_urls (media, url)` guarda o link do post, o `source` e o `file_url` (o Hydrus guarda as URLs de cada arquivo). A migração da versão 1 só acrescenta.
+- **O script também muda** (o contrato muda nos dois repositórios juntos): o Image Board Helper manda `post` com o link da página do post, no servidor e no intent.
+- **Na lista de downloads**, a linha de detalhe de um download do gallery-dl diz quantas tags vieram ("12 tags") ou "Sem tags" quando caiu no caminho de hoje, com o teste pela tela em `tst_ui_downloads` e as traduções no `.ts`.
+
+## O que fica para quem constrói
+
+- As variáveis de ambiente exatas do Python (as mesmas que o youtubedl-android passa ao yt-dlp) e onde ele extrai o Python (`noBackupFilesDir`, a conferir no código da biblioteca 0.18.1).
+- Como o zip do gallery-dl entra no APK (asset ou `assets/` do Gradle) e é extraído (pasta versionada, como o cache do `ThumbService`).
+- O modelo de nome do arquivo (`--filename`) e o texto de progresso.
+- Escolhas marcadas como do Claude acima: a ferramenta de cada formato, o SHA-256 antes da gravação, o gallery-dl fixado (sem a atualização diária que o yt-dlp tem; ela pode vir depois).
