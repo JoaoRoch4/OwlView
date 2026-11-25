@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "entryorder.h"
+#include "mediadb.h"
 #include "mediakind.h"
 #include "thumbservice.h"
 
@@ -229,13 +230,22 @@ void PlaylistModel::clear() {
 void PlaylistModel::sort(MediaList::SortKey key, bool ascending) {
   if (count() < 2) return;
   // Read once rather than at every comparison; a link's title stands for
-  // its name.
+  // its name. The files' facts (date, size, folder) come from what the
+  // walks kept (MediaDb), so the tap stats only the files no walk found,
+  // not every entry on the shared storage (FUSE) on this thread (S6,
+  // docs/otimizacoes-2026-10-25.md).
   QHash<QUrl, OrderFacts> facts;
   for (const Entry& entry : std::as_const(entries_)) {
-    facts.insert(entry.source,
-                 orderFacts(entry.source,
-                            entry.title.isEmpty() ? entry.name : entry.title,
-                            entry.duration_ms, entry.kind, key));
+    OrderFacts fact = orderFacts(
+        entry.source, entry.title.isEmpty() ? entry.name : entry.title,
+        entry.duration_ms, entry.kind, MediaList::ByName);
+    if (needsFile(key)) {
+      const FileFacts file = MediaDb::factsOf(entry.source);
+      fact.size = file.size;
+      fact.modified = file.modified;
+      fact.folder = file.folder;
+    }
+    facts.insert(entry.source, fact);
   }
   const QUrl current = current_ >= 0 ? entries_.at(current_).source : QUrl();
   beginResetModel();

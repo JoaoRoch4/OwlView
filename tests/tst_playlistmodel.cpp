@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QDateTime>
+#include <QFile>
 #include <QSignalSpy>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 
+#include "mediadb.h"
 #include "playlistmodel.h"
 
 class TestPlaylistModel : public QObject {
@@ -157,6 +161,39 @@ class TestPlaylistModel : public QObject {
     // The design's badge for a link (README §15).
     QCOMPARE(role(3, PlaylistModel::kExtRole).toString(), "mp4");
     QVERIFY(role(3, PlaylistModel::kIsMovieRole).toBool());
+  }
+
+  // The playlist panel's sort by date (size, folder) takes what the app's
+  // database keeps (MediaDb, which the walks fill) and stats only the files
+  // it doesn't hold, so the tap reads no file of the shared storage on the
+  // GUI thread (S6, docs/otimizacoes-2026-10-25.md): here the database says
+  // a.mp4 is the newest, the file says the oldest.
+  void sortTakesTheDatabasesFacts() {
+    QTemporaryDir dir;
+    const auto make = [&dir](const char* name, int seconds_ago) {
+      const QString path = dir.filePath(QLatin1String(name));
+      QFile file(path);
+      if (file.open(QIODevice::WriteOnly)) {
+        file.write("x");
+        file.setFileTime(QDateTime::currentDateTime().addSecs(-seconds_ago),
+                         QFileDevice::FileModificationTime);
+      }
+      return QUrl::fromLocalFile(path);
+    };
+    const QUrl a = make("a.mp4", 300);
+    const QUrl b = make("b.mp4", 100);
+    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    QVERIFY(db.isOpen());
+    FileFacts newest;
+    newest.size = 1;
+    newest.modified = QDateTime::currentMSecsSinceEpoch();
+    newest.folder = dir.path();
+    db.putFiles({{a.toLocalFile(), newest}});
+    PlaylistModel list;
+    list.append({a, b});
+    list.sort(MediaList::ByDate, true);  // Oldest first.
+    QCOMPARE(list.source(0), b);
+    QCOMPARE(list.source(1), a);
   }
 };
 

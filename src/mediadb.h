@@ -6,6 +6,7 @@
 #include <QList>
 #include <QMutex>
 #include <QString>
+#include <QUrl>
 #include <optional>
 
 #include "entryorder.h"
@@ -43,6 +44,11 @@ class MediaDb {
   bool isOpen() const;
   // What was kept of the file at path; none if nothing was.
   std::optional<FileFacts> file(const QString& path) const;
+  // What the database keeps of source (the walks' facts), else what the
+  // file itself says (one stat): the sorts' facts, so a sort by date, size
+  // or folder reads only the files no walk found (PlaylistSearch, and
+  // PlaylistModel::sort, S6).
+  static FileFacts factsOf(const QUrl& source);
   // Keeps these files' facts, in place of what was kept (one transaction).
   void putFiles(const QList<KeptFile>& files);
 

@@ -142,6 +142,15 @@ std::optional<FileFacts> MediaDb::file(const QString& path) const {
   return facts;
 }
 
+FileFacts MediaDb::factsOf(const QUrl& source) {
+  if (const MediaDb* db = instance(); db && source.isLocalFile()) {
+    if (std::optional<FileFacts> kept = db->file(source.toLocalFile())) {
+      return *kept;
+    }
+  }
+  return fileFacts(source);
+}
+
 void MediaDb::putFiles(const QList<KeptFile>& files) {
   if (files.isEmpty()) return;
   const QMutexLocker lock(&mutex_);

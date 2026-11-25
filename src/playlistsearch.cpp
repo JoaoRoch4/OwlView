@@ -132,11 +132,7 @@ OrderFacts PlaylistSearch::factsAt(int row) const {
     auto file = files_.find(source);
     if (file == files_.end()) {
       // What the walks kept (MediaDb), else the file itself, once.
-      std::optional<FileFacts> kept;
-      if (MediaDb* db = MediaDb::instance(); db && source.isLocalFile()) {
-        kept = db->file(source.toLocalFile());
-      }
-      file = files_.insert(source, kept ? *kept : fileFacts(source));
+      file = files_.insert(source, MediaDb::factsOf(source));
     }
     facts.size = file->size;
     facts.modified = file->modified;
