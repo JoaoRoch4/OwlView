@@ -65,6 +65,8 @@ class Worker:
         self.target = targets[0]
         self.run_log = run_log
         self.pid_file = run_log.with_suffix(".pid")
+        # Gradle's daemons stopped for the checks already, in this run.
+        self.gradle_stopped = False
 
     @staticmethod
     def interrupted(_signum: int, _frame: object) -> None:
@@ -113,12 +115,27 @@ class Worker:
             print("\nbuildApk: interrupted", file=sys.stderr)
             return 130
         finally:
+            self.stop_daemons()
             self.pid_file.unlink(missing_ok=True)
         began = Stamped.start_of(self.run_log)
         ended = time.time()
         print(f"\nDone in {length(ended - began)} ({clock(began)} → "
               f"{clock(ended)}; this worker {time.monotonic() - start:.0f} s).")
         return 0
+
+    def stop_daemons(self) -> None:
+        """Gradle's daemons and Kotlin's compile daemons a build here may
+        have started, stopped at its end whatever the end (the user's request
+        of 2026-11-25): idle, they kept their heaps for their timeouts, and
+        Android's lmkd takes Termux down when memory runs out. Once: gradlew
+        --stop stops every daemon of that Gradle. Nothing for a cloud run."""
+        if self.args.cloud or self.args.unfreeze:
+            return
+        gradle = next((t for t in self.targets if t.uses_gradle), None)
+        if gradle is None:
+            return
+        Gradle(gradle).stop()
+        Gradle.stop_kotlin()
 
     def steps(self) -> None:
         """What the arguments ask, in order."""
@@ -151,12 +168,23 @@ class Worker:
             with Boost(boost, args.browsers_on):
                 self.lint()
             return
+        # One cycle (the user's request of 2026-11-25: -A doesn't repeat it):
+        # every build, then every check (Gradle's daemons stopped once), and
+        # with --all the installs too, the boost held throughout and undone
+        # at the very end; the daemons go after it (run()'s finally). One
+        # APK opens once installed: unboosted before, or a frozen app
+        # wouldn't open.
+        installs_inside = args.all and not args.termux
         with Boost(boost, args.browsers_on):
             for each in self.targets:
                 self.build(each)
+            for each in self.targets:
+                self.lint(each)
+            if installs_inside:
+                self.install_all()
         if args.termux:
             self.open_termux()
-        else:
+        elif not installs_inside:
             self.install_all()
 
     def open_termux(self) -> None:
@@ -170,7 +198,8 @@ class Worker:
             RunLog.follow(PREVIEW_LOG if args.preview else TERMUX_LOG)
 
     def build(self, target: Target) -> None:
-        """One target's build steps, then its checks when asked."""
+        """One target's build steps (its checks come after every build:
+        steps())."""
         args = self.args
         cmake = CMakeBuild(target)
         cmake.clean(args.clean)
@@ -181,15 +210,15 @@ class Worker:
         cmake.build(args.jobs, args.verbose)
         if args.verbose and target.uses_gradle:
             Gradle(target).maven_tree()
-        # Still boosted: the checks compile every file again.
-        self.lint(target)
 
     def lint(self, target: Target | None = None) -> None:
         """The checks and outputs asked, with the memory Gradle's idle
         daemon held."""
         target = target or self.target
-        if target.uses_gradle and CheckOptions(self.args).on:
+        if (target.uses_gradle and CheckOptions(self.args).on and
+                not self.gradle_stopped):
             Gradle(target).stop()
+            self.gradle_stopped = True
         Lint(self.args, target).run()
 
     def install_all(self) -> None:

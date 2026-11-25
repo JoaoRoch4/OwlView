@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import os
 import re
+import signal
 import subprocess
 from datetime import datetime
 from pathlib import Path
@@ -40,6 +41,12 @@ GRADLE_KEYS = ("org.gradle.jvmargs", "org.gradle.workers.max",
                "org.gradle.configuration-cache", "org.gradle.daemon.idletimeout",
                "kotlin.compiler.execution.strategy",
                "android.aapt2FromMavenOverride")
+
+
+# Kotlin's compile daemon: a JVM of its own, which gradlew --stop leaves
+# running until its idle timeout. Matched as a whole argument of its command
+# line, never as text inside another (a shell's -c).
+KOTLIN_DAEMON = b"org.jetbrains.kotlin.daemon.KotlinCompileDaemon"
 
 
 # Gradle ran in the build: its last line.
@@ -243,6 +250,36 @@ class Gradle:
             return
         said = (done.stdout + done.stderr).strip().splitlines()
         print(f"gradle: {said[-1] if said else f'--stop gave {done.returncode}'}")
+
+    @staticmethod
+    def kotlin_daemons(proc: Path = Path("/proc")) -> list[int]:
+        """The pids of Kotlin's compile daemons running (proc: /proc, or a
+        stand-in for the tests)."""
+        found: list[int] = []
+        for entry in proc.iterdir():
+            if not entry.name.isdigit() or int(entry.name) == os.getpid():
+                continue
+            try:
+                argv = (entry / "cmdline").read_bytes().split(b"\0")
+            except OSError:
+                continue
+            if KOTLIN_DAEMON in argv:
+                found.append(int(entry.name))
+        return sorted(found)
+
+    @staticmethod
+    def stop_kotlin(proc: Path = Path("/proc")) -> int:
+        """Kotlin's compile daemons stopped (SIGTERM); how many."""
+        stopped = 0
+        for pid in Gradle.kotlin_daemons(proc):
+            try:
+                os.kill(pid, signal.SIGTERM)
+                stopped += 1
+            except OSError:
+                continue
+        if stopped:
+            print(f"kotlin: {stopped} compile daemon(s) stopped")
+        return stopped
 
     def maven_tree(self) -> None:
         """--verbose: the Maven libraries as Gradle resolved them, every
