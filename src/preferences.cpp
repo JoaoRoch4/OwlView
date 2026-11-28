@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
 #include <string_view>
 
 #include "applocale.h"
@@ -31,6 +32,9 @@ double glassTransparencyStep(double transparency) {
   return std::round(clamped * 20) / 20;
 }
 
+// "system": the phone's language, the default (the user's request of
+// 2026-11-28).
+constexpr QLatin1StringView kSystem("system");
 constexpr QLatin1StringView kEnglish("en");
 constexpr QLatin1StringView kPortuguese("pt_BR");
 
@@ -79,8 +83,10 @@ Preferences::Preferences(QObject* parent) : QtObj(parent) {
   theme_ = enumOr(settings_.value("theme", Dark).toInt(), Dark);
   controls_style_ = enumOr(settings_.value("controlsStyle", Bar).toInt(), Bar);
   compress_thumbs_ = settings_.value("compressThumbs", true).toBool();
-  const QString language = settings_.value("language", kEnglish).toString();
-  language_ = language == kPortuguese ? kPortuguese : kEnglish;
+  const QString language = settings_.value("language", kSystem).toString();
+  language_ = language == kEnglish || language == kPortuguese
+                  ? language
+                  : QString(kSystem);
   // Android's "App languages" (the system's App info) wins: it may have been
   // changed there while the app was closed, or while it was in the
   // background.
@@ -210,17 +216,27 @@ void Preferences::setCompressThumbs(bool compress) {
 }
 
 void Preferences::setLanguage(const QString& language) {
-  if (language != kEnglish && language != kPortuguese) return;
+  if (language != kSystem && language != kEnglish && language != kPortuguese) {
+    return;
+  }
   if (store(language_, language, "language")) {
-    // The same choice in the system's App info.
+    // The same choice in the system's App info, where "" is its System
+    // default.
     applocale::choose(language == kPortuguese ? QStringLiteral("pt-BR")
-                                              : QStringLiteral("en"));
+                      : language == kEnglish  ? QStringLiteral("en")
+                                              : QString());
     emit languageChanged();
   }
 }
 
 void Preferences::adoptAppLocale() {
-  const QString language = applocale::languageOf(applocale::chosen());
+  // None outside Android: the saved choice stays.
+  const std::optional<QString> tag = applocale::chosen();
+  if (!tag) return;
+  // Its System default is the app's "system"; a tag the app has no language
+  // for changes nothing.
+  const QString language =
+      tag->isEmpty() ? QString(kSystem) : applocale::languageOf(*tag);
   if (!language.isEmpty() && store(language_, language, "language")) {
     emit languageChanged();
   }

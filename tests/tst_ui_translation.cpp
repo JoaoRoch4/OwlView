@@ -12,6 +12,7 @@
 #include <QTranslator>
 
 #include "appaccess.h"
+#include "applocale.h"
 #include "apptranslator.h"
 #include "preferences.h"
 #include "uiharness.h"
@@ -123,6 +124,8 @@ class TestUiTranslation : public QObject {
   // switches them back.
   void pickingALanguageSwitchesTheTexts() {
     Scene scene;
+    // English, whatever the runner's own language is.
+    scene.prefs.setLanguage(QStringLiteral("en"));
     QVERIFY(scene.open());
     QCOMPARE(scene.label(), QStringLiteral("Language"));
     QVERIFY(scene.pick(QStringLiteral("Português (Brasil)")));
@@ -135,6 +138,18 @@ class TestUiTranslation : public QObject {
     QTRY_COMPARE(scene.label(), QStringLiteral("Language"));
     QCOMPARE(QCoreApplication::translate("SettingsPanel", "Settings"),
              QStringLiteral("Settings"));
+  }
+
+  // "System default", the first option (in Portuguese while the texts are),
+  // goes back to the phone's language.
+  void pickingTheSystemsFollowsThePhone() {
+    Scene scene;
+    scene.prefs.setLanguage(QStringLiteral("pt_BR"));
+    QVERIFY(scene.open());
+    QVERIFY(scene.pick(QStringLiteral("Padrão do sistema")));
+    QTRY_COMPARE(scene.prefs.language(), QStringLiteral("system"));
+    QCOMPARE(scene.translator.language(),
+             applocale::resolve(QStringLiteral("system"), applocale::device()));
   }
 
   // A change made elsewhere (Android's "App languages", adopted when the app
@@ -152,6 +167,7 @@ class TestUiTranslation : public QObject {
   // QML's qsTr(): an AppAccess made in English follows a switch.
   void thePermissionsSwitchToo() {
     Scene scene;
+    scene.prefs.setLanguage(QStringLiteral("en"));
     AppAccess access;
     QSignalSpy changed(&access, &AppAccess::itemsChanged);
     QCOMPARE(access.items().first().title,

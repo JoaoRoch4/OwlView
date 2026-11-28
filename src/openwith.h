@@ -21,7 +21,7 @@
 // name, its folder and the item menu's file actions, and plays again after a
 // restart (the app has "All files access"); any other stays as it is, read
 // through the grant that came with it. The start's intent is read by
-// main.cpp; one that comes while the app runs reaches PlayerActivity.java,
+// main.cpp; one that comes while the app runs reaches PlayerActivity.kt,
 // which passes it here.
 class OpenWith : public QtObj {
   Q_OBJECT

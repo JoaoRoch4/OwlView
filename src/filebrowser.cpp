@@ -238,7 +238,7 @@ bool hasTermux() {
   return !env.checkAndClearExceptions() && provider.isValid();
 }
 
-// Android's folder picker, opened at Termux's home (TreePicker.java keeps
+// Android's folder picker, opened at Termux's home (TreePicker.kt keeps
 // the grant); the answer is looked for when the app is back on screen.
 void pickTermux() {
   QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {

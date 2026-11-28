@@ -36,7 +36,7 @@
 // in place of it (the original to Android's trash), or in Movies/Reduzidos.
 // The copies kept apart are remembered, and opening the original plays its
 // copy. One conversion at a time, on a thread of its own, about 0.6× real
-// time; a foreground service (ReduceService.java) keeps the app alive, with
+// time; a foreground service (ReduceService.kt) keeps the app alive, with
 // the progress in a notification. The list, the copies and the videos the
 // user chose to play as they are go to reductions.json.
 class ReduceManager : public QAbstractListModel {

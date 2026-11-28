@@ -1384,7 +1384,7 @@
 <context>
     <name>ItemActions</name>
     <message>
-        <location filename="../MediaPlayer/ItemActions.qml" line="+144"/>
+        <location filename="../MediaPlayer/ItemActions.qml" line="+150"/>
         <source>Aspect ratio</source>
         <translation>Proporção</translation>
     </message>
@@ -1412,9 +1412,14 @@
 <context>
     <name>LanguageSettings</name>
     <message>
-        <location filename="../MediaPlayer/LanguageSettings.qml" line="+29"/>
+        <location filename="../MediaPlayer/LanguageSettings.qml" line="+30"/>
         <source>Language</source>
         <translation>Idioma</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>System default</source>
+        <translation>Padrão do sistema</translation>
     </message>
 </context>
 <context>

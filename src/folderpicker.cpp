@@ -19,7 +19,7 @@ namespace folderpicker {
 #ifdef Q_OS_ANDROID
 namespace {
 
-// android/src/com/example/qtmediaplayer/TreePicker.java.
+// android/src/com/example/qtmediaplayer/TreePicker.kt.
 constexpr char kPicker[] = "com/example/qtmediaplayer/TreePicker";
 
 // The one waiting for the picker's answer.

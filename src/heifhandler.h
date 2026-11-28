@@ -13,7 +13,7 @@
 
 // HEIC/HEIF pictures (iPhones', many Android cameras'), for everything in the
 // app that reads pictures through Qt (2026-10-20, the user's choice: Android's
-// decoder rather than libheif). Android only: HeifDecoder.java over
+// decoder rather than libheif). Android only: HeifDecoder.kt over
 // ImageDecoder, which turns the picture as its EXIF says, so the size given is
 // the one shown. A size asked (ScaledSize: thumbnails, the screen) is decoded
 // at that size, not scaled afterwards.

@@ -11,7 +11,7 @@
 
 namespace {
 
-// android/src/com/example/qtmediaplayer/HeifDecoder.java.
+// android/src/com/example/qtmediaplayer/HeifDecoder.kt.
 constexpr char kDecoder[] = "com/example/qtmediaplayer/HeifDecoder";
 
 // The HEVC brands of an ISO BMFF file, in order for binary_search. Not mif1:

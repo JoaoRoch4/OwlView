@@ -27,7 +27,8 @@ class TestPreferences : public QObject {
     QVERIFY(prefs.offerReduce());
     QCOMPARE(prefs.holdSeconds(), 0.6);
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
-    QCOMPARE(prefs.language(), QStringLiteral("en"));
+    // The phone's language (the user's request of 2026-11-28).
+    QCOMPARE(prefs.language(), QStringLiteral("system"));
     // A hold plays the video, as the Image Board Helper's (2026-11-16),
     // muted.
     QCOMPARE(prefs.holdPreview(), Preferences::Play);
@@ -168,14 +169,14 @@ class TestPreferences : public QObject {
     Preferences prefs(nullptr);
     QCOMPARE(prefs.holdSeconds(), 0.6);
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
-    QCOMPARE(prefs.language(), QStringLiteral("en"));
+    QCOMPARE(prefs.language(), QStringLiteral("system"));
     QCOMPARE(prefs.controlsStyle(), Preferences::Bar);
     QCOMPARE(prefs.fullScreenFill(), Preferences::NearShape);
     // And are refused when set.
     QSignalSpy changed(&prefs, &Preferences::languageChanged);
     prefs.setLanguage(QStringLiteral("fr"));
     prefs.setReduceDestination(static_cast<Preferences::ReduceDestination>(7));
-    QCOMPARE(prefs.language(), QStringLiteral("en"));
+    QCOMPARE(prefs.language(), QStringLiteral("system"));
     QCOMPARE(prefs.reduceDestination(), Preferences::AskEachTime);
     QCOMPARE(changed.count(), 0);
   }
@@ -238,6 +239,44 @@ class TestPreferences : public QObject {
       QCOMPARE(Preferences::instance(), &prefs);
     }
     QVERIFY(Preferences::instance() == nullptr);
+  }
+
+  // "system" (the phone's language) is a choice like the others: picked
+  // after another, it is kept and survives a restart.
+  void theSystemsLanguageIsAChoice() {
+    {
+      Preferences prefs(nullptr);
+      prefs.setLanguage(QStringLiteral("pt_BR"));
+      QSignalSpy changed(&prefs, &Preferences::languageChanged);
+      prefs.setLanguage(QStringLiteral("system"));
+      QCOMPARE(prefs.language(), QStringLiteral("system"));
+      QCOMPARE(changed.count(), 1);
+    }
+    const Preferences prefs(nullptr);
+    QCOMPARE(prefs.language(), QStringLiteral("system"));
+  }
+
+  // The language the texts are in: a language picked is that one; "system"
+  // is the phone's, English when the app has no language for it.
+  void aChoiceResolvesToALanguage() {
+    QCOMPARE(
+        applocale::resolve(QStringLiteral("system"), QStringLiteral("pt-BR")),
+        QStringLiteral("pt_BR"));
+    QCOMPARE(
+        applocale::resolve(QStringLiteral("system"), QStringLiteral("pt-PT")),
+        QStringLiteral("pt_BR"));
+    QCOMPARE(
+        applocale::resolve(QStringLiteral("system"), QStringLiteral("en-US")),
+        QStringLiteral("en"));
+    QCOMPARE(applocale::resolve(QStringLiteral("system"), QStringLiteral("fr")),
+             QStringLiteral("en"));
+    QCOMPARE(applocale::resolve(QStringLiteral("system"), QString()),
+             QStringLiteral("en"));
+    QCOMPARE(
+        applocale::resolve(QStringLiteral("pt_BR"), QStringLiteral("en-US")),
+        QStringLiteral("pt_BR"));
+    QCOMPARE(applocale::resolve(QStringLiteral("en"), QStringLiteral("pt-BR")),
+             QStringLiteral("en"));
   }
 
   // Android's "App languages" tag as the app's language: any Portuguese is

@@ -33,7 +33,7 @@ constexpr char kProtocol[] = ":/ts/bridge.mjs";
 
 #ifdef Q_OS_ANDROID
 
-// android/src/com/example/qtmediaplayer/BridgeService.java.
+// android/src/com/example/qtmediaplayer/BridgeService.kt.
 constexpr char kService[] = "com/example/qtmediaplayer/BridgeService";
 
 QJniObject androidContext() {

@@ -4,24 +4,40 @@
 
 #include <QCoreApplication>
 #include <QDebug>
+#include <QGuiApplication>
 #include <QLatin1StringView>
 #include <QObject>
 #include <QQmlEngine>
 
+#include "applocale.h"
 #include "preferences.h"
 
 AppTranslator::AppTranslator(Preferences& preferences, QQmlEngine& engine)
     : engine_(engine) {
+  // "system" is the phone's language now.
+  const auto follow = [this, &preferences] {
+    apply(applocale::resolve(preferences.language(), applocale::device()));
+  };
   // The value, not a signal: Preferences may have changed it while it was
   // made (adoptAppLocale), before anyone listened.
-  apply(preferences.language());
-  connection_ =
-      QObject::connect(&preferences, &Preferences::languageChanged, &engine,
-                       [this, &preferences] { apply(preferences.language()); });
+  follow();
+  connection_ = QObject::connect(&preferences, &Preferences::languageChanged,
+                                 &engine, follow);
+  // With the phone's language chosen, a change in the phone's settings
+  // shows when the app comes back to the front (apply() does nothing when
+  // the language is the same).
+  if (const auto* app =
+          qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+    active_ = QObject::connect(app, &QGuiApplication::applicationStateChanged,
+                               &engine, [follow](Qt::ApplicationState state) {
+                                 if (state == Qt::ApplicationActive) follow();
+                               });
+  }
 }
 
 AppTranslator::~AppTranslator() {
   QObject::disconnect(connection_);
+  QObject::disconnect(active_);
   QCoreApplication::removeTranslator(&translator_);
 }
 

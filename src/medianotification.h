@@ -11,7 +11,7 @@
 // Playback in the background with its controls (the user's request,
 // 2026-10-25: music was cut once the app left the screen): on Android a
 // foreground service of type mediaPlayback with a MediaSession and its
-// notification (android/src/…/PlaybackService.java), which keep the app
+// notification (android/src/…/PlaybackService.kt), which keep the app
 // running and give the notification, the lock screen and a headset previous,
 // play/pause, next and a seek bar. PlayerSession tells it what plays (show)
 // and when nothing is loaded (hide); the controls come back as signals, on

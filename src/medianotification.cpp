@@ -16,7 +16,7 @@ namespace {
 
 #ifdef Q_OS_ANDROID
 
-// android/src/com/example/qtmediaplayer/PlaybackService.java.
+// android/src/com/example/qtmediaplayer/PlaybackService.kt.
 constexpr char kService[] = "com/example/qtmediaplayer/PlaybackService";
 // Its command() values.
 constexpr int kPlay = 1;

@@ -26,7 +26,7 @@ QPointer<OpenWith> instance;
 
 #ifdef Q_OS_ANDROID
 
-// android/src/com/example/qtmediaplayer/PlayerActivity.java.
+// android/src/com/example/qtmediaplayer/PlayerActivity.kt.
 constexpr char kActivity[] = "com/example/qtmediaplayer/PlayerActivity";
 
 QJniObject context() {

@@ -6,7 +6,7 @@
 #include "downloadmanager.h"
 
 // Android's folder picker for the downloads' folders (Settings' rows):
-// TreePicker.java with a purpose, the kind, which hands the tree URI picked
+// TreePicker.kt with a purpose, the kind, which hands the tree URI picked
 // straight back (no grant kept: the downloads write by path). It reaches
 // target->setFolderFromTree() on the GUI thread, if target is still there.
 // Nothing off Android.

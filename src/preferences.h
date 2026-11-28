@@ -90,8 +90,9 @@ class Preferences : public QtObj {
   // no smaller than WebP for the time: neither is offered.
   Q_PROPERTY(bool compressThumbs READ compressThumbs WRITE setCompressThumbs
                  NOTIFY compressThumbsChanged FINAL)
-  // "en" or "pt_BR": the language of the app's texts (AppTranslator, which
-  // switches them live on languageChanged).
+  // "system" (the phone's language, the default since 2026-11-28), "en" or
+  // "pt_BR": the language of the app's texts (AppTranslator, which resolves
+  // "system" and switches them live on languageChanged).
   Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY
                  languageChanged FINAL)
   // Image Board Helper's server (ScriptBridge, 127.0.0.1:8745): off by

@@ -54,7 +54,7 @@ struct BrowserPlace {
 // documents provider (com.termux.documents), the only way an app reaches it
 // without root (another app's files are private; Shizuku's shell can't read
 // them either). The first tap on it opens the picker at that folder
-// (TreePicker.java); the grant is found again in the persisted URI
+// (TreePicker.kt); the grant is found again in the persisted URI
 // permissions. Listings run on worker threads, a content tree in one
 // ContentResolver query per folder; local folders are watched and listed again
 // when they change.

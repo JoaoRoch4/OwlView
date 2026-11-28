@@ -43,7 +43,7 @@ QString errorIn(const QString& output) {
 
 constexpr char kYoutubeDL[] = "com/yausername/youtubedl_android/YoutubeDL";
 constexpr char kRequest[] = "com/yausername/youtubedl_android/YoutubeDLRequest";
-// android/src/com/example/qtmediaplayer/YtDlpLines.java.
+// android/src/com/example/qtmediaplayer/YtDlpLines.kt.
 constexpr char kLines[] = "com/example/qtmediaplayer/YtDlpLines";
 
 QJniObject youtubeDL() {

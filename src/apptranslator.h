@@ -12,14 +12,16 @@
 class Preferences;
 class QQmlEngine;
 
-// The app's texts in Preferences::language: the translation of
-// i18n/qtmediaplayer_<language>.ts, built into the app as
-// :/i18n/qtmediaplayer_<language>.qm (none for "en", the language the texts
-// are written in). Applied at once, and again whenever languageChanged comes
-// (the settings panel, or Android's "App languages" adopted when the app
-// returns to the front): the engine then evaluates every qsTr() binding
-// again, so the switch needs no restart. Texts C++ already handed over
-// (a download's state line, a list's title) change when they are next made.
+// The app's texts in Preferences::language, "system" being the phone's
+// (applocale::resolve): the translation of i18n/qtmediaplayer_<language>.ts,
+// built into the app as :/i18n/qtmediaplayer_<language>.qm (none for "en",
+// the language the texts are written in). Applied at once, and again
+// whenever languageChanged comes (the settings panel, or Android's "App
+// languages" adopted when the app returns to the front): the engine then
+// evaluates every qsTr() binding again, so the switch needs no restart. With
+// "system", the phone's language is read again whenever the app comes back
+// to the front. Texts C++ already handed over (a download's state line, a
+// list's title) change when they are next made.
 class AppTranslator : public AppBase {
  public:
   // Both must outlive this.
@@ -42,6 +44,7 @@ class AppTranslator : public AppBase {
   QTranslator translator_;
   QString language_ = QStringLiteral("en");
   QMetaObject::Connection connection_;
+  QMetaObject::Connection active_;
 };
 
 #endif  // APPTRANSLATOR_H

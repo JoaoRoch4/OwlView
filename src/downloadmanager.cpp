@@ -95,7 +95,7 @@ QString formatFor(DownloadManager::Quality quality) {
 
 #ifdef Q_OS_ANDROID
 
-// android/src/com/example/qtmediaplayer/DownloadService.java.
+// android/src/com/example/qtmediaplayer/DownloadService.kt.
 constexpr char kService[] = "com/example/qtmediaplayer/DownloadService";
 
 QJniObject context() {

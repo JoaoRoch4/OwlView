@@ -35,7 +35,7 @@
 // for one. A
 // list model of the downloads, newest first, with their progress; kept for
 // the next run, which takes up those left unfinished. On Android a foreground
-// service (DownloadService.java) keeps the app alive meanwhile, with the
+// service (DownloadService.kt) keeps the app alive meanwhile, with the
 // progress in a notification.
 class DownloadManager : public QAbstractListModel {
   Q_OBJECT

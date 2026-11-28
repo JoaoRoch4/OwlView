@@ -62,7 +62,7 @@ class BridgeApp : public QtObj {
 // (:/ts/bridge.mjs, tsc's output). Per connection it hands the bytes over as
 // they come, writes back what the protocol answers and closes; a connection
 // gets a few seconds however far it got. On Android a foreground service
-// (BridgeService.java) with an ongoing notification keeps the app alive in
+// (BridgeService.kt) with an ongoing notification keeps the app alive in
 // the background, so the port answers while the user is in Firefox; the
 // notification says what the last request did and when.
 class BridgeServer : public QtObj {

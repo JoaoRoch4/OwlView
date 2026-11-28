@@ -23,6 +23,18 @@ object AppLocale {
         return if (locales.isEmpty) "" else locales.get(0).toLanguageTag()
     }
 
+    // The phone's own language tag (Settings → System → Languages), whatever
+    // the app's is: with an app language chosen, the app's configuration
+    // (and Locale.getDefault()) follows that one instead. "" when there is
+    // none.
+    @JvmStatic
+    fun device(context: Context): String {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return ""
+        val manager = context.getSystemService(LocaleManager::class.java) ?: return ""
+        val locales = manager.systemLocales
+        return if (locales.isEmpty) "" else locales.get(0).toLanguageTag()
+    }
+
     // Sets it; "" goes back to the system's. The activity handles the
     // locale change itself (configChanges), so it isn't recreated.
     @JvmStatic
