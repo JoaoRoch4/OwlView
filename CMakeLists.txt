@@ -274,6 +274,9 @@ qt_add_executable(MediaPlayerApp
     src/logfile.cpp
     src/appversion.h
     src/appversion.cpp
+    src/appbase.h
+    src/qtobj.h
+    src/qtobj.cpp
     src/screenrate.h
     src/screenrate.cpp
     src/framehint.h

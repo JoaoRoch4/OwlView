@@ -15,7 +15,7 @@
 #endif
 
 FrameHint::FrameHint(QQuickWindow* window)
-    : QObject(window),
+    : QtObj(window),
       window_(window),
       budget_ns_(framepacing::frameBudgetNs(0)) {
 #ifdef Q_OS_ANDROID

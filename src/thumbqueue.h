@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <deque>
 
+#include "appbase.h"
+
 // The order in which ThumbService's decoding thread makes the pictures it
 // was asked for, by key (the user's request of 2026-11-18: "dá prioridade
 // aos blocos que estão sendo exibidos no momento", as the Image Board
@@ -20,7 +22,7 @@
 // hands its own jobs over newest first too: the farthest were made first,
 // from the bottom up.
 // Not thread-safe: ThumbService keeps it under its mutex.
-class ThumbQueue {
+class ThumbQueue : public AppBase {
  public:
   // Raises whose request hasn't come are kept this many, the newest.
   static constexpr int kMaxEarly = 64;

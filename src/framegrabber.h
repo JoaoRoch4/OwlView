@@ -12,6 +12,8 @@
 #include <QJniObject>
 #include <memory>
 
+#include "appbase.h"
+
 class SoftFrames;
 #endif
 
@@ -21,7 +23,7 @@ class SoftFrames;
 // frame of a local file (past the hardware decoder), frame() decodes it in
 // software (SoftFrames). Elsewhere it opens nothing. Use it on one thread; it
 // blocks while it reads, so not on the UI thread.
-class FrameGrabber {
+class FrameGrabber : public AppBase {
  public:
   explicit FrameGrabber(const QUrl& source);
   ~FrameGrabber();

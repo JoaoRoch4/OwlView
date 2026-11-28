@@ -17,6 +17,7 @@
 #include "inforows.h"
 #include "medialist.h"
 #include "playersession.h"
+#include "qtobj.h"
 
 // An entry of the item menu, as QML reads it (fileAction): key names what
 // FileActions::run() does; text is worded; icon names one of the menu's SVGs,
@@ -54,7 +55,7 @@ struct FileAction {
 // a link only gets those, download and info. The playlist and the saved
 // positions follow a rename, a move or a delete (PlayerSession). Copies run on
 // a worker thread: a video can take a minute.
-class FileActions : public QObject {
+class FileActions : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY

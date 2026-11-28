@@ -14,6 +14,7 @@
 #include <functional>
 #include <utility>
 
+#include "qtobj.h"
 #include "statefile.h"
 
 // A source left in the middle, for the home screen's "Continue watching".
@@ -31,7 +32,7 @@ struct Resumable {
 // start. PlayerSession notes and reads them; the files follow renames, and a
 // source no playlist holds any more is forgotten (forgetAllBut). Taken out of
 // PlayerSession on 2026-10-24 so it can be tested without a media player.
-class PositionBook : public QObject {
+class PositionBook : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("PlayerSession keeps the positions")

@@ -24,7 +24,7 @@ constexpr int kMaxDepth = 3;
 std::atomic<MediaIndex*> MediaIndex::instance_{nullptr};
 
 MediaIndex::MediaIndex(QStringList roots, QObject* parent)
-    : QObject(parent), roots_(std::move(roots)) {
+    : QtObj(parent), roots_(std::move(roots)) {
   instance_ = this;
   thread_ = QThread::create([this] {
     // Nice 10: QThread::LowPriority is ignored on Linux, and Idle would be

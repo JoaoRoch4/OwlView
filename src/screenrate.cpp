@@ -37,7 +37,7 @@ QList<double> displayRates() {
 }  // namespace
 
 ScreenRate::ScreenRate(QObject* parent)
-    : QObject(parent), rates_(displayRates()) {}
+    : QtObj(parent), rates_(displayRates()) {}
 
 void ScreenRate::setVideoFps(double fps) {
   if (fps == video_fps_) return;

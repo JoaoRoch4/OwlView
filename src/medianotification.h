@@ -6,6 +6,8 @@
 #include <QObject>
 #include <QString>
 
+#include "qtobj.h"
+
 // Playback in the background with its controls (the user's request,
 // 2026-10-25: music was cut once the app left the screen): on Android a
 // foreground service of type mediaPlayback with a MediaSession and its
@@ -15,7 +17,7 @@
 // and when nothing is loaded (hide); the controls come back as signals, on
 // the GUI thread. The first play of a run asks for the notifications'
 // permission. Elsewhere it does nothing.
-class MediaNotification : public QObject {
+class MediaNotification : public QtObj {
   Q_OBJECT
 
  public:

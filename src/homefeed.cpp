@@ -42,7 +42,7 @@ QString placeOf(const QUrl& source) {
 }  // namespace
 
 HomeFeed::HomeFeed(QObject* parent)
-    : QObject(parent),
+    : QtObj(parent),
       now_([] { return QDateTime::currentDateTime(); }),
       all_media_(new HomeStream(this)),
       folder_list_(new HomeStream(this)),

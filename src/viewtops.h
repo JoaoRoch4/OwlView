@@ -8,13 +8,14 @@
 #include <QUrl>
 #include <functional>
 
+#include "appbase.h"
 #include "statefile.h"
 
 // Where each folder's list stood: the item at its top when the user last
 // scrolled it, so the file browser opens a folder there again (going back up,
 // the drawer opening, the next run). view-tops.json through StateFile
 // (reflect-cpp), the most recent kMaxFolders folders.
-class ViewTops {
+class ViewTops : public AppBase {
  public:
   static constexpr int kMaxFolders = 300;
 

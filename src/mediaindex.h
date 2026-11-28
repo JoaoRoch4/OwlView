@@ -15,6 +15,7 @@
 #include <atomic>
 
 #include "mediakind.h"
+#include "qtobj.h"
 
 // A video, audio file or picture found on the phone.
 struct IndexedMedia {
@@ -38,7 +39,7 @@ struct IndexedMedia {
 // folders and files (a leading dot), folder links (Termux's home and this
 // rootfs point at each other) and a folder named Android directly under a
 // root (apps' data) are left out.
-class MediaIndex : public QObject {
+class MediaIndex : public QtObj {
   Q_OBJECT
 
  public:

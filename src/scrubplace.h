@@ -7,6 +7,8 @@
 #include <QtGlobal>
 #include <optional>
 
+#include "appbase.h"
+
 // Where a video scrubbed on its thumbnail starts (the user's request of
 // 2026-11-18: "iniciando o vídeo no momento do scrub", "salvando a posição
 // aparecendo um botão de voltar"). The finger lifted after a rub keeps the
@@ -15,7 +17,7 @@
 // (take()'s back_to). Only the newest scrub counts, for kLifeMs: a video
 // played much later starts where it was saved. Keys are PlayerSession's
 // (the source's), times in ms; now is the caller's clock.
-class ScrubPlace {
+class ScrubPlace : public AppBase {
  public:
   static constexpr qint64 kLifeMs = qint64{5} * 60 * 1000;
   // Saved and scrubbed this close: nothing to go back to.

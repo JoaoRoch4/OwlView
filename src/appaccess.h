@@ -9,6 +9,8 @@
 #include <QObject>
 #include <QString>
 
+#include "qtobj.h"
+
 // One of Android's accesses the app may hold, as the settings panel lists it.
 struct AccessItem {
   Q_GADGET
@@ -38,7 +40,7 @@ struct AccessItem {
 // picture-in-picture and Wi-Fi control, which Android only grants on its own
 // Settings screens, opened by request(). Their state is read again whenever
 // the app comes back on screen. Off Android every one is granted.
-class AppAccess : public QObject {
+class AppAccess : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QList<AccessItem> items READ items NOTIFY itemsChanged FINAL)

@@ -8,6 +8,8 @@
 #include <QEasingCurve>
 #include <QObject>
 
+#include "qtobj.h"
+
 // The root of how the app moves (the user's request of 2026-11-24: "cria a
 // classe animations", with "subs com tabAnin iconAnin windowSlideAnin etc"):
 // every number of every movement and every wait, as virtual values each
@@ -52,7 +54,7 @@
 // The values are constants: a movement's timing never changes while the app
 // runs. Plain virtual classes, not templates: moc can't read a QObject
 // template, and QML can only name a type moc has read.
-class Animations : public QObject {
+class Animations : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Animations is abstract: use one of its kinds (TabAnim…)")
@@ -71,7 +73,7 @@ class Animations : public QObject {
   Q_PROPERTY(int loops READ loops CONSTANT FINAL)
 
  public:
-  using QObject::QObject;
+  using QtObj::QtObj;
   ~Animations() override;
 
   virtual int duration() const = 0;

@@ -10,19 +10,21 @@
 #include <QRectF>
 #include <QString>
 
+#include "qtobj.h"
+
 class QQuickItem;
 
 // Where items lie, for QML that needs it typed: what is under a finger
 // (RailSwipe gives way to For you's sideways rows) and where a panel sits
 // over another (GlassSurface): Item.childAt and mapToItem return types
 // qmllint's compiler can't follow, so the walks are here.
-class HitTest : public QObject {
+class HitTest : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QObject::QObject;
+  using QtObj::QtObj;
 
   // Whether an item named name is under scene_at (a point in the scene):
   // item itself or a visible child of it at any depth, the topmost at each

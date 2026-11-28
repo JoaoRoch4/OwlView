@@ -176,7 +176,7 @@ class ManagerApp : public BridgeApp {
 }  // namespace
 
 ScriptBridge::ScriptBridge(QObject* parent)
-    : QObject(parent),
+    : QtObj(parent),
       app_(new ManagerApp(this)),
       server_(new BridgeServer(app_, this)) {}
 

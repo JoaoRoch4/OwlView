@@ -12,6 +12,7 @@
 #include <QString>
 
 #include "preferences.h"
+#include "qtobj.h"
 
 struct AspectChoice;
 
@@ -26,7 +27,7 @@ struct AspectChoice;
 // sets what it shows (the frame, the video's shape, full screen, a picture);
 // QML reads box and crops. The choice stays for the run (not saved):
 // a series in 21:9 keeps it from one episode to the next, Automatic undoes it.
-class VideoAspect : public QObject {
+class VideoAspect : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(Mode mode READ mode WRITE setMode NOTIFY modeChanged FINAL)

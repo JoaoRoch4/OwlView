@@ -18,12 +18,14 @@
 #include <mutex>
 #include <thread>
 
+#include "appbase.h"
+
 namespace logfile {
 
 namespace {
 
 // The lines on their way to the file, and the thread that writes them.
-class Writer {
+class Writer : public AppBase {
  public:
   explicit Writer(const QString& file_path) : path_(file_path) {
     file_.setFileName(path_);

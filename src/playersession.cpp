@@ -60,7 +60,7 @@ void disconnectAll(QList<QMetaObject::Connection>& connections) {
 
 }  // namespace
 
-PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
+PlayerSession::PlayerSession(QObject* parent) : QtObj(parent) {
   // Folders listed for "Add folder" and "Play next": two at once over FUSE
   // at most (the default is one per core, 8 here).
   folder_pool_.setMaxThreadCount(2);

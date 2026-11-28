@@ -14,6 +14,7 @@
 #include <array>
 #include <cstddef>
 
+#include "appbase.h"
 #include "staticvalues.h"
 
 // One stop of a gradient the app draws (the glass's sheen, a shade, the
@@ -71,7 +72,7 @@ struct ShadowLayer {
 //
 // Everything that doesn't need a QColor is constexpr, and checked by
 // static_asserts in render.cpp.
-class Render {
+class Render : public AppBase {
  public:
   Render() = delete;
 

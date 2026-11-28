@@ -9,6 +9,8 @@
 #include <QObject>
 #include <QString>
 
+#include "qtobj.h"
+
 // Where the app is, for Back (backPlace): the screen underneath (Home, on
 // one of its tabs, or the player) and the panel over it ("playlist",
 // "files", "settings", "info"; empty for none) with that panel's tab.
@@ -49,7 +51,7 @@ struct BackPlace {
 // from a drawer over the player, never makes Back reopen what was just left,
 // and the history never loops. Another tab of the same panel only updates
 // the top: Back doesn't step through a drawer's tabs.
-class BackStack : public QObject {
+class BackStack : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   // Places before the current one (0 at Home).
@@ -59,7 +61,7 @@ class BackStack : public QObject {
   // Bounds the history (the oldest steps go first).
   static constexpr int kMaxPlaces = 32;
 
-  using QObject::QObject;
+  using QtObj::QtObj;
 
   int depth() const {
     return places_.isEmpty() ? 0 : static_cast<int>(places_.size()) - 1;

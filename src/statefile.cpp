@@ -30,7 +30,7 @@ QString pathIn(QStandardPaths::StandardLocation location, const QString& name) {
 
 StateFile::StateFile(const QString& name,
                      QStandardPaths::StandardLocation location, QObject* parent)
-    : QObject(parent), path_(pathIn(location, name)) {
+    : QtObj(parent), path_(pathIn(location, name)) {
   pool_.setMaxThreadCount(1);
   timer_.setSingleShot(true);
   timer_.setInterval(kWriteDelayMs);

@@ -9,6 +9,7 @@
 #include <QUrl>
 #include <optional>
 
+#include "appbase.h"
 #include "entryorder.h"
 #include "posttags.h"
 
@@ -23,7 +24,7 @@ struct sqlite3;
 // media_tags: the Image Board Helper's downloads, a later step). One
 // connection behind a mutex, for any thread; nothing is written from the
 // GUI's (src/CLAUDE.md).
-class MediaDb {
+class MediaDb : public AppBase {
  public:
   struct KeptFile {
     QString path;

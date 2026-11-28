@@ -24,6 +24,7 @@
 #include "mediakind.h"
 #include "medialists.h"
 #include "positionbook.h"
+#include "qtobj.h"
 #include "tilelayout.h"
 
 // The home screen's lists (HomeScreen.qml), from the phone's media
@@ -40,7 +41,7 @@
 //   when one has a file from the last 7 days with no position.
 // The lists only change, and feedChanged only comes, when what they hold
 // changes (or the order, sortBy): each change makes QML lay a row out again.
-class HomeFeed : public QObject {
+class HomeFeed : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   // Every list (MediaLists): the playlists, the history, the online list.

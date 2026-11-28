@@ -12,6 +12,7 @@
 #include <utility>
 
 #include "gallerydl.h"
+#include "qtobj.h"
 #include "statefile.h"
 
 // rule34's "&api_key=…&user_id=…" line, as its options page shows it (the
@@ -26,7 +27,7 @@ std::optional<QString> parseCookieHeader(const QString& text);
 // browser login (the user's request, 2026-11-25). Kept in boards.json
 // (StateFile, readable by its owner only), never in downloads.json, the log
 // or a command line; gallery-dl gets them through files of its run.
-class BoardLogins : public QObject {
+class BoardLogins : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Made by main()")

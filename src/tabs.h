@@ -9,6 +9,8 @@
 #include <QObject>
 #include <QString>
 
+#include "qtobj.h"
+
 class QEvent;
 
 // One tab of a bar: its key (what Tabs::current holds), its title (tr()'s,
@@ -40,7 +42,7 @@ struct TabEntry {
 // No bar keeps its tab of its own: it draws entries and passes taps on. A
 // kind only says its tabs (entriesNow()), and calls refresh() when they
 // change; the titles come again on a language switch.
-class Tabs : public QObject {
+class Tabs : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Tabs is abstract: use SettingsTabs…")

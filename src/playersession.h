@@ -25,6 +25,7 @@
 #include "playqueue.h"
 #include "positionbook.h"
 #include "preferences.h"
+#include "qtobj.h"
 #include "scrubplace.h"
 
 class ReduceManager;
@@ -53,7 +54,7 @@ class ReduceManager;
 // - while a video plays, the screen stays on;
 // - a local video past the hardware decoder offers its conversion to 1080p
 //   (heavyVideoOpened), and one converted plays from its copy (ReduceManager).
-class PlayerSession : public QObject {
+class PlayerSession : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   Q_MOC_INCLUDE("reducemanager.h")

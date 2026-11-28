@@ -10,6 +10,7 @@
 #include <QObject>
 #include <QPointF>
 
+#include "qtobj.h"
 #include "render.h"
 
 // The root of what the app draws in one style (the user's request of
@@ -25,7 +26,7 @@
 // its kind (draw: DrawMenu {}): Qt's Popup can only be subclassed in C++
 // through its private API. Plain virtual classes, not templates: moc can't
 // read a QObject template, and QML can only name a type moc has read.
-class Draw : public QObject {
+class Draw : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Draw is abstract: use one of its kinds (DrawDialog…)")
@@ -48,7 +49,7 @@ class Draw : public QObject {
   Q_PROPERTY(qreal shadowSpread READ shadowSpread NOTIFY styleChanged FINAL)
 
  public:
-  using QObject::QObject;
+  using QtObj::QtObj;
   ~Draw() override;
 
   virtual qreal radius() const = 0;

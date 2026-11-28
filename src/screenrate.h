@@ -8,6 +8,8 @@
 #include <QList>
 #include <QObject>
 
+#include "qtobj.h"
+
 // The screen's refresh rate (the user's rules of 2026-11-16): the
 // interface at the phone's own, and a video alone on screen, or a
 // thumbnail's preview, in step with the video (framepacing::screenRateFor).
@@ -15,7 +17,7 @@
 // Android for the window's display mode (RefreshRate.kt, setRefreshRate)
 // among the display's own rates (RefreshRate.kt, refreshRates), read once.
 // Off Android it only decides.
-class ScreenRate : public QObject {
+class ScreenRate : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   // The frame rate of the video playing; 0 while none plays.

@@ -5,7 +5,7 @@
 #include <QCoreApplication>
 #include <QEvent>
 
-Tabs::Tabs(QObject* parent) : QObject(parent) {
+Tabs::Tabs(QObject* parent) : QtObj(parent) {
   // A language switch: the titles again (eventFilter).
   if (QCoreApplication* app = QCoreApplication::instance()) {
     app->installEventFilter(this);

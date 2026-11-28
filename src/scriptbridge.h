@@ -11,6 +11,7 @@
 #include "bridgeserver.h"
 #include "debugbridge.h"
 #include "downloadmanager.h"
+#include "qtobj.h"
 #include "reducemanager.h"
 
 // The app's side of Image Board Helper's server (the userscript, root
@@ -19,7 +20,7 @@
 // its server. The script queues a download with the site as Referer (its
 // fast file host wants it, and an intent can't send it) and follows it and
 // its conversion.
-class ScriptBridge : public QObject {
+class ScriptBridge : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(DownloadManager* downloads READ downloads WRITE setDownloads NOTIFY

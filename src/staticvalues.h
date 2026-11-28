@@ -8,12 +8,14 @@
 #include <cstddef>
 #include <numbers>
 
+#include "appbase.h"
+
 // The app's fixed numbers for light and shade, all constexpr, in one place
 // (the user's request of 2026-11-28: "deixa as variáveis constexpr em uma
 // classe staticvalues"). Render (render.h) does the sums with them; the
 // Draw kinds (drawwindows.h) and the Lamp's (lamp.h) name their depths and
 // shapes here. Changing a value here changes it everywhere it is drawn.
-class StaticValues {
+class StaticValues : public AppBase {
  public:
   StaticValues() = delete;
 

@@ -17,7 +17,7 @@ constexpr qint64 kEndMarginMs = 50;
 
 }  // namespace
 
-PreviewRub::PreviewRub(QObject* parent) : QObject(parent) {
+PreviewRub::PreviewRub(QObject* parent) : QtObj(parent) {
   seek_timer_.setSingleShot(true);
   seek_timer_.setInterval(kSeekIntervalMs);
   connect(&seek_timer_, &QTimer::timeout, this, [this] {

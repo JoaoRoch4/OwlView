@@ -167,7 +167,7 @@ QJniObject mediaUri(const QString& path) {
 
 }  // namespace
 
-FileActions::FileActions(QObject* parent) : QObject(parent) {
+FileActions::FileActions(QObject* parent) : QtObj(parent) {
   pool_.setMaxThreadCount(1);  // The default is one per core: 8 here.
   // Back from Android's trash dialog.
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,

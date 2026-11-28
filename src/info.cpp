@@ -4,7 +4,7 @@
 
 #include <QMetaObject>
 
-Info::Info(QObject* parent) : QObject(parent) { pool_.setMaxThreadCount(1); }
+Info::Info(QObject* parent) : QtObj(parent) { pool_.setMaxThreadCount(1); }
 
 Info::~Info() { pool_.waitForDone(); }
 

@@ -13,6 +13,8 @@
 #include <QtGlobal>
 #include <memory>
 
+#include "qtobj.h"
+
 class QJSEngine;
 class QTcpServer;
 class QTcpSocket;
@@ -20,14 +22,14 @@ class QTcpSocket;
 // What the protocol (src/ts/bridge.mts) asks of the app: src/ts/app.d.ts's
 // BridgeApp, one Q_INVOKABLE each, called from JavaScript on the GUI thread.
 // ScriptBridge's answers from the managers; the tests stand in their own.
-class BridgeApp : public QObject {
+class BridgeApp : public QtObj {
   Q_OBJECT
   // The debug app's DebugBridge, while the debug bridge is on: the
   // protocol's /debug/* (src/ts/debug.mts). Null otherwise: 404.
   Q_PROPERTY(QObject* debug READ debug NOTIFY debugChanged FINAL)
 
  public:
-  using QObject::QObject;
+  using QtObj::QtObj;
 
   // The app's version name.
   Q_INVOKABLE virtual QString version() const = 0;
@@ -63,7 +65,7 @@ class BridgeApp : public QObject {
 // (BridgeService.java) with an ongoing notification keeps the app alive in
 // the background, so the port answers while the user is in Firefox; the
 // notification says what the last request did and when.
-class BridgeServer : public QObject {
+class BridgeServer : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("ScriptBridge makes it")

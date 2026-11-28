@@ -9,6 +9,8 @@
 #include <QObject>
 #include <cstddef>
 
+#include "qtobj.h"
+
 // The app's palette (the user's requests of 2026-11-23: "cria a classe colors
 // que já armazena a paleta do app e do estilo vkashes", "coloca menos cores,
 // só as listadas na paleta do vkashes", "põe as cores dentro de um enum"):
@@ -21,7 +23,7 @@
 // one of these: C++ reads of(Color); QML the properties below (Colors, and
 // Config's colours, which forward to them), which notify when the theme
 // changes.
-class Colors : public QObject {
+class Colors : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON

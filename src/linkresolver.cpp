@@ -47,7 +47,7 @@ QString processId(int generation) {
 
 }  // namespace
 
-LinkResolver::LinkResolver(QObject* parent) : QObject(parent) {
+LinkResolver::LinkResolver(QObject* parent) : QtObj(parent) {
   pool_.setMaxThreadCount(1);
 }
 

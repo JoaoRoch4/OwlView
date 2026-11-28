@@ -11,18 +11,19 @@
 #include <QStringList>
 
 #include "inforows.h"
+#include "qtobj.h"
 
 // The system clipboard for QML, which has none of its own: the Info panels'
 // "copy" (a tap on a line, or all of it). Its definitions are in a .cpp of
 // their own, so clangd takes this header's flags from it (2026-10-25: from
 // another target's source it found no qqmlregistration.h).
-class Clipboard : public QObject {
+class Clipboard : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QObject::QObject;
+  using QtObj::QtObj;
 
   Q_INVOKABLE void setText(const QString& text);
 

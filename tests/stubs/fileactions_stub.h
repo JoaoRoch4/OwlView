@@ -14,6 +14,7 @@
 #include "inforows.h"
 // Whole: moc registers the MediaList* its invokables take.
 #include "medialist.h"
+#include "qtobj.h"
 
 // The screen tests' FileActions and FileAction (src/fileactions.h): the item
 // menu's QML API with nothing behind it (the real one renames, trashes and
@@ -40,7 +41,7 @@ struct FileAction {
   friend bool operator==(const FileAction&, const FileAction&) = default;
 };
 
-class FileActions : public QObject {
+class FileActions : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged FINAL)
@@ -49,7 +50,7 @@ class FileActions : public QObject {
   Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
 
  public:
-  using QObject::QObject;
+  using QtObj::QtObj;
 
   bool canPaste() const { return false; }
   QString clipboardText() const { return {}; }

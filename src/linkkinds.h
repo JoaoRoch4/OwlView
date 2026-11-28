@@ -9,6 +9,7 @@
 #include <QUrl>
 #include <functional>
 
+#include "qtobj.h"
 #include "statefile.h"
 
 // What the app knows of a link before resolving it, and learns after (the
@@ -19,7 +20,7 @@
 // (keyOf), kept in links.json in the app's cache (StateFile): the next link
 // of a site takes the fast way at once, and losing the file costs one slow
 // resolve.
-class LinkKinds : public QObject {
+class LinkKinds : public QtObj {
   Q_OBJECT
 
  public:

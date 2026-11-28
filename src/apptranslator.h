@@ -7,6 +7,8 @@
 #include <QString>
 #include <QTranslator>
 
+#include "appbase.h"
+
 class Preferences;
 class QQmlEngine;
 
@@ -18,7 +20,7 @@ class QQmlEngine;
 // returns to the front): the engine then evaluates every qsTr() binding
 // again, so the switch needs no restart. Texts C++ already handed over
 // (a download's state line, a list's title) change when they are next made.
-class AppTranslator {
+class AppTranslator : public AppBase {
  public:
   // Both must outlive this.
   AppTranslator(Preferences& preferences, QQmlEngine& engine);

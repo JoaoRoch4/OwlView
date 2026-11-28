@@ -9,6 +9,8 @@
 #include <QQuickWindow>
 #include <atomic>
 
+#include "qtobj.h"
+
 struct APerformanceHintSession;
 
 // Android's performance hints for the window's frames (ADPF, the user's
@@ -19,7 +21,7 @@ struct APerformanceHintSession;
 // is timed on the render thread from beforeSynchronizing to frameSwapped.
 // The NDK's APerformanceHint (Android 13+), no permission. Off Android, or
 // where the phone gives no session, nothing.
-class FrameHint : public QObject {
+class FrameHint : public QtObj {
   Q_OBJECT
 
  public:

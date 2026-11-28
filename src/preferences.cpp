@@ -57,7 +57,7 @@ QString makeToken() {
 
 }  // namespace
 
-Preferences::Preferences(QObject* parent) : QObject(parent) {
+Preferences::Preferences(QObject* parent) : QtObj(parent) {
   settings_.beginGroup(QStringLiteral("prefs"));
   resume_ = settings_.value("resume", true).toBool();
   keep_screen_on_ = settings_.value("keepScreenOn", true).toBool();

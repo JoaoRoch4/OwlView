@@ -85,7 +85,7 @@ bool BridgeServer::debugOverride() {
 }
 
 BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
-    : QObject(parent), app_(app), wanted_port_(port) {
+    : QtObj(parent), app_(app), wanted_port_(port) {
   setStatus(debugOverride() ? tr("Debug bridge")
                             : tr("Waiting for the script"));
   notify_timer_.setSingleShot(true);

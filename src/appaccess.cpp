@@ -79,7 +79,7 @@ bool granted(const char* key) {
 
 }  // namespace
 
-AppAccess::AppAccess(QObject* parent) : QObject(parent) {
+AppAccess::AppAccess(QObject* parent) : QtObj(parent) {
   for (const Access& access : kAccesses) {
     items_.append({QString::fromLatin1(access.key),
                    QCoreApplication::translate("AppAccess", access.title),

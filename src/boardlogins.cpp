@@ -54,7 +54,7 @@ std::optional<QString> parseCookieHeader(const QString& text) {
 }
 
 BoardLogins::BoardLogins(QObject* parent)
-    : QObject(parent), state_(QStringLiteral("boards.json")) {
+    : QtObj(parent), state_(QStringLiteral("boards.json")) {
   state_.setPrivate(true);
   {
     const QMutexLocker lock(&mutex_);

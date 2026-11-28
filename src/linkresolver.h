@@ -10,6 +10,7 @@
 #include <atomic>
 
 #include "linkkinds.h"
+#include "qtobj.h"
 
 // Turns a page link (YouTube and the other sites yt-dlp knows) into one URL
 // the player opens, through yt-dlp (ytdlp.h, which readies it on first use).
@@ -18,7 +19,7 @@
 // so they are only kept for this run. What it learns of a site (a direct
 // file, YouTube's JS challenge needed) is kept in LinkKinds, so the next link
 // takes the fast way at once.
-class LinkResolver : public QObject {
+class LinkResolver : public QtObj {
   Q_OBJECT
 
  public:

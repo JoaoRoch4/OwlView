@@ -12,6 +12,8 @@
 #include <QtLogging>
 #include <utility>
 
+#include "appbase.h"
+
 namespace {
 
 MediaDb* current = nullptr;
@@ -75,7 +77,7 @@ constexpr char kSchema2[] =
     "COMMIT;";
 
 // A prepared statement, finalized when it goes.
-class Statement {
+class Statement : public AppBase {
  public:
   Statement(sqlite3* db, const char* sql) {
     sqlite3_prepare_v2(db, sql, -1, &statement_, nullptr);
