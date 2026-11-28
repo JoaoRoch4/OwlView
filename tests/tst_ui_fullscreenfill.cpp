@@ -52,6 +52,38 @@ class TestUiFullScreenFill : public QObject {
     }
     ui.shot(QStringLiteral("fill-choice"));
   }
+
+  // The longest choice shown as the value (the user's print of 2026-11-28:
+  // "Fill when its shape is close…" over the line under the label) keeps
+  // to its side of the row: the label and its line keep most of the width,
+  // and the value starts after them.
+  void aLongValueStaysBesideTheLabel() {
+    Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+                    QStringLiteral("FullScreenFillChoice"), {}));
+    QQuickItem* header = ui.find(QStringLiteral("fullScreenFillChoice-header"));
+    QQuickItem* texts = ui.find(QStringLiteral("fullScreenFillChoice-texts"));
+    QQuickItem* value = ui.find(QStringLiteral("fullScreenFillChoice-value"));
+    QVERIFY(header && texts && value);
+    ui.settle();
+    QTRY_VERIFY(texts->width() >= header->width() / 2);
+    const QRectF text_box =
+        texts->mapRectToScene(QRectF(0, 0, texts->width(), texts->height()));
+    const QRectF value_box =
+        value->mapRectToScene(QRectF(0, 0, value->width(), value->height()));
+    QVERIFY2(
+        value_box.left() >= text_box.right(),
+        qPrintable(QStringLiteral("texts end at %1, the value starts at %2")
+                       .arg(text_box.right())
+                       .arg(value_box.left())));
+    // The whole value inside the row, wrapped rather than cut.
+    const QRectF row_box =
+        header->mapRectToScene(QRectF(0, 0, header->width(), header->height()));
+    QVERIFY(value_box.right() <= row_box.right() + 0.5);
+    QVERIFY(value_box.bottom() <= row_box.bottom() + 0.5);
+    ui.shot(QStringLiteral("fill-choice-long-value"));
+  }
 };
 
 QTEST_MAIN(TestUiFullScreenFill)
