@@ -107,6 +107,7 @@ qt_add_qml_module(MediaPlayer
         "DialogButton.qml"
         "OutlinedField.qml"
         "ConfirmDialog.qml"
+        "LinkChoice.qml"
         "RenameDialog.qml"
         "Toast.qml"
         "HomeTileMenu.qml"

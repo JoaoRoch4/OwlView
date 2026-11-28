@@ -883,16 +883,34 @@ BackScope {
         onAddToRequested: url => playlistsDialog.addTo(url)
     }
 
+    // A web link another app opened (AutorTodo, 2026-11-28): watch it now
+    // or download it; OpenWith says which links ask (linkprompt.h).
+    LinkChoice {
+        id: linkChoice
+
+        onWatchChosen: (link, title) => root.playOpened(link, title)
+        onDownloadChosen: link => root.downloadShared(link.toString(), false)
+    }
+
+    // What another app handed over, played: the overlays and Home go.
+    function playOpened(link: url, title: string) {
+        root.closeOverlays()
+        root.hideHome()
+        session.playOutside(link, title)
+    }
+
     // A file or link another app hands over while this one runs ("Open
-    // with"): it plays at once, as one given at the start (main.cpp).
+    // with"): it plays at once, as one given at the start (main.cpp), or a
+    // web link asks first (ask), unless the Image Board Helper sent it.
     Connections {
         target: OpenWith
 
         // title: the sender's name for a link (the Image Board Helper's).
-        function onOpened(url: url, title: string) {
-            root.closeOverlays()
-            root.hideHome()
-            session.playOutside(url, title)
+        function onOpened(url: url, title: string, ask: bool) {
+            if (ask)
+                linkChoice.ask(url, title)
+            else
+                root.playOpened(url, title)
         }
 
         // The share sheet's "Download video", or a link opened to be
@@ -1184,14 +1202,18 @@ BackScope {
         // Memory back to the system when the app leaves the screen.
         MemoryCare.watch(root.window)
         session.restoreQueue(lists.savedQueue)
-        if (root.source.toString().length > 0) {
+        // A web link another app opened asks first (LinkChoice), on Home.
+        const asks = root.source.toString().length > 0 && OpenWith.startAsks()
+        if (root.source.toString().length > 0 && !asks) {
             session.playOutside(root.source, OpenWith.startTitle())
         } else {
             session.resume()
         }
         // The home screen first (README §0), unless a file or link came to
         // play ("Open with", the command line) or the browser was asked for.
-        home.visible = root.source.toString().length === 0 && !root.browse
+        home.visible = (root.source.toString().length === 0 || asks) && !root.browse
+        if (asks)
+            linkChoice.ask(root.source, OpenWith.startTitle())
         // Where the app starts, for Back (BackStack): on a video nothing
         // changes, so nothing would report it.
         Qt.callLater(root.notePlace)

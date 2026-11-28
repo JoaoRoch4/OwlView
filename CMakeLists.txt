@@ -252,6 +252,8 @@ qt_add_executable(MediaPlayerApp
     src/treepath.cpp
     src/linkname.h
     src/linkname.cpp
+    src/linkprompt.h
+    src/linkprompt.cpp
     src/linkkinds.h
     src/linkkinds.cpp
     src/appaccess.h

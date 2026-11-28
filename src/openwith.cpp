@@ -9,6 +9,7 @@
 #include <bit>
 
 #include "filebrowser.h"
+#include "linkprompt.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -78,15 +79,18 @@ QString fromJava(JNIEnv* env, jstring text) {
   return string;
 }
 
-// Java's PlayerActivity.opened(String, String): a new intent's URI and title,
-// on Android's main thread.
-void onOpened(JNIEnv* env, jclass, jstring uri, jstring title) {
+// Java's PlayerActivity.opened(String, String, boolean): a new intent's URI
+// and title, and whether the Image Board Helper sent it (EXTRA_MODE), on
+// Android's main thread.
+void onOpened(JNIEnv* env, jclass, jstring uri, jstring title,
+              jboolean from_script) {
   const QUrl url(fromJava(env, uri), QUrl::StrictMode);
   const QString name = fromJava(env, title);
+  const bool ask = linkprompt::asks(url, from_script != JNI_FALSE);
   QMetaObject::invokeMethod(
       qApp,
-      [url, name] {
-        if (instance) emit instance->opened(OpenWith::resolve(url), name);
+      [url, name, ask] {
+        if (instance) emit instance->opened(OpenWith::resolve(url), name, ask);
       },
       Qt::QueuedConnection);
 }
@@ -108,7 +112,8 @@ void onShared(JNIEnv* env, jclass, jstring text, jboolean download) {
         if (download) {
           emit instance->downloadRequested(link, false);
         } else if (!link.isEmpty()) {
-          emit instance->opened(QUrl(link), QString());
+          // "Play video": the share sheet already said which.
+          emit instance->opened(QUrl(link), QString(), false);
         }
       },
       Qt::QueuedConnection);
@@ -201,7 +206,7 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
     auto* const settings = std::bit_cast<void*>(&onSettingsAsked);
     return env.registerNativeMethods(
         kActivity,
-        {{"opened", "(Ljava/lang/String;Ljava/lang/String;)V", opened},
+        {{"opened", "(Ljava/lang/String;Ljava/lang/String;Z)V", opened},
          {"shared", "(Ljava/lang/String;Z)V", shared},
          {"fetch", "(Ljava/lang/String;Z)V", fetch},
          {"settingsAsked", "()V", settings}});
@@ -288,6 +293,23 @@ QString OpenWith::startTitle() {
       .toString();
 #else
   return QString();
+#endif
+}
+
+bool OpenWith::startAsks() {
+#ifdef Q_OS_ANDROID
+  // A share is never asked ("Play video" and "Download video" say which).
+  if (startShare().isValid()) return false;
+  const QUrl url = startUrl();
+  if (url.isEmpty()) return false;
+  const QJniObject intent = startIntent();
+  const bool from_script = intent.callMethod<jboolean>(
+      "hasExtra", "(Ljava/lang/String;)Z",
+      QJniObject::getStaticObjectField<jstring>(kActivity, "EXTRA_MODE")
+          .object<jstring>());
+  return linkprompt::asks(url, from_script);
+#else
+  return false;
 #endif
 }
 

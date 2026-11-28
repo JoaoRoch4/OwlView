@@ -1107,7 +1107,7 @@
         <translation>Mais</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+28"/>
         <source>Play</source>
         <translation>Tocar</translation>
     </message>
@@ -1205,7 +1205,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+205"/>
+        <location line="+206"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -1371,12 +1371,12 @@
 <context>
     <name>ItemActions</name>
     <message>
-        <location filename="../MediaPlayer/ItemActions.qml" line="+130"/>
+        <location filename="../MediaPlayer/ItemActions.qml" line="+144"/>
         <source>Aspect ratio</source>
         <translation>Proporção</translation>
     </message>
     <message>
-        <location line="+137"/>
+        <location line="+143"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
@@ -1402,6 +1402,29 @@
         <location filename="../MediaPlayer/LanguageSettings.qml" line="+29"/>
         <source>Language</source>
         <translation>Idioma</translation>
+    </message>
+</context>
+<context>
+    <name>LinkChoice</name>
+    <message>
+        <location filename="../MediaPlayer/LinkChoice.qml" line="+39"/>
+        <source>Watch it now, or download it?</source>
+        <translation>Assistir agora ou baixar?</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Watch</source>
+        <translation>Assistir</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Download</source>
+        <translation>Baixar</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
     </message>
 </context>
 <context>
@@ -2269,7 +2292,7 @@
 <context>
     <name>TabWindow</name>
     <message>
-        <location filename="../MediaPlayer/TabWindow.qml" line="+83"/>
+        <location filename="../MediaPlayer/TabWindow.qml" line="+92"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -2343,7 +2366,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+66"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>

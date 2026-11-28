@@ -44,6 +44,9 @@ class OpenWith : public QObject {
   // The title startUrl() came with (Intent.EXTRA_TITLE, which the Image Board
   // Helper sends as "rule34 <post>"); empty without one.
   Q_INVOKABLE static QString startTitle();
+  // Whether startUrl() asks first, to watch or download it (linkprompt.h):
+  // a web link opened from another app, not the Image Board Helper's.
+  Q_INVOKABLE static bool startAsks();
   // The first http(s) link in text (a share often puts a title first);
   // empty if none.
   static QString linkIn(const QString& text);
@@ -55,8 +58,10 @@ class OpenWith : public QObject {
 
  signals:
   // A file or link handed over while the app runs, with the title it came
-  // with (the Image Board Helper's); empty without one.
-  void opened(const QUrl& url, const QString& title);
+  // with (the Image Board Helper's); empty without one. ask: a web link
+  // opened from another app (linkprompt.h), asked whether to watch or
+  // download it before it plays.
+  void opened(const QUrl& url, const QString& title, bool ask);
   // A link shared to "Download video", or opened with EXTRA_MODE, while the
   // app runs; empty if the shared text held none. reduce: convert it to 1080p
   // once saved, if past the hardware decoder.

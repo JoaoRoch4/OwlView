@@ -81,6 +81,8 @@ add_qt_test(tagfile ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
     ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
 # gallery-dl in a process of its own (a stand-in script plays it).
 add_qt_test(gallerydl ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp)
+# A link opened from another app: asked to watch or download (LinkChoice).
+add_qt_test(linkprompt ${APP_SRC}/linkprompt.h ${APP_SRC}/linkprompt.cpp)
 # rule34's API key and login cookie, kept private.
 add_qt_test(boardlogins ${APP_SRC}/boardlogins.h ${APP_SRC}/boardlogins.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
@@ -444,6 +446,8 @@ add_ui_test(topcorner)
 add_ui_test(edgepulls)
 add_ui_test(restartbutton)
 add_ui_test(toast)
+# A web link another app opened: Watch, Download or Cancel (LinkChoice).
+add_ui_test(linkchoice)
 add_ui_test(scrolltop)
 add_ui_test(idlehide)
 add_ui_test(backscope)

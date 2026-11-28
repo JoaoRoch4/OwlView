@@ -254,7 +254,10 @@ public class PlayerActivity extends QtActivity {
             if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
                 final String mode = viewMode(intent);
                 if (mode.isEmpty()) {
-                    opened(intent.getData().toString(), titleOf(intent));
+                    // From the Image Board Helper (EXTRA_MODE "play"): it
+                    // plays without asking to watch or download it.
+                    opened(intent.getData().toString(), titleOf(intent),
+                           intent.hasExtra(EXTRA_MODE));
                 } else {
                     fetch(intent.getData().toString(), mode.equals("reduce"));
                 }
@@ -306,7 +309,7 @@ public class PlayerActivity extends QtActivity {
     }
 
     // Registered by OpenWith (src/openwith.cpp).
-    private static native void opened(String uri, String title);
+    private static native void opened(String uri, String title, boolean fromScript);
     private static native void shared(String text, boolean download);
     private static native void fetch(String link, boolean reduce);
     private static native void settingsAsked();
