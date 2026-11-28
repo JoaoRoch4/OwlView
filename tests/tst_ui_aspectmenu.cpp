@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QMetaObject>
+#include <QPoint>
 #include <QQuickItem>
+#include <QRectF>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -61,10 +63,32 @@ class TestUiAspectMenu : public QObject {
     // message: each signal on the way counted (watch() before the tap).
     std::unique_ptr<QSignalSpy> triggered, menu_closed, about_to_show, opened,
         aspect_closed;
+    // Where the tap went and where the menu was then, in the scene.
+    QPoint tapped;
+    QRectF menu_rect;
+    bool menu_was_open = false;
+
+    QObject* itemMenu() const {
+      return menu->findChild<QObject*>(QStringLiteral("itemMenu"));
+    }
+
+    // The item menu has finished coming in (its enter transition).
+    bool menuOpened() const {
+      const QObject* item_menu = itemMenu();
+      return item_menu != nullptr && item_menu->property("opened").toBool();
+    }
 
     void watch(QQuickItem* row) {
-      QObject* item_menu =
-          menu->findChild<QObject*>(QStringLiteral("itemMenu"));
+      QObject* item_menu = itemMenu();
+      tapped = ui.centerOf(row);
+      if (item_menu != nullptr) {
+        menu_was_open = item_menu->property("opened").toBool();
+        auto* glass = item_menu->property("background").value<QQuickItem*>();
+        if (glass != nullptr) {
+          menu_rect = glass->mapRectToScene(
+              QRectF(0, 0, glass->width(), glass->height()));
+        }
+      }
       QObject* aspect_menu =
           menu->findChild<QObject*>(QStringLiteral("aspectMenu"));
       triggered = std::make_unique<QSignalSpy>(row, SIGNAL(triggered()));
@@ -92,14 +116,24 @@ class TestUiAspectMenu : public QObject {
                  "busy %1 aspectNext %2 menuNext %3 aspectMenu %4 | row "
                  "triggered %5, menu closed %6, submenu aboutToShow %7 "
                  "opened %8 closed %9")
-          .arg(menu->property("busy").toBool())
-          .arg(menu->property("aspectNext").toBool())
-          .arg(menu->property("menuNext").toBool())
-          .arg(aspect_menu == nullptr
-                   ? QStringLiteral("missing")
-                   : QString::number(aspect_menu->property("opened").toBool()))
-          .arg(count(triggered), count(menu_closed), count(about_to_show),
-               count(opened), count(aspect_closed));
+                 .arg(menu->property("busy").toBool())
+                 .arg(menu->property("aspectNext").toBool())
+                 .arg(menu->property("menuNext").toBool())
+                 .arg(aspect_menu == nullptr
+                          ? QStringLiteral("missing")
+                          : QString::number(
+                                aspect_menu->property("opened").toBool()))
+                 .arg(count(triggered), count(menu_closed),
+                      count(about_to_show), count(opened),
+                      count(aspect_closed)) +
+             QStringLiteral(" | tap at %1,%2 menu %3,%4 %5x%6 open %7")
+                 .arg(tapped.x())
+                 .arg(tapped.y())
+                 .arg(menu_rect.x())
+                 .arg(menu_rect.y())
+                 .arg(menu_rect.width())
+                 .arg(menu_rect.height())
+                 .arg(menu_was_open);
     }
 
     QQuickItem* shown(const QString& name) const {
@@ -126,6 +160,8 @@ class TestUiAspectMenu : public QObject {
     QVERIFY(scene.open());
     QQuickItem* row = nullptr;
     QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
+    // A tap during the menu's enter transition can miss it.
+    QTRY_VERIFY(scene.menuOpened());
     scene.watch(row);
     scene.ui.tap(row);
     QQuickItem* wide = nullptr;
@@ -138,6 +174,7 @@ class TestUiAspectMenu : public QObject {
 
     QVERIFY(scene.open());
     QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
+    QTRY_VERIFY(scene.menuOpened());
     scene.ui.tap(row);
     QTRY_VERIFY((wide = scene.shown(QStringLiteral("aspectChoice-3"))) !=
                 nullptr);
@@ -160,6 +197,8 @@ class TestUiAspectMenu : public QObject {
     QVERIFY(scene.open());
     QQuickItem* row = nullptr;
     QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
+    // A tap during the menu's enter transition can miss it.
+    QTRY_VERIFY(scene.menuOpened());
     scene.watch(row);
     scene.ui.tap(row);
     QQuickItem* back = nullptr;
