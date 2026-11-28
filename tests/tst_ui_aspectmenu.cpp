@@ -4,6 +4,7 @@
 #include <QQuickItem>
 #include <QSettings>
 #include <QStandardPaths>
+#include <QString>
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
@@ -54,6 +55,18 @@ class TestUiAspectMenu : public QObject {
           Q_ARG(QQuickItem*, on), Q_ARG(double, 60.0), Q_ARG(double, 200.0));
     }
 
+    // The two popups' state, for a failure's message.
+    QString state() const {
+      const QObject* aspect_menu =
+          menu->findChild<QObject*>(QStringLiteral("aspectMenu"));
+      return QStringLiteral("busy %1 aspectNext %2 menuNext %3 aspectMenu %4")
+          .arg(menu->property("busy").toBool())
+          .arg(menu->property("aspectNext").toBool())
+          .arg(menu->property("menuNext").toBool())
+          .arg(aspect_menu != nullptr &&
+               aspect_menu->property("opened").toBool());
+    }
+
     QQuickItem* shown(const QString& name) const {
       QQuickItem* item = ui.find(name);
       return item != nullptr && item->isVisible() && item->height() > 0
@@ -80,8 +93,9 @@ class TestUiAspectMenu : public QObject {
     QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
     scene.ui.tap(row);
     QQuickItem* wide = nullptr;
-    QTRY_VERIFY((wide = scene.shown(QStringLiteral("aspectChoice-3"))) !=
-                nullptr);
+    QTRY_VERIFY2(
+        (wide = scene.shown(QStringLiteral("aspectChoice-3"))) != nullptr,
+        qPrintable(scene.state()));
     scene.ui.tap(wide);
     QTRY_COMPARE(scene.aspect.mode(), VideoAspect::Ratio21x9);
     QTRY_VERIFY(scene.shown(QStringLiteral("aspectChoice-3")) == nullptr);
@@ -112,7 +126,8 @@ class TestUiAspectMenu : public QObject {
     QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
     scene.ui.tap(row);
     QQuickItem* back = nullptr;
-    QTRY_VERIFY((back = scene.shown(QStringLiteral("aspectBack"))) != nullptr);
+    QTRY_VERIFY2((back = scene.shown(QStringLiteral("aspectBack"))) != nullptr,
+                 qPrintable(scene.state()));
     scene.ui.tap(back);
     QTRY_VERIFY(scene.shown(QStringLiteral("aspectRow")) != nullptr);
     QTRY_VERIFY(scene.shown(QStringLiteral("aspectBack")) == nullptr);

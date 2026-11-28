@@ -108,6 +108,9 @@ add_qt_test(thumbprobe ${APP_SRC}/thumbprobe.h)
 add_qt_test(framepacing ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp)
 # How the video fills its frame, as the paused video's menu chooses
 # (2026-11-28).
+# The app's one light, its glows and shadows (2026-11-28).
+add_qt_test(lamp ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
+    ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp)
 add_qt_test(videoaspect ${APP_SRC}/videoaspect.h ${APP_SRC}/videoaspect.cpp
     ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp
     ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
@@ -175,6 +178,7 @@ add_qt_test(colors ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
 # What the app draws, as one tree of classes down to Draw (2026-11-23).
 add_qt_test(draw ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
     ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
+        ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
     ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
     ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
     ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
@@ -323,6 +327,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
         ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
         ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
+        ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
         # Every tab bar's state (SettingsPanel's SettingsTabs).
         ${APP_SRC}/tabs.h ${APP_SRC}/tabs.cpp
         # Every movement's timing (the drawers, the bars, the tabs…).
@@ -434,6 +439,10 @@ add_ui_test(backscope)
 add_ui_test(thumbsettings)
 # The paused video's menu and its aspect submenu (2026-11-28).
 add_ui_test(aspectmenu)
+# Without the import trace, so what the QML says shows (its lines took up
+# the test's warning budget, and the failure said nothing).
+set_tests_properties(ui_aspectmenu PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 # The screen tests that look at what a shader draws (RectangularShadow's
 # shadows, MultiEffect's blur): offscreen, Qt Quick falls back to its
 # software scene graph, which runs no shader, and they skip. On an X server
