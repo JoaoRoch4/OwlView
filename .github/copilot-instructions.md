@@ -21,7 +21,7 @@ summary of `CLAUDE.md` and must not contradict it.
 ./buildApk.py -g           # GitHub Actions builds origin/main; only sign + install here
 ./buildApk.py -t           # Termux:X11 build (Linux, Termux's Qt)
 ./buildApk.py -x           # max optimization (ThinLTO, -O3, QML compiled to C++)
-./buildApk.py -D           # debuggable APK (package com.example.qtmediaplayer.debug)
+./buildApk.py -D           # debuggable APK (package com.rocha.owlview.debug)
 ./buildApk.py -C           # build, then the checks (pyright, qmllint, clangd, clang-tidy, analyzer)
 ./buildApk.py -k -o TEXT   # checks only, on files whose path holds TEXT
 ./buildApk.py --usage      # every option (one letter each; they combine)

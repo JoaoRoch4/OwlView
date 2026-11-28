@@ -21,7 +21,7 @@ on:
         type: boolean
         default: false
       variant:
-        description: 'Which APK: release (the app, preset android-ci-max), debug (com.example.qtmediaplayer.debug, android-ci-debug) or relDbg (com.example.qtmediaplayer.relDbg, android-ci-relwithdebinfo); the artifact MediaPlayerApp-unsigned, -debug or -relDbg'
+        description: 'Which APK: release (the app, preset android-ci-max), debug (com.rocha.owlview.debug, android-ci-debug) or relDbg (com.rocha.owlview.reldebug, android-ci-relwithdebinfo); the artifact MediaPlayerApp-unsigned, -debug or -relDbg'
         type: choice
         options: [release, debug, relDbg]
         default: release
@@ -99,7 +99,9 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: gradle
-          cache-dependency-path: android/build.gradle
+          # Kotlin since OwlView 0.0.1: setup-java fails on a path no file
+          # matches.
+          cache-dependency-path: android/build.gradle.kts
 
       # The Ubuntu packages, their .deb files kept between runs
       # (.github/apt-install.sh): every run downloaded and installed them

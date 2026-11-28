@@ -1,0 +1,5 @@
+// OwlView: replaces Qt's template settings.gradle (a comment that only bounds
+// the root project) in <build>/android-build. The build file is
+// build.gradle.kts: the template's Groovy build.gradle stays beside it, and
+// Gradle would take that one first.
+rootProject.buildFileName = 'build.gradle.kts'

@@ -21,13 +21,14 @@ from pathlib import Path
 from unittest import mock
 
 from buildapk import cloud, cmakebuild, runner, stop
+from buildapk.boost import KEEP_PREFIXES
 from buildapk.checks import Job, Sources, ToolRunner, check_jobs, cpp
 from buildapk.checks.astdump import AstDump
 from buildapk import cli, common, targets
 from buildapk.cli import CommandLine, make_parser
 from buildapk.cmakebuild import CMakeBuild
 from buildapk.common import native, termux, worker_command
-from buildapk.gradle import Gradle
+from buildapk.gradle import GRADLE_FILE, MAVEN_LINE, Gradle
 from buildapk.targets import (
     APK, APK_DEBUG, APK_MAX, APK_RELDEBUG, CLOUD, CLOUD_DEBUG,
     CLOUD_RELDEBUG, PC_APK, PC_APK_DEBUG, PC_APK_MAX, TERMUX, artifact,
@@ -190,18 +191,28 @@ class VariantTest(unittest.TestCase):
     """The two APKs: the app, and the debuggable one beside it."""
 
     def test_each_with_its_package_key_and_file(self) -> None:
-        self.assertEqual(APK_MAX.variant.package, "com.example.qtmediaplayer")
+        self.assertEqual(APK_MAX.variant.package, "com.rocha.owlview")
         self.assertEqual(APK_DEBUG.variant.package,
-                         "com.example.qtmediaplayer.debug")
-        # The class keeps the app's namespace in both.
+                         "com.rocha.owlview.debug")
+        # The class keeps its own package (the Gradle namespace) in every
+        # APK: OwlView changed the installed id only.
+        self.assertEqual(APK_MAX.variant.activity,
+                         "com.rocha.owlview/"
+                         "com.example.qtmediaplayer.PlayerActivity")
         self.assertEqual(APK_DEBUG.variant.activity,
-                         "com.example.qtmediaplayer.debug/"
+                         "com.rocha.owlview.debug/"
                          "com.example.qtmediaplayer.PlayerActivity")
         self.assertTrue(APK.variant.keystore.endswith("release.keystore"))
         self.assertTrue(APK_DEBUG.variant.keystore.endswith("debug.keystore"))
         self.assertNotEqual(APK.signed_apk.name, APK_DEBUG.signed_apk.name)
         self.assertIn("/debug/", str(APK_DEBUG.unsigned_apk))
         self.assertIn("/release/", str(APK.unsigned_apk))
+
+    def test_the_boost_never_freezes_either_app(self) -> None:
+        """The app before OwlView (com.example.qtmediaplayer) stays installed
+        beside it, with the user's playlists: a build freezes neither."""
+        self.assertIn("com.rocha.owlview", KEEP_PREFIXES)
+        self.assertIn("com.example.qtmediaplayer", KEEP_PREFIXES)
 
     def test_its_preset_is_a_debug_build(self) -> None:
         cwd = os.getcwd()
@@ -224,9 +235,12 @@ class VariantTest(unittest.TestCase):
         line.check()
         target = line.target()
         self.assertEqual(target, APK_RELDEBUG)
-        # A package of its own since 2026-11-20, beside the Debug one.
+        # A package of its own since 2026-11-20, beside the Debug one
+        # (.reldebug since OwlView, the one registered with Google).
         self.assertEqual(target.variant.package,
-                         "com.example.qtmediaplayer.relDbg")
+                         "com.rocha.owlview.reldebug")
+        self.assertEqual(target.signed_apk.name,
+                         "MediaPlayerApp-reldebug-signed.apk")
         self.assertIn("/debug/", str(target.unsigned_apk))
         cwd = os.getcwd()
         os.chdir(Path(__file__).resolve().parents[2])
@@ -255,7 +269,7 @@ def refused(*flags: str) -> bool:
 
 class AllTest(unittest.TestCase):
     """-A: every version, three apps side by side (the app, …debug and
-    …relDbg), signed and installed, none opened; with -g the three from the
+    …reldebug), signed and installed, none opened; with -g the three from the
     cloud."""
 
     def targets(self, *flags: str) -> list[targets.Target]:
@@ -279,9 +293,9 @@ class AllTest(unittest.TestCase):
                              [PC_APK_MAX, PC_APK_DEBUG, targets.PC_APK_RELDEBUG])
         packages = {target.variant.package
                     for target in (APK, APK_DEBUG, APK_RELDEBUG)}
-        self.assertEqual(packages, {"com.example.qtmediaplayer",
-                                    "com.example.qtmediaplayer.debug",
-                                    "com.example.qtmediaplayer.relDbg"})
+        self.assertEqual(packages, {"com.rocha.owlview",
+                                    "com.rocha.owlview.debug",
+                                    "com.rocha.owlview.reldebug"})
         self.assertEqual(len({target.signed_apk.name for target in
                               (APK, APK_DEBUG, APK_RELDEBUG)}), 3)
 
@@ -293,7 +307,7 @@ class AllTest(unittest.TestCase):
                          ["MediaPlayerApp-unsigned", "MediaPlayerApp-debug",
                           "MediaPlayerApp-relDbg"])
         self.assertEqual(CLOUD_RELDEBUG.variant.package,
-                         "com.example.qtmediaplayer.relDbg")
+                         "com.rocha.owlview.reldebug")
         for target in (CLOUD_DEBUG, CLOUD_RELDEBUG):
             self.assertIn("/debug/android-build-debug.apk",
                           str(target.unsigned_apk))
@@ -363,10 +377,29 @@ class AllTest(unittest.TestCase):
     def test_cmake_names_the_reldbg_package_for_gradle(self) -> None:
         root = Path(__file__).resolve().parents[2]
         cmake = (root / "CMakeLists.txt").read_text()
-        gradle = (root / "android/build.gradle").read_text()
-        self.assertIn('set(debug_suffix ".relDbg")', cmake)
+        gradle = (root / "android/build.gradle.kts").read_text()
+        self.assertIn('set(debug_suffix ".reldebug")', cmake)
         self.assertIn("qtmediaplayer.properties", cmake)
-        self.assertIn("flavour.getProperty('debugSuffix', '.debug')", gradle)
+        self.assertIn('flavour.getProperty("debugSuffix", ".debug")', gradle)
+        # The installed id, never the classes' namespace (QT_ANDROID_PACKAGE_
+        # NAME), which the JNI names and the manifest's classes follow.
+        self.assertIn('flavour.getProperty("appId", "com.rocha.owlview")',
+                      gradle)
+        self.assertIn('QT_ANDROID_PACKAGE_NAME "com.example.qtmediaplayer"',
+                      cmake)
+
+    def test_the_java_step_reads_the_kotlin_gradle_file(self) -> None:
+        """The step java lists the Maven libraries of build.gradle.kts, whose
+        configurations are strings ("implementation"("g:a:v"))."""
+        root = Path(__file__).resolve().parents[2]
+        found = MAVEN_LINE.findall((root / GRADLE_FILE).read_text())
+        self.assertIn(("classpath", "com.android.tools.build:gradle:9.4.1"),
+                      found)
+        self.assertIn(("implementation", "androidx.core:core:1.19.1"), found)
+        self.assertIn(("implementation",
+                       "org.jetbrains.kotlin:kotlin-bom:2.4.21"), found)
+        self.assertEqual(MAVEN_LINE.findall("    implementation 'a.b:c:1'\n"),
+                         [("implementation", "a.b:c:1")])
 
 
 class TermuxTest(unittest.TestCase):

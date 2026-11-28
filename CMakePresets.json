@@ -84,7 +84,7 @@
             "name": "android-debug",
             "inherits": "android",
             "displayName": "Android arm64 APK, debuggable",
-            "description": "The android preset as a Debug build, in build-debug/: the C++ at -O0 with full debug info (no frame pointer omitted), and androiddeployqt then runs Gradle's assembleDebug, whose build type (android/build.gradle) makes com.example.qtmediaplayer.debug, \"Media Player (debug)\", debuggable, signed with the debug key and installed beside the app (buildApk.py --debuggable). Qt and vcpkg's libraries stay their release builds.",
+            "description": "The android preset as a Debug build, in build-debug/: the C++ at -O0 with full debug info (no frame pointer omitted), and androiddeployqt then runs Gradle's assembleDebug, whose build type (android/build.gradle.kts) makes com.rocha.owlview.debug, \"OwlView (debug)\", debuggable, signed with the debug key and installed beside the app (buildApk.py --debuggable). Qt and vcpkg's libraries stay their release builds.",
             "binaryDir": "${sourceDir}/build-debug",
             "cacheVariables": {
                 "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
@@ -97,7 +97,7 @@
             "name": "android-relwithdebinfo",
             "inherits": "android",
             "displayName": "Android arm64 APK, optimized with debug info, debuggable",
-            "description": "The android preset as a RelWithDebInfo build, in build-relwithdebinfo/: the C++ at -O2 with full debug info (no frame pointer omitted), registered as the debuggable app as android-debug is (QT_ANDROID_DEPLOYMENT_TYPE DEBUG: androiddeployqt runs Gradle's assembleDebug, though Qt would deploy a RelWithDebInfo build as a release): com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed with the debug key, installed beside the app (buildApk.py --rel-with-deb-info, -X). Near the app's speed, with what a debugger or simpleperf needs.",
+            "description": "The android preset as a RelWithDebInfo build, in build-relwithdebinfo/: the C++ at -O2 with full debug info (no frame pointer omitted), registered as the debuggable app as android-debug is (QT_ANDROID_DEPLOYMENT_TYPE DEBUG: androiddeployqt runs Gradle's assembleDebug, though Qt would deploy a RelWithDebInfo build as a release): com.rocha.owlview.reldebug, \"OwlView (reldebug)\", signed with the debug key, installed beside the app (buildApk.py --rel-with-deb-info, -X). Near the app's speed, with what a debugger or simpleperf needs.",
             "binaryDir": "${sourceDir}/build-relwithdebinfo",
             "cacheVariables": {
                 "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
@@ -193,7 +193,7 @@
             "name": "android-ci-debug",
             "inherits": "android-ci",
             "displayName": "Android arm64 APK, on GitHub Actions, debuggable",
-            "description": "android-debug in the cloud (build-apk.yml run with variant debug): the C++ at -O0 with full debug info and the debug bridge, and Gradle's assembleDebug making com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed with the runner's own debug key (the artifact MediaPlayerApp-debug). In build-ci/ too.",
+            "description": "android-debug in the cloud (build-apk.yml run with variant debug): the C++ at -O0 with full debug info and the debug bridge, and Gradle's assembleDebug making com.rocha.owlview.debug, \"OwlView (debug)\", signed with the runner's own debug key (the artifact MediaPlayerApp-debug). In build-ci/ too.",
             "cacheVariables": {
                 "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "Debug",
@@ -205,7 +205,7 @@
             "name": "android-ci-relwithdebinfo",
             "inherits": "android-ci",
             "displayName": "Android arm64 APK, on GitHub Actions, optimized with debug info, debuggable",
-            "description": "android-relwithdebinfo in the cloud (build-apk.yml run with variant relDbg): the C++ at -O2 with full debug info and the debug bridge, deployed as a debug APK, com.example.qtmediaplayer.relDbg, \"Media Player (relDbg)\", signed with the runner's own debug key (the artifact MediaPlayerApp-relDbg). In build-ci/ too.",
+            "description": "android-relwithdebinfo in the cloud (build-apk.yml run with variant relDbg): the C++ at -O2 with full debug info and the debug bridge, deployed as a debug APK, com.rocha.owlview.reldebug, \"OwlView (reldebug)\", signed with the runner's own debug key (the artifact MediaPlayerApp-relDbg). In build-ci/ too.",
             "cacheVariables": {
                 "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
@@ -279,7 +279,7 @@
             "name": "pc-android-debug",
             "inherits": "pc-base",
             "displayName": "Android arm64 APK, debuggable, on the PC",
-            "description": "android-debug on the PC, in build-debug/: com.example.qtmediaplayer.debug, -O0 with full debug info, signed with the debug key.",
+            "description": "android-debug on the PC, in build-debug/: com.rocha.owlview.debug, -O0 with full debug info, signed with the debug key.",
             "binaryDir": "${sourceDir}/build-debug",
             "cacheVariables": {
                 "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
@@ -292,7 +292,7 @@
             "name": "pc-android-relwithdebinfo",
             "inherits": "pc-base",
             "displayName": "Android arm64 APK, optimized with debug info, debuggable, on the PC",
-            "description": "android-relwithdebinfo on the PC, in build-relwithdebinfo/: com.example.qtmediaplayer.debug, -O2 with full debug info, signed with the debug key.",
+            "description": "android-relwithdebinfo on the PC, in build-relwithdebinfo/: com.rocha.owlview.reldebug, -O2 with full debug info, signed with the debug key.",
             "binaryDir": "${sourceDir}/build-relwithdebinfo",
             "cacheVariables": {
                 "MEDIAPLAYER_DEBUG_BRIDGE": "ON",

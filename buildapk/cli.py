@@ -47,7 +47,7 @@ examples:
   ./buildApk.py -p                  live QML preview on Termux:X11
   ./buildApk.py -g                  GitHub Actions builds; the phone signs
   ./buildApk.py -A                  every version, three apps side by side:
-                                    the app, …debug (-D) and …relDbg (-X),
+                                    the app, …debug (-D) and …reldebug (-X),
                                     signed and installed, none opened (the
                                     app at -x's optimization)
   ./buildApk.py -AO                 the same, the app at the plain preset
@@ -88,7 +88,7 @@ def make_parser() -> argparse.ArgumentParser:
 steps: boost, clean, vcpkg, configure, java, build, maven, lint, sign,
 install, open
   java (the APK only): the JDK, Gradle, the Maven repositories and
-  libraries of android/build.gradle, and Gradle's settings as they apply.
+  libraries of android/build.gradle.kts, and Gradle's settings as they apply.
   maven (-v only): the libraries Gradle resolved, into logs/.
   lint (-C only): pyright, qmllint (untyped QML fails too), clangd --check,
   clang-tidy and clang-check --analyze on every file (only what changed
@@ -182,23 +182,23 @@ install, open
          ".log")
     flag("-D", "--debuggable", action="store_true",
          help="the debuggable APK instead of the app: package "
-         "com.example.qtmediaplayer.debug, \"Media Player (debug)\", signed "
+         "com.rocha.owlview.debug, \"OwlView (debug)\", signed "
          "with the debug key, its C++ in Debug with full debug info (preset "
          "android-debug, in build-debug/), installed beside the app with "
          "data of its own; with --termux, Termux:X11's Debug build "
          "(termux-debug)")
     flag("-X", "--rel-with-deb-info", action="store_true",
          help="the debuggable APK as --debuggable makes it (package "
-         "com.example.qtmediaplayer.debug, the debug key, beside the app), "
+         "com.rocha.owlview.debug, the debug key, beside the app), "
          "its C++ at -O2 with full debug info (RelWithDebInfo, preset "
          "android-relwithdebinfo, in build-relwithdebinfo/), package "
-         "com.example.qtmediaplayer.relDbg; with --termux, Termux:X11's "
+         "com.rocha.owlview.reldebug; with --termux, Termux:X11's "
          "RelWithDebInfo build (termux-reldbg)")
     flag("-A", "--all", action="store_true",
          help="every version, three apps side by side: the app (always "
          "its --max-optimization build), --debuggable's "
-         "(…qtmediaplayer.debug) and --rel-with-deb-info's "
-         "(…qtmediaplayer.relDbg), each signed with its key and installed, "
+         "(…owlview.debug) and --rel-with-deb-info's "
+         "(…owlview.reldebug), each signed with its key and installed, "
          "none opened; with --cloud the three built by GitHub Actions at "
          "once")
     flag("-O", "--opt-off", action="store_true",

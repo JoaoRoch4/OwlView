@@ -24,10 +24,17 @@ from .targets import Target
 GRADLE_HOME = Path(user_home(), ".gradle")
 
 
-# A Maven coordinate in android/build.gradle: classpath, implementation, api,
-# platform(...).
-MAVEN_LINE = re.compile(r"""^\s*(classpath|implementation|api)\s*\(?\s*"""
-                        r"""(?:platform\()?['"]([^'"\s]+:[^'"\s]+)['"]""", re.M)
+# A Maven coordinate in android/build.gradle.kts: classpath, implementation,
+# api, platform(...). Kotlin names a configuration by string when the plugin
+# comes from buildscript ("implementation"("g:a:v")); Groovy's bare form
+# (implementation 'g:a:v', until 0.0.1) still matches.
+MAVEN_LINE = re.compile(r"""^\s*["']?(classpath|implementation|api)["']?"""
+                        r"""\s*\(?\s*(?:platform\()?['"]([^'"\s]+:[^'"\s]+)['"]""",
+                        re.M)
+
+
+# The Gradle file the build reads (Kotlin since OwlView 0.0.1).
+GRADLE_FILE = Path("android/build.gradle.kts")
 
 
 REPOSITORY = re.compile(r"^\s*(google\(\)|mavenCentral\(\)|maven\s*\{[^}]*\})",
@@ -120,8 +127,7 @@ class Gradle:
                 Path("android/gradle/wrapper/gradle-wrapper.properties"))
             url = wrapper.get("distributionUrl", "").replace("\\:", ":")
             print(f"gradle: {url.rsplit('/', 1)[-1] or '(no wrapper)'}")
-            gradle_file = Path("android/build.gradle").read_text(
-                errors="replace")
+            gradle_file = GRADLE_FILE.read_text(errors="replace")
             repositories = sorted(set(REPOSITORY.findall(gradle_file)))
             print(f"maven repositories: {', '.join(repositories) or '(none)'}")
             for kind, coordinate in MAVEN_LINE.findall(gradle_file):

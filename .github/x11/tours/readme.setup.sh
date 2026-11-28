@@ -76,7 +76,9 @@ picture "$home/Pictures/Webtoon/Tira longa.png" \
 find "$home/Movies" "$home/Music" "$home/DCIM" "$home/Download" -type f \
   \( -name '*.mp4' -o -name '*.mp3' \) -exec touch -d '-30 days' {} +
 
-# Brazilian Portuguese (Preferences: prefs/language), in --scratch's file.
-conf="${XDG_CONFIG_HOME:-$home/.config}/QtProject"
+# Brazilian Portuguese (Preferences: prefs/language), in --scratch's file
+# (under the organization main.cpp sets: Rocha since OwlView 0.0.1, until then
+# QtProject).
+conf="${XDG_CONFIG_HOME:-$home/.config}/Rocha"
 mkdir -p "$conf"
 printf '[prefs]\nlanguage=pt_BR\n' >"$conf/MediaPlayer Scratch.conf"

@@ -24,6 +24,12 @@ Claude Code settings and project skills (brainstorming, pc-build).
 
 - `.codex/config.toml`
 
+## .devcontainer/
+GitHub Codespaces' dev container (its prebuild switched off on 2026-11-23).
+
+- `.devcontainer/devcontainer.json`
+- `.devcontainer/install-tools.sh`
+
 ## .github/
 Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper scripts.
 
@@ -31,9 +37,16 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/apt/build-apk.txt`
 - `.github/apt/tests.txt`
 - `.github/copilot-instructions.md`
+- `.github/copilot/settings.json`
+- `.github/llvm-apt.sh`
 - `.github/prune-caches.sh`
+- `.github/termux/build.sh`
+- `.github/termux/packages.txt`
 - `.github/vcpkg-commit`
+- `.github/vcpkg-downloads/README.md`
+- `.github/vcpkg-downloads/fmt-backport-4813.patch`
 - `.github/workflows/build-apk.yml`
+- `.github/workflows/build-termux.yml`
 - `.github/workflows/claude-code-review.yml`
 - `.github/workflows/claude.yml`
 - `.github/workflows/tests.yml`
@@ -45,6 +58,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/x11/tours/basic.sh`
 - `.github/x11/tours/readme.setup.sh`
 - `.github/x11/tours/readme.sh`
+- `.github/x11/tours/topline.sh`
 
 ## .idea/
 CLion/IDE settings.
@@ -67,6 +81,8 @@ CLion/IDE settings.
 ## .vscode/
 VS Code settings.
 
+- `.vscode/QtMediaPlayer.code-profile`
+- `.vscode/extensions.json`
 - `.vscode/settings.json`
 - `.vscode/tasks.json`
 
@@ -143,6 +159,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 
 - `MediaPlayer/AppDialog.qml`
 - `MediaPlayer/AppearanceSettings.qml`
+- `MediaPlayer/AspectMenu.qml`
 - `MediaPlayer/BackScope.qml`
 - `MediaPlayer/BarShadow.qml`
 - `MediaPlayer/CMakeLists.txt`
@@ -161,6 +178,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/ExtBadge.qml`
 - `MediaPlayer/FileBrowserPanel.qml`
 - `MediaPlayer/FolderRow.qml`
+- `MediaPlayer/FullScreenFillChoice.qml`
 - `MediaPlayer/GlassSurface.qml`
 - `MediaPlayer/GroundLight.qml`
 - `MediaPlayer/HeaderButton.qml`
@@ -188,6 +206,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/Images.qml`
 - `MediaPlayer/ItemActions.qml`
 - `MediaPlayer/LanguageSettings.qml`
+- `MediaPlayer/LinkChoice.qml`
 - `MediaPlayer/Main.qml`
 - `MediaPlayer/MediaDrawer.qml`
 - `MediaPlayer/MediaLine.qml`
@@ -217,6 +236,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/SettingsInfo.qml`
 - `MediaPlayer/SettingsPanel.qml`
 - `MediaPlayer/SettingsToggle.qml`
+- `MediaPlayer/ShadowCast.qml`
 - `MediaPlayer/SlidingPanel.qml`
 - `MediaPlayer/SmoothMenu.qml`
 - `MediaPlayer/StatusNotice.qml`
@@ -245,6 +265,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/archive.svg`
 - `MediaPlayer/icons/arrow-left.svg`
 - `MediaPlayer/icons/arrow-up.svg`
+- `MediaPlayer/icons/aspect-ratio.svg`
 - `MediaPlayer/icons/check.svg`
 - `MediaPlayer/icons/chevron-down.svg`
 - `MediaPlayer/icons/copy.svg`
@@ -279,10 +300,12 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/qmldir`
 
 ## android/
-Gradle project, Java sources (activity, foreground services, pickers) and the launcher icon (`launcher/` renders its PNGs into `res*/`).
+Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreground services, pickers; package `com.example.qtmediaplayer`, the app `com.rocha.owlview`) and the launcher icon (`launcher/` renders its PNGs into `res*/`).
 
 - `android/AndroidManifest.xml`
-- `android/build.gradle`
+- `android/build.gradle.kts`
+- `android/gallerydl/requirements.txt`
+- `android/gradle.properties`
 - `android/gradle/wrapper/gradle-wrapper.properties`
 - `android/launcher/foreground.svg.in`
 - `android/launcher/make_icons.py`
@@ -311,24 +334,43 @@ Gradle project, Java sources (activity, foreground services, pickers) and the la
 - `android/res/values/ic_launcher_background.xml`
 - `android/res/xml/locales_config.xml`
 - `android/res/xml/shortcuts.xml`
-- `android/src/com/example/qtmediaplayer/AppAccess.java`
-- `android/src/com/example/qtmediaplayer/AppLocale.java`
-- `android/src/com/example/qtmediaplayer/BridgeService.java`
-- `android/src/com/example/qtmediaplayer/DownloadService.java`
-- `android/src/com/example/qtmediaplayer/HeifDecoder.java`
-- `android/src/com/example/qtmediaplayer/PlaybackService.java`
-- `android/src/com/example/qtmediaplayer/PlayerActivity.java`
-- `android/src/com/example/qtmediaplayer/ReduceService.java`
-- `android/src/com/example/qtmediaplayer/TreePicker.java`
-- `android/src/com/example/qtmediaplayer/YtDlpLines.java`
+- `android/settings.gradle`
+- `android/src/com/example/qtmediaplayer/AppAccess.kt`
+- `android/src/com/example/qtmediaplayer/AppLocale.kt`
+- `android/src/com/example/qtmediaplayer/BridgeService.kt`
+- `android/src/com/example/qtmediaplayer/DownloadService.kt`
+- `android/src/com/example/qtmediaplayer/FullScreen.kt`
+- `android/src/com/example/qtmediaplayer/GalleryDl.kt`
+- `android/src/com/example/qtmediaplayer/HeifDecoder.kt`
+- `android/src/com/example/qtmediaplayer/PlaybackService.kt`
+- `android/src/com/example/qtmediaplayer/PlayerActivity.kt`
+- `android/src/com/example/qtmediaplayer/ReduceService.kt`
+- `android/src/com/example/qtmediaplayer/RefreshRate.kt`
+- `android/src/com/example/qtmediaplayer/TreePicker.kt`
+- `android/src/com/example/qtmediaplayer/YtDlpLines.kt`
+- `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
 
 ## buildInteractive/
 Interactive build helper.
 
 - `buildInteractive/.clangd`
+- `buildInteractive/.gitignore`
+- `buildInteractive/CMakeLists.txt`
 - `buildInteractive/CMakePresets.json`
+- `buildInteractive/src/main.cpp`
+- `buildInteractive/src/menu.cpp`
+- `buildInteractive/src/menu.hpp`
+- `buildInteractive/src/menu_model.cpp`
+- `buildInteractive/src/menu_model.hpp`
+- `buildInteractive/src/options.cpp`
 - `buildInteractive/src/options.hpp`
+- `buildInteractive/src/settings.cpp`
+- `buildInteractive/src/settings.hpp`
+- `buildInteractive/src/target.cpp`
 - `buildInteractive/src/target.hpp`
+- `buildInteractive/tests/cli_drift.py`
+- `buildInteractive/tests/unit/main.cpp`
+- `buildInteractive/tests/unit/test_menu.cpp`
 - `buildInteractive/tests/unit/test_options.cpp`
 - `buildInteractive/vcpkg-configuration.json`
 - `buildInteractive/vcpkg.json`
@@ -338,6 +380,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 
 - `buildapk/CLAUDE.md`
 - `buildapk/__init__.py`
+- `buildapk/apkoutput.py`
 - `buildapk/boost.py`
 - `buildapk/build_elf.py`
 - `buildapk/build_exe.py`
@@ -358,6 +401,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/freememory.py`
 - `buildapk/front.py`
 - `buildapk/gradle.py`
+- `buildapk/linecolor.py`
 - `buildapk/phone/__init__.py`
 - `buildapk/phone/adb.py`
 - `buildapk/phone/alerts.py`
@@ -368,6 +412,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/runlog.py`
 - `buildapk/runner.py`
 - `buildapk/signing.py`
+- `buildapk/stamped.py`
 - `buildapk/stop.py`
 - `buildapk/targets.py`
 - `buildapk/tee.py`
@@ -376,6 +421,8 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/tests/test_buildapk.py`
 - `buildapk/tests/test_clangd_database.py`
 - `buildapk/tests/test_freememory.py`
+- `buildapk/tests/test_linecolor.py`
+- `buildapk/tests/test_stamped.py`
 - `buildapk/tests/test_unity_blocks.py`
 - `buildapk/variant.py`
 - `buildapk/worker.py`
@@ -384,9 +431,14 @@ Python package behind buildApk.py (one class per file, pyright strict).
 ## cmake/
 CMake helpers (unity blocks, clangd database, ...).
 
+- `cmake/appversion.cmake`
+- `cmake/appversion_value.h.in`
 - `cmake/clangd_database.py`
 - `cmake/emit_ast.py`
 - `cmake/format.py`
+- `cmake/gallerydl_zip.py`
+- `cmake/pch_ffmpeg.h`
+- `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
 - `cmake/tidy.py`
 - `cmake/unity.cmake`
@@ -395,12 +447,14 @@ CMake helpers (unity blocks, clangd database, ...).
 ## docs/
 Design specs, plans, handoffs, notes.
 
+- `docs/AGENTS-QUICKSTART.md`
 - `docs/android-studio.md`
 - `docs/class-diagram.md`
+- `docs/design.md`
 - `docs/diagram/class-diagram.html`
 - `docs/diagram/class-diagram.js`
 - `docs/diagram/class-diagram.test.mjs`
-- `docs/design.md`
+- `docs/file-index.md`
 - `docs/handoff/2026-10-20-handoff.md`
 - `docs/handoff/2026-10-20-prompt.md`
 - `docs/handoff/2026-10-23-todo/PROMPT.md`
@@ -455,6 +509,8 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-10-23-todo/icons/x.svg`
 - `docs/handoff/2026-10-23-todo/support.js`
 - `docs/handoff/2026-11-18-servidor-do-script.md`
+- `docs/handoff/2026-11-20-handoff.md`
+- `docs/handoff/2026-11-20-transcricao.md`
 - `docs/otimizacoes-2026-10-25.md`
 - `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
 - `docs/superpowers/plans/2026-10-23-handoff-todo.md`
@@ -462,6 +518,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/plans/2026-11-18-downloads-paralelos.md`
 - `docs/superpowers/plans/2026-11-18-ponte-de-debug.md`
 - `docs/superpowers/plans/2026-11-19-barra-da-home-escondida.md`
+- `docs/superpowers/plans/2026-11-25-tags-do-imageboard.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
 - `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
@@ -471,6 +528,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md`
 - `docs/superpowers/specs/2026-11-18-servidor-do-script-em-ts-design.md`
 - `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
+- `docs/superpowers/specs/2026-11-25-tags-do-imageboard-design.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
 - `docs/wiki/Arquitetura.md`
@@ -519,6 +577,11 @@ vcpkg overlay ports (FFmpeg with mbedTLS); only port files may live here.
 - `ports/ffmpeg/usage`
 - `ports/ffmpeg/vcpkg-cmake-wrapper.cmake`
 - `ports/ffmpeg/vcpkg.json`
+- `ports/libjxl/fix-dependencies.patch`
+- `ports/libjxl/fix-jxl-static.diff`
+- `ports/libjxl/fix-pkgconfig.diff`
+- `ports/libjxl/portfile.cmake`
+- `ports/libjxl/vcpkg.json`
 
 ## src/
 C++ core: playlists, PlayerSession, StateFile, ThumbService, managers, bridges (one .h/.cpp pair per class).
@@ -528,11 +591,14 @@ Files by class (extensions in braces):
 - `CLAUDE` {md}
 - `animations` {cpp, h}
 - `appaccess` {cpp, h}
+- `appbase` {h}
 - `applocale` {cpp, h}
 - `apptranslator` {cpp, h}
+- `appversion` {cpp, h}
 - `avif` {json}
 - `avifhandler` {cpp, h}
 - `backstack` {cpp, h}
+- `boardlogins` {cpp, h}
 - `bridgeserver` {cpp, h}
 - `clipboard` {cpp, h}
 - `colors` {cpp, h}
@@ -540,6 +606,7 @@ Files by class (extensions in braces):
 - `debugbridge` {cpp, h}
 - `debuglog` {cpp, h}
 - `devicelist` {cpp, h}
+- `devoptions` {cpp, h}
 - `documents` {cpp, h}
 - `downloadmanager` {cpp, h}
 - `draw` {cpp, h}
@@ -549,11 +616,14 @@ Files by class (extensions in braces):
 - `fileactions` {cpp, h}
 - `filebrowser` {cpp, h}
 - `filefetch` {cpp, h}
+- `fileinfo` {cpp, h}
 - `foldermedia` {cpp, h}
 - `folderpicker` {cpp, h}
 - `framegrabber` {cpp, h}
 - `framehint` {cpp, h}
 - `framepacing` {cpp, h}
+- `gallerydl` {cpp, h}
+- `gifxmp` {cpp, h}
 - `haptics` {cpp, h}
 - `heif` {json}
 - `heifhandler` {cpp, h}
@@ -564,15 +634,20 @@ Files by class (extensions in braces):
 - `homestream` {cpp, h}
 - `imagefetch` {cpp, h}
 - `imageinfo` {cpp, h}
+- `immersive` {cpp, h}
+- `info` {cpp, h}
 - `inforows` {h}
 - `jnicall` {h}
 - `justify` {cpp, h}
 - `jxl` {json}
 - `jxlhandler` {cpp, h}
 - `keyboard` {cpp, h}
+- `lamp` {cpp, h}
 - `linkkinds` {cpp, h}
 - `linkname` {cpp, h}
+- `linkprompt` {cpp, h}
 - `linkresolver` {cpp, h}
+- `logfile` {cpp, h}
 - `m3ufile` {cpp, h}
 - `main` {cpp}
 - `masonrylayout` {cpp, h}
@@ -596,11 +671,15 @@ Files by class (extensions in braces):
 - `playlistsearch` {cpp, h}
 - `playqueue` {cpp, h}
 - `positionbook` {cpp, h}
+- `postimport` {cpp, h}
+- `posttags` {cpp, h}
 - `preferences` {cpp, h}
 - `previewrub` {cpp, h}
+- `qtobj` {cpp, h}
 - `raw` {json}
 - `rawhandler` {cpp, h}
 - `reducemanager` {cpp, h}
+- `render` {cpp, h}
 - `scenepreview` {cpp, h}
 - `screenrate` {cpp, h}
 - `scriptbridge` {cpp, h}
@@ -611,16 +690,20 @@ Files by class (extensions in braces):
 - `snapshotqueue` {cpp, h}
 - `softframes` {cpp, h}
 - `statefile` {cpp, h}
+- `staticvalues` {h}
 - `systemgestures` {cpp, h}
 - `tabs` {cpp, h}
+- `tagfile` {cpp, h}
 - `threadpriority` {h}
 - `thumbnailer` {cpp, h}
+- `thumbpages` {cpp, h}
 - `thumbprobe` {h}
 - `thumbqueue` {h}
 - `thumbservice` {cpp, h}
 - `tilelayout` {cpp, h}
 - `timetext` {cpp, h}
 - `treepath` {cpp, h}
+- `videoaspect` {cpp, h}
 - `viewtops` {cpp, h}
 - `ytdlp` {cpp, h}
 - `ytdlpattempts` {cpp, h}
@@ -628,8 +711,6 @@ Files by class (extensions in braces):
 ## src/reduce/
 VideoReducer engine (MIT, snake_case): converts heavy videos to 1080p H.264 through MediaCodec.
 
-- `src/devoptions.cpp`
-- `src/devoptions.h`
 - `src/reduce/audio.cpp`
 - `src/reduce/audio.hpp`
 - `src/reduce/av.cpp`
@@ -676,11 +757,25 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/CLAUDE.md`
 - `tests/CMakeLists.txt`
 - `tests/CMakePresets.json`
+- `tests/data/gallerydl/fake-gallery-dl.py`
+- `tests/data/posttags/gelbooru.json`
+- `tests/data/posttags/rule34.json`
+- `tests/data/posttags/safebooru.json`
+- `tests/data/tags/sample.avif`
+- `tests/data/tags/sample.gif`
+- `tests/data/tags/sample.jpg`
+- `tests/data/tags/sample.mp4`
+- `tests/data/tags/sample.png`
+- `tests/data/tags/sample.tiff`
+- `tests/data/tags/sample.webm`
+- `tests/data/tags/sample.webp`
 - `tests/fakeytdlp.h`
 - `tests/httpstub.h`
 - `tests/tst_animations.cpp`
 - `tests/tst_appaccess.cpp`
+- `tests/tst_appversion.cpp`
 - `tests/tst_backstack.cpp`
+- `tests/tst_boardlogins.cpp`
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
 - `tests/tst_debuglog.cpp`
@@ -692,12 +787,17 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_filefetch.cpp`
 - `tests/tst_foldermedia.cpp`
 - `tests/tst_framepacing.cpp`
+- `tests/tst_gallerydl.cpp`
+- `tests/tst_gifxmp.cpp`
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`
 - `tests/tst_imageinfo.cpp`
+- `tests/tst_lamp.cpp`
 - `tests/tst_linkkinds.cpp`
 - `tests/tst_linkname.cpp`
+- `tests/tst_linkprompt.cpp`
+- `tests/tst_logfile.cpp`
 - `tests/tst_m3ufile.cpp`
 - `tests/tst_masonrylayout.cpp`
 - `tests/tst_mediadb.cpp`
@@ -711,6 +811,8 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_playlistmodel.cpp`
 - `tests/tst_playlistsearch.cpp`
 - `tests/tst_positionbook.cpp`
+- `tests/tst_postimport.cpp`
+- `tests/tst_posttags.cpp`
 - `tests/tst_preferences.cpp`
 - `tests/tst_previewrub.cpp`
 - `tests/tst_scriptbridge.cpp`
@@ -718,13 +820,16 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_seedlists.cpp`
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_tabs.cpp`
+- `tests/tst_tagfile.cpp`
 - `tests/tst_threadpriority.cpp`
+- `tests/tst_thumbpages.cpp`
 - `tests/tst_thumbprobe.cpp`
 - `tests/tst_thumbqueue.cpp`
 - `tests/tst_tilelayout.cpp`
 - `tests/tst_timetext.cpp`
 - `tests/tst_treepath.cpp`
 - `tests/tst_ui_appearance.cpp`
+- `tests/tst_ui_aspectmenu.cpp`
 - `tests/tst_ui_backscope.cpp`
 - `tests/tst_ui_centertransport.cpp`
 - `tests/tst_ui_controlssurface.cpp`
@@ -733,6 +838,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_downloads.cpp`
 - `tests/tst_ui_drawer.cpp`
 - `tests/tst_ui_edgepulls.cpp`
+- `tests/tst_ui_fullscreenfill.cpp`
 - `tests/tst_ui_glass.cpp`
 - `tests/tst_ui_homeback.cpp`
 - `tests/tst_ui_homeplaylists.cpp`
@@ -740,7 +846,9 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_hometitles.cpp`
 - `tests/tst_ui_icons.cpp`
 - `tests/tst_ui_icontabs.cpp`
+- `tests/tst_ui_idlehide.cpp`
 - `tests/tst_ui_lighttheme.cpp`
+- `tests/tst_ui_linkchoice.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlisttabs.cpp`
 - `tests/tst_ui_restartbutton.cpp`
@@ -755,6 +863,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_toast.cpp`
 - `tests/tst_ui_topcorner.cpp`
 - `tests/tst_ui_translation.cpp`
+- `tests/tst_videoaspect.cpp`
 - `tests/tst_viewtops.cpp`
 - `tests/tst_ytdlpattempts.cpp`
 - `tests/vcpkg-configuration.json`
@@ -779,6 +888,8 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 vcpkg triplets (arm64-android36).
 
 - `triplets/arm64-android36.cmake`
+- `triplets/arm64-termux.cmake`
+- `triplets/termux-toolchain.cmake`
 
 ## Repository root
 
@@ -788,12 +899,15 @@ vcpkg triplets (arm64-android36).
 - `.gitignore`
 - `.mcp.json`
 - `.qmllint.ini`
+- `AutorDone.md`
+- `AutorTodo.md`
 - `CLAUDE.md`
 - `CMakeLists.txt`
 - `CMakePresets.json`
 - `Doxyfile`
 - `README.md`
 - `TODO.md`
+- `VERSION`
 - `build.gradle.kts`
 - `buildApk.py`
 - `deploy.sh`

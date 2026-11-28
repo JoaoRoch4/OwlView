@@ -116,7 +116,7 @@ void DevOptions::apply() const {
   }
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
   if (debug_bridge) {
-    // files/ on Android ($XDG_DATA_HOME/QtProject/<name>/ elsewhere): after
+    // files/ on Android ($XDG_DATA_HOME/Rocha/<name>/ elsewhere): after
     // --scratch, which renames the app.
     QFile file(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +

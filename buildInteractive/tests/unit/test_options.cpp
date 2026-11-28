@@ -137,17 +137,17 @@ TEST_CASE("the preset the options name") {
 
 TEST_CASE("the variant: the app, or the debuggable APK beside it") {
   Variant app{false};
-  CHECK(app.package() == "com.example.qtmediaplayer");
+  CHECK(app.package() == "com.rocha.owlview");
   CHECK(app.activity() ==
-        "com.example.qtmediaplayer/com.example.qtmediaplayer.PlayerActivity");
+        "com.rocha.owlview/com.example.qtmediaplayer.PlayerActivity");
   CHECK(app.keystore("/h") == "/h/.android/release.keystore");
   CHECK(app.key_alias() == "release");
   CHECK(app.keystore_pass("/h") == "file:/h/.android/release.pass");
 
   Variant debug{true};
-  CHECK(debug.package() == "com.example.qtmediaplayer.debug");
+  CHECK(debug.package() == "com.rocha.owlview.debug");
   CHECK(debug.activity() ==
-        "com.example.qtmediaplayer.debug/"
+        "com.rocha.owlview.debug/"
         "com.example.qtmediaplayer.PlayerActivity");
   CHECK(debug.signed_name() == "MediaPlayerApp-debug-signed.apk");
   CHECK(debug.key_alias() == "androiddebugkey");

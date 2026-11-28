@@ -2,7 +2,7 @@
 
 Player de vídeo, música e imagens para Android, feito em **Qt Quick** (Qt 6.12) com **Qt Multimedia** sobre o FFmpeg e a decodificação por hardware do MediaCodec. Começou como o [demo de media player do Qt](https://doc.qt.io/qt-6/qtdoc-demos-mediaplayer-example.html) (qtdoc v6.12.0) e virou um app completo: tela inicial com a mídia do aparelho, playlists, histórico, downloads de links, conversão de vídeos pesados para 1080p e um servidor local para o userscript [Image Board Helper](docs/wiki/Image-Board-Helper.md).
 
-App `com.example.qtmediaplayer` · Android 16+ (minSdk 36) · arm64-v8a · tema escuro Material · interface em inglês e português do Brasil.
+OwlView · `com.rocha.owlview` · Android 16+ (minSdk 36) · arm64-v8a · tema escuro Material · interface em inglês e português do Brasil.
 
 ## Recursos
 

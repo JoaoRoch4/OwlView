@@ -8,7 +8,8 @@ One-page summary so an agent can orient fast. Sources of truth, in order:
 ## What this is
 
 Android media player in Qt Quick (Qt 6.12, Qt Multimedia with FFmpeg backend),
-app `com.example.qtmediaplayer`, repo `JoaoRoch4/qtmobilemedia`. minSdk 36,
+app OwlView, `com.rocha.owlview` (since 0.0.1; the classes stay in
+`com.example.qtmediaplayer`, the old app's id), repo `JoaoRoch4/qtmobilemedia`. minSdk 36,
 NDK r30, OpenGL ES only (never Vulkan). Dark Material theme (`#121212`, no pure
 black, highlight `#9E9E9E`). UI strings in English, translated to pt_BR in
 `i18n/qtmediaplayer_pt_BR.ts`.
@@ -29,8 +30,9 @@ Main.qml (hub, the only MediaPlayer + VideoOutput, bar, drawers, home)
   ├─ DownloadManager (yt-dlp) / ReduceManager (+ src/reduce)  downloads, 1080p conversion
   ├─ ScriptBridge + BridgeServer (+ src/ts)  HTTP 127.0.0.1:8745 for the userscript
   └─ DebugBridge                          /debug/* routes, debug build only
-Java (android/src/com/example/qtmediaplayer): PlayerActivity, Playback/Download/
-Reduce/BridgeService, TreePicker, HeifDecoder; C++ calls it via QJniObject or jnicall.h.
+Kotlin (android/src/com/example/qtmediaplayer): PlayerActivity, Playback/Download/
+Reduce/BridgeService, TreePicker, HeifDecoder…; C++ calls it via QJniObject or
+jnicall.h (what it calls is @JvmStatic or const val in a companion object).
 ```
 
 ## Hard rules

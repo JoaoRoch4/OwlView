@@ -1,14 +1,14 @@
 # Ponte de debug
 
-O app de debug (`com.example.qtmediaplayer.debug`, os presets com `MEDIAPLAYER_DEBUG_BRIDGE`, e o build do Termux:X11) tem rotas `/debug/*` no mesmo servidor do Image Board Helper, na porta **8746**. Elas servem para ler e conduzir o app sem tocar na tela. No app de release as rotas não existem (404).
+O app de debug (`com.rocha.owlview.debug`, os presets com `MEDIAPLAYER_DEBUG_BRIDGE`, e o build do Termux:X11) tem rotas `/debug/*` no mesmo servidor do Image Board Helper, na porta **8746**. Elas servem para ler e conduzir o app sem tocar na tela. No app de release as rotas não existem (404).
 
 ## Ligar
 
 O token vem só de um arquivo, nunca do intent: a activity é exportada, e um token no intent deixaria outro app entrar.
 
 ```sh
-adb shell run-as com.example.qtmediaplayer.debug sh -c 'echo <token de 16+ caracteres> > files/debug-bridge.token'
-adb shell am start -S -n com.example.qtmediaplayer.debug/com.example.qtmediaplayer.PlayerActivity --es devArgs "--debug-bridge"
+adb shell run-as com.rocha.owlview.debug sh -c 'echo <token de 16+ caracteres> > files/debug-bridge.token'
+adb shell am start -S -n com.rocha.owlview.debug/com.example.qtmediaplayer.PlayerActivity --es devArgs "--debug-bridge"
 ```
 
 ## Usar

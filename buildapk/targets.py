@@ -153,11 +153,11 @@ APK_DEBUG = Target("android-debug", Path("build-debug"), "C++ (Debug), QML, "
 
 
 # A debuggable APK with its C++ optimized and full debug info (-X), in
-# build-relwithdebinfo/: com.example.qtmediaplayer.relDbg, a third app beside
-# the other two (2026-11-20).
+# build-relwithdebinfo/: com.rocha.owlview.reldebug (.relDbg until OwlView),
+# a third app beside the other two (2026-11-20).
 APK_RELDEBUG = Target("android-relwithdebinfo", Path("build-relwithdebinfo"),
                       "C++ (RelWithDebInfo), QML, Gradle", debuggable=True,
-                      suffix=".relDbg")
+                      suffix=".reldebug")
 
 
 TERMUX_MAX = Target("termux-max", Path("build-termux-max"), "C++, QML")
@@ -191,7 +191,7 @@ PC_APK_DEBUG = Target("pc-android-debug", Path("build-debug"),
 PC_APK_RELDEBUG = Target("pc-android-relwithdebinfo",
                          Path("build-relwithdebinfo"),
                          "C++ (RelWithDebInfo), QML, Gradle", debuggable=True,
-                         suffix=".relDbg")
+                         suffix=".reldebug")
 
 
 def for_here(target: Target) -> Target:
@@ -218,7 +218,7 @@ CLOUD_DEBUG = Target("android-ci-debug", Path("build-cloud-debug"),
 
 CLOUD_RELDEBUG = Target("android-ci-relwithdebinfo",
                         Path("build-cloud-relwithdebinfo"), "GitHub Actions",
-                        debuggable=True, suffix=".relDbg", cloud="relDbg")
+                        debuggable=True, suffix=".reldebug", cloud="relDbg")
 
 
 # --termux --cloud (2026-11-20): the app for Termux:X11 built by

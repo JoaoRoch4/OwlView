@@ -43,13 +43,16 @@ int main(int argc, char* argv[]) {
 #endif
   QGuiApplication app(argc, argv);
 
-  // The name the settings and the data folders are kept under: unchanged
-  // since the demo, or they would be lost. What the user sees is the
-  // display name, OwlView since 2026-11-28 (the user's: "o nome do app
-  // agora é OwlView"; the package stays com.example.qtmediaplayer).
+  // The names the settings and the data folders are kept under. The
+  // application's is the demo's, kept; the organization is Rocha since
+  // OwlView 0.0.1 (the user's, QtProject before), which only a new app
+  // could take: it moves the settings off Android (on Android the data
+  // follows the package, com.rocha.owlview since then). What the user sees
+  // is the display name, OwlView since 2026-11-28 (the user's: "o nome do
+  // app agora é OwlView").
   QCoreApplication::setApplicationName("MediaPlayer Example");
   QGuiApplication::setApplicationDisplayName(QStringLiteral("OwlView"));
-  QCoreApplication::setOrganizationName("QtProject");
+  QCoreApplication::setOrganizationName("Rocha");
   // The app's own (VERSION, appversion.h): the APK's versionName, the log's
   // first line, the info card.
   QCoreApplication::setApplicationVersion(appversion::version());

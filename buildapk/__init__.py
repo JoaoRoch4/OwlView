@@ -27,7 +27,7 @@ Steps, each timed:
              a CMakeLists.txt, vcpkg.json or vcpkg-configuration.json changes);
   java       for the APK: the JDK (java -version, JAVA_HOME), the Gradle
              wrapper's version, the Maven repositories and libraries of
-             android/build.gradle, and Gradle's settings as they apply
+             android/build.gradle.kts, and Gradle's settings as they apply
              (~/.gradle/gradle.properties wins over the project's);
   build      cmake --build --preset <preset>: C++, QML and, for the APK,
              androiddeployqt and Gradle (target apk). Retried once when ld.lld
@@ -57,10 +57,11 @@ Steps, each timed:
   open       am start; with --termux, run-termux.sh on Termux:X11.
 
 With --rel-with-deb-info (-X) it builds a debuggable APK of its own
-(com.example.qtmediaplayer.relDbg since 2026-11-20, the debug key, beside the
-app and --debuggable's) from the preset android-relwithdebinfo: the C++ at
--O2 with full debug info, in build-relwithdebinfo/. CMakeLists.txt names its
-package for Gradle, whose debug build type makes both debuggable APKs.
+(com.rocha.owlview.reldebug, .relDbg from 2026-11-20 until OwlView; the debug
+key, beside the app and --debuggable's) from the preset
+android-relwithdebinfo: the C++ at -O2 with full debug info, in
+build-relwithdebinfo/. CMakeLists.txt names its package for Gradle, whose
+debug build type makes both debuggable APKs.
 
 With --termux, --debuggable (-tD) and --rel-with-deb-info (-tX) pick
 Termux:X11's Debug and RelWithDebInfo builds (presets termux-debug and

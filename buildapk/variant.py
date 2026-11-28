@@ -6,9 +6,17 @@ from dataclasses import dataclass
 
 from .common import user_home
 
-# The app's package, and its classes' (android/build.gradle's namespace):
-# the debuggable APK adds a suffix to the first, never to the second.
-APP_PACKAGE = "com.example.qtmediaplayer"
+# The installed app (android/build.gradle.kts's applicationId; OwlView since
+# 0.0.1, 2026-11-28: until then com.example.qtmediaplayer, the legacy branch)
+# and its classes' package (the Gradle namespace, CMakeLists.txt's
+# QT_ANDROID_PACKAGE_NAME, which the JNI names follow): the debuggable APK
+# adds a suffix to the first, never to the second.
+APP_PACKAGE = "com.rocha.owlview"
+CLASS_PACKAGE = "com.example.qtmediaplayer"
+# The app as it was installed until OwlView (the legacy branch builds it),
+# still on the phone beside the new one with the user's playlists: the boost
+# never freezes it either.
+LEGACY_PACKAGE = "com.example.qtmediaplayer"
 
 
 @dataclass(frozen=True)
@@ -16,12 +24,13 @@ class Variant:
     """The release APK (the user's app) or a debuggable one (-D, the preset
     android-debug: a Debug build, so androiddeployqt runs Gradle's
     assembleDebug, whose build type adds the package suffix; -X, the
-    RelWithDebInfo build, with a suffix of its own, .relDbg, since
-    2026-11-20), each with its package, its key and its file."""
+    RelWithDebInfo build, with a suffix of its own since 2026-11-20:
+    .reldebug, .relDbg before OwlView), each with its package, its key and
+    its file."""
 
     debuggable: bool
     # The debuggable APK's package suffix (CMakeLists.txt hands it to
-    # android/build.gradle).
+    # android/build.gradle.kts).
     suffix: str = ".debug"
 
     @property
@@ -31,8 +40,8 @@ class Variant:
     @property
     def activity(self) -> str:
         """For am start -n: the package, then the class's full name (the
-        class keeps the app's namespace in both)."""
-        return f"{self.package}/{APP_PACKAGE}.PlayerActivity"
+        class keeps its own package, CLASS_PACKAGE, in every APK)."""
+        return f"{self.package}/{CLASS_PACKAGE}.PlayerActivity"
 
     @property
     def signed_name(self) -> str:

@@ -468,20 +468,24 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 endif()
 
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
+# QT_ANDROID_PACKAGE_NAME is the classes' package, Gradle's namespace (R and
+# the JNI names the C++ calls); the installed app is com.rocha.owlview since
+# 0.0.1 (2026-11-28), the applicationId of android/build.gradle.kts.
 set_target_properties(MediaPlayerApp PROPERTIES
     QT_ANDROID_PACKAGE_NAME "com.example.qtmediaplayer"
-    # The manifest's labels come from android/build.gradle's appLabel (the
-    # debuggable APK is "OwlView (debug)"); this one only names it to Qt.
+    # The manifest's labels come from android/build.gradle.kts's appLabel
+    # (the debuggable APK is "OwlView (debug)"); this one only names it to Qt.
     QT_ANDROID_APP_NAME "OwlView"
-    # VERSION (cmake/appversion.cmake): 0.0.90 on, a step up with every
-    # change; the code grows with it, so each APK installs over the last.
+    # VERSION (cmake/appversion.cmake): a step up with every change; the code
+    # grows with it, so each APK installs over the last (OwlView from 0.0.1;
+    # the legacy app, com.example.qtmediaplayer, ended at 0.0.95).
     QT_ANDROID_VERSION_NAME "${MEDIAPLAYER_VERSION}"
     QT_ANDROID_VERSION_CODE "${MEDIAPLAYER_VERSION_CODE}"
     # android/res: the launcher icon (glass panels with the play mark;
     # android/launcher/make_icons.py renders it).
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
     QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
-    # yt-dlp's library (android/build.gradle) runs libpython.so as a process
+    # yt-dlp's library (android/build.gradle.kts) runs libpython.so as a process
     # from the native library dir: the libraries must be extracted there.
     QT_ANDROID_LEGACY_PACKAGING TRUE
     # The newest platform, the same on the phone and in the cloud build
@@ -496,12 +500,14 @@ set_target_properties(MediaPlayerApp PROPERTIES
 # Gradle's debug build type makes both debuggable APKs (androiddeployqt runs
 # assembleDebug for Debug and, as QT_ANDROID_DEPLOYMENT_TYPE DEBUG says, for
 # RelWithDebInfo): their package and label from here, which knows which one
-# it is (android/build.gradle reads them). The RelWithDebInfo one has a
-# package of its own (the user's request, 2026-11-20), a third app.
+# it is (android/build.gradle.kts reads them). The RelWithDebInfo one has a
+# package of its own (the user's request, 2026-11-20), a third app:
+# .reldebug since OwlView 0.0.1, the one registered with Google (.relDbg
+# before).
 if(ANDROID)
     if(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
-        set(debug_suffix ".relDbg")
-        set(debug_label "OwlView (relDbg)")
+        set(debug_suffix ".reldebug")
+        set(debug_label "OwlView (reldebug)")
         set(debug_res "res-reldbg")
     else()
         set(debug_suffix ".debug")
@@ -509,7 +515,7 @@ if(ANDROID)
         set(debug_res "res-debug")
     endif()
     # debugRes: the folder whose launcher icon overrides the app's (all red
-    # for .debug, green for .relDbg).
+    # for .debug, green for .reldebug).
     file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/android-build/qtmediaplayer.properties
         CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\ndebugRes=${debug_res}\n")
 endif()

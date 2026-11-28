@@ -8,7 +8,7 @@ arquivo", 2026-10-25; buildapk/phone.py until then):
 - device.py: Phone (installing, opening and following the app).
 """
 
-from ..variant import APP_PACKAGE
+from ..variant import APP_PACKAGE, LEGACY_PACKAGE
 from .adb import Adb
 from .alerts import ALERTS, Alerts
 from .battery import Battery
@@ -20,4 +20,5 @@ from .rish import Rish
 # debuggable one too).
 PACKAGE = APP_PACKAGE
 
-__all__ = ["ALERTS", "PACKAGE", "Adb", "Alerts", "Battery", "Phone", "Rish"]
+__all__ = ["ALERTS", "LEGACY_PACKAGE", "PACKAGE", "Adb", "Alerts", "Battery",
+           "Phone", "Rish"]

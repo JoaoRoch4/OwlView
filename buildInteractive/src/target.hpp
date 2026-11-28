@@ -8,7 +8,12 @@
 
 namespace build_interactive {
 
-inline constexpr std::string_view kAppPackage = "com.example.qtmediaplayer";
+// The installed app (OwlView since 0.0.1; com.example.qtmediaplayer before)
+// and its classes' package, the Gradle namespace the JNI names follow: the
+// debuggable APK adds a suffix to the first, never to the second
+// (buildapk/variant.py).
+inline constexpr std::string_view kAppPackage = "com.rocha.owlview";
+inline constexpr std::string_view kClassPackage = "com.example.qtmediaplayer";
 
 // The release APK (the user's app) or the debuggable one beside it (-D, -X),
 // each with its package, its key and its file.
@@ -17,7 +22,7 @@ struct Variant {
 
   std::string package() const;
   // For am start -n: the package, then the class's full name (the class
-  // keeps the app's namespace in both).
+  // keeps kClassPackage in every APK).
   std::string activity() const;
   std::string signed_name() const;
   // home: the one holding ~/.android (Termux's on the phone).

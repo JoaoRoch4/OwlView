@@ -38,7 +38,7 @@ std::string Variant::package() const {
 }
 
 std::string Variant::activity() const {
-  return std::format("{}/{}.PlayerActivity", package(), kAppPackage);
+  return std::format("{}/{}.PlayerActivity", package(), kClassPackage);
 }
 
 std::string Variant::signed_name() const {

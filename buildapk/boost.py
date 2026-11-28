@@ -9,7 +9,7 @@ from pathlib import Path
 from types import TracebackType
 
 from .common import available_mb, step
-from .phone import ALERTS, PACKAGE, Phone
+from .phone import ALERTS, LEGACY_PACKAGE, PACKAGE, Phone
 
 
 # The boost (see Boost): what it froze and the power settings it changed,
@@ -18,13 +18,14 @@ BOOST_STATE = Path(".buildApk-boost.json")
 
 
 # Never frozen: Termux and what it needs, the user's security and VPN apps,
-# this app. The home screen, the keyboard and whatever plays sound are kept
+# this app (and the one before OwlView, still installed). The home screen, the keyboard and whatever plays sound are kept
 # too, found at run time.
 KEEP_PREFIXES = (
     "com.termux", "io.github.swiftstagrime.termuxrunner",
     "com.maazm7d.termuxhub", "moe.shizuku.", "com.anthropic.",
     "ch.protonvpn.", "proton.android.", "com.x8bit.bitwarden",
     "call.blacklist.", "com.microsoft.windowsintune.", PACKAGE,
+    LEGACY_PACKAGE,
     # Every app's WebView: suspending it breaks pages inside other apps.
     "com.google.android.webview", "com.android.webview",
     "com.google.android.trichromelibrary",
