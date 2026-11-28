@@ -2,6 +2,7 @@
 
 #include <QMetaObject>
 #include <QPoint>
+#include <QPointF>
 #include <QQuickItem>
 #include <QRectF>
 #include <QSettings>
@@ -80,7 +81,9 @@ class TestUiAspectMenu : public QObject {
 
     void watch(QQuickItem* row) {
       QObject* item_menu = itemMenu();
-      tapped = ui.centerOf(row);
+      // Where UiHarness::tap() puts the finger: the row's middle.
+      tapped = row->mapToScene(QPointF(row->width() / 2, row->height() / 2))
+                   .toPoint();
       if (item_menu != nullptr) {
         menu_was_open = item_menu->property("opened").toBool();
         auto* glass = item_menu->property("background").value<QQuickItem*>();
