@@ -1,0 +1,8 @@
+// Written by cmake/appversion.cmake from VERSION at each configure: edit
+// VERSION, not this file.
+#ifndef APPVERSION_VALUE_H
+#define APPVERSION_VALUE_H
+
+inline constexpr char kAppVersion[] = "@MEDIAPLAYER_VERSION@";
+
+#endif  // APPVERSION_VALUE_H

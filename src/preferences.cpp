@@ -170,6 +170,15 @@ void Preferences::setImmersive(bool on) {
   if (store(immersive_, on, "immersive")) emit immersiveChanged();
 }
 
+bool Preferences::windowFullScreen(bool player_full_screen) const {
+#ifdef Q_OS_ANDROID
+  return player_full_screen || immersive_;
+#else
+  // Elsewhere (Termux:X11, the tests' window) the player's alone.
+  return player_full_screen;
+#endif
+}
+
 void Preferences::setHoldPreview(HoldPreview preview) {
   if (preview != Slides && preview != Play) return;
   if (store(hold_preview_, preview, "holdPreview")) emit holdPreviewChanged();

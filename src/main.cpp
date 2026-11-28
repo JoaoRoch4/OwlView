@@ -8,10 +8,12 @@
 #include <memory>
 
 #include "apptranslator.h"
+#include "appversion.h"
 #include "devoptions.h"
 #include "filebrowser.h"
 #include "framehint.h"
 #include "immersive.h"
+#include "logfile.h"
 #include "mediadb.h"
 #include "mediaindex.h"
 #include "openwith.h"
@@ -43,11 +45,17 @@ int main(int argc, char* argv[]) {
 
   QCoreApplication::setApplicationName("MediaPlayer Example");
   QCoreApplication::setOrganizationName("QtProject");
-  QCoreApplication::setApplicationVersion(QT_VERSION_STR);
+  // The app's own (VERSION, appversion.h): the APK's versionName, the log's
+  // first line, the info card.
+  QCoreApplication::setApplicationVersion(appversion::version());
   // The command line and the developer options (src/devoptions.h), applied
   // before anything reads the app's name (--scratch renames it).
   const DevOptions options = DevOptions::parse(DevOptions::appArguments());
   options.apply();
+  // This run's log on disk, with each line's severity (logfile.h): on
+  // Android in the app's folder of the shared storage
+  // (Android/data/<package>/files/logs), which adb and a computer reach.
+  logfile::install(logfile::defaultFolder());
 
   // The thumbnails (image://thumb/…): made before the engine, so it outlives
   // QML's last request; the provider and each response share it.
@@ -89,6 +97,14 @@ int main(int argc, char* argv[]) {
     if (auto* window =
             qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
       new FrameHint(window);  // The window's child: it goes with it.
+      // Qt shows its window in the normal state first, which brings the
+      // system bars and the room for the camera back (FullScreen.kt): once
+      // it has drawn, the whole app on the whole screen again.
+      QObject::connect(
+          window, &QQuickWindow::frameSwapped, &preferences,
+          [&preferences] { applyImmersive(preferences.immersive()); },
+          static_cast<Qt::ConnectionType>(Qt::QueuedConnection |
+                                          Qt::SingleShotConnection));
     }
   }
 

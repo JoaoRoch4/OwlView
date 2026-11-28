@@ -43,9 +43,10 @@ class ThumbResponse;
 // - Pages: each picture made once, at 640, 256 and 128 pixels a side, in
 //   the app's cache (thumbs/v4/<sha1>-<side>.bmp, or .webp), which
 //   Android's "Clear cache" empties: plain BMP, or compressed WebP
-//   (libwebp) with Preferences::compressThumbs (setCompress). Either is
-//   read, so switching keeps the cache. A new version of the layout is a
-//   new folder; the old ones go in a sweep.
+//   (libwebp) with Preferences::compressThumbs (setCompress), kept side
+//   by side (thumbpages, 2026-11-28): making one never removes the other,
+//   and the option's format is read first, the other's while it lacks one. A
+//   new version of the layout is a new folder; the old ones go in a sweep.
 // - Residency: QML asks for image://thumb/<source> at the size it shows
 //   (sourceSize, quantized to the levels): only what is on screen loads, at
 //   the level that fits. A page on the disk is read by two threads; a missing
@@ -127,6 +128,7 @@ class ThumbService : public QObject {
   // WebP took about 2 s a thumbnail in a Debug build (2026-11-18), with
   // libwebp unoptimized, and held the decoding thread meanwhile. Any thread.
   void setCompress(bool compress) { compress_ = compress; }
+  bool compress() const { return compress_; }
   // Settings' "Redo thumbnails": every page goes, to be made again as it is
   // next shown; a source found with no picture is tried again at once; and
   // imageUrl() names a new generation, so QML's image cache doesn't hand an

@@ -9,7 +9,6 @@ Esse documento tem prioridade sobre o todo feito por agentes.
 - [ ] crie um arquivo de texto com log do app toda vez que for aberto com nivel de severidade
 - [ ] menu de contexto sem sombra e modal
 - [ ] quando abrir um link abre um modal perguntando se é pra baixar ou assistir com execcao do ibh
-- [ ] Sombra da barra da home: Corrigir sombra errada na esquerda ao puxar (a barra mini parece correta).
 
 ## Novo
 

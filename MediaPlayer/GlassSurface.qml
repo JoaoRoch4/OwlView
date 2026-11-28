@@ -11,9 +11,11 @@ import io.qt.filenameprovider
 // draw's, a kind of DrawWindows (DrawDialog, DrawMenu, DrawPanel, DrawBar,
 // C++: src/drawwindows.h): its shadow, what is behind blurred
 // (glass-blur), its tint, as translucent as Settings → Appearance's slider
-// says, the light from the top, the sheen from the top-left
-// (gradient-glass-sheen), the frosting's grain (gradient-glass-grain) and
-// the lit edges (shadow-glass-edge). A dialog or a menu takes one as its
+// says, the light, the sheen (gradient-glass-sheen), the frosting's grain
+// (gradient-glass-grain) and the lit edges (shadow-glass-edge). The light,
+// the sheen and the lit edges come from the app's one lamp (Lamp, C++:
+// the top right corner, 2026-11-28), and the shadow falls away from it
+// (draw.shadowOffset, Shadow). A dialog or a menu takes one as its
 // background; a drawer, the settings and the bars lie on one.
 //
 // The blur renders what is behind once more each frame: it only runs while
@@ -33,21 +35,29 @@ Item {
     property real shown: 1
 
     readonly property real radius: root.draw.radius
+    // The lamp on this window (C++: every sum is Render's): its light from
+    // above (draw's colour and reach), its sheen, its lit side edge.
+    readonly property Light light: Light {
+        size: Qt.size(root.width, root.height)
+        reach: root.draw.lightReach
+        color: root.draw.lightColor
+    }
+    readonly property Sheen sheenLight: Sheen {
+        size: Qt.size(root.width, root.height)
+    }
+    readonly property Glow glow: Glow {}
     readonly property real reach: root.draw.reach
     readonly property bool blurred: root.draw.blurs && root.backdrop !== null
                                     && root.shown > 0 && root.visible
                                     && root.width > 0 && root.height > 0
 
-    // Its shadow, falling away from the light.
-    RectangularShadow {
+    // Its shadow, a real one's range from how high the window stands
+    // (draw.depth): the contact shade and the cast one, away from the lamp.
+    ShadowCast {
         anchors.fill: parent
-        visible: root.draw.shadowBlur > 0
-        offset.x: root.draw.shadowOffset.x
-        offset.y: root.draw.shadowOffset.y
-        blur: root.draw.shadowBlur
+        draw: root.draw
         radius: root.radius
-        color: root.draw.shadowColor
-        opacity: root.shown
+        shown: root.shown
     }
 
     // The window's surface under the blur (the sharp backdrop would show
@@ -159,23 +169,52 @@ Item {
         color: root.draw.tint
     }
 
-    // Lit from the top (gradient-dialog, gradient-panel).
+    // Lit from above (gradient-dialog, gradient-panel): Light.band of it
+    // along the whole top, gone lightReach down, and the rest from the
+    // lamp's corner, gone lightReach along its way, so the top is lit end
+    // to end and most toward the lamp.
     Rectangle {
+        objectName: "glassTopLight"
         anchors.fill: parent
         visible: root.draw.lightReach > 0
         radius: root.radius
         opacity: root.shown
         gradient: Gradient {
-            GradientStop { position: 0; color: root.draw.lightColor }
+            GradientStop { position: 0; color: root.light.bandColor }
             GradientStop {
-                position: Math.min(1, root.draw.lightReach / Math.max(1, root.height))
-                color: Qt.rgba(root.draw.lightColor.r, root.draw.lightColor.g,
-                               root.draw.lightColor.b, 0)
+                position: root.light.bandEnd
+                color: root.light.clearColor
             }
         }
     }
 
-    // The sheen: white light from the top-left corner (draw.sheen's stops).
+    Shape {
+        objectName: "glassLight"
+        anchors.fill: parent
+        visible: root.draw.lightReach > 0
+        opacity: root.shown
+        preferredRendererType: Shape.CurveRenderer
+
+        ShapePath {
+            strokeWidth: -1
+            fillGradient: LinearGradient {
+                x1: root.light.start.x
+                y1: root.light.start.y
+                x2: root.light.end.x
+                y2: root.light.end.y
+
+                GradientStop { position: 0; color: root.light.cornerColor }
+                GradientStop { position: 1; color: root.light.clearColor }
+            }
+            PathRectangle {
+                width: root.width
+                height: root.height
+                radius: root.radius
+            }
+        }
+    }
+
+    // The sheen: white light from the lamp's corner (draw.sheen's stops).
     Shape {
         objectName: "glassSheen"
         anchors.fill: parent
@@ -186,10 +225,10 @@ Item {
         ShapePath {
             strokeWidth: -1
             fillGradient: LinearGradient {
-                x1: 0
-                y1: 0
-                x2: Math.min(root.width, root.height)
-                y2: Math.min(root.width, root.height)
+                x1: root.sheenLight.start.x
+                y1: root.sheenLight.start.y
+                x2: root.sheenLight.end.x
+                y2: root.sheenLight.end.y
 
                 GradientStop {
                     position: root.draw.sheen[0].position
@@ -226,8 +265,8 @@ Item {
         smooth: false
     }
 
-    // The lit edges, top and left, where the light comes from (clear of
-    // the corners).
+    // The lit edges, the top and the lamp's side (Glow: the right), where
+    // the light comes from (clear of the corners).
     Rectangle {
         visible: root.draw.glass
         x: root.radius
@@ -238,7 +277,9 @@ Item {
     }
 
     Rectangle {
+        objectName: "glassSideEdge"
         visible: root.draw.glass
+        x: root.glow.rightEdge ? root.width - 1 : 0
         y: root.radius
         width: 1
         height: parent.height - 2 * root.radius

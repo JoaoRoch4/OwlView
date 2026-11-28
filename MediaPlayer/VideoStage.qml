@@ -33,21 +33,25 @@ Item {
 
     clip: pinch.zoomed
 
-    VideoOutput {
-        id: videoSurface
+    // What fills the frame (2026-11-28, VideoAspect, C++): Automatic as
+    // Settings → Playback says (in full screen a video of nearly the
+    // screen's shape fills it, cropping a sliver: 2560x1080 on this phone
+    // loses 6 % of its width), or what the paused video's menu chose.
+    readonly property VideoAspect aspect: VideoAspect {
+        frame: Qt.size(root.width, root.height)
+        videoAspect: root.player.videoAspect
+        fullScreen: root.fullScreen
+        fullScreenFill: Preferences.fullScreenFill
+        picture: root.showingImage
+    }
+
+    // The video and the pictures, zoomed together: scaled about the
+    // frame's top left, then moved (PinchZoom keeps the two so the zoomed
+    // content always covers the frame).
+    Item {
+        id: content
 
         anchors.fill: parent
-        // In full screen, as Settings → Playback says (2026-11-25): the
-        // whole video; one of nearly the screen's shape filling it,
-        // cropping a sliver (2560x1080 on this phone loses 6 % of its
-        // width, 2026-11-16); or always filled.
-        fillMode: root.fullScreen
-                  && root.player.cropsToFill(root.player.videoAspect,
-                                             root.width / Math.max(1, root.height),
-                                             Preferences.fullScreenFill)
-                  ? VideoOutput.PreserveAspectCrop : VideoOutput.PreserveAspectFit
-        // Scaled about its top left, then moved (PinchZoom keeps the
-        // two so the zoomed video always covers the frame).
         transform: [
             Scale {
                 xScale: pinch.zoom
@@ -58,6 +62,19 @@ Item {
                 y: pinch.offsetY
             }
         ]
+
+        VideoOutput {
+            id: videoSurface
+
+            // The whole frame, or a shape's box in its middle (21:9…).
+            x: root.aspect.box.x
+            y: root.aspect.box.y
+            width: root.aspect.box.width
+            height: root.aspect.box.height
+            // Zoomed to cover it, or whole; never stretched.
+            fillMode: root.aspect.crops ? VideoOutput.PreserveAspectCrop
+                                        : VideoOutput.PreserveAspectFit
+        }
 
         // A long one is the comic view's (ComicView, below), in strips.
         Image {

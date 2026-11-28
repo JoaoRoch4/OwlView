@@ -13,9 +13,10 @@ import io.qt.filenameprovider
 // drawn here once; a drawer only gives its header's lines (headerItems) and
 // its body (body).
 //
-// README §8: a shadow toward the player in portrait; the drawer as frosted
+// README §8: a shadow in portrait (away from the lamp since 2026-11-28,
+// as every shadow, no longer toward the player); the drawer as frosted
 // glass over Home or the video (the Vulkanic Ashes), deeper toward the
-// bottom and toward the right, away from the light, the edge's glow along
+// bottom and away from the lamp (Shade), the edge's glow along
 // its top: every value DrawPanel's and DrawBar's (C++). The header floats over the body as glass, its shadow
 // under it (the user's request, 2026-11-20: "o cabeçalho das gavetas fica em
 // cima não ocupando espaço com sombra", as Home's top line): the list runs
@@ -28,8 +29,8 @@ SlidingPanel {
     // Its own ground is the glass (GlassSurface), never a fill of its own.
     color: "transparent"
 
-    // The side it comes from: the file browser's from the left, its shadow
-    // falling to the right, toward the player; the playlist's from the right.
+    // The side it comes from: the file browser's from the left, the
+    // playlist's from the right (its slide; its shadow is the lamp's).
     property bool fromLeft: false
     readonly property bool landscape: parent ? parent.width > parent.height : false
     // Room on the header's right for the player's top corner buttons, when
@@ -60,7 +61,6 @@ SlidingPanel {
         id: look
 
         landscape: root.landscape
-        fromLeft: root.fromLeft
     }
 
     DrawBar {
@@ -104,11 +104,20 @@ SlidingPanel {
     Rectangle {
         width: root.width
         height: look.glowWidth
+
+        Glow {
+            id: edgeGlow
+
+            near: look.glowStart
+            far: look.glowEnd
+        }
+
         gradient: Gradient {
             orientation: Gradient.Horizontal
 
-            GradientStop { position: 0; color: look.glowStart }
-            GradientStop { position: 1; color: look.glowEnd }
+            // glowStart on the lamp's side (Glow, C++).
+            GradientStop { position: 0; color: edgeGlow.leftColor }
+            GradientStop { position: 1; color: edgeGlow.rightColor }
         }
     }
 

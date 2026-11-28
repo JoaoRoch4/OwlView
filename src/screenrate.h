@@ -12,8 +12,8 @@
 // interface at the phone's own, and a video alone on screen, or a
 // thumbnail's preview, in step with the video (framepacing::screenRateFor).
 // Main.qml tells it what plays and whether the interface is over it; it asks
-// Android for the window's display mode (PlayerActivity.setRefreshRate)
-// among the display's own rates (PlayerActivity.refreshRates), read once.
+// Android for the window's display mode (RefreshRate.kt, setRefreshRate)
+// among the display's own rates (RefreshRate.kt, refreshRates), read once.
 // Off Android it only decides.
 class ScreenRate : public QObject {
   Q_OBJECT

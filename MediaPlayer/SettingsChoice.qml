@@ -48,6 +48,7 @@ ColumnLayout {
             ColumnLayout {
                 id: texts
 
+                objectName: root.objectName + "-texts"
                 Layout.fillWidth: true
                 spacing: 2
 
@@ -70,10 +71,18 @@ ColumnLayout {
                 }
             }
 
+            // The current option, at most two fifths of the row: a long one
+            // ("Fill when its shape is close (crops up to 12 %)") wraps
+            // instead of squeezing the label and its line to nothing and
+            // drawing over them (the user's print, 2026-11-28).
             Label {
+                objectName: root.objectName + "-value"
+                Layout.maximumWidth: header.availableWidth * 0.4
                 text: root.options[root.current] ?? ""
                 color: Config.dimTextColor
                 font.pixelSize: 14
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignRight
             }
 
             Icon {

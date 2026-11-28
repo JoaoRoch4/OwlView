@@ -115,6 +115,19 @@
     </message>
 </context>
 <context>
+    <name>AppVersion</name>
+    <message>
+        <location filename="../src/appversion.cpp" line="+34"/>
+        <source>App</source>
+        <translation>Aplicativo</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Version</source>
+        <translation>Versão</translation>
+    </message>
+</context>
+<context>
     <name>AppearanceSettings</name>
     <message>
         <location filename="../MediaPlayer/AppearanceSettings.qml" line="+64"/>
@@ -180,6 +193,14 @@
         <location line="+8"/>
         <source>How much of what is behind shows through the panels, the same for all of them.</source>
         <translation>Quanto do que está atrás aparece pelos painéis, o mesmo em todos.</translation>
+    </message>
+</context>
+<context>
+    <name>AspectMenu</name>
+    <message>
+        <location filename="../MediaPlayer/AspectMenu.qml" line="+51"/>
+        <source>Aspect ratio</source>
+        <translation>Proporção</translation>
     </message>
 </context>
 <context>
@@ -421,7 +442,7 @@
         <translation>Vídeos em %1, fotos em %2 · até %3 de cada vez.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
@@ -1099,7 +1120,7 @@
         <translation>Mais</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+28"/>
         <source>Play</source>
         <translation>Tocar</translation>
     </message>
@@ -1197,7 +1218,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+205"/>
+        <location line="+206"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -1363,7 +1384,12 @@
 <context>
     <name>ItemActions</name>
     <message>
-        <location filename="../MediaPlayer/ItemActions.qml" line="+194"/>
+        <location filename="../MediaPlayer/ItemActions.qml" line="+144"/>
+        <source>Aspect ratio</source>
+        <translation>Proporção</translation>
+    </message>
+    <message>
+        <location line="+143"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
@@ -1392,6 +1418,29 @@
     </message>
 </context>
 <context>
+    <name>LinkChoice</name>
+    <message>
+        <location filename="../MediaPlayer/LinkChoice.qml" line="+39"/>
+        <source>Watch it now, or download it?</source>
+        <translation>Assistir agora ou baixar?</translation>
+    </message>
+    <message>
+        <location line="+22"/>
+        <source>Watch</source>
+        <translation>Assistir</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Download</source>
+        <translation>Baixar</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+</context>
+<context>
     <name>LinkResolver</name>
     <message>
         <location filename="../src/linkresolver.cpp" line="+73"/>
@@ -1411,7 +1460,7 @@
 <context>
     <name>MediaInfo</name>
     <message>
-        <location filename="../src/mediainfo.cpp" line="+193"/>
+        <location filename="../src/mediainfo.cpp" line="+194"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
@@ -1754,7 +1803,7 @@
         <translation>Fechar esta playlist</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+26"/>
         <source>Rename</source>
         <translation>Renomear</translation>
     </message>
@@ -2256,7 +2305,7 @@
 <context>
     <name>TabWindow</name>
     <message>
-        <location filename="../MediaPlayer/TabWindow.qml" line="+83"/>
+        <location filename="../MediaPlayer/TabWindow.qml" line="+92"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -2305,7 +2354,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../MediaPlayer/UiMain.qml" line="+335"/>
+        <location filename="../MediaPlayer/UiMain.qml" line="+346"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -2330,7 +2379,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+48"/>
+        <location line="+66"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>
@@ -2366,6 +2415,39 @@
         <location line="+6"/>
         <source>Open</source>
         <translation>Abrir</translation>
+    </message>
+</context>
+<context>
+    <name>VideoAspect</name>
+    <message>
+        <location filename="../src/videoaspect.cpp" line="+114"/>
+        <source>Automatic</source>
+        <translation>Automático</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fill</source>
+        <translation>Preencher</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>21:9</source>
+        <translation>21:9</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>16:9</source>
+        <translation>16:9</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>4:3</source>
+        <translation>4:3</translation>
     </message>
 </context>
 <context>

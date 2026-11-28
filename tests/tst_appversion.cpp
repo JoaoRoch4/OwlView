@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QFile>
+#include <QString>
+#include <QTest>
+
+#include "appversion.h"
+
+// The app's version (the user's request of 2026-11-28: from 0.0.90, one
+// step up with every change): the one in VERSION, Android's versionCode
+// growing with it, and the info card's App section.
+class TestAppVersion : public QObject {
+  Q_OBJECT
+
+ private slots:
+  // The version the build was configured with is VERSION's.
+  void theVersionIsTheFiles() {
+    QFile file(QString::fromUtf8(QT_TESTCASE_SOURCEDIR) +
+               QStringLiteral("/../VERSION"));
+    QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
+    const QString written = QString::fromLatin1(file.readLine()).trimmed();
+    QCOMPARE(appversion::version(), written);
+    QVERIFY(appversion::code(written) > 0);
+  }
+
+  void theCodeGrowsWithTheVersion() {
+    QCOMPARE(appversion::code(QStringLiteral("0.0.90")), 90);
+    QCOMPARE(appversion::code(QStringLiteral("0.0.91")), 91);
+    QCOMPARE(appversion::code(QStringLiteral("0.1.0")), 1000);
+    QCOMPARE(appversion::code(QStringLiteral("1.2.3")), 1002003);
+    // Each step up is a larger code, past the installed 1.0's 1.
+    QVERIFY(appversion::code(QStringLiteral("0.0.90")) > 1);
+    QVERIFY(appversion::code(QStringLiteral("0.0.999")) <
+            appversion::code(QStringLiteral("0.1.0")));
+    QVERIFY(appversion::code(QStringLiteral("0.999.999")) <
+            appversion::code(QStringLiteral("1.0.0")));
+  }
+
+  void notAVersionHasNoCode() {
+    QCOMPARE(appversion::code(QString()), -1);
+    QCOMPARE(appversion::code(QStringLiteral("1.0")), -1);
+    QCOMPARE(appversion::code(QStringLiteral("1.0.0.0")), -1);
+    QCOMPARE(appversion::code(QStringLiteral("0.0.x")), -1);
+    QCOMPARE(appversion::code(QStringLiteral("0.0.+1")), -1);
+    QCOMPARE(appversion::code(QStringLiteral("0.0.1000")), -1);
+    QCOMPARE(appversion::code(QStringLiteral("0.1000.0")), -1);
+  }
+
+  // The info card: an App section with the version.
+  void theInfoCardShowsIt() {
+    const InfoSection app = appversion::section(QStringLiteral("0.0.90"));
+    QCOMPARE(app.title, QStringLiteral("App"));
+    QCOMPARE(app.rows.size(), qsizetype{1});
+    QCOMPARE(app.rows.at(0).label, QStringLiteral("Version"));
+    QCOMPARE(app.rows.at(0).value, QStringLiteral("0.0.90"));
+  }
+};
+
+QTEST_GUILESS_MAIN(TestAppVersion)
+#include "tst_appversion.moc"

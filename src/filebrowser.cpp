@@ -110,13 +110,13 @@ QJniObject context() {
 }
 
 // Whether the storage's videos, music and pictures can be listed: the
-// gallery's permissions (asked at start, PlayerActivity) or "All files
+// gallery's permissions (asked at start, AppAccess.kt) or "All files
 // access". With the first, Android's storage shows the media files only,
 // which is what the browser lists anyway.
 bool mediaAccess() {
   return QJniObject::callStaticMethod<jboolean>(
-      "com/example/qtmediaplayer/PlayerActivity", "hasMediaAccess",
-      "(Landroid/app/Activity;)Z", context().object());
+      "com/example/qtmediaplayer/AppAccess", "hasMediaAccess",
+      "(Landroid/content/Context;)Z", context().object());
 }
 
 QJniObject resolver() {
@@ -574,7 +574,7 @@ void FileBrowser::requestAccess() {
     // The gallery's permissions: Android's own question, in the app.
     QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
       QJniObject::callStaticMethod<jboolean>(
-          "com/example/qtmediaplayer/PlayerActivity", "askMediaAccess",
+          "com/example/qtmediaplayer/AppAccess", "askMediaAccess",
           "(Landroid/app/Activity;)Z", context().object());
       QJniEnvironment().checkAndClearExceptions();
     });

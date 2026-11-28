@@ -13,6 +13,7 @@
 
 #include "draw.h"
 #include "drawwindows.h"
+#include "lamp.h"
 #include "preferences.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
@@ -73,22 +74,74 @@ class TestDraw : public QObject {
     QVERIFY(menu.tone().lightness() > panel.tone().lightness());
   }
 
-  // A drawer's shadow falls toward the player: to the left of one from the
-  // right, to the right of one from the left; none in landscape, where it
-  // fills the screen. Its content's margins widen there.
-  void aDrawersShadowFallsTowardThePlayer() {
+  // The context menus (2026-11-28): one parent under DrawWindows, a menu's
+  // glass (DrawMenu's, the sort and view menus') and README §11's rows;
+  // modal, a shadow that shows; the video's a little wider than an item's.
+  void theContextMenusShareAParent() {
+    Preferences prefs(nullptr);
+    const DrawMenu menu;
+    const DrawItemMenu item;
+    const DrawVideoMenu video;
+    for (const DrawContextMenu* kind :
+         {static_cast<const DrawContextMenu*>(&item),
+          static_cast<const DrawContextMenu*>(&video)}) {
+      QVERIFY(qobject_cast<const DrawWindows*>(kind) != nullptr);
+      QVERIFY(kind->inherits("DrawContextMenu"));
+      QVERIFY(!kind->inherits("DrawMenu"));
+      QCOMPARE(kind->radius(), menu.radius());
+      QCOMPARE(kind->tone(), menu.tone());
+      // Modal, with a shadow denser than a menu's, grown past it and
+      // falling further (AutorTodo: "com sombra e modal").
+      QVERIFY(kind->modal());
+      QVERIFY(kind->shadowBlur() > 0);
+      QVERIFY(kind->shadowColor().alphaF() > menu.shadowColor().alphaF());
+      QVERIFY(kind->shadowSpread() > menu.shadowSpread());
+      QVERIFY(kind->shadowOffset().y() > menu.shadowOffset().y());
+      QCOMPARE(kind->rowHeight(), 48.0);
+      QCOMPARE(kind->iconColumn(), 56.0);
+      QCOMPARE(kind->margins(), 8.0);
+    }
+    QVERIFY(!menu.modal());
+    QCOMPARE(item.menuWidth(), 280.0);
+    QVERIFY(video.menuWidth() > item.menuWidth());
+    // QML reads them as properties.
+    QCOMPARE(video.property("rowHeight").toReal(), 48.0);
+    QCOMPARE(item.property("menuWidth").toReal(), 280.0);
+  }
+
+  // A drawer's shadow falls away from the lamp, as every shadow (Lamp,
+  // 2026-11-28: down and to the left, whatever side it comes from); none
+  // in landscape, where it fills the screen. Its content's margins widen
+  // there.
+  void aDrawersShadowFallsAwayFromTheLamp() {
     Preferences prefs(nullptr);
     DrawPanel panel;
     QVERIFY(panel.shadowBlur() > 0);
     QVERIFY(panel.shadowOffset().x() < 0);
+    QVERIFY(panel.shadowOffset().y() > 0);
+    QCOMPARE(panel.shadowOffset(), Shadow::offsetFor(10));
     QSignalSpy changed(&panel, &Draw::styleChanged);
-    panel.setFromLeft(true);
-    QCOMPARE(changed.count(), 1);
-    QVERIFY(panel.shadowOffset().x() > 0);
     const qreal portrait = panel.sideMargin();
     panel.setLandscape(true);
+    QCOMPARE(changed.count(), 1);
     QCOMPARE(panel.shadowBlur(), 0.0);
     QVERIFY(panel.sideMargin() > portrait);
+  }
+
+  // Every window's shadow falls away from the lamp (down and to the left).
+  void everyShadowFallsAwayFromTheLamp() {
+    Preferences prefs(nullptr);
+    const DrawDialog dialog;
+    const DrawMenu menu;
+    const DrawItemMenu item;
+    const DrawPanel panel;
+    for (const Draw* kind :
+         {static_cast<const Draw*>(&dialog), static_cast<const Draw*>(&menu),
+          static_cast<const Draw*>(&item), static_cast<const Draw*>(&panel)}) {
+      QVERIFY(kind->shadowOffset().x() < 0);
+      QVERIFY(kind->shadowOffset().y() > 0);
+      QCOMPARE(-kind->shadowOffset().x(), kind->shadowOffset().y());
+    }
   }
 
   // One glass for all: every kind's surface lets through what the slider

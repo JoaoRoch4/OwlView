@@ -213,7 +213,8 @@ Rectangle {
     }
 
     // The light's glow on the ground, under everything (the Vulkanic
-    // Ashes' light from the top-left, 2026-11-20).
+    // Ashes' light, 2026-11-20; from the lamp's corner, the top right,
+    // since 2026-11-28).
     GroundLight {
         anchors.fill: parent
     }
@@ -228,10 +229,10 @@ Rectangle {
         id: content
 
         anchors.fill: parent
-        anchors.topMargin: root.SafeArea.margins.top
-        anchors.bottomMargin: root.SafeArea.margins.bottom
-        anchors.leftMargin: root.SafeArea.margins.left
-        anchors.rightMargin: root.SafeArea.margins.right
+        anchors.topMargin: root.SafeArea.margins.top * Preferences.screenRoom
+        anchors.bottomMargin: root.SafeArea.margins.bottom * Preferences.screenRoom
+        anchors.leftMargin: root.SafeArea.margins.left * Preferences.screenRoom
+        anchors.rightMargin: root.SafeArea.margins.right * Preferences.screenRoom
 
         // Only while shown: hidden, its pictures go (the player needs the
         // memory more).
@@ -246,7 +247,7 @@ Rectangle {
                            : root.inFolder ? folderGrid : folderList
         }
 
-        // The depth: deeper away from the light, toward the right.
+        // The depth: deeper away from the lamp (Shade).
         EasedShade {
             anchors.fill: parent
             from: 0
@@ -349,14 +350,14 @@ Rectangle {
     HomeRail {
         id: rail
 
-        x: root.SafeArea.margins.left
+        x: root.SafeArea.margins.left * Preferences.screenRoom
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         tabs: root.tabs
         held: tools.menuOpen
         backdrop: content
-        topInset: root.SafeArea.margins.top
-        bottomInset: root.SafeArea.margins.bottom
+        topInset: root.SafeArea.margins.top * Preferences.screenRoom
+        bottomInset: root.SafeArea.margins.bottom * Preferences.screenRoom
         downloadsActive: root.downloadsActive
         conversionsActive: root.conversionsActive
         conversionsAvailable: root.conversionsAvailable

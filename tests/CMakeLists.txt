@@ -31,6 +31,8 @@ find_package(taglib CONFIG REQUIRED)
 find_package(exiv2 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+# The app's version, as the app reads it (appversion_value.h, here).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/appversion.cmake)
 # The tests' fixtures (tests/data/), read where they are.
 add_compile_definitions(TESTS_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
@@ -81,6 +83,8 @@ add_qt_test(tagfile ${APP_SRC}/tagfile.h ${APP_SRC}/tagfile.cpp
     ${APP_SRC}/posttags.h ${APP_SRC}/posttags.cpp)
 # gallery-dl in a process of its own (a stand-in script plays it).
 add_qt_test(gallerydl ${APP_SRC}/gallerydl.h ${APP_SRC}/gallerydl.cpp)
+# A link opened from another app: asked to watch or download (LinkChoice).
+add_qt_test(linkprompt ${APP_SRC}/linkprompt.h ${APP_SRC}/linkprompt.cpp)
 # rule34's API key and login cookie, kept private.
 add_qt_test(boardlogins ${APP_SRC}/boardlogins.h ${APP_SRC}/boardlogins.cpp
     ${APP_SRC}/statefile.h ${APP_SRC}/statefile.cpp
@@ -106,6 +110,28 @@ add_qt_test(scrubplace ${APP_SRC}/scrubplace.h)
 add_qt_test(debuglog ${APP_SRC}/debuglog.h ${APP_SRC}/debuglog.cpp)
 add_qt_test(thumbprobe ${APP_SRC}/thumbprobe.h)
 add_qt_test(framepacing ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp)
+# How the video fills its frame, as the paused video's menu chooses
+# (2026-11-28).
+# The thumbnails' pages on disk, plain and compressed side by side
+# (2026-11-28).
+add_qt_test(thumbpages ${APP_SRC}/thumbpages.h ${APP_SRC}/thumbpages.cpp)
+# The app's log on disk, a file per run (2026-11-28).
+add_qt_test(logfile ${APP_SRC}/logfile.h ${APP_SRC}/logfile.cpp)
+# The app's version (VERSION, through the app's own cmake/appversion.cmake:
+# appversion_value.h in this binary dir).
+add_qt_test(appversion ${APP_SRC}/inforows.h ${APP_SRC}/appversion.h
+    ${APP_SRC}/appversion.cpp)
+# The app's one light, its glows and shadows (2026-11-28).
+add_qt_test(lamp ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
+    ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
+    ${APP_SRC}/render.h ${APP_SRC}/render.cpp ${APP_SRC}/staticvalues.h
+    ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
+    ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+    ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
+add_qt_test(videoaspect ${APP_SRC}/videoaspect.h ${APP_SRC}/videoaspect.cpp
+    ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp
+    ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+    ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
 add_qt_test(previewrub ${APP_SRC}/previewrub.h ${APP_SRC}/previewrub.cpp)
 # The downloads' list, cancel and retry: yt-dlp is the host's own (QProcess)
 # here, and the storage a temporary folder (stubs/filebrowser_stub.cpp).
@@ -169,6 +195,8 @@ add_qt_test(colors ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
 # What the app draws, as one tree of classes down to Draw (2026-11-23).
 add_qt_test(draw ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
     ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
+        ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
+        ${APP_SRC}/render.h ${APP_SRC}/render.cpp ${APP_SRC}/staticvalues.h
     ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
     ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
     ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
@@ -275,7 +303,8 @@ add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
 get_property(app_under_test_sources GLOBAL PROPERTY APP_UNDER_TEST_SOURCES)
 list(REMOVE_DUPLICATES app_under_test_sources)
 add_library(app_under_test STATIC ${app_under_test_sources})
-target_include_directories(app_under_test PUBLIC ${APP_SRC})
+target_include_directories(app_under_test PUBLIC ${APP_SRC}
+    ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
     unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib)
@@ -317,6 +346,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
         ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
         ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
+        ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
+        ${APP_SRC}/render.h ${APP_SRC}/render.cpp ${APP_SRC}/staticvalues.h
         # Every tab bar's state (SettingsPanel's SettingsTabs).
         ${APP_SRC}/tabs.h ${APP_SRC}/tabs.cpp
         # Every movement's timing (the drawers, the bars, the tabs…).
@@ -340,6 +371,12 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/memorycare.h ${APP_SRC}/memorycare.cpp
         ${APP_SRC}/previewrub.h ${APP_SRC}/previewrub.cpp
         stubs/fileactions_stub.h stubs/fileactions_stub.cpp
+        # The paused video's menu (tst_ui_aspectmenu): ItemActions' info
+        # panel, and the aspect it chooses.
+        ${APP_SRC}/info.h ${APP_SRC}/info.cpp
+        ${APP_SRC}/fileinfo.h ${APP_SRC}/fileinfo.cpp
+        ${APP_SRC}/videoaspect.h ${APP_SRC}/videoaspect.cpp
+        ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp
         # The Downloads tab's (tst_ui_downloads): the real list, yt-dlp the
         # host's own, the storage a temporary folder.
         ${APP_SRC}/downloadmanager.h ${APP_SRC}/downloadmanager.cpp
@@ -416,10 +453,18 @@ add_ui_test(topcorner)
 add_ui_test(edgepulls)
 add_ui_test(restartbutton)
 add_ui_test(toast)
+# A web link another app opened: Watch, Download or Cancel (LinkChoice).
+add_ui_test(linkchoice)
 add_ui_test(scrolltop)
 add_ui_test(idlehide)
 add_ui_test(backscope)
 add_ui_test(thumbsettings)
+# The paused video's menu and its aspect submenu (2026-11-28).
+add_ui_test(aspectmenu)
+# Without the import trace, so what the QML says shows (its lines took up
+# the test's warning budget, and the failure said nothing).
+set_tests_properties(ui_aspectmenu PROPERTIES
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
 # The screen tests that look at what a shader draws (RectangularShadow's
 # shadows, MultiEffect's blur): offscreen, Qt Quick falls back to its
 # software scene graph, which runs no shader, and they skip. On an X server

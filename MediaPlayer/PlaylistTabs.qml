@@ -236,6 +236,9 @@ ListView {
     SmoothMenu {
         id: tabMenu
 
+        // A held thing's menu (DrawContextMenu).
+        draw: DrawItemMenu {}
+
         MenuItem {
             objectName: "tabRename"
             text: qsTr("Rename")

@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QColor>
 #include <QImage>
+#include <QPointF>
 #include <QQuickItem>
 #include <QQuickWindow>
 #include <QSettings>
@@ -301,9 +302,9 @@ class TestUiGlass : public QObject {
                  QStringLiteral("%1 %2 %3").arg(first).arg(last).arg(stripe)));
   }
 
-  // The depth deepens away from the light: over white, the right is darker
-  // than the left.
-  void theShadeDeepensToTheRight() {
+  // The depth deepens away from the lamp (Lamp: the top right corner,
+  // 2026-11-28): over white, the left is darker than the right.
+  void theShadeDeepensAwayFromTheLamp() {
     Scene scene;
     QVERIFY(scene.open());
     const QImage image = scene.ui.view().grabWindow();
@@ -313,9 +314,29 @@ class TestUiGlass : public QObject {
     const int left = lightness(image, static_cast<int>(4 * ratio), y);
     const int middle = lightness(image, static_cast<int>(180 * ratio), y);
     const int right = lightness(image, static_cast<int>(355 * ratio), y);
-    QVERIFY2(left > middle && middle > right,
+    QVERIFY2(right > middle && middle > left,
              qPrintable(
                  QStringLiteral("%1 %2 %3").arg(left).arg(middle).arg(right)));
+  }
+
+  // The glass is lit from the lamp: its lit side edge is the right one,
+  // and the sheen and the light start at its top right corner.
+  void theGlassIsLitFromTheLamp() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QQuickItem* glass = scene.ui.find(QStringLiteral("glass"));
+    QVERIFY(glass);
+    QQuickItem* edge =
+        UiHarness::inside(glass, QStringLiteral("glassSideEdge"));
+    QVERIFY(edge);
+    QTRY_VERIFY(edge->isVisible());
+    QCOMPARE(edge->x(), glass->width() - 1);
+    const QObject* sheen = glass->property("sheenLight").value<QObject*>();
+    QVERIFY(sheen);
+    QCOMPARE(sheen->property("start").toPointF(), QPointF(glass->width(), 0));
+    const QPointF end = sheen->property("end").toPointF();
+    QVERIFY(end.x() < glass->width());
+    QVERIFY(end.y() > 0);
   }
 };
 

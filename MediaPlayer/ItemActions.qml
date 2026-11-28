@@ -18,6 +18,12 @@ Item {
     id: root
 
     required property FileActions fileActions
+    // Which context menu it is (DrawContextMenu): a held item's, or the
+    // paused video's (UiMain's playingActions). Its rows' sizes too.
+    property DrawContextMenu draw: DrawItemMenu {}
+    // The paused video's aspect (VideoStage's VideoAspect): its menu then
+    // has an "Aspect ratio" row, which opens AspectMenu; null elsewhere.
+    property VideoAspect aspect: null
 
     // "Show this folder alone": the browser's to do.
     signal folderAlone(url folder)
@@ -31,7 +37,17 @@ Item {
     property MediaList playlist: null
     property list<fileAction> actions
     // The menu or one of its dialogs is up (the player's controls stay).
-    readonly property bool busy: menu.opened || confirm.opened || rename.opened || info.opened
+    readonly property bool busy: menu.opened || aspectMenu.opened || confirm.opened
+                                 || rename.opened || info.opened
+    // Where the menu opened, for its submenu and the way back from it.
+    property Item openedOn: null
+    property real openedX: 0
+    property real openedY: 0
+    // The next popup once the one on show has closed: the submenu after the
+    // menu, the menu after the submenu's back row (two popups in one touch
+    // fight over the transition and the focus).
+    property bool aspectNext: false
+    property bool menuNext: false
 
     // Opens the menu at (x, y) of item, for url (named name; playlistRow is
     // its row in the playlist, or -1 in the browser).
@@ -41,6 +57,9 @@ Item {
         root.name = name
         root.playlistRow = playlistRow
         root.actions = root.fileActions.actionsFor(url, playlistRow, root.playlist)
+        root.openedOn = item
+        root.openedX = x
+        root.openedY = y
         Haptics.longPress()
         menu.popup(item, x, y)
     }
@@ -70,30 +89,38 @@ Item {
         }
     }
 
-    // README §11: 280 dp, #424242, the item's name dimmed over a divider,
-    // 48 dp rows with a 56 dp icon column.
+    // README §11 (DrawContextMenu's sizes): the item's name dimmed over a
+    // divider, then the rows with their icon column.
     SmoothMenu {
         id: menu
 
-        width: 280
+        objectName: "itemMenu"
+        draw: root.draw
+        width: root.draw.menuWidth
         // Kept inside the window, wherever the finger was.
-        margins: 8
-        topPadding: 8
-        bottomPadding: 8
+        margins: root.draw.margins
+        topPadding: root.draw.padding
+        bottomPadding: root.draw.padding
         Material.foreground: Config.secondaryColor
 
-
+        // The submenu once this one has gone (aspectNext).
+        onClosed: {
+            if (!root.aspectNext)
+                return
+            root.aspectNext = false
+            aspectMenu.openAt(root.openedOn, root.openedX, root.openedY)
+        }
 
         // Which item it is.
         Label {
             width: menu.availableWidth
-            height: 48
-            leftPadding: 16
-            rightPadding: 16
+            height: root.draw.rowHeight
+            leftPadding: root.draw.sidePadding
+            rightPadding: root.draw.sidePadding
             verticalAlignment: Text.AlignVCenter
             text: root.name
             color: Config.secondaryTextColor
-            font.pixelSize: 16
+            font.pixelSize: root.draw.textSize
             font.bold: true
             elide: Text.ElideMiddle
         }
@@ -104,6 +131,57 @@ Item {
             color: Config.pressedColor
         }
 
+        // The paused video's: its aspect, in a submenu (AspectMenu).
+        MenuItem {
+            id: aspectRow
+
+            objectName: "aspectRow"
+            visible: root.aspect !== null
+            height: visible ? implicitHeight : 0
+            implicitHeight: root.draw.rowHeight
+            leftPadding: 0
+            rightPadding: root.draw.sidePadding
+            text: qsTr("Aspect ratio")
+            onTriggered: root.aspectNext = true
+
+            background: Rectangle {
+                color: aspectRow.down ? Config.pressedColor
+                     : aspectRow.hovered ? Config.currentLineColor : "transparent"
+            }
+
+            contentItem: Item {
+                Item {
+                    id: aspectIcon
+
+                    width: root.draw.iconColumn
+                    height: parent.height
+
+                    Icon {
+                        anchors.centerIn: parent
+                        size: root.draw.iconSize
+                        source: "icons/aspect-ratio.svg"
+                    }
+                }
+
+                Label {
+                    anchors.left: aspectIcon.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: aspectRow.text
+                    color: Config.secondaryColor
+                    font.pixelSize: root.draw.textSize
+                }
+
+                // A submenu: the chevron toward it.
+                Icon {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: root.draw.iconSize
+                    rotation: -90
+                    source: "icons/chevron-down.svg"
+                }
+            }
+        }
+
         Repeater {
             model: root.actions
 
@@ -112,9 +190,9 @@ Item {
 
                 required property fileAction modelData
 
-                implicitHeight: 48
+                implicitHeight: root.draw.rowHeight
                 leftPadding: 0
-                rightPadding: 16
+                rightPadding: root.draw.sidePadding
                 topPadding: 0
                 bottomPadding: 0
                 text: modelData.text
@@ -126,16 +204,16 @@ Item {
                 }
 
                 contentItem: Row {
-                    leftPadding: item.modelData.icon !== "" ? 0 : 16
+                    leftPadding: item.modelData.icon !== "" ? 0 : root.draw.sidePadding
 
                     Item {
                         visible: item.modelData.icon !== ""
-                        width: 56
+                        width: root.draw.iconColumn
                         height: item.availableHeight
 
                         Icon {
                             anchors.centerIn: parent
-                            size: 24
+                            size: root.draw.iconSize
                             source: item.modelData.icon !== ""
                                     ? "icons/" + item.modelData.icon + ".svg" : ""
                         }
@@ -146,10 +224,25 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: item.text
                         color: item.modelData.danger ? Config.errorColor : Config.secondaryColor
-                        font.pixelSize: 16
+                        font.pixelSize: root.draw.textSize
                     }
                 }
             }
+        }
+    }
+
+    // The aspect's choices, where the menu was; its back row opens the menu
+    // again. Only the paused video's menu has an aspect to choose.
+    AspectMenu {
+        id: aspectMenu
+
+        aspect: root.aspect
+        onBackRequested: root.menuNext = true
+        onClosed: {
+            if (!root.menuNext)
+                return
+            root.menuNext = false
+            menu.popup(root.openedOn, root.openedX, root.openedY)
         }
     }
 

@@ -51,6 +51,11 @@ class Preferences : public QObject {
                  setFullScreenFill NOTIFY fullScreenFillChanged FINAL)
   Q_PROPERTY(bool immersive READ immersive WRITE setImmersive NOTIFY
                  immersiveChanged FINAL)
+  // How much of their SafeArea margins the screens keep clear (a factor):
+  // none while immersive (the bars are hidden, and what's left is the
+  // camera's cutout, which the whole app runs under: FullScreen.kt), else
+  // all. QML multiplies: a binding, so it follows the setting live.
+  Q_PROPERTY(double screenRoom READ screenRoom NOTIFY immersiveChanged FINAL)
   // A held picture's video plays with its sound (the Image Board Helper's
   // previewSound, the user's request of 2026-11-16); muted otherwise.
   Q_PROPERTY(bool previewSound READ previewSound WRITE setPreviewSound NOTIFY
@@ -165,6 +170,7 @@ class Preferences : public QObject {
   FullScreenFill fullScreenFill() const { return full_screen_fill_; }
   void setFullScreenFill(FullScreenFill fill);
   bool immersive() const { return immersive_; }
+  double screenRoom() const { return immersive_ ? 0.0 : 1.0; }
   void setImmersive(bool edges);
   bool previewSound() const { return preview_sound_; }
   void setPreviewSound(bool sound);
@@ -195,6 +201,11 @@ class Preferences : public QObject {
   // A token in place of the old one, which stops working (the userscript
   // needs the new one pasted in).
   Q_INVOKABLE void newBridgeToken();
+  // Whether the Qt window goes to its full screen state: in the player's
+  // full screen, and on Android always while immersive() (2026-11-28): Qt's
+  // showNormal() there shows the system bars and keeps room for the camera
+  // again, undoing FullScreen.kt.
+  Q_INVOKABLE bool windowFullScreen(bool player_full_screen) const;
 
   // Whether seconds is one of the hold times the panel offers.
   static bool isHoldChoice(double seconds);

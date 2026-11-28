@@ -136,7 +136,7 @@ void MediaNotification::askOnce() {
   if (asked_) return;
   asked_ = true;
   // Android 13+: the notification shows only with this granted. Battery
-  // optimization is asked at start now (PlayerActivity, AppAccess).
+  // optimization is asked at start now (AppAccess.kt).
   askForNotifications();
 }
 

@@ -70,6 +70,36 @@ class TestPreferences : public QObject {
     QVERIFY(!prefs.previewPlays(false));
   }
 
+  // The Qt window's full screen state: the player's own here (the host), and
+  // on Android also the whole app's while immersive (Preferences.cpp).
+  void windowFullScreenFollowsThePlayerOnTheHost() {
+    Preferences prefs(nullptr);
+    prefs.setImmersive(true);
+    QVERIFY(prefs.windowFullScreen(true));
+#ifdef Q_OS_ANDROID
+    QVERIFY(prefs.windowFullScreen(false));
+#else
+    QVERIFY(!prefs.windowFullScreen(false));
+#endif
+    prefs.setImmersive(false);
+    QVERIFY(prefs.windowFullScreen(true));
+    QVERIFY(!prefs.windowFullScreen(false));
+  }
+
+  // The room the screens keep by the camera and the system bars (the share
+  // of the QML's SafeArea margins): none while immersive, the whole app
+  // under the camera too (the user, 2026-11-28: "esconde os símbolos mas
+  // continua cortado"), and it says so when it changes.
+  void immersiveKeepsNoRoomForTheCamera() {
+    Preferences prefs(nullptr);
+    prefs.setImmersive(true);
+    QCOMPARE(prefs.screenRoom(), 0.0);
+    QSignalSpy changed(&prefs, &Preferences::immersiveChanged);
+    prefs.setImmersive(false);
+    QCOMPARE(changed.count(), 1);
+    QCOMPARE(prefs.screenRoom(), 1.0);
+  }
+
   void holdSecondsRejectsOtherValues() {
     Preferences prefs(nullptr);
     QSignalSpy changed(&prefs, &Preferences::holdSecondsChanged);
