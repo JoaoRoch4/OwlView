@@ -7,16 +7,21 @@ import io.qt.filenameprovider
 
 // A Menu whose list scrolls with momentum when it is taller than the window
 // (Config's flick values), as the app's other lists: the item menu, the sort
-// menus. Drawn as every menu is (DrawMenu); otherwise Material's own Menu.
+// menus. Drawn as its draw says (DrawMenu by default); otherwise Material's
+// own Menu.
 Menu {
     id: control
 
-    // Every menu as the app's menu glass (DrawMenu), over the window's
-    // content, not the overlay it is in; Material's own width and row.
+    // What kind of window it is: a menu (DrawMenu, the sort and view
+    // menus), or a context menu's kind (DrawItemMenu, DrawVideoMenu).
+    property DrawWindows draw: DrawMenu {}
+
+    // Every menu as the app's menu glass, over the window's content, not the
+    // overlay it is in; Material's own width and row.
     background: GlassSurface {
         implicitWidth: 200
         implicitHeight: control.Material.menuItemHeight
-        draw: DrawMenu {}
+        draw: control.draw
         backdrop: control.ApplicationWindow.contentItem
     }
 

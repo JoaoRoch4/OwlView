@@ -33,6 +33,14 @@ QColor topLight(double alpha) {
               alpha);
 }
 
+// Every menu's glass (DrawMenu, DrawContextMenu): ash-400, corners of 4, a
+// shadow close under it.
+constexpr qreal kMenuRadius = 4;
+constexpr qreal kMenuShadowBlur = 32;
+constexpr QPointF kMenuShadowOffset{6, 12};
+QColor menuTone() { return Colors::of(Colors::MenuColor); }
+QColor menuShadow() { return shadow(0.6, 0.2); }
+
 GlassStep step(qreal position, const QColor& color) {
   GlassStep result;
   result.position = position;
@@ -113,8 +121,18 @@ QColor DrawDialog::tone() const { return Colors::of(Colors::DialogColor); }
 QColor DrawDialog::shadowColor() const { return shadow(0.55, 0.2); }
 QColor DrawDialog::lightColor() const { return topLight(0.9); }
 
-QColor DrawMenu::tone() const { return Colors::of(Colors::MenuColor); }
-QColor DrawMenu::shadowColor() const { return shadow(0.6, 0.2); }
+qreal DrawMenu::radius() const { return kMenuRadius; }
+QColor DrawMenu::tone() const { return menuTone(); }
+qreal DrawMenu::shadowBlur() const { return kMenuShadowBlur; }
+QPointF DrawMenu::shadowOffset() const { return kMenuShadowOffset; }
+QColor DrawMenu::shadowColor() const { return menuShadow(); }
+
+// A context menu is a menu's glass (DrawMenu's), its rows of its own.
+qreal DrawContextMenu::radius() const { return kMenuRadius; }
+QColor DrawContextMenu::tone() const { return menuTone(); }
+qreal DrawContextMenu::shadowBlur() const { return kMenuShadowBlur; }
+QPointF DrawContextMenu::shadowOffset() const { return kMenuShadowOffset; }
+QColor DrawContextMenu::shadowColor() const { return menuShadow(); }
 
 QColor DrawPanel::tone() const { return Colors::of(Colors::DrawerColor); }
 

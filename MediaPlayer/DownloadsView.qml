@@ -99,6 +99,9 @@ ColumnLayout {
     SmoothMenu {
         id: entryMenu
 
+        // A held thing's menu (DrawContextMenu).
+        draw: DrawItemMenu {}
+
         MenuItem {
             objectName: "menuRetry"
             text: qsTr("Try again")

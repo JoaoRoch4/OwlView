@@ -73,6 +73,36 @@ class TestDraw : public QObject {
     QVERIFY(menu.tone().lightness() > panel.tone().lightness());
   }
 
+  // The context menus (2026-11-28): one parent under DrawWindows, the glass
+  // of every menu (DrawMenu's, the sort and view menus') and README §11's
+  // rows; the video's a little wider than an item's.
+  void theContextMenusShareAParent() {
+    Preferences prefs(nullptr);
+    const DrawMenu menu;
+    const DrawItemMenu item;
+    const DrawVideoMenu video;
+    for (const DrawContextMenu* kind :
+         {static_cast<const DrawContextMenu*>(&item),
+          static_cast<const DrawContextMenu*>(&video)}) {
+      QVERIFY(qobject_cast<const DrawWindows*>(kind) != nullptr);
+      QVERIFY(kind->inherits("DrawContextMenu"));
+      QVERIFY(!kind->inherits("DrawMenu"));
+      QCOMPARE(kind->radius(), menu.radius());
+      QCOMPARE(kind->tone(), menu.tone());
+      QCOMPARE(kind->shadowBlur(), menu.shadowBlur());
+      QCOMPARE(kind->shadowOffset(), menu.shadowOffset());
+      QCOMPARE(kind->shadowColor(), menu.shadowColor());
+      QCOMPARE(kind->rowHeight(), 48.0);
+      QCOMPARE(kind->iconColumn(), 56.0);
+      QCOMPARE(kind->margins(), 8.0);
+    }
+    QCOMPARE(item.menuWidth(), 280.0);
+    QVERIFY(video.menuWidth() > item.menuWidth());
+    // QML reads them as properties.
+    QCOMPARE(video.property("rowHeight").toReal(), 48.0);
+    QCOMPARE(item.property("menuWidth").toReal(), 280.0);
+  }
+
   // A drawer's shadow falls toward the player: to the left of one from the
   // right, to the right of one from the left; none in landscape, where it
   // fills the screen. Its content's margins widen there.

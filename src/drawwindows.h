@@ -121,11 +121,72 @@ class DrawMenu : public DrawWindows {
 
  public:
   using DrawWindows::DrawWindows;
-  qreal radius() const override { return 4; }
+  qreal radius() const override;
   QColor tone() const override;
-  qreal shadowBlur() const override { return 32; }
-  QPointF shadowOffset() const override { return {6, 12}; }
+  qreal shadowBlur() const override;
+  QPointF shadowOffset() const override;
   QColor shadowColor() const override;
+};
+
+// The menus a held thing opens (README §11), the parent of their kinds (the
+// user's request of 2026-11-28): a menu's glass, as DrawMenu's (ash-400,
+// corners of 4, a shadow close under it), and the rows ItemActions.qml had
+// by hand: 280 dp wide, kept 8 dp inside the window, 8 dp above and below
+// its rows; the thing's name in a first row over a divider; rows of 48 dp,
+// a 56 dp column for an icon of 24, text of 16 kept 16 dp from the sides.
+// The sort and view menus are not context menus: they stay DrawMenu.
+class DrawContextMenu : public DrawWindows {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE(
+      "DrawContextMenu is abstract: use DrawItemMenu or DrawVideoMenu")
+  Q_PROPERTY(qreal menuWidth READ menuWidth CONSTANT FINAL)
+  Q_PROPERTY(qreal margins READ margins CONSTANT FINAL)
+  Q_PROPERTY(qreal padding READ padding CONSTANT FINAL)
+  Q_PROPERTY(qreal rowHeight READ rowHeight CONSTANT FINAL)
+  Q_PROPERTY(qreal iconColumn READ iconColumn CONSTANT FINAL)
+  Q_PROPERTY(qreal iconSize READ iconSize CONSTANT FINAL)
+  Q_PROPERTY(qreal textSize READ textSize CONSTANT FINAL)
+  Q_PROPERTY(qreal sidePadding READ sidePadding CONSTANT FINAL)
+
+ public:
+  using DrawWindows::DrawWindows;
+  qreal radius() const override;
+  QColor tone() const override;
+  qreal shadowBlur() const override;
+  QPointF shadowOffset() const override;
+  QColor shadowColor() const override;
+
+  virtual qreal menuWidth() const { return 280; }
+  qreal margins() const { return 8; }
+  qreal padding() const { return 8; }
+  qreal rowHeight() const { return 48; }
+  qreal iconColumn() const { return 56; }
+  qreal iconSize() const { return 24; }
+  qreal textSize() const { return 16; }
+  qreal sidePadding() const { return 16; }
+};
+
+// A held item's menu: a file in the browser, an entry of a playlist, a tile
+// of the home screen, a tab, a download (ItemActions and the others).
+class DrawItemMenu : public DrawContextMenu {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using DrawContextMenu::DrawContextMenu;
+};
+
+// The paused video's menu (a hold on the player) and its submenus, the
+// aspect's: over the picture, not a list, so a little wider, the choices'
+// names and the current one's check in one row.
+class DrawVideoMenu : public DrawContextMenu {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using DrawContextMenu::DrawContextMenu;
+  qreal menuWidth() const override { return 296; }
 };
 
 // A drawer from a side of the screen (MediaDrawer: the playlist's, the

@@ -965,6 +965,7 @@ BackScope {
         id: playingActions
 
         fileActions: fileOps
+        draw: DrawVideoMenu {}
     }
 
     FileBrowserPanel {

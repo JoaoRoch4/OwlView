@@ -18,6 +18,9 @@ Item {
     id: root
 
     required property FileActions fileActions
+    // Which context menu it is (DrawContextMenu): a held item's, or the
+    // paused video's (UiMain's playingActions). Its rows' sizes too.
+    property DrawContextMenu draw: DrawItemMenu {}
 
     // "Show this folder alone": the browser's to do.
     signal folderAlone(url folder)
@@ -70,30 +73,29 @@ Item {
         }
     }
 
-    // README §11: 280 dp, #424242, the item's name dimmed over a divider,
-    // 48 dp rows with a 56 dp icon column.
+    // README §11 (DrawContextMenu's sizes): the item's name dimmed over a
+    // divider, then the rows with their icon column.
     SmoothMenu {
         id: menu
 
-        width: 280
+        draw: root.draw
+        width: root.draw.menuWidth
         // Kept inside the window, wherever the finger was.
-        margins: 8
-        topPadding: 8
-        bottomPadding: 8
+        margins: root.draw.margins
+        topPadding: root.draw.padding
+        bottomPadding: root.draw.padding
         Material.foreground: Config.secondaryColor
-
-
 
         // Which item it is.
         Label {
             width: menu.availableWidth
-            height: 48
-            leftPadding: 16
-            rightPadding: 16
+            height: root.draw.rowHeight
+            leftPadding: root.draw.sidePadding
+            rightPadding: root.draw.sidePadding
             verticalAlignment: Text.AlignVCenter
             text: root.name
             color: Config.secondaryTextColor
-            font.pixelSize: 16
+            font.pixelSize: root.draw.textSize
             font.bold: true
             elide: Text.ElideMiddle
         }
@@ -112,9 +114,9 @@ Item {
 
                 required property fileAction modelData
 
-                implicitHeight: 48
+                implicitHeight: root.draw.rowHeight
                 leftPadding: 0
-                rightPadding: 16
+                rightPadding: root.draw.sidePadding
                 topPadding: 0
                 bottomPadding: 0
                 text: modelData.text
@@ -126,16 +128,16 @@ Item {
                 }
 
                 contentItem: Row {
-                    leftPadding: item.modelData.icon !== "" ? 0 : 16
+                    leftPadding: item.modelData.icon !== "" ? 0 : root.draw.sidePadding
 
                     Item {
                         visible: item.modelData.icon !== ""
-                        width: 56
+                        width: root.draw.iconColumn
                         height: item.availableHeight
 
                         Icon {
                             anchors.centerIn: parent
-                            size: 24
+                            size: root.draw.iconSize
                             source: item.modelData.icon !== ""
                                     ? "icons/" + item.modelData.icon + ".svg" : ""
                         }
@@ -146,7 +148,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         text: item.text
                         color: item.modelData.danger ? Config.errorColor : Config.secondaryColor
-                        font.pixelSize: 16
+                        font.pixelSize: root.draw.textSize
                     }
                 }
             }
