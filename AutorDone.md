@@ -12,6 +12,18 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 - [✓] Sombra da barra da home: Corrigir sombra errada na esquerda ao puxar (a barra mini parece correta).
   *(2026-11-28: o usuário não a viu mais: "2 não vi mais".)* Nenhuma mudança feita para ela; se voltar, entra de novo no `AutorTodo.md`.
 
+- [✓] as thumbs comptimidas e raw devem ser preservadas nao uma subidtituir a outra
+  *(2026-11-28: `bb7ff23`; Tests verde `46176969350`; ainda não conferido no celular.)* Fazer a miniatura num formato apagava a do outro, então ligar e desligar "Compress thumbnails" refazia todas. Agora as duas ficam lado a lado (`src/thumbpages.{h,cpp}`): o app procura primeiro a do formato escolhido, depois a do outro, e grava uma sem apagar a outra. "Redo thumbnails" e o limite de espaço continuam contando e apagando as duas. Teste: `tst_thumbpages`.
+
+- [✓] crie um arquivo de texto com log do app toda vez que for aberto com nivel de severidade
+  *(2026-11-28: `3d8ac01`; Tests verde `46176969350`; ainda não conferido no celular.)* Cada abertura grava um `app-<data>-<hora>.log`, uma linha por mensagem (`HH:mm:ss.zzz [WARN] categoria: mensagem`), inclusive as do QML; ficam as 10 aberturas mais novas. No celular, em `Android/data/com.example.qtmediaplayer/files/logs/` do armazenamento (o adb e um computador leem). Uma thread própria grava (nada de disco na thread da tela); o logcat e a ponte de debug continuam recebendo tudo. Teste: `tst_logfile`.
+
+- [✓] menu de contexto sem sombra e modal
+  *(2026-11-28: `2d114c3`, `7db3dd4`; Tests verde `46176969350`; ainda não conferido no celular.)* Os menus de contexto ganharam uma classe-mãe própria, `DrawContextMenu`, filha de `DrawWindows`, e uma sombra que aparece (preta a 90 % em 24 dp, caindo 10 dp; antes ela sumia no fundo escuro e sob o vidro). São modais: um toque fora só fecha o menu, sem escurecer a tela. Teste: `tst_draw::theContextMenusShareAParent`.
+
+- [✓] quando abrir um link abre um modal perguntando se é pra baixar ou assistir com execcao do ibh
+  *(2026-11-28: `0be14bd`; Tests verde `46176969350`; ainda não conferido no celular.)* Um link http(s) aberto de outro app pergunta Assistir, Baixar ou Cancelar (`LinkChoice.qml`); o que o Image Board Helper manda (o intent dele leva o extra `MODE`) não pergunta, e arquivos e `content://` tocam direto. Vale também com o app fechado. Testes: `tst_linkprompt`, `tst_ui_linkchoice` (toca cada botão).
+
 - [✓] !! quando clicado em uma aba nas gavetas o cursor te leva para o ultimo item !!
   *(2026-11-20: `2d59891`, `a3997f0`; teste `f3025d3`; marcado como feito pelo usuário em 2026-11-22.)* A lista da aba nova herdava a rolagem da aba anterior, limitada ao fim quando era mais curta, e o `topScrolled` gravava esse fim como o lugar da aba (o `viewTop` da playlist, o `keepTop` da pasta) antes de o `place()`/`placeTop()` lê-lo. Agora o lugar só é guardado quando um item ou arquivo é aberto dali (`keepPlace()`); sem lugar guardado, a lista abre no topo (a gaveta da playlist ainda vai ao item que toca se ele mudou com ela fechada). Teste: `tst_ui_drawer` (uma playlist de 42 itens rolada e fechada volta ao topo; rolada, com um item tocado e fechada, volta onde estava).
 
