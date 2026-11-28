@@ -99,9 +99,9 @@ class TestUiTranslation : public QObject {
     QCOMPARE(translator.language(), QStringLiteral("pt_BR"));
     QCOMPARE(translator.translate("SettingsPanel", "Settings"),
              QStringLiteral("Configurações"));
-    QCOMPARE(translator.translate("FileActions", "%n item(s)", nullptr, 1),
+    QCOMPARE(translator.translate("FileInfo", "%n item(s)", nullptr, 1),
              QStringLiteral("%n item"));
-    QCOMPARE(translator.translate("FileActions", "%n item(s)", nullptr, 3),
+    QCOMPARE(translator.translate("FileInfo", "%n item(s)", nullptr, 3),
              QStringLiteral("%n itens"));
   }
 

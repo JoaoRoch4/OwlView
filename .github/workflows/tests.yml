@@ -17,6 +17,7 @@ on:
       - 'MediaControls/**'
       - 'Config/**'
       - '.github/workflows/tests.yml'
+      - '.github/vcpkg-commit'
 
 concurrency:
   group: tests-${{ github.ref }}
@@ -50,13 +51,25 @@ jobs:
         run: .github/llvm-apt.sh 21
 
       - name: Ubuntu packages' cache
-        uses: actions/cache@v6
+        id: apt-cache
+        uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/apt-debs
           key: apt-tests-${{ steps.image.outputs.id }}-${{ hashFiles('.github/apt/tests.txt', '.github/apt-install.sh', '.github/llvm-apt.sh') }}
 
       - name: Ubuntu packages (.github/apt/tests.txt)
         run: .github/apt-install.sh .github/apt/tests.txt "$RUNNER_TEMP/apt-debs"
+
+      # Saved right away, not by actions/cache's post step: that one only
+      # runs when the whole job passes, and a red test left every run
+      # downloading the packages again (66 s, no apt-tests-* cache ever
+      # saved, 2026-11-28).
+      - name: Save the Ubuntu packages' cache
+        if: ${{ !cancelled() && steps.apt-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/apt-debs
+          key: ${{ steps.apt-cache.outputs.cache-primary-key }}
 
       # The compiler's cache between runs (the user's request of 2026-11-16:
       # each run compiled every test again, 15 of its 17 minutes), as
@@ -114,10 +127,14 @@ jobs:
         run: echo "QT_HOST_PATH=$QT_ROOT_DIR" >> "$GITHUB_ENV"
 
       # The manifest's builtin-baseline must be in the clone's history, as in
-      # build-apk.yml.
+      # build-apk.yml; at the phone's commit (.github/vcpkg-commit), as there:
+      # each library's ABI hash covers vcpkg's own scripts, so the newest
+      # vcpkg every run missed the binary cache and Configure built the
+      # libraries again (311 s, 2026-11-28).
       - name: vcpkg
         run: |
           git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout -q "$(cat .github/vcpkg-commit)"
           "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
           echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
           mkdir -p vcpkg-archives
@@ -125,16 +142,47 @@ jobs:
           mkdir -p "$RUNNER_TEMP/vcpkg/downloads"
           cp .github/vcpkg-downloads/*.patch "$RUNNER_TEMP/vcpkg/downloads/"
 
+      # The newest archives any run saved (never this key itself: the save
+      # after the configure names them by their libraries' ABI hashes, as
+      # build-apk.yml does). A fixed key never saved again after its first
+      # hit, and actions/cache's post step never ran on a red job.
       - name: vcpkg's binary cache
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-tests-x64-linux-${{ hashFiles('tests/vcpkg.json', 'tests/vcpkg-configuration.json') }}
+          key: vcpkg-tests-x64-linux-newest
           restore-keys: vcpkg-tests-x64-linux-
 
       - name: Configure
         working-directory: tests
         run: cmake --preset ci
+
+      # The libraries this run installed, by their ABI hashes in vcpkg's
+      # status file: the archives of any other ABI go, and what is left is
+      # saved under a key of those hashes (a run that built nothing finds
+      # its key taken, and the save is skipped with a warning).
+      - name: The libraries' ABI hashes
+        id: abi
+        run: |
+          abis="$(sed -n 's/^Abi: //p' build-tests/vcpkg_installed/vcpkg/status | sort -u)"
+          test -n "$abis"
+          find vcpkg-archives -name '*.zip' -print0 | while IFS= read -r -d '' zip; do
+            grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
+          done
+          du -sh vcpkg-archives
+          echo "key=vcpkg-tests-x64-linux-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Save vcpkg's binary cache
+        uses: actions/cache/save@v6
+        with:
+          path: vcpkg-archives
+          key: ${{ steps.abi.outputs.key }}
+
+      - name: Prune the old vcpkg-tests-x64-linux-*
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/prune-caches.sh vcpkg-tests-x64-linux- "${{ steps.abi.outputs.key }}"
 
       - name: Build
         id: build

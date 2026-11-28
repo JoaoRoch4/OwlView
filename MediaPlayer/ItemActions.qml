@@ -37,8 +37,13 @@ Item {
     property MediaList playlist: null
     property list<fileAction> actions
     // The menu or one of its dialogs is up (the player's controls stay).
-    readonly property bool busy: menu.opened || aspectMenu.opened || confirm.opened
-                                 || rename.opened || info.opened
+    // visible, not opened: opened is false during a popup's enter and exit
+    // transitions, so between the submenu going and the menu coming back
+    // busy dropped for a moment (tst_ui_aspectmenu, 2026-11-28); the flags
+    // cover the instant between one popup's closed and the next's popup().
+    readonly property bool busy: menu.visible || aspectMenu.visible || root.aspectNext
+                                 || root.menuNext || confirm.visible || rename.visible
+                                 || info.visible
     // Where the menu opened, for its submenu and the way back from it.
     property Item openedOn: null
     property real openedX: 0
@@ -107,8 +112,9 @@ Item {
         onClosed: {
             if (!root.aspectNext)
                 return
-            root.aspectNext = false
+            // Opened before the flag goes, so busy never drops in between.
             aspectMenu.openAt(root.openedOn, root.openedX, root.openedY)
+            root.aspectNext = false
         }
 
         // Which item it is.
@@ -241,8 +247,8 @@ Item {
         onClosed: {
             if (!root.menuNext)
                 return
-            root.menuNext = false
             menu.popup(root.openedOn, root.openedX, root.openedY)
+            root.menuNext = false
         }
     }
 

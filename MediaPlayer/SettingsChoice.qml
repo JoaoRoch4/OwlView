@@ -31,7 +31,8 @@ ColumnLayout {
 
         objectName: root.objectName + "-header"
         Layout.fillWidth: true
-        implicitHeight: Math.max(48, texts.implicitHeight + 8)
+        // As tall as the taller of the texts and the value, which wraps.
+        implicitHeight: Math.max(48, texts.implicitHeight + 8, valueText.implicitHeight + 8)
         leftPadding: 4
         rightPadding: 4
         Accessible.name: root.label
@@ -71,13 +72,17 @@ ColumnLayout {
                 }
             }
 
-            // The current option, at most two fifths of the row: a long one
+            // The current option, at most a third of the row: a long one
             // ("Fill when its shape is close (crops up to 12 %)") wraps
             // instead of squeezing the label and its line to nothing and
-            // drawing over them (the user's print, 2026-11-28).
+            // drawing over them (the user's print, 2026-11-28). Two fifths
+            // left the texts 169 of a 360 dp row; a third leaves them 192,
+            // more than half (tst_ui_fullscreenfill).
             Label {
+                id: valueText
+
                 objectName: root.objectName + "-value"
-                Layout.maximumWidth: header.availableWidth * 0.4
+                Layout.maximumWidth: header.availableWidth / 3
                 text: root.options[root.current] ?? ""
                 color: Config.dimTextColor
                 font.pixelSize: 14
