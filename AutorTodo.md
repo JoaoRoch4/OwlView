@@ -45,8 +45,6 @@ Esse documento tem prioridade sobre o todo feito por agentes.
   *(Começado na branch `feat/owlview-package`.)* O pacote `com.rocha.owlview` (chave de release), os depuráveis `com.rocha.owlview.debug` e `com.rocha.owlview.reldebug`, o `VERSION` em 0.0.1, o `android/build.gradle` em Kotlin (`build.gradle.kts`) e todo o Java do Android em Kotlin: `AppLocale`, `YtDlpLines`, `TreePicker`, `HeifDecoder`, `DownloadService`, `ReduceService`, `BridgeService`, `PlaybackService`, `PlayerActivity`. É outro app: o atual continua instalado ao lado, e as playlists, as posições e as configurações não passam sozinhas. A mudança do Emacs no `src/main.cpp` (a organização `"Rocha"` no lugar de `"QtProject"`) vai junto: ela muda onde ficam as configurações, o que só serve a um app novo.
 - [ ] organiza os textos em hirarquia de classes do Draw
   *(Não começado.)* Os estilos de texto que o QML escreve à mão (tamanhos, pesos, cores) numa árvore de classes em C++, como a do `Draw` e a das `Animations`.
-- [ ] AppBase e QtObj ("cria uma classe chamada AppBase vazia onde tadas herdam", depois "faça uma subclasse QtObj que herda de Appbase agora sem herança e Qobject")
-  *(Feitos na 0.0.93; falta um Tests verde.)* O Tests da 0.0.93 falhou por um erro do Claude: o `qtobj.h` saiu herdando dele mesmo. Corrigido na 0.0.94.
 - [ ] atualizar pro jdk 27
   *(Não começado.)* Hoje o Gradle roda no JDK 25 (o `openjdk-25` do Termux, o da nuvem e o do PC), e o Java do APK mira o 17. Antes de trocar, conferir se o Gradle 9.8 e o AGP 9.4 aceitam o 27 e se o Termux já tem o pacote.
 - [ ] O download de um post de booru (o plano das tags dos boorus, 2026-11-25)

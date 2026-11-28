@@ -58,3 +58,8 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
   *(2026-11-20: `1cefc28`.)* A linha do cabeçalho, os lugares ou as abas da playlist e a busca saíram da coluna da gaveta para uma barra de vidro por cima da lista, com a `BarShadow` embaixo, que sobe e sai logo depois do último toque (como a linha do topo da Home). A lista corre por baixo dela e o lugar guardado conta essa margem. Teste: `tst_ui_drawer`.
 - [✓] sem overlay que escurece o video quando o controle aparecer. Ambos ja possuem sombra propria
   *(2026-11-20: `955c474`, `9cf5856`.)* O painel flutuante perdeu o véu e projeta uma sombra (`ControlsSurface.qml`), mais estreito, mais alto e com bordas arredondadas; a barra fixa manteve o véu, a pedido do usuário naquele dia ("deixa o véu nos controles fixos"). Teste: `tst_ui_controlssurface`.
+
+## Pedidos de 2026-11-28, feitos no chat
+
+- [✓] AppBase e QtObj ("cria uma classe chamada AppBase vazia onde tadas herdam", depois "faça uma subclasse QtObj que herda de Appbase agora sem herança e Qobject")
+  *(2026-11-28: `944be7a`, `65f3750`, `bf5fdd1`; Tests verde `46195017246`, do `37d1db6`, que os contém.)* `AppBase` (`src/appbase.h`) é C++ puro, vazia, sem base e sem função virtual; `QtObj` (`src/qtobj.{h,cpp}`) é `QObject` e `AppBase`. Toda classe com o modelo de objetos do Qt herda `QtObj`, e toda de C++ puro herda `AppBase`; ficam de fora as que já têm outra base do Qt, as `struct` e o `src/reduce/`. O Tests da 0.0.93 falhou por um erro do Claude (o `qtobj.h` herdava dele mesmo), corrigido na 0.0.94; o da 0.0.95 falhou só no `TestDownloadManager::fourRunAtOnce`, que passou na execução seguinte (`TODO.md`).
