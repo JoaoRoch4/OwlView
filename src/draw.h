@@ -35,6 +35,8 @@ class Draw : public QObject {
   Q_PROPERTY(qreal shadowBlur READ shadowBlur NOTIFY styleChanged FINAL)
   Q_PROPERTY(QPointF shadowOffset READ shadowOffset NOTIFY styleChanged FINAL)
   Q_PROPERTY(QColor shadowColor READ shadowColor NOTIFY styleChanged FINAL)
+  // How far the shadow grows past the shape before it softens, in dp.
+  Q_PROPERTY(qreal shadowSpread READ shadowSpread NOTIFY styleChanged FINAL)
 
  public:
   using QObject::QObject;
@@ -46,6 +48,7 @@ class Draw : public QObject {
   virtual qreal shadowBlur() const { return 0; }
   virtual QPointF shadowOffset() const { return {}; }
   virtual QColor shadowColor() const { return Qt::transparent; }
+  virtual qreal shadowSpread() const { return 0; }
 
  signals:
   // Any of its values changed (Settings → Appearance, a drawer turning).

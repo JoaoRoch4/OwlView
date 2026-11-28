@@ -45,6 +45,7 @@ Item {
         offset.x: root.draw.shadowOffset.x
         offset.y: root.draw.shadowOffset.y
         blur: root.draw.shadowBlur
+        spread: root.draw.shadowSpread
         radius: root.radius
         color: root.draw.shadowColor
         opacity: root.shown

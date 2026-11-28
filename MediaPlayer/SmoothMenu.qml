@@ -16,6 +16,12 @@ Menu {
     // menus), or a context menu's kind (DrawItemMenu, DrawVideoMenu).
     property DrawWindows draw: DrawMenu {}
 
+    // A context menu takes every touch while it shows (DrawWindows.modal):
+    // one outside only closes it. The window behind isn't dimmed, so the
+    // menu's shadow still reads against it.
+    modal: control.draw.modal
+    dim: false
+
     // Every menu as the app's menu glass, over the window's content, not the
     // overlay it is in; Material's own width and row.
     background: GlassSurface {

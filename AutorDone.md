@@ -9,6 +9,9 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 ## Bugs
 
+- [✓] Sombra da barra da home: Corrigir sombra errada na esquerda ao puxar (a barra mini parece correta).
+  *(2026-11-28: o usuário não a viu mais: "2 não vi mais".)* Nenhuma mudança feita para ela; se voltar, entra de novo no `AutorTodo.md`.
+
 - [✓] !! quando clicado em uma aba nas gavetas o cursor te leva para o ultimo item !!
   *(2026-11-20: `2d59891`, `a3997f0`; teste `f3025d3`; marcado como feito pelo usuário em 2026-11-22.)* A lista da aba nova herdava a rolagem da aba anterior, limitada ao fim quando era mais curta, e o `topScrolled` gravava esse fim como o lugar da aba (o `viewTop` da playlist, o `keepTop` da pasta) antes de o `place()`/`placeTop()` lê-lo. Agora o lugar só é guardado quando um item ou arquivo é aberto dali (`keepPlace()`); sem lugar guardado, a lista abre no topo (a gaveta da playlist ainda vai ao item que toca se ele mudou com ela fechada). Teste: `tst_ui_drawer` (uma playlist de 42 itens rolada e fechada volta ao topo; rolada, com um item tocado e fechada, volta onde estava).
 

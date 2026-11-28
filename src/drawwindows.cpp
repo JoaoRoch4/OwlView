@@ -127,12 +127,13 @@ qreal DrawMenu::shadowBlur() const { return kMenuShadowBlur; }
 QPointF DrawMenu::shadowOffset() const { return kMenuShadowOffset; }
 QColor DrawMenu::shadowColor() const { return menuShadow(); }
 
-// A context menu is a menu's glass (DrawMenu's), its rows of its own.
+// A context menu is a menu's glass (DrawMenu's), its rows and its deeper
+// shadow of its own.
 qreal DrawContextMenu::radius() const { return kMenuRadius; }
 QColor DrawContextMenu::tone() const { return menuTone(); }
-qreal DrawContextMenu::shadowBlur() const { return kMenuShadowBlur; }
-QPointF DrawContextMenu::shadowOffset() const { return kMenuShadowOffset; }
-QColor DrawContextMenu::shadowColor() const { return menuShadow(); }
+qreal DrawContextMenu::shadowBlur() const { return 24; }
+QPointF DrawContextMenu::shadowOffset() const { return {0, 10}; }
+QColor DrawContextMenu::shadowColor() const { return shadow(0.9, 0.3); }
 
 QColor DrawPanel::tone() const { return Colors::of(Colors::DrawerColor); }
 

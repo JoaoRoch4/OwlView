@@ -73,6 +73,9 @@ class DrawWindows : public Draw {
   Q_PROPERTY(QColor glowStart READ glowStart CONSTANT FINAL)
   Q_PROPERTY(QColor glowEnd READ glowEnd CONSTANT FINAL)
   Q_PROPERTY(qreal glowWidth READ glowWidth CONSTANT FINAL)
+  // A window that takes every touch while it shows (Popup.modal): one
+  // outside only closes it, never reaching what is behind.
+  Q_PROPERTY(bool modal READ modal CONSTANT FINAL)
 
  public:
   explicit DrawWindows(QObject* parent = nullptr);
@@ -93,6 +96,7 @@ class DrawWindows : public Draw {
   QColor glowStart() const;
   QColor glowEnd() const;
   virtual qreal glowWidth() const { return 0; }
+  virtual bool modal() const { return false; }
 };
 
 // A dialog (README §5: AppDialog's, the settings' cards), the highest
@@ -130,10 +134,14 @@ class DrawMenu : public DrawWindows {
 
 // The menus a held thing opens (README §11), the parent of their kinds (the
 // user's request of 2026-11-28): a menu's glass, as DrawMenu's (ash-400,
-// corners of 4, a shadow close under it), and the rows ItemActions.qml had
-// by hand: 280 dp wide, kept 8 dp inside the window, 8 dp above and below
-// its rows; the thing's name in a first row over a divider; rows of 48 dp,
-// a 56 dp column for an icon of 24, text of 16 kept 16 dp from the sides.
+// corners of 4), and the rows ItemActions.qml had by hand: 280 dp wide,
+// kept 8 dp inside the window, 8 dp above and below its rows; the thing's
+// name in a first row over a divider; rows of 48 dp, a 56 dp column for an
+// icon of 24, text of 16 kept 16 dp from the sides. Modal, and a shadow
+// that shows (AutorTodo, "menu de contexto sem sombra e modal", 2026-11-28:
+// with a shadow and modal): DrawMenu's, black at 60 % and soft over 32 dp,
+// was lost on the dark ground (#121212) and under the translucent glass;
+// this one is denser, grows 4 dp past the menu and falls 10 dp under it.
 // The sort and view menus are not context menus: they stay DrawMenu.
 class DrawContextMenu : public DrawWindows {
   Q_OBJECT
@@ -156,6 +164,8 @@ class DrawContextMenu : public DrawWindows {
   qreal shadowBlur() const override;
   QPointF shadowOffset() const override;
   QColor shadowColor() const override;
+  qreal shadowSpread() const override { return 4; }
+  bool modal() const override { return true; }
 
   virtual qreal menuWidth() const { return 280; }
   qreal margins() const { return 8; }

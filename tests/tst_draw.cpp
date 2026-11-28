@@ -73,9 +73,9 @@ class TestDraw : public QObject {
     QVERIFY(menu.tone().lightness() > panel.tone().lightness());
   }
 
-  // The context menus (2026-11-28): one parent under DrawWindows, the glass
-  // of every menu (DrawMenu's, the sort and view menus') and README §11's
-  // rows; the video's a little wider than an item's.
+  // The context menus (2026-11-28): one parent under DrawWindows, a menu's
+  // glass (DrawMenu's, the sort and view menus') and README §11's rows;
+  // modal, a shadow that shows; the video's a little wider than an item's.
   void theContextMenusShareAParent() {
     Preferences prefs(nullptr);
     const DrawMenu menu;
@@ -89,13 +89,18 @@ class TestDraw : public QObject {
       QVERIFY(!kind->inherits("DrawMenu"));
       QCOMPARE(kind->radius(), menu.radius());
       QCOMPARE(kind->tone(), menu.tone());
-      QCOMPARE(kind->shadowBlur(), menu.shadowBlur());
-      QCOMPARE(kind->shadowOffset(), menu.shadowOffset());
-      QCOMPARE(kind->shadowColor(), menu.shadowColor());
+      // Modal, with a shadow denser than a menu's, grown past it and
+      // falling further (AutorTodo: "com sombra e modal").
+      QVERIFY(kind->modal());
+      QVERIFY(kind->shadowBlur() > 0);
+      QVERIFY(kind->shadowColor().alphaF() > menu.shadowColor().alphaF());
+      QVERIFY(kind->shadowSpread() > menu.shadowSpread());
+      QVERIFY(kind->shadowOffset().y() > menu.shadowOffset().y());
       QCOMPARE(kind->rowHeight(), 48.0);
       QCOMPARE(kind->iconColumn(), 56.0);
       QCOMPARE(kind->margins(), 8.0);
     }
+    QVERIFY(!menu.modal());
     QCOMPARE(item.menuWidth(), 280.0);
     QVERIFY(video.menuWidth() > item.menuWidth());
     // QML reads them as properties.
