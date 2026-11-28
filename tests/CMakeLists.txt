@@ -108,6 +108,9 @@ add_qt_test(thumbprobe ${APP_SRC}/thumbprobe.h)
 add_qt_test(framepacing ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp)
 # How the video fills its frame, as the paused video's menu chooses
 # (2026-11-28).
+# The thumbnails' pages on disk, plain and compressed side by side
+# (2026-11-28).
+add_qt_test(thumbpages ${APP_SRC}/thumbpages.h ${APP_SRC}/thumbpages.cpp)
 # The app's log on disk, a file per run (2026-11-28).
 add_qt_test(logfile ${APP_SRC}/logfile.h ${APP_SRC}/logfile.cpp)
 # The app's one light, its glows and shadows (2026-11-28).

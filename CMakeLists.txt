@@ -235,6 +235,8 @@ qt_add_executable(MediaPlayerApp
     src/thumbnailer.cpp
     src/thumbservice.h
     src/thumbservice.cpp
+    src/thumbpages.h
+    src/thumbpages.cpp
     src/threadpriority.h
     src/timetext.h
     src/timetext.cpp

@@ -39,6 +39,7 @@
 #include "mediakind.h"
 #include "reduce/probe.hpp"
 #include "threadpriority.h"
+#include "thumbpages.h"
 #include "thumbprobe.h"
 
 namespace {
@@ -94,21 +95,16 @@ QString keyOf(const QUrl& source) {
           .toHex());
 }
 
-// A page's file: compressed WebP (webp) or plain BMP.
+// A page's file: compressed WebP (webp) or plain BMP (thumbpages).
 QString pagePath(const QString& key, int level, bool webp) {
-  return pagesDir() + QLatin1Char('/') + key + QLatin1Char('-') +
-         QString::number(level) +
-         (webp ? QStringLiteral(".webp") : QStringLiteral(".bmp"));
+  return thumbpages::path(pagesDir(), key, level, webp);
 }
 
-// The page of key at level in whichever format it was made (the option may
-// have changed since); empty when there is none.
-QString pageOn(const QString& key, int level) {
-  for (const bool webp : {false, true}) {
-    QString path = pagePath(key, level, webp);
-    if (QFileInfo::exists(path)) return path;
-  }
-  return {};
+// The page of key at level, in the format the option asks for (webp)
+// first, else in the other (kept side by side since 2026-11-28); empty
+// when there is none.
+QString pageOn(const QString& key, int level, bool webp) {
+  return thumbpages::find(pagesDir(), key, level, webp);
 }
 
 bool isPageFile(const QString& name) {
@@ -156,22 +152,6 @@ QByteArray encodeWebp(const QImage& image) {
   return bytes;
 }
 
-// A cache: no fsync. Written beside and renamed, so a reader never sees half
-// a page.
-bool writePage(const QString& path, const QByteArray& bytes) {
-  if (bytes.isEmpty()) return false;
-  const QString part = path + QStringLiteral(".part");
-  QFile file(part);
-  if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
-      file.write(bytes) != bytes.size()) {
-    file.remove();
-    return false;
-  }
-  file.close();
-  QFile::remove(path);
-  return QFile::rename(part, path);
-}
-
 QImage readPage(const QString& path) {
   if (path.isEmpty()) return QImage();
   if (!path.endsWith(QStringLiteral(".webp"))) {
@@ -183,12 +163,11 @@ QImage readPage(const QString& path) {
 }
 
 // image as key's page at level, in the format asked for; the page in the
-// other format goes, so a key keeps one per level.
+// other format stays (AutorTodo, 2026-11-28: "as thumbs comprimidas e raw
+// devem ser preservadas, não uma substituir a outra").
 void keepPage(const QString& key, int level, const QImage& image, bool webp) {
   const QByteArray bytes = webp ? encodeWebp(image) : encodeBmp(image);
-  if (writePage(pagePath(key, level, webp), bytes)) {
-    QFile::remove(pagePath(key, level, !webp));
-  }
+  thumbpages::write(pagePath(key, level, webp), bytes);
 }
 
 }  // namespace
@@ -356,7 +335,7 @@ QString ThumbService::picturePath(const QUrl& source) const {
   if (source.isEmpty()) return {};
   const QString key = keyOf(source);
   for (const int level : std::ranges::reverse_view(kLevels)) {
-    QString path = pageOn(key, level);
+    QString path = pageOn(key, level, compress_);
     if (!path.isEmpty()) return path;
   }
   return {};
@@ -437,7 +416,7 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
                                      const QSize& requested) {
   auto* response = new ThumbResponse(self, levelOfRequest(requested));
   const QString key = keyOf(source);
-  const QString page = pageOn(key, response->level());
+  const QString page = pageOn(key, response->level(), self->compress());
   {
     const QMutexLocker lock(&mutex_);
     used_.insert(key, now());
@@ -457,7 +436,7 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
   }
   // A smaller page missing beside the top one (made before the levels
   // changed): scaled from it by a reader thread, the media left alone.
-  const QString top_page = pageOn(key, kTop);
+  const QString top_page = pageOn(key, kTop, self->compress());
   if (response->level() < kTop && !top_page.isEmpty()) {
     readers_.start([key, top_page, response, webp = compress_.load()] {
       const QImage image = fitted(readPage(top_page), response->level());
@@ -557,7 +536,7 @@ void ThumbService::run() {
       continue;
     }
     // Made by an earlier job meanwhile: read, not made again.
-    const QString top_page = pageOn(job->key, kTop);
+    const QString top_page = pageOn(job->key, kTop, compress_);
     QElapsedTimer took;
     took.start();
     const QImage top = !top_page.isEmpty() ? readPage(top_page)
