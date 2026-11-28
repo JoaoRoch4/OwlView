@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -78,6 +79,9 @@ class TestLogFile : public QObject {
   // from any thread, the earlier handler still called.
   void everyMessageReachesTheFile() {
     QVERIFY(dir_.isValid());
+    // As main.cpp does before installing it.
+    QCoreApplication::setApplicationName(QStringLiteral("Tested App"));
+    QCoreApplication::setApplicationVersion(QStringLiteral("0.0.42"));
     const QString folder = dir_.filePath(QStringLiteral("logs"));
     QVERIFY(logfile::install(folder, 5));
     const QString path = logfile::path();
@@ -103,8 +107,10 @@ class TestLogFile : public QObject {
     QVERIFY(has(QStringLiteral("[WARN] careful")));
     QVERIFY(has(QStringLiteral("[ERROR] broken")));
     QVERIFY(has(QStringLiteral("[WARN] from another thread")));
-    // The file begins with the run's header.
+    // The file begins with the run's header: the app, its version.
     QVERIFY(lines.constFirst().contains(QStringLiteral("[INFO] log:")));
+    QVERIFY2(lines.constFirst().contains(QStringLiteral("Tested App 0.0.42")),
+             qPrintable(lines.constFirst()));
     // A second install changes nothing.
     QVERIFY(!logfile::install(dir_.filePath(QStringLiteral("other")), 5));
     QCOMPARE(logfile::path(), path);

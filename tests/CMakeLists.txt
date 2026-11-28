@@ -31,6 +31,8 @@ find_package(taglib CONFIG REQUIRED)
 find_package(exiv2 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+# The app's version, as the app reads it (appversion_value.h, here).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/appversion.cmake)
 # The tests' fixtures (tests/data/), read where they are.
 add_compile_definitions(TESTS_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
@@ -115,6 +117,10 @@ add_qt_test(framepacing ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp)
 add_qt_test(thumbpages ${APP_SRC}/thumbpages.h ${APP_SRC}/thumbpages.cpp)
 # The app's log on disk, a file per run (2026-11-28).
 add_qt_test(logfile ${APP_SRC}/logfile.h ${APP_SRC}/logfile.cpp)
+# The app's version (VERSION, through the app's own cmake/appversion.cmake:
+# appversion_value.h in this binary dir).
+add_qt_test(appversion ${APP_SRC}/inforows.h ${APP_SRC}/appversion.h
+    ${APP_SRC}/appversion.cpp)
 # The app's one light, its glows and shadows (2026-11-28).
 add_qt_test(lamp ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
     ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
@@ -297,7 +303,8 @@ add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/seendata.h
 get_property(app_under_test_sources GLOBAL PROPERTY APP_UNDER_TEST_SOURCES)
 list(REMOVE_DUPLICATES app_under_test_sources)
 add_library(app_under_test STATIC ${app_under_test_sources})
-target_include_directories(app_under_test PUBLIC ${APP_SRC})
+target_include_directories(app_under_test PUBLIC ${APP_SRC}
+    ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
     unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib)

@@ -15,6 +15,7 @@
 #include <QVideoSink>
 #include <utility>
 
+#include "appversion.h"
 #include "filebrowser.h"
 #include "framepacing.h"
 #include "imageinfo.h"
@@ -318,6 +319,8 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
     }
   }
 
+  // The app's version, last (the user's request of 2026-11-28).
+  sections.append(appversion::section(appversion::version()));
   return sections;
 }
 

@@ -8,6 +8,7 @@
 #include <memory>
 
 #include "apptranslator.h"
+#include "appversion.h"
 #include "devoptions.h"
 #include "filebrowser.h"
 #include "framehint.h"
@@ -44,7 +45,9 @@ int main(int argc, char* argv[]) {
 
   QCoreApplication::setApplicationName("MediaPlayer Example");
   QCoreApplication::setOrganizationName("QtProject");
-  QCoreApplication::setApplicationVersion(QT_VERSION_STR);
+  // The app's own (VERSION, appversion.h): the APK's versionName, the log's
+  // first line, the info card.
+  QCoreApplication::setApplicationVersion(appversion::version());
   // The command line and the developer options (src/devoptions.h), applied
   // before anything reads the app's name (--scratch renames it).
   const DevOptions options = DevOptions::parse(DevOptions::appArguments());

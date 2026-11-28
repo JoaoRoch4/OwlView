@@ -2,6 +2,10 @@ cmake_minimum_required(VERSION 3.16)
 
 project(MediaPlayer LANGUAGES CXX)
 
+# The app's version, from VERSION (cmake/appversion.cmake): not project()'s
+# VERSION, which qt_add_qml_module would take for its modules' versions.
+include(cmake/appversion.cmake)
+
 # C++23, the user's standard for their projects (unset, clang used gnu++17).
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -268,6 +272,8 @@ qt_add_executable(MediaPlayerApp
     src/immersive.cpp
     src/logfile.h
     src/logfile.cpp
+    src/appversion.h
+    src/appversion.cpp
     src/screenrate.h
     src/screenrate.cpp
     src/framehint.h
@@ -464,6 +470,10 @@ set_target_properties(MediaPlayerApp PROPERTIES
     # The manifest's labels come from android/build.gradle's appLabel (the
     # debuggable APK is "Media Player (debug)"); this one only names it to Qt.
     QT_ANDROID_APP_NAME "Media Player"
+    # VERSION (cmake/appversion.cmake): 0.0.90 on, a step up with every
+    # change; the code grows with it, so each APK installs over the last.
+    QT_ANDROID_VERSION_NAME "${MEDIAPLAYER_VERSION}"
+    QT_ANDROID_VERSION_CODE "${MEDIAPLAYER_VERSION_CODE}"
     # android/res: the launcher icon (glass panels with the play mark;
     # android/launcher/make_icons.py renders it).
     QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"

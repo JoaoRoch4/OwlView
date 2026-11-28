@@ -2,6 +2,7 @@
 
 #include "logfile.h"
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -188,9 +189,17 @@ bool install(const QString& folder, int keep) {
   // The run's first line, before any other can come.
   QMessageLogContext context;
   context.category = "log";
-  writer->add(format(QtInfoMsg, context,
-                     QStringLiteral("this run's log, %1").arg(writer->path()),
-                     start));
+  // With the app's name and version (main.cpp sets them first), so a log
+  // says which build wrote it.
+  const QString version = QCoreApplication::applicationVersion();
+  const QString app = version.isEmpty()
+                          ? QCoreApplication::applicationName()
+                          : QStringLiteral("%1 %2").arg(
+                                QCoreApplication::applicationName(), version);
+  writer->add(
+      format(QtInfoMsg, context,
+             QStringLiteral("%1, this run's log, %2").arg(app, writer->path()),
+             start));
   live.store(writer.get());
   earlier = qInstallMessageHandler(handler);
   return true;

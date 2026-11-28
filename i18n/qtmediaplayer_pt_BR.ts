@@ -115,6 +115,19 @@
     </message>
 </context>
 <context>
+    <name>AppVersion</name>
+    <message>
+        <location filename="../src/appversion.cpp" line="+34"/>
+        <source>App</source>
+        <translation>Aplicativo</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Version</source>
+        <translation>Versão</translation>
+    </message>
+</context>
+<context>
     <name>AppearanceSettings</name>
     <message>
         <location filename="../MediaPlayer/AppearanceSettings.qml" line="+64"/>
@@ -1447,7 +1460,7 @@
 <context>
     <name>MediaInfo</name>
     <message>
-        <location filename="../src/mediainfo.cpp" line="+193"/>
+        <location filename="../src/mediainfo.cpp" line="+194"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>

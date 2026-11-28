@@ -23,7 +23,8 @@ namespace logfile {
 // The run's file in folder (made if missing), the newest keep runs kept;
 // chains the message handler and writes a first line saying where. Once:
 // false (and nothing changed) after the first call, or when the file can't
-// be opened.
+// be opened. The first line names the app and its version
+// (QCoreApplication's: set them before).
 bool install(const QString& folder, int keep = 10);
 // Where the app keeps its runs: on Android its folder on the shared storage
 // (Android/data/<package>/files/logs, the app-specific external one), else
