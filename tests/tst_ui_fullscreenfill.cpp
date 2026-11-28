@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QQuickItem>
+#include <QRectF>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
@@ -66,7 +67,6 @@ class TestUiFullScreenFill : public QObject {
     QQuickItem* texts = ui.find(QStringLiteral("fullScreenFillChoice-texts"));
     QQuickItem* value = ui.find(QStringLiteral("fullScreenFillChoice-value"));
     QVERIFY(header && texts && value);
-    ui.settle();
     QTRY_VERIFY(texts->width() >= header->width() / 2);
     const QRectF text_box =
         texts->mapRectToScene(QRectF(0, 0, texts->width(), texts->height()));
