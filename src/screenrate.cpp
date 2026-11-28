@@ -13,7 +13,7 @@
 namespace {
 
 #ifdef Q_OS_ANDROID
-constexpr char kActivity[] = "com/example/qtmediaplayer/PlayerActivity";
+constexpr char kRate[] = "com/example/qtmediaplayer/RefreshRate";
 #endif
 
 // The display's refresh rates at its resolution; none off Android.
@@ -22,7 +22,7 @@ QList<double> displayRates() {
 #ifdef Q_OS_ANDROID
   QJniEnvironment env;
   const QJniObject array = QJniObject::callStaticObjectMethod(
-      kActivity, "refreshRates", "(Landroid/app/Activity;)[F",
+      kRate, "refreshRates", "(Landroid/app/Activity;)[F",
       QNativeInterface::QAndroidApplication::context().object());
   if (env.checkAndClearExceptions() || !array.isValid()) return rates;
   const auto floats = array.object<jfloatArray>();
@@ -68,7 +68,7 @@ void ScreenRate::update() {
 #ifdef Q_OS_ANDROID
   QJniEnvironment env;
   QJniObject::callStaticMethod<void>(
-      kActivity, "setRefreshRate", "(Landroid/app/Activity;F)V",
+      kRate, "setRefreshRate", "(Landroid/app/Activity;F)V",
       QNativeInterface::QAndroidApplication::context().object(),
       static_cast<jfloat>(rate));
   env.checkAndClearExceptions();

@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+package com.example.qtmediaplayer
+
+import android.Manifest
+import android.app.Activity
+import android.app.ActivityManager
+import android.app.AppOpsManager
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Environment
+import android.os.PowerManager
+import android.os.Process
+import android.provider.MediaStore
+import android.provider.Settings
+import rikka.shizuku.Shizuku
+
+// The app's permissions and the Android accesses the settings panel lists
+// (src/appaccess.cpp), in Kotlin since 2026-11-28 (the user's request: "o
+// código das permissões todo em kotlin"): whether each is held, the way to
+// ask for it, and what is asked at start. The gallery's permissions and
+// Shizuku's are asked in the app; the others only on their own Settings
+// screen, opened here for this app (checked on the phone, 2026-11-16: each
+// action answers on ColorOS, but Wi-Fi control has no screen of its own, so
+// it opens the app's details).
+object AppAccess {
+    // The gallery's permissions (the user's request of 2026-11-16): videos,
+    // music and pictures, asked at start; "All files access" only when an
+    // action needs it (src/filebrowser.cpp, src/fileactions.cpp).
+    private val MEDIA_PERMISSIONS = arrayOf(
+        Manifest.permission.READ_MEDIA_VIDEO,
+        Manifest.permission.READ_MEDIA_AUDIO,
+        Manifest.permission.READ_MEDIA_IMAGES,
+        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
+    )
+    private const val REQUEST_MEDIA = 4201
+    private const val REQUEST_SHIZUKU = 4202
+    private const val REQUEST_SHIZUKU_FROM_SETTINGS = 4203
+
+    // Whether the app holds the access key names (src/appaccess.cpp's keys).
+    @JvmStatic
+    fun granted(context: Context, key: String): Boolean = when (key) {
+        "media" -> hasMediaAccess(context)
+        "battery" -> context.getSystemService(PowerManager::class.java)
+            .isIgnoringBatteryOptimizations(context.packageName)
+        "background" -> !context.getSystemService(ActivityManager::class.java)
+            .isBackgroundRestricted
+        "allFiles" -> Environment.isExternalStorageManager()
+        "manageMedia" -> MediaStore.canManageMedia(context)
+        "writeSettings" -> Settings.System.canWrite(context)
+        "usage" -> opAllowed(context, AppOpsManager.OPSTR_GET_USAGE_STATS,
+                             Manifest.permission.PACKAGE_USAGE_STATS)
+        "overlay" -> Settings.canDrawOverlays(context)
+        "pictureInPicture" ->
+            opAllowed(context, AppOpsManager.OPSTR_PICTURE_IN_PICTURE, null)
+        "wifi" -> opAllowed(context, "android:change_wifi_state",
+                            Manifest.permission.CHANGE_WIFI_STATE)
+        "shizuku" -> try {
+            Shizuku.pingBinder() &&
+                Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+        } catch (e: RuntimeException) {
+            false
+        }
+        else -> false
+    }
+
+    // Asks for the access key names: Android's question where there is one,
+    // else its Settings screen for this app.
+    @JvmStatic
+    fun request(activity: Activity, key: String) {
+        when (key) {
+            "media" -> if (!askMediaAccess(activity)) {
+                openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            }
+            // Android's question; once granted, the app's page, where it can
+            // be switched back.
+            "battery" -> openForApp(
+                activity,
+                if (granted(activity, "battery")) {
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS
+                } else {
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                },
+            )
+            // No screen of its own: the app's page, its battery usage.
+            "background" ->
+                openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            "allFiles" -> openForApp(
+                activity, Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+            "manageMedia" -> openForApp(activity, Settings.ACTION_REQUEST_MANAGE_MEDIA)
+            "writeSettings" -> openForApp(activity, Settings.ACTION_MANAGE_WRITE_SETTINGS)
+            "usage" -> openForApp(activity, Settings.ACTION_USAGE_ACCESS_SETTINGS)
+            "overlay" -> openForApp(activity, Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+            "pictureInPicture" ->
+                openForApp(activity, "android.settings.PICTURE_IN_PICTURE_SETTINGS")
+            "wifi" -> openForApp(activity, Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            "shizuku" -> requestShizuku(activity)
+        }
+    }
+
+    // Whether the app may read the phone's videos, music and pictures: the
+    // gallery's permissions, or "All files access" (src/filebrowser.cpp).
+    @JvmStatic
+    fun hasMediaAccess(context: Context): Boolean =
+        Environment.isExternalStorageManager() ||
+            context.checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO) ==
+            PackageManager.PERMISSION_GRANTED
+
+    // Asks for the gallery's permissions unless they (or "All files access")
+    // are there; whether it asked. Android stops showing the question after
+    // two refusals.
+    @JvmStatic
+    fun askMediaAccess(activity: Activity): Boolean {
+        if (hasMediaAccess(activity)) return false
+        activity.requestPermissions(MEDIA_PERMISSIONS, REQUEST_MEDIA)
+        return true
+    }
+
+    // PlayerActivity.onCreate: the gallery's permissions, then (once they
+    // are answered, or at once when held) the rest.
+    @JvmStatic
+    fun askAtStart(activity: Activity) {
+        if (!askMediaAccess(activity)) askNext(activity)
+    }
+
+    // PlayerActivity.onRequestPermissionsResult: one question at a time,
+    // the others after the gallery's.
+    @JvmStatic
+    fun answered(activity: Activity, requestCode: Int) {
+        if (requestCode == REQUEST_MEDIA) askNext(activity)
+    }
+
+    // What is asked after the gallery's permissions: Shizuku's, and the
+    // background.
+    private fun askNext(activity: Activity) {
+        askShizuku()
+        askBackground(activity)
+    }
+
+    // Battery optimization, then the background restriction: ColorOS stops
+    // an optimized or restricted app in the background (playback, downloads,
+    // conversions). Asked at every start while either is on (the user's
+    // request of 2026-11-16), one per start; Settings' Permissions section
+    // has both.
+    private fun askBackground(activity: Activity) {
+        if (!granted(activity, "battery")) {
+            request(activity, "battery")
+        } else if (!granted(activity, "background")) {
+            request(activity, "background")
+        }
+    }
+
+    // Shizuku's permission, asked once its service answers (it may not run,
+    // or not be installed: then nothing happens). Nothing uses it yet: asked
+    // now for later work (the user's request of 2026-11-16).
+    private fun askShizuku() {
+        Shizuku.addBinderReceivedListenerSticky(object : Shizuku.OnBinderReceivedListener {
+            override fun onBinderReceived() {
+                Shizuku.removeBinderReceivedListener(this)
+                try {
+                    if (!Shizuku.isPreV11() &&
+                        Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED &&
+                        !Shizuku.shouldShowRequestPermissionRationale()
+                    ) {
+                        Shizuku.requestPermission(REQUEST_SHIZUKU)
+                    }
+                } catch (e: RuntimeException) {
+                    // Its service went away meanwhile.
+                }
+            }
+        })
+    }
+
+    // Settings' Shizuku row: its question while it runs, else its app.
+    private fun requestShizuku(activity: Activity) {
+        try {
+            if (Shizuku.pingBinder()) {
+                Shizuku.requestPermission(REQUEST_SHIZUKU_FROM_SETTINGS)
+                return
+            }
+        } catch (e: RuntimeException) {
+            // Gone meanwhile: its app below.
+        }
+        activity.packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+            ?.let { activity.startActivity(it) }
+    }
+
+    // An app op allowed for the app; at its default mode, the permission
+    // behind it (if any) decides.
+    private fun opAllowed(context: Context, op: String, permission: String?): Boolean {
+        val ops = context.getSystemService(AppOpsManager::class.java)
+        val mode = try {
+            ops.unsafeCheckOpNoThrow(op, Process.myUid(), context.packageName)
+        } catch (e: IllegalArgumentException) {
+            return false // An op this Android doesn't know.
+        }
+        if (mode == AppOpsManager.MODE_DEFAULT && permission != null) {
+            return context.checkSelfPermission(permission) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+        return mode == AppOpsManager.MODE_ALLOWED
+    }
+
+    // action's Settings screen, for this app; the app's details, where every
+    // access is, when this phone has no such screen.
+    private fun openForApp(activity: Activity, action: String) {
+        val app = Uri.parse("package:" + activity.packageName)
+        try {
+            activity.startActivity(Intent(action, app))
+        } catch (e: RuntimeException) {
+            activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))
+        }
+    }
+}

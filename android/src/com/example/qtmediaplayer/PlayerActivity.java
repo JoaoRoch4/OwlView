@@ -2,18 +2,12 @@
 
 package com.example.qtmediaplayer;
 
-import android.Manifest;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Bundle;
-import android.os.Environment;
 import android.system.ErrnoException;
 import android.system.Os;
-import android.view.Display;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.Toast;
 
 import androidx.core.content.pm.ShortcutInfoCompat;
@@ -24,8 +18,6 @@ import java.util.Arrays;
 import java.util.Collections;
 
 import org.qtproject.qt.android.bindings.QtActivity;
-
-import rikka.shizuku.Shizuku;
 
 // Qt's activity, plus "Open with" and the share sheet while the app runs:
 // the manifest's ACTION_VIEW filters (videos, audio, pictures, stream links)
@@ -39,18 +31,6 @@ public class PlayerActivity extends QtActivity {
     // from the browser, on the ACTION_VIEW filter for stream links (the
     // browser opens only BROWSABLE ones, which the share aliases are not).
     public static final String EXTRA_MODE = "com.example.qtmediaplayer.extra.MODE";
-
-    // The gallery's permissions (the user's request of 2026-11-16): videos,
-    // music and pictures, asked at start; "All files access" only when an
-    // action needs it (src/filebrowser.cpp, src/fileactions.cpp).
-    public static final String[] MEDIA_PERMISSIONS = {
-        Manifest.permission.READ_MEDIA_VIDEO,
-        Manifest.permission.READ_MEDIA_AUDIO,
-        Manifest.permission.READ_MEDIA_IMAGES,
-        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED,
-    };
-    private static final int REQUEST_MEDIA = 4201;
-    private static final int REQUEST_SHIZUKU = 4202;
 
     // Qt's accessibility bridge kept on only with --a11y among the devArgs
     // extra (am start ... --es devArgs "--a11y"), in the debug app as in the
@@ -98,7 +78,8 @@ public class PlayerActivity extends QtActivity {
         }
         super.onCreate(savedInstanceState);
         publishShareTargets();
-        if (!askMediaAccess(this)) askNext();
+        // The permissions (AppAccess.kt): the gallery's, then the rest.
+        AppAccess.askAtStart(this);
     }
 
     @Override
@@ -106,114 +87,7 @@ public class PlayerActivity extends QtActivity {
                                            int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         // One question at a time: the others after the gallery's.
-        if (requestCode == REQUEST_MEDIA) askNext();
-    }
-
-    // The display's refresh rates at its resolution (its modes), for
-    // ScreenRate (src/screenrate.cpp) to choose from: the app writes none in
-    // its code (the user's rule of 2026-11-16).
-    public static float[] refreshRates(Activity activity) {
-        final Display display = activity.getDisplay();
-        if (display == null) return new float[0];
-        final Display.Mode current = display.getMode();
-        final Display.Mode[] modes = display.getSupportedModes();
-        final float[] rates = new float[modes.length];
-        int count = 0;
-        for (Display.Mode mode : modes) {
-            if (sameSize(mode, current)) rates[count++] = mode.getRefreshRate();
-        }
-        return Arrays.copyOf(rates, count);
-    }
-
-    // The window's display mode at hz (one of refreshRates()), or Android's
-    // own choice for 0: the screen's rate (ScreenRate), the interface at the
-    // phone's own and a video alone in step with its frames.
-    public static void setRefreshRate(Activity activity, float hz) {
-        activity.runOnUiThread(() -> {
-            final Display display = activity.getDisplay();
-            if (display == null) return;
-            final Display.Mode current = display.getMode();
-            int id = 0;
-            if (hz > 0) {
-                for (Display.Mode mode : display.getSupportedModes()) {
-                    if (sameSize(mode, current)
-                        && Math.abs(mode.getRefreshRate() - hz) < 0.5f) {
-                        id = mode.getModeId();
-                        break;
-                    }
-                }
-            }
-            final Window window = activity.getWindow();
-            final WindowManager.LayoutParams params = window.getAttributes();
-            if (params.preferredDisplayModeId == id) return;
-            params.preferredDisplayModeId = id;
-            window.setAttributes(params);
-        });
-    }
-
-    // The same resolution: a mode of another one would rescale the screen.
-    private static boolean sameSize(Display.Mode mode, Display.Mode other) {
-        return mode.getPhysicalWidth() == other.getPhysicalWidth()
-            && mode.getPhysicalHeight() == other.getPhysicalHeight();
-    }
-
-    // Whether the app may read the phone's videos, music and pictures: the
-    // gallery's permissions, or "All files access".
-    public static boolean hasMediaAccess(Activity activity) {
-        return Environment.isExternalStorageManager()
-            || activity.checkSelfPermission(Manifest.permission.READ_MEDIA_VIDEO)
-                   == PackageManager.PERMISSION_GRANTED;
-    }
-
-    // Asks for the gallery's permissions unless they (or "All files access")
-    // are there; whether it asked. Android stops showing the question after
-    // two refusals.
-    public static boolean askMediaAccess(Activity activity) {
-        if (hasMediaAccess(activity)) return false;
-        activity.requestPermissions(MEDIA_PERMISSIONS, REQUEST_MEDIA);
-        return true;
-    }
-
-    // What is asked after the gallery's permissions: Shizuku's, and the
-    // background.
-    private void askNext() {
-        askShizuku();
-        askBackground();
-    }
-
-    // Battery optimization, then the background restriction: ColorOS stops
-    // an optimized or restricted app in the background (playback, downloads,
-    // conversions). Asked at every start while either is on (the user's
-    // request of 2026-11-16), one per start; Settings' Permissions section
-    // has both. Until then the battery was asked once ever, at the first
-    // play (MediaNotification).
-    private void askBackground() {
-        if (!AppAccess.granted(this, "battery")) {
-            AppAccess.request(this, "battery");
-        } else if (!AppAccess.granted(this, "background")) {
-            AppAccess.request(this, "background");
-        }
-    }
-
-    // Shizuku's permission, asked once its service answers (it may not run,
-    // or not be installed: then nothing happens). Nothing uses it yet: asked
-    // now for later work (the user's request of 2026-11-16).
-    private void askShizuku() {
-        Shizuku.addBinderReceivedListenerSticky(new Shizuku.OnBinderReceivedListener() {
-            @Override
-            public void onBinderReceived() {
-                Shizuku.removeBinderReceivedListener(this);
-                try {
-                    if (!Shizuku.isPreV11()
-                        && Shizuku.checkSelfPermission() != PackageManager.PERMISSION_GRANTED
-                        && !Shizuku.shouldShowRequestPermissionRationale()) {
-                        Shizuku.requestPermission(REQUEST_SHIZUKU);
-                    }
-                } catch (RuntimeException e) {
-                    // Its service went away meanwhile.
-                }
-            }
-        });
+        AppAccess.answered(this, requestCode);
     }
 
     // "Play video" and "Download video" as share targets (res/xml/shortcuts.xml):

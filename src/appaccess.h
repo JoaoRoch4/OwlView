@@ -33,7 +33,7 @@ struct AccessItem {
 // and Shizuku's, asked in the app; battery optimization off (Android's own
 // question) and background activity not restricted (the app's page in
 // Android's Settings), both also asked at every start while off
-// (PlayerActivity); "All files access", media management,
+// (AppAccess.kt); "All files access", media management,
 // modifying system settings, usage access, drawing over other apps,
 // picture-in-picture and Wi-Fi control, which Android only grants on its own
 // Settings screens, opened by request(). Their state is read again whenever
