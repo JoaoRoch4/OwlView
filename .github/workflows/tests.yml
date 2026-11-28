@@ -184,8 +184,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh vcpkg-tests-x64-linux- "${{ steps.abi.outputs.key }}"
 
+      # A cap of its own, under the job's 30 min: a timed-out step fails
+      # instead of cancelling the job, so ccache's save below still runs
+      # and the next run starts warm. On 2026-11-28 (0.0.93) a header whose
+      # class inherited itself stopped the build at 18:58 and something
+      # left running hung until the job's timeout cancelled it, ccache
+      # unsaved.
       - name: Build
         id: build
+        timeout-minutes: 22
         working-directory: tests
         run: |
           ccache --zero-stats
