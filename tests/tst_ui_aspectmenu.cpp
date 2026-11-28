@@ -3,11 +3,13 @@
 #include <QMetaObject>
 #include <QQuickItem>
 #include <QSettings>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
+#include <memory>
 
 #include "drawwindows.h"
 #include "fileactions_stub.h"
@@ -55,16 +57,49 @@ class TestUiAspectMenu : public QObject {
           Q_ARG(QQuickItem*, on), Q_ARG(double, 60.0), Q_ARG(double, 200.0));
     }
 
-    // The two popups' state, for a failure's message.
+    // What happened between the tap and the submenu, for a failure's
+    // message: each signal on the way counted (watch() before the tap).
+    std::unique_ptr<QSignalSpy> triggered, menu_closed, about_to_show, opened,
+        aspect_closed;
+
+    void watch(QQuickItem* row) {
+      QObject* item_menu =
+          menu->findChild<QObject*>(QStringLiteral("itemMenu"));
+      QObject* aspect_menu =
+          menu->findChild<QObject*>(QStringLiteral("aspectMenu"));
+      triggered = std::make_unique<QSignalSpy>(row, SIGNAL(triggered()));
+      if (item_menu != nullptr) {
+        menu_closed = std::make_unique<QSignalSpy>(item_menu, SIGNAL(closed()));
+      }
+      if (aspect_menu != nullptr) {
+        about_to_show =
+            std::make_unique<QSignalSpy>(aspect_menu, SIGNAL(aboutToShow()));
+        opened = std::make_unique<QSignalSpy>(aspect_menu, SIGNAL(opened()));
+        aspect_closed =
+            std::make_unique<QSignalSpy>(aspect_menu, SIGNAL(closed()));
+      }
+    }
+
+    static QString count(const std::unique_ptr<QSignalSpy>& spy) {
+      return spy ? QString::number(spy->count()) : QStringLiteral("none");
+    }
+
+    // The two popups' state and the signals seen, for a failure's message.
     QString state() const {
       const QObject* aspect_menu =
           menu->findChild<QObject*>(QStringLiteral("aspectMenu"));
-      return QStringLiteral("busy %1 aspectNext %2 menuNext %3 aspectMenu %4")
+      return QStringLiteral(
+                 "busy %1 aspectNext %2 menuNext %3 aspectMenu %4 | row "
+                 "triggered %5, menu closed %6, submenu aboutToShow %7 "
+                 "opened %8 closed %9")
           .arg(menu->property("busy").toBool())
           .arg(menu->property("aspectNext").toBool())
           .arg(menu->property("menuNext").toBool())
-          .arg(aspect_menu != nullptr &&
-               aspect_menu->property("opened").toBool());
+          .arg(aspect_menu == nullptr
+                   ? QStringLiteral("missing")
+                   : QString::number(aspect_menu->property("opened").toBool()))
+          .arg(count(triggered), count(menu_closed), count(about_to_show),
+               count(opened), count(aspect_closed));
     }
 
     QQuickItem* shown(const QString& name) const {
@@ -91,6 +126,7 @@ class TestUiAspectMenu : public QObject {
     QVERIFY(scene.open());
     QQuickItem* row = nullptr;
     QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
+    scene.watch(row);
     scene.ui.tap(row);
     QQuickItem* wide = nullptr;
     QTRY_VERIFY2(
@@ -124,6 +160,7 @@ class TestUiAspectMenu : public QObject {
     QVERIFY(scene.open());
     QQuickItem* row = nullptr;
     QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
+    scene.watch(row);
     scene.ui.tap(row);
     QQuickItem* back = nullptr;
     QTRY_VERIFY2((back = scene.shown(QStringLiteral("aspectBack"))) != nullptr,

@@ -94,6 +94,7 @@ Item {
     SmoothMenu {
         id: menu
 
+        objectName: "itemMenu"
         draw: root.draw
         width: root.draw.menuWidth
         // Kept inside the window, wherever the finger was.
