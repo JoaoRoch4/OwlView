@@ -6,8 +6,11 @@
 #include <qqmlregistration.h>
 
 #include <QColor>
+#include <QList>
 #include <QObject>
 #include <QPointF>
+
+#include "render.h"
 
 // The root of what the app draws in one style (the user's request of
 // 2026-11-23: "faz cada coisa ter uma classe template virtual até chegar na
@@ -30,12 +33,18 @@ class Draw : public QObject {
   Q_PROPERTY(qreal radius READ radius NOTIFY styleChanged FINAL)
   // Its colour, before any glass.
   Q_PROPERTY(QColor tone READ tone NOTIFY styleChanged FINAL)
-  // Its shadow, falling away from the light: how soft, in dp (0 none), how
-  // far, and how dark.
+  // How high it stands over what is under it, in dp (0: flat, no shadow).
+  // Its shadow follows as a real one does (Render, 2026-11-28): a contact
+  // shade close under it and a cast shadow away from the lamp, further,
+  // softer and fainter the higher it is.
+  Q_PROPERTY(qreal depth READ depth NOTIFY styleChanged FINAL)
+  // Its shadow's layers, for ShadowCast.qml: the contact shade, the cast.
+  Q_PROPERTY(QList<ShadowLayer> shadows READ shadows NOTIFY styleChanged FINAL)
+  // The cast shadow alone: how soft, in dp (0 none), how far, how dark, and
+  // how far it grows past the shape before it softens.
   Q_PROPERTY(qreal shadowBlur READ shadowBlur NOTIFY styleChanged FINAL)
   Q_PROPERTY(QPointF shadowOffset READ shadowOffset NOTIFY styleChanged FINAL)
   Q_PROPERTY(QColor shadowColor READ shadowColor NOTIFY styleChanged FINAL)
-  // How far the shadow grows past the shape before it softens, in dp.
   Q_PROPERTY(qreal shadowSpread READ shadowSpread NOTIFY styleChanged FINAL)
 
  public:
@@ -44,15 +53,31 @@ class Draw : public QObject {
 
   virtual qreal radius() const = 0;
   virtual QColor tone() const = 0;
-  // None unless a kind casts one.
-  virtual qreal shadowBlur() const { return 0; }
-  virtual QPointF shadowOffset() const { return {}; }
-  virtual QColor shadowColor() const { return Qt::transparent; }
+  // Flat unless a kind stands up; its shadow as dark as any unless a kind
+  // says (a context menu's darker, to show on the dark ground), grown by
+  // nothing unless a kind says.
+  virtual qreal depth() const { return 0; }
+  virtual qreal shadowStrength() const { return 1; }
   virtual qreal shadowSpread() const { return 0; }
+
+  QList<ShadowLayer> shadows() const {
+    return Render::shadowLayers(depth(), shadowStrength(), shadowSpread());
+  }
+  qreal shadowBlur() const { return cast().blur; }
+  QPointF shadowOffset() const { return cast().offset; }
+  QColor shadowColor() const {
+    return depth() > 0 ? Render::shadowColor(cast().alpha)
+                       : QColor(Qt::transparent);
+  }
 
  signals:
   // Any of its values changed (Settings → Appearance, a drawer turning).
   void styleChanged();
+
+ private:
+  Render::Layer cast() const {
+    return Render::cast(depth(), shadowStrength(), shadowSpread());
+  }
 };
 
 #endif  // DRAW_H

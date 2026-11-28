@@ -1,35 +1,62 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
-import Config
+import io.qt.filenameprovider
 
-// A shade that deepens toward the right, away from the light (the Vulkanic
-// Ashes' gradient-depth, gradient-depth-panel and gradient-bar-shadow,
-// 2026-11-20): shade from `from` opacity at the left to `to` at the right,
-// eased (t², 9 stops) so no band shows.
+// A shade that deepens away from the lamp (the Vulkanic Ashes'
+// gradient-depth, gradient-depth-panel and gradient-bar-shadow,
+// 2026-11-20; Lamp since 2026-11-28, the light at the top right, so toward
+// the left): shade from `from` opacity on the lamp's side to `to` on the
+// other, eased (t², 9 stops) so no band shows. Every value is C++'s (Shade,
+// Render::shadeStops).
 Rectangle {
     id: root
 
-    property color shade: Config.shadowColor
     property real from: 0
     property real to: 0.45
-
-    function at(t: real): color {
-        return Qt.rgba(root.shade.r, root.shade.g, root.shade.b,
-                       (root.from + (root.to - root.from) * t * t) * Config.shadowStrength)
+    readonly property Shade shade: Shade {
+        from: root.from
+        to: root.to
     }
 
     gradient: Gradient {
         orientation: Gradient.Horizontal
 
-        GradientStop { position: 0; color: root.at(0) }
-        GradientStop { position: 0.125; color: root.at(0.125) }
-        GradientStop { position: 0.25; color: root.at(0.25) }
-        GradientStop { position: 0.375; color: root.at(0.375) }
-        GradientStop { position: 0.5; color: root.at(0.5) }
-        GradientStop { position: 0.625; color: root.at(0.625) }
-        GradientStop { position: 0.75; color: root.at(0.75) }
-        GradientStop { position: 0.875; color: root.at(0.875) }
-        GradientStop { position: 1; color: root.at(1) }
+        GradientStop {
+            position: root.shade.stops[0].position
+            color: root.shade.stops[0].color
+        }
+        GradientStop {
+            position: root.shade.stops[1].position
+            color: root.shade.stops[1].color
+        }
+        GradientStop {
+            position: root.shade.stops[2].position
+            color: root.shade.stops[2].color
+        }
+        GradientStop {
+            position: root.shade.stops[3].position
+            color: root.shade.stops[3].color
+        }
+        GradientStop {
+            position: root.shade.stops[4].position
+            color: root.shade.stops[4].color
+        }
+        GradientStop {
+            position: root.shade.stops[5].position
+            color: root.shade.stops[5].color
+        }
+        GradientStop {
+            position: root.shade.stops[6].position
+            color: root.shade.stops[6].color
+        }
+        GradientStop {
+            position: root.shade.stops[7].position
+            color: root.shade.stops[7].color
+        }
+        GradientStop {
+            position: root.shade.stops[8].position
+            color: root.shade.stops[8].color
+        }
     }
 }

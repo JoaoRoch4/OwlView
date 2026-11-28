@@ -110,7 +110,11 @@ add_qt_test(framepacing ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp)
 # (2026-11-28).
 # The app's one light, its glows and shadows (2026-11-28).
 add_qt_test(lamp ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
-    ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp)
+    ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
+    ${APP_SRC}/render.h ${APP_SRC}/render.cpp ${APP_SRC}/staticvalues.h
+    ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
+    ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+    ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
 add_qt_test(videoaspect ${APP_SRC}/videoaspect.h ${APP_SRC}/videoaspect.cpp
     ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp
     ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
@@ -179,6 +183,7 @@ add_qt_test(colors ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
 add_qt_test(draw ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
     ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
         ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
+        ${APP_SRC}/render.h ${APP_SRC}/render.cpp ${APP_SRC}/staticvalues.h
     ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
     ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
     ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
@@ -328,6 +333,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
         ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
         ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
+        ${APP_SRC}/render.h ${APP_SRC}/render.cpp ${APP_SRC}/staticvalues.h
         # Every tab bar's state (SettingsPanel's SettingsTabs).
         ${APP_SRC}/tabs.h ${APP_SRC}/tabs.cpp
         # Every movement's timing (the drawers, the bars, the tabs…).

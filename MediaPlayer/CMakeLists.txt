@@ -74,6 +74,7 @@ qt_add_qml_module(MediaPlayer
         "FullScreenFillChoice.qml"
         "EasedShade.qml"
         "BarShadow.qml"
+        "ShadowCast.qml"
         "ControlsSurface.qml"
         "VideoStage.qml"
         "TopCorner.qml"

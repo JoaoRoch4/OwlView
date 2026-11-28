@@ -2,38 +2,49 @@
 
 import QtQuick
 import QtQuick.Shapes
-import Config
+import io.qt.filenameprovider
 
 // The light's glow on the ground (the Vulkanic Ashes' gradient-light,
-// 2026-11-20): one source at the top-left lights the app, brightest in
-// that corner and gone by the far side. Over the ground, under the content.
+// 2026-11-20): the app's one lamp (Lamp, at the top right since
+// 2026-11-28) lights it, brightest in that corner and gone by the far
+// side; on the dark ground only. Every value is C++'s (GroundGlow).
+// Over the ground, under the content.
 Shape {
     id: root
 
-    // gradient-light: the ink (white) at alpha, on the dark ground only; on
-    // the white one there is nothing lighter to show.
-    function glow(alpha: real): color {
-        return Qt.rgba(Config.secondaryColor.r, Config.secondaryColor.g,
-                       Config.secondaryColor.b, alpha)
+    readonly property GroundGlow lamp: GroundGlow {
+        size: Qt.size(root.width, root.height)
     }
 
-    visible: Config.activeTheme === Config.Theme.Dark
+    visible: root.lamp.shows
 
     preferredRendererType: Shape.CurveRenderer
 
     ShapePath {
         strokeWidth: -1
         fillGradient: RadialGradient {
-            centerX: 0
-            centerY: 0
-            centerRadius: Math.max(root.width, root.height) * 1.1
-            focalX: 0
-            focalY: 0
+            centerX: root.lamp.center.x
+            centerY: root.lamp.center.y
+            centerRadius: root.lamp.glowRadius
+            focalX: root.lamp.center.x
+            focalY: root.lamp.center.y
 
-            GradientStop { position: 0; color: root.glow(0.05) }
-            GradientStop { position: 0.35; color: root.glow(0.025) }
-            GradientStop { position: 0.6; color: root.glow(0.008) }
-            GradientStop { position: 0.8; color: root.glow(0) }
+            GradientStop {
+                position: root.lamp.stops[0].position
+                color: root.lamp.stops[0].color
+            }
+            GradientStop {
+                position: root.lamp.stops[1].position
+                color: root.lamp.stops[1].color
+            }
+            GradientStop {
+                position: root.lamp.stops[2].position
+                color: root.lamp.stops[2].color
+            }
+            GradientStop {
+                position: root.lamp.stops[3].position
+                color: root.lamp.stops[3].color
+            }
         }
         startX: 0
         startY: 0

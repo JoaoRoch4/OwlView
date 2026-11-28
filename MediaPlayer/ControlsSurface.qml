@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
-import QtQuick.Effects
 import Config
+import io.qt.filenameprovider
 
 // The surface under the playback controls lying over the video: a bar
 // across the bottom, or (floating, Haruna's, the user's choice in
@@ -12,6 +12,8 @@ import Config
 Item {
     id: root
 
+    // The floating panel's shadow (ShadowControls: how high, C++).
+    readonly property ShadowControls cast: ShadowControls {}
     // The floating panel, not the bar.
     property bool floating: false
     // Full screen, the bar darker too.
@@ -19,14 +21,12 @@ Item {
 
     readonly property real radius: floating ? 22 : 0
 
-    RectangularShadow {
+    ShadowCast {
         objectName: "controlsShadow"
         anchors.fill: parent
         visible: root.floating
         radius: root.radius
-        offset.y: 6
-        blur: 24
-        color: Qt.rgba(Config.playerColor.r, Config.playerColor.g, Config.playerColor.b, 0.8)
+        draw: root.cast
     }
 
     Rectangle {

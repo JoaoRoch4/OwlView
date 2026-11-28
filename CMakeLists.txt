@@ -124,6 +124,11 @@ qt_add_executable(MediaPlayerApp
     src/draw.cpp
     src/drawwindows.h
     src/drawwindows.cpp
+    src/lamp.h
+    src/lamp.cpp
+    src/render.h
+    src/render.cpp
+    src/staticvalues.h
     src/tabs.h
     src/tabs.cpp
     src/animations.h

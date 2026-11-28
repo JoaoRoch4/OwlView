@@ -213,7 +213,8 @@ Rectangle {
     }
 
     // The light's glow on the ground, under everything (the Vulkanic
-    // Ashes' light from the top-left, 2026-11-20).
+    // Ashes' light, 2026-11-20; from the lamp's corner, the top right,
+    // since 2026-11-28).
     GroundLight {
         anchors.fill: parent
     }
@@ -246,7 +247,7 @@ Rectangle {
                            : root.inFolder ? folderGrid : folderList
         }
 
-        // The depth: deeper away from the light, toward the right.
+        // The depth: deeper away from the lamp (Shade).
         EasedShade {
             anchors.fill: parent
             from: 0

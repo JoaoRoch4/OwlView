@@ -53,11 +53,20 @@ Item {
     Rectangle {
         width: parent.width
         height: look.glowWidth
+
+        Glow {
+            id: edgeGlow
+
+            near: look.glowStart
+            far: look.glowEnd
+        }
+
         gradient: Gradient {
             orientation: Gradient.Horizontal
 
-            GradientStop { position: 0; color: look.glowStart }
-            GradientStop { position: 1; color: look.glowEnd }
+            // glowStart on the lamp's side (Glow, C++).
+            GradientStop { position: 0; color: edgeGlow.leftColor }
+            GradientStop { position: 1; color: edgeGlow.rightColor }
         }
     }
 

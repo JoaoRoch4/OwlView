@@ -2,7 +2,6 @@
 
 import QtQuick
 import QtQuick.Controls.Material
-import QtQuick.Effects
 import io.qt.filenameprovider
 
 // A short message at the bottom of a panel (README §9, §12): 12 dp in from
@@ -10,6 +9,9 @@ import io.qt.filenameprovider
 // length (ToastAnim). Taps go through it.
 Item {
     id: root
+
+    // Its shadow (ShadowToast: how high, C++).
+    readonly property ShadowToast cast: ShadowToast {}
 
     function show(text: string) {
         label.text = text
@@ -28,12 +30,10 @@ Item {
     height: label.implicitHeight + 20
     visible: false
 
-    RectangularShadow {
+    ShadowCast {
         anchors.fill: card
-        offset.y: 6
-        blur: 20
         radius: card.radius
-        color: Qt.rgba(0, 0, 0, 0.5)
+        draw: root.cast
     }
 
     Rectangle {

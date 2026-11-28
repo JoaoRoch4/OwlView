@@ -12,9 +12,12 @@
 #include <QString>
 #include <QTest>
 #include <QVariant>
+#include <cstdlib>
 
 #include "homefeed.h"
 #include "preferences.h"
+#include "render.h"
+#include "staticvalues.h"
 #include "tabs.h"
 #include "uiharness.h"
 
@@ -274,24 +277,31 @@ class TestUiHomeRail : public QObject {
     QTRY_VERIFY_WITH_TIMEOUT(scene.hidden(), kIdleHidesMs);
   }
 
-  // The open rail sets itself apart by its shadow, not a veil (the user,
-  // 2026-11-20: "tira o véu do trilho e use sombra"): the content away from
-  // it keeps its color, beside it the shadow shows, deeper than folded; a
-  // tap on the content folds it.
+  // The open rail has no veil (the user, 2026-11-20: "tira o véu do trilho
+  // e use sombra"): the content keeps its color; its shadow, deeper open
+  // than folded, falls away from the lamp; a tap on the content folds it.
   void theOpenRailCastsAShadowNotAVeil() {
     Scene scene;
     QVERIFY(scene.open());
     scene.slow();
     QQuickItem* shadow = scene.ui.find(QStringLiteral("railShadow"));
     QVERIFY(shadow);
-    QCOMPARE(shadow->property("blur").toReal(), 18.0);
+    // How high the rail stands, and so its shadow, is C++'s (ShadowRail,
+    // Render): folded at its own height, higher and softer open.
+    const QObject* cast = shadow->property("draw").value<QObject*>();
+    QVERIFY(cast);
+    QCOMPARE(cast->property("shadowBlur").toReal(),
+             Render::cast(StaticValues::kRailDepth).blur);
     if (!scene.ui.drawsShaders()) {
       QSKIP("No shaders offscreen (software scene graph): QT_QPA_PLATFORM=xcb");
     }
     const QImage folded = scene.ui.view().grabWindow();
     scene.rail()->setProperty("expanded", true);
     QTRY_COMPARE(scene.rail()->width(), 124.0);
-    QTRY_COMPARE(shadow->property("blur").toReal(), 32.0);
+    QTRY_COMPARE(
+        cast->property("shadowBlur").toReal(),
+        Render::cast(StaticValues::kRailDepth + StaticValues::kRailOpenDepth)
+            .blur);
     const QImage open = scene.ui.view().grabWindow();
     QVERIFY(!folded.isNull() && !open.isNull());
     const qreal ratio = open.devicePixelRatio();
@@ -302,8 +312,10 @@ class TestUiHomeRail : public QObject {
     };
     // A grid row (#444) away from the rail: as it was folded, no veil.
     QCOMPARE(at(open, 220, 400), at(folded, 220, 400));
-    // Right beside the open rail, its shadow.
-    QVERIFY2(at(open, 130, 400) < at(open, 220, 400) - 5,
+    // Its shadow falls away from the lamp (Lamp, 2026-11-28: down and to
+    // the left, under the rail and off the screen), not beside it over the
+    // content: right beside the open rail, as away from it.
+    QVERIFY2(std::abs(at(open, 130, 400) - at(open, 220, 400)) <= 5,
              qPrintable(QStringLiteral("%1 %2")
                             .arg(at(open, 130, 400))
                             .arg(at(open, 220, 400))));

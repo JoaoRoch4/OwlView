@@ -2,7 +2,6 @@
 
 import QtQuick
 import QtQuick.Controls.Material
-import QtQuick.Effects
 import Config
 import io.qt.filenameprovider
 
@@ -16,6 +15,8 @@ import io.qt.filenameprovider
 Item {
     id: root
 
+    // Its shadow, as every tile's (ShadowTile: how high, C++).
+    readonly property ShadowTile cast: ShadowTile {}
     required property homeItem item
     property bool showName: false
 
@@ -52,15 +53,11 @@ Item {
     Accessible.role: Accessible.Button
     Accessible.name: root.item.name
 
-    // Lifted off the ground, its shadow away from the light (shadow-tile,
-    // 2026-11-20).
-    RectangularShadow {
+    // Lifted off the ground (shadow-tile, 2026-11-20), its shadow away from
+    // the lamp, a real one's range (ShadowCast, 2026-11-28).
+    ShadowCast {
         anchors.fill: parent
-        offset.x: 4
-        offset.y: 3
-        blur: 10
-        color: Qt.rgba(Config.shadowColor.r, Config.shadowColor.g, Config.shadowColor.b,
-                       Config.shadowStrength)
+        draw: root.cast
     }
 
     Rectangle {
