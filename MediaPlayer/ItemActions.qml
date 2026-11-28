@@ -43,6 +43,11 @@ Item {
     property Item openedOn: null
     property real openedX: 0
     property real openedY: 0
+    // The next popup once the one on show has closed: the submenu after the
+    // menu, the menu after the submenu's back row (two popups in one touch
+    // fight over the transition and the focus).
+    property bool aspectNext: false
+    property bool menuNext: false
 
     // Opens the menu at (x, y) of item, for url (named name; playlistRow is
     // its row in the playlist, or -1 in the browser).
@@ -97,6 +102,14 @@ Item {
         bottomPadding: root.draw.padding
         Material.foreground: Config.secondaryColor
 
+        // The submenu once this one has gone (aspectNext).
+        onClosed: {
+            if (!root.aspectNext)
+                return
+            root.aspectNext = false
+            aspectMenu.openAt(root.openedOn, root.openedX, root.openedY)
+        }
+
         // Which item it is.
         Label {
             width: menu.availableWidth
@@ -128,7 +141,7 @@ Item {
             leftPadding: 0
             rightPadding: root.draw.sidePadding
             text: qsTr("Aspect ratio")
-            onTriggered: aspectMenu.openAt(root.openedOn, root.openedX, root.openedY)
+            onTriggered: root.aspectNext = true
 
             background: Rectangle {
                 color: aspectRow.down ? Config.pressedColor
@@ -223,7 +236,13 @@ Item {
         id: aspectMenu
 
         aspect: root.aspect
-        onBackRequested: menu.popup(root.openedOn, root.openedX, root.openedY)
+        onBackRequested: root.menuNext = true
+        onClosed: {
+            if (!root.menuNext)
+                return
+            root.menuNext = false
+            menu.popup(root.openedOn, root.openedX, root.openedY)
+        }
     }
 
     // A yes/no before what can't be undone.

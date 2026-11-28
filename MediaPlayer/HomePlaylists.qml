@@ -308,10 +308,11 @@ ListView {
 
         property int row: -1
         property string name
+        // A held thing's menu (DrawContextMenu), and its margins.
+        readonly property DrawItemMenu look: DrawItemMenu {}
 
-        // A held thing's menu (DrawContextMenu).
-        draw: DrawItemMenu {}
-        margins: menu.draw.margins
+        draw: menu.look
+        margins: menu.look.margins
 
         MenuItem {
             text: qsTr("Play")
