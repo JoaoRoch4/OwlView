@@ -70,6 +70,22 @@ class TestPreferences : public QObject {
     QVERIFY(!prefs.previewPlays(false));
   }
 
+  // The Qt window's full screen state: the player's own here (the host), and
+  // on Android also the whole app's while immersive (Preferences.cpp).
+  void windowFullScreenFollowsThePlayerOnTheHost() {
+    Preferences prefs(nullptr);
+    prefs.setImmersive(true);
+    QVERIFY(prefs.windowFullScreen(true));
+#ifdef Q_OS_ANDROID
+    QVERIFY(prefs.windowFullScreen(false));
+#else
+    QVERIFY(!prefs.windowFullScreen(false));
+#endif
+    prefs.setImmersive(false);
+    QVERIFY(prefs.windowFullScreen(true));
+    QVERIFY(!prefs.windowFullScreen(false));
+  }
+
   void holdSecondsRejectsOtherValues() {
     Preferences prefs(nullptr);
     QSignalSpy changed(&prefs, &Preferences::holdSecondsChanged);

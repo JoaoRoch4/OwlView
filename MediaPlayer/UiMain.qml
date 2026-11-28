@@ -63,8 +63,19 @@ BackScope {
         if (on === videoOutput.fullScreen || (on && !mediaPlayer.hasVideo && !root.showingImage)) {
             return
         }
-        on ? root.window.showFullScreen() : root.window.showNormal()
         videoOutput.fullScreen = on
+        root.applyWindowState()
+    }
+
+    // The Qt window's state, as Preferences says: on Android it stays in
+    // full screen while the whole app is (Settings → Appearance), since Qt's
+    // showNormal() would bring back the system bars and the room it keeps
+    // for the camera (FullScreen.kt).
+    function applyWindowState() {
+        if (Preferences.windowFullScreen(videoOutput.fullScreen))
+            root.window.showFullScreen()
+        else
+            root.window.showNormal()
     }
 
     function toggleFullScreen() {
@@ -1156,8 +1167,18 @@ BackScope {
     // No opening video (the demo streamed Qt's sample from download.qt.io).
     // The saved queue comes back, its current entry paused where it was; a
     // URL on the command line (or "Open with") plays instead.
+    // The whole app on the whole screen, switched in Settings.
+    Connections {
+        target: Preferences
+
+        function onImmersiveChanged() {
+            root.applyWindowState()
+        }
+    }
+
     Component.onCompleted: {
         Qt.callLater(root.excludeEdges)
+        root.applyWindowState()
         // Memory back to the system when the app leaves the screen.
         MemoryCare.watch(root.window)
         session.restoreQueue(lists.savedQueue)

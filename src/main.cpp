@@ -89,6 +89,14 @@ int main(int argc, char* argv[]) {
     if (auto* window =
             qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
       new FrameHint(window);  // The window's child: it goes with it.
+      // Qt shows its window in the normal state first, which brings the
+      // system bars and the room for the camera back (FullScreen.kt): once
+      // it has drawn, the whole app on the whole screen again.
+      QObject::connect(
+          window, &QQuickWindow::frameSwapped, &preferences,
+          [&preferences] { applyImmersive(preferences.immersive()); },
+          static_cast<Qt::ConnectionType>(Qt::QueuedConnection |
+                                          Qt::SingleShotConnection));
     }
   }
 

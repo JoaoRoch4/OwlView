@@ -195,6 +195,11 @@ class Preferences : public QObject {
   // A token in place of the old one, which stops working (the userscript
   // needs the new one pasted in).
   Q_INVOKABLE void newBridgeToken();
+  // Whether the Qt window goes to its full screen state: in the player's
+  // full screen, and on Android always while immersive() (2026-11-28): Qt's
+  // showNormal() there shows the system bars and keeps room for the camera
+  // again, undoing FullScreen.kt.
+  Q_INVOKABLE bool windowFullScreen(bool player_full_screen) const;
 
   // Whether seconds is one of the hold times the panel offers.
   static bool isHoldChoice(double seconds);
