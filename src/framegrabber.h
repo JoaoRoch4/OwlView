@@ -8,11 +8,11 @@
 #include <QString>
 #include <QUrl>
 
+#include "appbase.h"
+
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <memory>
-
-#include "appbase.h"
 
 class SoftFrames;
 #endif
