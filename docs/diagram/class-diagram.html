@@ -1,0 +1,97 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: BSD-3-Clause -->
+<!-- The class diagram, interactive and tied to Doxygen (class-diagram.js). -->
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diagrama de classes</title>
+  <style>
+    :root {
+      --ground: #f5f5f5; --ink: #1d2433; --dim-ink: #5b6475; --card: #ffffff;
+      --line: #d5d9e0; --accent: #3a5bd9; --near: #7a8cd9; --found: #d98b1a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --ground: #121212; --ink: #e8eaf0; --dim-ink: #9aa1b0; --card: #1e1f24;
+        --line: #33363f; --accent: #8fa6ff; --near: #5e6fb8; --found: #f0a83a;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--ground); color: var(--ink);
+      font: 15px/1.4 system-ui, sans-serif;
+    }
+    header {
+      position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap;
+      gap: 8px 16px; align-items: center; padding: 10px 16px;
+      background: var(--card); border-bottom: 1px solid var(--line);
+    }
+    header h1 { margin: 0; font-size: 17px; }
+    #search {
+      flex: 1 1 200px; min-width: 0; padding: 6px 10px; border-radius: 6px;
+      border: 1px solid var(--line); background: var(--ground); color: var(--ink);
+    }
+    #status { width: 100%; color: var(--dim-ink); font-size: 13px; }
+    nav#toc { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 8px 16px; }
+    nav#toc a { color: var(--accent); text-decoration: none; font-size: 14px; }
+    main { padding: 0 16px 48px; }
+    section h2 { font-size: 16px; margin: 24px 0 8px; }
+    .frame {
+      overflow: hidden; touch-action: none; cursor: grab; border-radius: 8px;
+      background: var(--card); border: 1px solid var(--line); min-height: 240px;
+      max-height: 80vh;
+    }
+    .frame svg { display: block; transition: none; }
+    g.cls { cursor: pointer; transition: opacity 120ms; }
+    g.cls.dim { opacity: 0.18; }
+    g.cls.lit rect, g.cls.lit path.basic, g.cls.chosen rect, g.cls.chosen path.basic {
+      stroke: var(--accent) !important; stroke-width: 3px !important;
+    }
+    g.cls.near rect, g.cls.near path.basic { stroke: var(--near) !important; stroke-width: 2px !important; }
+    g.cls.found rect, g.cls.found path.basic { stroke: var(--found) !important; stroke-width: 3px !important; }
+    #panel {
+      position: fixed; z-index: 3; top: 0; right: 0; bottom: 0;
+      width: min(560px, 100vw); display: flex; flex-direction: column;
+      background: var(--card); border-left: 1px solid var(--line);
+      box-shadow: -8px 0 24px rgb(0 0 0 / 25%);
+    }
+    #panel[hidden] { display: none; }
+    #panel .top { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+    #panel-title { margin: 0; flex: 1; font-size: 18px; overflow-wrap: anywhere; }
+    #panel-close {
+      border: 0; background: none; color: var(--ink); font-size: 22px; cursor: pointer;
+    }
+    #panel-facts { padding: 0 16px; }
+    #panel-facts .note { color: var(--dim-ink); margin-bottom: 6px; }
+    #panel-facts .row { margin: 6px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    #panel-facts .key { color: var(--dim-ink); font-size: 13px; min-width: 76px; }
+    .chip {
+      padding: 2px 8px; border-radius: 12px; border: 1px solid var(--line);
+      color: var(--accent); text-decoration: none; font-size: 13px;
+    }
+    #panel-doc { margin: 8px 16px; color: var(--accent); }
+    #panel-frame { flex: 1; width: 100%; border: 0; border-top: 1px solid var(--line); background: #fff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Diagrama de classes</h1>
+    <input id="search" type="search" list="names" placeholder="Buscar classe (/)" autocomplete="off">
+    <datalist id="names"></datalist>
+    <div id="status">Carregando…</div>
+  </header>
+  <nav id="toc"></nav>
+  <main id="sections"></main>
+  <aside id="panel" hidden>
+    <div class="top">
+      <h2 id="panel-title"></h2>
+      <button id="panel-close" type="button" aria-label="Fechar">×</button>
+    </div>
+    <div id="panel-facts"></div>
+    <a id="panel-doc" target="_blank" rel="noopener" hidden>Abrir a página do Doxygen ↗</a>
+    <iframe id="panel-frame" title="Doxygen" hidden></iframe>
+  </aside>
+  <script type="module" src="class-diagram.js"></script>
+</body>
+</html>
