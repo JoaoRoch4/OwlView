@@ -468,8 +468,8 @@ endif()
 set_target_properties(MediaPlayerApp PROPERTIES
     QT_ANDROID_PACKAGE_NAME "com.example.qtmediaplayer"
     # The manifest's labels come from android/build.gradle's appLabel (the
-    # debuggable APK is "Media Player (debug)"); this one only names it to Qt.
-    QT_ANDROID_APP_NAME "Media Player"
+    # debuggable APK is "OwlView (debug)"); this one only names it to Qt.
+    QT_ANDROID_APP_NAME "OwlView"
     # VERSION (cmake/appversion.cmake): 0.0.90 on, a step up with every
     # change; the code grows with it, so each APK installs over the last.
     QT_ANDROID_VERSION_NAME "${MEDIAPLAYER_VERSION}"
@@ -498,11 +498,11 @@ set_target_properties(MediaPlayerApp PROPERTIES
 if(ANDROID)
     if(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
         set(debug_suffix ".relDbg")
-        set(debug_label "Media Player (relDbg)")
+        set(debug_label "OwlView (relDbg)")
         set(debug_res "res-reldbg")
     else()
         set(debug_suffix ".debug")
-        set(debug_label "Media Player (debug)")
+        set(debug_label "OwlView (debug)")
         set(debug_res "res-debug")
     endif()
     # debugRes: the folder whose launcher icon overrides the app's (all red

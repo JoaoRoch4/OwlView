@@ -1450,14 +1450,6 @@
     </message>
 </context>
 <context>
-    <name>Main</name>
-    <message>
-        <location filename="../MediaPlayer/Main.qml" line="+25"/>
-        <source>Multimedia Player</source>
-        <translation>Player multimídia</translation>
-    </message>
-</context>
-<context>
     <name>MediaInfo</name>
     <message>
         <location filename="../src/mediainfo.cpp" line="+194"/>
@@ -2471,12 +2463,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/devoptions.cpp" line="+24"/>
-        <source>Qt Quick MediaPlayer Example</source>
-        <translation>Exemplo de MediaPlayer em Qt Quick</translation>
-    </message>
-    <message>
-        <location line="+4"/>
+        <location filename="../src/devoptions.cpp" line="+28"/>
         <source>The URL(s) to open.</source>
         <translation>A(s) URL(s) a abrir.</translation>
     </message>

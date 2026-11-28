@@ -6,6 +6,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QStandardPaths>
 #include <QStringList>
 #include <QTextStream>
@@ -191,11 +192,12 @@ bool install(const QString& folder, int keep) {
   context.category = "log";
   // With the app's name and version (main.cpp sets them first), so a log
   // says which build wrote it.
+  // The name the user sees: the display name, which falls back to the
+  // application name.
+  const QString name = QGuiApplication::applicationDisplayName();
   const QString version = QCoreApplication::applicationVersion();
-  const QString app = version.isEmpty()
-                          ? QCoreApplication::applicationName()
-                          : QStringLiteral("%1 %2").arg(
-                                QCoreApplication::applicationName(), version);
+  const QString app =
+      version.isEmpty() ? name : QStringLiteral("%1 %2").arg(name, version);
   writer->add(
       format(QtInfoMsg, context,
              QStringLiteral("%1, this run's log, %2").arg(app, writer->path()),

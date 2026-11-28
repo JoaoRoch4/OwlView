@@ -22,7 +22,9 @@ ApplicationWindow {
     visible: true
     // Very dark grey in full screen too, never OLED black (the user's call).
     color: Config.mainColor
-    title: qsTr("Multimedia Player")
+    // The app's name (the user's, 2026-11-28: "o nome do app agora é
+    // OwlView"), a name, not translated; main.cpp's display name too.
+    title: "OwlView"
     // The controls' Material style follows the app's theme and its accent.
     Material.theme: Config.activeTheme === Config.Theme.Dark ? Material.Dark : Material.Light
     Material.accent: Config.highlightColor

@@ -43,7 +43,12 @@ int main(int argc, char* argv[]) {
 #endif
   QGuiApplication app(argc, argv);
 
+  // The name the settings and the data folders are kept under: unchanged
+  // since the demo, or they would be lost. What the user sees is the
+  // display name, OwlView since 2026-11-28 (the user's: "o nome do app
+  // agora é OwlView"; the package stays com.example.qtmediaplayer).
   QCoreApplication::setApplicationName("MediaPlayer Example");
+  QGuiApplication::setApplicationDisplayName(QStringLiteral("OwlView"));
   QCoreApplication::setOrganizationName("QtProject");
   // The app's own (VERSION, appversion.h): the APK's versionName, the log's
   // first line, the info card.

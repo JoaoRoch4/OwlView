@@ -128,7 +128,7 @@ android {
     // debug info.
     // - release: the app, com.example.qtmediaplayer, not debuggable, signed
     //   by buildApk.py with the release key;
-    // - debug: com.example.qtmediaplayer.debug, "Media Player (debug)",
+    // - debug: com.example.qtmediaplayer.debug, "OwlView (debug)",
     //   debuggable (run-as reaches its files, a debugger or simpleperf
     //   attaches, Qt honours am start's applicationArguments and
     //   extraenvvars), signed with the debug key. A package of its own, so it
@@ -142,17 +142,17 @@ android {
     // - relDbg (2026-11-20, the user's request): the RelWithDebInfo build
     //   (preset android-relwithdebinfo, buildApk.py -X) is a debug one to
     //   Gradle too, so CMake names its package in qtmediaplayer.properties
-    //   (CMakeLists.txt): com.example.qtmediaplayer.relDbg, "Media Player
+    //   (CMakeLists.txt): com.example.qtmediaplayer.relDbg, "OwlView
     //   (relDbg)", a third app beside the other two, with a green icon
     //   (res-reldbg/).
     buildTypes {
         release {
-            manifestPlaceholders = [appLabel: 'Media Player']
+            manifestPlaceholders = [appLabel: 'OwlView']
         }
         debug {
             applicationIdSuffix = flavour.getProperty('debugSuffix', '.debug')
             manifestPlaceholders = [appLabel: flavour.getProperty(
-                    'debugLabel', 'Media Player (debug)')]
+                    'debugLabel', 'OwlView (debug)')]
         }
     }
 

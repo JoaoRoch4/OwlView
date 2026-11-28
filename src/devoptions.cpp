@@ -20,8 +20,8 @@
 DevOptions DevOptions::parse(const QStringList& arguments) {
   // The texts keep main()'s translation context, where they were written.
   QCommandLineParser parser;
-  parser.setApplicationDescription(
-      QCoreApplication::translate("main", "Qt Quick MediaPlayer Example"));
+  // The app's name (OwlView since 2026-11-28), not translated.
+  parser.setApplicationDescription(QStringLiteral("OwlView"));
   parser.addHelpOption();
   parser.addVersionOption();
   parser.addPositionalArgument(
