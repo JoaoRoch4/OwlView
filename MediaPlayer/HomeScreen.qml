@@ -229,10 +229,10 @@ Rectangle {
         id: content
 
         anchors.fill: parent
-        anchors.topMargin: root.SafeArea.margins.top
-        anchors.bottomMargin: root.SafeArea.margins.bottom
-        anchors.leftMargin: root.SafeArea.margins.left
-        anchors.rightMargin: root.SafeArea.margins.right
+        anchors.topMargin: root.SafeArea.margins.top * Preferences.screenRoom
+        anchors.bottomMargin: root.SafeArea.margins.bottom * Preferences.screenRoom
+        anchors.leftMargin: root.SafeArea.margins.left * Preferences.screenRoom
+        anchors.rightMargin: root.SafeArea.margins.right * Preferences.screenRoom
 
         // Only while shown: hidden, its pictures go (the player needs the
         // memory more).
@@ -350,14 +350,14 @@ Rectangle {
     HomeRail {
         id: rail
 
-        x: root.SafeArea.margins.left
+        x: root.SafeArea.margins.left * Preferences.screenRoom
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         tabs: root.tabs
         held: tools.menuOpen
         backdrop: content
-        topInset: root.SafeArea.margins.top
-        bottomInset: root.SafeArea.margins.bottom
+        topInset: root.SafeArea.margins.top * Preferences.screenRoom
+        bottomInset: root.SafeArea.margins.bottom * Preferences.screenRoom
         downloadsActive: root.downloadsActive
         conversionsActive: root.conversionsActive
         conversionsAvailable: root.conversionsAvailable

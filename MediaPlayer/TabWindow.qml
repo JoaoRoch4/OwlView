@@ -76,9 +76,9 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.topMargin: root.SafeArea.margins.top
-        anchors.leftMargin: root.SafeArea.margins.left
-        anchors.rightMargin: root.SafeArea.margins.right
+        anchors.topMargin: root.SafeArea.margins.top * Preferences.screenRoom
+        anchors.leftMargin: root.SafeArea.margins.left * Preferences.screenRoom
+        anchors.rightMargin: root.SafeArea.margins.right * Preferences.screenRoom
         height: 56
 
         HeaderButton {
@@ -123,9 +123,9 @@ Item {
         anchors.right: parent.right
         anchors.top: bar.bottom
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: root.SafeArea.margins.bottom
-        anchors.leftMargin: root.SafeArea.margins.left
-        anchors.rightMargin: root.SafeArea.margins.right
+        anchors.bottomMargin: root.SafeArea.margins.bottom * Preferences.screenRoom
+        anchors.leftMargin: root.SafeArea.margins.left * Preferences.screenRoom
+        anchors.rightMargin: root.SafeArea.margins.right * Preferences.screenRoom
         topMargin: 12
         bottomMargin: 16
         clip: true
