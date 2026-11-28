@@ -262,6 +262,8 @@ qt_add_executable(MediaPlayerApp
     src/videoaspect.cpp
     src/immersive.h
     src/immersive.cpp
+    src/logfile.h
+    src/logfile.cpp
     src/screenrate.h
     src/screenrate.cpp
     src/framehint.h

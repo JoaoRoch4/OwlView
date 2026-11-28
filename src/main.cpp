@@ -12,6 +12,7 @@
 #include "filebrowser.h"
 #include "framehint.h"
 #include "immersive.h"
+#include "logfile.h"
 #include "mediadb.h"
 #include "mediaindex.h"
 #include "openwith.h"
@@ -48,6 +49,10 @@ int main(int argc, char* argv[]) {
   // before anything reads the app's name (--scratch renames it).
   const DevOptions options = DevOptions::parse(DevOptions::appArguments());
   options.apply();
+  // This run's log on disk, with each line's severity (logfile.h): on
+  // Android in the app's folder of the shared storage
+  // (Android/data/<package>/files/logs), which adb and a computer reach.
+  logfile::install(logfile::defaultFolder());
 
   // The thumbnails (image://thumb/…): made before the engine, so it outlives
   // QML's last request; the provider and each response share it.
