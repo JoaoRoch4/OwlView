@@ -36,6 +36,7 @@ qt_add_qml_module(MediaPlayer
         "DownloadsView.qml"
         "DownloadFolders.qml"
         "ItemActions.qml"
+        "AspectMenu.qml"
         "SmoothMenu.qml"
         "EdgeDrag.qml"
         "SlidingPanel.qml"
@@ -115,6 +116,8 @@ qt_add_qml_module(MediaPlayer
         "icons/copy.svg"
         "icons/paste.svg"
         "icons/download.svg"
+        # Its own (BSD-3-Clause), Lucide's grid: the aspect submenu's row.
+        "icons/aspect-ratio.svg"
         "icons/more_vert.svg"
         "icons/Shadow@2x.png"
         "icons/Default_CoverArt.svg"

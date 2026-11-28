@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QMetaObject>
+#include <QQuickItem>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QTest>
+#include <QUrl>
+#include <QVariant>
+
+#include "drawwindows.h"
+#include "fileactions_stub.h"
+#include "preferences.h"
+#include "uiharness.h"
+#include "videoaspect.h"
+
+// The paused video's menu and its aspect submenu (the user's request of
+// 2026-11-28), by the screen: ItemActions as UiMain's playingActions, with
+// the stage's VideoAspect; the menu's "Aspect ratio" row opens AspectMenu,
+// a tap on a shape sets it in C++, the current one shows checked, and its
+// back row returns to the item menu. Another ItemActions (the browser's,
+// the playlist's) has no such row.
+class TestUiAspectMenu : public QObject {
+  Q_OBJECT
+
+  struct Scene {
+    Preferences prefs{nullptr};
+    FileActions actions;
+    VideoAspect aspect;
+    DrawVideoMenu look;
+    UiHarness ui;  // After the C++ objects: its items go first.
+    QQuickItem* menu = nullptr;
+
+    bool load(bool video) {
+      QVariantMap properties{
+          {QStringLiteral("fileActions"), QVariant::fromValue(&actions)}};
+      if (video) {
+        properties.insert(QStringLiteral("aspect"),
+                          QVariant::fromValue(&aspect));
+        properties.insert(QStringLiteral("draw"), QVariant::fromValue(&look));
+      }
+      menu = ui.load(QStringLiteral("MediaPlayer"),
+                     QStringLiteral("ItemActions"), properties);
+      return menu != nullptr && QTest::qWaitForWindowExposed(&ui.view());
+    }
+
+    // A hold on the paused video, in the middle of the window.
+    bool open() {
+      QQuickItem* on = ui.view().rootObject();
+      return QMetaObject::invokeMethod(
+          menu, "openFor",
+          Q_ARG(QUrl, QUrl::fromLocalFile(QStringLiteral("/m/a.mp4"))),
+          Q_ARG(QString, QStringLiteral("a.mp4")), Q_ARG(int, 0),
+          Q_ARG(QQuickItem*, on), Q_ARG(double, 60.0), Q_ARG(double, 200.0));
+    }
+
+    QQuickItem* shown(const QString& name) const {
+      QQuickItem* item = ui.find(name);
+      return item != nullptr && item->isVisible() && item->height() > 0
+                 ? item
+                 : nullptr;
+    }
+  };
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+  void init() {
+    QSettings settings;
+    settings.clear();
+    settings.sync();
+  }
+
+  // Hold, "Aspect ratio", 21:9: the stage's aspect is 21:9, the submenu
+  // closes, and the next time it shows 21:9 checked.
+  void aShapeChosenReachesTheStage() {
+    Scene scene;
+    QVERIFY(scene.load(true));
+    QVERIFY(scene.open());
+    QQuickItem* row = nullptr;
+    QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
+    scene.ui.tap(row);
+    QQuickItem* wide = nullptr;
+    QTRY_VERIFY((wide = scene.shown(QStringLiteral("aspectChoice-4"))) !=
+                nullptr);
+    scene.ui.tap(wide);
+    QTRY_COMPARE(scene.aspect.mode(), VideoAspect::Ratio21x9);
+    QTRY_VERIFY(scene.shown(QStringLiteral("aspectChoice-4")) == nullptr);
+
+    QVERIFY(scene.open());
+    QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
+    scene.ui.tap(row);
+    QTRY_VERIFY((wide = scene.shown(QStringLiteral("aspectChoice-4"))) !=
+                nullptr);
+    QQuickItem* check = UiHarness::inside(wide, QStringLiteral("aspectCheck"));
+    QVERIFY(check != nullptr);
+    QTRY_VERIFY(check->isVisible());
+    QQuickItem* automatic = scene.shown(QStringLiteral("aspectChoice-0"));
+    QVERIFY(automatic != nullptr);
+    QVERIFY(!UiHarness::inside(automatic, QStringLiteral("aspectCheck"))
+                 ->isVisible());
+    // Back to Automatic: the stage's own rule again.
+    scene.ui.tap(automatic);
+    QTRY_COMPARE(scene.aspect.mode(), VideoAspect::Auto);
+  }
+
+  // The submenu's back row: the item menu again, its actions there.
+  void theBackRowReturnsToTheMenu() {
+    Scene scene;
+    QVERIFY(scene.load(true));
+    QVERIFY(scene.open());
+    QQuickItem* row = nullptr;
+    QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
+    scene.ui.tap(row);
+    QQuickItem* back = nullptr;
+    QTRY_VERIFY((back = scene.shown(QStringLiteral("aspectBack"))) != nullptr);
+    scene.ui.tap(back);
+    QTRY_VERIFY(scene.shown(QStringLiteral("aspectRow")) != nullptr);
+    QTRY_VERIFY(scene.shown(QStringLiteral("aspectBack")) == nullptr);
+    QCOMPARE(scene.aspect.mode(), VideoAspect::Auto);
+    // The menu is busy throughout: the player's controls stay.
+    QVERIFY(scene.menu->property("busy").toBool());
+  }
+
+  // An item's menu elsewhere (the browser, a playlist) has no aspect.
+  void anItemsMenuHasNoAspect() {
+    Scene scene;
+    QVERIFY(scene.load(false));
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.menu->property("busy").toBool());
+    QVERIFY(scene.shown(QStringLiteral("aspectRow")) == nullptr);
+  }
+};
+
+QTEST_MAIN(TestUiAspectMenu)
+#include "tst_ui_aspectmenu.moc"

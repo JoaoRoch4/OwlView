@@ -966,6 +966,7 @@ BackScope {
 
         fileActions: fileOps
         draw: DrawVideoMenu {}
+        aspect: videoOutput.aspect
     }
 
     FileBrowserPanel {

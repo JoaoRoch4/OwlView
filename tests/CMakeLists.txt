@@ -106,6 +106,12 @@ add_qt_test(scrubplace ${APP_SRC}/scrubplace.h)
 add_qt_test(debuglog ${APP_SRC}/debuglog.h ${APP_SRC}/debuglog.cpp)
 add_qt_test(thumbprobe ${APP_SRC}/thumbprobe.h)
 add_qt_test(framepacing ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp)
+# How the video fills its frame, as the paused video's menu chooses
+# (2026-11-28).
+add_qt_test(videoaspect ${APP_SRC}/videoaspect.h ${APP_SRC}/videoaspect.cpp
+    ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp
+    ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+    ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
 add_qt_test(previewrub ${APP_SRC}/previewrub.h ${APP_SRC}/previewrub.cpp)
 # The downloads' list, cancel and retry: yt-dlp is the host's own (QProcess)
 # here, and the storage a temporary folder (stubs/filebrowser_stub.cpp).
@@ -340,6 +346,12 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/memorycare.h ${APP_SRC}/memorycare.cpp
         ${APP_SRC}/previewrub.h ${APP_SRC}/previewrub.cpp
         stubs/fileactions_stub.h stubs/fileactions_stub.cpp
+        # The paused video's menu (tst_ui_aspectmenu): ItemActions' info
+        # panel, and the aspect it chooses.
+        ${APP_SRC}/info.h ${APP_SRC}/info.cpp
+        ${APP_SRC}/fileinfo.h ${APP_SRC}/fileinfo.cpp
+        ${APP_SRC}/videoaspect.h ${APP_SRC}/videoaspect.cpp
+        ${APP_SRC}/framepacing.h ${APP_SRC}/framepacing.cpp
         # The Downloads tab's (tst_ui_downloads): the real list, yt-dlp the
         # host's own, the storage a temporary folder.
         ${APP_SRC}/downloadmanager.h ${APP_SRC}/downloadmanager.cpp
@@ -420,6 +432,8 @@ add_ui_test(scrolltop)
 add_ui_test(idlehide)
 add_ui_test(backscope)
 add_ui_test(thumbsettings)
+# The paused video's menu and its aspect submenu (2026-11-28).
+add_ui_test(aspectmenu)
 # The screen tests that look at what a shader draws (RectangularShadow's
 # shadows, MultiEffect's blur): offscreen, Qt Quick falls back to its
 # software scene graph, which runs no shader, and they skip. On an X server

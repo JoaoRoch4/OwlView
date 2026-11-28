@@ -183,6 +183,14 @@
     </message>
 </context>
 <context>
+    <name>AspectMenu</name>
+    <message>
+        <location filename="../MediaPlayer/AspectMenu.qml" line="+51"/>
+        <source>Aspect ratio</source>
+        <translation>Proporção</translation>
+    </message>
+</context>
+<context>
     <name>BridgeServer</name>
     <message>
         <location filename="../src/bridgeserver.cpp" line="+89"/>
@@ -421,7 +429,7 @@
         <translation>Vídeos em %1, fotos em %2 · até %3 de cada vez.</translation>
     </message>
     <message>
-        <location line="+16"/>
+        <location line="+19"/>
         <source>Try again</source>
         <translation>Tentar de novo</translation>
     </message>
@@ -1099,7 +1107,7 @@
         <translation>Mais</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+27"/>
         <source>Play</source>
         <translation>Tocar</translation>
     </message>
@@ -1363,7 +1371,12 @@
 <context>
     <name>ItemActions</name>
     <message>
-        <location filename="../MediaPlayer/ItemActions.qml" line="+194"/>
+        <location filename="../MediaPlayer/ItemActions.qml" line="+130"/>
+        <source>Aspect ratio</source>
+        <translation>Proporção</translation>
+    </message>
+    <message>
+        <location line="+137"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
@@ -1754,7 +1767,7 @@
         <translation>Fechar esta playlist</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+26"/>
         <source>Rename</source>
         <translation>Renomear</translation>
     </message>
@@ -2305,7 +2318,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../MediaPlayer/UiMain.qml" line="+335"/>
+        <location filename="../MediaPlayer/UiMain.qml" line="+346"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -2366,6 +2379,44 @@
         <location line="+6"/>
         <source>Open</source>
         <translation>Abrir</translation>
+    </message>
+</context>
+<context>
+    <name>VideoAspect</name>
+    <message>
+        <location filename="../src/videoaspect.cpp" line="+119"/>
+        <source>Automatic</source>
+        <translation>Automático</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fill</source>
+        <translation>Preencher</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Stretch</source>
+        <translation>Esticar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>21:9</source>
+        <translation>21:9</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>16:9</source>
+        <translation>16:9</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>4:3</source>
+        <translation>4:3</translation>
     </message>
 </context>
 <context>

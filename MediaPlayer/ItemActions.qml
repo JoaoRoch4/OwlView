@@ -21,6 +21,9 @@ Item {
     // Which context menu it is (DrawContextMenu): a held item's, or the
     // paused video's (UiMain's playingActions). Its rows' sizes too.
     property DrawContextMenu draw: DrawItemMenu {}
+    // The paused video's aspect (VideoStage's VideoAspect): its menu then
+    // has an "Aspect ratio" row, which opens AspectMenu; null elsewhere.
+    property VideoAspect aspect: null
 
     // "Show this folder alone": the browser's to do.
     signal folderAlone(url folder)
@@ -34,7 +37,12 @@ Item {
     property MediaList playlist: null
     property list<fileAction> actions
     // The menu or one of its dialogs is up (the player's controls stay).
-    readonly property bool busy: menu.opened || confirm.opened || rename.opened || info.opened
+    readonly property bool busy: menu.opened || aspectMenu.opened || confirm.opened
+                                 || rename.opened || info.opened
+    // Where the menu opened, for its submenu and the way back from it.
+    property Item openedOn: null
+    property real openedX: 0
+    property real openedY: 0
 
     // Opens the menu at (x, y) of item, for url (named name; playlistRow is
     // its row in the playlist, or -1 in the browser).
@@ -44,6 +52,9 @@ Item {
         root.name = name
         root.playlistRow = playlistRow
         root.actions = root.fileActions.actionsFor(url, playlistRow, root.playlist)
+        root.openedOn = item
+        root.openedX = x
+        root.openedY = y
         Haptics.longPress()
         menu.popup(item, x, y)
     }
@@ -106,6 +117,57 @@ Item {
             color: Config.pressedColor
         }
 
+        // The paused video's: its aspect, in a submenu (AspectMenu).
+        MenuItem {
+            id: aspectRow
+
+            objectName: "aspectRow"
+            visible: root.aspect !== null
+            height: visible ? implicitHeight : 0
+            implicitHeight: root.draw.rowHeight
+            leftPadding: 0
+            rightPadding: root.draw.sidePadding
+            text: qsTr("Aspect ratio")
+            onTriggered: aspectMenu.openAt(root.openedOn, root.openedX, root.openedY)
+
+            background: Rectangle {
+                color: aspectRow.down ? Config.pressedColor
+                     : aspectRow.hovered ? Config.currentLineColor : "transparent"
+            }
+
+            contentItem: Item {
+                Item {
+                    id: aspectIcon
+
+                    width: root.draw.iconColumn
+                    height: parent.height
+
+                    Icon {
+                        anchors.centerIn: parent
+                        size: root.draw.iconSize
+                        source: "icons/aspect-ratio.svg"
+                    }
+                }
+
+                Label {
+                    anchors.left: aspectIcon.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: aspectRow.text
+                    color: Config.secondaryColor
+                    font.pixelSize: root.draw.textSize
+                }
+
+                // A submenu: the chevron toward it.
+                Icon {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: root.draw.iconSize
+                    rotation: -90
+                    source: "icons/chevron-down.svg"
+                }
+            }
+        }
+
         Repeater {
             model: root.actions
 
@@ -153,6 +215,15 @@ Item {
                 }
             }
         }
+    }
+
+    // The aspect's choices, where the menu was; its back row opens the menu
+    // again. Only the paused video's menu has an aspect to choose.
+    AspectMenu {
+        id: aspectMenu
+
+        aspect: root.aspect
+        onBackRequested: menu.popup(root.openedOn, root.openedX, root.openedY)
     }
 
     // A yes/no before what can't be undone.
