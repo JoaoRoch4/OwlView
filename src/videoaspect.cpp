@@ -71,7 +71,6 @@ double VideoAspect::ratioOf(Mode mode) {
     case Auto:
     case Fit:
     case Fill:
-    case Stretch:
       break;
   }
   return 0;
@@ -100,26 +99,21 @@ bool VideoAspect::crops() const {
                                  video_aspect_, frame_aspect,
                                  static_cast<framepacing::FillMode>(fill_));
     case Fill:
-      return true;
-    case Fit:
-    case Stretch:
     case Ratio21x9:
     case Ratio16x9:
     case Ratio4x3:
+      // Zoomed to cover the frame, or the shape's box in it.
+      return true;
+    case Fit:
       break;
   }
   return false;
 }
 
-bool VideoAspect::stretches() const {
-  return !picture_ && (mode_ == Stretch || ratioOf(mode_) > 0);
-}
-
 QList<AspectChoice> VideoAspect::choices() const {
   return {choice(Auto, tr("Automatic")), choice(Fit, tr("Fit")),
-          choice(Fill, tr("Fill")),      choice(Stretch, tr("Stretch")),
-          choice(Ratio21x9, tr("21:9")), choice(Ratio16x9, tr("16:9")),
-          choice(Ratio4x3, tr("4:3"))};
+          choice(Fill, tr("Fill")),      choice(Ratio21x9, tr("21:9")),
+          choice(Ratio16x9, tr("16:9")), choice(Ratio4x3, tr("4:3"))};
 }
 
 #include "moc_videoaspect.cpp"  // IWYU pragma: keep

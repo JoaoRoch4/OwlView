@@ -11,8 +11,9 @@
 
 // How the video fills its frame (the user's request of 2026-11-28: a class
 // for the video's aspect, chosen from the paused video's menu): Automatic is
-// the rule of Settings → Playback; the others fit, fill, stretch, or force a
-// shape on the video; a picture is never stretched nor cropped.
+// the rule of Settings → Playback; the others fit, fill, or zoom the video
+// into a box of a shape (21:9…): never stretched (the user: "não estica!
+// amplia"); a picture is never cropped.
 class TestVideoAspect : public QObject {
   Q_OBJECT
 
@@ -36,7 +37,6 @@ class TestVideoAspect : public QObject {
     QCOMPARE(aspect.mode(), VideoAspect::Auto);
     showVideo(aspect, kWide, true);
     QVERIFY(aspect.crops());
-    QVERIFY(!aspect.stretches());
     QCOMPARE(aspect.box(), QRectF(QPointF(0, 0), phone()));
     aspect.setVideoAspect(4.0 / 3.0);
     QVERIFY(!aspect.crops());
@@ -52,33 +52,26 @@ class TestVideoAspect : public QObject {
     QVERIFY(aspect.crops());
   }
 
-  // Fit never crops, Fill always does, Stretch drops the video's shape; all
-  // three over the whole frame.
-  void fitFillAndStretch() {
+  // Fit never crops, Fill always does, both over the whole frame.
+  void fitAndFill() {
     VideoAspect aspect;
     showVideo(aspect, kWide, true);
     aspect.setMode(VideoAspect::Fit);
     QVERIFY(!aspect.crops());
-    QVERIFY(!aspect.stretches());
     aspect.setMode(VideoAspect::Fill);
     aspect.setVideoAspect(4.0 / 3.0);
     aspect.setFullScreen(false);
     QVERIFY(aspect.crops());
-    QVERIFY(!aspect.stretches());
-    aspect.setMode(VideoAspect::Stretch);
-    QVERIFY(!aspect.crops());
-    QVERIFY(aspect.stretches());
     QCOMPARE(aspect.box(), QRectF(QPointF(0, 0), phone()));
   }
 
-  // A forced shape: the video stretched into the widest box of that shape
-  // the frame holds, in its middle.
-  void aForcedShapeIsABoxInTheMiddle() {
+  // A shape: the video zoomed, its own shape kept, to cover the widest box
+  // of that shape the frame holds, in its middle (cropped past it).
+  void aShapeIsABoxTheVideoIsZoomedInto() {
     VideoAspect aspect;
     showVideo(aspect, 16.0 / 9.0, true);
     aspect.setMode(VideoAspect::Ratio21x9);
-    QVERIFY(aspect.stretches());
-    QVERIFY(!aspect.crops());
+    QVERIFY(aspect.crops());
     // 802 / (21/9) = 343.7: as wide as the frame, bands above and below.
     const QRectF wide = aspect.box();
     QCOMPARE(wide.width(), 802.0);
@@ -94,17 +87,15 @@ class TestVideoAspect : public QObject {
     QCOMPARE(aspect.box().width() / aspect.box().height(), 16.0 / 9.0);
   }
 
-  // A picture on show keeps its own shape, whole, whatever was chosen.
-  void aPictureIsNeverStretched() {
+  // A picture on show stays whole, whatever was chosen.
+  void aPictureIsNeverCropped() {
     VideoAspect aspect;
     showVideo(aspect, kWide, true);
     aspect.setPicture(true);
     for (const VideoAspect::Mode mode :
-         {VideoAspect::Auto, VideoAspect::Fill, VideoAspect::Stretch,
-          VideoAspect::Ratio21x9}) {
+         {VideoAspect::Auto, VideoAspect::Fill, VideoAspect::Ratio21x9}) {
       aspect.setMode(mode);
       QVERIFY(!aspect.crops());
-      QVERIFY(!aspect.stretches());
       QCOMPARE(aspect.box(), QRectF(QPointF(0, 0), phone()));
     }
   }
@@ -123,10 +114,10 @@ class TestVideoAspect : public QObject {
   void theChoicesAndTheMode() {
     VideoAspect aspect;
     const QList<AspectChoice> choices = aspect.choices();
-    QCOMPARE(choices.size(), qsizetype{7});
+    QCOMPARE(choices.size(), qsizetype{6});
     QCOMPARE(choices.constFirst().mode, VideoAspect::Auto);
-    QCOMPARE(choices.at(4).mode, VideoAspect::Ratio21x9);
-    QCOMPARE(choices.at(4).text, QStringLiteral("21:9"));
+    QCOMPARE(choices.at(3).mode, VideoAspect::Ratio21x9);
+    QCOMPARE(choices.at(3).text, QStringLiteral("21:9"));
     for (const AspectChoice& choice : choices) QVERIFY(!choice.text.isEmpty());
     QSignalSpy mode(&aspect, &VideoAspect::modeChanged);
     QSignalSpy changed(&aspect, &VideoAspect::changed);

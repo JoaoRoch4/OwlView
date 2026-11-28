@@ -2384,7 +2384,7 @@
 <context>
     <name>VideoAspect</name>
     <message>
-        <location filename="../src/videoaspect.cpp" line="+119"/>
+        <location filename="../src/videoaspect.cpp" line="+114"/>
         <source>Automatic</source>
         <translation>Automático</translation>
     </message>
@@ -2400,21 +2400,16 @@
     </message>
     <message>
         <location line="+0"/>
-        <source>Stretch</source>
-        <translation>Esticar</translation>
-    </message>
-    <message>
-        <location line="+1"/>
         <source>21:9</source>
         <translation>21:9</translation>
     </message>
     <message>
-        <location line="+0"/>
+        <location line="+1"/>
         <source>16:9</source>
         <translation>16:9</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+0"/>
         <source>4:3</source>
         <translation>4:3</translation>
     </message>

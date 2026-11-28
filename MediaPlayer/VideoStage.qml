@@ -66,14 +66,14 @@ Item {
         VideoOutput {
             id: videoSurface
 
-            // The whole frame, or a forced shape's box in its middle.
+            // The whole frame, or a shape's box in its middle (21:9…).
             x: root.aspect.box.x
             y: root.aspect.box.y
             width: root.aspect.box.width
             height: root.aspect.box.height
-            fillMode: root.aspect.stretches ? VideoOutput.Stretch
-                    : root.aspect.crops ? VideoOutput.PreserveAspectCrop
-                    : VideoOutput.PreserveAspectFit
+            // Zoomed to cover it, or whole; never stretched.
+            fillMode: root.aspect.crops ? VideoOutput.PreserveAspectCrop
+                                        : VideoOutput.PreserveAspectFit
         }
 
         // A long one is the comic view's (ComicView, below), in strips.

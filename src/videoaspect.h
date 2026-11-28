@@ -19,12 +19,13 @@ struct AspectChoice;
 // video's menu (AspectMenu.qml; the user's request of 2026-11-28): Automatic
 // is the rule of Settings → Playback (in full screen, a video of nearly the
 // screen's shape fills it, framepacing::cropsToFill); Fit shows it whole,
-// Fill always fills, Stretch drops its shape, and 21:9, 16:9 and 4:3 stretch
-// it into the widest box of that shape the frame holds, in its middle. A
-// picture on show keeps its own shape, whole. The stage sets what it shows
-// (the frame, the video's shape, full screen, a picture); QML reads box,
-// crops and stretches. The choice stays for the run (not saved): a series in
-// 21:9 keeps it from one episode to the next, Automatic undoes it.
+// Fill always fills, and 21:9, 16:9 and 4:3 zoom it into the widest box of
+// that shape the frame holds, in its middle, cropping what goes past it.
+// Never stretched (the user, 2026-11-28: "não estica! amplia"): the video
+// keeps its own shape in every mode. A picture on show stays whole. The stage
+// sets what it shows (the frame, the video's shape, full screen, a picture);
+// QML reads box and crops. The choice stays for the run (not saved):
+// a series in 21:9 keeps it from one episode to the next, Automatic undoes it.
 class VideoAspect : public QObject {
   Q_OBJECT
   QML_ELEMENT
@@ -39,16 +40,15 @@ class VideoAspect : public QObject {
   Q_PROPERTY(Preferences::FullScreenFill fullScreenFill READ fullScreenFill
                  WRITE setFullScreenFill NOTIFY changed FINAL)
   Q_PROPERTY(bool picture READ picture WRITE setPicture NOTIFY changed FINAL)
-  // Where the video goes in the frame, and how it fills that box: cropped
-  // to cover it, stretched to it, or else whole (VideoOutput's fill modes).
+  // Where the video goes in the frame, and how it fills that box: zoomed
+  // to cover it (cropped), or else whole (VideoOutput's fill modes).
   Q_PROPERTY(QRectF box READ box NOTIFY changed FINAL)
   Q_PROPERTY(bool crops READ crops NOTIFY changed FINAL)
-  Q_PROPERTY(bool stretches READ stretches NOTIFY changed FINAL)
 
  public:
   // The menu's order. Not kAuto: QML only reaches enum values that start
   // with a capital.
-  enum Mode { Auto, Fit, Fill, Stretch, Ratio21x9, Ratio16x9, Ratio4x3 };
+  enum Mode { Auto, Fit, Fill, Ratio21x9, Ratio16x9, Ratio4x3 };
   Q_ENUM(Mode)
 
   explicit VideoAspect(QObject* parent = nullptr);
@@ -68,16 +68,16 @@ class VideoAspect : public QObject {
 
   QRectF box() const;
   bool crops() const;
-  bool stretches() const;
 
   // The menu's rows: every mode in order, with its name.
   Q_INVOKABLE QList<AspectChoice> choices() const;
-  // The width / height a mode forces on the video; 0 for the others.
+  // The width / height of the box a mode zooms the video into; 0 for the
+  // others.
   static double ratioOf(Mode mode);
 
  signals:
   void modeChanged();
-  // box, crops or stretches may be different.
+  // box or crops may be different.
   void changed();
 
  private:

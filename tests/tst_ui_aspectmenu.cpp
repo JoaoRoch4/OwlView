@@ -80,16 +80,16 @@ class TestUiAspectMenu : public QObject {
     QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
     scene.ui.tap(row);
     QQuickItem* wide = nullptr;
-    QTRY_VERIFY((wide = scene.shown(QStringLiteral("aspectChoice-4"))) !=
+    QTRY_VERIFY((wide = scene.shown(QStringLiteral("aspectChoice-3"))) !=
                 nullptr);
     scene.ui.tap(wide);
     QTRY_COMPARE(scene.aspect.mode(), VideoAspect::Ratio21x9);
-    QTRY_VERIFY(scene.shown(QStringLiteral("aspectChoice-4")) == nullptr);
+    QTRY_VERIFY(scene.shown(QStringLiteral("aspectChoice-3")) == nullptr);
 
     QVERIFY(scene.open());
     QTRY_VERIFY((row = scene.shown(QStringLiteral("aspectRow"))) != nullptr);
     scene.ui.tap(row);
-    QTRY_VERIFY((wide = scene.shown(QStringLiteral("aspectChoice-4"))) !=
+    QTRY_VERIFY((wide = scene.shown(QStringLiteral("aspectChoice-3"))) !=
                 nullptr);
     QQuickItem* check = UiHarness::inside(wide, QStringLiteral("aspectCheck"));
     QVERIFY(check != nullptr);
