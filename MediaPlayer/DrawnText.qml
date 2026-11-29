@@ -26,6 +26,9 @@ Text {
     opacity: root.look.opacity
     linkColor: root.look.linkColor
     lineHeight: root.look.lineHeight
+    // Its TrueType curves on the GPU, sharp at any size, or a distance
+    // field where its kind says.
+    renderType: root.look.vector ? Text.CurveRendering : Text.QtRendering
     textFormat: Text.PlainText
     // The mark's room around the letters.
     padding: root.look.marked ? root.look.markPadding : 0

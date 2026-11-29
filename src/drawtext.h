@@ -63,6 +63,8 @@ class DrawText : public Draw {
   Q_PROPERTY(bool strikeout READ strikeout NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal letterSpacing READ letterSpacing NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal lineHeight READ lineHeight NOTIFY styleChanged FINAL)
+  // Drawn as its curves (Text.CurveRendering), not a distance field.
+  Q_PROPERTY(bool vector READ vector NOTIFY styleChanged FINAL)
   // The letters' colour, as see-through as transparency says.
   Q_PROPERTY(QColor color READ color NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal transparency READ transparency NOTIFY styleChanged FINAL)
@@ -79,6 +81,12 @@ class DrawText : public Draw {
  public:
   explicit DrawText(QObject* parent = nullptr);
   ~DrawText() override;
+
+  // Every text of every window as its TrueType curves on the GPU
+  // (QQuickWindow::CurveTextRendering; the user's choice of 2026-11-29,
+  // "texto vetorial sem perda ... sem pixels"), the ones no kind draws yet
+  // too: before the QML loads (main.cpp), since an item reads it when made.
+  static void drawEveryTextAsCurves();
 
   // Which of a table's styles this kind is.
   using StyleOf = TextValues::Style TextValues::Theme::*;
@@ -97,6 +105,7 @@ class DrawText : public Draw {
   bool strikeout() const { return style().strikeout; }
   qreal letterSpacing() const { return style().letterSpacing; }
   qreal lineHeight() const { return style().lineHeight; }
+  bool vector() const { return style().vector; }
   QColor color() const;
   qreal transparency() const { return style().transparency; }
   qreal opacity() const { return style().opacity; }

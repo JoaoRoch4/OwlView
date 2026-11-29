@@ -82,6 +82,7 @@ Draw
 - **"Marcado" é um marca-texto:** um retângulo atrás das letras, com os cantos do `radius` da `Draw` (o `StyledText` não tem cor de fundo).
 - **Os pedaços formatados** (`inBold`, `inItalic`, `inUnderline`, `inStrikeout`, `inColor`, `inLink`) montam `StyledText` e escapam o texto deles (o nome de um arquivo nunca é markup), então ficam lado a lado, nunca um dentro do outro. O `DrawnText` é texto puro por padrão; um texto feito de pedaços diz `textFormat: Text.StyledText`, e um toque num link o abre fora do app.
 - **A sombra** é a da `Draw` (para longe da lâmpada, como toda sombra), desenhada por um `MultiEffect`: só nos textos sobre imagem (`BadgeText`), porque custa caro em cada delegate.
+- **Todo texto é vetorial** (escolha do usuário, 2026-11-29: "texto vetorial sem perda … sem pixels truetype", "CurveRendering"): as curvas do TrueType desenhadas direto na GPU (`Text.CurveRendering`, do Qt 6.7), nítidas em qualquer tamanho e zoom, sem atlas de glifos (o Dear ImGui rasteriza o TrueType num atlas de pixels; o padrão do Qt, `QtRendering`, é um distance field, com artefatos em tamanhos grandes). O `main.cpp` põe as curvas como padrão da janela antes do QML (`DrawText::drawEveryTextAsCurves()`), o que pega também os textos que nenhum tipo desenha ainda; o campo `vector` de cada estilo da `TextValues` (ligado em todos) desliga um tipo só, voltando ao distance field, se as letras pequenas dele ficarem piores como curvas.
 
 ## Movimento: a classe `Animations`
 

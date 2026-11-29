@@ -110,7 +110,9 @@ class TestDrawText : public QObject {
 
     QCOMPARE(label.font().capitalization(), QFont::AllUppercase);
     QCOMPARE(label.font().letterSpacingType(), QFont::AbsoluteSpacing);
-    QCOMPARE(label.font().letterSpacing(), TextValues::kLabelSpacing);
+    // QFont keeps it in 1/64 px (QFixed): 0.78 comes back as 0.78125.
+    QVERIFY(qAbs(label.font().letterSpacing() - TextValues::kLabelSpacing) <=
+            1.0 / 64);
     QCOMPARE(label.letterSpacing(), 0.78);
 
     QVERIFY(link.underline());
@@ -191,6 +193,19 @@ class TestDrawText : public QObject {
     QCOMPARE(badge.color(), QColor(Qt::white));
     QVERIFY(badge.shadowStrength() > darkStrength);
     QVERIFY(badge.shadowColor().alpha() > 0);
+  }
+
+  // Every style of both tables is drawn as its curves (CurveRendering, the
+  // user's choice of 2026-11-29); QML reads it.
+  void everyStyleIsVector() {
+    Preferences prefs(nullptr);
+    for (TextValues::Style TextValues::Theme::* style : TextValues::kAll) {
+      QVERIFY((TextValues::kDark.*style).vector);
+      QVERIFY((TextValues::kLight.*style).vector);
+    }
+    const BodyText body;
+    QVERIFY(body.vector());
+    QVERIFY(body.property("vector").toBool());
   }
 
   // Transparency is the letters' (their colour's alpha); opacity the whole

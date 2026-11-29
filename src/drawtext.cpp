@@ -3,6 +3,7 @@
 #include "drawtext.h"
 
 #include <QGuiApplication>
+#include <QQuickWindow>
 #include <QStringList>
 #include <QStyleHints>
 
@@ -36,6 +37,10 @@ DrawText::DrawText(QObject* parent) : Draw(parent) {
 }
 
 DrawText::~DrawText() = default;
+
+void DrawText::drawEveryTextAsCurves() {
+  QQuickWindow::setTextRenderType(QQuickWindow::CurveTextRendering);
+}
 
 const TextValues::Style& DrawText::style() const {
   return TextValues::of(Colors::lightTheme()).*styleOf();

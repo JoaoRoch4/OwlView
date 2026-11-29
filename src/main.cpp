@@ -10,6 +10,7 @@
 #include "apptranslator.h"
 #include "appversion.h"
 #include "devoptions.h"
+#include "drawtext.h"
 #include "filebrowser.h"
 #include "framehint.h"
 #include "immersive.h"
@@ -87,6 +88,9 @@ int main(int argc, char* argv[]) {
   // sort. Made before the index, which writes into it, so it outlives it.
   MediaDb media_db(MediaDb::defaultPath());
   MediaIndex media_index(MediaIndex::rootsIn(FileBrowser::storagePath()));
+  // Every text as its TrueType curves, sharp at any size (DrawText): before
+  // the QML makes its first one.
+  DrawText::drawEveryTextAsCurves();
   QQmlApplicationEngine engine;
   engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider(thumbs));
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,

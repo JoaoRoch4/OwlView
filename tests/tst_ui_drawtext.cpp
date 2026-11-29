@@ -14,6 +14,7 @@
 #include <QVariant>
 
 #include "colors.h"
+#include "drawtext.h"
 #include "preferences.h"
 #include "textvalues.h"
 #include "uiharness.h"
@@ -59,6 +60,10 @@ const QByteArray kScene =
     "            look: LabelText\n"
     "            text: \"Section\"\n"
     "        }\n"
+    "        Text {\n"
+    "            objectName: \"plain\"\n"
+    "            text: \"No kind yet\"\n"
+    "        }\n"
     "    }\n"
     "}\n";
 
@@ -91,7 +96,11 @@ class TestUiDrawText : public QObject {
   Q_OBJECT
 
  private slots:
-  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+  void initTestCase() {
+    QStandardPaths::setTestModeEnabled(true);
+    // As main.cpp, before any text is made.
+    DrawText::drawEveryTextAsCurves();
+  }
 
   void init() {
     QSettings settings;
@@ -171,6 +180,20 @@ class TestUiDrawText : public QObject {
 
     prefs.setTheme(Preferences::Dark);
     QTRY_COMPARE(colorOf(body), QColor(Qt::white));
+  }
+
+  // Every text is drawn as its TrueType curves (Text.CurveRendering), a
+  // kind's and one no kind draws yet alike: no glyph in pixels.
+  void everyTextIsDrawnAsCurves() {
+    Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.loadInline(kScene, {}));
+    for (const char* name : {"body", "label", "badge", "plain"}) {
+      QQuickItem* text = ui.find(QString::fromLatin1(name));
+      QVERIFY2(text, name);
+      // Text.CurveRendering (QQuickText::RenderType's third).
+      QCOMPARE(text->property("renderType").toInt(), 2);
+    }
   }
 
   // A tap on a link opens it outside the app.

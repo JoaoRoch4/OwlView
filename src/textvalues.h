@@ -25,6 +25,11 @@ struct TextStyle {
   // Between letters, in px (QFont::AbsoluteSpacing, as QML's).
   qreal letterSpacing = 0;
   bool monospace = false;
+  // Drawn as its TrueType curves on the GPU (Text.CurveRendering: sharp at
+  // any size or zoom, no glyph in pixels; the user's choice of 2026-11-29),
+  // or, false, as a distance field (Text.QtRendering, Qt's default): a kind
+  // whose small letters look worse as curves turns it off here.
+  bool vector = true;
   // Its lines' height, as a share of the font's (Text.lineHeight).
   qreal lineHeight = 1;
   // The letters' colour, and whether it lies over a picture (the dark
