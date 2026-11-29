@@ -57,8 +57,8 @@
 // ├── PictureText         15: a tile's name, the speed
 // ├── SmallPictureText    13: a small tile's name
 // ├── ToastText           14: the toast
-// ├── TimeText            14 bold: the times, the bubble
-// ├── SmallTimeText       13 bold: the compact times
+// ├── ClockText           14 bold: the times, the bubble
+// ├── SmallClockText      13 bold: the compact times
 // ├── TagText             12 medium: a tile's chip
 // ├── PictureCaptionText  12 dim: a download's detail
 // ├── DurationText        11: a thumbnail's time
@@ -489,25 +489,25 @@ class ToastText : public DrawText {
 };
 
 // 14 bold over the video: the times, the seek bubble.
-class TimeText : public DrawText {
+class ClockText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
   using DrawText::DrawText;
-  StyleOf styleOf() const override { return &TextValues::Theme::time; }
+  StyleOf styleOf() const override { return &TextValues::Theme::clock; }
 };
 
 // 13 bold over the video: the compact bar's times.
-class SmallTimeText : public DrawText {
+class SmallClockText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
   using DrawText::DrawText;
-  StyleOf styleOf() const override { return &TextValues::Theme::smallTime; }
+  StyleOf styleOf() const override { return &TextValues::Theme::smallClock; }
 };
 
 // 12 medium over a picture: a tile's chip.

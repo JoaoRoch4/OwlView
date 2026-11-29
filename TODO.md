@@ -4,7 +4,7 @@ Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir
 
 ## Agora
 
-- [ ] **Os textos do QML pelos tipos da `DrawText`** (2026-11-29): feito no 0.0.5, esperando o Tests verde. Os 117 textos que o QML escrevia à mão usam um dos 36 tipos (`src/drawtext.h`, os números em `src/textvalues.h`; `docs/design.md`, seção Textos), conferidos um por um contra o QML de antes (tamanho, peso, maiúsculas, espaçamento, família, algarismos, cor). Ficaram de fora sete, de propósito (a seção diz quais). Com o Tests verde, este item vai para o `done.md`, e o "organiza os textos em hirarquia de classes do Draw" do `AutorTodo.md` para o `AutorDone.md`. Depois, se o usuário quiser: unificar os tipos quase iguais (títulos de 18 normais e negrito, erros em 12, 13, 14 e 18, as contagens de 8 e 9 px), o que muda a tela.
+- [ ] **Os textos do QML pelos tipos da `DrawText`** (2026-11-29): feito no 0.0.5 (o 0.0.6 troca o `TimeText` dele, que repetia o nome do formatador de tempos, por `ClockText`), esperando o Tests verde. Os 117 textos que o QML escrevia à mão usam um dos 36 tipos (`src/drawtext.h`, os números em `src/textvalues.h`; `docs/design.md`, seção Textos), conferidos um por um contra o QML de antes (tamanho, peso, maiúsculas, espaçamento, família, algarismos, cor). Ficaram de fora sete, de propósito (a seção diz quais). Com o Tests verde, este item vai para o `done.md`, e o "organiza os textos em hirarquia de classes do Draw" do `AutorTodo.md` para o `AutorDone.md`. Depois, se o usuário quiser: unificar os tipos quase iguais (títulos de 18 normais e negrito, erros em 12, 13, 14 e 18, as contagens de 8 e 9 px), o que muda a tela.
 
 Pedido do usuário de 2026-11-28, da tarefa mais rápida à mais difícil:
 

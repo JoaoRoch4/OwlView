@@ -87,8 +87,8 @@ struct TextTheme {
       picture;  // 15 over a picture or the video: a tile's name, the speed
   TextStyle smallPicture;  // 13 over a picture: a small tile's name
   TextStyle toast;         // 14 over the toast's dark pill
-  TextStyle time;          // 14 bold over the video: the times, the seek bubble
-  TextStyle smallTime;     // 13 bold over the video: the compact bar's times
+  TextStyle clock;         // 14 bold over the video: the times, the seek bubble
+  TextStyle smallClock;    // 13 bold over the video: the compact bar's times
   TextStyle tag;           // 12 medium over a picture: a tile's chip
   TextStyle pictureCaption;  // 12 dim over a picture: a download tile's detail
   TextStyle duration;    // 11 over a picture: a thumbnail's duration or time
@@ -163,8 +163,8 @@ class TextValues : public AppBase {
       &Theme::newBadge,       &Theme::link,
       &Theme::marked,         &Theme::badge,
       &Theme::picture,        &Theme::smallPicture,
-      &Theme::toast,          &Theme::time,
-      &Theme::smallTime,      &Theme::tag,
+      &Theme::toast,          &Theme::clock,
+      &Theme::smallClock,     &Theme::tag,
       &Theme::pictureCaption, &Theme::duration,
       &Theme::coverCount,     &Theme::gesture,
       &Theme::count,          &Theme::smallCount};
@@ -225,12 +225,12 @@ class TextValues : public AppBase {
       .picture = {.size = kBodySize, .overPicture = true},
       .smallPicture = {.size = kLabelSize, .overPicture = true},
       .toast = {.size = kSecondarySize, .overPicture = true},
-      .time = {.size = kSecondarySize,
-               .weight = QFont::Bold,
-               .overPicture = true},
-      .smallTime = {.size = kLabelSize,
-                    .weight = QFont::Bold,
-                    .overPicture = true},
+      .clock = {.size = kSecondarySize,
+                .weight = QFont::Bold,
+                .overPicture = true},
+      .smallClock = {.size = kLabelSize,
+                     .weight = QFont::Bold,
+                     .overPicture = true},
       .tag = {.size = kCaptionSize,
               .weight = QFont::Medium,
               .overPicture = true},

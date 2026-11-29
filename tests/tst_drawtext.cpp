@@ -66,8 +66,8 @@ std::vector<std::unique_ptr<DrawText>> everyKind() {
   kinds.push_back(std::make_unique<PictureText>());
   kinds.push_back(std::make_unique<SmallPictureText>());
   kinds.push_back(std::make_unique<ToastText>());
-  kinds.push_back(std::make_unique<TimeText>());
-  kinds.push_back(std::make_unique<SmallTimeText>());
+  kinds.push_back(std::make_unique<ClockText>());
+  kinds.push_back(std::make_unique<SmallClockText>());
   kinds.push_back(std::make_unique<TagText>());
   kinds.push_back(std::make_unique<PictureCaptionText>());
   kinds.push_back(std::make_unique<DurationText>());

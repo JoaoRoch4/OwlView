@@ -90,8 +90,8 @@ Draw
     ├── PictureText          15 o nome de um tile, a velocidade
     ├── SmallPictureText     13 o nome de um tile pequeno
     ├── ToastText            14 o toast
-    ├── TimeText             14 negrito    os tempos, a bolha do seek
-    ├── SmallTimeText        13 negrito    os tempos da barra compacta
+    ├── ClockText            14 negrito    os tempos, a bolha do seek
+    ├── SmallClockText       13 negrito    os tempos da barra compacta
     ├── TagText              12 médio      o chip de um tile
     ├── PictureCaptionText   12 apagado    o detalhe de um download
     ├── DurationText         11            a duração de uma miniatura

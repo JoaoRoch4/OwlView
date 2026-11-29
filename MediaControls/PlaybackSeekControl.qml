@@ -92,8 +92,8 @@ Item {
 
     component TimeLabel: Label {
         Accessible.ignored: true
-        // Over the video: white in both themes (TimeText, SmallTimeText).
-        color: TimeText.color
+        // Over the video: white in both themes (ClockText, SmallClockText).
+        color: ClockText.color
     }
 
     RowLayout {
@@ -105,7 +105,7 @@ Item {
 
         TimeLabel {
             text: root.getTime(root.mediaPlayer.position)
-            font: TimeText.font
+            font: ClockText.font
         }
 
         MediaSlider {
@@ -116,7 +116,7 @@ Item {
 
         TimeLabel {
             text: root.getTime(root.mediaPlayer.duration)
-            font: TimeText.font
+            font: ClockText.font
         }
     }
 
@@ -138,7 +138,7 @@ Item {
 
             TimeLabel {
                 text: root.getTime(root.mediaPlayer.position)
-                font: SmallTimeText.font
+                font: SmallClockText.font
             }
 
             Item {
@@ -147,7 +147,7 @@ Item {
 
             TimeLabel {
                 text: root.getTime(root.mediaPlayer.duration)
-                font: SmallTimeText.font
+                font: SmallClockText.font
             }
         }
     }
@@ -199,8 +199,8 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottomMargin: 6
             text: root.draggedSlider ? root.getTime(root.draggedSlider.value * root.mediaPlayer.duration) : ""
-            color: TimeText.color
-            font: TimeText.font
+            color: ClockText.color
+            font: ClockText.font
         }
     }
 
