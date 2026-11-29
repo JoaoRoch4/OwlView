@@ -29,8 +29,10 @@ QString translate(const char* text) {
   return QCoreApplication::translate("ytdlp", text);
 }
 
-// yt-dlp's own words for what went wrong: its last "ERROR:" line, else the
-// last line it wrote.
+/**
+ * yt-dlp's own words for what went wrong: its last "ERROR:" line, else the
+ * last line it wrote.
+ */
 QString errorIn(const QString& output) {
   const QStringList lines = output.split(u'\n', Qt::SkipEmptyParts);
   for (const auto& line : std::ranges::reverse_view(lines)) {
@@ -43,7 +45,7 @@ QString errorIn(const QString& output) {
 
 constexpr char kYoutubeDL[] = "com/yausername/youtubedl_android/YoutubeDL";
 constexpr char kRequest[] = "com/yausername/youtubedl_android/YoutubeDLRequest";
-// android/src/com/example/qtmediaplayer/YtDlpLines.kt.
+/** android/src/com/example/qtmediaplayer/YtDlpLines.kt. */
 constexpr char kLines[] = "com/example/qtmediaplayer/YtDlpLines";
 
 QJniObject youtubeDL() {
@@ -56,8 +58,10 @@ QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
 }
 
-// Calls a method of object that may throw (jnicall.h): yt-dlp's errors come
-// as Java exceptions. The result, or yt-dlp's words for the error in error.
+/**
+ * Calls a method of object that may throw (jnicall.h): yt-dlp's errors come
+ * as Java exceptions. The result, or yt-dlp's words for the error in error.
+ */
 template <typename... Args>
 QJniObject callThrowing(const QJniObject& object, const char* name,
                         const char* signature, QString& error, Args... args) {
@@ -66,14 +70,16 @@ QJniObject callThrowing(const QJniObject& object, const char* name,
   return result;
 }
 
-// The calling thread's context class loader set to the app's. A thread Qt
-// attached to the JVM from C++ has none (null), and the library's updater
-// loads classes through it: commons-io's Java7Support failed in its static
-// initializer (NullPointerException in ClassLoader.loadClass, an
-// ExceptionInInitializerError), so yt-dlp never updated past the 2025.11.12
-// it ships, and YouTube refused that one (403; found 2026-11-16 by
-// jni::takeException's causes). Called before anything touches commons-io:
-// a class whose initializer failed stays broken for the whole run.
+/**
+ * The calling thread's context class loader set to the app's. A thread Qt
+ * attached to the JVM from C++ has none (null), and the library's updater
+ * loads classes through it: commons-io's Java7Support failed in its static
+ * initializer (NullPointerException in ClassLoader.loadClass, an
+ * ExceptionInInitializerError), so yt-dlp never updated past the 2025.11.12
+ * it ships, and YouTube refused that one (403; found 2026-11-16 by
+ * jni::takeException's causes). Called before anything touches commons-io:
+ * a class whose initializer failed stays broken for the whole run.
+ */
 void useAppClassLoader() {
   const QJniObject loader =
       context().callObjectMethod("getClassLoader", "()Ljava/lang/ClassLoader;");
@@ -83,8 +89,10 @@ void useAppClassLoader() {
                         loader.object());
 }
 
-// Extracts Python, yt-dlp and FFmpeg the first time (seconds); the error, if
-// any.
+/**
+ * Extracts Python, yt-dlp and FFmpeg the first time (seconds); the error, if
+ * any.
+ */
 QString init() {
   QString error;
   callThrowing(youtubeDL(), "init", "(Landroid/content/Context;)V", error,
@@ -99,7 +107,7 @@ QString init() {
   return error;
 }
 
-// yt-dlp's latest stable release, from GitHub; the error, if any.
+/** yt-dlp's latest stable release, from GitHub; the error, if any. */
 QString update() {
   const QJniObject channel = QJniObject::getStaticObjectField(
       "com/yausername/youtubedl_android/YoutubeDL$UpdateChannel", "_STABLE",
@@ -121,9 +129,11 @@ QString version() {
       .toString();
 }
 
-// YtDlpLines.onLine, on the library's thread that reads yt-dlp's output:
-// handle is the LineHandler of the run in progress, which outlives it (the
-// library joins that thread before execute returns).
+/**
+ * YtDlpLines.onLine, on the library's thread that reads yt-dlp's output:
+ * handle is the LineHandler of the run in progress, which outlives it (the
+ * library joins that thread before execute returns).
+ */
 void JNICALL onLine(JNIEnv* /*env*/, jclass /*clazz*/, jlong handle,
                     jstring line) {
   // A pointer the Java side keeps as a long (run() below).
@@ -145,8 +155,10 @@ bool registerLines() {
 #else
 
 QMutex cancel_mutex;
-// The runs to stop, by process id. Ids are never reused, so one cancelled
-// after its run ended stays here harmlessly.
+/**
+ * The runs to stop, by process id. Ids are never reused, so one cancelled
+ * after its run ended stays here harmlessly.
+ */
 QSet<QString> cancelled;
 
 bool takeCancelled(const QString& process_id) {
@@ -250,7 +262,7 @@ void cancel(const QString& process_id) {
 
 #else
 
-// A yt-dlp on PATH (Termux: pkg install yt-dlp).
+/** A yt-dlp on PATH (Termux: pkg install yt-dlp). */
 Run run(const QUrl& url, const QStringList& options, const QString& process_id,
         const LineHandler& lines) {
   Run result;

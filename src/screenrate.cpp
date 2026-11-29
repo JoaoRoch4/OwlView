@@ -16,7 +16,7 @@ namespace {
 constexpr char kRate[] = "com/example/qtmediaplayer/RefreshRate";
 #endif
 
-// The display's refresh rates at its resolution; none off Android.
+/** The display's refresh rates at its resolution; none off Android. */
 QList<double> displayRates() {
   QList<double> rates;
 #ifdef Q_OS_ANDROID

@@ -4,12 +4,14 @@
 
 namespace {
 
-constexpr char kXmpId[] = "XMP DataXMP";  // Application id and code.
+constexpr char kXmpId[] = "XMP DataXMP"; /**< Application id and code. */
 constexpr qsizetype kIdSize = 11;
-constexpr qsizetype kTrailerSize = 258;  // 0x01, 0xFF..0x00, then 0x00.
+constexpr qsizetype kTrailerSize = 258; /**< 0x01, 0xFF..0x00, then 0x00. */
 
-// The magic trailer: whatever byte a sub-block reader lands on in the
-// packet, the ramp takes it to the terminator.
+/**
+ * The magic trailer: whatever byte a sub-block reader lands on in the
+ * packet, the ramp takes it to the terminator.
+ */
 QByteArray magicTrailer() {
   QByteArray trailer;
   trailer.reserve(kTrailerSize);
@@ -19,8 +21,10 @@ QByteArray magicTrailer() {
   return trailer;
 }
 
-// Where a GIF's parts are: its trailer (0x3B), and its XMP extension if it
-// has one ([start, end)).
+/**
+ * Where a GIF's parts are: its trailer (0x3B), and its XMP extension if it
+ * has one ([start, end)).
+ */
 struct GifLayout {
   qsizetype trailer = -1;
   qsizetype xmp_start = -1;
@@ -29,8 +33,10 @@ struct GifLayout {
 
 quint8 at(const QByteArray& gif, qsizetype i) { return quint8(gif[i]); }
 
-// Past a run of sub-blocks starting at i (each a size byte and that many
-// bytes, a 0 size ending them); -1 if the bytes end first.
+/**
+ * Past a run of sub-blocks starting at i (each a size byte and that many
+ * bytes, a 0 size ending them); -1 if the bytes end first.
+ */
 qsizetype pastSubBlocks(const QByteArray& gif, qsizetype i) {
   while (i < gif.size()) {
     const quint8 size = at(gif, i);
@@ -41,7 +47,7 @@ qsizetype pastSubBlocks(const QByteArray& gif, qsizetype i) {
   return -1;
 }
 
-// A colour table's size from a packed byte (present if its top bit is on).
+/** A colour table's size from a packed byte (present if its top bit is on). */
 qsizetype tableSize(quint8 packed) {
   return (packed & 0x80) ? 3 * (qsizetype{1} << ((packed & 0x07) + 1)) : 0;
 }

@@ -14,12 +14,14 @@
 #include "qtobj.h"
 #include "reducemanager.h"
 
-// The app's side of Image Board Helper's server (the userscript, root
-// CLAUDE.md): BridgeServer, with what its protocol asks answered from the
-// managers. Main.qml makes one and hands it the managers; the settings show
-// its server. The script queues a download with the site as Referer (its
-// fast file host wants it, and an intent can't send it) and follows it and
-// its conversion.
+/**
+ * The app's side of Image Board Helper's server (the userscript, root
+ * CLAUDE.md): BridgeServer, with what its protocol asks answered from the
+ * managers. Main.qml makes one and hands it the managers; the settings show
+ * its server. The script queues a download with the site as Referer (its
+ * fast file host wants it, and an intent can't send it) and follows it and
+ * its conversion.
+ */
 class ScriptBridge : public QtObj {
   Q_OBJECT
   QML_ELEMENT
@@ -28,8 +30,10 @@ class ScriptBridge : public QtObj {
   Q_PROPERTY(ReduceManager* reducer READ reducer WRITE setReducer NOTIFY
                  reducerChanged FINAL)
   Q_PROPERTY(BridgeServer* server READ server CONSTANT FINAL)
-  // The debug app's DebugBridge (Main.qml's): handed to the protocol while
-  // the debug bridge is on (BridgeServer::debugOverride).
+  /**
+   * The debug app's DebugBridge (Main.qml's): handed to the protocol while
+   * the debug bridge is on (BridgeServer::debugOverride).
+   */
   Q_PROPERTY(
       DebugBridge* debug READ debug WRITE setDebug NOTIFY debugChanged FINAL)
 
@@ -56,8 +60,8 @@ class ScriptBridge : public QtObj {
   QPointer<DownloadManager> downloads_;
   QPointer<ReduceManager> reducer_;
   QPointer<DebugBridge> debug_;
-  BridgeApp* app_;        // Over the managers; a child.
-  BridgeServer* server_;  // A child, deleted first: it calls into app_.
+  BridgeApp* app_;       /**< Over the managers; a child. */
+  BridgeServer* server_; /**< A child, deleted first: it calls into app_. */
 };
 
 #endif  // SCRIPTBRIDGE_H

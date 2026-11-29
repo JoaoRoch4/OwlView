@@ -14,13 +14,15 @@
 
 namespace {
 
-// android.media.MediaMetadataRetriever.METADATA_KEY_DURATION,
-// METADATA_KEY_VIDEO_WIDTH, _HEIGHT, _ROTATION and OPTION_CLOSEST_SYNC.
+/**
+ * android.media.MediaMetadataRetriever.METADATA_KEY_DURATION,
+ * METADATA_KEY_VIDEO_WIDTH, _HEIGHT, _ROTATION and OPTION_CLOSEST_SYNC.
+ */
 constexpr jint kKeyDuration = 9;
 constexpr jint kKeyVideoWidth = 18;
 constexpr jint kKeyVideoHeight = 19;
 constexpr jint kKeyVideoRotation = 24;
-constexpr jint kKeyVideoFrameCount = 32;  // API 28.
+constexpr jint kKeyVideoFrameCount = 32; /**< API 28. */
 constexpr jint kOptionClosestSync = 2;
 constexpr jint kJpegQuality = 80;
 

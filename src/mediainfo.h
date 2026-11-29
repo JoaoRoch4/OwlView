@@ -18,12 +18,14 @@
 #include "info.h"
 #include "inforows.h"
 
-// What is playing and how, for the info tab, as sections of label/value
-// rows (InfoSection, InfoRow), already worded: the file, its
-// tags, the video and audio streams, which decoder is at work (hardware
-// MediaCodec, with the Android component's name, or FFmpeg in software, told
-// by the frames' format) and the renderer's graphics API; for a picture on
-// show, its file and picture (imageSections) instead. QML only shows it.
+/**
+ * What is playing and how, for the info tab, as sections of label/value
+ * rows (InfoSection, InfoRow), already worded: the file, its
+ * tags, the video and audio streams, which decoder is at work (hardware
+ * MediaCodec, with the Android component's name, or FFmpeg in software, told
+ * by the frames' format) and the renderer's graphics API; for a picture on
+ * show, its file and picture (imageSections) instead. QML only shows it.
+ */
 class MediaInfo : public Info {
   Q_OBJECT
   QML_ELEMENT
@@ -31,8 +33,10 @@ class MediaInfo : public Info {
                  playerChanged FINAL)
   Q_PROPERTY(QQuickWindow* window READ window WRITE setWindow NOTIFY
                  windowChanged FINAL)
-  // The picture on show in the video's place (PlayerSession::image), if any:
-  // its sections instead of the player's (imageSections).
+  /**
+   * The picture on show in the video's place (PlayerSession::image), if any:
+   * its sections instead of the player's (imageSections).
+   */
   Q_PROPERTY(QUrl image READ image WRITE setImage NOTIFY imageChanged FINAL)
   Q_PROPERTY(bool imageAnimated READ imageAnimated WRITE setImageAnimated NOTIFY
                  imageChanged FINAL)
@@ -55,8 +59,10 @@ class MediaInfo : public Info {
   void imageChanged();
 
  protected:
-  // Everything read again (Info::refresh()); the renderer's details exist
-  // once the window has drawn. On the GUI thread: it reads the player.
+  /**
+   * Everything read again (Info::refresh()); the renderer's details exist
+   * once the window has drawn. On the GUI thread: it reads the player.
+   */
   QList<InfoSection> gather(const QUrl& url) override;
 
  private:
@@ -72,8 +78,8 @@ class MediaInfo : public Info {
   QUrl image_;
   bool image_animated_ = false;
   Decoding decoding_ = Decoding::kUnknown;
-  QString frame_format_;              // The first frame's pixel format.
-  QHash<QString, QString> decoders_;  // Android's hardware decoder by MIME.
+  QString frame_format_;             /**< The first frame's pixel format. */
+  QHash<QString, QString> decoders_; /**< Android's hardware decoder by MIME. */
 };
 
 #endif  // MEDIAINFO_H

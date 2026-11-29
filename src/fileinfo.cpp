@@ -19,7 +19,7 @@ InfoRow line(const QString& label, const QString& value) {
   return {label, value};
 }
 
-// Where path is, for the user: "Storage/Movies", not /storage/emulated/0/….
+/** Where path is, for the user: "Storage/Movies", not /storage/emulated/0/…. */
 QString shownPath(const QString& path) {
   const QString storage = FileBrowser::storagePath();
   if (path == storage) return FileInfo::tr("Storage");

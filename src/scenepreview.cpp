@@ -17,13 +17,15 @@
 
 namespace {
 
-// As in the Image Board Helper: slideStep 10 (a jump of 10%: 0%, 10% … 90%),
-// slideDwell 0.2 s, SLIDE_WAIT_MS and SLIDE_TICK_MS.
+/**
+ * As in the Image Board Helper: slideStep 10 (a jump of 10%: 0%, 10% … 90%),
+ * slideDwell 0.2 s, SLIDE_WAIT_MS and SLIDE_TICK_MS.
+ */
 constexpr int kScenes = 10;
 constexpr qint64 kDwellMs = 200;
 constexpr qint64 kWaitMs = 1000;
 constexpr int kTickMs = 50;
-// The thumbnails' size.
+/** The thumbnails' size. */
 constexpr int kWidth = 320;
 constexpr int kHeight = 180;
 

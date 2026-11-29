@@ -12,29 +12,33 @@
 class Preferences;
 class QQmlEngine;
 
-// The app's texts in Preferences::language, "system" being the phone's
-// (applocale::resolve): the translation of i18n/qtmediaplayer_<language>.ts,
-// built into the app as :/i18n/qtmediaplayer_<language>.qm (none for "en",
-// the language the texts are written in). Applied at once, and again
-// whenever languageChanged comes (the settings panel, or Android's "App
-// languages" adopted when the app returns to the front): the engine then
-// evaluates every qsTr() binding again, so the switch needs no restart. With
-// "system", the phone's language is read again whenever the app comes back
-// to the front. Texts C++ already handed over (a download's state line, a
-// list's title) change when they are next made.
+/**
+ * The app's texts in Preferences::language, "system" being the phone's
+ * (applocale::resolve): the translation of `i18n/qtmediaplayer_<language>.ts`,
+ * built into the app as `:/i18n/qtmediaplayer_<language>.qm` (none for "en",
+ * the language the texts are written in). Applied at once, and again
+ * whenever languageChanged comes (the settings panel, or Android's "App
+ * languages" adopted when the app returns to the front): the engine then
+ * evaluates every qsTr() binding again, so the switch needs no restart. With
+ * "system", the phone's language is read again whenever the app comes back
+ * to the front. Texts C++ already handed over (a download's state line, a
+ * list's title) change when they are next made.
+ */
 class AppTranslator : public AppBase {
  public:
-  // Both must outlive this.
+  /** Both must outlive this. */
   AppTranslator(Preferences& preferences, QQmlEngine& engine);
   ~AppTranslator();
   AppTranslator(const AppTranslator&) = delete;
   AppTranslator& operator=(const AppTranslator&) = delete;
 
-  // The language whose translation is installed ("en" for none).
+  /** The language whose translation is installed ("en" for none). */
   QString language() const { return language_; }
 
-  // The resource of language's translation (":/i18n/qtmediaplayer_pt_BR.qm"),
-  // or empty for "en".
+  /**
+   * The resource of language's translation (":/i18n/qtmediaplayer_pt_BR.qm"),
+   * or empty for "en".
+   */
   static QString catalogOf(const QString& language);
 
  private:

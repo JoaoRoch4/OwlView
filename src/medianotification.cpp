@@ -16,24 +16,26 @@ namespace {
 
 #ifdef Q_OS_ANDROID
 
-// android/src/com/example/qtmediaplayer/PlaybackService.kt.
+/** android/src/com/example/qtmediaplayer/PlaybackService.kt. */
 constexpr char kService[] = "com/example/qtmediaplayer/PlaybackService";
-// Its command() values.
+/** Its command() values. */
 constexpr int kPlay = 1;
 constexpr int kPause = 2;
 constexpr int kNext = 3;
 constexpr int kPrevious = 4;
 constexpr int kStop = 5;
 
-// The one the controls reach (the app has one PlayerSession).
+/** The one the controls reach (the app has one PlayerSession). */
 QPointer<MediaNotification> g_instance;
 
 QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
 }
 
-// Java's PlaybackService.command(int), on Android's main thread: posted to
-// Qt's.
+/**
+ * Java's PlaybackService.command(int), on Android's main thread: posted to
+ * Qt's.
+ */
 void onCommand(JNIEnv*, jclass, jint what) {
   QMetaObject::invokeMethod(
       qApp,
@@ -63,7 +65,7 @@ void onCommand(JNIEnv*, jclass, jint what) {
       Qt::QueuedConnection);
 }
 
-// Java's PlaybackService.seekTo(long).
+/** Java's PlaybackService.seekTo(long). */
 void onSeekTo(JNIEnv*, jclass, jlong position_ms) {
   QMetaObject::invokeMethod(
       qApp,

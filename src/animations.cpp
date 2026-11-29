@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-// Out of line, so each class's vtable lives here.
+/** Out of line, so each class's vtable lives here. */
 Animations::~Animations() = default;
 SlideAnim::~SlideAnim() = default;
 WindowSlideAnim::~WindowSlideAnim() = default;

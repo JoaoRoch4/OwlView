@@ -11,9 +11,11 @@
 
 #include "mediakind.h"
 
-// A medium on the home screen, as QML reads it (homeItem), already worded:
-// chip is the length, else the file type ("MP4"); progress is 0–1, or -1
-// with no position; kind is ItemKind's Video, Audio, Image or Link.
+/**
+ * A medium on the home screen, as QML reads it (homeItem), already worded:
+ * chip is the length, else the file type ("MP4"); progress is 0–1, or -1
+ * with no position; kind is ItemKind's Video, Audio, Image or Link.
+ */
 struct HomeItem {
   Q_GADGET
   QML_VALUE_TYPE(homeItem)
@@ -46,9 +48,11 @@ struct HomeItem {
   friend bool operator==(const HomeItem&, const HomeItem&) = default;
 };
 
-// A folder holding media, as QML reads it (homeFolder): summary is "12 files
-// · 1.4 GB"; isNew when it has a file from the last 7 days with no position.
-// No url: none (a value type can't be null).
+/**
+ * A folder holding media, as QML reads it (homeFolder): summary is "12 files
+ * · 1.4 GB"; isNew when it has a file from the last 7 days with no position.
+ * No url: none (a value type can't be null).
+ */
 struct HomeFolder {
   Q_GADGET
   QML_VALUE_TYPE(homeFolder)

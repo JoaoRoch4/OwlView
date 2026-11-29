@@ -27,24 +27,26 @@
 #include "qtobj.h"
 #include "tilelayout.h"
 
-// The home screen's lists (HomeScreen.qml), from the phone's media
-// (MediaIndex), the saved positions (PositionBook, PlayerSession's) and the
-// playlists, as HomeItem and HomeFolder. The rules are simple ones, until
-// real data says better (TODO.md):
-// - Continue watching: the 20 sources noted last, "{mm:ss} left".
-// - Recently added: the index's 20 newest, "Today", "Yesterday" or the date;
-//   NEW on the two newest.
-// - Recommended: up to 8 files with no position, first from the folders of
-//   what is being watched (the ones after it by name, then the rest), then
-//   the newest anywhere; the folder's name below.
-// - Folders: those holding media, the one with the newest file first; NEW
-//   when one has a file from the last 7 days with no position.
-// The lists only change, and feedChanged only comes, when what they hold
-// changes (or the order, sortBy): each change makes QML lay a row out again.
+/**
+ * The home screen's lists (HomeScreen.qml), from the phone's media
+ * (MediaIndex), the saved positions (PositionBook, PlayerSession's) and the
+ * playlists, as HomeItem and HomeFolder. The rules are simple ones, until
+ * real data says better (TODO.md):
+ * - Continue watching: the 20 sources noted last, "{mm:ss} left".
+ * - Recently added: the index's 20 newest, "Today", "Yesterday" or the date;
+ *   NEW on the two newest.
+ * - Recommended: up to 8 files with no position, first from the folders of
+ *   what is being watched (the ones after it by name, then the rest), then
+ *   the newest anywhere; the folder's name below.
+ * - Folders: those holding media, the one with the newest file first; NEW
+ *   when one has a file from the last 7 days with no position.
+ * The lists only change, and feedChanged only comes, when what they hold
+ * changes (or the order, sortBy): each change makes QML lay a row out again.
+ */
 class HomeFeed : public QtObj {
   Q_OBJECT
   QML_ELEMENT
-  // Every list (MediaLists): the playlists, the history, the online list.
+  /** Every list (MediaLists): the playlists, the history, the online list. */
   Q_PROPERTY(
       MediaLists* lists READ lists WRITE setLists NOTIFY listsChanged FINAL)
   Q_PROPERTY(PositionBook* positions READ positions WRITE setPositions NOTIFY
@@ -57,28 +59,38 @@ class HomeFeed : public QtObj {
       QList<HomeItem> recommended READ recommended NOTIFY feedChanged FINAL)
   Q_PROPERTY(QList<HomeFolder> folders READ folders NOTIFY feedChanged FINAL)
   Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged FINAL)
-  // While the home screen shows: refresh() as it opens, and again each time
-  // the app comes back to the screen (files added meanwhile).
+  /**
+   * While the home screen shows: refresh() as it opens, and again each time
+   * the app comes back to the screen (files added meanwhile).
+   */
   Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged FINAL)
-  // The order of Folders, a folder's files and the search (sortBy), as the
-  // drawers' sort menus; kept for the next run.
+  /**
+   * The order of Folders, a folder's files and the search (sortBy), as the
+   * drawers' sort menus; kept for the next run.
+   */
   Q_PROPERTY(SortKey sortKey READ sortKey NOTIFY sortChanged FINAL)
   Q_PROPERTY(bool ascending READ ascending NOTIFY sortChanged FINAL)
-  // How a folder's files and the search show, as the drawers' view button:
-  // Masonry one big tile across, Double two, List lines; kept.
+  /**
+   * How a folder's files and the search show, as the drawers' view button:
+   * Masonry one big tile across, Double two, List lines; kept.
+   */
   Q_PROPERTY(TileLayout::ViewMode view READ view WRITE setView NOTIFY
                  viewChanged FINAL)
-  // The masonry's tiles (Masonry and One column) named over their picture,
-  // by the "i" beside the view button (the user's request, 2026-11-18:
-  // Recommended's tiles had no title); off by default, as the Image Board
-  // Helper's feed; kept.
+  /**
+   * The masonry's tiles (Masonry and One column) named over their picture,
+   * by the "i" beside the view button (the user's request, 2026-11-18:
+   * Recommended's tiles had no title); off by default, as the Image Board
+   * Helper's feed; kept.
+   */
   Q_PROPERTY(bool names READ names WRITE setNames NOTIFY namesChanged FINAL)
-  // The lists that grow as they are scrolled (HomeStream, 2026-10-25, the
-  // user's "scroll infinito"), each in the order asked: For you's every
-  // medium (allMedia), the folders (folderList), the files of the folder
-  // showFolder() opened (folderFiles) and what searchFor() found
-  // (searchResults). Recommended too (recommendedStream), for its masonry
-  // and its one column: a few tiles, all on its first page.
+  /**
+   * The lists that grow as they are scrolled (HomeStream, 2026-10-25, the
+   * user's "scroll infinito"), each in the order asked: For you's every
+   * medium (allMedia), the folders (folderList), the files of the folder
+   * showFolder() opened (folderFiles) and what searchFor() found
+   * (searchResults). Recommended too (recommendedStream), for its masonry
+   * and its one column: a few tiles, all on its first page.
+   */
   Q_PROPERTY(HomeStream* allMedia READ allMedia CONSTANT FINAL)
   Q_PROPERTY(HomeStream* folderList READ folderList CONSTANT FINAL)
   Q_PROPERTY(HomeStream* folderFiles READ folderFiles CONSTANT FINAL)
@@ -87,14 +99,16 @@ class HomeFeed : public QtObj {
       HomeStream* recommendedStream READ recommendedStream CONSTANT FINAL)
 
  public:
-  // Not kByName: QML only reaches enum values that start with a capital.
-  // ByDate is the newest file's for a folder; ByType the kind, then the
-  // extension (folders by name). Scrambled: a random order, new at each
-  // sortBy. What can't be known (a link's date or size) goes last.
+  /**
+   * Not kByName: QML only reaches enum values that start with a capital.
+   * ByDate is the newest file's for a folder; ByType the kind, then the
+   * extension (folders by name). Scrambled: a random order, new at each
+   * sortBy. What can't be known (a link's date or size) goes last.
+   */
   enum SortKey { ByName, ByDate, BySize, ByType, Scrambled };
   Q_ENUM(SortKey)
 
-  // With the index main() made (MediaIndex::instance()), if any.
+  /** With the index main() made (MediaIndex::instance()), if any. */
   explicit HomeFeed(QObject* parent = nullptr);
 
   MediaLists* lists() const { return lists_; }
@@ -122,43 +136,61 @@ class HomeFeed : public QtObj {
   HomeStream* searchResults() const { return search_results_; }
   HomeStream* recommendedStream() const { return recommended_stream_; }
 
-  // folderFiles holds folder's files (a folders() url) from now on, kept in
-  // order as the feed changes; an empty url lets go of it.
+  /**
+   * folderFiles holds folder's files (a folders() url) from now on, kept in
+   * order as the feed changes; an empty url lets go of it.
+   */
   Q_INVOKABLE void showFolder(const QUrl& folder);
-  // searchResults holds what search(text) finds, kept in order; endSearch()
-  // lets go of it.
+  /**
+   * searchResults holds what search(text) finds, kept in order; endSearch()
+   * lets go of it.
+   */
   Q_INVOKABLE void searchFor(const QString& text);
   Q_INVOKABLE void endSearch();
 
-  // The order, kept (QSettings home/sort, home/ascending). The enum named
-  // with its class: QML's compiler resolves the signature as written.
+  /**
+   * The order, kept (QSettings home/sort, home/ascending). The enum named
+   * with its class: QML's compiler resolves the signature as written.
+   */
   Q_INVOKABLE void sortBy(HomeFeed::SortKey key, bool ascending);
-  // Masonry, Single, Double, List, then Masonry again (a tap on the view
-  // button).
+  /**
+   * Masonry, Single, Double, List, then Masonry again (a tap on the view
+   * button).
+   */
   Q_INVOKABLE void nextView();
 
-  // The files of folder (a folders() url), newest first, dated.
+  /** The files of folder (a folders() url), newest first, dated. */
   Q_INVOKABLE QList<HomeItem> folder(const QUrl& folder) const;
-  // The media whose name holds text, whatever its case: the index's, then
-  // the lists' not found there, each source once; all of them (500 at
-  // most) for blank text, as the search opens.
+  /**
+   * The media whose name holds text, whatever its case: the index's, then
+   * the lists' not found there, each source once; all of them (500 at
+   * most) for blank text, as the search opens.
+   */
   Q_INVOKABLE QList<HomeItem> search(const QString& text) const;
-  // A playlist's line on the home screen: "3 items · 12:04" (no length
-  // while none is known).
+  /**
+   * A playlist's line on the home screen: "3 items · 12:04" (no length
+   * while none is known).
+   */
   Q_INVOKABLE QString playlistSummary(int count, qint64 duration_ms) const;
-  // The lists again (the positions may have moved), and the folders walked
-  // again unless they were less than 30 s ago and found something.
+  /**
+   * The lists again (the positions may have moved), and the folders walked
+   * again unless they were less than 30 s ago and found something.
+   */
   Q_INVOKABLE void refresh();
-  // The folders walked again now: a file was renamed, moved or deleted
-  // (the home screen's item menu).
+  /**
+   * The folders walked again now: a file was renamed, moved or deleted
+   * (the home screen's item menu).
+   */
   Q_INVOKABLE void rescan();
 
-  // "Today", "Yesterday", "Oct 21", or "Dec 31, 2025" in another year.
+  /** "Today", "Yesterday", "Oct 21", or "Dec 31, 2025" in another year. */
   static QString dayText(const QDate& day, const QDate& today);
-  // "03:59", or "1:02:03" past an hour.
+  /** "03:59", or "1:02:03" past an hour. */
   static QString clock(qint64 ms);
-  // "640 MB", or "1.4 GB" from 1024 MB on, as the design's; "218 KB" under
-  // a megabyte.
+  /**
+   * "640 MB", or "1.4 GB" from 1024 MB on, as the design's; "218 KB" under
+   * a megabyte.
+   */
   static QString sizeText(qint64 bytes);
 
   void setNowForTesting(const QDateTime& now);
@@ -169,30 +201,40 @@ class HomeFeed : public QtObj {
   void feedChanged();
   void scanningChanged();
   void activeChanged();
-  // The order changed (feedChanged comes too: folder() and search() answer
-  // in it now).
+  /**
+   * The order changed (feedChanged comes too: folder() and search() answer
+   * in it now).
+   */
   void sortChanged();
   void viewChanged();
   void namesChanged();
 
  private:
-  // The index walked: its media, by folder.
+  /** The index walked: its media, by folder. */
   void indexChanged();
-  // Every list from what is known now; feedChanged if one changed, or
-  // always with announce (a new order: folder() and search() answer anew).
+  /**
+   * Every list from what is known now; feedChanged if one changed, or
+   * always with announce (a new order: folder() and search() answer anew).
+   */
   void rebuild(bool announce = false);
-  // ThumbService learnt lengths or shapes: the lists again if they show one.
+  /**
+   * ThumbService learnt lengths or shapes: the lists again if they show one.
+   */
   void factsChanged(const QList<QUrl>& sources);
   void setScanning(bool scanning);
   bool hasPosition(const QUrl& source) const;
-  // What a source is called: the name a list gives it (a link's title) if
-  // one holds it, else its file name.
+  /**
+   * What a source is called: the name a list gives it (a link's title) if
+   * one holds it, else its file name.
+   */
   QString nameFor(const QUrl& source) const;
   HomeItem item(const QUrl& source, const QString& name,
                 const QString& subtitle) const;
   HomeItem item(const IndexedMedia& medium, const QString& subtitle) const;
-  // A file the sort orders: its item and what it sorts by (no date and a
-  // size of -1 for one only a playlist holds, as a link).
+  /**
+   * A file the sort orders: its item and what it sorts by (no date and a
+   * size of -1 for one only a playlist holds, as a link).
+   */
   struct Sortable {
     HomeItem item;
     QDateTime modified;
@@ -200,10 +242,12 @@ class HomeFeed : public QtObj {
   };
   QList<HomeItem> sorted(QList<Sortable> files) const;
   void sortFolders(QList<HomeFolder>& folders) const;
-  // The streams from what is known now; returns the sources they show (the
-  // facts that would change them).
+  /**
+   * The streams from what is known now; returns the sources they show (the
+   * facts that would change them).
+   */
   QSet<QString> updateStreams(const QList<HomeFolder>& folders);
-  // ThumbService asked for the facts of what a stream shows.
+  /** ThumbService asked for the facts of what a stream shows. */
   void wantShown(const HomeStream* stream) const;
 
   QPointer<MediaLists> lists_;
@@ -211,20 +255,20 @@ class HomeFeed : public QtObj {
   QPointer<MediaIndex> index_;
   QMetaObject::Connection index_connection_;
   std::function<QDateTime()> now_;
-  QDateTime last_walk_;  // When refresh() last asked for one.
+  QDateTime last_walk_; /**< When refresh() last asked for one. */
   bool scanning_ = false;
   bool active_ = false;
   QSettings settings_;
   SortKey sort_ = ByDate;
-  bool ascending_ = false;  // Newest first, as before the sort menu.
+  bool ascending_ = false; /**< Newest first, as before the sort menu. */
   quint32 scramble_seed_ = 0;
   TileLayout::ViewMode view_ = TileLayout::Double;
   bool names_ = false;
 
-  QList<IndexedMedia> media_;             // The index's, newest first.
-  QHash<QString, QList<int>> by_folder_;  // Rows of media_, newest first.
-  QStringList folder_order_;              // Newest file first.
-  QSet<QString> listed_;  // The keys of what the lists show (facts).
+  QList<IndexedMedia> media_;            /**< The index's, newest first. */
+  QHash<QString, QList<int>> by_folder_; /**< Rows of media_, newest first. */
+  QStringList folder_order_;             /**< Newest file first. */
+  QSet<QString> listed_; /**< The keys of what the lists show (facts). */
 
   QList<HomeItem> continue_watching_;
   QList<HomeItem> recently_added_;
@@ -235,8 +279,8 @@ class HomeFeed : public QtObj {
   HomeStream* folder_files_;
   HomeStream* search_results_;
   HomeStream* recommended_stream_;
-  QUrl open_folder_;     // showFolder()'s; empty for none.
-  QString search_text_;  // searchFor()'s.
+  QUrl open_folder_;    /**< showFolder()'s; empty for none. */
+  QString search_text_; /**< searchFor()'s. */
   bool searching_ = false;
 };
 

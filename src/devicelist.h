@@ -16,22 +16,24 @@
 
 class MediaIndex;
 
-// The device's videos, a list of the drawer of its own (the user's request
-// of 2026-11-16, "📱 Device"): what MediaIndex finds in the storage's media
-// folders (Movies, Download, DCIM, Pictures, Music), videos only, newest
-// first, followed walk after walk. Nothing of it is saved: the files are the
-// list. It can't be sorted, cleared, added to nor have entries removed: a +
-// sends one to a playlist, as the history's does.
+/**
+ * The device's videos, a list of the drawer of its own (the user's request
+ * of 2026-11-16, "📱 Device"): what MediaIndex finds in the storage's media
+ * folders (Movies, Download, DCIM, Pictures, Music), videos only, newest
+ * first, followed walk after walk. Nothing of it is saved: the files are the
+ * list. It can't be sorted, cleared, added to nor have entries removed: a +
+ * sends one to a playlist, as the history's does.
+ */
 class DeviceList : public MediaList {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("The device's videos: MediaLists makes it.")
 
  public:
-  // With the index main() made (MediaIndex::instance()), if any.
+  /** With the index main() made (MediaIndex::instance()), if any. */
   explicit DeviceList(QObject* parent = nullptr);
 
-  // The tests' own index.
+  /** The tests' own index. */
   void setIndex(MediaIndex* index);
 
   int rowCount(const QModelIndex& parent) const override;

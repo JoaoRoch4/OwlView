@@ -7,7 +7,7 @@
 
 namespace {
 
-// What tells two entries apart, for a list given again.
+/** What tells two entries apart, for a list given again. */
 QUrl keyOf(const HomeItem& item) { return item.source; }
 QUrl keyOf(const HomeFolder& folder) { return folder.url; }
 

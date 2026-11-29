@@ -28,21 +28,23 @@
 
 class SnapshotQueue;
 
-// The one place that knows every list: the playlists (PlaylistLibrary), the
-// history and the online list (made here), and the queue that plays. None of
-// them knows another; Main.qml hands this what PlayerSession played and
-// renamed, and the drawer what it shows. It keeps:
-// - what played, in the history and (links) the online list (record());
-// - renames and removals in every list (relocateAll(), removeAll());
-// - the saved positions of what some list holds, and only those
-//   (PositionBook::forgetAllBut, whenever a row leaves a list);
-// - the queue that plays, in queue.json, and that queue back at start
-//   (savedQueue);
-// - which tab the drawer shows: it is the drawer's Tabs (History, Online,
-//   Device, then a tab per playlist; current is the tab on show, and a tap
-//   on the one on show says reselected);
-// - once, the history and the online list seeded from the tabs of before
-//   2026-11-15 (seedsFrom), when neither file exists.
+/**
+ * The one place that knows every list: the playlists (PlaylistLibrary), the
+ * history and the online list (made here), and the queue that plays. None of
+ * them knows another; Main.qml hands this what PlayerSession played and
+ * renamed, and the drawer what it shows. It keeps:
+ * - what played, in the history and (links) the online list (record());
+ * - renames and removals in every list (relocateAll(), removeAll());
+ * - the saved positions of what some list holds, and only those
+ *   (PositionBook::forgetAllBut, whenever a row leaves a list);
+ * - the queue that plays, in queue.json, and that queue back at start
+ *   (savedQueue);
+ * - which tab the drawer shows: it is the drawer's Tabs (History, Online,
+ *   Device, then a tab per playlist; current is the tab on show, and a tap
+ *   on the one on show says reselected);
+ * - once, the history and the online list seeded from the tabs of before
+ *   2026-11-15 (seedsFrom), when neither file exists.
+ */
 class MediaLists : public Tabs, public QQmlParserStatus {
   Q_OBJECT
   QML_ELEMENT
@@ -53,21 +55,27 @@ class MediaLists : public Tabs, public QQmlParserStatus {
                  positionsChanged FINAL)
   Q_PROPERTY(HistoryList* history READ history CONSTANT FINAL)
   Q_PROPERTY(OnlineList* online READ online CONSTANT FINAL)
-  // The device's videos (MediaIndex's), the Device tab.
+  /** The device's videos (MediaIndex's), the Device tab. */
   Q_PROPERTY(DeviceList* device READ device CONSTANT FINAL)
-  // What plays (PlayerSession.queue): saved as queue.json.
+  /** What plays (PlayerSession.queue): saved as queue.json. */
   Q_PROPERTY(
       PlayQueue* queue READ queue WRITE setQueue NOTIFY queueChanged FINAL)
-  // The queue that played when the app last ran (a playlist, or a frozen
-  // list made here), for PlayerSession to go on with; null for none.
+  /**
+   * The queue that played when the app last ran (a playlist, or a frozen
+   * list made here), for PlayerSession to go on with; null for none.
+   */
   Q_PROPERTY(
       PlayQueue* savedQueue READ savedQueue NOTIFY savedQueueChanged FINAL)
-  // "history", "online", "device", or a playlist's id (its row as text,
-  // until ids): Tabs::current, by the name the app knew it.
+  /**
+   * "history", "online", "device", or a playlist's id (its row as text,
+   * until ids): Tabs::current, by the name the app knew it.
+   */
   Q_PROPERTY(QString shownTab READ shownTab NOTIFY shownChanged FINAL)
   Q_PROPERTY(MediaList* shownList READ shownList NOTIFY shownChanged FINAL)
-  // Where "Add file", "Add folder" and a folder's + put what they get: the
-  // playlist on show, else the first one; null when there is none.
+  /**
+   * Where "Add file", "Add folder" and a folder's + put what they get: the
+   * playlist on show, else the first one; null when there is none.
+   */
   Q_PROPERTY(
       PlaylistModel* addTarget READ addTarget NOTIFY addTargetChanged FINAL)
 
@@ -93,29 +101,31 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   PlaylistModel* addTarget() const;
 
   Q_INVOKABLE void showTab(const QString& tab);
-  // Tabs': a tab opened (a tap, Back) is shown as showTab() shows it.
+  /** Tabs': a tab opened (a tap, Back) is shown as showTab() shows it. */
   void setCurrent(const QString& key) override;
-  // source played (title: a link's, if known): into the history, and into
-  // the online list when it is a link.
+  /**
+   * source played (title: a link's, if known): into the history, and into
+   * the online list when it is a link.
+   */
   Q_INVOKABLE void record(const QUrl& source, const QString& title);
-  // A link downloaded, not played: into the online list alone.
+  /** A link downloaded, not played: into the online list alone. */
   Q_INVOKABLE void recordLink(const QUrl& source);
-  // A link's name, as its download learnt it.
+  /** A link's name, as its download learnt it. */
   Q_INVOKABLE void nameLink(const QUrl& source, const QString& title);
-  // What a link's page says it is, for the history and the online list.
+  /** What a link's page says it is, for the history and the online list. */
   Q_INVOKABLE void describe(const QUrl& source, const QString& title,
                             qint64 duration_ms, const QUrl& image);
-  // A file or folder was renamed: every list follows it.
+  /** A file or folder was renamed: every list follows it. */
   Q_INVOKABLE void relocateAll(const QUrl& from, const QUrl& to);
-  // A file or folder is gone: it leaves every list.
+  /** A file or folder is gone: it leaves every list. */
   Q_INVOKABLE void removeAll(const QUrl& url);
 
   QList<MediaList*> all() const;
-  // Every source some list (or the queue) holds.
+  /** Every source some list (or the queue) holds. */
   QSet<QUrl> allSources() const;
-  // The name a list gives source (a link's title), else its file name.
+  /** The name a list gives source (a link's title), else its file name. */
   QString nameFor(const QUrl& source) const;
-  // queue.json written now and waited for (the tests).
+  /** queue.json written now and waited for (the tests). */
   void flushForTesting();
 
  signals:
@@ -128,20 +138,24 @@ class MediaLists : public Tabs, public QQmlParserStatus {
 
  protected:
   QList<TabEntry> entriesNow() const override;
-  // The tab on show after a playlist before it closed moves with it
-  // (shownIndexChanged comes after the row is gone): never to the history
-  // on the way.
+  /**
+   * The tab on show after a playlist before it closed moves with it
+   * (shownIndexChanged comes after the row is gone): never to the history
+   * on the way.
+   */
   Missing whenMissing() const override { return Missing::Keep; }
 
  private:
-  // A row left a list: the positions of what no list holds go.
+  /** A row left a list: the positions of what no list holds go. */
   void forgetRemoved();
   void watch(QAbstractItemModel* model);
-  // The queue changed (another one, its entries or its current one): kept
-  // as it is now, written within a second.
+  /**
+   * The queue changed (another one, its entries or its current one): kept
+   * as it is now, written within a second.
+   */
   void noteQueue();
   void restoreQueue();
-  // shownChanged, when the tab or the list it names is another.
+  /** shownChanged, when the tab or the list it names is another. */
   void announceShown();
 
   QPointer<PlaylistLibrary> library_;
@@ -156,7 +170,7 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   QList<QMetaObject::Connection> queue_connections_;
   bool complete_ = false;
   SavedQueue pending_queue_;
-  // Last: its destructor writes a last snapshot of the queue.
+  /** Last: its destructor writes a last snapshot of the queue. */
   std::unique_ptr<StateFile> queue_state_;
 };
 

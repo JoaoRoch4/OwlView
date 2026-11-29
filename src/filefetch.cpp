@@ -19,10 +19,10 @@ QString translate(const char* text) {
   return QCoreApplication::translate("filefetch", text);
 }
 
-// One request's state, for libcurl's callbacks.
+/** One request's state, for libcurl's callbacks. */
 struct Transfer {
   QFile* file = nullptr;
-  qint64 offset = 0;  // What the part held when the request began.
+  qint64 offset = 0; /**< What the part held when the request began. */
   const ProgressHandler* progress = nullptr;
   CURL* curl = nullptr;
   bool write_failed = false;
@@ -38,8 +38,10 @@ size_t write(char* data, size_t size, size_t count, void* user) {
   return size * count;
 }
 
-// Every time libcurl reports (the caller decides how often to show it);
-// non-zero stops the transfer (CURLE_ABORTED_BY_CALLBACK).
+/**
+ * Every time libcurl reports (the caller decides how often to show it);
+ * non-zero stops the transfer (CURLE_ABORTED_BY_CALLBACK).
+ */
 int report(void* user, curl_off_t total, curl_off_t now,
            curl_off_t /*upload_total*/, curl_off_t /*upload_now*/) {
   auto* transfer = static_cast<Transfer*>(user);

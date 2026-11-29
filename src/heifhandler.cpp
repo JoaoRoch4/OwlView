@@ -11,22 +11,24 @@
 
 namespace {
 
-// android/src/com/example/qtmediaplayer/HeifDecoder.kt.
+/** android/src/com/example/qtmediaplayer/HeifDecoder.kt. */
 constexpr char kDecoder[] = "com/example/qtmediaplayer/HeifDecoder";
 
-// The HEVC brands of an ISO BMFF file, in order for binary_search. Not mif1:
-// AVIF's too.
+/**
+ * The HEVC brands of an ISO BMFF file, in order for binary_search. Not mif1:
+ * AVIF's too.
+ */
 constexpr std::array<std::string_view, 8> kHevcBrands{
     "heic", "heim", "heis", "heix", "hevc", "hevm", "hevs", "hevx"};
 static_assert(std::ranges::is_sorted(kHevcBrands));
 
-// The extensions claimed (heif.json's keys).
+/** The extensions claimed (heif.json's keys). */
 bool isHeifFormat(const QByteArray& format) {
   const QByteArray lower = format.toLower();
   return lower == "heic" || lower == "heif" || lower == "hif";
 }
 
-// bytes as a Java byte[] (a local reference the caller deletes).
+/** bytes as a Java byte[] (a local reference the caller deletes). */
 jbyteArray toJava(JNIEnv* env, const QByteArray& bytes) {
   jbyteArray array = env->NewByteArray(static_cast<jsize>(bytes.size()));
   if (array) {

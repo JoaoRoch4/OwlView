@@ -24,9 +24,11 @@
 #include "thumbservice.h"
 #include "viewtops.h"
 
-// A place of the file browser's chips, as QML reads it (browserPlace): the
-// storage or one of its usual folders by name and URL, or Termux, whose URL
-// is the tree granted (empty until then).
+/**
+ * A place of the file browser's chips, as QML reads it (browserPlace): the
+ * storage or one of its usual folders by name and URL, or Termux, whose URL
+ * is the tree granted (empty until then).
+ */
 struct BrowserPlace {
   Q_GADGET
   QML_VALUE_TYPE(browserPlace)
@@ -43,48 +45,54 @@ struct BrowserPlace {
   friend bool operator==(const BrowserPlace&, const BrowserPlace&) = default;
 };
 
-// The phone's folders and the files the app opens (videos, audio, pictures),
-// for the in-app file browser that replaces Android's pickers, slow to open.
-// A flat list for the drawer's frames (TileLayout): the folder on show, with
-// the folders in it opened in place, their files right under them, one depth
-// further in. Folders come first, then the files in the order chosen.
-//
-// A folder is a local path or a content:// tree that Android's folder picker
-// granted for good: the "Termux" place is Termux's home, through Termux's own
-// documents provider (com.termux.documents), the only way an app reaches it
-// without root (another app's files are private; Shizuku's shell can't read
-// them either). The first tap on it opens the picker at that folder
-// (TreePicker.kt); the grant is found again in the persisted URI
-// permissions. Listings run on worker threads, a content tree in one
-// ContentResolver query per folder; local folders are watched and listed again
-// when they change.
-//
-// On Android local folders need the gallery's permissions (READ_MEDIA_*,
-// asked at start) or "All files access": until then hasAccess is false for
-// them and requestAccess() asks for the first. "All files access" is asked
-// only when an action needs it (FileActions: openAllFilesAccess()). The
-// Termux place needs no such access.
+/**
+ * The phone's folders and the files the app opens (videos, audio, pictures),
+ * for the in-app file browser that replaces Android's pickers, slow to open.
+ * A flat list for the drawer's frames (TileLayout): the folder on show, with
+ * the folders in it opened in place, their files right under them, one depth
+ * further in. Folders come first, then the files in the order chosen.
+ *
+ * A folder is a local path or a content:// tree that Android's folder picker
+ * granted for good: the "Termux" place is Termux's home, through Termux's own
+ * documents provider (com.termux.documents), the only way an app reaches it
+ * without root (another app's files are private; Shizuku's shell can't read
+ * them either). The first tap on it opens the picker at that folder
+ * (TreePicker.kt); the grant is found again in the persisted URI
+ * permissions. Listings run on worker threads, a content tree in one
+ * ContentResolver query per folder; local folders are watched and listed again
+ * when they change.
+ *
+ * On Android local folders need the gallery's permissions (READ_MEDIA_*,
+ * asked at start) or "All files access": until then hasAccess is false for
+ * them and requestAccess() asks for the first. "All files access" is asked
+ * only when an action needs it (FileActions: openAllFilesAccess()). The
+ * Termux place needs no such access.
+ */
 class FileBrowser : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QString folderName READ folderName NOTIFY folderChanged FINAL)
-  // A file URL, or a content:// tree document.
+  /** A file URL, or a content:// tree document. */
   Q_PROPERTY(QUrl folderUrl READ folderUrl NOTIFY folderChanged FINAL)
   Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY folderChanged FINAL)
-  // The storage and its usual folders that exist, and Termux.
+  /** The storage and its usual folders that exist, and Termux. */
   Q_PROPERTY(QList<BrowserPlace> places READ places CONSTANT FINAL)
-  // The place the folder on show is in (an index of places), or -1.
+  /** The place the folder on show is in (an index of places), or -1. */
   Q_PROPERTY(int place READ place NOTIFY folderChanged FINAL)
-  // Whether the folder on show can be listed (see the class comment).
+  /** Whether the folder on show can be listed (see the class comment). */
   Q_PROPERTY(bool hasAccess READ hasAccess NOTIFY hasAccessChanged FINAL)
-  // The folder on show is being listed.
+  /** The folder on show is being listed. */
   Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
-  // Only the files whose name holds this (any case); folders all stay, so
-  // the search goes on inside them.
+  /**
+   * Only the files whose name holds this (any case); folders all stay, so
+   * the search goes on inside them.
+   */
   Q_PROPERTY(
       QString search READ search WRITE setSearch NOTIFY searchChanged FINAL)
-  // Whether hidden files and folders (".name", what "Hide" makes) show;
-  // kept for the next run.
+  /**
+   * Whether hidden files and folders (".name", what "Hide" makes) show;
+   * kept for the next run.
+   */
   Q_PROPERTY(bool showHidden READ showHidden WRITE setShowHidden NOTIFY
                  showHiddenChanged FINAL)
 
@@ -92,32 +100,38 @@ class FileBrowser : public QAbstractListModel {
   enum Role {
     kNameRole = Qt::UserRole + 100,
     kUrlRole,
-    kKindRole,  // ItemKind::Folder, Video, Audio, Image.
+    kKindRole, /**< ItemKind::Folder, Video, Audio, Image. */
     kIsFolderRole,
-    kDepthRole,     // 0 for the folder on show, 1 inside one opened in it...
-    kExpandedRole,  // A folder opened in place.
-    // A folder's media files, worded ("3 files"); empty while unknown.
+    kDepthRole, /**< 0 for the folder on show, 1 inside one opened in it... */
+    kExpandedRole, /**< A folder opened in place. */
+    /** A folder's media files, worded ("3 files"); empty while unknown. */
     kCountRole,
-    // image://thumb/… (ThumbService), loaded only by the frames on screen.
+    /** image://thumb/… (ThumbService), loaded only by the frames on screen. */
     kThumbnailRole,
-    kAspectRole,    // Width / height (ThumbService's page table); 0 unknown.
-    kExtRole,       // "mp4"...; empty for a folder.
-    kDurationRole,  // In ms; -1 while unknown.
+    kAspectRole, /**< Width / height (ThumbService's page table); 0 unknown. */
+    kExtRole,    /**< "mp4"...; empty for a folder. */
+    kDurationRole, /**< In ms; -1 while unknown. */
   };
 
-  // Not kByName: QML only reaches enum values that start with a capital.
-  // Scrambled: a random order, new at each call (the user's "Scramble").
+  /**
+   * Not kByName: QML only reaches enum values that start with a capital.
+   * Scrambled: a random order, new at each call (the user's "Scramble").
+   */
   enum SortKey { ByName, ByDate, BySize, ByType, Scrambled };
   Q_ENUM(SortKey)
 
   explicit FileBrowser(QObject* parent = nullptr);
   ~FileBrowser() override;
 
-  // The phone's shared storage (/storage/emulated/0); elsewhere the folder
-  // that holds the Movies one, or the home folder.
+  /**
+   * The phone's shared storage (/storage/emulated/0); elsewhere the folder
+   * that holds the Movies one, or the home folder.
+   */
   static QString storagePath();
-  // Whether url is a folder: a local one, or a content:// tree's (asked of
-  // its provider).
+  /**
+   * Whether url is a folder: a local one, or a content:// tree's (asked of
+   * its provider).
+   */
   static bool isFolder(const QUrl& url);
 
   int rowCount(const QModelIndex& parent) const override;
@@ -136,48 +150,62 @@ class FileBrowser : public QAbstractListModel {
   bool showHidden() const { return show_hidden_; }
   void setShowHidden(bool show);
 
-  // Shows folder's contents (a file URL or a content:// tree document); it is
-  // remembered for the next run.
+  /**
+   * Shows folder's contents (a file URL or a content:// tree document); it is
+   * remembered for the next run.
+   */
   Q_INVOKABLE void openFolderUrl(const QUrl& folder);
-  // A place's folder; Termux's asks Android's picker for it the first time.
+  /** A place's folder; Termux's asks Android's picker for it the first time. */
   Q_INVOKABLE void openPlace(int index);
   Q_INVOKABLE void goUp();
-  // Opens or closes the folder at row in place.
+  /** Opens or closes the folder at row in place. */
   Q_INVOKABLE void toggle(int row);
-  // Lists the folder on show and those opened in it again (the drawer
-  // opening).
+  /**
+   * Lists the folder on show and those opened in it again (the drawer
+   * opening).
+   */
   Q_INVOKABLE void refresh();
-  // The gallery's permissions when missing, else "All files access".
+  /** The gallery's permissions when missing, else "All files access". */
   Q_INVOKABLE void requestAccess();
-  // "All files access" (MANAGE_EXTERNAL_STORAGE), and its switch in Settings.
+  /**
+   * "All files access" (MANAGE_EXTERNAL_STORAGE), and its switch in Settings.
+   */
   static bool hasAllFilesAccess();
   static void openAllFilesAccess();
-  // Folders first, then files by name, date (modified), size or type, or
-  // scrambled; kept for the next run. The enum named with its class: QML's
-  // compiler resolves the signature as written.
+  /**
+   * Folders first, then files by name, date (modified), size or type, or
+   * scrambled; kept for the next run. The enum named with its class: QML's
+   * compiler resolves the signature as written.
+   */
   Q_INVOKABLE void sortBy(FileBrowser::SortKey key, bool ascending);
-  // A file or folder was renamed or deleted (FileActions): if it is the
-  // folder on show or one it is in, the browser follows it, or goes up to
-  // the nearest folder left; the listings are made again.
+  /**
+   * A file or folder was renamed or deleted (FileActions): if it is the
+   * folder on show or one it is in, the browser follows it, or goes up to
+   * the nearest folder left; the listings are made again.
+   */
   Q_INVOKABLE void pathMoved(const QUrl& from, const QUrl& to);
   Q_INVOKABLE void pathRemoved(const QUrl& url);
-  // The row at the top of the list when the user stopped scrolling it: kept
-  // for the folder on show (ViewTops, saved), to open it there again.
+  /**
+   * The row at the top of the list when the user stopped scrolling it: kept
+   * for the folder on show (ViewTops, saved), to open it there again.
+   */
   Q_INVOKABLE void keepTop(int row);
-  // The row kept for the folder on show, once its listing holds it; -1
-  // otherwise.
+  /**
+   * The row kept for the folder on show, once its listing holds it; -1
+   * otherwise.
+   */
   Q_INVOKABLE int keptTop() const;
 
-  // A file or folder of a listing.
+  /** A file or folder of a listing. */
   struct Node {
     QString name;
     QUrl url;
     bool folder = false;
     MediaKind kind = MediaKind::kNone;
     qint64 size = -1;
-    qint64 modified = -1;  // ms since the epoch.
-    int count = -1;        // A folder's media files; -1 unknown.
-    // Filled in the flat list.
+    qint64 modified = -1; /**< ms since the epoch. */
+    int count = -1;       /**< A folder's media files; -1 unknown. */
+    /** Filled in the flat list. */
     int depth = 0;
     bool expanded = false;
   };
@@ -190,12 +218,14 @@ class FileBrowser : public QAbstractListModel {
   void showHiddenChanged();
 
  private:
-  // Lists folder on a worker thread; listed() takes the result.
+  /** Lists folder on a worker thread; listed() takes the result. */
   void list(const QUrl& folder);
   void listed(const QUrl& folder, bool ok, const QList<Node>& nodes,
               quint64 generation);
-  // The flat list again from the listings, applied as the fewest row
-  // changes, so the view keeps its place.
+  /**
+   * The flat list again from the listings, applied as the fewest row
+   * changes, so the view keeps its place.
+   */
   void rebuild();
   void flatten(const QUrl& folder, int depth, QList<Node>& rows) const;
   bool shows(const Node& node) const;
@@ -204,18 +234,18 @@ class FileBrowser : public QAbstractListModel {
   void setBusy(bool busy);
   void watch();
   void checkAccess();
-  // Back from the picker: Termux's tree, if it was granted.
+  /** Back from the picker: Termux's tree, if it was granted. */
   void checkTermux();
-  // ThumbService learnt the shapes or lengths of sources.
+  /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
   static ThumbService::Facts factsOf(const QUrl& url);
 
-  QString storage_;  // The phone's shared storage, or the home folder.
+  QString storage_; /**< The phone's shared storage, or the home folder. */
   QUrl folder_;
   QList<BrowserPlace> places_;
   bool has_access_ = false;
   bool busy_ = false;
-  bool termux_asked_ = false;  // The picker is up for Termux's home.
+  bool termux_asked_ = false; /**< The picker is up for Termux's home. */
   QString search_;
   bool show_hidden_ = false;
   SortKey sort_ = ByName;
@@ -224,14 +254,16 @@ class FileBrowser : public QAbstractListModel {
   QSettings settings_;
   ViewTops tops_;
 
-  QHash<QUrl, QList<Node>> listings_;  // By folder.
+  QHash<QUrl, QList<Node>> listings_; /**< By folder. */
   QSet<QUrl> expanded_;
   QList<Node> rows_;
-  quint64 generation_ = 0;  // A listing for an older folder on show is late.
-  QSet<QUrl> listing_;      // Folders being listed.
+  quint64 generation_ =
+      0;               /**< A listing for an older folder on show is late. */
+  QSet<QUrl> listing_; /**< Folders being listed. */
   QThreadPool pool_;
   QFileSystemWatcher watcher_;
-  QSet<QUrl> changed_;  // Folders the watcher saw change, listed in a moment.
+  QSet<QUrl>
+      changed_; /**< Folders the watcher saw change, listed in a moment. */
   QTimer changed_timer_;
 };
 

@@ -15,27 +15,29 @@
 #include "render.h"
 #include "staticvalues.h"
 
-// The app's one light (the user's requests of 2026-11-28: "faz a fonte de
-// luz ser universal no app ela vem do canto superior direito e o brilho e
-// sombra universal respeitando", "faz a classe lamp filhas light, glow e
-// shadow", "faz lamp filha de draw"): at the top right corner, its light
-// travelling down and to the left at 45°. Every light, glow and shadow the
-// app draws asks it, so they all agree. Lamp says where it is; its kinds
-// say what an item needs: Light (the light falling on a surface), Glow
-// (what shines on the lamp's side) and Shadow (what falls away from it).
-// Every sum is Render's, every fixed number StaticValues': QML only sets
-// what it shows (a size, how open) and draws what comes out. A kind of Draw,
-// as everything the app draws: no shape (radius 0), the light's white as
-// its tone. Its values follow the theme (styleChanged).
+/**
+ * The app's one light (the user's requests of 2026-11-28: "faz a fonte de
+ * luz ser universal no app ela vem do canto superior direito e o brilho e
+ * sombra universal respeitando", "faz a classe lamp filhas light, glow e
+ * shadow", "faz lamp filha de draw"): at the top right corner, its light
+ * travelling down and to the left at 45°. Every light, glow and shadow the
+ * app draws asks it, so they all agree. Lamp says where it is; its kinds
+ * say what an item needs: Light (the light falling on a surface), Glow
+ * (what shines on the lamp's side) and Shadow (what falls away from it).
+ * Every sum is Render's, every fixed number StaticValues': QML only sets
+ * what it shows (a size, how open) and draws what comes out. A kind of Draw,
+ * as everything the app draws: no shape (radius 0), the light's white as
+ * its tone. Its values follow the theme (styleChanged).
+ */
 class Lamp : public Draw {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Lamp is abstract: use Light, Glow or Shadow")
-  // Where it is, as a corner of any item: (1, 0), the top right.
+  /** Where it is, as a corner of any item: (1, 0), the top right. */
   Q_PROPERTY(QPointF corner READ corner CONSTANT FINAL)
-  // Which way its light travels, a unit vector: down and to the left.
+  /** Which way its light travels, a unit vector: down and to the left. */
   Q_PROPERTY(QPointF direction READ direction CONSTANT FINAL)
-  // It is on the right: the right side is the lit one, the left the dark.
+  /** It is on the right: the right side is the lit one, the left the dark. */
   Q_PROPERTY(bool fromRight READ fromRight CONSTANT FINAL)
 
  public:
@@ -52,11 +54,13 @@ class Lamp : public Draw {
   }
 };
 
-// The light on a surface (a window's light from above): from the lamp's
-// corner of the surface, gone reach px along the lamp's way (start to end,
-// cornerColor to clear), with band of it also falling as a band down the
-// whole top (bandColor to clear at bandEnd), so the top is lit end to end
-// and most toward the lamp.
+/**
+ * The light on a surface (a window's light from above): from the lamp's
+ * corner of the surface, gone reach px along the lamp's way (start to end,
+ * cornerColor to clear), with band of it also falling as a band down the
+ * whole top (bandColor to clear at bandEnd), so the top is lit end to end
+ * and most toward the lamp.
+ */
 class Light : public Lamp {
   Q_OBJECT
   QML_ELEMENT
@@ -94,8 +98,10 @@ class Light : public Lamp {
   QColor color_{Qt::transparent};
 };
 
-// The glass's sheen (GlassSurface): from the lamp's corner along the
-// shorter side's diagonal; its stops are the window's (DrawWindows::sheen).
+/**
+ * The glass's sheen (GlassSurface): from the lamp's corner along the
+ * shorter side's diagonal; its stops are the window's (DrawWindows::sheen).
+ */
 class Sheen : public Light {
   Q_OBJECT
   QML_ELEMENT
@@ -105,9 +111,11 @@ class Sheen : public Light {
   qreal reach() const override { return Render::sheenReach(size()); }
 };
 
-// What shines on the lamp's side: a window's lit edges (the top, and the
-// side toward the lamp: rightEdge), and an edge's glow (gradient-edge) from
-// near, on the lamp's side, to far (leftColor, rightColor).
+/**
+ * What shines on the lamp's side: a window's lit edges (the top, and the
+ * side toward the lamp: rightEdge), and an edge's glow (gradient-edge) from
+ * near, on the lamp's side, to far (leftColor, rightColor).
+ */
 class Glow : public Lamp {
   Q_OBJECT
   QML_ELEMENT
@@ -133,9 +141,11 @@ class Glow : public Lamp {
   QColor far_;
 };
 
-// The ground's light (GroundLight): the ink, faint, around the lamp's
-// corner of the screen (a RadialGradient from center out to glowRadius,
-// with stops), on the dark ground only (shows).
+/**
+ * The ground's light (GroundLight): the ink, faint, around the lamp's
+ * corner of the screen (a RadialGradient from center out to glowRadius,
+ * with stops), on the dark ground only (shows).
+ */
 class GroundGlow : public Glow {
   Q_OBJECT
   QML_ELEMENT
@@ -159,9 +169,11 @@ class GroundGlow : public Glow {
   QSizeF size_{0, 0};
 };
 
-// A shadow cast away from the lamp by a thing depth dp up (ShadowCast.qml
-// draws Draw::shadows): further, softer and fainter the higher. A plain
-// Shadow takes its height from QML; its kinds name theirs (StaticValues).
+/**
+ * A shadow cast away from the lamp by a thing depth dp up (ShadowCast.qml
+ * draws Draw::shadows): further, softer and fainter the higher. A plain
+ * Shadow takes its height from QML; its kinds name theirs (StaticValues).
+ */
 class Shadow : public Lamp {
   Q_OBJECT
   QML_ELEMENT
@@ -170,7 +182,7 @@ class Shadow : public Lamp {
  public:
   using Lamp::Lamp;
 
-  // How high the thing is: Draw::depth, unless a kind names its own.
+  /** How high the thing is: Draw::depth, unless a kind names its own. */
   qreal height() const { return height_; }
   void setHeight(qreal height);
   qreal depth() const override { return height_; }
@@ -182,7 +194,7 @@ class Shadow : public Lamp {
   qreal height_ = 0;
 };
 
-// A home tile's, lifted off the ground (shadow-tile).
+/** A home tile's, lifted off the ground (shadow-tile). */
 class ShadowTile : public Shadow {
   Q_OBJECT
   QML_ELEMENT
@@ -192,7 +204,7 @@ class ShadowTile : public Shadow {
   qreal depth() const override { return StaticValues::kTileDepth; }
 };
 
-// A toast's, over everything.
+/** A toast's, over everything. */
 class ShadowToast : public Shadow {
   Q_OBJECT
   QML_ELEMENT
@@ -202,7 +214,7 @@ class ShadowToast : public Shadow {
   qreal depth() const override { return StaticValues::kToastDepth; }
 };
 
-// The player's floating controls', over the video.
+/** The player's floating controls', over the video. */
 class ShadowControls : public Shadow {
   Q_OBJECT
   QML_ELEMENT
@@ -212,7 +224,7 @@ class ShadowControls : public Shadow {
   qreal depth() const override { return StaticValues::kControlsDepth; }
 };
 
-// A bar's over the list under it (BarShadow).
+/** A bar's over the list under it (BarShadow). */
 class ShadowBar : public Shadow {
   Q_OBJECT
   QML_ELEMENT
@@ -222,8 +234,10 @@ class ShadowBar : public Shadow {
   qreal depth() const override { return StaticValues::kBarDepth; }
 };
 
-// The home rail's, higher as it opens (open: 0 folded, 1 open; a rail
-// sliding away, below 0, fades it: fade).
+/**
+ * The home rail's, higher as it opens (open: 0 folded, 1 open; a rail
+ * sliding away, below 0, fades it: fade).
+ */
 class ShadowRail : public Shadow {
   Q_OBJECT
   QML_ELEMENT
@@ -241,8 +255,10 @@ class ShadowRail : public Shadow {
   qreal open_ = 0;
 };
 
-// A surface's depth shade (EasedShade): from `from` opacity on the lamp's
-// side to `to` on the other, eased (stops).
+/**
+ * A surface's depth shade (EasedShade): from `from` opacity on the lamp's
+ * side to `to` on the other, eased (stops).
+ */
 class Shade : public Shadow {
   Q_OBJECT
   QML_ELEMENT

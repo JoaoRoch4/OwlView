@@ -14,7 +14,7 @@
 
 namespace {
 
-// The extensions claimed (raw.json's keys), in order for binary_search.
+/** The extensions claimed (raw.json's keys), in order for binary_search. */
 constexpr std::array<std::string_view, 25> kRawFormats{
     "3fr", "arw", "cr2", "cr3", "crw", "dcr", "dng", "erf", "iiq",
     "kdc", "mef", "mos", "mrw", "nef", "nrw", "orf", "pef", "raf",
@@ -28,8 +28,10 @@ bool isRawFormat(const QByteArray& format) {
       std::string_view(lower.constData(), static_cast<size_t>(lower.size())));
 }
 
-// An image LibRaw made in memory (a preview or a developed picture), as a
-// QImage; null if it isn't one Qt can show. Freed either way.
+/**
+ * An image LibRaw made in memory (a preview or a developed picture), as a
+ * QImage; null if it isn't one Qt can show. Freed either way.
+ */
 QImage toImage(libraw_processed_image_t* made) {
   if (!made) return QImage();
   QImage image;

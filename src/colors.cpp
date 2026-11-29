@@ -12,14 +12,16 @@ namespace {
 
 using Pair = Colors::Pair;
 
-// The glass's own alpha, out of 255 (0.85).
+/** The glass's own alpha, out of 255 (0.85). */
 constexpr int kGlassAlpha = 217;
 
-// The same in both themes.
+/** The same in both themes. */
 constexpr Pair both(const QColor& color) { return {color, color}; }
 
-// The palette, one Pair per Color (the Vulkanic Ashes tokens' values; an
-// alpha out of 255).
+/**
+ * The palette, one Pair per Color (the Vulkanic Ashes tokens' values; an
+ * alpha out of 255).
+ */
 constexpr std::array<Pair, Colors::kCount> palette() {
   std::array<Pair, Colors::kCount> p{};
   p[Colors::Ash50] = {QColor(0x0e, 0x0e, 0x0e), QColor(0xfa, 0xfa, 0xfb)};

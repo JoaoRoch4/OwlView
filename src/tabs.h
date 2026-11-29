@@ -13,9 +13,11 @@
 
 class QEvent;
 
-// One tab of a bar: its key (what Tabs::current holds), its title (tr()'s,
-// in the language in use), its icon (the icons/<icon>.svg name; empty for
-// none) and its count (-1 for none).
+/**
+ * One tab of a bar: its key (what Tabs::current holds), its title (tr()'s,
+ * in the language in use), its icon (the `icons/<icon>.svg` name; empty for
+ * none) and its count (-1 for none).
+ */
 struct TabEntry {
   Q_GADGET
   QML_VALUE_TYPE(tabEntry)
@@ -34,26 +36,30 @@ struct TabEntry {
   friend bool operator==(const TabEntry&, const TabEntry&) = default;
 };
 
-// Every tab bar's state and decision (the user's request of 2026-11-23:
-// "cria a classe mãe tabs para todas as abas"; the design canvas's "Tabs"
-// artboard, https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn): which tab is
-// open, what a tap does (another tab opens; the one open says reselected,
-// and its list goes back to the top), the one Back comes back to (first).
-// No bar keeps its tab of its own: it draws entries and passes taps on. A
-// kind only says its tabs (entriesNow()), and calls refresh() when they
-// change; the titles come again on a language switch.
+/**
+ * Every tab bar's state and decision (the user's request of 2026-11-23:
+ * "cria a classe mãe tabs para todas as abas"; the design canvas's "Tabs"
+ * artboard, https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn): which tab is
+ * open, what a tap does (another tab opens; the one open says reselected,
+ * and its list goes back to the top), the one Back comes back to (first).
+ * No bar keeps its tab of its own: it draws entries and passes taps on. A
+ * kind only says its tabs (entriesNow()), and calls refresh() when they
+ * change; the titles come again on a language switch.
+ */
 class Tabs : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Tabs is abstract: use SettingsTabs…")
   Q_PROPERTY(
       QString current READ current WRITE setCurrent NOTIFY currentChanged FINAL)
-  // current's place in entries (it moves when a tab before it comes or
-  // goes).
+  /**
+   * current's place in entries (it moves when a tab before it comes or
+   * goes).
+   */
   Q_PROPERTY(
       int currentIndex READ currentIndex NOTIFY currentIndexChanged FINAL)
   Q_PROPERTY(QList<TabEntry> entries READ entries NOTIFY entriesChanged FINAL)
-  // The tab at the start, where Back comes back to.
+  /** The tab at the start, where Back comes back to. */
   Q_PROPERTY(QString first READ first NOTIFY entriesChanged FINAL)
 
  public:
@@ -61,38 +67,46 @@ class Tabs : public QtObj {
   ~Tabs() override;
 
   QString current() const { return current_; }
-  // Opens key's tab; a key it doesn't have changes nothing. A kind with
-  // more to do when a tab opens (MediaLists) does it here.
+  /**
+   * Opens key's tab; a key it doesn't have changes nothing. A kind with
+   * more to do when a tab opens (MediaLists) does it here.
+   */
   virtual void setCurrent(const QString& key);
   int currentIndex() const { return indexOf(current_); }
   QList<TabEntry> entries() const { return entries_; }
   QString first() const;
 
-  // A finger on key's tab: another one opens, the one open is reselected.
+  /** A finger on key's tab: another one opens, the one open is reselected. */
   Q_INVOKABLE void tap(const QString& key);
 
  signals:
   void currentChanged();
   void currentIndexChanged();
   void entriesChanged();
-  // A tap on the tab already open.
+  /** A tap on the tab already open. */
   void reselected(const QString& key);
 
  protected:
-  // The tabs as they are now, titles in the language in use.
+  /** The tabs as they are now, titles in the language in use. */
   virtual QList<TabEntry> entriesNow() const = 0;
-  // What refresh() does when the open tab is no longer among the entries.
+  /** What refresh() does when the open tab is no longer among the entries. */
   enum class Missing {
-    First,  // The first one opens.
-    Keep,   // It stays: the kind moves it itself (MediaLists, after a close).
+    /** The first one opens. */
+    First,
+    /** It stays: the kind moves it itself (MediaLists, after a close). */
+    Keep,
   };
   virtual Missing whenMissing() const { return Missing::First; }
-  // Reads entriesNow() again (call it at the end of a kind's constructor
-  // too: a constructor can't reach it): the open tab stays, or, if it
-  // went, as whenMissing() says.
+  /**
+   * Reads entriesNow() again (call it at the end of a kind's constructor
+   * too: a constructor can't reach it): the open tab stays, or, if it
+   * went, as whenMissing() says.
+   */
   void refresh();
-  // key as the open tab, unchecked (a kind whose entries come later, or
-  // that moves its tab itself).
+  /**
+   * key as the open tab, unchecked (a kind whose entries come later, or
+   * that moves its tab itself).
+   */
   void adopt(const QString& key);
   int indexOf(const QString& key) const;
 
@@ -103,13 +117,15 @@ class Tabs : public QtObj {
   QString current_;
 };
 
-// The settings window's sections (SettingsPanel): Playback, Files,
-// Downloads, Conversions (only with MediaCodec), Image Board Helper,
-// Language, Appearance, Permissions.
+/**
+ * The settings window's sections (SettingsPanel): Playback, Files,
+ * Downloads, Conversions (only with MediaCodec), Image Board Helper,
+ * Language, Appearance, Permissions.
+ */
 class SettingsTabs : public Tabs {
   Q_OBJECT
   QML_ELEMENT
-  // ReduceManager::available: false leaves Conversions out.
+  /** ReduceManager::available: false leaves Conversions out. */
   Q_PROPERTY(bool conversions READ conversions WRITE setConversions NOTIFY
                  conversionsChanged FINAL)
 
@@ -129,14 +145,16 @@ class SettingsTabs : public Tabs {
   bool conversions_ = true;
 };
 
-// The file browser's tabs (FileBrowserPanel's header, IconTabs): the files,
-// the downloads and the conversions (only with MediaCodec), the last two
-// counting what is under way (DownloadManager's and ReduceManager's
-// active).
+/**
+ * The file browser's tabs (FileBrowserPanel's header, IconTabs): the files,
+ * the downloads and the conversions (only with MediaCodec), the last two
+ * counting what is under way (DownloadManager's and ReduceManager's
+ * active).
+ */
 class FileTabs : public Tabs {
   Q_OBJECT
   QML_ELEMENT
-  // ReduceManager::available: false leaves Conversions out.
+  /** ReduceManager::available: false leaves Conversions out. */
   Q_PROPERTY(bool conversions READ conversions WRITE setConversions NOTIFY
                  countsChanged FINAL)
   Q_PROPERTY(int downloadCount READ downloadCount WRITE setDownloadCount NOTIFY
@@ -166,8 +184,10 @@ class FileTabs : public Tabs {
   int conversion_count_ = 0;
 };
 
-// Home's tabs (HomeScreen; the rail's first three lines): For you,
-// Folders, Playlists. For you is where Back comes back to.
+/**
+ * Home's tabs (HomeScreen; the rail's first three lines): For you,
+ * Folders, Playlists. For you is where Back comes back to.
+ */
 class HomeTabs : public Tabs {
   Q_OBJECT
   QML_ELEMENT

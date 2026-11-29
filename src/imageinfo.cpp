@@ -18,7 +18,7 @@ QString text(const char* source) {
   return QCoreApplication::translate("ImageInfo", source);
 }
 
-// folder as the file browser names it: "Storage/Pictures/…" under storage.
+/** folder as the file browser names it: "Storage/Pictures/…" under storage. */
 QString folderName(const QString& folder, const QString& storage) {
   const QString root = QDir::cleanPath(storage);
   if (!storage.isEmpty() &&

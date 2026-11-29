@@ -12,28 +12,30 @@
 
 #include "homeitems.h"
 
-// A home screen list that grows as it is scrolled (the user's "scroll
-// infinito", 2026-10-25): it holds the whole list, already in order, and
-// shows it a page at a time; more() adds the next page as the view nears
-// its end. Its rows are media (the role item, a homeItem) or folders (the
-// role folder, a homeFolder). A new list with the same entries in the same
-// order only changes the rows that changed (a length or a shape learnt
-// later), so the view keeps its place; another order starts again at one
-// page (the view goes back to the top).
+/**
+ * A home screen list that grows as it is scrolled (the user's "scroll
+ * infinito", 2026-10-25): it holds the whole list, already in order, and
+ * shows it a page at a time; more() adds the next page as the view nears
+ * its end. Its rows are media (the role item, a homeItem) or folders (the
+ * role folder, a homeFolder). A new list with the same entries in the same
+ * order only changes the rows that changed (a length or a shape learnt
+ * later), so the view keeps its place; another order starts again at one
+ * page (the view goes back to the top).
+ */
 class HomeStream : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("HomeFeed makes them")
-  // The entries in all, shown or not.
+  /** The entries in all, shown or not. */
   Q_PROPERTY(int total READ total NOTIFY totalChanged FINAL)
-  // Whether more() has any left to show.
+  /** Whether more() has any left to show. */
   Q_PROPERTY(bool hasMore READ hasMore NOTIFY countChanged FINAL)
   Q_PROPERTY(int count READ count NOTIFY countChanged FINAL)
 
  public:
   enum Role { kItemRole = Qt::UserRole + 1, kFolderRole };
 
-  // Entries shown at first, and added by each more().
+  /** Entries shown at first, and added by each more(). */
   static constexpr int kPage = 24;
 
   explicit HomeStream(QObject* parent = nullptr);
@@ -46,13 +48,13 @@ class HomeStream : public QAbstractListModel {
   int count() const { return shown_; }
   bool hasMore() const { return shown_ < total(); }
 
-  // The whole list, in order; media or folders, one or the other.
+  /** The whole list, in order; media or folders, one or the other. */
   void setItems(const QList<HomeItem>& items);
   void setFolders(const QList<HomeFolder>& folders);
 
-  // The next page; nothing when all show.
+  /** The next page; nothing when all show. */
   Q_INVOKABLE void more();
-  // The sources of the entries shown (media), or the folders' urls.
+  /** The sources of the entries shown (media), or the folders' urls. */
   QList<QUrl> shownSources() const;
 
  signals:
@@ -60,8 +62,10 @@ class HomeStream : public QAbstractListModel {
   void totalChanged();
 
  private:
-  // The new list's keys against those held: the same order updates in
-  // place, another starts again at one page.
+  /**
+   * The new list's keys against those held: the same order updates in
+   * place, another starts again at one page.
+   */
   template <typename T>
   void replace(QList<T>& held, const QList<T>& next);
 

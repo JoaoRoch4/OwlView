@@ -12,13 +12,17 @@
 #include <QJniObject>
 #include <QString>
 
-// Java calls whose exception matters (yt-dlp's errors, a refused trash, no app
-// to open a folder): QJniObject's own calls log a Java exception and clear it,
-// so their caller can't tell why they failed.
+/**
+ * Java calls whose exception matters (yt-dlp's errors, a refused trash, no app
+ * to open a folder): QJniObject's own calls log a Java exception and clear it,
+ * so their caller can't tell why they failed.
+ */
 namespace jni {
 
-// exception's causes, each with the line that threw it: " <- cause at frame"
-// for each; empty without one.
+/**
+ * exception's causes, each with the line that threw it: " <- cause at frame"
+ * for each; empty without one.
+ */
 inline QString causesOf(QJniEnvironment& env, const QJniObject& exception) {
   QString causes;
   QJniObject cause =
@@ -40,10 +44,12 @@ inline QString causesOf(QJniEnvironment& env, const QJniObject& exception) {
   return causes;
 }
 
-// The pending exception, cleared: its message, else its class
-// ("android.content.ActivityNotFoundException"); empty when none is pending.
-// Its causes go to the log: an ExceptionInInitializerError says nothing by
-// itself, and yt-dlp's update failed with only that (2026-11-14).
+/**
+ * The pending exception, cleared: its message, else its class
+ * ("android.content.ActivityNotFoundException"); empty when none is pending.
+ * Its causes go to the log: an ExceptionInInitializerError says nothing by
+ * itself, and yt-dlp's update failed with only that (2026-11-14).
+ */
 inline QString takeException(QJniEnvironment& env) {
   if (!env->ExceptionCheck()) return QString();
   const jthrowable thrown = env->ExceptionOccurred();
@@ -64,8 +70,10 @@ inline QString takeException(QJniEnvironment& env) {
   return message.isEmpty() ? QStringLiteral("Java exception") : message;
 }
 
-// Calls object's method: its result for an object (none for a void method).
-// If it throws, error gets takeException()'s text; else error is cleared.
+/**
+ * Calls object's method: its result for an object (none for a void method).
+ * If it throws, error gets takeException()'s text; else error is cleared.
+ */
 template <typename... Args>
 QJniObject call(const QJniObject& object, const char* name,
                 const char* signature, QString& error, Args... args) {
@@ -88,7 +96,7 @@ QJniObject call(const QJniObject& object, const char* name,
   return result ? QJniObject::fromLocalRef(result) : QJniObject();
 }
 
-// As call(), for a method that returns an int; -1 when it throws.
+/** As call(), for a method that returns an int; -1 when it throws. */
 template <typename... Args>
 jint callInt(const QJniObject& object, const char* name, const char* signature,
              QString& error, Args... args) {

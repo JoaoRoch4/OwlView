@@ -16,7 +16,7 @@
 
 namespace {
 
-// The APK's version name on Android; elsewhere the application's version.
+/** The APK's version name on Android; elsewhere the application's version. */
 QString appVersion() {
 #ifdef Q_OS_ANDROID
   const QJniObject context(
@@ -31,7 +31,7 @@ QString appVersion() {
   return QCoreApplication::applicationVersion();
 }
 
-// The contract's AppJobStatus.
+/** The contract's AppJobStatus. */
 QString jobStatus(DownloadManager::Status status) {
   switch (status) {
     case DownloadManager::Queued:
@@ -52,8 +52,10 @@ QString jobStatus(DownloadManager::Status status) {
   return QStringLiteral("failed");
 }
 
-// The contract's AppDownloadState.reduce.status: waiting until the video is
-// measured, fits when it needs no conversion, else the conversion's.
+/**
+ * The contract's AppDownloadState.reduce.status: waiting until the video is
+ * measured, fits when it needs no conversion, else the conversion's.
+ */
 QString conversionStatus(const ReduceManager::Conversion& conversion) {
   switch (conversion.stage) {
     case ReduceManager::Conversion::kMeasuring:
@@ -78,9 +80,11 @@ QString conversionStatus(const ReduceManager::Conversion& conversion) {
   return QStringLiteral("failed");
 }
 
-// What the protocol asks (src/ts/app.d.ts), answered from the managers the
-// bridge holds. No Q_OBJECT of its own: its invokables are BridgeApp's,
-// called through the virtual table.
+/**
+ * What the protocol asks (src/ts/app.d.ts), answered from the managers the
+ * bridge holds. No Q_OBJECT of its own: its invokables are BridgeApp's,
+ * called through the virtual table.
+ */
 class ManagerApp : public BridgeApp {
  public:
   explicit ManagerApp(ScriptBridge* bridge)
@@ -88,7 +92,7 @@ class ManagerApp : public BridgeApp {
 
   QString version() const override { return version_; }
 
-  // The debug part only in the debug app, with the debug bridge on.
+  /** The debug part only in the debug app, with the debug bridge on. */
   QObject* debug() const override {
     if (!DebugBridge::available() || !BridgeServer::debugOverride()) {
       return nullptr;
@@ -169,7 +173,9 @@ class ManagerApp : public BridgeApp {
  private:
   const ScriptBridge* bridge_;
   const QString version_;
-  // The ids of the downloads the script queued, while they may be under way.
+  /**
+   * The ids of the downloads the script queued, while they may be under way.
+   */
   mutable QSet<int> asked_;
 };
 

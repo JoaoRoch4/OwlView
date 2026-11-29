@@ -19,23 +19,27 @@
 #include "entryorder.h"
 #include "medialist.h"
 
-// A list as the drawer shows it (a playlist, the history, the online list,
-// the device's videos): the entries whose name (a link's title) holds the
-// search's text, in any case, in the list's order or, for a fixed list
-// (orderKey), the order chosen in the sort menu, kept per list (the user's
-// request of 2026-11-18). Each row still knows its place in the list (role
-// listRow), which is what the drawer passes on for play, remove and move.
+/**
+ * A list as the drawer shows it (a playlist, the history, the online list,
+ * the device's videos): the entries whose name (a link's title) holds the
+ * search's text, in any case, in the list's order or, for a fixed list
+ * (orderKey), the order chosen in the sort menu, kept per list (the user's
+ * request of 2026-11-18). Each row still knows its place in the list (role
+ * listRow), which is what the drawer passes on for play, remove and move.
+ */
 class PlaylistSearch : public QSortFilterProxyModel {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(MediaList* list READ list WRITE setList NOTIFY listChanged FINAL)
   Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged FINAL)
-  // The fixed list on show ("history", "online", "device"), whose order is
-  // kept under listOrder/<key> in the settings; empty for a playlist, which
-  // sorts itself (PlaylistModel::sort).
+  /**
+   * The fixed list on show ("history", "online", "device"), whose order is
+   * kept under `listOrder/<key>` in the settings; empty for a playlist, which
+   * sorts itself (PlaylistModel::sort).
+   */
   Q_PROPERTY(QString orderKey READ orderKey WRITE setOrderKey NOTIFY
                  orderChanged FINAL)
-  // Whether an order was chosen; else the list's own (newest first).
+  /** Whether an order was chosen; else the list's own (newest first). */
   Q_PROPERTY(bool ordered READ ordered NOTIFY orderChanged FINAL)
 
  public:
@@ -51,12 +55,14 @@ class PlaylistSearch : public QSortFilterProxyModel {
   void setOrderKey(const QString& key);
   bool ordered() const { return sort_key_.has_value(); }
 
-  // The order chosen for the list on show, kept; nothing without orderKey.
+  /** The order chosen for the list on show, kept; nothing without orderKey. */
   Q_INVOKABLE void sortBy(MediaList::SortKey key, bool ascending);
-  // The list's own order again ("Newest first"), forgotten.
+  /** The list's own order again ("Newest first"), forgotten. */
   Q_INVOKABLE void ownOrder();
-  // The whole list's sources in the order shown, the search aside: what
-  // plays next follows it.
+  /**
+   * The whole list's sources in the order shown, the search aside: what
+   * plays next follows it.
+   */
   Q_INVOKABLE QList<QUrl> orderedSources() const;
 
   QVariant data(const QModelIndex& index, int role) const override;
@@ -74,18 +80,20 @@ class PlaylistSearch : public QSortFilterProxyModel {
                 const QModelIndex& right) const override;
 
  private:
-  // The list's row as the order compares it.
+  /** The list's row as the order compares it. */
   OrderFacts factsAt(int row) const;
-  // Sorts by the order chosen, or back to the list's.
+  /** Sorts by the order chosen, or back to the list's. */
   void applyOrder();
-  // The order chosen, kept under orderKey (or removed).
+  /** The order chosen, kept under orderKey (or removed). */
   void saveOrder() const;
 
   QPointer<MediaList> list_;
   QString text_;
-  // What each file said when the order was picked (fileFacts), by source:
-  // read once, not at every comparison. Emptied when an order is picked or
-  // the list changes.
+  /**
+   * What each file said when the order was picked (fileFacts), by source:
+   * read once, not at every comparison. Emptied when an order is picked or
+   * the list changes.
+   */
   mutable QHash<QUrl, FileFacts> files_;
   QString order_key_;
   std::optional<MediaList::SortKey> sort_key_;

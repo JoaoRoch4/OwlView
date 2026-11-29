@@ -18,8 +18,10 @@ namespace {
 
 constexpr char kClass[] = "com/example/qtmediaplayer/AppLocale";
 
-// A static AppLocale method taking the Context and returning a tag; none
-// when it threw.
+/**
+ * A static AppLocale method taking the Context and returning a tag; none
+ * when it threw.
+ */
 std::optional<QString> tagFrom(const char* method) {
   QJniEnvironment env;
   const QString tag =

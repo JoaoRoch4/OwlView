@@ -17,18 +17,18 @@
 
 namespace {
 
-// Positions in the first 3 s or the last 5 s count as the start.
+/** Positions in the first 3 s or the last 5 s count as the start. */
 constexpr qint64 kMinPositionMs = 3000;
 constexpr qint64 kEndMarginMs = 5000;
 
-// positions.json (reflect-cpp), by source; at in s since 1970.
+/** positions.json (reflect-cpp), by source; at in s since 1970. */
 struct SavedPosition {
   int64_t ms = 0;
   int64_t at = 0;
   int64_t duration_ms = 0;
 };
 using SavedPositions = std::map<std::string, SavedPosition>;
-// Until 2026-10-24: only the ms.
+/** Until 2026-10-24: only the ms. */
 using OldPositions = std::map<std::string, int64_t>;
 
 }  // namespace

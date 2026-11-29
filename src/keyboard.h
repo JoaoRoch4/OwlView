@@ -9,10 +9,12 @@
 
 #include "qtobj.h"
 
-// The on-screen keyboard for QML: Qt.inputMethod comes as a plain QObject to
-// QML's compiler, so its show() and hide() can't be compiled; these can. For
-// the search fields and the dialogs that type a name or a link. Defined in
-// keyboard.cpp, which clangd takes this header's flags from.
+/**
+ * The on-screen keyboard for QML: Qt.inputMethod comes as a plain QObject to
+ * QML's compiler, so its show() and hide() can't be compiled; these can. For
+ * the search fields and the dialogs that type a name or a link. Defined in
+ * keyboard.cpp, which clangd takes this header's flags from.
+ */
 class Keyboard : public QtObj {
   Q_OBJECT
   QML_ELEMENT

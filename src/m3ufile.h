@@ -8,14 +8,16 @@
 #include <QString>
 #include <QUrl>
 
-// A playlist as an .m3u8 file, written and read (export and import): pure
-// functions, no files and no Qt Quick, so the caller decides where the bytes
-// come from and go (Android's document pickers, off the GUI thread).
+/**
+ * A playlist as an .m3u8 file, written and read (export and import): pure
+ * functions, no files and no Qt Quick, so the caller decides where the bytes
+ * come from and go (Android's document pickers, off the GUI thread).
+ */
 namespace m3u {
 
 struct Item {
   QUrl location;
-  QString title;  // Empty: the file's name is written in its place.
+  QString title; /**< Empty: the file's name is written in its place. */
   qint64 duration_ms = -1;
 };
 
@@ -26,8 +28,8 @@ struct Playlist {
 
 enum class ParseError {
   kNone,
-  kEmpty,   // No entry to import.
-  kStream,  // An HLS stream (#EXT-X-…), not a playlist.
+  kEmpty,  /**< No entry to import. */
+  kStream, /**< An HLS stream (`#EXT-X-…`), not a playlist. */
 };
 
 struct Parsed {
@@ -35,16 +37,20 @@ struct Parsed {
   ParseError error = ParseError::kNone;
 };
 
-// #EXTM3U, #PLAYLIST:<name>, then per item #EXTINF:<seconds or -1>,<title>
-// and its location: a local file's path, any other URL fully encoded. UTF-8,
-// no BOM, "\n" line ends.
+/**
+ * `#EXTM3U`, `#PLAYLIST:<name>`, then per item
+ * `#EXTINF:<seconds or -1>,<title>` and its location: a local file's path,
+ * any other URL fully encoded. UTF-8, no BOM, "\n" line ends.
+ */
 QByteArray write(const Playlist& playlist);
 
-// The playlist in bytes, read from base (the file's own URL: relative
-// locations are resolved against its folder when it is a local file, and
-// dropped under a content:// one, which has no folder to resolve against).
-// A BOM, "\r", blank lines and unknown comments are skipped; the name is
-// #PLAYLIST:'s, else base's file name without its extension.
+/**
+ * The playlist in bytes, read from base (the file's own URL: relative
+ * locations are resolved against its folder when it is a local file, and
+ * dropped under a content:// one, which has no folder to resolve against).
+ * A BOM, "\r", blank lines and unknown comments are skipped; the name is
+ * `#PLAYLIST:`'s, else base's file name without its extension.
+ */
 Parsed parse(const QByteArray& bytes, const QUrl& base);
 
 }  // namespace m3u

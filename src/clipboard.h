@@ -13,10 +13,12 @@
 #include "inforows.h"
 #include "qtobj.h"
 
-// The system clipboard for QML, which has none of its own: the Info panels'
-// "copy" (a tap on a line, or all of it). Its definitions are in a .cpp of
-// their own, so clangd takes this header's flags from it (2026-10-25: from
-// another target's source it found no qqmlregistration.h).
+/**
+ * The system clipboard for QML, which has none of its own: the Info panels'
+ * "copy" (a tap on a line, or all of it). Its definitions are in a .cpp of
+ * their own, so clangd takes this header's flags from it (2026-10-25: from
+ * another target's source it found no qqmlregistration.h).
+ */
 class Clipboard : public QtObj {
   Q_OBJECT
   QML_ELEMENT
@@ -27,11 +29,13 @@ class Clipboard : public QtObj {
 
   Q_INVOKABLE void setText(const QString& text);
 
-  // The lines as "label: value" lines.
+  /** The lines as "label: value" lines. */
   Q_INVOKABLE void setLines(const QList<InfoRow>& lines);
 
-  // MediaInfo's sections: each title, then its lines, a blank line between
-  // sections.
+  /**
+   * MediaInfo's sections: each title, then its lines, a blank line between
+   * sections.
+   */
   Q_INVOKABLE void setSections(const QList<InfoSection>& sections);
 
  private:

@@ -8,8 +8,10 @@
 
 namespace {
 
-// A very tall picture (a comic strip) keeps a tile this many columns tall at
-// most, cropped: whole, one strip would fill screens.
+/**
+ * A very tall picture (a comic strip) keeps a tile this many columns tall at
+ * most, cropped: whole, one strip would fill screens.
+ */
 constexpr qreal kMaxTallness = 3;
 
 }  // namespace

@@ -14,8 +14,8 @@ namespace debuglog {
 namespace {
 
 struct Store {
-  QMutex mutex;  // Guards lines and next; never held while the earlier
-                 // handler runs, which may log again.
+  QMutex mutex; /**< Guards lines and next; never held while the earlier */
+                /** handler runs, which may log again. */
   std::deque<Line> lines;
   qint64 next = 1;
   int capacity = 500;

@@ -10,7 +10,7 @@
 
 namespace {
 
-// With the slider never moved.
+/** With the slider never moved. */
 constexpr double kDefaultTransparency = 0.2;
 
 QColor rgba(const QColor& color, double alpha) {
@@ -19,14 +19,14 @@ QColor rgba(const QColor& color, double alpha) {
   return result;
 }
 
-// The light from the top: vulkan-navy over dark, vulkan-mist over light.
+/** The light from the top: vulkan-navy over dark, vulkan-mist over light. */
 QColor topLight(double alpha) {
   return rgba(Colors::lightTheme() ? Colors::of(Colors::VulkanMist)
                                    : Colors::of(Colors::VulkanNavy),
               alpha);
 }
 
-// Every menu's glass (DrawMenu, DrawContextMenu): ash-400.
+/** Every menu's glass (DrawMenu, DrawContextMenu): ash-400. */
 QColor menuTone() { return Colors::of(Colors::MenuColor); }
 
 GlassStep step(qreal position, const QColor& color) {
@@ -100,7 +100,7 @@ QColor DrawWindows::edgeColor() const {
   return rgba(Qt::white, Colors::lightTheme() ? 0.7 : 0.06);
 }
 
-// gradient-edge: indigo to violet, the same in both themes.
+/** gradient-edge: indigo to violet, the same in both themes. */
 QColor DrawWindows::glowStart() const {
   return Colors::of(Colors::VulkanIndigo);
 }
@@ -111,8 +111,10 @@ QColor DrawDialog::lightColor() const { return topLight(0.9); }
 
 QColor DrawMenu::tone() const { return menuTone(); }
 
-// A context menu is a menu's glass (DrawMenu's), its rows and its deeper
-// shadow (StaticValues) of its own.
+/**
+ * A context menu is a menu's glass (DrawMenu's), its rows and its deeper
+ * shadow (StaticValues) of its own.
+ */
 QColor DrawContextMenu::tone() const { return menuTone(); }
 
 QColor DrawPanel::tone() const { return Colors::of(Colors::DrawerColor); }

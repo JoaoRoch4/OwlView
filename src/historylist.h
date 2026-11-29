@@ -15,11 +15,13 @@
 #include "seendata.h"
 #include "statefile.h"
 
-// What played, by itself, newest first: everything the player opened (files,
-// links, pictures), each once, in history.json. A list of its own: it knows
-// nothing of the playlists or the online list, nor where its records come
-// from (MediaLists hands them over). Up to kLimit entries; the bin empties
-// it.
+/**
+ * What played, by itself, newest first: everything the player opened (files,
+ * links, pictures), each once, in history.json. A list of its own: it knows
+ * nothing of the playlists or the online list, nor where its records come
+ * from (MediaLists hands them over). Up to kLimit entries; the bin empties
+ * it.
+ */
 class HistoryList : public MediaList {
   Q_OBJECT
   QML_ELEMENT
@@ -28,7 +30,7 @@ class HistoryList : public MediaList {
  public:
   static constexpr int kLimit = 500;
 
-  // Reads history.json.
+  /** Reads history.json. */
   explicit HistoryList(QObject* parent = nullptr);
 
   int rowCount(const QModelIndex& parent) const override;
@@ -49,35 +51,41 @@ class HistoryList : public MediaList {
   void clear() override;
   void move(int /*from*/, int /*to*/) override {}
 
-  // source played: on top, now; out of its old place if it was there (by
-  // media::keyOf), keeping its title when title is empty. Past kLimit the
-  // oldest goes.
+  /**
+   * source played: on top, now; out of its old place if it was there (by
+   * media::keyOf), keeping its title when title is empty. Past kLimit the
+   * oldest goes.
+   */
   void record(const QUrl& source, const QString& title);
-  // What a link's page says it is: its title and length.
+  /** What a link's page says it is: its title and length. */
   void describe(const QUrl& source, const QString& title, qint64 duration_ms,
                 const QUrl& image);
-  // Whether history.json was there when it was read (the migration seeds
-  // only a history that never was).
+  /**
+   * Whether history.json was there when it was read (the migration seeds
+   * only a history that never was).
+   */
   bool hadFile() const { return had_file_; }
-  // The migration's entries, newest first; only into an empty history.
+  /** The migration's entries, newest first; only into an empty history. */
   void seed(const QList<SavedSeen>& entries);
-  // Written now and waited for (the migration, the tests).
+  /** Written now and waited for (the migration, the tests). */
   void flush();
-  // The time record() stamps, in s since 1970 (the system clock by default).
+  /**
+   * The time record() stamps, in s since 1970 (the system clock by default).
+   */
   void setClockForTesting(std::function<qint64()> now) {
     now_ = std::move(now);
   }
 
  private:
-  // ThumbService learnt the shapes or lengths of sources.
+  /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
   void changed();
 
   QList<media::Entry> entries_;
-  QList<qint64> seen_at_;  // Beside entries_, row for row.
+  QList<qint64> seen_at_; /**< Beside entries_, row for row. */
   bool had_file_ = false;
   std::function<qint64()> now_;
-  // Last: its destructor writes a last snapshot of the members above.
+  /** Last: its destructor writes a last snapshot of the members above. */
   StateFile state_;
 };
 

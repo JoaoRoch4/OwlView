@@ -14,53 +14,71 @@
 #include "lamp.h"
 #include "staticvalues.h"
 
-// Every window of the app (dialogs, menus, the drawers and the settings,
-// the bars floating over lists) as the Vulkanic Ashes' frosted glass, with
-// one set of parameters (the user's request of 2026-11-23: "sem mais cada
-// janela uma classe isolada"): what is behind, blurred, under the window's
-// tone, as much of it showing through as Settings → Appearance's slider says
-// (Preferences::glassTransparency), the same for all; the sheen and the lit
-// edges from the app's one lamp (Lamp: the top right corner). The kinds below
-// only say their shape, tone, shadow and light. GlassSurface draws one.
+/**
+ * Every window of the app (dialogs, menus, the drawers and the settings,
+ * the bars floating over lists) as the Vulkanic Ashes' frosted glass, with
+ * one set of parameters (the user's request of 2026-11-23: "sem mais cada
+ * janela uma classe isolada"): what is behind, blurred, under the window's
+ * tone, as much of it showing through as Settings → Appearance's slider says
+ * (Preferences::glassTransparency), the same for all; the sheen and the lit
+ * edges from the app's one lamp (Lamp: the top right corner). The kinds below
+ * only say their shape, tone, shadow and light. GlassSurface draws one.
+ */
 class DrawWindows : public Draw {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("DrawWindows is abstract: use DrawDialog, DrawMenu…")
-  // Settings → Appearance: the glass at all, and its blur.
+  /** Settings → Appearance: the glass at all, and its blur. */
   Q_PROPERTY(bool glass READ glass NOTIFY styleChanged FINAL)
   Q_PROPERTY(bool blurs READ blurs NOTIFY styleChanged FINAL)
-  // The surface over the blur: the tone, as translucent as the slider says;
-  // opaqueTone with the glass off.
+  /**
+   * The surface over the blur: the tone, as translucent as the slider says;
+   * opaqueTone with the glass off.
+   */
   Q_PROPERTY(QColor tint READ tint NOTIFY styleChanged FINAL)
   Q_PROPERTY(QColor opaqueTone READ opaqueTone NOTIFY styleChanged FINAL)
-  // What lies under the blur: the window's own ground (the sharp backdrop
-  // stays drawn under a window, and the blur keeps its alpha, so wherever
-  // what is behind was transparent it showed through sharp).
+  /**
+   * What lies under the blur: the window's own ground (the sharp backdrop
+   * stays drawn under a window, and the blur keeps its alpha, so wherever
+   * what is behind was transparent it showed through sharp).
+   */
   Q_PROPERTY(QColor baseColor READ baseColor NOTIFY styleChanged FINAL)
-  // How far the blur reaches, in px: what is behind is captured this far
-  // past the window's sides, so its edges blur what lies around them, not
-  // the void (2026-11-23: at 32 stripes 40 px apart still showed through).
+  /**
+   * How far the blur reaches, in px: what is behind is captured this far
+   * past the window's sides, so its edges blur what lies around them, not
+   * the void (2026-11-23: at 32 stripes 40 px apart still showed through).
+   */
   Q_PROPERTY(qreal reach READ reach CONSTANT FINAL)
-  // The blurred colours' saturation (MultiEffect's, -1 to 1).
+  /** The blurred colours' saturation (MultiEffect's, -1 to 1). */
   Q_PROPERTY(qreal saturation READ saturation CONSTANT FINAL)
-  // Lit from the lamp's corner (Light): a gradient from lightColor, gone
-  // lightReach dp along the lamp's way (0 none).
+  /**
+   * Lit from the lamp's corner (Light): a gradient from lightColor, gone
+   * lightReach dp along the lamp's way (0 none).
+   */
   Q_PROPERTY(QColor lightColor READ lightColor NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal lightReach READ lightReach CONSTANT FINAL)
-  // The sheen: white light from the lamp's corner along the diagonal
-  // (gradient-glass-sheen), its stops from the corner (0) to the shorter
-  // side's length (1).
+  /**
+   * The sheen: white light from the lamp's corner along the diagonal
+   * (gradient-glass-sheen), its stops from the corner (0) to the shorter
+   * side's length (1).
+   */
   Q_PROPERTY(QList<GlassStep> sheen READ sheen CONSTANT FINAL)
-  // The lit edges, the top and the lamp's side (Glow), where the light
-  // comes from (shadow-glass-edge).
+  /**
+   * The lit edges, the top and the lamp's side (Glow), where the light
+   * comes from (shadow-glass-edge).
+   */
   Q_PROPERTY(QColor edgeColor READ edgeColor NOTIFY styleChanged FINAL)
-  // The glow along the top (gradient-edge), from one end to the other, and
-  // how thick (0: none). The window draws it, over its own layers.
+  /**
+   * The glow along the top (gradient-edge), from one end to the other, and
+   * how thick (0: none). The window draws it, over its own layers.
+   */
   Q_PROPERTY(QColor glowStart READ glowStart CONSTANT FINAL)
   Q_PROPERTY(QColor glowEnd READ glowEnd CONSTANT FINAL)
   Q_PROPERTY(qreal glowWidth READ glowWidth CONSTANT FINAL)
-  // A window that takes every touch while it shows (Popup.modal): one
-  // outside only closes it, never reaching what is behind.
+  /**
+   * A window that takes every touch while it shows (Popup.modal): one
+   * outside only closes it, never reaching what is behind.
+   */
   Q_PROPERTY(bool modal READ modal CONSTANT FINAL)
 
  public:
@@ -70,7 +88,7 @@ class DrawWindows : public Draw {
   bool glass() const;
   bool blurs() const;
   QColor tint() const;
-  // The glass off: the window's own opaque surface.
+  /** The glass off: the window's own opaque surface. */
   virtual QColor opaqueTone() const;
   QColor baseColor() const;
   qreal reach() const { return 64; }
@@ -85,9 +103,11 @@ class DrawWindows : public Draw {
   virtual bool modal() const { return false; }
 };
 
-// A dialog (README §5: AppDialog's, the settings' cards), the highest
-// window: corners of 16, a deep shadow, lit from the top by vulkan-navy
-// (gradient-dialog).
+/**
+ * A dialog (README §5: AppDialog's, the settings' cards), the highest
+ * window: corners of 16, a deep shadow, lit from the top by vulkan-navy
+ * (gradient-dialog).
+ */
 class DrawDialog : public DrawWindows {
   Q_OBJECT
   QML_ELEMENT
@@ -101,8 +121,10 @@ class DrawDialog : public DrawWindows {
   qreal lightReach() const override { return 120; }
 };
 
-// A menu (README §11: the item's menu, the sort and view menus): ash-400,
-// corners of 4, a shadow close under it.
+/**
+ * A menu (README §11: the item's menu, the sort and view menus): ash-400,
+ * corners of 4, a shadow close under it.
+ */
 class DrawMenu : public DrawWindows {
   Q_OBJECT
   QML_ELEMENT
@@ -114,18 +136,20 @@ class DrawMenu : public DrawWindows {
   qreal depth() const override { return StaticValues::kMenuDepth; }
 };
 
-// The menus a held thing opens (README §11), the parent of their kinds (the
-// user's request of 2026-11-28): a menu's glass, as DrawMenu's (ash-400,
-// corners of 4), and the rows ItemActions.qml had by hand: 280 dp wide,
-// kept 8 dp inside the window, 8 dp above and below its rows; the thing's
-// name in a first row over a divider; rows of 48 dp, a 56 dp column for an
-// icon of 24, text of 16 kept 16 dp from the sides. Modal, and a shadow
-// that shows (AutorTodo, "menu de contexto sem sombra e modal", 2026-11-28:
-// with a shadow and modal): DrawMenu's, black at 60 % and soft over 32 dp,
-// was lost on the dark ground (#121212) and under the translucent glass;
-// this one is denser, grows 4 dp past the menu and falls 16 dp away
-// from the lamp (Shadow).
-// The sort and view menus are not context menus: they stay DrawMenu.
+/**
+ * The menus a held thing opens (README §11), the parent of their kinds (the
+ * user's request of 2026-11-28): a menu's glass, as DrawMenu's (ash-400,
+ * corners of 4), and the rows ItemActions.qml had by hand: 280 dp wide,
+ * kept 8 dp inside the window, 8 dp above and below its rows; the thing's
+ * name in a first row over a divider; rows of 48 dp, a 56 dp column for an
+ * icon of 24, text of 16 kept 16 dp from the sides. Modal, and a shadow
+ * that shows (AutorTodo, "menu de contexto sem sombra e modal", 2026-11-28:
+ * with a shadow and modal): DrawMenu's, black at 60 % and soft over 32 dp,
+ * was lost on the dark ground (#121212) and under the translucent glass;
+ * this one is denser, grows 4 dp past the menu and falls 16 dp away
+ * from the lamp (Shadow).
+ * The sort and view menus are not context menus: they stay DrawMenu.
+ */
 class DrawContextMenu : public DrawWindows {
   Q_OBJECT
   QML_ELEMENT
@@ -163,8 +187,10 @@ class DrawContextMenu : public DrawWindows {
   qreal sidePadding() const { return 16; }
 };
 
-// A held item's menu: a file in the browser, an entry of a playlist, a tile
-// of the home screen, a tab, a download (ItemActions and the others).
+/**
+ * A held item's menu: a file in the browser, an entry of a playlist, a tile
+ * of the home screen, a tab, a download (ItemActions and the others).
+ */
 class DrawItemMenu : public DrawContextMenu {
   Q_OBJECT
   QML_ELEMENT
@@ -173,9 +199,11 @@ class DrawItemMenu : public DrawContextMenu {
   using DrawContextMenu::DrawContextMenu;
 };
 
-// The paused video's menu (a hold on the player) and its submenus, the
-// aspect's: over the picture, not a list, so a little wider, the choices'
-// names and the current one's check in one row.
+/**
+ * The paused video's menu (a hold on the player) and its submenus, the
+ * aspect's: over the picture, not a list, so a little wider, the choices'
+ * names and the current one's check in one row.
+ */
 class DrawVideoMenu : public DrawContextMenu {
   Q_OBJECT
   QML_ELEMENT
@@ -185,25 +213,27 @@ class DrawVideoMenu : public DrawContextMenu {
   qreal menuWidth() const override { return 296; }
 };
 
-// A drawer from a side of the screen (MediaDrawer: the playlist's, the
-// file browser's), square, lit at its top (gradient-panel), deeper toward
-// the bottom (depth) and away from the lamp (shade, EasedShade), the edge's
-// glow along its top (gradient-edge). Its shadow falls away from the lamp
-// in portrait, as every shadow (Lamp, 2026-11-28; until then toward the
-// player, README §8), none in landscape, where it fills the screen.
-// Without the glass, nearly opaque in portrait (the video faint behind
-// it), opaque in landscape.
+/**
+ * A drawer from a side of the screen (MediaDrawer: the playlist's, the
+ * file browser's), square, lit at its top (gradient-panel), deeper toward
+ * the bottom (depth) and away from the lamp (shade, EasedShade), the edge's
+ * glow along its top (gradient-edge). Its shadow falls away from the lamp
+ * in portrait, as every shadow (Lamp, 2026-11-28; until then toward the
+ * player, README §8), none in landscape, where it fills the screen.
+ * Without the glass, nearly opaque in portrait (the video faint behind
+ * it), opaque in landscape.
+ */
 class DrawPanel : public DrawWindows {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(bool landscape READ landscape WRITE setLandscape NOTIFY
                  styleChanged FINAL)
-  // Its content's room from its sides and bottom, in dp.
+  /** Its content's room from its sides and bottom, in dp. */
   Q_PROPERTY(qreal sideMargin READ sideMargin NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal bottomMargin READ bottomMargin NOTIFY styleChanged FINAL)
-  // Deeper toward the bottom: a gradient over its lower half to this.
+  /** Deeper toward the bottom: a gradient over its lower half to this. */
   Q_PROPERTY(QColor depthColor READ depthColor NOTIFY styleChanged FINAL)
-  // Deeper away from the lamp: EasedShade's darkest.
+  /** Deeper away from the lamp: EasedShade's darkest. */
   Q_PROPERTY(qreal shade READ shade CONSTANT FINAL)
 
  public:
@@ -229,9 +259,11 @@ class DrawPanel : public DrawWindows {
   bool landscape_ = false;
 };
 
-// A window filling the screen (SettingsPanel, the settings): square, no
-// shadow (nothing lies beside it), the panels' tone and their light from
-// the top, the edge's glow along its top; opaque without the glass.
+/**
+ * A window filling the screen (SettingsPanel, the settings): square, no
+ * shadow (nothing lies beside it), the panels' tone and their light from
+ * the top, the edge's glow along its top; opaque without the glass.
+ */
 class DrawScreen : public DrawWindows {
   Q_OBJECT
   QML_ELEMENT
@@ -246,9 +278,11 @@ class DrawScreen : public DrawWindows {
   qreal glowWidth() const override { return 2; }
 };
 
-// A bar floating over a list (Home's rail and top line, a drawer's header):
-// square, the panels' tone; its shadow falls under it (BarShadow). Its
-// lines keep padding from its top and bottom, and spacing between them.
+/**
+ * A bar floating over a list (Home's rail and top line, a drawer's header):
+ * square, the panels' tone; its shadow falls under it (BarShadow). Its
+ * lines keep padding from its top and bottom, and spacing between them.
+ */
 class DrawBar : public DrawWindows {
   Q_OBJECT
   QML_ELEMENT

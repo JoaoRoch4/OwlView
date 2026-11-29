@@ -1,29 +1,46 @@
 # The C++ API by Doxygen (./buildApk.py --doc), into $(DOC_OUT)/html. Only what
-# differs from Doxygen's defaults. The comments are plain // ones, which
-# Doxygen doesn't read as documentation: the pages show the classes, their
-# members, the files and the graphs between them (Graphviz's dot).
-PROJECT_NAME           = "Media Player"
+# differs from Doxygen's defaults. The documentation comments are Javadoc
+# (/** */ above a declaration, /**< */ beside a member; since 2026-11-29),
+# their first sentence the summary: the pages show each class and member
+# with its text, the files and the graphs between them (Graphviz's dot).
+# The comments inside a function stay //, and Doxygen leaves them out.
+PROJECT_NAME           = "OwlView"
 PROJECT_BRIEF          = "Qt Quick media player for Android"
 OUTPUT_DIRECTORY       = $(DOC_OUT)
-INPUT                  = src
+# The class diagram (docs/class-diagram.md) is the front page: Termux's
+# Doxygen 1.18 draws its Mermaid blocks in the browser; Fedora's 1.16 has no
+# Mermaid (it shows them as code and warns about the MERMAID_ tag). Named by
+# itself, so no other Markdown (src/CLAUDE.md) becomes a page.
+INPUT                  = src docs/class-diagram.md
+USE_MDFILE_AS_MAINPAGE = docs/class-diagram.md
+MERMAID_JS_URL         = https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs
 RECURSIVE              = YES
 FILE_PATTERNS          = *.h *.hpp *.cpp
 EXTRACT_ALL            = YES
 EXTRACT_STATIC         = YES
 EXTRACT_ANON_NSPACES   = YES
+JAVADOC_AUTOBRIEF      = YES
 SOURCE_BROWSER         = YES
 GENERATE_LATEX         = NO
 HAVE_DOT               = YES
 DOT_NUM_THREADS        = 3
+# Every class descends from QtObj or AppBase (0.0.93), so QtObj's and Draw's
+# inheritance graphs and the graphical hierarchy have well over the default
+# 50 nodes, past which Doxygen leaves a graph out. SVG, zoomable, because a
+# picture of 150 classes is too wide for a PNG.
+DOT_GRAPH_MAX_NODES    = 200
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
 QUIET                  = YES
 WARN_IF_UNDOCUMENTED   = NO
-# Qt's macros, as moc reads them, so the classes parse as C++.
+# Qt's macros, as moc reads them, so the classes parse as C++. Q_PROPERTY
+# isn't among them: Doxygen documents it itself, as a property.
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = YES
 PREDEFINED             = Q_OBJECT= Q_GADGET= QML_ELEMENT= QML_SINGLETON= \
                          QML_ANONYMOUS= QML_STRUCTURED_VALUE= \
                          "QML_VALUE_TYPE(x)=" "QML_UNCREATABLE(x)=" \
-                         "QML_NAMED_ELEMENT(x)=" "Q_PROPERTY(x)=" \
+                         "QML_NAMED_ELEMENT(x)=" \
                          "Q_ENUM(x)=" Q_INVOKABLE= Q_SIGNALS=signals \
                          signals=public slots= Q_OS_ANDROID
 # The class diagram, interactive (docs/diagram/class-diagram.js, 2026-11-28):

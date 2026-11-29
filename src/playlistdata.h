@@ -16,34 +16,40 @@
 struct SavedEntry {
   std::string source;
   int64_t duration = -1;
-  std::optional<std::string> title;  // A link's, from its page.
-  std::optional<double> aspect;      // The thumbnail's width / height.
+  std::optional<std::string> title; /**< A link's, from its page. */
+  std::optional<double> aspect;     /**< The thumbnail's width / height. */
 };
 
 struct SavedPlaylist {
   std::string name;
   int current = -1;
   std::vector<SavedEntry> entries;
-  // The entry played last, kept when the player is closed (current -1): a
-  // tap on the playlist goes on from it. Since 2026-10-25.
+  /**
+   * The entry played last, kept when the player is closed (current -1): a
+   * tap on the playlist goes on from it. Since 2026-10-25.
+   */
   std::optional<std::string> last;
-  // The entry at the top of the drawer's list, where it opens again.
+  /** The entry at the top of the drawer's list, where it opens again. */
   std::optional<std::string> top;
 };
 
 struct SavedLibrary {
   int version = 1;
-  int shown = 0;    // The playlist the drawer shows.
-  int playing = 0;  // The one the player plays; -1 for none.
+  int shown = 0;   /**< The playlist the drawer shows. */
+  int playing = 0; /**< The one the player plays; -1 for none. */
   std::vector<SavedPlaylist> playlists;
 };
 
-// queue.json: what plays when it isn't a playlist (the history's, the online
-// list's or a folder's frozen list), or which playlist plays.
+/**
+ * queue.json: what plays when it isn't a playlist (the history's, the online
+ * list's or a folder's frozen list), or which playlist plays.
+ */
 struct SavedQueue {
   int version = 1;
-  // A playlist's id (or, until ids, its row as text): that playlist plays.
-  // Empty: the entries below do.
+  /**
+   * A playlist's id (or, until ids, its row as text): that playlist plays.
+   * Empty: the entries below do.
+   */
   std::string playlist;
   int current = -1;
   std::vector<SavedEntry> entries;

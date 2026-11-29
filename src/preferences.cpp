@@ -20,10 +20,10 @@
 
 namespace {
 
-// The panel's hold times (README §5).
+/** The panel's hold times (README §5). */
 constexpr std::array kHoldChoices{0.4, 0.6, 1.0};
 constexpr double kDefaultHold = 0.6;
-// The glass's transparency: past 0.8 a panel's text is hard to read.
+/** The glass's transparency: past 0.8 a panel's text is hard to read. */
 constexpr double kMaxGlassTransparency = 0.8;
 constexpr double kDefaultGlassTransparency = 0.2;
 
@@ -32,19 +32,23 @@ double glassTransparencyStep(double transparency) {
   return std::round(clamped * 20) / 20;
 }
 
-// "system": the phone's language, the default (the user's request of
-// 2026-11-28).
+/**
+ * "system": the phone's language, the default (the user's request of
+ * 2026-11-28).
+ */
 constexpr QLatin1StringView kSystem("system");
 constexpr QLatin1StringView kEnglish("en");
 constexpr QLatin1StringView kPortuguese("pt_BR");
 
 Preferences* g_instance = nullptr;
 
-// ScriptBridge's token: 8 characters from the system's secure source, short
-// enough to type into the script (the user's request of 2026-11-18), from
-// letters and digits none of which another could be taken for (no 0 O 1 l I).
-// 57^8, about 1e14 tokens: a page can send the server requests but can't read
-// the answers, and guessing this many one request at a time takes millennia.
+/**
+ * ScriptBridge's token: 8 characters from the system's secure source, short
+ * enough to type into the script (the user's request of 2026-11-18), from
+ * letters and digits none of which another could be taken for (no 0 O 1 l I).
+ * 57^8, about 1e14 tokens: a page can send the server requests but can't read
+ * the answers, and guessing this many one request at a time takes millennia.
+ */
 QString makeToken() {
   constexpr std::string_view kAlphabet =
       "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";

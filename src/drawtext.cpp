@@ -11,12 +11,13 @@
 
 namespace {
 
-// A colour as StyledText reads it: #rrggbb, or #aarrggbb when see-through.
+/** A colour as StyledText reads it: `#rrggbb`, or `#aarrggbb` when see-through.
+ */
 QString nameOf(const QColor& color) {
   return color.alpha() == 255 ? color.name() : color.name(QColor::HexArgb);
 }
 
-// text, escaped, inside a tag.
+/** text, escaped, inside a tag. */
 QString wrapped(const QString& tag, const QString& text) {
   return QStringLiteral("<%1>%2</%1>").arg(tag, text.toHtmlEscaped());
 }

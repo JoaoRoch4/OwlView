@@ -22,8 +22,10 @@ QString sha256Of(const QString& path) {
   return QString::fromLatin1(hash.result().toHex());
 }
 
-// Videos, GIFs and audio with the videos, the rest with the pictures, as the
-// downloads go (DownloadManager::fetchCurl).
+/**
+ * Videos, GIFs and audio with the videos, the rest with the pictures, as the
+ * downloads go (DownloadManager::fetchCurl).
+ */
 QString folderFor(const QString& path, const QString& videoFolder,
                   const QString& pictureFolder) {
   const QString name = QFileInfo(path).fileName();
@@ -34,7 +36,7 @@ QString folderFor(const QString& path, const QString& videoFolder,
              : pictureFolder;
 }
 
-// name in folder, or "name (2).ext" and on until one is free.
+/** name in folder, or "name (2).ext" and on until one is free. */
 QString freePath(const QString& folder, const QString& name) {
   const QDir dir(folder);
   if (!QFileInfo::exists(dir.filePath(name))) return dir.filePath(name);
@@ -50,7 +52,9 @@ QString freePath(const QString& folder, const QString& name) {
   }
 }
 
-// from to to, across file systems too (the app's data to the shared storage).
+/**
+ * from to to, across file systems too (the app's data to the shared storage).
+ */
 bool moveFile(const QString& from, const QString& to) {
   if (QFile::rename(from, to)) return true;
   if (!QFile::copy(from, to)) return false;

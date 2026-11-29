@@ -44,30 +44,32 @@
 
 namespace {
 
-// downloads.json (reflect-cpp): the list, newest first.
+/** downloads.json (reflect-cpp): the list, newest first. */
 struct SavedDownload {
   std::string page;
   std::string title;
-  int status = 0;   // DownloadManager::Status.
-  int quality = 0;  // DownloadManager::Quality.
+  int status = 0;  /**< DownloadManager::Status. */
+  int quality = 0; /**< DownloadManager::Quality. */
   std::string detail;
-  std::string file;     // The saved file's path, once done.
-  bool reduce = false;  // Converted once saved (downloadAndReduce).
-  std::string referer;  // Sent as Referer (queue(): Image Board Helper).
-  bool named = false;   // The title was given, and stays.
-  std::string work;     // Its work folder's key (the part downloaded).
+  std::string file;    /**< The saved file's path, once done. */
+  bool reduce = false; /**< Converted once saved (downloadAndReduce). */
+  std::string referer; /**< Sent as Referer (queue(): Image Board Helper). */
+  bool named = false;  /**< The title was given, and stays. */
+  std::string work;    /**< Its work folder's key (the part downloaded). */
 };
 
-// The file's name in the folder is ytdlp::outputTemplate()'s: a direct file's
-// own name, else the title, cut to 150 bytes, and the video's id, so two
-// videos of the same name don't clash.
-// Progress at most this often, besides each new percent.
+/**
+ * The file's name in the folder is ytdlp::outputTemplate()'s: a direct file's
+ * own name, else the title, cut to 150 bytes, and the video's id, so two
+ * videos of the same name don't clash.
+ * Progress at most this often, besides each new percent.
+ */
 constexpr qint64 kPostIntervalMs = 500;
 
-// A run's, unique among the runs of the app (each run a number of its own).
+/** A run's, unique among the runs of the app (each run a number of its own). */
 QString processId(int run) { return QStringLiteral("download-%1").arg(run); }
 
-// A new work folder's key.
+/** A new work folder's key. */
 QString newWork() { return QUuid::createUuid().toString(QUuid::Id128); }
 
 bool isWebLink(const QUrl& link) {
@@ -76,10 +78,12 @@ bool isWebLink(const QUrl& link) {
           link.scheme() == QLatin1String("https"));
 }
 
-// yt-dlp's format for a quality: the best video up to that height in H.264
-// with AAC audio (what the phone decodes in hardware, and what an MP4 holds
-// best), else any codec up to it, else one file with both, else anything.
-// The audio alone: M4A (AAC) first.
+/**
+ * yt-dlp's format for a quality: the best video up to that height in H.264
+ * with AAC audio (what the phone decodes in hardware, and what an MP4 holds
+ * best), else any codec up to it, else one file with both, else anything.
+ * The audio alone: M4A (AAC) first.
+ */
 QString formatFor(DownloadManager::Quality quality) {
   if (quality == DownloadManager::AudioOnly) {
     return QStringLiteral("ba[ext=m4a]/ba/b");
@@ -95,7 +99,7 @@ QString formatFor(DownloadManager::Quality quality) {
 
 #ifdef Q_OS_ANDROID
 
-// android/src/com/example/qtmediaplayer/DownloadService.kt.
+/** android/src/com/example/qtmediaplayer/DownloadService.kt. */
 constexpr char kService[] = "com/example/qtmediaplayer/DownloadService";
 
 QJniObject context() {
@@ -104,24 +108,28 @@ QJniObject context() {
 
 #endif
 
-// Where downloads of a kind go until a folder is chosen: the storage's
-// Movies and Pictures, as Android's own apps keep them.
+/**
+ * Where downloads of a kind go until a folder is chosen: the storage's
+ * Movies and Pictures, as Android's own apps keep them.
+ */
 QString defaultFolder(DownloadManager::FolderKind kind) {
   return FileBrowser::storagePath() + (kind == DownloadManager::Videos
                                            ? QLatin1String("/Movies")
                                            : QLatin1String("/Pictures"));
 }
 
-// Each folder's key in the "downloads" group of the settings.
+/** Each folder's key in the "downloads" group of the settings. */
 QAnyStringView folderKey(DownloadManager::FolderKind kind) {
   return kind == DownloadManager::Videos ? "videoFolder" : "pictureFolder";
 }
 
-// Where the downloads' work folders go: kept (not the cache, which Android
-// empties when space runs short, and a paused download would start over),
-// and on Android out of its automatic backup (getNoBackupFilesDir: the
-// manifest doesn't turn the backup off, and a big part file would overrun
-// its 25 MB and take the playlists' backup with it).
+/**
+ * Where the downloads' work folders go: kept (not the cache, which Android
+ * empties when space runs short, and a paused download would start over),
+ * and on Android out of its automatic backup (getNoBackupFilesDir: the
+ * manifest doesn't turn the backup off, and a big part file would overrun
+ * its 25 MB and take the playlists' backup with it).
+ */
 QString workRoot() {
 #ifdef Q_OS_ANDROID
   const QJniObject dir =
@@ -134,7 +142,9 @@ QString workRoot() {
   return QStandardPaths::writableLocation(QStandardPaths::AppLocalDataLocation);
 }
 
-// What the user calls a file yt-dlp writes ("Title [id].f18.mp4"): its title.
+/**
+ * What the user calls a file yt-dlp writes ("Title [id].f18.mp4"): its title.
+ */
 QString titleOf(const QString& path) {
   static const QRegularExpression kFormatId(QStringLiteral(R"(\.f[\w-]+$)"));
   static const QRegularExpression kVideoId(QStringLiteral(R"(\s\[[^\]]+\]$)"));
@@ -144,8 +154,10 @@ QString titleOf(const QString& path) {
   return name;
 }
 
-// The size, speed and time left in a progress line of yt-dlp's
-// ("[download]  12.3% of ~  45.67MiB at  1.23MiB/s ETA 00:30"), worded.
+/**
+ * The size, speed and time left in a progress line of yt-dlp's
+ * ("[download]  12.3% of ~  45.67MiB at  1.23MiB/s ETA 00:30"), worded.
+ */
 QString progressText(int percent, const QString& size, const QString& speed,
                      const QString& eta) {
   const auto known = [](const QString& value) {

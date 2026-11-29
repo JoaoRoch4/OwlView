@@ -25,9 +25,11 @@
 #endif
 
 namespace gallerydl {
-// gallery-dl's -c file (reflect-cpp): the API key and the User-Agent. In a
-// named namespace: reflect-cpp can't read a struct without linkage as
-// another's field.
+/**
+ * gallery-dl's -c file (reflect-cpp): the API key and the User-Agent. In a
+ * named namespace: reflect-cpp can't read a struct without linkage as
+ * another's field.
+ */
 namespace config {
 struct Rule34Login {
   rfl::Rename<"api-key", std::string> api_key;
@@ -53,10 +55,10 @@ constexpr char kCookies[] = "cookies.txt";
 QMutex mutex;
 QSet<QString> cancelled;
 #ifndef Q_OS_ANDROID
-QHash<QString, qint64> pids;  // The runs under way, by process id.
+QHash<QString, qint64> pids; /**< The runs under way, by process id. */
 #endif
 
-// A file only its owner reads (600) before anything is written in it.
+/** A file only its owner reads (600) before anything is written in it. */
 bool writePrivate(const QString& path, const QByteArray& bytes) {
   QFile file(path);
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) return false;
@@ -64,7 +66,7 @@ bool writePrivate(const QString& path, const QByteArray& bytes) {
   return file.write(bytes) == bytes.size();
 }
 
-// The cookie header as a Netscape cookies.txt for host's domain.
+/** The cookie header as a Netscape cookies.txt for host's domain. */
 QByteArray cookiesFile(const QString& header, const QString& host) {
   QString domain = host;
   if (domain.startsWith(QStringLiteral("www."))) domain.remove(0, 4);
@@ -81,7 +83,7 @@ QByteArray cookiesFile(const QString& header, const QString& host) {
   return out;
 }
 
-// gallery-dl's arguments; login's secrets written beside them, in dir.
+/** gallery-dl's arguments; login's secrets written beside them, in dir. */
 QStringList argumentsFor(const QUrl& post, const QString& dir,
                          bool metadataOnly, const BoardLogin& login) {
   QStringList args{QStringLiteral("-o"), QStringLiteral("tags=true"),
@@ -113,7 +115,7 @@ QStringList argumentsFor(const QUrl& post, const QString& dir,
   return args;
 }
 
-// The files it left in dir: the downloads, the first one's .json.
+/** The files it left in dir: the downloads, the first one's .json. */
 void collect(const QString& dir, Run& run) {
   const QDir folder(dir);
   for (const QString& name : folder.entryList(QDir::Files, QDir::Name)) {
@@ -130,7 +132,7 @@ void collect(const QString& dir, Run& run) {
   }
 }
 
-// gallery-dl's own words for what went wrong: its last error line.
+/** gallery-dl's own words for what went wrong: its last error line. */
 QString errorOf(const QString& output) {
   const QStringList lines = output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
   for (qsizetype i = lines.size() - 1; i >= 0; --i) {
@@ -148,9 +150,11 @@ struct Exit {
 };
 
 #ifdef Q_OS_ANDROID
-// GalleryDl.kt runs youtubedl-android's Python on the app's gallery-dl zip,
-// once ytdlp::prepare() has unpacked that Python; it answers "<exit
-// code>\n<output>".
+/**
+ * GalleryDl.kt runs youtubedl-android's Python on the app's gallery-dl zip,
+ * once ytdlp::prepare() has unpacked that Python; it answers "<exit
+ * code>\n<output>".
+ */
 Exit execute(const QStringList& args, const QString& processId) {
   if (const QString error = ytdlp::prepare({}); !error.isEmpty()) {
     return {-1, error};

@@ -43,24 +43,25 @@
 
 namespace {
 
-// reductions.json (reflect-cpp).
+/** reductions.json (reflect-cpp). */
 struct SavedReduction {
   std::string source;
   std::string title;
-  int destination = 0;  // ReduceManager::Destination.
-  int status = 0;       // ReduceManager::Status.
+  int destination = 0; /**< ReduceManager::Destination. */
+  int status = 0;      /**< ReduceManager::Status. */
   std::string detail;
-  std::string output;  // The copy's path, once done.
+  std::string output; /**< The copy's path, once done. */
 };
 struct SavedReductions {
-  std::vector<SavedReduction> list;           // Newest first.
-  std::map<std::string, std::string> copies;  // Original's URL → copy's path.
-  std::vector<std::string> declined;          // Originals' URLs.
+  std::vector<SavedReduction> list; /**< Newest first. */
+  std::map<std::string, std::string>
+      copies;                        /**< Original's URL → copy's path. */
+  std::vector<std::string> declined; /**< Originals' URLs. */
 };
 
-// Where the own folder is, under the storage.
+/** Where the own folder is, under the storage. */
 constexpr char kOwnFolder[] = "Movies/Reduzidos";
-// The copy beside the original: "name [1080p].mp4".
+/** The copy beside the original: "name [1080p].mp4". */
 constexpr char kBesideSuffix[] = " [1080p]";
 
 #ifdef Q_OS_ANDROID
@@ -73,8 +74,10 @@ QJniObject context() {
 
 QString keyOf(const QUrl& url) { return url.toString(QUrl::FullyEncoded); }
 
-// What QFile opens for source: a path, or the content:// URI itself (Qt's
-// Android file engine reads those).
+/**
+ * What QFile opens for source: a path, or the content:// URI itself (Qt's
+ * Android file engine reads those).
+ */
 QString pathOf(const QUrl& source) {
   return source.isLocalFile() ? source.toLocalFile() : source.toString();
 }
@@ -84,9 +87,11 @@ QString ownFolder() {
          QLatin1String(kOwnFolder);
 }
 
-// The folder a job writes its .part file in, and where the copy lands: the
-// original's, or the own folder (always for a content:// source, which has
-// no folder to write in).
+/**
+ * The folder a job writes its .part file in, and where the copy lands: the
+ * original's, or the own folder (always for a content:// source, which has
+ * no folder to write in).
+ */
 QString workFolder(const QUrl& source, ReduceManager::Destination destination) {
   if (destination == ReduceManager::OwnFolder || !source.isLocalFile()) {
     return ownFolder();
@@ -94,7 +99,7 @@ QString workFolder(const QUrl& source, ReduceManager::Destination destination) {
   return QFileInfo(source.toLocalFile()).absolutePath();
 }
 
-// path, or with " (2)", " (3)"… before the extension if it is taken.
+/** path, or with " (2)", " (3)"… before the extension if it is taken. */
 QString unique(const QString& path) {
   if (!QFileInfo::exists(path)) return path;
   const QFileInfo file(path);
@@ -112,7 +117,7 @@ QString rate(double fps) {
 }
 
 #ifdef Q_OS_ANDROID
-// QFile for VideoReducer's engine: local paths and content:// URIs alike.
+/** QFile for VideoReducer's engine: local paths and content:// URIs alike. */
 class FileReader : public vreduce::Reader {
  public:
   explicit FileReader(const QString& path) : file_(path) {}

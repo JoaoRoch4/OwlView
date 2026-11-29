@@ -19,13 +19,13 @@ namespace folderpicker {
 #ifdef Q_OS_ANDROID
 namespace {
 
-// android/src/com/example/qtmediaplayer/TreePicker.kt.
+/** android/src/com/example/qtmediaplayer/TreePicker.kt. */
 constexpr char kPicker[] = "com/example/qtmediaplayer/TreePicker";
 
-// The one waiting for the picker's answer.
+/** The one waiting for the picker's answer. */
 QPointer<DownloadManager> waiting;
 
-// TreePicker.picked(int, String), on Android's main thread.
+/** TreePicker.picked(int, String), on Android's main thread. */
 void onPicked(JNIEnv* /*env*/, jclass /*picker*/, jint purpose, jstring uri) {
   const QString tree = QJniObject(uri).toString();
   QMetaObject::invokeMethod(

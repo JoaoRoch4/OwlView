@@ -6,22 +6,28 @@
 #include <QByteArray>
 #include <QString>
 
-// The thumbnails' pages on disk (ThumbService): each source's picture at a
-// level, in dir, as plain BMP or compressed WebP (Settings' "Compress
-// thumbnails"). The two are kept side by side (AutorTodo, 2026-11-28: "as
-// thumbs comprimidas e raw devem ser preservadas, não uma substituir a
-// outra"): making one never removes the other, and switching the option
-// reads the format it asks for first, the other's while it lacks one.
+/**
+ * The thumbnails' pages on disk (ThumbService): each source's picture at a
+ * level, in dir, as plain BMP or compressed WebP (Settings' "Compress
+ * thumbnails"). The two are kept side by side (AutorTodo, 2026-11-28: "as
+ * thumbs comprimidas e raw devem ser preservadas, não uma substituir a
+ * outra"): making one never removes the other, and switching the option
+ * reads the format it asks for first, the other's while it lacks one.
+ */
 namespace thumbpages {
 
-// The page of key at level in dir: <key>-<level>.webp or .bmp.
+/** The page of key at level in dir: `<key>-<level>.webp` or `.bmp`. */
 QString path(const QString& dir, const QString& key, int level, bool webp);
-// The page there in the format asked for first, else in the other; empty
-// when there is none.
+/**
+ * The page there in the format asked for first, else in the other; empty
+ * when there is none.
+ */
 QString find(const QString& dir, const QString& key, int level,
              bool prefer_webp);
-// bytes as the page at path, through a .part file so a write cut short
-// never leaves half a page; the page in the other format stays.
+/**
+ * bytes as the page at path, through a .part file so a write cut short
+ * never leaves half a page; the page in the other format stays.
+ */
 bool write(const QString& path, const QByteArray& bytes);
 
 }  // namespace thumbpages

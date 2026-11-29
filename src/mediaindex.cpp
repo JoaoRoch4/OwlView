@@ -16,7 +16,7 @@
 
 namespace {
 
-// The folders looked into below a root (see the class comment).
+/** The folders looked into below a root (see the class comment). */
 constexpr int kMaxDepth = 3;
 
 }  // namespace

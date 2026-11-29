@@ -59,7 +59,7 @@ void GroundGlow::setSize(QSizeF size) {
   emit styleChanged();
 }
 
-// On the white ground there is nothing lighter to show.
+/** On the white ground there is nothing lighter to show. */
 bool GroundGlow::shows() const { return !Colors::lightTheme(); }
 
 void Shadow::setHeight(qreal height) {

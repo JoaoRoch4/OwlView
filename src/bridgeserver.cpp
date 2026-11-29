@@ -21,19 +21,21 @@
 
 namespace {
 
-// A connection gets this long for its request and the reply, however far it
-// got (Image Board Helper gives up after 1.5 s).
+/**
+ * A connection gets this long for its request and the reply, however far it
+ * got (Image Board Helper gives up after 1.5 s).
+ */
 constexpr int kConnectionMs = 5000;
-// Connections open at once; more are closed as they come.
+/** Connections open at once; more are closed as they come. */
 constexpr int kMaxConnections = 8;
-// The notification changes at most this often.
+/** The notification changes at most this often. */
 constexpr qint64 kNotifyMs = 1000;
-// tsc's output of src/ts/bridge.mts, in the resources (CMakeLists.txt).
+/** tsc's output of src/ts/bridge.mts, in the resources (CMakeLists.txt). */
 constexpr char kProtocol[] = ":/ts/bridge.mjs";
 
 #ifdef Q_OS_ANDROID
 
-// android/src/com/example/qtmediaplayer/BridgeService.kt.
+/** android/src/com/example/qtmediaplayer/BridgeService.kt. */
 constexpr char kService[] = "com/example/qtmediaplayer/BridgeService";
 
 QJniObject androidContext() {
@@ -42,8 +44,10 @@ QJniObject androidContext() {
 
 #endif
 
-// The reply when the protocol itself fails (a bug in it, never the app's):
-// still JSON with ok, still no CORS.
+/**
+ * The reply when the protocol itself fails (a bug in it, never the app's):
+ * still JSON with ok, still no CORS.
+ */
 QByteArray protocolFailure() {
   const QByteArray body =
       R"({"ok":false,"error":"the server's protocol failed"})";
@@ -61,7 +65,7 @@ QByteArray protocolFailure() {
 
 namespace {
 
-// The debug bridge's port and token; off while the token is empty.
+/** The debug bridge's port and token; off while the token is empty. */
 struct DebugOverride {
   quint16 port = 0;
   QString token;

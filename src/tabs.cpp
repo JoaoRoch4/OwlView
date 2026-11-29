@@ -97,7 +97,7 @@ QList<TabEntry> SettingsTabs::entriesNow() const {
 
 namespace {
 
-// A count to show: none at 0.
+/** A count to show: none at 0. */
 int shown(int count) { return count > 0 ? count : -1; }
 
 }  // namespace

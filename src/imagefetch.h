@@ -7,18 +7,22 @@
 #include <QImage>
 #include <QUrl>
 
-// Pictures from the web: a link's thumbnail (yt-dlp names it), downloaded
-// with libcurl (vcpkg, over mbedTLS, with the system's certificates) and
-// decoded with libwebp when it is WebP (YouTube's are), else by Qt. Blocks:
-// for worker threads (Thumbnailer's).
+/**
+ * Pictures from the web: a link's thumbnail (yt-dlp names it), downloaded
+ * with libcurl (vcpkg, over mbedTLS, with the system's certificates) and
+ * decoded with libwebp when it is WebP (YouTube's are), else by Qt. Blocks:
+ * for worker threads (Thumbnailer's).
+ */
 namespace imagefetch {
 
-// The body of an http(s) GET, redirects followed; empty when it fails or
-// passes max_bytes.
+/**
+ * The body of an http(s) GET, redirects followed; empty when it fails or
+ * passes max_bytes.
+ */
 QByteArray get(const QUrl& url, qint64 max_bytes = 20 << 20);
-// A WebP picture (its first frame), or a null QImage.
+/** A WebP picture (its first frame), or a null QImage. */
 QImage decodeWebp(const QByteArray& data);
-// get() and decode; a null QImage when either fails.
+/** get() and decode; a null QImage when either fails. */
 QImage fetch(const QUrl& url);
 
 }  // namespace imagefetch

@@ -16,9 +16,11 @@
 
 namespace {
 
-// The thumbnails' size: twice the bubble's 256 x 144 dp (the phone's 2x
-// screen). 320 x 180 until 2026-10-25 (Thumbnailer::seekFileFor's name
-// changed with it).
+/**
+ * The thumbnails' size: twice the bubble's 256 x 144 dp (the phone's 2x
+ * screen). 320 x 180 until 2026-10-25 (Thumbnailer::seekFileFor's name
+ * changed with it).
+ */
 constexpr int kWidth = 512;
 constexpr int kHeight = 288;
 

@@ -16,7 +16,7 @@
 namespace documents {
 namespace {
 
-// A local file's path, or the content:// URI as QFile takes it.
+/** A local file's path, or the content:// URI as QFile takes it. */
 QString fileNameOf(const QUrl& url) {
   return url.isLocalFile() ? url.toLocalFile()
                            : url.toString(QUrl::FullyEncoded);

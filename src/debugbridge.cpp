@@ -80,8 +80,10 @@ QString error(const QString& why) {
 
 const QString kHidden = text(QJsonObject{{QStringLiteral("hidden"), true}});
 
-// The QML type's name ("SceneThumbnail" of "SceneThumbnail_QMLTYPE_12"), or
-// the C++ class's.
+/**
+ * The QML type's name ("SceneThumbnail" of "SceneThumbnail_QMLTYPE_12"), or
+ * the C++ class's.
+ */
 QString typeOf(const QObject* object) {
   QString name = QString::fromLatin1(object->metaObject()->className());
   const qsizetype qml = name.indexOf(QStringLiteral("_QML"));
@@ -89,7 +91,7 @@ QString typeOf(const QObject* object) {
   return name;
 }
 
-// Accessible.name: the attached object is a child of its item.
+/** Accessible.name: the attached object is a child of its item. */
 QString accessibleName(const QQuickItem* item) {
   for (const QObject* child : item->children()) {
     if (qstrcmp(child->metaObject()->className(), "QQuickAccessibleAttached") ==
@@ -104,8 +106,10 @@ bool shows(const QQuickItem* item) {
   return item->isVisible() && item->opacity() > 0;
 }
 
-// Every item that shows and lies at least partly in the window, depth
-// first, as visit(item, scene rect, depth); visit returns false to stop.
+/**
+ * Every item that shows and lies at least partly in the window, depth
+ * first, as visit(item, scene rect, depth); visit returns false to stop.
+ */
 void walk(QQuickItem* item, const QRectF& window, int depth,
           const std::function<bool(QQuickItem*, const QRectF&, int)>& visit,
           bool& stopped) {
@@ -120,7 +124,7 @@ void walk(QQuickItem* item, const QRectF& window, int depth,
   }
 }
 
-// kB from /proc/self/status's "<name>:" line; 0 off Linux.
+/** kB from /proc/self/status's "<name>:" line; 0 off Linux. */
 int procKb(const QByteArray& name) {
   QFile status(QStringLiteral("/proc/self/status"));
   if (!status.open(QIODevice::ReadOnly)) return 0;
@@ -251,16 +255,18 @@ QString DebugBridge::find(const QString& objectName) const {
                           {QStringLiteral("y"), center.y()}});
 }
 
-// Through Qt's window system queue, as a finger's would come (QTest's
-// injection, which the screen tests use too): an event sent straight to the
-// window skips QGuiApplication, so the item that took the press never gets
-// the moves, and a list never scrolls.
-//
-// QTest stamps each event 1 ms after the one before, whatever the time: a
-// drag over a second reached a list as a flick of a few ms, and it flung.
-// Each event carries the real time instead (never before the last one), and
-// a delay of 0 keeps the release from jumping the stamps past the
-// double-click interval, which would put the next gesture's 1 ms apart again.
+/**
+ * Through Qt's window system queue, as a finger's would come (QTest's
+ * injection, which the screen tests use too): an event sent straight to the
+ * window skips QGuiApplication, so the item that took the press never gets
+ * the moves, and a list never scrolls.
+ *
+ * QTest stamps each event 1 ms after the one before, whatever the time: a
+ * drag over a second reached a list as a flick of a few ms, and it flung.
+ * Each event carries the real time instead (never before the last one), and
+ * a delay of 0 keeps the release from jumping the stamps past the
+ * double-click interval, which would put the next gesture's 1 ms apart again.
+ */
 void DebugBridge::send(int type, QPointF point, bool /*down*/) {
   if (!window_) return;
   static QElapsedTimer clock;

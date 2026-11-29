@@ -16,10 +16,10 @@
 
 namespace {
 
-// Long enough that a drawer opened again at once finds its pictures cached.
+/** Long enough that a drawer opened again at once finds its pictures cached. */
 constexpr int kDelayMs = 1500;
 
-// The process's resident memory in MB, from /proc/self/statm.
+/** The process's resident memory in MB, from /proc/self/statm. */
 qint64 residentMb() {
   QFile statm(QStringLiteral("/proc/self/statm"));
   if (!statm.open(QIODevice::ReadOnly)) return -1;
@@ -29,7 +29,7 @@ qint64 residentMb() {
          (qlonglong{1024} * 1024);
 }
 
-// Hands the heap's freed pages back to the system.
+/** Hands the heap's freed pages back to the system. */
 void purgeHeap() {
 #if defined(__BIONIC__)
 #if __ANDROID_API__ < 26

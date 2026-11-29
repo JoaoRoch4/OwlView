@@ -14,15 +14,17 @@ namespace m3u {
 
 namespace {
 
-// A location that names its scheme (https://, content://, file:///).
+/** A location that names its scheme (https://, content://, file:///). */
 bool hasScheme(const QString& location) {
   static const QRegularExpression kScheme(
       QStringLiteral("^[A-Za-z][A-Za-z0-9+.-]*://"));
   return kScheme.match(location).hasMatch();
 }
 
-// What a location line names, read from base; empty when it can't be
-// resolved (a relative path under a content:// file).
+/**
+ * What a location line names, read from base; empty when it can't be
+ * resolved (a relative path under a content:// file).
+ */
 QUrl locationOf(const QString& line, const QUrl& base) {
   if (hasScheme(line)) return QUrl(line);
   if (line.startsWith(u'/')) return QUrl::fromLocalFile(line);
@@ -31,9 +33,11 @@ QUrl locationOf(const QString& line, const QUrl& base) {
   return QUrl::fromLocalFile(QDir::cleanPath(QDir(folder).filePath(line)));
 }
 
-// #EXTINF:<seconds>[ attributes],<title>: the seconds before the first space
-// or comma, the title after the first comma outside quotes (an attribute's
-// value may hold one: tvg-name="a,b").
+/**
+ * `#EXTINF:<seconds>[ attributes],<title>`: the seconds before the first space
+ * or comma, the title after the first comma outside quotes (an attribute's
+ * value may hold one: tvg-name="a,b").
+ */
 void readExtinf(const QString& value, Item& item) {
   qsizetype comma = -1;
   bool quoted = false;

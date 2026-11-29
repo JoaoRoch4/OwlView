@@ -10,39 +10,47 @@
 #include "mediakind.h"
 #include "medialist.h"
 
-// The drawer's sort, shared: what an entry is compared on, and how two
-// compare. PlaylistModel::sort reorders a playlist with it once; a fixed
-// list (History, Online, Device) keeps the order chosen in PlaylistSearch.
+/**
+ * The drawer's sort, shared: what an entry is compared on, and how two
+ * compare. PlaylistModel::sort reorders a playlist with it once; a fixed
+ * list (History, Online, Device) keeps the order chosen in PlaylistSearch.
+ */
 struct OrderFacts {
-  QString name;  // A link's title stands for its name.
+  QString name; /**< A link's title stands for its name. */
   qint64 duration_ms = -1;
-  // What the file says, read only for the keys that need it (stat()).
+  /** What the file says, read only for the keys that need it (stat()). */
   qint64 size = -1;
-  qint64 modified = -1;  // Ms since 1970.
-  QString folder;        // Empty for a link.
-  int type = 4;          // Video, audio, picture, link, other.
+  qint64 modified = -1; /**< Ms since 1970. */
+  QString folder;       /**< Empty for a link. */
+  int type = 4;         /**< Video, audio, picture, link, other. */
 };
 
-// What a file says, for ByDate, BySize and ByFolder: one stat() each, so a
-// list's order reads each of its files once (PlaylistSearch keeps them).
+/**
+ * What a file says, for ByDate, BySize and ByFolder: one stat() each, so a
+ * list's order reads each of its files once (PlaylistSearch keeps them).
+ */
 struct FileFacts {
   qint64 size = -1;
-  qint64 modified = -1;  // Ms since 1970.
+  qint64 modified = -1; /**< Ms since 1970. */
   QString folder;
 };
 FileFacts fileFacts(const QUrl& source);
-// Whether key compares what the files say.
+/** Whether key compares what the files say. */
 bool needsFile(MediaList::SortKey key);
 
-// An entry's facts for key: the file is read only for ByDate, BySize and
-// ByFolder.
+/**
+ * An entry's facts for key: the file is read only for ByDate, BySize and
+ * ByFolder.
+ */
 OrderFacts orderFacts(const QUrl& source, const QString& name,
                       qint64 duration_ms, MediaKind kind,
                       MediaList::SortKey key);
 
-// Whether a comes before b in key's order: names in natural order ("ep2"
-// before "ep10"), unknown values last either way, links last by folder;
-// equal ones by name.
+/**
+ * Whether a comes before b in key's order: names in natural order ("ep2"
+ * before "ep10"), unknown values last either way, links last by folder;
+ * equal ones by name.
+ */
 bool comesBefore(const OrderFacts& a, const OrderFacts& b,
                  MediaList::SortKey key, bool ascending);
 

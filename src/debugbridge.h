@@ -30,19 +30,21 @@ class DebugBridge : public QtObj {
   QML_ELEMENT
   Q_PROPERTY(QQuickWindow* window READ window WRITE setWindow NOTIFY
                  windowChanged FINAL)
-  // PlayerSession and MediaLists, reached by name (playOutside, showTab):
-  // the tests' stub PlayerSession has neither. Not "session" and "lists":
-  // Main.qml's ids are those, and a binding there would read the property.
+  /**
+   * PlayerSession and MediaLists, reached by name (playOutside, showTab):
+   * the tests' stub PlayerSession has neither. Not "session" and "lists":
+   * Main.qml's ids are those, and a binding there would read the property.
+   */
   Q_PROPERTY(QObject* playerSession READ playerSession WRITE setPlayerSession
                  NOTIFY playerSessionChanged FINAL)
   Q_PROPERTY(QObject* mediaLists READ mediaLists WRITE setMediaLists NOTIFY
                  mediaListsChanged FINAL)
-  // What is on screen, as Main.qml knows it.
+  /** What is on screen, as Main.qml knows it. */
   Q_PROPERTY(bool homeShown READ homeShown WRITE setHomeShown NOTIFY
                  screenChanged FINAL)
   Q_PROPERTY(
       QString homeTab READ homeTab WRITE setHomeTab NOTIFY screenChanged FINAL)
-  // "", "playlist", "browser" or "settings".
+  /** "", "playlist", "browser" or "settings". */
   Q_PROPERTY(
       QString drawer READ drawer WRITE setDrawer NOTIFY screenChanged FINAL)
 
@@ -52,7 +54,7 @@ class DebugBridge : public QtObj {
   DebugBridge(const DebugBridge&) = delete;
   DebugBridge& operator=(const DebugBridge&) = delete;
 
-  // Built with the bridge (the debug app); false in the release app.
+  /** Built with the bridge (the debug app); false in the release app. */
   static bool available();
 
   QQuickWindow* window() const { return window_; }
@@ -68,25 +70,33 @@ class DebugBridge : public QtObj {
   QString drawer() const { return drawer_; }
   void setDrawer(const QString& drawer);
 
-  // {thumbs, memory, screen}.
+  /** {thumbs, memory, screen}. */
   Q_INVOKABLE QString state() const;
-  // {lines: [{seq, time, text}], last}: the log's lines after since.
+  /** {lines: [{seq, time, text}], last}: the log's lines after since. */
   Q_INVOKABLE QString log(double since) const;
-  // {items: [{type, objectName, name, text, x, y, w, h, depth}], truncated},
-  // or {hidden: true}.
+  /**
+   * {items: [{type, objectName, name, text, x, y, w, h, depth}], truncated},
+   * or {hidden: true}.
+   */
   Q_INVOKABLE QString tree() const;
-  // kind "tap", "hold" or "drag", from (x1, y1) to (x2, y2) in ms: started,
-  // {endsInMs}; {busy: true} while one runs; {hidden: true}.
+  /**
+   * kind "tap", "hold" or "drag", from (x1, y1) to (x2, y2) in ms: started,
+   * {endsInMs}; {busy: true} while one runs; {hidden: true}.
+   */
   Q_INVOKABLE QString gesture(const QString& kind, double x1, double y1,
                               double x2, double y2, int ms);
-  // {x, y}: the center of the first visible item named so; {missing: true};
-  // {hidden: true}.
+  /**
+   * {x, y}: the center of the first visible item named so; {missing: true};
+   * {hidden: true}.
+   */
   Q_INVOKABLE QString find(const QString& objectName) const;
-  // One of home, drawer, showTab, scrollTo, play, redoThumbs, setPreference,
-  // its args a JSON object's text: {done: true}, or {error}.
+  /**
+   * One of home, drawer, showTab, scrollTo, play, redoThumbs, setPreference,
+   * its args a JSON object's text: {done: true}, or {error}.
+   */
   Q_INVOKABLE QString command(const QString& name, const QString& args);
 
-  // Gestures and their steps, in ms.
+  /** Gestures and their steps, in ms. */
   static constexpr int kTapMs = 30;
   static constexpr int kStepMs = 16;
   static constexpr int kMaxItems = 2000;
@@ -96,11 +106,15 @@ class DebugBridge : public QtObj {
   void playerSessionChanged();
   void mediaListsChanged();
   void screenChanged();
-  // Main.qml shows the home screen on tab ("foryou", "folders",
-  // "playlists").
+  /**
+   * Main.qml shows the home screen on tab ("foryou", "folders",
+   * "playlists").
+   */
   void homeRequested(const QString& tab);
-  // Main.qml opens a drawer ("playlist", "browser", "settings"), or closes
-  // them ("").
+  /**
+   * Main.qml opens a drawer ("playlist", "browser", "settings"), or closes
+   * them ("").
+   */
   void drawerRequested(const QString& which);
 
  private:
@@ -113,8 +127,8 @@ class DebugBridge : public QtObj {
   bool home_shown_ = false;
   QString home_tab_;
   QString drawer_;
-  bool busy_ = false;   // A gesture under way.
-  int generation_ = 0;  // Bumped per gesture: an old one's steps stop.
+  bool busy_ = false;  /**< A gesture under way. */
+  int generation_ = 0; /**< Bumped per gesture: an old one's steps stop. */
 };
 
 #endif  // DEBUGBRIDGE_H

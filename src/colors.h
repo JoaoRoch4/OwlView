@@ -11,23 +11,25 @@
 
 #include "qtobj.h"
 
-// The app's palette (the user's requests of 2026-11-23: "cria a classe colors
-// que já armazena a paleta do app e do estilo vkashes", "coloca menos cores,
-// só as listadas na paleta do vkashes", "põe as cores dentro de um enum"):
-// the Vulkanic Ashes palette and nothing else, as the design canvas lists it
-// (https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn, "Paleta"), one Color
-// each: the ash ramp, the Vulkan tones and the app's 18 roles, each with its
-// dark and its light value in one table. The theme (Preferences::theme:
-// Dark, Light, or as the system) picks which; the player and what lies over
-// pictures keep their dark values in both. Every colour the app draws is
-// one of these: C++ reads of(Color); QML the properties below (Colors, and
-// Config's colours, which forward to them), which notify when the theme
-// changes.
+/**
+ * The app's palette (the user's requests of 2026-11-23: "cria a classe colors
+ * que já armazena a paleta do app e do estilo vkashes", "coloca menos cores,
+ * só as listadas na paleta do vkashes", "põe as cores dentro de um enum"):
+ * the Vulkanic Ashes palette and nothing else, as the design canvas lists it
+ * (https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn, "Paleta"), one Color
+ * each: the ash ramp, the Vulkan tones and the app's 18 roles, each with its
+ * dark and its light value in one table. The theme (Preferences::theme:
+ * Dark, Light, or as the system) picks which; the player and what lies over
+ * pictures keep their dark values in both. Every colour the app draws is
+ * one of these: C++ reads of(Color); QML the properties below (Colors, and
+ * Config's colours, which forward to them), which notify when the theme
+ * changes.
+ */
 class Colors : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
-  // The light half in use.
+  /** The light half in use. */
   Q_PROPERTY(bool light READ isLight NOTIFY changed FINAL)
 
   Q_PROPERTY(QColor ash50 READ ash50 NOTIFY changed FINAL)
@@ -71,63 +73,69 @@ class Colors : public QtObj {
   Q_PROPERTY(QColor videoColor READ videoColor CONSTANT FINAL)
 
  public:
-  // Every colour of the palette.
+  /** Every colour of the palette. */
   enum Color {
-    // The ash ramp: surfaces, inverted to white and pale greys in light.
-    Ash50,   // Below the ground: a drawer's depth.
-    Ash100,  // The ground.
-    Ash200,  // Dialogs.
-    Ash300,  // Placeholders.
-    Ash400,  // Menus, the highest surface.
-    Ash500,  // Hairlines and borders.
-    Ash600,  // Placeholder glyphs.
-    Ash800,  // Progress.
-    Ash900,  // The lightest mark.
-    // The Vulkan tones, the same in both themes: fills and glows, never
-    // text.
-    VulkanNavy,    // The light from the top over dark.
-    VulkanDeep,    // What is selected, in dark.
-    VulkanIndigo,  // A switch on; the glow's start.
-    VulkanBlue,    // A blue beside a violet.
+    /** The ash ramp: surfaces, inverted to white and pale greys in light. */
+    Ash50,  /**< Below the ground: a drawer's depth. */
+    Ash100, /**< The ground. */
+    Ash200, /**< Dialogs. */
+    Ash300, /**< Placeholders. */
+    Ash400, /**< Menus, the highest surface. */
+    Ash500, /**< Hairlines and borders. */
+    Ash600, /**< Placeholder glyphs. */
+    Ash800, /**< Progress. */
+    Ash900, /**< The lightest mark. */
+    /**
+     * The Vulkan tones, the same in both themes: fills and glows, never
+     * text.
+     */
+    VulkanNavy,   /**< The light from the top over dark. */
+    VulkanDeep,   /**< What is selected, in dark. */
+    VulkanIndigo, /**< A switch on; the glow's start. */
+    VulkanBlue,   /**< A blue beside a violet. */
     VulkanPlum,
-    VulkanViolet,  // NEW and the counts; the glow's end.
-    VulkanMist,    // What is selected, in light; its light from the top.
-    Navy,          // The light theme's ink.
-    // The windows' glass, the same logic in both themes (the user's
-    // requests of 2026-11-23: "troca o white de fundo por clearglass", "e
-    // cria o darkglass com a mesma lógica"): a tone with its own alpha, so
-    // what is behind shows through its blur; the slider's transparency on
-    // top of it. Clear in light, dark in dark.
+    VulkanViolet, /**< NEW and the counts; the glow's end. */
+    VulkanMist,   /**< What is selected, in light; its light from the top. */
+    Navy,         /**< The light theme's ink. */
+    /**
+     * The windows' glass, the same logic in both themes (the user's
+     * requests of 2026-11-23: "troca o white de fundo por clearglass", "e
+     * cria o darkglass com a mesma lógica"): a tone with its own alpha, so
+     * what is behind shows through its blur; the slider's transparency on
+     * top of it. Clear in light, dark in dark.
+     */
     ClearGlass,
     DarkGlass,
-    // The app's roles.
-    MainColor,           // The ground of every screen.
-    SecondaryColor,      // Text and icons: white in dark, navy in light.
-    SecondaryTextColor,  // Subtitles, counts, section labels, a dim name.
-    DimTextColor,        // The current value, a label, the rail's names.
-    HighlightColor,      // Progress and state, never an action.
-    ActiveColor,         // What is selected: the tab, the place, the chip.
-    BadgeColor,          // NEW and the counts, white text, both themes.
-    DrawerColor,       // The drawers' and bars' tone: dark glass, clear glass.
-    MenuColor,         // The menus': ash-400 as dark glass, clear glass.
-    DialogColor,       // The dialogs': ash-200 as dark glass, clear glass.
-    FrameColor,        // A frame with no picture yet.
-    FieldColor,        // A field (search, a name).
-    CurrentLineColor,  // The current line; a pressed row, chip or hover.
-    PressedColor,      // A pressed button.
-    ErrorColor,        // Errors, as text.
-    DialogScrimColor,  // Behind a dialog: always dark, lighter in light.
-    OverlayColor,      // Over pictures: dark in both themes.
-    PlayerColor,       // The player: dark in both themes.
-    // Behind the video: completely black, both themes (the user's request
-    // of 2026-11-23: "deixa o fundo do vídeo completamente preto"), the one
-    // pure black of the app, against its rule of none anywhere.
+    /** The app's roles. */
+    MainColor,          /**< The ground of every screen. */
+    SecondaryColor,     /**< Text and icons: white in dark, navy in light. */
+    SecondaryTextColor, /**< Subtitles, counts, section labels, a dim name. */
+    DimTextColor,       /**< The current value, a label, the rail's names. */
+    HighlightColor,     /**< Progress and state, never an action. */
+    ActiveColor,        /**< What is selected: the tab, the place, the chip. */
+    BadgeColor,         /**< NEW and the counts, white text, both themes. */
+    DrawerColor, /**< The drawers' and bars' tone: dark glass, clear glass. */
+    MenuColor,   /**< The menus': ash-400 as dark glass, clear glass. */
+    DialogColor, /**< The dialogs': ash-200 as dark glass, clear glass. */
+    FrameColor,  /**< A frame with no picture yet. */
+    FieldColor,  /**< A field (search, a name). */
+    CurrentLineColor, /**< The current line; a pressed row, chip or hover. */
+    PressedColor,     /**< A pressed button. */
+    ErrorColor,       /**< Errors, as text. */
+    DialogScrimColor, /**< Behind a dialog: always dark, lighter in light. */
+    OverlayColor,     /**< Over pictures: dark in both themes. */
+    PlayerColor,      /**< The player: dark in both themes. */
+    /**
+     * Behind the video: completely black, both themes (the user's request
+     * of 2026-11-23: "deixa o fundo do vídeo completamente preto"), the one
+     * pure black of the app, against its rule of none anywhere.
+     */
     VideoColor,
   };
   Q_ENUM(Color)
   static constexpr std::size_t kCount = VideoColor + 1;
 
-  // A colour's two values.
+  /** A colour's two values. */
   struct Pair {
     QColor dark;
     QColor light;
@@ -136,16 +144,20 @@ class Colors : public QtObj {
   explicit Colors(QObject* parent = nullptr);
   ~Colors() override;
 
-  // Whether the light half is in use: Preferences::theme, or the system's
-  // scheme when it says so. Read each time, so C++ and QML agree.
+  /**
+   * Whether the light half is in use: Preferences::theme, or the system's
+   * scheme when it says so. Read each time, so C++ and QML agree.
+   */
   static bool lightTheme();
-  // color's value in the theme in use.
+  /** color's value in the theme in use. */
   static QColor of(Color color);
-  // Both of color's values.
+  /** Both of color's values. */
   static const Pair& pair(Color color);
-  // color's dark value whatever the theme, for what lies on a surface dark
-  // in both (the overlay over a picture, the player): QML's
-  // Colors.dark(Colors.DimTextColor) on MediaTile's bar.
+  /**
+   * color's dark value whatever the theme, for what lies on a surface dark
+   * in both (the overlay over a picture, the player): QML's
+   * Colors.dark(Colors.DimTextColor) on MediaTile's bar.
+   */
   Q_INVOKABLE QColor dark(Colors::Color color) const {
     return pair(color).dark;
   }
@@ -192,7 +204,7 @@ class Colors : public QtObj {
   QColor videoColor() const { return of(VideoColor); }
 
  signals:
-  // The theme changed: every colour may have.
+  /** The theme changed: every colour may have. */
   void changed();
 };
 

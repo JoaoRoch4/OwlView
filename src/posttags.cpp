@@ -14,13 +14,15 @@
 
 namespace {
 
-// The namespaces a "ns:name" read back from a file may name.
+/** The namespaces a "ns:name" read back from a file may name. */
 constexpr std::array kNamespaces{u"creator", u"series", u"character", u"meta",
                                  u"rating"};
 
-// gallery-dl's --write-metadata .json (reflect-cpp), the fields read; the
-// rest is ignored. gelbooru writes the id as a number, the Gelbooru 0.2
-// boards as text; a board may write a null source.
+/**
+ * gallery-dl's --write-metadata .json (reflect-cpp), the fields read; the
+ * rest is ignored. gelbooru writes the id as a number, the Gelbooru 0.2
+ * boards as text; a board may write a null source.
+ */
 struct GalleryDlPost {
   std::string category;
   std::optional<std::variant<std::int64_t, std::string>> id;
@@ -36,7 +38,7 @@ struct GalleryDlPost {
   std::string tags_general;
 };
 
-// gallery-dl's lists, in the order the tags are kept, and their namespace.
+/** gallery-dl's lists, in the order the tags are kept, and their namespace. */
 struct TagList {
   std::string GalleryDlPost::* field;
   const char* ns;

@@ -7,12 +7,14 @@
 
 #include "info.h"
 
-// The file manager's info panel (an item's "Info"): the file or folder's
-// facts, read off the GUI thread (over FUSE a folder's count takes long).
+/**
+ * The file manager's info panel (an item's "Info"): the file or folder's
+ * facts, read off the GUI thread (over FUSE a folder's count takes long).
+ */
 class FileInfo : public Info {
   Q_OBJECT
   QML_ELEMENT
-  // The length the playlist knows, if any (-1): a file's own isn't read.
+  /** The length the playlist knows, if any (-1): a file's own isn't read. */
   Q_PROPERTY(qint64 durationMs READ durationMs WRITE setDurationMs NOTIFY
                  durationMsChanged FINAL)
 

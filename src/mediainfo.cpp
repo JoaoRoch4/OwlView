@@ -53,7 +53,7 @@ QString bitRate(qint64 bits_per_second) {
       qRound64(static_cast<double>(bits_per_second) / 1e3));
 }
 
-// The MIME type Android's MediaCodec knows a codec by.
+/** The MIME type Android's MediaCodec knows a codec by. */
 QString mimeFor(QMediaFormat::VideoCodec codec) {
   switch (codec) {
     case QMediaFormat::VideoCodec::H264:

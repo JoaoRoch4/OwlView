@@ -7,12 +7,12 @@
 
 namespace {
 
-// The Image Board Helper's SCRUB_SLOP and RUB_REST_MS.
+/** The Image Board Helper's SCRUB_SLOP and RUB_REST_MS. */
 constexpr qreal kTremblePx = 8;
 constexpr int kRestMs = 250;
-// A seek decodes from the keyframe before it: one at a time, about.
+/** A seek decodes from the keyframe before it: one at a time, about. */
 constexpr int kSeekIntervalMs = 100;
-// Short of the very end, where a player stops instead of showing a frame.
+/** Short of the very end, where a player stops instead of showing a frame. */
 constexpr qint64 kEndMarginMs = 50;
 
 }  // namespace

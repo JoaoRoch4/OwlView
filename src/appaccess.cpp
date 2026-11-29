@@ -20,7 +20,7 @@ struct Access {
   const char* detail;
 };
 
-// In the order the panel shows them: what the app uses first.
+/** In the order the panel shows them: what the app uses first. */
 constexpr Access kAccesses[] = {
     {"media", QT_TRANSLATE_NOOP("AppAccess", "Videos, music and pictures"),
      QT_TRANSLATE_NOOP("AppAccess",

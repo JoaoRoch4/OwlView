@@ -20,21 +20,25 @@
 
 namespace {
 
-// The one instance (QML's singleton), for the intents Java passes on. Only
-// read and written on the main thread.
+/**
+ * The one instance (QML's singleton), for the intents Java passes on. Only
+ * read and written on the main thread.
+ */
 QPointer<OpenWith> instance;
 
 #ifdef Q_OS_ANDROID
 
-// android/src/com/example/qtmediaplayer/PlayerActivity.kt.
+/** android/src/com/example/qtmediaplayer/PlayerActivity.kt. */
 constexpr char kActivity[] = "com/example/qtmediaplayer/PlayerActivity";
 
 QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
 }
 
-// The file a MediaStore URI stands for: its _data column, the path, which
-// Android still fills for an app with "All files access".
+/**
+ * The file a MediaStore URI stands for: its _data column, the path, which
+ * Android still fills for an app with "All files access".
+ */
 QString mediaStorePath(const QUrl& url) {
   QJniEnvironment env;
   const QJniObject uri = QJniObject::callStaticObjectMethod(
@@ -70,7 +74,7 @@ QString mediaStorePath(const QUrl& url) {
   return path;
 }
 
-// A Java string's UTF-8 as a QString; empty for null.
+/** A Java string's UTF-8 as a QString; empty for null. */
 QString fromJava(JNIEnv* env, jstring text) {
   if (!text) return QString();
   const char* chars = env->GetStringUTFChars(text, nullptr);
@@ -79,9 +83,11 @@ QString fromJava(JNIEnv* env, jstring text) {
   return string;
 }
 
-// Java's PlayerActivity.opened(String, String, boolean): a new intent's URI
-// and title, and whether the Image Board Helper sent it (EXTRA_MODE), on
-// Android's main thread.
+/**
+ * Java's PlayerActivity.opened(String, String, boolean): a new intent's URI
+ * and title, and whether the Image Board Helper sent it (EXTRA_MODE), on
+ * Android's main thread.
+ */
 void onOpened(JNIEnv* env, jclass, jstring uri, jstring title,
               jboolean from_script) {
   const QUrl url(fromJava(env, uri), QUrl::StrictMode);
@@ -95,8 +101,10 @@ void onOpened(JNIEnv* env, jclass, jstring uri, jstring title,
       Qt::QueuedConnection);
 }
 
-// Java's PlayerActivity.shared(String, boolean): a link shared from another
-// app, on Android's main thread.
+/**
+ * Java's PlayerActivity.shared(String, boolean): a link shared from another
+ * app, on Android's main thread.
+ */
 void onShared(JNIEnv* env, jclass, jstring text, jboolean download) {
   QString shared;
   if (text) {
@@ -119,8 +127,10 @@ void onShared(JNIEnv* env, jclass, jstring text, jboolean download) {
       Qt::QueuedConnection);
 }
 
-// Java's PlayerActivity.fetch(String, boolean): a link opened with
-// EXTRA_MODE, to download, on Android's main thread.
+/**
+ * Java's PlayerActivity.fetch(String, boolean): a link opened with
+ * EXTRA_MODE, to download, on Android's main thread.
+ */
 void onFetch(JNIEnv* env, jclass, jstring link, jboolean reduce) {
   const char* chars = env->GetStringUTFChars(link, nullptr);
   const QString text = QString::fromUtf8(chars);
@@ -133,8 +143,10 @@ void onFetch(JNIEnv* env, jclass, jstring link, jboolean reduce) {
       Qt::QueuedConnection);
 }
 
-// The intent the app was started with, if it is an ACTION_VIEW whose
-// EXTRA_MODE asks for a download: that mode ("download" or "reduce").
+/**
+ * The intent the app was started with, if it is an ACTION_VIEW whose
+ * EXTRA_MODE asks for a download: that mode ("download" or "reduce").
+ */
 QString startViewMode(const QJniObject& intent) {
   if (!intent.isValid() ||
       intent.callObjectMethod("getAction", "()Ljava/lang/String;").toString() !=
@@ -151,7 +163,7 @@ QJniObject startIntent() {
   return context().callObjectMethod("getIntent", "()Landroid/content/Intent;");
 }
 
-// The intent the app was started with, if it is a share (ACTION_SEND).
+/** The intent the app was started with, if it is a share (ACTION_SEND). */
 QJniObject startShare() {
   QJniObject intent =
       context().callObjectMethod("getIntent", "()Landroid/content/Intent;");
@@ -176,8 +188,10 @@ QString sharedText(const QJniObject& intent) {
       .toString();
 }
 
-// Java's PlayerActivity.settingsAsked(): APPLICATION_PREFERENCES while the
-// app runs, on Android's main thread.
+/**
+ * Java's PlayerActivity.settingsAsked(): APPLICATION_PREFERENCES while the
+ * app runs, on Android's main thread.
+ */
 void onSettingsAsked(JNIEnv* /*env*/, jclass) {
   QMetaObject::invokeMethod(
       qApp,

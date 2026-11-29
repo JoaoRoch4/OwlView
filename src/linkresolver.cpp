@@ -18,8 +18,10 @@
 
 namespace {
 
-// yt-dlp's --print below, as JSON: any field may be missing or null (a live
-// stream has no duration).
+/**
+ * yt-dlp's --print below, as JSON: any field may be missing or null (a live
+ * stream has no duration).
+ */
 struct Info {
   std::optional<std::string> title;
   std::optional<double> duration;
@@ -28,12 +30,14 @@ struct Info {
   std::optional<std::string> format_id;
   std::optional<std::string> protocol;
   std::optional<std::string> extractor;
-  // yt-dlp's generic extractor found a media file at the link itself.
+  /** yt-dlp's generic extractor found a media file at the link itself. */
   std::optional<bool> direct;
 };
 
-// The format comes from ytdlp::playerFormat(): one URL, which the player
-// opens.
+/**
+ * The format comes from ytdlp::playerFormat(): one URL, which the player
+ * opens.
+ */
 constexpr char kPrint[] =
     "%(.{title,duration,url,thumbnail,format_id,protocol,extractor,direct})j";
 

@@ -21,17 +21,17 @@
 
 namespace {
 
-// A rebuild this long or longer is logged (a quarter of a 60 Hz frame).
+/** A rebuild this long or longer is logged (a quarter of a 60 Hz frame). */
 constexpr qint64 kSlowRebuildMs = 4;
 constexpr int kContinueCount = 20;
 constexpr int kRecentCount = 20;
-constexpr int kNewCount = 2;  // NEW on the newest of Recently added.
+constexpr int kNewCount = 2; /**< NEW on the newest of Recently added. */
 constexpr qsizetype kRecommendedCount = 8;
-constexpr int kNewDays = 7;  // A folder is new with a file this recent.
+constexpr int kNewDays = 7; /**< A folder is new with a file this recent. */
 constexpr qint64 kWalkEverySeconds = 30;
 constexpr qsizetype kSearchLimit = 500;
 
-// Where a playlist entry is: its folder's name, a link's host.
+/** Where a playlist entry is: its folder's name, a link's host. */
 QString placeOf(const QUrl& source) {
   if (source.isLocalFile()) {
     return QFileInfo(QFileInfo(source.toLocalFile()).absolutePath()).fileName();

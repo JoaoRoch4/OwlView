@@ -13,10 +13,12 @@
 #include <QSize>
 #include <QVariant>
 
-// JPEG XL pictures, still or animated, for everything in the app that reads
-// pictures through Qt (2026-10-20, the user's request): Qt Image Formats has
-// no JPEG XL, and Android doesn't decode it either. Decoded by libjxl (vcpkg)
-// on two threads, one frame at a time, turned as the file says.
+/**
+ * JPEG XL pictures, still or animated, for everything in the app that reads
+ * pictures through Qt (2026-10-20, the user's request): Qt Image Formats has
+ * no JPEG XL, and Android doesn't decode it either. Decoded by libjxl (vcpkg)
+ * on two threads, one frame at a time, turned as the file says.
+ */
 class JxlHandler : public QImageIOHandler {
  public:
   JxlHandler();
@@ -24,7 +26,7 @@ class JxlHandler : public QImageIOHandler {
   JxlHandler(const JxlHandler&) = delete;
   JxlHandler& operator=(const JxlHandler&) = delete;
 
-  // Whether device holds JPEG XL (a bare codestream or the container).
+  /** Whether device holds JPEG XL (a bare codestream or the container). */
   static bool canRead(QIODevice* device);
 
   bool canRead() const override;
@@ -38,14 +40,14 @@ class JxlHandler : public QImageIOHandler {
   bool jumpToNextImage() override;
 
  private:
-  // Reads the device and its header once; false if it isn't JPEG XL.
+  /** Reads the device and its header once; false if it isn't JPEG XL. */
   bool open() const;
-  // The next frame into image; false at the end or on an error.
+  /** The next frame into image; false at the end or on an error. */
   bool decodeFrame(QImage* image);
-  // The size as shown: the decoder turns the frames itself.
+  /** The size as shown: the decoder turns the frames itself. */
   QSize shownSize() const;
 
-  mutable QByteArray data_;  // libjxl reads from it while decoding.
+  mutable QByteArray data_; /**< libjxl reads from it while decoding. */
   mutable JxlDecoder* decoder_ = nullptr;
   mutable void* runner_ = nullptr;
   mutable JxlBasicInfo info_{};
@@ -55,8 +57,10 @@ class JxlHandler : public QImageIOHandler {
   int delay_ms_ = 0;
 };
 
-// Qt's entry point for the handler: a static plugin linked into the app
-// (main.cpp imports it).
+/**
+ * Qt's entry point for the handler: a static plugin linked into the app
+ * (main.cpp imports it).
+ */
 class JxlPlugin : public QImageIOPlugin {
   Q_OBJECT
   Q_PLUGIN_METADATA(IID QImageIOHandlerFactoryInterface_iid FILE "jxl.json")

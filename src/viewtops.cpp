@@ -14,7 +14,7 @@
 
 namespace {
 
-// view-tops.json (reflect-cpp), by folder; at in s since 1970.
+/** view-tops.json (reflect-cpp), by folder; at in s since 1970. */
 struct SavedTop {
   std::string item;
   int64_t at = 0;

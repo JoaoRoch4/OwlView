@@ -11,10 +11,12 @@ namespace {
 
 constexpr double kNsPerSecond = 1e9;
 constexpr double kUnknownRefreshHz = 60;
-// Above this a "rate" is a timebase (FFmpeg's 1000 or 90000), not frames.
+/** Above this a "rate" is a timebase (FFmpeg's 1000 or 90000), not frames. */
 constexpr double kMaxVideoFps = 240;
-// How far from whole a multiple may be: 23.976 fps × 5 is 119.88 Hz, which
-// a 120 Hz screen shows in step (NTSC's 1000/1001).
+/**
+ * How far from whole a multiple may be: 23.976 fps × 5 is 119.88 Hz, which
+ * a 120 Hz screen shows in step (NTSC's 1000/1001).
+ */
 constexpr double kMultipleSlack = 0.01;
 
 bool isRealRate(double fps) { return fps >= 1 && fps <= kMaxVideoFps; }

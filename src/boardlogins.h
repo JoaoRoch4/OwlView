@@ -15,18 +15,24 @@
 #include "qtobj.h"
 #include "statefile.h"
 
-// rule34's "&api_key=…&user_id=…" line, as its options page shows it (the
-// script's own test, src/thumbs/marks.ts): the key and the user id.
+/**
+ * rule34's "&api_key=…&user_id=…" line, as its options page shows it (the
+ * script's own test, src/thumbs/marks.ts): the key and the user id.
+ */
 std::optional<std::pair<QString, QString>> parseApiKeyLine(const QString& text);
-// A login's Cookie header, "user_id=…; pass_hash=…" (with "Cookie:" or not);
-// none without both.
+/**
+ * A login's Cookie header, "user_id=…; pass_hash=…" (with "Cookie:" or not);
+ * none without both.
+ */
 std::optional<QString> parseCookieHeader(const QString& text);
 
-// What the user gave the app for each image board: rule34's API key and its
-// login cookie, from the script, pasted in Settings or taken from the
-// browser login (the user's request, 2026-11-25). Kept in boards.json
-// (StateFile, readable by its owner only), never in downloads.json, the log
-// or a command line; gallery-dl gets them through files of its run.
+/**
+ * What the user gave the app for each image board: rule34's API key and its
+ * login cookie, from the script, pasted in Settings or taken from the
+ * browser login (the user's request, 2026-11-25). Kept in boards.json
+ * (StateFile, readable by its owner only), never in downloads.json, the log
+ * or a command line; gallery-dl gets them through files of its run.
+ */
 class BoardLogins : public QtObj {
   Q_OBJECT
   QML_ELEMENT
@@ -36,18 +42,20 @@ class BoardLogins : public QtObj {
   explicit BoardLogins(QObject* parent = nullptr);
   ~BoardLogins() override;
 
-  // The one made last (main()'s); null when none is alive.
+  /** The one made last (main()'s); null when none is alive. */
   static BoardLogins* instance();
 
-  // site is the board's host ("rule34.xxx"). False, and the old value kept,
-  // when the text isn't one.
+  /**
+   * site is the board's host ("rule34.xxx"). False, and the old value kept,
+   * when the text isn't one.
+   */
   Q_INVOKABLE bool setApiKey(const QString& site, const QString& line);
   Q_INVOKABLE bool setCookie(const QString& site, const QString& text);
   Q_INVOKABLE void clearApiKey(const QString& site);
   Q_INVOKABLE void clearCookie(const QString& site);
   Q_INVOKABLE bool hasApiKey(const QString& site) const;
   Q_INVOKABLE bool hasCookie(const QString& site) const;
-  // For a download's thread.
+  /** For a download's thread. */
   BoardLogin loginFor(const QString& site) const;
 
  signals:
@@ -55,8 +63,8 @@ class BoardLogins : public QtObj {
 
  private:
   StateFile state_;
-  mutable QMutex mutex_;               // logins_ is read from download threads.
-  QHash<QString, BoardLogin> logins_;  // By the board's host.
+  mutable QMutex mutex_; /**< logins_ is read from download threads. */
+  QHash<QString, BoardLogin> logins_; /**< By the board's host. */
 };
 
 #endif  // BOARDLOGINS_H

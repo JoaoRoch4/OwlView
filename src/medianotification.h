@@ -8,15 +8,17 @@
 
 #include "qtobj.h"
 
-// Playback in the background with its controls (the user's request,
-// 2026-10-25: music was cut once the app left the screen): on Android a
-// foreground service of type mediaPlayback with a MediaSession and its
-// notification (android/src/…/PlaybackService.kt), which keep the app
-// running and give the notification, the lock screen and a headset previous,
-// play/pause, next and a seek bar. PlayerSession tells it what plays (show)
-// and when nothing is loaded (hide); the controls come back as signals, on
-// the GUI thread. The first play of a run asks for the notifications'
-// permission. Elsewhere it does nothing.
+/**
+ * Playback in the background with its controls (the user's request,
+ * 2026-10-25: music was cut once the app left the screen): on Android a
+ * foreground service of type mediaPlayback with a MediaSession and its
+ * notification (android/src/…/PlaybackService.kt), which keep the app
+ * running and give the notification, the lock screen and a headset previous,
+ * play/pause, next and a seek bar. PlayerSession tells it what plays (show)
+ * and when nothing is loaded (hide); the controls come back as signals, on
+ * the GUI thread. The first play of a run asks for the notifications'
+ * permission. Elsewhere it does nothing.
+ */
 class MediaNotification : public QtObj {
   Q_OBJECT
 
@@ -24,11 +26,13 @@ class MediaNotification : public QtObj {
   explicit MediaNotification(QObject* parent = nullptr);
   ~MediaNotification() override;
 
-  // What plays, and where: shows the notification, or updates it. art is a
-  // picture file (the video's thumbnail), or empty for none.
+  /**
+   * What plays, and where: shows the notification, or updates it. art is a
+   * picture file (the video's thumbnail), or empty for none.
+   */
   void show(const QString& title, const QString& artist, const QString& art,
             bool playing, qint64 position_ms, qint64 duration_ms, double speed);
-  // Nothing loaded: the notification and the service go.
+  /** Nothing loaded: the notification and the service go. */
   void hide();
   bool shown() const { return shown_; }
 
@@ -37,13 +41,15 @@ class MediaNotification : public QtObj {
   void pauseRequested();
   void nextRequested();
   void previousRequested();
-  // The session's stop, or the app swiped from the recent apps.
+  /** The session's stop, or the app swiped from the recent apps. */
   void stopRequested();
   void seekRequested(qint64 position_ms);
 
  private:
-  // The first play of a run: notifications allowed, and once ever the app
-  // out of battery optimization.
+  /**
+   * The first play of a run: notifications allowed, and once ever the app
+   * out of battery optimization.
+   */
   void askOnce();
 
   bool shown_ = false;

@@ -8,14 +8,16 @@ namespace {
 
 bool isDigit(QChar c) { return c >= u'0' && c <= u'9'; }
 
-// Where the run of digits starting at from ends.
+/** Where the run of digits starting at from ends. */
 qsizetype digitsEnd(QStringView text, qsizetype from) {
   while (from < text.size() && isDigit(text[from])) ++from;
   return from;
 }
 
-// Where the run [from, end) starts once its leading zeros are skipped (its
-// last digit stays: "000" is 0).
+/**
+ * Where the run [from, end) starts once its leading zeros are skipped (its
+ * last digit stays: "000" is 0).
+ */
 qsizetype numberStart(QStringView text, qsizetype from, qsizetype end) {
   while (from + 1 < end && text[from] == u'0') ++from;
   return from;

@@ -15,7 +15,7 @@
 namespace imagefetch {
 namespace {
 
-// What curl writes, up to a limit.
+/** What curl writes, up to a limit. */
 struct Body {
   QByteArray bytes;
   qint64 limit = 0;

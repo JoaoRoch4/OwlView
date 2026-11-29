@@ -14,7 +14,7 @@
 
 namespace {
 
-// The settings group of the fixed lists' orders.
+/** The settings group of the fixed lists' orders. */
 constexpr char kOrderGroup[] = "listOrder";
 
 }  // namespace

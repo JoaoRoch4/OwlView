@@ -40,15 +40,16 @@ namespace {
 
 constexpr int kSaveIntervalMs = 3000;
 
-// android.content.pm.ActivityInfo.SCREEN_ORIENTATION_*.
+/** android.content.pm.ActivityInfo.SCREEN_ORIENTATION_*. */
 constexpr int kPortrait = 1;
-constexpr int kSensorLandscape = 6;  // Either way round, as the sensor says.
-// android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON.
+constexpr int kSensorLandscape =
+    6; /**< Either way round, as the sensor says. */
+/** android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON. */
 constexpr int kKeepScreenOn = 0x80;
 
 QString keyOf(const QUrl& url) { return PositionBook::keyOf(url); }
 
-// Turned by 90° or 270°: phones store tall video wide, tagged like this.
+/** Turned by 90° or 270°: phones store tall video wide, tagged like this. */
 bool isTurned(int degrees) { return (degrees / 90) % 2 != 0; }
 
 void disconnectAll(QList<QMetaObject::Connection>& connections) {

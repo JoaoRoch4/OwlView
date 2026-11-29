@@ -47,31 +47,35 @@ namespace {
 constexpr auto kLevels = ThumbService::kLevels;
 constexpr int kTop = ThumbService::kTop;
 constexpr float kWebpQuality = 72;
-// The page table keeps this many sources, the most recently wanted.
+/** The page table keeps this many sources, the most recently wanted. */
 constexpr qsizetype kMaxFacts = 20000;
-// "No picture" is tried again after a day, as the IBH's "nothing loads".
+/** "No picture" is tried again after a day, as the IBH's "nothing loads". */
 constexpr qint64 kRetrySeconds = qint64{24} * 60 * 60;
-// When FrameGrabber learnt to decode past the hardware decoder in software
-// (2026-11-18 13:00 -04:00): a video past it found with no picture before
-// that is tried again at once, not a day later.
+/**
+ * When FrameGrabber learnt to decode past the hardware decoder in software
+ * (2026-11-18 13:00 -04:00): a video past it found with no picture before
+ * that is tried again at once, not a day later.
+ */
 constexpr qint64 kSoftFramesSince = 1795021200;
-// Past this the oldest pages go, down to the second. Sized for plain BMP
-// pages (about 0.8 MB a 16:9 video, the three levels): some 1,200 videos;
-// WebP's (about 30 KB) never reach it.
+/**
+ * Past this the oldest pages go, down to the second. Sized for plain BMP
+ * pages (about 0.8 MB a 16:9 video, the three levels): some 1,200 videos;
+ * WebP's (about 30 KB) never reach it.
+ */
 constexpr qint64 kPagesMaxBytes = static_cast<qint64>(1024) << 20;
 constexpr qint64 kPagesKeepBytes = static_cast<qint64>(768) << 20;
 constexpr int kChangedDelayMs = 200;
 constexpr int kSweepDelayMs = 15000;
 
-// thumbs/v3/facts.json (reflect-cpp), by key.
+/** thumbs/v3/facts.json (reflect-cpp), by key. */
 struct SavedFact {
   double aspect = 0;
   int64_t duration = -1;
-  bool none = false;                 // No picture.
-  int64_t tried = 0;                 // When none, or no facts, came (s).
-  int64_t used = 0;                  // When last wanted (s).
-  std::optional<std::string> image;  // A page's picture.
-  int width = 0;                     // A video's size and frame rate.
+  bool none = false;                /**< No picture. */
+  int64_t tried = 0;                /**< When none, or no facts, came (s). */
+  int64_t used = 0;                 /**< When last wanted (s). */
+  std::optional<std::string> image; /**< A page's picture. */
+  int width = 0;                    /**< A video's size and frame rate. */
   int height = 0;
   double fps = 0;
 };
@@ -81,13 +85,15 @@ QString cacheRoot() {
   return QStandardPaths::writableLocation(QStandardPaths::CacheLocation);
 }
 
-// v4 since 2026-10-24 (a video's page is its frame at 30%, and the smaller
-// pages shrank); facts.json stays in v3, whose facts still hold, and the
-// sweep removes v3's pages.
+/**
+ * v4 since 2026-10-24 (a video's page is its frame at 30%, and the smaller
+ * pages shrank); facts.json stays in v3, whose facts still hold, and the
+ * sweep removes v3's pages.
+ */
 QString pagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v4"); }
 QString oldPagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v3"); }
 
-// A source's key: the SHA-1 of its URL.
+/** A source's key: the SHA-1 of its URL. */
 QString keyOf(const QUrl& source) {
   return QString::fromLatin1(
       QCryptographicHash::hash(source.toString(QUrl::FullyEncoded).toUtf8(),
@@ -95,14 +101,16 @@ QString keyOf(const QUrl& source) {
           .toHex());
 }
 
-// A page's file: compressed WebP (webp) or plain BMP (thumbpages).
+/** A page's file: compressed WebP (webp) or plain BMP (thumbpages). */
 QString pagePath(const QString& key, int level, bool webp) {
   return thumbpages::path(pagesDir(), key, level, webp);
 }
 
-// The page of key at level, in the format the option asks for (webp)
-// first, else in the other (kept side by side since 2026-11-28); empty
-// when there is none.
+/**
+ * The page of key at level, in the format the option asks for (webp)
+ * first, else in the other (kept side by side since 2026-11-28); empty
+ * when there is none.
+ */
 QString pageOn(const QString& key, int level, bool webp) {
   return thumbpages::find(pagesDir(), key, level, webp);
 }
@@ -112,8 +120,10 @@ bool isPageFile(const QString& name) {
          name.endsWith(QStringLiteral(".webp"));
 }
 
-// A request with no size gets the top page: 320, what it got until
-// 2026-10-25, stopped being a level on 2026-10-24.
+/**
+ * A request with no size gets the top page: 320, what it got until
+ * 2026-10-25, stopped being a level on 2026-10-24.
+ */
 int levelOfRequest(const QSize& requested) {
   return ThumbService::levelFor(
       std::max(requested.width(), requested.height()));
@@ -129,8 +139,10 @@ QImage fitted(const QImage& image, int side) {
                       Qt::SmoothTransformation);
 }
 
-// Plain: the pixels as they are, behind BMP's header, which Android's
-// BitmapFactory reads too (the media notification's picture).
+/**
+ * Plain: the pixels as they are, behind BMP's header, which Android's
+ * BitmapFactory reads too (the media notification's picture).
+ */
 QByteArray encodeBmp(const QImage& image) {
   QByteArray bytes;
   QBuffer buffer(&bytes);
@@ -162,9 +174,11 @@ QImage readPage(const QString& path) {
   return imagefetch::decodeWebp(file.readAll());
 }
 
-// image as key's page at level, in the format asked for; the page in the
-// other format stays (AutorTodo, 2026-11-28: "as thumbs comprimidas e raw
-// devem ser preservadas, não uma substituir a outra").
+/**
+ * image as key's page at level, in the format asked for; the page in the
+ * other format stays (AutorTodo, 2026-11-28: "as thumbs comprimidas e raw
+ * devem ser preservadas, não uma substituir a outra").
+ */
 void keepPage(const QString& key, int level, const QImage& image, bool webp) {
   const QByteArray bytes = webp ? encodeWebp(image) : encodeBmp(image);
   thumbpages::write(pagePath(key, level, webp), bytes);

@@ -16,8 +16,10 @@
 
 namespace {
 
-// What links.json holds: per key, "direct" or "challenge" and when it was
-// learnt. A page is the default, so it isn't kept.
+/**
+ * What links.json holds: per key, "direct" or "challenge" and when it was
+ * learnt. A page is the default, so it isn't kept.
+ */
 struct SavedLinkKind {
   std::string kind;
   int64_t at = 0;

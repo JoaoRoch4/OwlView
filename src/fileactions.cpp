@@ -44,8 +44,10 @@ FileAction withIcon(FileAction action, const char* icon) {
   return action;
 }
 
-// Where name goes in folder: name itself, or "name (2).ext", "name (3).ext"…
-// when taken.
+/**
+ * Where name goes in folder: name itself, or "name (2).ext", "name (3).ext"…
+ * when taken.
+ */
 QString freeTarget(const QString& folder, const QString& name) {
   const QFileInfo info(name);
   const bool has_suffix =
@@ -61,7 +63,7 @@ QString freeTarget(const QString& folder, const QString& name) {
   return target;
 }
 
-// Copies a file, or a folder and all it holds.
+/** Copies a file, or a folder and all it holds. */
 bool copyPath(const QString& from, const QString& to) {
   if (!QFileInfo(from).isDir()) return QFile::copy(from, to);
   if (!QDir().mkpath(to)) return false;
@@ -79,12 +81,12 @@ InfoRow line(const QString& label, const QString& value) {
   return {label, value};
 }
 
-// A local file or folder that is there.
+/** A local file or folder that is there. */
 bool isLocal(const QUrl& url) {
   return url.isLocalFile() && QFileInfo::exists(url.toLocalFile());
 }
 
-// Where path is, for the user: "Storage/Movies", not /storage/emulated/0/….
+/** Where path is, for the user: "Storage/Movies", not /storage/emulated/0/…. */
 QString shownPath(const QString& path) {
   const QString storage = FileBrowser::storagePath();
   if (path == storage) return FileActions::tr("Storage");
@@ -96,7 +98,7 @@ QString shownPath(const QString& path) {
 
 #ifdef Q_OS_ANDROID
 
-// android.content.Intent.FLAG_ACTIVITY_NEW_TASK.
+/** android.content.Intent.FLAG_ACTIVITY_NEW_TASK. */
 constexpr jint kNewTask = 0x10000000;
 
 QJniObject context() {
@@ -118,8 +120,10 @@ QJniObject collection(const char* class_name) {
       javaString(QStringLiteral("external")).object<jstring>());
 }
 
-// path's item in Android's media index, in the collection for its kind
-// (createTrashRequest takes media URIs); invalid when it isn't indexed.
+/**
+ * path's item in Android's media index, in the collection for its kind
+ * (createTrashRequest takes media URIs); invalid when it isn't indexed.
+ */
 QJniObject mediaUri(const QString& path) {
   QJniEnvironment env;
   const QJniObject files = collection("android/provider/MediaStore$Files");

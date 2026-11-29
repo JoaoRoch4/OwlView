@@ -17,8 +17,10 @@ extern "C" {
 
 namespace {
 
-// Packets read past the seek point before giving up on a frame (a stream
-// whose key frames are this far apart has no usable thumbnail anyway).
+/**
+ * Packets read past the seek point before giving up on a frame (a stream
+ * whose key frames are this far apart has no usable thumbnail anyway).
+ */
 constexpr int kMaxPackets = 600;
 
 struct InputClose {
@@ -37,7 +39,7 @@ struct SoftFrames::State {
   vreduce::CodecContext decoder;
   std::unique_ptr<SwsContext, ScalerFree> scaler;
   int stream = -1;
-  // Clockwise degrees the picture turns to show (the display matrix).
+  /** Clockwise degrees the picture turns to show (the display matrix). */
   double turn = 0;
 };
 

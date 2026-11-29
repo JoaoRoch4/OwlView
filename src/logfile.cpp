@@ -24,7 +24,7 @@ namespace logfile {
 
 namespace {
 
-// The lines on their way to the file, and the thread that writes them.
+/** The lines on their way to the file, and the thread that writes them. */
 class Writer : public AppBase {
  public:
   explicit Writer(const QString& file_path) : path_(file_path) {
@@ -53,7 +53,7 @@ class Writer : public AppBase {
     wake_.notify_one();
   }
 
-  // Until every line added so far is written.
+  /** Until every line added so far is written. */
   void flush() {
     std::unique_lock lock(mutex_);
     const quint64 target = added_;
@@ -61,7 +61,7 @@ class Writer : public AppBase {
                [this, target] { return written_ >= target || stopping_; });
   }
 
-  // Writes what is left and ends the thread.
+  /** Writes what is left and ends the thread. */
   void stop() {
     {
       const std::lock_guard lock(mutex_);
@@ -108,7 +108,7 @@ class Writer : public AppBase {
 };
 
 std::atomic<bool> installed{false};
-// Lives until the program ends; its destructor writes the rest.
+/** Lives until the program ends; its destructor writes the rest. */
 std::unique_ptr<Writer> writer;
 std::atomic<Writer*> live{nullptr};
 QtMessageHandler earlier = nullptr;
@@ -123,7 +123,7 @@ void handler(QtMsgType type, const QMessageLogContext& context,
   if (earlier != nullptr) earlier(type, context, message);
 }
 
-// Stops the writer at exit, after the last line it can still take.
+/** Stops the writer at exit, after the last line it can still take. */
 struct Closer {
   ~Closer() {
     live.store(nullptr);

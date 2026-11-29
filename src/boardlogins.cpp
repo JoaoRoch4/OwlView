@@ -8,8 +8,10 @@
 #include <string>
 #include <vector>
 
-// boards.json (reflect-cpp): one entry per board. In a named namespace:
-// reflect-cpp can't read a struct without linkage as another's field.
+/**
+ * boards.json (reflect-cpp): one entry per board. In a named namespace:
+ * reflect-cpp can't read a struct without linkage as another's field.
+ */
 namespace boards_json {
 struct SavedBoard {
   std::string site;

@@ -13,11 +13,13 @@
 #include "playlistdata.h"
 #include "playqueue.h"
 
-// A list to play that no one sees as a tab: the history's or the online
-// list's entries as they were when one was tapped (the history moves an entry
-// to the top as it plays, and next must not skip), or a folder's files in
-// order. Saved as queue.json by MediaLists, so next goes on after a restart.
-// Its own rules, none shared with PlaylistModel.
+/**
+ * A list to play that no one sees as a tab: the history's or the online
+ * list's entries as they were when one was tapped (the history moves an entry
+ * to the top as it plays, and next must not skip), or a folder's files in
+ * order. Saved as queue.json by MediaLists, so next goes on after a restart.
+ * Its own rules, none shared with PlaylistModel.
+ */
 class SnapshotQueue : public PlayQueue {
   Q_OBJECT
   QML_ELEMENT
@@ -27,11 +29,13 @@ class SnapshotQueue : public PlayQueue {
   SnapshotQueue(const QList<QUrl>& sources, int current,
                 QObject* parent = nullptr);
 
-  // What plays when row of list is tapped in the drawer, a fixed list in
-  // the order shown (its sort, PlaylistSearch::orderedSources): a copy of
-  // order at the tapped entry, so next goes down the screen. None when the
-  // list plays itself (a PlayQueue: a playlist) or order isn't the whole
-  // list: PlayerSession then plays it as playFrom() does.
+  /**
+   * What plays when row of list is tapped in the drawer, a fixed list in
+   * the order shown (its sort, PlaylistSearch::orderedSources): a copy of
+   * order at the tapped entry, so next goes down the screen. None when the
+   * list plays itself (a PlayQueue: a playlist) or order isn't the whole
+   * list: PlayerSession then plays it as playFrom() does.
+   */
   static SnapshotQueue* inOrder(const MediaList* list, int row,
                                 const QList<QUrl>& order,
                                 QObject* parent = nullptr);
@@ -65,20 +69,22 @@ class SnapshotQueue : public PlayQueue {
   void describe(const QUrl& source, const QString& title, qint64 duration_ms,
                 const QUrl& image) override;
 
-  // The whole list comes (a folder listed in the background): its entries
-  // become sources, the current one kept by its source; one sources lacks
-  // goes first.
+  /**
+   * The whole list comes (a folder listed in the background): its entries
+   * become sources, the current one kept by its source; one sources lacks
+   * goes first.
+   */
   void fill(const QList<QUrl>& sources);
 
   SavedQueue snapshot() const;
   void restore(const SavedQueue& saved);
 
  signals:
-  // Entries, their order or the current one changed: MediaLists saves it.
+  /** Entries, their order or the current one changed: MediaLists saves it. */
   void changed();
 
  private:
-  // ThumbService learnt the shapes or lengths of sources.
+  /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
   int randomOther() const;
 

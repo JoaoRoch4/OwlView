@@ -20,7 +20,7 @@ QString thumbnailDir() {
   return dir;
 }
 
-// The cache files' name: the SHA-1 of the source.
+/** The cache files' name: the SHA-1 of the source. */
 QString hashOf(const QUrl& source) {
   return QString::fromLatin1(
       QCryptographicHash::hash(source.toString(QUrl::FullyEncoded).toUtf8(),

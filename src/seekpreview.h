@@ -13,18 +13,22 @@
 
 #include "qtobj.h"
 
-// The frame under the finger while it drags the seek bar: the key frame near
-// that time (fast: no decoding up to it), from a FrameGrabber kept open on
-// the media on a thread of its own (Android only), cached by second next to
-// the thumbnails. Only the latest time asked for is grabbed, so a quick drag
-// doesn't queue up; the grabber lets go of the file when the drag ends.
+/**
+ * The frame under the finger while it drags the seek bar: the key frame near
+ * that time (fast: no decoding up to it), from a FrameGrabber kept open on
+ * the media on a thread of its own (Android only), cached by second next to
+ * the thumbnails. Only the latest time asked for is grabbed, so a quick drag
+ * doesn't queue up; the grabber lets go of the file when the drag ends.
+ */
 class SeekPreview : public QtObj {
   Q_OBJECT
   QML_ELEMENT
-  // The media on the player.
+  /** The media on the player. */
   Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged FINAL)
-  // The frame for the time last asked for (a JPEG file); empty while there is
-  // none.
+  /**
+   * The frame for the time last asked for (a JPEG file); empty while there is
+   * none.
+   */
   Q_PROPERTY(QUrl frame READ frame NOTIFY frameChanged FINAL)
 
  public:
@@ -35,9 +39,9 @@ class SeekPreview : public QtObj {
   void setSource(const QUrl& source);
   QUrl frame() const { return frame_; }
 
-  // The finger is at ms (videos only; nothing for others).
+  /** The finger is at ms (videos only; nothing for others). */
   Q_INVOKABLE void request(qint64 ms);
-  // The drag ended.
+  /** The drag ended. */
   Q_INVOKABLE void clear();
 
  signals:
@@ -45,18 +49,18 @@ class SeekPreview : public QtObj {
   void frameChanged();
 
  private:
-  void run();  // The grabbing thread.
+  void run(); /**< The grabbing thread. */
 
   QThread* thread_ = nullptr;
   QUrl source_;
   QUrl frame_;
-  bool active_ = false;  // Between the first request() and clear().
+  bool active_ = false; /**< Between the first request() and clear(). */
 
-  QMutex mutex_;  // Guards what follows, shared with the thread.
+  QMutex mutex_; /**< Guards what follows, shared with the thread. */
   QWaitCondition wake_;
   QUrl wanted_source_;
-  qint64 wanted_ms_ = -1;  // -1: nothing to grab.
-  bool release_ = false;   // Let go of the open file.
+  qint64 wanted_ms_ = -1; /**< -1: nothing to grab. */
+  bool release_ = false;  /**< Let go of the open file. */
   bool quit_ = false;
 };
 

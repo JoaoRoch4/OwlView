@@ -19,73 +19,81 @@
 
 class TileRow;
 
-// A drawer's items (the playlist, the file browser, the downloads) as frames
-// at their natural shape, laid out in rows for a ListView: one row per
-// ListView delegate, so only the rows on screen exist. Each row's tiles are a
-// small model of their own (TileRow): the source model's roles for those
-// items plus their size, so a delegate binds to them like any model's, and a
-// thumbnail arriving only updates that tile.
-//
-// The view mode picks the layout (three since 2026-10-24, the user's choice:
-// two pictures side by side at most). Masonry: one frame per row across the
-// width (feed, portrait), or justified rows of rowHeight, two frames at most
-// (landscape). Double: justified rows of rowHeight × 0.62, two frames each.
-// List: one line per item. The source's "aspect" role (width / height) gives
-// each frame its shape. A source with "isFolder" and "depth" roles (the file
-// browser) has its folders as header rows, indented by depth × indent (and
-// List's lines too); each run of files at one depth is laid out across the
-// whole width (since 2026-11-16, the user's request: in an open folder the
-// frames shrank by the indent).
-//
-// After a change only the rows it touches are replaced: the layout is greedy
-// from the start, so the rows before never change, and when no item moved
-// (a thumbnail came, its shape with it) the rows alike at the end stay too.
-// So the list keeps its place and the frames on screen don't blink.
+/**
+ * A drawer's items (the playlist, the file browser, the downloads) as frames
+ * at their natural shape, laid out in rows for a ListView: one row per
+ * ListView delegate, so only the rows on screen exist. Each row's tiles are a
+ * small model of their own (TileRow): the source model's roles for those
+ * items plus their size, so a delegate binds to them like any model's, and a
+ * thumbnail arriving only updates that tile.
+ *
+ * The view mode picks the layout (three since 2026-10-24, the user's choice:
+ * two pictures side by side at most). Masonry: one frame per row across the
+ * width (feed, portrait), or justified rows of rowHeight, two frames at most
+ * (landscape). Double: justified rows of rowHeight × 0.62, two frames each.
+ * List: one line per item. The source's "aspect" role (width / height) gives
+ * each frame its shape. A source with "isFolder" and "depth" roles (the file
+ * browser) has its folders as header rows, indented by depth × indent (and
+ * List's lines too); each run of files at one depth is laid out across the
+ * whole width (since 2026-11-16, the user's request: in an open folder the
+ * frames shrank by the indent).
+ *
+ * After a change only the rows it touches are replaced: the layout is greedy
+ * from the start, so the rows before never change, and when no item moved
+ * (a thumbnail came, its shape with it) the rows alike at the end stay too.
+ * So the list keeps its place and the frames on screen don't blink.
+ */
 class TileLayout : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QAbstractItemModel* model READ model WRITE setModel NOTIFY
                  modelChanged FINAL)
   Q_PROPERTY(qreal width READ width WRITE setWidth NOTIFY layoutChanged FINAL)
-  // Justified rows' height in Masonry; Double scales it.
+  /** Justified rows' height in Masonry; Double scales it. */
   Q_PROPERTY(qreal rowHeight READ rowHeight WRITE setRowHeight NOTIFY
                  layoutChanged FINAL)
   Q_PROPERTY(qreal gap READ gap WRITE setGap NOTIFY layoutChanged FINAL)
-  // Masonry shows one frame per row across the width (portrait).
+  /** Masonry shows one frame per row across the width (portrait). */
   Q_PROPERTY(bool feed READ feed WRITE setFeed NOTIFY layoutChanged FINAL)
-  // A feed frame's tallest height.
+  /** A feed frame's tallest height. */
   Q_PROPERTY(qreal feedMaxHeight READ feedMaxHeight WRITE setFeedMaxHeight
                  NOTIFY layoutChanged FINAL)
-  // How far each folder level moves its files in (the file browser).
+  /** How far each folder level moves its files in (the file browser). */
   Q_PROPERTY(
       qreal indent READ indent WRITE setIndent NOTIFY layoutChanged FINAL)
   Q_PROPERTY(ViewMode mode READ mode WRITE setMode NOTIFY modeChanged FINAL)
-  // Off while its drawer is closed (2026-10-18): no rows at all, so the
-  // closed drawers hold no delegates and no pictures, and a rotation or full
-  // screen (a new width) relays nothing out; on again, laid out at once.
+  /**
+   * Off while its drawer is closed (2026-10-18): no rows at all, so the
+   * closed drawers hold no delegates and no pictures, and a rotation or full
+   * screen (a new width) relays nothing out; on again, laid out at once.
+   */
   Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged FINAL)
-  // Where the mode is kept for the next run (QSettings "views/<key>"); none
-  // when empty.
+  /**
+   * Where the mode is kept for the next run (QSettings "views/<key>"); none
+   * when empty.
+   */
   Q_PROPERTY(QString settingsKey READ settingsKey WRITE setSettingsKey NOTIFY
                  modeChanged FINAL)
 
  public:
-  // Not kMasonry: QML only reaches enum values that start with a capital.
-  // The values are what QSettings keeps: until 2026-10-24 they were Large 0,
-  // Medium 1, Small 2 and List 3, so 2 is left out and read as Double.
-  // Single (2026-10-25): the home screen's one column of whole pictures;
-  // the drawers never ask for it, and setMode() takes it for Double.
+  /**
+   * Not kMasonry: QML only reaches enum values that start with a capital.
+   * The values are what QSettings keeps: until 2026-10-24 they were Large 0,
+   * Medium 1, Small 2 and List 3, so 2 is left out and read as Double.
+   * Single (2026-10-25): the home screen's one column of whole pictures;
+   * the drawers never ask for it, and setMode() takes it for Double.
+   */
   enum ViewMode { Masonry = 0, Double = 1, List = 3, Single = 4 };
   Q_ENUM(ViewMode)
-  // A row of frames, one item's line (List), or a folder's header.
+  /** A row of frames, one item's line (List), or a folder's header. */
   enum RowKind { Tiles, Line, Header };
   Q_ENUM(RowKind)
   enum Role {
     kKindRole = Qt::UserRole + 1,
-    kRowHeightRole,  // Tiles rows; the others are sized by the view.
+    kRowHeightRole, /**< Tiles rows; the others are sized by the view. */
     kIndentRole,
-    kFirstRole,  // The source row of its first item.
-    kTilesRole,  // A TileRow: the row's items.
+    kFirstRole, /**< The source row of its first item. */
+    kTilesRole, /**< A TileRow: the row's items. */
   };
 
   explicit TileLayout(QObject* parent = nullptr);
@@ -116,23 +124,27 @@ class TileLayout : public QAbstractListModel {
   bool active() const { return active_; }
   void setActive(bool active);
 
-  // Masonry, Double, List, then Masonry again (a tap on a drawer's view
-  // button; holding it offers the three).
+  /**
+   * Masonry, Double, List, then Masonry again (a tap on a drawer's view
+   * button; holding it offers the three).
+   */
   Q_INVOKABLE void nextMode();
-  // The row holding the source's item at source_row (to scroll to it); -1.
+  /** The row holding the source's item at source_row (to scroll to it); -1. */
   Q_INVOKABLE int rowOf(int source_row) const;
-  // The source row of the first item in row (what the list shows at its
-  // top); -1 for no such row.
+  /**
+   * The source row of the first item in row (what the list shows at its
+   * top); -1 for no such row.
+   */
   Q_INVOKABLE int firstOf(int row) const;
 
-  // A row as laid out: the source items first .. first + widths.size() - 1.
+  /** A row as laid out: the source items first .. first + widths.size() - 1. */
   struct Spec {
     RowKind kind = Tiles;
     int first = 0;
     int height = 0;
     int indent = 0;
     std::vector<int> widths;
-    bool feed = false;  // One frame across the width (its duration shows).
+    bool feed = false; /**< One frame across the width (its duration shows). */
     bool operator==(const Spec&) const = default;
   };
 
@@ -141,17 +153,19 @@ class TileLayout : public QAbstractListModel {
   void layoutChanged();
   void modeChanged();
   void activeChanged();
-  // The rows were laid out again.
+  /** The rows were laid out again. */
   void laidOut();
 
  private:
   void scheduleLayout();
-  // The source's items from row on moved or changed: the rows holding them
-  // are made again at once, even if their sizes come out the same.
+  /**
+   * The source's items from row on moved or changed: the rows holding them
+   * are made again at once, even if their sizes come out the same.
+   */
   void sourceMoved(int row);
   void relayout();
   std::vector<Spec> specs() const;
-  // The source's value of role name at row, or fallback without that role.
+  /** The source's value of role name at row, or fallback without that role. */
   QVariant sourceValue(int row, const QByteArray& name,
                        const QVariant& fallback) const;
   void sourceDataChanged(const QModelIndex& top_left,
@@ -161,7 +175,7 @@ class TileLayout : public QAbstractListModel {
 
   QPointer<QAbstractItemModel> model_;
   QList<QMetaObject::Connection> connections_;
-  QHash<QByteArray, int> source_roles_;  // The source's roles, by name.
+  QHash<QByteArray, int> source_roles_; /**< The source's roles, by name. */
   std::vector<Spec> specs_;
   QList<TileRow*> rows_;
   qreal width_ = 0;
@@ -174,16 +188,18 @@ class TileLayout : public QAbstractListModel {
   bool active_ = true;
   QString settings_key_;
   QSettings settings_;
-  QTimer layout_timer_;  // Many changes at once lay out once.
-  // The first source row whose item moved since the last layout.
+  QTimer layout_timer_; /**< Many changes at once lay out once. */
+  /** The first source row whose item moved since the last layout. */
   int dirty_from_ = 0;
 };
 
-// One row of a TileLayout, as a model of its items: the source's roles for
-// them, plus tileWidth, tileHeight (0 in a line or a header), sourceRow and
-// showDuration (wide enough for the duration chip). Forwards the source's
-// changes to those items. Named in QML (not made there) so the rows'
-// delegates can type it.
+/**
+ * One row of a TileLayout, as a model of its items: the source's roles for
+ * them, plus tileWidth, tileHeight (0 in a line or a header), sourceRow and
+ * showDuration (wide enough for the duration chip). Forwards the source's
+ * changes to those items. Named in QML (not made there) so the rows'
+ * delegates can type it.
+ */
 class TileRow : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
@@ -205,7 +221,7 @@ class TileRow : public QAbstractListModel {
 
   int first() const { return spec_.first; }
   int count() const { return static_cast<int>(spec_.widths.size()); }
-  // The source rows first .. last changed: the tiles among them say so.
+  /** The source rows first .. last changed: the tiles among them say so. */
   void sourceChanged(int first, int last, const QList<int>& roles);
 
  private:

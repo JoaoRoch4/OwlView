@@ -20,7 +20,7 @@
 
 namespace {
 
-// TagLib's text from a QString, and back (UTF-8 both ways).
+/** TagLib's text from a QString, and back (UTF-8 both ways). */
 TagLib::String toTag(const QString& text) {
   return {text.toStdString(), TagLib::String::UTF8};
 }
@@ -33,7 +33,7 @@ TagLib::StringList toTags(const QStringList& texts) {
   return list;
 }
 
-// The app's own keys, beside the standard ones.
+/** The app's own keys, beside the standard ones. */
 constexpr char kTags[] = "QTMP_TAGS";
 constexpr char kPost[] = "QTMP_POST";
 constexpr char kSource[] = "QTMP_SOURCE";
@@ -47,8 +47,10 @@ QString first(const TagLib::PropertyMap& map, const char* key) {
                                                  : fromTag(it->second.front());
 }
 
-// Matroska's KEYWORDS: the tags separated by ", ", a comma inside a name
-// written \, (and a backslash \\).
+/**
+ * Matroska's KEYWORDS: the tags separated by ", ", a comma inside a name
+ * written \, (and a backslash \\).
+ */
 QString keywordsOf(const QList<PostTag>& tags) {
   QStringList parts;
   for (const PostTag& tag : tags) {
@@ -77,7 +79,7 @@ QStringList tagsOfKeywords(const QString& keywords) {
   return tags;
 }
 
-// The app's own XMP namespace, for what dc: has no field for.
+/** The app's own XMP namespace, for what dc: has no field for. */
 constexpr char kQtmpUri[] = "https://qtmediaplayer.local/ns/1.0/";
 
 void setUpExiv2() {
@@ -90,7 +92,7 @@ void setUpExiv2() {
 
 std::string toStd(const QString& text) { return text.toStdString(); }
 
-// The keys this app writes, erased before writing again.
+/** The keys this app writes, erased before writing again. */
 constexpr std::array<const char*, 9> kXmpKeys{
     "Xmp.dc.subject", "Xmp.lr.hierarchicalSubject",
     "Xmp.dc.creator", "Xmp.dc.source",
@@ -110,7 +112,7 @@ void putText(Exiv2::XmpData& xmp, const char* key, const QString& text) {
   if (!text.isEmpty()) xmp[key] = toStd(text);
 }
 
-// info into xmp, in place of what this app wrote before.
+/** info into xmp, in place of what this app wrote before. */
 void fillXmp(Exiv2::XmpData& xmp, const PostInfo& info) {
   setUpExiv2();
   for (const char* key : kXmpKeys) {
@@ -160,7 +162,7 @@ std::optional<PostInfo> postInfoOfXmp(const Exiv2::XmpData& xmp) {
   return info;
 }
 
-// info as XMP inside the picture at path (Exiv2), in place.
+/** info as XMP inside the picture at path (Exiv2), in place. */
 bool writeXmpInPlace(const QString& path, const PostInfo& info) {
   setUpExiv2();
   try {
@@ -186,7 +188,7 @@ std::optional<PostInfo> readXmpInside(const QString& path) {
   }
 }
 
-// info as XMP in the GIF at path, in place.
+/** info as XMP in the GIF at path, in place. */
 bool writeGifInPlace(const QString& path, const PostInfo& info) {
   QFile file(path);
   if (!file.open(QIODevice::ReadOnly)) return false;
@@ -205,7 +207,7 @@ TagLib::FileRef openFile(const QString& path) {
                          /*readAudioProperties=*/false);
 }
 
-// Writes info into the file at path, in place.
+/** Writes info into the file at path, in place. */
 bool writeInPlace(const QString& path, const PostInfo& info, TagFormat format) {
   TagLib::FileRef ref = openFile(path);
   if (ref.isNull() || !ref.file()->isValid()) return false;
@@ -282,7 +284,7 @@ TagFormat tagFormatOf(const QString& path) {
 
 namespace {
 
-// info into the file at path itself, by its format's own way.
+/** info into the file at path itself, by its format's own way. */
 bool writeInto(const QString& path, const PostInfo& info, TagFormat format) {
   switch (format) {
     case TagFormat::kXmpInside:

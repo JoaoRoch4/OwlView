@@ -19,11 +19,13 @@
 namespace {
 
 #ifdef Q_OS_ANDROID
-// Adds the videos, audio files and pictures directly in a content:// tree
-// (the folder picker's) to found, by name, in one query to its provider; false
-// if folder isn't a tree or the query fails. QDirListing would do as well, but
-// Qt's content engine asks the provider again for each file's name, type and
-// permissions: a folder of 100 videos took over 17 s, with nothing to see.
+/**
+ * Adds the videos, audio files and pictures directly in a content:// tree
+ * (the folder picker's) to found, by name, in one query to its provider; false
+ * if folder isn't a tree or the query fails. QDirListing would do as well, but
+ * Qt's content engine asks the provider again for each file's name, type and
+ * permissions: a folder of 100 videos took over 17 s, with nothing to see.
+ */
 bool listTree(const QUrl& folder, QList<std::pair<QString, QUrl>>& found) {
   QJniEnvironment env;
   const char* const kContract = "android/provider/DocumentsContract";

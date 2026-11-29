@@ -20,7 +20,7 @@ namespace {
 const QString kHistory = QStringLiteral("history");
 const QString kOnline = QStringLiteral("online");
 const QString kDevice = QStringLiteral("device");
-// Set once the played videos left the playlists (the update of 2026-11-16).
+/** Set once the played videos left the playlists (the update of 2026-11-16). */
 const QString kPlayedLeftKey = QStringLiteral("lists/playedLeftPlaylists");
 const QString kTabKey = QStringLiteral("drawer/tab");
 

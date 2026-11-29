@@ -16,7 +16,7 @@
 
 namespace {
 
-// Changes this close together are written once.
+/** Changes this close together are written once. */
 constexpr int kWriteDelayMs = 1000;
 
 QString pathIn(QStandardPaths::StandardLocation location, const QString& name) {

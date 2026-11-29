@@ -12,13 +12,15 @@
 
 namespace {
 
-// Double's justified rows are this much of rowHeight.
+/** Double's justified rows are this much of rowHeight. */
 constexpr double kDoubleScale = 0.62;
-// No view shows more pictures side by side.
+/** No view shows more pictures side by side. */
 constexpr int kMaxPerRow = 2;
 
-// A mode kept by QSettings, of this version or the one before (Small, 2,
-// became Double).
+/**
+ * A mode kept by QSettings, of this version or the one before (Small, 2,
+ * became Double).
+ */
 TileLayout::ViewMode modeOf(int saved) {
   switch (saved) {
     case 1:
@@ -30,10 +32,10 @@ TileLayout::ViewMode modeOf(int saved) {
       return TileLayout::Masonry;
   }
 }
-// A frame narrower than this has no room for its duration chip.
+/** A frame narrower than this has no room for its duration chip. */
 constexpr int kDurationMinWidth = 150;
 constexpr double kDefaultAspect = 16.0 / 9.0;
-// Thumbnails come one by one: their shapes are laid out together.
+/** Thumbnails come one by one: their shapes are laid out together. */
 constexpr int kLayoutDelayMs = 150;
 constexpr int kClean = std::numeric_limits<int>::max();
 

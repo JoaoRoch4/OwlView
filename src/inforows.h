@@ -13,7 +13,7 @@
 // value types: QML reads them typed (infoRow, infoSection), not as maps, so
 // its bindings compile to C++.
 
-// A line: "Resolution" and "1920 × 1080", already worded.
+/** A line: "Resolution" and "1920 × 1080", already worded. */
 struct InfoRow {
   Q_GADGET
   QML_VALUE_TYPE(infoRow)
@@ -28,7 +28,7 @@ struct InfoRow {
   friend bool operator==(const InfoRow&, const InfoRow&) = default;
 };
 
-// A titled group of lines: "Video", then its codec, resolution…
+/** A titled group of lines: "Video", then its codec, resolution… */
 struct InfoSection {
   Q_GADGET
   QML_VALUE_TYPE(infoSection)

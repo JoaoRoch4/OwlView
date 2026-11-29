@@ -10,27 +10,31 @@
 
 #include "qtobj.h"
 
-// The screen's refresh rate (the user's rules of 2026-11-16): the
-// interface at the phone's own, and a video alone on screen, or a
-// thumbnail's preview, in step with the video (framepacing::screenRateFor).
-// Main.qml tells it what plays and whether the interface is over it; it asks
-// Android for the window's display mode (RefreshRate.kt, setRefreshRate)
-// among the display's own rates (RefreshRate.kt, refreshRates), read once.
-// Off Android it only decides.
+/**
+ * The screen's refresh rate (the user's rules of 2026-11-16): the
+ * interface at the phone's own, and a video alone on screen, or a
+ * thumbnail's preview, in step with the video (framepacing::screenRateFor).
+ * Main.qml tells it what plays and whether the interface is over it; it asks
+ * Android for the window's display mode (RefreshRate.kt, setRefreshRate)
+ * among the display's own rates (RefreshRate.kt, refreshRates), read once.
+ * Off Android it only decides.
+ */
 class ScreenRate : public QtObj {
   Q_OBJECT
   QML_ELEMENT
-  // The frame rate of the video playing; 0 while none plays.
+  /** The frame rate of the video playing; 0 while none plays. */
   Q_PROPERTY(double videoFps READ videoFps WRITE setVideoFps NOTIFY
                  videoFpsChanged FINAL)
-  // Nothing of the interface over the video: full screen, the controls
-  // hidden, no drawer, menu or home screen.
+  /**
+   * Nothing of the interface over the video: full screen, the controls
+   * hidden, no drawer, menu or home screen.
+   */
   Q_PROPERTY(bool videoAlone READ videoAlone WRITE setVideoAlone NOTIFY
                  videoAloneChanged FINAL)
-  // The frame rate of a thumbnail's preview playing; 0 while none does.
+  /** The frame rate of a thumbnail's preview playing; 0 while none does. */
   Q_PROPERTY(double previewFps READ previewFps WRITE setPreviewFps NOTIFY
                  previewFpsChanged FINAL)
-  // What the screen is asked for now; 0 for the phone's own.
+  /** What the screen is asked for now; 0 for the phone's own. */
   Q_PROPERTY(double rate READ rate NOTIFY rateChanged FINAL)
 
  public:
@@ -53,7 +57,7 @@ class ScreenRate : public QtObj {
  private:
   void update();
 
-  QList<double> rates_;  // The display's modes' refresh rates.
+  QList<double> rates_; /**< The display's modes' refresh rates. */
   double video_fps_ = 0;
   bool video_alone_ = false;
   double preview_fps_ = 0;

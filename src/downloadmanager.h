@@ -26,22 +26,26 @@
 #include "statefile.h"
 #include "thumbservice.h"
 
-// The file browser's Downloads tab: page links (YouTube and the other sites
-// yt-dlp knows) saved as files in the folders chosen for videos and for
-// pictures (Movies and Pictures of the storage until then), through
-// yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
-// MP4 by youtubedl-android's FFmpeg). Up to kMaxRunning at once, each on a
-// thread of its own: playing a link (LinkResolver, on another) never waits
-// for one. A
-// list model of the downloads, newest first, with their progress; kept for
-// the next run, which takes up those left unfinished. On Android a foreground
-// service (DownloadService.kt) keeps the app alive meanwhile, with the
-// progress in a notification.
+/**
+ * The file browser's Downloads tab: page links (YouTube and the other sites
+ * yt-dlp knows) saved as files in the folders chosen for videos and for
+ * pictures (Movies and Pictures of the storage until then), through
+ * yt-dlp (ytdlp.h), in the quality chosen (HD video and audio joined into an
+ * MP4 by youtubedl-android's FFmpeg). Up to kMaxRunning at once, each on a
+ * thread of its own: playing a link (LinkResolver, on another) never waits
+ * for one. A
+ * list model of the downloads, newest first, with their progress; kept for
+ * the next run, which takes up those left unfinished. On Android a foreground
+ * service (DownloadService.kt) keeps the app alive meanwhile, with the
+ * progress in a notification.
+ */
 class DownloadManager : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
-  // Where videos (and GIFs) and pictures go, and their names for the user:
-  // the folders chosen in Settings, else the storage's Movies and Pictures.
+  /**
+   * Where videos (and GIFs) and pictures go, and their names for the user:
+   * the folders chosen in Settings, else the storage's Movies and Pictures.
+   */
   Q_PROPERTY(QString videoFolder READ videoFolder NOTIFY foldersChanged FINAL)
   Q_PROPERTY(
       QString pictureFolder READ pictureFolder NOTIFY foldersChanged FINAL)
@@ -49,50 +53,60 @@ class DownloadManager : public QAbstractListModel {
       QString videoFolderName READ videoFolderName NOTIFY foldersChanged FINAL)
   Q_PROPERTY(QString pictureFolderName READ pictureFolderName NOTIFY
                  foldersChanged FINAL)
-  // The downloads waiting or in progress.
+  /** The downloads waiting or in progress. */
   Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
-  // The downloads paused: neither waiting nor finished.
+  /** The downloads paused: neither waiting nor finished. */
   Q_PROPERTY(int paused READ paused NOTIFY countsChanged FINAL)
-  // How many run at once (kMaxRunning), for the Downloads tab's words.
+  /** How many run at once (kMaxRunning), for the Downloads tab's words. */
   Q_PROPERTY(int maxRunning READ maxRunning CONSTANT FINAL)
-  // Whether any is over (done, failed or cancelled), to clear.
+  /** Whether any is over (done, failed or cancelled), to clear. */
   Q_PROPERTY(bool hasFinished READ hasFinished NOTIFY countsChanged FINAL)
-  // For the downloads to come; kept for the next run.
+  /** For the downloads to come; kept for the next run. */
   Q_PROPERTY(
       Quality quality READ quality WRITE setQuality NOTIFY qualityChanged FINAL)
 
  public:
   enum Role {
     kTitleRole = Qt::UserRole + 1,
-    kStatusRole,    // Status.
-    kProgressRole,  // 0 to 1; -1 while unknown.
-    kDetailRole,    // Under the title: size and speed, the error…
-    kFileRole,      // The saved file, once done.
-    // For the drawer's frames (ThumbService): the saved file's picture, or
-    // until then the page's; its shape (width / height, 0 unknown) and
-    // length (ms, -1 unknown).
+    kStatusRole,   /**< Status. */
+    kProgressRole, /**< 0 to 1; -1 while unknown. */
+    kDetailRole,   /**< Under the title: size and speed, the error… */
+    kFileRole,     /**< The saved file, once done. */
+    /**
+     * For the drawer's frames (ThumbService): the saved file's picture, or
+     * until then the page's; its shape (width / height, 0 unknown) and
+     * length (ms, -1 unknown).
+     */
     kThumbnailRole,
     kAspectRole,
     kDurationRole,
-    kExtRole,  // "mp4", "m4a" (the audio alone) until the file is known.
+    kExtRole, /**< "mp4", "m4a" (the audio alone) until the file is known. */
   };
 
-  // Not kQueued: QML only reaches enum values that start with a capital.
-  // Paused last: the numbers are saved (downloads.json).
+  /**
+   * Not kQueued: QML only reaches enum values that start with a capital.
+   * Paused last: the numbers are saved (downloads.json).
+   */
   enum Status { Queued, Running, Done, Failed, Cancelled, Paused };
   Q_ENUM(Status)
-  // The tallest video wanted (H.264 and AAC preferred, which the phone
-  // decodes in hardware), or the audio alone.
+  /**
+   * The tallest video wanted (H.264 and AAC preferred, which the phone
+   * decodes in hardware), or the audio alone.
+   */
   enum Quality { Up1080, Up720, Up480, AudioOnly };
   Q_ENUM(Quality)
-  // The two folders a download goes to: videos, GIFs and audio, or the other
-  // pictures.
+  /**
+   * The two folders a download goes to: videos, GIFs and audio, or the other
+   * pictures.
+   */
   enum FolderKind { Videos, Pictures };
   Q_ENUM(FolderKind)
 
-  // Downloads running at once, each a yt-dlp (a Python process of
-  // youtubedl-android's) or a libcurl transfer: the user's request of
-  // 2026-11-18; lower it if Android kills the app for memory.
+  /**
+   * Downloads running at once, each a yt-dlp (a Python process of
+   * youtubedl-android's) or a libcurl transfer: the user's request of
+   * 2026-11-18; lower it if Android kills the app for memory.
+   */
   static constexpr int kMaxRunning = 4;
 
   explicit DownloadManager(QObject* parent = nullptr);
@@ -102,17 +116,21 @@ class DownloadManager : public QAbstractListModel {
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 
-  // The folder downloads of kind go to: the one chosen, else the default.
+  /** The folder downloads of kind go to: the one chosen, else the default. */
   QString folderOf(FolderKind kind) const;
-  // Chooses it, kept for the next run; empty goes back to the default.
+  /** Chooses it, kept for the next run; empty goes back to the default. */
   void setFolder(FolderKind kind, const QString& path);
   QString videoFolder() const { return folderOf(Videos); }
   QString pictureFolder() const { return folderOf(Pictures); }
-  // Settings' row: Android's folder picker for kind (folderpicker.h); its
-  // answer comes back to setFolderFromTree(). Elsewhere only the signal.
+  /**
+   * Settings' row: Android's folder picker for kind (folderpicker.h); its
+   * answer comes back to setFolderFromTree(). Elsewhere only the signal.
+   */
   Q_INVOKABLE void chooseFolder(DownloadManager::FolderKind kind);
-  // The picker's answer, a tree URI: its folder when it is on the phone's
-  // own storage (treepath.h); else folderRefused() and false.
+  /**
+   * The picker's answer, a tree URI: its folder when it is on the phone's
+   * own storage (treepath.h); else folderRefused() and false.
+   */
   bool setFolderFromTree(FolderKind kind, const QString& tree_uri);
   QString videoFolderName() const;
   QString pictureFolderName() const;
@@ -123,63 +141,81 @@ class DownloadManager : public QAbstractListModel {
   Quality quality() const { return quality_; }
   void setQuality(Quality quality);
 
-  // Queues text if it is an http(s) link; false if it isn't.
+  /** Queues text if it is an http(s) link; false if it isn't. */
   Q_INVOKABLE bool download(const QString& text);
-  // The same, and once saved the video is converted to 1080p if it is past
-  // the hardware decoder (Image Board Helper's ⚡ 1080p).
+  /**
+   * The same, and once saved the video is converted to 1080p if it is past
+   * the hardware decoder (Image Board Helper's ⚡ 1080p).
+   */
   Q_INVOKABLE bool downloadAndReduce(const QString& text);
 
-  // Image Board Helper's server (ScriptBridge): link, downloaded with referer
-  // (if not empty) sent as Referer, which the site's fast host wants, listed
-  // as title (if not empty) instead of the file's name; reduce as
-  // downloadAndReduce. The download's id, or 0 if link isn't http(s).
+  /**
+   * Image Board Helper's server (ScriptBridge): link, downloaded with referer
+   * (if not empty) sent as Referer, which the site's fast host wants, listed
+   * as title (if not empty) instead of the file's name; reduce as
+   * downloadAndReduce. The download's id, or 0 if link isn't http(s).
+   */
   int queue(const QUrl& link, const QUrl& referer, const QString& title,
             bool reduce);
-  // The same for an image board's post (the script's trigger, 2026-11-25):
-  // with its tags, downloaded as above and then imported (the tags into the
-  // file and MediaDb); without them, through gallery-dl. A post MediaDb
-  // already has is not downloaded again.
+  /**
+   * The same for an image board's post (the script's trigger, 2026-11-25):
+   * with its tags, downloaded as above and then imported (the tags into the
+   * file and MediaDb); without them, through gallery-dl. A post MediaDb
+   * already has is not downloaded again.
+   */
   int queue(const QUrl& link, const QUrl& referer, const QString& title,
             bool reduce, const PostInfo& post);
-  // The post row downloads: its page; empty without a post.
+  /** The post row downloads: its page; empty without a post. */
   Q_INVOKABLE QString postAt(int row) const;
-  // Whether row is a download done before the posts' tags (its title the
-  // script's "<site> <id>", its file without a post in MediaDb): its tags
-  // can be filled in (gallery-dl, the metadata only).
+  /**
+   * Whether row is a download done before the posts' tags (its title the
+   * script's "<site> <id>", its file without a post in MediaDb): its tags
+   * can be filled in (gallery-dl, the metadata only).
+   */
   Q_INVOKABLE bool canFillTags(int row) const;
   Q_INVOKABLE void fillTags(int row);
-  // A download the list still has, by id, for the server.
+  /** A download the list still has, by id, for the server. */
   struct State {
     Status status = Queued;
-    double progress = -1;  // 0 to 1; -1 while unknown.
-    QUrl file;             // Once done.
-    QString detail;        // The error, once failed.
-    bool reduce = false;   // Converted once saved.
+    double progress = -1; /**< 0 to 1; -1 while unknown. */
+    QUrl file;            /**< Once done. */
+    QString detail;       /**< The error, once failed. */
+    bool reduce = false;  /**< Converted once saved. */
   };
   std::optional<State> state(int id) const;
-  // Pauses one waiting or in progress: its run stops, its work (the part
-  // downloaded) stays for resume(), kept across runs of the app.
+  /**
+   * Pauses one waiting or in progress: its run stops, its work (the part
+   * downloaded) stays for resume(), kept across runs of the app.
+   */
   Q_INVOKABLE void pause(int row);
-  // A paused one goes on from where it stopped.
+  /** A paused one goes on from where it stopped. */
   Q_INVOKABLE void resume(int row);
-  // Every one waiting or in progress; then every paused one, the oldest
-  // first.
+  /**
+   * Every one waiting or in progress; then every paused one, the oldest
+   * first.
+   */
   Q_INVOKABLE void pauseAll();
   Q_INVOKABLE void resumeAll();
-  // The folder row's download works in (the part file, yt-dlp's temp:):
-  // for the tests.
+  /**
+   * The folder row's download works in (the part file, yt-dlp's temp:):
+   * for the tests.
+   */
   QString workPath(int row) const;
-  // Stops a download waiting or in progress; its partial file goes.
+  /** Stops a download waiting or in progress; its partial file goes. */
   Q_INVOKABLE void cancel(int row);
-  // Takes a download off the list, cancelled first; a saved file stays.
+  /** Takes a download off the list, cancelled first; a saved file stays. */
   Q_INVOKABLE void remove(int row);
-  // The ↺ of one that failed or was cancelled: queued again, the same page,
-  // quality and conversion (downloadAndReduce).
+  /**
+   * The ↺ of one that failed or was cancelled: queued again, the same page,
+   * quality and conversion (downloadAndReduce).
+   */
   Q_INVOKABLE void retry(int row);
-  // Whether row failed or was cancelled (its ↺ and "Try again").
+  /** Whether row failed or was cancelled (its ↺ and "Try again"). */
   Q_INVOKABLE bool canRetry(int row) const;
-  // The page row downloads, as text (the menu's "Copy link"); empty out of
-  // range.
+  /**
+   * The page row downloads, as text (the menu's "Copy link"); empty out of
+   * range.
+   */
   Q_INVOKABLE QString linkAt(int row) const;
   Q_INVOKABLE void clearFinished();
 
@@ -188,20 +224,28 @@ class DownloadManager : public QAbstractListModel {
   void qualityChanged();
   void foldersChanged();
   void folderChoiceAsked(DownloadManager::FolderKind kind);
-  // A folder picked off the phone's own storage, which the downloads can't
-  // write by path.
+  /**
+   * A folder picked off the phone's own storage, which the downloads can't
+   * write by path.
+   */
   void folderRefused();
-  // A download finished, saved as file (Main.qml offers a conversion when it
-  // is past the hardware decoder, or starts one for reduce).
+  /**
+   * A download finished, saved as file (Main.qml offers a conversion when it
+   * is past the hardware decoder, or starts one for reduce).
+   */
   void saved(const QUrl& file, bool reduce);
-  // A link went into the list (the online list takes it, Main.qml), and
-  // later yt-dlp's name for it.
+  /**
+   * A link went into the list (the online list takes it, Main.qml), and
+   * later yt-dlp's name for it.
+   */
   void linkAdded(const QUrl& page);
   void linkNamed(const QUrl& page, const QString& title);
 
  private:
-  // What fetches a download: yt-dlp (pages, videos, sound), or libcurl for
-  // a link straight to a picture (GIF included), which needs no yt-dlp.
+  /**
+   * What fetches a download: yt-dlp (pages, videos, sound), or libcurl for
+   * a link straight to a picture (GIF included), which needs no yt-dlp.
+   */
   enum class Engine { kYtDlp, kCurl };
   static Engine engineOf(const QUrl& page);
 
@@ -209,23 +253,29 @@ class DownloadManager : public QAbstractListModel {
     int id = 0;
     Engine engine = Engine::kYtDlp;
     QUrl page;
-    QString title;  // The link's, until yt-dlp names the file.
+    QString title; /**< The link's, until yt-dlp names the file. */
     Status status = Queued;
     Quality quality = Up1080;
     double progress = -1;
     QString detail;
     QUrl file;
-    bool reduce = false;  // Converted once saved (downloadAndReduce).
-    QUrl referer;         // Sent as Referer (queue()).
-    // The title was given (queue()): yt-dlp's name for the file doesn't
-    // replace it.
+    bool reduce = false; /**< Converted once saved (downloadAndReduce). */
+    QUrl referer;        /**< Sent as Referer (queue()). */
+    /**
+     * The title was given (queue()): yt-dlp's name for the file doesn't
+     * replace it.
+     */
     bool named = false;
-    // Its run now: a number of its own each time it is queued (the id
-    // stays, which the userscript's server follows); what an older run
-    // reports is no longer this entry's.
+    /**
+     * Its run now: a number of its own each time it is queued (the id
+     * stays, which the userscript's server follows); what an older run
+     * reports is no longer this entry's.
+     */
     int run = 0;
-    // The key of its work folder (workPathOf), kept across pauses, retries
-    // after a failure and runs of the app: the part downloaded is there.
+    /**
+     * The key of its work folder (workPathOf), kept across pauses, retries
+     * after a failure and runs of the app: the part downloaded is there.
+     */
     QString work;
   };
   struct Job {
@@ -238,46 +288,56 @@ class DownloadManager : public QAbstractListModel {
     QUrl referer;
   };
   struct Outcome {
-    QString file;   // The saved file's path.
-    QString error;  // Empty when it worked.
+    QString file;  /**< The saved file's path. */
+    QString error; /**< Empty when it worked. */
     bool cancelled = false;
-    bool paused = false;  // Stopped by pause() or by closing the app.
+    bool paused = false; /**< Stopped by pause() or by closing the app. */
   };
 
-  // Queues entry (its page an http(s) link); its id.
+  /** Queues entry (its page an http(s) link); its id. */
   int add(Entry entry);
-  void run();  // The download thread.
+  void run(); /**< The download thread. */
   Outcome fetch(const Job& job);
-  // A picture's download, by libcurl (filefetch): into the work folder's
-  // part file, then moved to the pictures' folder (a GIF's: the videos').
+  /**
+   * A picture's download, by libcurl (filefetch): into the work folder's
+   * part file, then moved to the pictures' folder (a GIF's: the videos').
+   */
   Outcome fetchCurl(const Job& job);
-  // Applies change to job's entry on the GUI thread, from any thread;
-  // nothing once it is paused, cancelled, off the list or run again.
+  /**
+   * Applies change to job's entry on the GUI thread, from any thread;
+   * nothing once it is paused, cancelled, off the list or run again.
+   */
   void post(const Job& job, std::function<void(Entry&)> change);
   void finish(const Job& job, const Outcome& outcome);
-  // The folder of a work key, under the app's data kept out of Android's
-  // backup and cache (workRoot()).
+  /**
+   * The folder of a work key, under the app's data kept out of Android's
+   * backup and cache (workRoot()).
+   */
   static QString workPathOf(const QString& work);
-  // Removes a work folder, off the GUI thread.
+  /** Removes a work folder, off the GUI thread. */
   static void dropWork(const QString& work);
   int rowOf(int id) const;
-  // Hands entry to the download thread.
+  /** Hands entry to the download thread. */
   void enqueue(const Entry& entry);
-  // The list, for the next run.
+  /** The list, for the next run. */
   void save();
   void load();
-  // DownloadService: on while any download is waiting or under way, its
-  // notification showing the one under way.
+  /**
+   * DownloadService: on while any download is waiting or under way, its
+   * notification showing the one under way.
+   */
   void updateService();
 
-  // What a download's frame shows: the saved file, or its page until then.
+  /** What a download's frame shows: the saved file, or its page until then. */
   static QUrl pictureOf(const Entry& entry);
   static ThumbService::Facts factsOf(const Entry& entry);
-  // ThumbService learnt the shapes or lengths of sources.
+  /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
 
-  // The folder a download of kind goes to now, and whether it was chosen
-  // (a chosen one that went away fails the download; the default is made).
+  /**
+   * The folder a download of kind goes to now, and whether it was chosen
+   * (a chosen one that went away fails the download; the default is made).
+   */
   struct Destination {
     QString path;
     bool chosen = false;
@@ -289,26 +349,32 @@ class DownloadManager : public QAbstractListModel {
   int next_run_ = 1;
   Quality quality_ = Up1080;
   QSettings settings_;
-  // downloads.json (after entries_: its last write reads them).
+  /** downloads.json (after entries_: its last write reads them). */
   StateFile list_file_;
   bool service_on_ = false;
 
-  // kMaxRunning of them, each taking the next job of the queue.
+  /** kMaxRunning of them, each taking the next job of the queue. */
   QList<QThread*> threads_;
-  // Guards what follows, shared with the threads (mutable: destinationOf()).
+  /**
+   * Guards what follows, shared with the threads (mutable: destinationOf()).
+   */
   mutable QMutex mutex_;
   QWaitCondition wake_;
   QList<Job> queue_;
-  // The runs in progress, those to cancel and those to pause, by run.
+  /** The runs in progress, those to cancel and those to pause, by run. */
   QSet<int> running_;
   QSet<int> cancelled_;
   QSet<int> paused_;
-  // The work folders a run is using: a job of the same one waits for it
-  // to end (a resume right after a pause).
+  /**
+   * The work folders a run is using: a job of the same one waits for it
+   * to end (a resume right after a pause).
+   */
   QSet<QString> busy_works_;
   bool quit_ = false;
-  // The folders chosen, by FolderKind; empty for the default. Read by the
-  // download thread when a download starts.
+  /**
+   * The folders chosen, by FolderKind; empty for the default. Read by the
+   * download thread when a download starts.
+   */
   std::array<QString, 2> folders_;
 };
 

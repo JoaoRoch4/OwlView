@@ -25,13 +25,13 @@
 #include "debuglog.h"
 #endif
 
-// AVIF pictures (src/avifhandler.h), a static image format plugin.
+/** AVIF pictures (src/avifhandler.h), a static image format plugin. */
 Q_IMPORT_PLUGIN(AvifPlugin)
-// JPEG XL (src/jxlhandler.h) and cameras' RAW photos (src/rawhandler.h).
+/** JPEG XL (src/jxlhandler.h) and cameras' RAW photos (src/rawhandler.h). */
 Q_IMPORT_PLUGIN(JxlPlugin)
 Q_IMPORT_PLUGIN(RawPlugin)
 #ifdef Q_OS_ANDROID
-// HEIC/HEIF through Android's decoder (src/heifhandler.h).
+/** HEIC/HEIF through Android's decoder (src/heifhandler.h). */
 Q_IMPORT_PLUGIN(HeifPlugin)
 #endif
 

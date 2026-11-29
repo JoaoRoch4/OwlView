@@ -16,15 +16,17 @@
 
 namespace {
 
-// The pictures shown: every type Qt's image readers take (2026-10-20, the
-// user's request: all the formats Qt brings), so a plugin in the APK counts
-// by itself. Qt's own (BMP, PNG, JPEG, GIF, PBM/PGM/PPM, XBM/XPM), Qt Image
-// Formats' (WebP, TIFF, TGA, ICO, ICNS, WBMP), Qt Svg's (SVG: thumbnails;
-// shown by QtQuick.VectorImage, animated) and the app's own plugins (AVIF,
-// JPEG XL, cameras' RAW, and on Android HEIC: avifhandler.h, jxlhandler.h,
-// rawhandler.h, heifhandler.h). By the
-// MIME database's names: a plugin may declare an alias (image/x-ms-bmp for
-// image/bmp).
+/**
+ * The pictures shown: every type Qt's image readers take (2026-10-20, the
+ * user's request: all the formats Qt brings), so a plugin in the APK counts
+ * by itself. Qt's own (BMP, PNG, JPEG, GIF, PBM/PGM/PPM, XBM/XPM), Qt Image
+ * Formats' (WebP, TIFF, TGA, ICO, ICNS, WBMP), Qt Svg's (SVG: thumbnails;
+ * shown by QtQuick.VectorImage, animated) and the app's own plugins (AVIF,
+ * JPEG XL, cameras' RAW, and on Android HEIC: avifhandler.h, jxlhandler.h,
+ * rawhandler.h, heifhandler.h). By the
+ * MIME database's names: a plugin may declare an alias (image/x-ms-bmp for
+ * image/bmp).
+ */
 const QSet<QString>& imageTypes() {
   static const QSet<QString> types = [] {
     const QMimeDatabase mimes;
@@ -38,9 +40,11 @@ const QSet<QString>& imageTypes() {
   return types;
 }
 
-// Audio the MIME database (freedesktop's, which Qt embeds) has no file
-// pattern for, though FFmpeg plays it: Dolby Digital Plus (.eac3, .ec3),
-// Dolby TrueHD (.thd, .mlp), True Audio (.tta) and DSD (.dsf, .dff).
+/**
+ * Audio the MIME database (freedesktop's, which Qt embeds) has no file
+ * pattern for, though FFmpeg plays it: Dolby Digital Plus (.eac3, .ec3),
+ * Dolby TrueHD (.thd, .mlp), True Audio (.tta) and DSD (.dsf, .dff).
+ */
 constexpr std::array<QLatin1StringView, 7> kUnlistedAudio{
     QLatin1StringView("eac3"), QLatin1StringView("ec3"),
     QLatin1StringView("thd"),  QLatin1StringView("mlp"),

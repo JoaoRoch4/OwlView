@@ -31,18 +31,22 @@ using documents::treeDocumentOf;
 using documents::treeDocumentUrl;
 using Node = FileBrowser::Node;
 
-// Termux's documents provider; its document ids are absolute paths, its root
-// Termux's home.
+/**
+ * Termux's documents provider; its document ids are absolute paths, its root
+ * Termux's home.
+ */
 constexpr char kTermuxAuthority[] = "com.termux.documents";
 constexpr char kTermuxHome[] = "/data/data/com.termux/files/home";
-// DocumentsContract.Document.MIME_TYPE_DIR.
+/** DocumentsContract.Document.MIME_TYPE_DIR. */
 constexpr char kFolderType[] = "vnd.android.document/directory";
-// A folder the watcher saw change is listed once it settles.
+/** A folder the watcher saw change is listed once it settles. */
 constexpr int kChangeDelayMs = 300;
 
-// The phone's shared storage (/storage/emulated/0); elsewhere the folder that
-// holds the Movies one (Termux's XDG user dirs put it in that storage too),
-// or the home folder.
+/**
+ * The phone's shared storage (/storage/emulated/0); elsewhere the folder that
+ * holds the Movies one (Termux's XDG user dirs put it in that storage too),
+ * or the home folder.
+ */
 QString sharedStorage() {
 #ifdef Q_OS_ANDROID
   const QJniObject dir = QJniObject::callStaticObjectMethod(
@@ -67,16 +71,18 @@ bool allFilesAccess() {
 #endif
 }
 
-// Whether the storage's videos, music and pictures can be listed (below).
+/** Whether the storage's videos, music and pictures can be listed (below). */
 bool mediaAccess();
 
-// Whether path is folder or inside it.
+/** Whether path is folder or inside it. */
 bool isUnder(const QString& path, const QString& folder) {
   return path == folder || path.startsWith(folder + QLatin1Char('/'));
 }
 
-// A local folder's folders and media files (hidden ones too: the view
-// filters), each folder with how many media files it holds.
+/**
+ * A local folder's folders and media files (hidden ones too: the view
+ * filters), each folder with how many media files it holds.
+ */
 QList<Node> listLocal(const QString& folder) {
   QList<Node> nodes;
   using Flag = QDirListing::IteratorFlag;
@@ -109,10 +115,12 @@ QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
 }
 
-// Whether the storage's videos, music and pictures can be listed: the
-// gallery's permissions (asked at start, AppAccess.kt) or "All files
-// access". With the first, Android's storage shows the media files only,
-// which is what the browser lists anyway.
+/**
+ * Whether the storage's videos, music and pictures can be listed: the
+ * gallery's permissions (asked at start, AppAccess.kt) or "All files
+ * access". With the first, Android's storage shows the media files only,
+ * which is what the browser lists anyway.
+ */
 bool mediaAccess() {
   return QJniObject::callStaticMethod<jboolean>(
       "com/example/qtmediaplayer/AppAccess", "hasMediaAccess",
@@ -131,8 +139,10 @@ QJniObject uriOf(const QUrl& url) {
           .object<jstring>());
 }
 
-// A content:// tree document's folders and media files, in one query of its
-// provider; nullopt when it fails (the grant gone, the provider missing).
+/**
+ * A content:// tree document's folders and media files, in one query of its
+ * provider; nullopt when it fails (the grant gone, the provider missing).
+ */
 std::optional<QList<Node>> listContent(const QUrl& folder) {
   const TreeDocument at = treeDocumentOf(folder);
   if (!at.valid()) return std::nullopt;
@@ -197,8 +207,10 @@ std::optional<QList<Node>> listContent(const QUrl& folder) {
   return nodes;
 }
 
-// Termux's home as a tree document, if Android's folder picker granted it
-// for good; empty otherwise.
+/**
+ * Termux's home as a tree document, if Android's folder picker granted it
+ * for good; empty otherwise.
+ */
 QUrl termuxTree() {
   QJniEnvironment env;
   const QJniObject grants = resolver().callObjectMethod(
@@ -222,7 +234,7 @@ QUrl termuxTree() {
   return QUrl();
 }
 
-// Whether Termux, and so its documents provider, is installed.
+/** Whether Termux, and so its documents provider, is installed. */
 bool hasTermux() {
   QJniEnvironment env;
   const QJniObject provider =
@@ -238,8 +250,10 @@ bool hasTermux() {
   return !env.checkAndClearExceptions() && provider.isValid();
 }
 
-// Android's folder picker, opened at Termux's home (TreePicker.kt keeps
-// the grant); the answer is looked for when the app is back on screen.
+/**
+ * Android's folder picker, opened at Termux's home (TreePicker.kt keeps
+ * the grant); the answer is looked for when the app is back on screen.
+ */
 void pickTermux() {
   QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
     QJniEnvironment env;

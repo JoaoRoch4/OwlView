@@ -64,7 +64,7 @@ QString playerFormat(const QUrl& url, const Attempt& attempt) {
 
 namespace {
 
-// linkFileName() when it names a media file (a direct link), else empty.
+/** linkFileName() when it names a media file (a direct link), else empty. */
 QString directFileName(const QUrl& link) {
   QString name = linkFileName(link);
   if (name.isEmpty() || mediaKindOf(name) == MediaKind::kNone) return {};

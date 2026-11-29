@@ -11,11 +11,13 @@
 // split into sub-blocks, then a 258-byte "magic trailer" that lets a GIF
 // reader skip it, before the GIF's own trailer (0x3B). No library writes it.
 
-// gif with packet in its XMP extension (an old one replaced); empty if gif
-// isn't a GIF.
+/**
+ * gif with packet in its XMP extension (an old one replaced); empty if gif
+ * isn't a GIF.
+ */
 QByteArray gifWithXmp(const QByteArray& gif, const QByteArray& packet);
 
-// The packet in gif's XMP extension; none if it has none.
+/** The packet in gif's XMP extension; none if it has none. */
 std::optional<QByteArray> gifXmp(const QByteArray& gif);
 
 #endif  // GIFXMP_H

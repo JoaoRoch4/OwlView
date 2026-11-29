@@ -18,16 +18,18 @@ namespace {
 
 MediaDb* current = nullptr;
 
-// The schema, version 1 (PRAGMA user_version; a later one migrates from
-// it). files: what each file says, for the drawer's sort (ms since 1970),
-// read again from the file whenever needed. media, tags and media_tags: the
-// posts' tags (the Image Board Helper's downloads, a later step; empty until
-// then), tied to a medium's id, not to its path (the user's call): its path
-// now (none while it is lost), its origin (a site's post, "rule34.xxx/123")
-// and a fingerprint of its content (size and a hash of its start), by which
-// a walk finds a file moved or renamed outside the app and gives it its
-// path again. A tag has a type (artist, character, copyright, general,
-// meta; "" when the site gives none).
+/**
+ * The schema, version 1 (PRAGMA user_version; a later one migrates from
+ * it). files: what each file says, for the drawer's sort (ms since 1970),
+ * read again from the file whenever needed. media, tags and media_tags: the
+ * posts' tags (the Image Board Helper's downloads, a later step; empty until
+ * then), tied to a medium's id, not to its path (the user's call): its path
+ * now (none while it is lost), its origin (a site's post, "rule34.xxx/123")
+ * and a fingerprint of its content (size and a hash of its start), by which
+ * a walk finds a file moved or renamed outside the app and gives it its
+ * path again. A tag has a type (artist, character, copyright, general,
+ * meta; "" when the site gives none).
+ */
 constexpr char kSchema[] =
     "PRAGMA journal_mode = WAL;"
     "PRAGMA synchronous = NORMAL;"
@@ -58,10 +60,12 @@ constexpr char kSchema[] =
     ") WITHOUT ROWID;"
     "CREATE INDEX IF NOT EXISTS media_tags_by_tag ON media_tags (tag);";
 
-// Version 1 to 2 (2026-11-25, the image boards' posts, Hydrus-style): each
-// medium's SHA-256 (of the file as it came) and the board's md5, and its
-// URLs: the post's page, where the board says it came from, the file's own
-// link. Only adds, so a version 1 database keeps all it had.
+/**
+ * Version 1 to 2 (2026-11-25, the image boards' posts, Hydrus-style): each
+ * medium's SHA-256 (of the file as it came) and the board's md5, and its
+ * URLs: the post's page, where the board says it came from, the file's own
+ * link. Only adds, so a version 1 database keeps all it had.
+ */
 constexpr char kSchema2[] =
     "BEGIN;"
     "ALTER TABLE media ADD COLUMN sha256 TEXT;"
@@ -76,7 +80,7 @@ constexpr char kSchema2[] =
     "PRAGMA user_version = 2;"
     "COMMIT;";
 
-// A prepared statement, finalized when it goes.
+/** A prepared statement, finalized when it goes. */
 class Statement : public AppBase {
  public:
   Statement(sqlite3* db, const char* sql) {
@@ -110,7 +114,7 @@ class Statement : public AppBase {
   sqlite3_stmt* statement_ = nullptr;
 };
 
-// The schema's version, by PRAGMA user_version.
+/** The schema's version, by PRAGMA user_version. */
 int versionOf(sqlite3* db) {
   Statement query(db, "PRAGMA user_version");
   return query && sqlite3_step(query.get()) == SQLITE_ROW
@@ -118,7 +122,7 @@ int versionOf(sqlite3* db) {
              : 0;
 }
 
-// Brings db's schema to the latest version; false if it failed.
+/** Brings db's schema to the latest version; false if it failed. */
 bool migrate(sqlite3* db) {
   if (versionOf(db) >= 2) return true;
   char* error = nullptr;

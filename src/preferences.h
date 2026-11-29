@@ -16,98 +16,124 @@
 class QJSEngine;
 class QQmlEngine;
 
-// The settings panel's choices (README §5), each kept in QSettings under
-// prefs/<name> as it changes; a saved value the app doesn't know reads as the
-// default. main.cpp makes the one instance before the engine: C++ reads it
-// through instance() (PlayerSession, ReduceManager) and QML through the
-// singleton, which create() hands the same object to. The speed, "Show
-// hidden files" and the download quality stay where they were
-// (PlaybackControl, FileBrowser, DownloadManager); the panel binds to them.
+/**
+ * The settings panel's choices (README §5), each kept in QSettings under
+ * `prefs/<name>` as it changes; a saved value the app doesn't know reads as the
+ * default. main.cpp makes the one instance before the engine: C++ reads it
+ * through instance() (PlayerSession, ReduceManager) and QML through the
+ * singleton, which create() hands the same object to. The speed, "Show
+ * hidden files" and the download quality stay where they were
+ * (PlaybackControl, FileBrowser, DownloadManager); the panel binds to them.
+ */
 class Preferences : public QtObj {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
-  // At start the playlist comes back, paused at its position.
+  /** At start the playlist comes back, paused at its position. */
   Q_PROPERTY(bool resume READ resume WRITE setResume NOTIFY resumeChanged FINAL)
-  // A playing video keeps the screen on (paused, it sleeps as usual).
+  /** A playing video keeps the screen on (paused, it sleeps as usual). */
   Q_PROPERTY(bool keepScreenOn READ keepScreenOn WRITE setKeepScreenOn NOTIFY
                  keepScreenOnChanged FINAL)
-  // How long a hold opens the item menu: 0.4, 0.6 or 1.0 s only.
+  /** How long a hold opens the item menu: 0.4, 0.6 or 1.0 s only. */
   Q_PROPERTY(double holdSeconds READ holdSeconds WRITE setHoldSeconds NOTIFY
                  holdSecondsChanged FINAL)
-  // A video past 1080p60 that opens (or was downloaded) offers a 1080p copy.
+  /**
+   * A video past 1080p60 that opens (or was downloaded) offers a 1080p copy.
+   */
   Q_PROPERTY(bool offerReduce READ offerReduce WRITE setOfferReduce NOTIFY
                  offerReduceChanged FINAL)
   Q_PROPERTY(ReduceDestination reduceDestination READ reduceDestination WRITE
                  setReduceDestination NOTIFY reduceDestinationChanged FINAL)
-  // What holding a video's picture shows: its scenes one after another, or
-  // the video itself, decoded and drawn on the GPU (2026-10-24); the video,
-  // the Image Board Helper's way, since 2026-11-16 (the user's request).
+  /**
+   * What holding a video's picture shows: its scenes one after another, or
+   * the video itself, decoded and drawn on the GPU (2026-10-24); the video,
+   * the Image Board Helper's way, since 2026-11-16 (the user's request).
+   */
   Q_PROPERTY(HoldPreview holdPreview READ holdPreview WRITE setHoldPreview
                  NOTIFY holdPreviewChanged FINAL)
-  // How a video in full screen fills the screen (Settings → Playback), and
-  // whether the whole app takes the whole screen, the system bars hidden and
-  // the camera's cutout used (Settings → Appearance): the user's requests of
-  // 2026-11-25, for the whole app, not the player alone.
+  /**
+   * How a video in full screen fills the screen (Settings → Playback), and
+   * whether the whole app takes the whole screen, the system bars hidden and
+   * the camera's cutout used (Settings → Appearance): the user's requests of
+   * 2026-11-25, for the whole app, not the player alone.
+   */
   Q_PROPERTY(FullScreenFill fullScreenFill READ fullScreenFill WRITE
                  setFullScreenFill NOTIFY fullScreenFillChanged FINAL)
   Q_PROPERTY(bool immersive READ immersive WRITE setImmersive NOTIFY
                  immersiveChanged FINAL)
-  // How much of their SafeArea margins the screens keep clear (a factor):
-  // none while immersive (the bars are hidden, and what's left is the
-  // camera's cutout, which the whole app runs under: FullScreen.kt), else
-  // all. QML multiplies: a binding, so it follows the setting live.
+  /**
+   * How much of their SafeArea margins the screens keep clear (a factor):
+   * none while immersive (the bars are hidden, and what's left is the
+   * camera's cutout, which the whole app runs under: FullScreen.kt), else
+   * all. QML multiplies: a binding, so it follows the setting live.
+   */
   Q_PROPERTY(double screenRoom READ screenRoom NOTIFY immersiveChanged FINAL)
-  // A held picture's video plays with its sound (the Image Board Helper's
-  // previewSound, the user's request of 2026-11-16); muted otherwise.
+  /**
+   * A held picture's video plays with its sound (the Image Board Helper's
+   * previewSound, the user's request of 2026-11-16); muted otherwise.
+   */
   Q_PROPERTY(bool previewSound READ previewSound WRITE setPreviewSound NOTIFY
                  previewSoundChanged FINAL)
-  // The Vulkanic Ashes glass on the rail, Home's top line and the drawers
-  // (the user's request of 2026-11-20), and the blur of what is behind it,
-  // which costs the GPU a pass a frame: both in Settings → Appearance.
+  /**
+   * The Vulkanic Ashes glass on the rail, Home's top line and the drawers
+   * (the user's request of 2026-11-20), and the blur of what is behind it,
+   * which costs the GPU a pass a frame: both in Settings → Appearance.
+   */
   Q_PROPERTY(bool glass READ glass WRITE setGlass NOTIFY glassChanged FINAL)
   Q_PROPERTY(bool glassBlur READ glassBlur WRITE setGlassBlur NOTIFY
                  glassBlurChanged FINAL)
-  // How much of what is behind shows through every glass panel, from 0
-  // (none) to 0.8, in steps of 0.05: Settings → Appearance's slider (the
-  // user's request of 2026-11-23). GlassSurface's tint is 1 less this.
+  /**
+   * How much of what is behind shows through every glass panel, from 0
+   * (none) to 0.8, in steps of 0.05: Settings → Appearance's slider (the
+   * user's request of 2026-11-23). GlassSurface's tint is 1 less this.
+   */
   Q_PROPERTY(double glassTransparency READ glassTransparency WRITE
                  setGlassTransparency NOTIFY glassTransparencyChanged FINAL)
-  // The playback controls over the video: the full-width bar, or a floating
-  // rounded panel off the edges, Haruna's (the user's request of
-  // 2026-11-16).
-  // The app's colours (Colors): the dark half, the light one, or the
-  // system's (the user's request of 2026-11-23: "cria um modo claro";
-  // Settings → Appearance → Theme).
+  /**
+   * The playback controls over the video: the full-width bar, or a floating
+   * rounded panel off the edges, Haruna's (the user's request of
+   * 2026-11-16).
+   * The app's colours (Colors): the dark half, the light one, or the
+   * system's (the user's request of 2026-11-23: "cria um modo claro";
+   * Settings → Appearance → Theme).
+   */
   Q_PROPERTY(Theme theme READ theme WRITE setTheme NOTIFY themeChanged FINAL)
   Q_PROPERTY(ControlsStyle controlsStyle READ controlsStyle WRITE
                  setControlsStyle NOTIFY controlsStyleChanged FINAL)
-  // The thumbnails kept on the disk as compressed WebP (the default since
-  // 2026-11-18, the user's choice after a benchmark on the phone: about
-  // 15 KB and 210 ms a thumbnail in a release build); off, as plain BMP, the
-  // fastest to make, about 880 KB. ThumbService reads both, so switching
-  // keeps the cache. A lossless WebP took 570 ms and 230 KB, and AVIF was
-  // no smaller than WebP for the time: neither is offered.
+  /**
+   * The thumbnails kept on the disk as compressed WebP (the default since
+   * 2026-11-18, the user's choice after a benchmark on the phone: about
+   * 15 KB and 210 ms a thumbnail in a release build); off, as plain BMP, the
+   * fastest to make, about 880 KB. ThumbService reads both, so switching
+   * keeps the cache. A lossless WebP took 570 ms and 230 KB, and AVIF was
+   * no smaller than WebP for the time: neither is offered.
+   */
   Q_PROPERTY(bool compressThumbs READ compressThumbs WRITE setCompressThumbs
                  NOTIFY compressThumbsChanged FINAL)
-  // "system" (the phone's language, the default since 2026-11-28), "en" or
-  // "pt_BR": the language of the app's texts (AppTranslator, which resolves
-  // "system" and switches them live on languageChanged).
+  /**
+   * "system" (the phone's language, the default since 2026-11-28), "en" or
+   * "pt_BR": the language of the app's texts (AppTranslator, which resolves
+   * "system" and switches them live on languageChanged).
+   */
   Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY
                  languageChanged FINAL)
-  // Image Board Helper's server (ScriptBridge, 127.0.0.1:8745): off by
-  // default; switched on, it makes the token if there is none yet.
+  /**
+   * Image Board Helper's server (ScriptBridge, 127.0.0.1:8745): off by
+   * default; switched on, it makes the token if there is none yet.
+   */
   Q_PROPERTY(bool scriptBridge READ scriptBridge WRITE setScriptBridge NOTIFY
                  scriptBridgeChanged FINAL)
-  // What the userscript sends as "Authorization: Bearer <token>": 8 random
-  // letters and digits (no 0 O 1 l I); empty until the server is first
-  // switched on. A token made before 2026-11-18 (43 characters) stays until
-  // New token.
+  /**
+   * What the userscript sends as `Authorization: Bearer <token>`: 8 random
+   * letters and digits (no 0 O 1 l I); empty until the server is first
+   * switched on. A token made before 2026-11-18 (43 characters) stays until
+   * New token.
+   */
   Q_PROPERTY(
       QString bridgeToken READ bridgeToken NOTIFY bridgeTokenChanged FINAL)
 
  public:
-  // Where a 1080p copy goes; the numbers are saved.
+  /** Where a 1080p copy goes; the numbers are saved. */
   enum ReduceDestination {
     AskEachTime = 0,
     Beside = 1,
@@ -116,22 +142,22 @@ class Preferences : public QtObj {
   };
   Q_ENUM(ReduceDestination)
 
-  // The numbers are saved.
+  /** The numbers are saved. */
   enum HoldPreview {
     Slides = 0,
     Play = 1,
   };
   Q_ENUM(HoldPreview)
 
-  // framepacing::FillMode's values, in the same order.
+  /** framepacing::FillMode's values, in the same order. */
   enum FullScreenFill {
-    WholeVideo,  // Never cropped: bars where the shapes differ.
-    NearShape,   // Cropped when the shapes differ by 12 % at most.
-    AlwaysFill,  // Cropped to fill, whatever the shape.
+    WholeVideo, /**< Never cropped: bars where the shapes differ. */
+    NearShape,  /**< Cropped when the shapes differ by 12 % at most. */
+    AlwaysFill, /**< Cropped to fill, whatever the shape. */
   };
   Q_ENUM(FullScreenFill)
 
-  // The numbers are saved.
+  /** The numbers are saved. */
   enum Theme {
     Dark,
     Light,
@@ -145,17 +171,19 @@ class Preferences : public QtObj {
   };
   Q_ENUM(ControlsStyle)
 
-  // No default for parent: QML makes a default-constructible singleton
-  // itself and never calls create() (checked 2026-11-18, Qt 6.11: the
-  // settings panel then changed an instance of its own, and C++ never heard).
+  /**
+   * No default for parent: QML makes a default-constructible singleton
+   * itself and never calls create() (checked 2026-11-18, Qt 6.11: the
+   * settings panel then changed an instance of its own, and C++ never heard).
+   */
   explicit Preferences(QObject* parent);
   ~Preferences() override;
   Preferences(const Preferences&) = delete;
   Preferences& operator=(const Preferences&) = delete;
 
-  // The one made last (main()'s); null when none is alive.
+  /** The one made last (main()'s); null when none is alive. */
   static Preferences* instance();
-  // QML's singleton: main()'s instance, which stays C++'s to delete.
+  /** QML's singleton: main()'s instance, which stays C++'s to delete. */
   static Preferences* create(QQmlEngine* engine, QJSEngine* script_engine);
 
   bool resume() const { return resume_; }
@@ -182,7 +210,7 @@ class Preferences : public QtObj {
   bool glassBlur() const { return glass_blur_; }
   void setGlassBlur(bool blur);
   double glassTransparency() const { return glass_transparency_; }
-  // Clamped to 0…0.8 and rounded to 0.05.
+  /** Clamped to 0…0.8 and rounded to 0.05. */
   void setGlassTransparency(double transparency);
   Theme theme() const { return theme_; }
   void setTheme(Theme theme);
@@ -190,9 +218,11 @@ class Preferences : public QtObj {
   void setControlsStyle(ControlsStyle style);
   bool compressThumbs() const { return compress_thumbs_; }
   void setCompressThumbs(bool compress);
-  // Whether a held picture plays its video: Play picked, and the main video
-  // not playing (it keeps the hardware decoder; the drawers pause it as they
-  // open, so a hold there finds it paused).
+  /**
+   * Whether a held picture plays its video: Play picked, and the main video
+   * not playing (it keeps the hardware decoder; the drawers pause it as they
+   * open, so a hold there finds it paused).
+   */
   bool previewPlays(bool main_playing) const {
     return hold_preview_ == Play && !main_playing;
   }
@@ -201,16 +231,20 @@ class Preferences : public QtObj {
   bool scriptBridge() const { return script_bridge_; }
   void setScriptBridge(bool on);
   QString bridgeToken() const { return bridge_token_; }
-  // A token in place of the old one, which stops working (the userscript
-  // needs the new one pasted in).
+  /**
+   * A token in place of the old one, which stops working (the userscript
+   * needs the new one pasted in).
+   */
   Q_INVOKABLE void newBridgeToken();
-  // Whether the Qt window goes to its full screen state: in the player's
-  // full screen, and on Android always while immersive() (2026-11-28): Qt's
-  // showNormal() there shows the system bars and keeps room for the camera
-  // again, undoing FullScreen.kt.
+  /**
+   * Whether the Qt window goes to its full screen state: in the player's
+   * full screen, and on Android always while immersive() (2026-11-28): Qt's
+   * showNormal() there shows the system bars and keeps room for the camera
+   * again, undoing FullScreen.kt.
+   */
   Q_INVOKABLE bool windowFullScreen(bool player_full_screen) const;
 
-  // Whether seconds is one of the hold times the panel offers.
+  /** Whether seconds is one of the hold times the panel offers. */
   static bool isHoldChoice(double seconds);
 
  signals:
@@ -234,10 +268,12 @@ class Preferences : public QtObj {
   void bridgeTokenChanged();
 
  private:
-  // Takes the language from Android's "App languages", when one is chosen
-  // there.
+  /**
+   * Takes the language from Android's "App languages", when one is chosen
+   * there.
+   */
   void adoptAppLocale();
-  // field = value, kept under key; false when it was that already.
+  /** field = value, kept under key; false when it was that already. */
   template <typename T>
   bool store(T& field, const T& value, QAnyStringView key) {
     if (field == value) return false;

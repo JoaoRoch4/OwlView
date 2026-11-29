@@ -2,7 +2,7 @@
 
 #include "draw.h"
 
-// Out of line: the vtable's home.
+/** Out of line: the vtable's home. */
 Draw::~Draw() = default;
 
 #include "moc_draw.cpp"  // IWYU pragma: keep
