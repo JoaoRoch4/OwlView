@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include <QByteArray>
+#include <QColor>
+#include <QDesktopServices>
+#include <QFont>
+#include <QObject>
+#include <QQuickItem>
+#include <QSettings>
+#include <QStandardPaths>
+#include <QString>
+#include <QTest>
+#include <QUrl>
+#include <QVariant>
+
+#include "colors.h"
+#include "preferences.h"
+#include "textvalues.h"
+#include "uiharness.h"
+
+// No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
+// class (the link fails on its vtable).
+
+namespace {
+
+// Texts as the app draws them (DrawnText): QML only passes the kind.
+const QByteArray kScene =
+    "import QtQuick\n"
+    "import MediaPlayer\n"
+    "import io.qt.filenameprovider\n"
+    "Item {\n"
+    "    width: 360\n"
+    "    height: 802\n"
+    "    Column {\n"
+    "        spacing: 24\n"
+    "        DrawnText {\n"
+    "            objectName: \"body\"\n"
+    "            look: BodyText\n"
+    "            text: \"A body\"\n"
+    "        }\n"
+    "        DrawnText {\n"
+    "            objectName: \"link\"\n"
+    "            look: BodyText\n"
+    "            textFormat: Text.StyledText\n"
+    "            text: BodyText.inLink(\"https://example.org/a\", \"open\")\n"
+    "        }\n"
+    "        DrawnText {\n"
+    "            objectName: \"marked\"\n"
+    "            look: MarkedText\n"
+    "            text: \"Marked\"\n"
+    "        }\n"
+    "        DrawnText {\n"
+    "            objectName: \"badge\"\n"
+    "            look: BadgeText\n"
+    "            text: \"1080p\"\n"
+    "        }\n"
+    "        DrawnText {\n"
+    "            objectName: \"label\"\n"
+    "            look: LabelText\n"
+    "            text: \"Section\"\n"
+    "        }\n"
+    "    }\n"
+    "}\n";
+
+QColor colorOf(const QQuickItem* item, const char* property = "color") {
+  return item->property(property).value<QColor>();
+}
+
+QFont fontOf(const QQuickItem* item) {
+  return item->property("font").value<QFont>();
+}
+
+}  // namespace
+
+// Catches what Qt.openUrlExternally opens (QDesktopServices' handler), so a
+// tap on a link opens nothing on the machine running the test.
+class LinkCatcher : public QObject {
+  Q_OBJECT
+
+ public:
+  QUrl opened;
+
+ public slots:
+  void open(const QUrl& url) { opened = url; }
+};
+
+// Every text drawn as a kind of DrawText (the user's requests of
+// 2026-11-29): its font, colour, mark and shadow from TextValues, drawn again
+// as the theme changes ("ou só redesenha o text"), its links opened by a tap.
+class TestUiDrawText : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  void init() {
+    QSettings settings;
+    settings.clear();
+    settings.sync();
+  }
+
+  // Each text takes its kind's look: the font and the ink, the mark behind
+  // a marked one, the shadow under a badge, nothing extra on a body.
+  void aTextTakesItsKindsLook() {
+    Preferences prefs(nullptr);
+    prefs.setTheme(Preferences::Dark);
+    UiHarness ui;
+    QVERIFY(ui.loadInline(kScene, {}));
+
+    QQuickItem* body = ui.find(QStringLiteral("body"));
+    QVERIFY(body);
+    QCOMPARE(fontOf(body).pixelSize(), TextValues::kBodySize);
+    QCOMPARE(colorOf(body), Colors::pair(Colors::SecondaryColor).dark);
+    QCOMPARE(body->opacity(), 1.0);
+    QQuickItem* bodyMark = UiHarness::inside(body, QStringLiteral("textMark"));
+    QVERIFY(bodyMark);
+    QVERIFY(!bodyMark->isVisible());
+
+    QQuickItem* label = ui.find(QStringLiteral("label"));
+    QVERIFY(label);
+    QCOMPARE(fontOf(label).pixelSize(), TextValues::kLabelSize);
+    QCOMPARE(fontOf(label).capitalization(), QFont::AllUppercase);
+    QCOMPARE(colorOf(label), Colors::pair(Colors::SecondaryTextColor).dark);
+
+    QQuickItem* marked = ui.find(QStringLiteral("marked"));
+    QVERIFY(marked);
+    QQuickItem* mark = UiHarness::inside(marked, QStringLiteral("textMark"));
+    QVERIFY(mark);
+    QVERIFY(mark->isVisible());
+    QCOMPARE(colorOf(mark).rgb(), Colors::of(Colors::VulkanViolet).rgb());
+    QCOMPARE(mark->property("radius").toReal(), TextValues::kMarkRadius);
+    // The mark's room around the letters.
+    QCOMPARE(marked->property("padding").toReal(), TextValues::kMarkPadding);
+    QCOMPARE(mark->width(), marked->width());
+
+    QQuickItem* badge = ui.find(QStringLiteral("badge"));
+    QVERIFY(badge);
+    QCOMPARE(colorOf(badge), QColor(Qt::white));
+    auto* badgeLayer = badge->property("layer").value<QObject*>();
+    QVERIFY(badgeLayer);
+    QVERIFY(badgeLayer->property("enabled").toBool());
+    auto* bodyLayer = body->property("layer").value<QObject*>();
+    QVERIFY(bodyLayer);
+    QVERIFY(!bodyLayer->property("enabled").toBool());
+    ui.shot(QStringLiteral("dark"));
+  }
+
+  // A theme change draws every text again from the light version: the
+  // navy ink, links in the indigo, the mist as the mark; the badge stays
+  // white over its picture. And back.
+  void theThemeDrawsTheTextAgain() {
+    Preferences prefs(nullptr);
+    prefs.setTheme(Preferences::Dark);
+    UiHarness ui;
+    QVERIFY(ui.loadInline(kScene, {}));
+    QQuickItem* body = ui.find(QStringLiteral("body"));
+    QQuickItem* link = ui.find(QStringLiteral("link"));
+    QQuickItem* marked = ui.find(QStringLiteral("marked"));
+    QQuickItem* badge = ui.find(QStringLiteral("badge"));
+    QVERIFY(body && link && marked && badge);
+    QCOMPARE(colorOf(link, "linkColor"), Colors::of(Colors::VulkanMist));
+
+    prefs.setTheme(Preferences::Light);
+    QTRY_COMPARE(colorOf(body), Colors::of(Colors::Navy));
+    QTRY_COMPARE(colorOf(link, "linkColor"), Colors::of(Colors::VulkanIndigo));
+    QTRY_COMPARE(colorOf(UiHarness::inside(marked, QStringLiteral("textMark"))),
+                 Colors::of(Colors::VulkanMist));
+    QCOMPARE(colorOf(badge), QColor(Qt::white));
+    QCOMPARE(fontOf(body).pixelSize(), TextValues::kBodySize);
+    ui.shot(QStringLiteral("light"));
+
+    prefs.setTheme(Preferences::Dark);
+    QTRY_COMPARE(colorOf(body), QColor(Qt::white));
+  }
+
+  // A tap on a link opens it outside the app.
+  void aTapOnALinkOpensIt() {
+    Preferences prefs(nullptr);
+    LinkCatcher catcher;
+    QDesktopServices::setUrlHandler(QStringLiteral("https"), &catcher, "open");
+    UiHarness ui;
+    QVERIFY(ui.loadInline(kScene, {}));
+    QQuickItem* link = ui.find(QStringLiteral("link"));
+    QVERIFY(link);
+    // StyledText: the piece became a link of four letters, not its tags.
+    QVERIFY(link->property("contentWidth").toReal() <
+            fontOf(link).pixelSize() * 6);
+    ui.tap(link);
+    QTRY_COMPARE(catcher.opened, QUrl(QStringLiteral("https://example.org/a")));
+    QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
+  }
+};
+
+QTEST_MAIN(TestUiDrawText)
+#include "tst_ui_drawtext.moc"

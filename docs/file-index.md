@@ -170,6 +170,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/DialogButton.qml`
 - `MediaPlayer/DownloadFolders.qml`
 - `MediaPlayer/DownloadsView.qml`
+- `MediaPlayer/DrawnText.qml`
 - `MediaPlayer/EasedShade.qml`
 - `MediaPlayer/EdgeDrag.qml`
 - `MediaPlayer/EdgePulls.qml`
@@ -610,6 +611,7 @@ Files by class (extensions in braces):
 - `documents` {cpp, h}
 - `downloadmanager` {cpp, h}
 - `draw` {cpp, h}
+- `drawtext` {cpp, h}
 - `drawwindows` {cpp, h}
 - `entryorder` {cpp, h}
 - `enumor` {h}
@@ -694,6 +696,7 @@ Files by class (extensions in braces):
 - `systemgestures` {cpp, h}
 - `tabs` {cpp, h}
 - `tagfile` {cpp, h}
+- `textvalues` {h}
 - `threadpriority` {h}
 - `thumbnailer` {cpp, h}
 - `thumbpages` {cpp, h}
@@ -783,6 +786,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_devoptions.cpp`
 - `tests/tst_downloadmanager.cpp`
 - `tests/tst_draw.cpp`
+- `tests/tst_drawtext.cpp`
 - `tests/tst_enumor.cpp`
 - `tests/tst_filefetch.cpp`
 - `tests/tst_foldermedia.cpp`
@@ -837,6 +841,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_downloadfolders.cpp`
 - `tests/tst_ui_downloads.cpp`
 - `tests/tst_ui_drawer.cpp`
+- `tests/tst_ui_drawtext.cpp`
 - `tests/tst_ui_edgepulls.cpp`
 - `tests/tst_ui_fullscreenfill.cpp`
 - `tests/tst_ui_glass.cpp`

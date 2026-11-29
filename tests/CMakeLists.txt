@@ -203,6 +203,15 @@ add_qt_test(draw ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
     ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
     ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
     ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
+# Every text's look, as kinds of Draw read from TextValues' constexpr
+# tables, the dark one and its light version (2026-11-29).
+add_qt_test(drawtext ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
+    ${APP_SRC}/drawtext.h ${APP_SRC}/drawtext.cpp ${APP_SRC}/textvalues.h
+    ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
+    ${APP_SRC}/render.h ${APP_SRC}/render.cpp ${APP_SRC}/staticvalues.h
+    ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
+    ${APP_SRC}/preferences.h ${APP_SRC}/preferences.cpp
+    ${APP_SRC}/applocale.h ${APP_SRC}/applocale.cpp)
 # Every tab bar's state, the settings' sections first (2026-11-24).
 add_qt_test(tabs ${APP_SRC}/tabs.h ${APP_SRC}/tabs.cpp)
 add_qt_test(animations ${APP_SRC}/animations.h ${APP_SRC}/animations.cpp)
@@ -350,6 +359,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/colors.h ${APP_SRC}/colors.cpp
         ${APP_SRC}/draw.h ${APP_SRC}/draw.cpp
         ${APP_SRC}/drawwindows.h ${APP_SRC}/drawwindows.cpp
+        # Every text's look (DrawnText reads a DrawText kind).
+        ${APP_SRC}/drawtext.h ${APP_SRC}/drawtext.cpp ${APP_SRC}/textvalues.h
         ${APP_SRC}/lamp.h ${APP_SRC}/lamp.cpp
         ${APP_SRC}/render.h ${APP_SRC}/render.cpp ${APP_SRC}/staticvalues.h
         # Every tab bar's state (SettingsPanel's SettingsTabs).
@@ -465,6 +476,9 @@ add_ui_test(backscope)
 add_ui_test(thumbsettings)
 # The paused video's menu and its aspect submenu (2026-11-28).
 add_ui_test(aspectmenu)
+# Every text drawn as a kind of DrawText, again on a theme change
+# (2026-11-29).
+add_ui_test(drawtext)
 # Without the import trace, so what the QML says shows (its lines took up
 # the test's warning budget, and the failure said nothing).
 set_tests_properties(ui_aspectmenu PROPERTIES

@@ -55,6 +55,34 @@ Draw                 (abstrata: raio, tom, sombra)
 - **Toda cor que muda com o tema notifica:** uma propriedade `CONSTANT` o QML lê uma vez só. Até 2026-11-24, `baseColor`, `lightColor`, `edgeColor` e `depthColor` eram `CONSTANT` e não acompanhavam uma troca de tema com o app aberto; o `tst_draw` (`whatTheThemeChangesNotifies`) agora reprova qualquer propriedade que muda entre os temas sem `NOTIFY`. O brilho do topo (`glowStart`, `glowEnd`, `glowWidth`; 0 = nenhum) é do `DrawWindows`, e cada janela o desenha por cima das próprias camadas.
 - Os popups de velocidade e de volume (`MediaControls`) ainda desenham o próprio fundo: o `GlassSurface` mora no módulo `MediaPlayer`, que importa o `MediaControls`, não o contrário.
 
+## Textos: `DrawText`, filha de `Draw`
+
+Desde 2026-11-29 (pedidos do usuário: "crie uma classe text filha de draw contendo vários métodos de formatação como bold, italic, font, size, color, opacity, shadow, transparency, sublinhado, marcado, hyperlink e outras", "no qml só passa a variável que vem de uma classe de armazenamento de texto constexpr", "cria uma versão claro", "ou só redesenha o text"), o estilo de um texto vem de uma árvore C++ (`src/drawtext.h`) e os números dela de uma classe só de `constexpr` (`src/textvalues.h`):
+
+```
+Draw
+└── DrawText        (abstrata: fonte, cor, transparência, opacidade, sombra, sublinhado, tachado, marca-texto, cor dos links)
+    ├── DisplayText    22 negrito   o título da Home, o selo dos gestos
+    ├── TitleText      18 médio     o título de um diálogo ou popup
+    ├── NameText       16           o nome de uma linha (pasta, playlist)
+    ├── BodyText       15           texto, uma opção, um botão
+    ├── SecondaryText  14 cinza     a segunda linha, o toast
+    ├── LabelText      13 médio, MAIÚSCULAS, espaçado: seção, aba
+    ├── CaptionText    12 cinza     uma contagem, um detalhe
+    ├── BadgeText      11 sobre uma imagem, com sombra: o formato no canto
+    ├── LinkText       15 a cor de link, sublinhado
+    ├── MarkedText     15 com marca-texto atrás ("marcado")
+    └── MonoText       13 monoespaçada (log)
+```
+
+- **Os números são `constexpr`, as cores não podem ser:** o `QColor` não é `constexpr`, então cada estilo (`TextStyle`) guarda o papel da paleta (`Colors::Color`), e a tabela dá a metade dele: `TextValues::kDark` usa a metade escura, `TextValues::kLight` (a versão clara: a escura com os links no índigo, o marca-texto na névoa e a sombra do selo reforçada) usa a clara. Um texto sobre imagem (`overPicture`) usa a metade escura nos dois temas, como o overlay.
+- **A troca de tema só redesenha o texto**, sem reiniciar o app: as classes avisam `styleChanged` com o tema e com o esquema do sistema, como as janelas, e os bindings do QML leem a outra tabela.
+- **No QML só se passa a variável:** `DrawnText { look: BodyText; text: … }` (`MediaPlayer/DrawnText.qml`: a fonte, a cor, a opacidade, a cor dos links, o marca-texto atrás das letras e a sombra) ou, num `Text`/`Label` existente, `font: BodyText.font; color: BodyText.color`. Os tipos são singletons do QML: não guardam estado, e um texto mora em cada delegate de uma lista.
+- **Transparência e opacidade:** a transparência é das letras (o alfa da cor); a opacidade é do texto inteiro (`Item.opacity`, sombra e marca-texto juntos).
+- **"Marcado" é um marca-texto:** um retângulo atrás das letras, com os cantos do `radius` da `Draw` (o `StyledText` não tem cor de fundo).
+- **Os pedaços formatados** (`inBold`, `inItalic`, `inUnderline`, `inStrikeout`, `inColor`, `inLink`) montam `StyledText` e escapam o texto deles (o nome de um arquivo nunca é markup), então ficam lado a lado, nunca um dentro do outro. O `DrawnText` é texto puro por padrão; um texto feito de pedaços diz `textFormat: Text.StyledText`, e um toque num link o abre fora do app.
+- **A sombra** é a da `Draw` (para longe da lâmpada, como toda sombra), desenhada por um `MultiEffect`: só nos textos sobre imagem (`BadgeText`), porque custa caro em cada delegate.
+
 ## Movimento: a classe `Animations`
 
 Desde 2026-11-24 (pedido do usuário: "cria a classe animations", "deixa as animações mais para o lado do cpp e o qml só reproduz", "porque quando você digita um valor fixo no qml fica super difícil achar depois"), nenhum número de movimento fica escrito no QML. Os números moram numa árvore de classes C++ (`src/animations.h`), como a do `Draw`: a duração e a curva de entrada e de saída, quanto tempo a coisa fica antes de sair sozinha (`waitDuration`), quanto gira (`turn`) e quantas vezes repete (`loops`). O QML só reproduz: as animações do Qt (`NumberAnimation`, `ColorAnimation`, `Behavior`) continuam tocando no ritmo da tela, mas cada valor vem da classe.
