@@ -92,4 +92,15 @@ test("the real diagram parses", () => {
   const graph = graphOf(blocks);
   assert.ok(graph.get("Shadow").children.has("ShadowRail"));
   assert.ok(graph.get("DrawWindows").parents.has("Draw"));
+  // The roots (0.0.93): QtObj is a QObject and an AppBase; Draw descends
+  // from QtObj, a plain class from AppBase, a list model from neither.
+  assert.deepEqual([...graph.get("QtObj").parents].sort(), ["AppBase", "QObject"]);
+  assert.ok(graph.get("Draw").parents.has("QtObj"));
+  assert.ok(!graph.get("Draw").parents.has("QObject"));
+  assert.ok(graph.get("Render").parents.has("AppBase"));
+  assert.deepEqual([...graph.get("MediaList").parents], ["QAbstractListModel"]);
+  // The texts (0.0.3): every kind under DrawText.
+  assert.ok(graph.get("DrawText").parents.has("Draw"));
+  assert.ok(graph.get("DrawText").children.has("ClockText"));
+  assert.equal(graph.get("DrawText").children.size, 36);
 });

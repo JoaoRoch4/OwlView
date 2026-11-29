@@ -43,6 +43,11 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
 - QML strongly typed: `Q_GADGET` + `QML_VALUE_TYPE`, every `Q_PROPERTY` `FINAL`,
   no `var`, every function annotated; qmllint must stay at 0 warnings.
 - Never write to disk or fsync on the GUI thread (use `StateFile`).
+- Every class has a root (since 0.0.93): a class with Qt's object model
+  inherits `QtObj` (`src/qtobj.h`, a `QObject` and an `AppBase`), plain C++
+  inherits `AppBase` (`src/appbase.h`, empty). Not for classes with another
+  Qt base (`QAbstractListModel`, `QImageIOHandler`…), structs or `src/reduce/`.
+  The tree: `docs/class-diagram.md`.
 - C++: Google style, no `reinterpret_cast` (`std::bit_cast`), a `src/<name>.cpp`
   whose header has `Q_OBJECT` ends with `#include "moc_<name>.cpp"  // IWYU pragma: keep`,
   PCH never holds a project header. Every source is in a unity block, packed
@@ -82,6 +87,8 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 | Downloads / conversion | `src/downloadmanager.*`, `src/reducemanager.*`, `src/reduce/` |
 | Userscript server | `src/bridgeserver.*`, `src/scriptbridge.*`, `src/ts/bridge.mts` |
 | Debug bridge | `src/debugbridge.*`, `src/ts/debug.mts` |
+| Class tree (roots, `Draw`, `DrawText`, lists…) | `docs/class-diagram.md` (also the Doxygen front page, `./buildApk.py --doc`) |
+| Look of windows and texts | `src/draw*.h`, `src/textvalues.h`, `docs/design.md` |
 | Theme | `Config/Config.qml` |
 | Build script | `buildapk/` (`buildApk.py` is a launcher) |
 | CI | `.github/workflows/` |

@@ -39,13 +39,14 @@ Nas abas Downloads e Conversões da gaveta de arquivos, o cabeçalho fica sempre
 Desde 2026-11-23 (pedido do usuário: "sem mais cada janela uma classe isolada", "faz cada coisa ter uma classe … virtual até chegar na classe Draw", "as limitações do qml joga pra c++"), nenhuma janela escolhe o próprio visual. O que ela parece vem de uma classe C++ (`src/draw.h`, `src/drawwindows.h`), e o QML só desenha:
 
 ```
-Draw                 (abstrata: raio, tom, sombra)
-└── DrawWindows      (abstrata: o vidro, igual para todas: transparência do slider, desfoque, alcance, saturação)
-    ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos, ErrorPopup, SettingsInfo
-    ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (todo menu, o ⋮ do ItemActions incluso)
-    ├── DrawPanel    quadrado, luz do topo, brilho        → as gavetas (MediaDrawer)
-    ├── DrawScreen   a tela inteira, sem sombra, brilho   → as janelas com abas (TabWindow: SettingsPanel)
-    └── DrawBar      quadrado                             → trilho, linha do topo da Home, cabeçalho das gavetas
+QtObj                    (QObject + AppBase: a raiz de toda classe Qt do app; docs/class-diagram.md)
+└── Draw                 (abstrata: raio, tom, sombra)
+    └── DrawWindows      (abstrata: o vidro, igual para todas: transparência do slider, desfoque, alcance, saturação)
+        ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos, ErrorPopup, SettingsInfo
+        ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (todo menu, o ⋮ do ItemActions incluso)
+        ├── DrawPanel    quadrado, luz do topo, brilho        → as gavetas (MediaDrawer)
+        ├── DrawScreen   a tela inteira, sem sombra, brilho   → as janelas com abas (TabWindow: SettingsPanel)
+        └── DrawBar      quadrado                             → trilho, linha do topo da Home, cabeçalho das gavetas
 ```
 
 - **O renderizador é um só:** `GlassSurface { draw: DrawX {} }`. Um `Popup`/`Menu` o usa como `background:`; um painel o põe por baixo do conteúdo. Nada de `RectangularShadow`, tint ou gradiente próprio numa janela.
@@ -60,45 +61,46 @@ Draw                 (abstrata: raio, tom, sombra)
 Desde 2026-11-29 (pedidos do usuário: "crie uma classe text filha de draw contendo vários métodos de formatação como bold, italic, font, size, color, opacity, shadow, transparency, sublinhado, marcado, hyperlink e outras", "no qml só passa a variável que vem de uma classe de armazenamento de texto constexpr", "cria uma versão claro", "ou só redesenha o text"), o estilo de um texto vem de uma árvore C++ (`src/drawtext.h`) e os números dela de uma classe só de `constexpr` (`src/textvalues.h`):
 
 ```
-Draw
-└── DrawText               (abstrata: fonte, cor, estados, transparência, opacidade, sombra, sublinhado, tachado, marca-texto, cor dos links)
-    ├── DisplayText          22 médio      o título da Home
-    ├── PromptText           24            o "Click here" do player vazio
-    ├── TitleText            18            o título de um diálogo, popup ou janela
-    ├── HeadingText          18 negrito    o título de um painel (Info, Playlists, Rename)
-    ├── NameText             16            o nome de uma linha (pasta, playlist), um campo
-    ├── StrongNameText       16 negrito    a playlist acima da lista dela
-    ├── BodyText             15            uma configuração, uma opção, um valor, um campo
-    ├── HintText             15 cinza      o que está vazio, uma explicação
-    ├── SubheadText          15 negrito, o destaque: os blocos do Info
-    ├── ButtonText           15 médio      o botão de um diálogo
-    ├── SmallText            14            o nome de uma linha compacta, uma opção
-    ├── SecondaryText        14 cinza      a segunda linha, "Copied"
-    ├── ActionText           14 médio      "Copy all"
-    ├── DetailText           13 cinza      a linha embaixo de um nome (a contagem)
-    ├── ChipText             13 médio      um chip, um lugar, os nomes do trilho
-    ├── TabText              13 médio, MAIÚSCULAS: a aba de uma playlist
-    ├── LabelText            13 médio, MAIÚSCULAS, espaçado, cinza: seção, aba
-    ├── MonoText             13 monoespaçada: o token
-    ├── CaptionText          12 cinza      um detalhe, um subtítulo, uma contagem
-    ├── FigureText           12 cinza, algarismos tabulares: uma duração na lista
-    ├── NewBadgeText         10 negrito, espaçado, a cor do fundo: NEW
-    ├── LinkText             15 a cor de link, sublinhado
-    ├── MarkedText           15 com marca-texto atrás ("marcado")
-    │   sobre uma imagem, o vídeo ou uma pílula escura: branco nos dois temas
-    ├── BadgeText            11 com sombra
-    ├── PictureText          15 o nome de um tile, a velocidade
-    ├── SmallPictureText     13 o nome de um tile pequeno
-    ├── ToastText            14 o toast
-    ├── ClockText            14 negrito    os tempos, a bolha do seek
-    ├── SmallClockText       13 negrito    os tempos da barra compacta
-    ├── TagText              12 médio      o chip de um tile
-    ├── PictureCaptionText   12 apagado    o detalhe de um download
-    ├── DurationText         11            a duração de uma miniatura
-    ├── CoverCountText       16 negrito    a contagem na capa de uma playlist
-    ├── GestureText          22 negrito    o valor de um gesto, o reinício
-    ├── CountText             9 negrito    a contagem de uma aba (no violeta)
-    └── SmallCountText        8 negrito    a contagem do trilho
+QtObj
+└── Draw
+    └── DrawText           (abstrata: fonte, cor, estados, transparência, opacidade, sombra, sublinhado, tachado, marca-texto, cor dos links)
+        ├── DisplayText          22 médio      o título da Home
+        ├── PromptText           24            o "Click here" do player vazio
+        ├── TitleText            18            o título de um diálogo, popup ou janela
+        ├── HeadingText          18 negrito    o título de um painel (Info, Playlists, Rename)
+        ├── NameText             16            o nome de uma linha (pasta, playlist), um campo
+        ├── StrongNameText       16 negrito    a playlist acima da lista dela
+        ├── BodyText             15            uma configuração, uma opção, um valor, um campo
+        ├── HintText             15 cinza      o que está vazio, uma explicação
+        ├── SubheadText          15 negrito, o destaque: os blocos do Info
+        ├── ButtonText           15 médio      o botão de um diálogo
+        ├── SmallText            14            o nome de uma linha compacta, uma opção
+        ├── SecondaryText        14 cinza      a segunda linha, "Copied"
+        ├── ActionText           14 médio      "Copy all"
+        ├── DetailText           13 cinza      a linha embaixo de um nome (a contagem)
+        ├── ChipText             13 médio      um chip, um lugar, os nomes do trilho
+        ├── TabText              13 médio, MAIÚSCULAS: a aba de uma playlist
+        ├── LabelText            13 médio, MAIÚSCULAS, espaçado, cinza: seção, aba
+        ├── MonoText             13 monoespaçada: o token
+        ├── CaptionText          12 cinza      um detalhe, um subtítulo, uma contagem
+        ├── FigureText           12 cinza, algarismos tabulares: uma duração na lista
+        ├── NewBadgeText         10 negrito, espaçado, a cor do fundo: NEW
+        ├── LinkText             15 a cor de link, sublinhado
+        ├── MarkedText           15 com marca-texto atrás ("marcado")
+        │   sobre uma imagem, o vídeo ou uma pílula escura: branco nos dois temas
+        ├── BadgeText            11 com sombra
+        ├── PictureText          15 o nome de um tile, a velocidade
+        ├── SmallPictureText     13 o nome de um tile pequeno
+        ├── ToastText            14 o toast
+        ├── ClockText            14 negrito    os tempos, a bolha do seek
+        ├── SmallClockText       13 negrito    os tempos da barra compacta
+        ├── TagText              12 médio      o chip de um tile
+        ├── PictureCaptionText   12 apagado    o detalhe de um download
+        ├── DurationText         11            a duração de uma miniatura
+        ├── CoverCountText       16 negrito    a contagem na capa de uma playlist
+        ├── GestureText          22 negrito    o valor de um gesto, o reinício
+        ├── CountText             9 negrito    a contagem de uma aba (no violeta)
+        └── SmallCountText        8 negrito    a contagem do trilho
 ```
 
 - **Os números são `constexpr`, as cores não podem ser:** o `QColor` não é `constexpr`, então cada estilo (`TextStyle`) guarda o papel da paleta (`Colors::Color`), e a tabela dá a metade dele: `TextValues::kDark` usa a metade escura, `TextValues::kLight` (a versão clara: a escura com os links no índigo, o marca-texto na névoa e a sombra do selo reforçada) usa a clara. Um texto sobre imagem (`overPicture`) usa a metade escura nos dois temas, como o overlay.
@@ -118,27 +120,28 @@ Draw
 Desde 2026-11-24 (pedido do usuário: "cria a classe animations", "deixa as animações mais para o lado do cpp e o qml só reproduz", "porque quando você digita um valor fixo no qml fica super difícil achar depois"), nenhum número de movimento fica escrito no QML. Os números moram numa árvore de classes C++ (`src/animations.h`), como a do `Draw`: a duração e a curva de entrada e de saída, quanto tempo a coisa fica antes de sair sozinha (`waitDuration`), quanto gira (`turn`) e quantas vezes repete (`loops`). O QML só reproduz: as animações do Qt (`NumberAnimation`, `ColorAnimation`, `Behavior`) continuam tocando no ritmo da tela, mas cada valor vem da classe.
 
 ```
-Animations                (abstrata: tempos e curvas; linear por padrão)
-├── SlideAnim             (abstrata: entra desacelerando, sai acelerando)
-│   ├── WindowSlideAnim   250 ms             → as gavetas (PlaylistInfo, FileBrowserPanel)
-│   └── BarAnim           220 ms, some 1 s   → o cabeçalho das listas (IdleHide)
-│       └── RailAnim      dobra 2 s, some 5 s → o trilho da Home
-├── ControlsAnim          1 s, some 3 s      → os controles sobre o vídeo (Config.controlsAnim)
-├── IconAnim              150 ms, gira 180°  → o interruptor, a seta do SettingsChoice
-├── FadeAnim              200 ms, fica 1,5 s → os avisos "Copiado"/"Pronto"
-├── SpinAnim              900 ms, 360°, sem fim → o girador de pasta carregando
-├── ScrollAnim            350 ms             → voltar ao topo (ScrollTop)
-├── TabAnim               160 ms             → a aba aberta: o brilho e a cor chegam (TextTabs, PlaylistTabs)
-├── NoticeAnim            (abstrata: aparece na hora, some sozinha)
-│   ├── ErrorNoticeAnim   fica 5 s           → o popup de erro (ErrorPopup)
-│   ├── ToastAnim         2,6 a 3,2 s        → o Toast, pelo tamanho do texto (waitFor)
-│   ├── ReturnOfferAnim   fica 6 s           → o voltar depois do scrub numa miniatura (ReturnButton)
-│   └── RestartOfferAnim  fica 4 s           → voltar ao começo de uma entrada retomada (RestartButton)
-├── GestureAnim           os gestos sobre o vídeo (VideoGestures): 2× em 400 ms, segundo
-│                         toque em 300, toque abaixo de 250, scrub depois de 250,
-│                         swipe abaixo de 600, o selo por 700
-├── RubAnim               segura 200 ms      → a prévia de uma miniatura (SceneThumbnail)
-└── PaceAnim              (abstrata: junta eventos rápidos num só; nada se move)
+QtObj
+└── Animations            (abstrata: tempos e curvas; linear por padrão)
+    ├── SlideAnim             (abstrata: entra desacelerando, sai acelerando)
+    │   ├── WindowSlideAnim   250 ms             → as gavetas (PlaylistInfo, FileBrowserPanel)
+    │   └── BarAnim           220 ms, some 1 s   → o cabeçalho das listas (IdleHide)
+    │       └── RailAnim      dobra 2 s, some 5 s → o trilho da Home
+    ├── ControlsAnim          1 s, some 3 s      → os controles sobre o vídeo (Config.controlsAnim)
+    ├── IconAnim              150 ms, gira 180°  → o interruptor, a seta do SettingsChoice
+    ├── FadeAnim              200 ms, fica 1,5 s → os avisos "Copiado"/"Pronto"
+    ├── SpinAnim              900 ms, 360°, sem fim → o girador de pasta carregando
+    ├── ScrollAnim            350 ms             → voltar ao topo (ScrollTop)
+    ├── TabAnim               160 ms             → a aba aberta: o brilho e a cor chegam (TextTabs, PlaylistTabs)
+    ├── NoticeAnim            (abstrata: aparece na hora, some sozinha)
+    │   ├── ErrorNoticeAnim   fica 5 s           → o popup de erro (ErrorPopup)
+    │   ├── ToastAnim         2,6 a 3,2 s        → o Toast, pelo tamanho do texto (waitFor)
+    │   ├── ReturnOfferAnim   fica 6 s           → o voltar depois do scrub numa miniatura (ReturnButton)
+    │   └── RestartOfferAnim  fica 4 s           → voltar ao começo de uma entrada retomada (RestartButton)
+    ├── GestureAnim           os gestos sobre o vídeo (VideoGestures): 2× em 400 ms, segundo
+    │                         toque em 300, toque abaixo de 250, scrub depois de 250,
+    │                         swipe abaixo de 600, o selo por 700
+    ├── RubAnim               segura 200 ms      → a prévia de uma miniatura (SceneThumbnail)
+    └── PaceAnim              (abstrata: junta eventos rápidos num só; nada se move)
     ├── SearchPaceAnim    150 ms             → a busca da Home, quando a digitação para
     ├── ScrubPaceAnim     150 ms             → o arrasto no vídeo: um seek no máximo a cada
     └── ThumbCheckPaceAnim 200 ms            → a miniatura carregando confere se está na tela
