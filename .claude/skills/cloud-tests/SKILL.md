@@ -22,8 +22,8 @@ watching and the caches in general: the `cloud-builds` skill.
 ## Reading a red or cancelled run
 
 1. `gh run view <id> --json jobs --jq '.jobs[]|.name+" "+.conclusion+": "+([.steps[]|select(.conclusion=="failure")|.name]|join(","))'` names the failed step.
-2. **A `cancelled` run is not necessarily a cancel.** A job that hits its timeout ends `cancelled` too: read the annotations (`gh api repos/JoaoRoch4/qtmobilemedia/check-runs/<job id>/annotations`); "exceeded the maximum execution time" means something hung, and the real failure is in an earlier step.
-3. The logs only come once the job ends (`gh run view <id> --log-failed`, or `gh api repos/JoaoRoch4/qtmobilemedia/actions/jobs/<job id>/logs`). Then:
+2. **A `cancelled` run is not necessarily a cancel.** A job that hits its timeout ends `cancelled` too: read the annotations (`gh api repos/JoaoRoch4/OwlView/check-runs/<job id>/annotations`); "exceeded the maximum execution time" means something hung, and the real failure is in an earlier step.
+3. The logs only come once the job ends (`gh run view <id> --log-failed`, or `gh api repos/JoaoRoch4/OwlView/actions/jobs/<job id>/logs`). Then:
    - **Build** failed: `grep -E "error:|FAILED:"` names the file and line.
    - **Run** failed: `grep -E "FAIL!|Loc:|Actual|Expected"` names the test function, the line and the values.
 4. A build error in one test file stops every test: fix it first, then read the failures.

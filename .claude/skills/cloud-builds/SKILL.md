@@ -79,7 +79,7 @@ a new path gets a cache step of its own.
 Read-only: never push, dispatch, cancel, rerun or delete caches while
 auditing. Per run, `gh run view <id> --json jobs` (step timings),
 `gh run view <id> --log` and the job's annotations
-(`gh api repos/JoaoRoch4/qtmobilemedia/check-runs/<job id>/annotations`). Check:
+(`gh api repos/JoaoRoch4/OwlView/check-runs/<job id>/annotations`). Check:
 
 1. **Step durations**: which steps dominate; anything far slower than usual (qmllint, Gradle, androiddeployqt, apt, Qt, vcpkg).
 2. **Caches**: each restore (exact hit, a restore-key, or "Cache not found"), each save's size, the `builddir-*` cache, ccache's stats after the build (hit rate, size against `CCACHE_MAXSIZE`), vcpkg ports rebuilt that should have been restored.

@@ -9,7 +9,8 @@ One-page summary so an agent can orient fast. Sources of truth, in order:
 
 Android media player in Qt Quick (Qt 6.12, Qt Multimedia with FFmpeg backend),
 app OwlView, `com.rocha.owlview` (since 0.0.1; the classes stay in
-`com.example.qtmediaplayer`, the old app's id), repo `JoaoRoch4/qtmobilemedia`. minSdk 36,
+`com.example.qtmediaplayer`, the old app's id), repo `JoaoRoch4/OwlView`
+(`qtmobilemedia` until 2026-11-29). minSdk 36,
 NDK r30, OpenGL ES only (never Vulkan). Dark Material theme (`#121212`, no pure
 black, highlight `#9E9E9E`). UI strings in English, translated to pt_BR in
 `i18n/qtmediaplayer_pt_BR.ts`.
