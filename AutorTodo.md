@@ -41,8 +41,6 @@ Esse documento tem prioridade sobre o todo feito por agentes.
 
 *(Acrescentados pelo Claude a pedido do usuário: "organiza o autortodo com tudo que tem que fazer".)*
 
-- [ ] organiza os textos em hirarquia de classes do Draw
-  *(Não começado.)* Os estilos de texto que o QML escreve à mão (tamanhos, pesos, cores) numa árvore de classes em C++, como a do `Draw` e a das `Animations`.
 - [ ] atualizar pro jdk 27
   *(Não começado.)* Hoje o Gradle roda no JDK 25 (o `openjdk-25` do Termux, o da nuvem e o do PC), e o Java do APK mira o 17. Antes de trocar, conferir se o Gradle 9.8 e o AGP 9.4 aceitam o 27 e se o Termux já tem o pacote.
 - [ ] O download de um post de booru (o plano das tags dos boorus, 2026-11-25)
