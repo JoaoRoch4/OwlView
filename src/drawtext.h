@@ -29,17 +29,43 @@
 // kLight) as it changes, and styleChanged draws every text again.
 //
 // DrawText                (abstract: one of TextValues' styles)
-// ├── DisplayText    22 bold     the Home's title, the gestures' badge
-// ├── TitleText      18 medium   a dialog's or popup's title
-// ├── NameText       16          a row's name (a folder, a playlist)
-// ├── BodyText       15          text, a choice, a button
-// ├── SecondaryText  14 grey     a second line, a toast
-// ├── LabelText      13 medium, UPPERCASE, spaced: a section, a tab
-// ├── CaptionText    12 grey     a count, a detail
-// ├── BadgeText      11 over a picture, with a shadow: its format
-// ├── LinkText       15 a link's colour, underlined
-// ├── MarkedText     15 with a mark behind ("marcado")
-// └── MonoText       13 monospace (a log)
+// ├── DisplayText         22 medium: the Home's title
+// ├── PromptText          24: the empty player's prompt
+// ├── TitleText           18: a dialog's or window's title
+// ├── HeadingText         18 bold: a panel's title
+// ├── NameText            16: a row's name, a field
+// ├── StrongNameText      16 bold: a playlist over its list
+// ├── BodyText            15: a setting, a choice, a value
+// ├── HintText            15 grey: what is empty
+// ├── SubheadText         15 bold, highlight: Info's blocks
+// ├── ButtonText          15 medium: a dialog's button
+// ├── SmallText           14: a line's name, a choice
+// ├── SecondaryText       14 grey: a second line
+// ├── ActionText          14 medium: "Copy all"
+// ├── DetailText          13 grey: under a name
+// ├── ChipText            13 medium: a chip, a place
+// ├── TabText             13 medium, CAPS: a playlist tab
+// ├── LabelText           13 medium, CAPS, spaced, grey
+// ├── MonoText            13 monospace: a token
+// ├── CaptionText         12 grey: a detail, a count
+// ├── FigureText          12 grey, tabular: a duration
+// ├── NewBadgeText        10 bold, spaced: NEW
+// ├── LinkText            15 underlined, a link's colour
+// ├── MarkedText          15 with a mark ("marcado")
+// │   over a picture, the video or a dark pill: white in both themes
+// ├── BadgeText           11 with a shadow
+// ├── PictureText         15: a tile's name, the speed
+// ├── SmallPictureText    13: a small tile's name
+// ├── ToastText           14: the toast
+// ├── TimeText            14 bold: the times, the bubble
+// ├── SmallTimeText       13 bold: the compact times
+// ├── TagText             12 medium: a tile's chip
+// ├── PictureCaptionText  12 dim: a download's detail
+// ├── DurationText        11: a thumbnail's time
+// ├── CoverCountText      16 bold: a cover's count
+// ├── GestureText         22 bold: a gesture, restart
+// ├── CountText           9 bold: a tab's count
+// └── SmallCountText      8 bold: the rail's count
 //
 // The kinds are QML singletons: they hold no state of their own, and a text
 // sits in every delegate of a list. Their base is a Draw for the values it
@@ -63,11 +89,26 @@ class DrawText : public Draw {
   Q_PROPERTY(bool strikeout READ strikeout NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal letterSpacing READ letterSpacing NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal lineHeight READ lineHeight NOTIFY styleChanged FINAL)
+  // Its digits all as wide (the font's "tnum").
+  Q_PROPERTY(bool tabular READ tabular NOTIFY styleChanged FINAL)
   // Drawn as its curves (Text.CurveRendering), not a distance field.
   Q_PROPERTY(bool vector READ vector NOTIFY styleChanged FINAL)
   // The letters' colour, as see-through as transparency says.
   Q_PROPERTY(QColor color READ color NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal transparency READ transparency NOTIFY styleChanged FINAL)
+  // The same letters in a state's colour, as see-through and, over a
+  // picture, as white-based as its own: color: current ? SmallText.color
+  // : SmallText.dimColor. What is chosen or current (the ink), what is
+  // second (grey), what is not chosen (dim), an error, the highlight.
+  Q_PROPERTY(QColor strongColor READ strongColor NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QColor quietColor READ quietColor NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QColor dimColor READ dimColor NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QColor errorColor READ errorColor NOTIFY styleChanged FINAL)
+  Q_PROPERTY(
+      QColor highlightColor READ highlightColor NOTIFY styleChanged FINAL)
+  // Whether it lies over a picture (its colours the dark half in both
+  // themes).
+  Q_PROPERTY(bool overPicture READ overPicture NOTIFY styleChanged FINAL)
   // The whole text's (Item.opacity), its shadow and mark too.
   Q_PROPERTY(qreal opacity READ opacity NOTIFY styleChanged FINAL)
   // A link's colour inside it (Text.linkColor, with inLink's pieces).
@@ -95,6 +136,9 @@ class DrawText : public Draw {
   // Every value below reads it (a test's kind gives its own).
   virtual const TextValues::Style& style() const;
 
+  // Only what the style says differs from a plain text, as the QML's
+  // font.pixelSize: … lines did: the rest (the family, a button's weight)
+  // comes from where the text sits.
   QFont font() const;
   QString family() const { return font().family(); }
   int size() const { return style().size; }
@@ -106,7 +150,14 @@ class DrawText : public Draw {
   qreal letterSpacing() const { return style().letterSpacing; }
   qreal lineHeight() const { return style().lineHeight; }
   bool vector() const { return style().vector; }
-  QColor color() const;
+  bool tabular() const { return style().tabular; }
+  QColor color() const { return ink(style().color); }
+  QColor strongColor() const { return ink(Colors::SecondaryColor); }
+  QColor quietColor() const { return ink(Colors::SecondaryTextColor); }
+  QColor dimColor() const { return ink(Colors::DimTextColor); }
+  QColor errorColor() const { return ink(Colors::ErrorColor); }
+  QColor highlightColor() const { return ink(Colors::HighlightColor); }
+  bool overPicture() const { return style().overPicture; }
   qreal transparency() const { return style().transparency; }
   qreal opacity() const { return style().opacity; }
   QColor linkColor() const { return half(style().link); }
@@ -136,9 +187,11 @@ class DrawText : public Draw {
  private:
   // role's colour in the theme in use; the dark half over a picture.
   QColor half(Colors::Color role) const;
+  // The letters in role's colour, as see-through as transparency says.
+  QColor ink(Colors::Color role) const;
 };
 
-// A title as large as the Home's, bold.
+// 22 medium: the Home's title.
 class DisplayText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
@@ -149,7 +202,18 @@ class DisplayText : public DrawText {
   StyleOf styleOf() const override { return &TextValues::Theme::display; }
 };
 
-// A dialog's or popup's title.
+// 24: the empty player's "Click here".
+class PromptText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::prompt; }
+};
+
+// 18: a dialog's, popup's or window's title.
 class TitleText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
@@ -160,7 +224,18 @@ class TitleText : public DrawText {
   StyleOf styleOf() const override { return &TextValues::Theme::title; }
 };
 
-// A row's name: a folder, a playlist.
+// 18 bold: a panel's title (Info, Playlists, Rename).
+class HeadingText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::heading; }
+};
+
+// 16: a row's name (a folder, a playlist), a field.
 class NameText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
@@ -171,7 +246,18 @@ class NameText : public DrawText {
   StyleOf styleOf() const override { return &TextValues::Theme::name; }
 };
 
-// Text: a choice, a button, a list's names.
+// 16 bold: a playlist's name over its list.
+class StrongNameText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::strongName; }
+};
+
+// 15: a setting, a choice, a value, a field.
 class BodyText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
@@ -182,7 +268,51 @@ class BodyText : public DrawText {
   StyleOf styleOf() const override { return &TextValues::Theme::body; }
 };
 
-// A second line under a name, a toast: grey.
+// 15 grey: what is empty, an explanation.
+class HintText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::hint; }
+};
+
+// 15 bold, the highlight: a block's title in Info.
+class SubheadText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::subhead; }
+};
+
+// 15 medium: a dialog's button.
+class ButtonText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::button; }
+};
+
+// 14: a line's name, a choice, a button's text.
+class SmallText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::small; }
+};
+
+// 14 grey: a second line, "Copied".
 class SecondaryText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
@@ -193,7 +323,51 @@ class SecondaryText : public DrawText {
   StyleOf styleOf() const override { return &TextValues::Theme::secondary; }
 };
 
-// A section's label, a tab's title: uppercase and spaced.
+// 14 medium: a small button ("Copy all").
+class ActionText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::action; }
+};
+
+// 13 grey: the line under a name (a count).
+class DetailText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::detail; }
+};
+
+// 13 medium: a chip, a place, the rail's names.
+class ChipText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::chip; }
+};
+
+// 13 medium, UPPERCASE: a playlist's tab.
+class TabText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::tab; }
+};
+
+// 13 medium, UPPERCASE, spaced, grey: a section, a tab.
 class LabelText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
@@ -204,7 +378,18 @@ class LabelText : public DrawText {
   StyleOf styleOf() const override { return &TextValues::Theme::label; }
 };
 
-// A count, a detail: small and grey.
+// 13 monospace: a token.
+class MonoText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::mono; }
+};
+
+// 12 grey: a detail, a subtitle, a count.
 class CaptionText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
@@ -215,19 +400,29 @@ class CaptionText : public DrawText {
   StyleOf styleOf() const override { return &TextValues::Theme::caption; }
 };
 
-// Over a picture (a video's format in its corner): small, white in both
-// themes, standing over it with a shadow.
-class BadgeText : public DrawText {
+// 12 grey, tabular digits: a duration in a list.
+class FigureText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
   using DrawText::DrawText;
-  StyleOf styleOf() const override { return &TextValues::Theme::badge; }
+  StyleOf styleOf() const override { return &TextValues::Theme::figure; }
 };
 
-// A text that is a link: its colour, underlined.
+// 10 bold, spaced, the ground's colour: NEW.
+class NewBadgeText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::newBadge; }
+};
+
+// 15, a link's colour, underlined.
 class LinkText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
@@ -238,7 +433,7 @@ class LinkText : public DrawText {
   StyleOf styleOf() const override { return &TextValues::Theme::link; }
 };
 
-// A text with a highlighter's mark behind it ("marcado").
+// 15, with a mark behind ("marcado").
 class MarkedText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
@@ -249,15 +444,149 @@ class MarkedText : public DrawText {
   StyleOf styleOf() const override { return &TextValues::Theme::marked; }
 };
 
-// Monospace: a log, a code.
-class MonoText : public DrawText {
+// 11 over a picture, with a shadow.
+class BadgeText : public DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
   using DrawText::DrawText;
-  StyleOf styleOf() const override { return &TextValues::Theme::mono; }
+  StyleOf styleOf() const override { return &TextValues::Theme::badge; }
+};
+
+// 15 over a picture or the video: a tile's name, the speed.
+class PictureText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::picture; }
+};
+
+// 13 over a picture: a small tile's name.
+class SmallPictureText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::smallPicture; }
+};
+
+// 14 over the toast's dark pill.
+class ToastText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::toast; }
+};
+
+// 14 bold over the video: the times, the seek bubble.
+class TimeText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::time; }
+};
+
+// 13 bold over the video: the compact bar's times.
+class SmallTimeText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::smallTime; }
+};
+
+// 12 medium over a picture: a tile's chip.
+class TagText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::tag; }
+};
+
+// 12 dim over a picture: a download tile's detail.
+class PictureCaptionText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override {
+    return &TextValues::Theme::pictureCaption;
+  }
+};
+
+// 11 over a picture: a thumbnail's duration or time.
+class DurationText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::duration; }
+};
+
+// 16 bold over a playlist's cover: its count.
+class CoverCountText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::coverCount; }
+};
+
+// 22 bold over the video: a gesture's value, restart.
+class GestureText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::gesture; }
+};
+
+// 9 bold on the badge's violet: a tab's count.
+class CountText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::count; }
+};
+
+// 8 bold on the badge's violet: the rail's count.
+class SmallCountText : public DrawText {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_SINGLETON
+
+ public:
+  using DrawText::DrawText;
+  StyleOf styleOf() const override { return &TextValues::Theme::smallCount; }
 };
 
 #endif  // DRAWTEXT_H

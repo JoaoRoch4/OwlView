@@ -48,9 +48,8 @@ AppDialog {
         Label {
             Layout.bottomMargin: 4
             text: root.addingSomething ? qsTr("Add to a playlist") : qsTr("Playlists")
-            color: Config.secondaryColor
-            font.pixelSize: 18
-            font.bold: true
+            color: HeadingText.color
+            font: HeadingText.font
         }
 
         ListView {
@@ -94,15 +93,15 @@ AppDialog {
                     Label {
                         Layout.fillWidth: true
                         text: entry.name
-                        color: Config.secondaryColor
-                        font.pixelSize: 15
+                        color: BodyText.color
+                        font: BodyText.font
                         elide: Text.ElideRight
                     }
 
                     Label {
                         text: entry.count
-                        color: Config.secondaryTextColor
-                        font.pixelSize: 13
+                        color: DetailText.color
+                        font: DetailText.font
                     }
 
                     Icon {

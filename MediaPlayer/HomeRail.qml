@@ -366,9 +366,8 @@ Rectangle {
 
                     anchors.centerIn: parent
                     text: String(item.count)
-                    color: "white"
-                    font.pixelSize: 8
-                    font.bold: true
+                    color: SmallCountText.color
+                    font: SmallCountText.font
                 }
             }
 
@@ -379,9 +378,8 @@ Rectangle {
                 width: root.openWidth - 42
                 anchors.verticalCenter: parent.verticalCenter
                 text: item.label
-                color: item.selected ? Config.secondaryColor : Config.dimTextColor
-                font.pixelSize: 13
-                font.weight: Font.Medium
+                color: item.selected ? ChipText.color : ChipText.dimColor
+                font: ChipText.font
                 elide: Text.ElideRight
             }
         }

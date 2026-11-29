@@ -25,6 +25,9 @@ struct TextStyle {
   // Between letters, in px (QFont::AbsoluteSpacing, as QML's).
   qreal letterSpacing = 0;
   bool monospace = false;
+  // Its digits all as wide (the font's tabular figures, "tnum"): a time
+  // in a list doesn't shift as it counts.
+  bool tabular = false;
   // Drawn as its TrueType curves on the GPU (Text.CurveRendering: sharp at
   // any size or zoom, no glyph in pixels; the user's choice of 2026-11-29),
   // or, false, as a distance field (Text.QtRendering, Qt's default): a kind
@@ -54,19 +57,45 @@ struct TextStyle {
 };
 
 // A table of TextValues: every kind's style (each a DrawText kind of
-// drawtext.h).
+// drawtext.h, its class named as the field: body is BodyText).
 struct TextTheme {
-  TextStyle display;
-  TextStyle title;
-  TextStyle name;
-  TextStyle body;
-  TextStyle secondary;
-  TextStyle label;
-  TextStyle caption;
-  TextStyle badge;
-  TextStyle link;
-  TextStyle marked;
-  TextStyle mono;
+  TextStyle display;     // 22 medium: the Home's title
+  TextStyle prompt;      // 24: the empty player's "Click here"
+  TextStyle title;       // 18: a dialog's, popup's or window's title
+  TextStyle heading;     // 18 bold: a panel's title (Info, Playlists, Rename)
+  TextStyle name;        // 16: a row's name (a folder, a playlist), a field
+  TextStyle strongName;  // 16 bold: a playlist's name over its list
+  TextStyle body;        // 15: a setting, a choice, a value, a field
+  TextStyle hint;        // 15 grey: what is empty, an explanation
+  TextStyle subhead;     // 15 bold, the highlight: a block's title in Info
+  TextStyle button;      // 15 medium: a dialog's button
+  TextStyle small;       // 14: a line's name, a choice, a button's text
+  TextStyle secondary;   // 14 grey: a second line, "Copied"
+  TextStyle action;      // 14 medium: a small button ("Copy all")
+  TextStyle detail;      // 13 grey: the line under a name (a count)
+  TextStyle chip;        // 13 medium: a chip, a place, the rail's names
+  TextStyle tab;         // 13 medium, UPPERCASE: a playlist's tab
+  TextStyle label;       // 13 medium, UPPERCASE, spaced, grey: a section, a tab
+  TextStyle mono;        // 13 monospace: a token
+  TextStyle caption;     // 12 grey: a detail, a subtitle, a count
+  TextStyle figure;      // 12 grey, tabular digits: a duration in a list
+  TextStyle newBadge;    // 10 bold, spaced, the ground's colour: NEW
+  TextStyle link;        // 15, a link's colour, underlined
+  TextStyle marked;      // 15, with a mark behind ("marcado")
+  TextStyle badge;       // 11 over a picture, with a shadow
+  TextStyle
+      picture;  // 15 over a picture or the video: a tile's name, the speed
+  TextStyle smallPicture;  // 13 over a picture: a small tile's name
+  TextStyle toast;         // 14 over the toast's dark pill
+  TextStyle time;          // 14 bold over the video: the times, the seek bubble
+  TextStyle smallTime;     // 13 bold over the video: the compact bar's times
+  TextStyle tag;           // 12 medium over a picture: a tile's chip
+  TextStyle pictureCaption;  // 12 dim over a picture: a download tile's detail
+  TextStyle duration;    // 11 over a picture: a thumbnail's duration or time
+  TextStyle coverCount;  // 16 bold over a playlist's cover: its count
+  TextStyle gesture;     // 22 bold over the video: a gesture's value, restart
+  TextStyle count;       // 9 bold on the badge's violet: a tab's count
+  TextStyle smallCount;  // 8 bold on the badge's violet: the rail's count
 };
 
 // Every text style of the app, all constexpr, in one place (the user's
@@ -86,19 +115,24 @@ class TextValues : public AppBase {
   TextValues() = delete;
 
   // --- Sizes, in px (QML's font.pixelSize: dp, with the scale) ----------
-  // The sizes the QML wrote by hand until 2026-11-29, each of one kind.
-  static constexpr int kDisplaySize = 22;    // The Home's title, a badge.
-  static constexpr int kTitleSize = 18;      // A dialog's or popup's title.
+  // The sizes the QML wrote by hand until 2026-11-29.
+  static constexpr int kPromptSize = 24;     // The empty player's prompt.
+  static constexpr int kDisplaySize = 22;    // The Home's title, gestures.
+  static constexpr int kTitleSize = 18;      // A dialog's or panel's title.
   static constexpr int kNameSize = 16;       // A row's name (a folder).
-  static constexpr int kBodySize = 15;       // Text, a choice, a button.
-  static constexpr int kSecondarySize = 14;  // A second line, a toast.
+  static constexpr int kBodySize = 15;       // Text, a choice, a value.
+  static constexpr int kSecondarySize = 14;  // A line's name, a second line.
   static constexpr int kLabelSize = 13;      // A section's label, a tab.
   static constexpr int kCaptionSize = 12;    // A count, a detail.
-  static constexpr int kBadgeSize = 11;      // Over a picture: its format.
+  static constexpr int kBadgeSize = 11;      // Over a picture: its time.
+  static constexpr int kNewSize = 10;        // NEW.
+  static constexpr int kCountSize = 9;       // A tab's count.
+  static constexpr int kSmallCountSize = 8;  // The rail's count.
 
-  // A label's letters spaced apart, in px (TextTabs' 0.78).
+  // A label's letters spaced apart, in px (TextTabs' 0.78), and NEW's.
   static constexpr qreal kLabelSpacing = 0.78;
-  // How high a text over a picture stands, in dp: its shadow (Draw's).
+  static constexpr qreal kNewSpacing = 0.4;
+  // How high a badge over a picture stands, in dp: its shadow (Draw's).
   static constexpr qreal kBadgeDepth = 2;
   // The mark behind a marked text: its room around the letters and its
   // corners, in dp.
@@ -114,37 +148,106 @@ class TextValues : public AppBase {
   using Theme = TextTheme;
 
   // Every style of a table, to go over all of them.
-  static constexpr std::size_t kStyles = 11;
+  static constexpr std::size_t kStyles = 36;
   static constexpr std::array<Style Theme::*, kStyles> kAll{
-      &Theme::display,   &Theme::title,  &Theme::name,    &Theme::body,
-      &Theme::secondary, &Theme::label,  &Theme::caption, &Theme::badge,
-      &Theme::link,      &Theme::marked, &Theme::mono};
+      &Theme::display,        &Theme::prompt,
+      &Theme::title,          &Theme::heading,
+      &Theme::name,           &Theme::strongName,
+      &Theme::body,           &Theme::hint,
+      &Theme::subhead,        &Theme::button,
+      &Theme::small,          &Theme::secondary,
+      &Theme::action,         &Theme::detail,
+      &Theme::chip,           &Theme::tab,
+      &Theme::label,          &Theme::mono,
+      &Theme::caption,        &Theme::figure,
+      &Theme::newBadge,       &Theme::link,
+      &Theme::marked,         &Theme::badge,
+      &Theme::picture,        &Theme::smallPicture,
+      &Theme::toast,          &Theme::time,
+      &Theme::smallTime,      &Theme::tag,
+      &Theme::pictureCaption, &Theme::duration,
+      &Theme::coverCount,     &Theme::gesture,
+      &Theme::count,          &Theme::smallCount};
 
   // --- The dark table ------------------------------------------------------
   // On the dark ground (#121212): the white ink, grey for what is second,
   // the mist for links (the palette's one blue light enough to read on
-  // it), a violet mark.
+  // it), a violet mark. Each style is what the QML wrote by hand for its
+  // texts until 2026-11-29 (the migration kept every text as it was): only
+  // what it says differs from a plain text (DrawText::font() sets nothing
+  // else, so a text inside a button keeps the button's weight, as before).
+  // Over a picture (overPicture) the dark half in both themes: white.
   static constexpr Theme kDark{
-      .display = {.size = kDisplaySize, .weight = QFont::Bold},
-      .title = {.size = kTitleSize, .weight = QFont::Medium},
+      // The theme's texts, largest first.
+      .display = {.size = kDisplaySize, .weight = QFont::Medium},
+      .prompt = {.size = kPromptSize},
+      .title = {.size = kTitleSize},
+      .heading = {.size = kTitleSize, .weight = QFont::Bold},
       .name = {.size = kNameSize},
+      .strongName = {.size = kNameSize, .weight = QFont::Bold},
       .body = {.size = kBodySize},
+      .hint = {.size = kBodySize, .color = Colors::SecondaryTextColor},
+      .subhead = {.size = kBodySize,
+                  .weight = QFont::Bold,
+                  .color = Colors::HighlightColor},
+      .button = {.size = kBodySize, .weight = QFont::Medium},
+      .small = {.size = kSecondarySize},
       .secondary = {.size = kSecondarySize,
                     .color = Colors::SecondaryTextColor},
+      .action = {.size = kSecondarySize, .weight = QFont::Medium},
+      .detail = {.size = kLabelSize, .color = Colors::SecondaryTextColor},
+      .chip = {.size = kLabelSize, .weight = QFont::Medium},
+      .tab = {.size = kLabelSize,
+              .weight = QFont::Medium,
+              .caps = QFont::AllUppercase},
       .label = {.size = kLabelSize,
                 .weight = QFont::Medium,
                 .caps = QFont::AllUppercase,
                 .letterSpacing = kLabelSpacing,
                 .color = Colors::SecondaryTextColor},
+      .mono = {.size = kLabelSize, .monospace = true},
       .caption = {.size = kCaptionSize, .color = Colors::SecondaryTextColor},
-      .badge = {.size = kBadgeSize, .overPicture = true, .depth = kBadgeDepth},
+      .figure = {.size = kCaptionSize,
+                 .tabular = true,
+                 .color = Colors::SecondaryTextColor},
+      .newBadge = {.size = kNewSize,
+                   .weight = QFont::Bold,
+                   .letterSpacing = kNewSpacing,
+                   .color = Colors::MainColor},
       .link = {.size = kBodySize,
                .underline = true,
                .color = Colors::VulkanMist},
       .marked = {.size = kBodySize,
                  .marked = true,
                  .markTransparency = kDarkMarkTransparency},
-      .mono = {.size = kLabelSize, .monospace = true},
+      // Over a picture, the video or a dark pill: white in both themes.
+      .badge = {.size = kBadgeSize, .overPicture = true, .depth = kBadgeDepth},
+      .picture = {.size = kBodySize, .overPicture = true},
+      .smallPicture = {.size = kLabelSize, .overPicture = true},
+      .toast = {.size = kSecondarySize, .overPicture = true},
+      .time = {.size = kSecondarySize,
+               .weight = QFont::Bold,
+               .overPicture = true},
+      .smallTime = {.size = kLabelSize,
+                    .weight = QFont::Bold,
+                    .overPicture = true},
+      .tag = {.size = kCaptionSize,
+              .weight = QFont::Medium,
+              .overPicture = true},
+      .pictureCaption = {.size = kCaptionSize,
+                         .color = Colors::DimTextColor,
+                         .overPicture = true},
+      .duration = {.size = kBadgeSize, .overPicture = true},
+      .coverCount = {.size = kNameSize,
+                     .weight = QFont::Bold,
+                     .overPicture = true},
+      .gesture = {.size = kDisplaySize,
+                  .weight = QFont::Bold,
+                  .overPicture = true},
+      .count = {.size = kCountSize, .weight = QFont::Bold, .overPicture = true},
+      .smallCount = {.size = kSmallCountSize,
+                     .weight = QFont::Bold,
+                     .overPicture = true},
   };
 
   // --- The light version ---------------------------------------------------

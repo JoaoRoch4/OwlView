@@ -111,16 +111,16 @@ ListView {
                 Label {
                     Layout.fillWidth: true
                     text: fixed.title
-                    color: Config.secondaryColor
-                    font.pixelSize: 16
+                    color: NameText.color
+                    font: NameText.font
                     elide: Text.ElideRight
                 }
 
                 Label {
                     Layout.fillWidth: true
                     text: fixed.summary
-                    color: Config.secondaryTextColor
-                    font.pixelSize: 13
+                    color: DetailText.color
+                    font: DetailText.font
                     elide: Text.ElideRight
                 }
             }
@@ -219,9 +219,8 @@ ListView {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 text: String(row.count)
                                 // Over the overlay, dark in both themes.
-                                color: "white"
-                                font.pixelSize: 16
-                                font.weight: Font.Bold
+                                color: CoverCountText.color
+                                font: CoverCountText.font
                             }
 
                             Icon {
@@ -267,16 +266,16 @@ ListView {
                 Label {
                     Layout.fillWidth: true
                     text: row.name
-                    color: Config.secondaryColor
-                    font.pixelSize: 16
+                    color: NameText.color
+                    font: NameText.font
                     elide: Text.ElideRight
                 }
 
                 Label {
                     Layout.fillWidth: true
                     text: root.feed.playlistSummary(row.count, row.durationMs)
-                    color: Config.secondaryTextColor
-                    font.pixelSize: 13
+                    color: DetailText.color
+                    font: DetailText.font
                     elide: Text.ElideRight
                 }
             }
@@ -404,8 +403,8 @@ ListView {
             Label {
                 Layout.fillWidth: true
                 text: qsTr("New playlist")
-                color: Config.secondaryColor
-                font.pixelSize: 16
+                color: NameText.color
+                font: NameText.font
                 elide: Text.ElideRight
             }
         }

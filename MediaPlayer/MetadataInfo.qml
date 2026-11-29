@@ -51,8 +51,8 @@ Item {
                     Layout.fillWidth: true
                     opacity: 0
                     text: qsTr("Copied")
-                    color: Config.secondaryTextColor
-                    font.pixelSize: 14
+                    color: SecondaryText.color
+                    font: SecondaryText.font
 
                     Behavior on opacity {
                         NumberAnimation {
@@ -92,9 +92,8 @@ Item {
                         id: copyLabel
 
                         text: qsTr("Copy all")
-                        color: Config.secondaryColor
-                        font.pixelSize: 14
-                        font.weight: Font.Medium
+                        color: ActionText.color
+                        font: ActionText.font
                         horizontalAlignment: Text.AlignHCenter
                         verticalAlignment: Text.AlignVCenter
                     }
@@ -114,9 +113,8 @@ Item {
 
                     Label {
                         text: block.modelData.title
-                        color: Config.highlightColor
-                        font.pixelSize: 15
-                        font.bold: true
+                        color: SubheadText.color
+                        font: SubheadText.font
                     }
 
                     Repeater {
@@ -141,16 +139,16 @@ Item {
                                 Layout.preferredWidth: block.width * 0.36
                                 Layout.alignment: Qt.AlignTop
                                 text: line.modelData.label
-                                color: Config.secondaryTextColor
-                                font.pixelSize: 15
+                                color: HintText.color
+                                font: HintText.font
                                 elide: Text.ElideRight
                             }
 
                             Label {
                                 Layout.fillWidth: true
                                 text: line.modelData.value
-                                color: Config.secondaryColor
-                                font.pixelSize: 15
+                                color: BodyText.color
+                                font: BodyText.font
                                 // Paths and codecs have long words.
                                 wrapMode: Text.WrapAnywhere
                             }
@@ -165,7 +163,7 @@ Item {
         visible: !root.sections.length
         anchors.centerIn: parent
         text: qsTr("Nothing playing")
-        color: Config.secondaryTextColor
-        font.pixelSize: 16
+        color: NameText.quietColor
+        font: NameText.font
     }
 }

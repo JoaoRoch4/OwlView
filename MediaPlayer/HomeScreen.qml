@@ -308,9 +308,8 @@ Rectangle {
                     text: root.tab === "foryou" ? qsTr("For you")
                         : root.tab === "playlists" ? qsTr("Playlists")
                         : root.inFolder ? root.folder.name : qsTr("Folders")
-                    color: Config.secondaryColor
-                    font.pixelSize: 22
-                    font.weight: Font.Medium
+                    color: DisplayText.color
+                    font: DisplayText.font
                     elide: Text.ElideRight
                 }
 

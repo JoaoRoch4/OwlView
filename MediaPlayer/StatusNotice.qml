@@ -2,7 +2,7 @@
 
 import QtQuick
 import QtQuick.Controls.Material
-import Config
+import io.qt.filenameprovider
 
 // What is under way before playing (yt-dlp resolving a link: the first time
 // it also unpacks itself), so the wait isn't a blank screen: a spinner and
@@ -30,8 +30,8 @@ Column {
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(implicitWidth, (root.parent ? root.parent.width : implicitWidth) - 48)
         text: root.text
-        color: Config.secondaryColor
-        font.pixelSize: 18
+        color: TitleText.color
+        font: TitleText.font
         wrapMode: Text.Wrap
         horizontalAlignment: Text.AlignHCenter
     }

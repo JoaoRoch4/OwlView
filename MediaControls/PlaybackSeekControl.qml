@@ -8,6 +8,7 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 import QtMultimedia
 import Config
+import io.qt.filenameprovider
 
 // The position in the media, in two layouts (the 2026-10-18 redesign). Wide
 // (landscape): one row, time, slider, duration. Narrow (portrait, compact):
@@ -91,9 +92,8 @@ Item {
 
     component TimeLabel: Label {
         Accessible.ignored: true
-        // Over the video: white in both themes.
-        color: "white"
-        font.bold: true
+        // Over the video: white in both themes (TimeText, SmallTimeText).
+        color: TimeText.color
     }
 
     RowLayout {
@@ -105,7 +105,7 @@ Item {
 
         TimeLabel {
             text: root.getTime(root.mediaPlayer.position)
-            font.pixelSize: 14
+            font: TimeText.font
         }
 
         MediaSlider {
@@ -116,7 +116,7 @@ Item {
 
         TimeLabel {
             text: root.getTime(root.mediaPlayer.duration)
-            font.pixelSize: 14
+            font: TimeText.font
         }
     }
 
@@ -138,7 +138,7 @@ Item {
 
             TimeLabel {
                 text: root.getTime(root.mediaPlayer.position)
-                font.pixelSize: 13
+                font: SmallTimeText.font
             }
 
             Item {
@@ -147,7 +147,7 @@ Item {
 
             TimeLabel {
                 text: root.getTime(root.mediaPlayer.duration)
-                font.pixelSize: 13
+                font: SmallTimeText.font
             }
         }
     }
@@ -199,9 +199,8 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.bottomMargin: 6
             text: root.draggedSlider ? root.getTime(root.draggedSlider.value * root.mediaPlayer.duration) : ""
-            color: "white"
-            font.pixelSize: 14
-            font.bold: true
+            color: TimeText.color
+            font: TimeText.font
         }
     }
 

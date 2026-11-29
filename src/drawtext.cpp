@@ -48,21 +48,25 @@ const TextValues::Style& DrawText::style() const {
 
 QFont DrawText::font() const {
   const TextValues::Style& style = this->style();
-  // The app's own font, with the style's values on top.
+  // Nothing set but what the style says differs from a plain text (a
+  // QFont's resolve mask): a Label resolves the rest against where it sits,
+  // as when the QML said font.pixelSize alone, so a text inside a Material
+  // button keeps the button's medium weight; a Text takes the app's.
   QFont font;
   if (style.monospace) {
     font.setFamilies({QStringLiteral("monospace")});
     font.setStyleHint(QFont::Monospace);
   }
   font.setPixelSize(style.size);
-  font.setWeight(style.weight);
-  font.setItalic(style.italic);
-  font.setUnderline(style.underline);
-  font.setStrikeOut(style.strikeout);
-  font.setCapitalization(style.caps);
+  if (style.weight != QFont::Normal) font.setWeight(style.weight);
+  if (style.italic) font.setItalic(true);
+  if (style.underline) font.setUnderline(true);
+  if (style.strikeout) font.setStrikeOut(true);
+  if (style.caps != QFont::MixedCase) font.setCapitalization(style.caps);
   if (style.letterSpacing != 0) {
     font.setLetterSpacing(QFont::AbsoluteSpacing, style.letterSpacing);
   }
+  if (style.tabular) font.setFeature(QFont::Tag("tnum"), 1);
   return font;
 }
 
@@ -71,8 +75,8 @@ QColor DrawText::half(Colors::Color role) const {
   return Colors::lightTheme() && !style().overPicture ? pair.light : pair.dark;
 }
 
-QColor DrawText::color() const {
-  QColor color = half(style().color);
+QColor DrawText::ink(Colors::Color role) const {
+  QColor color = half(role);
   color.setAlphaF(color.alphaF() *
                   static_cast<float>(1 - style().transparency));
   return color;

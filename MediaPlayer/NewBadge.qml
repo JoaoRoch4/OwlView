@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls.Material
 import Config
+import io.qt.filenameprovider
 
 // "NEW" on a home screen tile or folder (README §0).
 Rectangle {
@@ -16,9 +17,7 @@ Rectangle {
 
         anchors.centerIn: parent
         text: qsTr("NEW")
-        color: Config.mainColor
-        font.pixelSize: 10
-        font.weight: Font.Bold
-        font.letterSpacing: 0.4
+        color: NewBadgeText.color
+        font: NewBadgeText.font
     }
 }

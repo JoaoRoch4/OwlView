@@ -344,8 +344,8 @@ BackScope {
 
     Label {
         text: qsTr("Click <font color=\"%1\">here</font> to open media file.").arg(Config.highlightColor)
-        font.pixelSize: 24
-        color: Config.secondaryColor
+        font: PromptText.font
+        color: PromptText.color
         anchors.centerIn: parent
         visible: !errorPopup.visible && !videoOutput.visible && !defaultCoverArt.visible
                  && !fileBrowser.open && session.status === ""

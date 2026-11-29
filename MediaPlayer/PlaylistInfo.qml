@@ -7,7 +7,6 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import MediaControls
-import Config
 import io.qt.filenameprovider
 
 // The playlist drawer (the Claude Design handoff's 2a and 4a): from the right
@@ -348,8 +347,8 @@ MediaDrawer {
                 objectName: "emptyLabel"
                 visible: root.list.count === 0
                 text: qsTr("Nothing to play yet")
-                color: Config.secondaryTextColor
-                font.pixelSize: 15
+                color: HintText.color
+                font: HintText.font
             }
         }
     ]
@@ -381,9 +380,8 @@ MediaDrawer {
                     leftPadding: 6
                     rightPadding: 6
                     text: qsTr("%1 (%2)").arg(root.list.title).arg(root.list.count)
-                    color: Config.secondaryColor
-                    font.pixelSize: 16
-                    font.bold: true
+                    color: StrongNameText.color
+                    font: StrongNameText.font
                     elide: Text.ElideRight
                     horizontalAlignment: Text.AlignHCenter
                 }

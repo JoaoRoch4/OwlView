@@ -61,8 +61,8 @@ ColumnLayout {
         Layout.leftMargin: 4
         visible: root.refused
         text: qsTr("Pick a folder in the phone's own storage.")
-        color: Config.errorColor
-        font.pixelSize: 13
+        color: DetailText.errorColor
+        font: DetailText.font
         wrapMode: Text.Wrap
     }
 
@@ -98,24 +98,24 @@ ColumnLayout {
                 Label {
                     Layout.fillWidth: true
                     text: row.label
-                    color: Config.secondaryColor
-                    font.pixelSize: 15
+                    color: BodyText.color
+                    font: BodyText.font
                     elide: Text.ElideRight
                 }
 
                 Label {
                     Layout.fillWidth: true
                     text: row.folderPath
-                    color: Config.secondaryTextColor
-                    font.pixelSize: 12
+                    color: CaptionText.color
+                    font: CaptionText.font
                     elide: Text.ElideMiddle
                 }
             }
 
             Label {
                 text: row.folderName + "  ›"
-                color: Config.highlightColor
-                font.pixelSize: 14
+                color: SmallText.highlightColor
+                font: SmallText.font
             }
         }
     }

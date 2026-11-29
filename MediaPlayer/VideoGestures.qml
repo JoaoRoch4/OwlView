@@ -253,9 +253,8 @@ Item {
             Accessible.ignored: true
             anchors.centerIn: parent
             visible: !badgeIcon.visible
-            color: "white"
-            font.pixelSize: 22
-            font.bold: true
+            color: GestureText.color
+            font: GestureText.font
         }
 
         // Over the video: the SVG's white in both themes.

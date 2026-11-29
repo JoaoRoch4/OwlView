@@ -27,7 +27,7 @@ Item {
     property string label
     // A second line (a download's progress or error); empty for none.
     property string detailText
-    property color detailColor: Config.secondaryTextColor
+    property color detailColor: CaptionText.color
     // A download's progress, 0 to 1, as a line along the bottom; -1 none.
     property real progressValue: -1
     property bool current: false
@@ -146,8 +146,8 @@ Item {
                 objectName: "lineLabel"
                 Layout.fillWidth: true
                 text: root.label
-                color: root.current ? Config.secondaryColor : Config.dimTextColor
-                font.pixelSize: 14
+                color: root.current ? SmallText.color : SmallText.dimColor
+                font: SmallText.font
                 elide: Text.ElideRight
             }
 
@@ -156,7 +156,7 @@ Item {
                 visible: root.detailText !== ""
                 text: root.detailText
                 color: root.detailColor
-                font.pixelSize: 12
+                font: CaptionText.font
                 elide: Text.ElideRight
             }
         }
@@ -164,16 +164,15 @@ Item {
         Label {
             visible: root.fileType !== ""
             text: root.fileType.toUpperCase()
-            color: Config.secondaryTextColor
-            font.pixelSize: 12
+            color: CaptionText.color
+            font: CaptionText.font
         }
 
         Label {
             Layout.preferredWidth: 44
             text: root.durationText
-            color: Config.secondaryTextColor
-            font.pixelSize: 12
-            font.features: { "tnum": 1 }
+            color: FigureText.color
+            font: FigureText.font
             horizontalAlignment: Text.AlignRight
         }
 

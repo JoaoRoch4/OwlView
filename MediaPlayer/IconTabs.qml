@@ -51,9 +51,8 @@ Repeater {
             Label {
                 anchors.centerIn: parent
                 text: tab.modelData.count
-                color: "white"
-                font.pixelSize: 9
-                font.bold: true
+                color: CountText.color
+                font: CountText.font
             }
         }
     }

@@ -9,6 +9,8 @@
 #include <QString>
 #include <QTest>
 #include <QVariant>
+#include <memory>
+#include <vector>
 
 #include "colors.h"
 #include "draw.h"
@@ -34,6 +36,48 @@ class SeeThroughText : public DrawText {
   }
 };
 
+// One of each kind, in the order of TextValues::kAll.
+std::vector<std::unique_ptr<DrawText>> everyKind() {
+  std::vector<std::unique_ptr<DrawText>> kinds;
+  kinds.push_back(std::make_unique<DisplayText>());
+  kinds.push_back(std::make_unique<PromptText>());
+  kinds.push_back(std::make_unique<TitleText>());
+  kinds.push_back(std::make_unique<HeadingText>());
+  kinds.push_back(std::make_unique<NameText>());
+  kinds.push_back(std::make_unique<StrongNameText>());
+  kinds.push_back(std::make_unique<BodyText>());
+  kinds.push_back(std::make_unique<HintText>());
+  kinds.push_back(std::make_unique<SubheadText>());
+  kinds.push_back(std::make_unique<ButtonText>());
+  kinds.push_back(std::make_unique<SmallText>());
+  kinds.push_back(std::make_unique<SecondaryText>());
+  kinds.push_back(std::make_unique<ActionText>());
+  kinds.push_back(std::make_unique<DetailText>());
+  kinds.push_back(std::make_unique<ChipText>());
+  kinds.push_back(std::make_unique<TabText>());
+  kinds.push_back(std::make_unique<LabelText>());
+  kinds.push_back(std::make_unique<MonoText>());
+  kinds.push_back(std::make_unique<CaptionText>());
+  kinds.push_back(std::make_unique<FigureText>());
+  kinds.push_back(std::make_unique<NewBadgeText>());
+  kinds.push_back(std::make_unique<LinkText>());
+  kinds.push_back(std::make_unique<MarkedText>());
+  kinds.push_back(std::make_unique<BadgeText>());
+  kinds.push_back(std::make_unique<PictureText>());
+  kinds.push_back(std::make_unique<SmallPictureText>());
+  kinds.push_back(std::make_unique<ToastText>());
+  kinds.push_back(std::make_unique<TimeText>());
+  kinds.push_back(std::make_unique<SmallTimeText>());
+  kinds.push_back(std::make_unique<TagText>());
+  kinds.push_back(std::make_unique<PictureCaptionText>());
+  kinds.push_back(std::make_unique<DurationText>());
+  kinds.push_back(std::make_unique<CoverCountText>());
+  kinds.push_back(std::make_unique<GestureText>());
+  kinds.push_back(std::make_unique<CountText>());
+  kinds.push_back(std::make_unique<SmallCountText>());
+  return kinds;
+}
+
 }  // namespace
 
 // Every text, as a kind of Draw (the user's request of 2026-11-29), each
@@ -51,41 +95,30 @@ class TestDrawText : public QObject {
     settings.sync();
   }
 
-  // Every kind is a DrawText, and a Draw; none is a window.
+  // Every kind is a DrawText, and a Draw; none is a window. Each draws its
+  // own style of the table, in its order, and every style has its kind.
   void theKindsAreTextsAndDraws() {
     Preferences prefs(nullptr);
-    DisplayText display;
-    TitleText title;
-    NameText name;
-    BodyText body;
-    SecondaryText secondary;
-    LabelText label;
-    CaptionText caption;
-    BadgeText badge;
-    LinkText link;
-    MarkedText marked;
-    MonoText mono;
-    for (QObject* kind :
-         {static_cast<QObject*>(&display), static_cast<QObject*>(&title),
-          static_cast<QObject*>(&name), static_cast<QObject*>(&body),
-          static_cast<QObject*>(&secondary), static_cast<QObject*>(&label),
-          static_cast<QObject*>(&caption), static_cast<QObject*>(&badge),
-          static_cast<QObject*>(&link), static_cast<QObject*>(&marked),
-          static_cast<QObject*>(&mono)}) {
-      QVERIFY(qobject_cast<DrawText*>(kind) != nullptr);
-      QVERIFY(qobject_cast<Draw*>(kind) != nullptr);
-      QVERIFY(!kind->inherits("DrawWindows"));
+    const std::vector<std::unique_ptr<DrawText>> kinds = everyKind();
+    QCOMPARE(kinds.size(), TextValues::kStyles);
+    for (std::size_t i = 0; i < kinds.size(); ++i) {
+      QVERIFY(qobject_cast<Draw*>(kinds[i].get()) != nullptr);
+      QVERIFY(!kinds[i]->inherits("DrawWindows"));
+      QVERIFY(kinds[i]->styleOf() == TextValues::kAll[i]);
     }
   }
 
   // Each kind's font, from its style: the sizes the QML wrote by hand, the
-  // display bold, the title medium, the label uppercase and spaced as QML
-  // spaces (absolute px), the link underlined, the mono text monospace.
+  // Home's title medium, a dialog's title plain and a panel's bold, the
+  // label uppercase and spaced as QML spaces (absolute px), the link
+  // underlined, the mono text monospace, a duration's digits tabular.
   void eachKindHasItsFont() {
     Preferences prefs(nullptr);
     prefs.setTheme(Preferences::Dark);
     const DisplayText display;
     const TitleText title;
+    const HeadingText heading;
+    const FigureText figure;
     const BodyText body;
     const SecondaryText secondary;
     const LabelText label;
@@ -102,9 +135,12 @@ class TestDrawText : public QObject {
     QCOMPARE(caption.size(), 12);
     QCOMPARE(badge.size(), 11);
 
-    QVERIFY(display.bold());
-    QCOMPARE(title.weight(), int(QFont::Medium));
+    QCOMPARE(display.weight(), int(QFont::Medium));
+    QCOMPARE(display.font().weight(), QFont::Medium);
+    QCOMPARE(title.weight(), int(QFont::Normal));
     QVERIFY(!title.bold());
+    QVERIFY(heading.bold());
+    QCOMPARE(heading.size(), title.size());
     QVERIFY(!body.bold());
     QVERIFY(!body.italic());
 
@@ -120,9 +156,63 @@ class TestDrawText : public QObject {
     QVERIFY(!body.font().underline());
     QVERIFY(!body.strikeout());
 
+    QVERIFY(figure.tabular());
+    QVERIFY(figure.font().isFeatureSet(QFont::Tag("tnum")));
+    QCOMPARE(figure.font().featureValue(QFont::Tag("tnum")), 1u);
+    QVERIFY(!body.font().isFeatureSet(QFont::Tag("tnum")));
+
     QCOMPARE(mono.font().styleHint(), QFont::Monospace);
     QVERIFY(mono.font().families().contains(QStringLiteral("monospace")));
     QVERIFY(!body.font().families().contains(QStringLiteral("monospace")));
+  }
+
+  // A kind's font sets only what its style says differs from a plain text,
+  // as the QML's font.pixelSize lines did: a Label resolves the rest where
+  // it sits (a Material button's weight), a Text takes the app's.
+  void aFontSaysOnlyWhatItsStyleDoes() {
+    Preferences prefs(nullptr);
+    const BodyText body;
+    const HeadingText heading;
+    const LabelText label;
+    const QFont plain = body.font();
+    QVERIFY((plain.resolveMask() & QFont::SizeResolved) != 0);
+    QCOMPARE(plain.resolveMask() &
+                 (QFont::WeightResolved | QFont::StyleResolved |
+                  QFont::UnderlineResolved | QFont::StrikeOutResolved |
+                  QFont::CapitalizationResolved | QFont::LetterSpacingResolved |
+                  QFont::FamiliesResolved | QFont::FeaturesResolved),
+             0u);
+    QVERIFY((heading.font().resolveMask() & QFont::WeightResolved) != 0);
+    QVERIFY((label.font().resolveMask() & QFont::CapitalizationResolved) != 0);
+    QVERIFY((label.font().resolveMask() & QFont::LetterSpacingResolved) != 0);
+  }
+
+  // A state's colour, the same letters: what is chosen or current, what is
+  // second, what is not chosen, an error, the highlight; in the theme's
+  // half, or over a picture the dark one in both themes.
+  void theStatesColours() {
+    Preferences prefs(nullptr);
+    prefs.setTheme(Preferences::Dark);
+    const SmallText small;
+    const LabelText label;
+    const PictureText picture;
+    QCOMPARE(small.color(), Colors::pair(Colors::SecondaryColor).dark);
+    QCOMPARE(small.dimColor(), Colors::pair(Colors::DimTextColor).dark);
+    QCOMPARE(small.errorColor(), Colors::pair(Colors::ErrorColor).dark);
+    QCOMPARE(small.highlightColor(), Colors::pair(Colors::HighlightColor).dark);
+    QCOMPARE(small.quietColor(), Colors::pair(Colors::SecondaryTextColor).dark);
+    QCOMPARE(label.color(), label.quietColor());
+    QCOMPARE(label.strongColor(), Colors::pair(Colors::SecondaryColor).dark);
+    QCOMPARE(small.property("dimColor").value<QColor>(), small.dimColor());
+
+    prefs.setTheme(Preferences::Light);
+    QCOMPARE(small.dimColor(), Colors::pair(Colors::DimTextColor).light);
+    QCOMPARE(small.errorColor(), Colors::pair(Colors::ErrorColor).light);
+    QVERIFY(picture.overPicture());
+    QVERIFY(!small.overPicture());
+    QCOMPARE(picture.color(), QColor(Qt::white));
+    QCOMPARE(picture.dimColor(), Colors::pair(Colors::DimTextColor).dark);
+    QCOMPARE(picture.errorColor(), Colors::pair(Colors::ErrorColor).dark);
   }
 
   // In dark the white ink, grey for what is second, the mist for links,

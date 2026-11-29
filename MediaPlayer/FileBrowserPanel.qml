@@ -280,8 +280,8 @@ MediaDrawer {
                 Label {
                     Layout.fillWidth: true
                     text: qsTr("To show your videos, music and pictures, the app needs permission to read them.")
-                    color: Config.secondaryColor
-                    font.pixelSize: 16
+                    color: NameText.color
+                    font: NameText.font
                     wrapMode: Text.Wrap
                     horizontalAlignment: Text.AlignHCenter
                 }
@@ -427,8 +427,8 @@ MediaDrawer {
                     anchors.centerIn: parent
                     visible: list.count === 0 && !browser.busy
                     text: browser.search !== "" ? qsTr("Nothing matches") : qsTr("Nothing to play here")
-                    color: Config.secondaryTextColor
-                    font.pixelSize: 15
+                    color: HintText.color
+                    font: HintText.font
                 }
             }
         },
@@ -644,9 +644,8 @@ MediaDrawer {
                 rightPadding: 10
                 contentItem: Label {
                     text: placeButton.modelData.name.toUpperCase()
-                    color: Config.secondaryColor
-                    font.pixelSize: 13
-                    font.weight: Font.Medium
+                    color: ChipText.color
+                    font: ChipText.font
                     verticalAlignment: Text.AlignVCenter
                 }
                 background: Rectangle {
@@ -676,9 +675,8 @@ MediaDrawer {
 
                         anchors.centerIn: parent
                         text: "› " + browser.folderName
-                        color: Config.secondaryColor
-                        font.pixelSize: 13
-                        font.weight: Font.Medium
+                        color: ChipText.color
+                        font: ChipText.font
                     }
                 }
             }

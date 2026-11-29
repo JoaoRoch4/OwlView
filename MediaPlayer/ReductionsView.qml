@@ -96,17 +96,17 @@ Item {
                     Label {
                         Layout.fillWidth: true
                         text: line.title
-                        color: Config.secondaryColor
-                        font.pixelSize: 14
+                        color: SmallText.color
+                        font: SmallText.font
                         elide: Text.ElideMiddle
                     }
 
                     Label {
                         Layout.fillWidth: true
                         text: line.detail
-                        color: line.status === ReduceManager.Failed ? Config.errorColor
-                                                                    : Config.secondaryTextColor
-                        font.pixelSize: 12
+                        color: line.status === ReduceManager.Failed ? CaptionText.errorColor
+                                                                    : CaptionText.color
+                        font: CaptionText.font
                         elide: Text.ElideRight
                     }
 
@@ -145,8 +145,8 @@ Item {
         text: qsTr("Videos past 1080p60 reduced to 1080p show here. Hold a "
                    + "video and pick “Reduce to 1080p”, or answer when one "
                    + "opens.")
-        color: Config.secondaryTextColor
-        font.pixelSize: 15
+        color: HintText.color
+        font: HintText.font
         wrapMode: Text.Wrap
         horizontalAlignment: Text.AlignHCenter
     }

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
-import Config
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import io.qt.filenameprovider
 
 // A web link another app opened (AutorTodo, 2026-11-28: "quando abrir um
 // link abre um modal perguntando se é pra baixar ou assistir com exceção do
@@ -37,8 +37,8 @@ AppDialog {
         Label {
             Layout.fillWidth: true
             text: qsTr("Watch it now, or download it?")
-            color: Config.secondaryColor
-            font.pixelSize: 18
+            color: TitleText.color
+            font: TitleText.font
             wrapMode: Text.Wrap
         }
 
@@ -47,8 +47,8 @@ AppDialog {
             Layout.fillWidth: true
             Layout.bottomMargin: 4
             text: root.title.length > 0 ? root.title : root.link.toString()
-            color: Config.secondaryTextColor
-            font.pixelSize: 14
+            color: SecondaryText.color
+            font: SecondaryText.font
             elide: Text.ElideMiddle
             maximumLineCount: 1
         }

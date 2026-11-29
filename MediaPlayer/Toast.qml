@@ -51,8 +51,8 @@ Item {
             rightPadding: 14
             topPadding: 10
             bottomPadding: 10
-            color: "white"
-            font.pixelSize: 14
+            color: ToastText.color
+            font: ToastText.font
             lineHeight: 1.35
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter

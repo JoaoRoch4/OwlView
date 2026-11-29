@@ -88,8 +88,8 @@ ListView {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: chip.label
-                color: chip.shown ? Config.secondaryColor : Config.dimTextColor
-                font.pixelSize: 13
+                color: chip.shown ? ChipText.color : ChipText.dimColor
+                font: ChipText.font
 
                 Behavior on color {
                     ColorAnimation {
@@ -97,7 +97,6 @@ ListView {
                         easing: chip.anim.curveFor(chip.shown)
                     }
                 }
-                font.weight: Font.Medium
             }
         }
     }
@@ -187,8 +186,8 @@ ListView {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: tab.name
-                color: tab.shown ? Config.secondaryColor : Config.dimTextColor
-                font.pixelSize: 13
+                color: tab.shown ? TabText.color : TabText.dimColor
+                font: TabText.font
 
                 Behavior on color {
                     ColorAnimation {
@@ -196,15 +195,13 @@ ListView {
                         easing: root.anim.curveFor(tab.shown)
                     }
                 }
-                font.weight: Font.Medium
-                font.capitalization: Font.AllUppercase
             }
 
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: tab.count
-                color: Config.secondaryTextColor
-                font.pixelSize: 12
+                color: CaptionText.color
+                font: CaptionText.font
             }
 
             AbstractButton {

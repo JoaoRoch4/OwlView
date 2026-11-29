@@ -74,16 +74,16 @@ Item {
         Label {
             width: parent.width
             text: root.item.name
-            color: Config.secondaryColor
-            font.pixelSize: 14
+            color: SmallText.color
+            font: SmallText.font
             elide: Text.ElideRight
         }
 
         Label {
             width: parent.width
             text: root.item.subtitle
-            color: Config.secondaryTextColor
-            font.pixelSize: 12
+            color: CaptionText.color
+            font: CaptionText.font
             elide: Text.ElideRight
         }
     }
@@ -95,8 +95,8 @@ Item {
         anchors.rightMargin: 4
         anchors.verticalCenter: parent.verticalCenter
         text: root.item.chip
-        color: Config.secondaryTextColor
-        font.pixelSize: 12
+        color: CaptionText.color
+        font: CaptionText.font
     }
 
     HomeTileMenu {

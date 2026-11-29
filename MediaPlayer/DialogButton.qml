@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls.Material
 import Config
+import io.qt.filenameprovider
 
 // A dialog's button (README §11–17): a 40 dp pill, 15 dp medium text.
 // "text" is plain (Cancel, Close), "primary" filled grey (Open, Rename,
@@ -18,8 +19,7 @@ AbstractButton {
     leftPadding: kind === "text" ? (iconSource.toString() !== "" ? 12 : 16) : 24
     rightPadding: kind === "text" ? 16 : 24
     opacity: enabled ? 1 : 0.45
-    font.pixelSize: 15
-    font.weight: Font.Medium
+    font: ButtonText.font
 
     contentItem: Item {
         Row {

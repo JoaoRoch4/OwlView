@@ -116,8 +116,8 @@ Flickable {
             bottomPadding: 48
             horizontalAlignment: Text.AlignHCenter
             text: root.emptyText
-            color: Config.secondaryTextColor
-            font.pixelSize: 15
+            color: HintText.color
+            font: HintText.font
         }
     }
 

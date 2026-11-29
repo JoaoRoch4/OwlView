@@ -7,9 +7,15 @@ set_source_files_properties(ControlImages.qml
         QT_QML_SINGLETON_TYPE true
 )
 
+# Its texts read the app's kinds of DrawText (io.qt.filenameprovider), whose
+# qmldir sits in the folder above this one's binary dir, as Config's colours
+# do (Config/CMakeLists.txt says why qmllint and qmlcachegen need it).
+cmake_path(GET CMAKE_CURRENT_BINARY_DIR PARENT_PATH media_controls_import_root)
+
 qt_add_qml_module(MediaControls
     URI "MediaControls"
     OUTPUT_DIRECTORY MediaControls
+    IMPORT_PATH "${media_controls_import_root}"
     QML_FILES
         "AudioControl.qml"
         "ControlImages.qml"

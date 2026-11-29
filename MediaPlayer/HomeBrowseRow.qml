@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import Config
+import io.qt.filenameprovider
 
 // "Browse storage" (README §0): the last row of the home screen's folders,
 // and what For you offers while it has nothing; the file browser opens at
@@ -42,16 +43,16 @@ AbstractButton {
             Label {
                 Layout.fillWidth: true
                 text: qsTr("Browse storage")
-                color: Config.secondaryColor
-                font.pixelSize: 16
+                color: NameText.color
+                font: NameText.font
                 elide: Text.ElideRight
             }
 
             Label {
                 Layout.fillWidth: true
                 text: qsTr("Every folder on the phone")
-                color: Config.secondaryTextColor
-                font.pixelSize: 12
+                color: CaptionText.color
+                font: CaptionText.font
                 elide: Text.ElideRight
             }
         }

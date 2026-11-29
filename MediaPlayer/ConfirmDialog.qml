@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
-import Config
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import io.qt.filenameprovider
 
 // A yes/no (README §11, §17): the question, then Cancel and the action,
 // red when it can't be undone (danger), grey otherwise ("Clear the
@@ -25,8 +25,8 @@ AppDialog {
             Layout.fillWidth: true
             Layout.bottomMargin: 4
             text: root.question
-            color: Config.secondaryColor
-            font.pixelSize: root.danger ? 16 : 18
+            color: TitleText.color
+            font: root.danger ? NameText.font : TitleText.font
             lineHeight: 1.4
             wrapMode: Text.Wrap
         }

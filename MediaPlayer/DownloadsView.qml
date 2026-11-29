@@ -175,8 +175,8 @@ ColumnLayout {
             rightPadding: 40
             verticalAlignment: TextInput.AlignVCenter
             placeholderText: qsTr("Link to save (YouTube…)")
-            font.pixelSize: 15
-            color: Config.secondaryColor
+            font: BodyText.font
+            color: BodyText.color
             placeholderTextColor: Config.secondaryTextColor
             inputMethodHints: Qt.ImhUrlCharactersOnly | Qt.ImhNoPredictiveText
             onAccepted: root.start()
@@ -240,8 +240,8 @@ ColumnLayout {
         Layout.leftMargin: 4
         visible: root.notALink
         text: qsTr("That isn't a link.")
-        color: Config.errorColor
-        font.pixelSize: 13
+        color: DetailText.errorColor
+        font: DetailText.font
     }
 
     RowLayout {
@@ -252,8 +252,8 @@ ColumnLayout {
         Label {
             Layout.leftMargin: 4
             text: qsTr("Quality")
-            color: Config.secondaryTextColor
-            font.pixelSize: 13
+            color: DetailText.color
+            font: DetailText.font
         }
 
         QualityBox {
@@ -289,8 +289,8 @@ ColumnLayout {
                 Label {
                     Layout.fillWidth: true
                     text: qsTr("Download what's playing: %1").arg(root.playingLinkName)
-                    color: Config.secondaryColor
-                    font.pixelSize: 14
+                    color: SmallText.color
+                    font: SmallText.font
                     elide: Text.ElideRight
                 }
             }
@@ -305,8 +305,8 @@ ColumnLayout {
             Layout.fillWidth: !playingButton.visible
             Layout.leftMargin: 4
             text: root.folderWords
-            color: Config.secondaryTextColor
-            font.pixelSize: 12
+            color: CaptionText.color
+            font: CaptionText.font
         }
     }
 
@@ -340,8 +340,8 @@ ColumnLayout {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: pauseAll.text
-                color: Config.secondaryColor
-                font.pixelSize: 14
+                color: SmallText.color
+                font: SmallText.font
             }
         }
         background: Rectangle {
@@ -355,8 +355,8 @@ ColumnLayout {
         Layout.leftMargin: 4
         visible: !root.landscape && playingButton.visible
         text: root.folderWords
-        color: Config.secondaryTextColor
-        font.pixelSize: 12
+        color: CaptionText.color
+        font: CaptionText.font
     }
 
     // Back to the top, smoothly (a tap on its tab, already on show).
@@ -493,8 +493,8 @@ ColumnLayout {
                         objectName: "dlTitle"
                         Layout.fillWidth: true
                         text: tile.title
-                        color: Colors.dark(Colors.SecondaryColor)
-                        font.pixelSize: tile.feed ? 15 : 13
+                        color: PictureText.color
+                        font: tile.feed ? PictureText.font : SmallPictureText.font
                         elide: Text.ElideRight
                     }
 
@@ -503,9 +503,9 @@ ColumnLayout {
                         Layout.fillWidth: true
                         text: tile.detail
                         color: tile.status === DownloadManager.Failed
-                               ? Colors.dark(Colors.ErrorColor)
-                               : Colors.dark(Colors.DimTextColor)
-                        font.pixelSize: 12
+                               ? PictureCaptionText.errorColor
+                               : PictureCaptionText.color
+                        font: PictureCaptionText.font
                         elide: Text.ElideRight
                     }
                 }
@@ -652,8 +652,8 @@ ColumnLayout {
             fileType: ext
             label: title
             detailText: detail
-            detailColor: status === DownloadManager.Failed ? Config.errorColor
-                                                           : Config.secondaryTextColor
+            detailColor: status === DownloadManager.Failed ? CaptionText.errorColor
+                                                           : CaptionText.color
             progressValue: status === DownloadManager.Running ? Math.max(0, progress) : -1
             opacity: status === DownloadManager.Queued || status === DownloadManager.Paused
                      ? 0.55 : 1
@@ -684,8 +684,8 @@ ColumnLayout {
             anchors.centerIn: parent
             visible: list.count === 0
             text: qsTr("Nothing downloaded yet")
-            color: Config.secondaryTextColor
-            font.pixelSize: 15
+            color: HintText.color
+            font: HintText.font
         }
     }
 
@@ -699,7 +699,7 @@ ColumnLayout {
         implicitHeight: 36
         model: [qsTr("1080p"), qsTr("720p"), qsTr("480p"), qsTr("Audio")]
         currentIndex: box.manager.quality
-        font.pixelSize: 15
+        font: BodyText.font
         onActivated: index => box.manager.quality = index
 
         background: Rectangle {

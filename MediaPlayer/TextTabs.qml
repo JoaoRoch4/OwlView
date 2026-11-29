@@ -92,8 +92,8 @@ Item {
             contentItem: Label {
                 text: tab.modelData.title
                 verticalAlignment: Text.AlignVCenter
-                color: tab.chosen ? Config.secondaryColor : Config.secondaryTextColor
-                font.pixelSize: 13
+                color: tab.chosen ? LabelText.strongColor : LabelText.color
+                font: LabelText.font
 
                 Behavior on color {
                     ColorAnimation {
@@ -101,9 +101,6 @@ Item {
                         easing: root.anim.curveFor(tab.chosen)
                     }
                 }
-                font.weight: Font.Medium
-                font.letterSpacing: 0.78
-                font.capitalization: Font.AllUppercase
             }
         }
     }

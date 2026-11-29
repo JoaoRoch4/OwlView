@@ -71,7 +71,7 @@ AppDialog {
         implicitHeight: Math.max(40, label.implicitHeight + 16)
         leftPadding: 12
         rightPadding: 12
-        font.pixelSize: 15
+        font: BodyText.font
 
         background: Rectangle {
             radius: 20
@@ -102,9 +102,9 @@ AppDialog {
                   ? qsTr("Downloaded, but too heavy for the hardware decoder")
                   : root.justOpened ? qsTr("Too heavy for the hardware decoder")
                                     : qsTr("Reduce to 1080p")
-            font.pixelSize: 18
+            font: TitleText.font
             lineHeight: 1.3
-            color: Config.secondaryColor
+            color: TitleText.color
             wrapMode: Text.Wrap
         }
 
@@ -122,8 +122,8 @@ AppDialog {
                          + "than the video lasts; the Conversions tab shows how "
                          + "long.")
                     .arg(root.name)
-            color: Config.secondaryTextColor
-            font.pixelSize: 14
+            color: SecondaryText.color
+            font: SecondaryText.font
             lineHeight: 1.45
             wrapMode: Text.Wrap
         }
@@ -131,8 +131,8 @@ AppDialog {
         Label {
             Layout.fillWidth: true
             text: qsTr("Where should the copy go?")
-            color: Config.secondaryColor
-            font.pixelSize: 14
+            color: SmallText.color
+            font: SmallText.font
         }
 
         // A content:// file (another app's) has no folder: only the own one.

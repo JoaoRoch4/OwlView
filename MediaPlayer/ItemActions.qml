@@ -291,9 +291,8 @@ Item {
 
             Label {
                 text: qsTr("Info")
-                color: Config.secondaryColor
-                font.pixelSize: 18
-                font.bold: true
+                color: HeadingText.color
+                font: HeadingText.font
             }
 
             // A tap on a line copies its value.
@@ -317,14 +316,14 @@ Item {
 
                     Label {
                         text: infoLine.modelData.label
-                        color: Config.secondaryTextColor
-                        font.pixelSize: 12
+                        color: CaptionText.color
+                        font: CaptionText.font
                     }
                     Label {
                         Layout.fillWidth: true
                         text: infoLine.modelData.value
-                        color: Config.secondaryColor
-                        font.pixelSize: 15
+                        color: BodyText.color
+                        font: BodyText.font
                         wrapMode: Text.WrapAnywhere
                     }
                 }
@@ -346,8 +345,8 @@ Item {
                     Layout.fillWidth: true
                     visible: false
                     text: qsTr("Copied")
-                    color: Config.secondaryTextColor
-                    font.pixelSize: 14
+                    color: SecondaryText.color
+                    font: SecondaryText.font
 
                     Timer {
                         id: copiedTimer

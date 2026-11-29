@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
 import QtQuick
-import Config
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import io.qt.filenameprovider
@@ -36,8 +35,8 @@ AppDialog {
         Label {
             Layout.fillWidth: true
             text: qsTr("Open a link")
-            font.pixelSize: 18
-            color: Config.secondaryColor
+            font: TitleText.font
+            color: TitleText.color
             horizontalAlignment: Text.AlignHCenter
         }
 
@@ -58,8 +57,8 @@ AppDialog {
             Layout.fillWidth: true
             visible: false
             text: qsTr("That is not a link.")
-            color: Config.errorColor
-            font.pixelSize: 14
+            color: SmallText.errorColor
+            font: SmallText.font
             wrapMode: Text.Wrap
         }
 

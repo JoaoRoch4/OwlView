@@ -56,8 +56,8 @@ ColumnLayout {
                 Label {
                     Layout.fillWidth: true
                     text: root.label
-                    color: Config.secondaryColor
-                    font.pixelSize: 15
+                    color: BodyText.color
+                    font: BodyText.font
                     wrapMode: Text.Wrap
                 }
 
@@ -65,8 +65,8 @@ ColumnLayout {
                     Layout.fillWidth: true
                     visible: root.subtitle !== ""
                     text: root.subtitle
-                    color: Config.secondaryTextColor
-                    font.pixelSize: 12
+                    color: CaptionText.color
+                    font: CaptionText.font
                     lineHeight: 1.35
                     wrapMode: Text.Wrap
                 }
@@ -84,8 +84,8 @@ ColumnLayout {
                 objectName: root.objectName + "-value"
                 Layout.maximumWidth: header.availableWidth / 3
                 text: root.options[root.current] ?? ""
-                color: Config.dimTextColor
-                font.pixelSize: 14
+                color: SmallText.dimColor
+                font: SmallText.font
                 wrapMode: Text.Wrap
                 horizontalAlignment: Text.AlignRight
             }
@@ -168,8 +168,8 @@ ColumnLayout {
                     Label {
                         Layout.fillWidth: true
                         text: option.modelData
-                        color: option.chosen ? Config.secondaryColor : Config.dimTextColor
-                        font.pixelSize: 14
+                        color: option.chosen ? SmallText.color : SmallText.dimColor
+                        font: SmallText.font
                         elide: Text.ElideRight
                     }
                 }

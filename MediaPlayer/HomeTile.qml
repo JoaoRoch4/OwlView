@@ -125,9 +125,8 @@ Item {
 
                     anchors.centerIn: parent
                     text: root.item.chip
-                    color: "white"
-                    font.pixelSize: 12
-                    font.weight: Font.Medium
+                    color: TagText.color
+                    font: TagText.font
                 }
             }
 
@@ -170,8 +169,8 @@ Item {
             height: 15
             verticalAlignment: Text.AlignVCenter
             text: root.item.subtitle
-            color: Config.secondaryTextColor
-            font.pixelSize: 12
+            color: CaptionText.color
+            font: CaptionText.font
             elide: Text.ElideRight
         }
     }

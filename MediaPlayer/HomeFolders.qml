@@ -130,16 +130,16 @@ ListView {
                     Layout.minimumWidth: 0
                     Layout.alignment: Qt.AlignBaseline
                     text: row.folder.name
-                    color: Config.secondaryColor
-                    font.pixelSize: 16
+                    color: NameText.color
+                    font: NameText.font
                     elide: Text.ElideRight
                 }
 
                 Label {
                     Layout.alignment: Qt.AlignBaseline
                     text: String(row.folder.count)
-                    color: Config.secondaryTextColor
-                    font.pixelSize: 13
+                    color: DetailText.color
+                    font: DetailText.font
                 }
 
                 NewBadge {

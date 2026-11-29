@@ -61,28 +61,57 @@ Desde 2026-11-29 (pedidos do usuário: "crie uma classe text filha de draw conte
 
 ```
 Draw
-└── DrawText        (abstrata: fonte, cor, transparência, opacidade, sombra, sublinhado, tachado, marca-texto, cor dos links)
-    ├── DisplayText    22 negrito   o título da Home, o selo dos gestos
-    ├── TitleText      18 médio     o título de um diálogo ou popup
-    ├── NameText       16           o nome de uma linha (pasta, playlist)
-    ├── BodyText       15           texto, uma opção, um botão
-    ├── SecondaryText  14 cinza     a segunda linha, o toast
-    ├── LabelText      13 médio, MAIÚSCULAS, espaçado: seção, aba
-    ├── CaptionText    12 cinza     uma contagem, um detalhe
-    ├── BadgeText      11 sobre uma imagem, com sombra: o formato no canto
-    ├── LinkText       15 a cor de link, sublinhado
-    ├── MarkedText     15 com marca-texto atrás ("marcado")
-    └── MonoText       13 monoespaçada (log)
+└── DrawText               (abstrata: fonte, cor, estados, transparência, opacidade, sombra, sublinhado, tachado, marca-texto, cor dos links)
+    ├── DisplayText          22 médio      o título da Home
+    ├── PromptText           24            o "Click here" do player vazio
+    ├── TitleText            18            o título de um diálogo, popup ou janela
+    ├── HeadingText          18 negrito    o título de um painel (Info, Playlists, Rename)
+    ├── NameText             16            o nome de uma linha (pasta, playlist), um campo
+    ├── StrongNameText       16 negrito    a playlist acima da lista dela
+    ├── BodyText             15            uma configuração, uma opção, um valor, um campo
+    ├── HintText             15 cinza      o que está vazio, uma explicação
+    ├── SubheadText          15 negrito, o destaque: os blocos do Info
+    ├── ButtonText           15 médio      o botão de um diálogo
+    ├── SmallText            14            o nome de uma linha compacta, uma opção
+    ├── SecondaryText        14 cinza      a segunda linha, "Copied"
+    ├── ActionText           14 médio      "Copy all"
+    ├── DetailText           13 cinza      a linha embaixo de um nome (a contagem)
+    ├── ChipText             13 médio      um chip, um lugar, os nomes do trilho
+    ├── TabText              13 médio, MAIÚSCULAS: a aba de uma playlist
+    ├── LabelText            13 médio, MAIÚSCULAS, espaçado, cinza: seção, aba
+    ├── MonoText             13 monoespaçada: o token
+    ├── CaptionText          12 cinza      um detalhe, um subtítulo, uma contagem
+    ├── FigureText           12 cinza, algarismos tabulares: uma duração na lista
+    ├── NewBadgeText         10 negrito, espaçado, a cor do fundo: NEW
+    ├── LinkText             15 a cor de link, sublinhado
+    ├── MarkedText           15 com marca-texto atrás ("marcado")
+    │   sobre uma imagem, o vídeo ou uma pílula escura: branco nos dois temas
+    ├── BadgeText            11 com sombra
+    ├── PictureText          15 o nome de um tile, a velocidade
+    ├── SmallPictureText     13 o nome de um tile pequeno
+    ├── ToastText            14 o toast
+    ├── TimeText             14 negrito    os tempos, a bolha do seek
+    ├── SmallTimeText        13 negrito    os tempos da barra compacta
+    ├── TagText              12 médio      o chip de um tile
+    ├── PictureCaptionText   12 apagado    o detalhe de um download
+    ├── DurationText         11            a duração de uma miniatura
+    ├── CoverCountText       16 negrito    a contagem na capa de uma playlist
+    ├── GestureText          22 negrito    o valor de um gesto, o reinício
+    ├── CountText             9 negrito    a contagem de uma aba (no violeta)
+    └── SmallCountText        8 negrito    a contagem do trilho
 ```
 
 - **Os números são `constexpr`, as cores não podem ser:** o `QColor` não é `constexpr`, então cada estilo (`TextStyle`) guarda o papel da paleta (`Colors::Color`), e a tabela dá a metade dele: `TextValues::kDark` usa a metade escura, `TextValues::kLight` (a versão clara: a escura com os links no índigo, o marca-texto na névoa e a sombra do selo reforçada) usa a clara. Um texto sobre imagem (`overPicture`) usa a metade escura nos dois temas, como o overlay.
 - **A troca de tema só redesenha o texto**, sem reiniciar o app: as classes avisam `styleChanged` com o tema e com o esquema do sistema, como as janelas, e os bindings do QML leem a outra tabela.
 - **No QML só se passa a variável:** `DrawnText { look: BodyText; text: … }` (`MediaPlayer/DrawnText.qml`: a fonte, a cor, a opacidade, a cor dos links, o marca-texto atrás das letras e a sombra) ou, num `Text`/`Label` existente, `font: BodyText.font; color: BodyText.color`. Os tipos são singletons do QML: não guardam estado, e um texto mora em cada delegate de uma lista.
+- **Os textos do app são estes tipos** (desde 2026-11-29, a migração dos 124 textos que o QML escrevia à mão): cada tipo é uma combinação que o QML usava (tamanho, peso, maiúsculas, espaçamento, família, algarismos, cor e se fica sobre imagem), conferida texto por texto contra o QML de antes, então nada mudou na tela. Por isso os tipos são muitos e alguns quase iguais (títulos de 18 normais e negrito, erros em 12, 13, 14 e 18): unificar é uma mudança visível, que fica para o usuário decidir. Ficaram de fora sete: os menus cujo tamanho já vem do C++ (`AspectMenu`, três do `ItemActions`: `root.look.textSize`), o `ExtBadge` (letras com contorno, 26 ou 34) e o nome do `HomeTile` (o `nameSize` dele também faz a altura do tile).
+- **A fonte de um tipo só diz o que o estilo muda** (o resto fica sem resolver no `QFont`), como as linhas `font.pixelSize:` diziam: um `Label` resolve o resto onde está, então o nome dentro de um botão do Material continua com o peso médio do botão; um `Text` pega o do app.
+- **Estados, as mesmas letras noutra cor:** `strongColor` (o que está escolhido ou atual, a tinta), `quietColor` (cinza), `dimColor` (o que não está escolhido), `errorColor` e `highlightColor`, cada um na metade do tema, ou na escura sobre uma imagem: `color: root.current ? SmallText.color : SmallText.dimColor`. Assim um texto que muda de cor não dobra o número de tipos.
 - **Transparência e opacidade:** a transparência é das letras (o alfa da cor); a opacidade é do texto inteiro (`Item.opacity`, sombra e marca-texto juntos).
 - **"Marcado" é um marca-texto:** um retângulo atrás das letras, com os cantos do `radius` da `Draw` (o `StyledText` não tem cor de fundo).
 - **Os pedaços formatados** (`inBold`, `inItalic`, `inUnderline`, `inStrikeout`, `inColor`, `inLink`) montam `StyledText` e escapam o texto deles (o nome de um arquivo nunca é markup), então ficam lado a lado, nunca um dentro do outro. O `DrawnText` é texto puro por padrão; um texto feito de pedaços diz `textFormat: Text.StyledText`, e um toque num link o abre fora do app.
 - **A sombra** é a da `Draw` (para longe da lâmpada, como toda sombra), desenhada por um `MultiEffect`: só nos textos sobre imagem (`BadgeText`), porque custa caro em cada delegate.
-- **Todo texto é vetorial** (escolha do usuário, 2026-11-29: "texto vetorial sem perda … sem pixels truetype", "CurveRendering"): as curvas do TrueType desenhadas direto na GPU (`Text.CurveRendering`, do Qt 6.7), nítidas em qualquer tamanho e zoom, sem atlas de glifos (o Dear ImGui rasteriza o TrueType num atlas de pixels; o padrão do Qt, `QtRendering`, é um distance field, com artefatos em tamanhos grandes). O `main.cpp` põe as curvas como padrão da janela antes do QML (`DrawText::drawEveryTextAsCurves()`), o que pega também os textos que nenhum tipo desenha ainda; o campo `vector` de cada estilo da `TextValues` (ligado em todos) desliga um tipo só, voltando ao distance field, se as letras pequenas dele ficarem piores como curvas.
+- **Todo texto é vetorial** (escolha do usuário, 2026-11-29: "texto vetorial sem perda … sem pixels truetype", "CurveRendering"): as curvas do TrueType desenhadas direto na GPU (`Text.CurveRendering`, do Qt 6.7), nítidas em qualquer tamanho e zoom, sem atlas de glifos (o Dear ImGui rasteriza o TrueType num atlas de pixels; o padrão do Qt, `QtRendering`, é um distance field, com artefatos em tamanhos grandes). O `main.cpp` põe as curvas como padrão da janela antes do QML (`DrawText::drawEveryTextAsCurves()`), o que pega também os textos que nenhum tipo desenha (os sete de fora, os sem tamanho próprio); o campo `vector` de cada estilo da `TextValues` (ligado em todos) desliga um tipo só, voltando ao distance field, se as letras pequenas dele ficarem piores como curvas.
 
 ## Movimento: a classe `Animations`
 

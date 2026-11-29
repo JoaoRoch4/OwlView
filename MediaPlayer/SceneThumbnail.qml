@@ -258,8 +258,8 @@ Rectangle {
             Accessible.ignored: true
             anchors.centerIn: parent
             text: root.shownTime
-            color: "white"
-            font.pixelSize: 11
+            color: DurationText.color
+            font: DurationText.font
         }
     }
 

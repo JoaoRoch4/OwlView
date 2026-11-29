@@ -75,6 +75,17 @@ QFont fontOf(const QQuickItem* item) {
   return item->property("font").value<QFont>();
 }
 
+// The text item under root (itself included) that shows text.
+QQuickItem* textItem(QQuickItem* root, const QString& text) {
+  if (root == nullptr) return nullptr;
+  if (root->inherits("QQuickText") && root->property("text").toString() == text)
+    return root;
+  for (QQuickItem* child : root->childItems()) {
+    if (QQuickItem* found = textItem(child, text)) return found;
+  }
+  return nullptr;
+}
+
 }  // namespace
 
 // Catches what Qt.openUrlExternally opens (QDesktopServices' handler), so a
@@ -194,6 +205,51 @@ class TestUiDrawText : public QObject {
       // Text.CurveRendering (QQuickText::RenderType's third).
       QCOMPARE(text->property("renderType").toInt(), 2);
     }
+  }
+
+  // The app's own texts take their kinds (the migration of 2026-11-29): a
+  // section's label is a LabelText, a setting a BodyText over a
+  // CaptionText, each drawn again in the light version as the theme
+  // changes. A setting's name sits inside its button and keeps the
+  // button's weight, as when the QML only said its size.
+  void theAppsTextsTakeTheirKinds() {
+    Preferences prefs(nullptr);
+    prefs.setTheme(Preferences::Dark);
+    UiHarness ui;
+    QQuickItem* section =
+        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("SectionLabel"),
+                {{QStringLiteral("text"), QStringLiteral("Videos")}});
+    QVERIFY(section);
+    QCOMPARE(fontOf(section).pixelSize(), TextValues::kLabelSize);
+    QCOMPARE(fontOf(section).capitalization(), QFont::AllUppercase);
+    QCOMPARE(fontOf(section).weight(), QFont::Medium);
+    QCOMPARE(colorOf(section), Colors::pair(Colors::SecondaryTextColor).dark);
+    prefs.setTheme(Preferences::Light);
+    QTRY_COMPARE(colorOf(section),
+                 Colors::pair(Colors::SecondaryTextColor).light);
+    ui.shot(QStringLiteral("section"));
+
+    prefs.setTheme(Preferences::Dark);
+    UiHarness settings;
+    QQuickItem* toggle = settings.load(
+        QStringLiteral("MediaPlayer"), QStringLiteral("SettingsToggle"),
+        {{QStringLiteral("label"), QStringLiteral("Autoplay")},
+         {QStringLiteral("subtitle"), QStringLiteral("The next one plays")}});
+    QVERIFY(toggle);
+    QQuickItem* name = textItem(toggle, QStringLiteral("Autoplay"));
+    QQuickItem* subtitle =
+        textItem(toggle, QStringLiteral("The next one plays"));
+    QVERIFY(name && subtitle);
+    QCOMPARE(fontOf(name).pixelSize(), TextValues::kBodySize);
+    QCOMPARE(fontOf(name).weight(), fontOf(toggle).weight());
+    QCOMPARE(fontOf(subtitle).pixelSize(), TextValues::kCaptionSize);
+    QCOMPARE(colorOf(name), Colors::pair(Colors::SecondaryColor).dark);
+    QCOMPARE(colorOf(subtitle), Colors::pair(Colors::SecondaryTextColor).dark);
+    prefs.setTheme(Preferences::Light);
+    QTRY_COMPARE(colorOf(name), Colors::pair(Colors::SecondaryColor).light);
+    QTRY_COMPARE(colorOf(subtitle),
+                 Colors::pair(Colors::SecondaryTextColor).light);
+    settings.shot(QStringLiteral("toggle"));
   }
 
   // A tap on a link opens it outside the app.

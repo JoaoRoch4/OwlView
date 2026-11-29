@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls.Material
 import Config
+import io.qt.filenameprovider
 
 // A dialog's text field (README §11, §16): 56 dp, a 2 dp grey outline 4 dp
 // round, 16 dp text.
@@ -15,9 +16,9 @@ TextField {
     topPadding: 0
     bottomPadding: 0
     verticalAlignment: TextInput.AlignVCenter
-    color: Config.secondaryColor
+    color: NameText.color
     placeholderTextColor: Config.secondaryTextColor
-    font.pixelSize: 16
+    font: NameText.font
 
     background: Rectangle {
         color: "transparent"

@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
 import QtQuick
-import Config
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import MediaControls
@@ -41,8 +40,8 @@ Popup {
             id: label
 
             Layout.fillWidth: true
-            color: Config.errorColor
-            font.pixelSize: 18
+            color: TitleText.errorColor
+            font: TitleText.font
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
         }

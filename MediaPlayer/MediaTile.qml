@@ -141,8 +141,8 @@ Item {
 
             Label {
                 text: root.durationText
-                color: "white"
-                font.pixelSize: 11
+                color: DurationText.color
+                font: DurationText.font
             }
         }
     }
@@ -175,8 +175,8 @@ Item {
             anchors.rightMargin: root.actionIcon !== "" ? root.actionWidth : root.feed ? 32 : 8
             anchors.verticalCenter: parent.verticalCenter
             text: root.label
-            color: root.current ? "white" : Colors.dark(Colors.DimTextColor)
-            font.pixelSize: root.feed ? 15 : 13
+            color: root.current ? PictureText.color : PictureText.dimColor
+            font: root.feed ? PictureText.font : SmallPictureText.font
             horizontalAlignment: root.feed ? Text.AlignHCenter : Text.AlignLeft
             elide: Text.ElideRight
         }

@@ -115,8 +115,8 @@ Item {
                 anchors.rightMargin: chipBox.visible ? chipBox.width + 12 : 8
                 anchors.bottomMargin: 9
                 text: root.item.name
-                color: "white"
-                font.pixelSize: 13
+                color: SmallPictureText.color
+                font: SmallPictureText.font
                 elide: Text.ElideRight
             }
         }
@@ -139,9 +139,8 @@ Item {
 
                 anchors.centerIn: parent
                 text: root.item.chip
-                color: "white"
-                font.pixelSize: 12
-                font.weight: Font.Medium
+                color: TagText.color
+                font: TagText.font
             }
         }
 

@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls.Material
 import Config
+import io.qt.filenameprovider
 
 // The search box of the drawers, opened under the header by its search
 // button: what is typed filters the list (in C++); ✕ clears it. A 40 dp
@@ -25,8 +26,8 @@ TextField {
     leftPadding: glyph ? 36 : 12
     rightPadding: clear.visible ? 40 : 12
     verticalAlignment: TextInput.AlignVCenter
-    font.pixelSize: 15
-    color: Config.secondaryColor
+    font: BodyText.font
+    color: BodyText.color
     placeholderTextColor: Config.secondaryTextColor
     inputMethodHints: Qt.ImhNoPredictiveText
 

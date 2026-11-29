@@ -55,8 +55,8 @@ Item {
         Label {
             Layout.fillWidth: !countLabel.visible
             text: root.label
-            color: Config.secondaryColor
-            font.pixelSize: 15
+            color: BodyText.color
+            font: BodyText.font
             elide: Text.ElideRight
             Layout.maximumWidth: root.width - (root.feed ? 160 : 140)
         }
@@ -67,8 +67,8 @@ Item {
             visible: !root.feed && root.countText !== ""
             Layout.fillWidth: true
             text: root.countText
-            color: Config.secondaryTextColor
-            font.pixelSize: 13
+            color: DetailText.color
+            font: DetailText.font
         }
 
         Item {

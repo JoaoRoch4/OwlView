@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
-import Config
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 import io.qt.filenameprovider
@@ -38,9 +37,8 @@ AppDialog {
         Label {
             Layout.bottomMargin: 4
             text: qsTr("Rename")
-            color: Config.secondaryColor
-            font.pixelSize: 18
-            font.bold: true
+            color: HeadingText.color
+            font: HeadingText.font
         }
 
         OutlinedField {

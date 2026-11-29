@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Shapes
 import Config
+import io.qt.filenameprovider
 
 // The playback rate: "1.0x ▾" in the bar; a tap opens the rates in a list
 // above it. Both of the bar's layouts show the same rate (rateIndex) and
@@ -40,8 +41,8 @@ AbstractButton {
             Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.label(root.rates[root.rateIndex])
-                color: "white"
-                font.pixelSize: 15
+                color: PictureText.color
+                font: PictureText.font
             }
 
             // The ▾, drawn: Android's fonts have no glyph for it (a box).
@@ -100,8 +101,8 @@ AbstractButton {
                         anchors.leftMargin: 16
                         anchors.verticalCenter: parent.verticalCenter
                         text: root.label(rateRow.modelData)
-                        color: "white"
-                        font.pixelSize: 15
+                        color: PictureText.color
+                        font: PictureText.font
                     }
 
                     TapHandler {

@@ -43,8 +43,8 @@ AbstractButton {
             Label {
                 Layout.fillWidth: true
                 text: control.label
-                color: Config.secondaryColor
-                font.pixelSize: 15
+                color: BodyText.color
+                font: BodyText.font
                 wrapMode: Text.Wrap
             }
 
@@ -52,8 +52,8 @@ AbstractButton {
                 Layout.fillWidth: true
                 visible: control.subtitle !== ""
                 text: control.subtitle
-                color: Config.secondaryTextColor
-                font.pixelSize: 12
+                color: CaptionText.color
+                font: CaptionText.font
                 lineHeight: 1.35
                 wrapMode: Text.Wrap
             }

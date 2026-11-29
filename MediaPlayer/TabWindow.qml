@@ -99,8 +99,8 @@ Item {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
             text: root.title
-            color: Config.secondaryColor
-            font.pixelSize: 18
+            color: TitleText.color
+            font: TitleText.font
             elide: Text.ElideRight
         }
     }

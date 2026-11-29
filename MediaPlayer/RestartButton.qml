@@ -30,9 +30,8 @@ RoundButton {
     leftInset: 0
     rightInset: 0
     text: "<<"
-    font.pixelSize: 22
-    font.bold: true
-    Material.foreground: "white"
+    font: GestureText.font
+    Material.foreground: GestureText.color
     // The depth's color, never pure black (the user's rule).
     background: Rectangle {
         radius: width / 2

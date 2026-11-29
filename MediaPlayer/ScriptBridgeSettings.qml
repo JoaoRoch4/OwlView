@@ -3,7 +3,6 @@
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-import Config
 import io.qt.filenameprovider
 
 // The settings' Image Board Helper section (SettingsPanel, under its title):
@@ -41,8 +40,8 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: qsTr("Token (the script's “App token”)")
-            color: Config.secondaryTextColor
-            font.pixelSize: 12
+            color: CaptionText.color
+            font: CaptionText.font
         }
 
         Label {
@@ -50,9 +49,8 @@ ColumnLayout {
             Layout.fillWidth: true
             text: Preferences.bridgeToken
             textFormat: Text.PlainText
-            color: Config.secondaryColor
-            font.family: "monospace"
-            font.pixelSize: 13
+            color: MonoText.color
+            font: MonoText.font
             wrapMode: Text.WrapAnywhere
         }
 
@@ -102,8 +100,8 @@ ColumnLayout {
             Layout.fillWidth: true
             visible: root.server.listening
             text: root.server.status
-            color: Config.secondaryTextColor
-            font.pixelSize: 12
+            color: CaptionText.color
+            font: CaptionText.font
             wrapMode: Text.Wrap
         }
     }

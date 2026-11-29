@@ -3,7 +3,6 @@
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Layouts
-import Config
 import MediaControls
 import io.qt.filenameprovider
 
@@ -45,8 +44,8 @@ ColumnLayout {
             text: choice.text
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
-            color: Colors.secondaryColor
-            font.pixelSize: 14
+            color: SmallText.color
+            font: SmallText.font
             elide: Text.ElideRight
         }
     }
@@ -62,8 +61,8 @@ ColumnLayout {
 
         Label {
             text: qsTr("Theme")
-            color: Config.secondaryColor
-            font.pixelSize: 15
+            color: BodyText.color
+            font: BodyText.font
         }
 
         RowLayout {
@@ -135,22 +134,22 @@ ColumnLayout {
             Label {
                 Layout.fillWidth: true
                 text: qsTr("Glass transparency")
-                color: Config.secondaryColor
-                font.pixelSize: 15
+                color: BodyText.color
+                font: BodyText.font
             }
 
             Label {
                 text: qsTr("%1 %").arg(Math.round(slider.value * 100))
-                color: Config.secondaryTextColor
-                font.pixelSize: 13
+                color: DetailText.color
+                font: DetailText.font
             }
         }
 
         Label {
             Layout.fillWidth: true
             text: qsTr("How much of what is behind shows through the panels, the same for all of them.")
-            color: Config.secondaryTextColor
-            font.pixelSize: 12
+            color: CaptionText.color
+            font: CaptionText.font
             lineHeight: 1.35
             wrapMode: Text.Wrap
         }
