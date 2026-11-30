@@ -28,6 +28,7 @@ separate_arguments(CODEINDEX_LLVM_DEFINITIONS NATIVE_COMMAND "${LLVM_DEFINITIONS
 
 # Everything but main.cpp, linked by the program and by the tests.
 add_library(codeindex_core STATIC
+  src/sqlitestore.cpp
   src/version.cpp
 )
 target_include_directories(codeindex_core PUBLIC src)
@@ -67,6 +68,7 @@ codeindex_llvm_first(codeindex)
 enable_testing()
 add_executable(codeindex_tests
   tests/test_smoke.cpp
+  tests/test_sqlitestore.cpp
 )
 target_link_libraries(codeindex_tests PRIVATE codeindex_core Catch2::Catch2WithMain)
 # Catch2 built for Termux's Android writes to logcat (__android_log_write), and
@@ -77,4 +79,5 @@ if(CODEINDEX_ANDROID_LOG)
 endif()
 codeindex_llvm_first(codeindex_tests)
 include(Catch)
-catch_discover_tests(codeindex_tests DISCOVERY_MODE PRE_TEST)
+# Each Catch2 tag ([store], [threads]...) is a ctest label: ctest -L store.
+catch_discover_tests(codeindex_tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS)
