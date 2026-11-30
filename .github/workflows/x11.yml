@@ -52,19 +52,19 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # clang 21, the phone's compiler (the NDK's and Termux's), instead of
+      # clang 22, the phone's compiler (its ~/llvm-22 and the NDK's, .github/ndk-llvm.sh), instead of
       # the runner's GCC: its repository before the packages.
-      - name: LLVM's apt repository (clang 21)
-        run: .github/llvm-apt.sh 21
+      - name: LLVM's apt repository (clang 22)
+        run: .github/llvm-apt.sh 22
 
-      # The build's (clang 21 and lld; NASM: dav1d's x86 code), the X
+      # The build's (clang 22 and lld; NASM: dav1d's x86 code), the X
       # server, the tour's tools, the libraries Qt's xcb platform loads,
       # Mesa's software OpenGL, and fonts for the tabs' emoji.
       - name: Packages
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends \
-            clang-21 lld-21 ninja-build ccache nasm \
+            clang-22 lld-22 ninja-build ccache nasm \
             xvfb xdotool imagemagick ffmpeg \
             libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
             libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 \
@@ -86,8 +86,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-x11-x64-linux-${{ github.run_id }}
-          restore-keys: ccache-x11-x64-linux-
+          key: ccache-x11-x64-linux-clang22-${{ github.run_id }}
+          restore-keys: ccache-x11-x64-linux-clang22-
 
       # The unity blocks and their compile times (build-linux-ci/unitybuild,
       # 2026-11-23), so they stay put between runs and ccache hits them. A
@@ -98,8 +98,8 @@ jobs:
         with:
           path: |
             build-linux-ci/unitybuild
-          key: builddir-x11-x64-linux-${{ github.run_id }}
-          restore-keys: builddir-x11-x64-linux-
+          key: builddir-x11-x64-linux-clang22-${{ github.run_id }}
+          restore-keys: builddir-x11-x64-linux-clang22-
 
       - name: Qt ${{ env.QT_VERSION }} for the desktop
         uses: jurplel/install-qt-action@v4
@@ -129,8 +129,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-x11-x64-linux-${{ github.run_id }}
-          restore-keys: vcpkg-x11-x64-linux-
+          key: vcpkg-x11-x64-linux-clang22-${{ github.run_id }}
+          restore-keys: vcpkg-x11-x64-linux-clang22-
 
       - name: Configure (preset linux-ci)
         run: cmake --preset linux-ci
@@ -142,15 +142,15 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-x11-x64-linux-${{ github.run_id }}
+          key: vcpkg-x11-x64-linux-clang22-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old vcpkg-x11-x64-linux-*
+      - name: Prune the old vcpkg-x11-x64-linux-clang22-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh vcpkg-x11-x64-linux- "vcpkg-x11-x64-linux-${{ github.run_id }}"
+        run: .github/prune-caches.sh vcpkg-x11-x64-linux-clang22- "vcpkg-x11-x64-linux-clang22-${{ github.run_id }}"
 
       - name: Build
         run: |
@@ -163,15 +163,15 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-x11-x64-linux-${{ github.run_id }}
+          key: ccache-x11-x64-linux-clang22-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old ccache-x11-x64-linux-*
+      - name: Prune the old ccache-x11-x64-linux-clang22-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh ccache-x11-x64-linux- "ccache-x11-x64-linux-${{ github.run_id }}"
+        run: .github/prune-caches.sh ccache-x11-x64-linux-clang22- "ccache-x11-x64-linux-clang22-${{ github.run_id }}"
 
       - name: Save the build dir's caches
         if: ${{ !cancelled() && hashFiles('build-linux-ci/unitybuild/blocks.tsv') != '' }}
@@ -179,13 +179,13 @@ jobs:
         with:
           path: |
             build-linux-ci/unitybuild
-          key: builddir-x11-x64-linux-${{ github.run_id }}
+          key: builddir-x11-x64-linux-clang22-${{ github.run_id }}
 
-      - name: Prune the old builddir-x11-x64-linux-*
+      - name: Prune the old builddir-x11-x64-linux-clang22-*
         if: ${{ !cancelled() && hashFiles('build-linux-ci/unitybuild/blocks.tsv') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh builddir-x11-x64-linux- "builddir-x11-x64-linux-${{ github.run_id }}"
+        run: .github/prune-caches.sh builddir-x11-x64-linux-clang22- "builddir-x11-x64-linux-clang22-${{ github.run_id }}"
 
       - name: Tour (${{ inputs.tour || 'basic' }})
         run: |

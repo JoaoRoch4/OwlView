@@ -59,6 +59,10 @@ jobs:
     env:
       QT_VERSION: '6.12.1'
       NDK_VERSION: '30.0.16248370'
+      # The NDK's compiler since 2026-11-29 (the user's request: the phone's
+      # LLVM 22 in the cloud too), .github/ndk-llvm.sh. The caches' keys name
+      # it, so none built with another clang is restored.
+      LLVM_MAJOR: '22'
       # The release build (the user's choice, 2026-10-18), or with the input
       # variant a debuggable app (2026-11-20, the user's request).
       PRESET: ${{ inputs.variant == 'debug' && 'android-ci-debug' || inputs.variant == 'relDbg' && 'android-ci-relwithdebinfo' || 'android-ci-max' }}
@@ -110,11 +114,14 @@ jobs:
         id: image
         run: echo "id=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
 
+      - name: LLVM's apt repository (clang ${{ env.LLVM_MAJOR }})
+        run: .github/llvm-apt.sh "$LLVM_MAJOR" --no-env
+
       - name: Ubuntu packages' cache
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/apt-debs
-          key: apt-build-apk-${{ steps.image.outputs.id }}-${{ hashFiles('.github/apt/build-apk.txt', '.github/apt-install.sh') }}
+          key: apt-build-apk-${{ steps.image.outputs.id }}-${{ hashFiles('.github/apt/build-apk.txt', '.github/apt-install.sh', '.github/llvm-apt.sh') }}
 
       - name: Ubuntu packages (.github/apt/build-apk.txt)
         run: .github/apt-install.sh .github/apt/build-apk.txt "$RUNNER_TEMP/apt-debs"
@@ -122,8 +129,10 @@ jobs:
       # The compiler's cache between runs (the user's request of 2026-11-15:
       # each run compiled the whole app again): restored here from the
       # newest run's, saved under this run's id after the build, so only
-      # what changed compiles. The NDK is installed afresh each run, so its
-      # clang is known by its pinned version, not its date; the PCH needs the
+      # what changed compiles. The NDK is installed afresh each run and its
+      # clang is apt.llvm.org's, so the compiler is known by the NDK's pinned
+      # version and clang's full version line, not by a file's date (the
+      # wrapper is new every run); the PCH needs the
       # sloppiness clang's PCH asks for (CMakeLists.txt adds
       # -fno-pch-timestamp), and the files a build generates are newer than
       # the compile's start.
@@ -133,7 +142,7 @@ jobs:
             echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
             echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
             echo "CCACHE_NOHASHDIR=1"
-            echo "CCACHE_COMPILERCHECK=string:ndk-$NDK_VERSION"
+            echo "CCACHE_COMPILERCHECK=string:ndk-$NDK_VERSION-$(clang-$LLVM_MAJOR --version | head -n 1)"
             echo "CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime"
             echo "CCACHE_MAXSIZE=1G"
           } >> "$GITHUB_ENV"
@@ -143,8 +152,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
-          restore-keys: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-
+          key: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
+          restore-keys: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
       # The build dir's own caches (2026-11-23): cmake/unity_blocks.py's
       # blocks and their compile times (build-ci/unitybuild), so the blocks
@@ -160,8 +169,8 @@ jobs:
           path: |
             build-ci/unitybuild
             build-ci/thinlto-cache
-          key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
-          restore-keys: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-
+          key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
+          restore-keys: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
       # The platform and build-tools CMakeLists.txt and the preset pin, as on
       # the phone.
@@ -171,6 +180,10 @@ jobs:
           yes | "$sdk" --licenses >/dev/null
           "$sdk" "platforms;android-37.1" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      # r30's clang is 21; the phone's LLVM 22 takes its place.
+      - name: clang ${{ env.LLVM_MAJOR }} in the NDK
+        run: .github/ndk-llvm.sh "$ANDROID_NDK_HOME" "/usr/lib/llvm-$LLVM_MAJOR"
 
       # aqtinstall's Python. install-qt-action's own setup took the newest
       # (3.15), with no wheels yet for py7zr's compressors: they were built
@@ -236,8 +249,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-newest
-          restore-keys: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-
+          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-newest
+          restore-keys: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
       # android-ci with the maximum optimization (ThinLTO, -O3, QML compiled
       # to C++): the user's choice for the cloud build, 2026-10-18.
@@ -261,7 +274,7 @@ jobs:
             grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
           done
           du -sh vcpkg-archives
-          echo "key=vcpkg-arm64-android36-ndk$NDK_VERSION-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "key=vcpkg-arm64-android36-ndk$NDK_VERSION-clang$LLVM_MAJOR-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       - name: Save vcpkg's binary cache
         uses: actions/cache/save@v6
@@ -271,11 +284,11 @@ jobs:
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-*
+      - name: Prune the old vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}- "${{ steps.abi.outputs.key }}"
+        run: .github/prune-caches.sh vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "${{ steps.abi.outputs.key }}"
 
       - name: Build the APK (C++, QML, androiddeployqt, Gradle)
         if: ${{ !inputs.lint_only }}
@@ -290,15 +303,15 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
+          key: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-*
+      - name: Prune the old ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
         if: ${{ !cancelled() && !inputs.lint_only }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}- "ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}"
+        run: .github/prune-caches.sh ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
 
       - name: Save the build dir's caches
         if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build-ci/unitybuild/blocks.tsv') != '' }}
@@ -307,13 +320,13 @@ jobs:
           path: |
             build-ci/unitybuild
             build-ci/thinlto-cache
-          key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}
+          key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
 
-      - name: Prune the old builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-*
+      - name: Prune the old builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
         if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build-ci/unitybuild/blocks.tsv') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}- "builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-${{ github.run_id }}"
+        run: .github/prune-caches.sh builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
 
       - name: The unsigned APK, for ./buildApk.py --cloud
         if: ${{ !inputs.lint_only && env.VARIANT == 'release' }}

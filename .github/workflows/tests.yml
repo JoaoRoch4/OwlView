@@ -45,10 +45,10 @@ jobs:
         id: image
         run: echo "id=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
 
-      # clang 21, the phone's compiler (the NDK's and Termux's), instead of
+      # clang 22, the phone's compiler (its ~/llvm-22 and the NDK's, .github/ndk-llvm.sh), instead of
       # the runner's GCC: its repository first, then it comes with the list.
-      - name: LLVM's apt repository (clang 21)
-        run: .github/llvm-apt.sh 21
+      - name: LLVM's apt repository (clang 22)
+        run: .github/llvm-apt.sh 22
 
       - name: Ubuntu packages' cache
         id: apt-cache
@@ -75,7 +75,7 @@ jobs:
       # each run compiled every test again, 15 of its 17 minutes), as
       # build-apk.yml keeps its own: restored from the newest run's, saved
       # under this run's id after the build, so only what changed compiles.
-      # The compiler (clang 21) is known by its contents; the checkout's files are
+      # The compiler (clang 22) is known by its contents; the checkout's files are
       # all new each run, hence the sloppiness on their dates.
       - name: ccache's settings
         run: |
@@ -92,8 +92,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-tests-x64-linux-${{ github.run_id }}
-          restore-keys: ccache-tests-x64-linux-
+          key: ccache-tests-x64-linux-clang22-${{ github.run_id }}
+          restore-keys: ccache-tests-x64-linux-clang22-
 
       # aqtinstall's Python. install-qt-action's own setup took the newest
       # (3.15), with no wheels yet for py7zr's compressors: they were built
@@ -150,8 +150,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-tests-x64-linux-newest
-          restore-keys: vcpkg-tests-x64-linux-
+          key: vcpkg-tests-x64-linux-clang22-newest
+          restore-keys: vcpkg-tests-x64-linux-clang22-
 
       - name: Configure
         working-directory: tests
@@ -170,7 +170,7 @@ jobs:
             grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
           done
           du -sh vcpkg-archives
-          echo "key=vcpkg-tests-x64-linux-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "key=vcpkg-tests-x64-linux-clang22-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       - name: Save vcpkg's binary cache
         uses: actions/cache/save@v6
@@ -178,11 +178,11 @@ jobs:
           path: vcpkg-archives
           key: ${{ steps.abi.outputs.key }}
 
-      - name: Prune the old vcpkg-tests-x64-linux-*
+      - name: Prune the old vcpkg-tests-x64-linux-clang22-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh vcpkg-tests-x64-linux- "${{ steps.abi.outputs.key }}"
+        run: .github/prune-caches.sh vcpkg-tests-x64-linux-clang22- "${{ steps.abi.outputs.key }}"
 
       # A cap of its own, under the job's 30 min: a timed-out step fails
       # instead of cancelling the job, so ccache's save below still runs
@@ -205,15 +205,15 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-tests-x64-linux-${{ github.run_id }}
+          key: ccache-tests-x64-linux-clang22-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old ccache-tests-x64-linux-*
+      - name: Prune the old ccache-tests-x64-linux-clang22-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh ccache-tests-x64-linux- "ccache-tests-x64-linux-${{ github.run_id }}"
+        run: .github/prune-caches.sh ccache-tests-x64-linux-clang22- "ccache-tests-x64-linux-clang22-${{ github.run_id }}"
 
       # The screen tests save the window at each ui.shot() (UI_SHOTS): kept
       # as an artifact, to see the drawers as the tests left them.

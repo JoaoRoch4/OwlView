@@ -5,3 +5,6 @@
 # only the host's tools here (moc, rcc, qmlcachegen, androiddeployqt,
 # qmllint, lrelease), none of which loads Qt GUI.
 ninja-build ccache nasm
+# clang 22, the phone's (apt.llvm.org: .github/llvm-apt.sh adds it), put in
+# the NDK's place by .github/ndk-llvm.sh; llvm-22 has llvm-ar, llvm-strip…
+clang-22 lld-22 llvm-22
