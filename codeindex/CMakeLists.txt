@@ -92,6 +92,7 @@ add_executable(codeindex_tests
   tests/test_parser.cpp
   tests/test_smoke.cpp
   tests/test_sqlitestore.cpp
+  tests/test_threads.cpp
 )
 target_compile_definitions(codeindex_tests PRIVATE
   CODEINDEX_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
