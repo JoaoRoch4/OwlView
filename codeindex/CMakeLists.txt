@@ -31,9 +31,16 @@ separate_arguments(CODEINDEX_LLVM_DEFINITIONS NATIVE_COMMAND "${LLVM_DEFINITIONS
 # Everything but main.cpp, linked by the program and by the tests.
 add_library(codeindex_core STATIC
   src/compiledb.cpp
+  src/parser.cpp
+  src/signature.cpp
   src/sqlitestore.cpp
   src/version.cpp
 )
+# parser.cpp derives from Clang's classes: an LLVM built without RTTI has no
+# typeinfo for them (~/llvm-22 and apt.llvm.org's both have it).
+if(NOT LLVM_ENABLE_RTTI)
+  set_source_files_properties(src/parser.cpp PROPERTIES COMPILE_OPTIONS -fno-rtti)
+endif()
 target_include_directories(codeindex_core PUBLIC src)
 # ~/llvm-22 was packaged for $PREFIX: its LLVM_INCLUDE_DIRS and
 # CLANG_INCLUDE_DIRS name $PREFIX/include, which holds LLVM 21's headers (and
