@@ -86,6 +86,7 @@ codeindex_llvm_first(codeindex)
 enable_testing()
 add_executable(codeindex_tests
   tests/test_compiledb.cpp
+  tests/test_metatypes.cpp
   tests/test_parser.cpp
   tests/test_smoke.cpp
   tests/test_sqlitestore.cpp
