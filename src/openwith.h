@@ -54,8 +54,8 @@ class OpenWith : public QtObj {
    */
   Q_INVOKABLE static bool startSettings();
   /**
-   * The title startUrl() came with (Intent.EXTRA_TITLE, which the Image Board
-   * Helper sends as "rule34 <post>"); empty without one.
+   * The title startUrl() came with (Intent.EXTRA_TITLE); empty without one.
+   * The Image Board Helper sends `rule34 <post>`.
    */
   Q_INVOKABLE static QString startTitle();
   /**

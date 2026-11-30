@@ -69,8 +69,8 @@ class TileLayout : public QAbstractListModel {
    */
   Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged FINAL)
   /**
-   * Where the mode is kept for the next run (QSettings "views/<key>"); none
-   * when empty.
+   * Where the mode is kept for the next run; none when empty. The QSettings
+   * key is `views/<key>`.
    */
   Q_PROPERTY(QString settingsKey READ settingsKey WRITE setSettingsKey NOTIFY
                  modeChanged FINAL)

@@ -124,7 +124,10 @@ void walk(QQuickItem* item, const QRectF& window, int depth,
   }
 }
 
-/** kB from /proc/self/status's "<name>:" line; 0 off Linux. */
+/**
+ * A figure in kB from /proc/self/status; 0 off Linux. Its line is
+ * `<name>:`.
+ */
 int procKb(const QByteArray& name) {
   QFile status(QStringLiteral("/proc/self/status"));
   if (!status.open(QIODevice::ReadOnly)) return 0;

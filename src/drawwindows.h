@@ -145,7 +145,7 @@ class DrawMenu : public DrawWindows {
  * icon of 24, text of 16 kept 16 dp from the sides. Modal, and a shadow
  * that shows (AutorTodo, "menu de contexto sem sombra e modal", 2026-11-28:
  * with a shadow and modal): DrawMenu's, black at 60 % and soft over 32 dp,
- * was lost on the dark ground (#121212) and under the translucent glass;
+ * was lost on the dark ground (`#121212`) and under the translucent glass;
  * this one is denser, grows 4 dp past the menu and falls 16 dp away
  * from the lamp (Shadow).
  * The sort and view menus are not context menus: they stay DrawMenu.

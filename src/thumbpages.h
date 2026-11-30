@@ -16,7 +16,7 @@
  */
 namespace thumbpages {
 
-/** The page of key at level in dir: `<key>-<level>.webp` or `.bmp`. */
+/** The page of key at level in dir. That is `<key>-<level>.webp` or `.bmp`. */
 QString path(const QString& dir, const QString& key, int level, bool webp);
 /**
  * The page there in the format asked for first, else in the other; empty

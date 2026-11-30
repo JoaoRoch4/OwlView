@@ -14,10 +14,12 @@
 
 class QQuickItem;
 
-// Where items lie, for QML that needs it typed: what is under a finger
-// (RailSwipe gives way to For you's sideways rows) and where a panel sits
-// over another (GlassSurface): Item.childAt and mapToItem return types
-// qmllint's compiler can't follow, so the walks are here.
+/**
+ * Where items lie, for QML that needs it typed: what is under a finger
+ * (RailSwipe gives way to For you's sideways rows) and where a panel sits
+ * over another (GlassSurface): Item.childAt and mapToItem return types
+ * qmllint's compiler can't follow, so the walks are here.
+ */
 class HitTest : public QtObj {
   Q_OBJECT
   QML_ELEMENT

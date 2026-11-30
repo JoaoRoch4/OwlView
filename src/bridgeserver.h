@@ -26,8 +26,10 @@ class QTcpSocket;
  */
 class BridgeApp : public QtObj {
   Q_OBJECT
-  // The debug app's DebugBridge, while the debug bridge is on: the
-  // protocol's /debug/* (src/ts/debug.mts). Null otherwise: 404.
+  /**
+   * The debug app's DebugBridge, while the debug bridge is on: the
+   * protocol's `/debug/…` (src/ts/debug.mts). Null otherwise: 404.
+   */
   Q_PROPERTY(QObject* debug READ debug NOTIFY debugChanged FINAL)
 
  public:

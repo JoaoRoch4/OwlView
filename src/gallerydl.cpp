@@ -152,8 +152,8 @@ struct Exit {
 #ifdef Q_OS_ANDROID
 /**
  * GalleryDl.kt runs youtubedl-android's Python on the app's gallery-dl zip,
- * once ytdlp::prepare() has unpacked that Python; it answers "<exit
- * code>\n<output>".
+ * once ytdlp::prepare() has unpacked that Python. It answers
+ * `<exit code>\n<output>`.
  */
 Exit execute(const QStringList& args, const QString& processId) {
   if (const QString error = ytdlp::prepare({}); !error.isEmpty()) {

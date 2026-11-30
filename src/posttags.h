@@ -49,7 +49,7 @@ std::optional<PostInfo> postInfoFromJson(const QByteArray& json,
  */
 PostTag postTagFromText(const QString& text);
 
-/** The title the Image Board Helper gives a download: "<site> <id>". */
+/** The title the Image Board Helper gives a download. It is `<site> <id>`. */
 struct BoardTitle {
   QString site;
   QString id;

@@ -60,9 +60,11 @@ As regras de "Comentários de documentação em Javadoc" do `CLAUDE.md`:
 | `undocumented` | declarações públicas sem documentação, menos construtores, destrutores, overrides, `using Base::Base` e os acessores de um `Q_PROPERTY` (a propriedade os documenta). É cobertura, não regra: só roda quando pedido |
 
 Em 2026-11-29 o `src/` dava 12 `html`, 20 `first-sentence`, 56
-`line-comment` (quase todos no `src/reduce/`, que a conversão para Javadoc
-deixou de fora de propósito: é MIT, e o usuário quer ser consultado antes)
-e 670 `undocumented`.
+`line-comment` e 670 `undocumented`. No fim do mesmo dia, `html` e
+`first-sentence` chegaram a zero, e os 48 `line-comment` que sobraram são
+todos do `src/reduce/`, que a conversão para Javadoc deixou de fora de
+propósito: é MIT, e o usuário quer ser consultado antes. Um `//` acima de
+um `static_assert` não conta (o Doxygen não o documenta).
 
 ## O que fica de fora
 

@@ -29,7 +29,7 @@ struct Playlist {
 enum class ParseError {
   kNone,
   kEmpty,  /**< No entry to import. */
-  kStream, /**< An HLS stream (`#EXT-X-…`), not a playlist. */
+  kStream, /**< An HLS stream, not a playlist. Its tags are `#EXT-X-…`. */
 };
 
 struct Parsed {
@@ -38,9 +38,10 @@ struct Parsed {
 };
 
 /**
- * `#EXTM3U`, `#PLAYLIST:<name>`, then per item
- * `#EXTINF:<seconds or -1>,<title>` and its location: a local file's path,
- * any other URL fully encoded. UTF-8, no BOM, "\n" line ends.
+ * The playlist as an extended M3U file. That is `#EXTM3U`,
+ * `#PLAYLIST:<name>`, then per item `#EXTINF:<seconds or -1>,<title>` and
+ * its location: a local file's path, any other URL fully encoded. UTF-8, no
+ * BOM, "\n" line ends.
  */
 QByteArray write(const Playlist& playlist);
 

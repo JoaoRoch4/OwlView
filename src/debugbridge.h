@@ -13,18 +13,20 @@
 
 #include "qtobj.h"
 
-// The debug app's side of the debug bridge (/debug/* on the app's server,
-// docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md): the app's
-// state, its log and the items on screen read, and the app driven by its own
-// commands or by taps, holds and drags at scene coordinates. Each answer is
-// JSON text (src/ts/app.d.ts's DebugApp): the protocol runs in an engine of
-// its own, and a JavaScript value doesn't cross engines. Main.qml makes one
-// and binds what only it knows (the window, the session, the lists, what is
-// on screen); ScriptBridge hands it to the protocol.
-//
-// In the release app (no MEDIAPLAYER_DEBUG_BRIDGE) the type is the same, so
-// Main.qml stays typed, but debugbridge_off.cpp gives it no behaviour:
-// available() is false, every answer is "{}" and no signal fires.
+/**
+ * The debug app's side of the debug bridge (`/debug/…` on the app's server,
+ * docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md): the app's
+ * state, its log and the items on screen read, and the app driven by its own
+ * commands or by taps, holds and drags at scene coordinates. Each answer is
+ * JSON text (src/ts/app.d.ts's DebugApp): the protocol runs in an engine of
+ * its own, and a JavaScript value doesn't cross engines. Main.qml makes one
+ * and binds what only it knows (the window, the session, the lists, what is
+ * on screen); ScriptBridge hands it to the protocol.
+ *
+ * In the release app (no MEDIAPLAYER_DEBUG_BRIDGE) the type is the same, so
+ * Main.qml stays typed, but debugbridge_off.cpp gives it no behaviour:
+ * available() is false, every answer is "{}" and no signal fires.
+ */
 class DebugBridge : public QtObj {
   Q_OBJECT
   QML_ELEMENT

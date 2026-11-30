@@ -18,7 +18,7 @@ enum class TagFormat {
   kMatroska,   /**< WebM, MKV: TagLib's Matroska SimpleTags. */
   kXmpInside,  /**< JPEG, PNG, WebP, TIFF: XMP, by Exiv2. */
   kGif,        /**< GIF: the XMP application extension the XMP spec defines. */
-  kXmpSidecar, /**< AVIF, HEIF, JXL: a `<file>.xmp` beside it. */
+  kXmpSidecar, /**< AVIF, HEIF, JXL: an XMP sidecar. Named `<file>.xmp`. */
   kNone,
 };
 /** By the file's extension. */

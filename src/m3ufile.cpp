@@ -34,9 +34,10 @@ QUrl locationOf(const QString& line, const QUrl& base) {
 }
 
 /**
- * `#EXTINF:<seconds>[ attributes],<title>`: the seconds before the first space
- * or comma, the title after the first comma outside quotes (an attribute's
- * value may hold one: tvg-name="a,b").
+ * An item's length and title, from its EXTINF line. That line is
+ * `#EXTINF:<seconds>[ attributes],<title>`: the seconds before the first
+ * space or comma, the title after the first comma outside quotes (an
+ * attribute's value may hold one: tvg-name="a,b").
  */
 void readExtinf(const QString& value, Item& item) {
   qsizetype comma = -1;

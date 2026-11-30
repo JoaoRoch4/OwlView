@@ -33,9 +33,9 @@ class PlaylistSearch : public QSortFilterProxyModel {
   Q_PROPERTY(MediaList* list READ list WRITE setList NOTIFY listChanged FINAL)
   Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged FINAL)
   /**
-   * The fixed list on show ("history", "online", "device"), whose order is
-   * kept under `listOrder/<key>` in the settings; empty for a playlist, which
-   * sorts itself (PlaylistModel::sort).
+   * The fixed list on show ("history", "online", "device"); empty for a
+   * playlist, which sorts itself (PlaylistModel::sort). The list's order is
+   * kept in the settings under `listOrder/<key>`.
    */
   Q_PROPERTY(QString orderKey READ orderKey WRITE setOrderKey NOTIFY
                  orderChanged FINAL)

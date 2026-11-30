@@ -66,8 +66,8 @@ class StateFile : public QtObj {
    */
   void flushAndWait();
   /**
-   * The file couldn't be read: kept aside as `<name>.bad` (the next write
-   * would replace it with an empty state).
+   * The file couldn't be read: kept aside (the next write would replace it
+   * with an empty state). The copy is `<name>.bad`.
    */
   void setAside();
   /**

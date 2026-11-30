@@ -197,10 +197,10 @@ class TextValues : public AppBase {
 
   /**
    * --- The dark table ------------------------------------------------------
-   * On the dark ground (#121212): the white ink, grey for what is second,
-   * the mist for links (the palette's one blue light enough to read on
-   * it), a violet mark. Each style is what the QML wrote by hand for its
-   * texts until 2026-11-29 (the migration kept every text as it was): only
+   * On the dark ground: the white ink, grey for what is second, the mist
+   * for links (the palette's one blue light enough to read on it), a violet
+   * mark. The ground is `#121212`. Each style is what the QML wrote by hand for
+   * its texts until 2026-11-29 (the migration kept every text as it was): only
    * what it says differs from a plain text (DrawText::font() sets nothing
    * else, so a text inside a button keeps the button's weight, as before).
    * Over a picture (overPicture) the dark half in both themes: white.

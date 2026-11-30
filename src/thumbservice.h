@@ -105,9 +105,9 @@ class ThumbService : public QtObj {
 
   static ThumbService* instance();
   /**
-   * What QML shows for source: `image://thumb/<source, base64url>`; nothing for
-   * a page whose picture yt-dlp hasn't named yet (setRemoteImage), so its
-   * frame loads once it has.
+   * What QML shows for source; nothing for a page whose picture yt-dlp
+   * hasn't named yet (setRemoteImage), so its frame loads once it has. The
+   * URL is `image://thumb/<source, base64url>`.
    */
   static QUrl imageUrl(const QUrl& source);
   /**
@@ -175,7 +175,8 @@ class ThumbService : public QtObj {
     int probes = 0;   /**< Facts to learn in the background. */
     int decoderLent = 0;
     int answersOpen = 0; /**< QML's requests not answered yet. */
-    QString making;      /**< The key being made, `probe <key>`; empty: idle. */
+    /** The key being made; empty: idle. A probe's is `probe <key>`. */
+    QString making;
     qint64 makingForMs = 0;
   };
   QueueState queueState() const;
@@ -283,7 +284,10 @@ class ThumbResponse : public QQuickImageResponse {
   static inline std::atomic<int> open_ = 0;
 };
 
-/** `image://thumb/<source>`: hands QML's requests to the service. */
+/**
+ * Hands QML's thumbnail requests to the service. They come as
+ * `image://thumb/<source>`.
+ */
 class ThumbProvider : public QQuickAsyncImageProvider {
  public:
   explicit ThumbProvider(std::shared_ptr<ThumbService> service)

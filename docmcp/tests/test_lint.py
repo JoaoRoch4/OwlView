@@ -55,6 +55,12 @@ class LintTest(unittest.TestCase):
         found = lint.check_line_comments("src/lamp.h", HEADER)
         self.assertEqual([f.line for f in found], [11])
 
+    def test_line_comment_above_a_static_assert_is_fine(self) -> None:
+        # Doxygen documents no static_assert: a `//` above one stays.
+        text = ("// Made by main() only.\n"
+                "static_assert(!std::is_default_constructible_v<Lamp>);\n")
+        self.assertEqual(lint.check_line_comments("src/lamp.h", text), [])
+
     def test_undocumented_leaves_accessors_and_overrides(self) -> None:
         index = model.Index(XML)
         found = lint.check_undocumented(index, {"src/lamp.h",

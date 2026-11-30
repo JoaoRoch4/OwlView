@@ -9,7 +9,7 @@
 /**
  * Documents of a content:// tree that Android's folder picker granted for
  * good (the file browser's Termux place: Termux's home, through its own
- * documents provider), as DocumentsContract builds their URIs:
+ * documents provider). Their URIs are DocumentsContract's,
  * `content://<authority>/tree/<tree id>/document/<document id>`, the ids
  * percent-encoded. Termux's ids are absolute paths.
  */

@@ -139,7 +139,8 @@ def check_line_comments(file: str, text: str) -> list[Finding]:
         if pending is not None and at_scope and line and \
                 not line.startswith(("#", "}", "public", "private",
                                      "protected", "signals", "Q_SIGNALS",
-                                     "/*")) and DECLARATION.match(line):
+                                     "/*", "static_assert")) and \
+                DECLARATION.match(line):
             out.append(Finding(
                 "line-comment", file, pending[0],
                 f"`{pending[1][:60]}` above `{line[:50]}`: a declaration's "

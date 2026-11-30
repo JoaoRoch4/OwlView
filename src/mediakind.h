@@ -34,10 +34,12 @@ bool isVectorImage(const QString& file_name);
 /** "*.mp4", "*.gif", ...: every extension of a kind other than kNone. */
 QStringList mediaNameFilters();
 
-// What the lists' "kind" role holds, for QML: kind === ItemKind.Video, an
-// integer comparison the QML compiler checks (a mistyped name fails
-// qmllint), where until 2026-10-25 every frame compared the strings "video",
-// "audio" and "image", from three copies of the same switch.
+/**
+ * What the lists' "kind" role holds, for QML: kind === ItemKind.Video, an
+ * integer comparison the QML compiler checks (a mistyped name fails
+ * qmllint), where until 2026-10-25 every frame compared the strings "video",
+ * "audio" and "image", from three copies of the same switch.
+ */
 namespace ItemKind {
 Q_NAMESPACE
 QML_ELEMENT

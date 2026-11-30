@@ -12,7 +12,7 @@
  * play and --browse, which go to Main.qml, and the developer options, for
  * tests. A release build ignores am start's applicationArguments extra, so
  * on Android they also come in an extra of their own:
- *   am start -n ... --es devArgs "--scratch --rhi=vulkan <url>"
+ * `am start -n ... --es devArgs "--scratch --rhi=vulkan <url>"`
  */
 struct DevOptions {
   /**
@@ -28,7 +28,7 @@ struct DevOptions {
   bool sw_decode = false;
   /** Qt Quick's graphics API (QSG_RHI_BACKEND); empty: Qt's own. */
   QString rhi;
-  // The debug bridge (/debug/*), in the debug app only.
+  /** The debug bridge (`/debug/…`), in the debug app only. */
   bool debug_bridge = false;
 
   /**

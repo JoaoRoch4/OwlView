@@ -15,8 +15,8 @@ class QEvent;
 
 /**
  * One tab of a bar: its key (what Tabs::current holds), its title (tr()'s,
- * in the language in use), its icon (the `icons/<icon>.svg` name; empty for
- * none) and its count (-1 for none).
+ * in the language in use), its icon (empty for none) and its count (-1 for
+ * none). The icon is the name in `icons/<icon>.svg`.
  */
 struct TabEntry {
   Q_GADGET

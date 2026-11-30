@@ -17,9 +17,9 @@ class QJSEngine;
 class QQmlEngine;
 
 /**
- * The settings panel's choices (README §5), each kept in QSettings under
- * `prefs/<name>` as it changes; a saved value the app doesn't know reads as the
- * default. main.cpp makes the one instance before the engine: C++ reads it
+ * The settings panel's choices (README §5). Each is kept in QSettings under
+ * `prefs/<name>` as it changes; a saved value the app doesn't know reads as
+ * the default. main.cpp makes the one instance before the engine: C++ reads it
  * through instance() (PlayerSession, ReduceManager) and QML through the
  * singleton, which create() hands the same object to. The speed, "Show
  * hidden files" and the download quality stay where they were
@@ -124,10 +124,10 @@ class Preferences : public QtObj {
   Q_PROPERTY(bool scriptBridge READ scriptBridge WRITE setScriptBridge NOTIFY
                  scriptBridgeChanged FINAL)
   /**
-   * What the userscript sends as `Authorization: Bearer <token>`: 8 random
-   * letters and digits (no 0 O 1 l I); empty until the server is first
-   * switched on. A token made before 2026-11-18 (43 characters) stays until
-   * New token.
+   * The script server's token: 8 random letters and digits (no 0 O 1 l I);
+   * empty until the server is first switched on. The userscript sends it as
+   * `Authorization: Bearer <token>`. A token made before 2026-11-18 (43
+   * characters) stays until New token.
    */
   Q_PROPERTY(
       QString bridgeToken READ bridgeToken NOTIFY bridgeTokenChanged FINAL)

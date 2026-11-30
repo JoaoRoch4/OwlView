@@ -11,7 +11,9 @@
 
 namespace {
 
-/** A colour as StyledText reads it: `#rrggbb`, or `#aarrggbb` when see-through.
+/**
+ * A colour as StyledText reads it. That is `#rrggbb`, or `#aarrggbb` when
+ * see-through.
  */
 QString nameOf(const QColor& color) {
   return color.alpha() == 255 ? color.name() : color.name(QColor::HexArgb);

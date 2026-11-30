@@ -14,9 +14,10 @@ class QQmlEngine;
 
 /**
  * The app's texts in Preferences::language, "system" being the phone's
- * (applocale::resolve): the translation of `i18n/qtmediaplayer_<language>.ts`,
- * built into the app as `:/i18n/qtmediaplayer_<language>.qm` (none for "en",
- * the language the texts are written in). Applied at once, and again
+ * (applocale::resolve). They come from the translation of
+ * `i18n/qtmediaplayer_<language>.ts`, built into the app as
+ * `:/i18n/qtmediaplayer_<language>.qm` (none for "en", the language the
+ * texts are written in). Applied at once, and again
  * whenever languageChanged comes (the settings panel, or Android's "App
  * languages" adopted when the app returns to the front): the engine then
  * evaluates every qsTr() binding again, so the switch needs no restart. With

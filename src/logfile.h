@@ -9,7 +9,7 @@
 
 /**
  * The app's log on disk (AutorTodo, 2026-11-28: "crie um arquivo de texto
- * com log do app toda vez que for aberto com nível de severidade"): every
+ * com log do app toda vez que for aberto com nível de severidade"). Every
  * run writes its own text file, `app-<yyyyMMdd>-<HHmmss>.log`, one line per
  * qDebug/qInfo/qWarning/qCritical/qFatal and QML console message, with its
  * time and severity ("10:05:07.042 [WARN] category: message"). The newest
@@ -31,9 +31,9 @@ namespace logfile {
  */
 bool install(const QString& folder, int keep = 10);
 /**
- * Where the app keeps its runs: on Android its folder on the shared storage
- * (`Android/data/<package>/files/logs`, the app-specific external one), else
- * the app's data folder's logs/.
+ * Where the app keeps its runs. On Android that is its folder on the shared
+ * storage (`Android/data/<package>/files/logs`, the app-specific external
+ * one), else the app's data folder's logs/.
  */
 QString defaultFolder();
 /** This run's file; empty before install(). */

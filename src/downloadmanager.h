@@ -168,9 +168,9 @@ class DownloadManager : public QAbstractListModel {
   /** The post row downloads: its page; empty without a post. */
   Q_INVOKABLE QString postAt(int row) const;
   /**
-   * Whether row is a download done before the posts' tags (its title the
-   * script's "<site> <id>", its file without a post in MediaDb): its tags
-   * can be filled in (gallery-dl, the metadata only).
+   * Whether row is a download done before the posts' tags, whose tags can be
+   * filled in (gallery-dl, the metadata only). Such a download has the
+   * script's title, `<site> <id>`, and its file has no post in MediaDb.
    */
   Q_INVOKABLE bool canFillTags(int row) const;
   Q_INVOKABLE void fillTags(int row);
