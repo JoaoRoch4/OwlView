@@ -30,6 +30,10 @@ res=${resources[0]}
 
 # The driver's own name says C or C++; -cc1 is its internal call, which
 # the driver makes on its own binary, never through here, but CMake may.
+# A link gets the NDK's runtime, compiler-rt and libunwind: apt.llvm.org's
+# clang is built with libgcc as its default ("unable to find library
+# -lgcc", 2026-11-29), which Android doesn't have. Only a link: a compile
+# would warn that the options are unused.
 wrapper=$bin/clang-wrapper
 cat >"$wrapper" <<EOF
 #!/bin/sh
@@ -37,7 +41,9 @@ cat >"$wrapper" <<EOF
 # with the NDK's resource dir.
 case \$1 in -cc1*) exec "$llvm/bin/clang" "\$@" ;; esac
 case \${0##*/} in *++) c=clang++ ;; *) c=clang ;; esac
-exec "$llvm/bin/\$c" --no-default-config -resource-dir "$res" "\$@"
+link="--rtlib=compiler-rt --unwindlib=libunwind"
+for a; do case \$a in -c|-S|-E|-M|-MM) link= ;; esac; done
+exec "$llvm/bin/\$c" --no-default-config -resource-dir "$res" \$link "\$@"
 EOF
 chmod 755 "$wrapper"
 
