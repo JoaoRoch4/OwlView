@@ -28,6 +28,7 @@ separate_arguments(CODEINDEX_LLVM_DEFINITIONS NATIVE_COMMAND "${LLVM_DEFINITIONS
 
 # Everything but main.cpp, linked by the program and by the tests.
 add_library(codeindex_core STATIC
+  src/compiledb.cpp
   src/sqlitestore.cpp
   src/version.cpp
 )
@@ -67,9 +68,12 @@ codeindex_llvm_first(codeindex)
 
 enable_testing()
 add_executable(codeindex_tests
+  tests/test_compiledb.cpp
   tests/test_smoke.cpp
   tests/test_sqlitestore.cpp
 )
+target_compile_definitions(codeindex_tests PRIVATE
+  CODEINDEX_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 target_link_libraries(codeindex_tests PRIVATE codeindex_core Catch2::Catch2WithMain)
 # Catch2 built for Termux's Android writes to logcat (__android_log_write), and
 # its CMake package doesn't link liblog; Termux has no stub, the system has it.
@@ -78,6 +82,11 @@ if(CODEINDEX_ANDROID_LOG)
   target_link_libraries(codeindex_tests PRIVATE ${CODEINDEX_ANDROID_LOG})
 endif()
 codeindex_llvm_first(codeindex_tests)
+
+# Prints one real unit's adjusted command, to check by hand that it parses.
+add_executable(codeindex_print_args tests/print_args.cpp)
+target_link_libraries(codeindex_print_args PRIVATE codeindex_core)
+codeindex_llvm_first(codeindex_print_args)
 include(Catch)
 # Each Catch2 tag ([store], [threads]...) is a ctest label: ctest -L store.
 catch_discover_tests(codeindex_tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS)
