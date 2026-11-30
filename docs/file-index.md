@@ -429,6 +429,27 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/worker.py`
 - `buildapk/x11.py`
 
+## buildmcp/
+The build MCP server (owlview-build in .mcp.json): build skills and buildApk.py as tools.
+
+- `buildmcp/README.md`
+- `buildmcp/__init__.py`
+- `buildmcp/ccache.py`
+- `buildmcp/cloud.py`
+- `buildmcp/knowledge.py`
+- `buildmcp/localbuild.py`
+- `buildmcp/phone.py`
+- `buildmcp/repo.py`
+- `buildmcp/server.py`
+- `buildmcp/server.py.lock`
+- `buildmcp/tests/__init__.py`
+- `buildmcp/tests/smoke.py`
+- `buildmcp/tests/test_ccache.py`
+- `buildmcp/tests/test_knowledge.py`
+- `buildmcp/tests/test_localbuild.py`
+- `buildmcp/tests/test_workflows.py`
+- `buildmcp/workflows.py`
+
 ## cmake/
 CMake helpers (unity blocks, clangd database, ...).
 
