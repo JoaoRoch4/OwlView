@@ -4,11 +4,12 @@ date by itself."""
 from __future__ import annotations
 
 import os
+import sqlite3
 import tempfile
 import time
 import unittest
 from collections.abc import Generator
-from contextlib import ExitStack, contextmanager
+from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
 from unittest import mock
 
@@ -63,6 +64,19 @@ class CodeIndexTest(unittest.TestCase):
         file.write_text("// x\n")
         os.utime(file, (self.now - age, self.now - age))
         self.files.append(path)
+
+    def units(self, header: str, count: int, ms: int) -> None:
+        """count units in the database that include header, each read in
+        ms by the last run."""
+        with closing(sqlite3.connect(self.db)) as conn:
+            for n in range(count):
+                unit = f"src/u{n}.cpp"
+                conn.execute('INSERT INTO "file" VALUES (?, ?, ?, ?, ?)',
+                             (unit, "0" * 32, "source", ms, 0))
+                conn.execute('INSERT INTO "include" VALUES (?, ?)',
+                             (unit, header))
+            conn.commit()
+        os.utime(self.db, (self.now - HOUR, self.now - HOUR))
 
     def built(self, folder: str = "build") -> Path:
         binary = self.root / "codeindex" / folder / "codeindex"
@@ -133,21 +147,48 @@ class CodeIndexTest(unittest.TestCase):
         with self.skipped("codeindex not built"):
             codeindex.ensure()
 
-    def test_many_dirty_skips(self) -> None:
+    def test_header_rereads_only_its_includers(self) -> None:
+        # index.sql: src/lamp.cpp (read in 120 ms) includes src/lamp.h.
+        self.source("src/lamp.h", 60)
+        self.built()
+        self.assertEqual(codeindex.reread(),
+                         codeindex.Reread(["src/lamp.cpp"], 0.12))
+        self.assertEqual(codeindex.ensure(), "1 file changed since the index")
+
+    def test_header_of_half_the_app_skips(self) -> None:
+        # One file changed, thirty units to read again.
+        self.units("src/half.h", 30, ms=2000)
+        self.source("src/half.h", 60)
+        self.built()
+        self.assertEqual(len(codeindex.reread().units), 30)
+        with self.skipped("stale: 30 units to reread (about 60 s), "
+                          "run codeindex index"):
+            codeindex.ensure()
+
+    def test_slow_units_skip(self) -> None:
+        # Few units, but more reading than a question should wait for.
+        self.units("src/mid.h", 10, ms=15000)
+        self.source("src/mid.h", 60)
+        self.built()
+        with self.skipped("stale: 10 units to reread (about 150 s)"):
+            codeindex.ensure()
+
+    def test_many_new_units_skip(self) -> None:
+        # Never read: each costs what the known units take (the median).
         for n in range(21):
             self.source(f"src/f{n}.cpp", 60)
         self.built()
-        self.assertEqual(codeindex.dirty_count(), 21)
-        with self.skipped("stale: 21 files dirty, run codeindex index"):
+        self.assertAlmostEqual(codeindex.reread().seconds, 21 * 0.12)
+        with self.skipped("stale: 21 units to reread"):
             codeindex.ensure()
 
-    def test_header_of_every_unit_counts_as_all(self) -> None:
-        # index.sql: src/lamp.cpp, the one unit, includes src/lamp.h.
-        self.source("src/lamp.h", 60)
+    def test_removed_and_unincluded_cost_nothing(self) -> None:
+        self.files.append("src/gone.cpp")  # Tracked, deleted from the disk.
+        self.source("src/new.h", 60)  # Included by no unit yet.
         self.built()
-        self.assertEqual(codeindex.dirty_count(), codeindex.WIDE)
-        with self.skipped(f"stale: {codeindex.WIDE} files dirty"):
-            codeindex.ensure()
+        self.assertEqual(codeindex.reread(), codeindex.Reread([], 0.0))
+        self.assertEqual(codeindex.ensure(),
+                         "2 files changed since the index")
 
     def test_build_running_skips(self) -> None:
         self.source("src/lamp.cpp", 60)
