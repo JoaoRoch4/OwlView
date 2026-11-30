@@ -16,6 +16,16 @@
         "@playwright/mcp"
       ]
     },
+    "owlview-build": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--script",
+        "buildmcp/server.py"
+      ]
+    },
     "clion": {
       "url": "http://127.0.0.1:64362/sse",
       "type": "sse",

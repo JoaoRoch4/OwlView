@@ -4,6 +4,7 @@
   "include": [
     "buildApk.py",
     "buildapk",
+    "buildmcp",
     "cmake",
     "android/launcher"
   ],
