@@ -61,7 +61,8 @@ As regras de "Comentários de documentação em Javadoc" do `CLAUDE.md`:
 
 Em 2026-11-29 o `src/` dava 12 `html`, 20 `first-sentence`, 56
 `line-comment` (quase todos no `src/reduce/`, que a conversão para Javadoc
-não cobriu) e 670 `undocumented`.
+deixou de fora de propósito: é MIT, e o usuário quer ser consultado antes)
+e 670 `undocumented`.
 
 ## O que fica de fora
 
