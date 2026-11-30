@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import signal
 import sqlite3
@@ -32,6 +33,8 @@ CXX = os.environ.get("CODEINDEX_CXX", "clang++")
 PROJECT = Path(__file__).parent / "fixtures" / "project"
 UNITS = ("a.cpp", "b.cpp")
 ADVICE = "configure and build the app first"
+# docmcp reads the database; its tests build one from this file.
+DOCMCP_SQL = Path(__file__).parents[2] / "docmcp" / "tests" / "fixtures" / "index.sql"
 
 
 class Report(TypedDict):
@@ -110,6 +113,23 @@ def remove_db(db: Path) -> None:
     of the next database made under the same name."""
     for path in (db, db.with_name(db.name + "-wal"), db.with_name(db.name + "-shm")):
         path.unlink(missing_ok=True)
+
+
+def schema(conn: sqlite3.Connection) -> dict[str, str]:
+    """The DDL sqlite_master keeps, by its text without spacing (key) and as
+    written (value): without the autoindexes, which have none, and the text
+    search's own tables, which its virtual table makes."""
+    out: dict[str, str] = {}
+    for name, sql in conn.execute("SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL"):
+        if str(name).startswith("symbol_fts_"):
+            continue
+        flat = re.sub(r"\s*([(),])\s*", r"\1", " ".join(str(sql).split()))
+        out[flat] = f"{sql};"
+    return out
+
+
+def schema_version(conn: sqlite3.Connection) -> list[tuple[object, ...]]:
+    return conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchall()
 
 
 def dump(db: Path) -> dict[str, list[tuple[object, ...]]]:
@@ -312,6 +332,17 @@ class IndexTest(unittest.TestCase):
         self.assertEqual(self.query("SELECT qualified, qml_name, file FROM qt_type"), [("A", "A", "src/a.h")])
         self.index()
         self.assertEqual(self.query("SELECT COUNT(*) FROM qt_member"), [(1,)])
+
+    def test_schema_matches_docmcp_fixture(self) -> None:
+        self.index()
+        with closing(sqlite3.connect(self.db)) as conn:
+            real, version = schema(conn), schema_version(conn)
+        with closing(sqlite3.connect(":memory:")) as conn:
+            conn.executescript(DOCMCP_SQL.read_text("utf-8"))
+            fixture, fixture_version = schema(conn), schema_version(conn)
+        ddl = "\n".join(real[key] for key in sorted(real))
+        self.assertEqual(sorted(fixture), sorted(real), f"{DOCMCP_SQL} lags a fresh database's schema, which is:\n{ddl}")
+        self.assertEqual(fixture_version, version)
 
 
 if __name__ == "__main__":

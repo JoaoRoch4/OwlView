@@ -18,6 +18,7 @@ on:
       - '.github/apt/codeindex.txt'
       - '.github/llvm-apt.sh'
       - '.github/vcpkg-commit'
+      - 'docmcp/tests/fixtures/index.sql'  # test_index's schema check reads it.
 
 concurrency:
   group: codeindex-${{ github.ref }}
