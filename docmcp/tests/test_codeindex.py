@@ -7,7 +7,7 @@ import os
 import tempfile
 import time
 import unittest
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from unittest import mock
@@ -40,11 +40,15 @@ class CodeIndexTest(unittest.TestCase):
         stack.enter_context(mock.patch.object(codeindex, "LOGS",
                                               self.root / "logs"))
         stack.enter_context(mock.patch.object(repo, "tracked",
-                                              lambda *_: list(self.files)))
+                                              self.fake_tracked))
         stack.enter_context(mock.patch.object(repo, "on_phone",
                                               lambda: self.phone))
         self.result = repo.Result(0, "{}")
         stack.enter_context(mock.patch.object(repo, "run", self.fake_run))
+
+    def fake_tracked(self, *patterns: str) -> list[str]:
+        del patterns
+        return list(self.files)
 
     def fake_run(self, cmd: list[str], timeout: float = 60,
                  cwd: Path = repo.ROOT) -> repo.Result:
@@ -67,7 +71,7 @@ class CodeIndexTest(unittest.TestCase):
         return binary
 
     @contextmanager
-    def skipped(self, reason: str) -> Iterator[None]:
+    def skipped(self, reason: str) -> Generator[None]:
         with self.assertRaises(codeindex.Skipped) as caught:
             yield
         self.assertIn(reason, str(caught.exception))

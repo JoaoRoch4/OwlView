@@ -4,9 +4,9 @@
 -- codeindex's own fixture (codeindex/tests/fixtures/src/lamp.h and
 -- desklamp.h), with a property and a signal from moc's metatypes.
 
-CREATE TABLE IF NOT EXISTS "meta" ("key" TEXT NOT NULL, "value" TEXT NOT NULL, PRIMARY KEY ("key"));
-CREATE TABLE IF NOT EXISTS "file" ("path" TEXT NOT NULL, "hash" TEXT NOT NULL, "kind" TEXT NOT NULL, "parse_ms" INTEGER NOT NULL, "indexed_at" INTEGER NOT NULL, PRIMARY KEY ("path"));
-CREATE TABLE IF NOT EXISTS "symbol" ("usr" TEXT NOT NULL, "kind" TEXT NOT NULL, "name" TEXT NOT NULL, "qualified" TEXT NOT NULL, "signature" TEXT NOT NULL, "access" TEXT NOT NULL, "parent_usr" TEXT NOT NULL, "file" TEXT NOT NULL, "line" INTEGER NOT NULL, "is_static" INTEGER NOT NULL, "is_virtual" INTEGER NOT NULL, "is_const" INTEGER NOT NULL, "is_override" INTEGER NOT NULL, "brief" TEXT NOT NULL, "doc" TEXT NOT NULL, PRIMARY KEY ("usr"));
+CREATE TABLE IF NOT EXISTS "meta" ("key" TEXT PRIMARY KEY NOT NULL, "value" TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS "file" ("path" TEXT PRIMARY KEY NOT NULL, "hash" TEXT NOT NULL, "kind" TEXT NOT NULL, "parse_ms" INTEGER NOT NULL, "indexed_at" INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS "symbol" ("usr" TEXT PRIMARY KEY NOT NULL, "kind" TEXT NOT NULL, "name" TEXT NOT NULL, "qualified" TEXT NOT NULL, "signature" TEXT NOT NULL, "access" TEXT NOT NULL, "parent_usr" TEXT NOT NULL, "file" TEXT NOT NULL, "line" INTEGER NOT NULL, "is_static" INTEGER NOT NULL, "is_virtual" INTEGER NOT NULL, "is_const" INTEGER NOT NULL, "is_override" INTEGER NOT NULL, "brief" TEXT NOT NULL, "doc" TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS "include" ("tu" TEXT NOT NULL, "header" TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS "definition" ("usr" TEXT NOT NULL, "file" TEXT NOT NULL, "line" INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS "relation" ("from_usr" TEXT NOT NULL, "to_usr" TEXT NOT NULL, "to_name" TEXT NOT NULL, "kind" TEXT NOT NULL, "file" TEXT NOT NULL, "line" INTEGER NOT NULL);
