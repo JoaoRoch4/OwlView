@@ -76,11 +76,14 @@ do Claude Code.
 - Testes das partes puras: `python3 -m unittest discover -s buildmcp/tests -t .`
 - O servidor de verdade pelo stdio: `uv run --script buildmcp/tests/smoke.py`
   (`--network` também chama as ferramentas do `gh`).
-- Pyright strict: o `pyrightconfig.json` da raiz inclui `buildmcp`; o
-  `server.py` e o `smoke.py` precisam de um Python com o `mcp`
-  (`pyright --pythonpath <venv>/bin/python`). Num worktree em
-  `.claude/worktrees/` o pyright não analisa nada (ele ignora caminhos com
-  uma pasta oculta): confira no checkout principal ou numa cópia.
+- Pyright strict: o `pyrightconfig.json` da raiz lista `buildmcp` no
+  `include`, mas o `"build*"` do `exclude` também casa com `buildmcp` (e
+  com `buildapk` e `buildApk.py`), e o `exclude` vence: um `pyright` na
+  raiz analisa 0 arquivos dele. Até o `exclude` virar `build`/`build-*`
+  (decisão do usuário: liberar o `buildapk/` mostra 22 erros dele), confira
+  numa cópia fora de `.claude/` com esse `exclude` trocado e um Python com
+  o `mcp` (`pyright --pythonpath <venv>/bin/python`). Em 2026-11-29:
+  `buildmcp` e `docmcp`, 28 arquivos, 0 erros.
 
 Mudar o `buildmcp/` não exige recompilar o ELF do `buildApk.py` (ele não
 faz parte do `buildapk/`) nem subir a `VERSION` (não muda o app).

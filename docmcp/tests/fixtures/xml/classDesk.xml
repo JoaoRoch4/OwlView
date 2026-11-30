@@ -1,0 +1,21 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen version="1.18.0" xml:lang="en-US">
+  <compounddef id="classDesk" kind="class" language="C++" prot="public">
+    <compoundname>room::DeskLamp</compoundname>
+    <basecompoundref refid="classLamp" prot="public" virt="non-virtual">Lamp</basecompoundref>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="classDesk_1a1" prot="public" static="no" virt="non-virtual">
+        <type></type>
+        <definition>Lamp::Lamp</definition>
+        <argsstring>(QObject *parent=nullptr)</argsstring>
+        <name>Lamp</name>
+        <briefdescription></briefdescription>
+        <detaileddescription></detaileddescription>
+        <location file="src/desklamp.h" line="9"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription><para>A lamp on the desk.</para></briefdescription>
+    <detaileddescription></detaileddescription>
+    <location file="src/desklamp.h" line="5"/>
+  </compounddef>
+</doxygen>

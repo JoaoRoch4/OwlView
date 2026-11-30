@@ -467,6 +467,27 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/unity.cmake`
 - `cmake/unity_blocks.py`
 
+## docmcp/
+The code documentation MCP server (owlview-docs in .mcp.json): Doxygen XML of src/, the QML modules, the Javadoc lint.
+
+- `docmcp/README.md`
+- `docmcp/__init__.py`
+- `docmcp/doxygen.py`
+- `docmcp/lint.py`
+- `docmcp/model.py`
+- `docmcp/qml.py`
+- `docmcp/repo.py`
+- `docmcp/server.py`
+- `docmcp/server.py.lock`
+- `docmcp/tests/__init__.py`
+- `docmcp/tests/fixtures/qml/Dimmer.qml`
+- `docmcp/tests/fixtures/xml/classDesk.xml`
+- `docmcp/tests/fixtures/xml/classLamp.xml`
+- `docmcp/tests/smoke.py`
+- `docmcp/tests/test_lint.py`
+- `docmcp/tests/test_model.py`
+- `docmcp/tests/test_qml.py`
+
 ## docs/
 Design specs, plans, handoffs, notes.
 

@@ -26,6 +26,16 @@
         "buildmcp/server.py"
       ]
     },
+    "owlview-docs": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--script",
+        "docmcp/server.py"
+      ]
+    },
     "clion": {
       "url": "http://127.0.0.1:64362/sse",
       "type": "sse",

@@ -5,6 +5,7 @@
     "buildApk.py",
     "buildapk",
     "buildmcp",
+    "docmcp",
     "cmake",
     "android/launcher"
   ],

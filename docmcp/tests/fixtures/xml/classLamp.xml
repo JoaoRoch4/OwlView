@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='UTF-8' standalone='no'?>
+<doxygen version="1.16.1" xml:lang="en-US">
+  <compounddef id="classLamp" kind="class" language="C++" prot="public">
+    <compoundname>Lamp</compoundname>
+    <basecompoundref refid="classQtObj" prot="public" virt="non-virtual">QtObj</basecompoundref>
+    <derivedcompoundref refid="classDesk" prot="public" virt="non-virtual">DeskLamp</derivedcompoundref>
+    <sectiondef kind="property">
+      <memberdef kind="property" id="classLamp_1a1" prot="public" static="no" readable="yes">
+        <type>int</type>
+        <definition>int Lamp::level</definition>
+        <argsstring></argsstring>
+        <name>level</name>
+        <briefdescription><para>How bright, from 0 to 100.</para></briefdescription>
+        <detaileddescription></detaileddescription>
+        <location file="src/lamp.h" line="20"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="signal">
+      <memberdef kind="signal" id="classLamp_1a2" prot="public" static="no">
+        <type>void</type>
+        <definition>void Lamp::levelChanged</definition>
+        <argsstring>()</argsstring>
+        <name>levelChanged</name>
+        <briefdescription></briefdescription>
+        <detaileddescription></detaileddescription>
+        <location file="src/lamp.h" line="30"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="public-func">
+      <memberdef kind="function" id="classLamp_1a3" prot="public" static="no" const="yes" virt="non-virtual">
+        <type>int</type>
+        <definition>int Lamp::level</definition>
+        <argsstring>() const</argsstring>
+        <name>level</name>
+        <briefdescription></briefdescription>
+        <detaileddescription></detaileddescription>
+        <location file="src/lamp.h" line="24"/>
+      </memberdef>
+      <memberdef kind="function" id="classLamp_1a4" prot="public" static="no" virt="non-virtual">
+        <type>void</type>
+        <definition>void Lamp::glow</definition>
+        <argsstring>(int ms)</argsstring>
+        <name>glow</name>
+        <briefdescription></briefdescription>
+        <detaileddescription></detaileddescription>
+        <location file="src/lamp.h" line="26"/>
+      </memberdef>
+      <memberdef kind="function" id="classLamp_1a5" prot="public" static="no" virt="virtual">
+        <type>void</type>
+        <definition>void Lamp::paint</definition>
+        <argsstring>() override</argsstring>
+        <name>paint</name>
+        <briefdescription></briefdescription>
+        <detaileddescription></detaileddescription>
+        <location file="src/lamp.h" line="27"/>
+      </memberdef>
+    </sectiondef>
+    <sectiondef kind="private-attrib">
+      <memberdef kind="variable" id="classLamp_1a6" prot="private" static="no">
+        <type>int</type>
+        <definition>int Lamp::level_</definition>
+        <argsstring></argsstring>
+        <name>level_</name>
+        <briefdescription></briefdescription>
+        <detaileddescription></detaileddescription>
+        <location file="src/lamp.h" line="40"/>
+      </memberdef>
+    </sectiondef>
+    <briefdescription><para>The light over a picture, kept in <computeroutput>lamp/&lt;id&gt;.json</computeroutput>.</para></briefdescription>
+    <detaileddescription><para>One per window.
+It fades:</para><para><itemizedlist><listitem><para>in, over 200 ms;</para></listitem><listitem><para>out, at once.</para></listitem></itemizedlist></para></detaileddescription>
+    <location file="src/lamp.h" line="15" column="1" bodyfile="src/lamp.h" bodystart="15" bodyend="42"/>
+  </compounddef>
+</doxygen>
