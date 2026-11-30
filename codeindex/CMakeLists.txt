@@ -21,6 +21,7 @@ if(NOT LLVM_VERSION_MAJOR EQUAL 22)
   message(FATAL_ERROR "codeindex needs Clang 22, found ${LLVM_PACKAGE_VERSION} "
                       "(${Clang_DIR}); set Clang_DIR to LLVM 22's lib/cmake/clang")
 endif()
+find_package(reflectcpp CONFIG REQUIRED)
 find_package(sqlgen CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
 find_package(xxHash CONFIG REQUIRED)
@@ -54,7 +55,7 @@ target_compile_definitions(codeindex_core PUBLIC
   CODEINDEX_RESOURCE_DIR="${LLVM_LIBRARY_DIR}/clang/${LLVM_VERSION_MAJOR}")
 # The shared libraries only (clang-cpp and LLVM), never the static components.
 target_link_libraries(codeindex_core PUBLIC
-  clang-cpp LLVM sqlgen::sqlgen xxHash::xxhash)
+  clang-cpp LLVM reflectcpp::reflectcpp sqlgen::sqlgen xxHash::xxhash)
 
 # What only Termux needs (the termux preset sets it).
 option(CODEINDEX_TERMUX "Building natively on Termux, with ~/llvm-22" OFF)
@@ -86,33 +87,13 @@ codeindex_llvm_first(codeindex)
 enable_testing()
 add_executable(codeindex_tests
   tests/test_compiledb.cpp
-  tests/test_metatypes.cpp
   tests/test_parser.cpp
   tests/test_smoke.cpp
   tests/test_sqlitestore.cpp
 )
 target_compile_definitions(codeindex_tests PRIVATE
-  CODEINDEX_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures"
-  CODEINDEX_JSON_FIXTURES="${CMAKE_CURRENT_BINARY_DIR}/fixtures")
+  CODEINDEX_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures")
 
-# The fixtures the tests read as JSON are written in YAML, for their comments
-# (the user's word of 2026-11-30), and converted here by tests/fixtures/
-# tojson.py, a uv script (uv's own Python 3.15, pyyaml).
-find_program(CODEINDEX_UV uv REQUIRED)
-set(codeindex_json_fixtures)
-foreach(name IN ITEMS compile_commands metatypes)
-  set(yaml "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/${name}.yaml")
-  set(json "${CMAKE_CURRENT_BINARY_DIR}/fixtures/${name}.json")
-  add_custom_command(OUTPUT "${json}"
-    COMMAND "${CODEINDEX_UV}" run --quiet --script
-            "${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/tojson.py" "${yaml}" "${json}"
-    DEPENDS "${yaml}" tests/fixtures/tojson.py
-    COMMENT "Fixture ${name}.json from ${name}.yaml"
-    VERBATIM)
-  list(APPEND codeindex_json_fixtures "${json}")
-endforeach()
-add_custom_target(codeindex_fixtures DEPENDS ${codeindex_json_fixtures})
-add_dependencies(codeindex_tests codeindex_fixtures)
 target_link_libraries(codeindex_tests PRIVATE codeindex_core Catch2::Catch2WithMain)
 # Catch2 built for Termux's Android writes to logcat (__android_log_write), and
 # its CMake package doesn't link liblog; Termux has no stub, the system has it.

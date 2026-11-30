@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <unistd.h>
+
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <optional>
+#include <rfl/json.hpp>
+#include <rfl/yaml.hpp>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -14,8 +20,35 @@ namespace {
 
 namespace fs = std::filesystem;
 
-const fs::path kFixture =
-    fs::path(CODEINDEX_JSON_FIXTURES) / "compile_commands.json";
+/** One entry of a compile database, as compile_commands.yaml writes it. */
+struct Command {
+  std::string directory;
+  std::optional<std::string> command;
+  std::optional<std::vector<std::string>> arguments;
+  std::string file;
+  std::optional<std::string> output;
+};
+
+/**
+ * compile_commands.yaml (YAML for its comments) as the JSON Clang reads,
+ * written once per test process: ctest runs them side by side.
+ */
+const fs::path& fixture() {
+  static const fs::path json = [] {
+    const auto commands = rfl::yaml::load<std::vector<Command>>(
+        (fs::path(CODEINDEX_FIXTURES) / "compile_commands.yaml").string());
+    if (!commands) {
+      throw std::runtime_error(commands.error().what());
+    }
+    const auto path =
+        fs::temp_directory_path() / "codeindex-tests" /
+        ("compile_commands-" + std::to_string(::getpid()) + ".json");
+    fs::create_directories(path.parent_path());
+    std::ofstream(path) << rfl::json::write(*commands);
+    return path;
+  }();
+  return json;
+}
 
 bool has(const std::vector<std::string>& args, const std::string& arg) {
   return std::ranges::contains(args, arg);
@@ -44,7 +77,7 @@ void touch(const fs::path& file, fs::file_time_type when) {
 }  // namespace
 
 TEST_CASE("units are src only, relative", "[compiledb]") {
-  const auto units = codeindex::loadUnits(kFixture, "/x/root");
+  const auto units = codeindex::loadUnits(fixture(), "/x/root");
   REQUIRE(units.size() == 2);
   REQUIRE(units[0].file == "src/thumbservice.cpp");
   REQUIRE(units[0].absolute == fs::path("/x/root/src/thumbservice.cpp"));
@@ -53,14 +86,14 @@ TEST_CASE("units are src only, relative", "[compiledb]") {
 }
 
 TEST_CASE("the command is split like a shell", "[compiledb]") {
-  const auto units = codeindex::loadUnits(kFixture, "/x/root");
+  const auto units = codeindex::loadUnits(fixture(), "/x/root");
   REQUIRE(has(units[0].args, R"(-DAPP_NAME="Owl View")"));
   REQUIRE(units[0].args.front().ends_with("/bin/clang++"));
   REQUIRE(units[0].args.back().ends_with("/src/thumbservice.cpp"));
 }
 
 TEST_CASE("pch and outputs are dropped", "[compiledb]") {
-  const auto units = codeindex::loadUnits(kFixture, "/x/root");
+  const auto units = codeindex::loadUnits(fixture(), "/x/root");
   const auto args = codeindex::adjustArgs(units[0].args);
   for (const auto* gone : {"-include-pch", "-o", "-MF", "-MT", "-MD", "-c",
                            "-Winvalid-pch", "-fno-pch-timestamp"}) {
@@ -98,7 +131,7 @@ TEST_CASE("a cpp with no entry is reported", "[compiledb]") {
   touch(root / "src/newthing.h", now - std::chrono::hours(2));
   const auto db = root / "build/clangd/compile_commands.json";
   touch(db, now - std::chrono::hours(1));
-  const auto units = codeindex::loadUnits(kFixture, root);
+  const auto units = codeindex::loadUnits(fixture(), root);
 
   const auto warnings = codeindex::staleness(
       units, db, root,
@@ -115,7 +148,7 @@ TEST_CASE("an older database is reported", "[compiledb]") {
   touch(root / "src/thumbservice.h", now);
   const auto db = root / "build/clangd/compile_commands.json";
   touch(db, now - std::chrono::hours(1));
-  const auto units = codeindex::loadUnits(kFixture, root);
+  const auto units = codeindex::loadUnits(fixture(), root);
 
   const auto warnings = codeindex::staleness(
       units, db, root,

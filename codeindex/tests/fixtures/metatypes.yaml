@@ -1,7 +1,8 @@
-# moc's metatypes, cut down (tests/test_metatypes.cpp). tojson.py writes it as
-# the <target>_metatypes.json moc leaves in the app's build/meta_types/. Each
-# entry is one header moc read; readMetatypes ignores the keys it doesn't use
-# (designable, index, scriptable...), kept here as moc writes them.
+# moc's metatypes, cut down, in YAML for its comments. moc writes them as
+# JSON (<target>_metatypes.json in the app's build/meta_types/), and
+# readMetatypes reads either (tests/test_metatypes.cpp). Each entry is one
+# header moc read; the keys readMetatypes doesn't use (designable, index,
+# scriptable...) are kept as moc writes them.
 
 # From the app's own file (qt6mediaplayerapp_metatypes.json), with two of
 # HomeItem's properties: a gadget with a QML name of its own. moc names the

@@ -5,7 +5,12 @@
   "dependencies": [
     "catch2",
     "cli11",
-    "reflectcpp",
+    {
+      "name": "reflectcpp",
+      "features": [
+        "yaml"
+      ]
+    },
     "sqlgen",
     {
       "name": "sqlite3",

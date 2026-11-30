@@ -1,8 +1,9 @@
 # The app's compile database, cut to three entries from the phone's
-# build/compile_commands.json (tests/test_compiledb.cpp). tojson.py writes it
-# as the compile_commands.json Clang reads. The paths are the phone's, as
-# they were: loadUnits names each file from the parent of its `directory`
-# (the repository) and joins that name to the root the test gives.
+# build/compile_commands.json, in YAML for its comments. tests/test_compiledb.cpp
+# reads it with reflect-cpp and writes it as the JSON Clang reads. The paths
+# are the phone's, as they were: loadUnits names each file from the parent
+# of its `directory` (the repository) and joins that name to the root the
+# test gives.
 
 # The precompiled header's own entry (cmake_pch.hxx.cxx): not under src/,
 # so loadUnits leaves it out ("units are src only, relative").
