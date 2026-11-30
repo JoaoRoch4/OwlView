@@ -1,0 +1,19 @@
+{
+  "name": "codeindex",
+  "version": "0.1.0",
+  "description": "Reads OwlView's C++ through Clang into a database for agents and the docs",
+  "dependencies": [
+    "catch2",
+    "cli11",
+    "reflectcpp",
+    "sqlgen",
+    {
+      "name": "sqlite3",
+      "features": [
+        "fts5",
+        "math"
+      ]
+    },
+    "xxhash"
+  ]
+}

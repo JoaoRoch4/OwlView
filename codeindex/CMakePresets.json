@@ -1,0 +1,32 @@
+{
+    "version": 6,
+    "configurePresets": [
+        {
+            "name": "termux",
+            "displayName": "codeindex on Termux (native only), with the LLVM 22 of ~/llvm-22",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-termux",
+            "environment": {
+                "VCPKG_FORCE_SYSTEM_BINARIES": "1"
+            },
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "CMAKE_CXX_COMPILER": "/data/data/com.termux/files/home/llvm-22/bin/clang++",
+                "CMAKE_C_COMPILER": "/data/data/com.termux/files/home/llvm-22/bin/clang",
+                "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
+                "CMAKE_C_COMPILER_LAUNCHER": "ccache",
+                "CMAKE_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/vcpkg/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_TARGET_TRIPLET": "arm64-termux",
+                "VCPKG_HOST_TRIPLET": "arm64-termux",
+                "VCPKG_OVERLAY_TRIPLETS": "/data/data/com.termux/files/home/vcpkg-triplets",
+                "Clang_DIR": "/data/data/com.termux/files/home/llvm-22/lib/cmake/clang"
+            }
+        }
+    ],
+    "buildPresets": [
+        {"name": "termux", "configurePreset": "termux", "jobs": 3}
+    ],
+    "testPresets": [
+        {"name": "termux", "configurePreset": "termux", "output": {"outputOnFailure": true}}
+    ]
+}
