@@ -42,12 +42,12 @@
 **Interfaces:**
 - Produz: o alvo `codeindex` (executável) e a biblioteca estática `codeindex_core` (todos os fontes menos `main.cpp`, linkada pelo executável e pelos testes); o alvo de testes `codeindex_tests` (Catch2, registrado no ctest por `catch_discover_tests`); a definição `CODEINDEX_RESOURCE_DIR` (string, `${LLVM_LIBRARY_DIR}/clang/${LLVM_VERSION_MAJOR}`).
 
-- [ ] **Passo 1: o manifesto e o CMake.** `vcpkg.json` com `sqlgen` (sem features), `sqlite3` com as features `fts5` e `math`, `reflectcpp`, `cli11`, `xxhash`, `catch2`, e o `builtin-baseline` igual ao de `../vcpkg.json`. O CMake acha o Clang com `find_package(Clang 22 REQUIRED CONFIG)` e linka os alvos compartilhados `clang-cpp` e `LLVM` (nunca os componentes estáticos), mais `sqlgen::sqlgen`, `CLI11::CLI11`, `xxHash::xxhash` e `Catch2::Catch2WithMain` nos testes; `CMAKE_EXPORT_COMPILE_COMMANDS ON`.
+- [ ] **Passo 1: o manifesto e o CMake.** `vcpkg.json` com `sqlgen` (sem features), `sqlite3` com as features `fts5` e `math`, `reflectcpp`, `cli11`, `xxhash`, `catch2`, e o `builtin-baseline` igual ao de `../vcpkg.json`. O CMake acha o Clang com `find_package(Clang 22 CONFIG)` e linka os alvos compartilhados `clang-cpp` e `LLVM` (nunca os componentes estáticos). **O Fedora não tem os `libclang*.a`** (conferido: `/usr/lib64` só tem `libclang-cpp.so`), e o `ClangTargets.cmake` confere cada biblioteca importada quando carrega. Por isso, sonde antes os dois lados com um `CMakeLists.txt` de 5 linhas, só com o `find_package` (o Termux tem os `.a` no `~/llvm-22/lib`). Onde ele falhar, a reserva é o `find_package(LLVM 22 CONFIG)` para os includes e o `LLVM_LIBRARY_DIR`, mais o `find_library(CLANG_CPP clang-cpp HINTS ${LLVM_LIBRARY_DIR})` e um alvo `IMPORTED` próprio, mais `sqlgen::sqlgen`, `CLI11::CLI11`, `xxHash::xxhash` e `Catch2::Catch2WithMain` nos testes; `CMAKE_EXPORT_COMPILE_COMMANDS ON`.
 - [ ] **Passo 2: os presets.** `linux` (container): binary dir `${sourceDir}/build`, toolchain `$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake`, `Clang_DIR=/usr/lib64/cmake/clang`, compilador `clang++`. `termux` (nativo): binary dir `${sourceDir}/build-termux`, toolchain `/data/data/com.termux/files/home/vcpkg/scripts/buildsystems/vcpkg.cmake`, triplets `arm64-termux` (alvo e host) com `VCPKG_OVERLAY_TRIPLETS=/data/data/com.termux/files/home/vcpkg-triplets`, `VCPKG_FORCE_SYSTEM_BINARIES=1`, `Clang_DIR=/data/data/com.termux/files/home/llvm-22/lib/cmake/clang`, compilador `/data/data/com.termux/files/home/llvm-22/bin/clang++`, launcher `ccache`. Presets de build e de teste com os mesmos nomes, `jobs: 3`.
 - [ ] **Passo 3: o teste que falha.** `test_smoke.cpp`: `TEST_CASE("sqlite has fts5")` abre `sqlgen::sqlite::connect(":memory:")`, roda `exec("CREATE VIRTUAL TABLE t USING fts5(a)")` e `REQUIRE(result)`; `TEST_CASE("libclang parses")` roda `clang::tooling::runToolOnCodeWithArgs(std::make_unique<clang::SyntaxOnlyAction>(), "int f();", {"-std=c++23", "-resource-dir=" CODEINDEX_RESOURCE_DIR})` e `REQUIRE`s o `true`.
 - [ ] **Passo 4: o `main.cpp` mínimo** (o CLI11 com `--version`, que imprime `codeindex 0.1.0 (clang <LLVM_VERSION_STRING>)`) e a `codeindex_core` com um fonte vazio que o teste usa.
 - [ ] **Passo 5: compilar e testar nativo.** `native sh -c 'cd codeindex && cmake --preset termux && cmake --build --preset termux && ctest --preset termux'`. Passou: `100% tests passed` e `codeindex/build-termux/codeindex --version` mostra `clang 22.1.8`. Se o vcpkg recusar a baseline, a mensagem e a correção (`git merge --ff-only origin/master` no `~/vcpkg`) estão no `CLAUDE.md` da raiz.
-- [ ] **Passo 6: configurar no container** (só o configure e as dependências, para o clangd): `cd codeindex && cmake --preset linux`; depois `clangd --check=codeindex/src/main.cpp --check-locations=false` sem diagnóstico. Precisa do `sudo dnf install sqlite-devel` se o vcpkg reclamar; o `sqlite3` do vcpkg deve bastar.
+- [ ] **Passo 6: configurar no container** (só o configure e as dependências, para o clangd). Antes, o `.clangd` da raiz, que aponta todo arquivo para `build/clangd`, ganha `codeindex/` no `PathExclude` (`(tests|codeindex)/.*`), para o clangd achar o `codeindex/build/compile_commands.json`: `cd codeindex && cmake --preset linux`; depois `clangd --check=codeindex/src/main.cpp --check-locations=false` sem diagnóstico. Precisa do `sudo dnf install sqlite-devel` se o vcpkg reclamar; o `sqlite3` do vcpkg deve bastar.
 - [ ] **Passo 7: commit** `codeindex: the project, building on Termux (llvm-22) and in the container`.
 
 ### Tarefa 2: registros, a interface `Store` e o `SqliteStore`
@@ -107,6 +107,7 @@
     - mantém `-Xclang -include -Xclang <hxx>`;
     - acrescenta `-fsyntax-only`, `-w`, `-Wno-unknown-warning-option` e `-resource-dir=` `CODEINDEX_RESOURCE_DIR`.
 
+- [ ] **Passo 0: a guarda contra um banco velho.** `std::vector<std::string> staleness(const std::vector<Unit>&, const std::filesystem::path& compileCommands, const std::vector<std::string>& trackedCpp)` devolve um aviso por `src/**/*.cpp` versionado sem entrada, e um quando o `compile_commands.json` é mais velho que o `.cpp`/`.h` mais novo de `src/` (o de 2026-11-25 hoje é). O `index` imprime os avisos no relatório (`warnings`) e indexa o que há. O `--build` padrão é a pasta `build*/` cujo `clangd/compile_commands.json` é o mais novo. Testes: `TEST_CASE("a cpp with no entry is reported")` e `TEST_CASE("an older database is reported")`, com tempos ajustados por `std::filesystem::last_write_time`.
 - [ ] **Passo 1: a fixture** `compile_commands.json`, com três entradas copiadas do formato real:
   - o `cmake_pch.hxx.cxx`;
   - um `src/thumbservice.cpp` com o comando cheio (o `-Xclang -include-pch …`, o `-MD -MT -MF`, o `-o`), com `directory` `/data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build`;
@@ -117,7 +118,8 @@
 - [ ] **Passo 3: rodar e ver falhar** (`ctest --preset termux -R compiledb`, erro de compilação).
 - [ ] **Passo 4: implementar.** Leia o JSON com o `rfl::json::read` (o campo `command` partido no estilo do shell, ou a lista `arguments`).
 - [ ] **Passo 5: rodar e ver passar.**
-- [ ] **Passo 6: commit** `codeindex: units from the clangd database, the arguments for a syntax-only parse`.
+- [ ] **Passo 6: o teste com unidades de verdade** (antes de seguir: as Tarefas 4 a 7 dependem destes argumentos). Um programinha de teste (`codeindex/tests/print_args.cpp`, um alvo à parte) imprime o `adjustArgs` de uma unidade. Rode, nativo, `~/llvm-22/bin/clang++ <args> -fsyntax-only` em dois membros reais: um `.cpp` com `Q_OBJECT` (`src/thumbservice.cpp`) e um de `src/reduce/`. Passou: os dois saem com 0, sem `error:`. Se um falhar (o `-include` do `cmake_pch.hxx`, o sysroot, o resource dir, os `moc_*.cpp`), corrija o `adjustArgs` e acrescente o caso ao teste da fixture.
+- [ ] **Passo 7: commit** `codeindex: units from the clangd database, the arguments for a syntax-only parse`.
 
 ### Tarefa 4: o leitor da AST
 
@@ -133,7 +135,7 @@
   - `std::string firstSentence(std::string_view text)`: até o primeiro `.`, `!` ou `?` seguido de espaço ou do fim, ignorando os que estão entre crases.
 
 O que o visitor grava (e o que os testes conferem):
-- **Declarações:** uma por USR (`clang::index::generateUSRForDecl`) na declaração canônica. A linha vai para o arquivo da canônica, e a definição, quando é outra, vira `DefinitionRow`.
+- **Declarações:** uma por USR (`clang::index::generateUSRForDecl`) na declaração canônica. A linha vai para o arquivo da canônica, e a definição, quando é outra, vira `DefinitionRow`. **O `emit` vale por linha, pelo arquivo de cada uma:** o `SymbolRow` pelo arquivo da canônica, o `DefinitionRow` pelo arquivo da definição, e a `RelationRow` pelo arquivo do `file` dela. Assim, mexer em `a.cpp` sem mudar `a.h` regrava as definições e as chamadas de `a.cpp`.
 - **O que fica de fora:** declarações implícitas, de expansão de macro (`getLocation().isMacroID()`, o que tira os membros que o `Q_OBJECT` gera), de lambdas, de instanciações implícitas de template, e as que estão em arquivos fora de `src/` ou recusados pelo `emit`.
 - **A assinatura** (`signature.cpp`):
   - de uma função: `ret nome(tipo a, tipo b) const`;
@@ -168,7 +170,7 @@ O que o visitor grava (e o que os testes conferem):
   - `TEST_CASE("macro members are not symbols")`: nenhum símbolo `staticMetaObject` ou `qt_metacall`.
   - `TEST_CASE("definitions")`: os dois `glow` têm `DefinitionRow` em `src/lamp.cpp`, e o `SymbolRow` deles está em `src/lamp.h`.
   - `TEST_CASE("includes")`: `includes == {"src/lamp.h"}` (o `qt.h` está fora de `src/`).
-  - `TEST_CASE("emit filter")`: com `emit = [](auto& f){ return f == "src/lamp.cpp"; }`, nenhum `SymbolRow` de `src/lamp.h`, mas as `calls` de `lamp.cpp` continuam.
+  - `TEST_CASE("emit filter")`: com `emit = [](auto& f){ return f == "src/lamp.cpp"; }`, nenhum `SymbolRow` de `src/lamp.h`, mas as `calls` **e os dois `DefinitionRow`** de `lamp.cpp` continuam.
   - `TEST_CASE("first sentence")`: `firstSentence("The light. Kept in x.") == "The light."` e `firstSentence("Reads \`a.b\` fast. More.") == "Reads \`a.b\` fast."`.
 - [ ] **Passo 3: rodar e ver falhar** (`ctest --preset termux -R parser`).
 - [ ] **Passo 4: implementar** `parseUnit`. Use um `ClangTool` sobre um `FixedCompilationDatabase`/`CompilationDatabase` próprio com os `args` da unidade, uma `FrontendAction` cujo `CreateASTConsumer` devolve o consumer com o visitor, e `FrontendOptions::SkipFunctionBodies = true` ajustado no `BeginInvocation`.
@@ -259,7 +261,7 @@ O que o visitor grava (e o que os testes conferem):
   - `std::string hashFile(const std::filesystem::path&)`: o XXH3-128 em hexadecimal, ou vazio se o arquivo não existe.
   - `struct IndexOptions {std::filesystem::path root, build, db; int jobs = 2; bool full = false;}`
   - `struct IndexReport {int units, reparsed, skipped, symbols, jobs; double seconds; std::vector<std::string> removed, errors; bool interrupted;}`
-  - `IndexReport runIndex(const IndexOptions&, MemoryManagement&)` (o `Store` vem de `mm.Get<Store>()`)
+  - `IndexReport runIndex(const IndexOptions&, MemoryManagement&)` (o `Store` vem de `mm.Get<Store>()`); o `IndexReport` ganha `std::vector<std::string> warnings` (o `staleness` da Tarefa 3)
   - A linha de comando `codeindex index [--root .] [--build build] [--db .cache/codeindex/index.db] [--jobs 2] [--full]`, que imprime o `IndexReport` em JSON (`rfl::json::write`) no stdout e o progresso `[i/n] <file> <s> s` no stderr. Os códigos de saída: 0 quando terminou, 1 com erro de uso ou com banco de compilação ausente, 130 quando foi interrompido.
 
 **O algoritmo** (a seção multithread do design manda):
@@ -273,7 +275,8 @@ O que o visitor grava (e o que os testes conferem):
    - faz `forgetFile(tu)` só nos includes antigos (via `forgetFile` da unidade, que já entra no passo anterior), e grava os includes novos, os `FileRow`s com os hashes e o `parse_ms` da unidade;
    - fecha a transação (`commit`).
 6. **No fim:** cada arquivo de `removed`, ou sujo e não reivindicado, recebe `forgetFile`. Se o hash do `metatypes.json` mudou: `forgetQt()`, os `put`s do `readMetatypes` e o `FileRow` dele com `kind = "metatypes"`. Depois `finish()`.
-7. **A posse:** o `main.cpp` faz `MemoryManagement mm`, `mm.Adopt<Store>("store", openSqlite(db))`, e o `runIndex` faz `mm.Push<BatchQueue>("batches", 2*N)` e depois `mm.Push<ReaderPool>("readers", …)`. A ordem LIFO junta os leitores antes de soltar a fila e o banco, e por isso o `runIndex` recebe o `MemoryManagement&`: `IndexReport runIndex(const IndexOptions&, MemoryManagement&)`, com o `Store` em `mm.Get<Store>()`.
+6b. **No caminho da interrupção também:** `forgetFile` dos removidos e `finish()` (o FTS de conteúdo externo velho devolve rowids errados).
+7. **A posse:** o `main.cpp` faz `MemoryManagement mm`, `mm.Adopt<Store>("store", openSqlite(db))`, e o `runIndex` faz `mm.Push<BatchQueue>("batches", 2*N)` e depois `mm.Push<ReaderPool>("readers", …)`. A ordem LIFO junta os leitores antes de soltar a fila e o banco. Antes de voltar, o `runIndex` faz `mm.Release<ReaderPool>()` e `mm.Release<BatchQueue>()` (o `Push` recusa duplicata, e uma segunda chamada receberia o conjunto morto). Por isso o `runIndex` recebe o `MemoryManagement&`: `IndexReport runIndex(const IndexOptions&, MemoryManagement&)`, com o `Store` em `mm.Get<Store>()`.
 8. **Interrupção:** o SIGINT liga uma `std::atomic<bool>`. O `std::stop_source` pede a parada às `ManagedThread`s, que param de pegar unidades, o escritor grava os lotes que já chegaram, e `interrupted = true` faz a saída ser 130.
 
 - [ ] **Passo 1: os testes que falham** (`unittest`; cada teste copia `fixtures/project` para uma pasta temporária, escreve ali o `compile_commands.json` com os caminhos dela e roda `CODEINDEX_BIN index --root <tmp> --build <tmp>/build --db <tmp>/i.db`):
@@ -285,6 +288,7 @@ O que o visitor grava (e o que os testes conferem):
   - `test_removed_file`: apaga `b.cpp` e a entrada dele; `"src/b.cpp" in removed`, e nenhuma linha com `file = 'src/b.cpp'`.
   - `test_resume_after_kill`: roda com `--jobs 1`, manda SIGINT ao processo logo depois da primeira linha `[1/` do stderr, e confere a saída 130; a execução seguinte dá `reparsed == 1` e o banco fica igual ao de uma execução completa (mesmo número de símbolos).
   - `test_missing_build_says_so`: sem `build/clangd/compile_commands.json`, sai com 1, e o stderr contém `configure and build the app first`.
+  - `test_incremental_equals_full` (**o teste que vale por todos**): depois de cada cenário (mexer num `.cpp`, mexer no header, apagar um arquivo, interromper e continuar), o dump de todas as tabelas, ordenado e sem `indexed_at`, é igual ao de um `--full` num banco novo.
   - `test_metatypes`: `qt_member` tem a propriedade da fixture; uma segunda execução sem mudança não duplica.
 - [ ] **Passo 2: ver falhar** (`native sh -c 'cd codeindex && cmake --build --preset termux && ctest --preset termux -R index'`).
 - [ ] **Passo 3: implementar** `hashFile`, `runIndex` e o subcomando `index` no `main.cpp`.
@@ -314,7 +318,8 @@ O que o visitor grava (e o que os testes conferem):
     - `DB` é `ROOT/".cache"/"codeindex"/"index.db"`;
     - `binary() -> Path | None`: `codeindex/build-termux/codeindex` quando `repo.on_phone()`, senão `codeindex/build/codeindex`, quando existe;
     - `why_stale() -> str | None`: `None` quando o banco é mais novo que todo arquivo de `repo.tracked("src/*")`;
-    - `ensure() -> str | None`: roda o binário (`native <bin> index` no celular, por `repo.run`, timeout 900 s) quando está velho e devolve o motivo; levanta `DocError` com a mensagem dele quando falha.
+    - `dirty_count() -> int`: quantos arquivos de `src/` são mais novos que o banco, contando 1000 quando um header incluído por quase tudo (`appbase.h`, `qtobj.h` e os do PCH) mudou;
+    - `ensure() -> str | None`: roda o binário (`native <bin> index` no celular, por `repo.run`, timeout 900 s) quando está velho e devolve o motivo; levanta `DocError` com a mensagem dele quando falha. **Ele nunca indexa sozinho** sem banco (o primeiro índice é à mão, `codeindex index`), com mais de 20 arquivos sujos, ou com um build local rodando (um `logs/buildApk-*.log` sem `Done in`/`interrupted`/`failed` e modificado nos últimos 10 min). Nesses casos levanta `codeindex.Skipped(motivo)`, e o servidor responde pelo banco velho e diz por quê.
 
 - [ ] **Passo 1: o esquema compartilhado.** `docmcp/tests/fixtures/index.sql` começa com o DDL exato que o `openSqlite` cria (copie do `sqlite3 <db> .schema` de um banco recém-criado) e segue com as linhas da mesma "lâmpada" da Tarefa 4: `Lamp`, `DeskLamp`, os dois `glow`, `level_`, uma propriedade `level` e um sinal `levelChanged`.
 - [ ] **Passo 2: o teste de deriva**, em `codeindex/tests/test_index.py`: `test_schema_matches_docmcp_fixture`. O DDL de `sqlite_master` (sem a ordem e o espaço em branco) de um banco recém-criado é igual ao do começo de `docmcp/tests/fixtures/index.sql`.
@@ -338,7 +343,7 @@ O que o visitor grava (e o que os testes conferem):
 - Produz: `server.choose_backend() -> tuple[str, str]`, que devolve `(backend, por quê)`; o `backend` é `"codeindex"` ou `"doxygen"`. As regras, em ordem:
   1. `DOCMCP_BACKEND=doxygen` no ambiente força o Doxygen;
   2. sem binário e sem banco, vai o Doxygen (`"codeindex not built"`);
-  3. banco velho e celular quente: o banco velho, com o motivo `"stale: phone hot, not indexing"`;
+  3. banco velho e celular quente, ou `ensure()` levantou `Skipped`: o banco velho, com o motivo (`"stale: phone hot, not indexing"`, `"stale: 290 files dirty, run codeindex index"`, `"stale: a build is running"`);
   4. banco velho: `ensure()`, e se ele falhar, o banco velho (se houver) ou o Doxygen, com a mensagem;
   5. senão, o `"codeindex"`.
 
@@ -349,7 +354,8 @@ O que o visitor grava (e o que os testes conferem):
   - `test_no_binary_no_db_is_doxygen`;
   - `test_hot_phone_keeps_old_db` (o `ensure` não é chamado);
   - `test_failed_index_falls_back_to_old_db` (`backend == "codeindex"`, e a razão contém a mensagem do erro);
-  - `test_fresh_db`.
+  - `test_fresh_db`;
+  - `test_many_dirty_skips` e `test_build_running_skips` (o `ensure` real com `repo.run` trocado: ele nunca é chamado).
 - [ ] **Passo 2: ver falhar; implementar; ver passar** (`python3 -m unittest discover -s docmcp/tests -t .`).
 - [ ] **Passo 3: o smoke de verdade.** `uv run --script docmcp/tests/smoke.py`, com o banco da Tarefa 7 em `.cache/codeindex/`: o `doc_status` diz `backend: codeindex`, e `doc_symbol DrawText` dá as mesmas bases e os mesmos grupos de membros que dava pelo Doxygen. Compare as duas saídas com `DOCMCP_BACKEND=doxygen` e anote as diferenças no README (o esperado: o banco tem mais, por exemplo as sobrecargas separadas).
 - [ ] **Passo 4: commit** `docmcp: answer from the code index, Doxygen when it can't`.
