@@ -15,7 +15,7 @@ namespace {
 namespace fs = std::filesystem;
 
 const fs::path kFixture =
-    fs::path(CODEINDEX_FIXTURES) / "compile_commands.json";
+    fs::path(CODEINDEX_JSON_FIXTURES) / "compile_commands.json";
 
 bool has(const std::vector<std::string>& args, const std::string& arg) {
   return std::ranges::contains(args, arg);

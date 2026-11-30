@@ -1,0 +1,40 @@
+# The app's compile database, cut to three entries from the phone's
+# build/compile_commands.json (tests/test_compiledb.cpp). tojson.py writes it
+# as the compile_commands.json Clang reads. The paths are the phone's, as
+# they were: loadUnits names each file from the parent of its `directory`
+# (the repository) and joins that name to the root the test gives.
+
+# The precompiled header's own entry (cmake_pch.hxx.cxx): not under src/,
+# so loadUnits leaves it out ("units are src only, relative").
+- directory: /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build
+  command: /data/data/com.termux/files/home/android-sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android36 --sysroot=/data/data/com.termux/files/home/android-sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DQT_CORE_LIB -I/data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build -I/data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/src -isystem /data/data/com.termux/files/home/Qt/6.12.1/android_arm64_v8a/include/QtCore -O3 -DNDEBUG -std=c++23 -fPIC -Xclang -fno-pch-timestamp -pthread -Winvalid-pch -fpch-instantiate-templates -Xclang -emit-pch -Xclang -include -Xclang /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/CMakeFiles/MediaPlayerApp.dir/cmake_pch.hxx -x c++-header -o CMakeFiles/MediaPlayerApp.dir/cmake_pch.hxx.pch -c /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/CMakeFiles/MediaPlayerApp.dir/cmake_pch.hxx.cxx
+  file: /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/CMakeFiles/MediaPlayerApp.dir/cmake_pch.hxx.cxx
+  output: /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/CMakeFiles/MediaPlayerApp.dir/cmake_pch.hxx.pch
+
+# A unit in a unity block, as the clangd database lists it (cmake/
+# clangd_database.py): a `command` string, split like a shell
+# (-DAPP_NAME="Owl View" stays one argument), with the PCH, the outputs
+# and the dependency files that adjustArgs drops.
+- directory: /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build
+  command: /data/data/com.termux/files/home/android-sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++ --target=aarch64-none-linux-android36 --sysroot=/data/data/com.termux/files/home/android-sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot -DQT_CORE_LIB "-DAPP_NAME=\"Owl View\"" -I/data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build -I/data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/MediaPlayerApp_autogen/include -I/data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/src -isystem /data/data/com.termux/files/home/Qt/6.12.1/android_arm64_v8a/include/QtCore -O3 -DNDEBUG -std=c++23 -fPIC -Xclang -fno-pch-timestamp -pthread -Winvalid-pch -Xclang -include-pch -Xclang /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/CMakeFiles/MediaPlayerApp.dir/cmake_pch.hxx.pch -Xclang -include -Xclang /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/CMakeFiles/MediaPlayerApp.dir/cmake_pch.hxx -MD -MT CMakeFiles/MediaPlayerApp.dir/Unity/unity_cpp_thumbservice_cxx.cxx.o -MF CMakeFiles/MediaPlayerApp.dir/Unity/unity_cpp_thumbservice_cxx.cxx.o.d -o CMakeFiles/MediaPlayerApp.dir/Unity/unity_cpp_thumbservice_cxx.cxx.o -c /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/src/thumbservice.cpp
+  file: /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/src/thumbservice.cpp
+  output: /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/CMakeFiles/MediaPlayerApp.dir/Unity/unity_cpp_thumbservice_cxx.cxx.o
+
+# A unit given as an `arguments` array, in a folder below src/ (src/reduce/).
+- directory: /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build
+  arguments:
+  - /data/data/com.termux/files/home/android-sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin/clang++
+  - --target=aarch64-none-linux-android36
+  - --sysroot=/data/data/com.termux/files/home/android-sdk/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/sysroot
+  - -I/data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build
+  - -I/data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/vreduce_plan_autogen/include
+  - -O3
+  - -DNDEBUG
+  - -std=c++23
+  - -fPIC
+  - -o
+  - CMakeFiles/vreduce_plan.dir/src/reduce/render.cpp.o
+  - -c
+  - /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/src/reduce/render.cpp
+  file: /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/src/reduce/render.cpp
+  output: /data/data/com.termux/files/usr/var/lib/proot-distro/containers/fedora/rootfs/home/joao/projects/QtMediaPlayer/build/CMakeFiles/vreduce_plan.dir/src/reduce/render.cpp.o

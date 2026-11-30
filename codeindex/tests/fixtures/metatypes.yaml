@@ -1,0 +1,96 @@
+# moc's metatypes, cut down (tests/test_metatypes.cpp). tojson.py writes it as
+# the <target>_metatypes.json moc leaves in the app's build/meta_types/. Each
+# entry is one header moc read; readMetatypes ignores the keys it doesn't use
+# (designable, index, scriptable...), kept here as moc writes them.
+
+# From the app's own file (qt6mediaplayerapp_metatypes.json), with two of
+# HomeItem's properties: a gadget with a QML name of its own. moc names the
+# header by its file name alone; homeitems.h is one folder below src/
+# (src/home/homeitems.h), so readMetatypes has to look for it there.
+- inputFile: homeitems.h
+  outputRevision: 69
+  classes:
+    - className: HomeItem
+      qualifiedClassName: HomeItem
+      gadget: true
+      lineNumber: 17
+      classInfos:
+        - {name: QML.Element, value: homeItem}
+        - {name: QML.Creatable, value: "true"}
+        - {name: QML.CreationMethod, value: structured}
+      properties:
+        - name: source
+          type: QUrl
+          member: source
+          lineNumber: 21
+          index: 0
+          constant: false
+          final: true
+          designable: true
+          override: false
+          required: false
+          scriptable: true
+          stored: true
+          user: false
+          virtual: false
+        - name: name
+          type: QString
+          member: name
+          lineNumber: 22
+          index: 1
+          constant: false
+          final: true
+          designable: true
+          override: false
+          required: false
+          scriptable: true
+          stored: true
+          user: false
+          virtual: false
+
+# A QObject as moc sees src/lamp.h (the parser's fixture): QML.Element auto
+# (its QML name is the class name), a property with READ and NOTIFY but no
+# WRITE, its signal, and an invokable with one argument.
+- inputFile: lamp.h
+  outputRevision: 69
+  classes:
+    - className: Lamp
+      qualifiedClassName: Lamp
+      object: true
+      lineNumber: 7
+      classInfos:
+        - {name: QML.Element, value: auto}
+      superClasses:
+        - {access: public, name: QObject}
+      properties:
+        - name: level
+          type: int
+          read: level
+          notify: levelChanged
+          lineNumber: 9
+          index: 0
+          constant: false
+          final: true
+      signals:
+        - {name: levelChanged, returnType: void, access: public, index: 0, lineNumber: 18}
+      methods:
+        - name: glow
+          returnType: void
+          arguments:
+            - {name: ms, type: int}
+          access: public
+          index: 1
+          lineNumber: 12
+
+# An entry with no inputFile (not every one has it): the class keeps no file.
+# A namespaced class with no QML name, and a slot.
+- outputRevision: 69
+  classes:
+    - className: Helper
+      qualifiedClassName: util::Helper
+      object: true
+      lineNumber: 4
+      superClasses:
+        - {access: public, name: QObject}
+      slots:
+        - {name: reset, returnType: void, access: public, index: 0, lineNumber: 6}
