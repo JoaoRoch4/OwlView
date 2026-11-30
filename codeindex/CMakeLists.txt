@@ -2,8 +2,10 @@
 #
 # codeindex: reads the app's C++ (src/) through Clang's LibTooling into a
 # database that agents query instead of grepping, and that writes the factual
-# parts of docs/. A CMake project of its own, built only natively on Termux
-# (preset termux, the LLVM 22 of ~/llvm-22); the app's build never sees it.
+# parts of docs/. A CMake project of its own, built and tested in the cloud
+# (preset ci, .github/workflows/codeindex.yml: clang 22 from apt.llvm.org) and
+# natively on Termux (preset termux, the LLVM 22 of ~/llvm-22); the app's build
+# never sees it.
 cmake_minimum_required(VERSION 3.28)
 project(codeindex VERSION 0.1.0 LANGUAGES C CXX)
 
@@ -17,7 +19,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(Clang CONFIG REQUIRED)
 if(NOT LLVM_VERSION_MAJOR EQUAL 22)
   message(FATAL_ERROR "codeindex needs Clang 22, found ${LLVM_PACKAGE_VERSION} "
-                      "(${Clang_DIR}); set Clang_DIR to ~/llvm-22/lib/cmake/clang")
+                      "(${Clang_DIR}); set Clang_DIR to LLVM 22's lib/cmake/clang")
 endif()
 find_package(sqlgen CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
@@ -47,19 +49,27 @@ target_compile_definitions(codeindex_core PUBLIC
 target_link_libraries(codeindex_core PUBLIC
   clang-cpp LLVM sqlgen::sqlgen xxHash::xxhash)
 
+# What only Termux needs (the termux preset sets it).
+option(CODEINDEX_TERMUX "Building natively on Termux, with ~/llvm-22" OFF)
+
 # Termux's clang driver puts -rpath=$PREFIX/lib ahead of every flag of ours,
 # and $PREFIX/lib has LLVM 21's libLLVM.so and libclang-cpp.so under the same
 # unversioned names: a program linked as it comes loads them and fails
 # (cannot locate llvm::DisableABIBreakingChecks). As ~/llvm-22's own
 # extract.sh does for its binaries, each program gets its RUNPATH rewritten
 # after the link with LLVM 22's lib/ first.
-find_program(CODEINDEX_PATCHELF patchelf REQUIRED)
-set(CODEINDEX_RUNPATH "${LLVM_LIBRARY_DIR}:/data/data/com.termux/files/usr/lib")
+# Elsewhere the libraries' versioned names keep them apart: nothing to do.
+if(CODEINDEX_TERMUX)
+  find_program(CODEINDEX_PATCHELF patchelf REQUIRED)
+  set(CODEINDEX_RUNPATH "${LLVM_LIBRARY_DIR}:/data/data/com.termux/files/usr/lib")
+endif()
 function(codeindex_llvm_first target)
-  add_custom_command(TARGET ${target} POST_BUILD
-    COMMAND "${CODEINDEX_PATCHELF}" --set-rpath "${CODEINDEX_RUNPATH}"
-            "$<TARGET_FILE:${target}>"
-    VERBATIM)
+  if(CODEINDEX_TERMUX)
+    add_custom_command(TARGET ${target} POST_BUILD
+      COMMAND "${CODEINDEX_PATCHELF}" --set-rpath "${CODEINDEX_RUNPATH}"
+              "$<TARGET_FILE:${target}>"
+      VERBATIM)
+  endif()
 endfunction()
 
 add_executable(codeindex src/main.cpp)
@@ -77,8 +87,9 @@ target_compile_definitions(codeindex_tests PRIVATE
 target_link_libraries(codeindex_tests PRIVATE codeindex_core Catch2::Catch2WithMain)
 # Catch2 built for Termux's Android writes to logcat (__android_log_write), and
 # its CMake package doesn't link liblog; Termux has no stub, the system has it.
-find_library(CODEINDEX_ANDROID_LOG log PATHS /system/lib64 NO_DEFAULT_PATH)
-if(CODEINDEX_ANDROID_LOG)
+if(CODEINDEX_TERMUX)
+  find_library(CODEINDEX_ANDROID_LOG log PATHS /system/lib64 NO_DEFAULT_PATH
+               REQUIRED)
   target_link_libraries(codeindex_tests PRIVATE ${CODEINDEX_ANDROID_LOG})
 endif()
 codeindex_llvm_first(codeindex_tests)
