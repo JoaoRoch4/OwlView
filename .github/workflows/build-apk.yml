@@ -265,6 +265,27 @@ jobs:
       # library leaves it for the next one (actions/cache with a fixed key
       # never saved again after its first hit); one that built nothing finds
       # its key taken, and saving is skipped with a warning.
+      # A configure that failed inside vcpkg names its logs but doesn't show
+      # them (2026-11-29: "unable to detect the active compiler's
+      # information", the first run with clang 22 in the NDK).
+      - name: vcpkg's logs
+        if: failure()
+        run: |
+          for log in "$RUNNER_TEMP"/vcpkg/buildtrees/*/config-*-err.log \
+                     "$RUNNER_TEMP"/vcpkg/buildtrees/*/config-*-out.log \
+                     "$RUNNER_TEMP"/vcpkg/buildtrees/*/*-err.log; do
+            [ -s "$log" ] || continue
+            echo "::group::$log"
+            tail -n 80 "$log"
+            echo "::endgroup::"
+          done
+          find "$RUNNER_TEMP"/vcpkg/buildtrees -path '*CMakeFiles/CMake*.log' -print0 |
+            while IFS= read -r -d '' log; do
+              echo "::group::$log"
+              tail -n 60 "$log"
+              echo "::endgroup::"
+            done
+
       - name: The libraries' ABI hashes
         id: abi
         run: |
