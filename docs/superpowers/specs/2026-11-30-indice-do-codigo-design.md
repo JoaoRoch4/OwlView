@@ -1,10 +1,12 @@
 # Índice do código: o C++ lido pelo Clang num banco, e a documentação gerada dele — design
 
-2026-11-30. Conversa com o usuário nesta data ("como fazer um programa em c++ que varre os arquivos e indexa em sqlite e atualiza a documentação sem reescrever manualmente, então um agente já confere o db pra encontrar a função em vez de procurar"; "então cria um sub projeto e começa"; "pode ser qualquer db, não só sqlite"; "sim, aí depois cria uns bancos mais complexos adicionando novas classes no código"; "ela é feita quase manualmente por ia"; "sim, transformar trabalho na nuvem em programa local").
+2026-11-30. Conversa com o usuário nesta data ("como fazer um programa em c++ que varre os arquivos e indexa em sqlite e atualiza a documentação sem reescrever manualmente, então um agente já confere o db pra encontrar a função em vez de procurar"; "então cria um sub projeto e começa"; "pode ser qualquer db, não só sqlite"; "sim, aí depois cria uns bancos mais complexos adicionando novas classes no código"; "ela é feita quase manualmente por ia"; "sim, transformar trabalho na nuvem em programa local"; "e a IA toda nova ela demora pra entender o código…"; "sim" ao `doc_map`).
 
 ## A intenção
 
 Hoje a documentação do código é feita quase à mão pela IA. O `docs/class-diagram.md` (461 linhas de Mermaid, "herança tirada dos headers") e o `docs/file-index.md` (974 linhas, "regenere ao adicionar ou remover arquivos") são reescritos por um agente a cada mudança, e ficam para trás quando ninguém lembra. Para achar uma função, o agente faz `grep` e lê arquivos inteiros.
+
+E toda IA nova no projeto demora para entender o código e achar as coisas, e continua demorando depois ("e a IA toda nova ela demora pra entender o código e achar as coisas, até depois demora"): ela lê o `CLAUDE.md`, o `AGENTS-QUICKSTART.md` e vários headers só para montar um mapa de cabeça, e cada sessão refaz esse trabalho do zero. O índice precisa responder também a quem ainda não sabe o que perguntar.
 
 O usuário quer **transformar esse trabalho da IA, que roda na nuvem, em um programa local** ("sim, transformar trabalho na nuvem em programa local"): o que um agente refaz a cada mudança, lendo arquivos e reescrevendo listas, um programa faz sozinho, sem gastar uso nem contexto, e sempre do mesmo jeito.
 
@@ -31,6 +33,11 @@ A ideia: um programa em C++ lê o código pelo próprio Clang e grava cada símb
    - **`docs/file-index.md`:** a lista de arquivos de cada pasta, com o resumo do Javadoc do header ao lado de cada `.h`/`.hpp`.
 
    Um `codeindex --docs --check` sai com erro quando um trecho gerado está velho, para entrar nas verificações (`-C`) depois.
+7. **Para uma IA nova se orientar:**
+   - **`doc_map`, a primeira ferramenta que um agente chama:** um mapa curto do código gerado do banco (uns 2 a 3 mil tokens). Ele traz as áreas (pastas e as árvores das raízes `AppBase`/`QtObj`), os tipos centrais de cada área (os que mais recebem relações), por onde o app começa (`main`, os tipos expostos ao QML) e o resumo do Javadoc ao lado de cada item.
+   - **O impacto de uma mudança:** o `doc_callers` aceita uma profundidade ("quem chama isto, e quem chama esses"), para responder "se eu mexer aqui, o que quebra?".
+   - **Uma linha no `CLAUDE.md`** (e no `AGENTS-QUICKSTART.md`): "comece pelo `doc_map`; para achar algo, `doc_search` antes de `grep`".
+   - **Como saber se deu certo:** uma sessão nova acha uma função com uma chamada e entende uma área sem ler os headers dela.
 
 ## Não-objetivos (por enquanto)
 
