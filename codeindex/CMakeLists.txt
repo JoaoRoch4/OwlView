@@ -119,3 +119,17 @@ codeindex_llvm_first(codeindex_print_args)
 include(Catch)
 # Each Catch2 tag ([store], [threads]...) is a ctest label: ctest -L store.
 catch_discover_tests(codeindex_tests DISCOVERY_MODE PRE_TEST ADD_TAGS_AS_LABELS)
+
+# `codeindex index` over a mini project (tests/test_index.py), run by uv on its
+# own Python 3.15 (`uv run --script`). Not on Termux: uv has no Python 3.15
+# for Android, and the phone's system Python stays out of it.
+find_program(CODEINDEX_UV uv)
+if(CODEINDEX_UV AND NOT CODEINDEX_TERMUX)
+  add_test(NAME index
+           COMMAND "${CODEINDEX_UV}" run --script
+                   "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_index.py" -v)
+  set_tests_properties(index PROPERTIES
+    LABELS index
+    TIMEOUT 1200
+    ENVIRONMENT "CODEINDEX_BIN=$<TARGET_FILE:codeindex>;CODEINDEX_CXX=${CMAKE_CXX_COMPILER}")
+endif()
