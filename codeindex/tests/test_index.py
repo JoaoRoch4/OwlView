@@ -23,6 +23,7 @@ import sqlite3
 import subprocess
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 from typing import TypedDict, cast
 
@@ -104,17 +105,28 @@ def write_build(root: Path, units: tuple[str, ...] = UNITS) -> None:
     (build / "meta_types" / "qt6mediaplayerapp_metatypes.json").write_text(json.dumps(METATYPES, indent=2))
 
 
+def remove_db(db: Path) -> None:
+    """The database with its WAL: a stale -wal or -shm would be read as part
+    of the next database made under the same name."""
+    for path in (db, db.with_name(db.name + "-wal"), db.with_name(db.name + "-shm")):
+        path.unlink(missing_ok=True)
+
+
 def dump(db: Path) -> dict[str, list[tuple[object, ...]]]:
     """Every table's rows, sorted, without the columns a run's time sets."""
     tables = ("file", "symbol", "include", "definition", "relation", "qt_type", "qt_member")
     out: dict[str, list[tuple[object, ...]]] = {}
-    with sqlite3.connect(db) as conn:
+    # closing(): sqlite3's own `with` only ends a transaction, and a
+    # connection left open keeps the WAL of a database the test removes.
+    with closing(sqlite3.connect(db)) as conn:
         for table in tables:
             columns = [
                 str(row[1])
                 for row in conn.execute(f'PRAGMA table_info("{table}")')
                 if row[1] not in ("indexed_at", "parse_ms")
             ]
+            if not columns:
+                raise AssertionError(f"{db} has no table {table}")
             names = ", ".join(f'"{column}"' for column in columns)
             rows = conn.execute(f'SELECT {names} FROM "{table}"').fetchall()
             out[table] = sorted((tuple(cast(tuple[object, ...], row)) for row in rows), key=repr)
@@ -196,7 +208,7 @@ class IndexTest(unittest.TestCase):
         self.assertTrue(cast(Report, json.loads(out))["interrupted"])
 
     def query(self, sql: str, *args: object) -> list[tuple[object, ...]]:
-        with sqlite3.connect(self.db) as conn:
+        with closing(sqlite3.connect(self.db)) as conn:
             return [tuple(cast(tuple[object, ...], row)) for row in conn.execute(sql, args)]
 
     def full_dump(self) -> dict[str, list[tuple[object, ...]]]:
@@ -262,7 +274,7 @@ class IndexTest(unittest.TestCase):
         symbols = self.query("SELECT COUNT(*) FROM symbol")
         fresh = self.tmp / "whole.db"
         self.index(db=fresh)
-        with sqlite3.connect(fresh) as conn:
+        with closing(sqlite3.connect(fresh)) as conn:
             self.assertEqual(symbols, conn.execute("SELECT COUNT(*) FROM symbol").fetchall())
 
     def test_missing_build_says_so(self) -> None:
@@ -283,7 +295,7 @@ class IndexTest(unittest.TestCase):
         self.index()
         self.assertEqual(dump(self.db), self.full_dump(), "after touching the header")
 
-        self.db.unlink()
+        remove_db(self.db)
         self.interrupted()
         self.index()
         self.assertEqual(dump(self.db), self.full_dump(), "after an interrupted run")
