@@ -73,11 +73,31 @@ A ideia: um programa em C++ lê o código pelo próprio Clang e grava cada símb
 
 - **Clang LibTooling 22**, do sistema (Fedora `clang-devel`, Termux `~/llvm-22`), não do vcpkg (o port `llvm` leva horas).
 - **sqlgen 0.6.0** (ORM em cima do **reflect-cpp 0.26.2**, o mesmo do app), com o **`sqlite3` 3.54.1 e a feature `fts5`**. As tabelas são structs; `insert_or_replace`, `begin_transaction`/`commit` e `exec` (o SQL cru: a tabela virtual do FTS5 e os triggers). As features `postgres`, `duckdb` e `mariadb` do port são os bancos seguintes, cada um uma classe nova que implementa `Store`. A interface fica acima do sqlgen porque a busca muda de banco para banco (FTS5, `tsvector`…).
-- **CLI11 2.7.2** (subcomandos), **xxHash 0.8.4** (XXH3-128 para os hashes), **inja 3.5.0** (os templates dos trechos gerados, em `codeindex/templates/`), **Catch2 3.16.1** (testes C++).
+- **CLI11 2.7.2** (subcomandos), **xxHash 0.8.4** (XXH3-128 para os hashes), **Catch2 3.16.1** (testes C++).
+- **Sem o inja:** a geração dos documentos é uma edição linha a linha dentro dos marcadores (as linhas de herança e as listas), e o `std::format` basta para ela.
 - Sem biblioteca de threads nem de log: `std::jthread` (cada thread com o próprio `ClangTool`) e `std::print`. Sem Boost (o que ele daria, o C++23 e o CLI11 cobrem).
 - **Um escritor só:** a documentação do sqlgen não diz se a conexão é thread-safe; as threads do Clang entregam os registros a uma thread que grava.
 - **Os relatórios, em Python e não em C++:** pandas 3.1.1 com o xlsxwriter 3.3.5 (pelo uv, conferido no container). Agrupar e pivotar é uma linha no pandas; em C++, o libxlsxwriter 1.2.4 (o melhor dos três do vcpkg; xlnt e OpenXLSX andam parados) escreveria célula por célula.
 - **Python (o `docmcp`, pelo uv):** o `sqlite3` da biblioteca padrão (o Python 3.14 tem o FTS5, SQLite 3.51.2). Um banco novo põe o `duckdb` ou o `psycopg` no cabeçalho PEP 723.
+
+## A arquitetura multithread (pedido do usuário: "já pensa numa arquitetura multithread pra ler vários arquivos de uma vez")
+
+```
+ hash (paralelo)   fila por custo        N leitores (jthread)                 fila limitada         1 escritor
+ ─────────────▶  [maior TU primeiro]  ─▶ ClangTool próprio por TU ──Batch──▶ [2×N lotes] ──────▶ transação por lote
+  xxh3 de tudo     (parse_ms da última    corpo de função pulado fora              (contrapressão:      SqliteStore
+  o que importa     execução; novo = 1º)  dos arquivos a emitir                     leitor espera)       + FTS no fim
+```
+
+- **Leitores:** `N = min(--jobs, 3, MemAvailable / 700 MB)`, pelo menos 1. Cada um pega a próxima unidade de uma fila com um índice atômico e roda um `ClangTool` próprio só para ela (o `ClangTool` não é thread-safe; um por unidade também devolve a memória da AST a cada arquivo). Nada de AST é compartilhado entre threads.
+- **A ordem:** a maior unidade primeiro (o `parse_ms` que cada uma levou na execução anterior; uma nova vai na frente). Assim as unidades mais demoradas não ficam por último, com as outras threads paradas esperando.
+- **Menos trabalho por unidade:** com o `SkipFunctionBodies` ligado, o `ASTConsumer` pula o corpo de toda função que não está num arquivo cujas linhas a unidade vai gravar (os headers do Qt, os headers já indexados). O clangd faz o mesmo nos preâmbulos. As chamadas só saem dos corpos que restam, que são justamente os que interessam.
+- **Um escritor só** (a thread principal): uma fila limitada a `2×N` lotes. Um leitor que encontra a fila cheia espera, e a memória não cresce. Cada lote entra numa transação própria, com as linhas dos arquivos e o hash deles juntos. Uma execução interrompida (lmkd, Ctrl-C) guarda o que terminou, e a seguinte continua dali.
+- **Um header lido por várias unidades:** o primeiro lote que traz as linhas dele as grava (e apaga as antigas na mesma transação). Os outros lotes descartam as deles.
+- **O que mais roda em paralelo:** os hashes dos arquivos. A leitura do `metatypes.json` vai junto com a primeira unidade.
+- **Toda thread é um `std::jthread` dono numa `ManagedThread`** (pedido do usuário: "e sempre std::jthread, com uma classe dona do ponteiro da thread; olha no meu programa ImGui a classe ManagedThread"; "e memory management"). É uma cópia adaptada de `~/projects/my_imgui_sdl3_vulkan/code/core/thread/managed_thread.{hpp,cpp}` (os scripts ficam no projeto): o nome da thread no sistema, um corpo por iteração com o `stop_token`, a exceção de uma iteração guardada sem matar a thread, `request_stop` e `join` no destrutor. Ficam de fora o `ThreadOverwatch` e o restart: um parse do Clang não dá heartbeat no meio, e reiniciar leria o mesmo arquivo de novo. As esperas usam `std::condition_variable_any::wait(lock, stop_token, pred)`, que acorda no `request_stop`.
+- **Os objetos da execução têm um dono só, o `MemoryManagement`:** uma cópia adaptada de `code/core/Memory_management.{hpp,cpp}` do mesmo programa. Ele guarda a posse por tipo (`shared_ptr<void>` com o destrutor certo), recusa uma duplicata de um tipo e destrói em ordem inversa, e conta objetos e bytes. Não é singleton: há um por execução, para os testes. A ordem é `Store`, depois a fila de lotes, depois os leitores, e a destruição LIFO junta os leitores antes de soltar a fila e o banco. O orçamento de memória (`MemAvailable`) é uma função à parte: ele escolhe N e faz um leitor esperar antes de pegar outra unidade quando sobram menos de 400 MB.
+- **Progresso e parada:** uma linha no stderr por unidade (`[12/120] src/x.cpp 1.4 s`), que o `docmcp` repassa como progresso. Um SIGINT para de distribuir unidades, o escritor termina o lote em curso, e o programa sai com 130.
 
 ## As abordagens
 
