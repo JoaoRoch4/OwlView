@@ -33,7 +33,9 @@ res=${resources[0]}
 # A link gets the NDK's runtime, compiler-rt and libunwind: apt.llvm.org's
 # clang is built with libgcc as its default ("unable to find library
 # -lgcc", 2026-11-29), which Android doesn't have. Only a link: a compile
-# would warn that the options are unused.
+# would warn that the options are unused. And the NDK's sysroot first (a
+# later --sysroot wins): the NDK's clang finds it beside itself, so some
+# builds pass none (libvpx's configure: "cannot open crtbegin_dynamic.o").
 wrapper=$bin/clang-wrapper
 cat >"$wrapper" <<EOF
 #!/bin/sh
@@ -43,7 +45,7 @@ case \$1 in -cc1*) exec "$llvm/bin/clang" "\$@" ;; esac
 case \${0##*/} in *++) c=clang++ ;; *) c=clang ;; esac
 link="--rtlib=compiler-rt --unwindlib=libunwind"
 for a; do case \$a in -c|-S|-E|-M|-MM) link= ;; esac; done
-exec "$llvm/bin/\$c" --no-default-config -resource-dir "$res" \$link "\$@"
+exec "$llvm/bin/\$c" --no-default-config --sysroot="$toolchain/sysroot" -resource-dir "$res" \$link "\$@"
 EOF
 chmod 755 "$wrapper"
 
