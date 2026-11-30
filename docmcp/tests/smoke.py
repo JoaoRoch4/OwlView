@@ -26,6 +26,11 @@ EXPECTED = {"doc_status", "doc_search", "doc_symbol", "doc_file",
 CALLS: list[tuple[str, dict[str, object], str]] = [
     ("doc_status", {}, '"types"'),
     ("doc_search", {"query": "ThumbService"}, "src/thumbservice.h"),
+    # No kind: the QML competes with the C++ by score, not after it.
+    ("doc_search", {"query": "PlaybackSeek"}, "PlaybackSeekControl"),
+    ("doc_search", {"query": "previewRequested", "kind": "signal"},
+     "qml signal"),
+    ("doc_lint", {}, "\"counts\""),
     ("doc_search", {"query": "PlaybackSeek", "kind": "qml"},
      "PlaybackSeekControl"),
     ("doc_symbol", {"name": "DrawText"}, '"properties"'),

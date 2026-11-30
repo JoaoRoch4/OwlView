@@ -12,6 +12,8 @@
   "exclude": [
     "build*",
     "logs",
+    "docmcp/server.py",
+    "docmcp/tests/smoke.py",
     ".claude"
   ]
 }

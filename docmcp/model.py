@@ -15,6 +15,8 @@ from .repo import ROOT
 KINDS = {"class", "struct", "union", "namespace", "file", "interface"}
 TYPES = {"class", "struct", "union", "interface"}
 
+Hit = tuple[int, str, dict[str, object]]  # Score, name, the answer.
+
 # How a member's section reads (Doxygen's sectiondef kinds, shortened).
 SECTIONS = {
     "property": "properties", "signal": "signals",
@@ -260,19 +262,24 @@ class Index:
                limit: int = 20) -> list[dict[str, object]]:
         """Names first (exact, then prefix, then substring), then briefs
         and details that hold every word of the query."""
+        return [entry for _, _, entry in self.scored(query, kind)][:limit]
+
+    def scored(self, query: str, kind: str | None = None) -> list[Hit]:
+        """Every hit of search() with its score and name, best first (to
+        merge with other hits, such as the QML's)."""
         wanted = query.strip().lower()
         words = wanted.split()
-        hits: list[tuple[int, str, dict[str, object]]] = []
+        hits: list[Hit] = []
         for compound in self.compounds:
             if compound.kind == "file":
                 continue
             if kind in (None, "class", compound.kind):
-                score = _score(compound.short.lower(), compound.name.lower(),
+                points = score(compound.short.lower(), compound.name.lower(),
                                wanted, words,
                                f"{compound.brief} {compound.detail}".lower())
-                if score:
+                if points:
                     entry = compound.summary()
-                    hits.append((score - compound.anonymous * 5,
+                    hits.append((points - compound.anonymous * 5,
                                  compound.name, entry))
             bases = {base.rsplit("::", 1)[-1] for base in compound.bases}
             for member in compound.members:
@@ -281,26 +288,23 @@ class Index:
                 if member.name in bases:  # `using Base::Base`.
                     continue
                 full = f"{compound.name}::{member.name}"
-                score = _score(member.name.lower(), full.lower(), wanted,
+                points = score(member.name.lower(), full.lower(), wanted,
                                words,
                                f"{member.brief} {member.detail}".lower())
-                if score:
+                if points:
                     entry = member.as_dict(detail=False)
                     entry["name"] = full
-                    hits.append((score - 1 - compound.anonymous * 5, full,
+                    hits.append((points - 1 - compound.anonymous * 5, full,
                                  entry))
         hits.sort(key=lambda hit: (-hit[0], hit[1]))
         seen: set[str] = set()
-        out: list[dict[str, object]] = []
-        for _, name, entry in hits:
-            # An inherited constructor (`using Base::Base`) shows in every
-            # derived class: one entry per declaration.
-            key = f"{entry.get('signature', name)}@{entry.get('at')}"
+        out: list[Hit] = []
+        for hit in hits:
+            # One entry per declaration (a getter and its property are two).
+            key = f"{hit[2].get('signature', hit[1])}@{hit[2].get('at')}"
             if key not in seen:
                 seen.add(key)
-                out.append(entry)
-            if len(out) == limit:
-                break
+                out.append(hit)
         return out
 
     def tree(self, name: str, depth: int) -> dict[str, object]:
@@ -334,7 +338,7 @@ class Index:
                 "derived": down(name, 1)}
 
 
-def _score(short: str, full: str, wanted: str, words: list[str],
+def score(short: str, full: str, wanted: str, words: list[str],
            prose: str) -> int:
     if wanted in (short, full):
         return 100

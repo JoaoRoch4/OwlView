@@ -28,7 +28,6 @@ HTML = {"a", "b", "i", "u", "s", "em", "strong", "code", "tt", "br", "p",
         "ul", "ol", "li", "pre", "sub", "sup", "small", "table", "tr", "td",
         "th", "kbd", "dl", "dt", "dd", "hr", "img", "span", "div", "var",
         "blockquote", "caption", "center", "del", "ins", "strike"}
-PATHLIKE = re.compile(r"[\w.-]+/[\w.*<>-]")
 # A declaration at class or namespace scope.
 DECLARATION = re.compile(
     r"^(?:template\s*<.*>\s*)?(?:(?:static|virtual|inline|constexpr|"
@@ -93,25 +92,27 @@ def check_html(file: str, text: str) -> list[Finding]:
                 if tag.group(1).lower() not in HTML:
                     out.append(Finding(
                         "html", file, line + offset,
-                        f"{tag.group(0)!r} outside backticks: Doxygen reads "
-                        "it as an HTML tag and drops it"))
+                        f"{tag.group(0)!r} outside backticks: the CLAUDE.md "
+                        "puts a pattern with <…> between backticks (Doxygen "
+                        "reads a known tag as HTML)"))
             for name in HASH.finditer(part):
                 out.append(Finding(
                     "html", file, line + offset,
-                    f"'#{name.group(1)}' outside backticks: Doxygen reads "
-                    "it as a link"))
+                    f"'#{name.group(1)}' outside backticks: the CLAUDE.md "
+                    "puts a pattern with # between backticks (Doxygen "
+                    "reads #name as a link)"))
     return out
 
 
 def check_first_sentence(file: str, text: str) -> list[Finding]:
-    """A path or a `<…>`/`#` pattern in the brief."""
+    """A path or pattern with `<…>` or `#` in the brief (the CLAUDE.md's
+    words; a plain path is allowed)."""
     out: list[Finding] = []
     for line, body in comments(text):
         brief = first_sentence(body)
         spans = TICKS.findall(brief)
         bad = [span for span in spans
-               if any(mark in span for mark in "<#")
-               or PATHLIKE.search(span)]
+               if any(mark in span for mark in "<#")]
         if bad:
             out.append(Finding(
                 "first-sentence", file, line,

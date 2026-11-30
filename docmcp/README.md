@@ -54,8 +54,8 @@ As regras de "Comentários de documentação em Javadoc" do `CLAUDE.md`:
 | Verificação | O que acha |
 |---|---|
 | `doxygen` | os avisos do Doxygen na última geração do índice (o projeto exige zero) |
-| `html` | `<…>` ou `#nome` fora de crases num `/** */`: o Doxygen lê como tag HTML e apaga, ou como link. Ele faz isso **sem aviso**, então o log limpo não pega esses casos |
-| `first-sentence` | um caminho ou um padrão com `<…>`/`#` na primeira frase, que o `JAVADOC_AUTOBRIEF` transforma no resumo |
+| `html` | `<…>` ou `#nome` fora de crases num `/** */`, que o `CLAUDE.md` manda pôr entre crases. Uma tag que o Doxygen conhece vira HTML e `#nome` vira link; uma desconhecida (`<site>`, `<url>`) ele guarda escapada e **sem aviso**, então o log limpo não pega esses casos. Fora das crases ele também troca `--es` por um travessão |
+| `first-sentence` | um caminho ou padrão com `<…>` ou `#` na primeira frase, que o `JAVADOC_AUTOBRIEF` transforma no resumo (um caminho simples pode) |
 | `line-comment` | um `//` logo acima de uma declaração no escopo de classe ou namespace de um header (dentro do corpo de uma função pode) |
 | `undocumented` | declarações públicas sem documentação, menos construtores, destrutores, overrides, `using Base::Base` e os acessores de um `Q_PROPERTY` (a propriedade os documenta). É cobertura, não regra: só roda quando pedido |
 
@@ -80,10 +80,13 @@ feito na primeira ferramenta que precisa dele.
   `python3 -m unittest discover -s docmcp/tests -t .`
 - O servidor de verdade pelo stdio, com cada ferramenta no código real:
   `uv run --script docmcp/tests/smoke.py`
-- Pyright strict: veja a nota do `buildmcp/README.md`. O `"build*"` do
-  `exclude` do `pyrightconfig.json` não atinge o `docmcp`, mas a pasta
-  oculta de um worktree sim: confira numa cópia fora de `.claude/` (por
-  exemplo em `/tmp`).
+- Pyright strict: o `pyrightconfig.json` inclui o `docmcp` e exclui o
+  `server.py` e o `tests/smoke.py`, que importam o `mcp`, que o Python do
+  sistema não tem. Sem essa exclusão, o `pyright` puro que o `-C` roda
+  pararia em 70 erros deles. Os dois ficam checados à mão, numa cópia fora
+  de `.claude/` (a pasta oculta de um worktree esconde tudo do pyright),
+  com o `exclude` trocado e `pyright --pythonpath <venv com mcp>/bin/python`
+  (veja a nota do `buildmcp/README.md`).
 
 Mudar o `docmcp/` não exige recompilar o ELF do `buildApk.py` nem subir a
 `VERSION` (não muda o app).

@@ -112,25 +112,50 @@ async def doc_search(query: str, kind: str | None = None, limit: int = 20,
     "class", "struct", "namespace", "member", "function", "property",
     "signal", "variable", "enum", or "qml" for QML only."""
     found, stamp, reason = await index(ctx)
-    hits: list[dict[str, object]] = []
+    hits: list[model.Hit] = []
     if kind != "qml":
-        hits = found.search(query, kind, limit)
-    if kind in (None, "qml"):
-        wanted = query.lower()
-        for component in qml.components():
-            if wanted in component.name.lower() or \
-                    wanted in component.comment.lower():
+        hits = found.scored(query, kind)
+    if kind in QML_KINDS:
+        hits += qml_hits(query, kind)
+    hits.sort(key=lambda hit: (-hit[0], hit[1]))
+    return refreshed({"query": query,
+                      "hits": [entry for _, _, entry in hits[:limit]]},
+                     stamp, reason)
+
+
+# The kinds doc_search also looks for in the QML (None: everything).
+QML_KINDS = {None, "qml", "member", "property", "signal", "function",
+             "enum"}
+
+
+def qml_hits(query: str, kind: str | None) -> list[model.Hit]:
+    """The QML components and members that match query, scored as the
+    C++ ones are (the comment counts as the documentation)."""
+    wanted = query.strip().lower()
+    words = wanted.split()
+    hits: list[model.Hit] = []
+    for component in qml.components():
+        if kind in (None, "qml"):
+            points = model.score(component.name.lower(),
+                                 f"{component.module}.{component.name}"
+                                 .lower(), wanted, words,
+                                 component.comment.lower())
+            if points:
                 entry = component.summary()
                 entry["kind"] = "qml component"
-                hits.append(entry)
-            for member in component.members:
-                if wanted in member.name.lower():
-                    hits.append({"name": f"{component.name}.{member.name}",
-                                 "kind": f"qml {member.kind}",
-                                 "signature": member.signature,
-                                 "brief": member.comment,
-                                 "at": f"{component.file}:{member.line}"})
-    return refreshed({"query": query, "hits": hits[:limit]}, stamp, reason)
+                hits.append((points, component.name, entry))
+        for member in component.members:
+            if kind not in (None, "qml", "member", member.kind):
+                continue
+            full = f"{component.name}.{member.name}"
+            points = model.score(member.name.lower(), full.lower(), wanted,
+                                 words, member.comment.lower())
+            if points:
+                hits.append((points - 1, full, {
+                    "name": full, "kind": f"qml {member.kind}",
+                    "signature": member.signature, "brief": member.comment,
+                    "at": f"{component.file}:{member.line}"}))
+    return hits
 
 
 @mcp.tool(annotations=READ)
