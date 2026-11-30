@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <unistd.h>
+
 #include <algorithm>
 #include <catch2/catch_test_macros.hpp>
 #include <filesystem>
+#include <fstream>
 #include <stdexcept>
 #include <string>
 
@@ -16,13 +19,11 @@ using codeindex::QtRows;
 using codeindex::QtTypeRow;
 
 const fs::path kRoot = CODEINDEX_FIXTURES;
-/** The YAML fixtures as JSON, written by the build (tojson.py). */
-const fs::path kJson = CODEINDEX_JSON_FIXTURES;
 
 /** The fixture's three entries, read once for the whole file. */
 const QtRows& rows() {
   static const QtRows read =
-      codeindex::readMetatypes(kJson / "metatypes.json", kRoot);
+      codeindex::readMetatypes(kRoot / "metatypes.yaml", kRoot);
   return read;
 }
 
@@ -82,6 +83,29 @@ TEST_CASE("members", "[metatypes]") {
   CHECK(member("HomeItem", "property", "name").type == "QString");
   CHECK(std::ranges::count(rows().members, std::string("HomeItem"),
                            &QtMemberRow::owner) == 2);
+}
+
+TEST_CASE("moc's own JSON", "[metatypes]") {
+  // What the app's build leaves: JSON, read as JSON (the fixture is YAML).
+  const auto json = fs::temp_directory_path() / "codeindex-tests" /
+                    ("metatypes-" + std::to_string(::getpid()) + ".json");
+  fs::create_directories(json.parent_path());
+  {
+    std::ofstream out(json);
+    out << R"([{"inputFile": "lamp.h", "outputRevision": 69, "classes": [{
+      "className": "Lamp", "qualifiedClassName": "Lamp", "lineNumber": 7,
+      "classInfos": [{"name": "QML.Element", "value": "auto"}],
+      "properties": [{"name": "level", "type": "int", "read": "level",
+                      "final": true, "lineNumber": 9}]}]}])";
+  }
+  const auto read = codeindex::readMetatypes(json, kRoot);
+  fs::remove(json);
+  REQUIRE(read.types.size() == 1);
+  CHECK(read.types[0].qml_name == "Lamp");
+  CHECK(read.types[0].file == "src/lamp.h");
+  REQUIRE(read.members.size() == 1);
+  CHECK(read.members[0].name == "level");
+  CHECK(read.members[0].is_final);
 }
 
 TEST_CASE("a file that is not moc's JSON is an error", "[metatypes]") {

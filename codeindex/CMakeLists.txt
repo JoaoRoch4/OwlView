@@ -32,6 +32,7 @@ separate_arguments(CODEINDEX_LLVM_DEFINITIONS NATIVE_COMMAND "${LLVM_DEFINITIONS
 # Everything but main.cpp, linked by the program and by the tests.
 add_library(codeindex_core STATIC
   src/compiledb.cpp
+  src/metatypes.cpp
   src/parser.cpp
   src/signature.cpp
   src/sqlitestore.cpp
@@ -87,6 +88,7 @@ codeindex_llvm_first(codeindex)
 enable_testing()
 add_executable(codeindex_tests
   tests/test_compiledb.cpp
+  tests/test_metatypes.cpp
   tests/test_parser.cpp
   tests/test_smoke.cpp
   tests/test_sqlitestore.cpp

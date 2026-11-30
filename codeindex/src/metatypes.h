@@ -17,13 +17,14 @@ struct QtRows {
 };
 
 /**
- * Reads moc's `<target>_metatypes.json` (from the app's `meta_types/`). A
+ * Reads moc's `<target>_metatypes.json` (from the app's `meta_types/`), or
+ * the same written in YAML (a `.yaml` file, as the tests' fixture is). A
  * class's file is `src/<inputFile>` when that exists under `root`, else the
  * first file of that name deeper in `src/`, else empty; its QML name is its
  * `QML.Element` (`auto` is the class name). Throws `std::runtime_error` when
- * the file can't be read or isn't moc's JSON.
+ * the file can't be read or isn't moc's metatypes.
  */
-QtRows readMetatypes(const std::filesystem::path& json,
+QtRows readMetatypes(const std::filesystem::path& file,
                      const std::filesystem::path& root);
 
 }  // namespace codeindex
