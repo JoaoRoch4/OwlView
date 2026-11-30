@@ -33,6 +33,8 @@ separate_arguments(CODEINDEX_LLVM_DEFINITIONS NATIVE_COMMAND "${LLVM_DEFINITIONS
 # Everything but main.cpp, linked by the program and by the tests.
 add_library(codeindex_core STATIC
   src/compiledb.cpp
+  src/hashing.cpp
+  src/indexer.cpp
   src/managedthread.cpp
   src/memorybudget.cpp
   src/memorymanagement.cpp

@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <chrono>
 #include <condition_variable>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -206,8 +207,8 @@ TEST_CASE("readers for the memory", "[threads]") {
   CHECK(codeindex::readersFor(5, 8 << 20) == 3);
   CHECK(codeindex::readersFor(2, -1) == 2);
   CHECK(codeindex::readersFor(0, 100) == 1);
-  CHECK_FALSE(codeindex::roomForAnother(300 * 1024));
-  CHECK(codeindex::roomForAnother(400 * 1024));
+  CHECK_FALSE(codeindex::roomForAnother(std::int64_t{300} * 1024));
+  CHECK(codeindex::roomForAnother(std::int64_t{400} * 1024));
   CHECK(codeindex::roomForAnother(-1));
 }
 
