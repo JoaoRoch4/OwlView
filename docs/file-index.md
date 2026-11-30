@@ -445,6 +445,7 @@ The build MCP server (owlview-build in .mcp.json): build skills and buildApk.py 
 - `buildmcp/tests/__init__.py`
 - `buildmcp/tests/smoke.py`
 - `buildmcp/tests/test_ccache.py`
+- `buildmcp/tests/test_cloud.py`
 - `buildmcp/tests/test_knowledge.py`
 - `buildmcp/tests/test_localbuild.py`
 - `buildmcp/tests/test_workflows.py`

@@ -47,6 +47,23 @@ de build.
 assinar com outra chave, rodar os testes no celular (o usuário os quer na
 nuvem). Essas decisões são do usuário.
 
+## Limites conhecidos
+
+- Sem adb no celular, a temperatura é desconhecida e todo `local_build`
+  pesado é recusado (até o `-xn`); `native --adb` reconecta.
+- "Outro build vivo" só enxerga execuções do `buildApk.py` (os `.pid` em
+  `logs/`), não outros jobs pesados no Termux (um build do LLVM, por
+  exemplo).
+- Na nuvem os workflows imprimem `ccache --show-stats`, que não diz por que
+  uma chamada não foi cacheável; com `--show-stats -v` o `ccache_check`
+  teria os motivos (mudança nos workflows, a decidir).
+- Os contadores do ccache do Termux nunca foram zerados: sem baseline, os
+  achados são da vida inteira do cache e servem como pista, não como
+  diagnóstico. O `local_build` grava um baseline antes de cada build.
+- `diagnose` e `cloud_run` dizem a força de cada correspondência:
+  `log text` (um trecho do sintoma está no log) ou `words only` (só palavras
+  em comum: uma pista).
+
 ## Rodar e testar
 
 O `.mcp.json` da raiz registra o servidor como `owlview-build`

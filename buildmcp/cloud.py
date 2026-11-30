@@ -119,7 +119,8 @@ def detail(run_id: int, log_lines: int = 60) -> dict[str, Any]:
     matches = knowledge.diagnose("\n".join(notes + excerpt))
     info["known_failures"] = [
         {"skill": m.issue.skill, "symptom": m.issue.symptom,
-         "cause": m.issue.cause, "fix": m.issue.fix, "evidence": m.evidence}
+         "cause": m.issue.cause, "fix": m.issue.fix, "evidence": m.evidence,
+         "strength": m.strength}
         for m in matches]
     info["notes"] = notes
     return info
@@ -249,11 +250,24 @@ def caches() -> dict[str, Any]:
                     "mib": round(size / 1024 ** 2), "last_used": newest,
                     "refs": sorted({str(i["ref"]) for i in items})})
     notes: list[str] = []
+    name = slug().split("/")[-1]
+    stale = [item for item in data
+             if (m := re.search(r"/home/runner/work/([^/]+)/", str(item["key"])))
+             and m.group(1) != name]
+    if stale:
+        mib = round(sum(int(i["sizeInBytes"]) for i in stale) / 1024 ** 2)
+        notes.append(f"{len(stale)} caches ({mib} MiB) have another "
+                     f"repository's folder in their key (from before the "
+                     f"rename to {name}): no run can hit them again; "
+                     "deleting them is the user's call")
     if any(group["entries"] > 1 for group in out):
         notes.append("some prefixes keep several entries: "
                      ".github/prune-caches.sh keeps the newest of each "
                      "(deleting is the user's call)")
-    if total > 0.9 * CACHE_LIMIT_BYTES:
+    if total > CACHE_LIMIT_BYTES:
+        notes.append("over the 10 GB budget: GitHub is evicting the least "
+                     "recently used caches, live ones included")
+    elif total > 0.9 * CACHE_LIMIT_BYTES:
         notes.append("over 90 % of the 10 GB budget: GitHub evicts the "
                      "oldest next")
     return {"total_mib": round(total / 1024 ** 2),

@@ -195,17 +195,21 @@ def judge(counters: dict[str, int], report: Report) -> None:
         report.findings.append(
             f"the cache is {percent(size, limit)} % full: old entries are "
             "being evicted, and hits lost with them; raise max_size")
+    lifetime = counters.get("stats_zeroed_timestamp", 1) == 0 and \
+        "window" not in report.numbers
     for name, meaning in REASONS.items():
         count = counters.get(name, 0)
         if count > 0:
-            report.findings.append(f"{name} = {count}: {meaning}")
+            hedge = (" (a lifetime count: it may predate a fix; rebaseline, "
+                     "build once through a preset and check again before "
+                     "trusting this cause)" if lifetime else "")
+            report.findings.append(f"{name} = {count}: {meaning}{hedge}")
     failed = counters.get("compile_failed", 0) + counters.get(
         "preprocessor_error", 0)
     if failed:
         report.findings.append(f"{failed} compiles failed (errors in the "
                                "code, not ccache's)")
-    if counters.get("stats_zeroed_timestamp", 1) == 0 and "window" not in \
-            report.numbers:
+    if lifetime:
         report.findings.append(
             "these are the totals since ccache started counting (never "
             "zeroed): pass rebaseline=true, build, and check again to see "

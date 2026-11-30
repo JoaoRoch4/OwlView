@@ -46,6 +46,14 @@ class KnowledgeTest(unittest.TestCase):
                          "drop the const")
         self.assertEqual(knowledge.diagnose("'this' argument", issues), [])
 
+    def test_strength_tells_log_text_from_words(self) -> None:
+        issues = knowledge.parse_tables("demo", TABLE)
+        [found] = knowledge.diagnose("No space left on device", issues)
+        self.assertEqual(found.strength, "log text")
+        weak = knowledge.diagnose("a const helper argument UiHarness type",
+                                  issues)
+        self.assertEqual(weak[0].strength, "words only")
+
     def test_unrelated_text_matches_nothing(self) -> None:
         issues = knowledge.parse_tables("demo", TABLE)
         self.assertEqual(knowledge.diagnose("all green", issues), [])

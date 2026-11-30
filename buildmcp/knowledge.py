@@ -60,6 +60,13 @@ class Match:
     score: int
     evidence: list[str]
 
+    @property
+    def strength(self) -> str:
+        """"log text" when a code span of the symptom is in the text;
+        "words only" when only shared words matched (a lead, not a
+        diagnosis)."""
+        return "log text" if self.score >= 10 else "words only"
+
 
 def skill_names() -> list[str]:
     """The build skills present in this checkout."""

@@ -252,7 +252,8 @@ def diagnose(text: str) -> list[dict[str, Any]]:
     build-optimization), best first, with the cause and the fix."""
     return [{"skill": m.issue.skill, "symptom": m.issue.symptom,
              "cause": m.issue.cause, "fix": m.issue.fix,
-             "score": m.score, "evidence": m.evidence}
+             "score": m.score, "evidence": m.evidence,
+             "strength": m.strength}
             for m in knowledge.diagnose(text)]
 
 

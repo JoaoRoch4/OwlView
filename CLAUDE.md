@@ -126,7 +126,7 @@ Rotas `/debug/*` no servidor do app de debug (`com.rocha.owlview.debug`, presets
 
 ## Claude Code no repositório
 
-- **O MCP de build** `owlview-build` (`buildmcp/`, no `.mcp.json`; 2026-11-29): build local, ccache (celular e nuvem), execuções, dispatch e push como ferramentas, com as regras das skills lidas delas. Prefira-o ao `gh` e ao `buildApk.py` à mão: `buildmcp/README.md`.
+- **O MCP de build** `owlview-build` (`buildmcp/`, no `.mcp.json`; 2026-11-29): build local, ccache (celular e nuvem), execuções, dispatch e push como ferramentas, com as regras das skills lidas delas. As skills continuam vindo primeiro; ele é o meio, no lugar do `gh` e do `buildApk.py` à mão: `buildmcp/README.md`.
 - Confira uma API do Qt na busca da documentação do Qt 6.12 (`qt-development-skills`) antes de confiar na memória; o `qmlls-lsp@local` fica no escopo do usuário (só no celular).
 - GitHub Actions com o Claude GitHub App: `claude.yml` (`@claude` numa issue ou PR) e `claude-code-review.yml` (uma revisão automática de todo PR; gasta uso da assinatura e minutos do Actions). A action só confia em arquivos de workflow idênticos aos da `main`.
 - O GitHub Copilot CLI (`copilot`) pode servir de conselheiro: modo Plan, "Act only as an advisor. Do not edit files.", nunca aprove os comandos de modificação dele. O `.github/copilot-instructions.md` é mais antigo que este arquivo.
