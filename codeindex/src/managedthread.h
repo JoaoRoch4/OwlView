@@ -62,7 +62,7 @@ class ManagedThread {
   /** Hands the outer stop on to the thread's own. */
   struct Forward {
     std::stop_source source;
-    void operator()() const { source.request_stop(); }
+    void operator()() { source.request_stop(); }
   };
 
   void run(const std::stop_token& stop);

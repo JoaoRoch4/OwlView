@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace codeindex {
@@ -77,6 +78,32 @@ class MemoryManagement {
   bool verbose_;
   std::vector<Entry> entries_;
 };
+
+template <class T, class... A>
+T& MemoryManagement::Push(std::string_view name, A&&... args) {
+  if (T* held = Get<T>()) return *held;
+  return Adopt<T>(name, std::make_unique<T>(std::forward<A>(args)...));
+}
+
+template <class T>
+T& MemoryManagement::Adopt(std::string_view name, std::unique_ptr<T> object) {
+  if (T* held = Get<T>()) return *held;
+  return *static_cast<T*>(
+      add(Entry{.object = std::shared_ptr<T>(std::move(object)),
+                .type = typeNameOf<T>(),
+                .bytes = sizeof(T),
+                .name = std::string(name)}));
+}
+
+template <class T>
+T* MemoryManagement::Get() const {
+  return static_cast<T*>(find(typeNameOf<T>()));
+}
+
+template <class T>
+void MemoryManagement::Release() {
+  release(typeNameOf<T>());
+}
 
 }  // namespace codeindex
 

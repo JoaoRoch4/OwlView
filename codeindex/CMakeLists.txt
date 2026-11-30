@@ -26,12 +26,16 @@ find_package(sqlgen CONFIG REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
 find_package(xxHash CONFIG REQUIRED)
 find_package(Catch2 3 CONFIG REQUIRED)
+find_package(Threads REQUIRED)
 
 separate_arguments(CODEINDEX_LLVM_DEFINITIONS NATIVE_COMMAND "${LLVM_DEFINITIONS}")
 
 # Everything but main.cpp, linked by the program and by the tests.
 add_library(codeindex_core STATIC
   src/compiledb.cpp
+  src/managedthread.cpp
+  src/memorybudget.cpp
+  src/memorymanagement.cpp
   src/metatypes.cpp
   src/parser.cpp
   src/signature.cpp
@@ -56,7 +60,8 @@ target_compile_definitions(codeindex_core PUBLIC
   CODEINDEX_RESOURCE_DIR="${LLVM_LIBRARY_DIR}/clang/${LLVM_VERSION_MAJOR}")
 # The shared libraries only (clang-cpp and LLVM), never the static components.
 target_link_libraries(codeindex_core PUBLIC
-  clang-cpp LLVM reflectcpp::reflectcpp sqlgen::sqlgen xxHash::xxhash)
+  clang-cpp LLVM reflectcpp::reflectcpp sqlgen::sqlgen xxHash::xxhash
+  Threads::Threads)
 
 # What only Termux needs (the termux preset sets it).
 option(CODEINDEX_TERMUX "Building natively on Termux, with ~/llvm-22" OFF)
