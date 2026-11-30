@@ -38,6 +38,7 @@ A ideia: um programa em C++ lê o código pelo próprio Clang e grava cada símb
    - **O impacto de uma mudança:** o `doc_callers` aceita uma profundidade ("quem chama isto, e quem chama esses"), para responder "se eu mexer aqui, o que quebra?".
    - **Uma linha no `CLAUDE.md`** (e no `AGENTS-QUICKSTART.md`): "comece pelo `doc_map`; para achar algo, `doc_search` antes de `grep`".
    - **Como saber se deu certo:** uma sessão nova acha uma função com uma chamada e entende uma área sem ler os headers dela.
+8. **Tabelas legíveis do banco** (sugestão do usuário: "o pandas pra montar tabela legível ou uma lib em C++ para Excel"): `codeindex/report.py`, um script uv (PEP 723: `pandas`, `xlsxwriter`, `tabulate`) que lê o banco com `pd.read_sql` e escreve um `.xlsx` com uma aba por visão (os símbolos; as classes por pasta, com quantos membros e quantos sem documentação; as funções mais chamadas; as `Q_PROPERTY` de cada tipo QML), ou as mesmas tabelas em Markdown no terminal (`--md`). O `.xlsx` vai para `.cache/codeindex/` por padrão (é binário; não entra no git).
 
 ## Não-objetivos (por enquanto)
 
@@ -65,6 +66,18 @@ A ideia: um programa em C++ lê o código pelo próprio Clang e grava cada símb
 - **O comando de cada membro vem do build do app**, com o `--target` do Android, o sysroot do NDK e os includes de `<build>`. Por isso o índice exige um build do app configurado e compilado: os `moc_<nome>.cpp` que cada `.cpp` inclui no fim são gerados lá. Sem eles, a ferramenta para com uma mensagem que diz isso.
 - **Os headers internos do clang (`stddef.h`…) vêm do resource dir do LLVM 22**, o mesmo do compilador que fez o build. O uso de PCH (`-include-pch`) é tirado dos comandos: um PCH é amarrado ao binário que o fez. Os headers que ele traria entram pelo `-include` do texto, como o CMake já põe.
 - **A memória do celular:** um TU com os headers do Qt passa de algumas centenas de MB no Clang, então no máximo 3 threads (`--jobs`, padrão 2).
+
+## As bibliotecas (pesquisadas em 2026-11-30, pedido do usuário: "pesquisa as melhores bibliotecas, pra óbvio que vai ter reflect-cpp e sqlite3"; "c++23")
+
+**C++23**, compilado com o clang 22 nos dois lados. As bibliotecas vêm de um `codeindex/vcpkg.json` próprio (os dois vcpkg estão no commit de 2026-10-30):
+
+- **Clang LibTooling 22**, do sistema (Fedora `clang-devel`, Termux `~/llvm-22`), não do vcpkg (o port `llvm` leva horas).
+- **sqlgen 0.6.0** (ORM em cima do **reflect-cpp 0.26.2**, o mesmo do app), com o **`sqlite3` 3.54.1 e a feature `fts5`**. As tabelas são structs; `insert_or_replace`, `begin_transaction`/`commit` e `exec` (o SQL cru: a tabela virtual do FTS5 e os triggers). As features `postgres`, `duckdb` e `mariadb` do port são os bancos seguintes, cada um uma classe nova que implementa `Store`. A interface fica acima do sqlgen porque a busca muda de banco para banco (FTS5, `tsvector`…).
+- **CLI11 2.7.2** (subcomandos), **xxHash 0.8.4** (XXH3-128 para os hashes), **inja 3.5.0** (os templates dos trechos gerados, em `codeindex/templates/`), **Catch2 3.16.1** (testes C++).
+- Sem biblioteca de threads nem de log: `std::jthread` (cada thread com o próprio `ClangTool`) e `std::print`. Sem Boost (o que ele daria, o C++23 e o CLI11 cobrem).
+- **Um escritor só:** a documentação do sqlgen não diz se a conexão é thread-safe; as threads do Clang entregam os registros a uma thread que grava.
+- **Os relatórios, em Python e não em C++:** pandas 3.1.1 com o xlsxwriter 3.3.5 (pelo uv, conferido no container). Agrupar e pivotar é uma linha no pandas; em C++, o libxlsxwriter 1.2.4 (o melhor dos três do vcpkg; xlnt e OpenXLSX andam parados) escreveria célula por célula.
+- **Python (o `docmcp`, pelo uv):** o `sqlite3` da biblioteca padrão (o Python 3.14 tem o FTS5, SQLite 3.51.2). Um banco novo põe o `duckdb` ou o `psycopg` no cabeçalho PEP 723.
 
 ## As abordagens
 
