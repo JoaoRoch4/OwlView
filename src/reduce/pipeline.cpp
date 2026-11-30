@@ -33,11 +33,13 @@ using MuxItem =
 
 constexpr double max_fps = 60;
 constexpr double early_end_tolerance_s = 0.5;
-// Decoded frames waiting for the scaler: few, as a 4K frame is 12 MB and
-// Android's low-memory killer is what ends a long job on this phone.
+/**
+ * Decoded frames waiting for the scaler: few, as a 4K frame is 12 MB and
+ * Android's low-memory killer is what ends a long job on this phone.
+ */
 constexpr std::size_t max_frames = 3;
 
-// The first error from any thread wins and stops the others.
+/** The first error from any thread wins and stops the others. */
 class Failure {
  public:
   explicit Failure(std::stop_source& stop) : stop_(stop) {}

@@ -9,8 +9,10 @@
 
 namespace vreduce {
 
-// What a source is: coded size, average frame rate (frames over duration) and
-// duration in seconds.
+/**
+ * What a source is: coded size, average frame rate (frames over duration) and
+ * duration in seconds.
+ */
 struct VideoInfo {
   int w = 0;
   int h = 0;
@@ -19,7 +21,7 @@ struct VideoInfo {
   std::string codec;
 };
 
-// What a reduced video will be.
+/** What a reduced video will be. */
 struct OutputPlan {
   int w = 0;
   int h = 0;
@@ -27,13 +29,15 @@ struct OutputPlan {
   int bitrate = 0;
 };
 
-// Whether the phone plays it smoothly, so no 1080p copy is offered: within
-// 2560x1088 in either orientation, and at most 652,800 macroblocks per second
-// (2560x1080 at 60). The limit was the decoder's 1920x1088 at 1080p60 until
-// 2026-11-16, when the user found 2560x1080 at 60 fps playing without a
-// stutter. The rate is rounded first: phones record at 60.03 or 59.94 fps.
-// Constant-evaluated where it can be: the cases below are checked as the app
-// compiles.
+/**
+ * Whether the phone plays it smoothly, so no 1080p copy is offered: within
+ * 2560x1088 in either orientation, and at most 652,800 macroblocks per second
+ * (2560x1080 at 60). The limit was the decoder's 1920x1088 at 1080p60 until
+ * 2026-11-16, when the user found 2560x1080 at 60 fps playing without a
+ * stutter. The rate is rounded first: phones record at 60.03 or 59.94 fps.
+ * Constant-evaluated where it can be: the cases below are checked as the app
+ * compiles.
+ */
 constexpr bool fits(int w, int h, double fps) {
   constexpr int kLong = 2560, kShort = 1088;  // An ultrawide 1080p.
   constexpr std::int64_t kMacroblocksPerSecond = 652'800;
@@ -61,13 +65,17 @@ static_assert(!fits(2880, 1080, 30));  // Wider than ultrawide.
 static_assert(!fits(2560, 1440, 30));
 static_assert(!fits(3840, 2160, 24));
 
-// The reduced size (within a 16:9 box whose short side is `max_short`, so
-// 1920x1080 by default, turned for sources taller than wide; even sides),
-// frame rate (at most 60) and bitrate.
+/**
+ * The reduced size (within a 16:9 box whose short side is `max_short`, so
+ * 1920x1080 by default, turned for sources taller than wide; even sides),
+ * frame rate (at most 60) and bitrate.
+ */
 OutputPlan plan_output(int w, int h, double fps, int max_short = 1080);
 
-// Spike 1's CBR target: 6 Mb/s above 30 fps, 4 Mb/s at 30 or less, scaled by
-// area against 1920x1080, never under 2 Mb/s.
+/**
+ * Spike 1's CBR target: 6 Mb/s above 30 fps, 4 Mb/s at 30 or less, scaled by
+ * area against 1920x1080, never under 2 Mb/s.
+ */
 constexpr int bitrate_for(int w, int h, double fps) {
   constexpr std::int64_t kReference = std::int64_t{1920} * 1080;
   const std::int64_t base = fps > 30 ? 6'000'000 : 4'000'000;

@@ -79,7 +79,7 @@ std::expected<void, Error> AudioTranscoder::receive_packets(
   }
 }
 
-// Encodes whole frames from the FIFO; with flush, the last partial one too.
+/** Encodes whole frames from the FIFO; with flush, the last partial one too. */
 std::expected<void, Error> AudioTranscoder::encode_fifo(
     bool flush, std::vector<Packet>& out) {
   const int frame_size = enc_->frame_size;

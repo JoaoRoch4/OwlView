@@ -17,17 +17,21 @@ extern "C" {
 
 namespace vreduce {
 
-// How an NV12 picture lies in the encoder's input buffer: rows of `stride`
-// bytes, the interleaved UV plane starting at stride x slice_height.
+/**
+ * How an NV12 picture lies in the encoder's input buffer: rows of `stride`
+ * bytes, the interleaved UV plane starting at stride x slice_height.
+ */
 struct Nv12Layout {
   int stride;
   int slice_height;
 };
 
-// Bilinear scaling to limited-range BT.709 NV12, written straight into a
-// buffer laid out as the encoder asks. The source's matrix comes from its
-// colorspace (by its height when unspecified); HDR transfers aren't tone
-// mapped.
+/**
+ * Bilinear scaling to limited-range BT.709 NV12, written straight into a
+ * buffer laid out as the encoder asks. The source's matrix comes from its
+ * colorspace (by its height when unspecified); HDR transfers aren't tone
+ * mapped.
+ */
 class Scaler {
  public:
   static std::expected<Scaler, Error> open(int src_w, int src_h,

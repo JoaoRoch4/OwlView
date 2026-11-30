@@ -13,7 +13,7 @@ namespace {
 
 constexpr double max_fps = 60;
 
-// Rounds to the nearest even number, at least 2.
+/** Rounds to the nearest even number, at least 2. */
 int even(double x) {
   return std::max(2, 2 * static_cast<int>(std::lround(x / 2)));
 }

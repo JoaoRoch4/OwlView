@@ -18,13 +18,17 @@ extern "C" {
 
 namespace vreduce {
 
-// Whether the audio is copied as is: codecs every player takes inside MP4
-// (AAC, MP3, Opus, FLAC). FFmpeg's MP4 muxer accepts more, Vorbis included,
-// but Android's own players and Firefox would not play it.
+/**
+ * Whether the audio is copied as is: codecs every player takes inside MP4
+ * (AAC, MP3, Opus, FLAC). FFmpeg's MP4 muxer accepts more, Vorbis included,
+ * but Android's own players and Firefox would not play it.
+ */
 bool mp4_carries(AVCodecID id);
 
-// Audio MP4 cannot carry (Vorbis, for one) re-encoded as AAC at 160 kb/s,
-// keeping the sample rate and channel layout.
+/**
+ * Audio MP4 cannot carry (Vorbis, for one) re-encoded as AAC at 160 kb/s,
+ * keeping the sample rate and channel layout.
+ */
 class AudioTranscoder {
  public:
   static std::expected<AudioTranscoder, Error> open(const AVCodecParameters* in,
@@ -33,8 +37,10 @@ class AudioTranscoder {
   const AVCodecParameters* out_params() const { return par_.get(); }
   AVRational out_time_base() const;
 
-  // One input packet in, the AAC packets it completes out (in out_time_base).
-  // nullptr flushes everything left.
+  /**
+   * One input packet in, the AAC packets it completes out (in out_time_base).
+   * nullptr flushes everything left.
+   */
   std::expected<std::vector<Packet>, Error> push(const AVPacket* pkt);
 
  private:

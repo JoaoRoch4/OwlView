@@ -12,15 +12,19 @@
 
 namespace vreduce {
 
-// libavcodec with frame threads. Frames keep the packets' timestamps
-// (best_effort_timestamp, in the stream's time base).
+/**
+ * libavcodec with frame threads. Frames keep the packets' timestamps
+ * (best_effort_timestamp, in the stream's time base).
+ */
 class Decoder {
  public:
   static std::expected<Decoder, Error> open(const AVCodecParameters* par,
                                             int threads = 4);
 
-  // Sends one packet and returns the frames it produced. nullptr flushes the
-  // decoder and returns what was left.
+  /**
+   * Sends one packet and returns the frames it produced. nullptr flushes the
+   * decoder and returns what was left.
+   */
   std::expected<std::vector<Frame>, Error> decode(const AVPacket* pkt);
 
  private:

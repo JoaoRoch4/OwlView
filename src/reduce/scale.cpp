@@ -11,7 +11,7 @@ namespace vreduce {
 
 namespace {
 
-// The deprecated full-range "J" formats, as their plain format.
+/** The deprecated full-range "J" formats, as their plain format. */
 AVPixelFormat plain_format(AVPixelFormat f, bool& full) {
   switch (f) {
     case AV_PIX_FMT_YUVJ420P:
@@ -31,8 +31,10 @@ AVPixelFormat plain_format(AVPixelFormat f, bool& full) {
   }
 }
 
-// swscale's coefficients for a source's matrix: as tagged, else BT.601
-// below 720 lines and BT.709 from there.
+/**
+ * swscale's coefficients for a source's matrix: as tagged, else BT.601
+ * below 720 lines and BT.709 from there.
+ */
 int coefficients(AVColorSpace space, int height) {
   switch (space) {
     case AVCOL_SPC_BT2020_NCL:

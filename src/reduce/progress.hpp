@@ -9,12 +9,14 @@
 
 namespace vreduce {
 
-// The pipeline stage an error comes from.
+/** The pipeline stage an error comes from. */
 enum class Stage { input, decode, scale, encode, mux };
 
-// One progress report: seconds converted, source duration, speed against
-// real time over the last interval, frames per second encoded, and bytes
-// written so far.
+/**
+ * One progress report: seconds converted, source duration, speed against
+ * real time over the last interval, frames per second encoded, and bytes
+ * written so far.
+ */
 struct Progress {
   double pos;
   double dur;
@@ -23,8 +25,10 @@ struct Progress {
   std::int64_t bytes;
 };
 
-// `cancelled` marks a stop requested by the caller rather than a failure;
-// `fits` a source the hardware decoder plays already, left alone.
+/**
+ * `cancelled` marks a stop requested by the caller rather than a failure;
+ * `fits` a source the hardware decoder plays already, left alone.
+ */
 struct Error {
   Stage stage;
   std::string message;
@@ -32,8 +36,10 @@ struct Error {
   bool fits = false;
 };
 
-// A finished conversion: the output path, seconds converted and the average
-// speed against real time.
+/**
+ * A finished conversion: the output path, seconds converted and the average
+ * speed against real time.
+ */
 struct Summary {
   std::string out;
   double dur;

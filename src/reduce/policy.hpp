@@ -8,8 +8,10 @@
 
 namespace vreduce {
 
-// Thins frames that come faster than `out_fps`, by their timestamps. Frames
-// at or below that rate are all kept, bursts of variable frame rate included.
+/**
+ * Thins frames that come faster than `out_fps`, by their timestamps. Frames
+ * at or below that rate are all kept, bursts of variable frame rate included.
+ */
 class FrameRateCap {
  public:
   explicit FrameRateCap(double out_fps);

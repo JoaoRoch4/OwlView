@@ -162,7 +162,7 @@ std::expected<void, Error> Muxer::write_audio(const AVPacket& pkt,
   return write_audio_out(Packet(av_packet_clone(&pkt)), audio_in_tb_, offset_s);
 }
 
-// Moves the packet onto the output's timeline (from `tb`, less the offset).
+/** Moves the packet onto the output's timeline (from `tb`, less the offset). */
 std::expected<void, Error> Muxer::write_audio_out(Packet p, AVRational tb,
                                                   double offset_s) {
   const std::int64_t offset = std::llround(offset_s / av_q2d(tb));

@@ -17,16 +17,20 @@
 
 namespace vreduce {
 
-// A plain MP4, its index (moov) written at the end: a file to keep, which
-// every player and the gallery read whole. (VideoReducer writes a fragmented
-// one that plays while it grows; the app writes a .part file and renames it
-// once finished, so nothing reads it before.)
+/**
+ * A plain MP4, its index (moov) written at the end: a file to keep, which
+ * every player and the gallery read whole. (VideoReducer writes a fragmented
+ * one that plays while it grows; the app writes a .part file and renames it
+ * once finished, so nothing reads it before.)
+ */
 class Muxer {
  public:
-  // `video_in` is the source's video, whose rotation the copy keeps (a
-  // phone's tall video is stored wide, with a display matrix turning it).
-  // `audio` is nullptr when the source has none; otherwise it is copied when
-  // MP4 carries the codec, or re-encoded as AAC.
+  /**
+   * `video_in` is the source's video, whose rotation the copy keeps (a
+   * phone's tall video is stored wide, with a display matrix turning it).
+   * `audio` is nullptr when the source has none; otherwise it is copied when
+   * MP4 carries the codec, or re-encoded as AAC.
+   */
   static std::expected<Muxer, Error> open(const std::string& path, int w, int h,
                                           double fps,
                                           const AVCodecParameters* video_in,
@@ -37,13 +41,15 @@ class Muxer {
   Muxer& operator=(Muxer&&) = delete;
   ~Muxer();
 
-  // The first call sets the stream's SPS/PPS and writes the header.
+  /** The first call sets the stream's SPS/PPS and writes the header. */
   std::expected<void, Error> write_video(
       const EncodedPacket& pkt, std::span<const std::uint8_t> extradata);
-  // `offset_s` (the first video frame's source time) is subtracted from the
-  // audio's timestamps; audio from before it is dropped.
+  /**
+   * `offset_s` (the first video frame's source time) is subtracted from the
+   * audio's timestamps; audio from before it is dropped.
+   */
   std::expected<void, Error> write_audio(const AVPacket& pkt, double offset_s);
-  // Flushes and writes the trailer (the index). Safe to call twice.
+  /** Flushes and writes the trailer (the index). Safe to call twice. */
   std::expected<void, Error> finish();
 
   std::int64_t bytes_written() const;

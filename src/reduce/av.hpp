@@ -31,7 +31,7 @@ using CodecContext = std::unique_ptr<AVCodecContext, CodecFree>;
 Packet make_packet();
 Frame make_frame();
 
-// FFmpeg's text for an AVERROR code.
+/** FFmpeg's text for an AVERROR code. */
 std::string av_error_text(int err);
 
 }  // namespace vreduce
