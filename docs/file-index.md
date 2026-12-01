@@ -4,7 +4,7 @@ Generated from `git ls-files`. Regenerate after adding or removing files.
 Read `docs/AGENTS-QUICKSTART.md` first.
 
 ## .claude/
-Claude Code settings and project skills (brainstorming, pc-build).
+Claude Code settings and project skills (brainstorming, build-optimization, cloud-builds, cloud-tests, pc-build).
 
 - `.claude/settings.json`
 - `.claude/skills/brainstorming/SKILL.md`
@@ -39,6 +39,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/copilot-instructions.md`
 - `.github/copilot/settings.json`
 - `.github/llvm-apt.sh`
+- `.github/ndk-llvm.sh`
 - `.github/prune-caches.sh`
 - `.github/termux/build.sh`
 - `.github/termux/packages.txt`
@@ -467,6 +468,28 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/unity.cmake`
 - `cmake/unity_blocks.py`
 
+## codeindex/
+The code index (in progress): src/'s C++ read by Clang LibTooling 22 into SQLite, for owlview-docs to query; its own CMake project (preset termux).
+
+- `codeindex/.clangd`
+- `codeindex/CMakeLists.txt`
+- `codeindex/CMakePresets.json`
+- `codeindex/src/compiledb.cpp`
+- `codeindex/src/compiledb.h`
+- `codeindex/src/main.cpp`
+- `codeindex/src/records.h`
+- `codeindex/src/sqlitestore.cpp`
+- `codeindex/src/sqlitestore.h`
+- `codeindex/src/store.h`
+- `codeindex/src/version.cpp`
+- `codeindex/src/version.h`
+- `codeindex/tests/fixtures/compile_commands.json`
+- `codeindex/tests/print_args.cpp`
+- `codeindex/tests/test_compiledb.cpp`
+- `codeindex/tests/test_smoke.cpp`
+- `codeindex/tests/test_sqlitestore.cpp`
+- `codeindex/vcpkg.json`
+
 ## docmcp/
 The code documentation MCP server (owlview-docs in .mcp.json): Doxygen XML of src/, the QML modules, the Javadoc lint.
 
@@ -555,6 +578,7 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-11-18-servidor-do-script.md`
 - `docs/handoff/2026-11-20-handoff.md`
 - `docs/handoff/2026-11-20-transcricao.md`
+- `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
 - `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
 - `docs/superpowers/plans/2026-10-23-handoff-todo.md`
@@ -563,6 +587,8 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/plans/2026-11-18-ponte-de-debug.md`
 - `docs/superpowers/plans/2026-11-19-barra-da-home-escondida.md`
 - `docs/superpowers/plans/2026-11-25-tags-do-imageboard.md`
+- `docs/superpowers/plans/2026-11-30-indice-do-codigo-lista.md`
+- `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
 - `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
@@ -573,6 +599,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-11-18-servidor-do-script-em-ts-design.md`
 - `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
 - `docs/superpowers/specs/2026-11-25-tags-do-imageboard-design.md`
+- `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
 - `docs/wiki/Arquitetura.md`
