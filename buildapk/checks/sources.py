@@ -59,6 +59,12 @@ class Sources:
             os.path.join(root, name)
             for root, _, names in os.walk(self.src)
             for name in names if name.endswith(HEADERS))
+        # Every folder of src/ with headers, as the build's include
+        # directories (cmake/sourcedirs.cmake): with src/ in folders by role
+        # (2026-12-01) a flat #include "x.h" can name a header of any folder,
+        # neither the file's own nor src/. One list for all: the configure
+        # refuses two headers of src/ with one name.
+        self.include_dirs = sorted({os.path.dirname(h) for h in self.headers})
         self.configs = [os.path.join(self.source_dir, name)
                         for name in (".clang-tidy", ".clangd")] + [self.database]
         self._includes: dict[str, list[str]] = {}
@@ -76,7 +82,8 @@ class Sources:
                 text = ""
             found: list[str] = []
             for name in INCLUDE.findall(text):
-                for base in (os.path.dirname(path), self.src):
+                for base in (os.path.dirname(path), self.src,
+                             *self.include_dirs):
                     candidate = os.path.normpath(os.path.join(base, name))
                     if os.path.exists(candidate):
                         found.append(candidate)

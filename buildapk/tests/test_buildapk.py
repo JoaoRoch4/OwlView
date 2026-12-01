@@ -134,6 +134,54 @@ class SourcesTest(unittest.TestCase):
             self.assertEqual([Path(p).name for p in sources.entries], ["a.cpp"])
             self.assertEqual([Path(p).name for p in sources.headers], ["a.h"])
 
+    @staticmethod
+    def project(root: Path, files: dict[str, str], cpp: str) -> Sources:
+        """Sources over a project at root holding files, cpp its compile
+        database's one entry."""
+        for name, text in files.items():
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text)
+        (root / "build").mkdir()
+        (root / "build/compile_commands.json").write_text(json.dumps([{
+            "directory": str(root / "build"), "file": f"../{cpp}",
+            "command": f"clang++ -c ../{cpp} -o x.o"}]))
+        cwd = os.getcwd()
+        os.chdir(root)
+        try:
+            return Sources(Path("build"))
+        finally:
+            os.chdir(cwd)
+
+    def test_a_header_of_another_folder_of_src(self) -> None:
+        # src/ in folders by role (2026-12-01): every folder an include
+        # directory and the #include "y.h" lines flat, so the header can be
+        # in a folder that is neither the file's own nor src/.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(os.path.realpath(folder))
+            sources = self.project(root, {"src/a/x.cpp": '#include "y.h"\n',
+                                          "src/b/y.h": ""}, "src/a/x.cpp")
+            x, y = str(root / "src/a/x.cpp"), str(root / "src/b/y.h")
+            self.assertEqual(sources.includes(x), {y})
+            job = Job("clangd", x, ["clangd", f"--check={x}"], None, None)
+            before = sources.key(job)
+            later = time.time() + 60
+            os.utime(y, (later, later))
+            self.assertNotEqual(sources.key(job), before)
+
+    def test_an_include_by_its_path_from_src(self) -> None:
+        # src/reduce/'s headers, included as "reduce/x.hpp" from another
+        # folder and by their own folder between themselves.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(os.path.realpath(folder))
+            sources = self.project(root, {
+                "src/jobs/m.cpp": '#include "reduce/pipeline.hpp"\n',
+                "src/reduce/pipeline.hpp": '#include "input.hpp"\n',
+                "src/reduce/input.hpp": ""}, "src/jobs/m.cpp")
+            self.assertEqual(
+                sorted(sources.rel(p)
+                       for p in sources.includes(str(root / "src/jobs/m.cpp"))),
+                ["src/reduce/input.hpp", "src/reduce/pipeline.hpp"])
+
 
 class DetachTest(unittest.TestCase):
     """The worker leaving the terminal, as each front starts it."""
