@@ -1,5 +1,5 @@
 // The menu's choices between runs (reflect-cpp, the user's request), in
-// .buildInteractive.json at the app's root (ignored by git), which both
+// .maestro.json at the app's root (ignored by git), which both
 // sides read.
 #pragma once
 
@@ -10,9 +10,9 @@
 #include <string_view>
 #include <vector>
 
-namespace build_interactive {
+namespace maestro {
 
-inline constexpr std::string_view kSettingsFile = ".buildInteractive.json";
+inline constexpr std::string_view kSettingsFile = ".maestro.json";
 
 struct Settings {
   // The menu's last choice as the words of its command line ("max", "jobs",
@@ -34,4 +34,4 @@ std::expected<Settings, std::string> load_settings(
 std::optional<std::string> save_settings(const std::filesystem::path& file,
                                          const Settings& settings);
 
-}  // namespace build_interactive
+}  // namespace maestro

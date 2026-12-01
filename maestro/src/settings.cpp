@@ -7,7 +7,7 @@
 #include <rfl/json.hpp>
 #include <system_error>
 
-namespace build_interactive {
+namespace maestro {
 
 std::expected<Settings, std::string> load_settings(
     const std::filesystem::path& file) {
@@ -42,4 +42,4 @@ std::optional<std::string> save_settings(const std::filesystem::path& file,
   return std::nullopt;
 }
 
-}  // namespace build_interactive
+}  // namespace maestro

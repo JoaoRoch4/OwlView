@@ -6,10 +6,10 @@
 
 #include "menu_model.hpp"
 
-namespace build_interactive {
+namespace maestro {
 
 // Shows the menu, full screen, until a button: the action chosen (its
 // arguments: MenuModel::args_for()), or nullopt for Ctrl+C.
 std::optional<MenuAction> run_menu(MenuModel& model);
 
-}  // namespace build_interactive
+}  // namespace maestro

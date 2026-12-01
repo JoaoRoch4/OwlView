@@ -7,7 +7,7 @@
 #include <format>
 #include <utility>
 
-namespace build_interactive {
+namespace maestro {
 
 namespace {
 
@@ -489,7 +489,7 @@ std::string unported_message(const OptionSpec& spec) {
   }
   return std::format(
       "{} comes with stage {} of the port from buildapk/ (see "
-      "docs/superpowers/specs/2026-11-17-buildinteractive-design.md); "
+      "docs/superpowers/specs/2026-11-17-maestro-design.md); "
       "./buildApk.py runs it meanwhile",
       display_name(spec), std::to_underlying(spec.stage));
 }
@@ -517,21 +517,21 @@ std::string shell_join(std::span<const std::string> args) {
 
 std::string usage_text() {
   return R"(examples (words as CMake takes them, or buildApk.py's letters):
-  ./build                       the menu: arrow keys, Enter or a touch
-  ./build build                 build, sign, install, open the APK
-  ./build max                   the same with ThinLTO and -O3 (build-max/)
-  ./build -x                    the same, by its letter
-  ./build -b max log            -x, no boost, then follow the app's log
-  ./build debuggable            the debuggable APK (…debug, debug key,
+  maestro                       the menu: arrow keys, Enter or a touch
+  maestro build                 build, sign, install, open the APK
+  maestro max                   the same with ThinLTO and -O3 (build-max/)
+  maestro -x                    the same, by its letter
+  maestro -b max log            -x, no boost, then follow the app's log
+  maestro debuggable            the debuggable APK (…debug, debug key,
                                 C++ in Debug, build-debug/), beside the app
-  ./build rel-with-deb-info     the same APK, its C++ in RelWithDebInfo
-  ./build max no-install        build and sign only
-  ./build max jobs 2            two jobs at once (-xj2)
-  ./build termux log            for Termux:X11, then follow its log
-  ./build preview               live QML preview on Termux:X11
-  ./build tail                  follow the newest run's log (Ctrl+C)
-  ./build stop                  stop the newest run
-  ./build max background        start it, give the terminal back
+  maestro rel-with-deb-info     the same APK, its C++ in RelWithDebInfo
+  maestro max no-install        build and sign only
+  maestro max jobs 2            two jobs at once (-xj2)
+  maestro termux log            for Termux:X11, then follow its log
+  maestro preview               live QML preview on Termux:X11
+  maestro tail                  follow the newest run's log (Ctrl+C)
+  maestro stop                  stop the newest run
+  maestro max background        start it, give the terminal back
 
 letters (combine the ones without a value; one with a value goes last, as
 -xj2, or alone, as -P 5555), and their words (a unique start will do):
@@ -555,7 +555,7 @@ logs: every run, whole, in logs/buildApk-<preset>-<date>.log (the newest
 
 std::string help_text() {
   std::string text =
-      "usage: ./build [word | -letters | --option] ...\n\n"
+      "usage: maestro [word | -letters | --option] ...\n\n"
       "Build the APK from the sources and update it on the phone, or with\n"
       "termux build the app for Termux:X11. Alone, it shows a menu.\n\n"
       "options:\n";
@@ -570,8 +570,8 @@ std::string help_text() {
     }
     text += std::format("  {:<32} {}\n", names, label);
   }
-  text += "\n./build usage shows examples and every letter.\n";
+  text += "\nmaestro usage shows examples and every letter.\n";
   return text;
 }
 
-}  // namespace build_interactive
+}  // namespace maestro

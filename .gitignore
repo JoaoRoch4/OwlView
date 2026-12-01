@@ -67,3 +67,7 @@ build-tests/
 
 # The Copilot CLI's lock while it runs.
 .github/copilot/*.lock
+
+# maestro/'s settings (its menu's last choice and adb port).
+/.maestro.json
+/.maestro.json.new

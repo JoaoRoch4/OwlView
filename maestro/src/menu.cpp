@@ -11,7 +11,7 @@
 #include <string>
 #include <utility>
 
-namespace build_interactive {
+namespace maestro {
 
 namespace {
 
@@ -99,7 +99,7 @@ std::optional<MenuAction> run_menu(MenuModel& model) {
         problem ? ftxui::paragraph(*problem) | ftxui::color(ftxui::Color::Red)
                 : ftxui::text("ready") | ftxui::color(ftxui::Color::Green);
     return ftxui::vbox({
-               ftxui::text("./build: QtMediaPlayer's build") | ftxui::bold |
+               ftxui::text("maestro: OwlView's build") | ftxui::bold |
                    ftxui::center,
                ftxui::separator(),
                entries->Render() | ftxui::vscroll_indicator | ftxui::frame |
@@ -124,4 +124,4 @@ std::optional<MenuAction> run_menu(MenuModel& model) {
   return chosen;
 }
 
-}  // namespace build_interactive
+}  // namespace maestro

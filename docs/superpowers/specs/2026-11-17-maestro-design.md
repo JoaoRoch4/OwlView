@@ -1,12 +1,14 @@
-# buildInteractive: o buildApk em C++, com menu de setas e toque
+# maestro: o buildApk em C++, com menu de setas e toque
+
+*(Até 2026-12-01 o `buildInteractive/`, com o lançador `./build`; renomeado a pedido do usuário: "deixa o executável só maestro", "renomeia o dir pra maestro também".)*
 
 Data: 2026-11-17. Pedido do usuário, por voz.
 
 ## Intenção
 
-Um subprojeto C++ em `buildInteractive/`, na raiz do QtMediaPlayer, que:
+Um subprojeto C++ em `maestro/`, na raiz do QtMediaPlayer, que:
 
-- com argumentos, aceita os mesmos do `./buildApk.py` (as mesmas letras, que se combinam, e os mesmos nomes longos) e também **palavras soltas, como o CMake** (pedido do usuário: `./build -b max log`): um nome longo sem os traços, inteiro ou por um começo único, com o valor depois dele ou depois de `=`;
+- com argumentos, aceita os mesmos do `./buildApk.py` (as mesmas letras, que se combinam, e os mesmos nomes longos) e também **palavras soltas, como o CMake** (pedido do usuário: `./build -b max log`, hoje `maestro -b max log`): um nome longo sem os traços, inteiro ou por um começo único, com o valor depois dele ou depois de `=`;
 - sozinho, sem argumentos, abre no terminal do Termux um menu com as opções do build, navegável pelas setas (a fileira extra de teclas do Termux) e por toque (o Termux manda os toques como cliques de mouse quando o programa liga o rastreamento de mouse);
 - **roda o build ele mesmo, no Termux nativo**, sem o Python e sem o proot (pedido do usuário: "o próprio código em C++ rode diretamente no Termux os comandos de build e o resto sem precisar do proot");
 - no proot só desenha o menu e repassa a execução ao binário nativo pelo `native` (que não tem stdin, por isso o menu fica do lado do proot);
@@ -35,7 +37,7 @@ O boost fica para a última etapa (escolha do usuário, 2026-11-17: "deixe o boo
 2. **As verificações e o resto:** `-C`/`-k`/`-N`/`-o`/`-a`/`-i`/`-s`/`-d` (com o cache `lint/state.json`), `-g`, `-v`. `-E`/`-W` não se aplicam (compilam o próprio buildApk Python).
 3. **O estado do celular, por último:** boost/unboost, `-u`, `-w`, `-M`, com o `.buildApk-boost.json` exatamente no formato do Python (um boost morto de um tem de ser desfeito pelo `-u` do outro).
 
-Até a etapa 3, nenhum build do buildInteractive faz o boost, e cada execução diz isso numa linha. O `-b` é aceito.
+Até a etapa 3, nenhum build do maestro faz o boost, e cada execução diz isso numa linha. O `-b` é aceito.
 
 ## Restrições
 
@@ -47,7 +49,7 @@ Até a etapa 3, nenhum build do buildInteractive faz o boost, e cada execução 
   - nunca o instalador do Android;
   - nunca a chave de debug no app;
   - nunca ligar a depuração sem fio.
-- **C/C++:** estilo Google (o `.clang-format` da raiz), o clangd limpo em todo fonte (`buildInteractive/.clangd` aponta para `build/`), build com `-j 3`.
+- **C/C++:** estilo Google (o `.clang-format` da raiz), o clangd limpo em todo fonte (`maestro/.clangd` aponta para `build/`), build com `-j 3`.
 - **Testes:** primeiro, com o doctest, para a lógica pura: o parser, as regras, o alvo, os presets, os pacotes do adb, o shell v2, o mDNS e as configurações. Um teste do ctest compara a tabela de opções com o `buildapk/cli.py`, para pegar a próxima opção nova.
 
 ## Como é feito (decisões do Claude)
@@ -61,6 +63,6 @@ Até a etapa 3, nenhum build do buildInteractive faz o boost, e cada execução 
   - `AUTH` por assinatura para o modo TCP sem TLS;
   - `shell,v2,raw:` para os comandos, `exec:cmd package install -S` para instalar.
   - A porta vem, nesta ordem, do `-P`, da última que funcionou (nas configurações), do `native --adb` e da consulta mDNS (`_adb-tls-connect._tcp`).
-- **As configurações** ficam em `.buildInteractive.json` na raiz (ignorado pelo git), lido pelos dois lados: as opções marcadas, os valores e a última porta do adb.
-- **O lançador:** `./build` na raiz (pedido do usuário: `./build -b max log`) escolhe o binário do lado em que roda. Para o nome ficar livre, o `build/` do app virou `build-standard/` (pedido do usuário, "renomeia a pasta pra build-standard"): os presets `android` e `pc-android`, o `targets.py`, o `.clangd` e o Android Studio (`gradle.properties`, `settings.gradle.kts`).
+- **As configurações** ficam em `.maestro.json` na raiz (ignorado pelo git), lido pelos dois lados: as opções marcadas, os valores e a última porta do adb.
+- **O executável:** um nome só, `maestro` (`maestro/build/maestro`; o usuário, 2026-12-01: "deixa o executável só maestro"). Ele não disputa nome com a pasta `build/` do app, que fica onde está: o `build-standard/` de 2026-11-17 só existia para liberar o `./build` e nunca foi feito.
 - **O PC:** fica para depois. No PC, o binário manda usar o `./buildApk.py`.

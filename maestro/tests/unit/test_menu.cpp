@@ -14,7 +14,7 @@
 #include "options.hpp"
 #include "settings.hpp"
 
-using namespace build_interactive;
+using namespace maestro;
 
 namespace {
 
@@ -39,7 +39,7 @@ struct TempFile {
   TempFile() {
     static int count = 0;
     path = std::filesystem::temp_directory_path() /
-           std::format("build-interactive-test-{}-{}.json", getpid(), ++count);
+           std::format("maestro-test-{}-{}.json", getpid(), ++count);
   }
   TempFile(const TempFile&) = delete;
   TempFile& operator=(const TempFile&) = delete;
@@ -66,7 +66,7 @@ TEST_CASE("the menu offers the options, not the buttons' nor buildApk's own") {
         "-C check (stage 2)");
   CHECK(model.entries()[index_of(model, "browsers-on")].label() ==
         "-w browsers-on (stage 3)");
-  CHECK(model.command_line() == "./build");
+  CHECK(model.command_line() == "maestro");
   CHECK_FALSE(model.problem().has_value());
 }
 
@@ -76,7 +76,7 @@ TEST_CASE("the menu starts from the saved choice, and gives it back") {
   CHECK(model.entries()[index_of(model, "jobs")].value == "2");
   CHECK(model.args() ==
         std::vector<std::string>{"max-optimization", "log", "jobs", "2"});
-  CHECK(model.command_line() == "./build max-optimization log jobs 2");
+  CHECK(model.command_line() == "maestro max-optimization log jobs 2");
 }
 
 TEST_CASE("toggling: on and off, but an option not ported only off") {

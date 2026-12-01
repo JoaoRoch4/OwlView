@@ -4,7 +4,7 @@
 #include <string_view>
 #include <utility>
 
-namespace build_interactive {
+namespace maestro {
 
 namespace {
 
@@ -74,7 +74,7 @@ std::vector<std::string> MenuModel::args() const {
 }
 
 std::string MenuModel::command_line() const {
-  std::vector<std::string> line = {"./build"};
+  std::vector<std::string> line = {"maestro"};
   for (std::string& arg : args()) line.push_back(std::move(arg));
   return shell_join(line);
 }
@@ -108,4 +108,4 @@ std::optional<std::vector<std::string>> MenuModel::args_for(
   return std::nullopt;
 }
 
-}  // namespace build_interactive
+}  // namespace maestro

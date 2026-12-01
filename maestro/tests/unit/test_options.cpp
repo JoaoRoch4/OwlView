@@ -6,7 +6,7 @@
 #include "options.hpp"
 #include "target.hpp"
 
-using namespace build_interactive;
+using namespace maestro;
 
 namespace {
 
@@ -109,7 +109,7 @@ TEST_CASE("the preset the options name") {
     REQUIRE_FALSE(check(options, on_pc).has_value());
     return target_for(options, on_pc);
   };
-  // build-standard/, not build/: ./build is this program's launcher.
+  // build-standard/, not build/: maestro is this program's launcher.
   CHECK(target({}) == Target{"android", "build-standard", "C++, QML, Gradle"});
   CHECK(target({"-x"}).preset == "android-max");
   CHECK(target({"-x"}).build_dir == "build-max");
@@ -184,8 +184,8 @@ TEST_CASE("what isn't ported yet is named, never ignored") {
 }
 
 TEST_CASE("a shell line, quoted only where needed") {
-  std::vector<std::string> args = {"./build", "max", "only", "a b", "it's"};
-  CHECK(shell_join(args) == "./build max only 'a b' 'it'\\''s'");
+  std::vector<std::string> args = {"maestro", "max", "only", "a b", "it's"};
+  CHECK(shell_join(args) == "maestro max only 'a b' 'it'\\''s'");
 }
 
 TEST_CASE("every option of the table is found by its names") {

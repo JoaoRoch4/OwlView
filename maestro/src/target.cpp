@@ -2,12 +2,12 @@
 
 #include <format>
 
-namespace build_interactive {
+namespace maestro {
 
 namespace {
 
 // targets.py's presets. The APK's own is in build-standard/, not build/
-// (2026-11-17, the user's request): ./build is this program's launcher.
+// (2026-11-17, the user's request): maestro is this program's launcher.
 const Target kApk{"android", "build-standard", "C++, QML, Gradle"};
 const Target kApkMax{"android-max", "build-max", "C++, QML, Gradle"};
 // The debuggable APK (-D): the C++ in Debug.
@@ -83,4 +83,4 @@ Target target_for(const Options& options, bool on_pc) {
   return for_here(options.has("max-optimization") ? kApkMax : kApk, on_pc);
 }
 
-}  // namespace build_interactive
+}  // namespace maestro

@@ -351,31 +351,6 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/example/qtmediaplayer/YtDlpLines.kt`
 - `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
 
-## buildInteractive/
-Interactive build helper.
-
-- `buildInteractive/.clangd`
-- `buildInteractive/.gitignore`
-- `buildInteractive/CMakeLists.txt`
-- `buildInteractive/CMakePresets.json`
-- `buildInteractive/src/main.cpp`
-- `buildInteractive/src/menu.cpp`
-- `buildInteractive/src/menu.hpp`
-- `buildInteractive/src/menu_model.cpp`
-- `buildInteractive/src/menu_model.hpp`
-- `buildInteractive/src/options.cpp`
-- `buildInteractive/src/options.hpp`
-- `buildInteractive/src/settings.cpp`
-- `buildInteractive/src/settings.hpp`
-- `buildInteractive/src/target.cpp`
-- `buildInteractive/src/target.hpp`
-- `buildInteractive/tests/cli_drift.py`
-- `buildInteractive/tests/unit/main.cpp`
-- `buildInteractive/tests/unit/test_menu.cpp`
-- `buildInteractive/tests/unit/test_options.cpp`
-- `buildInteractive/vcpkg-configuration.json`
-- `buildInteractive/vcpkg.json`
-
 ## buildapk/
 Python package behind buildApk.py (one class per file, pyright strict).
 
@@ -566,7 +541,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
 - `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
-- `docs/superpowers/specs/2026-11-17-buildinteractive-design.md`
+- `docs/superpowers/specs/2026-11-17-maestro-design.md`
 - `docs/superpowers/specs/2026-11-17-fita-de-previa-design.md`
 - `docs/superpowers/specs/2026-11-18-downloads-paralelos-design.md`
 - `docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md`
@@ -596,6 +571,31 @@ Gradle wrapper.
 Translations (pt_BR .ts).
 
 - `i18n/qtmediaplayer_pt_BR.ts`
+
+## maestro/
+buildApk.py in C++ (`maestro`), with a menu for the arrow keys and touch.
+
+- `maestro/.clangd`
+- `maestro/.gitignore`
+- `maestro/CMakeLists.txt`
+- `maestro/CMakePresets.json`
+- `maestro/src/main.cpp`
+- `maestro/src/menu.cpp`
+- `maestro/src/menu.hpp`
+- `maestro/src/menu_model.cpp`
+- `maestro/src/menu_model.hpp`
+- `maestro/src/options.cpp`
+- `maestro/src/options.hpp`
+- `maestro/src/settings.cpp`
+- `maestro/src/settings.hpp`
+- `maestro/src/target.cpp`
+- `maestro/src/target.hpp`
+- `maestro/tests/cli_drift.py`
+- `maestro/tests/unit/main.cpp`
+- `maestro/tests/unit/test_menu.cpp`
+- `maestro/tests/unit/test_options.cpp`
+- `maestro/vcpkg-configuration.json`
+- `maestro/vcpkg.json`
 
 ## ports/
 vcpkg overlay ports (FFmpeg with mbedTLS); only port files may live here.

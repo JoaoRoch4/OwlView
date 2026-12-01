@@ -1,4 +1,4 @@
-// ./build: buildApk.py's arguments (letters, long names or words), or alone
+// maestro: buildApk.py's arguments (letters, long names or words), or alone
 // the menu.
 #include <cstdlib>
 #include <filesystem>
@@ -11,7 +11,7 @@
 
 namespace {
 
-using build_interactive::Options;
+using maestro::Options;
 
 constexpr std::string_view kTermuxPrefix = "/data/data/com.termux/files/usr";
 
@@ -34,17 +34,17 @@ bool on_pc() {
 
 // For tests/cli_drift.py: the table, one option a line, tab-separated.
 void list_options() {
-  for (const auto& spec : build_interactive::option_table()) {
+  for (const auto& spec : maestro::option_table()) {
     std::println(
         "{}\t{}\t{}\t{}\t{}\t{}",
         spec.letter == '\0' ? std::string() : std::string(1, spec.letter),
         spec.name, spec.alias, spec.takes_value ? 1 : 0, spec.metavar,
-        spec.stage == build_interactive::Stage::kHidden ? 1 : 0);
+        spec.stage == maestro::Stage::kHidden ? 1 : 0);
   }
 }
 
 int fail(std::string_view message) {
-  std::println(stderr, "./build: error: {}", message);
+  std::println(stderr, "maestro: error: {}", message);
   return 2;
 }
 
@@ -56,24 +56,24 @@ int main(int argc, char** argv) {
     list_options();
     return 0;
   }
-  auto parsed = build_interactive::parse_args(args);
+  auto parsed = maestro::parse_args(args);
   if (!parsed) return fail(parsed.error());
   Options& options = *parsed;
   if (options.has("help")) {
-    std::print("{}", build_interactive::help_text());
+    std::print("{}", maestro::help_text());
     return 0;
   }
   if (options.has("usage") || args.empty()) {
-    std::print("{}", build_interactive::usage_text());
+    std::print("{}", maestro::usage_text());
     return 0;
   }
-  if (auto error = build_interactive::check(options, on_pc())) {
+  if (auto error = maestro::check(options, on_pc())) {
     return fail(*error);
   }
-  if (auto missing = build_interactive::unported(options); !missing.empty()) {
-    return fail(build_interactive::unported_message(*missing.front()));
+  if (auto missing = maestro::unported(options); !missing.empty()) {
+    return fail(maestro::unported_message(*missing.front()));
   }
   return fail("the build steps aren't ported yet: ./buildApk.py " +
-              build_interactive::shell_join(build_interactive::compose_args(
-                  options, build_interactive::Spelling::kDashes)));
+              maestro::shell_join(
+                  maestro::compose_args(options, maestro::Spelling::kDashes)));
 }

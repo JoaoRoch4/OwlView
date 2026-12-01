@@ -6,7 +6,7 @@
 
 #include "options.hpp"
 
-namespace build_interactive {
+namespace maestro {
 
 // The installed app (OwlView since 0.0.1; com.example.qtmediaplayer before)
 // and its classes' package, the Gradle namespace the JNI names follow: the
@@ -59,4 +59,4 @@ struct Target {
 // APK's pc-* one). Run after check().
 Target target_for(const Options& options, bool on_pc);
 
-}  // namespace build_interactive
+}  // namespace maestro

@@ -9,7 +9,7 @@
 
 #include "options.hpp"
 
-namespace build_interactive {
+namespace maestro {
 
 struct MenuEntry {
   const OptionSpec* spec;
@@ -46,7 +46,7 @@ class MenuModel {
   Options options() const;
   // Them as this program's words, for the settings and the run.
   std::vector<std::string> args() const;
-  // "./build max log", as a shell would take it.
+  // "maestro max log", as a shell would take it.
   std::string command_line() const;
   // Why they can't run: cli.py's rule they break, a value that doesn't
   // parse, or an option not ported yet; nullopt when they can.
@@ -61,4 +61,4 @@ class MenuModel {
   bool on_pc_;
 };
 
-}  // namespace build_interactive
+}  // namespace maestro

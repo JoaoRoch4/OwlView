@@ -13,10 +13,10 @@
 #include <string_view>
 #include <vector>
 
-namespace build_interactive {
+namespace maestro {
 
 // Which stage of the port from buildapk/ runs an option (the design doc,
-// docs/superpowers/specs/2026-11-17-buildinteractive-design.md). Until its
+// docs/superpowers/specs/2026-11-17-maestro-design.md). Until its
 // stage lands, an option is refused, never ignored.
 enum class Stage {
   kOne = 1,    // The arguments, the menu, the build, sign, install, open.
@@ -71,7 +71,7 @@ class Options {
 
 // The arguments as argparse reads them (long names by a unique prefix too),
 // plus words as CMake takes them: a long name without its dashes, whole or
-// by a unique prefix ("./build -b max log"), its value after it or after
+// by a unique prefix ("maestro -b max log"), its value after it or after
 // "=". The error is argparse's message, without its "usage:" lines.
 std::expected<Options, std::string> parse_args(
     std::span<const std::string> args);
@@ -106,4 +106,4 @@ std::string usage_text();
 // --help (-h): every option with its line.
 std::string help_text();
 
-}  // namespace build_interactive
+}  // namespace maestro

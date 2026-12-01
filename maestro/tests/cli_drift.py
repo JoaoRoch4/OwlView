@@ -1,7 +1,7 @@
 """The C++ option table against buildapk/cli.py's parser.
 
-Run by ctest from the app's root: python3 buildInteractive/tests/cli_drift.py
-<buildInteractive binary>. The binary lists its table with --list-options;
+Run by ctest from the app's root: python3 maestro/tests/cli_drift.py
+<maestro binary>. The binary lists its table with --list-options;
 an option added to (or changed in) cli.py fails here until the table has it.
 """
 
