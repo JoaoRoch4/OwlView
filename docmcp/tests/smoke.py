@@ -25,7 +25,8 @@ EXPECTED = {"doc_status", "doc_search", "doc_symbol", "doc_file",
 # Each call, and a piece its answer must hold.
 CALLS: list[tuple[str, dict[str, object], str]] = [
     ("doc_status", {}, '"types"'),
-    ("doc_search", {"query": "ThumbService"}, "src/thumbservice.h"),
+    ("doc_search", {"query": "ThumbService"},
+     "src/media/thumbs/thumbservice.h"),
     # No kind: the QML competes with the C++ by score, not after it.
     ("doc_search", {"query": "PlaybackSeek"}, "PlaybackSeekControl"),
     ("doc_search", {"query": "previewRequested", "kind": "signal"},
@@ -35,12 +36,12 @@ CALLS: list[tuple[str, dict[str, object], str]] = [
      "PlaybackSeekControl"),
     ("doc_symbol", {"name": "DrawText"}, '"properties"'),
     ("doc_symbol", {"name": "DrawText::font"}, "Q_PROPERTY"),
-    ("doc_file", {"path": "src/drawtext.h"}, "BodyText"),
+    ("doc_file", {"path": "src/presentation/style/drawtext.h"}, "BodyText"),
     ("doc_file", {"path": "MediaPlayer/BackScope.qml"}, "canGoBack"),
     ("doc_hierarchy", {"name": "BodyText"}, "AppBase"),
     ("doc_qml", {"module": "MediaControls"}, "BarButton"),
     ("doc_qml", {"component": "PlaybackSeekControl"}, "previewRequested"),
-    ("doc_lint", {"paths": ["src/drawtext.h"]}, '"checks"'),
+    ("doc_lint", {"paths": ["src/presentation/style/drawtext.h"]}, '"checks"'),
 ]
 
 
