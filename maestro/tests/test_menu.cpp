@@ -1,6 +1,8 @@
-#include <doctest/doctest.h>
+// SPDX-License-Identifier: BSD-3-Clause
+
 #include <unistd.h>
 
+#include <catch2/catch_test_macros.hpp>
 #include <cstddef>
 #include <filesystem>
 #include <format>
@@ -10,9 +12,9 @@
 #include <system_error>
 #include <vector>
 
-#include "menu_model.hpp"
-#include "options.hpp"
-#include "settings.hpp"
+#include "menu_model.h"
+#include "options.h"
+#include "settings.h"
 
 using namespace maestro;
 
@@ -20,7 +22,8 @@ namespace {
 
 Options parsed(std::vector<std::string> args) {
   auto result = parse_args(args);
-  REQUIRE_MESSAGE(result.has_value(), result.error());
+  INFO((result ? std::string() : result.error()));
+  REQUIRE(result.has_value());
   return *result;
 }
 
@@ -39,7 +42,7 @@ struct TempFile {
   TempFile() {
     static int count = 0;
     path = std::filesystem::temp_directory_path() /
-           std::format("maestro-test-{}-{}.json", getpid(), ++count);
+           std::format("maestro-test-{}-{}.yaml", getpid(), ++count);
   }
   TempFile(const TempFile&) = delete;
   TempFile& operator=(const TempFile&) = delete;
@@ -52,7 +55,8 @@ struct TempFile {
 
 }  // namespace
 
-TEST_CASE("the menu offers the options, not the buttons' nor buildApk's own") {
+TEST_CASE("the menu offers the options, not the buttons' nor buildApk's own",
+          "[menu]") {
   MenuModel model(Options{}, false);
   for (const MenuEntry& entry : model.entries()) {
     CHECK(entry.spec->name != "help");
@@ -70,7 +74,8 @@ TEST_CASE("the menu offers the options, not the buttons' nor buildApk's own") {
   CHECK_FALSE(model.problem().has_value());
 }
 
-TEST_CASE("the menu starts from the saved choice, and gives it back") {
+TEST_CASE("the menu starts from the saved choice, and gives it back",
+          "[menu]") {
   MenuModel model(parsed({"max", "log", "jobs", "2"}), false);
   CHECK(model.entries()[index_of(model, "max-optimization")].checked);
   CHECK(model.entries()[index_of(model, "jobs")].value == "2");
@@ -79,7 +84,7 @@ TEST_CASE("the menu starts from the saved choice, and gives it back") {
   CHECK(model.command_line() == "maestro max-optimization log jobs 2");
 }
 
-TEST_CASE("toggling: on and off, but an option not ported only off") {
+TEST_CASE("toggling: on and off, but an option not ported only off", "[menu]") {
   MenuModel model(parsed({"-C"}), false);  // As if the file said so.
   const std::size_t check = index_of(model, "check");
   const std::size_t max = index_of(model, "max-optimization");
@@ -93,12 +98,15 @@ TEST_CASE("toggling: on and off, but an option not ported only off") {
   CHECK_FALSE(model.problem().has_value());
 }
 
-TEST_CASE("the problem: cli.py's rules and the values as the parser reads") {
+TEST_CASE("the problem: cli.py's rules and the values as the parser reads",
+          "[menu]") {
   MenuModel model(Options{}, false);
   model.toggle(index_of(model, "termux"));
+  model.toggle(index_of(model, "max-optimization"));
   model.toggle(index_of(model, "debuggable"));
-  CHECK(model.problem()->starts_with("--debuggable is the APK's Debug"));
+  CHECK(model.problem()->starts_with("--debuggable is a Debug build"));
   model.toggle(index_of(model, "debuggable"));
+  model.toggle(index_of(model, "max-optimization"));
   CHECK_FALSE(model.problem().has_value());
 
   model.entries()[index_of(model, "jobs")].value = " x ";
@@ -108,7 +116,7 @@ TEST_CASE("the problem: cli.py's rules and the values as the parser reads") {
   CHECK_FALSE(model.problem().has_value());
 }
 
-TEST_CASE("the buttons' arguments") {
+TEST_CASE("the buttons' arguments", "[menu]") {
   MenuModel model(parsed({"max"}), false);
   CHECK(*model.args_for(MenuAction::kBuild) ==
         std::vector<std::string>{"max-optimization"});
@@ -117,7 +125,7 @@ TEST_CASE("the buttons' arguments") {
   CHECK_FALSE(model.args_for(MenuAction::kQuit).has_value());
 }
 
-TEST_CASE("the settings: none yet, saved and read back whole") {
+TEST_CASE("the settings: none yet, saved and read back whole", "[settings]") {
   TempFile file;
   auto none = load_settings(file.path);
   REQUIRE(none.has_value());
@@ -131,15 +139,16 @@ TEST_CASE("the settings: none yet, saved and read back whole") {
   CHECK_FALSE(std::filesystem::exists(file.path.string() + ".new"));
 }
 
-TEST_CASE("the settings: a field missing takes its default, junk is an error") {
+TEST_CASE("the settings: a field missing takes its default, junk is an error",
+          "[settings]") {
   TempFile file;
-  std::ofstream(file.path) << R"({"args": ["log"]})";
+  std::ofstream(file.path) << "args: [log]\n";
   auto read = load_settings(file.path);
   REQUIRE(read.has_value());
   CHECK(read->args == std::vector<std::string>{"log"});
   CHECK(read->adb_port.empty());
 
-  std::ofstream(file.path) << "{not json";
+  std::ofstream(file.path) << "args: [log\n";
   auto junk = load_settings(file.path);
   REQUIRE_FALSE(junk.has_value());
   CHECK(junk.error().starts_with(file.path.string()));

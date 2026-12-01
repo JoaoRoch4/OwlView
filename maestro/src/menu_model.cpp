@@ -1,4 +1,6 @@
-#include "menu_model.hpp"
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "menu_model.h"
 
 #include <format>
 #include <string_view>
@@ -37,7 +39,8 @@ MenuModel::MenuModel(const Options& start, bool on_pc) : on_pc_(on_pc) {
         is_button(spec.name)) {
       continue;
     }
-    MenuEntry entry{&spec};
+    MenuEntry entry;
+    entry.spec = &spec;
     entry.enabled = spec.stage == Stage::kOne;
     if (spec.takes_value) {
       // A repeated option (-o) shows its last value; the menu sets one.

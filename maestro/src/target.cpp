@@ -1,4 +1,6 @@
-#include "target.hpp"
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "target.h"
 
 #include <format>
 
@@ -6,23 +8,54 @@ namespace maestro {
 
 namespace {
 
-// targets.py's presets. The APK's own is in build-standard/, not build/
-// (2026-11-17, the user's request): maestro is this program's launcher.
-const Target kApk{"android", "build-standard", "C++, QML, Gradle"};
+// targets.py's presets, in its build dirs (the APK's own in build/).
+const Target kApk{"android", "build", "C++, QML, Gradle"};
 const Target kApkMax{"android-max", "build-max", "C++, QML, Gradle"};
 // The debuggable APK (-D): the C++ in Debug.
 const Target kApkDebug{"android-debug", "build-debug",
                        "C++ (Debug), QML, Gradle", true};
-// The same debuggable APK, its C++ optimized with full debug info (-X).
+// A debuggable APK with its C++ optimized and full debug info (-X):
+// com.rocha.owlview.reldebug, a third app beside the other two.
 const Target kApkRelDebug{"android-relwithdebinfo", "build-relwithdebinfo",
-                          "C++ (RelWithDebInfo), QML, Gradle", true};
+                          "C++ (RelWithDebInfo), QML, Gradle", true,
+                          ".reldebug"};
 const Target kTermux{"termux", "build-termux", "C++, QML"};
 const Target kTermuxMax{"termux-max", "build-termux-max", "C++, QML"};
+// -tD and -tX: Termux:X11's Debug and RelWithDebInfo builds.
+const Target kTermuxDebug{"termux-debug", "build-termux-debug",
+                          "C++ (Debug), QML"};
+const Target kTermuxRelDebug{"termux-reldbg", "build-termux-reldbg",
+                             "C++ (RelWithDebInfo), QML"};
 const Target kTermuxPreview{"termux-preview", "build-termux-preview",
                             "C++, QML"};
-// --cloud: the APK GitHub Actions built, its artifact downloaded where
-// unsigned_apk() looks.
-const Target kCloud{"android-ci-max", "build-cloud", "GitHub Actions"};
+// --cloud: the APK GitHub Actions built (build-apk.yml), its artifact
+// downloaded where unsigned_apk() looks; with -D, -X or --all the
+// debuggable ones too, each from a run with the input variant.
+const Target kCloud{"android-ci-max", "build-cloud", "GitHub Actions", false,
+                    ".debug",         "release"};
+const Target kCloudDebug{"android-ci-debug", "build-cloud-debug",
+                         "GitHub Actions",   true,
+                         ".debug",           "debug"};
+const Target kCloudRelDebug{"android-ci-relwithdebinfo",
+                            "build-cloud-relwithdebinfo",
+                            "GitHub Actions",
+                            true,
+                            ".reldebug",
+                            "relDbg"};
+// --termux --cloud: the app for Termux:X11 built by build-termux.yml, its
+// executable downloaded into the dir run-termux.sh opens; one per preset.
+const Target kTermuxCloud{"termux",         "build-termux-cloud",
+                          "GitHub Actions", false,
+                          ".debug",         "release"};
+const Target kTermuxCloudDebug{"termux-debug",   "build-termux-debug-cloud",
+                               "GitHub Actions", false,
+                               ".debug",         "debug"};
+const Target kTermuxCloudMax{"termux-max",     "build-termux-max-cloud",
+                             "GitHub Actions", false,
+                             ".debug",         "max"};
+const Target kTermuxCloudRelDebug{"termux-reldbg",  "build-termux-reldbg-cloud",
+                                  "GitHub Actions", false,
+                                  ".debug",         "relDbg"};
 
 // for_here(): on the PC, an APK's preset is its pc-* twin, in the same dir.
 Target for_here(Target target, bool on_pc) {
@@ -33,7 +66,7 @@ Target for_here(Target target, bool on_pc) {
 }  // namespace
 
 std::string Variant::package() const {
-  return debuggable ? std::format("{}.debug", kAppPackage)
+  return debuggable ? std::format("{}{}", kAppPackage, suffix)
                     : std::string(kAppPackage);
 }
 
@@ -42,8 +75,10 @@ std::string Variant::activity() const {
 }
 
 std::string Variant::signed_name() const {
-  return debuggable ? "MediaPlayerApp-debug-signed.apk"
-                    : "MediaPlayerApp-signed.apk";
+  if (!debuggable) return "MediaPlayerApp-signed.apk";
+  std::string_view name = suffix;
+  if (name.starts_with('.')) name.remove_prefix(1);
+  return std::format("MediaPlayerApp-{}-signed.apk", name);
 }
 
 std::string Variant::keystore(std::string_view home) const {
@@ -73,14 +108,45 @@ std::string Target::signed_apk() const {
 bool Target::uses_gradle() const { return parts.contains("Gradle"); }
 
 Target target_for(const Options& options, bool on_pc) {
-  if (options.has("cloud")) return kCloud;
+  const bool cloud = options.has("cloud");
   if (options.has("preview")) return kTermuxPreview;
   if (options.has("termux")) {
-    return options.has("max-optimization") ? kTermuxMax : kTermux;
+    if (options.has("debuggable")) {
+      return cloud ? kTermuxCloudDebug : kTermuxDebug;
+    }
+    if (options.has("rel-with-deb-info")) {
+      return cloud ? kTermuxCloudRelDebug : kTermuxRelDebug;
+    }
+    if (options.has("max-optimization")) {
+      return cloud ? kTermuxCloudMax : kTermuxMax;
+    }
+    return cloud ? kTermuxCloud : kTermux;
+  }
+  if (cloud) {
+    if (options.has("debuggable")) return kCloudDebug;
+    return options.has("rel-with-deb-info") ? kCloudRelDebug : kCloud;
   }
   if (options.has("debuggable")) return for_here(kApkDebug, on_pc);
   if (options.has("rel-with-deb-info")) return for_here(kApkRelDebug, on_pc);
   return for_here(options.has("max-optimization") ? kApkMax : kApk, on_pc);
+}
+
+std::vector<Target> targets_for(const Options& options, bool on_pc) {
+  if (!options.has("all")) return {target_for(options, on_pc)};
+  if (options.has("termux")) {
+    if (options.has("cloud")) {
+      return {kTermuxCloud, kTermuxCloudDebug, kTermuxCloudMax,
+              kTermuxCloudRelDebug};
+    }
+    return {kTermux, kTermuxDebug, kTermuxMax, kTermuxRelDebug};
+  }
+  if (options.has("cloud")) return {kCloud, kCloudDebug, kCloudRelDebug};
+  // The app always at -x's optimization (the user's request of 2026-11-20:
+  // the version kept on the phone is the fast one); --opt-off: the plain
+  // preset, quicker to build.
+  const Target& app = options.has("opt-off") ? kApk : kApkMax;
+  return {for_here(app, on_pc), for_here(kApkDebug, on_pc),
+          for_here(kApkRelDebug, on_pc)};
 }
 
 }  // namespace maestro

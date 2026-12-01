@@ -1,4 +1,6 @@
-#include "menu.hpp"
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "menu.h"
 
 #include <cstddef>
 #include <ftxui/component/app.hpp>

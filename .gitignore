@@ -69,5 +69,5 @@ build-tests/
 .github/copilot/*.lock
 
 # maestro/'s settings (its menu's last choice and adb port).
-/.maestro.json
-/.maestro.json.new
+/.maestro.yaml
+/.maestro.yaml.new

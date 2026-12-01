@@ -1,4 +1,6 @@
-#include "options.hpp"
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "options.h"
 
 #include <algorithm>
 #include <array>
@@ -56,6 +58,9 @@ constexpr auto kOptions = std::to_array<OptionSpec>({
     {'D', "debuggable", "", false, "", "the debuggable APK (Debug)", kOne},
     {'X', "rel-with-deb-info", "", false, "",
      "the debuggable APK (RelWithDebInfo)", kOne},
+    {'A', "all", "", false, "", "every version: the app, -D's and -X's", kOne},
+    {'O', "opt-off", "", false, "", "with all: the app at its plain preset",
+     kOne},
     {'K', "stop", "", false, "", "stop the newest run", kOne},
     {'T', "tail", "", false, "", "follow the newest run's log", kOne},
     {'E', "elf", "", false, "", "compile buildApk.py into an ELF", kNotHere},
@@ -413,9 +418,11 @@ std::optional<std::string> check(Options& options, bool on_pc) {
   auto on = [&options](std::string_view name) { return options.has(name); };
   if (on("preview")) options.set("termux");
   const bool outputs = on("ast") || on("ir") || on("asm");
-  if (on("cloud") && (on("termux") || on("clean") || on("check-only"))) {
-    return "--cloud builds the APK on GitHub: not with --termux, --preview, "
-           "--clean or --check-only";
+  // The cloud's APK is always the maximum optimization's (android-ci-max);
+  // Termux's comes in each of its four builds.
+  if (on("cloud") && (on("preview") || on("clean") || on("check-only"))) {
+    return "--cloud builds on GitHub: not with --preview, --clean or "
+           "--check-only";
   }
   if (on("termux") &&
       (on("no-install") || options.value("port") || on("verbose"))) {
@@ -440,16 +447,25 @@ std::optional<std::string> check(Options& options, bool on_pc) {
   if (auto jobs = options.value("jobs"); jobs && std::stoi(*jobs) < 1) {
     return "--jobs takes 1 or more";
   }
-  if (on("debuggable") &&
-      (on("termux") || on("cloud") || on("max-optimization"))) {
-    return "--debuggable is the APK's Debug build here: not with --termux, "
-           "--preview, --cloud or --max-optimization";
+  if (on("all") && (on("preview") || on("check-only") || on("log") ||
+                    on("debuggable") || on("rel-with-deb-info"))) {
+    return "--all makes every build (the APKs, or with --termux Termux's "
+           "four), opening none: not with --preview, --check-only or --log, "
+           "nor --debuggable or --rel-with-deb-info (they are in it)";
   }
-  if (on("rel-with-deb-info") && (on("termux") || on("cloud") ||
-                                  on("max-optimization") || on("debuggable"))) {
-    return "--rel-with-deb-info is the debuggable APK's RelWithDebInfo build "
-           "here: not with --termux, --preview, --cloud, --max-optimization "
-           "or --debuggable";
+  if (on("opt-off") && (!on("all") || on("cloud") || on("max-optimization"))) {
+    return "--opt-off takes --all's app off -x's optimization: only with "
+           "--all, and not with --cloud (the cloud's is always at -x's) nor "
+           "--max-optimization";
+  }
+  if (on("debuggable") && (on("preview") || on("max-optimization"))) {
+    return "--debuggable is a Debug build: not with --preview or "
+           "--max-optimization";
+  }
+  if (on("rel-with-deb-info") &&
+      (on("preview") || on("max-optimization") || on("debuggable"))) {
+    return "--rel-with-deb-info is a RelWithDebInfo build: not with "
+           "--preview, --max-optimization or --debuggable";
   }
   if (on("browsers-on") && (on("no-boost") || on("cloud"))) {
     return "--browsers-on keeps the browsers out of the boost: not with "
@@ -519,12 +535,18 @@ std::string usage_text() {
   return R"(examples (words as CMake takes them, or buildApk.py's letters):
   maestro                       the menu: arrow keys, Enter or a touch
   maestro build                 build, sign, install, open the APK
+  maestro change proj -C DIR    build DIR's project from now on, from any
+                                folder (a name alone: the folder beside
+                                the current project); alone, shows it
   maestro max                   the same with ThinLTO and -O3 (build-max/)
   maestro -x                    the same, by its letter
   maestro -b max log            -x, no boost, then follow the app's log
   maestro debuggable            the debuggable APK (…debug, debug key,
                                 C++ in Debug, build-debug/), beside the app
   maestro rel-with-deb-info     the same APK, its C++ in RelWithDebInfo
+  maestro all                   the three side by side (the app at -x's,
+                                -D's and -X's), none opened; all opt-off:
+                                the app at its plain preset
   maestro max no-install        build and sign only
   maestro max jobs 2            two jobs at once (-xj2)
   maestro termux log            for Termux:X11, then follow its log
@@ -542,7 +564,7 @@ letters (combine the ones without a value; one with a value goes last, as
   -k check-only                    -v verbose    -e usage       -T tail
   -K stop     -B background        -L FILE       -D debuggable  -h help
   -w browsers-on                   -X rel-with-deb-info
-  -M free-memory
+  -M free-memory                   -A all        -O opt-off
 
 not here yet (./buildApk.py runs them meanwhile): the checks and their
 outputs, the cloud and Gradle's verbose (-C -N -a -i -s -d -o -k -g -v, stage
