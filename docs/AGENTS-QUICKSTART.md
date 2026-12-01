@@ -85,7 +85,7 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 | Thumbnails | `src/thumbservice.*`, `src/thumbqueue.*` |
 | Home screen | `src/homefeed.*`, `src/homestream.*`, `MediaPlayer/Home*.qml` |
 | Downloads / conversion | `src/downloadmanager.*`, `src/reducemanager.*`, `src/reduce/` |
-| Userscript server | `src/bridgeserver.*`, `src/scriptbridge.*`, `src/ts/bridge.mts` |
+| Userscript server | `src/bridgeserver.*`, `src/scriptbridge.*`, `src/ts/bridge.mts`, `docs/image-board-helper.md` |
 | Debug bridge | `src/debugbridge.*`, `src/ts/debug.mts` |
 | Class tree (roots, `Draw`, `DrawText`, lists…) | `docs/class-diagram.md` (also the Doxygen front page, `./buildApk.py --doc`) |
 | Look of windows and texts | `src/draw*.h`, `src/textvalues.h`, `docs/design.md` |
@@ -97,7 +97,14 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 ## Project tooling
 
 - Skills (`.claude/skills/`): `brainstorming` (before any new feature),
+  `cloud-builds` (anything about the Actions runs), `cloud-tests` (a red or
+  new test in the cloud), `build-optimization` (a slow build or a cache miss),
   `pc-build` (build/sign/install from the PC).
 - Plugins (`.claude/settings.json`): design, frontend-design, superpowers,
   feature-dev, code-modernization, clangd-lsp, qt-development-skills.
-- MCP (`.mcp.json`): Sequential Thinking, Playwright, clion.
+- MCP (`.mcp.json`): `owlview-build` (`buildmcp/`: local build, ccache, cloud
+  runs, dispatch, push), `owlview-docs` (`docmcp/`: `doc_search`/`doc_symbol`
+  before `grep`), Sequential Thinking, Playwright, clion.
+- Separate C++ projects, outside the app build: `buildInteractive/`
+  (`buildApk.py` in C++ with an FTXUI menu), `codeindex/` (in progress: a
+  Clang-built SQLite index of `src/`).
