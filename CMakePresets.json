@@ -159,9 +159,15 @@
         },
         {
             "name": "android-ci",
-            "condition": { "type": "equals", "lhs": "$env{GITHUB_ACTIONS}", "rhs": "true" },
+            "condition": {
+                "type": "anyOf",
+                "conditions": [
+                    { "type": "equals", "lhs": "$env{GITHUB_ACTIONS}", "rhs": "true" },
+                    { "type": "equals", "lhs": "$env{CLAUDE_CODE_REMOTE}", "rhs": "true" }
+                ]
+            },
             "displayName": "Android arm64 APK, on GitHub Actions",
-            "description": "The android preset for the cloud build (.github/workflows/build-apk.yml): the same app and libraries, with every path from the environment the workflow sets (VCPKG_ROOT, QT_ROOT_DIR = the Android Qt, QT_HOST_PATH = the desktop Qt, ANDROID_HOME, ANDROID_NDK_HOME) instead of Termux's, and vcpkg's own x64-linux as the host triplet. The APK comes out unsigned; ./buildApk.py --cloud signs it on the phone with its own key.",
+            "description": "The android preset for the cloud build (.github/workflows/build-apk.yml): the same app and libraries, with every path from the environment the workflow sets (VCPKG_ROOT, QT_ROOT_DIR = the Android Qt, QT_HOST_PATH = the desktop Qt, ANDROID_HOME, ANDROID_NDK_HOME) instead of Termux's, and vcpkg's own x64-linux as the host triplet. The APK comes out unsigned; ./buildApk.py --cloud signs it on the phone with its own key. Also in a Claude Code cloud session (CLAUDE_CODE_REMOTE, since 2026-12-01): the setup script of the user's cloud environment installs the workflow's toolchain and writes those variables to /opt/owlview/env.sh.",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build-ci",
             "environment": {
