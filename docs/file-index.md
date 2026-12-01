@@ -464,6 +464,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/pch_ffmpeg.h`
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
+- `cmake/sourcedirs.cmake`
 - `cmake/tidy.py`
 - `cmake/unity.cmake`
 - `cmake/unity_blocks.py`
@@ -655,88 +656,81 @@ vcpkg overlay ports (FFmpeg with mbedTLS); only port files may live here.
 - `ports/libjxl/vcpkg.json`
 
 ## src/
-C++ core: playlists, PlayerSession, StateFile, ThumbService, managers, bridges (one .h/.cpp pair per class).
+C++ core, one .h/.cpp pair per class, in folders by role (each folder an include directory, cmake/sourcedirs.cmake; header names unique across them).
 
-Files by class (extensions in braces):
+- `src/CLAUDE.md`
+- `src/main.cpp`
 
-- `CLAUDE` {md}
-- `animations` {cpp, h}
-- `appaccess` {cpp, h}
+### src/core/
+The app's own utilities: settings (Preferences), StateFile, the log, the version, the command line, natural order.
+
 - `appbase` {h}
-- `applocale` {cpp, h}
-- `apptranslator` {cpp, h}
 - `appversion` {cpp, h}
+- `debuglog` {cpp, h}
+- `devoptions` {cpp, h}
+- `enumor` {h}
+- `logfile` {cpp, h}
+- `naturalorder` {cpp, h}
+- `preferences` {cpp, h}
+- `qtobj` {cpp, h}
+- `statefile` {cpp, h}
+- `threadpriority` {h}
+
+### src/media/playback/
+What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, the info tab's sections.
+
+- `framepacing` {cpp, h}
+- `imageinfo` {cpp, h}
+- `mediainfo` {cpp, h}
+- `playersession` {cpp, h}
+- `screenrate` {cpp, h}
+- `videoaspect` {cpp, h}
+
+### src/media/formats/
+The image format plugins (AVIF, JPEG XL, RAW, HEIF) and what a file is (MediaKind).
+
 - `avif` {json}
 - `avifhandler` {cpp, h}
-- `backstack` {cpp, h}
-- `boardlogins` {cpp, h}
-- `bridgeserver` {cpp, h}
-- `clipboard` {cpp, h}
-- `colors` {cpp, h}
-- `curlcerts` {cpp, h}
-- `debugbridge` {cpp, h}
-- `debuglog` {cpp, h}
-- `devicelist` {cpp, h}
-- `devoptions` {cpp, h}
-- `documents` {cpp, h}
-- `downloadmanager` {cpp, h}
-- `draw` {cpp, h}
-- `drawtext` {cpp, h}
-- `drawwindows` {cpp, h}
-- `entryorder` {cpp, h}
-- `enumor` {h}
-- `fileactions` {cpp, h}
-- `filebrowser` {cpp, h}
-- `filefetch` {cpp, h}
-- `fileinfo` {cpp, h}
-- `foldermedia` {cpp, h}
-- `folderpicker` {cpp, h}
-- `framegrabber` {cpp, h}
-- `framehint` {cpp, h}
-- `framepacing` {cpp, h}
-- `gallerydl` {cpp, h}
-- `gifxmp` {cpp, h}
-- `haptics` {cpp, h}
 - `heif` {json}
 - `heifhandler` {cpp, h}
+- `jxl` {json}
+- `jxlhandler` {cpp, h}
+- `mediakind` {cpp, h}
+- `raw` {json}
+- `rawhandler` {cpp, h}
+
+### src/media/thumbs/
+Thumbnails and previews: ThumbService and its queue and pages, frames of a video, the scene and seek previews.
+
+- `framegrabber` {cpp, h}
+- `previewrub` {cpp, h}
+- `scenepreview` {cpp, h}
+- `scrubplace` {h}
+- `seekpreview` {cpp, h}
+- `softframes` {cpp, h}
+- `thumbnailer` {cpp, h}
+- `thumbpages` {cpp, h}
+- `thumbprobe` {h}
+- `thumbqueue` {h}
+- `thumbservice` {cpp, h}
+
+### src/library/
+What the user keeps: lists, playlists, the history, the online list, the database, the Home's lists, tags.
+
+- `devicelist` {cpp, h}
+- `entryorder` {cpp, h}
+- `gifxmp` {cpp, h}
 - `historylist` {cpp, h}
-- `hittest` {cpp, h}
 - `homefeed` {cpp, h}
 - `homeitems` {h}
 - `homestream` {cpp, h}
-- `imagefetch` {cpp, h}
-- `imageinfo` {cpp, h}
-- `immersive` {cpp, h}
-- `info` {cpp, h}
-- `inforows` {h}
-- `jnicall` {h}
-- `justify` {cpp, h}
-- `jxl` {json}
-- `jxlhandler` {cpp, h}
-- `keyboard` {cpp, h}
-- `lamp` {cpp, h}
-- `linkkinds` {cpp, h}
-- `linkname` {cpp, h}
-- `linkprompt` {cpp, h}
-- `linkresolver` {cpp, h}
-- `logfile` {cpp, h}
 - `m3ufile` {cpp, h}
-- `main` {cpp}
-- `masonrylayout` {cpp, h}
 - `mediadb` {cpp, h}
 - `mediaentry` {cpp, h}
 - `mediaindex` {cpp, h}
-- `mediainfo` {cpp, h}
-- `mediakind` {cpp, h}
 - `medialist` {cpp, h}
 - `medialists` {cpp, h}
-- `medianotification` {cpp, h}
-- `memorycare` {cpp, h}
-- `naturalorder` {cpp, h}
-- `notifications` {cpp, h}
 - `onlinelist` {cpp, h}
-- `openwith` {cpp, h}
-- `playersession` {cpp, h}
 - `playlistdata` {h}
 - `playlistlibrary` {cpp, h}
 - `playlistmodel` {cpp, h}
@@ -745,41 +739,94 @@ Files by class (extensions in braces):
 - `positionbook` {cpp, h}
 - `postimport` {cpp, h}
 - `posttags` {cpp, h}
-- `preferences` {cpp, h}
-- `previewrub` {cpp, h}
-- `qtobj` {cpp, h}
-- `raw` {json}
-- `rawhandler` {cpp, h}
-- `reducemanager` {cpp, h}
-- `render` {cpp, h}
-- `scenepreview` {cpp, h}
-- `screenrate` {cpp, h}
-- `scriptbridge` {cpp, h}
-- `scrubplace` {h}
 - `seedlists` {cpp, h}
-- `seekpreview` {cpp, h}
 - `seendata` {h}
 - `snapshotqueue` {cpp, h}
-- `softframes` {cpp, h}
-- `statefile` {cpp, h}
-- `staticvalues` {h}
-- `systemgestures` {cpp, h}
-- `tabs` {cpp, h}
 - `tagfile` {cpp, h}
-- `textvalues` {h}
-- `threadpriority` {h}
-- `thumbnailer` {cpp, h}
-- `thumbpages` {cpp, h}
-- `thumbprobe` {h}
-- `thumbqueue` {h}
-- `thumbservice` {cpp, h}
-- `tilelayout` {cpp, h}
-- `timetext` {cpp, h}
+
+### src/storage/
+The file system: the file browser, its actions and info, folders, Android's document trees, where lists stood.
+
+- `documents` {cpp, h}
+- `fileactions` {cpp, h}
+- `filebrowser` {cpp, h}
+- `fileinfo` {cpp, h}
+- `foldermedia` {cpp, h}
+- `folderpicker` {cpp, h}
 - `treepath` {cpp, h}
-- `videoaspect` {cpp, h}
 - `viewtops` {cpp, h}
+
+### src/jobs/
+Long work in the background: DownloadManager, ReduceManager.
+
+- `downloadmanager` {cpp, h}
+- `reducemanager` {cpp, h}
+
+### src/connection/net/
+The web: yt-dlp, gallery-dl, libcurl fetches, links and what they are.
+
+- `boardlogins` {cpp, h}
+- `curlcerts` {cpp, h}
+- `filefetch` {cpp, h}
+- `gallerydl` {cpp, h}
+- `imagefetch` {cpp, h}
+- `linkkinds` {cpp, h}
+- `linkname` {cpp, h}
+- `linkprompt` {cpp, h}
+- `linkresolver` {cpp, h}
 - `ytdlp` {cpp, h}
 - `ytdlpattempts` {cpp, h}
+
+### src/connection/bridge/
+The app's local server: the Image Board Helper's bridge and the debug bridge.
+
+- `bridgeserver` {cpp, h}
+- `debugbridge` {cpp, h}
+- `scriptbridge` {cpp, h}
+
+### src/presentation/style/
+How things look: Draw and its kinds, DrawText, the windows, light and shade, colours, motion.
+
+- `animations` {cpp, h}
+- `colors` {cpp, h}
+- `draw` {cpp, h}
+- `drawtext` {cpp, h}
+- `drawwindows` {cpp, h}
+- `lamp` {cpp, h}
+- `render` {cpp, h}
+- `staticvalues` {h}
+- `textvalues` {h}
+
+### src/presentation/ui/
+The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard and clipboard, translation.
+
+- `apptranslator` {cpp, h}
+- `backstack` {cpp, h}
+- `clipboard` {cpp, h}
+- `hittest` {cpp, h}
+- `info` {cpp, h}
+- `inforows` {h}
+- `justify` {cpp, h}
+- `keyboard` {cpp, h}
+- `masonrylayout` {cpp, h}
+- `memorycare` {cpp, h}
+- `tabs` {cpp, h}
+- `tilelayout` {cpp, h}
+- `timetext` {cpp, h}
+
+### src/android/
+Android alone: JNI calls, notifications, gestures, immersive mode, haptics, permissions, Open with.
+
+- `appaccess` {cpp, h}
+- `applocale` {cpp, h}
+- `framehint` {cpp, h}
+- `haptics` {cpp, h}
+- `immersive` {cpp, h}
+- `jnicall` {h}
+- `medianotification` {cpp, h}
+- `notifications` {cpp, h}
+- `openwith` {cpp, h}
+- `systemgestures` {cpp, h}
 
 ## src/reduce/
 VideoReducer engine (MIT, snake_case): converts heavy videos to 1080p H.264 through MediaCodec.
