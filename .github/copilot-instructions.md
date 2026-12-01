@@ -30,7 +30,7 @@ summary of `CLAUDE.md` and must not contradict it.
 native sh -c 'cmake --preset android && cmake --build --preset android -j 3'
 
 # One C++ file: must print no diagnostic.
-clangd --check=src/playersession.cpp --check-locations=false
+clangd --check=src/media/playback/playersession.cpp --check-locations=false
 
 # Format (Google style): every build runs it; alone:
 native cmake --build build --target format
@@ -77,7 +77,7 @@ exposed as models, properties, invokables and signals.
   menu.
 - Android Java in `android/src/com/example/qtmediaplayer/` (activity,
   foreground services, pickers); C++ calls it through `QJniObject`, or
-  `src/jnicall.h` when the Java exception matters.
+  `src/android/jnicall.h` when the Java exception matters.
 - The app ships its own FFmpeg (vcpkg, overlay in `ports/ffmpeg/`) in place of
   Qt Multimedia's, with TLS through mbedTLS. **No OpenSSL in the APK** since
   2026-11-14 (curl uses mbedTLS, yt-dlp brings its own): do not add KDAB's

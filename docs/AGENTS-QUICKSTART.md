@@ -44,11 +44,13 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
   no `var`, every function annotated; qmllint must stay at 0 warnings.
 - Never write to disk or fsync on the GUI thread (use `StateFile`).
 - Every class has a root (since 0.0.93): a class with Qt's object model
-  inherits `QtObj` (`src/qtobj.h`, a `QObject` and an `AppBase`), plain C++
-  inherits `AppBase` (`src/appbase.h`, empty). Not for classes with another
+  inherits `QtObj` (`src/core/qtobj.h`, a `QObject` and an `AppBase`), plain C++
+  inherits `AppBase` (`src/core/appbase.h`, empty). Not for classes with another
   Qt base (`QAbstractListModel`, `QImageIOHandler`…), structs or `src/reduce/`.
   The tree: `docs/class-diagram.md`.
-- C++: Google style, no `reinterpret_cast` (`std::bit_cast`), a `src/<name>.cpp`
+- `src/` in folders by role (`src/CLAUDE.md`); includes stay flat, so header
+  names are unique (`cmake/sourcedirs.cmake` stops the configure otherwise).
+- C++: Google style, no `reinterpret_cast` (`std::bit_cast`), a `<name>.cpp`
   whose header has `Q_OBJECT` ends with `#include "moc_<name>.cpp"  // IWYU pragma: keep`,
   PCH never holds a project header. Every source is in a unity block, packed
   at configure time by `cmake/unity_blocks.py` (`cmake/unity.cmake`): edit
@@ -68,7 +70,7 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
 ./buildApk.py                 # build, sign, install, open (--usage lists all options)
 ./buildApk.py -C              # build + checks (pyright, qmllint, clangd, clang-tidy)
 native sh -c 'cmake --preset android && cmake --build --preset android -j 3'
-clangd --check=src/<file>.cpp --check-locations=false      # must print no diagnostic
+clangd --check=src/<folder>/<file>.cpp --check-locations=false  # must print no diagnostic
 python3 -m unittest discover -s buildapk/tests -t .        # buildapk tests
 # tests/: cmake --preset termux && cmake --build --preset termux && ctest --preset termux
 ```
@@ -79,16 +81,16 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 
 | Need | Look at |
 | --- | --- |
-| Playback, resume, orientation | `src/playersession.*`, `src/positionbook.*` |
-| Playlists and other lists | `src/playlistlibrary.*`, `src/playlistmodel.*`, `src/medialists.*` |
-| Saved state | `src/statefile.*` |
-| Thumbnails | `src/thumbservice.*`, `src/thumbqueue.*` |
-| Home screen | `src/homefeed.*`, `src/homestream.*`, `MediaPlayer/Home*.qml` |
-| Downloads / conversion | `src/downloadmanager.*`, `src/reducemanager.*`, `src/reduce/` |
-| Userscript server | `src/bridgeserver.*`, `src/scriptbridge.*`, `src/ts/bridge.mts`, `docs/image-board-helper.md` |
-| Debug bridge | `src/debugbridge.*`, `src/ts/debug.mts` |
+| Playback, resume, orientation | `src/media/playback/playersession.*`, `src/library/positionbook.*` |
+| Playlists and other lists | `src/library/playlistlibrary.*`, `src/library/playlistmodel.*`, `src/library/medialists.*` |
+| Saved state | `src/core/statefile.*` |
+| Thumbnails | `src/media/thumbs/thumbservice.*`, `src/media/thumbs/thumbqueue.*` |
+| Home screen | `src/library/homefeed.*`, `src/library/homestream.*`, `MediaPlayer/Home*.qml` |
+| Downloads / conversion | `src/jobs/downloadmanager.*`, `src/jobs/reducemanager.*`, `src/reduce/` |
+| Userscript server | `src/connection/bridge/bridgeserver.*`, `src/connection/bridge/scriptbridge.*`, `src/ts/bridge.mts`, `docs/image-board-helper.md` |
+| Debug bridge | `src/connection/bridge/debugbridge.*`, `src/ts/debug.mts` |
 | Class tree (roots, `Draw`, `DrawText`, lists…) | `docs/class-diagram.md` (also the Doxygen front page, `./buildApk.py --doc`) |
-| Look of windows and texts | `src/draw*.h`, `src/textvalues.h`, `docs/design.md` |
+| Look of windows and texts | `src/presentation/style/draw*.h`, `src/presentation/style/textvalues.h`, `docs/design.md` |
 | Theme | `Config/Config.qml` |
 | Build script | `buildapk/` (`buildApk.py` is a launcher) |
 | CI | `.github/workflows/` |

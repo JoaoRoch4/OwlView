@@ -79,11 +79,11 @@ Segurar uma miniatura toca o vídeo nela (`ScenePreview`), e deslizar o dedo o m
 
 ## Lado Android
 
-O Java fica em `android/src/com/example/qtmediaplayer/` (todo arquivo novo ali é Kotlin, `.kt`; os `.java` ficam até alguém pedir a conversão): `PlayerActivity`, os foreground services (`PlaybackService`, `DownloadService`, `ReduceService`, `BridgeService`), `TreePicker` e `HeifDecoder`. O C++ chega lá pelo `QJniObject`, ou pelo `src/jnicall.h` quando a exceção Java importa. Os formatos de imagem além dos do Qt (`qavif`, `qjxl`, `qraw`, `qheif`) são plugins estáticos.
+O Java fica em `android/src/com/example/qtmediaplayer/` (todo arquivo novo ali é Kotlin, `.kt`; os `.java` ficam até alguém pedir a conversão): `PlayerActivity`, os foreground services (`PlaybackService`, `DownloadService`, `ReduceService`, `BridgeService`), `TreePicker` e `HeifDecoder`. O C++ chega lá pelo `QJniObject`, ou pelo `src/android/jnicall.h` quando a exceção Java importa. Os formatos de imagem além dos do Qt (`qavif`, `qjxl`, `qraw`, `qheif`) são plugins estáticos.
 
 ## Problemas conhecidos
 
 - **Vulkan não:** os quadros do MediaCodec só chegam ao scene graph como textura GL `ExternalOES`.
 - **Acessibilidade do Qt desligada:** a ponte travava a thread principal e causava ANRs na rotação. Liga com `--a11y` no extra `devArgs`.
-- O Qt para Android não tem ICU: a ordem natural de nomes é o `naturalCompare()` (`src/naturalorder.h`).
+- O Qt para Android não tem ICU: a ordem natural de nomes é o `naturalCompare()` (`src/core/naturalorder.h`).
 - Se o MediaCodec não está disponível, o FFmpeg decodifica na CPU sem avisar (o cartão Informações mostra "Software (FFmpeg)").

@@ -29,7 +29,7 @@ O servidor passa o site como Referer ao yt-dlp, o que permite usar o host rápid
 ### Como é feito
 
 - O protocolo é TypeScript: `src/ts/bridge.mts`, compilado pelo `tsc` em `src/ts/dist/bridge.mjs` (commitado, para o build do APK não precisar de Node) e rodado num `QJSEngine`.
-- O C++ é só transporte: `src/bridgeserver.{h,cpp}` (o `QTcpServer` e o motor JS) e `src/scriptbridge.cpp` (a ponte para o `DownloadManager` e o `ReduceManager`).
+- O C++ é só transporte: `src/connection/bridge/bridgeserver.{h,cpp}` (o `QTcpServer` e o motor JS) e `src/connection/bridge/scriptbridge.cpp` (a ponte para o `DownloadManager` e o `ReduceManager`).
 - O `BridgeService.kt` é um foreground service que mantém o processo vivo enquanto você está no Firefox; a notificação mostra o que o último pedido fez.
 
 ### Testar sem a tela do celular
