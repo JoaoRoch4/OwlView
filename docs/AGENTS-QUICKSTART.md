@@ -112,6 +112,5 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 - MCP (`.mcp.json`): `owlview-build` (`buildmcp/`: local build, ccache, cloud
   runs, dispatch, push), `owlview-docs` (`docmcp/`: `doc_search`/`doc_symbol`
   before `grep`), Sequential Thinking, Playwright, clion.
-- Separate C++ projects, outside the app build: `buildInteractive/`
-  (`buildApk.py` in C++ with an FTXUI menu), `codeindex/` (in progress: a
+- Separate C++ project, outside the app build: `codeindex/` (in progress: a
   Clang-built SQLite index of `src/`).

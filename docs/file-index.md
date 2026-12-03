@@ -336,31 +336,6 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/example/qtmediaplayer/YtDlpLines.kt`
 - `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
 
-## buildInteractive/
-Interactive build helper.
-
-- `buildInteractive/.clangd`
-- `buildInteractive/.gitignore`
-- `buildInteractive/CMakeLists.txt`
-- `buildInteractive/CMakePresets.json`
-- `buildInteractive/src/main.cpp`
-- `buildInteractive/src/menu.cpp`
-- `buildInteractive/src/menu.hpp`
-- `buildInteractive/src/menu_model.cpp`
-- `buildInteractive/src/menu_model.hpp`
-- `buildInteractive/src/options.cpp`
-- `buildInteractive/src/options.hpp`
-- `buildInteractive/src/settings.cpp`
-- `buildInteractive/src/settings.hpp`
-- `buildInteractive/src/target.cpp`
-- `buildInteractive/src/target.hpp`
-- `buildInteractive/tests/cli_drift.py`
-- `buildInteractive/tests/unit/main.cpp`
-- `buildInteractive/tests/unit/test_menu.cpp`
-- `buildInteractive/tests/unit/test_options.cpp`
-- `buildInteractive/vcpkg-configuration.json`
-- `buildInteractive/vcpkg.json`
-
 ## buildapk/
 Python package behind buildApk.py (one class per file, pyright strict).
 

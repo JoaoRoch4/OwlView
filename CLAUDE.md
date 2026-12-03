@@ -43,7 +43,7 @@ Só o build: `native sh -c 'cmake --preset android && cmake --build --preset and
 
 **Testes do `buildapk/`:** `python3 -m unittest discover -s buildapk/tests -t .` (nunca um `tests` sozinho: esse é o projeto CMake).
 
-**Subprojetos C++ à parte** (cada um com o próprio `CMakeLists.txt` e o preset `termux`, fora do build do app, como `tests/`): `buildInteractive/` (o `buildApk.py` em C++, com o menu FTXUI; desenho em `docs/superpowers/specs/2026-11-17-buildinteractive-design.md`) e `codeindex/` (em andamento: o C++ de `src/` lido pelo Clang LibTooling 22 num banco SQLite, para o `owlview-docs` consultar; desenho e plano em `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md` e `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`).
+**Subprojeto C++ à parte** (com o próprio `CMakeLists.txt` e o preset `termux`, fora do build do app, como `tests/`): `codeindex/` (em andamento: o C++ de `src/` lido pelo Clang LibTooling 22 num banco SQLite, para o `owlview-docs` consultar; desenho e plano em `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md` e `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`). O `buildInteractive/` (o `buildApk.py` em C++, com o menu FTXUI) saiu do repositório em 2026-12-03, a pedido do usuário: o port continua como o maestro, em `JoaoRoch4/maestro-build`.
 
 **Um arquivo C++:** `clangd --check=<file> --check-locations=false` não pode imprimir nenhum diagnóstico (precisa de um configure e um build nativos para ter o `compile_commands.json` e os fontes gerados).
 
