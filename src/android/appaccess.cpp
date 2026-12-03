@@ -7,11 +7,11 @@
 #include <QGuiApplication>
 #include <algorithm>
 
+#include "addresses.h"
+
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
-
-#include "addresses.h"
 #endif
 
 namespace {
