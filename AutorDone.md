@@ -4,43 +4,43 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 ## Tarefas
 
-- [✓] Primeira tarefa: Cheque se o qt suporta um svg colorido caso não suporte use o vcpkg para instalar uma que suporte.
+- [✓] Primeira tarefa: cheque se o Qt suporta um SVG colorido; caso não suporte, use o vcpkg para instalar uma biblioteca que suporte.
   *(2026-11-20: suporta, nada a instalar pelo vcpkg.)* O Qt SVG (`Qt6::Svg`, já linkado) renderiza o perfil SVG Tiny 1.2 estático, cores, gradientes e opacidade inclusos, e desde o Qt 6.7 também `mask`, `pattern`, `marker` e filtros (`feGaussianBlur`, `feOffset`, `feFlood`, `feComposite`, `feMerge`, `feColorMatrix`), o que basta para desenhar uma sombra dentro do próprio SVG. Não suporta `clipPath` nem `feDropShadow`. Conferido renderizando com o `QSvgRenderer` um SVG com gradiente, três cores, opacidade e uma sombra por filtro, e os três SVGs de referência do `AutorTodo.md`, todos válidos e sem avisos. O app já usa SVGs coloridos (o `Play_Icon.svg` é um círculo `#9E9E9E` com o triângulo branco). As cores só se perdem quando o QML tinge o ícone: o `Icon.qml` com `tint` (um `MultiEffect` com `colorization`) ou o `icon.color` de um `Button` do Material; o `Icon.qml` sem `tint` e o `CustomButton` desenham as cores do arquivo.
 
 ## Bugs
 
-- [✓] Sombra da barra da home: Corrigir sombra errada na esquerda ao puxar (a barra mini parece correta).
+- [✓] Sombra da barra da home: corrigir a sombra errada na esquerda ao puxar (a barra mini parece correta).
   *(2026-11-28: o usuário não a viu mais: "2 não vi mais".)* Nenhuma mudança feita para ela; se voltar, entra de novo no `AutorTodo.md`.
 
-- [✓] as thumbs comptimidas e raw devem ser preservadas nao uma subidtituir a outra
+- [✓] as thumbs comprimidas e as raw devem ser preservadas, e não uma substituir a outra
   *(2026-11-28: `bb7ff23`; Tests verde `46176969350`; ainda não conferido no celular.)* Fazer a miniatura num formato apagava a do outro, então ligar e desligar "Compress thumbnails" refazia todas. Agora as duas ficam lado a lado (`src/thumbpages.{h,cpp}`): o app procura primeiro a do formato escolhido, depois a do outro, e grava uma sem apagar a outra. "Redo thumbnails" e o limite de espaço continuam contando e apagando as duas. Teste: `tst_thumbpages`.
 
-- [✓] crie um arquivo de texto com log do app toda vez que for aberto com nivel de severidade
+- [✓] crie um arquivo de texto com o log do app toda vez que ele for aberto, com nível de severidade
   *(2026-11-28: `3d8ac01`; Tests verde `46176969350`; ainda não conferido no celular.)* Cada abertura grava um `app-<data>-<hora>.log`, uma linha por mensagem (`HH:mm:ss.zzz [WARN] categoria: mensagem`), inclusive as do QML; ficam as 10 aberturas mais novas. No celular, em `Android/data/com.example.qtmediaplayer/files/logs/` do armazenamento (o adb e um computador leem). Uma thread própria grava (nada de disco na thread da tela); o logcat e a ponte de debug continuam recebendo tudo. Teste: `tst_logfile`.
 
 - [✓] menu de contexto sem sombra e modal
   *(2026-11-28: `2d114c3`, `7db3dd4`; Tests verde `46176969350`; ainda não conferido no celular.)* Os menus de contexto ganharam uma classe-mãe própria, `DrawContextMenu`, filha de `DrawWindows`, e uma sombra que aparece (preta a 90 % em 24 dp, caindo 10 dp; antes ela sumia no fundo escuro e sob o vidro). São modais: um toque fora só fecha o menu, sem escurecer a tela. Teste: `tst_draw::theContextMenusShareAParent`.
 
-- [✓] quando abrir um link abre um modal perguntando se é pra baixar ou assistir com execcao do ibh
+- [✓] quando abrir um link, abrir um modal perguntando se é para baixar ou assistir, com exceção do IBH
   *(2026-11-28: `0be14bd`; Tests verde `46176969350`; ainda não conferido no celular.)* Um link http(s) aberto de outro app pergunta Assistir, Baixar ou Cancelar (`LinkChoice.qml`); o que o Image Board Helper manda (o intent dele leva o extra `MODE`) não pergunta, e arquivos e `content://` tocam direto. Vale também com o app fechado. Testes: `tst_linkprompt`, `tst_ui_linkchoice` (toca cada botão).
 
-- [✓] !! quando clicado em uma aba nas gavetas o cursor te leva para o ultimo item !!
+- [✓] !! quando se clica em uma aba nas gavetas, o cursor leva para o último item !!
   *(2026-11-20: `2d59891`, `a3997f0`; teste `f3025d3`; marcado como feito pelo usuário em 2026-11-22.)* A lista da aba nova herdava a rolagem da aba anterior, limitada ao fim quando era mais curta, e o `topScrolled` gravava esse fim como o lugar da aba (o `viewTop` da playlist, o `keepTop` da pasta) antes de o `place()`/`placeTop()` lê-lo. Agora o lugar só é guardado quando um item ou arquivo é aberto dali (`keepPlace()`); sem lugar guardado, a lista abre no topo (a gaveta da playlist ainda vai ao item que toca se ele mudou com ela fechada). Teste: `tst_ui_drawer` (uma playlist de 42 itens rolada e fechada volta ao topo; rolada, com um item tocado e fechada, volta onde estava).
 
-- [✓] !!! Cabeçalho em cima some e nao volta mais nem com gesto de descer. Cabeçalhos da janela home tipo "para voce" tambem nao respeitam nenhom gesto !!!
+- [✓] !!! O cabeçalho em cima some e não volta mais, nem com o gesto de descer. Os cabeçalhos da janela home, como "Para você", também não respeitam nenhum gesto !!!
   *(2026-11-20: conferido pelo usuário no celular na Home; `ebea5db`.)* O cabeçalho só voltava com um puxão além do topo da lista (`verticalOvershoot < -24`), e um puxão rápido podia nem mover a lista (outro handler pegava o gesto; visto no Xvfb local com o build do Termux). Agora as listas dizem onde estão ao rolar (`scrolled(y)`), e o `IdleHide.follow()` acompanha a direção: subir 32 px desde a última virada traz o cabeçalho e o prende; descer de novo, longe do topo, o solta um segundo depois do dedo. O puxão no topo continua valendo. As gavetas (`FileBrowserPanel`, `PlaylistInfo`) usam a mesma regra desde o commit seguinte. Teste: `tst_ui_idlehide`.
 - [✓] Debug APK sem Unity novo.
   *(2026-11-20: os depuráveis já compilam em blocos unity; nada a mudar no build deles.)* Desde o `725d108` (2026-11-20 01:19) o `.debug` e o `.relDbg` compilam em blocos como o app: 27 blocos e nenhum fonte de `src/` sozinho, no celular (`build-debug/`, `build-relwithdebinfo/`) e na nuvem (runs `44690301232` e `44690338420`); o último build sem blocos foi o de debug de 2026-11-19 21:58, anterior a eles. No `./buildApk.py -Aw` das 06:11 os dois não mostraram nenhuma linha `Unity/` só porque estavam em dia (8,5 s e 7,2 s, nada a compilar), enquanto o `build/` recompilou tudo por um configure novo. A causa desse configure: cada pasta de build tinha sido configurada por um caminho diferente para o projeto (`~/projects`, `~/fedora/projects` e o caminho do rootfs, todos symlinks para a mesma pasta), e partir de outro caminho refaz o configure e muda todo comando de compilação. Corrigido no `buildApk.py`, que passa a resolver a raiz do projeto para o caminho real antes do CMake.
 
-- [✓] voltar do android apenas anula a açao atual e nao fecha o a direto no na pagina home
+- [✓] o Voltar do Android apenas anula a ação atual e não fecha o app direto, só na página home
   *(2026-11-23: `7d6c63f`, `42872e8`, `1070ebe`; ainda não conferido no celular.)* Desde o Qt 6.12, um Voltar que nenhum item aceita manda o app para segundo plano, e o `onClosing` que o `Main.qml` esperava nunca vinha: o Voltar sempre saía. A raiz do `UiMain` agora é um `BackScope`, que guarda o foco e aceita o Voltar enquanto há para onde voltar. O `BackStack` (C++) guarda os lugares desde a Home (a tela por baixo, Home numa aba ou o player, e o painel por cima, gaveta, configurações ou info, com a aba dele), e o Voltar reabre o anterior. Na Home, o Voltar fecha antes a busca, a pasta ou o trilho; com nada aberto, ela é a raiz e o app sai. Os popups pegam o foco, então o Qt os fecha antes.
-- [✓] Barra inteira: Aumentar o tempo para 2s.
+- [✓] Barra inteira: aumentar o tempo para 2 s.
   *(2026-11-22: `0da7509`; o Tests da nuvem estava rodando no momento da mudança para cá.)* O trilho aberto da Home se recolhe depois de 2 s em vez de 1; o mini continua com os 5 s dele.
-- [✓] Gavetas e Input: As gavetas puxam a barra atrás delas; a gaveta não bloqueia o input da aba abaixo.
+- [✓] Gavetas e input: as gavetas puxam a barra atrás delas; a gaveta não bloqueia o input da aba abaixo.
   *(2026-11-20: `19e37a1`; marcado como feito pelo usuário.)* A `MouseArea` das gavetas só barrava eventos de mouse, e as listas e o swipe da Home recebem toque; a Home agora fica desabilitada enquanto uma gaveta ou as configurações a cobrem (`root.overlayOpen`).
-- [✓] Abas na gaveta da playlist: As abas não rolam mais horizontalmente. isso nao acontece na gaveta de arquivos
+- [✓] Abas na gaveta da playlist: as abas não rolam mais horizontalmente. Isso não acontece na gaveta de arquivos.
   *(marcado como feito pelo usuário.)*
-- [✓] na brra lateral usar uma sombra em vez de overlay escuro
+- [✓] na barra lateral, usar uma sombra em vez de overlay escuro
   *(2026-11-20: `707f503`.)* O véu sobre o conteúdo saiu; a sombra do trilho (`RailShade.qml`) cresce enquanto ele abre (desfoque de 18 a 32, como uma gaveta) e um toque fora o recolhe. Teste: `tst_ui_homerail`.
 
 ## Novo
@@ -50,22 +50,22 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
 
 ## Substituir
 
-- [✓] abas na na janela de config
+- [✓] abas na janela de config
   *(2026-11-24: `3f35ed9`, `a85386f`; ainda não conferido no celular.)* As configurações abrem numa janela própria de tela cheia (`TabWindow`), com uma barra de abas no topo (`TextTabs`): Reprodução, Arquivos, Downloads, Conversões, Image Board Helper, Idioma, Aparência e Permissões, uma página por aba. O estado das abas fica em C++, na classe-mãe `Tabs` (`SettingsTabs`), que hoje também serve às abas da gaveta de arquivos (`FileTabs`), ao trilho da Home (`HomeTabs`) e às playlists (`MediaLists`). O Voltar volta à aba anterior das configurações. Testes: `tst_tabs`, `tst_ui_tabwindow`, `tst_ui_icontabs`.
 - [✓] todos os emojis por texto ou svg
   *(2026-11-24: `391cdce`; ainda não conferido no celular.)* Nenhum emoji sobrou na interface: todo símbolo que o app escrevia como texto virou um ícone SVG próprio, desenhado no estilo dos ícones do app, que segue a cor do tema (preto no claro). O redesenho dos ícones com a estética Vulkanic Ashes ficou no `TODO.md`.
-- [✓] o cabeçalho das gavetas fica em cima nao ocupando espaço com sombra
+- [✓] o cabeçalho das gavetas fica em cima, sem ocupar espaço, com sombra
   *(2026-11-20: `1cefc28`.)* A linha do cabeçalho, os lugares ou as abas da playlist e a busca saíram da coluna da gaveta para uma barra de vidro por cima da lista, com a `BarShadow` embaixo, que sobe e sai logo depois do último toque (como a linha do topo da Home). A lista corre por baixo dela e o lugar guardado conta essa margem. Teste: `tst_ui_drawer`.
-- [✓] sem overlay que escurece o video quando o controle aparecer. Ambos ja possuem sombra propria
+- [✓] sem overlay que escurece o vídeo quando o controle aparecer. Ambos já possuem sombra própria.
   *(2026-11-20: `955c474`, `9cf5856`.)* O painel flutuante perdeu o véu e projeta uma sombra (`ControlsSurface.qml`), mais estreito, mais alto e com bordas arredondadas; a barra fixa manteve o véu, a pedido do usuário naquele dia ("deixa o véu nos controles fixos"). Teste: `tst_ui_controlssurface`.
 
 ## Pedidos de 2026-11-28, feitos no chat
 
-- [✓] organiza os textos em hirarquia de classes do Draw
+- [✓] organiza os textos em hierarquia de classes do Draw
   *(2026-11-29: `781dcf7` (a árvore), `772367e` (as curvas), `2e97ec3` e `e4727a2` (a migração); Tests verde `46230249784`, Build APK `46230249724` (qmllint: 0 a corrigir) e X11 `46230249924`; ainda não conferido no celular.)* O estilo de um texto vem de uma árvore C++, a `DrawText`, filha de `Draw` (`src/drawtext.h`), e os números dela de uma classe só de `constexpr`, a `TextValues` (`src/textvalues.h`), com uma tabela escura e uma clara: a troca de tema só redesenha o texto. São 36 tipos, um para cada combinação que o QML escrevia à mão (tamanho, peso, maiúsculas, espaçamento, família, algarismos tabulares, cor, se fica sobre imagem), e cinco cores de estado (`strongColor`, `quietColor`, `dimColor`, `errorColor`, `highlightColor`). Os 117 textos do QML passam o tipo (`font: SmallText.font; color: SmallText.color`), conferidos um por um contra o QML de antes: nada mudou na tela. Ficaram de fora sete, de propósito: os menus cujo tamanho já vem do C++ (`AspectMenu`, `ItemActions`), as letras com contorno do `ExtBadge` e o nome do `HomeTile`. Todo texto é vetorial (`Text.CurveRendering`). O 0.0.5 não compilou (o tipo `TimeText` repetia o nome do formatador de tempos); o 0.0.6 o trocou por `ClockText`. Testes: `tst_drawtext`, `tst_ui_drawtext` (uma seção e uma configuração do app pegam os tipos e redesenham no tema claro, e o nome dentro de um botão mantém o peso dele). Detalhes: `docs/design.md`, seção Textos.
-- [✓] OwlView 0.0.1 ("ai deixa owlview 0.0.1", "faz em kotlim"; e, perguntado se era o pacote, o Gradle ou o Java: "Os dois")
+- [✓] OwlView 0.0.1 ("aí deixa OwlView 0.0.1", "faz em Kotlin"; e, perguntado se era o pacote, o Gradle ou o Java: "Os dois")
   *(2026-11-28: `37d1db6`, no `main` em `aab9a64`; Build APK verde nas três variantes (`46198070067`, `46198113627`, `46198120545`), Tests `46198070102` e X11 `46198070114`; instalados pelo `-Ag`; ainda não conferido no celular.)* O app instalado é `com.rocha.owlview` 0.0.1 (versionCode 1, chave de release), com `com.rocha.owlview.debug` ("OwlView (debug)") e `com.rocha.owlview.reldebug` ("OwlView (reldebug)"), ao lado do app antigo, que continua com as playlists e é feito pela branch `legacy`. Só o `applicationId` mudou: as classes e os nomes JNI continuam em `com.example.qtmediaplayer`. O `android/build.gradle.kts` e os nove arquivos Java são Kotlin; nos três APKs, os 41 métodos e campos que o C++ chama ou registra estão no dex com a assinatura certa. A organização passou a `Rocha` (a mudança do Emacs no `src/main.cpp`). O Image Board Helper continua mandando ao app antigo até o OwlView ser conferido (`TODO.md`).
-- [✓] AppBase e QtObj ("cria uma classe chamada AppBase vazia onde tadas herdam", depois "faça uma subclasse QtObj que herda de Appbase agora sem herança e Qobject")
+- [✓] AppBase e QtObj ("cria uma classe chamada AppBase vazia, de onde todas herdam", depois "faça uma subclasse QtObj que herda de AppBase, agora sem herança, e QObject")
   *(2026-11-28: `944be7a`, `65f3750`, `bf5fdd1`; Tests verde `46195017246`, do `37d1db6`, que os contém.)* `AppBase` (`src/appbase.h`) é C++ puro, vazia, sem base e sem função virtual; `QtObj` (`src/qtobj.{h,cpp}`) é `QObject` e `AppBase`. Toda classe com o modelo de objetos do Qt herda `QtObj`, e toda de C++ puro herda `AppBase`; ficam de fora as que já têm outra base do Qt, as `struct` e o `src/reduce/`. O Tests da 0.0.93 falhou por um erro do Claude (o `qtobj.h` herdava dele mesmo), corrigido na 0.0.94; o da 0.0.95 falhou só no `TestDownloadManager::fourRunAtOnce`, que passou na execução seguinte (`TODO.md`).
 
 ## Pedidos de 2026-12-03, feitos no chat
@@ -74,7 +74,7 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
   *(2026-12-03: `ba8c1a6`.)* O `buildInteractive/` saiu do repositório e das referências (`CLAUDE.md`, `docs/AGENTS-QUICKSTART.md`, `docs/file-index.md`, `TODO.md`); o maestro foi para `JoaoRoch4/maestro-build` (público, o histórico conferido sem segredos), com o workflow `maestro` verde no primeiro push.
 - [✓] conserte o build sem caminho literal e o gh no termux
   *(2026-12-03: `469656d`; Build APK verde `47172022429`.)* O `cmake/format.py` formata só o que o git lista e ainda está no disco (um arquivo rastreado apagado aqui quebrava o build), com teste; o `-g` roda o `gh` dos dois lados (o Termux tem o dele, com login).
-- [✓] usa o python do uv que só python; instala o pyright e o nuitka pelo upip nos dois venvs ("esquece o pyinstaller")
+- [✓] usa o Python do uv, que é só `python`; instala o pyright e o nuitka pelo upip nos dois venvs ("esquece o pyinstaller")
   *(2026-12-03: `469656d`.)* O `.venv` da raiz é o 3.15 do uv (pyright, Nuitka; o PyInstaller também, só ali); o `buildapk/.venv` do ELF é o 3.15 do Termux, com o pip do próprio venv (o uv recusa lá as rodas que o Nuitka compila). O Termux nativo é reconhecido pela falta do `/etc/os-release`: o Python do uv no container se fazia passar por ele. O ELF foi recompilado e passou no teste dele, que agora verifica o C++ com o `clang-check` 22 (desde 2026-11-29 o 21 do Termux não lia o PCH dos presets android: o `-C`, o `-k` e o `--ast` falhavam).
 - [✓] cria outro venv chamado uqtvnv com as ferramentas de Qt, QML, PySide, clang e LLVM pelo upip
   *(2026-12-03: fora do git.)* `uqtvnv/`, no 3.15 do uv: PySide6 6.12.1 (com o `pyside6-qmllint` e o `pyside6-qmlls` 6.12.1), aqtinstall, clang-format e clang-tidy 22.1.8, clangd 22.1.1, as bindings `clang` (acham a `libclang` 22 do Fedora sozinhas), llvmlite e lit.
