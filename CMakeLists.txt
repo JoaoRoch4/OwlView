@@ -724,6 +724,9 @@ if(ANDROID)
         src/media/formats/heif.json
     )
     target_link_libraries(qheif PRIVATE Qt6::Gui Qt6::Core)
+    # The Kotlin class it calls is named in src/core/addresses.h.
+    target_include_directories(qheif PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/core)
     target_link_libraries(MediaPlayerApp PRIVATE qheif)
 endif()
 
