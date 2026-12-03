@@ -32,6 +32,7 @@
 #include <utility>
 #include <vector>
 
+#include "addresses.h"
 #include "framegrabber.h"
 #include "imagefetch.h"
 #include "linkresolver.h"
@@ -285,7 +286,7 @@ QUrl ThumbService::imageUrl(const QUrl& source) {
   // Base64url: QML's own decoding of the URL leaves it alone. It has no '/',
   // so a generation after one (redoAll) is told apart by the provider.
   QString address =
-      QStringLiteral("image://thumb/") +
+      QStringLiteral(OWL_THUMB_URL) +
       QString::fromLatin1(source.toString(QUrl::FullyEncoded)
                               .toUtf8()
                               .toBase64(QByteArray::Base64UrlEncoding |

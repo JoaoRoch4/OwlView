@@ -5,6 +5,7 @@
 #include <QChar>
 #include <QStringView>
 
+#include "addresses.h"
 #include "linkname.h"
 #include "mediakind.h"
 
@@ -18,15 +19,15 @@ bool onHost(const QString& host, QLatin1String domain) {
 }
 
 bool isYoutubeMusic(const QUrl& url) {
-  return url.host().toLower() == QLatin1String("music.youtube.com");
+  return url.host().toLower() == QLatin1String(OWL_YOUTUBE_MUSIC_HOST);
 }
 
 }  // namespace
 
 bool isYoutube(const QUrl& url) {
   const QString host = url.host().toLower();
-  return onHost(host, QLatin1String("youtube.com")) ||
-         onHost(host, QLatin1String("youtu.be"));
+  return onHost(host, QLatin1String(OWL_YOUTUBE_HOST)) ||
+         onHost(host, QLatin1String(OWL_YOUTUBE_SHORT_HOST));
 }
 
 QList<Attempt> attemptsFor(const QUrl& url) {

@@ -9,6 +9,7 @@
 #include <QObject>
 #include <QQmlEngine>
 
+#include "addresses.h"
 #include "applocale.h"
 #include "preferences.h"
 
@@ -43,7 +44,7 @@ AppTranslator::~AppTranslator() {
 
 QString AppTranslator::catalogOf(const QString& language) {
   if (language.isEmpty() || language == QLatin1StringView("en")) return {};
-  return QStringLiteral(":/i18n/qtmediaplayer_%1.qm").arg(language);
+  return QStringLiteral(OWL_TRANSLATION_CATALOG).arg(language);
 }
 
 void AppTranslator::apply(const QString& language) {

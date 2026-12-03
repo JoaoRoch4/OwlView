@@ -29,8 +29,9 @@ class PlayerActivity : QtActivity() {
         // send it from the browser, on the ACTION_VIEW filter for stream
         // links (the browser opens only BROWSABLE ones, which the share
         // aliases are not). The name stays the old package's: it is the
-        // script's contract (CLAUDE.md, Image Board Helper).
-        const val EXTRA_MODE = "com.example.qtmediaplayer.extra.MODE"
+        // script's contract (CLAUDE.md, Image Board Helper), OWL_EXTRA_MODE of
+        // src/core/addresses.h.
+        const val EXTRA_MODE = BuildConfig.OWL_EXTRA_MODE
 
         // The text another app shared (a link, often after a title); null
         // if none.
@@ -147,7 +148,7 @@ class PlayerActivity : QtActivity() {
                     .setIcon(icon)
                     .setIntent(open)
                     .setLongLived(true)
-                    .setCategories(setOf("com.example.qtmediaplayer.category.SHARE_PLAY"))
+                    .setCategories(setOf(BuildConfig.OWL_CATEGORY_SHARE_PLAY))
                     .build(),
             )
             ShortcutManagerCompat.pushDynamicShortcut(
@@ -157,7 +158,7 @@ class PlayerActivity : QtActivity() {
                     .setIcon(icon)
                     .setIntent(open)
                     .setLongLived(true)
-                    .setCategories(setOf("com.example.qtmediaplayer.category.SHARE_DOWNLOAD"))
+                    .setCategories(setOf(BuildConfig.OWL_CATEGORY_SHARE_DOWNLOAD))
                     .build(),
             )
         } catch (_: RuntimeException) {

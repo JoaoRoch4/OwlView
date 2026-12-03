@@ -21,6 +21,7 @@
 #include <QJniEnvironment>
 #include <QJniObject>
 
+#include "addresses.h"
 #include "ytdlp.h"
 #endif
 
@@ -167,7 +168,7 @@ Exit execute(const QStringList& args, const QString& processId) {
   QJniEnvironment env;
   const QString answer =
       QJniObject::callStaticObjectMethod(
-          "com/example/qtmediaplayer/GalleryDl", "run",
+          OWL_JNI_CLASS("GalleryDl"), "run",
           "(Landroid/content/Context;Ljava/util/List;Ljava/lang/String;)"
           "Ljava/lang/String;",
           QNativeInterface::QAndroidApplication::context().object(),
@@ -244,8 +245,8 @@ void cancel(const QString& processId) {
   const QMutexLocker lock(&mutex);
   cancelled.insert(processId);
 #ifdef Q_OS_ANDROID
-  QJniObject::callStaticMethod<void>("com/example/qtmediaplayer/GalleryDl",
-                                     "cancel", processId);
+  QJniObject::callStaticMethod<void>(OWL_JNI_CLASS("GalleryDl"), "cancel",
+                                     processId);
 #else
   // From another thread than the run's: the process by its pid, not the
   // QProcess, which belongs to the run's thread.

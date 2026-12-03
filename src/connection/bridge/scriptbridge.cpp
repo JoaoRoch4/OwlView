@@ -12,6 +12,8 @@
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
+
+#include "addresses.h"
 #endif
 
 namespace {
@@ -23,7 +25,7 @@ QString appVersion() {
       QNativeInterface::QAndroidApplication::context().object());
   QString name =
       QJniObject::callStaticObjectMethod(
-          "com/example/qtmediaplayer/BridgeService", "versionName",
+          OWL_JNI_CLASS("BridgeService"), "versionName",
           "(Landroid/content/Context;)Ljava/lang/String;", context.object())
           .toString();
   if (!name.isEmpty()) return name;

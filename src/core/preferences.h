@@ -118,7 +118,7 @@ class Preferences : public QtObj {
   Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY
                  languageChanged FINAL)
   /**
-   * Image Board Helper's server (ScriptBridge, 127.0.0.1:8745): off by
+   * Image Board Helper's server (ScriptBridge, OWL_BRIDGE_ADDRESS): off by
    * default; switched on, it makes the token if there is none yet.
    */
   Q_PROPERTY(bool scriptBridge READ scriptBridge WRITE setScriptBridge NOTIFY
