@@ -35,7 +35,7 @@ Esse documento tem prioridade sobre o todo feito por agentes.
 ## Continuar
 
 - [ ] build em c++ e aposentar o .py como done
-  *(2026-11-28: o `buildInteractive/` só tem o começo, de 2026-11-17 a 19: o desenho, a linha de comando com os testes dela e um menu ainda em WIP.)*
+  *(2026-12-03: o `buildInteractive/` saiu deste repositório, a pedido do usuário; o port continua como o maestro, em `JoaoRoch4/maestro-build` (o CI dele verde no primeiro push), que ainda roda os passos não portados pelo Python do `maestro/py`.)*
 
 ## Pedidos de 2026-11-28, feitos no chat
 
@@ -45,6 +45,16 @@ Esse documento tem prioridade sobre o todo feito por agentes.
   *(Não começado.)* Hoje o Gradle roda no JDK 25 (o `openjdk-25` do Termux, o da nuvem e o do PC), e o Java do APK mira o 17. Antes de trocar, conferir se o Gradle 9.8 e o AGP 9.4 aceitam o 27 e se o Termux já tem o pacote.
 - [ ] O download de um post de booru (o plano das tags dos boorus, 2026-11-25)
   *(Só os testes existem: 7 em QSKIP no `tst_downloadmanager`, esperando o código; `TODO.md`, seção Agora.)*
+
+## Pedidos de 2026-12-03, feitos no chat
+
+*(Acrescentados pelo Claude a pedido do usuário: "atualiza os todos", "reorganiza o autor*". Os detalhes de cada um estão no `TODO.md`.)*
+
+- [ ] uma pasta build onde todos os build-* ficam, e o build comum vira build-no-op ("nao esqueça da nuvem que ainda vai ficar na pasta build")
+- [ ] uma pasta ready-apk para os apks assinados
+- [ ] o buildApk.py só chama o executável certo
+- [ ] buildApk-proot, no futuro
+- [ ] o upip no Termux com pacotes compilados ("depois veja uma solução")
 
 ## Conferir no celular
 
@@ -64,4 +74,4 @@ O que já passou nos testes da nuvem e falta o usuário ver no celular:
 
 O `TODO.md` (dos agentes) guarda o resto:
 - **Testar no celular:** o que foi feito antes e ainda não foi conferido no celular.
-- **Depois:** os pedidos do usuário deixados para mais tarde: o APK sem o Gradle, o mpv na versão de PC, o leitor de documentos e o terminal, a janela de posts dos boorus, os SVGs novos e a wiki.
+- **Depois:** os pedidos do usuário deixados para mais tarde: o APK sem o Gradle, o `buildApk-proot`, o mpv na versão de PC, o leitor de documentos e o terminal, a janela de posts dos boorus, os SVGs novos e a wiki.
