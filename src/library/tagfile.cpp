@@ -16,6 +16,7 @@
 #include <mutex>
 #include <string>
 
+#include "addresses.h"
 #include "gifxmp.h"
 
 namespace {
@@ -80,7 +81,7 @@ QStringList tagsOfKeywords(const QString& keywords) {
 }
 
 /** The app's own XMP namespace, for what dc: has no field for. */
-constexpr char kQtmpUri[] = "https://qtmediaplayer.local/ns/1.0/";
+constexpr char kQtmpUri[] = OWL_XMP_NAMESPACE;
 
 void setUpExiv2() {
   static std::once_flag once;

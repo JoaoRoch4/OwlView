@@ -10,6 +10,8 @@
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
+
+#include "addresses.h"
 #endif
 
 namespace {
@@ -60,7 +62,7 @@ constexpr Access kAccesses[] = {
                        "Shizuku (later). Needs Shizuku running.")},
 };
 
-constexpr char kHelper[] = "com/example/qtmediaplayer/AppAccess";
+constexpr char kHelper[] = OWL_JNI_CLASS("AppAccess");
 
 bool granted(const char* key) {
 #ifdef Q_OS_ANDROID

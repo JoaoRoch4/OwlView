@@ -7,6 +7,8 @@
 #include <QStringList>
 #include <mutex>
 
+#include "addresses.h"
+
 namespace curlcerts {
 
 void init() {
@@ -15,17 +17,16 @@ void init() {
 }
 
 void use(CURL* curl) {
-  for (const char* folder : {"/apex/com.android.conscrypt/cacerts",
-                             "/system/etc/security/cacerts"}) {
+  for (const char* folder : {OWL_CA_FOLDER_CONSCRYPT, OWL_CA_FOLDER_SYSTEM}) {
     if (QFileInfo(QLatin1String(folder)).isDir()) {
       curl_easy_setopt(curl, CURLOPT_CAPATH, folder);
       return;
     }
   }
   const QStringList bundles{
-      qEnvironmentVariable("PREFIX") + QLatin1String("/etc/tls/cert.pem"),
-      QStringLiteral("/etc/pki/tls/certs/ca-bundle.crt"),
-      QStringLiteral("/etc/ssl/certs/ca-certificates.crt")};
+      qEnvironmentVariable("PREFIX") + QLatin1String(OWL_PREFIX_CA_BUNDLE),
+      QStringLiteral(OWL_CA_BUNDLE_FEDORA),
+      QStringLiteral(OWL_CA_BUNDLE_DEBIAN)};
   for (const QString& bundle : bundles) {
     if (QFileInfo(bundle).isFile()) {
       curl_easy_setopt(curl, CURLOPT_CAINFO, bundle.toLocal8Bit().constData());

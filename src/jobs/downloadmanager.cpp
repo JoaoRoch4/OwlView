@@ -25,6 +25,7 @@
 #include <utility>
 #include <vector>
 
+#include "addresses.h"
 #include "enumor.h"
 #include "filebrowser.h"
 #include "filefetch.h"
@@ -100,7 +101,7 @@ QString formatFor(DownloadManager::Quality quality) {
 #ifdef Q_OS_ANDROID
 
 /** android/src/com/example/qtmediaplayer/DownloadService.kt. */
-constexpr char kService[] = "com/example/qtmediaplayer/DownloadService";
+constexpr char kService[] = OWL_JNI_CLASS("DownloadService");
 
 QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
@@ -113,9 +114,9 @@ QJniObject context() {
  * Movies and Pictures, as Android's own apps keep them.
  */
 QString defaultFolder(DownloadManager::FolderKind kind) {
-  return FileBrowser::storagePath() + (kind == DownloadManager::Videos
-                                           ? QLatin1String("/Movies")
-                                           : QLatin1String("/Pictures"));
+  return FileBrowser::storagePath() +
+         (kind == DownloadManager::Videos ? QLatin1String(OWL_MOVIES_FOLDER)
+                                          : QLatin1String(OWL_PICTURES_FOLDER));
 }
 
 /** Each folder's key in the "downloads" group of the settings. */

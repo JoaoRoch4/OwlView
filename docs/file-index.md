@@ -455,6 +455,7 @@ The build MCP server (owlview-build in .mcp.json): build skills and buildApk.py 
 ## cmake/
 CMake helpers (unity blocks, clangd database, ...).
 
+- `cmake/addresses.cmake`
 - `cmake/appversion.cmake`
 - `cmake/appversion_value.h.in`
 - `cmake/clangd_database.py`
@@ -662,8 +663,9 @@ C++ core, one .h/.cpp pair per class, in folders by role (each folder an include
 - `src/main.cpp`
 
 ### src/core/
-The app's own utilities: settings (Preferences), StateFile, the log, the version, the command line, natural order.
+The app's own utilities: every address (addresses.h), settings (Preferences), StateFile, the log, the version, the command line, natural order.
 
+- `addresses` {h}
 - `appbase` {h}
 - `appversion` {cpp, h}
 - `debuglog` {cpp, h}

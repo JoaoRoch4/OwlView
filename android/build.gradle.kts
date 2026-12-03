@@ -61,6 +61,21 @@ val flavour =
         if (flavourFile.isFile) flavourFile.inputStream().use { load(it) }
     }
 
+// OwlView: the app's addresses, the macros of src/core/addresses.h, which
+// CMakeLists.txt writes into qtmediaplayer.properties by the macros' own
+// names (cmake/addresses.cmake). Each is a BuildConfig field of that name,
+// the Kotlin's (BuildConfig.OWL_BRIDGE_PORT: a number is an int, the rest are
+// Strings), and a manifest placeholder (${OWL_TERMUX_AUTHORITY}).
+val addresses: Map<String, String> =
+    flavour.stringPropertyNames().filter { it.startsWith("OWL_") }.sorted()
+        .associateWith { flavour.getProperty(it) }
+if (addresses.isEmpty()) {
+    throw GradleException(
+        "qtmediaplayer.properties holds no OWL_ address: configure again with CMake " +
+            "(src/core/addresses.h, cmake/addresses.cmake)",
+    )
+}
+
 dependencies {
     "implementation"(fileTree(mapOf("dir" to "libs", "include" to listOf("*.jar", "*.aar"))))
     // 1.19 wants compileSdk 37 (QT_ANDROID_COMPILE_SDK_VERSION in CMakeLists.txt).
@@ -192,10 +207,23 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         }
     }
 
+    // The addresses' BuildConfig fields (above).
+    buildFeatures {
+        buildConfig = true
+    }
+
     defaultConfig {
         applicationId = flavour.getProperty("appId", "com.rocha.owlview")
         minSdk = qtMinSdkVersion.toInt()
         targetSdk = qtTargetSdkVersion.toInt()
         ndk.abiFilters += qtTargetAbiList.split(",")
+        addresses.forEach { (name, value) ->
+            if (value.isNotEmpty() && value.all(Char::isDigit)) {
+                buildConfigField("int", name, value)
+            } else {
+                buildConfigField("String", name, "\"$value\"")
+            }
+            manifestPlaceholders[name] = value
+        }
     }
 }

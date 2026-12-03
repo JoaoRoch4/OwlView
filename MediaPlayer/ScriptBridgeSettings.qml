@@ -24,7 +24,7 @@ ColumnLayout {
         subtitle: !Preferences.scriptBridge
                   ? qsTr("Downloads sent from the browser with the site's fast link, their progress shown there.")
                   : root.server.listening
-                    ? qsTr("On 127.0.0.1:%1; a notification keeps it answering while you are in the browser.").arg(root.server.port)
+                    ? qsTr("On %1:%2; a notification keeps it answering while you are in the browser.").arg(root.server.host).arg(root.server.port)
                     : root.server.error
         on: Preferences.scriptBridge
         onFlipped: Preferences.scriptBridge = !Preferences.scriptBridge

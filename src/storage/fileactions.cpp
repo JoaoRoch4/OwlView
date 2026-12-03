@@ -13,6 +13,7 @@
 #include <QMimeDatabase>
 #include <QMimeType>
 
+#include "addresses.h"
 #include "documents.h"
 #include "filebrowser.h"
 #include "mediaentry.h"
@@ -713,9 +714,9 @@ void FileActions::openInFiles(const QUrl& url) {
   const QJniObject document = QJniObject::callStaticObjectMethod(
       "android/provider/DocumentsContract", "buildDocumentUri",
       "(Ljava/lang/String;Ljava/lang/String;)Landroid/net/Uri;",
-      javaString(QStringLiteral("com.android.externalstorage.documents"))
-          .object<jstring>(),
-      javaString(QStringLiteral("primary:") + folder.mid(storage.size() + 1))
+      javaString(QStringLiteral(OWL_STORAGE_AUTHORITY)).object<jstring>(),
+      javaString(QStringLiteral(OWL_STORAGE_PRIMARY) +
+                 folder.mid(storage.size() + 1))
           .object<jstring>());
   QJniObject intent("android/content/Intent", "(Ljava/lang/String;)V",
                     javaString(QStringLiteral("android.intent.action.VIEW"))

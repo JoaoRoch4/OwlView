@@ -20,6 +20,7 @@
 #include <cmath>
 #include <functional>
 
+#include "addresses.h"
 #include "debuglog.h"
 #include "preferences.h"
 #include "thumbservice.h"
@@ -129,7 +130,7 @@ void walk(QQuickItem* item, const QRectF& window, int depth,
  * `<name>:`.
  */
 int procKb(const QByteArray& name) {
-  QFile status(QStringLiteral("/proc/self/status"));
+  QFile status(QStringLiteral(OWL_PROC_STATUS));
   if (!status.open(QIODevice::ReadOnly)) return 0;
   for (const QByteArray& line : status.readAll().split('\n')) {
     if (line.startsWith(name + ':')) {

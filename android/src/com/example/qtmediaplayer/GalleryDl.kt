@@ -21,12 +21,12 @@ object GalleryDl {
     fun run(context: Context, args: List<String>, processId: String): String {
         val zip = zipOf(context)
         val python = File(context.applicationInfo.nativeLibraryDir, "libpython.so")
-        val home = File(context.noBackupFilesDir, "youtubedl-android/packages/python/usr")
+        val home = File(context.noBackupFilesDir, BuildConfig.OWL_PYTHON_HOME)
         val builder = ProcessBuilder(listOf(python.absolutePath, "-m", "gallery_dl") + args)
         builder.redirectErrorStream(true)
         builder.environment().apply {
-            this["LD_LIBRARY_PATH"] = home.absolutePath + "/lib"
-            this["SSL_CERT_FILE"] = home.absolutePath + "/etc/tls/cert.pem"
+            this["LD_LIBRARY_PATH"] = home.absolutePath + BuildConfig.OWL_PREFIX_LIBRARIES
+            this["SSL_CERT_FILE"] = home.absolutePath + BuildConfig.OWL_PREFIX_CA_BUNDLE
             this["PYTHONHOME"] = home.absolutePath
             this["HOME"] = home.absolutePath
             this["TMPDIR"] = context.cacheDir.absolutePath

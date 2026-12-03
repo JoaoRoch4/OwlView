@@ -8,12 +8,14 @@
 #include <QCoreApplication>
 #include <QJniEnvironment>
 #include <QJniObject>
+
+#include "addresses.h"
 #endif
 
 namespace {
 
 #ifdef Q_OS_ANDROID
-constexpr char kRate[] = "com/example/qtmediaplayer/RefreshRate";
+constexpr char kRate[] = OWL_JNI_CLASS("RefreshRate");
 #endif
 
 /** The display's refresh rates at its resolution; none off Android. */
