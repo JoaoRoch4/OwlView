@@ -9,9 +9,9 @@
  * 2026-12-03, "remova completamente todos os endereços hardcoded por
  * macros"): the local servers' host and ports, the web's hosts and links,
  * the file system's paths, the resources built in, and the Android names
- * (the Kotlin classes' package, the intent extra, the share categories, the
- * document providers, other apps). The code names these macros, never the
- * text itself; a new address goes here first.
+ * (the app's id, the Kotlin classes' package, the intent extra, the share
+ * categories, the document providers, other apps). The code names these
+ * macros, never the text itself; a new address goes here first.
  *
  * Macros and not constants, as the user asked and because string literals
  * join at compile time: OWL_JNI_CLASS("ReduceService") is one literal, which
@@ -85,9 +85,18 @@
 /** @{ */
 
 /**
+ * The installed app's id, Gradle's applicationId (android/build.gradle.kts):
+ * OwlView since 0.0.1 (2026-11-28; com.example.qtmediaplayer before, the
+ * legacy branch's). The debuggable APKs add their suffix to it, .debug or
+ * .reldebug (CMakeLists.txt). maestro reads it here too, for the package it
+ * installs and opens (the user's request of 2026-12-03, "faz o maestro ler
+ * os pacotes do addresses.h").
+ */
+#define OWL_APP_ID "com.rocha.owlview"
+/**
  * The Kotlin classes' package (android/src): Gradle's namespace
- * (QT_ANDROID_PACKAGE_NAME in CMakeLists.txt) and the manifest's classes.
- * Not the installed app's id, com.rocha.owlview (android/build.gradle.kts).
+ * (QT_ANDROID_PACKAGE_NAME in CMakeLists.txt) and the manifest's classes,
+ * which `am start -n` names. Not the installed app's id, OWL_APP_ID.
  */
 #define OWL_JAVA_PACKAGE "com.example.qtmediaplayer"
 /**

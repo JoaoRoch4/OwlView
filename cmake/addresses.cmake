@@ -8,7 +8,8 @@
 # - CMakeLists.txt takes the Kotlin classes' package from OWL_JAVA_PACKAGE
 #   (QT_ANDROID_PACKAGE_NAME), and on Android writes every OWL_ value into
 #   qtmediaplayer.properties, which android/build.gradle.kts makes
-#   BuildConfig fields (the Kotlin's) and manifest placeholders of.
+#   BuildConfig fields (the Kotlin's) and manifest placeholders of, and whose
+#   OWL_APP_ID is its applicationId.
 # It also checks what no macro reaches: the Kotlin sources are in the
 # package's folder, and android/res/xml/shortcuts.xml (a resource, which no
 # placeholder reaches) names the share classes and categories of the header.
@@ -36,7 +37,7 @@ foreach(_owl_line IN LISTS _owl_lines)
     endif()
 endforeach()
 
-foreach(_owl_name IN ITEMS OWL_JAVA_PACKAGE OWL_JNI_PACKAGE
+foreach(_owl_name IN ITEMS OWL_APP_ID OWL_JAVA_PACKAGE OWL_JNI_PACKAGE
         OWL_CATEGORY_SHARE_PLAY OWL_CATEGORY_SHARE_DOWNLOAD)
     if(NOT DEFINED ${_owl_name})
         message(FATAL_ERROR "src/core/addresses.h: no one-line ${_owl_name}")

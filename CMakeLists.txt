@@ -485,8 +485,9 @@ endif()
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
 # QT_ANDROID_PACKAGE_NAME is the classes' package, Gradle's namespace (R and
 # the JNI names the C++ calls), OWL_JAVA_PACKAGE of src/core/addresses.h; the
-# installed app is com.rocha.owlview since 0.0.1 (2026-11-28), the
-# applicationId of android/build.gradle.kts.
+# installed app is OWL_APP_ID (com.rocha.owlview since 0.0.1, 2026-11-28),
+# which android/build.gradle.kts takes from qtmediaplayer.properties as its
+# applicationId.
 set_target_properties(MediaPlayerApp PROPERTIES
     QT_ANDROID_PACKAGE_NAME "${OWL_JAVA_PACKAGE}"
     # The manifest's labels come from android/build.gradle.kts's appLabel

@@ -109,9 +109,9 @@ tasks.withType<JavaCompile>().configureEach {
 }
 
 configure<com.android.build.api.dsl.ApplicationExtension> {
-    // The classes keep their package, com.example.qtmediaplayer (the
-    // namespace, R and the JNI names the C++ registers); the app's id is
-    // applicationId below.
+    // The classes keep their package, OWL_JAVA_PACKAGE (the namespace, R and
+    // the JNI names the C++ registers); the app's id is applicationId below,
+    // OWL_APP_ID.
     namespace = androidPackageName
     compileSdkVersion(androidCompileSdkVersion)
     buildToolsVersion = androidBuildToolsVersion
@@ -213,7 +213,12 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = flavour.getProperty("appId", "com.rocha.owlview")
+        // The installed id, OWL_APP_ID of src/core/addresses.h since
+        // 2026-12-03 (maestro reads it there too); before, a default here.
+        applicationId = addresses["OWL_APP_ID"] ?: throw GradleException(
+            "qtmediaplayer.properties has no OWL_APP_ID: configure again " +
+                "with CMake (src/core/addresses.h)",
+        )
         minSdk = qtMinSdkVersion.toInt()
         targetSdk = qtTargetSdkVersion.toInt()
         ndk.abiFilters += qtTargetAbiList.split(",")

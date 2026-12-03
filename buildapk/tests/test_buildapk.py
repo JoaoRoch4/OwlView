@@ -34,7 +34,7 @@ from buildapk.targets import (
     CLOUD_RELDEBUG, PC_APK, PC_APK_DEBUG, PC_APK_MAX, TERMUX, artifact,
     expand, for_here,
 )
-from buildapk.variant import Variant
+from buildapk.variant import APP_PACKAGE, Variant
 
 
 class Where:
@@ -442,13 +442,14 @@ class AllTest(unittest.TestCase):
         self.assertIn("qtmediaplayer.properties", cmake)
         self.assertIn('flavour.getProperty("debugSuffix", ".debug")', gradle)
         # The installed id, never the classes' namespace (QT_ANDROID_PACKAGE_
-        # NAME), which the JNI names and the manifest's classes follow.
-        self.assertIn('flavour.getProperty("appId", "com.rocha.owlview")',
-                      gradle)
-        # The namespace is OWL_JAVA_PACKAGE of src/core/addresses.h since
-        # 2026-12-03 (every address a macro), read there by the configure.
+        # NAME), which the JNI names and the manifest's classes follow. Both
+        # are macros of src/core/addresses.h since 2026-12-03 (every address
+        # a macro), read there by the configure: the id is OWL_APP_ID, which
+        # has to be the step's APP_PACKAGE, the namespace OWL_JAVA_PACKAGE.
+        self.assertIn('applicationId = addresses["OWL_APP_ID"]', gradle)
         self.assertIn('QT_ANDROID_PACKAGE_NAME "${OWL_JAVA_PACKAGE}"', cmake)
         addresses = (root / "src/core/addresses.h").read_text()
+        self.assertIn(f'#define OWL_APP_ID "{APP_PACKAGE}"', addresses)
         self.assertIn('#define OWL_JAVA_PACKAGE "com.example.qtmediaplayer"',
                       addresses)
 
