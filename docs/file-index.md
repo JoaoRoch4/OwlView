@@ -62,18 +62,12 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/x11/tours/topline.sh`
 
 ## .idea/
-CLion/IDE settings.
+CLion/IDE settings (only the shared ones; .gitignore keeps the rest local).
 
 - `.idea/.gitignore`
-- `.idea/claudeCodeEditorTabs.xml`
 - `.idea/codeStyles/Project.xml`
 - `.idea/codeStyles/codeStyleConfig.xml`
-- `.idea/compiler.xml`
-- `.idea/developer-tools.xml`
 - `.idea/editor.xml`
-- `.idea/inspectionProfiles/profiles_settings.xml`
-- `.idea/jsonSchemas.xml`
-- `.idea/migrations.xml`
 - `.idea/runConfigurations/buildApk.xml`
 - `.idea/runConfigurations/build_elf.xml`
 - `.idea/runConfigurations/buildapk_tests.xml`
@@ -92,7 +86,6 @@ QML module: theme singleton (colors, sizes, icon names).
 
 - `Config/CMakeLists.txt`
 - `Config/Config.qml`
-- `Config/qmldir`
 
 ## LICENSES/
 License texts.
@@ -111,7 +104,6 @@ QML module: playback bar (seek, volume, rate, transport buttons).
 - `MediaControls/CMakeLists.txt`
 - `MediaControls/CenterTransport.qml`
 - `MediaControls/ControlImages.qml`
-- `MediaControls/CustomButton.qml`
 - `MediaControls/CustomSlider.qml`
 - `MediaControls/PlaybackControl.qml`
 - `MediaControls/PlaybackRateControl.qml`
@@ -140,8 +132,6 @@ QML module: playback bar (seek, volume, rate, transport buttons).
 - `MediaControls/icons/Playlist_Icon_Dark.svg`
 - `MediaControls/icons/Previous_Icon.svg`
 - `MediaControls/icons/Previous_Icon_Dark.svg`
-- `MediaControls/icons/Rate_Icon.svg`
-- `MediaControls/icons/Rate_Icon_Dark.svg`
 - `MediaControls/icons/Shuffle_Active.svg`
 - `MediaControls/icons/Shuffle_Icon.svg`
 - `MediaControls/icons/Shuffle_Icon_Dark.svg`
@@ -153,7 +143,6 @@ QML module: playback bar (seek, volume, rate, transport buttons).
 - `MediaControls/icons/Trash_Icon_Dark.svg`
 - `MediaControls/icons/Volume_Icon.svg`
 - `MediaControls/icons/Volume_Icon_Dark.svg`
-- `MediaControls/qmldir`
 
 ## MediaPlayer/
 QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panels.
@@ -255,15 +244,12 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/VideoStage.qml`
 - `MediaPlayer/ViewButton.qml`
 - `MediaPlayer/icons/Default_CoverArt.svg`
-- `MediaPlayer/icons/Movie_Active.svg`
 - `MediaPlayer/icons/Movie_Icon.svg`
 - `MediaPlayer/icons/Movie_Icon_Dark.svg`
-- `MediaPlayer/icons/Music_Active.svg`
 - `MediaPlayer/icons/Music_Icon.svg`
 - `MediaPlayer/icons/Music_Icon_Dark.svg`
 - `MediaPlayer/icons/Shadow.png`
 - `MediaPlayer/icons/Shadow@2x.png`
-- `MediaPlayer/icons/Warning_Icon.svg`
 - `MediaPlayer/icons/archive.svg`
 - `MediaPlayer/icons/arrow-left.svg`
 - `MediaPlayer/icons/arrow-up.svg`
@@ -279,7 +265,6 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/glass-grain.svg`
 - `MediaPlayer/icons/globe.svg`
 - `MediaPlayer/icons/grid-2x2.svg`
-- `MediaPlayer/icons/grid-3x3.svg`
 - `MediaPlayer/icons/history.svg`
 - `MediaPlayer/icons/house.svg`
 - `MediaPlayer/icons/link.svg`
@@ -299,7 +284,6 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/smartphone.svg`
 - `MediaPlayer/icons/square.svg`
 - `MediaPlayer/icons/x.svg`
-- `MediaPlayer/qmldir`
 
 ## android/
 Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreground services, pickers; package `com.example.qtmediaplayer`, the app `com.rocha.owlview`) and the launcher icon (`launcher/` renders its PNGs into `res*/`).

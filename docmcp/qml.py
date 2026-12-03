@@ -4,8 +4,8 @@ doxyqml yet; TODO.md). The QML is strictly typed (no `var`, annotated
 functions), so each declaration names its types and a line parser is
 enough.
 
-Which files make a module comes from its CMakeLists.txt (QML_FILES); the
-qmldir files in the source tree are stale and unused."""
+Which files make a module comes from its CMakeLists.txt (QML_FILES); its
+qmldir exists only in the build."""
 
 from __future__ import annotations
 

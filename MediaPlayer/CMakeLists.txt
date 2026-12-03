@@ -124,13 +124,10 @@ qt_add_qml_module(MediaPlayer
         "icons/more_vert.svg"
         "icons/Shadow@2x.png"
         "icons/Default_CoverArt.svg"
-        "icons/Movie_Active.svg"
         "icons/Movie_Icon_Dark.svg"
         "icons/Movie_Icon.svg"
-        "icons/Music_Active.svg"
         "icons/Music_Icon_Dark.svg"
         "icons/Music_Icon.svg"
-        "icons/Warning_Icon.svg"
         # From Qt's File System Explorer example (BSD-3-Clause), drawn in
         # currentColor and colored in FileBrowserPanel.qml.
         "icons/folder_closed.svg"
@@ -148,7 +145,6 @@ qt_add_qml_module(MediaPlayer
         "icons/masonry.svg"
         "icons/glass-grain.svg"
         "icons/grid-2x2.svg"
-        "icons/grid-3x3.svg"
         "icons/list.svg"
         # The home screen's tab and the player's close button.
         "icons/house.svg"
