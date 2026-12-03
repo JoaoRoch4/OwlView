@@ -68,6 +68,5 @@ BSD-3-Clause (the Qt demo's code and this project's), with these exceptions:
 - `src/reduce/` (the VideoReducer engine) is MIT.
 - The FFmpeg built by the project is LGPL-2.1-or-later.
 - LibRaw is statically linked under `LGPL-2.1-only OR CDDL-1.0`: whoever distributes the APK must ship its sources and objects along, or follow the CDDL.
-- The launcher icon uses the Qt logo, a registered trademark: check Qt's usage guidelines before publishing.
 
 The license texts are in [`LICENSES/`](LICENSES).
