@@ -24,9 +24,13 @@ file(READ "${_owl_header}" _owl_text)
 string(REGEX REPLACE "\\\\\n[ \t]*" "" _owl_text "${_owl_text}")
 string(REGEX MATCHALL "#define OWL_[A-Z0-9_]+ [^\n]*" _owl_lines "${_owl_text}")
 set(OWL_ADDRESS_NAMES)
+# One MATCHES per if(): CMake evaluates every MATCHES of a condition before
+# its OR, and the one that fails clears the other's CMAKE_MATCH_<n>.
 foreach(_owl_line IN LISTS _owl_lines)
-    if(_owl_line MATCHES "^#define (OWL_[A-Z0-9_]+) \"([^\"\\\\]*)\"$"
-            OR _owl_line MATCHES "^#define (OWL_[A-Z0-9_]+) ([0-9]+)$")
+    if(_owl_line MATCHES "^#define (OWL_[A-Z0-9_]+) \"([^\"\\\\]*)\"$")
+        set(${CMAKE_MATCH_1} "${CMAKE_MATCH_2}")
+        list(APPEND OWL_ADDRESS_NAMES ${CMAKE_MATCH_1})
+    elseif(_owl_line MATCHES "^#define (OWL_[A-Z0-9_]+) ([0-9]+)$")
         set(${CMAKE_MATCH_1} "${CMAKE_MATCH_2}")
         list(APPEND OWL_ADDRESS_NAMES ${CMAKE_MATCH_1})
     endif()
