@@ -21,7 +21,7 @@ sobre o código pelo que a documentação dele diz. Pedido do usuário em
   aceita o XML dos dois.
 - **O QML** (`MediaPlayer`, `MediaControls`, `Config`): o Doxygen não lê
   QML. Os arquivos de cada módulo vêm do `QML_FILES` do `CMakeLists.txt`
-  dele (os `qmldir` da árvore estão desatualizados), e um parser de linhas
+  dele (o `qmldir` só existe no build), e um parser de linhas
   lê o tipo raiz, o comentário `//` acima dele e as declarações do objeto
   raiz (`property`, `required property`, `signal`, `function`, `enum`,
   `component`), cada uma com os `//` logo acima. O QML é fortemente
