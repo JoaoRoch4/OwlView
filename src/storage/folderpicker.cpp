@@ -12,6 +12,8 @@
 #include <QPointer>
 #include <QString>
 #include <bit>
+
+#include "addresses.h"
 #endif
 
 namespace folderpicker {
@@ -20,7 +22,7 @@ namespace folderpicker {
 namespace {
 
 /** android/src/com/example/qtmediaplayer/TreePicker.kt. */
-constexpr char kPicker[] = "com/example/qtmediaplayer/TreePicker";
+constexpr char kPicker[] = OWL_JNI_CLASS("TreePicker");
 
 /** The one waiting for the picker's answer. */
 QPointer<DownloadManager> waiting;
@@ -62,8 +64,7 @@ void pick(DownloadManager* target, DownloadManager::FolderKind kind) {
         "setClassName",
         "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
         activity.object(),
-        QJniObject::fromString(
-            QStringLiteral("com.example.qtmediaplayer.TreePicker"))
+        QJniObject::fromString(QStringLiteral(OWL_JAVA_CLASS("TreePicker")))
             .object<jstring>());
     intent.callObjectMethod(
         "putExtra", "(Ljava/lang/String;I)Landroid/content/Intent;",

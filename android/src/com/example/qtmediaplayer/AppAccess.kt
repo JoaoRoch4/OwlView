@@ -183,7 +183,7 @@ object AppAccess {
         } catch (e: RuntimeException) {
             // Gone meanwhile: its app below.
         }
-        activity.packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+        activity.packageManager.getLaunchIntentForPackage(BuildConfig.OWL_SHIZUKU_PACKAGE)
             ?.let { activity.startActivity(it) }
     }
 

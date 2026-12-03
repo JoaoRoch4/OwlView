@@ -23,6 +23,7 @@
 #include <utility>
 #include <vector>
 
+#include "addresses.h"
 #include "enumor.h"
 #include "fileactions.h"
 #include "filebrowser.h"
@@ -60,12 +61,12 @@ struct SavedReductions {
 };
 
 /** Where the own folder is, under the storage. */
-constexpr char kOwnFolder[] = "Movies/Reduzidos";
+constexpr char kOwnFolder[] = OWL_REDUCED_FOLDER;
 /** The copy beside the original: "name [1080p].mp4". */
 constexpr char kBesideSuffix[] = " [1080p]";
 
 #ifdef Q_OS_ANDROID
-constexpr char kService[] = "com/example/qtmediaplayer/ReduceService";
+constexpr char kService[] = OWL_JNI_CLASS("ReduceService");
 
 QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());

@@ -7,6 +7,7 @@
 #include <QtPlugin>
 #include <memory>
 
+#include "addresses.h"
 #include "apptranslator.h"
 #include "appversion.h"
 #include "devoptions.h"
@@ -92,7 +93,8 @@ int main(int argc, char* argv[]) {
   // the QML makes its first one.
   DrawText::drawEveryTextAsCurves();
   QQmlApplicationEngine engine;
-  engine.addImageProvider(QStringLiteral("thumb"), new ThumbProvider(thumbs));
+  engine.addImageProvider(QStringLiteral(OWL_THUMB_PROVIDER),
+                          new ThumbProvider(thumbs));
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,
                    &QGuiApplication::quit);
   // The texts in the language of the settings (Preferences::language),

@@ -43,6 +43,11 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
 - QML strongly typed: `Q_GADGET` + `QML_VALUE_TYPE`, every `Q_PROPERTY` `FINAL`,
   no `var`, every function annotated; qmllint must stay at 0 warnings.
 - Never write to disk or fsync on the GUI thread (use `StateFile`).
+- No address written in the code (since 0.0.9): hosts, ports, URLs, absolute
+  paths, resources, the Kotlin package, extras, providers and other apps'
+  packages are the `OWL_*` macros of `src/core/addresses.h`; CMake reads it
+  (`cmake/addresses.cmake`) and Gradle hands it to the Kotlin
+  (`BuildConfig.OWL_*`) and the manifest (`${OWL_*}`).
 - Every class has a root (since 0.0.93): a class with Qt's object model
   inherits `QtObj` (`src/core/qtobj.h`, a `QObject` and an `AppBase`), plain C++
   inherits `AppBase` (`src/core/appbase.h`, empty). Not for classes with another

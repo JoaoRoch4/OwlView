@@ -18,6 +18,7 @@
 #include <mutex>
 #include <thread>
 
+#include "addresses.h"
 #include "appbase.h"
 
 namespace logfile {
@@ -214,7 +215,7 @@ QString defaultFolder() {
       QStandardPaths::standardLocations(QStandardPaths::AppDataLocation);
   // On Android, the app-specific external folder is among them.
   for (const QString& place : places) {
-    if (place.contains(QStringLiteral("/Android/data/"))) {
+    if (place.contains(QStringLiteral(OWL_ANDROID_APP_DATA))) {
       return place + QStringLiteral("/logs");
     }
   }

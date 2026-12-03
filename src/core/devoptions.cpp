@@ -12,8 +12,10 @@
 #endif
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
 #include <QFile>
+#include <QLatin1StringView>
 #include <QStandardPaths>
 
+#include "addresses.h"
 #include "bridgeserver.h"
 #endif
 
@@ -58,11 +60,11 @@ DevOptions DevOptions::parse(const QStringList& arguments) {
   // (run-as), which no other app can write: the activity is exported, so a
   // token in the intent would let any app in.
   const QCommandLineOption debug_bridge_option(
-      "debug-bridge",
-      QCoreApplication::translate(
-          "main",
-          "Answer /debug/* on 127.0.0.1:8746, with the token in the "
-          "app's debug-bridge.token."));
+      "debug-bridge", QCoreApplication::translate(
+                          "main",
+                          "Answer /debug/* on %1, with the token in the app's "
+                          "debug-bridge.token.")
+                          .arg(QLatin1StringView(OWL_DEBUG_BRIDGE_ADDRESS)));
   parser.addOption(debug_bridge_option);
 #endif
   parser.process(arguments);
@@ -126,7 +128,8 @@ void DevOptions::apply() const {
                               : QString();
     BridgeServer::setDebugOverride(BridgeServer::kDebugPort, token);
     if (BridgeServer::debugOverride()) {
-      qInfo("bridge: debug bridge on 127.0.0.1:%d", BridgeServer::kDebugPort);
+      qInfo("bridge: debug bridge on %s:%d", OWL_BRIDGE_HOST,
+            BridgeServer::kDebugPort);
     } else {
       qWarning("bridge: debug bridge off: %s %s", qPrintable(file.fileName()),
                token.isEmpty() ? "is missing or empty"

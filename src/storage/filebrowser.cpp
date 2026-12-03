@@ -16,6 +16,7 @@
 #include <optional>
 #include <utility>
 
+#include "addresses.h"
 #include "naturalorder.h"
 
 #ifdef Q_OS_ANDROID
@@ -35,8 +36,8 @@ using Node = FileBrowser::Node;
  * Termux's documents provider; its document ids are absolute paths, its root
  * Termux's home.
  */
-constexpr char kTermuxAuthority[] = "com.termux.documents";
-constexpr char kTermuxHome[] = "/data/data/com.termux/files/home";
+constexpr char kTermuxAuthority[] = OWL_TERMUX_AUTHORITY;
+constexpr char kTermuxHome[] = OWL_TERMUX_HOME;
 /** DocumentsContract.Document.MIME_TYPE_DIR. */
 constexpr char kFolderType[] = "vnd.android.document/directory";
 /** A folder the watcher saw change is listed once it settles. */
@@ -123,7 +124,7 @@ QJniObject context() {
  */
 bool mediaAccess() {
   return QJniObject::callStaticMethod<jboolean>(
-      "com/example/qtmediaplayer/AppAccess", "hasMediaAccess",
+      OWL_JNI_CLASS("AppAccess"), "hasMediaAccess",
       "(Landroid/content/Context;)Z", context().object());
 }
 
@@ -269,8 +270,7 @@ void pickTermux() {
         "setClassName",
         "(Landroid/content/Context;Ljava/lang/String;)Landroid/content/Intent;",
         activity.object(),
-        QJniObject::fromString(
-            QStringLiteral("com.example.qtmediaplayer.TreePicker"))
+        QJniObject::fromString(QStringLiteral(OWL_JAVA_CLASS("TreePicker")))
             .object<jstring>());
     intent.callObjectMethod(
         "putExtra",
@@ -588,7 +588,7 @@ void FileBrowser::requestAccess() {
     // The gallery's permissions: Android's own question, in the app.
     QNativeInterface::QAndroidApplication::runOnAndroidMainThread([] {
       QJniObject::callStaticMethod<jboolean>(
-          "com/example/qtmediaplayer/AppAccess", "askMediaAccess",
+          OWL_JNI_CLASS("AppAccess"), "askMediaAccess",
           "(Landroid/app/Activity;)Z", context().object());
       QJniEnvironment().checkAndClearExceptions();
     });

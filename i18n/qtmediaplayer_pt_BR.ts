@@ -4,7 +4,7 @@
 <context>
     <name>AppAccess</name>
     <message>
-        <location filename="../src/appaccess.cpp" line="+25"/>
+        <location filename="../src/android/appaccess.cpp" line="+27"/>
         <source>Videos, music and pictures</source>
         <translation>Vídeos, músicas e fotos</translation>
     </message>
@@ -117,7 +117,7 @@
 <context>
     <name>AppVersion</name>
     <message>
-        <location filename="../src/appversion.cpp" line="+34"/>
+        <location filename="../src/core/appversion.cpp" line="+34"/>
         <source>App</source>
         <translation>Aplicativo</translation>
     </message>
@@ -130,7 +130,7 @@
 <context>
     <name>AppearanceSettings</name>
     <message>
-        <location filename="../MediaPlayer/AppearanceSettings.qml" line="+64"/>
+        <location filename="../MediaPlayer/AppearanceSettings.qml" line="+63"/>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
@@ -206,7 +206,7 @@
 <context>
     <name>BridgeServer</name>
     <message>
-        <location filename="../src/bridgeserver.cpp" line="+89"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+94"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
@@ -221,7 +221,7 @@
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+15"/>
         <source>Port %1 is taken (%2).</source>
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
@@ -311,7 +311,7 @@
 <context>
     <name>DeviceList</name>
     <message>
-        <location filename="../src/devicelist.cpp" line="+73"/>
+        <location filename="../src/library/devicelist.cpp" line="+73"/>
         <source>Device</source>
         <translation>Dispositivo</translation>
     </message>
@@ -337,7 +337,7 @@
 <context>
     <name>DownloadManager</name>
     <message>
-        <location filename="../src/downloadmanager.cpp" line="+155"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+168"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -540,13 +540,13 @@
 <context>
     <name>FileActions</name>
     <message>
-        <location filename="../src/fileactions.cpp" line="+90"/>
+        <location filename="../src/storage/fileactions.cpp" line="+93"/>
         <location line="+2"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+102"/>
         <source>“%1” to move here</source>
         <translation>“%1” para mover para cá</translation>
     </message>
@@ -727,7 +727,7 @@
         <translation>Só pastas do armazenamento do celular abrem no Arquivos.</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>Open the folder with</source>
         <translation>Abrir a pasta com</translation>
     </message>
@@ -745,7 +745,7 @@
 <context>
     <name>FileBrowser</name>
     <message>
-        <location filename="../src/filebrowser.cpp" line="+302"/>
+        <location filename="../src/storage/filebrowser.cpp" line="+317"/>
         <location line="+133"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
@@ -829,12 +829,12 @@
         <translation>Mostrar arquivos ocultos</translation>
     </message>
     <message>
-        <location line="+128"/>
+        <location line="+126"/>
         <source>Search the files</source>
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="-412"/>
+        <location line="-410"/>
         <source>To show your videos, music and pictures, the app needs permission to read them.</source>
         <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
     </message>
@@ -857,7 +857,7 @@
 <context>
     <name>FileInfo</name>
     <message>
-        <location filename="../src/fileinfo.cpp" line="+25"/>
+        <location filename="../src/storage/fileinfo.cpp" line="+25"/>
         <location line="+2"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
@@ -947,7 +947,7 @@
 <context>
     <name>FileTabs</name>
     <message>
-        <location filename="../src/tabs.cpp" line="+131"/>
+        <location filename="../src/presentation/ui/tabs.cpp" line="+131"/>
         <source>Files</source>
         <translation>Arquivos</translation>
     </message>
@@ -993,7 +993,7 @@
 <context>
     <name>HistoryList</name>
     <message>
-        <location filename="../src/historylist.cpp" line="+101"/>
+        <location filename="../src/library/historylist.cpp" line="+101"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -1001,7 +1001,7 @@
 <context>
     <name>HomeBrowseRow</name>
     <message>
-        <location filename="../MediaPlayer/HomeBrowseRow.qml" line="+17"/>
+        <location filename="../MediaPlayer/HomeBrowseRow.qml" line="+18"/>
         <location line="+27"/>
         <source>Browse storage</source>
         <translation>Navegar no armazenamento</translation>
@@ -1015,7 +1015,7 @@
 <context>
     <name>HomeFeed</name>
     <message>
-        <location filename="../src/homefeed.cpp" line="+218"/>
+        <location filename="../src/library/homefeed.cpp" line="+218"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -1115,7 +1115,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../MediaPlayer/HomePlaylists.qml" line="+290"/>
+        <location filename="../MediaPlayer/HomePlaylists.qml" line="+289"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -1243,7 +1243,7 @@
         <translation>Pastas</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+19"/>
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
@@ -1315,7 +1315,7 @@
 <context>
     <name>HomeTabs</name>
     <message>
-        <location filename="../src/tabs.cpp" line="+12"/>
+        <location filename="../src/presentation/ui/tabs.cpp" line="+12"/>
         <source>For you</source>
         <translation>Para você</translation>
     </message>
@@ -1394,7 +1394,7 @@
         <translation>Informações</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+54"/>
         <source>Copied</source>
         <translation>Copiado</translation>
     </message>
@@ -1448,7 +1448,7 @@
 <context>
     <name>LinkResolver</name>
     <message>
-        <location filename="../src/linkresolver.cpp" line="+73"/>
+        <location filename="../src/connection/net/linkresolver.cpp" line="+77"/>
         <location line="+31"/>
         <source>Resolving the link…</source>
         <translation>Resolvendo o link…</translation>
@@ -1457,7 +1457,7 @@
 <context>
     <name>MediaInfo</name>
     <message>
-        <location filename="../src/mediainfo.cpp" line="+194"/>
+        <location filename="../src/media/playback/mediainfo.cpp" line="+194"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
@@ -1612,7 +1612,7 @@
 <context>
     <name>MediaLists</name>
     <message>
-        <location filename="../src/medialists.cpp" line="+201"/>
+        <location filename="../src/library/medialists.cpp" line="+201"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -1641,7 +1641,7 @@
         <translation>Copiar tudo</translation>
     </message>
     <message>
-        <location line="+73"/>
+        <location line="+71"/>
         <source>Nothing playing</source>
         <translation>Nada tocando</translation>
     </message>
@@ -1649,7 +1649,7 @@
 <context>
     <name>NewBadge</name>
     <message>
-        <location filename="../MediaPlayer/NewBadge.qml" line="+18"/>
+        <location filename="../MediaPlayer/NewBadge.qml" line="+19"/>
         <source>NEW</source>
         <translation>NOVO</translation>
     </message>
@@ -1657,7 +1657,7 @@
 <context>
     <name>OnlineList</name>
     <message>
-        <location filename="../src/onlinelist.cpp" line="+100"/>
+        <location filename="../src/library/onlinelist.cpp" line="+100"/>
         <source>Online</source>
         <translation>Online</translation>
     </message>
@@ -1683,7 +1683,7 @@
 <context>
     <name>PlaylistInfo</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+197"/>
+        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+196"/>
         <source>Clear %1?</source>
         <translation>Limpar %1?</translation>
     </message>
@@ -1698,7 +1698,7 @@
         <translation>%1 (%2)</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+48"/>
         <location line="+28"/>
         <source>Newest first</source>
         <translation>Mais novos primeiro</translation>
@@ -1764,7 +1764,7 @@
         <translation>Buscar em %1</translation>
     </message>
     <message>
-        <location line="-217"/>
+        <location line="-216"/>
         <source>Nothing to play yet</source>
         <translation>Nada para tocar ainda</translation>
     </message>
@@ -1772,7 +1772,7 @@
 <context>
     <name>PlaylistLibrary</name>
     <message>
-        <location filename="../src/playlistlibrary.cpp" line="+273"/>
+        <location filename="../src/library/playlistlibrary.cpp" line="+273"/>
         <source>Playlist %1</source>
         <translation>Playlist %1</translation>
     </message>
@@ -1780,7 +1780,7 @@
 <context>
     <name>PlaylistTabs</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+124"/>
+        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+123"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -1795,7 +1795,7 @@
         <translation>Dispositivo</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+76"/>
         <source>Close this playlist</source>
         <translation>Fechar esta playlist</translation>
     </message>
@@ -1828,7 +1828,7 @@
         <translation>Playlists</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+71"/>
         <source>New playlist</source>
         <translation>Nova playlist</translation>
     </message>
@@ -1836,7 +1836,7 @@
 <context>
     <name>ReduceManager</name>
     <message>
-        <location filename="../src/reducemanager.cpp" line="+142"/>
+        <location filename="../src/jobs/reducemanager.cpp" line="+148"/>
         <source>%1 × %2, %3 fps → %4 × %5</source>
         <translation>%1 × %2, %3 fps → %4 × %5</translation>
     </message>
@@ -1997,8 +1997,8 @@
 <context>
     <name>RenameDialog</name>
     <message>
-        <location filename="../MediaPlayer/RenameDialog.qml" line="+40"/>
-        <location line="+28"/>
+        <location filename="../MediaPlayer/RenameDialog.qml" line="+39"/>
+        <location line="+27"/>
         <source>Rename</source>
         <translation>Renomear</translation>
     </message>
@@ -2019,7 +2019,7 @@
 <context>
     <name>ScriptBridgeSettings</name>
     <message>
-        <location filename="../MediaPlayer/ScriptBridgeSettings.qml" line="+24"/>
+        <location filename="../MediaPlayer/ScriptBridgeSettings.qml" line="+23"/>
         <source>Server for the userscript</source>
         <translation>Servidor para o userscript</translation>
     </message>
@@ -2030,8 +2030,8 @@
     </message>
     <message>
         <location line="+2"/>
-        <source>On 127.0.0.1:%1; a notification keeps it answering while you are in the browser.</source>
-        <translation>Em 127.0.0.1:%1; uma notificação o mantém respondendo enquanto você está no navegador.</translation>
+        <source>On %1:%2; a notification keeps it answering while you are in the browser.</source>
+        <translation>Em %1:%2; uma notificação o mantém respondendo enquanto você está no navegador.</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -2039,7 +2039,7 @@
         <translation>Token (o “App token” do script)</translation>
     </message>
     <message>
-        <location line="+25"/>
+        <location line="+24"/>
         <source>Copied</source>
         <translation>Copiado</translation>
     </message>
@@ -2057,7 +2057,7 @@
 <context>
     <name>SearchBox</name>
     <message>
-        <location filename="../MediaPlayer/SearchBox.qml" line="+82"/>
+        <location filename="../MediaPlayer/SearchBox.qml" line="+83"/>
         <source>Clear</source>
         <translation>Limpar</translation>
     </message>
@@ -2065,7 +2065,7 @@
 <context>
     <name>SettingsInfo</name>
     <message>
-        <location filename="../MediaPlayer/SettingsInfo.qml" line="+50"/>
+        <location filename="../MediaPlayer/SettingsInfo.qml" line="+49"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
@@ -2251,7 +2251,7 @@
 <context>
     <name>SettingsTabs</name>
     <message>
-        <location filename="../src/tabs.cpp" line="-78"/>
+        <location filename="../src/presentation/ui/tabs.cpp" line="-78"/>
         <source>Playback</source>
         <translation>Reprodução</translation>
     </message>
@@ -2294,7 +2294,7 @@
 <context>
     <name>SnapshotQueue</name>
     <message>
-        <location filename="../src/snapshotqueue.cpp" line="+61"/>
+        <location filename="../src/library/snapshotqueue.cpp" line="+61"/>
         <source>Up next</source>
         <translation>A seguir</translation>
     </message>
@@ -2394,7 +2394,7 @@
 <context>
     <name>UrlPopup</name>
     <message>
-        <location filename="../MediaPlayer/UrlPopup.qml" line="+38"/>
+        <location filename="../MediaPlayer/UrlPopup.qml" line="+37"/>
         <source>Open a link</source>
         <translation>Abrir um link</translation>
     </message>
@@ -2417,7 +2417,7 @@
 <context>
     <name>VideoAspect</name>
     <message>
-        <location filename="../src/videoaspect.cpp" line="+114"/>
+        <location filename="../src/media/playback/videoaspect.cpp" line="+114"/>
         <source>Automatic</source>
         <translation>Automático</translation>
     </message>
@@ -2468,7 +2468,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/devoptions.cpp" line="+28"/>
+        <location filename="../src/core/devoptions.cpp" line="+30"/>
         <source>The URL(s) to open.</source>
         <translation>A(s) URL(s) a abrir.</translation>
     </message>
@@ -2499,8 +2499,8 @@
     </message>
     <message>
         <location line="+13"/>
-        <source>Answer /debug/* on 127.0.0.1:8746, with the token in the app&apos;s debug-bridge.token.</source>
-        <translation>Responder a /debug/* em 127.0.0.1:8746, com o token do debug-bridge.token do app.</translation>
+        <source>Answer /debug/* on %1, with the token in the app&apos;s debug-bridge.token.</source>
+        <translation>Responder a /debug/* em %1, com o token do debug-bridge.token do app.</translation>
     </message>
 </context>
 </TS>

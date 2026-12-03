@@ -9,10 +9,12 @@
 #include <bit>
 #include <string_view>
 
+#include "addresses.h"
+
 namespace {
 
 /** android/src/com/example/qtmediaplayer/HeifDecoder.kt. */
-constexpr char kDecoder[] = "com/example/qtmediaplayer/HeifDecoder";
+constexpr char kDecoder[] = OWL_JNI_CLASS("HeifDecoder");
 
 /**
  * The HEVC brands of an ISO BMFF file, in order for binary_search. Not mif1:

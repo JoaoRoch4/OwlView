@@ -8,6 +8,7 @@
 #include <QString>
 #include <bit>
 
+#include "addresses.h"
 #include "filebrowser.h"
 #include "linkprompt.h"
 
@@ -29,7 +30,7 @@ QPointer<OpenWith> instance;
 #ifdef Q_OS_ANDROID
 
 /** android/src/com/example/qtmediaplayer/PlayerActivity.kt. */
-constexpr char kActivity[] = "com/example/qtmediaplayer/PlayerActivity";
+constexpr char kActivity[] = OWL_JNI_CLASS("PlayerActivity");
 
 QJniObject context() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
@@ -257,12 +258,14 @@ QUrl OpenWith::startUrl() {
 QUrl OpenWith::resolve(const QUrl& url) {
   if (url.scheme() != QLatin1String("content")) return url;
   QString path;
-  if (url.host() == QLatin1String("com.android.externalstorage.documents")) {
+  if (url.host() == QLatin1String(OWL_STORAGE_AUTHORITY)) {
     // The Files app: .../document/primary%3AMovies%2Fclip.mp4.
     const QString id = QUrl::fromPercentEncoding(
         url.path(QUrl::FullyEncoded).section(u'/', -1).toUtf8());
-    if (id.startsWith(QLatin1String("primary:"))) {
-      path = FileBrowser::storagePath() + QLatin1Char('/') + id.mid(8);
+    static const QLatin1String kPrimary(OWL_STORAGE_PRIMARY);
+    if (id.startsWith(kPrimary)) {
+      path = FileBrowser::storagePath() + QLatin1Char('/') +
+             id.mid(kPrimary.size());
     }
   }
 #ifdef Q_OS_ANDROID
@@ -319,8 +322,7 @@ bool OpenWith::startAsks() {
   const QJniObject intent = startIntent();
   const bool from_script = intent.callMethod<jboolean>(
       "hasExtra", "(Ljava/lang/String;)Z",
-      QJniObject::getStaticObjectField<jstring>(kActivity, "EXTRA_MODE")
-          .object<jstring>());
+      QJniObject::fromString(QStringLiteral(OWL_EXTRA_MODE)).object<jstring>());
   return linkprompt::asks(url, from_script);
 #else
   return false;

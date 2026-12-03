@@ -10,6 +10,8 @@
 #include <QJniObject>
 #include <QPointer>
 #include <bit>
+
+#include "addresses.h"
 #endif
 
 namespace {
@@ -17,7 +19,7 @@ namespace {
 #ifdef Q_OS_ANDROID
 
 /** android/src/com/example/qtmediaplayer/PlaybackService.kt. */
-constexpr char kService[] = "com/example/qtmediaplayer/PlaybackService";
+constexpr char kService[] = OWL_JNI_CLASS("PlaybackService");
 /** Its command() values. */
 constexpr int kPlay = 1;
 constexpr int kPause = 2;

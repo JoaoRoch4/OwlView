@@ -13,6 +13,7 @@
 #include <QtGlobal>
 #include <memory>
 
+#include "addresses.h"
 #include "qtobj.h"
 
 class QJSEngine;
@@ -69,14 +70,14 @@ class BridgeApp : public QtObj {
 
 /**
  * Image Board Helper's server (the user's userscript, root CLAUDE.md): an
- * HTTP server on 127.0.0.1 only, while the settings switch it on
- * (Preferences::scriptBridge). This is the transport; the protocol is
- * src/ts/bridge.mts, run in a QJSEngine of its own from the resources
- * (:/ts/bridge.mjs, tsc's output). Per connection it hands the bytes over as
- * they come, writes back what the protocol answers and closes; a connection
- * gets a few seconds however far it got. On Android a foreground service
- * (BridgeService.kt) with an ongoing notification keeps the app alive in
- * the background, so the port answers while the user is in Firefox; the
+ * HTTP server on the phone alone (OWL_BRIDGE_HOST), while the settings
+ * switch it on (Preferences::scriptBridge). This is the transport; the
+ * protocol is src/ts/bridge.mts, run in a QJSEngine of its own from the
+ * resources (OWL_BRIDGE_PROTOCOL, tsc's output). Per connection it hands the
+ * bytes over as they come, writes back what the protocol answers and closes; a
+ * connection gets a few seconds however far it got. On Android a foreground
+ * service (BridgeService.kt) with an ongoing notification keeps the app alive
+ * in the background, so the port answers while the user is in Firefox; the
  * notification says what the last request did and when.
  */
 class BridgeServer : public QtObj {
@@ -90,6 +91,8 @@ class BridgeServer : public QtObj {
    * loaded); empty otherwise.
    */
   Q_PROPERTY(QString error READ error NOTIFY stateChanged FINAL)
+  /** The host it listens on, OWL_BRIDGE_HOST: the settings show it. */
+  Q_PROPERTY(QString host READ host CONSTANT FINAL)
   Q_PROPERTY(int port READ port NOTIFY stateChanged FINAL)
   /**
    * The notification's text: what the last request did, and the downloads
@@ -98,9 +101,9 @@ class BridgeServer : public QtObj {
   Q_PROPERTY(QString status READ status NOTIFY statusChanged FINAL)
 
  public:
-  static constexpr quint16 kPort = 8745;
+  static constexpr quint16 kPort = OWL_BRIDGE_PORT;
   /** The debug app's (the debug bridge), apart from the release app's. */
-  static constexpr quint16 kDebugPort = 8746;
+  static constexpr quint16 kDebugPort = OWL_DEBUG_BRIDGE_PORT;
   /** A debug token shorter than this switches nothing on. */
   static constexpr int kMinDebugToken = 16;
 
@@ -125,6 +128,7 @@ class BridgeServer : public QtObj {
 
   bool listening() const { return server_ != nullptr; }
   QString error() const { return error_; }
+  QString host() const { return QStringLiteral(OWL_BRIDGE_HOST); }
   int port() const;
   QString status() const { return status_; }
 

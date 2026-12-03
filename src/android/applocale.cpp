@@ -9,6 +9,8 @@
 #include <QCoreApplication>
 #include <QJniEnvironment>
 #include <QJniObject>
+
+#include "addresses.h"
 #endif
 
 namespace applocale {
@@ -16,7 +18,7 @@ namespace applocale {
 #ifdef Q_OS_ANDROID
 namespace {
 
-constexpr char kClass[] = "com/example/qtmediaplayer/AppLocale";
+constexpr char kClass[] = OWL_JNI_CLASS("AppLocale");
 
 /**
  * A static AppLocale method taking the Context and returning a tag; none

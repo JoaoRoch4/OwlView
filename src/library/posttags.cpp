@@ -12,6 +12,8 @@
 #include <type_traits>
 #include <variant>
 
+#include "addresses.h"
+
 namespace {
 
 /** The namespaces a "ns:name" read back from a file may name. */
@@ -150,12 +152,11 @@ std::optional<BoardTitle> boardTitle(const QString& title) {
 
 QUrl postUrlFor(const QString& site, const QString& id) {
   static const QHash<QString, QString> kHosts{
-      {QStringLiteral("rule34"), QStringLiteral("rule34.xxx")},
-      {QStringLiteral("gelbooru"), QStringLiteral("gelbooru.com")},
-      {QStringLiteral("safebooru"), QStringLiteral("safebooru.org")}};
+      {QStringLiteral("rule34"), QStringLiteral(OWL_RULE34_HOST)},
+      {QStringLiteral("gelbooru"), QStringLiteral(OWL_GELBOORU_HOST)},
+      {QStringLiteral("safebooru"), QStringLiteral(OWL_SAFEBOORU_HOST)}};
   const QString host =
       site.contains(QLatin1Char('.')) ? site : kHosts.value(site);
   if (host.isEmpty() || id.isEmpty()) return {};
-  return QUrl(QStringLiteral("https://%1/index.php?page=post&s=view&id=%2")
-                  .arg(host, id));
+  return QUrl(QStringLiteral(OWL_BOARD_POST_URL).arg(host, id));
 }

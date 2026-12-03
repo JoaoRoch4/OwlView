@@ -11,6 +11,11 @@ include(cmake/appversion.cmake)
 include(cmake/sourcedirs.cmake)
 owl_source_dirs(OWL_SOURCE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
+# The app's addresses: src/core/addresses.h's macros, read here too
+# (cmake/addresses.cmake) for the Kotlin classes' package and, on Android,
+# what Gradle hands the Kotlin and the manifest (qtmediaplayer.properties).
+include(cmake/addresses.cmake)
+
 # C++23, the user's standard for their projects (unset, clang used gnu++17).
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -283,6 +288,7 @@ qt_add_executable(MediaPlayerApp
     src/core/appversion.h
     src/core/appversion.cpp
     src/core/appbase.h
+    src/core/addresses.h
     src/core/qtobj.h
     src/core/qtobj.cpp
     src/media/playback/screenrate.h
@@ -478,10 +484,11 @@ endif()
 
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
 # QT_ANDROID_PACKAGE_NAME is the classes' package, Gradle's namespace (R and
-# the JNI names the C++ calls); the installed app is com.rocha.owlview since
-# 0.0.1 (2026-11-28), the applicationId of android/build.gradle.kts.
+# the JNI names the C++ calls), OWL_JAVA_PACKAGE of src/core/addresses.h; the
+# installed app is com.rocha.owlview since 0.0.1 (2026-11-28), the
+# applicationId of android/build.gradle.kts.
 set_target_properties(MediaPlayerApp PROPERTIES
-    QT_ANDROID_PACKAGE_NAME "com.example.qtmediaplayer"
+    QT_ANDROID_PACKAGE_NAME "${OWL_JAVA_PACKAGE}"
     # The manifest's labels come from android/build.gradle.kts's appLabel
     # (the debuggable APK is "OwlView (debug)"); this one only names it to Qt.
     QT_ANDROID_APP_NAME "OwlView"
@@ -524,9 +531,16 @@ if(ANDROID)
         set(debug_res "res-debug")
     endif()
     # debugRes: the folder whose launcher icon overrides the app's (all red
-    # for .debug, green for .reldebug).
+    # for .debug, green for .reldebug). Then every address of
+    # src/core/addresses.h by its macro's name (cmake/addresses.cmake), which
+    # Gradle makes BuildConfig fields and manifest placeholders of.
+    set(address_lines "")
+    foreach(name IN LISTS OWL_ADDRESS_NAMES)
+        string(APPEND address_lines "${name}=${${name}}\n")
+    endforeach()
     file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/android-build/qtmediaplayer.properties
-        CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\ndebugRes=${debug_res}\n")
+        CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\ndebugRes=${debug_res}\n${address_lines}"
+        @ONLY)
 endif()
 
 qt_add_qml_module(MediaPlayerApp
@@ -710,6 +724,9 @@ if(ANDROID)
         src/media/formats/heif.json
     )
     target_link_libraries(qheif PRIVATE Qt6::Gui Qt6::Core)
+    # The Kotlin class it calls is named in src/core/addresses.h.
+    target_include_directories(qheif PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/core)
     target_link_libraries(MediaPlayerApp PRIVATE qheif)
 endif()
 

@@ -14,6 +14,8 @@
 #include <QPixmapCache>
 #include <QQmlEngine>
 
+#include "addresses.h"
+
 namespace {
 
 /** Long enough that a drawer opened again at once finds its pictures cached. */
@@ -21,7 +23,7 @@ constexpr int kDelayMs = 1500;
 
 /** The process's resident memory in MB, from /proc/self/statm. */
 qint64 residentMb() {
-  QFile statm(QStringLiteral("/proc/self/statm"));
+  QFile statm(QStringLiteral(OWL_PROC_STATM));
   if (!statm.open(QIODevice::ReadOnly)) return -1;
   const QList<QByteArray> fields = statm.readAll().split(' ');
   if (fields.size() < 2) return -1;

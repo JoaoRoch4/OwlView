@@ -12,6 +12,7 @@
 #include <QTcpSocket>
 #include <algorithm>
 
+#include "addresses.h"
 #include "notifications.h"
 #include "preferences.h"
 
@@ -31,12 +32,12 @@ constexpr int kMaxConnections = 8;
 /** The notification changes at most this often. */
 constexpr qint64 kNotifyMs = 1000;
 /** tsc's output of src/ts/bridge.mts, in the resources (CMakeLists.txt). */
-constexpr char kProtocol[] = ":/ts/bridge.mjs";
+constexpr char kProtocol[] = OWL_BRIDGE_PROTOCOL;
 
 #ifdef Q_OS_ANDROID
 
 /** android/src/com/example/qtmediaplayer/BridgeService.kt. */
-constexpr char kService[] = "com/example/qtmediaplayer/BridgeService";
+constexpr char kService[] = OWL_JNI_CLASS("BridgeService");
 
 QJniObject androidContext() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
@@ -159,15 +160,16 @@ void BridgeServer::listen() {
   // The loopback only: nothing on the network reaches it.
   const quint16 port =
       debugOverride() ? debugOverrideState().port : wanted_port_;
-  if (!server_->listen(QHostAddress::LocalHost, port)) {
+  if (!server_->listen(QHostAddress(QStringLiteral(OWL_BRIDGE_HOST)), port)) {
     const QString why = server_->errorString();
-    qWarning("bridge: can't listen on 127.0.0.1:%d: %s", port, qPrintable(why));
+    qWarning("bridge: can't listen on %s:%d: %s", OWL_BRIDGE_HOST, port,
+             qPrintable(why));
     delete server_;
     server_ = nullptr;
     setError(tr("Port %1 is taken (%2).").arg(port).arg(why));
     return;
   }
-  qInfo("bridge: listening on 127.0.0.1:%d", server_->serverPort());
+  qInfo("bridge: listening on %s:%d", OWL_BRIDGE_HOST, server_->serverPort());
   setError(QString());
   emit stateChanged();
 }
