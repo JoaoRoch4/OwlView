@@ -91,8 +91,9 @@ with the presets pc-*, without the battery check or the boost; on Windows
 (common.on_windows()) it stops at once, since the presets pc-* are Linux's.
 
 With --cloud the phone doesn't build: GitHub Actions does
-(.github/workflows/build-apk.yml, preset android-ci), and this script, in the
-container where gh is, waits for the run of GitHub's main, downloads its
+(.github/workflows/build-apk.yml, preset android-ci), and this script's
+front, in the container or in Termux (gh on both), waits for the run of
+GitHub's main, downloads its
 unsigned APK into build-cloud/, then signs it on the phone with the release
 key, installs and opens it.
 

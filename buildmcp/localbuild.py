@@ -7,6 +7,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -47,7 +48,10 @@ def validate(flags: str, port: int | None = None) -> list[str]:
                          "(-l/-T follow a log, -p is interactive, -B/-K are "
                          "added here, -P goes in `port`)")
     argv = [f"-{flags}", "-B"] + (["-P", str(port)] if port else [])
-    result = run(["python3", "-c", VALIDATE, str(ROOT), *argv], timeout=60)
+    # This server's own Python (uv's 3.15), not `python3`, the system's 3.14
+    # (the user, 2026-12-03: "usa o python do uv que só python").
+    result = run([sys.executable, "-c", VALIDATE, str(ROOT), *argv],
+                 timeout=60)
     if not result.ok:
         message = result.out.splitlines()[-1] if result.out else "?"
         raise BuildError(f"buildApk.py refuses -{flags}: {message}")

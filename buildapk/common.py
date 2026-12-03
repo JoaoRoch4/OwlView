@@ -102,13 +102,20 @@ def compiled() -> bool:
     return "__compiled__" in globals()
 
 
+def android() -> bool:
+    """Whether this runs on Android itself rather than on a Linux (the
+    Fedora container, or the PC): Android has no /etc/os-release (its /etc
+    is /system/etc's), Fedora has, whatever Python looks."""
+    return not Path("/etc/os-release").exists()
+
+
 def running_natively() -> bool:
-    """Whether this is Termux's Python (or Termux's ELF) rather than the
-    container's or the PC's. Not sys.prefix alone: in the ELF it is the
-    folder it unpacks into; and the PC's ELF is compiled too, but no Termux
-    is under it."""
-    return (sys.prefix.startswith(PREFIX) or
-            (compiled() and Path(PREFIX).is_dir()))
+    """Whether this is native Termux (its Python, any of them, or its ELF)
+    rather than the container or the PC. Not by sys.prefix: in the ELF it is
+    the folder it unpacks into; uv's Python in the container gives its real
+    path, the rootfs under Termux's PREFIX (2026-12-03: the container was
+    taken for Termux); and Termux's own 3.15 lives in ~/python-3.15."""
+    return android() and Path(PREFIX).is_dir()
 
 
 def on_pc() -> bool:

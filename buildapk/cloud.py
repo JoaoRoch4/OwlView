@@ -84,8 +84,8 @@ class CloudBuild:
         Actions (its workflow): every run found or started first, so they
         build at once, then each watched to its end and its artifact
         downloaded: an APK where unsigned_apk looks (the phone signs it), or
-        the Termux executable into its build dir. Runs in the container,
-        where gh is."""
+        the Termux executable into its build dir. Runs in the front, in
+        the container or in Termux: both have gh, logged in."""
         if shutil.which("gh") is None:
             raise Failure("--cloud needs gh (GitHub's CLI), logged in")
         remote = cls.commit()
