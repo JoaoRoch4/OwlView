@@ -16,7 +16,7 @@ Trabalho pendente e o que falta conferir no celular: `TODO.md` (em português); 
 
 ## Onde você está: celular ou PC
 
-- **O celular (OPPO A5, Android 16):** o projeto mora no container Fedora no Termux como `~/QtMediaPlayer`; os builds rodam no **Termux nativo** (`native …`, Qt 6.12 do Termux, NDK r30, vcpkg). Tudo abaixo sobre o `buildApk.py` parte desse cenário.
+- **O celular (OPPO A5, Android 16):** o projeto mora no container Fedora no Termux como `~/projects/OwlView` (desde 2026-12-03; antes `~/projects/QtMediaPlayer`, que agora é a cópia `~/projects/archive/QtMediaPlayerLegacy`); os builds rodam no **Termux nativo** (`native …`, Qt 6.12 do Termux, NDK r30, vcpkg). Tudo abaixo sobre o `buildApk.py` parte desse cenário.
 - **O PC Fedora (`~/qtmobilemedia`):** gera o APK com os presets `pc-*` ou com o `./buildApk.py` (o modo `on_pc()` dele); o fluxo de build, assinatura e adb pelo Tailscale é a skill `pc-build` (`.claude/skills/pc-build/`). Nunca assine com `~/keys/joao.jks`.
 - **Android Studio (o PC):** só a variante debug (`com.rocha.owlview.debug`), nunca o pacote release; configuração e fluxo em `docs/android-studio.md`.
 
