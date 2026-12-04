@@ -15,6 +15,8 @@
 #include "playlistdata.h"
 #include "playqueue.h"
 
+namespace owl::library::playlist {
+
 /**
  * A playlist: its name, its entries (local files and links) and the current
  * one, with each entry's name, thumbnail, shape and duration (ThumbService's
@@ -23,7 +25,7 @@
  * (playlists.json): each change here emits changed(). QML only shows it and
  * passes the user's taps on.
  */
-class PlaylistModel : public PlayQueue {
+class PlaylistModel : public owl::library::playlist::PlayQueue {
   Q_OBJECT
   QML_ELEMENT
   /**
@@ -145,5 +147,7 @@ class PlaylistModel : public PlayQueue {
   QString title_;
   qint64 known_duration_ms_ = 0;
 };
+
+}  // namespace owl::library::playlist
 
 #endif  // PLAYLISTMODEL_H

@@ -9,11 +9,12 @@
 #include <QUrl>
 
 /**
+ * @file
  * A playlist as an .m3u8 file, written and read (export and import): pure
  * functions, no files and no Qt Quick, so the caller decides where the bytes
  * come from and go (Android's document pickers, off the GUI thread).
  */
-namespace m3u {
+namespace owl::library::playlist::m3u {
 
 struct Item {
   QUrl location;
@@ -54,6 +55,6 @@ QByteArray write(const Playlist& playlist);
  */
 Parsed parse(const QByteArray& bytes, const QUrl& base);
 
-}  // namespace m3u
+}  // namespace owl::library::playlist::m3u
 
 #endif  // M3UFILE_H

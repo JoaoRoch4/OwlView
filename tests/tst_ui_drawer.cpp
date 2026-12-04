@@ -42,7 +42,7 @@ QVariant listValue(MediaList* list) { return QVariant::fromValue(list); }
 struct Scene {
   // The app's singleton, which the drawer's QML reads (main()'s in the app).
   owl::core::Preferences prefs{nullptr};
-  PlaylistLibrary library;
+  owl::library::playlist::PlaylistLibrary library;
   MediaLists lists;
   owl::storage::FileActions actions;
   owl::media::thumbs::ScenePreview preview;

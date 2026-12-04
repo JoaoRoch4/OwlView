@@ -10,6 +10,8 @@
 #include "mediakind.h"
 #include "thumbservice.h"
 
+namespace owl::library::playlist {
+
 SnapshotQueue::SnapshotQueue(const QList<QUrl>& sources, int current,
                              QObject* parent)
     : PlayQueue(parent) {
@@ -273,5 +275,7 @@ SnapshotQueue* SnapshotQueue::inOrder(const MediaList* list, int row,
   return new SnapshotQueue(
       order, static_cast<int>(order.indexOf(list->source(row))), parent);
 }
+
+}  // namespace owl::library::playlist
 
 #include "moc_snapshotqueue.cpp"  // IWYU pragma: keep

@@ -55,7 +55,7 @@ struct Fixture {
   QTemporaryDir dir;
   owl::library::database::MediaIndex index{{dir.path()}};
   PositionBook positions;
-  PlaylistLibrary library;
+  owl::library::playlist::PlaylistLibrary library;
   MediaLists lists;
   HomeFeed feed;
 
@@ -424,7 +424,7 @@ class TestHomeFeed : public QObject {
     owl::library::database::MediaIndex index(
         {dir.filePath(QStringLiteral("missing"))});
     PositionBook positions;
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     lists.classBegin();
     lists.setLibrary(&library);

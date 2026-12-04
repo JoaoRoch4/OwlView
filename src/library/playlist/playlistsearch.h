@@ -19,6 +19,8 @@
 #include "entryorder.h"
 #include "medialist.h"
 
+namespace owl::library::playlist {
+
 /**
  * A list as the drawer shows it (a playlist, the history, the online list,
  * the device's videos): the entries whose name (a link's title) holds the
@@ -99,5 +101,7 @@ class PlaylistSearch : public QSortFilterProxyModel {
   std::optional<MediaList::SortKey> sort_key_;
   bool ascending_ = true;
 };
+
+}  // namespace owl::library::playlist
 
 #endif  // PLAYLISTSEARCH_H

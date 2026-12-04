@@ -25,7 +25,7 @@ struct Seeds {
  * then those noted_at knows (PositionBook's time, s since 1970) put first,
  * the newest on top; the history stops at HistoryList::kLimit.
  */
-Seeds seedsFrom(const SavedLibrary& library,
+Seeds seedsFrom(const owl::library::playlist::SavedLibrary& library,
                 const std::function<qint64(const QString& key)>& noted_at);
 
 #endif  // SEEDLISTS_H

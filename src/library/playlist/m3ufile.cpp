@@ -10,7 +10,7 @@
 
 #include "mediaentry.h"
 
-namespace m3u {
+namespace owl::library::playlist::m3u {
 
 namespace {
 
@@ -116,4 +116,4 @@ Parsed parse(const QByteArray& bytes, const QUrl& base) {
   return parsed;
 }
 
-}  // namespace m3u
+}  // namespace owl::library::playlist::m3u

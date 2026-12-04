@@ -352,7 +352,8 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
   const bool link = url.scheme() == QLatin1String("http") ||
                     url.scheme() == QLatin1String("https");
   if (playlist_row >= 0 && playlist) {
-    const auto* queue = qobject_cast<const PlayQueue*>(playlist);
+    const auto* queue =
+        qobject_cast<const owl::library::playlist::PlayQueue*>(playlist);
     const int current = queue ? queue->currentIndex() : -1;
     if (playlist_row != current && playlist_row != current + 1) {
       actions.append(action("next", tr("Play next")));
@@ -424,7 +425,8 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
 }
 
 qint64 FileActions::durationOf(const QUrl& url) const {
-  PlayQueue* queue = session_ ? session_->queue() : nullptr;
+  owl::library::playlist::PlayQueue* queue =
+      session_ ? session_->queue() : nullptr;
   const int row = queue ? queue->indexOf(url) : -1;
   return row >= 0 ? queue->data(queue->index(row), MediaList::kDurationRole)
                         .toLongLong()
@@ -467,7 +469,8 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
   }
   // "Play next" moves an entry within a queue; from the history or the
   // online list it goes into the queue that plays (addNext).
-  const bool in_queue = qobject_cast<PlayQueue*>(listOr(playlist)) != nullptr;
+  const bool in_queue = qobject_cast<owl::library::playlist::PlayQueue*>(
+                            listOr(playlist)) != nullptr;
   const bool row_action =
       key == QLatin1String("top") || key == QLatin1String("bottom") ||
       key == QLatin1String("remove") ||
@@ -520,7 +523,8 @@ void FileActions::listAction(const QString& key, const QUrl& url, int row,
   if (playlist->source(row) != url) row = playlist->indexOf(url);
   if (row < 0) return;
   if (key == QLatin1String("next")) {
-    const auto* queue = qobject_cast<const PlayQueue*>(playlist);
+    const auto* queue =
+        qobject_cast<const owl::library::playlist::PlayQueue*>(playlist);
     const int current = queue ? queue->currentIndex() : -1;
     // Before the current entry, it lands where the current one was, which
     // moves up one: right after it.

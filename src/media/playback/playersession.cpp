@@ -224,13 +224,14 @@ void PlayerSession::setLinks(MediaList* links) {
   emit linksChanged();
 }
 
-void PlayerSession::setAddTarget(PlaylistModel* target) {
+void PlayerSession::setAddTarget(
+    owl::library::playlist::PlaylistModel* target) {
   if (target == add_target_) return;
   add_target_ = target;
   emit addTargetChanged();
 }
 
-void PlayerSession::follow(PlayQueue* queue) {
+void PlayerSession::follow(owl::library::playlist::PlayQueue* queue) {
   if (queue == queue_) return;
   if (!queue && player_) {
     // The queue went (its playlist deleted): nothing plays.
@@ -245,7 +246,8 @@ void PlayerSession::follow(PlayQueue* queue) {
   if (queue_) {
     queue_connections_ = {
         connect(queue_, &QObject::destroyed, this, &PlayerSession::queueGone),
-        connect(queue_, &PlayQueue::currentRemoved, this,
+        connect(queue_, &owl::library::playlist::PlayQueue::currentRemoved,
+                this,
                 [this] {
                   if (!player_) return;
                   player_->stop();
@@ -255,14 +257,14 @@ void PlayerSession::follow(PlayQueue* queue) {
                     unload();
                   }
                 }),
-        connect(queue_, &PlayQueue::currentIndexChanged, this,
-                &PlayerSession::currentLinkChanged),
-        connect(queue_, &PlayQueue::currentIndexChanged, this,
-                &PlayerSession::updateNotification),
+        connect(queue_, &owl::library::playlist::PlayQueue::currentIndexChanged,
+                this, &PlayerSession::currentLinkChanged),
+        connect(queue_, &owl::library::playlist::PlayQueue::currentIndexChanged,
+                this, &PlayerSession::updateNotification),
         // The name comes later for a link (yt-dlp's title).
-        connect(queue_, &PlayQueue::dataChanged, this,
+        connect(queue_, &owl::library::playlist::PlayQueue::dataChanged, this,
                 &PlayerSession::currentLinkChanged),
-        connect(queue_, &PlayQueue::dataChanged, this,
+        connect(queue_, &owl::library::playlist::PlayQueue::dataChanged, this,
                 &PlayerSession::updateNotification),
     };
   }
@@ -319,10 +321,12 @@ void PlayerSession::setFullScreen(bool full_screen) {
 
 void PlayerSession::playFrom(MediaList* list, int row) {
   if (!list || row < 0 || row >= list->count()) return;
-  auto* queue = qobject_cast<PlayQueue*>(list);
+  auto* queue = qobject_cast<owl::library::playlist::PlayQueue*>(list);
   // The history moves an entry to the top as it plays, and next must not
   // skip: what isn't a queue plays from a copy of itself as it is now.
-  follow(queue ? queue : new SnapshotQueue(list->sources(), row, this));
+  follow(queue ? queue
+               : new owl::library::playlist::SnapshotQueue(list->sources(), row,
+                                                           this));
   // The analyzer misses that a SnapshotQueue made with this as parent is
   // this's: a QObject child, deleted with it or by follow().
   // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks)
@@ -331,7 +335,8 @@ void PlayerSession::playFrom(MediaList* list, int row) {
 
 void PlayerSession::playInOrder(MediaList* list, int row,
                                 const QList<QUrl>& order) {
-  SnapshotQueue* queue = SnapshotQueue::inOrder(list, row, order, this);
+  owl::library::playlist::SnapshotQueue* queue =
+      owl::library::playlist::SnapshotQueue::inOrder(list, row, order, this);
   if (!queue) {
     playFrom(list, row);
     return;
@@ -352,13 +357,13 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
         if (keyOf(link) != key) sources.append(link);
       }
     }
-    follow(new SnapshotQueue(sources, 0, this));
+    follow(new owl::library::playlist::SnapshotQueue(sources, 0, this));
     // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): this owns it.
     if (!title.isEmpty()) queue_->describe(source, title, -1, QUrl());
     playEntry(0, true);
     return;
   }
-  auto* queue = new SnapshotQueue({source}, 0, this);
+  auto* queue = new owl::library::playlist::SnapshotQueue({source}, 0, this);
   follow(queue);
   playEntry(0, true);
   // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): this owns it.
@@ -366,7 +371,7 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
   // The rest of its folder, in name order, once listed.
   const QUrl folder =
       QUrl::fromLocalFile(QFileInfo(source.toLocalFile()).absolutePath());
-  const QPointer<SnapshotQueue> waiting = queue;
+  const QPointer<owl::library::playlist::SnapshotQueue> waiting = queue;
   folder_pool_.start([this, folder, waiting] {
     const QList<QUrl> sources = owl::storage::mediaInFolder(folder);
     QMetaObject::invokeMethod(
@@ -378,7 +383,7 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
   });
 }
 
-void PlayerSession::resumeQueue(PlayQueue* queue) {
+void PlayerSession::resumeQueue(owl::library::playlist::PlayQueue* queue) {
   if (!queue) return;
   if (queue->count() == 0) {
     emit emptyQueueChosen();
@@ -390,7 +395,9 @@ void PlayerSession::resumeQueue(PlayQueue* queue) {
   playEntry(queue->resumeIndex(), true);
 }
 
-void PlayerSession::restoreQueue(PlayQueue* queue) { follow(queue); }
+void PlayerSession::restoreQueue(owl::library::playlist::PlayQueue* queue) {
+  follow(queue);
+}
 
 void PlayerSession::playEntry(int index, bool chosen) {
   if (!queue_ || index < 0 || index >= queue_->count()) return;
@@ -419,7 +426,7 @@ bool PlayerSession::openLink(const QString& text) {
 
 void PlayerSession::add(const QList<QUrl>& sources) {
   // To addTarget; it plays only when nothing does.
-  PlaylistModel* target = add_target_;
+  owl::library::playlist::PlaylistModel* target = add_target_;
   if (!target) return;
   const int first = target->append(sources);
   // Nothing on show: a picture or a link being resolved leaves the player

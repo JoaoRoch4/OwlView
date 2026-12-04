@@ -33,7 +33,7 @@ const QByteArray kScene =
 struct Scene {
   owl::core::Preferences prefs{nullptr};  // The app's singleton.
   HomeFeed feed;
-  PlaylistLibrary library;
+  owl::library::playlist::PlaylistLibrary library;
   owl::storage::FileActions actions;
   UiHarness ui;  // After the C++ objects: its items go first.
   QQuickItem* home = nullptr;

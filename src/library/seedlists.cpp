@@ -10,12 +10,13 @@
 #include "historylist.h"
 #include "mediaentry.h"
 
-Seeds seedsFrom(const SavedLibrary& library,
+Seeds seedsFrom(const owl::library::playlist::SavedLibrary& library,
                 const std::function<qint64(const QString& key)>& noted_at) {
   QList<SavedSeen> all;
   QSet<QString> seen;
-  for (const SavedPlaylist& playlist : library.playlists) {
-    for (const SavedEntry& entry : playlist.entries) {
+  for (const owl::library::playlist::SavedPlaylist& playlist :
+       library.playlists) {
+    for (const owl::library::playlist::SavedEntry& entry : playlist.entries) {
       const QString key = owl::library::database::sources::keyOf(
           QUrl(QString::fromStdString(entry.source)));
       if (seen.contains(key)) continue;

@@ -16,6 +16,8 @@
 #include "mediakind.h"
 #include "thumbservice.h"
 
+namespace owl::library::playlist {
+
 PlaylistModel::PlaylistModel(QObject* parent) : PlayQueue(parent) {
   if (owl::media::thumbs::ThumbService* thumbs =
           owl::media::thumbs::ThumbService::instance()) {
@@ -436,5 +438,7 @@ bool PlaylistModel::holds(const QUrl& path) const {
            owl::library::database::sources::isAt(entry.source, folder);
   });
 }
+
+}  // namespace owl::library::playlist
 
 #include "moc_playlistmodel.cpp"  // IWYU pragma: keep

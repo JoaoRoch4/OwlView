@@ -952,7 +952,7 @@
 <context>
     <name>MediaLists</name>
     <message>
-        <location filename="../src/library/medialists.cpp" line="+202"/>
+        <location filename="../src/library/medialists.cpp" line="+208"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -1107,14 +1107,6 @@
         <location line="-216"/>
         <source>Nothing to play yet</source>
         <translation>Nada para tocar ainda</translation>
-    </message>
-</context>
-<context>
-    <name>PlaylistLibrary</name>
-    <message>
-        <location filename="../src/library/playlist/playlistlibrary.cpp" line="+274"/>
-        <source>Playlist %1</source>
-        <translation>Playlist %1</translation>
     </message>
 </context>
 <context>
@@ -1539,14 +1531,6 @@
         <location line="+2"/>
         <source>Permissions</source>
         <translation>Permissões</translation>
-    </message>
-</context>
-<context>
-    <name>SnapshotQueue</name>
-    <message>
-        <location filename="../src/library/playlist/snapshotqueue.cpp" line="+63"/>
-        <source>Up next</source>
-        <translation>A seguir</translation>
     </message>
 </context>
 <context>
@@ -2002,6 +1986,22 @@
     </message>
 </context>
 <context>
+    <name>owl::library::playlist::PlaylistLibrary</name>
+    <message>
+        <location filename="../src/library/playlist/playlistlibrary.cpp" line="+276"/>
+        <source>Playlist %1</source>
+        <translation>Playlist %1</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::playlist::SnapshotQueue</name>
+    <message>
+        <location filename="../src/library/playlist/snapshotqueue.cpp" line="+65"/>
+        <source>Up next</source>
+        <translation>A seguir</translation>
+    </message>
+</context>
+<context>
     <name>owl::media::playback::MediaInfo</name>
     <message>
         <location filename="../src/media/playback/mediainfo.cpp" line="+197"/>
@@ -2225,7 +2225,7 @@
         <translation>Não foi possível copiar “%1”.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+35"/>
         <location line="+19"/>
         <source>Play next</source>
         <translation>Tocar em seguida</translation>
@@ -2333,12 +2333,12 @@
         <translation>Apagar “%1” de vez? Não dá para desfazer.</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+45"/>
         <source>This needs “All files access”: switch it on, then try again.</source>
         <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
     </message>
     <message>
-        <location line="+78"/>
+        <location line="+80"/>
         <source>“%1” can&apos;t be a name.</source>
         <translation>“%1” não pode ser um nome.</translation>
     </message>

@@ -66,7 +66,8 @@ class PlayerSession : public QObject {
   Q_PROPERTY(QMediaPlayer* player READ player WRITE setPlayer NOTIFY
                  playerChanged FINAL)
   /** What plays; null when nothing does. */
-  Q_PROPERTY(PlayQueue* queue READ queue NOTIFY queueChanged FINAL)
+  Q_PROPERTY(owl::library::playlist::PlayQueue* queue READ queue NOTIFY
+                 queueChanged FINAL)
   /**
    * The links watched (the online list): a link opened goes on through them.
    */
@@ -76,8 +77,8 @@ class PlayerSession : public QObject {
    * Where add(), addFolder() and addPath() put what they get: the playlist
    * on show, else the first one (until "Add to a playlist…" asks).
    */
-  Q_PROPERTY(PlaylistModel* addTarget READ addTarget WRITE setAddTarget NOTIFY
-                 addTargetChanged FINAL)
+  Q_PROPERTY(owl::library::playlist::PlaylistModel* addTarget READ addTarget
+                 WRITE setAddTarget NOTIFY addTargetChanged FINAL)
   /** Where each source was left (the home screen's Continue watching). */
   Q_PROPERTY(PositionBook* positions READ positions CONSTANT FINAL)
   /**
@@ -165,11 +166,13 @@ class PlayerSession : public QObject {
 
   QMediaPlayer* player() const { return player_; }
   void setPlayer(QMediaPlayer* player);
-  PlayQueue* queue() const { return queue_; }
+  owl::library::playlist::PlayQueue* queue() const { return queue_; }
   MediaList* links() const { return links_; }
   void setLinks(MediaList* links);
-  PlaylistModel* addTarget() const { return add_target_; }
-  void setAddTarget(PlaylistModel* target);
+  owl::library::playlist::PlaylistModel* addTarget() const {
+    return add_target_;
+  }
+  void setAddTarget(owl::library::playlist::PlaylistModel* target);
   bool shuffle() const { return shuffle_; }
   void setShuffle(bool shuffle);
   bool fullScreen() const { return full_screen_; }
@@ -210,12 +213,12 @@ class PlayerSession : public QObject {
    * last, else the first; the home screen's playlists); an empty one only
    * says so (emptyQueueChosen).
    */
-  Q_INVOKABLE void resumeQueue(PlayQueue* queue);
+  Q_INVOKABLE void resumeQueue(owl::library::playlist::PlayQueue* queue);
   /**
    * queue plays from now on, nothing loaded yet (app start: resume() loads
    * its current entry).
    */
-  Q_INVOKABLE void restoreQueue(PlayQueue* queue);
+  Q_INVOKABLE void restoreQueue(owl::library::playlist::PlayQueue* queue);
   Q_INVOKABLE void next();
   Q_INVOKABLE void previous();
   /**
@@ -368,7 +371,7 @@ class PlayerSession : public QObject {
   /** chosen: the user picked this entry, so a wide video goes full screen. */
   void playEntry(int index, bool chosen);
   /** queue plays from now on; one made here goes once another replaces it. */
-  void follow(PlayQueue* queue);
+  void follow(owl::library::playlist::PlayQueue* queue);
   /** The queue that played was deleted (a playlist deleted): nothing plays. */
   void queueGone();
   /** Lets go of what was loaded: nothing on show. */
@@ -408,9 +411,9 @@ class PlayerSession : public QObject {
   void applyModes();
 
   QPointer<QMediaPlayer> player_;
-  QPointer<PlayQueue> queue_;
+  QPointer<owl::library::playlist::PlayQueue> queue_;
   QPointer<MediaList> links_;
-  QPointer<PlaylistModel> add_target_;
+  QPointer<owl::library::playlist::PlaylistModel> add_target_;
   QPointer<owl::jobs::ReduceManager> reducer_;
   QList<QMetaObject::Connection> player_connections_;
   QList<QMetaObject::Connection> queue_connections_;

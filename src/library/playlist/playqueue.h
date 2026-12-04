@@ -11,6 +11,8 @@
 
 #include "medialist.h"
 
+namespace owl::library::playlist {
+
 /**
  * A list the player plays: a MediaList with a current entry and the rules for
  * what comes after it. A playlist plays itself; the history, the online list
@@ -60,5 +62,7 @@ class PlayQueue : public MediaList {
    */
   void currentRemoved();
 };
+
+}  // namespace owl::library::playlist
 
 #endif  // PLAYQUEUE_H

@@ -12,6 +12,8 @@
 #include "mediaentry.h"
 #include "mediakind.h"
 
+namespace owl::library::playlist {
+
 namespace {
 
 /** The settings group of the fixed lists' orders. */
@@ -170,5 +172,7 @@ bool PlaylistSearch::filterAcceptsRow(int source_row,
       .toString()
       .contains(text_, Qt::CaseInsensitive);
 }
+
+}  // namespace owl::library::playlist
 
 #include "moc_playlistsearch.cpp"  // IWYU pragma: keep

@@ -16,7 +16,7 @@ class TestSeedLists : public QObject {
   // the online list (links), newest first by when PositionBook noted them,
   // each once.
   void filesAndLinksSplitNewestFirst() {
-    SavedLibrary lib;
+    owl::library::playlist::SavedLibrary lib;
     lib.playlists.push_back({.name = "Playlist 1",
                              .entries = {{.source = "file:///m/a.mp4"},
                                          {.source = "https://x.test/v"},
@@ -37,7 +37,7 @@ class TestSeedLists : public QObject {
   }
 
   void keepsALinksTitleAndLength() {
-    SavedLibrary lib;
+    owl::library::playlist::SavedLibrary lib;
     lib.playlists.push_back(
         {.entries = {
              {.source = "https://x.test/v", .duration = 9000, .title = "T"}}});
@@ -49,7 +49,7 @@ class TestSeedLists : public QObject {
 
   // Unknown times keep the tabs' order, after the known ones.
   void unknownTimesKeepTheirOrder() {
-    SavedLibrary lib;
+    owl::library::playlist::SavedLibrary lib;
     lib.playlists.push_back({.entries = {{.source = "file:///m/x.mp4"},
                                          {.source = "file:///m/y.mp4"},
                                          {.source = "file:///m/z.mp4"}}});
@@ -62,8 +62,8 @@ class TestSeedLists : public QObject {
   }
 
   void theHistoryStopsAtItsLimit() {
-    SavedLibrary lib;
-    SavedPlaylist big;
+    owl::library::playlist::SavedLibrary lib;
+    owl::library::playlist::SavedPlaylist big;
     for (int i = 0; i < HistoryList::kLimit + 20; ++i) {
       big.entries.push_back(
           {.source = "file:///m/" + std::to_string(i) + ".mp4"});

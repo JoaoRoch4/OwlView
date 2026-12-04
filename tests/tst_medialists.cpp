@@ -40,7 +40,8 @@ QUrl mediaUrl(const char* name) {
 QString keyOf(const char* name) { return PositionBook::keyOf(mediaUrl(name)); }
 
 // MediaLists as Main.qml makes it: its parts set, then completed.
-void complete(MediaLists& lists, PlaylistLibrary* library,
+void complete(MediaLists& lists,
+              owl::library::playlist::PlaylistLibrary* library,
               PositionBook* positions = nullptr) {
   lists.classBegin();
   lists.setLibrary(library);
@@ -67,7 +68,7 @@ class TestMediaLists : public QObject {
   }
 
   void recordFeedsBothListsByTheirRules() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
     lists.record(mediaUrl("a.mp4"), {});
@@ -82,7 +83,7 @@ class TestMediaLists : public QObject {
   // included.
   void aFileOnlyInHistoryKeepsItsPosition() {
     PositionBook positions;
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library, &positions);
     lists.record(mediaUrl("a.mp4"), {});
@@ -98,7 +99,7 @@ class TestMediaLists : public QObject {
   // position must not go with the move.
   void replayingFromHistoryKeepsItsPosition() {
     PositionBook positions;
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library, &positions);
     lists.record(mediaUrl("a.mp4"), {});
@@ -111,10 +112,11 @@ class TestMediaLists : public QObject {
 
   void theQueueKeepsItsPositionsToo() {
     PositionBook positions;
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library, &positions);
-    SnapshotQueue queue({mediaUrl("ep1.mp4"), mediaUrl("ep2.mp4")}, 0);
+    owl::library::playlist::SnapshotQueue queue(
+        {mediaUrl("ep1.mp4"), mediaUrl("ep2.mp4")}, 0);
     lists.setQueue(&queue);
     positions.note(keyOf("ep2.mp4"), 60'000, 600'000);
     lists.history()->record(mediaUrl("x.mp4"), {});
@@ -123,14 +125,14 @@ class TestMediaLists : public QObject {
   }
 
   void renamesReachEveryList() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
     const QUrl file = QUrl::fromLocalFile(QStringLiteral("/m/Movies/a.mp4"));
     const QUrl moved = QUrl::fromLocalFile(QStringLiteral("/m/Films/a.mp4"));
     lists.record(file, {});
     library.at(0)->append({file});
-    SnapshotQueue queue({file}, 0);
+    owl::library::playlist::SnapshotQueue queue({file}, 0);
     lists.setQueue(&queue);
     lists.relocateAll(QUrl::fromLocalFile(QStringLiteral("/m/Movies")),
                       QUrl::fromLocalFile(QStringLiteral("/m/Films")));
@@ -152,14 +154,14 @@ class TestMediaLists : public QObject {
               "{\"source\":\"file:///m/a.mp4\"},"
               "{\"source\":\"https://x.test/v\"}]}]}");
     {
-      PlaylistLibrary library;
+      owl::library::playlist::PlaylistLibrary library;
       MediaLists lists;
       complete(lists, &library);
       QCOMPARE(lists.history()->count(), 2);
       QCOMPARE(lists.online()->count(), 1);
       QCOMPARE(library.at(0)->count(), 2);
     }
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
     QCOMPARE(lists.history()->count(), 2);  // Not twice.
@@ -173,7 +175,7 @@ class TestMediaLists : public QObject {
     PositionBook positions;
     positions.setClockForTesting([] { return qint64{500}; });
     positions.note(keyOf("b.mp4"), 60'000, 600'000);
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library, &positions);
     QCOMPARE(lists.history()->source(0), mediaUrl("b.mp4"));
@@ -186,47 +188,50 @@ class TestMediaLists : public QObject {
               "{\"name\":\"A\",\"entries\":[{\"source\":\"file:///m/a.mp4\"}]},"
               "{\"name\":\"B\",\"current\":0,\"entries\":["
               "{\"source\":\"file:///m/b.mp4\"}]}]}");
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
-    QCOMPARE(lists.savedQueue(), static_cast<PlayQueue*>(library.at(1)));
+    QCOMPARE(lists.savedQueue(),
+             static_cast<owl::library::playlist::PlayQueue*>(library.at(1)));
   }
 
   void aFrozenQueueComesBack() {
     {
-      PlaylistLibrary library;
+      owl::library::playlist::PlaylistLibrary library;
       MediaLists lists;
       complete(lists, &library);
-      SnapshotQueue queue({mediaUrl("ep1.mp4"), mediaUrl("ep2.mp4")}, 1);
+      owl::library::playlist::SnapshotQueue queue(
+          {mediaUrl("ep1.mp4"), mediaUrl("ep2.mp4")}, 1);
       lists.setQueue(&queue);
       lists.flushForTesting();
     }
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
-    PlayQueue* queue = lists.savedQueue();
-    QVERIFY(qobject_cast<SnapshotQueue*>(queue));
+    owl::library::playlist::PlayQueue* queue = lists.savedQueue();
+    QVERIFY(qobject_cast<owl::library::playlist::SnapshotQueue*>(queue));
     QCOMPARE(queue->count(), 2);
     QCOMPARE(queue->currentIndex(), 1);
   }
 
   void aPlaylistQueueComesBackAsThatPlaylist() {
     {
-      PlaylistLibrary library;
+      owl::library::playlist::PlaylistLibrary library;
       library.create();
       MediaLists lists;
       complete(lists, &library);
       lists.setQueue(library.at(1));
       lists.flushForTesting();
     }
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
-    QCOMPARE(lists.savedQueue(), static_cast<PlayQueue*>(library.at(1)));
+    QCOMPARE(lists.savedQueue(),
+             static_cast<owl::library::playlist::PlayQueue*>(library.at(1)));
   }
 
   void theDrawerShowsATab() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
     QSignalSpy shown(&lists, &MediaLists::shownChanged);
@@ -242,13 +247,13 @@ class TestMediaLists : public QObject {
 
   // Closing a playlist before the one on show moves it: its tab follows.
   void theShownTabFollowsAClose() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.create();
     MediaLists lists;
     complete(lists, &library);
     lists.showTab(QStringLiteral("2"));
-    PlaylistModel* shown = library.at(2);
+    owl::library::playlist::PlaylistModel* shown = library.at(2);
     QVERIFY(library.close(0));
     QCOMPARE(lists.shownTab(), QStringLiteral("1"));
     QCOMPARE(lists.shownList(), static_cast<MediaList*>(shown));
@@ -259,7 +264,7 @@ class TestMediaLists : public QObject {
   // de Tabs"): History, Online, Device, then a tab per playlist with its
   // name and count; current is the tab on show.
   void theListsAreTabs() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     MediaLists lists;
     complete(lists, &library);
@@ -273,9 +278,11 @@ class TestMediaLists : public QObject {
     QCOMPARE(tabs.entries().at(0).icon, QStringLiteral("history"));
     QCOMPARE(tabs.entries().at(1).icon, QStringLiteral("globe"));
     QCOMPARE(tabs.entries().at(2).icon, QStringLiteral("smartphone"));
-    QCOMPARE(
-        tabs.entries().at(3).title,
-        library.data(library.index(0), PlaylistLibrary::kNameRole).toString());
+    QCOMPARE(tabs.entries().at(3).title,
+             library
+                 .data(library.index(0),
+                       owl::library::playlist::PlaylistLibrary::kNameRole)
+                 .toString());
     QCOMPARE(tabs.first(), QStringLiteral("history"));
     // A playlist made, renamed, filled: its tab follows.
     QSignalSpy entries(&tabs, &Tabs::entriesChanged);
@@ -291,7 +298,7 @@ class TestMediaLists : public QObject {
   // A tap opens a tab as showTab() does; on the one on show it says
   // reselected (its list back to the top) and shows nothing new.
   void aTapShowsOrReselects() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
     lists.showTab(QStringLiteral("history"));
@@ -315,7 +322,7 @@ class TestMediaLists : public QObject {
   // Closing a playlist before the one on show never passes through the
   // history on the way: one change, to the playlist's new row.
   void aCloseMovesTheTabInOneStep() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.create();
     MediaLists lists;
@@ -330,7 +337,7 @@ class TestMediaLists : public QObject {
 
   // "Add file" and a folder's + go to the playlist on show, else the first.
   void addTargetIsTheShownPlaylistElseTheFirst() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     MediaLists lists;
     complete(lists, &library);
@@ -345,7 +352,7 @@ class TestMediaLists : public QObject {
 
   // "📱 Device": the device's videos, a list as the others.
   void theDeviceTabShowsTheDeviceList() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
     lists.showTab(QStringLiteral("device"));
@@ -362,7 +369,7 @@ class TestMediaLists : public QObject {
     const QString key = QStringLiteral("lists/playedLeftPlaylists");
     QSettings().remove(key);
     {  // Before the update: played, and in the playlist.
-      PlaylistLibrary library;
+      owl::library::playlist::PlaylistLibrary library;
       MediaLists lists;
       complete(lists, &library);
       lists.record(mediaUrl("a.mp4"), {});
@@ -370,7 +377,7 @@ class TestMediaLists : public QObject {
     }
     QSettings().remove(key);  // The update not done yet.
     {
-      PlaylistLibrary library;
+      owl::library::playlist::PlaylistLibrary library;
       MediaLists lists;
       complete(lists, &library);
       QCOMPARE(library.at(0)->count(), 1);
@@ -378,7 +385,7 @@ class TestMediaLists : public QObject {
       QCOMPARE(lists.history()->indexOf(mediaUrl("a.mp4")), 0);
       library.at(0)->append({mediaUrl("a.mp4")});  // By hand.
     }
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
     QCOMPARE(library.at(0)->count(), 2);
@@ -388,7 +395,7 @@ class TestMediaLists : public QObject {
   // Online): into the online list, not the history, which is what played;
   // named once yt-dlp names it.
   void aDownloadedLinkGoesOnline() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
     const QUrl link(QStringLiteral("https://x.test/v"));
@@ -400,7 +407,7 @@ class TestMediaLists : public QObject {
   }
 
   void nameForLooksEverywhere() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library);
     const QUrl link(QStringLiteral("https://x.test/v"));

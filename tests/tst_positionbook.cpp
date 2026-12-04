@@ -193,7 +193,7 @@ class TestPositionBook : public QObject {
   }
 
   void renamingAFileMovesItInEveryPlaylist() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.at(0)->append({mediaUrl("x/a.mp4")});
     library.at(1)->append({mediaUrl("x/a.mp4")});
@@ -212,7 +212,7 @@ class TestPositionBook : public QObject {
   }
 
   void removingFromOnePlaylistKeepsThePositionIfAnotherHasIt() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.at(0)->append({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
     library.at(1)->append({mediaUrl("a.mp4")});
@@ -229,7 +229,7 @@ class TestPositionBook : public QObject {
   }
 
   void deletingAFileForgetsItEverywhere() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.at(0)->append({mediaUrl("a.mp4")});
     library.at(1)->append({mediaUrl("a.mp4")});

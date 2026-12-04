@@ -33,7 +33,8 @@ class TestSnapshotQueue : public QObject {
   }
 
   void nextAndPreviousStayInIt() {
-    SnapshotQueue q({mediaUrl("a"), mediaUrl("b"), mediaUrl("c")}, 1);
+    owl::library::playlist::SnapshotQueue q(
+        {mediaUrl("a"), mediaUrl("b"), mediaUrl("c")}, 1);
     QCOMPARE(q.currentIndex(), 1);
     QCOMPARE(q.nextIndex(), 2);
     QCOMPARE(q.previousIndex(), 0);
@@ -44,7 +45,8 @@ class TestSnapshotQueue : public QObject {
   }
 
   void shufflePicksAnother() {
-    SnapshotQueue q({mediaUrl("a"), mediaUrl("b"), mediaUrl("c")}, 1);
+    owl::library::playlist::SnapshotQueue q(
+        {mediaUrl("a"), mediaUrl("b"), mediaUrl("c")}, 1);
     q.setShuffle(true);
     for (int i = 0; i < 20; ++i) {
       const int next = q.nextIndex();
@@ -54,8 +56,9 @@ class TestSnapshotQueue : public QObject {
 
   // A folder's queue: the file plays at once, the listing comes later.
   void fillKeepsTheCurrent() {
-    SnapshotQueue q({mediaUrl("ep2.mp4")}, 0);
-    QSignalSpy current(&q, &PlayQueue::currentIndexChanged);
+    owl::library::playlist::SnapshotQueue q({mediaUrl("ep2.mp4")}, 0);
+    QSignalSpy current(&q,
+                       &owl::library::playlist::PlayQueue::currentIndexChanged);
     q.fill({mediaUrl("ep1.mp4"), mediaUrl("ep2.mp4"), mediaUrl("ep3.mp4")});
     QCOMPARE(q.count(), 3);
     QCOMPARE(q.currentIndex(), 1);
@@ -64,7 +67,7 @@ class TestSnapshotQueue : public QObject {
   }
 
   void fillWithoutTheCurrentPutsItFirst() {
-    SnapshotQueue q({mediaUrl("x.mp4")}, 0);
+    owl::library::playlist::SnapshotQueue q({mediaUrl("x.mp4")}, 0);
     q.fill({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
     QCOMPARE(q.count(), 3);
     QCOMPARE(q.source(0), mediaUrl("x.mp4"));
@@ -76,15 +79,15 @@ class TestSnapshotQueue : public QObject {
   void historyReorderLeavesQueue() {
     HistoryList h;
     for (const char* n : {"c", "b", "a"}) h.record(mediaUrl(n), {});  // a b c
-    SnapshotQueue q(h.sources(), 1);                                  // b
+    owl::library::playlist::SnapshotQueue q(h.sources(), 1);          // b
     h.record(mediaUrl("b"), {});                                      // b a c
     QCOMPARE(q.source(q.nextIndex()), mediaUrl("c"));
     QCOMPARE(q.source(q.previousIndex()), mediaUrl("a"));
   }
 
   void removingTheCurrentSaysSo() {
-    SnapshotQueue q({mediaUrl("a"), mediaUrl("b")}, 0);
-    QSignalSpy gone(&q, &PlayQueue::currentRemoved);
+    owl::library::playlist::SnapshotQueue q({mediaUrl("a"), mediaUrl("b")}, 0);
+    QSignalSpy gone(&q, &owl::library::playlist::PlayQueue::currentRemoved);
     q.remove(0);
     QCOMPARE(gone.count(), 1);
     QCOMPARE(q.currentIndex(), 0);
@@ -92,7 +95,7 @@ class TestSnapshotQueue : public QObject {
   }
 
   void insertNextGoesAfterTheCurrent() {
-    SnapshotQueue q({mediaUrl("a"), mediaUrl("b")}, 0);
+    owl::library::playlist::SnapshotQueue q({mediaUrl("a"), mediaUrl("b")}, 0);
     q.insertNext({mediaUrl("x"), mediaUrl("y")});
     QCOMPARE(q.sources(), (QList<QUrl>{mediaUrl("a"), mediaUrl("x"),
                                        mediaUrl("y"), mediaUrl("b")}));
@@ -100,11 +103,11 @@ class TestSnapshotQueue : public QObject {
   }
 
   void savesAndRestores() {
-    SnapshotQueue q({mediaUrl("a"), QUrl(QStringLiteral("https://x.test/v"))},
-                    1);
+    owl::library::playlist::SnapshotQueue q(
+        {mediaUrl("a"), QUrl(QStringLiteral("https://x.test/v"))}, 1);
     q.describe(QUrl(QStringLiteral("https://x.test/v")), QStringLiteral("T"),
                1000, QUrl());
-    SnapshotQueue r({}, -1);
+    owl::library::playlist::SnapshotQueue r({}, -1);
     r.restore(q.snapshot());
     QCOMPARE(r.count(), 2);
     QCOMPARE(r.currentIndex(), 1);
@@ -113,7 +116,7 @@ class TestSnapshotQueue : public QObject {
   }
 
   void itIsOnlyToPlay() {
-    SnapshotQueue q({mediaUrl("a"), mediaUrl("b")}, 0);
+    owl::library::playlist::SnapshotQueue q({mediaUrl("a"), mediaUrl("b")}, 0);
     QVERIFY(!q.reorderable());
     QVERIFY(!q.clearable());
     QVERIFY(!q.addable());
@@ -125,7 +128,8 @@ class TestSnapshotQueue : public QObject {
   }
 
   void followsRenames() {
-    SnapshotQueue q({QUrl::fromLocalFile(QStringLiteral("/m/S/ep1.mp4"))}, 0);
+    owl::library::playlist::SnapshotQueue q(
+        {QUrl::fromLocalFile(QStringLiteral("/m/S/ep1.mp4"))}, 0);
     QCOMPARE(q.relocate(QUrl::fromLocalFile(QStringLiteral("/m/S")),
                         QUrl::fromLocalFile(QStringLiteral("/m/T"))),
              1);
@@ -145,8 +149,9 @@ class TestSnapshotQueue : public QObject {
     history.record(mediaUrl("b.mp4"), {});  // Newest first: b, c, a.
     const QList<QUrl> order{mediaUrl("a.mp4"), mediaUrl("b.mp4"),
                             mediaUrl("c.mp4")};  // By name.
-    std::unique_ptr<SnapshotQueue> queue(
-        SnapshotQueue::inOrder(&history, 0, order));  // b, tapped.
+    std::unique_ptr<owl::library::playlist::SnapshotQueue> queue(
+        owl::library::playlist::SnapshotQueue::inOrder(&history, 0,
+                                                       order));  // b, tapped.
     QVERIFY(queue);
     QCOMPARE(queue->sources(), order);
     QCOMPARE(queue->currentIndex(), 1);
@@ -158,16 +163,19 @@ class TestSnapshotQueue : public QObject {
   // the whole list (stale, or a search's) is no order: none, and the
   // player plays the list as it is.
   void inOrderOnlyForAWholeOrderOfAFixedList() {
-    PlaylistModel playlist;
+    owl::library::playlist::PlaylistModel playlist;
     playlist.append({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
-    QVERIFY(!SnapshotQueue::inOrder(&playlist, 0, playlist.sources()));
+    QVERIFY(!owl::library::playlist::SnapshotQueue::inOrder(
+        &playlist, 0, playlist.sources()));
     HistoryList history;
     history.record(mediaUrl("a.mp4"), {});
     history.record(mediaUrl("b.mp4"), {});
-    QVERIFY(!SnapshotQueue::inOrder(&history, 0, {mediaUrl("b.mp4")}));
-    QVERIFY(!SnapshotQueue::inOrder(&history, 0,
-                                    {mediaUrl("a.mp4"), mediaUrl("x.mp4")}));
-    QVERIFY(!SnapshotQueue::inOrder(&history, 5, history.sources()));
+    QVERIFY(!owl::library::playlist::SnapshotQueue::inOrder(
+        &history, 0, {mediaUrl("b.mp4")}));
+    QVERIFY(!owl::library::playlist::SnapshotQueue::inOrder(
+        &history, 0, {mediaUrl("a.mp4"), mediaUrl("x.mp4")}));
+    QVERIFY(!owl::library::playlist::SnapshotQueue::inOrder(&history, 5,
+                                                            history.sources()));
   }
 };
 
