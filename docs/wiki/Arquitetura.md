@@ -79,7 +79,7 @@ Segurar uma miniatura toca o vídeo nela (`ScenePreview`), e deslizar o dedo o m
 
 ## Lado Android
 
-O Java fica em `android/src/com/example/qtmediaplayer/` (todo arquivo novo ali é Kotlin, `.kt`; os `.java` ficam até alguém pedir a conversão): `PlayerActivity`, os foreground services (`PlaybackService`, `DownloadService`, `ReduceService`, `BridgeService`), `TreePicker` e `HeifDecoder`. O C++ chega lá pelo `QJniObject`, ou pelo `src/android/jnicall.h` quando a exceção Java importa. Os formatos de imagem além dos do Qt (`qavif`, `qjxl`, `qraw`, `qheif`) são plugins estáticos.
+O lado Android fica em `android/src/com/rocha/owlview/` (`com/example/qtmediaplayer` até 2026-12-03), todo em Kotlin desde o OwlView 0.0.1: `PlayerActivity`, os foreground services (`PlaybackService`, `DownloadService`, `ReduceService`, `BridgeService`), `TreePicker` e `HeifDecoder`. O C++ chega lá pelo `QJniObject`, ou pelo `src/android/jnicall.h` quando a exceção Java importa. Os formatos de imagem além dos do Qt (`qavif`, `qjxl`, `qraw`, `qheif`) são plugins estáticos.
 
 ## Problemas conhecidos
 

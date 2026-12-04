@@ -75,7 +75,7 @@ exposed as models, properties, invokables and signals.
 - `ReduceManager` + `src/reduce/` convert videos past the hardware decoder to
   1080p; `DownloadManager` downloads with yt-dlp; `FileActions` is the item
   menu.
-- Android Java in `android/src/com/example/qtmediaplayer/` (activity,
+- Android Kotlin in `android/src/com/rocha/owlview/` (activity,
   foreground services, pickers); C++ calls it through `QJniObject`, or
   `src/android/jnicall.h` when the Java exception matters.
 - The app ships its own FFmpeg (vcpkg, overlay in `ports/ffmpeg/`) in place of

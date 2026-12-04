@@ -8,7 +8,7 @@ O token vem só de um arquivo, nunca do intent: a activity é exportada, e um to
 
 ```sh
 adb shell run-as com.rocha.owlview.debug sh -c 'echo <token de 16+ caracteres> > files/debug-bridge.token'
-adb shell am start -S -n com.rocha.owlview.debug/com.example.qtmediaplayer.PlayerActivity --es devArgs "--debug-bridge"
+adb shell am start -S -n com.rocha.owlview.debug/com.rocha.owlview.PlayerActivity --es devArgs "--debug-bridge"
 ```
 
 ## Usar

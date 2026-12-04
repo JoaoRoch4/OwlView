@@ -36,7 +36,7 @@ constexpr char kProtocol[] = OWL_BRIDGE_PROTOCOL;
 
 #ifdef Q_OS_ANDROID
 
-/** android/src/com/example/qtmediaplayer/BridgeService.kt. */
+/** android/src/com/rocha/owlview/BridgeService.kt. */
 constexpr char kService[] = OWL_JNI_CLASS("BridgeService");
 
 QJniObject androidContext() {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-package com.example.qtmediaplayer
+package com.rocha.owlview
 
 import android.app.Notification
 import android.app.NotificationChannel
