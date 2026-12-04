@@ -3,6 +3,8 @@
 #ifndef IMMERSIVE_H
 #define IMMERSIVE_H
 
+namespace owl::android::screen {
+
 /**
  * The whole app on the whole screen or not (Preferences::immersive): on
  * Android FullScreen.kt hides the system bars and turns off the room Qt keeps
@@ -11,5 +13,7 @@
  * (Preferences::windowFullScreen, UiMain.qml).
  */
 void applyImmersive(bool on);
+
+}  // namespace owl::android::screen
 
 #endif  // IMMERSIVE_H

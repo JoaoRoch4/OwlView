@@ -13,6 +13,8 @@
 #include <utility>
 #endif
 
+namespace owl::android::screen {
+
 void SystemGestures::excludeSideBands(qreal top, qreal left_height,
                                       qreal right_height, qreal width) {
 #ifdef Q_OS_ANDROID
@@ -54,5 +56,7 @@ void SystemGestures::excludeSideBands(qreal top, qreal left_height,
   Q_UNUSED(width)
 #endif
 }
+
+}  // namespace owl::android::screen
 
 #include "moc_systemgestures.cpp"  // IWYU pragma: keep

@@ -11,6 +11,8 @@
 
 struct APerformanceHintSession;
 
+namespace owl::android::screen {
+
 /**
  * Android's performance hints for the window's frames (ADPF, the user's
  * request of 2026-11-16, a little more performance): a hint session over
@@ -47,5 +49,7 @@ class FrameHint : public QObject {
   APerformanceHintSession* session_ = nullptr;
   bool unavailable_ = false; /**< The phone gave no session: not asked again. */
 };
+
+}  // namespace owl::android::screen
 
 #endif  // FRAMEHINT_H

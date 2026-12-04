@@ -81,3 +81,11 @@
  * The app's language as Android keeps it ("App languages" in the system's
  * App info): the tag chosen, and the language the app shows for a choice.
  */
+
+/**
+ * @namespace owl::android::screen
+ * The screen and touch on Android. In src/android/screen/: the frame rate
+ * the window asks for (FrameHint), full screen without the system bars
+ * (applyImmersive), the system's back gesture kept off the app's edges
+ * (SystemGestures) and vibration (Haptics).
+ */

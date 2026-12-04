@@ -8,6 +8,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::android::screen {
+
 void Haptics::longPress() {
 #ifdef Q_OS_ANDROID
   // On Android's main thread, as every View call.
@@ -27,5 +29,7 @@ void Haptics::longPress() {
   });
 #endif
 }
+
+}  // namespace owl::android::screen
 
 #include "moc_haptics.cpp"  // IWYU pragma: keep

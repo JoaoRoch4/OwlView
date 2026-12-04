@@ -77,10 +77,10 @@ int main(int argc, char* argv[]) {
   // instance(), QML through the singleton, the same object.
   owl::Preferences preferences(nullptr);
   // The whole app on the whole screen, as Settings → Appearance says.
-  applyImmersive(preferences.immersive());
-  QObject::connect(&preferences, &owl::Preferences::immersiveChanged,
-                   &preferences,
-                   [&preferences] { applyImmersive(preferences.immersive()); });
+  owl::applyImmersive(preferences.immersive());
+  QObject::connect(
+      &preferences, &owl::Preferences::immersiveChanged, &preferences,
+      [&preferences] { owl::applyImmersive(preferences.immersive()); });
   const auto thumbs = std::make_shared<ThumbService>();
   // Its pages compressed or plain, as the settings say, switched live.
   thumbs->setCompress(preferences.compressThumbs());
@@ -115,13 +115,13 @@ int main(int argc, char* argv[]) {
   if (!engine.rootObjects().isEmpty()) {
     if (auto* window =
             qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
-      new FrameHint(window);  // The window's child: it goes with it.
+      new owl::FrameHint(window);  // The window's child: it goes with it.
       // Qt shows its window in the normal state first, which brings the
       // system bars and the room for the camera back (FullScreen.kt): once
       // it has drawn, the whole app on the whole screen again.
       QObject::connect(
           window, &QQuickWindow::frameSwapped, &preferences,
-          [&preferences] { applyImmersive(preferences.immersive()); },
+          [&preferences] { owl::applyImmersive(preferences.immersive()); },
           static_cast<Qt::ConnectionType>(Qt::QueuedConnection |
                                           Qt::SingleShotConnection));
     }

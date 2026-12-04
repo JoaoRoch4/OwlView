@@ -7,6 +7,8 @@
 
 #include <QObject>
 
+namespace owl::android::screen {
+
 /**
  * The phone's own touch feedback for QML: a short buzz when a hold opens the
  * item menu. Android's View.performHapticFeedback on the window, which
@@ -24,5 +26,7 @@ class Haptics : public QObject {
   /** The buzz of a long press (HapticFeedbackConstants.LONG_PRESS). */
   Q_INVOKABLE void longPress();
 };
+
+}  // namespace owl::android::screen
 
 #endif  // HAPTICS_H

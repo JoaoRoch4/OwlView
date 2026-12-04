@@ -9,9 +9,11 @@
  * global namespace, and writes owl:: before each of the app's names (the
  * user, 2026-12-03: "usa owl:: no main"), with no using-directive; this
  * header lists exactly those names, each brought from its category by a
- * using-declaration (a class) or an alias (a namespace). It declares
- * nothing else: main.cpp includes the headers that define them. A name
- * main.cpp starts or stops using comes in or out here too.
+ * using-declaration (a class, or a free function, whose prototype it
+ * repeats: a different one in its header is an overload nobody defines,
+ * and the link fails) or an alias (a namespace). It declares nothing else:
+ * main.cpp includes the headers that define them. A name main.cpp starts or
+ * stops using comes in or out here too.
  */
 namespace owl {
 
@@ -27,12 +29,19 @@ namespace android::app {
 class OpenWith;
 }  // namespace android::app
 
+namespace android::screen {
+class FrameHint;
+void applyImmersive(bool on);
+}  // namespace android::screen
+
 using core::DevOptions;
 using core::Preferences;
 namespace appversion = core::appversion;
 namespace debuglog = core::debuglog;
 namespace logfile = core::logfile;
 using android::app::OpenWith;
+using android::screen::applyImmersive;
+using android::screen::FrameHint;
 
 }  // namespace owl
 

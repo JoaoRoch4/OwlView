@@ -10,6 +10,8 @@
 #include "addresses.h"
 #endif
 
+namespace owl::android::screen {
+
 void applyImmersive([[maybe_unused]] bool on) {
 #ifdef Q_OS_ANDROID
   QJniEnvironment env;
@@ -20,3 +22,5 @@ void applyImmersive([[maybe_unused]] bool on) {
   env.checkAndClearExceptions();
 #endif
 }
+
+}  // namespace owl::android::screen

@@ -7,6 +7,8 @@
 
 #include <QObject>
 
+namespace owl::android::screen {
+
 /**
  * Android's gesture navigation takes a swipe from either side as "back".
  * This keeps it off a band of each side edge (View
@@ -31,5 +33,7 @@ class SystemGestures : public QObject {
   Q_INVOKABLE void excludeSideBands(qreal top, qreal left_height,
                                     qreal right_height, qreal width);
 };
+
+}  // namespace owl::android::screen
 
 #endif  // SYSTEMGESTURES_H

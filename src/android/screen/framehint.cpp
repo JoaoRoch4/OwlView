@@ -14,6 +14,8 @@
 #include <cstdint>
 #endif
 
+namespace owl::android::screen {
+
 FrameHint::FrameHint(QQuickWindow* window)
     : QObject(window),
       window_(window),
@@ -85,5 +87,7 @@ void FrameHint::closeSession() {
   frame_.invalidate();
 #endif
 }
+
+}  // namespace owl::android::screen
 
 #include "moc_framehint.cpp"  // IWYU pragma: keep
