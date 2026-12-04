@@ -126,7 +126,7 @@ class PlaylistModel : public PlayQueue {
   void changed();
 
  private:
-  using Entry = sources::Entry;
+  using Entry = owl::library::database::sources::Entry;
 
   /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);

@@ -8,7 +8,7 @@
 #include "linkname.h"
 #include "thumbservice.h"
 
-namespace sources {
+namespace owl::library::database::sources {
 
 QString nameOf(const QUrl& source) {
   // A web link's is the media file it names (linkFileName: a query's
@@ -92,4 +92,4 @@ bool learnFacts(Entry& entry) {
   return true;
 }
 
-}  // namespace sources
+}  // namespace owl::library::database::sources

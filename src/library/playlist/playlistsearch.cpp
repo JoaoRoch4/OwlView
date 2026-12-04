@@ -123,7 +123,7 @@ OrderFacts PlaylistSearch::factsAt(int row) const {
   const QString name = at.data(MediaList::kNameRole).toString();
   // From the name, as an entry's (a link has none: kNone).
   const owl::media::formats::MediaKind kind =
-      sources::isLink(source)
+      owl::library::database::sources::isLink(source)
           ? owl::media::formats::MediaKind::kNone
           : owl::media::formats::mediaKindOf(source.fileName());
   // ByName reads no file; the file's facts come from files_.
@@ -134,7 +134,8 @@ OrderFacts PlaylistSearch::factsAt(int row) const {
     auto file = files_.find(source);
     if (file == files_.end()) {
       // What the walks kept (MediaDb), else the file itself, once.
-      file = files_.insert(source, MediaDb::factsOf(source));
+      file = files_.insert(source,
+                           owl::library::database::MediaDb::factsOf(source));
     }
     facts.size = file->size;
     facts.modified = file->modified;

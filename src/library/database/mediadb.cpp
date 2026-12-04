@@ -12,6 +12,8 @@
 #include <QtLogging>
 #include <utility>
 
+namespace owl::library::database {
+
 namespace {
 
 MediaDb* current = nullptr;
@@ -347,3 +349,5 @@ void MediaDb::putFiles(const QList<KeptFile>& files) {
   }
   sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr);
 }
+
+}  // namespace owl::library::database

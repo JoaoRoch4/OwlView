@@ -68,7 +68,7 @@ bool moveFile(const QString& from, const QString& to) {
 
 Import importPost(const QStringList& files, const PostInfo& info,
                   const QString& videoFolder, const QString& pictureFolder,
-                  MediaDb* db, bool move, bool write) {
+                  owl::library::database::MediaDb* db, bool move, bool write) {
   Import result;
   for (const QString& file : files) {
     if (!QFileInfo::exists(file)) {
@@ -95,7 +95,9 @@ Import importPost(const QStringList& files, const PostInfo& info,
     const TagFormat format = tagFormatOf(path);
     const bool redownload = write && !in_file && format != TagFormat::kNone &&
                             format != TagFormat::kXmpSidecar;
-    if (db) db->putPost(MediaDb::KeptPost{path, sha256, info});
+    if (db)
+      db->putPost(
+          owl::library::database::MediaDb::KeptPost{path, sha256, info});
     result.files.append(ImportedFile{path, static_cast<int>(info.tags.size()),
                                      in_file, redownload});
   }
@@ -104,7 +106,8 @@ Import importPost(const QStringList& files, const PostInfo& info,
 
 Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
                         const QUrl& post, const QString& videoFolder,
-                        const QString& pictureFolder, MediaDb* db) {
+                        const QString& pictureFolder,
+                        owl::library::database::MediaDb* db) {
   Import result;
   for (const QString& file : run.files) {
     // Each file's own .json, else the run's one.

@@ -308,7 +308,7 @@ void ReduceManager::reduce(const QUrl& source, Destination destination) {
   Entry entry;
   entry.id = next_id_++;
   entry.source = source;
-  entry.title = sources::nameOf(source);
+  entry.title = owl::library::database::sources::nameOf(source);
   entry.destination = destination;
   entry.detail = tr("Waiting");
   beginInsertRows(QModelIndex(), 0, 0);
@@ -409,13 +409,14 @@ bool ReduceManager::canPlaceBeside(const QUrl& source) {
 QString ReduceManager::partOf(const QUrl& source, Destination destination) {
   // Hidden and not a video's name: the browser and the gallery skip it.
   return workFolder(source, destination) + QStringLiteral("/.") +
-         sources::nameOf(source) + QStringLiteral(".reducing.part");
+         owl::library::database::sources::nameOf(source) +
+         QStringLiteral(".reducing.part");
 }
 
 bool ReduceManager::knownHeavy(const QUrl& source) {
   if (!available() || !source.isLocalFile() ||
-      owl::media::formats::mediaKindOf(sources::nameOf(source)) !=
-          owl::media::formats::MediaKind::kVideo) {
+      owl::media::formats::mediaKindOf(owl::library::database::sources::nameOf(
+          source)) != owl::media::formats::MediaKind::kVideo) {
     return false;
   }
   const owl::media::thumbs::ThumbService* thumbs =
@@ -457,8 +458,8 @@ void ReduceManager::reduceIfHeavy(const QUrl& source) {
 
 void ReduceManager::watchHeavy(const QUrl& source, bool automatic) {
   if (!available() || !source.isLocalFile() ||
-      owl::media::formats::mediaKindOf(sources::nameOf(source)) !=
-          owl::media::formats::MediaKind::kVideo) {
+      owl::media::formats::mediaKindOf(owl::library::database::sources::nameOf(
+          source)) != owl::media::formats::MediaKind::kVideo) {
     return;
   }
   if (automatic) heavy_automatic_.insert(source);
@@ -582,7 +583,7 @@ ReduceManager::Outcome ReduceManager::convert(const Job& job,
   Outcome outcome;
 #ifdef Q_OS_ANDROID
   QDir().mkpath(workFolder(job.source, job.destination));
-  const QString name = sources::nameOf(job.source);
+  const QString name = owl::library::database::sources::nameOf(job.source);
   outcome.part = partOf(job.source, job.destination);
   auto reader = std::make_unique<FileReader>(pathOf(job.source));
   if (!reader->open()) {
@@ -684,7 +685,9 @@ void ReduceManager::finish(int id, const Outcome& outcome) {
 QString ReduceManager::place(Entry& entry, const QString& part,
                              QString& error) {
   const QUrl original = entry.source;
-  const QString base = QFileInfo(sources::nameOf(original)).completeBaseName();
+  const QString base =
+      QFileInfo(owl::library::database::sources::nameOf(original))
+          .completeBaseName();
   const bool apart = entry.destination == OwnFolder || !original.isLocalFile();
   const QString folder = workFolder(original, entry.destination);
   // First a whole copy under a name of its own: from here on nothing may

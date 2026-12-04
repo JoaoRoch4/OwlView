@@ -14,6 +14,8 @@
 
 struct sqlite3;
 
+namespace owl::library::database {
+
 /**
  * The app's database (SQLite, vcpkg's, media.db in the app's data, the
  * user's request of 2026-11-18): what the files say (size, date modified,
@@ -88,5 +90,7 @@ class MediaDb {
   sqlite3* db_ = nullptr;
   mutable QMutex mutex_;
 };
+
+}  // namespace owl::library::database
 
 #endif  // MEDIADB_H

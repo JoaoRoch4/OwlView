@@ -43,6 +43,11 @@ namespace storage {
 class FileBrowser;
 }  // namespace storage
 
+namespace library::database {
+class MediaDb;
+class MediaIndex;
+}  // namespace library::database
+
 using core::DevOptions;
 using core::Preferences;
 namespace appversion = core::appversion;
@@ -51,6 +56,8 @@ namespace logfile = core::logfile;
 using android::app::OpenWith;
 using android::screen::applyImmersive;
 using android::screen::FrameHint;
+using library::database::MediaDb;
+using library::database::MediaIndex;
 using media::thumbs::ThumbProvider;
 using media::thumbs::ThumbService;
 using storage::FileBrowser;

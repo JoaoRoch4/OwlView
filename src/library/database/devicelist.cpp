@@ -9,6 +9,8 @@
 #include "mediakind.h"
 #include "thumbservice.h"
 
+namespace owl::library::database {
+
 DeviceList::DeviceList(QObject* parent) : MediaList(parent) {
   setIndex(MediaIndex::instance());
   if (owl::media::thumbs::ThumbService* thumbs =
@@ -139,5 +141,7 @@ void DeviceList::indexChanged() {
   endResetModel();
   emit countChanged();
 }
+
+}  // namespace owl::library::database
 
 #include "moc_devicelist.cpp"  // IWYU pragma: keep

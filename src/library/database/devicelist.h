@@ -14,6 +14,8 @@
 #include "mediaentry.h"
 #include "medialist.h"
 
+namespace owl::library::database {
+
 class MediaIndex;
 
 /**
@@ -62,5 +64,7 @@ class DeviceList : public MediaList {
   QPointer<MediaIndex> index_;
   QMetaObject::Connection index_connection_;
 };
+
+}  // namespace owl::library::database
 
 #endif  // DEVICELIST_H

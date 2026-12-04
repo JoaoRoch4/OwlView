@@ -56,7 +56,8 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   Q_PROPERTY(HistoryList* history READ history CONSTANT FINAL)
   Q_PROPERTY(OnlineList* online READ online CONSTANT FINAL)
   /** The device's videos (MediaIndex's), the Device tab. */
-  Q_PROPERTY(DeviceList* device READ device CONSTANT FINAL)
+  Q_PROPERTY(
+      owl::library::database::DeviceList* device READ device CONSTANT FINAL)
   /** What plays (PlayerSession.queue): saved as queue.json. */
   Q_PROPERTY(
       PlayQueue* queue READ queue WRITE setQueue NOTIFY queueChanged FINAL)
@@ -92,7 +93,7 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   void setPositions(PositionBook* positions);
   HistoryList* history() const { return history_; }
   OnlineList* online() const { return online_; }
-  DeviceList* device() const { return device_; }
+  owl::library::database::DeviceList* device() const { return device_; }
   PlayQueue* queue() const { return queue_; }
   void setQueue(PlayQueue* queue);
   PlayQueue* savedQueue() const { return saved_queue_; }
@@ -162,7 +163,7 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   QPointer<PositionBook> positions_;
   HistoryList* history_;
   OnlineList* online_;
-  DeviceList* device_;
+  owl::library::database::DeviceList* device_;
   QPointer<PlayQueue> queue_;
   QPointer<PlayQueue> saved_queue_;
   QString announced_tab_;

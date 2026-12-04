@@ -193,7 +193,8 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
     const QUrl source = player_->source();
     const QMediaMetaData meta = player_->metaData();
 
-    QList<InfoRow> file{row(tr("Name"), sources::nameOf(source))};
+    QList<InfoRow> file{
+        row(tr("Name"), owl::library::database::sources::nameOf(source))};
     const QVariant format = meta.value(QMediaMetaData::FileFormat);
     if (format.isValid()) {
       file.append(

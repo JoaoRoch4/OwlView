@@ -694,7 +694,8 @@ class TestDownloadManager : public QObject {
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     owl::jobs::DownloadManager downloads;
     downloads.setFolder(owl::jobs::DownloadManager::Videos,
                         dir.filePath(QStringLiteral("V")));
@@ -707,7 +708,7 @@ class TestDownloadManager : public QObject {
         statusAt(downloads, 0),
         static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(downloads.postAt(0), post.post.toString());
-    const std::optional<MediaDb::KeptPost> kept =
+    const std::optional<owl::library::database::MediaDb::KeptPost> kept =
         db.postOfFile(fileAt(downloads, 0));
     QVERIFY(kept.has_value());
     QVERIFY(kept->info.tags.contains(
@@ -726,7 +727,8 @@ class TestDownloadManager : public QObject {
     ytdlp.release();
     useFakeGalleryDl("ok");
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     owl::jobs::DownloadManager downloads;
     downloads.setFolder(owl::jobs::DownloadManager::Pictures,
                         dir.filePath(QStringLiteral("P")));
@@ -750,7 +752,8 @@ class TestDownloadManager : public QObject {
     ytdlp.release();
     useFakeGalleryDl("fail");
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     owl::jobs::DownloadManager downloads;
     downloads.setFolder(owl::jobs::DownloadManager::Videos,
                         dir.filePath(QStringLiteral("V")));
@@ -771,7 +774,8 @@ class TestDownloadManager : public QObject {
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     const QString kept = dir.filePath(QStringLiteral("old.mp4"));
     QVERIFY(db.putPost({kept, QStringLiteral("ab"), boardPost(true)}));
     owl::jobs::DownloadManager downloads;
@@ -810,7 +814,8 @@ class TestDownloadManager : public QObject {
     ytdlp.release();
     useFakeGalleryDl("ok");
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     owl::jobs::DownloadManager downloads;
     downloads.setFolder(owl::jobs::DownloadManager::Videos,
                         dir.filePath(QStringLiteral("V")));
@@ -836,7 +841,8 @@ class TestDownloadManager : public QObject {
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     {
       owl::jobs::DownloadManager downloads;
       downloads.setFolder(owl::jobs::DownloadManager::Videos,

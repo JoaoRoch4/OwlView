@@ -224,7 +224,8 @@ void FileActions::paste(const QUrl& folder) {
   bool all_local = true;
   for (const QUrl& source : sources) {
     // Not a folder into itself, or into one of its own.
-    if (source.isLocalFile() && sources::isAt(folder, source.toLocalFile())) {
+    if (source.isLocalFile() &&
+        owl::library::database::sources::isAt(folder, source.toLocalFile())) {
       emit failed(tr("“%1” can't go inside itself.").arg(fileName(source)));
       return;
     }
@@ -289,7 +290,7 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
     QStringList failures;
     QList<QUrl> gone;
     for (const QUrl& source : sources) {
-      const QString name = sources::nameOf(source);
+      const QString name = owl::library::database::sources::nameOf(source);
       if (FileBrowser::isFolder(source)) {
         failures.append(name);  // Folders stay where they are.
         continue;
@@ -432,7 +433,7 @@ qint64 FileActions::durationOf(const QUrl& url) const {
 
 QString FileActions::fileName(const QUrl& url) const {
   return url.isLocalFile() ? QFileInfo(url.toLocalFile()).fileName()
-                           : sources::nameOf(url);
+                           : owl::library::database::sources::nameOf(url);
 }
 
 void FileActions::run(const QString& key, const QUrl& url, int playlist_row,

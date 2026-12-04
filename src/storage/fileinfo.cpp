@@ -34,7 +34,8 @@ QString shownPath(const QString& path) {
 QList<InfoRow> rowsOf(const QUrl& url, qint64 duration_ms) {
   QList<InfoRow> lines;
   if (!url.isLocalFile()) {  // A link, or a content:// file.
-    lines.append(line(FileInfo::tr("Name"), sources::nameOf(url)));
+    lines.append(line(FileInfo::tr("Name"),
+                      owl::library::database::sources::nameOf(url)));
     lines.append(line(FileInfo::tr("Address"), url.toDisplayString()));
     return lines;
   }

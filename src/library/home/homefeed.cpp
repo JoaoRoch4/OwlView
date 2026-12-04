@@ -66,7 +66,7 @@ HomeFeed::HomeFeed(QObject* parent)
     connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             &HomeFeed::factsChanged);
   }
-  setIndex(MediaIndex::instance());
+  setIndex(owl::library::database::MediaIndex::instance());
   if (qGuiApp) {
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
             [this](Qt::ApplicationState state) {
@@ -201,13 +201,14 @@ void HomeFeed::setPositions(PositionBook* positions) {
   rebuild();
 }
 
-void HomeFeed::setIndex(MediaIndex* index) {
+void HomeFeed::setIndex(owl::library::database::MediaIndex* index) {
   disconnect(index_connection_);
   index_ = index;
   last_walk_ = QDateTime();
   if (index_) {
     index_connection_ =
-        connect(index_, &MediaIndex::changed, this, &HomeFeed::indexChanged);
+        connect(index_, &owl::library::database::MediaIndex::changed, this,
+                &HomeFeed::indexChanged);
   }
   indexChanged();
 }
@@ -269,7 +270,7 @@ QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders) {
   // For you's endless list: every medium indexed, its folder below.
   QList<Sortable> all;
   all.reserve(media_.size());
-  for (const IndexedMedia& medium : media_) {
+  for (const owl::library::database::IndexedMedia& medium : media_) {
     all.append({item(medium, QFileInfo(medium.folder).fileName()),
                 medium.modified, medium.size});
   }
@@ -300,7 +301,7 @@ QList<HomeItem> HomeFeed::folder(const QUrl& folder) const {
   const auto rows = by_folder_.constFind(QDir::cleanPath(folder.toLocalFile()));
   if (rows == by_folder_.cend()) return {};
   for (const int row : *rows) {
-    const IndexedMedia& medium = media_.at(row);
+    const owl::library::database::IndexedMedia& medium = media_.at(row);
     files.append({item(medium, dayText(medium.modified.date(), today)),
                   medium.modified, medium.size});
   }
@@ -313,7 +314,7 @@ QList<HomeItem> HomeFeed::search(const QString& text) const {
   QList<Sortable> found;
   const QString needle = text.trimmed();
   QSet<QString> seen;
-  for (const IndexedMedia& medium : media_) {
+  for (const owl::library::database::IndexedMedia& medium : media_) {
     if (found.size() >= kSearchLimit) return sorted(std::move(found));
     if (!medium.name.contains(needle, Qt::CaseInsensitive)) continue;
     seen.insert(PositionBook::keyOf(medium.source));
@@ -355,7 +356,8 @@ void HomeFeed::rescan() {
 }
 
 void HomeFeed::indexChanged() {
-  media_ = index_ ? index_->media() : QList<IndexedMedia>();
+  media_ =
+      index_ ? index_->media() : QList<owl::library::database::IndexedMedia>();
   by_folder_.clear();
   folder_order_.clear();
   for (int row = 0; row < media_.size(); ++row) {
@@ -401,7 +403,7 @@ void HomeFeed::rebuild(bool announce) {
   QList<HomeItem> recent;
   for (int row = 0; row < std::min<qsizetype>(kRecentCount, media_.size());
        ++row) {
-    const IndexedMedia& medium = media_.at(row);
+    const owl::library::database::IndexedMedia& medium = media_.at(row);
     HomeItem entry = item(medium, dayText(medium.modified.date(), today));
     entry.is_new = row < kNewCount;
     listed.insert(PositionBook::keyOf(medium.source));
@@ -410,7 +412,7 @@ void HomeFeed::rebuild(bool announce) {
 
   QList<HomeItem> recommended;
   QSet<QString> chosen;
-  const auto take = [&](const IndexedMedia& medium) {
+  const auto take = [&](const owl::library::database::IndexedMedia& medium) {
     if (recommended.size() >= kRecommendedCount) return;
     const QString key = PositionBook::keyOf(medium.source);
     if (chosen.contains(key) || watched.contains(key) ||
@@ -439,7 +441,7 @@ void HomeFeed::rebuild(bool announce) {
     }
     for (const int row : std::as_const(by_name)) take(media_.at(row));
   }
-  for (const IndexedMedia& medium : media_) {
+  for (const owl::library::database::IndexedMedia& medium : media_) {
     if (recommended.size() >= kRecommendedCount) break;
     take(medium);
   }
@@ -451,7 +453,7 @@ void HomeFeed::rebuild(bool announce) {
     qint64 size = 0;
     bool fresh = false;
     for (const int row : rows) {
-      const IndexedMedia& medium = media_.at(row);
+      const owl::library::database::IndexedMedia& medium = media_.at(row);
       size += medium.size;
       // The date first: a position costs a lookup.
       fresh = fresh ||
@@ -519,21 +521,22 @@ bool HomeFeed::hasPosition(const QUrl& source) const {
 }
 
 QString HomeFeed::nameFor(const QUrl& source) const {
-  return lists_ ? lists_->nameFor(source) : sources::nameOf(source);
+  return lists_ ? lists_->nameFor(source)
+                : owl::library::database::sources::nameOf(source);
 }
 
 HomeItem HomeFeed::item(const QUrl& source, const QString& name,
                         const QString& subtitle) const {
-  IndexedMedia medium;
+  owl::library::database::IndexedMedia medium;
   medium.source = source;
-  medium.name = sources::nameOf(source);
+  medium.name = owl::library::database::sources::nameOf(source);
   medium.kind = owl::media::formats::mediaKindOf(medium.name);
   HomeItem entry = item(medium, subtitle);
   entry.name = name;
   return entry;
 }
 
-HomeItem HomeFeed::item(const IndexedMedia& medium,
+HomeItem HomeFeed::item(const owl::library::database::IndexedMedia& medium,
                         const QString& subtitle) const {
   owl::media::thumbs::ThumbService::Facts facts;
   if (const owl::media::thumbs::ThumbService* thumbs =

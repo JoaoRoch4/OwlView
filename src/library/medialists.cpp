@@ -30,7 +30,7 @@ MediaLists::MediaLists(QObject* parent)
     : Tabs(parent),
       history_(new HistoryList(this)),
       online_(new OnlineList(this)),
-      device_(new DeviceList(this)),
+      device_(new owl::library::database::DeviceList(this)),
       queue_state_(std::make_unique<owl::core::StateFile>(
           QStringLiteral("queue.json"))) {
   watch(history_);
@@ -280,7 +280,7 @@ QString MediaLists::nameFor(const QUrl& source) const {
     const int row = list->indexOf(source);
     if (row >= 0) return list->name(row);
   }
-  return sources::nameOf(source);
+  return owl::library::database::sources::nameOf(source);
 }
 
 void MediaLists::flushForTesting() { queue_state_->flushAndWait(); }

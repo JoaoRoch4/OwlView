@@ -53,7 +53,7 @@ auto pluck(const QList<T>& items, Field field) {
 // noon() as now; walked once before the test looks.
 struct Fixture {
   QTemporaryDir dir;
-  MediaIndex index{{dir.path()}};
+  owl::library::database::MediaIndex index{{dir.path()}};
   PositionBook positions;
   PlaylistLibrary library;
   MediaLists lists;
@@ -421,7 +421,8 @@ class TestHomeFeed : public QObject {
 
   void emptyIndexGivesEmptyListsNotNulls() {
     QTemporaryDir dir;
-    MediaIndex index({dir.filePath(QStringLiteral("missing"))});
+    owl::library::database::MediaIndex index(
+        {dir.filePath(QStringLiteral("missing"))});
     PositionBook positions;
     PlaylistLibrary library;
     MediaLists lists;

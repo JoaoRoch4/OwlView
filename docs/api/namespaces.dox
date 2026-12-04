@@ -254,3 +254,22 @@
  * purpose, which hands the tree URI picked straight back, on the GUI
  * thread, to a target still there. Nothing off Android.
  */
+
+/**
+ * @namespace owl::library::database
+ * What a medium is and where the app finds it. In src/library/database/:
+ * an entry and the questions every part of the app asks of a source
+ * (sources), the database (MediaDb), the index of the phone's media folders
+ * (MediaIndex, IndexedMedia) and the device's list (DeviceList).
+ */
+
+/**
+ * @namespace owl::library::database::sources
+ * What describes one medium in a list, and the questions every part of the
+ * app asks of a source (its name, whether it is under a folder, whether it
+ * is a link), kept out of any one list: the playlists, the history and the
+ * online list each hold their own entries. It was the global namespace
+ * media until 2026-12-04: inside owl::, media:: would find owl::media
+ * first.
+ */
+

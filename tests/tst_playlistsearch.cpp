@@ -220,7 +220,8 @@ class TestPlaylistSearch : public QObject {
     };
     const QUrl a = make("a.mp4", 300);
     const QUrl b = make("b.mp4", 100);
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     FileFacts newest;
     newest.size = 1;
     newest.modified = QDateTime::currentMSecsSinceEpoch();

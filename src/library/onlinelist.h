@@ -79,7 +79,7 @@ class OnlineList : public MediaList {
   void factsChanged(const QList<QUrl>& sources);
   void changed();
 
-  QList<sources::Entry> entries_;
+  QList<owl::library::database::sources::Entry> entries_;
   QList<qint64> seen_at_; /**< Beside entries_, row for row. */
   bool had_file_ = false;
   std::function<qint64()> now_;

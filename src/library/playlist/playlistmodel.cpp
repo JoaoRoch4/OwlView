@@ -51,7 +51,7 @@ void PlaylistModel::restore(const SavedPlaylist& saved) {
   entries_.clear();
   entries_.reserve(static_cast<qsizetype>(saved.entries.size()));
   for (const SavedEntry& item : saved.entries) {
-    entries_.append(sources::entryFor(
+    entries_.append(owl::library::database::sources::entryFor(
         QUrl(QString::fromStdString(item.source)), item.duration,
         QString::fromStdString(item.title.value_or("")),
         item.aspect.value_or(0)));
@@ -110,7 +110,7 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const {
     case kKindRole:
       return static_cast<int>(owl::media::formats::itemKindOf(entry.kind));
     case kIsLinkRole:
-      return sources::isLink(entry.source);
+      return owl::library::database::sources::isLink(entry.source);
     default:
       return {};
   }
@@ -166,7 +166,8 @@ int PlaylistModel::append(const QList<QUrl>& sources) {
   const int first = count();
   beginInsertRows(QModelIndex(), first,
                   first + static_cast<int>(sources.size()) - 1);
-  for (const QUrl& source : sources) entries_.append(sources::entryFor(source));
+  for (const QUrl& source : sources)
+    entries_.append(owl::library::database::sources::entryFor(source));
   endInsertRows();
   emit countChanged();
   save();
@@ -176,7 +177,7 @@ int PlaylistModel::append(const QList<QUrl>& sources) {
 int PlaylistModel::insertAfterCurrent(const QUrl& source) {
   const int index = current_ + 1;
   beginInsertRows(QModelIndex(), index, index);
-  entries_.insert(index, sources::entryFor(source));
+  entries_.insert(index, owl::library::database::sources::entryFor(source));
   endInsertRows();
   emit countChanged();
   save();
@@ -191,7 +192,8 @@ void PlaylistModel::insertNext(const QList<QUrl>& sources) {
                   first + static_cast<int>(sources.size()) - 1);
   QList<Entry> block;
   block.reserve(sources.size());
-  for (const QUrl& source : sources) block.append(sources::entryFor(source));
+  for (const QUrl& source : sources)
+    block.append(owl::library::database::sources::entryFor(source));
   entries_.insert(first, sources.size(), Entry());
   std::ranges::move(block, entries_.begin() + first);
   endInsertRows();
@@ -241,7 +243,8 @@ void PlaylistModel::sort(MediaList::SortKey key, bool ascending) {
         entry.source, entry.title.isEmpty() ? entry.name : entry.title,
         entry.duration_ms, entry.kind, MediaList::ByName);
     if (needsFile(key)) {
-      const FileFacts file = MediaDb::factsOf(entry.source);
+      const FileFacts file =
+          owl::library::database::MediaDb::factsOf(entry.source);
       fact.size = file.size;
       fact.modified = file.modified;
       fact.folder = file.folder;
@@ -351,13 +354,14 @@ int PlaylistModel::relocate(const QUrl& from, const QUrl& to) {
   int moved = 0;
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
-    if (!sources::isAt(entry.source, old_path)) continue;
+    if (!owl::library::database::sources::isAt(entry.source, old_path))
+      continue;
     const QUrl source = QUrl::fromLocalFile(
         new_path + entry.source.toLocalFile().mid(old_path.size()));
     if (entry.source == last_) last_ = source;
     if (entry.source == top_) top_ = source;
-    entry =
-        sources::entryFor(source, entry.duration_ms, entry.title, entry.aspect);
+    entry = owl::library::database::sources::entryFor(
+        source, entry.duration_ms, entry.title, entry.aspect);
     emit dataChanged(index(row), index(row));
     ++moved;
   }
@@ -368,7 +372,8 @@ int PlaylistModel::relocate(const QUrl& from, const QUrl& to) {
 void PlaylistModel::removeAt(const QUrl& url) {
   const QString path = url.toLocalFile();
   for (int row = count() - 1; row >= 0; --row) {
-    if (sources::isAt(entries_.at(row).source, path)) remove(row);
+    if (owl::library::database::sources::isAt(entries_.at(row).source, path))
+      remove(row);
   }
 }
 
@@ -396,7 +401,8 @@ void PlaylistModel::factsChanged(const QList<QUrl>& sources) {
   bool any = false;
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
-    if (!changed.contains(entry.source) || !sources::learnFacts(entry))
+    if (!changed.contains(entry.source) ||
+        !owl::library::database::sources::learnFacts(entry))
       continue;
     emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
     any = true;
@@ -426,7 +432,8 @@ bool PlaylistModel::holds(const QUrl& path) const {
   // A folder holds what lies in it ("Movies" not "Movies2/…": sources::isAt).
   const QString folder = path.isLocalFile() ? path.toLocalFile() : QString();
   return std::ranges::any_of(entries_, [&](const Entry& entry) {
-    return entry.source == path || sources::isAt(entry.source, folder);
+    return entry.source == path ||
+           owl::library::database::sources::isAt(entry.source, folder);
   });
 }
 

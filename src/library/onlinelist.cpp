@@ -14,7 +14,8 @@
 
 namespace {
 
-SavedSeen savedOf(const sources::Entry& entry, qint64 seen_at) {
+SavedSeen savedOf(const owl::library::database::sources::Entry& entry,
+                  qint64 seen_at) {
   SavedSeen item;
   item.source = entry.source.toString(QUrl::FullyEncoded).toStdString();
   item.seen_at = seen_at;
@@ -24,8 +25,8 @@ SavedSeen savedOf(const sources::Entry& entry, qint64 seen_at) {
   return item;
 }
 
-sources::Entry entryOf(const SavedSeen& item) {
-  return sources::entryFor(
+owl::library::database::sources::Entry entryOf(const SavedSeen& item) {
+  return owl::library::database::sources::entryFor(
       QUrl(QString::fromStdString(item.source)), item.duration,
       QString::fromStdString(item.title.value_or("")), item.aspect.value_or(0));
 }
@@ -73,7 +74,8 @@ int OnlineList::rowCount(const QModelIndex& parent) const {
 
 QVariant OnlineList::data(const QModelIndex& index, int role) const {
   if (!checkIndex(index, CheckIndexOption::IndexIsValid)) return {};
-  const sources::Entry& entry = entries_.at(index.row());
+  const owl::library::database::sources::Entry& entry =
+      entries_.at(index.row());
   switch (role) {
     case kSourceRole:
       return entry.source;
@@ -92,7 +94,7 @@ QVariant OnlineList::data(const QModelIndex& index, int role) const {
     case kKindRole:
       return static_cast<int>(owl::media::formats::itemKindOf(entry.kind));
     case kIsLinkRole:
-      return sources::isLink(entry.source);
+      return owl::library::database::sources::isLink(entry.source);
     default:
       return {};
   }
@@ -109,9 +111,10 @@ QString OnlineList::name(int row) const {
 }
 
 int OnlineList::indexOf(const QUrl& source) const {
-  const QString key = sources::keyOf(source);
+  const QString key = owl::library::database::sources::keyOf(source);
   for (int row = 0; row < count(); ++row) {
-    if (sources::keyOf(entries_.at(row).source) == key) return row;
+    if (owl::library::database::sources::keyOf(entries_.at(row).source) == key)
+      return row;
   }
   return -1;
 }
@@ -119,7 +122,8 @@ int OnlineList::indexOf(const QUrl& source) const {
 QList<QUrl> OnlineList::sources() const {
   QList<QUrl> sources;
   sources.reserve(entries_.size());
-  for (const sources::Entry& entry : entries_) sources.append(entry.source);
+  for (const owl::library::database::sources::Entry& entry : entries_)
+    sources.append(entry.source);
   return sources;
 }
 
@@ -128,12 +132,13 @@ int OnlineList::relocate(const QUrl& from, const QUrl& to) {
   const QString new_path = to.toLocalFile();
   int moved = 0;
   for (int row = 0; row < count(); ++row) {
-    sources::Entry& entry = entries_[row];
-    if (!sources::isAt(entry.source, old_path)) continue;
+    owl::library::database::sources::Entry& entry = entries_[row];
+    if (!owl::library::database::sources::isAt(entry.source, old_path))
+      continue;
     const QUrl source = QUrl::fromLocalFile(
         new_path + entry.source.toLocalFile().mid(old_path.size()));
-    entry =
-        sources::entryFor(source, entry.duration_ms, entry.title, entry.aspect);
+    entry = owl::library::database::sources::entryFor(
+        source, entry.duration_ms, entry.title, entry.aspect);
     emit dataChanged(index(row), index(row));
     ++moved;
   }
@@ -144,7 +149,8 @@ int OnlineList::relocate(const QUrl& from, const QUrl& to) {
 void OnlineList::removeAt(const QUrl& url) {
   const QString path = url.toLocalFile();
   for (int row = count() - 1; row >= 0; --row) {
-    if (sources::isAt(entries_.at(row).source, path)) remove(row);
+    if (owl::library::database::sources::isAt(entries_.at(row).source, path))
+      remove(row);
   }
 }
 
@@ -159,7 +165,7 @@ void OnlineList::remove(int row) {
 }
 
 void OnlineList::record(const QUrl& source, const QString& title) {
-  if (!sources::isLink(source)) return;
+  if (!owl::library::database::sources::isLink(source)) return;
   if (const int was = indexOf(source); was >= 0) {
     if (was > 0) {
       // Moved, not removed and inserted: a removal would make MediaLists
@@ -178,7 +184,8 @@ void OnlineList::record(const QUrl& source, const QString& title) {
     return;
   }
   beginInsertRows(QModelIndex(), 0, 0);
-  entries_.prepend(sources::entryFor(source, -1, title));
+  entries_.prepend(
+      owl::library::database::sources::entryFor(source, -1, title));
   seen_at_.prepend(now_());
   endInsertRows();
   emit countChanged();
@@ -189,7 +196,7 @@ void OnlineList::describe(const QUrl& source, const QString& title,
                           qint64 duration_ms, const QUrl& /*image*/) {
   const int row = indexOf(source);
   if (row < 0) return;
-  sources::Entry& entry = entries_[row];
+  owl::library::database::sources::Entry& entry = entries_[row];
   if (!title.isEmpty()) entry.title = title;
   if (duration_ms >= 0) entry.duration_ms = duration_ms;
   emit dataChanged(index(row), index(row), {kNameRole, kDurationRole});
@@ -215,8 +222,10 @@ void OnlineList::factsChanged(const QList<QUrl>& sources) {
   const QSet<QUrl> learnt(sources.cbegin(), sources.cend());
   bool any = false;
   for (int row = 0; row < count(); ++row) {
-    sources::Entry& entry = entries_[row];
-    if (!learnt.contains(entry.source) || !sources::learnFacts(entry)) continue;
+    owl::library::database::sources::Entry& entry = entries_[row];
+    if (!learnt.contains(entry.source) ||
+        !owl::library::database::sources::learnFacts(entry))
+      continue;
     emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
     any = true;
   }

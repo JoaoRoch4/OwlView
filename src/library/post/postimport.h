@@ -11,7 +11,9 @@
 #include "gallerydl.h"
 #include "posttags.h"
 
+namespace owl::library::database {
 class MediaDb;
+}  // namespace owl::library::database
 
 /** A file of an image board's post, imported. */
 struct ImportedFile {
@@ -40,7 +42,8 @@ struct Import {
  */
 Import importPost(const QStringList& files, const PostInfo& info,
                   const QString& videoFolder, const QString& pictureFolder,
-                  MediaDb* db, bool move = true, bool writeTags = true);
+                  owl::library::database::MediaDb* db, bool move = true,
+                  bool writeTags = true);
 
 /**
  * What gallery-dl brought (the fallback): each file's .json beside it read
@@ -48,6 +51,7 @@ Import importPost(const QStringList& files, const PostInfo& info,
  */
 Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
                         const QUrl& post, const QString& videoFolder,
-                        const QString& pictureFolder, MediaDb* db);
+                        const QString& pictureFolder,
+                        owl::library::database::MediaDb* db);
 
 #endif  // POSTIMPORT_H

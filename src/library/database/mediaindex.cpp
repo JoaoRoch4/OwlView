@@ -14,6 +14,8 @@
 #include "mediadb.h"
 #include "threadpriority.h"
 
+namespace owl::library::database {
+
 namespace {
 
 /** The folders looked into below a root (see the class comment). */
@@ -171,5 +173,7 @@ void MediaIndex::walked() {
   }
   emit changed();
 }
+
+}  // namespace owl::library::database
 
 #include "moc_mediaindex.cpp"  // IWYU pragma: keep

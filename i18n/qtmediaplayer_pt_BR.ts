@@ -235,14 +235,6 @@
     </message>
 </context>
 <context>
-    <name>DeviceList</name>
-    <message>
-        <location filename="../src/library/database/devicelist.cpp" line="+74"/>
-        <source>Device</source>
-        <translation>Dispositivo</translation>
-    </message>
-</context>
-<context>
     <name>DownloadFolders</name>
     <message>
         <location filename="../MediaPlayer/DownloadFolders.qml" line="+43"/>
@@ -505,7 +497,7 @@
 <context>
     <name>HistoryList</name>
     <message>
-        <location filename="../src/library/historylist.cpp" line="+102"/>
+        <location filename="../src/library/historylist.cpp" line="+104"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -527,7 +519,7 @@
 <context>
     <name>HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+220"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+221"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -563,7 +555,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+218"/>
+        <location line="+219"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -1005,7 +997,7 @@
 <context>
     <name>OnlineList</name>
     <message>
-        <location filename="../src/library/onlinelist.cpp" line="+101"/>
+        <location filename="../src/library/onlinelist.cpp" line="+103"/>
         <source>Online</source>
         <translation>Online</translation>
     </message>
@@ -1552,7 +1544,7 @@
 <context>
     <name>SnapshotQueue</name>
     <message>
-        <location filename="../src/library/playlist/snapshotqueue.cpp" line="+62"/>
+        <location filename="../src/library/playlist/snapshotqueue.cpp" line="+63"/>
         <source>Up next</source>
         <translation>A seguir</translation>
     </message>
@@ -1805,7 +1797,7 @@
 <context>
     <name>owl::connection::link::LinkResolver</name>
     <message>
-        <location filename="../src/connection/link/linkresolver.cpp" line="+81"/>
+        <location filename="../src/connection/link/linkresolver.cpp" line="+82"/>
         <location line="+32"/>
         <source>Resolving the link…</source>
         <translation>Resolvendo o link…</translation>
@@ -1940,18 +1932,18 @@
     </message>
     <message>
         <location line="+128"/>
-        <location line="+488"/>
+        <location line="+491"/>
         <location line="+30"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-478"/>
+        <location line="-481"/>
         <source>Cancelled</source>
         <translation>Cancelada</translation>
     </message>
     <message>
-        <location line="+184"/>
+        <location line="+185"/>
         <source>%1 × %2, %3 fps</source>
         <translation>%1 × %2, %3 fps</translation>
     </message>
@@ -1976,7 +1968,7 @@
         <translation>Já toca em hardware (%1): nada a fazer.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+47"/>
         <source>Couldn&apos;t save the copy as “%1”.</source>
         <translation>Não foi possível salvar a cópia como “%1”.</translation>
     </message>
@@ -2002,9 +1994,17 @@
     </message>
 </context>
 <context>
+    <name>owl::library::database::DeviceList</name>
+    <message>
+        <location filename="../src/library/database/devicelist.cpp" line="+76"/>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+</context>
+<context>
     <name>owl::media::playback::MediaInfo</name>
     <message>
-        <location filename="../src/media/playback/mediainfo.cpp" line="+196"/>
+        <location filename="../src/media/playback/mediainfo.cpp" line="+197"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
@@ -2208,7 +2208,7 @@
         <translation>“%1” para copiar para cá</translation>
     </message>
     <message>
-        <location line="+28"/>
+        <location line="+29"/>
         <source>“%1” can&apos;t go inside itself.</source>
         <translation>“%1” não pode ir para dentro de si mesmo.</translation>
     </message>
@@ -2423,7 +2423,7 @@
     </message>
     <message>
         <location line="+8"/>
-        <location line="+6"/>
+        <location line="+7"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>

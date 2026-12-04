@@ -114,7 +114,7 @@ class HomeFeed : public QObject {
   void setLists(MediaLists* lists);
   PositionBook* positions() const { return positions_; }
   void setPositions(PositionBook* positions);
-  void setIndex(MediaIndex* index);
+  void setIndex(owl::library::database::MediaIndex* index);
 
   QList<HomeItem> continueWatching() const { return continue_watching_; }
   QList<HomeItem> recentlyAdded() const { return recently_added_; }
@@ -229,7 +229,8 @@ class HomeFeed : public QObject {
   QString nameFor(const QUrl& source) const;
   HomeItem item(const QUrl& source, const QString& name,
                 const QString& subtitle) const;
-  HomeItem item(const IndexedMedia& medium, const QString& subtitle) const;
+  HomeItem item(const owl::library::database::IndexedMedia& medium,
+                const QString& subtitle) const;
   /**
    * A file the sort orders: its item and what it sorts by (no date and a
    * size of -1 for one only a playlist holds, as a link).
@@ -251,7 +252,7 @@ class HomeFeed : public QObject {
 
   QPointer<MediaLists> lists_;
   QPointer<PositionBook> positions_;
-  QPointer<MediaIndex> index_;
+  QPointer<owl::library::database::MediaIndex> index_;
   QMetaObject::Connection index_connection_;
   std::function<QDateTime()> now_;
   QDateTime last_walk_; /**< When refresh() last asked for one. */
@@ -264,7 +265,8 @@ class HomeFeed : public QObject {
   TileLayout::ViewMode view_ = TileLayout::Double;
   bool names_ = false;
 
-  QList<IndexedMedia> media_;            /**< The index's, newest first. */
+  QList<owl::library::database::IndexedMedia>
+      media_;                            /**< The index's, newest first. */
   QHash<QString, QList<int>> by_folder_; /**< Rows of media_, newest first. */
   QStringList folder_order_;             /**< Newest file first. */
   QSet<QString> listed_; /**< The keys of what the lists show (facts). */

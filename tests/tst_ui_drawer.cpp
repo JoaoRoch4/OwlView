@@ -357,7 +357,7 @@ class TestUiDrawer : public QObject {
     QVERIFY(video.open(QIODevice::WriteOnly));
     video.write("x");
     video.close();
-    MediaIndex index({dir.path()});
+    owl::library::database::MediaIndex index({dir.path()});
     index.rescan();
     QTRY_VERIFY(!index.scanning());
     Scene scene;

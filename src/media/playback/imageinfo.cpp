@@ -39,7 +39,8 @@ QList<InfoSection> imageSections(const QUrl& image, bool animated,
   QImageReader reader(path);
   const QFileInfo info(path);
 
-  QList<InfoRow> file{{text("Name"), sources::nameOf(image)}};
+  QList<InfoRow> file{
+      {text("Name"), owl::library::database::sources::nameOf(image)}};
   const QByteArray format = reader.format();
   if (!format.isEmpty()) {
     file.append({text("Format"), QString::fromLatin1(format).toUpper()});

@@ -88,7 +88,7 @@ class SnapshotQueue : public PlayQueue {
   void factsChanged(const QList<QUrl>& sources);
   int randomOther() const;
 
-  QList<sources::Entry> entries_;
+  QList<owl::library::database::sources::Entry> entries_;
   int current_ = -1;
   bool shuffle_ = false;
   bool loop_ = false;

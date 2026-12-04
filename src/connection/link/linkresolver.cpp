@@ -71,7 +71,8 @@ bool LinkResolver::isPage(const QUrl& url) {
   const QString scheme = url.scheme();
   return (scheme == QLatin1String("http") ||
           scheme == QLatin1String("https")) &&
-         owl::media::formats::mediaKindOf(sources::nameOf(url)) ==
+         owl::media::formats::mediaKindOf(
+             owl::library::database::sources::nameOf(url)) ==
              owl::media::formats::MediaKind::kNone;
 }
 

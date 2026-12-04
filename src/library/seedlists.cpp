@@ -16,8 +16,8 @@ Seeds seedsFrom(const SavedLibrary& library,
   QSet<QString> seen;
   for (const SavedPlaylist& playlist : library.playlists) {
     for (const SavedEntry& entry : playlist.entries) {
-      const QString key =
-          sources::keyOf(QUrl(QString::fromStdString(entry.source)));
+      const QString key = owl::library::database::sources::keyOf(
+          QUrl(QString::fromStdString(entry.source)));
       if (seen.contains(key)) continue;
       seen.insert(key);
       SavedSeen item;
@@ -36,7 +36,8 @@ Seeds seedsFrom(const SavedLibrary& library,
   });
   Seeds seeds;
   for (const SavedSeen& item : std::as_const(all)) {
-    if (sources::isLink(QUrl(QString::fromStdString(item.source)))) {
+    if (owl::library::database::sources::isLink(
+            QUrl(QString::fromStdString(item.source)))) {
       seeds.online.append(item);
     }
     if (seeds.history.size() < HistoryList::kLimit) seeds.history.append(item);

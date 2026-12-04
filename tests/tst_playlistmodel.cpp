@@ -186,7 +186,8 @@ class TestPlaylistModel : public QObject {
     };
     const QUrl a = make("a.mp4", 300);
     const QUrl b = make("b.mp4", 100);
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     QVERIFY(db.isOpen());
     FileFacts newest;
     newest.size = 1;

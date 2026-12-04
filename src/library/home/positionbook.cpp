@@ -88,13 +88,13 @@ PositionBook::PositionBook(QObject* parent)
 }
 
 QString PositionBook::keyOf(const QUrl& source) {
-  return sources::keyOf(source);
+  return owl::library::database::sources::keyOf(source);
 }
 
 QString PositionBook::movedKey(const QString& key, const QString& old_path,
                                const QString& new_path) {
   const QUrl url(key);
-  if (!sources::isAt(url, old_path)) return key;
+  if (!owl::library::database::sources::isAt(url, old_path)) return key;
   return keyOf(
       QUrl::fromLocalFile(new_path + url.toLocalFile().mid(old_path.size())));
 }
