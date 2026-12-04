@@ -179,7 +179,8 @@ QString MediaDb::defaultPath() {
 
 bool MediaDb::isOpen() const { return db_ != nullptr; }
 
-std::optional<FileFacts> MediaDb::file(const QString& path) const {
+std::optional<owl::library::FileFacts> MediaDb::file(
+    const QString& path) const {
   const QMutexLocker lock(&mutex_);
   if (!db_) return std::nullopt;
   Statement query(db_,
@@ -187,20 +188,21 @@ std::optional<FileFacts> MediaDb::file(const QString& path) const {
   if (!query) return std::nullopt;
   query.bind(1, path);
   if (sqlite3_step(query.get()) != SQLITE_ROW) return std::nullopt;
-  FileFacts facts;
+  owl::library::FileFacts facts;
   facts.folder = query.text(0);
   facts.size = sqlite3_column_int64(query.get(), 1);
   facts.modified = sqlite3_column_int64(query.get(), 2);
   return facts;
 }
 
-FileFacts MediaDb::factsOf(const QUrl& source) {
+owl::library::FileFacts MediaDb::factsOf(const QUrl& source) {
   if (const MediaDb* db = instance(); db && source.isLocalFile()) {
-    if (std::optional<FileFacts> kept = db->file(source.toLocalFile())) {
+    if (std::optional<owl::library::FileFacts> kept =
+            db->file(source.toLocalFile())) {
       return *kept;
     }
   }
-  return fileFacts(source);
+  return owl::library::fileFacts(source);
 }
 
 bool MediaDb::putPost(const KeptPost& post) {

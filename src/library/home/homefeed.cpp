@@ -189,7 +189,7 @@ void HomeFeed::sortFolders(QList<HomeFolder>& folders) const {
       });
 }
 
-void HomeFeed::setLists(MediaLists* lists) {
+void HomeFeed::setLists(owl::library::MediaLists* lists) {
   if (lists == lists_) return;
   lists_ = lists;
   emit listsChanged();
@@ -324,7 +324,7 @@ QList<HomeItem> HomeFeed::search(const QString& text) const {
                   medium.modified, medium.size});
   }
   if (!lists_) return sorted(std::move(found));
-  for (const MediaList* playlist : lists_->all()) {
+  for (const owl::library::MediaList* playlist : lists_->all()) {
     for (int row = 0; row < playlist->count(); ++row) {
       if (found.size() >= kSearchLimit) return sorted(std::move(found));
       const QString name = playlist->name(row);

@@ -15,6 +15,8 @@
 #include "seendata.h"
 #include "statefile.h"
 
+namespace owl::library {
+
 /**
  * The links watched without being downloaded (the Image Board Helper's
  * ▶ Media Player, a link pasted in, a YouTube link shared), newest first, kept
@@ -22,7 +24,7 @@
  * own menu takes it out. A list of its own: it knows nothing of the history
  * (which holds the same links, marked 🌐) or the playlists.
  */
-class OnlineList : public MediaList {
+class OnlineList : public owl::library::MediaList {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("The app's one online list: MediaLists makes it.")
@@ -86,5 +88,7 @@ class OnlineList : public MediaList {
   /** Last: its destructor writes a last snapshot of the members above. */
   owl::core::StateFile state_;
 };
+
+}  // namespace owl::library
 
 #endif  // ONLINELIST_H

@@ -30,6 +30,8 @@ namespace owl::library::playlist {
 class SnapshotQueue;
 }  // namespace owl::library::playlist
 
+namespace owl::library {
+
 /**
  * The one place that knows every list: the playlists (PlaylistLibrary), the
  * history and the online list (made here), and the queue that plays. None of
@@ -55,8 +57,8 @@ class MediaLists : public Tabs, public QQmlParserStatus {
                  setLibrary NOTIFY libraryChanged FINAL)
   Q_PROPERTY(owl::library::home::PositionBook* positions READ positions WRITE
                  setPositions NOTIFY positionsChanged FINAL)
-  Q_PROPERTY(HistoryList* history READ history CONSTANT FINAL)
-  Q_PROPERTY(OnlineList* online READ online CONSTANT FINAL)
+  Q_PROPERTY(owl::library::HistoryList* history READ history CONSTANT FINAL)
+  Q_PROPERTY(owl::library::OnlineList* online READ online CONSTANT FINAL)
   /** The device's videos (MediaIndex's), the Device tab. */
   Q_PROPERTY(
       owl::library::database::DeviceList* device READ device CONSTANT FINAL)
@@ -74,7 +76,8 @@ class MediaLists : public Tabs, public QQmlParserStatus {
    * until ids): Tabs::current, by the name the app knew it.
    */
   Q_PROPERTY(QString shownTab READ shownTab NOTIFY shownChanged FINAL)
-  Q_PROPERTY(MediaList* shownList READ shownList NOTIFY shownChanged FINAL)
+  Q_PROPERTY(owl::library::MediaList* shownList READ shownList NOTIFY
+                 shownChanged FINAL)
   /**
    * Where "Add file", "Add folder" and a folder's + put what they get: the
    * playlist on show, else the first one; null when there is none.
@@ -176,5 +179,7 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   /** Last: its destructor writes a last snapshot of the queue. */
   std::unique_ptr<owl::core::StateFile> queue_state_;
 };
+
+}  // namespace owl::library
 
 #endif  // MEDIALISTS_H

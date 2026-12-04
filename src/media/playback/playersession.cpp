@@ -220,7 +220,7 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
   emit playerChanged();
 }
 
-void PlayerSession::setLinks(MediaList* links) {
+void PlayerSession::setLinks(owl::library::MediaList* links) {
   if (links == links_) return;
   links_ = links;
   emit linksChanged();
@@ -321,7 +321,7 @@ void PlayerSession::setFullScreen(bool full_screen) {
   requestOrientation();
 }
 
-void PlayerSession::playFrom(MediaList* list, int row) {
+void PlayerSession::playFrom(owl::library::MediaList* list, int row) {
   if (!list || row < 0 || row >= list->count()) return;
   auto* queue = qobject_cast<owl::library::playlist::PlayQueue*>(list);
   // The history moves an entry to the top as it plays, and next must not
@@ -335,7 +335,7 @@ void PlayerSession::playFrom(MediaList* list, int row) {
   playEntry(row, true);
 }
 
-void PlayerSession::playInOrder(MediaList* list, int row,
+void PlayerSession::playInOrder(owl::library::MediaList* list, int row,
                                 const QList<QUrl>& order) {
   owl::library::playlist::SnapshotQueue* queue =
       owl::library::playlist::SnapshotQueue::inOrder(list, row, order, this);
@@ -583,7 +583,8 @@ void PlayerSession::applyModes() {
 QString PlayerSession::currentLinkName() const {
   if (currentLink().isEmpty()) return QString();
   return queue_
-      ->data(queue_->index(queue_->currentIndex()), MediaList::kNameRole)
+      ->data(queue_->index(queue_->currentIndex()),
+             owl::library::MediaList::kNameRole)
       .toString();
 }
 

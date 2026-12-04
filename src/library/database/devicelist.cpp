@@ -11,7 +11,7 @@
 
 namespace owl::library::database {
 
-DeviceList::DeviceList(QObject* parent) : MediaList(parent) {
+DeviceList::DeviceList(QObject* parent) : owl::library::MediaList(parent) {
   setIndex(MediaIndex::instance());
   if (owl::media::thumbs::ThumbService* thumbs =
           owl::media::thumbs::ThumbService::instance()) {

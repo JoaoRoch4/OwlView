@@ -96,7 +96,8 @@ class FileActions : public QObject {
    * the one that plays (the paused video's menu).
    */
   Q_INVOKABLE QList<owl::storage::FileAction> actionsFor(
-      const QUrl& url, int list_row = -1, MediaList* list = nullptr) const;
+      const QUrl& url, int list_row = -1,
+      owl::library::MediaList* list = nullptr) const;
   /** The length the playlist knows for url, -1 if none (FileInfo's). */
   Q_INVOKABLE qint64 durationOf(const QUrl& url) const;
   /** The name rename starts from. */
@@ -114,7 +115,7 @@ class FileActions : public QObject {
    */
   Q_INVOKABLE void run(const QString& key, const QUrl& url, int list_row = -1,
                        const QString& name = QString(),
-                       MediaList* list = nullptr);
+                       owl::library::MediaList* list = nullptr);
 
  signals:
   void sessionChanged();
@@ -138,9 +139,9 @@ class FileActions : public QObject {
  private:
   void pasteAcross(const QList<QUrl>& sources, const QUrl& folder);
   void listAction(const QString& key, const QUrl& url, int row,
-                  MediaList* list);
+                  owl::library::MediaList* list);
   /** list, or the one that plays. */
-  MediaList* listOr(MediaList* list) const;
+  owl::library::MediaList* listOr(owl::library::MediaList* list) const;
   void rename(const QUrl& url, const QString& name);
   void trash(const QUrl& url);
   void deleteForGood(const QUrl& url);

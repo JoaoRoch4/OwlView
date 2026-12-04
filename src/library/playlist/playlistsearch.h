@@ -32,7 +32,8 @@ namespace owl::library::playlist {
 class PlaylistSearch : public QSortFilterProxyModel {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(MediaList* list READ list WRITE setList NOTIFY listChanged FINAL)
+  Q_PROPERTY(owl::library::MediaList* list READ list WRITE setList NOTIFY
+                 listChanged FINAL)
   Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged FINAL)
   /**
    * The fixed list on show ("history", "online", "device"); empty for a
@@ -49,8 +50,8 @@ class PlaylistSearch : public QSortFilterProxyModel {
 
   explicit PlaylistSearch(QObject* parent = nullptr);
 
-  MediaList* list() const { return list_; }
-  void setList(MediaList* list);
+  owl::library::MediaList* list() const { return list_; }
+  void setList(owl::library::MediaList* list);
   QString text() const { return text_; }
   void setText(const QString& text);
   QString orderKey() const { return order_key_; }
@@ -58,7 +59,7 @@ class PlaylistSearch : public QSortFilterProxyModel {
   bool ordered() const { return sort_key_.has_value(); }
 
   /** The order chosen for the list on show, kept; nothing without orderKey. */
-  Q_INVOKABLE void sortBy(MediaList::SortKey key, bool ascending);
+  Q_INVOKABLE void sortBy(owl::library::MediaList::SortKey key, bool ascending);
   /** The list's own order again ("Newest first"), forgotten. */
   Q_INVOKABLE void ownOrder();
   /**
@@ -83,22 +84,22 @@ class PlaylistSearch : public QSortFilterProxyModel {
 
  private:
   /** The list's row as the order compares it. */
-  OrderFacts factsAt(int row) const;
+  owl::library::OrderFacts factsAt(int row) const;
   /** Sorts by the order chosen, or back to the list's. */
   void applyOrder();
   /** The order chosen, kept under orderKey (or removed). */
   void saveOrder() const;
 
-  QPointer<MediaList> list_;
+  QPointer<owl::library::MediaList> list_;
   QString text_;
   /**
    * What each file said when the order was picked (fileFacts), by source:
    * read once, not at every comparison. Emptied when an order is picked or
    * the list changes.
    */
-  mutable QHash<QUrl, FileFacts> files_;
+  mutable QHash<QUrl, owl::library::FileFacts> files_;
   QString order_key_;
-  std::optional<MediaList::SortKey> sort_key_;
+  std::optional<owl::library::MediaList::SortKey> sort_key_;
   bool ascending_ = true;
 };
 

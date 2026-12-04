@@ -12,6 +12,8 @@
 #include <QString>
 #include <QUrl>
 
+namespace owl::library {
+
 /**
  * A list of media the drawer shows: a playlist, the history or the online
  * list, each a system of its own with its own file and rules. This holds no
@@ -108,5 +110,7 @@ class MediaList : public QAbstractListModel {
   void countChanged();
   void titleChanged();
 };
+
+}  // namespace owl::library
 
 #endif  // MEDIALIST_H

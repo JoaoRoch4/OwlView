@@ -335,15 +335,16 @@ void FileActions::setSession(owl::media::playback::PlayerSession* session) {
   emit sessionChanged();
 }
 
-MediaList* FileActions::listOr(MediaList* list) const {
+owl::library::MediaList* FileActions::listOr(
+    owl::library::MediaList* list) const {
   if (list) return list;
   return session_ ? session_->queue() : nullptr;
 }
 
 QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
-                                          MediaList* in) const {
+                                          owl::library::MediaList* in) const {
   QList<FileAction> actions;
-  MediaList* playlist = listOr(in);
+  owl::library::MediaList* playlist = listOr(in);
   const QFileInfo file(url.toLocalFile());
   const bool local = isLocal(url);
   // A content:// folder too (the file browser's Termux place).
@@ -428,7 +429,9 @@ qint64 FileActions::durationOf(const QUrl& url) const {
   owl::library::playlist::PlayQueue* queue =
       session_ ? session_->queue() : nullptr;
   const int row = queue ? queue->indexOf(url) : -1;
-  return row >= 0 ? queue->data(queue->index(row), MediaList::kDurationRole)
+  return row >= 0 ? queue
+                        ->data(queue->index(row),
+                               owl::library::MediaList::kDurationRole)
                         .toLongLong()
                   : -1;
 }
@@ -439,7 +442,7 @@ QString FileActions::fileName(const QUrl& url) const {
 }
 
 void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
-                      const QString& name, MediaList* playlist) {
+                      const QString& name, owl::library::MediaList* playlist) {
   // What only a local file offers (actionsFor): for any other URL,
   // toLocalFile() is "", which QDir takes for the current folder.
   static const QStringList kLocalOnly{
@@ -517,7 +520,7 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
 }
 
 void FileActions::listAction(const QString& key, const QUrl& url, int row,
-                             MediaList* playlist) {
+                             owl::library::MediaList* playlist) {
   if (!playlist) return;
   // The list may have changed since the menu opened.
   if (playlist->source(row) != url) row = playlist->indexOf(url);

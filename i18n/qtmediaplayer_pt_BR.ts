@@ -495,14 +495,6 @@
     </message>
 </context>
 <context>
-    <name>HistoryList</name>
-    <message>
-        <location filename="../src/library/historylist.cpp" line="+104"/>
-        <source>History</source>
-        <translation>Histórico</translation>
-    </message>
-</context>
-<context>
     <name>HomeBrowseRow</name>
     <message>
         <location filename="../MediaPlayer/HomeBrowseRow.qml" line="+18"/>
@@ -891,24 +883,6 @@
     </message>
 </context>
 <context>
-    <name>MediaLists</name>
-    <message>
-        <location filename="../src/library/medialists.cpp" line="+208"/>
-        <source>History</source>
-        <translation>Histórico</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Online</source>
-        <translation>Online</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Device</source>
-        <translation>Dispositivo</translation>
-    </message>
-</context>
-<context>
     <name>MetadataInfo</name>
     <message>
         <location filename="../MediaPlayer/MetadataInfo.qml" line="+53"/>
@@ -933,14 +907,6 @@
         <location filename="../MediaPlayer/NewBadge.qml" line="+19"/>
         <source>NEW</source>
         <translation>NOVO</translation>
-    </message>
-</context>
-<context>
-    <name>OnlineList</name>
-    <message>
-        <location filename="../src/library/onlinelist.cpp" line="+103"/>
-        <source>Online</source>
-        <translation>Online</translation>
     </message>
 </context>
 <context>
@@ -1919,6 +1885,40 @@
     </message>
 </context>
 <context>
+    <name>owl::library::HistoryList</name>
+    <message>
+        <location filename="../src/library/historylist.cpp" line="+106"/>
+        <source>History</source>
+        <translation>Histórico</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::MediaLists</name>
+    <message>
+        <location filename="../src/library/medialists.cpp" line="+210"/>
+        <source>History</source>
+        <translation>Histórico</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::OnlineList</name>
+    <message>
+        <location filename="../src/library/onlinelist.cpp" line="+105"/>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+</context>
+<context>
     <name>owl::library::database::DeviceList</name>
     <message>
         <location filename="../src/library/database/devicelist.cpp" line="+76"/>
@@ -2225,7 +2225,7 @@
         <translation>Não foi possível copiar “%1”.</translation>
     </message>
     <message>
-        <location line="+35"/>
+        <location line="+36"/>
         <location line="+19"/>
         <source>Play next</source>
         <translation>Tocar em seguida</translation>
@@ -2333,7 +2333,7 @@
         <translation>Apagar “%1” de vez? Não dá para desfazer.</translation>
     </message>
     <message>
-        <location line="+45"/>
+        <location line="+47"/>
         <source>This needs “All files access”: switch it on, then try again.</source>
         <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
     </message>

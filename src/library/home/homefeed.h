@@ -48,8 +48,8 @@ class HomeFeed : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** Every list (MediaLists): the playlists, the history, the online list. */
-  Q_PROPERTY(
-      MediaLists* lists READ lists WRITE setLists NOTIFY listsChanged FINAL)
+  Q_PROPERTY(owl::library::MediaLists* lists READ lists WRITE setLists NOTIFY
+                 listsChanged FINAL)
   Q_PROPERTY(owl::library::home::PositionBook* positions READ positions WRITE
                  setPositions NOTIFY positionsChanged FINAL)
   Q_PROPERTY(QList<owl::library::home::HomeItem> continueWatching READ
@@ -117,8 +117,8 @@ class HomeFeed : public QObject {
   /** With the index main() made (MediaIndex::instance()), if any. */
   explicit HomeFeed(QObject* parent = nullptr);
 
-  MediaLists* lists() const { return lists_; }
-  void setLists(MediaLists* lists);
+  owl::library::MediaLists* lists() const { return lists_; }
+  void setLists(owl::library::MediaLists* lists);
   PositionBook* positions() const { return positions_; }
   void setPositions(PositionBook* positions);
   void setIndex(owl::library::database::MediaIndex* index);
@@ -260,7 +260,7 @@ class HomeFeed : public QObject {
   /** ThumbService asked for the facts of what a stream shows. */
   void wantShown(const HomeStream* stream) const;
 
-  QPointer<MediaLists> lists_;
+  QPointer<owl::library::MediaLists> lists_;
   QPointer<PositionBook> positions_;
   QPointer<owl::library::database::MediaIndex> index_;
   QMetaObject::Connection index_connection_;

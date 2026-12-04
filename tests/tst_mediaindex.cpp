@@ -107,7 +107,7 @@ class TestMediaIndex : public QObject {
     QTRY_COMPARE(changed.count(), 1);
     const QString path =
         QFileInfo(dir.path()).absoluteFilePath() + QStringLiteral("/a.mp4");
-    const std::optional<FileFacts> kept = db.file(path);
+    const std::optional<owl::library::FileFacts> kept = db.file(path);
     QVERIFY(kept.has_value());
     QCOMPARE(kept->size, 1);
     QCOMPARE(kept->modified / 1000, today.toSecsSinceEpoch());

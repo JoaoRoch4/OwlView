@@ -2,6 +2,8 @@
 
 #include "medialist.h"
 
+namespace owl::library {
+
 QHash<int, QByteArray> MediaList::roleNames() const {
   return {{kSourceRole, "source"},     {kNameRole, "name"},
           {kIsMovieRole, "isMovie"},   {kThumbnailRole, "thumbnail"},
@@ -9,5 +11,7 @@ QHash<int, QByteArray> MediaList::roleNames() const {
           {kExtRole, "ext"},           {kKindRole, "kind"},
           {kIsLinkRole, "isLink"}};
 }
+
+}  // namespace owl::library
 
 #include "moc_medialist.cpp"  // IWYU pragma: keep

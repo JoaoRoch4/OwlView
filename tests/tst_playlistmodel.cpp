@@ -201,14 +201,14 @@ class TestPlaylistModel : public QObject {
     owl::library::database::MediaDb db(
         dir.filePath(QStringLiteral("media.db")));
     QVERIFY(db.isOpen());
-    FileFacts newest;
+    owl::library::FileFacts newest;
     newest.size = 1;
     newest.modified = QDateTime::currentMSecsSinceEpoch();
     newest.folder = dir.path();
     db.putFiles({{a.toLocalFile(), newest}});
     owl::library::playlist::PlaylistModel list;
     list.append({a, b});
-    list.sort(MediaList::ByDate, true);  // Oldest first.
+    list.sort(owl::library::MediaList::ByDate, true);  // Oldest first.
     QCOMPARE(list.source(0), b);
     QCOMPARE(list.source(1), a);
   }

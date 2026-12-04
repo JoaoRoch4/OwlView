@@ -10,6 +10,8 @@
 #include "playlistdata.h"
 #include "seendata.h"
 
+namespace owl::library {
+
 /**
  * The update that brought the history and the online list (2026-11-15): until
  * then whatever played went into the playlist on show, so today's tabs are the
@@ -27,5 +29,7 @@ struct Seeds {
  */
 Seeds seedsFrom(const owl::library::playlist::SavedLibrary& library,
                 const std::function<qint64(const QString& key)>& noted_at);
+
+}  // namespace owl::library
 
 #endif  // SEEDLISTS_H

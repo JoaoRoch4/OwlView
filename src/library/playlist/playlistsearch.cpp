@@ -24,7 +24,7 @@ constexpr char kOrderGroup[] = "listOrder";
 PlaylistSearch::PlaylistSearch(QObject* parent)
     : QSortFilterProxyModel(parent) {}
 
-void PlaylistSearch::setList(MediaList* list) {
+void PlaylistSearch::setList(owl::library::MediaList* list) {
   if (list == list_) return;
   list_ = list;
   files_.clear();
@@ -53,7 +53,7 @@ void PlaylistSearch::setOrderKey(const QString& key) {
     settings.beginGroup(key);
     const int saved = settings.value("key", -1).toInt();
     if (saved >= 0) {
-      sort_key_ = owl::core::enumOr(saved, MediaList::ByName);
+      sort_key_ = owl::core::enumOr(saved, owl::library::MediaList::ByName);
       ascending_ = settings.value("ascending", true).toBool();
     }
   }
@@ -61,7 +61,8 @@ void PlaylistSearch::setOrderKey(const QString& key) {
   emit orderChanged();
 }
 
-void PlaylistSearch::sortBy(MediaList::SortKey key, bool ascending) {
+void PlaylistSearch::sortBy(owl::library::MediaList::SortKey key,
+                            bool ascending) {
   if (order_key_.isEmpty()) return;
   files_.clear();  // Picked again: the files are read again.
   sort_key_ = key;
@@ -106,12 +107,13 @@ QList<QUrl> PlaylistSearch::orderedSources() const {
   if (!sort_key_) return list_->sources();
   std::vector<int> rows(static_cast<size_t>(list_->count()));
   std::iota(rows.begin(), rows.end(), 0);
-  std::vector<OrderFacts> facts;
+  std::vector<owl::library::OrderFacts> facts;
   facts.reserve(rows.size());
   for (const int row : rows) facts.push_back(factsAt(row));
   std::ranges::stable_sort(rows, [&](int a, int b) {
-    return comesBefore(facts[static_cast<size_t>(a)],
-                       facts[static_cast<size_t>(b)], *sort_key_, ascending_);
+    return owl::library::comesBefore(facts[static_cast<size_t>(a)],
+                                     facts[static_cast<size_t>(b)], *sort_key_,
+                                     ascending_);
   });
   QList<QUrl> sources;
   sources.reserve(static_cast<qsizetype>(rows.size()));
@@ -119,20 +121,21 @@ QList<QUrl> PlaylistSearch::orderedSources() const {
   return sources;
 }
 
-OrderFacts PlaylistSearch::factsAt(int row) const {
+owl::library::OrderFacts PlaylistSearch::factsAt(int row) const {
   const QModelIndex at = list_->index(row, 0);
-  const QUrl source = at.data(MediaList::kSourceRole).toUrl();
-  const QString name = at.data(MediaList::kNameRole).toString();
+  const QUrl source = at.data(owl::library::MediaList::kSourceRole).toUrl();
+  const QString name = at.data(owl::library::MediaList::kNameRole).toString();
   // From the name, as an entry's (a link has none: kNone).
   const owl::media::formats::MediaKind kind =
       owl::library::database::sources::isLink(source)
           ? owl::media::formats::MediaKind::kNone
           : owl::media::formats::mediaKindOf(source.fileName());
   // ByName reads no file; the file's facts come from files_.
-  OrderFacts facts =
-      orderFacts(source, name, at.data(MediaList::kDurationRole).toLongLong(),
-                 kind, MediaList::ByName);
-  if (sort_key_ && needsFile(*sort_key_)) {
+  owl::library::OrderFacts facts = owl::library::orderFacts(
+      source, name,
+      at.data(owl::library::MediaList::kDurationRole).toLongLong(), kind,
+      owl::library::MediaList::ByName);
+  if (sort_key_ && owl::library::needsFile(*sort_key_)) {
     auto file = files_.find(source);
     if (file == files_.end()) {
       // What the walks kept (MediaDb), else the file itself, once.
@@ -149,8 +152,8 @@ OrderFacts PlaylistSearch::factsAt(int row) const {
 bool PlaylistSearch::lessThan(const QModelIndex& left,
                               const QModelIndex& right) const {
   if (!list_ || !sort_key_) return left.row() < right.row();
-  return comesBefore(factsAt(left.row()), factsAt(right.row()), *sort_key_,
-                     ascending_);
+  return owl::library::comesBefore(factsAt(left.row()), factsAt(right.row()),
+                                   *sort_key_, ascending_);
 }
 
 QVariant PlaylistSearch::data(const QModelIndex& index, int role) const {
@@ -168,7 +171,7 @@ bool PlaylistSearch::filterAcceptsRow(int source_row,
                                       const QModelIndex& source_parent) const {
   if (text_.isEmpty() || !list_) return true;
   return list_->index(source_row, 0, source_parent)
-      .data(MediaList::kNameRole)
+      .data(owl::library::MediaList::kNameRole)
       .toString()
       .contains(text_, Qt::CaseInsensitive);
 }

@@ -232,20 +232,20 @@ void PlaylistModel::clear() {
   save();
 }
 
-void PlaylistModel::sort(MediaList::SortKey key, bool ascending) {
+void PlaylistModel::sort(owl::library::MediaList::SortKey key, bool ascending) {
   if (count() < 2) return;
   // Read once rather than at every comparison; a link's title stands for
   // its name. The files' facts (date, size, folder) come from what the
   // walks kept (MediaDb), so the tap stats only the files no walk found,
   // not every entry on the shared storage (FUSE) on this thread (S6,
   // docs/otimizacoes-2026-10-25.md).
-  QHash<QUrl, OrderFacts> facts;
+  QHash<QUrl, owl::library::OrderFacts> facts;
   for (const Entry& entry : std::as_const(entries_)) {
-    OrderFacts fact = orderFacts(
+    owl::library::OrderFacts fact = owl::library::orderFacts(
         entry.source, entry.title.isEmpty() ? entry.name : entry.title,
-        entry.duration_ms, entry.kind, MediaList::ByName);
-    if (needsFile(key)) {
-      const FileFacts file =
+        entry.duration_ms, entry.kind, owl::library::MediaList::ByName);
+    if (owl::library::needsFile(key)) {
+      const owl::library::FileFacts file =
           owl::library::database::MediaDb::factsOf(entry.source);
       fact.size = file.size;
       fact.modified = file.modified;
@@ -255,11 +255,11 @@ void PlaylistModel::sort(MediaList::SortKey key, bool ascending) {
   }
   const QUrl current = current_ >= 0 ? entries_.at(current_).source : QUrl();
   beginResetModel();
-  std::stable_sort(entries_.begin(), entries_.end(),
-                   [&](const Entry& a, const Entry& b) {
-                     return comesBefore(facts.value(a.source),
-                                        facts.value(b.source), key, ascending);
-                   });
+  std::stable_sort(
+      entries_.begin(), entries_.end(), [&](const Entry& a, const Entry& b) {
+        return owl::library::comesBefore(facts.value(a.source),
+                                         facts.value(b.source), key, ascending);
+      });
   endResetModel();
   reordered(current);
 }

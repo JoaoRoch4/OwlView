@@ -31,7 +31,7 @@ class MediaDb {
  public:
   struct KeptFile {
     QString path;
-    FileFacts facts;
+    owl::library::FileFacts facts;
   };
   /**
    * A post an image board's download brought (schema 2, Hydrus-style): the
@@ -60,14 +60,14 @@ class MediaDb {
 
   bool isOpen() const;
   /** What was kept of the file at path; none if nothing was. */
-  std::optional<FileFacts> file(const QString& path) const;
+  std::optional<owl::library::FileFacts> file(const QString& path) const;
   /**
    * What the database keeps of source (the walks' facts), else what the
    * file itself says (one stat): the sorts' facts, so a sort by date, size
    * or folder reads only the files no walk found (PlaylistSearch, and
    * PlaylistModel::sort, S6).
    */
-  static FileFacts factsOf(const QUrl& source);
+  static owl::library::FileFacts factsOf(const QUrl& source);
   /**
    * Keeps post (one transaction): its medium by the post's page (the same
    * post again replaces the first, tags included), its URLs and its tags.

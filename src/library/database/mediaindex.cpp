@@ -97,7 +97,7 @@ void MediaIndex::run() {
       QList<MediaDb::KeptFile> kept;
       kept.reserve(found.size());
       for (const IndexedMedia& medium : std::as_const(found)) {
-        FileFacts facts;
+        owl::library::FileFacts facts;
         facts.size = medium.size;
         facts.modified = medium.modified.toMSecsSinceEpoch();
         facts.folder = medium.folder;

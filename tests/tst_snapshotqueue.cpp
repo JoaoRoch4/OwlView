@@ -77,7 +77,7 @@ class TestSnapshotQueue : public QObject {
   // Review focus 3: the history reorders as an entry plays; the frozen copy
   // doesn't.
   void historyReorderLeavesQueue() {
-    HistoryList h;
+    owl::library::HistoryList h;
     for (const char* n : {"c", "b", "a"}) h.record(mediaUrl(n), {});  // a b c
     owl::library::playlist::SnapshotQueue q(h.sources(), 1);          // b
     h.record(mediaUrl("b"), {});                                      // b a c
@@ -143,7 +143,7 @@ class TestSnapshotQueue : public QObject {
   // 2026-11-18): what plays is a copy of the order shown, at the tapped
   // entry, and next goes down the screen, not the list's own order.
   void inOrderStartsAtTheTappedEntryAndFollowsTheOrder() {
-    HistoryList history;
+    owl::library::HistoryList history;
     history.record(mediaUrl("a.mp4"), {});
     history.record(mediaUrl("c.mp4"), {});
     history.record(mediaUrl("b.mp4"), {});  // Newest first: b, c, a.
@@ -167,7 +167,7 @@ class TestSnapshotQueue : public QObject {
     playlist.append({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
     QVERIFY(!owl::library::playlist::SnapshotQueue::inOrder(
         &playlist, 0, playlist.sources()));
-    HistoryList history;
+    owl::library::HistoryList history;
     history.record(mediaUrl("a.mp4"), {});
     history.record(mediaUrl("b.mp4"), {});
     QVERIFY(!owl::library::playlist::SnapshotQueue::inOrder(

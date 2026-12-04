@@ -111,7 +111,7 @@ class PlaylistModel : public owl::library::playlist::PlayQueue {
    * Once, by MediaList::SortKey (entryorder.h). Named with its class, for
    * QML's compiler (as FileBrowser::sortBy).
    */
-  Q_INVOKABLE void sort(MediaList::SortKey key, bool ascending);
+  Q_INVOKABLE void sort(owl::library::MediaList::SortKey key, bool ascending);
   /** A random order, once (unlike shuffle, which picks what plays next). */
   Q_INVOKABLE void shuffleOrder();
   /** The list upside down. */

@@ -12,6 +12,8 @@
 #include "mediakind.h"
 #include "thumbservice.h"
 
+namespace owl::library {
+
 namespace {
 
 SavedSeen savedOf(const owl::library::database::sources::Entry& entry,
@@ -250,5 +252,7 @@ void HistoryList::factsChanged(const QList<QUrl>& sources) {
 }
 
 void HistoryList::changed() { state_.markDirty(); }
+
+}  // namespace owl::library
 
 #include "moc_historylist.cpp"  // IWYU pragma: keep

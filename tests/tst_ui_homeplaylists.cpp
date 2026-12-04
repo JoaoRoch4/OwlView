@@ -32,7 +32,7 @@ struct Scene {
   owl::core::Preferences prefs{nullptr};  // The app's singleton.
   owl::library::playlist::PlaylistLibrary library;
   owl::library::home::HomeFeed feed;
-  MediaLists lists;
+  owl::library::MediaLists lists;
   UiHarness ui;  // After the models: its items go first.
 
   Scene() {

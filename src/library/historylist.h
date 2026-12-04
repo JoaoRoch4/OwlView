@@ -15,6 +15,8 @@
 #include "seendata.h"
 #include "statefile.h"
 
+namespace owl::library {
+
 /**
  * What played, by itself, newest first: everything the player opened (files,
  * links, pictures), each once, in history.json. A list of its own: it knows
@@ -22,7 +24,7 @@
  * from (MediaLists hands them over). Up to kLimit entries; the bin empties
  * it.
  */
-class HistoryList : public MediaList {
+class HistoryList : public owl::library::MediaList {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("The app's one history: MediaLists makes it.")
@@ -88,5 +90,7 @@ class HistoryList : public MediaList {
   /** Last: its destructor writes a last snapshot of the members above. */
   owl::core::StateFile state_;
 };
+
+}  // namespace owl::library
 
 #endif  // HISTORYLIST_H

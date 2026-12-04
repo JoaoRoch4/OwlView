@@ -38,7 +38,7 @@ class SnapshotQueue : public owl::library::playlist::PlayQueue {
    * list plays itself (a PlayQueue: a playlist) or order isn't the whole
    * list: PlayerSession then plays it as playFrom() does.
    */
-  static SnapshotQueue* inOrder(const MediaList* list, int row,
+  static SnapshotQueue* inOrder(const owl::library::MediaList* list, int row,
                                 const QList<QUrl>& order,
                                 QObject* parent = nullptr);
 

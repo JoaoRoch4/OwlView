@@ -71,8 +71,8 @@ class PlayerSession : public QObject {
   /**
    * The links watched (the online list): a link opened goes on through them.
    */
-  Q_PROPERTY(
-      MediaList* links READ links WRITE setLinks NOTIFY linksChanged FINAL)
+  Q_PROPERTY(owl::library::MediaList* links READ links WRITE setLinks NOTIFY
+                 linksChanged FINAL)
   /**
    * Where add(), addFolder() and addPath() put what they get: the playlist
    * on show, else the first one (until "Add to a playlist…" asks).
@@ -168,8 +168,8 @@ class PlayerSession : public QObject {
   QMediaPlayer* player() const { return player_; }
   void setPlayer(QMediaPlayer* player);
   owl::library::playlist::PlayQueue* queue() const { return queue_; }
-  MediaList* links() const { return links_; }
-  void setLinks(MediaList* links);
+  owl::library::MediaList* links() const { return links_; }
+  void setLinks(owl::library::MediaList* links);
   owl::library::playlist::PlaylistModel* addTarget() const {
     return add_target_;
   }
@@ -193,13 +193,13 @@ class PlayerSession : public QObject {
    * Plays the entry at row of list, from its saved position, and goes on in
    * it: a playlist plays itself, any other list a copy of it as it is now.
    */
-  Q_INVOKABLE void playFrom(MediaList* list, int row);
+  Q_INVOKABLE void playFrom(owl::library::MediaList* list, int row);
   /**
    * The same, going on in order (the drawer's sources as shown: a fixed
    * list's order picked in its sort menu) instead of the list's; a playlist
    * plays itself as playFrom().
    */
-  Q_INVOKABLE void playInOrder(MediaList* list, int row,
+  Q_INVOKABLE void playInOrder(owl::library::MediaList* list, int row,
                                const QList<QUrl>& order);
   /**
    * Plays source with nothing of a list around it (a file from the browser
@@ -413,7 +413,7 @@ class PlayerSession : public QObject {
 
   QPointer<QMediaPlayer> player_;
   QPointer<owl::library::playlist::PlayQueue> queue_;
-  QPointer<MediaList> links_;
+  QPointer<owl::library::MediaList> links_;
   QPointer<owl::library::playlist::PlaylistModel> add_target_;
   QPointer<owl::jobs::ReduceManager> reducer_;
   QList<QMetaObject::Connection> player_connections_;

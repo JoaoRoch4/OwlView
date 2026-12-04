@@ -19,8 +19,9 @@
 
 namespace {
 
-FileFacts facts(qint64 size, qint64 modified, const QString& folder) {
-  FileFacts kept;
+owl::library::FileFacts facts(qint64 size, qint64 modified,
+                              const QString& folder) {
+  owl::library::FileFacts kept;
   kept.size = size;
   kept.modified = modified;
   kept.folder = folder;
@@ -135,7 +136,8 @@ class TestMediaDb : public QObject {
     QVERIFY(db.isOpen());
     db.putFiles(
         {{QStringLiteral("/m/a.mp4"), facts(10, 1000, QStringLiteral("/m"))}});
-    const std::optional<FileFacts> kept = db.file(QStringLiteral("/m/a.mp4"));
+    const std::optional<owl::library::FileFacts> kept =
+        db.file(QStringLiteral("/m/a.mp4"));
     QVERIFY(kept.has_value());
     QCOMPARE(kept->size, 10);
     QCOMPARE(kept->modified, 1000);
@@ -263,7 +265,7 @@ class TestMediaDb : public QObject {
     {
       owl::library::database::MediaDb db(path);
       QVERIFY(db.isOpen());
-      const std::optional<FileFacts> old =
+      const std::optional<owl::library::FileFacts> old =
           db.file(QStringLiteral("/m/old.mp4"));
       QVERIFY(old.has_value());
       QCOMPARE(old->size, qint64{7});

@@ -10,6 +10,8 @@
 #include "historylist.h"
 #include "mediaentry.h"
 
+namespace owl::library {
+
 Seeds seedsFrom(const owl::library::playlist::SavedLibrary& library,
                 const std::function<qint64(const QString& key)>& noted_at) {
   QList<SavedSeen> all;
@@ -45,3 +47,5 @@ Seeds seedsFrom(const owl::library::playlist::SavedLibrary& library,
   }
   return seeds;
 }
+
+}  // namespace owl::library

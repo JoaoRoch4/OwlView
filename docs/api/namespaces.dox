@@ -306,3 +306,12 @@
  * resumes from (PositionBook, Resumable).
  */
 
+
+/**
+ * @namespace owl::library
+ * What the user keeps. In src/library/: the drawer's lists (MediaList, the
+ * history, HistoryList, and the online list, OnlineList), MediaLists, the
+ * one that knows them all, and the order of a folder's files (fileFacts,
+ * comesBefore). Its subcategories: database, playlist, post, home.
+ */
+

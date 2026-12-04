@@ -15,6 +15,8 @@
 #include "seedlists.h"
 #include "snapshotqueue.h"
 
+namespace owl::library {
+
 namespace {
 
 const QString kHistory = QStringLiteral("history");
@@ -350,5 +352,7 @@ void MediaLists::restoreQueue() {
   saved_queue_ = queue;
   emit savedQueueChanged();
 }
+
+}  // namespace owl::library
 
 #include "moc_medialists.cpp"  // IWYU pragma: keep
