@@ -157,7 +157,8 @@ struct Exit {
  * `<exit code>\n<output>`.
  */
 Exit execute(const QStringList& args, const QString& processId) {
-  if (const QString error = ytdlp::prepare({}); !error.isEmpty()) {
+  if (const QString error = owl::connection::web::ytdlp::prepare({});
+      !error.isEmpty()) {
     return {-1, error};
   }
   QJniObject list("java/util/ArrayList");

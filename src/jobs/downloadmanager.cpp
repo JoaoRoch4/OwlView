@@ -217,7 +217,8 @@ DownloadManager::~DownloadManager() {
     paused_.unite(running);
   }
   // Or closing the app would wait for the downloads to end.
-  for (const int id : std::as_const(running)) ytdlp::cancel(processId(id));
+  for (const int id : std::as_const(running))
+    owl::connection::web::ytdlp::cancel(processId(id));
   wake_.wakeAll();
   for (QThread* thread : std::as_const(threads_)) {
     thread->wait();
@@ -391,7 +392,7 @@ void DownloadManager::pause(int row) {
     running = running_.contains(entry.run);
     if (running) paused_.insert(entry.run);
   }
-  if (running) ytdlp::cancel(processId(entry.run));
+  if (running) owl::connection::web::ytdlp::cancel(processId(entry.run));
   entry.status = Paused;
   entry.detail = tr("Paused");
   emit dataChanged(index(row), index(row));
@@ -539,7 +540,8 @@ void DownloadManager::cancel(int row) {
     if (running) cancelled_.insert(entry.run);
   }
   if (running) {
-    ytdlp::cancel(processId(entry.run));  // Its thread drops the work.
+    owl::connection::web::ytdlp::cancel(
+        processId(entry.run));  // Its thread drops the work.
   } else {
     dropWork(entry.work);
   }
@@ -660,9 +662,10 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
     outcome.error = tr("Can't write to %1.").arg(folder.path);
     return outcome;
   }
-  outcome.error = ytdlp::prepare([this, &job](const QString& status) {
-    post(job, [status](Entry& entry) { entry.detail = status; });
-  });
+  outcome.error =
+      owl::connection::web::ytdlp::prepare([this, &job](const QString& status) {
+        post(job, [status](Entry& entry) { entry.detail = status; });
+      });
   if (!outcome.error.isEmpty()) return outcome;
   {
     const QMutexLocker lock(&mutex_);
@@ -739,8 +742,9 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
   // YouTube first without its JS challenge, then with it when that fails
   // the way the challenge can fix, such as a 403 on the file (ytdlpattempts.h);
   // other sites once.
-  const QList<ytdlp::Attempt> attempts = ytdlp::attemptsFor(job.page);
-  ytdlp::Run run;
+  const QList<owl::connection::web::ytdlp::Attempt> attempts =
+      owl::connection::web::ytdlp::attemptsFor(job.page);
+  owl::connection::web::ytdlp::Run run;
   for (qsizetype i = 0; i < attempts.size(); ++i) {
     QStringList options = attempts[i].options;
     options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
@@ -759,8 +763,8 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
             << QStringLiteral("--windows-filenames") << QStringLiteral("-P")
             << QStringLiteral("home:") + folder.path << QStringLiteral("-P")
             << QStringLiteral("temp:") + work << QStringLiteral("-o")
-            << ytdlp::outputTemplate(job.page)
-            << ytdlp::directFileOptions(job.page)
+            << owl::connection::web::ytdlp::outputTemplate(job.page)
+            << owl::connection::web::ytdlp::directFileOptions(job.page)
             // Where it went, once moved. Not --print, which would silence the
             // progress (it implies --quiet).
             << QStringLiteral("--print-to-file")
@@ -772,9 +776,10 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
       options << QStringLiteral("--referer")
               << job.referer.toString(QUrl::FullyEncoded);
     }
-    run = ytdlp::run(job.page, options, processId(job.run), on_line);
+    run = owl::connection::web::ytdlp::run(job.page, options,
+                                           processId(job.run), on_line);
     if (run.error.isEmpty() || i + 1 == attempts.size() ||
-        !ytdlp::worthRetrying(run.error)) {
+        !owl::connection::web::ytdlp::worthRetrying(run.error)) {
       break;
     }
     {
@@ -832,42 +837,45 @@ DownloadManager::Outcome DownloadManager::fetchCurl(const Job& job) {
   QDir().mkpath(work);
   const QString part = work + u'/' + name + QLatin1String(".part");
   QElapsedTimer since_post;
-  const filefetch::Result result = filefetch::fetch(
-      job.page, part, job.referer,
-      [this, &job, &since_post](const filefetch::Progress& progress) {
-        {
-          const QMutexLocker lock(&mutex_);
-          // The analyzer guesses this null in the callback; it never is.
-          // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
-          if (cancelled_.contains(job.run) || paused_.contains(job.run)) {
-            return false;  // Stopped: the part stays (or its run drops it).
-          }
-        }
-        if (since_post.isValid() && since_post.elapsed() < kPostIntervalMs) {
-          return true;
-        }
-        since_post.start();
-        const QLocale locale;
-        QString detail =
-            progress.total > 0
-                ? tr("%1 of %2")
-                      .arg(locale.formattedDataSize(progress.received),
-                           locale.formattedDataSize(progress.total))
-                : locale.formattedDataSize(progress.received);
-        if (progress.bytes_per_second > 0) {
-          detail += QStringLiteral(" · %1/s").arg(locale.formattedDataSize(
-              static_cast<qint64>(progress.bytes_per_second)));
-        }
-        const double fraction = progress.total > 0
-                                    ? static_cast<double>(progress.received) /
-                                          static_cast<double>(progress.total)
-                                    : -1;
-        post(job, [fraction, detail](Entry& entry) {
-          entry.progress = fraction;
-          entry.detail = detail;
-        });
-        return true;
-      });
+  const owl::connection::web::filefetch::Result result =
+      owl::connection::web::filefetch::fetch(
+          job.page, part, job.referer,
+          [this, &job, &since_post](
+              const owl::connection::web::filefetch::Progress& progress) {
+            {
+              const QMutexLocker lock(&mutex_);
+              // The analyzer guesses this null in the callback; it never is.
+              // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
+              if (cancelled_.contains(job.run) || paused_.contains(job.run)) {
+                return false;  // Stopped: the part stays (or its run drops it).
+              }
+            }
+            if (since_post.isValid() &&
+                since_post.elapsed() < kPostIntervalMs) {
+              return true;
+            }
+            since_post.start();
+            const QLocale locale;
+            QString detail =
+                progress.total > 0
+                    ? tr("%1 of %2")
+                          .arg(locale.formattedDataSize(progress.received),
+                               locale.formattedDataSize(progress.total))
+                    : locale.formattedDataSize(progress.received);
+            if (progress.bytes_per_second > 0) {
+              detail += QStringLiteral(" · %1/s").arg(locale.formattedDataSize(
+                  static_cast<qint64>(progress.bytes_per_second)));
+            }
+            const double fraction =
+                progress.total > 0 ? static_cast<double>(progress.received) /
+                                         static_cast<double>(progress.total)
+                                   : -1;
+            post(job, [fraction, detail](Entry& entry) {
+              entry.progress = fraction;
+              entry.detail = detail;
+            });
+            return true;
+          });
   if (result.stopped) {
     outcome.error = tr("Stopped.");
     return outcome;

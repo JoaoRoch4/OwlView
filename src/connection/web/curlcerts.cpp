@@ -9,7 +9,7 @@
 
 #include "addresses.h"
 
-namespace curlcerts {
+namespace owl::connection::web::curlcerts {
 
 void init() {
   static std::once_flag initialized;
@@ -35,4 +35,4 @@ void use(CURL* curl) {
   }
 }
 
-}  // namespace curlcerts
+}  // namespace owl::connection::web::curlcerts

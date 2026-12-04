@@ -79,10 +79,11 @@ void LinkResolver::resolve(const QUrl& page) {
   // YouTube first without its JS challenge, then with it when that fails
   // the way the challenge can fix (ytdlpattempts.h); straight with it once
   // learnt to be needed (LinkKinds). Other sites once.
-  QList<ytdlp::Attempt> attempts = ytdlp::attemptsFor(page);
+  QList<owl::connection::web::ytdlp::Attempt> attempts =
+      owl::connection::web::ytdlp::attemptsFor(page);
   if (kinds_.kindOf(page) == LinkKinds::Kind::kChallenge &&
       attempts.size() > 1) {
-    attempts.removeIf([](const ytdlp::Attempt& attempt) {
+    attempts.removeIf([](const owl::connection::web::ytdlp::Attempt& attempt) {
       return !attempt.solves_challenge;
     });
   }
@@ -97,8 +98,8 @@ void LinkResolver::resolve(const QUrl& page) {
           },
           Qt::QueuedConnection);
     };
-    const QString error =
-        ytdlp::prepare([this, generation](const QString& status) {
+    const QString error = owl::connection::web::ytdlp::prepare(
+        [this, generation](const QString& status) {
           post(generation, status);
         });
     if (!error.isEmpty()) {
@@ -109,17 +110,18 @@ void LinkResolver::resolve(const QUrl& page) {
     post(generation, tr("Resolving the link…"));
     QElapsedTimer clock;
     clock.start();
-    ytdlp::Run run;
+    owl::connection::web::ytdlp::Run run;
     qsizetype i = 0;
     for (; i < attempts.size(); ++i) {
       QStringList options = attempts[i].options;
       options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
-              << ytdlp::playerFormat(page, attempts[i])
+              << owl::connection::web::ytdlp::playerFormat(page, attempts[i])
               << QStringLiteral("--print") << QString::fromUtf8(kPrint);
-      run = ytdlp::run(page, options, processId(generation));
+      run = owl::connection::web::ytdlp::run(page, options,
+                                             processId(generation));
       if (generation != generation_) return;  // Cancelled.
       if (run.error.isEmpty() || i + 1 == attempts.size() ||
-          !ytdlp::worthRetrying(run.error)) {
+          !owl::connection::web::ytdlp::worthRetrying(run.error)) {
         break;
       }
       qInfo("yt-dlp: %s; again, with YouTube's challenge solved",
@@ -178,7 +180,8 @@ void LinkResolver::resolve(const QUrl& page) {
 
 void LinkResolver::cancel() {
   const int old = generation_++;
-  if (pool_.activeThreadCount() > 0) ytdlp::cancel(processId(old));
+  if (pool_.activeThreadCount() > 0)
+    owl::connection::web::ytdlp::cancel(processId(old));
   pool_.clear();
   setStatus(QString());
 }

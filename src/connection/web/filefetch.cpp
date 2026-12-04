@@ -12,7 +12,7 @@
 
 #include "curlcerts.h"
 
-namespace filefetch {
+namespace owl::connection::web::filefetch {
 namespace {
 
 QString translate(const char* text) {
@@ -139,4 +139,4 @@ Result fetch(const QUrl& url, const QString& part_path, const QUrl& referer,
   return result;
 }
 
-}  // namespace filefetch
+}  // namespace owl::connection::web::filefetch

@@ -96,3 +96,41 @@
  * with its buttons (MediaNotification) and the one question for the
  * permission to post them (askForNotifications).
  */
+
+/**
+ * @namespace owl::connection
+ * What reaches outside the phone. Its subcategories (the web, links, the
+ * image boards' gallery-dl, the local bridges) hold every name;
+ * owl::connection declares none of its own.
+ */
+
+/**
+ * @namespace owl::connection::web
+ * The web. In src/connection/web/: yt-dlp, files and pictures fetched with
+ * libcurl, and libcurl's certificates.
+ */
+
+/**
+ * @namespace owl::connection::web::curlcerts
+ * What every libcurl user of the app (imagefetch, filefetch) sets up the
+ * same way, from any thread: the system's certificates.
+ */
+
+/**
+ * @namespace owl::connection::web::filefetch
+ * A file from the web into a part file, with libcurl: the Downloads tab's
+ * pictures, which need no yt-dlp. A part file already there is resumed.
+ */
+
+/**
+ * @namespace owl::connection::web::imagefetch
+ * Pictures from the web, such as a link's thumbnail: downloaded with
+ * libcurl and decoded. Blocks: for worker threads.
+ */
+
+/**
+ * @namespace owl::connection::web::ytdlp
+ * yt-dlp, for LinkResolver (play a page link) and DownloadManager (save it),
+ * and the order it is tried in for a link. On Android it is
+ * youtubedl-android's through JNI; elsewhere a yt-dlp on PATH.
+ */

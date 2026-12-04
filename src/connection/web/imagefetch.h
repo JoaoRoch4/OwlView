@@ -8,12 +8,13 @@
 #include <QUrl>
 
 /**
+ * @file
  * Pictures from the web: a link's thumbnail (yt-dlp names it), downloaded
  * with libcurl (vcpkg, over mbedTLS, with the system's certificates) and
  * decoded with libwebp when it is WebP (YouTube's are), else by Qt. Blocks:
  * for worker threads (Thumbnailer's).
  */
-namespace imagefetch {
+namespace owl::connection::web::imagefetch {
 
 /**
  * The body of an http(s) GET, redirects followed; empty when it fails or
@@ -25,6 +26,6 @@ QImage decodeWebp(const QByteArray& data);
 /** get() and decode; a null QImage when either fails. */
 QImage fetch(const QUrl& url);
 
-}  // namespace imagefetch
+}  // namespace owl::connection::web::imagefetch
 
 #endif  // IMAGEFETCH_H

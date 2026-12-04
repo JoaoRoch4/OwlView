@@ -9,7 +9,7 @@
 #include "linkname.h"
 #include "mediakind.h"
 
-namespace ytdlp {
+namespace owl::connection::web::ytdlp {
 
 namespace {
 
@@ -93,4 +93,4 @@ QStringList directFileOptions(const QUrl& link) {
           QStringLiteral("allow-unsafe-ext")};
 }
 
-}  // namespace ytdlp
+}  // namespace owl::connection::web::ytdlp

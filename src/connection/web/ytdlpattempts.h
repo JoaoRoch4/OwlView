@@ -9,6 +9,7 @@
 #include <QUrl>
 
 /**
+ * @file
  * The order yt-dlp is tried in for a link (LinkResolver, DownloadManager).
  * YouTube's links first skip its player's JavaScript challenge: QuickJS
  * solving it took 31 of the 45 s a link took on the phone (2026-11-14), and
@@ -17,7 +18,7 @@
  * doing (a 403, no format left) gets one more attempt, with the challenge
  * solved.
  */
-namespace ytdlp {
+namespace owl::connection::web::ytdlp {
 
 struct Attempt {
   QStringList options;   /**< Before the caller's own. */
@@ -66,6 +67,6 @@ QString outputTemplate(const QUrl& link);
  */
 QStringList directFileOptions(const QUrl& link);
 
-}  // namespace ytdlp
+}  // namespace owl::connection::web::ytdlp
 
 #endif  // YTDLPATTEMPTS_H

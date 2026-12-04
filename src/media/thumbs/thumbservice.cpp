@@ -172,7 +172,7 @@ QImage readPage(const QString& path) {
   }
   QFile file(path);
   if (!file.open(QIODevice::ReadOnly)) return QImage();
-  return imagefetch::decodeWebp(file.readAll());
+  return owl::connection::web::imagefetch::decodeWebp(file.readAll());
 }
 
 /**
@@ -629,7 +629,7 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     // A page's length comes from yt-dlp; its picture from the address it
     // gave.
     if (probe || remote.isEmpty()) return QImage();
-    top = fitted(imagefetch::fetch(QUrl(remote)), kTop);
+    top = fitted(owl::connection::web::imagefetch::fetch(QUrl(remote)), kTop);
   } else if (owl::media::formats::mediaKindOf(sources::nameOf(source)) ==
              owl::media::formats::MediaKind::kImage) {
     QImageReader reader(source.isLocalFile() ? source.toLocalFile()
