@@ -43,7 +43,7 @@ bool needsFile(MediaList::SortKey key);
  * ByFolder.
  */
 OrderFacts orderFacts(const QUrl& source, const QString& name,
-                      qint64 duration_ms, MediaKind kind,
+                      qint64 duration_ms, owl::media::formats::MediaKind kind,
                       MediaList::SortKey key);
 
 /**

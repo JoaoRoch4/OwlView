@@ -522,7 +522,7 @@ HomeItem HomeFeed::item(const QUrl& source, const QString& name,
   IndexedMedia medium;
   medium.source = source;
   medium.name = media::nameOf(source);
-  medium.kind = mediaKindOf(medium.name);
+  medium.kind = owl::media::formats::mediaKindOf(medium.name);
   HomeItem entry = item(medium, subtitle);
   entry.name = name;
   return entry;
@@ -534,7 +534,7 @@ HomeItem HomeFeed::item(const IndexedMedia& medium,
   if (const ThumbService* thumbs = ThumbService::instance()) {
     facts = thumbs->facts(medium.source);
   }
-  const bool link = medium.kind == MediaKind::kNone;
+  const bool link = medium.kind == owl::media::formats::MediaKind::kNone;
   const QString ext =
       link ? QString() : QFileInfo(medium.name).suffix().toLower();
   HomeItem entry;
@@ -544,7 +544,7 @@ HomeItem HomeFeed::item(const IndexedMedia& medium,
   entry.thumbnail = ThumbService::imageUrl(medium.source);
   entry.aspect = facts.aspect;
   entry.duration_ms = facts.duration_ms;
-  entry.kind = itemKindOf(medium.kind);
+  entry.kind = owl::media::formats::itemKindOf(medium.kind);
   entry.ext = ext;
   entry.chip = facts.duration_ms > 0 ? clock(facts.duration_ms) : ext.toUpper();
   return entry;

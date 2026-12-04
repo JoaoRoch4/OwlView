@@ -17,7 +17,10 @@ QString nameOf(const QUrl& source) {
   // gives its title.
   if (!source.isLocalFile() && source.scheme() != QLatin1String("content")) {
     const QString name = linkFileName(source);
-    return mediaKindOf(name) == MediaKind::kNone ? source.toString() : name;
+    return owl::media::formats::mediaKindOf(name) ==
+                   owl::media::formats::MediaKind::kNone
+               ? source.toString()
+               : name;
   }
   // A content:// URI ends in an encoded document id, such as
   // "primary%3AMovies%2Fclip.mp4": decoded, its last segment is the name.
@@ -47,16 +50,17 @@ QString keyOf(const QUrl& source) {
 Entry entryFor(const QUrl& source, qint64 duration_ms, const QString& title,
                double aspect) {
   const QString name = nameOf(source);
-  const MediaKind kind = mediaKindOf(name);
+  const owl::media::formats::MediaKind kind =
+      owl::media::formats::mediaKindOf(name);
   Entry entry{.source = source,
               .name = name,
               .kind = kind,
               // A link wears the design's "mp4" badge (README §15): what
               // yt-dlp hands the player is an MP4 file.
-              .ext = kind == MediaKind::kNone
+              .ext = kind == owl::media::formats::MediaKind::kNone
                          ? QStringLiteral("mp4")
                          : QFileInfo(name).suffix().toLower(),
-              .movie = kind != MediaKind::kAudio,
+              .movie = kind != owl::media::formats::MediaKind::kAudio,
               .duration_ms = duration_ms,
               .title = title,
               .aspect = aspect};

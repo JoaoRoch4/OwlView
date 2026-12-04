@@ -409,7 +409,8 @@ QString ReduceManager::partOf(const QUrl& source, Destination destination) {
 
 bool ReduceManager::knownHeavy(const QUrl& source) {
   if (!available() || !source.isLocalFile() ||
-      mediaKindOf(media::nameOf(source)) != MediaKind::kVideo) {
+      owl::media::formats::mediaKindOf(media::nameOf(source)) !=
+          owl::media::formats::MediaKind::kVideo) {
     return false;
   }
   const ThumbService* thumbs = ThumbService::instance();
@@ -448,7 +449,8 @@ void ReduceManager::reduceIfHeavy(const QUrl& source) {
 
 void ReduceManager::watchHeavy(const QUrl& source, bool automatic) {
   if (!available() || !source.isLocalFile() ||
-      mediaKindOf(media::nameOf(source)) != MediaKind::kVideo) {
+      owl::media::formats::mediaKindOf(media::nameOf(source)) !=
+          owl::media::formats::MediaKind::kVideo) {
     return;
   }
   if (automatic) heavy_automatic_.insert(source);

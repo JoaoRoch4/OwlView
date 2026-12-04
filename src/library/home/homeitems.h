@@ -28,7 +28,7 @@ struct HomeItem {
   Q_PROPERTY(qint64 durationMs MEMBER duration_ms FINAL)
   Q_PROPERTY(double progress MEMBER progress FINAL)
   Q_PROPERTY(bool isNew MEMBER is_new FINAL)
-  Q_PROPERTY(ItemKind::Kind kind MEMBER kind FINAL)
+  Q_PROPERTY(owl::media::formats::ItemKind::Kind kind MEMBER kind FINAL)
   Q_PROPERTY(QString ext MEMBER ext FINAL)
   Q_PROPERTY(QString chip MEMBER chip FINAL)
 
@@ -41,7 +41,8 @@ struct HomeItem {
   qint64 duration_ms = -1;
   double progress = -1;
   bool is_new = false;
-  ItemKind::Kind kind = ItemKind::None;
+  owl::media::formats::ItemKind::Kind kind =
+      owl::media::formats::ItemKind::None;
   QString ext;
   QString chip;
 

@@ -1,0 +1,25 @@
+/**
+ * @namespace owl
+ * The app's own C++. That is everything in src/ but main.cpp (the entry
+ * point, in the global namespace), src/reduce/ (MIT, kept apart) and src/ts/
+ * (TypeScript). Each folder of src/ is a category (owl::core, owl::media,
+ * owl::library...), each subfolder a subcategory, three levels at most: the
+ * namespace follows the folder. A name of another category is always
+ * written from owl::, as std:: is; within its own category, the short name.
+ * Nothing is reached through a using-directive (src/CLAUDE.md).
+ */
+
+/**
+ * @namespace owl::media
+ * What a medium is and how the app reads it. Its subcategories (the
+ * formats, the playback, the pictures) hold every name; owl::media declares
+ * none of its own.
+ */
+
+/**
+ * @namespace owl::media::formats
+ * The formats the app reads. In src/media/formats/: a file's kind by its
+ * MIME type or its name (MediaKind, and ItemKind, the same kinds as QML sees
+ * them), and Qt's image plugins for AVIF, HEIF, JPEG XL and cameras' RAW
+ * photos.
+ */

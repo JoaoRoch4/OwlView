@@ -477,6 +477,7 @@ Design specs, plans, handoffs, notes.
 
 - `docs/AGENTS-QUICKSTART.md`
 - `docs/android-studio.md`
+- `docs/api/namespaces.dox`
 - `docs/class-diagram.md`
 - `docs/design.md`
 - `docs/diagram/class-diagram.html`

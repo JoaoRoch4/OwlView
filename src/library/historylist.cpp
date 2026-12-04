@@ -90,7 +90,7 @@ QVariant HistoryList::data(const QModelIndex& index, int role) const {
     case kExtRole:
       return entry.ext;
     case kKindRole:
-      return static_cast<int>(itemKindOf(entry.kind));
+      return static_cast<int>(owl::media::formats::itemKindOf(entry.kind));
     case kIsLinkRole:
       return media::isLink(entry.source);
     default:

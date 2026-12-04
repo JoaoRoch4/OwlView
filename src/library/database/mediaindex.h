@@ -23,7 +23,7 @@ struct IndexedMedia {
   QString folder; /**< The absolute path of the folder that holds it. */
   QDateTime modified;
   qint64 size = 0; /**< Bytes. */
-  MediaKind kind = MediaKind::kNone;
+  owl::media::formats::MediaKind kind = owl::media::formats::MediaKind::kNone;
 };
 
 /**

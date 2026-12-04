@@ -26,7 +26,7 @@ bool needsFile(MediaList::SortKey key) {
 }
 
 OrderFacts orderFacts(const QUrl& source, const QString& name,
-                      qint64 duration_ms, MediaKind kind,
+                      qint64 duration_ms, owl::media::formats::MediaKind kind,
                       MediaList::SortKey key) {
   OrderFacts facts;
   facts.name = name;
@@ -38,16 +38,16 @@ OrderFacts orderFacts(const QUrl& source, const QString& name,
     facts.folder = file.folder;
   }
   switch (kind) {
-    case MediaKind::kVideo:
+    case owl::media::formats::MediaKind::kVideo:
       facts.type = 0;
       break;
-    case MediaKind::kAudio:
+    case owl::media::formats::MediaKind::kAudio:
       facts.type = 1;
       break;
-    case MediaKind::kImage:
+    case owl::media::formats::MediaKind::kImage:
       facts.type = 2;
       break;
-    case MediaKind::kNone:
+    case owl::media::formats::MediaKind::kNone:
       facts.type = source.scheme().startsWith(QLatin1String("http")) ? 3 : 4;
       break;
   }

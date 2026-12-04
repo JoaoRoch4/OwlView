@@ -12,6 +12,8 @@
 
 struct avifDecoder;
 
+namespace owl::media::formats {
+
 /**
  * AVIF pictures, still or animated, for everything in the app that reads
  * pictures through Qt (QML's Image and AnimatedImage, QImageReader in
@@ -63,5 +65,7 @@ class AvifPlugin : public QImageIOPlugin {
   QImageIOHandler* create(QIODevice* device,
                           const QByteArray& format) const override;
 };
+
+}  // namespace owl::media::formats
 
 #endif  // AVIFHANDLER_H

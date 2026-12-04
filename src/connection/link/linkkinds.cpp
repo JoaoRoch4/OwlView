@@ -71,7 +71,8 @@ LinkKinds::LinkKinds(QObject* parent)
 LinkKinds::~LinkKinds() = default;
 
 LinkKinds::Kind LinkKinds::kindOf(const QUrl& link) const {
-  if (mediaKindOf(linkFileName(link)) != MediaKind::kNone) {
+  if (owl::media::formats::mediaKindOf(linkFileName(link)) !=
+      owl::media::formats::MediaKind::kNone) {
     return Kind::kDirect;
   }
   const auto learnt = learnt_.constFind(keyOf(link));

@@ -474,7 +474,8 @@ void DownloadManager::fillTags(int) {}
 
 DownloadManager::Engine DownloadManager::engineOf(const QUrl& page) {
   const QString name = linkFileName(page);
-  return !name.isEmpty() && mediaKindOf(name) == MediaKind::kImage
+  return !name.isEmpty() && owl::media::formats::mediaKindOf(name) ==
+                                owl::media::formats::MediaKind::kImage
              ? Engine::kCurl
              : Engine::kYtDlp;
 }

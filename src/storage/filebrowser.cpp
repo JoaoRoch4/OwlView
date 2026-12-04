@@ -97,11 +97,13 @@ QList<Node> listLocal(const QString& folder) {
       node.count = 0;
       for (const QDirListing::DirEntry& inner :
            QDirListing(entry.filePath(), Flag::FilesOnly)) {
-        if (mediaKindOf(inner.fileName()) != MediaKind::kNone) ++node.count;
+        if (owl::media::formats::mediaKindOf(inner.fileName()) !=
+            owl::media::formats::MediaKind::kNone)
+          ++node.count;
       }
     } else {
-      node.kind = mediaKindOf(node.name);
-      if (node.kind == MediaKind::kNone) continue;
+      node.kind = owl::media::formats::mediaKindOf(node.name);
+      if (node.kind == owl::media::formats::MediaKind::kNone) continue;
       node.size = entry.size();
     }
     node.modified = entry.lastModified(QTimeZone::UTC).toMSecsSinceEpoch();
@@ -194,9 +196,10 @@ std::optional<QList<Node>> listContent(const QUrl& folder) {
     node.folder = type == QLatin1String(kFolderType);
     if (!node.folder) {
       // Some providers only say application/octet-stream.
-      node.kind = mediaKindOfType(type);
-      if (node.kind == MediaKind::kNone) node.kind = mediaKindOf(node.name);
-      if (node.kind == MediaKind::kNone) continue;
+      node.kind = owl::media::formats::mediaKindOfType(type);
+      if (node.kind == owl::media::formats::MediaKind::kNone)
+        node.kind = owl::media::formats::mediaKindOf(node.name);
+      if (node.kind == owl::media::formats::MediaKind::kNone) continue;
       node.size = number(3);
     }
     node.modified = number(4);
@@ -407,8 +410,9 @@ QVariant FileBrowser::data(const QModelIndex& index, int role) const {
     case kUrlRole:
       return node.url;
     case kKindRole:
-      return static_cast<int>(node.folder ? ItemKind::Folder
-                                          : itemKindOf(node.kind));
+      return static_cast<int>(node.folder
+                                  ? owl::media::formats::ItemKind::Folder
+                                  : owl::media::formats::itemKindOf(node.kind));
     case kIsFolderRole:
       return node.folder;
     case kDepthRole:

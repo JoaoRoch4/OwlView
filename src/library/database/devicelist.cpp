@@ -62,7 +62,7 @@ QVariant DeviceList::data(const QModelIndex& index, int role) const {
     case kExtRole:
       return entry.ext;
     case kKindRole:
-      return static_cast<int>(itemKindOf(entry.kind));
+      return static_cast<int>(owl::media::formats::itemKindOf(entry.kind));
     case kIsLinkRole:
       return false;
     default:
@@ -128,7 +128,7 @@ void DeviceList::indexChanged() {
   QList<media::Entry> videos;
   if (index_) {
     for (const IndexedMedia& medium : index_->media()) {
-      if (medium.kind == MediaKind::kVideo) {
+      if (medium.kind == owl::media::formats::MediaKind::kVideo) {
         videos.append(media::entryFor(medium.source));
       }
     }

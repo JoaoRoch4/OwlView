@@ -567,7 +567,8 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   if (!player_) return;
   notePosition();  // The entry being left.
   emit played(source, titles_.take(keyOf(source)));
-  if (mediaKindOf(media::nameOf(source)) == MediaKind::kImage) {
+  if (owl::media::formats::mediaKindOf(media::nameOf(source)) ==
+      owl::media::formats::MediaKind::kImage) {
     showImage(source);
     return;
   }
@@ -700,9 +701,10 @@ void PlayerSession::showImage(const QUrl& source) {
                                            : source.toString());
   // Only one that moves goes to AnimatedImage, which decodes at full size: a
   // still WebP or AVIF photo goes to Image, capped at the screen's pixels.
-  image_vector_ = isVectorImage(media::nameOf(source));
+  image_vector_ = owl::media::formats::isVectorImage(media::nameOf(source));
   image_animated_ =
-      isAnimatedImage(media::nameOf(source)) && reader.supportsAnimation();
+      owl::media::formats::isAnimatedImage(media::nameOf(source)) &&
+      reader.supportsAnimation();
   QSize size = reader.size();
   if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
     size.transpose();

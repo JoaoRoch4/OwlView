@@ -14,6 +14,8 @@
 
 class LibRaw;
 
+namespace owl::media::formats {
+
 /**
  * Cameras' RAW photos (DNG, CR2, CR3, NEF, ARW, RAF, ORF, RW2…), for
  * everything in the app that reads pictures through Qt (2026-10-20, the
@@ -70,5 +72,7 @@ class RawPlugin : public QImageIOPlugin {
   QImageIOHandler* create(QIODevice* device,
                           const QByteArray& format) const override;
 };
+
+}  // namespace owl::media::formats
 
 #endif  // RAWHANDLER_H

@@ -149,15 +149,19 @@ class TestPlaylistModel : public QObject {
     const auto role = [&model](int row, int role) {
       return model.data(model.index(row), role);
     };
-    QCOMPARE(role(0, PlaylistModel::kKindRole).toInt(), ItemKind::Video);
+    QCOMPARE(role(0, PlaylistModel::kKindRole).toInt(),
+             owl::media::formats::ItemKind::Video);
     QCOMPARE(role(0, PlaylistModel::kExtRole).toString(), "mp4");
     QVERIFY(role(0, PlaylistModel::kIsMovieRole).toBool());
-    QCOMPARE(role(1, PlaylistModel::kKindRole).toInt(), ItemKind::Audio);
+    QCOMPARE(role(1, PlaylistModel::kKindRole).toInt(),
+             owl::media::formats::ItemKind::Audio);
     QCOMPARE(role(1, PlaylistModel::kExtRole).toString(), "mp3");
     QVERIFY(!role(1, PlaylistModel::kIsMovieRole).toBool());
-    QCOMPARE(role(2, PlaylistModel::kKindRole).toInt(), ItemKind::Image);
+    QCOMPARE(role(2, PlaylistModel::kKindRole).toInt(),
+             owl::media::formats::ItemKind::Image);
     QCOMPARE(role(2, PlaylistModel::kExtRole).toString(), "png");
-    QCOMPARE(role(3, PlaylistModel::kKindRole).toInt(), ItemKind::Link);
+    QCOMPARE(role(3, PlaylistModel::kKindRole).toInt(),
+             owl::media::formats::ItemKind::Link);
     // The design's badge for a link (README §15).
     QCOMPARE(role(3, PlaylistModel::kExtRole).toString(), "mp4");
     QVERIFY(role(3, PlaylistModel::kIsMovieRole).toBool());

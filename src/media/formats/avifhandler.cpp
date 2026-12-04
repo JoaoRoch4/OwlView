@@ -10,6 +10,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace owl::media::formats {
+
 AvifHandler::AvifHandler() = default;
 
 AvifHandler::~AvifHandler() {
@@ -134,5 +136,7 @@ QImageIOHandler* AvifPlugin::create(QIODevice* device,
   handler->setFormat(format.isEmpty() ? QByteArray("avif") : format);
   return handler;
 }
+
+}  // namespace owl::media::formats
 
 #include "moc_avifhandler.cpp"  // IWYU pragma: keep

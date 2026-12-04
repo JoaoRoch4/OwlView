@@ -370,7 +370,9 @@ void ThumbService::want(const QList<QUrl>& sources) {
     // video probed before sizes were kept is probed again), nothing to show,
     // or a probe that learnt nothing today.
     const Facts known = facts_.value(key);
-    const bool video = mediaKindOf(media::nameOf(source)) == MediaKind::kVideo;
+    const bool video =
+        owl::media::formats::mediaKindOf(media::nameOf(source)) ==
+        owl::media::formats::MediaKind::kVideo;
     if ((known.duration_ms >= 0 && (!video || known.width > 0)) ||
         known.no_picture || time - known.tried < kRetrySeconds ||
         probing_.contains(key)) {
@@ -628,7 +630,8 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     // gave.
     if (probe || remote.isEmpty()) return QImage();
     top = fitted(imagefetch::fetch(QUrl(remote)), kTop);
-  } else if (mediaKindOf(media::nameOf(source)) == MediaKind::kImage) {
+  } else if (owl::media::formats::mediaKindOf(media::nameOf(source)) ==
+             owl::media::formats::MediaKind::kImage) {
     QImageReader reader(source.isLocalFile() ? source.toLocalFile()
                                              : source.toString());
     reader.setAutoTransform(true);
@@ -688,7 +691,8 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     facts.tried = now();
   } else if (facts.duration_ms < 0 ||
              (facts.width <= 0 &&
-              mediaKindOf(media::nameOf(source)) == MediaKind::kVideo)) {
+              owl::media::formats::mediaKindOf(media::nameOf(source)) ==
+                  owl::media::formats::MediaKind::kVideo)) {
     facts.tried = now();  // Unreadable: not probed again for a day.
   }
   noteFacts(source, key, facts);

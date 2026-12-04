@@ -201,7 +201,7 @@ class FileBrowser : public QAbstractListModel {
     QString name;
     QUrl url;
     bool folder = false;
-    MediaKind kind = MediaKind::kNone;
+    owl::media::formats::MediaKind kind = owl::media::formats::MediaKind::kNone;
     qint64 size = -1;
     qint64 modified = -1; /**< ms since the epoch. */
     int count = -1;       /**< A folder's media files; -1 unknown. */

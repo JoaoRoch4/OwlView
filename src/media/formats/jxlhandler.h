@@ -13,6 +13,8 @@
 #include <QSize>
 #include <QVariant>
 
+namespace owl::media::formats {
+
 /**
  * JPEG XL pictures, still or animated, for everything in the app that reads
  * pictures through Qt (2026-10-20, the user's request): Qt Image Formats has
@@ -71,5 +73,7 @@ class JxlPlugin : public QImageIOPlugin {
   QImageIOHandler* create(QIODevice* device,
                           const QByteArray& format) const override;
 };
+
+}  // namespace owl::media::formats
 
 #endif  // JXLHANDLER_H

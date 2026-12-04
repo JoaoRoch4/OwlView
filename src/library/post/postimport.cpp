@@ -29,9 +29,11 @@ QString sha256Of(const QString& path) {
 QString folderFor(const QString& path, const QString& videoFolder,
                   const QString& pictureFolder) {
   const QString name = QFileInfo(path).fileName();
-  const MediaKind kind = mediaKindOf(name);
+  const owl::media::formats::MediaKind kind =
+      owl::media::formats::mediaKindOf(name);
   const bool gif = name.endsWith(QStringLiteral(".gif"), Qt::CaseInsensitive);
-  return kind == MediaKind::kVideo || kind == MediaKind::kAudio || gif
+  return kind == owl::media::formats::MediaKind::kVideo ||
+                 kind == owl::media::formats::MediaKind::kAudio || gif
              ? videoFolder
              : pictureFolder;
 }

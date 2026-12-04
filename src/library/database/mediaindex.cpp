@@ -143,8 +143,9 @@ QList<IndexedMedia> MediaIndex::walk() const {
         continue;
       }
       if (!entry.isFile()) continue;
-      const MediaKind kind = mediaKindOf(name);
-      if (kind == MediaKind::kNone) continue;
+      const owl::media::formats::MediaKind kind =
+          owl::media::formats::mediaKindOf(name);
+      if (kind == owl::media::formats::MediaKind::kNone) continue;
       const QString path = entry.filePath();
       if (seen.contains(path)) continue;
       seen.insert(path);

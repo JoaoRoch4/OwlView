@@ -61,7 +61,9 @@ QString ScenePreview::time() const {
 
 void ScenePreview::start(const QUrl& source) {
   stop();
-  if (mediaKindOf(media::nameOf(source)) != MediaKind::kVideo) return;
+  if (owl::media::formats::mediaKindOf(media::nameOf(source)) !=
+      owl::media::formats::MediaKind::kVideo)
+    return;
   // The decoder is this preview's while it runs: no thumbnail starts
   // (ThumbService), as the IBH lends a cover's decoder to its previews.
   if (ThumbService* thumbs = ThumbService::instance()) {

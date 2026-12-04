@@ -68,7 +68,9 @@ namespace {
 /** linkFileName() when it names a media file (a direct link), else empty. */
 QString directFileName(const QUrl& link) {
   QString name = linkFileName(link);
-  if (name.isEmpty() || mediaKindOf(name) == MediaKind::kNone) return {};
+  if (name.isEmpty() || owl::media::formats::mediaKindOf(name) ==
+                            owl::media::formats::MediaKind::kNone)
+    return {};
   return name;
 }
 

@@ -122,8 +122,10 @@ OrderFacts PlaylistSearch::factsAt(int row) const {
   const QUrl source = at.data(MediaList::kSourceRole).toUrl();
   const QString name = at.data(MediaList::kNameRole).toString();
   // From the name, as an entry's (a link has none: kNone).
-  const MediaKind kind =
-      media::isLink(source) ? MediaKind::kNone : mediaKindOf(source.fileName());
+  const owl::media::formats::MediaKind kind =
+      media::isLink(source)
+          ? owl::media::formats::MediaKind::kNone
+          : owl::media::formats::mediaKindOf(source.fileName());
   // ByName reads no file; the file's facts come from files_.
   OrderFacts facts =
       orderFacts(source, name, at.data(MediaList::kDurationRole).toLongLong(),

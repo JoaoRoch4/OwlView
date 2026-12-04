@@ -80,10 +80,10 @@ class TestMediaIndex : public QObject {
     QCOMPARE(media.at(0).source,
              QUrl::fromLocalFile(root + QStringLiteral("/c.png")));
     QCOMPARE(media.at(0).folder, root);
-    QCOMPARE(media.at(0).kind, MediaKind::kImage);
+    QCOMPARE(media.at(0).kind, owl::media::formats::MediaKind::kImage);
     QCOMPARE(media.at(0).size, 1);
     QCOMPARE(media.at(0).modified.toSecsSinceEpoch(), today.toSecsSinceEpoch());
-    QCOMPARE(media.at(1).kind, MediaKind::kVideo);
+    QCOMPARE(media.at(1).kind, owl::media::formats::MediaKind::kVideo);
     QCOMPARE(media.at(1).modified.toSecsSinceEpoch(),
              today.addDays(-1).toSecsSinceEpoch());
     QCOMPARE(media.at(2).folder, root + QStringLiteral("/sub"));

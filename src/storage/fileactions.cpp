@@ -150,17 +150,17 @@ QJniObject mediaUri(const QString& path) {
   cursor.callMethod<void>("close");
   if (id < 0) return QJniObject();
   QJniObject base = files;
-  switch (mediaKindOf(QFileInfo(path).fileName())) {
-    case MediaKind::kVideo:
+  switch (owl::media::formats::mediaKindOf(QFileInfo(path).fileName())) {
+    case owl::media::formats::MediaKind::kVideo:
       base = collection("android/provider/MediaStore$Video$Media");
       break;
-    case MediaKind::kAudio:
+    case owl::media::formats::MediaKind::kAudio:
       base = collection("android/provider/MediaStore$Audio$Media");
       break;
-    case MediaKind::kImage:
+    case owl::media::formats::MediaKind::kImage:
       base = collection("android/provider/MediaStore$Images$Media");
       break;
-    case MediaKind::kNone:
+    case owl::media::formats::MediaKind::kNone:
       break;
   }
   return QJniObject::callStaticObjectMethod(

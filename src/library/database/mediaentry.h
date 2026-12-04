@@ -41,7 +41,7 @@ struct Entry {
    * From the name, once (a MIME lookup each time the list asked made every
    * row's kind and extension cost one).
    */
-  MediaKind kind = MediaKind::kNone;
+  owl::media::formats::MediaKind kind = owl::media::formats::MediaKind::kNone;
   QString ext; /**< "mp4"; "mp4" for a link too. */
   bool movie = true;
   qint64 duration_ms = -1;

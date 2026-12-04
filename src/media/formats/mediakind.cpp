@@ -14,6 +14,8 @@
 #include <algorithm>
 #include <array>
 
+namespace owl::media::formats {
+
 namespace {
 
 /**
@@ -142,5 +144,7 @@ QStringList mediaNameFilters() {
   }();
   return filters;
 }
+
+}  // namespace owl::media::formats
 
 #include "moc_mediakind.cpp"  // IWYU pragma: keep

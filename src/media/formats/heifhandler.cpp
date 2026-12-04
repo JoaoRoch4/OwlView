@@ -11,6 +11,8 @@
 
 #include "addresses.h"
 
+namespace owl::media::formats {
+
 namespace {
 
 /** android/src/com/example/qtmediaplayer/HeifDecoder.kt. */
@@ -144,5 +146,7 @@ QImageIOHandler* HeifPlugin::create(QIODevice* device,
   handler->setFormat(format);
   return handler;
 }
+
+}  // namespace owl::media::formats
 
 #include "moc_heifhandler.cpp"  // IWYU pragma: keep
