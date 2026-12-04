@@ -94,7 +94,8 @@ class PendingProvider : public QQuickAsyncImageProvider {
 QList<int> framesOf(const QString& call) {
   QList<int> frames;
   const QString prefix = call + QStringLiteral(" image://pending/");
-  for (const QString& line : std::as_const(thumbScreenCalls())) {
+  for (const QString& line :
+       std::as_const(owl::media::thumbs::thumbScreenCalls())) {
     if (line.startsWith(prefix)) frames.append(line.mid(prefix.size()).toInt());
   }
   return frames;
@@ -104,7 +105,8 @@ QList<int> framesOf(const QString& call) {
 QSet<int> raisedNow() {
   QSet<int> raised;
   const QString prefix = QStringLiteral("image://pending/");
-  for (const QString& line : std::as_const(thumbScreenCalls())) {
+  for (const QString& line :
+       std::as_const(owl::media::thumbs::thumbScreenCalls())) {
     const int frame = line.mid(line.indexOf(prefix) + prefix.size()).toInt();
     if (line.startsWith(QStringLiteral("raise"))) {
       raised.insert(frame);
@@ -248,7 +250,7 @@ class TestUiSceneThumbnail : public QObject {
   // they were made from the bottom up); a scroll raises the frames that come
   // on screen and lowers those that leave it.
   void framesOnScreenAreRaisedInOrder() {
-    thumbScreenCalls().clear();
+    owl::media::thumbs::thumbScreenCalls().clear();
     UiHarness ui(QSize(360, kScreen));
     ui.view().engine()->addImageProvider(QStringLiteral("pending"),
                                          new PendingProvider);

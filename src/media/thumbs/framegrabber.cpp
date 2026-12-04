@@ -11,9 +11,11 @@
 #include <bit>
 
 #include "softframes.h"
+#endif
 
 namespace owl::media::thumbs {
 
+#ifdef Q_OS_ANDROID
 namespace {
 
 /**
@@ -232,6 +234,6 @@ QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
 
 QImage FrameGrabber::coverArt() { return QImage(); }
 
-}  // namespace owl::media::thumbs
-
 #endif
+
+}  // namespace owl::media::thumbs
