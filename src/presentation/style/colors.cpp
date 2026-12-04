@@ -80,7 +80,7 @@ constexpr std::array<Pair, Colors::kCount> kPalette = palette();
 
 }  // namespace
 
-Colors::Colors(QObject* parent) : QtObj(parent) {
+Colors::Colors(QObject* parent) : QObject(parent) {
   // Settings → Appearance → Theme, and the system's scheme for "as the
   // system".
   if (Preferences* prefs = Preferences::instance(); prefs != nullptr) {

@@ -239,7 +239,7 @@ async def doc_file(path: str,
 @mcp.tool(annotations=READ)
 async def doc_hierarchy(name: str, depth: int = 2,
                         ctx: Context | None = None) -> dict[str, object]:
-    """A class's bases up to the roots (QObject, AppBase…) and its derived
+    """A class's bases up to the roots (QObject, QAbstractListModel…) and its derived
     classes depth levels down, from Doxygen (the class diagram in
     docs/class-diagram.md is drawn by hand and may lag)."""
     found, stamp, reason = await index(ctx)

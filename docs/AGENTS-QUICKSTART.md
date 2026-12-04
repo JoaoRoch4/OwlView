@@ -48,10 +48,9 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
   packages are the `OWL_*` macros of `src/core/addresses.h`; CMake reads it
   (`cmake/addresses.cmake`) and Gradle hands it to the Kotlin
   (`BuildConfig.OWL_*`) and the manifest (`${OWL_*}`).
-- Every class has a root (since 0.0.93): a class with Qt's object model
-  inherits `QtObj` (`src/core/qtobj.h`, a `QObject` and an `AppBase`), plain C++
-  inherits `AppBase` (`src/core/appbase.h`, empty). Not for classes with another
-  Qt base (`QAbstractListModel`, `QImageIOHandler`…), structs or `src/reduce/`.
+- No root of the app's own (since 0.0.11, the user's decision of 2026-12-01;
+  0.0.93's `AppBase` and `QtObj` are gone): a class with Qt's object model
+  inherits `QObject` (or another Qt base) directly, plain C++ has no base.
   The tree: `docs/class-diagram.md`.
 - `src/` in folders by role (`src/CLAUDE.md`); includes stay flat, so header
   names are unique (`cmake/sourcedirs.cmake` stops the configure otherwise).

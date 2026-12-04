@@ -10,12 +10,10 @@
 #include <QString>
 #include <QUrl>
 
-#include "qtobj.h"
-
 // The screen tests' ScenePreview (src/scenepreview.h): the held thumbnail's
 // preview as QML reads it, with no frames (the real one grabs them through
 // Android's decoder).
-class ScenePreview : public QtObj {
+class ScenePreview : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QUrl source READ source NOTIFY sourceChanged FINAL)
@@ -28,7 +26,7 @@ class ScenePreview : public QtObj {
                  mainPlayingChanged FINAL)
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   QUrl source() const { return source_; }
   QUrl frame() const { return {}; }

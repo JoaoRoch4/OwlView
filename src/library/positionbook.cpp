@@ -34,7 +34,7 @@ using OldPositions = std::map<std::string, int64_t>;
 }  // namespace
 
 PositionBook::PositionBook(QObject* parent)
-    : QtObj(parent),
+    : QObject(parent),
       now_([] { return QDateTime::currentSecsSinceEpoch(); }),
       file_(QStringLiteral("positions.json")) {
   bool migrated = false;

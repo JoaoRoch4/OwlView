@@ -6,8 +6,6 @@
 #include <QObject>
 #include <QString>
 
-#include "qtobj.h"
-
 /**
  * Playback in the background with its controls (the user's request,
  * 2026-10-25: music was cut once the app left the screen): on Android a
@@ -19,7 +17,7 @@
  * the GUI thread. The first play of a run asks for the notifications'
  * permission. Elsewhere it does nothing.
  */
-class MediaNotification : public QtObj {
+class MediaNotification : public QObject {
   Q_OBJECT
 
  public:

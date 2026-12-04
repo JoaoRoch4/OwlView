@@ -39,7 +39,7 @@ Nas abas Downloads e Conversões da gaveta de arquivos, o cabeçalho fica sempre
 Desde 2026-11-23 (pedido do usuário: "sem mais cada janela uma classe isolada", "faz cada coisa ter uma classe … virtual até chegar na classe Draw", "as limitações do qml joga pra c++"), nenhuma janela escolhe o próprio visual. O que ela parece vem de uma classe C++ (`src/presentation/style/draw.h`, `src/presentation/style/drawwindows.h`), e o QML só desenha:
 
 ```
-QtObj                    (QObject + AppBase: a raiz de toda classe Qt do app; docs/class-diagram.md)
+QObject                  (docs/class-diagram.md)
 └── Draw                 (abstrata: raio, tom, sombra)
     └── DrawWindows      (abstrata: o vidro, igual para todas: transparência do slider, desfoque, alcance, saturação)
         ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos, ErrorPopup, SettingsInfo
@@ -61,7 +61,7 @@ QtObj                    (QObject + AppBase: a raiz de toda classe Qt do app; do
 Desde 2026-11-29 (pedidos do usuário: "crie uma classe text filha de draw contendo vários métodos de formatação como bold, italic, font, size, color, opacity, shadow, transparency, sublinhado, marcado, hyperlink e outras", "no qml só passa a variável que vem de uma classe de armazenamento de texto constexpr", "cria uma versão claro", "ou só redesenha o text"), o estilo de um texto vem de uma árvore C++ (`src/presentation/style/drawtext.h`) e os números dela de uma classe só de `constexpr` (`src/presentation/style/textvalues.h`):
 
 ```
-QtObj
+QObject
 └── Draw
     └── DrawText           (abstrata: fonte, cor, estados, transparência, opacidade, sombra, sublinhado, tachado, marca-texto, cor dos links)
         ├── DisplayText          22 médio      o título da Home
@@ -120,7 +120,7 @@ QtObj
 Desde 2026-11-24 (pedido do usuário: "cria a classe animations", "deixa as animações mais para o lado do cpp e o qml só reproduz", "porque quando você digita um valor fixo no qml fica super difícil achar depois"), nenhum número de movimento fica escrito no QML. Os números moram numa árvore de classes C++ (`src/presentation/style/animations.h`), como a do `Draw`: a duração e a curva de entrada e de saída, quanto tempo a coisa fica antes de sair sozinha (`waitDuration`), quanto gira (`turn`) e quantas vezes repete (`loops`). O QML só reproduz: as animações do Qt (`NumberAnimation`, `ColorAnimation`, `Behavior`) continuam tocando no ritmo da tela, mas cada valor vem da classe.
 
 ```
-QtObj
+QObject
 └── Animations            (abstrata: tempos e curvas; linear por padrão)
     ├── SlideAnim             (abstrata: entra desacelerando, sai acelerando)
     │   ├── WindowSlideAnim   250 ms             → as gavetas (PlaylistInfo, FileBrowserPanel)

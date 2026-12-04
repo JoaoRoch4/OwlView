@@ -26,7 +26,7 @@ constexpr int kHeight = 288;
 
 }  // namespace
 
-SeekPreview::SeekPreview(QObject* parent) : QtObj(parent) {
+SeekPreview::SeekPreview(QObject* parent) : QObject(parent) {
   thread_ = QThread::create([this] { run(); });
   thread_->start();
 }

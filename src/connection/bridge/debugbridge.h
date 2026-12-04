@@ -11,8 +11,6 @@
 #include <QQuickWindow>
 #include <QString>
 
-#include "qtobj.h"
-
 /**
  * The debug app's side of the debug bridge (`/debug/…` on the app's server,
  * docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md): the app's
@@ -27,7 +25,7 @@
  * Main.qml stays typed, but debugbridge_off.cpp gives it no behaviour:
  * available() is false, every answer is "{}" and no signal fires.
  */
-class DebugBridge : public QtObj {
+class DebugBridge : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QQuickWindow* window READ window WRITE setWindow NOTIFY

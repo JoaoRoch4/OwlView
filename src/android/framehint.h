@@ -9,8 +9,6 @@
 #include <QQuickWindow>
 #include <atomic>
 
-#include "qtobj.h"
-
 struct APerformanceHintSession;
 
 /**
@@ -23,7 +21,7 @@ struct APerformanceHintSession;
  * The NDK's APerformanceHint (Android 13+), no permission. Off Android, or
  * where the phone gives no session, nothing.
  */
-class FrameHint : public QtObj {
+class FrameHint : public QObject {
   Q_OBJECT
 
  public:

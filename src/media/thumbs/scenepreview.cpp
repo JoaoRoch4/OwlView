@@ -31,7 +31,7 @@ constexpr int kHeight = 180;
 
 }  // namespace
 
-ScenePreview::ScenePreview(QObject* parent) : QtObj(parent) {
+ScenePreview::ScenePreview(QObject* parent) : QObject(parent) {
   pool_.setMaxThreadCount(1);
   timer_.setInterval(kTickMs);
   connect(&timer_, &QTimer::timeout, this, &ScenePreview::tick);

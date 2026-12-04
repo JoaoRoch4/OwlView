@@ -51,7 +51,7 @@ void purgeHeap() {
 
 }  // namespace
 
-MemoryCare::MemoryCare(QObject* parent) : QtObj(parent) {
+MemoryCare::MemoryCare(QObject* parent) : QObject(parent) {
   timer_.setSingleShot(true);
   timer_.setInterval(kDelayMs);
   connect(&timer_, &QTimer::timeout, this, &MemoryCare::releaseNow);

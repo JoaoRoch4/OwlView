@@ -8,8 +8,6 @@
 #include <QObject>
 #include <QUrl>
 
-#include "qtobj.h"
-
 /**
  * "Open with" from other apps: the files and stream links Android hands the
  * app (ACTION_VIEW, through the manifest's filters), as URLs to play, and the
@@ -25,7 +23,7 @@
  * main.cpp; one that comes while the app runs reaches PlayerActivity.kt,
  * which passes it here.
  */
-class OpenWith : public QtObj {
+class OpenWith : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON

@@ -206,7 +206,7 @@ void onSettingsAsked(JNIEnv* /*env*/, jclass) {
 
 }  // namespace
 
-OpenWith::OpenWith(QObject* parent) : QtObj(parent) {
+OpenWith::OpenWith(QObject* parent) : QObject(parent) {
   instance = this;
 #ifdef Q_OS_ANDROID
   static const bool registered = [] {

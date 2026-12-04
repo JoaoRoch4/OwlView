@@ -47,10 +47,7 @@ enable_testing()
 # the end: each was compiled again for each test that named it (200 compiles
 # of 39 files, most of the cloud's 15 minutes, 2026-11-16). The linker takes
 # from it only what a test uses, as before.
-# AppBase and QtObj, the roots of the app's classes, which every test
-# compiles one of.
-set_property(GLOBAL PROPERTY APP_UNDER_TEST_SOURCES
-    ${APP_SRC}/core/appbase.h ${APP_SRC}/core/qtobj.h ${APP_SRC}/core/qtobj.cpp)
+set_property(GLOBAL PROPERTY APP_UNDER_TEST_SOURCES)
 function(add_qt_test name)
     set_property(GLOBAL APPEND PROPERTY APP_UNDER_TEST_SOURCES ${ARGN})
     add_executable(tst_${name} tst_${name}.cpp)
@@ -343,7 +340,6 @@ qt_add_qml_module(AppTypes
     OUTPUT_DIRECTORY app/io/qt/filenameprovider
     SOURCES
         ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
-        ${APP_SRC}/core/appbase.h ${APP_SRC}/core/qtobj.h ${APP_SRC}/core/qtobj.cpp
         ${APP_SRC}/library/positionbook.h ${APP_SRC}/library/positionbook.cpp
         ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
         ${APP_SRC}/presentation/ui/backstack.h ${APP_SRC}/presentation/ui/backstack.cpp

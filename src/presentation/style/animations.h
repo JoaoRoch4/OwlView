@@ -8,8 +8,6 @@
 #include <QEasingCurve>
 #include <QObject>
 
-#include "qtobj.h"
-
 /**
  * The root of how the app moves (the user's request of 2026-11-24: "cria a
  * classe animations", with "subs com tabAnin iconAnin windowSlideAnin etc"):
@@ -56,7 +54,7 @@
  * runs. Plain virtual classes, not templates: moc can't read a QObject
  * template, and QML can only name a type moc has read.
  */
-class Animations : public QtObj {
+class Animations : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Animations is abstract: use one of its kinds (TabAnim…)")
@@ -75,7 +73,7 @@ class Animations : public QtObj {
   Q_PROPERTY(int loops READ loops CONSTANT FINAL)
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
   ~Animations() override;
 
   virtual int duration() const = 0;

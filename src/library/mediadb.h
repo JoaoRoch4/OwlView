@@ -9,7 +9,6 @@
 #include <QUrl>
 #include <optional>
 
-#include "appbase.h"
 #include "entryorder.h"
 #include "posttags.h"
 
@@ -26,7 +25,7 @@ struct sqlite3;
  * connection behind a mutex, for any thread; nothing is written from the
  * GUI's (src/CLAUDE.md).
  */
-class MediaDb : public AppBase {
+class MediaDb {
  public:
   struct KeptFile {
     QString path;

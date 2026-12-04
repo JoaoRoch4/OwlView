@@ -11,7 +11,6 @@
 #include <QUrl>
 
 #include "inforows.h"
-#include "qtobj.h"
 
 /**
  * A panel's info (the user's request, 2026-11-25: one class in the app's
@@ -22,7 +21,7 @@
  * runs it there and publishes the answer, dropping one a newer refresh
  * made stale. MediaInfo is the player's, FileInfo the file manager's.
  */
-class Info : public QtObj {
+class Info : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("A panel's own: MediaInfo or FileInfo")

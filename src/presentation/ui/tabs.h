@@ -9,8 +9,6 @@
 #include <QObject>
 #include <QString>
 
-#include "qtobj.h"
-
 class QEvent;
 
 /**
@@ -46,7 +44,7 @@ struct TabEntry {
  * kind only says its tabs (entriesNow()), and calls refresh() when they
  * change; the titles come again on a language switch.
  */
-class Tabs : public QtObj {
+class Tabs : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Tabs is abstract: use SettingsTabs…")

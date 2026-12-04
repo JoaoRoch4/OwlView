@@ -17,7 +17,6 @@
 #include "inforows.h"
 #include "medialist.h"
 #include "playersession.h"
-#include "qtobj.h"
 
 /**
  * An entry of the item menu, as QML reads it (fileAction): key names what
@@ -59,7 +58,7 @@ struct FileAction {
  * positions follow a rename, a move or a delete (PlayerSession). Copies run on
  * a worker thread: a video can take a minute.
  */
-class FileActions : public QtObj {
+class FileActions : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY

@@ -3,6 +3,8 @@
 #ifndef BOARDLOGINS_H
 #define BOARDLOGINS_H
 
+#include <qqmlregistration.h>
+
 #include <QHash>
 #include <QMutex>
 #include <QObject>
@@ -12,7 +14,6 @@
 #include <utility>
 
 #include "gallerydl.h"
-#include "qtobj.h"
 #include "statefile.h"
 
 /**
@@ -33,7 +34,7 @@ std::optional<QString> parseCookieHeader(const QString& text);
  * (StateFile, readable by its owner only), never in downloads.json, the log
  * or a command line; gallery-dl gets them through files of its run.
  */
-class BoardLogins : public QtObj {
+class BoardLogins : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Made by main()")

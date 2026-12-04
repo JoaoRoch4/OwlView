@@ -625,7 +625,6 @@ C++ core, one .h/.cpp pair per class, in folders by role (each folder an include
 The app's own utilities: every address (addresses.h), settings (Preferences), StateFile, the log, the version, the command line, natural order.
 
 - `addresses` {h}
-- `appbase` {h}
 - `appversion` {cpp, h}
 - `debuglog` {cpp, h}
 - `devoptions` {cpp, h}
@@ -633,7 +632,6 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 - `logfile` {cpp, h}
 - `naturalorder` {cpp, h}
 - `preferences` {cpp, h}
-- `qtobj` {cpp, h}
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 

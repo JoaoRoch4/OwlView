@@ -15,8 +15,6 @@
 #include <QUrl>
 #include <atomic>
 
-#include "qtobj.h"
-
 /**
  * The Image Board Helper's "hold for a slideshow" scene preview, for a video's
  * thumbnail: while a finger holds it, its scenes from 00:00 through the video
@@ -27,7 +25,7 @@
  * Preferences' Play while the main video doesn't play, the video itself
  * (playing).
  */
-class ScenePreview : public QtObj {
+class ScenePreview : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** The video being previewed; empty when none. */

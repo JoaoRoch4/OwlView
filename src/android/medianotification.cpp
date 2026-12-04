@@ -83,7 +83,7 @@ void onSeekTo(JNIEnv*, jclass, jlong position_ms) {
 
 }  // namespace
 
-MediaNotification::MediaNotification(QObject* parent) : QtObj(parent) {
+MediaNotification::MediaNotification(QObject* parent) : QObject(parent) {
 #ifdef Q_OS_ANDROID
   g_instance = this;
   static const bool registered = [] {

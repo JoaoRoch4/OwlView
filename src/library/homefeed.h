@@ -24,7 +24,6 @@
 #include "mediakind.h"
 #include "medialists.h"
 #include "positionbook.h"
-#include "qtobj.h"
 #include "tilelayout.h"
 
 /**
@@ -43,7 +42,7 @@
  * The lists only change, and feedChanged only comes, when what they hold
  * changes (or the order, sortBy): each change makes QML lay a row out again.
  */
-class HomeFeed : public QtObj {
+class HomeFeed : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** Every list (MediaLists): the playlists, the history, the online list. */

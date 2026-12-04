@@ -10,7 +10,6 @@
 #include <atomic>
 
 #include "linkkinds.h"
-#include "qtobj.h"
 
 /**
  * Turns a page link (YouTube and the other sites yt-dlp knows) into one URL
@@ -21,7 +20,7 @@
  * file, YouTube's JS challenge needed) is kept in LinkKinds, so the next link
  * takes the fast way at once.
  */
-class LinkResolver : public QtObj {
+class LinkResolver : public QObject {
   Q_OBJECT
 
  public:

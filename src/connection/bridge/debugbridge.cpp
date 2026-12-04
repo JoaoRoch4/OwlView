@@ -26,7 +26,7 @@
 #include "thumbservice.h"
 #endif
 
-DebugBridge::DebugBridge(QObject* parent) : QtObj(parent) {}
+DebugBridge::DebugBridge(QObject* parent) : QObject(parent) {}
 
 DebugBridge::~DebugBridge() = default;
 

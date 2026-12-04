@@ -24,9 +24,9 @@ SOURCE_BROWSER         = YES
 GENERATE_LATEX         = NO
 HAVE_DOT               = YES
 DOT_NUM_THREADS        = 3
-# Every class descends from QtObj or AppBase (0.0.93), so QtObj's and Draw's
-# inheritance graphs and the graphical hierarchy have well over the default
-# 50 nodes, past which Doxygen leaves a graph out. SVG, zoomable, because a
+# Draw's inheritance graph (every kind of text and window) and the graphical
+# hierarchy have well over the default 50 nodes, past which Doxygen leaves a
+# graph out. SVG, zoomable, because a
 # picture of 150 classes is too wide for a PNG.
 DOT_GRAPH_MAX_NODES    = 200
 DOT_IMAGE_FORMAT       = svg

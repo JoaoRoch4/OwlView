@@ -21,7 +21,7 @@ AspectChoice choice(VideoAspect::Mode mode, const QString& text) {
 
 }  // namespace
 
-VideoAspect::VideoAspect(QObject* parent) : QtObj(parent) {}
+VideoAspect::VideoAspect(QObject* parent) : QObject(parent) {}
 
 void VideoAspect::setMode(Mode mode) {
   if (!known(mode) || mode == mode_) return;

@@ -8,7 +8,6 @@
 #include <QUrl>
 #include <functional>
 
-#include "appbase.h"
 #include "statefile.h"
 
 /**
@@ -17,7 +16,7 @@
  * the drawer opening, the next run). view-tops.json through StateFile
  * (reflect-cpp), the most recent kMaxFolders folders.
  */
-class ViewTops : public AppBase {
+class ViewTops {
  public:
   static constexpr int kMaxFolders = 300;
 

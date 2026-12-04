@@ -9,7 +9,6 @@
 #include <QUrl>
 #include <functional>
 
-#include "qtobj.h"
 #include "statefile.h"
 
 /**
@@ -22,7 +21,7 @@
  * of a site takes the fast way at once, and losing the file costs one slow
  * resolve.
  */
-class LinkKinds : public QtObj {
+class LinkKinds : public QObject {
   Q_OBJECT
 
  public:

@@ -7,8 +7,6 @@
 
 #include <QObject>
 
-#include "qtobj.h"
-
 /**
  * Android's gesture navigation takes a swipe from either side as "back".
  * This keeps it off a band of each side edge (View
@@ -17,13 +15,13 @@
  * 200 dp of height per edge. Nothing elsewhere. On the home screen only the
  * left one, where a swipe brings its rail back (RailSwipe.qml).
  */
-class SystemGestures : public QtObj {
+class SystemGestures : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   /**
    * The bands from top, left_height tall on the left side and right_height

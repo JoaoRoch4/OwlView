@@ -7,8 +7,6 @@
 #include <QString>
 #include <QTranslator>
 
-#include "appbase.h"
-
 class Preferences;
 class QQmlEngine;
 
@@ -25,7 +23,7 @@ class QQmlEngine;
  * to the front. Texts C++ already handed over (a download's state line, a
  * list's title) change when they are next made.
  */
-class AppTranslator : public AppBase {
+class AppTranslator {
  public:
   /** Both must outlive this. */
   AppTranslator(Preferences& preferences, QQmlEngine& engine);

@@ -26,7 +26,6 @@
 #include <deque>
 #include <memory>
 
-#include "qtobj.h"
 #include "statefile.h"
 #include "thumbqueue.h"
 
@@ -58,7 +57,7 @@ class ThumbResponse;
  * - Decoders: one at a time, as the phone has few (the IBH keeps one for the
  *   player); the scene and seek previews borrow it (borrowDecoder).
  */
-class ThumbService : public QtObj {
+class ThumbService : public QObject {
   Q_OBJECT
 
  public:
@@ -312,13 +311,13 @@ static_assert(ThumbService::levelFor(0) == 640);
  * ThumbService's levels for QML: ThumbLevel.forPixels(side *
  * Screen.devicePixelRatio) for an Image's sourceSize.
  */
-class ThumbLevel : public QtObj {
+class ThumbLevel : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   Q_INVOKABLE static int forPixels(double pixels) {
     return ThumbService::levelFor(static_cast<int>(pixels));

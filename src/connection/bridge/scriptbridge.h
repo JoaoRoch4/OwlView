@@ -11,7 +11,6 @@
 #include "bridgeserver.h"
 #include "debugbridge.h"
 #include "downloadmanager.h"
-#include "qtobj.h"
 #include "reducemanager.h"
 
 /**
@@ -22,7 +21,7 @@
  * fast file host wants it, and an intent can't send it) and follows it and
  * its conversion.
  */
-class ScriptBridge : public QtObj {
+class ScriptBridge : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(DownloadManager* downloads READ downloads WRITE setDownloads NOTIFY

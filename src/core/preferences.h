@@ -11,8 +11,6 @@
 #include <QString>
 #include <type_traits>
 
-#include "qtobj.h"
-
 class QJSEngine;
 class QQmlEngine;
 
@@ -25,7 +23,7 @@ class QQmlEngine;
  * hidden files" and the download quality stay where they were
  * (PlaybackControl, FileBrowser, DownloadManager); the panel binds to them.
  */
-class Preferences : public QtObj {
+class Preferences : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON

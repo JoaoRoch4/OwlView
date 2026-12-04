@@ -10,8 +10,6 @@
 #include <QQuickWindow>
 #include <QTimer>
 
-#include "qtobj.h"
-
 /**
  * Gives memory back once a drawer has closed (the user's request,
  * 2026-10-18), as the Image Board Helper frees what left the screen. The
@@ -25,7 +23,7 @@
  * after goes to the log. The same, at once, when the app goes to the
  * background.
  */
-class MemoryCare : public QtObj {
+class MemoryCare : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON

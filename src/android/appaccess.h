@@ -9,8 +9,6 @@
 #include <QObject>
 #include <QString>
 
-#include "qtobj.h"
-
 /**
  * One of Android's accesses the app may hold, as the settings panel lists it.
  */
@@ -44,7 +42,7 @@ struct AccessItem {
  * Settings screens, opened by request(). Their state is read again whenever
  * the app comes back on screen. Off Android every one is granted.
  */
-class AppAccess : public QtObj {
+class AppAccess : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QList<AccessItem> items READ items NOTIFY itemsChanged FINAL)

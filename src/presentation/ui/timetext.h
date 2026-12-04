@@ -8,8 +8,6 @@
 #include <QObject>
 #include <QString>
 
-#include "qtobj.h"
-
 /**
  * A length or a position as the app words it: "03:59", "1:02:03" (minutes
  * and seconds two digits, the hours only past an hour). Negative reads as 0.
@@ -21,13 +19,13 @@ QString clockText(qint64 ms);
 QString longClockText(qint64 ms);
 
 /** The same for QML: TimeText.clock(duration). */
-class TimeText : public QtObj {
+class TimeText : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   /** QML's numbers are doubles; whole milliseconds are kept. */
   Q_INVOKABLE static QString clock(double ms);

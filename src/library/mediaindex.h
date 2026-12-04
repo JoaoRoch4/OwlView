@@ -15,7 +15,6 @@
 #include <atomic>
 
 #include "mediakind.h"
-#include "qtobj.h"
 
 /** A video, audio file or picture found on the phone. */
 struct IndexedMedia {
@@ -41,7 +40,7 @@ struct IndexedMedia {
  * rootfs point at each other) and a folder named Android directly under a
  * root (apps' data) are left out.
  */
-class MediaIndex : public QtObj {
+class MediaIndex : public QObject {
   Q_OBJECT
 
  public:

@@ -11,8 +11,6 @@
 #include <QTimer>
 #include <functional>
 
-#include "qtobj.h"
-
 /**
  * A JSON file in the app's data folder for state that changes often (the
  * playlist, the saved positions, the downloads), written off the GUI thread.
@@ -27,7 +25,7 @@
  * its own, which serializes it (reflect-cpp, in the owner's Serializer) and
  * writes it (QSaveFile); the newest snapshot wins.
  */
-class StateFile : public QtObj {
+class StateFile : public QObject {
   Q_OBJECT
 
  public:

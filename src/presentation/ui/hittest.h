@@ -10,8 +10,6 @@
 #include <QRectF>
 #include <QString>
 
-#include "qtobj.h"
-
 class QQuickItem;
 
 /**
@@ -20,13 +18,13 @@ class QQuickItem;
  * over another (GlassSurface): Item.childAt and mapToItem return types
  * qmllint's compiler can't follow, so the walks are here.
  */
-class HitTest : public QtObj {
+class HitTest : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   /**
    * Whether an item named name is under scene_at (a point in the scene):

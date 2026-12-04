@@ -40,7 +40,7 @@ sobre o código pelo que a documentação dele diz. Pedido do usuário em
 | `doc_search` | classes, membros e componentes QML por nome (exato, prefixo, trecho), depois pelas palavras da documentação; `kind` filtra (`class`, `member`, `property`, `signal`, `qml`…) |
 | `doc_symbol` | uma classe ou namespace (`DrawText`, `vreduce::Render`) ou um membro (`DrawText::font`): documentação, local, bases e derivadas, linhas do diagrama, membros agrupados (properties, signals, slots, methods, fields, types) |
 | `doc_file` | o que um arquivo declara: um `.h`/`.cpp` de `src/` ou um `.qml` de um módulo |
-| `doc_hierarchy` | as bases até as raízes (`QObject`, `AppBase`) e as derivadas até `depth` níveis |
+| `doc_hierarchy` | as bases até as raízes (`QObject`, `QAbstractListModel`…) e as derivadas até `depth` níveis |
 | `doc_qml` | um componente QML inteiro, ou a lista de um módulo com a primeira frase de cada um |
 | `doc_lint` | as regras de documentação do `CLAUDE.md` (abaixo) sobre `src/` ou sobre `paths` |
 

@@ -7,8 +7,6 @@
 #include <QString>
 #include <memory>
 
-#include "appbase.h"
-
 /**
  * Key frames of a local video decoded in software, by the app's FFmpeg (the
  * reduce engine's, Android only): FrameGrabber's fallback where Android's
@@ -18,7 +16,7 @@
  * 2026-11-18). It opens the file once for any number of frames; use it on one
  * thread, not the UI thread.
  */
-class SoftFrames : public AppBase {
+class SoftFrames {
  public:
   explicit SoftFrames(const QString& path);
   ~SoftFrames();

@@ -32,7 +32,7 @@ constexpr char kChallenge[] = "challenge";
 }  // namespace
 
 LinkKinds::LinkKinds(QObject* parent)
-    : QtObj(parent),
+    : QObject(parent),
       now_([] { return QDateTime::currentSecsSinceEpoch(); }),
       file_(QStringLiteral("links.json"), QStandardPaths::CacheLocation) {
   // Read once, on the GUI thread; a file that can't be read is set aside (a

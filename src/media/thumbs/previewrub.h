@@ -8,8 +8,6 @@
 #include <QObject>
 #include <QTimer>
 
-#include "qtobj.h"
-
 /**
  * A held thumbnail's video moved by the finger: the Image Board Helper's
  * rub (holdRub, the user's request of 2026-11-16). Sliding sideways moves
@@ -26,7 +24,7 @@
  * SceneThumbnail hands it the finger and the player's numbers, and acts on
  * its signals.
  */
-class PreviewRub : public QtObj {
+class PreviewRub : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** The width under the finger, its left edge at x 0, in px. */
