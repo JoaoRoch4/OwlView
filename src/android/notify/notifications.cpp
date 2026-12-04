@@ -8,6 +8,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::android::notify {
+
 void askForNotifications() {
 #ifdef Q_OS_ANDROID
   static bool asked = false;
@@ -34,3 +36,5 @@ void askForNotifications() {
   });
 #endif
 }
+
+}  // namespace owl::android::notify

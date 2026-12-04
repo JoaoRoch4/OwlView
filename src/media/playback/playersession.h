@@ -459,7 +459,7 @@ class PlayerSession : public QObject {
   Shape shape_ = Shape::kUnknown;
   int orientation_ = -2; /**< The last one requested from Android; -2: none. */
   bool keep_screen_on_ = false;
-  MediaNotification notification_;
+  owl::android::notify::MediaNotification notification_;
   /**
    * What the notification shows, to tell it only what changed; the position
    * Android projects from notified_position_ and the clock.

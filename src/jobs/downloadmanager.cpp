@@ -495,7 +495,7 @@ int DownloadManager::add(Entry entry) {
   save();
   emit countsChanged();
   emit linkAdded(entry.page);
-  askForNotifications();
+  owl::android::notify::askForNotifications();
   updateService();
   return entry.id;
 }

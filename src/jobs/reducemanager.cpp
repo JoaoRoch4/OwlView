@@ -312,7 +312,7 @@ void ReduceManager::reduce(const QUrl& source, Destination destination) {
   enqueue(entry);
   save();
   emit countsChanged();
-  askForNotifications();
+  owl::android::notify::askForNotifications();
   updateService();
 }
 

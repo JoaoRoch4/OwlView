@@ -328,7 +328,7 @@ void BridgeServer::updateService() {
   // in case Android stopped it.
   if (qGuiApp->applicationState() != Qt::ApplicationActive) return;
   // Its notification needs POST_NOTIFICATIONS (Android 13+).
-  askForNotifications();
+  owl::android::notify::askForNotifications();
   const QJniObject title =
       QJniObject::fromString(tr("Image Board Helper server"));
   const QJniObject text = QJniObject::fromString(status_);

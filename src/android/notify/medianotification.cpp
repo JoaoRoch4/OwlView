@@ -14,6 +14,8 @@
 #include "addresses.h"
 #endif
 
+namespace owl::android::notify {
+
 namespace {
 
 #ifdef Q_OS_ANDROID
@@ -143,5 +145,7 @@ void MediaNotification::askOnce() {
   // optimization is asked at start now (AppAccess.kt).
   askForNotifications();
 }
+
+}  // namespace owl::android::notify
 
 #include "moc_medianotification.cpp"  // IWYU pragma: keep

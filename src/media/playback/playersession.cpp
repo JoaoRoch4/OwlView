@@ -98,23 +98,32 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
             });
   }
   // The notification's controls (and the lock screen's, a headset's).
-  connect(&notification_, &MediaNotification::playRequested, this, [this] {
-    if (player_) player_->play();
-  });
-  connect(&notification_, &MediaNotification::pauseRequested, this, [this] {
-    if (player_) player_->pause();
-  });
-  connect(&notification_, &MediaNotification::nextRequested, this,
+  connect(&notification_,
+          &owl::android::notify::MediaNotification::playRequested, this,
+          [this] {
+            if (player_) player_->play();
+          });
+  connect(&notification_,
+          &owl::android::notify::MediaNotification::pauseRequested, this,
+          [this] {
+            if (player_) player_->pause();
+          });
+  connect(&notification_,
+          &owl::android::notify::MediaNotification::nextRequested, this,
           &PlayerSession::next);
-  connect(&notification_, &MediaNotification::previousRequested, this,
+  connect(&notification_,
+          &owl::android::notify::MediaNotification::previousRequested, this,
           &PlayerSession::previous);
-  connect(&notification_, &MediaNotification::stopRequested, this, [this] {
-    // Swiped from the recent apps: the music stops, the place is kept.
-    if (player_) player_->pause();
-    notification_.hide();
-    notified_.clear();
-  });
-  connect(&notification_, &MediaNotification::seekRequested, this,
+  connect(&notification_,
+          &owl::android::notify::MediaNotification::stopRequested, this,
+          [this] {
+            // Swiped from the recent apps: the music stops, the place is kept.
+            if (player_) player_->pause();
+            notification_.hide();
+            notified_.clear();
+          });
+  connect(&notification_,
+          &owl::android::notify::MediaNotification::seekRequested, this,
           [this](qint64 position_ms) {
             if (player_) player_->setPosition(position_ms);
           });

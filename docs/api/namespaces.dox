@@ -89,3 +89,10 @@
  * (applyImmersive), the system's back gesture kept off the app's edges
  * (SystemGestures) and vibration (Haptics).
  */
+
+/**
+ * @namespace owl::android::notify
+ * Android's notifications. In src/android/notify/: the media notification
+ * with its buttons (MediaNotification) and the one question for the
+ * permission to post them (askForNotifications).
+ */

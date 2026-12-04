@@ -6,6 +6,8 @@
 #include <QObject>
 #include <QString>
 
+namespace owl::android::notify {
+
 /**
  * Playback in the background with its controls (the user's request,
  * 2026-10-25: music was cut once the app left the screen): on Android a
@@ -53,5 +55,7 @@ class MediaNotification : public QObject {
   bool shown_ = false;
   bool asked_ = false;
 };
+
+}  // namespace owl::android::notify
 
 #endif  // MEDIANOTIFICATION_H
