@@ -20,6 +20,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::connection::bridge {
+
 namespace {
 
 /**
@@ -353,5 +355,7 @@ void BridgeServer::setError(const QString& error) {
   error_ = error;
   emit stateChanged();
 }
+
+}  // namespace owl::connection::bridge
 
 #include "moc_bridgeserver.cpp"  // IWYU pragma: keep

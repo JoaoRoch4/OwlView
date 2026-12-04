@@ -177,3 +177,11 @@
  * Named because reflect-cpp can't read a struct without linkage as
  * another's field.
  */
+
+/**
+ * @namespace owl::connection::bridge
+ * The local server. In src/connection/bridge/: the HTTP transport on
+ * 127.0.0.1 with its TypeScript protocol (BridgeServer, and BridgeApp, what
+ * the protocol asks of the app), the Image Board Helper's bridge
+ * (ScriptBridge) and the debug app's (DebugBridge).
+ */

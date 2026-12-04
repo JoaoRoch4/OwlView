@@ -204,80 +204,6 @@
     </message>
 </context>
 <context>
-    <name>BridgeServer</name>
-    <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+94"/>
-        <source>Debug bridge</source>
-        <translation>Ponte de debug</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Waiting for the script</source>
-        <translation>Esperando o script</translation>
-    </message>
-    <message>
-        <location line="+60"/>
-        <source>The server&apos;s protocol didn&apos;t load (%1).</source>
-        <translation>O protocolo do servidor não carregou (%1).</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Port %1 is taken (%2).</source>
-        <translation>A porta %1 está ocupada (%2).</translation>
-    </message>
-    <message>
-        <location line="+93"/>
-        <source>Status checked</source>
-        <translation>Status consultado</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Download received</source>
-        <translation>Download recebido</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Progress checked</source>
-        <translation>Progresso consultado</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Wrong token refused</source>
-        <translation>Token errado recusado</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Unknown download or route</source>
-        <translation>Download ou rota desconhecidos</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Bad request refused</source>
-        <translation>Pedido inválido recusado</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>A request failed</source>
-        <translation>Um pedido falhou</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>1 download under way</source>
-        <translation>1 download em andamento</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>%1 downloads under way</source>
-        <translation>%1 downloads em andamento</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <location line="+29"/>
-        <source>Image Board Helper server</source>
-        <translation>Servidor do Image Board Helper</translation>
-    </message>
-</context>
-<context>
     <name>CenterTransport</name>
     <message>
         <location filename="../MediaControls/CenterTransport.qml" line="+57"/>
@@ -2492,6 +2418,80 @@
         <location line="+12"/>
         <source>Answer /debug/* on %1, with the token in the app&apos;s debug-bridge.token.</source>
         <translation>Responder a /debug/* em %1, com o token do debug-bridge.token do app.</translation>
+    </message>
+</context>
+<context>
+    <name>owl::connection::bridge::BridgeServer</name>
+    <message>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+96"/>
+        <source>Debug bridge</source>
+        <translation>Ponte de debug</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Waiting for the script</source>
+        <translation>Esperando o script</translation>
+    </message>
+    <message>
+        <location line="+60"/>
+        <source>The server&apos;s protocol didn&apos;t load (%1).</source>
+        <translation>O protocolo do servidor não carregou (%1).</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Port %1 is taken (%2).</source>
+        <translation>A porta %1 está ocupada (%2).</translation>
+    </message>
+    <message>
+        <location line="+93"/>
+        <source>Status checked</source>
+        <translation>Status consultado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download received</source>
+        <translation>Download recebido</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Progress checked</source>
+        <translation>Progresso consultado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wrong token refused</source>
+        <translation>Token errado recusado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Unknown download or route</source>
+        <translation>Download ou rota desconhecidos</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Bad request refused</source>
+        <translation>Pedido inválido recusado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A request failed</source>
+        <translation>Um pedido falhou</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>1 download under way</source>
+        <translation>1 download em andamento</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 downloads under way</source>
+        <translation>%1 downloads em andamento</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <location line="+29"/>
+        <source>Image Board Helper server</source>
+        <translation>Servidor do Image Board Helper</translation>
     </message>
 </context>
 <context>

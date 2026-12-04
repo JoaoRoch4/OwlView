@@ -26,6 +26,8 @@
 #include "thumbservice.h"
 #endif
 
+namespace owl::connection::bridge {
+
 DebugBridge::DebugBridge(QObject* parent) : QObject(parent) {}
 
 DebugBridge::~DebugBridge() = default;
@@ -83,10 +85,14 @@ const QString kHidden = text(QJsonObject{{QStringLiteral("hidden"), true}});
 
 /**
  * The QML type's name ("SceneThumbnail" of "SceneThumbnail_QMLTYPE_12"), or
- * the C++ class's.
+ * the C++ class's own, without its namespace ("Draw" of
+ * "owl::presentation::style::Draw"), as before the app's classes were in
+ * owl::.
  */
 QString typeOf(const QObject* object) {
   QString name = QString::fromLatin1(object->metaObject()->className());
+  const qsizetype scope = name.lastIndexOf(QStringLiteral("::"));
+  if (scope >= 0) name.remove(0, scope + 2);
   const qsizetype qml = name.indexOf(QStringLiteral("_QML"));
   if (qml > 0) name.truncate(qml);
   return name;
@@ -430,5 +436,7 @@ QString DebugBridge::command(const QString& /*name*/, const QString& /*args*/) {
 }
 
 #endif
+
+}  // namespace owl::connection::bridge
 
 #include "moc_debugbridge.cpp"  // IWYU pragma: keep

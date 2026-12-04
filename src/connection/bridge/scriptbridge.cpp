@@ -16,6 +16,8 @@
 #include "addresses.h"
 #endif
 
+namespace owl::connection::bridge {
+
 namespace {
 
 /** The APK's version name on Android; elsewhere the application's version. */
@@ -214,5 +216,7 @@ void ScriptBridge::setDebug(DebugBridge* debug) {
   emit debugChanged();
   emit app_->debugChanged();
 }
+
+}  // namespace owl::connection::bridge
 
 #include "moc_scriptbridge.cpp"  // IWYU pragma: keep

@@ -13,6 +13,8 @@
 #include "downloadmanager.h"
 #include "reducemanager.h"
 
+namespace owl::connection::bridge {
+
 /**
  * The app's side of Image Board Helper's server (the userscript, root
  * CLAUDE.md): BridgeServer, with what its protocol asks answered from the
@@ -28,13 +30,14 @@ class ScriptBridge : public QObject {
                  downloadsChanged FINAL)
   Q_PROPERTY(ReduceManager* reducer READ reducer WRITE setReducer NOTIFY
                  reducerChanged FINAL)
-  Q_PROPERTY(BridgeServer* server READ server CONSTANT FINAL)
+  Q_PROPERTY(
+      owl::connection::bridge::BridgeServer* server READ server CONSTANT FINAL)
   /**
    * The debug app's DebugBridge (Main.qml's): handed to the protocol while
    * the debug bridge is on (BridgeServer::debugOverride).
    */
-  Q_PROPERTY(
-      DebugBridge* debug READ debug WRITE setDebug NOTIFY debugChanged FINAL)
+  Q_PROPERTY(owl::connection::bridge::DebugBridge* debug READ debug WRITE
+                 setDebug NOTIFY debugChanged FINAL)
 
  public:
   explicit ScriptBridge(QObject* parent = nullptr);
@@ -62,5 +65,7 @@ class ScriptBridge : public QObject {
   BridgeApp* app_;       /**< Over the managers; a child. */
   BridgeServer* server_; /**< A child, deleted first: it calls into app_. */
 };
+
+}  // namespace owl::connection::bridge
 
 #endif  // SCRIPTBRIDGE_H
