@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-package com.example.qtmediaplayer
+package com.rocha.owlview
 
 // youtubedl-android's progress callback, a Kotlin lambda, for C++
 // (src/ytdlp.cpp): it hands each line yt-dlp writes to the native onLine,

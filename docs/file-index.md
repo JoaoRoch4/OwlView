@@ -286,7 +286,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/x.svg`
 
 ## android/
-Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreground services, pickers; package `com.example.qtmediaplayer`, the app `com.rocha.owlview`) and the launcher icon (`launcher/` renders its PNGs into `res*/`).
+Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreground services, pickers; package and app `com.rocha.owlview`) and the launcher icon (`launcher/` renders its PNGs into `res*/`).
 
 - `android/AndroidManifest.xml`
 - `android/build.gradle.kts`
@@ -321,19 +321,19 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/res/xml/locales_config.xml`
 - `android/res/xml/shortcuts.xml`
 - `android/settings.gradle`
-- `android/src/com/example/qtmediaplayer/AppAccess.kt`
-- `android/src/com/example/qtmediaplayer/AppLocale.kt`
-- `android/src/com/example/qtmediaplayer/BridgeService.kt`
-- `android/src/com/example/qtmediaplayer/DownloadService.kt`
-- `android/src/com/example/qtmediaplayer/FullScreen.kt`
-- `android/src/com/example/qtmediaplayer/GalleryDl.kt`
-- `android/src/com/example/qtmediaplayer/HeifDecoder.kt`
-- `android/src/com/example/qtmediaplayer/PlaybackService.kt`
-- `android/src/com/example/qtmediaplayer/PlayerActivity.kt`
-- `android/src/com/example/qtmediaplayer/ReduceService.kt`
-- `android/src/com/example/qtmediaplayer/RefreshRate.kt`
-- `android/src/com/example/qtmediaplayer/TreePicker.kt`
-- `android/src/com/example/qtmediaplayer/YtDlpLines.kt`
+- `android/src/com/rocha/owlview/AppAccess.kt`
+- `android/src/com/rocha/owlview/AppLocale.kt`
+- `android/src/com/rocha/owlview/BridgeService.kt`
+- `android/src/com/rocha/owlview/DownloadService.kt`
+- `android/src/com/rocha/owlview/FullScreen.kt`
+- `android/src/com/rocha/owlview/GalleryDl.kt`
+- `android/src/com/rocha/owlview/HeifDecoder.kt`
+- `android/src/com/rocha/owlview/PlaybackService.kt`
+- `android/src/com/rocha/owlview/PlayerActivity.kt`
+- `android/src/com/rocha/owlview/ReduceService.kt`
+- `android/src/com/rocha/owlview/RefreshRate.kt`
+- `android/src/com/rocha/owlview/TreePicker.kt`
+- `android/src/com/rocha/owlview/YtDlpLines.kt`
 - `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
 
 ## buildapk/

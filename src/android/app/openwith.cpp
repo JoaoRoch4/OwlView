@@ -29,7 +29,7 @@ QPointer<OpenWith> instance;
 
 #ifdef Q_OS_ANDROID
 
-/** android/src/com/example/qtmediaplayer/PlayerActivity.kt. */
+/** android/src/com/rocha/owlview/PlayerActivity.kt. */
 constexpr char kActivity[] = OWL_JNI_CLASS("PlayerActivity");
 
 QJniObject context() {

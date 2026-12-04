@@ -6,13 +6,14 @@ from dataclasses import dataclass
 
 from .common import user_home
 
-# The installed app (android/build.gradle.kts's applicationId; OwlView since
-# 0.0.1, 2026-11-28: until then com.example.qtmediaplayer, the legacy branch)
-# and its classes' package (the Gradle namespace, CMakeLists.txt's
-# QT_ANDROID_PACKAGE_NAME, which the JNI names follow): the debuggable APK
-# adds a suffix to the first, never to the second.
+# The installed app (android/build.gradle.kts's applicationId, OWL_APP_ID of
+# src/core/addresses.h; OwlView since 0.0.1, 2026-11-28: until then
+# com.example.qtmediaplayer, the legacy branch) and its classes' package (the
+# Gradle namespace, OWL_JAVA_PACKAGE, which the JNI names follow; the same
+# text since 2026-12-03, com.example.qtmediaplayer before): the debuggable
+# APK adds a suffix to the first, never to the second.
 APP_PACKAGE = "com.rocha.owlview"
-CLASS_PACKAGE = "com.example.qtmediaplayer"
+CLASS_PACKAGE = "com.rocha.owlview"
 # The app as it was installed until OwlView (the legacy branch builds it),
 # still on the phone beside the new one with the user's playlists: the boost
 # never freezes it either.

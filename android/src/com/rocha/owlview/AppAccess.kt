@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-package com.example.qtmediaplayer
+package com.rocha.owlview
 
 import android.Manifest
 import android.app.Activity

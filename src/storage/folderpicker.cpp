@@ -21,7 +21,7 @@ namespace folderpicker {
 #ifdef Q_OS_ANDROID
 namespace {
 
-/** android/src/com/example/qtmediaplayer/TreePicker.kt. */
+/** android/src/com/rocha/owlview/TreePicker.kt. */
 constexpr char kPicker[] = OWL_JNI_CLASS("TreePicker");
 
 /** The one waiting for the picker's answer. */

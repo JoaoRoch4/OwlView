@@ -13,7 +13,8 @@
     <!-- %%INSERT_PERMISSIONS -->
     <!-- %%INSERT_FEATURES -->
     <!-- Termux's documents provider, for the file browser's "Termux" place
-         (src/filebrowser.cpp): Android 11+ hides other apps unless named. -->
+         (src/storage/filebrowser.cpp): Android 11+ hides other apps unless
+         named. -->
     <queries>
         <provider android:authorities="${OWL_TERMUX_AUTHORITY}" />
     </queries>
@@ -209,8 +210,8 @@
         <!-- Android's share sheet (2026-10-20, the user's request): a link
              shared from another app (YouTube, a browser) as two entries, both
              PlayerActivity, told apart by the alias that started it
-             (PlayerActivity.java, src/openwith.cpp). "Download video" saves
-             it in the background (DownloadManager) and hands the screen
+             (PlayerActivity.kt, src/android/openwith.cpp). "Download video"
+             saves it in the background (DownloadManager) and hands the screen
              back; "Play video" opens the app and plays it. -->
         <activity-alias
             android:name="${OWL_JAVA_PACKAGE}.ShareDownload"
@@ -266,26 +267,27 @@
         </activity-alias>
 
         <!-- Keeps the app alive, with a progress notification, while yt-dlp
-             downloads (src/downloadmanager.cpp,
-             android/src/com/example/qtmediaplayer/DownloadService.java). -->
+             downloads (src/jobs/downloadmanager.cpp,
+             android/src/com/rocha/owlview/DownloadService.kt). -->
         <service
             android:name="${OWL_JAVA_PACKAGE}.DownloadService"
             android:foregroundServiceType="dataSync"
             android:exported="false" />
 
         <!-- Keeps the app alive, with a progress notification, while a video
-             is reduced to 1080p (src/reducemanager.cpp,
-             android/src/com/example/qtmediaplayer/ReduceService.java):
+             is reduced to 1080p (src/jobs/reducemanager.cpp,
+             android/src/com/rocha/owlview/ReduceService.kt):
              mediaProcessing on Android 15+, dataSync before. -->
         <service
             android:name="${OWL_JAVA_PACKAGE}.ReduceService"
             android:foregroundServiceType="mediaProcessing|dataSync"
             android:exported="false" />
 
-        <!-- Keeps Image Board Helper's server (src/scriptbridge.cpp, on
+        <!-- Keeps Image Board Helper's server
+             (src/connection/bridge/scriptbridge.cpp, on
              127.0.0.1:8745 while the settings switch it on) answering while
              the app is in the background, with an ongoing notification
-             (android/src/com/example/qtmediaplayer/BridgeService.java). -->
+             (android/src/com/rocha/owlview/BridgeService.kt). -->
         <service
             android:name="${OWL_JAVA_PACKAGE}.BridgeService"
             android:foregroundServiceType="specialUse"
@@ -296,16 +298,16 @@
         </service>
 
         <!-- Playback in the background with its controls: a MediaSession and
-             its notification (src/medianotification.cpp,
-             android/src/com/example/qtmediaplayer/PlaybackService.java). -->
+             its notification (src/android/medianotification.cpp,
+             android/src/com/rocha/owlview/PlaybackService.kt). -->
         <service
             android:name="${OWL_JAVA_PACKAGE}.PlaybackService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="false" />
 
         <!-- Android's folder picker for the file browser's "Termux" place,
-             kept for good (android/src/com/example/qtmediaplayer/
-             TreePicker.java); invisible. -->
+             kept for good (android/src/com/rocha/owlview/TreePicker.kt);
+             invisible. -->
         <activity
             android:name="${OWL_JAVA_PACKAGE}.TreePicker"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
