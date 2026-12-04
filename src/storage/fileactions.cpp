@@ -326,7 +326,7 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
   });
 }
 
-void FileActions::setSession(PlayerSession* session) {
+void FileActions::setSession(owl::media::playback::PlayerSession* session) {
   if (session == session_) return;
   session_ = session;
   emit sessionChanged();

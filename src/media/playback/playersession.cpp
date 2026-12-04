@@ -36,6 +36,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::media::playback {
+
 namespace {
 
 constexpr int kSaveIntervalMs = 3000;
@@ -989,5 +991,7 @@ void PlayerSession::updateKeepScreenOn() {
   });
 #endif
 }
+
+}  // namespace owl::media::playback
 
 #include "moc_playersession.cpp"  // IWYU pragma: keep

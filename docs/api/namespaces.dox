@@ -214,3 +214,20 @@
  * Which sources ThumbService probes in the background: only what is read
  * where it lies, a file or a content:// document, never a link.
  */
+
+/**
+ * @namespace owl::media::playback
+ * What plays. In src/media/playback/: PlayerSession (a queue on the
+ * MediaPlayer, the positions, links, the heavy video's question), the
+ * video's aspect (VideoAspect, AspectChoice), the screen's rate
+ * (ScreenRate, framepacing), the Info card's sections (MediaInfo, and the
+ * image's, imageSections).
+ */
+
+/**
+ * @namespace owl::media::playback::framepacing
+ * The numbers the app hands Android about its frames: the work a frame may
+ * take, for the performance hint session (FrameHint), and the screen's rate
+ * (ScreenRate). No rate is written here: the display's modes and the
+ * video's rate come from the phone and the file.
+ */

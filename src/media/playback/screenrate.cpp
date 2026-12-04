@@ -12,6 +12,8 @@
 #include "addresses.h"
 #endif
 
+namespace owl::media::playback {
+
 namespace {
 
 #ifdef Q_OS_ANDROID
@@ -77,5 +79,7 @@ void ScreenRate::update() {
 #endif
   emit rateChanged();
 }
+
+}  // namespace owl::media::playback
 
 #include "moc_screenrate.cpp"  // IWYU pragma: keep

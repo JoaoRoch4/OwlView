@@ -269,7 +269,7 @@ QHash<int, QByteArray> ReduceManager::roleNames() const {
           {kDurationRole, "duration"}};
 }
 
-void ReduceManager::setSession(PlayerSession* session) {
+void ReduceManager::setSession(owl::media::playback::PlayerSession* session) {
   if (session == session_) return;
   session_ = session;
   emit sessionChanged();

@@ -30,6 +30,8 @@
 #include <QTimer>
 #endif
 
+namespace owl::media::playback {
+
 namespace {
 
 #ifdef Q_OS_ANDROID
@@ -393,5 +395,7 @@ QString MediaInfo::hardwareDecoder(const QString& mime) {
   decoders_.insert(mime, found);
   return found;
 }
+
+}  // namespace owl::media::playback
 
 #include "moc_mediainfo.cpp"  // IWYU pragma: keep

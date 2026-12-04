@@ -12,6 +12,8 @@
 
 #include "mediaentry.h"
 
+namespace owl::media::playback {
+
 namespace {
 
 QString text(const char* source) {
@@ -71,3 +73,5 @@ bool isLongImage(const QSize& shown) {
   constexpr int kLongRatio = 2;  // Height over width.
   return !shown.isEmpty() && shown.height() >= kLongRatio * shown.width();
 }
+
+}  // namespace owl::media::playback

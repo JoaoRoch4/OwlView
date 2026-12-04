@@ -10,6 +10,8 @@
 
 #include "inforows.h"
 
+namespace owl::media::playback {
+
 /**
  * The info card's sections for a picture on show (README §6), as MediaInfo's,
  * already worded: File (name, format, size, and the folder as "Storage/…"
@@ -26,5 +28,7 @@ QList<InfoSection> imageSections(const QUrl& image, bool animated,
  * player shows it at the screen's width, in full screen, to scroll down.
  */
 bool isLongImage(const QSize& shown);
+
+}  // namespace owl::media::playback
 
 #endif  // IMAGEINFO_H

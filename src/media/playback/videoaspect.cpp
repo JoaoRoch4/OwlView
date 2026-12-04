@@ -6,6 +6,8 @@
 
 #include "framepacing.h"
 
+namespace owl::media::playback {
+
 namespace {
 
 bool known(VideoAspect::Mode mode) {
@@ -116,5 +118,7 @@ QList<AspectChoice> VideoAspect::choices() const {
           choice(Fill, tr("Fill")),      choice(Ratio21x9, tr("21:9")),
           choice(Ratio16x9, tr("16:9")), choice(Ratio4x3, tr("4:3"))};
 }
+
+}  // namespace owl::media::playback
 
 #include "moc_videoaspect.cpp"  // IWYU pragma: keep

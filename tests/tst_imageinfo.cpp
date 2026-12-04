@@ -70,8 +70,8 @@ class TestImageInfo : public QObject {
     image.fill(Qt::darkGray);
     QVERIFY(image.save(path, "PNG"));
 
-    const QList<InfoSection> sections =
-        imageSections(QUrl::fromLocalFile(path), false, dir.path());
+    const QList<InfoSection> sections = owl::media::playback::imageSections(
+        QUrl::fromLocalFile(path), false, dir.path());
     QCOMPARE(titles(sections),
              QStringList({QStringLiteral("File"), QStringLiteral("Picture")}));
     QCOMPARE(value(sections, QStringLiteral("Name")),
@@ -96,8 +96,8 @@ class TestImageInfo : public QObject {
     QVERIFY(file.write(turnedJpeg(640, 480)) > 0);
     file.close();
 
-    const QList<InfoSection> sections =
-        imageSections(QUrl::fromLocalFile(path), true, QString());
+    const QList<InfoSection> sections = owl::media::playback::imageSections(
+        QUrl::fromLocalFile(path), true, QString());
     QCOMPARE(value(sections, QStringLiteral("Format")), QStringLiteral("JPEG"));
     QCOMPARE(value(sections, QStringLiteral("Orientation")),
              QStringLiteral("As taken (EXIF)"));
@@ -113,13 +113,16 @@ class TestImageInfo : public QObject {
 
   // Twice as tall as wide or more: a strip to scroll, not a page.
   void longImagesAreTwiceAsTallAsWide() {
-    QVERIFY(isLongImage(QSize(800, 30000)));  // A webtoon's strip.
-    QVERIFY(isLongImage(QSize(720, 1440)));   // Exactly twice.
-    QVERIFY(!isLongImage(QSize(720, 1439)));
-    QVERIFY(!isLongImage(QSize(1000, 1500)));  // A comic's page.
-    QVERIFY(!isLongImage(QSize(1920, 1080)));
-    QVERIFY(!isLongImage(QSize()));  // Unknown.
-    QVERIFY(!isLongImage(QSize(0, 100)));
+    QVERIFY(owl::media::playback::isLongImage(
+        QSize(800, 30000)));  // A webtoon's strip.
+    QVERIFY(
+        owl::media::playback::isLongImage(QSize(720, 1440)));  // Exactly twice.
+    QVERIFY(!owl::media::playback::isLongImage(QSize(720, 1439)));
+    QVERIFY(!owl::media::playback::isLongImage(
+        QSize(1000, 1500)));  // A comic's page.
+    QVERIFY(!owl::media::playback::isLongImage(QSize(1920, 1080)));
+    QVERIFY(!owl::media::playback::isLongImage(QSize()));  // Unknown.
+    QVERIFY(!owl::media::playback::isLongImage(QSize(0, 100)));
   }
 };
 

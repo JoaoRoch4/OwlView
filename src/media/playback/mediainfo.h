@@ -18,6 +18,8 @@
 #include "info.h"
 #include "inforows.h"
 
+namespace owl::media::playback {
+
 /**
  * What is playing and how, for the info tab, as sections of label/value
  * rows (InfoSection, InfoRow), already worded: the file, its
@@ -81,5 +83,7 @@ class MediaInfo : public Info {
   QString frame_format_;             /**< The first frame's pixel format. */
   QHash<QString, QString> decoders_; /**< Android's hardware decoder by MIME. */
 };
+
+}  // namespace owl::media::playback
 
 #endif  // MEDIAINFO_H

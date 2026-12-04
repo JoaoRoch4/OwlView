@@ -61,8 +61,8 @@ struct FileAction {
 class FileActions : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY
-                 sessionChanged FINAL)
+  Q_PROPERTY(owl::media::playback::PlayerSession* session READ session WRITE
+                 setSession NOTIFY sessionChanged FINAL)
   /** For "Download" on a link. */
   Q_PROPERTY(owl::jobs::DownloadManager* downloads READ downloads WRITE
                  setDownloads NOTIFY downloadsChanged FINAL)
@@ -77,8 +77,8 @@ class FileActions : public QObject {
   explicit FileActions(QObject* parent = nullptr);
   ~FileActions() override;
 
-  PlayerSession* session() const { return session_; }
-  void setSession(PlayerSession* session);
+  owl::media::playback::PlayerSession* session() const { return session_; }
+  void setSession(owl::media::playback::PlayerSession* session);
   owl::jobs::DownloadManager* downloads() const { return downloads_; }
   void setDownloads(owl::jobs::DownloadManager* downloads);
   bool canPaste() const { return !clipboard_.isEmpty(); }
@@ -155,7 +155,7 @@ class FileActions : public QObject {
   void jobEnded();
   void setBusy(bool busy);
 
-  PlayerSession* session_ = nullptr;
+  owl::media::playback::PlayerSession* session_ = nullptr;
   owl::jobs::DownloadManager* downloads_ = nullptr;
   QStringList pending_trash_; /**< Paths. */
   QList<QUrl> clipboard_;

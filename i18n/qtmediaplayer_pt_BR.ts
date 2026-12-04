@@ -1272,161 +1272,6 @@
     </message>
 </context>
 <context>
-    <name>MediaInfo</name>
-    <message>
-        <location filename="../src/media/playback/mediainfo.cpp" line="+194"/>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Format</source>
-        <translation>Formato</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Duration</source>
-        <translation>Duração</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Source</source>
-        <translation>Origem</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Link (%1)</source>
-        <translation>Link (%1)</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Size</source>
-        <translation>Tamanho</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>File</source>
-        <translation>Arquivo</translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Tags</source>
-        <translation>Tags</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <location line="+49"/>
-        <source>Codec</source>
-        <translation>Codec</translation>
-    </message>
-    <message>
-        <location line="-44"/>
-        <source>Resolution</source>
-        <translation>Resolução</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Rotation</source>
-        <translation>Rotação</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Frame rate</source>
-        <translation>Taxa de quadros</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <location line="+33"/>
-        <source>Bit rate</source>
-        <translation>Taxa de bits</translation>
-    </message>
-    <message>
-        <location line="-29"/>
-        <source>HDR</source>
-        <translation>HDR</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Yes</source>
-        <translation>Sim</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>No</source>
-        <translation>Não</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Waiting for the first frame</source>
-        <translation>Esperando o primeiro quadro</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+27"/>
-        <source>Software (FFmpeg)</source>
-        <translation>Software (FFmpeg)</translation>
-    </message>
-    <message>
-        <location line="-24"/>
-        <source>Hardware (MediaCodec)</source>
-        <translation>Hardware (MediaCodec)</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Hardware (MediaCodec %1)</source>
-        <translation>Hardware (MediaCodec %1)</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+21"/>
-        <source>Decoder</source>
-        <translation>Decodificador</translation>
-    </message>
-    <message>
-        <location line="-19"/>
-        <source>Frames</source>
-        <translation>Quadros</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Video</source>
-        <translation>Vídeo</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>Audio</source>
-        <translation>Áudio</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Graphics API</source>
-        <translation>API gráfica</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Screen</source>
-        <translation>Tela</translation>
-    </message>
-    <message numerus="yes">
-        <location line="+1"/>
-        <source>%1 Hz, %n refresh(es) per frame</source>
-        <translation>
-            <numerusform>%1 Hz, %n atualização por quadro</numerusform>
-            <numerusform>%1 Hz, %n atualizações por quadro</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>%1 Hz</source>
-        <translation>%1 Hz</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Rendering</source>
-        <translation>Renderização</translation>
-    </message>
-</context>
-<context>
     <name>MediaLists</name>
     <message>
         <location filename="../src/library/medialists.cpp" line="+202"/>
@@ -2142,39 +1987,6 @@
     </message>
 </context>
 <context>
-    <name>VideoAspect</name>
-    <message>
-        <location filename="../src/media/playback/videoaspect.cpp" line="+115"/>
-        <source>Automatic</source>
-        <translation>Automático</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Fit</source>
-        <translation>Ajustar</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Fill</source>
-        <translation>Preencher</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>21:9</source>
-        <translation>21:9</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>16:9</source>
-        <translation>16:9</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>4:3</source>
-        <translation>4:3</translation>
-    </message>
-</context>
-<context>
     <name>ViewButton</name>
     <message>
         <location filename="../MediaPlayer/ViewButton.qml" line="+32"/>
@@ -2501,6 +2313,194 @@
         <location line="+1"/>
         <source>Reducing to 1080p</source>
         <translation>Reduzindo para 1080p</translation>
+    </message>
+</context>
+<context>
+    <name>owl::media::playback::MediaInfo</name>
+    <message>
+        <location filename="../src/media/playback/mediainfo.cpp" line="+196"/>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Format</source>
+        <translation>Formato</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Duration</source>
+        <translation>Duração</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Source</source>
+        <translation>Origem</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Link (%1)</source>
+        <translation>Link (%1)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>File</source>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+49"/>
+        <source>Codec</source>
+        <translation>Codec</translation>
+    </message>
+    <message>
+        <location line="-44"/>
+        <source>Resolution</source>
+        <translation>Resolução</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Rotation</source>
+        <translation>Rotação</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Frame rate</source>
+        <translation>Taxa de quadros</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+33"/>
+        <source>Bit rate</source>
+        <translation>Taxa de bits</translation>
+    </message>
+    <message>
+        <location line="-29"/>
+        <source>HDR</source>
+        <translation>HDR</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Waiting for the first frame</source>
+        <translation>Esperando o primeiro quadro</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+27"/>
+        <source>Software (FFmpeg)</source>
+        <translation>Software (FFmpeg)</translation>
+    </message>
+    <message>
+        <location line="-24"/>
+        <source>Hardware (MediaCodec)</source>
+        <translation>Hardware (MediaCodec)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hardware (MediaCodec %1)</source>
+        <translation>Hardware (MediaCodec %1)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+21"/>
+        <source>Decoder</source>
+        <translation>Decodificador</translation>
+    </message>
+    <message>
+        <location line="-19"/>
+        <source>Frames</source>
+        <translation>Quadros</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Video</source>
+        <translation>Vídeo</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Audio</source>
+        <translation>Áudio</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Graphics API</source>
+        <translation>API gráfica</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Screen</source>
+        <translation>Tela</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%1 Hz, %n refresh(es) per frame</source>
+        <translation>
+            <numerusform>%1 Hz, %n atualização por quadro</numerusform>
+            <numerusform>%1 Hz, %n atualizações por quadro</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 Hz</source>
+        <translation>%1 Hz</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Rendering</source>
+        <translation>Renderização</translation>
+    </message>
+</context>
+<context>
+    <name>owl::media::playback::VideoAspect</name>
+    <message>
+        <location filename="../src/media/playback/videoaspect.cpp" line="+117"/>
+        <source>Automatic</source>
+        <translation>Automático</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fill</source>
+        <translation>Preencher</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>21:9</source>
+        <translation>21:9</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>16:9</source>
+        <translation>16:9</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>4:3</source>
+        <translation>4:3</translation>
     </message>
 </context>
 </TS>

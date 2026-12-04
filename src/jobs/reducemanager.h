@@ -47,8 +47,8 @@ class ReduceManager : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
   /** Moves and reloads what plays when a copy is ready. */
-  Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY
-                 sessionChanged FINAL)
+  Q_PROPERTY(owl::media::playback::PlayerSession* session READ session WRITE
+                 setSession NOTIFY sessionChanged FINAL)
   /** The conversions waiting or in progress. */
   Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
   /** Whether any is over (done, failed or cancelled), to clear. */
@@ -88,8 +88,8 @@ class ReduceManager : public QAbstractListModel {
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 
-  PlayerSession* session() const { return session_; }
-  void setSession(PlayerSession* session);
+  owl::media::playback::PlayerSession* session() const { return session_; }
+  void setSession(owl::media::playback::PlayerSession* session);
   int active() const;
   bool hasFinished() const;
   static bool available();
@@ -228,7 +228,7 @@ class ReduceManager : public QAbstractListModel {
    */
   bool checkHeavy(const QUrl& source);
 
-  QPointer<PlayerSession> session_;
+  QPointer<owl::media::playback::PlayerSession> session_;
   QList<Entry> entries_;
   /** offerIfHeavy's sources still waiting for ThumbService's facts. */
   QSet<QUrl> heavy_pending_;

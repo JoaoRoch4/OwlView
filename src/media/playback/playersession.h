@@ -31,6 +31,8 @@ namespace owl::jobs {
 class ReduceManager;
 }  // namespace owl::jobs
 
+namespace owl::media::playback {
+
 /**
  * Plays a queue and remembers where each entry was, out of QML:
  * - the queue is the list the user played from (2026-11-15): a playlist
@@ -474,5 +476,7 @@ class PlayerSession : public QObject {
   LoopMode loop_mode_ = LoopOff;
   bool shuffle_ = false;
 };
+
+}  // namespace owl::media::playback
 
 #endif  // PLAYERSESSION_H
