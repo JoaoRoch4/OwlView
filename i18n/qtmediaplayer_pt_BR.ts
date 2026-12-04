@@ -1628,7 +1628,7 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+226"/>
+        <location line="+227"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
@@ -1637,12 +1637,12 @@
         <location line="+82"/>
         <location line="+88"/>
         <location line="+463"/>
-        <location line="+55"/>
+        <location line="+56"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-547"/>
+        <location line="-548"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -1700,7 +1700,7 @@
         <translation>Concluído · %1</translation>
     </message>
     <message>
-        <location line="+142"/>
+        <location line="+143"/>
         <source>Downloading %1 links</source>
         <translation>Baixando %1 links</translation>
     </message>
@@ -1744,18 +1744,18 @@
     </message>
     <message>
         <location line="+128"/>
-        <location line="+491"/>
+        <location line="+492"/>
         <location line="+30"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-481"/>
+        <location line="-482"/>
         <source>Cancelled</source>
         <translation>Cancelada</translation>
     </message>
     <message>
-        <location line="+185"/>
+        <location line="+186"/>
         <source>%1 × %2, %3 fps</source>
         <translation>%1 × %2, %3 fps</translation>
     </message>
@@ -1816,7 +1816,7 @@
 <context>
     <name>owl::library::MediaLists</name>
     <message>
-        <location filename="../src/library/medialists.cpp" line="+210"/>
+        <location filename="../src/library/medialists.cpp" line="+211"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -1886,17 +1886,17 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+219"/>
+        <location line="+220"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location line="-74"/>
+        <location line="-75"/>
         <source>%1 left</source>
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+75"/>
+        <location line="+76"/>
         <source>1 file</source>
         <translation>1 arquivo</translation>
     </message>
@@ -2397,7 +2397,7 @@
 <context>
     <name>owl::storage::FileBrowser</name>
     <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+321"/>
+        <location filename="../src/storage/filebrowser.cpp" line="+323"/>
         <location line="+136"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
