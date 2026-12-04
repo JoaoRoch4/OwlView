@@ -59,8 +59,10 @@ HomeFeed::HomeFeed(QObject* parent)
   settings_.beginGroup("home");
   sort_ = owl::core::enumOr(settings_.value("sort", ByDate).toInt(), ByDate);
   ascending_ = settings_.value("ascending", false).toBool();
-  view_ = owl::core::enumOr(settings_.value("view", TileLayout::Double).toInt(),
-                            TileLayout::Double);
+  view_ = owl::core::enumOr(
+      settings_.value("view", owl::presentation::ui::TileLayout::Double)
+          .toInt(),
+      owl::presentation::ui::TileLayout::Double);
   names_ = settings_.value("names", false).toBool();
   scramble_seed_ = QRandomGenerator::global()->generate();
   if (owl::media::thumbs::ThumbService* thumbs =
@@ -96,7 +98,7 @@ void HomeFeed::sortBy(HomeFeed::SortKey key, bool ascending) {
   rebuild(true);
 }
 
-void HomeFeed::setView(TileLayout::ViewMode view) {
+void HomeFeed::setView(owl::presentation::ui::TileLayout::ViewMode view) {
   if (view == view_) return;
   view_ = view;
   settings_.setValue("view", static_cast<int>(view_));
@@ -111,10 +113,13 @@ void HomeFeed::setNames(bool names) {
 }
 
 void HomeFeed::nextView() {
-  setView(view_ == TileLayout::Masonry  ? TileLayout::Single
-          : view_ == TileLayout::Single ? TileLayout::Double
-          : view_ == TileLayout::Double ? TileLayout::List
-                                        : TileLayout::Masonry);
+  setView(view_ == owl::presentation::ui::TileLayout::Masonry
+              ? owl::presentation::ui::TileLayout::Single
+          : view_ == owl::presentation::ui::TileLayout::Single
+              ? owl::presentation::ui::TileLayout::Double
+          : view_ == owl::presentation::ui::TileLayout::Double
+              ? owl::presentation::ui::TileLayout::List
+              : owl::presentation::ui::TileLayout::Masonry);
 }
 
 QList<HomeItem> HomeFeed::sorted(QList<Sortable> files) const {
@@ -229,7 +234,9 @@ QString HomeFeed::dayText(const QDate& day, const QDate& today) {
              : english.toString(day, QStringLiteral("MMM d, yyyy"));
 }
 
-QString HomeFeed::clock(qint64 ms) { return clockText(ms); }
+QString HomeFeed::clock(qint64 ms) {
+  return owl::presentation::ui::clockText(ms);
+}
 
 QString HomeFeed::sizeText(qint64 bytes) {
   constexpr qint64 kKilobyte = 1024;

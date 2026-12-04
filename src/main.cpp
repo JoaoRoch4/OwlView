@@ -105,7 +105,7 @@ int main(int argc, char* argv[]) {
                    &QGuiApplication::quit);
   // The texts in the language of the settings (Preferences::language),
   // before the QML loads; switched live, the engine retranslating.
-  const AppTranslator translator(preferences, engine);
+  const owl::AppTranslator translator(preferences, engine);
 
   // Another app's "Open with" when the command line names nothing.
   const QUrl source =

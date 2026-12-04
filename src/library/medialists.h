@@ -49,7 +49,7 @@ namespace owl::library {
  * - once, the history and the online list seeded from the tabs of before
  *   2026-11-15 (seedsFrom), when neither file exists.
  */
-class MediaLists : public Tabs, public QQmlParserStatus {
+class MediaLists : public owl::presentation::ui::Tabs, public QQmlParserStatus {
   Q_OBJECT
   QML_ELEMENT
   Q_INTERFACES(QQmlParserStatus)
@@ -143,7 +143,7 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   void addTargetChanged();
 
  protected:
-  QList<TabEntry> entriesNow() const override;
+  QList<owl::presentation::ui::TabEntry> entriesNow() const override;
   /**
    * The tab on show after a playlist before it closed moves with it
    * (shownIndexChanged comes after the row is gone): never to the history

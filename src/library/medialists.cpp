@@ -29,7 +29,7 @@ const QString kTabKey = QStringLiteral("drawer/tab");
 }  // namespace
 
 MediaLists::MediaLists(QObject* parent)
-    : Tabs(parent),
+    : owl::presentation::ui::Tabs(parent),
       history_(new HistoryList(this)),
       online_(new OnlineList(this)),
       device_(new owl::library::database::DeviceList(this)),
@@ -204,8 +204,8 @@ void MediaLists::setCurrent(const QString& key) {
   showTab(key);
 }
 
-QList<TabEntry> MediaLists::entriesNow() const {
-  QList<TabEntry> entries{
+QList<owl::presentation::ui::TabEntry> MediaLists::entriesNow() const {
+  QList<owl::presentation::ui::TabEntry> entries{
       {.key = kHistory,
        .title = tr("History"),
        .icon = QStringLiteral("history")},

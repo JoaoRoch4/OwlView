@@ -10,6 +10,8 @@
 #include <QQuickWindow>
 #include <QTimer>
 
+namespace owl::presentation::ui {
+
 /**
  * Gives memory back once a drawer has closed (the user's request,
  * 2026-10-18), as the Image Board Helper frees what left the screen. The
@@ -45,5 +47,7 @@ class MemoryCare : public QObject {
   QPointer<QQuickWindow> window_;
   QTimer timer_;
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // MEMORYCARE_H

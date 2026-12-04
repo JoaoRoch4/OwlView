@@ -16,6 +16,8 @@
 
 #include "homestream.h"
 
+namespace owl::presentation::ui {
+
 /**
  * The Image Board Helper's masonry (its feed's "Masonry (whole images)",
  * the user's request, 2026-10-25) for a HomeStream: columns at least
@@ -113,5 +115,7 @@ class MasonryLayout : public QAbstractListModel {
   std::vector<qreal> bottoms_; /**< Each column's, for the next entry. */
   std::vector<int> visible_;   /**< The stream's rows held, in order. */
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // MASONRYLAYOUT_H

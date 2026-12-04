@@ -414,16 +414,17 @@ class TestHomeFeed : public QObject {
   // The drawers' view button: Masonry, Double, List; kept.
   void viewCyclesAndIsKept() {
     owl::library::home::HomeFeed feed;
-    QCOMPARE(feed.view(), TileLayout::Double);
+    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Double);
     QSignalSpy changed(&feed, &owl::library::home::HomeFeed::viewChanged);
     feed.nextView();
-    QCOMPARE(feed.view(), TileLayout::List);
+    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::List);
     feed.nextView();
-    QCOMPARE(feed.view(), TileLayout::Masonry);
+    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Masonry);
     feed.nextView();  // One column of whole pictures (2026-10-25).
-    QCOMPARE(feed.view(), TileLayout::Single);
+    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Single);
     QCOMPARE(changed.count(), 3);
-    QCOMPARE(owl::library::home::HomeFeed().view(), TileLayout::Single);
+    QCOMPARE(owl::library::home::HomeFeed().view(),
+             owl::presentation::ui::TileLayout::Single);
   }
 
   // The masonry's titles (the "i"): off at first, kept once on.

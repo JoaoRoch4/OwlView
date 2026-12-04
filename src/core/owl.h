@@ -52,6 +52,10 @@ namespace presentation::style {
 class DrawText;
 }  // namespace presentation::style
 
+namespace presentation::ui {
+class AppTranslator;
+}  // namespace presentation::ui
+
 using core::DevOptions;
 using core::Preferences;
 namespace appversion = core::appversion;
@@ -65,6 +69,7 @@ using library::database::MediaIndex;
 using media::thumbs::ThumbProvider;
 using media::thumbs::ThumbService;
 using presentation::style::DrawText;
+using presentation::ui::AppTranslator;
 using storage::FileBrowser;
 
 }  // namespace owl

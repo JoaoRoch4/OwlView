@@ -19,8 +19,9 @@ namespace owl::media::playback {
  * rotation applied; the orientation; whether it moves). From the file's
  * header (QImageReader): nothing is decoded.
  */
-QList<InfoSection> imageSections(const QUrl& image, bool animated,
-                                 const QString& storage);
+QList<owl::presentation::ui::InfoSection> imageSections(const QUrl& image,
+                                                        bool animated,
+                                                        const QString& storage);
 
 /**
  * A picture much taller than wide, as shown (EXIF rotation applied): a

@@ -12,6 +12,8 @@
 
 #include "inforows.h"
 
+namespace owl::presentation::ui {
+
 /**
  * A panel's info (the user's request, 2026-11-25: one class in the app's
  * hierarchy for the file manager's panel and the player's, which differ):
@@ -26,8 +28,8 @@ class Info : public QObject {
   QML_ELEMENT
   QML_UNCREATABLE("A panel's own: MediaInfo or FileInfo")
   Q_PROPERTY(QUrl url READ url WRITE setUrl NOTIFY urlChanged FINAL)
-  Q_PROPERTY(
-      QList<InfoSection> sections READ sections NOTIFY sectionsChanged FINAL)
+  Q_PROPERTY(QList<owl::presentation::ui::InfoSection> sections READ sections
+                 NOTIFY sectionsChanged FINAL)
   Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
 
  public:
@@ -71,5 +73,7 @@ class Info : public QObject {
   int generation_ = 0; /**< The latest refresh's; an older answer is stale. */
   QThreadPool pool_;
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // INFO_H

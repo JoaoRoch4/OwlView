@@ -9,6 +9,8 @@
 #include <QObject>
 #include <QString>
 
+namespace owl::presentation::ui {
+
 /**
  * Where the app is, for Back (backPlace): the screen underneath (Home, on
  * one of its tabs, or the player) and the panel over it ("playlist",
@@ -81,7 +83,7 @@ class BackStack : public QObject {
    * The place before the current one, now current; Home (on the tab it was
    * left at) when there is none.
    */
-  Q_INVOKABLE BackPlace back();
+  Q_INVOKABLE owl::presentation::ui::BackPlace back();
 
   const QList<BackPlace>& places() const { return places_; }
 
@@ -91,5 +93,7 @@ class BackStack : public QObject {
  private:
   QList<BackPlace> places_; /**< The current place last. */
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // BACKSTACK_H

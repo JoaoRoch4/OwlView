@@ -27,7 +27,7 @@ QString version();
  */
 int code(const QString& version);
 /** The info card's App section: version, already worded. */
-InfoSection section(const QString& version);
+owl::presentation::ui::InfoSection section(const QString& version);
 
 }  // namespace owl::core::appversion
 

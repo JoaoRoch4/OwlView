@@ -7,6 +7,8 @@
 
 #include <QObject>
 
+namespace owl::presentation::ui {
+
 /**
  * The on-screen keyboard for QML: Qt.inputMethod comes as a plain QObject to
  * QML's compiler, so its show() and hide() can't be compiled; these can. For
@@ -24,5 +26,7 @@ class Keyboard : public QObject {
   Q_INVOKABLE void show();
   Q_INVOKABLE void hide();
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // KEYBOARD_H

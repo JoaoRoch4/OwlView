@@ -49,7 +49,9 @@ struct Scene {
     header = ui.loadInline(kScene, {});
     return header != nullptr;
   }
-  FileTabs* tabs() const { return header->property("tabs").value<FileTabs*>(); }
+  owl::presentation::ui::FileTabs* tabs() const {
+    return header->property("tabs").value<owl::presentation::ui::FileTabs*>();
+  }
   QQuickItem* tab(const char* key) const {
     return ui.find(QStringLiteral("tab-") + QLatin1String(key));
   }
@@ -104,7 +106,8 @@ class TestUiIconTabs : public QObject {
   void theOpenTabTappedIsReselected() {
     Scene scene;
     QVERIFY(scene.open());
-    QSignalSpy reselected(scene.tabs(), &Tabs::reselected);
+    QSignalSpy reselected(scene.tabs(),
+                          &owl::presentation::ui::Tabs::reselected);
     scene.ui.tap(scene.tab("files"));
     QTRY_COMPARE(reselected.count(), 1);
     QCOMPARE(reselected.at(0).at(0).toString(), QStringLiteral("files"));

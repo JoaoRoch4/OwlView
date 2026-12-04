@@ -4,6 +4,8 @@
 
 #include <QMetaObject>
 
+namespace owl::presentation::ui {
+
 Info::Info(QObject* parent) : QObject(parent) { pool_.setMaxThreadCount(1); }
 
 Info::~Info() { pool_.waitForDone(); }
@@ -46,5 +48,7 @@ void Info::publish(int generation, const QList<InfoSection>& sections) {
   sections_ = sections;
   emit sectionsChanged();
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_info.cpp"  // IWYU pragma: keep

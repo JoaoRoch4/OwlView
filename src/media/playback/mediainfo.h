@@ -28,7 +28,7 @@ namespace owl::media::playback {
  * by the frames' format) and the renderer's graphics API; for a picture on
  * show, its file and picture (imageSections) instead. QML only shows it.
  */
-class MediaInfo : public Info {
+class MediaInfo : public owl::presentation::ui::Info {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QMediaPlayer* player READ player WRITE setPlayer NOTIFY
@@ -65,7 +65,7 @@ class MediaInfo : public Info {
    * Everything read again (Info::refresh()); the renderer's details exist
    * once the window has drawn. On the GUI thread: it reads the player.
    */
-  QList<InfoSection> gather(const QUrl& url) override;
+  QList<owl::presentation::ui::InfoSection> gather(const QUrl& url) override;
 
  private:
   enum class Decoding { kUnknown, kHardware, kSoftware };

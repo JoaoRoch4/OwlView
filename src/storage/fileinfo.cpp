@@ -17,7 +17,8 @@ namespace owl::storage {
 
 namespace {
 
-InfoRow line(const QString& label, const QString& value) {
+owl::presentation::ui::InfoRow line(const QString& label,
+                                    const QString& value) {
   return {label, value};
 }
 
@@ -31,8 +32,9 @@ QString shownPath(const QString& path) {
   return path;
 }
 
-QList<InfoRow> rowsOf(const QUrl& url, qint64 duration_ms) {
-  QList<InfoRow> lines;
+QList<owl::presentation::ui::InfoRow> rowsOf(const QUrl& url,
+                                             qint64 duration_ms) {
+  QList<owl::presentation::ui::InfoRow> lines;
   if (!url.isLocalFile()) {  // A link, or a content:// file.
     lines.append(line(FileInfo::tr("Name"),
                       owl::library::database::sources::nameOf(url)));
@@ -65,7 +67,8 @@ QList<InfoRow> rowsOf(const QUrl& url, qint64 duration_ms) {
     lines.append(
         line(FileInfo::tr("Size"), QLocale().formattedDataSize(file.size())));
     if (duration_ms > 0) {
-      lines.append(line(FileInfo::tr("Duration"), clockText(duration_ms)));
+      lines.append(line(FileInfo::tr("Duration"),
+                        owl::presentation::ui::clockText(duration_ms)));
     }
   }
   lines.append(
@@ -80,7 +83,7 @@ QList<InfoRow> rowsOf(const QUrl& url, qint64 duration_ms) {
 
 }  // namespace
 
-FileInfo::FileInfo(QObject* parent) : Info(parent) {}
+FileInfo::FileInfo(QObject* parent) : owl::presentation::ui::Info(parent) {}
 
 FileInfo::~FileInfo() { waitForGathering(); }
 
@@ -91,9 +94,10 @@ void FileInfo::setDurationMs(qint64 duration_ms) {
   refresh();
 }
 
-QList<InfoSection> FileInfo::gather(const QUrl& url) {
+QList<owl::presentation::ui::InfoSection> FileInfo::gather(const QUrl& url) {
   if (url.isEmpty()) return {};
-  return {InfoSection{tr("File"), rowsOf(url, duration_ms_)}};
+  return {owl::presentation::ui::InfoSection{tr("File"),
+                                             rowsOf(url, duration_ms_)}};
 }
 
 }  // namespace owl::storage

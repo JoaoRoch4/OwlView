@@ -5,6 +5,8 @@
 #include <QLatin1Char>
 #include <algorithm>
 
+namespace owl::presentation::ui {
+
 namespace {
 
 QString twoDigits(qint64 n) {
@@ -36,5 +38,7 @@ QString TimeText::clock(double ms) {
 QString TimeText::longClock(double ms) {
   return longClockText(static_cast<qint64>(ms));
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_timetext.cpp"  // IWYU pragma: keep

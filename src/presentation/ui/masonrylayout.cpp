@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cmath>
 
+namespace owl::presentation::ui {
+
 namespace {
 
 /**
@@ -243,5 +245,7 @@ void MasonryLayout::updateVisible() {
     at = end;
   }
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_masonrylayout.cpp"  // IWYU pragma: keep

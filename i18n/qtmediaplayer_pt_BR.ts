@@ -449,24 +449,6 @@
     </message>
 </context>
 <context>
-    <name>FileTabs</name>
-    <message>
-        <location filename="../src/presentation/ui/tabs.cpp" line="+131"/>
-        <source>Files</source>
-        <translation>Arquivos</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Downloads</source>
-        <translation>Downloads</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Conversions</source>
-        <translation>Conversões</translation>
-    </message>
-</context>
-<context>
     <name>FullScreenFillChoice</name>
     <message>
         <location filename="../MediaPlayer/FullScreenFillChoice.qml" line="+21"/>
@@ -747,24 +729,6 @@
         <location line="+7"/>
         <source>Scramble</source>
         <translation>Embaralhar</translation>
-    </message>
-</context>
-<context>
-    <name>HomeTabs</name>
-    <message>
-        <location filename="../src/presentation/ui/tabs.cpp" line="+12"/>
-        <source>For you</source>
-        <translation>Para você</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Folders</source>
-        <translation>Pastas</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Playlists</source>
-        <translation>Playlists</translation>
     </message>
 </context>
 <context>
@@ -1398,49 +1362,6 @@
     </message>
 </context>
 <context>
-    <name>SettingsTabs</name>
-    <message>
-        <location filename="../src/presentation/ui/tabs.cpp" line="-78"/>
-        <source>Playback</source>
-        <translation>Reprodução</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Files</source>
-        <translation>Arquivos</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Downloads</source>
-        <translation>Downloads</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Conversions</source>
-        <translation>Conversões</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Image Board Helper</source>
-        <translation>Image Board Helper</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Language</source>
-        <translation>Idioma</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Appearance</source>
-        <translation>Aparência</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Permissions</source>
-        <translation>Permissões</translation>
-    </message>
-</context>
-<context>
     <name>TabWindow</name>
     <message>
         <location filename="../MediaPlayer/TabWindow.qml" line="+92"/>
@@ -1929,7 +1850,7 @@
 <context>
     <name>owl::library::home::HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+223"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+228"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -1939,7 +1860,7 @@
         <translation>Ontem</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+17"/>
         <source>%1 KB</source>
         <translation>%1 KB</translation>
     </message>
@@ -2004,7 +1925,7 @@
 <context>
     <name>owl::media::playback::MediaInfo</name>
     <message>
-        <location filename="../src/media/playback/mediainfo.cpp" line="+197"/>
+        <location filename="../src/media/playback/mediainfo.cpp" line="+198"/>
         <source>Name</source>
         <translation>Nome</translation>
     </message>
@@ -2019,7 +1940,7 @@
         <translation>Duração</translation>
     </message>
     <message>
-        <location line="+3"/>
+        <location line="+4"/>
         <source>Source</source>
         <translation>Origem</translation>
     </message>
@@ -2190,9 +2111,88 @@
     </message>
 </context>
 <context>
+    <name>owl::presentation::ui::FileTabs</name>
+    <message>
+        <location filename="../src/presentation/ui/tabs.cpp" line="+133"/>
+        <source>Files</source>
+        <translation>Arquivos</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Conversions</source>
+        <translation>Conversões</translation>
+    </message>
+</context>
+<context>
+    <name>owl::presentation::ui::HomeTabs</name>
+    <message>
+        <location line="+12"/>
+        <source>For you</source>
+        <translation>Para você</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Folders</source>
+        <translation>Pastas</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Playlists</source>
+        <translation>Playlists</translation>
+    </message>
+</context>
+<context>
+    <name>owl::presentation::ui::SettingsTabs</name>
+    <message>
+        <location line="-78"/>
+        <source>Playback</source>
+        <translation>Reprodução</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Files</source>
+        <translation>Arquivos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Conversions</source>
+        <translation>Conversões</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Image Board Helper</source>
+        <translation>Image Board Helper</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Language</source>
+        <translation>Idioma</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Appearance</source>
+        <translation>Aparência</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Permissions</source>
+        <translation>Permissões</translation>
+    </message>
+</context>
+<context>
     <name>owl::storage::FileActions</name>
     <message>
-        <location filename="../src/storage/fileactions.cpp" line="+95"/>
+        <location filename="../src/storage/fileactions.cpp" line="+96"/>
         <location line="+2"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
@@ -2416,13 +2416,13 @@
 <context>
     <name>owl::storage::FileInfo</name>
     <message>
-        <location filename="../src/storage/fileinfo.cpp" line="+27"/>
+        <location filename="../src/storage/fileinfo.cpp" line="+28"/>
         <location line="+2"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
     </message>
     <message>
-        <location line="+8"/>
+        <location line="+9"/>
         <location line="+7"/>
         <source>Name</source>
         <translation>Nome</translation>
@@ -2478,7 +2478,7 @@
         <translation>Duração</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location line="+5"/>
         <source>Modified</source>
         <translation>Modificado</translation>
     </message>

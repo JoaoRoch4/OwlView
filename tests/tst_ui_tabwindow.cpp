@@ -63,7 +63,9 @@ struct Scene {
     window = ui.loadInline(kScene, {});
     return window != nullptr;
   }
-  Tabs* tabs() const { return window->property("tabs").value<Tabs*>(); }
+  owl::presentation::ui::Tabs* tabs() const {
+    return window->property("tabs").value<owl::presentation::ui::Tabs*>();
+  }
   QQuickItem* tab(const char* key) const {
     return ui.find(QStringLiteral("tab-") + QLatin1String(key));
   }

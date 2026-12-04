@@ -243,9 +243,10 @@ class TestUiHomeRail : public QObject {
   void aTapOnAnIconStillChooses() {
     Scene scene;
     QVERIFY(scene.open());
-    auto* tabs = scene.rail()->property("tabs").value<Tabs*>();
+    auto* tabs =
+        scene.rail()->property("tabs").value<owl::presentation::ui::Tabs*>();
     QVERIFY(tabs);
-    QSignalSpy reselected(tabs, &Tabs::reselected);
+    QSignalSpy reselected(tabs, &owl::presentation::ui::Tabs::reselected);
     QSignalSpy chosen(scene.rail(), SIGNAL(chosen(QString)));
     scene.ui.tap(scene.ui.find(QStringLiteral("rail_foryou")));
     QTRY_COMPARE(reselected.count(), 1);

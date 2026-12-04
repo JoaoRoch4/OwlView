@@ -76,8 +76,8 @@ class HomeFeed : public QObject {
    * How a folder's files and the search show, as the drawers' view button:
    * Masonry one big tile across, Double two, List lines; kept.
    */
-  Q_PROPERTY(TileLayout::ViewMode view READ view WRITE setView NOTIFY
-                 viewChanged FINAL)
+  Q_PROPERTY(owl::presentation::ui::TileLayout::ViewMode view READ view WRITE
+                 setView NOTIFY viewChanged FINAL)
   /**
    * The masonry's tiles (Masonry and One column) named over their picture,
    * by the "i" beside the view button (the user's request, 2026-11-18:
@@ -132,8 +132,8 @@ class HomeFeed : public QObject {
   void setActive(bool active);
   SortKey sortKey() const { return sort_; }
   bool ascending() const { return ascending_; }
-  TileLayout::ViewMode view() const { return view_; }
-  void setView(TileLayout::ViewMode view);
+  owl::presentation::ui::TileLayout::ViewMode view() const { return view_; }
+  void setView(owl::presentation::ui::TileLayout::ViewMode view);
   bool names() const { return names_; }
   void setNames(bool names);
   HomeStream* allMedia() const { return all_media_; }
@@ -272,7 +272,8 @@ class HomeFeed : public QObject {
   SortKey sort_ = ByDate;
   bool ascending_ = false; /**< Newest first, as before the sort menu. */
   quint32 scramble_seed_ = 0;
-  TileLayout::ViewMode view_ = TileLayout::Double;
+  owl::presentation::ui::TileLayout::ViewMode view_ =
+      owl::presentation::ui::TileLayout::Double;
   bool names_ = false;
 
   QList<owl::library::database::IndexedMedia>

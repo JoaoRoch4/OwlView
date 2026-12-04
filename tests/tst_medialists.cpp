@@ -273,9 +273,10 @@ class TestMediaLists : public QObject {
     library.create();
     owl::library::MediaLists lists;
     complete(lists, &library);
-    Tabs& tabs = lists;
+    owl::presentation::ui::Tabs& tabs = lists;
     QStringList keys;
-    for (const TabEntry& entry : tabs.entries()) keys.append(entry.key);
+    for (const owl::presentation::ui::TabEntry& entry : tabs.entries())
+      keys.append(entry.key);
     QCOMPARE(keys,
              QStringList({QStringLiteral("history"), QStringLiteral("online"),
                           QStringLiteral("device"), QStringLiteral("0"),
@@ -290,7 +291,7 @@ class TestMediaLists : public QObject {
                  .toString());
     QCOMPARE(tabs.first(), QStringLiteral("history"));
     // A playlist made, renamed, filled: its tab follows.
-    QSignalSpy entries(&tabs, &Tabs::entriesChanged);
+    QSignalSpy entries(&tabs, &owl::presentation::ui::Tabs::entriesChanged);
     library.create();
     QCOMPARE(tabs.entries().size(), 6);
     QVERIFY(library.rename(2, QStringLiteral("Clips")));
@@ -308,7 +309,7 @@ class TestMediaLists : public QObject {
     complete(lists, &library);
     lists.showTab(QStringLiteral("history"));
     QSignalSpy shown(&lists, &owl::library::MediaLists::shownChanged);
-    QSignalSpy reselected(&lists, &Tabs::reselected);
+    QSignalSpy reselected(&lists, &owl::presentation::ui::Tabs::reselected);
     lists.tap(QStringLiteral("0"));
     QCOMPARE(lists.shownTab(), QStringLiteral("0"));
     QCOMPARE(lists.current(), QStringLiteral("0"));
@@ -336,7 +337,7 @@ class TestMediaLists : public QObject {
     complete(lists, &library);
     lists.showTab(QStringLiteral("2"));
     QStringList seen;
-    connect(&lists, &Tabs::currentChanged, this,
+    connect(&lists, &owl::presentation::ui::Tabs::currentChanged, this,
             [&] { seen.append(lists.current()); });
     QVERIFY(library.close(0));
     QCOMPARE(seen, QStringList({QStringLiteral("1")}));

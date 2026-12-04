@@ -17,6 +17,8 @@
 #include <QVariant>
 #include <vector>
 
+namespace owl::presentation::ui {
+
 class TileRow;
 
 /**
@@ -228,5 +230,7 @@ class TileRow : public QAbstractListModel {
   QPointer<QAbstractItemModel> source_;
   TileLayout::Spec spec_;
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // TILELAYOUT_H

@@ -12,6 +12,8 @@ class Preferences;
 }  // namespace owl::core
 class QQmlEngine;
 
+namespace owl::presentation::ui {
+
 /**
  * The app's texts in Preferences::language, "system" being the phone's
  * (applocale::resolve). They come from the translation of
@@ -51,5 +53,7 @@ class AppTranslator {
   QMetaObject::Connection connection_;
   QMetaObject::Connection active_;
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // APPTRANSLATOR_H

@@ -80,7 +80,8 @@ bool copyPath(const QString& from, const QString& to) {
   return copied;
 }
 
-InfoRow line(const QString& label, const QString& value) {
+owl::presentation::ui::InfoRow line(const QString& label,
+                                    const QString& value) {
   return {label, value};
 }
 

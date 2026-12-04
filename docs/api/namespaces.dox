@@ -330,3 +330,12 @@
  * and motion (Animations and the *Anim types).
  */
 
+
+/**
+ * @namespace owl::presentation::ui
+ * The screen's state. In src/presentation/ui/: the tabs (Tabs, HomeTabs,
+ * FileTabs, SettingsTabs), the Back stack (BackStack), the lists' layouts
+ * (TileLayout, MasonryLayout, justify), the panels' Info, the keyboard, the
+ * clipboard, the times shown (TimeText), the memory given back
+ * (MemoryCare) and the translation (AppTranslator).
+ */

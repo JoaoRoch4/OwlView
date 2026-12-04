@@ -57,8 +57,8 @@ qreal ScenePreview::position() const {
 
 QString ScenePreview::time() const {
   if (shown_ < 0 || duration_ms_ <= 0) return QString();
-  return clockText(duration_ms_ * shown_ / kScenes) + QStringLiteral(" / ") +
-         clockText(duration_ms_);
+  return owl::presentation::ui::clockText(duration_ms_ * shown_ / kScenes) +
+         QStringLiteral(" / ") + owl::presentation::ui::clockText(duration_ms_);
 }
 
 void ScenePreview::start(const QUrl& source) {
