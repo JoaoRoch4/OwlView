@@ -41,7 +41,7 @@ class MediaDb {
   struct KeptPost {
     QString path;
     QString sha256;
-    PostInfo info;
+    owl::library::post::PostInfo info;
   };
 
   /**

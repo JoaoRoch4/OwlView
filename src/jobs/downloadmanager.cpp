@@ -472,7 +472,8 @@ int DownloadManager::queue(const QUrl& link, const QUrl& referer,
 }
 
 int DownloadManager::queue(const QUrl& link, const QUrl& referer,
-                           const QString& title, bool reduce, const PostInfo&) {
+                           const QString& title, bool reduce,
+                           const owl::library::post::PostInfo&) {
   return queue(link, referer, title, reduce);
 }
 

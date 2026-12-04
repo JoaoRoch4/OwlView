@@ -2,6 +2,8 @@
 
 #include "gifxmp.h"
 
+namespace owl::library::post {
+
 namespace {
 
 constexpr char kXmpId[] = "XMP DataXMP"; /**< Application id and code. */
@@ -126,3 +128,5 @@ std::optional<QByteArray> gifXmp(const QByteArray& gif) {
   }
   return gif.mid(data, size);
 }
+
+}  // namespace owl::library::post

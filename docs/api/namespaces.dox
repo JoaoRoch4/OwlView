@@ -289,3 +289,12 @@
  * bytes come from and go.
  */
 
+
+/**
+ * @namespace owl::library::post
+ * The image boards' posts. In src/library/post/: a post's facts (PostInfo,
+ * BoardTitle), its tags, read and written in the file (PostTag, TagFormat,
+ * readTags, writeTags, the GIF's XMP) and the import of gallery-dl's runs
+ * (Import, importPost, importGalleryRun).
+ */
+

@@ -12,6 +12,8 @@
 #include "mediakind.h"
 #include "tagfile.h"
 
+namespace owl::library::post {
+
 namespace {
 
 QString sha256Of(const QString& path) {
@@ -136,3 +138,5 @@ Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
   if (!folder.isEmpty()) QDir(folder).removeRecursively();
   return result;
 }
+
+}  // namespace owl::library::post

@@ -166,7 +166,7 @@ class DownloadManager : public QAbstractListModel {
    * already has is not downloaded again.
    */
   int queue(const QUrl& link, const QUrl& referer, const QString& title,
-            bool reduce, const PostInfo& post);
+            bool reduce, const owl::library::post::PostInfo& post);
   /** The post row downloads: its page; empty without a post. */
   Q_INVOKABLE QString postAt(int row) const;
   /**

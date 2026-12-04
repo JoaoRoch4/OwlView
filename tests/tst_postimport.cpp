@@ -33,11 +33,12 @@ QString place(const char* fixture, const QString& dir, const QString& name) {
 const QUrl kPost(
     QStringLiteral("https://safebooru.org/index.php?page=post&s=view&id=7"));
 
-PostInfo safebooru() {
-  const std::optional<PostInfo> info = postInfoFromJson(
-      bytesOf(QStringLiteral(TESTS_DATA_DIR "/posttags/safebooru.json")),
-      kPost);
-  return info ? *info : PostInfo{};
+owl::library::post::PostInfo safebooru() {
+  const std::optional<owl::library::post::PostInfo> info =
+      owl::library::post::postInfoFromJson(
+          bytesOf(QStringLiteral(TESTS_DATA_DIR "/posttags/safebooru.json")),
+          kPost);
+  return info ? *info : owl::library::post::PostInfo{};
 }
 
 }  // namespace
@@ -65,16 +66,17 @@ class TestPostImport : public QObject {
     owl::library::database::MediaDb db(root_.filePath(QStringLiteral("a.db")));
     const QString file =
         place("tags/sample.jpg", run(), QStringLiteral("safebooru_7.jpg"));
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.error, QString());
     QCOMPARE(result.files.size(), qsizetype{1});
-    const ImportedFile& imported = result.files.front();
+    const owl::library::post::ImportedFile& imported = result.files.front();
     QCOMPARE(QFileInfo(imported.path).absolutePath(), pictures());
     QVERIFY(imported.inFile);
     QCOMPARE(imported.tags, safebooru().tags.size());
     QVERIFY(!QFileInfo::exists(file));
-    const std::optional<PostInfo> read = readTags(imported.path);
+    const std::optional<owl::library::post::PostInfo> read =
+        owl::library::post::readTags(imported.path);
     QVERIFY(read.has_value());
     QCOMPARE(read->post, kPost);
     const std::optional<owl::library::database::MediaDb::KeptPost> kept =
@@ -88,8 +90,8 @@ class TestPostImport : public QObject {
     owl::library::database::MediaDb db(root_.filePath(QStringLiteral("b.db")));
     const QString file =
         place("tags/sample.gif", run(), QStringLiteral("safebooru_7.gif"));
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
     QCOMPARE(QFileInfo(result.files.front().path).absolutePath(), videos());
   }
@@ -100,10 +102,10 @@ class TestPostImport : public QObject {
         place("tags/sample.jpg", run(), QStringLiteral("p_1.jpg"));
     const QString png =
         place("tags/sample.png", run(), QStringLiteral("p_2.png"));
-    const Import result =
-        importPost({jpg, png}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {jpg, png}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{2});
-    for (const ImportedFile& file : result.files) {
+    for (const owl::library::post::ImportedFile& file : result.files) {
       QVERIFY(file.inFile);
       QVERIFY(file.tags > 0);
       QVERIFY(QFileInfo::exists(file.path));
@@ -117,8 +119,8 @@ class TestPostImport : public QObject {
     const QByteArray before = bytesOf(old);
     const QString file =
         place("tags/sample.jpg", run(), QStringLiteral("a.jpg"));
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
     QCOMPARE(QFileInfo(result.files.front().path).fileName(),
              QStringLiteral("a (2).jpg"));
@@ -131,10 +133,10 @@ class TestPostImport : public QObject {
     const QString file =
         place("posttags/safebooru.json", run(), QStringLiteral("notes.txt"));
     const QByteArray before = bytesOf(file);
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
-    const ImportedFile& imported = result.files.front();
+    const owl::library::post::ImportedFile& imported = result.files.front();
     QVERIFY(!imported.inFile);
     QVERIFY(!imported.redownload);
     QVERIFY(imported.tags > 0);
@@ -153,8 +155,8 @@ class TestPostImport : public QObject {
       QVERIFY(out.open(QIODevice::WriteOnly));
       out.write(QByteArray(200, 'x'));
     }
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
     QVERIFY(!result.files.front().inFile);
     QVERIFY(result.files.front().redownload);
@@ -166,8 +168,8 @@ class TestPostImport : public QObject {
     const QString file =
         place("tags/sample.jpg", run(), QStringLiteral("again.jpg"));
     const QByteArray before = bytesOf(file);
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db, true, false);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db, true, false);
     QCOMPARE(result.files.size(), qsizetype{1});
     QVERIFY(!result.files.front().inFile);
     QVERIFY(!result.files.front().redownload);
@@ -183,7 +185,8 @@ class TestPostImport : public QObject {
     const QString hash = QString::fromLatin1(
         QCryptographicHash::hash(bytesOf(file), QCryptographicHash::Sha256)
             .toHex());
-    importPost({file}, safebooru(), videos(), pictures(), &db);
+    owl::library::post::importPost({file}, safebooru(), videos(), pictures(),
+                                   &db);
     const std::optional<owl::library::database::MediaDb::KeptPost> kept =
         db.postByUrl(kPost);
     QVERIFY(kept.has_value());
@@ -197,8 +200,9 @@ class TestPostImport : public QObject {
     gallery.files = {place("tags/sample.jpg", run(), QStringLiteral("a.jpg"))};
     gallery.metadata =
         place("posttags/safebooru.json", run(), QStringLiteral("a.jpg.json"));
-    const Import result =
-        importGalleryRun(gallery, kPost, videos(), pictures(), &db);
+    const owl::library::post::Import result =
+        owl::library::post::importGalleryRun(gallery, kPost, videos(),
+                                             pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
     QVERIFY(result.files.front().tags > 0);
     QVERIFY(!QFileInfo::exists(run()));

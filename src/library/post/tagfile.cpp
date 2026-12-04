@@ -19,6 +19,8 @@
 #include "addresses.h"
 #include "gifxmp.h"
 
+namespace owl::library::post {
+
 namespace {
 
 /** TagLib's text from a QString, and back (UTF-8 both ways). */
@@ -378,3 +380,5 @@ std::optional<PostInfo> readTags(const QString& path) {
   info.id = first(map, kId);
   return info;
 }
+
+}  // namespace owl::library::post

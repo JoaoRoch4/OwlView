@@ -248,7 +248,7 @@ bool MediaDb::putPost(const KeptPost& post) {
   Statement link(db_,
                  "INSERT OR IGNORE INTO media_tags (media, tag) SELECT ?, id"
                  " FROM tags WHERE name = ? AND type = ?");
-  for (const PostTag& each : post.info.tags) {
+  for (const owl::library::post::PostTag& each : post.info.tags) {
     tag.bind(1, each.name);
     tag.bind(2, each.ns);
     run(tag);
@@ -298,7 +298,8 @@ std::optional<MediaDb::KeptPost> MediaDb::postWhere(
                  " ON tags.id = media_tags.tag WHERE media_tags.media = ?");
   tags.bind(1, id);
   while (tags && sqlite3_step(tags.get()) == SQLITE_ROW) {
-    post.info.tags.append(PostTag{tags.text(1), tags.text(0)});
+    post.info.tags.append(
+        owl::library::post::PostTag{tags.text(1), tags.text(0)});
   }
   Statement urls(db_, "SELECT url, kind FROM media_urls WHERE media = ?");
   urls.bind(1, id);

@@ -79,8 +79,10 @@ owl::library::database::MediaDb::KeptPost keptPost(const QString& path,
 }
 
 // The same tags, whatever their order.
-bool sameTags(QList<PostTag> a, QList<PostTag> b) {
-  const auto byText = [](const PostTag& x, const PostTag& y) {
+bool sameTags(QList<owl::library::post::PostTag> a,
+              QList<owl::library::post::PostTag> b) {
+  const auto byText = [](const owl::library::post::PostTag& x,
+                         const owl::library::post::PostTag& y) {
     return x.text() < y.text();
   };
   std::ranges::sort(a, byText);
@@ -298,9 +300,9 @@ class TestMediaDb : public QObject {
           db.postOfFile(QStringLiteral("/m/a.jpg"));
       QVERIFY(kept.has_value());
       QVERIFY(kept->info.tags.contains(
-          PostTag{QString(), QStringLiteral("balcony")}));
+          owl::library::post::PostTag{QString(), QStringLiteral("balcony")}));
       QVERIFY(!kept->info.tags.contains(
-          PostTag{QString(), QStringLiteral("landscape")}));
+          owl::library::post::PostTag{QString(), QStringLiteral("landscape")}));
     }
     sqlite3* db = nullptr;
     sqlite3_open(path.toUtf8().constData(), &db);

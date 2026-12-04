@@ -91,8 +91,8 @@ QString homeOf(const QString& start) { return start.section(u' ', 2); }
 constexpr int kTimeoutMs = 15000;
 
 // The post's tags as the script sends them (namespaced already).
-PostInfo boardPost(bool with_tags) {
-  PostInfo info;
+owl::library::post::PostInfo boardPost(bool with_tags) {
+  owl::library::post::PostInfo info;
   info.site = QStringLiteral("rule34");
   info.id = QStringLiteral("1");
   info.post = QUrl(
@@ -700,7 +700,7 @@ class TestDownloadManager : public QObject {
     downloads.setFolder(owl::jobs::DownloadManager::Videos,
                         dir.filePath(QStringLiteral("V")));
     QDir().mkpath(dir.filePath(QStringLiteral("V")));
-    const PostInfo post = boardPost(true);
+    const owl::library::post::PostInfo post = boardPost(true);
     QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
                             QUrl(), QStringLiteral("rule34 1"), false,
                             post) > 0);
@@ -712,7 +712,7 @@ class TestDownloadManager : public QObject {
         db.postOfFile(fileAt(downloads, 0));
     QVERIFY(kept.has_value());
     QVERIFY(kept->info.tags.contains(
-        PostTag{QString(), QStringLiteral("landscape")}));
+        owl::library::post::PostTag{QString(), QStringLiteral("landscape")}));
     // The fake's file isn't a real MP4: the write fails, so it may be
     // damaged and is downloaded again (the user's call), its tags then in
     // the app only.

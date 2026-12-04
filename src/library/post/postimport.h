@@ -15,6 +15,8 @@ namespace owl::library::database {
 class MediaDb;
 }  // namespace owl::library::database
 
+namespace owl::library::post {
+
 /** A file of an image board's post, imported. */
 struct ImportedFile {
   QString path;        /**< Where it is now. */
@@ -53,5 +55,7 @@ Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
                         const QUrl& post, const QString& videoFolder,
                         const QString& pictureFolder,
                         owl::library::database::MediaDb* db);
+
+}  // namespace owl::library::post
 
 #endif  // POSTIMPORT_H
