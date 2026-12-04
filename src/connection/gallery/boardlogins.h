@@ -16,6 +16,8 @@
 #include "gallerydl.h"
 #include "statefile.h"
 
+namespace owl::connection::gallery {
+
 /**
  * rule34's "&api_key=…&user_id=…" line, as its options page shows it (the
  * script's own test, src/thumbs/marks.ts): the key and the user id.
@@ -67,5 +69,7 @@ class BoardLogins : public QObject {
   mutable QMutex mutex_; /**< logins_ is read from download threads. */
   QHash<QString, BoardLogin> logins_; /**< By the board's host. */
 };
+
+}  // namespace owl::connection::gallery
 
 #endif  // BOARDLOGINS_H

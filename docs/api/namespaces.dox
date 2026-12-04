@@ -149,3 +149,31 @@
  * web link asks; a file, a content:// grant or a link the Image Board
  * Helper sent plays at once.
  */
+
+/**
+ * @namespace owl::connection::gallery
+ * The image boards' downloads. In src/connection/gallery/: gallery-dl
+ * (gallerydl) and what each board knows of the user (BoardLogin,
+ * BoardLogins, boards.json).
+ */
+
+/**
+ * @namespace owl::connection::gallery::gallerydl
+ * gallery-dl in a process of its own, one per download: on Android
+ * youtubedl-android's Python running the app's gallery-dl zip, elsewhere a
+ * gallery-dl on PATH (or MEDIAPLAYER_GALLERYDL). From a worker thread only.
+ */
+
+/**
+ * @namespace owl::connection::gallery::gallerydl::config
+ * gallery-dl's -c file, as reflect-cpp writes it: the API key and the
+ * User-Agent. Named because reflect-cpp can't read a struct without linkage
+ * as another's field.
+ */
+
+/**
+ * @namespace owl::connection::gallery::boards_json
+ * boards.json, as reflect-cpp reads and writes it: one entry per board.
+ * Named because reflect-cpp can't read a struct without linkage as
+ * another's field.
+ */

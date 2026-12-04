@@ -191,7 +191,7 @@ class TestPostImport : public QObject {
   // gallery-dl's run: each file's .json read, the run's folder gone.
   void galleryRunImportsAndCleansUp() {
     MediaDb db(root_.filePath(QStringLiteral("g.db")));
-    gallerydl::Run gallery;
+    owl::connection::gallery::gallerydl::Run gallery;
     gallery.files = {place("tags/sample.jpg", run(), QStringLiteral("a.jpg"))};
     gallery.metadata =
         place("posttags/safebooru.json", run(), QStringLiteral("a.jpg.json"));

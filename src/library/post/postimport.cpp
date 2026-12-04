@@ -102,8 +102,8 @@ Import importPost(const QStringList& files, const PostInfo& info,
   return result;
 }
 
-Import importGalleryRun(const gallerydl::Run& run, const QUrl& post,
-                        const QString& videoFolder,
+Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
+                        const QUrl& post, const QString& videoFolder,
                         const QString& pictureFolder, MediaDb* db) {
   Import result;
   for (const QString& file : run.files) {

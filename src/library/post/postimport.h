@@ -46,8 +46,8 @@ Import importPost(const QStringList& files, const PostInfo& info,
  * What gallery-dl brought (the fallback): each file's .json beside it read
  * for its info, imported as above, then the run's folder removed.
  */
-Import importGalleryRun(const gallerydl::Run& run, const QUrl& post,
-                        const QString& videoFolder,
+Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
+                        const QUrl& post, const QString& videoFolder,
                         const QString& pictureFolder, MediaDb* db);
 
 #endif  // POSTIMPORT_H

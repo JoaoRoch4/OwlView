@@ -25,12 +25,10 @@
 #include "ytdlp.h"
 #endif
 
-namespace gallerydl {
-/**
- * gallery-dl's -c file (reflect-cpp): the API key and the User-Agent. In a
- * named namespace: reflect-cpp can't read a struct without linkage as
- * another's field.
- */
+namespace owl::connection::gallery::gallerydl {
+// gallery-dl's -c file (reflect-cpp): the API key and the User-Agent. In a
+// named namespace: reflect-cpp can't read a struct without linkage as
+// another's field.
 namespace config {
 struct Rule34Login {
   rfl::Rename<"api-key", std::string> api_key;
@@ -257,4 +255,4 @@ void cancel(const QString& processId) {
 #endif
 }
 
-}  // namespace gallerydl
+}  // namespace owl::connection::gallery::gallerydl
