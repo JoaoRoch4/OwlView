@@ -8,6 +8,7 @@ Pedido do usuário de 2026-12-04: "depois analisa e aplica os atributos". O clan
   - O `Mutex` é um `QMutex` anotado como *capability*. Ele herda do `QMutex`, e por isso o `QWaitCondition::wait(&mutex_)` continua aceitando-o.
   - O `MutexLocker` é o `QMutexLocker` que a análise enxerga (*scoped capability*). Com um `QMutexLocker`, que não é anotado, o membro guardado aparece como destravado.
 - **`cmake/threadsafety.cmake`**: liga `-Wthread-safety -Werror=thread-safety` no clang. Vale para o `MediaPlayerApp` e para todo alvo de `tests/`. O grupo inclui o `-Wthread-safety-attributes`, que pega uma anotação mal posta que o clang ignoraria em silêncio. O Tests da nuvem compila com o clang 22, então todo push confere a análise.
+  - **A prova de que ela age, e não só de que os flags estão lá:** no primeiro configure, duas compilações de teste. A leitura de um membro guardado com a trava tomada precisa compilar, e a mesma leitura sem a trava precisa falhar; se uma das duas der o contrário, o configure para. Depois disso, todo configure imprime `-- Thread-safety analysis: on, as errors (…)`. O ninja não mostra as linhas de comando, e esta é a linha a procurar no log de uma execução.
 - **Como anotar:**
   - O mutex vira `owl::core::Mutex` (`mutable` se ele já era).
   - Cada membro que ele guarda ganha `OWL_GUARDED_BY(mutex_)`, depois do nome e antes do inicializador: `bool quit_ OWL_GUARDED_BY(mutex_) = false;`.
