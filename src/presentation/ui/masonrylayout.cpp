@@ -56,7 +56,7 @@ int MasonryLayout::columnsFor(qreal width, qreal min_width, qreal gap) {
       1, static_cast<int>(std::floor((width + gap) / (min_width + gap))));
 }
 
-void MasonryLayout::setStream(HomeStream* stream) {
+void MasonryLayout::setStream(owl::library::home::HomeStream* stream) {
   if (stream == stream_) return;
   for (const QMetaObject::Connection& connection :
        std::as_const(connections_)) {
@@ -85,7 +85,7 @@ void MasonryLayout::setStream(HomeStream* stream) {
                       rects_.empty() ? 0 : rects_.front().width();
                   for (int row = first; row <= last; ++row) {
                     if (static_cast<size_t>(row) >= rects_.size()) break;
-                    const HomeItem item = itemAt(row);
+                    const owl::library::home::HomeItem item = itemAt(row);
                     const qreal aspect =
                         item.aspect > 0 ? item.aspect : kDefaultAspect;
                     const qreal height = std::min(column_width / aspect,
@@ -140,10 +140,12 @@ void MasonryLayout::setViewportHeight(qreal height) {
   updateVisible();
 }
 
-HomeItem MasonryLayout::itemAt(int source_row) const {
+owl::library::home::HomeItem MasonryLayout::itemAt(int source_row) const {
   if (!stream_) return {};
-  return stream_->data(stream_->index(source_row), HomeStream::kItemRole)
-      .value<HomeItem>();
+  return stream_
+      ->data(stream_->index(source_row),
+             owl::library::home::HomeStream::kItemRole)
+      .value<owl::library::home::HomeItem>();
 }
 
 void MasonryLayout::relayout() {
@@ -165,7 +167,7 @@ void MasonryLayout::place(int first) {
   const qreal column_width = (width_ - gap_ * (columns_ - 1)) / columns_;
   rects_.resize(static_cast<size_t>(first));
   for (int row = first; row < count; ++row) {
-    const HomeItem item = itemAt(row);
+    const owl::library::home::HomeItem item = itemAt(row);
     const qreal aspect = item.aspect > 0 ? item.aspect : kDefaultAspect;
     const qreal height =
         std::min(column_width / aspect, column_width * kMaxTallness);

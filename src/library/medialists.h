@@ -53,8 +53,8 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   Q_INTERFACES(QQmlParserStatus)
   Q_PROPERTY(owl::library::playlist::PlaylistLibrary* library READ library WRITE
                  setLibrary NOTIFY libraryChanged FINAL)
-  Q_PROPERTY(PositionBook* positions READ positions WRITE setPositions NOTIFY
-                 positionsChanged FINAL)
+  Q_PROPERTY(owl::library::home::PositionBook* positions READ positions WRITE
+                 setPositions NOTIFY positionsChanged FINAL)
   Q_PROPERTY(HistoryList* history READ history CONSTANT FINAL)
   Q_PROPERTY(OnlineList* online READ online CONSTANT FINAL)
   /** The device's videos (MediaIndex's), the Device tab. */
@@ -91,8 +91,8 @@ class MediaLists : public Tabs, public QQmlParserStatus {
 
   owl::library::playlist::PlaylistLibrary* library() const { return library_; }
   void setLibrary(owl::library::playlist::PlaylistLibrary* library);
-  PositionBook* positions() const { return positions_; }
-  void setPositions(PositionBook* positions);
+  owl::library::home::PositionBook* positions() const { return positions_; }
+  void setPositions(owl::library::home::PositionBook* positions);
   HistoryList* history() const { return history_; }
   OnlineList* online() const { return online_; }
   owl::library::database::DeviceList* device() const { return device_; }
@@ -162,7 +162,7 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   void announceShown();
 
   QPointer<owl::library::playlist::PlaylistLibrary> library_;
-  QPointer<PositionBook> positions_;
+  QPointer<owl::library::home::PositionBook> positions_;
   HistoryList* history_;
   OnlineList* online_;
   owl::library::database::DeviceList* device_;

@@ -124,7 +124,7 @@ void MediaLists::setLibrary(owl::library::playlist::PlaylistLibrary* library) {
   announceShown();
 }
 
-void MediaLists::setPositions(PositionBook* positions) {
+void MediaLists::setPositions(owl::library::home::PositionBook* positions) {
   if (positions == positions_) return;
   positions_ = positions;
   emit positionsChanged();

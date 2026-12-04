@@ -298,3 +298,11 @@
  * (Import, importPost, importGalleryRun).
  */
 
+
+/**
+ * @namespace owl::library::home
+ * The Home screen's lists. In src/library/home/: the feed and its paged
+ * streams (HomeFeed, HomeStream, HomeItem, HomeFolder) and the positions it
+ * resumes from (PositionBook, Resumable).
+ */
+

@@ -47,7 +47,7 @@ const QByteArray kScene =
 struct Scene {
   owl::core::Preferences prefs{
       nullptr};  // The app's singleton (the tiles' hold time).
-  HomeFeed feed;
+  owl::library::home::HomeFeed feed;
   UiHarness ui;  // After the feed: its items go first.
   QQuickItem* root = nullptr;
 

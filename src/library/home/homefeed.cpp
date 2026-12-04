@@ -19,6 +19,8 @@
 #include "thumbservice.h"
 #include "timetext.h"
 
+namespace owl::library::home {
+
 namespace {
 
 /** A rebuild this long or longer is logged (a quarter of a 60 Hz frame). */
@@ -558,5 +560,7 @@ HomeItem HomeFeed::item(const owl::library::database::IndexedMedia& medium,
   entry.chip = facts.duration_ms > 0 ? clock(facts.duration_ms) : ext.toUpper();
   return entry;
 }
+
+}  // namespace owl::library::home
 
 #include "moc_homefeed.cpp"  // IWYU pragma: keep

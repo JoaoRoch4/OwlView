@@ -49,7 +49,9 @@ constexpr int kSensorLandscape =
 /** android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON. */
 constexpr int kKeepScreenOn = 0x80;
 
-QString keyOf(const QUrl& url) { return PositionBook::keyOf(url); }
+QString keyOf(const QUrl& url) {
+  return owl::library::home::PositionBook::keyOf(url);
+}
 
 /** Turned by 90° or 270°: phones store tall video wide, tagged like this. */
 bool isTurned(int degrees) { return (degrees / 90) % 2 != 0; }
@@ -488,7 +490,7 @@ void PlayerSession::fileMoved(const QUrl& from, const QUrl& to) {
   const QString old_path = from.toLocalFile();
   const QString new_path = to.toLocalFile();
   const auto moved = [&](const QString& key) {
-    return PositionBook::movedKey(key, old_path, new_path);
+    return owl::library::home::PositionBook::movedKey(key, old_path, new_path);
   };
   positions_.move(from, to);
   // What plays keeps playing (the file stays open); its position is saved

@@ -15,6 +15,8 @@
 
 #include "mediaentry.h"
 
+namespace owl::library::home {
+
 namespace {
 
 /** Positions in the first 3 s or the last 5 s count as the start. */
@@ -149,5 +151,7 @@ QList<Resumable> PositionBook::resumable(int limit) const {
   if (all.size() > limit) all.resize(std::max(limit, 0));
   return all;
 }
+
+}  // namespace owl::library::home
 
 #include "moc_positionbook.cpp"  // IWYU pragma: keep

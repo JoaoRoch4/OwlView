@@ -23,7 +23,9 @@ QUrl mediaUrl(const char* name) {
   return QUrl::fromLocalFile(QStringLiteral("/m/") + QLatin1String(name));
 }
 
-QString key(const char* name) { return PositionBook::keyOf(mediaUrl(name)); }
+QString key(const char* name) {
+  return owl::library::home::PositionBook::keyOf(mediaUrl(name));
+}
 
 constexpr qint64 kLength = 600'000;  // A 10 min video.
 
@@ -50,11 +52,11 @@ class TestPositionBook : public QObject {
     QVERIFY(file.open(QIODevice::WriteOnly));
     file.write("{\"file:///m/a.mp4\":61000}");
     file.close();
-    const PositionBook book;
+    const owl::library::home::PositionBook book;
     QCOMPARE(book.at(key("a.mp4")), 61'000);
     QCOMPARE(book.at(key("b.mp4")), 0);
     // No time was kept then: it reads as 0, the oldest.
-    const QList<Resumable> resumable = book.resumable(10);
+    const QList<owl::library::home::Resumable> resumable = book.resumable(10);
     QCOMPARE(resumable.size(), 1);
     QCOMPARE(resumable.at(0).source, mediaUrl("a.mp4"));
     QCOMPARE(resumable.at(0).position_ms, 61'000);
@@ -70,12 +72,12 @@ class TestPositionBook : public QObject {
       file.write("{\"file:///m/a.mp4\":61000}");
     }
     {
-      PositionBook book;
+      owl::library::home::PositionBook book;
       book.setClockForTesting([] { return qint64{500}; });
       book.note(key("b.mp4"), 50'000, kLength);
     }
     QVERIFY(!QFile::exists(dataPath(QStringLiteral("positions.json.bad"))));
-    const PositionBook book;
+    const owl::library::home::PositionBook book;
     QCOMPARE(book.at(key("a.mp4")), 61'000);
     QCOMPARE(book.at(key("b.mp4")), 50'000);
     QCOMPARE(book.resumable(1).at(0).at, 500);
@@ -90,7 +92,7 @@ class TestPositionBook : public QObject {
       file.write("{\"file:///m/a.mp4\":61000}");
     }
     {
-      const PositionBook book;
+      const owl::library::home::PositionBook book;
     }
     QFile file(path);
     QVERIFY(file.open(QIODevice::ReadOnly));
@@ -105,13 +107,13 @@ class TestPositionBook : public QObject {
       QVERIFY(file.open(QIODevice::WriteOnly));
       file.write("[not json");
     }
-    const PositionBook book;
+    const owl::library::home::PositionBook book;
     QCOMPARE(book.resumable(10).size(), 0);
     QVERIFY(QFile::exists(dataPath(QStringLiteral("positions.json.bad"))));
   }
 
   void resumableIsNewestFirst() {
-    PositionBook book;
+    owl::library::home::PositionBook book;
     qint64 now = 100;
     book.setClockForTesting([&now] { return now; });
     book.note(key("a.mp4"), 50'000, kLength);
@@ -119,7 +121,7 @@ class TestPositionBook : public QObject {
     book.note(key("b.mp4"), 60'000, kLength);
     now = 200;
     book.note(key("c.mp4"), 70'000, kLength);
-    const QList<Resumable> resumable = book.resumable(10);
+    const QList<owl::library::home::Resumable> resumable = book.resumable(10);
     QCOMPARE(resumable.size(), 3);
     QCOMPARE(resumable.at(0).source, mediaUrl("b.mp4"));
     QCOMPARE(resumable.at(1).source, mediaUrl("c.mp4"));
@@ -129,16 +131,16 @@ class TestPositionBook : public QObject {
   }
 
   void resumableHonoursTheLimit() {
-    PositionBook book;
+    owl::library::home::PositionBook book;
     qint64 now = 0;
     book.setClockForTesting([&now] { return now; });
     for (int i = 0; i < 30; ++i) {
       now = i;
-      book.note(PositionBook::keyOf(
+      book.note(owl::library::home::PositionBook::keyOf(
                     QUrl::fromLocalFile(QStringLiteral("/m/%1.mp4").arg(i))),
                 50'000, kLength);
     }
-    const QList<Resumable> resumable = book.resumable(20);
+    const QList<owl::library::home::Resumable> resumable = book.resumable(20);
     QCOMPARE(resumable.size(), 20);
     QCOMPARE(resumable.at(0).at, 29);  // The newest kept.
     QCOMPARE(resumable.at(19).at, 10);
@@ -147,7 +149,7 @@ class TestPositionBook : public QObject {
   // The time and the length survive a restart and a rename.
   void timeAndLengthAreKept() {
     {
-      PositionBook book;
+      owl::library::home::PositionBook book;
       qint64 now = 1234;
       book.setClockForTesting([&now] { return now; });
       book.note(key("x/a.mp4"), 50'000, kLength);
@@ -155,8 +157,8 @@ class TestPositionBook : public QObject {
       book.move(QUrl::fromLocalFile(QStringLiteral("/m/x")),
                 QUrl::fromLocalFile(QStringLiteral("/m/y")));
     }
-    const PositionBook book;
-    const QList<Resumable> resumable = book.resumable(10);
+    const owl::library::home::PositionBook book;
+    const QList<owl::library::home::Resumable> resumable = book.resumable(10);
     QCOMPARE(resumable.size(), 1);
     QCOMPARE(resumable.at(0).source, mediaUrl("y/a.mp4"));
     QCOMPARE(resumable.at(0).position_ms, 50'000);
@@ -165,7 +167,7 @@ class TestPositionBook : public QObject {
   }
 
   void notesOnlyBetweenTheStartAndTheEnd() {
-    PositionBook book;
+    owl::library::home::PositionBook book;
     book.note(key("a.mp4"), 2'000, kLength);  // The first 3 s: the start.
     QCOMPARE(book.at(key("a.mp4")), 0);
     book.note(key("a.mp4"), 50'000, kLength);
@@ -176,19 +178,24 @@ class TestPositionBook : public QObject {
 
   // The update seeds the history in this order (seedsFrom).
   void notedAtIsWhenItWasNoted() {
-    PositionBook book;
+    owl::library::home::PositionBook book;
     book.setClockForTesting([] { return qint64{123}; });
-    book.note(PositionBook::keyOf(mediaUrl("a.mp4")), 60'000, 600'000);
-    QCOMPARE(book.notedAt(PositionBook::keyOf(mediaUrl("a.mp4"))), 123);
-    QCOMPARE(book.notedAt(PositionBook::keyOf(mediaUrl("b.mp4"))), 0);
+    book.note(owl::library::home::PositionBook::keyOf(mediaUrl("a.mp4")),
+              60'000, 600'000);
+    QCOMPARE(book.notedAt(
+                 owl::library::home::PositionBook::keyOf(mediaUrl("a.mp4"))),
+             123);
+    QCOMPARE(book.notedAt(
+                 owl::library::home::PositionBook::keyOf(mediaUrl("b.mp4"))),
+             0);
   }
 
   void savesAndRestores() {
     {
-      PositionBook book;
+      owl::library::home::PositionBook book;
       book.note(key("a.mp4"), 50'000, kLength);
     }
-    const PositionBook book;
+    const owl::library::home::PositionBook book;
     QCOMPARE(book.at(key("a.mp4")), 50'000);
   }
 
@@ -197,7 +204,7 @@ class TestPositionBook : public QObject {
     library.create();
     library.at(0)->append({mediaUrl("x/a.mp4")});
     library.at(1)->append({mediaUrl("x/a.mp4")});
-    PositionBook book;
+    owl::library::home::PositionBook book;
     book.note(key("x/a.mp4"), 50'000, kLength);
 
     const QUrl from = QUrl::fromLocalFile(QStringLiteral("/m/x"));
@@ -216,7 +223,7 @@ class TestPositionBook : public QObject {
     library.create();
     library.at(0)->append({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
     library.at(1)->append({mediaUrl("a.mp4")});
-    PositionBook book;
+    owl::library::home::PositionBook book;
     book.note(key("a.mp4"), 50'000, kLength);
     book.note(key("b.mp4"), 70'000, kLength);
 
@@ -233,7 +240,7 @@ class TestPositionBook : public QObject {
     library.create();
     library.at(0)->append({mediaUrl("a.mp4")});
     library.at(1)->append({mediaUrl("a.mp4")});
-    PositionBook book;
+    owl::library::home::PositionBook book;
     book.note(key("a.mp4"), 50'000, kLength);
 
     library.removeAll(mediaUrl("a.mp4"));

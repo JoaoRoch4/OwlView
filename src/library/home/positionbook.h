@@ -16,6 +16,8 @@
 
 #include "statefile.h"
 
+namespace owl::library::home {
+
 /** A source left in the middle, for the home screen's "Continue watching". */
 struct Resumable {
   QUrl source;
@@ -92,5 +94,7 @@ class PositionBook : public QObject {
   /** After positions_: its last write reads them. */
   owl::core::StateFile file_;
 };
+
+}  // namespace owl::library::home
 
 #endif  // POSITIONBOOK_H

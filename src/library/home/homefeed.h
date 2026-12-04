@@ -26,6 +26,8 @@
 #include "positionbook.h"
 #include "tilelayout.h"
 
+namespace owl::library::home {
+
 /**
  * The home screen's lists (HomeScreen.qml), from the phone's media
  * (MediaIndex), the saved positions (PositionBook, PlayerSession's) and the
@@ -48,15 +50,16 @@ class HomeFeed : public QObject {
   /** Every list (MediaLists): the playlists, the history, the online list. */
   Q_PROPERTY(
       MediaLists* lists READ lists WRITE setLists NOTIFY listsChanged FINAL)
-  Q_PROPERTY(PositionBook* positions READ positions WRITE setPositions NOTIFY
-                 positionsChanged FINAL)
-  Q_PROPERTY(QList<HomeItem> continueWatching READ continueWatching NOTIFY
+  Q_PROPERTY(owl::library::home::PositionBook* positions READ positions WRITE
+                 setPositions NOTIFY positionsChanged FINAL)
+  Q_PROPERTY(QList<owl::library::home::HomeItem> continueWatching READ
+                 continueWatching NOTIFY feedChanged FINAL)
+  Q_PROPERTY(QList<owl::library::home::HomeItem> recentlyAdded READ
+                 recentlyAdded NOTIFY feedChanged FINAL)
+  Q_PROPERTY(QList<owl::library::home::HomeItem> recommended READ recommended
+                 NOTIFY feedChanged FINAL)
+  Q_PROPERTY(QList<owl::library::home::HomeFolder> folders READ folders NOTIFY
                  feedChanged FINAL)
-  Q_PROPERTY(
-      QList<HomeItem> recentlyAdded READ recentlyAdded NOTIFY feedChanged FINAL)
-  Q_PROPERTY(
-      QList<HomeItem> recommended READ recommended NOTIFY feedChanged FINAL)
-  Q_PROPERTY(QList<HomeFolder> folders READ folders NOTIFY feedChanged FINAL)
   Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged FINAL)
   /**
    * While the home screen shows: refresh() as it opens, and again each time
@@ -90,12 +93,16 @@ class HomeFeed : public QObject {
    * (searchResults). Recommended too (recommendedStream), for its masonry
    * and its one column: a few tiles, all on its first page.
    */
-  Q_PROPERTY(HomeStream* allMedia READ allMedia CONSTANT FINAL)
-  Q_PROPERTY(HomeStream* folderList READ folderList CONSTANT FINAL)
-  Q_PROPERTY(HomeStream* folderFiles READ folderFiles CONSTANT FINAL)
-  Q_PROPERTY(HomeStream* searchResults READ searchResults CONSTANT FINAL)
   Q_PROPERTY(
-      HomeStream* recommendedStream READ recommendedStream CONSTANT FINAL)
+      owl::library::home::HomeStream* allMedia READ allMedia CONSTANT FINAL)
+  Q_PROPERTY(
+      owl::library::home::HomeStream* folderList READ folderList CONSTANT FINAL)
+  Q_PROPERTY(owl::library::home::HomeStream* folderFiles READ folderFiles
+                 CONSTANT FINAL)
+  Q_PROPERTY(owl::library::home::HomeStream* searchResults READ searchResults
+                 CONSTANT FINAL)
+  Q_PROPERTY(owl::library::home::HomeStream* recommendedStream READ
+                 recommendedStream CONSTANT FINAL)
 
  public:
   /**
@@ -151,7 +158,8 @@ class HomeFeed : public QObject {
    * The order, kept (QSettings home/sort, home/ascending). The enum named
    * with its class: QML's compiler resolves the signature as written.
    */
-  Q_INVOKABLE void sortBy(HomeFeed::SortKey key, bool ascending);
+  Q_INVOKABLE void sortBy(owl::library::home::HomeFeed::SortKey key,
+                          bool ascending);
   /**
    * Masonry, Single, Double, List, then Masonry again (a tap on the view
    * button).
@@ -159,13 +167,15 @@ class HomeFeed : public QObject {
   Q_INVOKABLE void nextView();
 
   /** The files of folder (a folders() url), newest first, dated. */
-  Q_INVOKABLE QList<HomeItem> folder(const QUrl& folder) const;
+  Q_INVOKABLE QList<owl::library::home::HomeItem> folder(
+      const QUrl& folder) const;
   /**
    * The media whose name holds text, whatever its case: the index's, then
    * the lists' not found there, each source once; all of them (500 at
    * most) for blank text, as the search opens.
    */
-  Q_INVOKABLE QList<HomeItem> search(const QString& text) const;
+  Q_INVOKABLE QList<owl::library::home::HomeItem> search(
+      const QString& text) const;
   /**
    * A playlist's line on the home screen: "3 items · 12:04" (no length
    * while none is known).
@@ -284,5 +294,7 @@ class HomeFeed : public QObject {
   QString search_text_; /**< searchFor()'s. */
   bool searching_ = false;
 };
+
+}  // namespace owl::library::home
 
 #endif  // HOMEFEED_H

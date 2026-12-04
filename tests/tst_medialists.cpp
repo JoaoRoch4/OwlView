@@ -37,12 +37,14 @@ QUrl mediaUrl(const char* name) {
   return QUrl::fromLocalFile(QStringLiteral("/m/") + QLatin1String(name));
 }
 
-QString keyOf(const char* name) { return PositionBook::keyOf(mediaUrl(name)); }
+QString keyOf(const char* name) {
+  return owl::library::home::PositionBook::keyOf(mediaUrl(name));
+}
 
 // MediaLists as Main.qml makes it: its parts set, then completed.
 void complete(MediaLists& lists,
               owl::library::playlist::PlaylistLibrary* library,
-              PositionBook* positions = nullptr) {
+              owl::library::home::PositionBook* positions = nullptr) {
   lists.classBegin();
   lists.setLibrary(library);
   lists.setPositions(positions);
@@ -82,7 +84,7 @@ class TestMediaLists : public QObject {
   // Review focus 2: positions go only with what no list holds, the history
   // included.
   void aFileOnlyInHistoryKeepsItsPosition() {
-    PositionBook positions;
+    owl::library::home::PositionBook positions;
     owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library, &positions);
@@ -98,7 +100,7 @@ class TestMediaLists : public QObject {
   // Playing an entry of the history again moves it to the top; its saved
   // position must not go with the move.
   void replayingFromHistoryKeepsItsPosition() {
-    PositionBook positions;
+    owl::library::home::PositionBook positions;
     owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library, &positions);
@@ -111,7 +113,7 @@ class TestMediaLists : public QObject {
   }
 
   void theQueueKeepsItsPositionsToo() {
-    PositionBook positions;
+    owl::library::home::PositionBook positions;
     owl::library::playlist::PlaylistLibrary library;
     MediaLists lists;
     complete(lists, &library, &positions);
@@ -172,7 +174,7 @@ class TestMediaLists : public QObject {
               "{\"playlists\":[{\"entries\":["
               "{\"source\":\"file:///m/a.mp4\"},"
               "{\"source\":\"file:///m/b.mp4\"}]}]}");
-    PositionBook positions;
+    owl::library::home::PositionBook positions;
     positions.setClockForTesting([] { return qint64{500}; });
     positions.note(keyOf("b.mp4"), 60'000, 600'000);
     owl::library::playlist::PlaylistLibrary library;

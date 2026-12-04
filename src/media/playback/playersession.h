@@ -80,7 +80,8 @@ class PlayerSession : public QObject {
   Q_PROPERTY(owl::library::playlist::PlaylistModel* addTarget READ addTarget
                  WRITE setAddTarget NOTIFY addTargetChanged FINAL)
   /** Where each source was left (the home screen's Continue watching). */
-  Q_PROPERTY(PositionBook* positions READ positions CONSTANT FINAL)
+  Q_PROPERTY(
+      owl::library::home::PositionBook* positions READ positions CONSTANT FINAL)
   /**
    * Whether next and previous pick a random entry, in whichever playlist
    * plays (the playback bar's button).
@@ -276,10 +277,10 @@ class PlayerSession : public QObject {
    */
   void reloadIfCurrent(const QUrl& source);
   /** The sources left in the middle, newest first (the home screen). */
-  QList<Resumable> resumable(int limit) const {
+  QList<owl::library::home::Resumable> resumable(int limit) const {
     return positions_.resumable(limit);
   }
-  PositionBook* positions() { return &positions_; }
+  owl::library::home::PositionBook* positions() { return &positions_; }
 
   QUrl currentLink() const;
   QString currentLinkName() const;
@@ -420,7 +421,7 @@ class PlayerSession : public QObject {
   QMetaObject::Connection frame_connection_;
   QTimer save_timer_;
   QThreadPool folder_pool_; /**< Lists folders, off the UI thread. */
-  PositionBook positions_;
+  owl::library::home::PositionBook positions_;
   QString key_;        /**< The loaded source, as in positions_. */
   QString loaded_key_; /**< The entry on the player (a page's is its stream). */
   owl::connection::link::LinkResolver resolver_;

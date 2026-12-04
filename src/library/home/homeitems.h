@@ -11,6 +11,8 @@
 
 #include "mediakind.h"
 
+namespace owl::library::home {
+
 /**
  * A medium on the home screen, as QML reads it (homeItem), already worded:
  * chip is the length, else the file type ("MP4"); progress is 0–1, or -1
@@ -75,5 +77,7 @@ struct HomeFolder {
 
   friend bool operator==(const HomeFolder&, const HomeFolder&) = default;
 };
+
+}  // namespace owl::library::home
 
 #endif  // HOMEITEMS_H
