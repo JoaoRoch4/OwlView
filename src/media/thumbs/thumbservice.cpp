@@ -43,6 +43,8 @@
 #include "thumbpages.h"
 #include "thumbprobe.h"
 
+namespace owl::media::thumbs {
+
 namespace {
 
 constexpr auto kLevels = ThumbService::kLevels;
@@ -843,5 +845,7 @@ QQuickImageResponse* ThumbProvider::requestImageResponse(
   return service_->respond(service_, ThumbService::sourceOfId(id),
                            requested_size);
 }
+
+}  // namespace owl::media::thumbs
 
 #include "moc_thumbservice.cpp"  // IWYU pragma: keep

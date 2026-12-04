@@ -7,6 +7,8 @@
 #include <QtGlobal>
 #include <optional>
 
+namespace owl::media::thumbs {
+
 /**
  * Where a video scrubbed on its thumbnail starts (the user's request of
  * 2026-11-18: "iniciando o vídeo no momento do scrub", "salvando a posição
@@ -56,5 +58,7 @@ class ScrubPlace {
   qint64 position_ms_ = 0;
   qint64 kept_at_ms_ = 0;
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // SCRUBPLACE_H

@@ -8,6 +8,8 @@
 
 #include "thumbservice.h"
 
+namespace owl::media::thumbs {
+
 std::atomic<ThumbService*> ThumbService::instance_ = nullptr;
 std::atomic<int> ThumbService::generation_ = 0;
 
@@ -73,3 +75,5 @@ void ThumbLevel::raise(const QUrl& image) {
 void ThumbLevel::lower(const QUrl& image) {
   thumbScreenCalls().append(QStringLiteral("lower ") + image.toString());
 }
+
+}  // namespace owl::media::thumbs

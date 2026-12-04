@@ -358,8 +358,9 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
       if (folder == folder_ || expanded_.contains(folder)) list(folder);
     }
   });
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this,
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             &FileBrowser::factsChanged);
   }
   // Back from Settings, where the user may have granted the access, or from
@@ -425,7 +426,8 @@ QVariant FileBrowser::data(const QModelIndex& index, int role) const {
     case kThumbnailRole:
       // image://thumb/…: made, kept and loaded by ThumbService, only for
       // the frames on screen.
-      return node.folder ? QUrl() : ThumbService::imageUrl(node.url);
+      return node.folder ? QUrl()
+                         : owl::media::thumbs::ThumbService::imageUrl(node.url);
     case kAspectRole:
       return node.folder ? 0.0 : factsOf(node.url).aspect;
     case kExtRole:
@@ -713,7 +715,8 @@ void FileBrowser::listed(const QUrl& folder, bool ok, const QList<Node>& nodes,
     return;
   }
   // Their shapes and lengths, learnt in the background (ThumbService).
-  if (ThumbService* thumbs = ThumbService::instance()) {
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
     QList<QUrl> files;
     for (const Node& node : nodes) {
       if (!node.folder) files.append(node.url);
@@ -886,9 +889,11 @@ void FileBrowser::checkTermux() {
 #endif
 }
 
-ThumbService::Facts FileBrowser::factsOf(const QUrl& url) {
-  ThumbService* thumbs = ThumbService::instance();
-  return thumbs ? thumbs->facts(url) : ThumbService::Facts();
+owl::media::thumbs::ThumbService::Facts FileBrowser::factsOf(const QUrl& url) {
+  owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
+  return thumbs ? thumbs->facts(url)
+                : owl::media::thumbs::ThumbService::Facts();
 }
 
 void FileBrowser::factsChanged(const QList<QUrl>& sources) {

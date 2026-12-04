@@ -7,6 +7,8 @@
 #include <QDir>
 #include <QStandardPaths>
 
+namespace owl::media::thumbs {
+
 namespace {
 
 QString thumbnailDir() {
@@ -39,3 +41,5 @@ QString Thumbnailer::sceneFileFor(const QUrl& source, int scene) {
   return thumbnailDir() + QLatin1Char('/') + hashOf(source) +
          QStringLiteral("-scene%1.jpg").arg(scene);
 }
+
+}  // namespace owl::media::thumbs

@@ -237,7 +237,7 @@
 <context>
     <name>DeviceList</name>
     <message>
-        <location filename="../src/library/database/devicelist.cpp" line="+73"/>
+        <location filename="../src/library/database/devicelist.cpp" line="+74"/>
         <source>Device</source>
         <translation>Dispositivo</translation>
     </message>
@@ -572,12 +572,12 @@
     <name>FileBrowser</name>
     <message>
         <location filename="../src/storage/filebrowser.cpp" line="+319"/>
-        <location line="+134"/>
+        <location line="+136"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
     </message>
     <message>
-        <location line="-29"/>
+        <location line="-30"/>
         <source>1 file</source>
         <translation>1 arquivo</translation>
     </message>
@@ -819,7 +819,7 @@
 <context>
     <name>HistoryList</name>
     <message>
-        <location filename="../src/library/historylist.cpp" line="+101"/>
+        <location filename="../src/library/historylist.cpp" line="+102"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -841,7 +841,7 @@
 <context>
     <name>HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+218"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+220"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -877,7 +877,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+217"/>
+        <location line="+218"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
@@ -1474,7 +1474,7 @@
 <context>
     <name>OnlineList</name>
     <message>
-        <location filename="../src/library/onlinelist.cpp" line="+100"/>
+        <location filename="../src/library/onlinelist.cpp" line="+101"/>
         <source>Online</source>
         <translation>Online</translation>
     </message>
@@ -1589,7 +1589,7 @@
 <context>
     <name>PlaylistLibrary</name>
     <message>
-        <location filename="../src/library/playlist/playlistlibrary.cpp" line="+273"/>
+        <location filename="../src/library/playlist/playlistlibrary.cpp" line="+274"/>
         <source>Playlist %1</source>
         <translation>Playlist %1</translation>
     </message>
@@ -2021,7 +2021,7 @@
 <context>
     <name>SnapshotQueue</name>
     <message>
-        <location filename="../src/library/playlist/snapshotqueue.cpp" line="+61"/>
+        <location filename="../src/library/playlist/snapshotqueue.cpp" line="+62"/>
         <source>Up next</source>
         <translation>A seguir</translation>
     </message>
@@ -2326,7 +2326,7 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+222"/>
+        <location line="+226"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
@@ -2334,13 +2334,13 @@
         <location line="+13"/>
         <location line="+81"/>
         <location line="+88"/>
-        <location line="+462"/>
-        <location line="+53"/>
+        <location line="+463"/>
+        <location line="+55"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-544"/>
+        <location line="-547"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -2398,7 +2398,7 @@
         <translation>Concluído · %1</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+142"/>
         <source>Downloading %1 links</source>
         <translation>Baixando %1 links</translation>
     </message>
@@ -2441,19 +2441,19 @@
         <translation>%1 falhou: %2</translation>
     </message>
     <message>
-        <location line="+125"/>
-        <location line="+479"/>
+        <location line="+128"/>
+        <location line="+488"/>
         <location line="+30"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-469"/>
+        <location line="-478"/>
         <source>Cancelled</source>
         <translation>Cancelada</translation>
     </message>
     <message>
-        <location line="+177"/>
+        <location line="+184"/>
         <source>%1 × %2, %3 fps</source>
         <translation>%1 × %2, %3 fps</translation>
     </message>
@@ -2478,12 +2478,12 @@
         <translation>Já toca em hardware (%1): nada a fazer.</translation>
     </message>
     <message>
-        <location line="+44"/>
+        <location line="+45"/>
         <source>Couldn&apos;t save the copy as “%1”.</source>
         <translation>Não foi possível salvar a cópia como “%1”.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+14"/>
         <source>kept as “%1”</source>
         <translation>guardada como “%1”</translation>
     </message>

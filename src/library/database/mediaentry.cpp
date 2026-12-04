@@ -66,8 +66,9 @@ Entry entryFor(const QUrl& source, qint64 duration_ms, const QString& title,
               .aspect = aspect};
   // What the page table knows already; the rest is learnt in the
   // background (learnFacts).
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    const ThumbService::Facts facts = thumbs->facts(source);
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    const owl::media::thumbs::ThumbService::Facts facts = thumbs->facts(source);
     if (entry.aspect <= 0) entry.aspect = facts.aspect;
     if (entry.duration_ms < 0) entry.duration_ms = facts.duration_ms;
     if (entry.aspect <= 0 || entry.duration_ms < 0) thumbs->want({source});
@@ -76,9 +77,11 @@ Entry entryFor(const QUrl& source, qint64 duration_ms, const QString& title,
 }
 
 bool learnFacts(Entry& entry) {
-  ThumbService* thumbs = ThumbService::instance();
+  owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
   if (!thumbs) return false;
-  const ThumbService::Facts facts = thumbs->facts(entry.source);
+  const owl::media::thumbs::ThumbService::Facts facts =
+      thumbs->facts(entry.source);
   const double aspect = facts.aspect > 0 ? facts.aspect : entry.aspect;
   const qint64 duration = facts.duration_ms >= 0 && entry.duration_ms < 0
                               ? facts.duration_ms

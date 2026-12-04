@@ -34,6 +34,11 @@ class FrameHint;
 void applyImmersive(bool on);
 }  // namespace android::screen
 
+namespace media::thumbs {
+class ThumbProvider;
+class ThumbService;
+}  // namespace media::thumbs
+
 using core::DevOptions;
 using core::Preferences;
 namespace appversion = core::appversion;
@@ -42,6 +47,8 @@ namespace logfile = core::logfile;
 using android::app::OpenWith;
 using android::screen::applyImmersive;
 using android::screen::FrameHint;
+using media::thumbs::ThumbProvider;
+using media::thumbs::ThumbService;
 
 }  // namespace owl
 

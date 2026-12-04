@@ -191,8 +191,9 @@ QString errorText(const vreduce::Error& error) {
 
 ReduceManager::ReduceManager(QObject* parent)
     : QAbstractListModel(parent), file_(QStringLiteral("reductions.json")) {
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this,
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             &ReduceManager::factsChanged);
   }
   load();
@@ -244,12 +245,14 @@ QVariant ReduceManager::data(const QModelIndex& index, int role) const {
     case kOutputRole:
       return entry.output;
     case kThumbnailRole:
-      return ThumbService::imageUrl(pictureOf(entry));
+      return owl::media::thumbs::ThumbService::imageUrl(pictureOf(entry));
     case kAspectRole:
     case kDurationRole: {
-      const ThumbService* thumbs = ThumbService::instance();
-      const ThumbService::Facts facts =
-          thumbs ? thumbs->facts(pictureOf(entry)) : ThumbService::Facts();
+      const owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance();
+      const owl::media::thumbs::ThumbService::Facts facts =
+          thumbs ? thumbs->facts(pictureOf(entry))
+                 : owl::media::thumbs::ThumbService::Facts();
       return role == kAspectRole ? QVariant(facts.aspect)
                                  : QVariant(facts.duration_ms);
     }
@@ -415,9 +418,11 @@ bool ReduceManager::knownHeavy(const QUrl& source) {
           owl::media::formats::MediaKind::kVideo) {
     return false;
   }
-  const ThumbService* thumbs = ThumbService::instance();
-  const ThumbService::Facts facts =
-      thumbs ? thumbs->facts(source) : ThumbService::Facts();
+  const owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
+  const owl::media::thumbs::ThumbService::Facts facts =
+      thumbs ? thumbs->facts(source)
+             : owl::media::thumbs::ThumbService::Facts();
   return facts.width > 0 && facts.height > 0 && facts.fps > 0 &&
          !vreduce::fits(facts.width, facts.height, facts.fps);
 }
@@ -461,13 +466,16 @@ void ReduceManager::watchHeavy(const QUrl& source, bool automatic) {
   // Measured in the background, from the metadata (ThumbService::want);
   // factsChanged comes back here.
   heavy_pending_.insert(source);
-  if (ThumbService* thumbs = ThumbService::instance()) thumbs->want({source});
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance())
+    thumbs->want({source});
 }
 
 bool ReduceManager::checkHeavy(const QUrl& source) {
-  const ThumbService* thumbs = ThumbService::instance();
+  const owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
   if (!thumbs) return true;
-  const ThumbService::Facts facts = thumbs->facts(source);
+  const owl::media::thumbs::ThumbService::Facts facts = thumbs->facts(source);
   if (facts.width <= 0 || facts.height <= 0 || facts.fps <= 0) {
     // Tried and unreadable: nothing to offer.
     if (facts.tried != 0) heavy_automatic_.remove(source);
@@ -504,9 +512,11 @@ ReduceManager::Conversion ReduceManager::conversionOf(
     conversion.progress = entry->progress;
     return conversion;
   }
-  const ThumbService* thumbs = ThumbService::instance();
-  const ThumbService::Facts facts =
-      thumbs ? thumbs->facts(source) : ThumbService::Facts();
+  const owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
+  const owl::media::thumbs::ThumbService::Facts facts =
+      thumbs ? thumbs->facts(source)
+             : owl::media::thumbs::ThumbService::Facts();
   const bool measured = facts.width > 0 && facts.height > 0 && facts.fps > 0;
   if (!measured && facts.tried == 0) return conversion;  // Not yet.
   if (measured && vreduce::fits(facts.width, facts.height, facts.fps)) {
@@ -659,7 +669,8 @@ void ReduceManager::finish(int id, const Outcome& outcome) {
       const QString size = QLocale().formattedDataSize(QFileInfo(copy).size());
       entry->detail =
           error.isEmpty() ? size : size + QStringLiteral(" · ") + error;
-      if (ThumbService* thumbs = ThumbService::instance()) {
+      if (owl::media::thumbs::ThumbService* thumbs =
+              owl::media::thumbs::ThumbService::instance()) {
         thumbs->want({entry->output});
       }
     }
@@ -687,7 +698,8 @@ QString ReduceManager::place(Entry& entry, const QString& part,
         tr("Couldn't save the copy as “%1”.").arg(QFileInfo(target).fileName());
     return QString();
   }
-  ThumbService* thumbs = ThumbService::instance();
+  owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
   if (entry.destination == Replace && original.isLocalFile()) {
     if (FileActions::trashQuietly(original.toLocalFile())) {
       // The original is in the trash: the copy takes its name, else keeps

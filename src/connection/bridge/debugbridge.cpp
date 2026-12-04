@@ -171,8 +171,10 @@ bool DebugBridge::onScreen() const {
 
 QString DebugBridge::state() const {
   QJsonObject thumbs;
-  if (const ThumbService* service = ThumbService::instance()) {
-    const ThumbService::QueueState queue = service->queueState();
+  if (const owl::media::thumbs::ThumbService* service =
+          owl::media::thumbs::ThumbService::instance()) {
+    const owl::media::thumbs::ThumbService::QueueState queue =
+        service->queueState();
     thumbs = QJsonObject{{QStringLiteral("waiting"), queue.waiting},
                          {QStringLiteral("onScreen"), queue.onScreen},
                          {QStringLiteral("probes"), queue.probes},
@@ -390,7 +392,8 @@ QString DebugBridge::command(const QString& name, const QString& args) {
     return done;
   }
   if (name == QLatin1String("redoThumbs")) {
-    ThumbService* thumbs = ThumbService::instance();
+    owl::media::thumbs::ThumbService* thumbs =
+        owl::media::thumbs::ThumbService::instance();
     if (!thumbs) return error(QStringLiteral("no thumbnail service"));
     thumbs->redoAll();
     return done;

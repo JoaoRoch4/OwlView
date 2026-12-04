@@ -45,7 +45,7 @@ struct Scene {
   PlaylistLibrary library;
   MediaLists lists;
   FileActions actions;
-  ScenePreview preview;
+  owl::media::thumbs::ScenePreview preview;
   UiHarness ui;  // After the C++ objects: its items go first.
   QQuickItem* drawer = nullptr;
 

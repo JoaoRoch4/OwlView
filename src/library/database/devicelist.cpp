@@ -11,10 +11,11 @@
 
 DeviceList::DeviceList(QObject* parent) : MediaList(parent) {
   setIndex(MediaIndex::instance());
-  if (ThumbService* thumbs = ThumbService::instance()) {
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
     // A video's length and shape, learnt after it was listed.
     connect(
-        thumbs, &ThumbService::factsChanged, this,
+        thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
         [this](const QList<QUrl>& sources) {
           const QSet<QUrl> learnt(sources.cbegin(), sources.cend());
           for (int row = 0; row < count(); ++row) {
@@ -54,7 +55,7 @@ QVariant DeviceList::data(const QModelIndex& index, int role) const {
     case kIsMovieRole:
       return entry.movie;
     case kThumbnailRole:
-      return ThumbService::imageUrl(entry.source);
+      return owl::media::thumbs::ThumbService::imageUrl(entry.source);
     case kDurationRole:
       return entry.duration_ms;
     case kAspectRole:

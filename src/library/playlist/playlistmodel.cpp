@@ -17,8 +17,9 @@
 #include "thumbservice.h"
 
 PlaylistModel::PlaylistModel(QObject* parent) : PlayQueue(parent) {
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this,
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             &PlaylistModel::factsChanged);
   }
 }
@@ -99,7 +100,7 @@ QVariant PlaylistModel::data(const QModelIndex& index, int role) const {
     case kThumbnailRole:
       // image://thumb/…: made, kept and loaded by ThumbService at the size
       // the frame shows.
-      return ThumbService::imageUrl(entry.source);
+      return owl::media::thumbs::ThumbService::imageUrl(entry.source);
     case kDurationRole:
       return entry.duration_ms;
     case kAspectRole:
@@ -375,7 +376,8 @@ void PlaylistModel::describe(const QUrl& source, const QString& title,
                              qint64 duration_ms, const QUrl& image) {
   // Its picture, fetched by ThumbService when the frame shows: first, so the
   // frame's image://thumb/ address exists by the dataChanged below.
-  if (ThumbService* thumbs = ThumbService::instance()) {
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
     thumbs->setRemoteImage(source, image);
   }
   for (int row = 0; row < count(); ++row) {

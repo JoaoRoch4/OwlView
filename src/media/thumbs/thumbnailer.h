@@ -6,6 +6,8 @@
 #include <QString>
 #include <QUrl>
 
+namespace owl::media::thumbs {
+
 /**
  * Where the scene preview (ScenePreview) and the seek bar's preview
  * (SeekPreview) keep their frames, as JPEGs in the app's cache. The files
@@ -24,5 +26,7 @@ class Thumbnailer {
    */
   static QString seekFileFor(const QUrl& source, qint64 second);
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // THUMBNAILER_H

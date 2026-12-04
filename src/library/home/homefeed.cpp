@@ -61,8 +61,10 @@ HomeFeed::HomeFeed(QObject* parent)
                             TileLayout::Double);
   names_ = settings_.value("names", false).toBool();
   scramble_seed_ = QRandomGenerator::global()->generate();
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this, &HomeFeed::factsChanged);
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
+            &HomeFeed::factsChanged);
   }
   setIndex(MediaIndex::instance());
   if (qGuiApp) {
@@ -286,7 +288,8 @@ QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders) {
 }
 
 void HomeFeed::wantShown(const HomeStream* stream) const {
-  if (ThumbService* thumbs = ThumbService::instance()) {
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
     thumbs->want(stream->shownSources());
   }
 }
@@ -477,7 +480,8 @@ void HomeFeed::rebuild(bool announce) {
   listed.unite(updateStreams(folders));
   recommended_stream_->setItems(recommended);
   listed_ = listed;
-  if (ThumbService* thumbs = ThumbService::instance()) {
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
     // Their lengths and shapes, for the chips (factsChanged brings them).
     QList<QUrl> sources;
     for (const QList<HomeItem>* list : {&watching, &recent, &recommended}) {
@@ -531,8 +535,9 @@ HomeItem HomeFeed::item(const QUrl& source, const QString& name,
 
 HomeItem HomeFeed::item(const IndexedMedia& medium,
                         const QString& subtitle) const {
-  ThumbService::Facts facts;
-  if (const ThumbService* thumbs = ThumbService::instance()) {
+  owl::media::thumbs::ThumbService::Facts facts;
+  if (const owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
     facts = thumbs->facts(medium.source);
   }
   const bool link = medium.kind == owl::media::formats::MediaKind::kNone;
@@ -542,7 +547,7 @@ HomeItem HomeFeed::item(const IndexedMedia& medium,
   entry.source = medium.source;
   entry.name = medium.name;
   entry.subtitle = subtitle;
-  entry.thumbnail = ThumbService::imageUrl(medium.source);
+  entry.thumbnail = owl::media::thumbs::ThumbService::imageUrl(medium.source);
   entry.aspect = facts.aspect;
   entry.duration_ms = facts.duration_ms;
   entry.kind = owl::media::formats::itemKindOf(medium.kind);

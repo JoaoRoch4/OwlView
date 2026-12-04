@@ -22,11 +22,11 @@ class TestThumbPages : public QObject {
 
  private slots:
   void aPageIsNamedByKeyLevelAndFormat() {
-    QCOMPARE(
-        thumbpages::path(QStringLiteral("/c"), QStringLiteral("ab"), 256, true),
-        QStringLiteral("/c/ab-256.webp"));
-    QCOMPARE(thumbpages::path(QStringLiteral("/c"), QStringLiteral("ab"), 128,
-                              false),
+    QCOMPARE(owl::media::thumbs::thumbpages::path(
+                 QStringLiteral("/c"), QStringLiteral("ab"), 256, true),
+             QStringLiteral("/c/ab-256.webp"));
+    QCOMPARE(owl::media::thumbs::thumbpages::path(
+                 QStringLiteral("/c"), QStringLiteral("ab"), 128, false),
              QStringLiteral("/c/ab-128.bmp"));
   }
 
@@ -34,20 +34,23 @@ class TestThumbPages : public QObject {
   void theTwoFormatsLiveSideBySide() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    const QString bmp =
-        thumbpages::path(dir.path(), QStringLiteral("k"), 640, false);
-    const QString webp =
-        thumbpages::path(dir.path(), QStringLiteral("k"), 640, true);
-    QVERIFY(thumbpages::write(bmp, QByteArrayLiteral("plain")));
-    QVERIFY(thumbpages::write(webp, QByteArrayLiteral("small")));
+    const QString bmp = owl::media::thumbs::thumbpages::path(
+        dir.path(), QStringLiteral("k"), 640, false);
+    const QString webp = owl::media::thumbs::thumbpages::path(
+        dir.path(), QStringLiteral("k"), 640, true);
+    QVERIFY(
+        owl::media::thumbs::thumbpages::write(bmp, QByteArrayLiteral("plain")));
+    QVERIFY(owl::media::thumbs::thumbpages::write(webp,
+                                                  QByteArrayLiteral("small")));
     QVERIFY(QFileInfo::exists(bmp));
     QVERIFY(QFileInfo::exists(webp));
     // Made again in one format: the other stays as it was.
-    QVERIFY(thumbpages::write(bmp, QByteArrayLiteral("plain 2")));
+    QVERIFY(owl::media::thumbs::thumbpages::write(
+        bmp, QByteArrayLiteral("plain 2")));
     QCOMPARE(read(bmp), QByteArrayLiteral("plain 2"));
     QCOMPARE(read(webp), QByteArrayLiteral("small"));
     QVERIFY(!QFileInfo::exists(bmp + QStringLiteral(".part")));
-    QVERIFY(!thumbpages::write(webp, QByteArray()));
+    QVERIFY(!owl::media::thumbs::thumbpages::write(webp, QByteArray()));
     QCOMPARE(read(webp), QByteArrayLiteral("small"));
   }
 
@@ -57,14 +60,22 @@ class TestThumbPages : public QObject {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
     const QString key = QStringLiteral("k");
-    QVERIFY(thumbpages::find(dir.path(), key, 256, true).isEmpty());
-    const QString bmp = thumbpages::path(dir.path(), key, 256, false);
-    const QString webp = thumbpages::path(dir.path(), key, 256, true);
-    QVERIFY(thumbpages::write(bmp, QByteArrayLiteral("plain")));
-    QCOMPARE(thumbpages::find(dir.path(), key, 256, true), bmp);
-    QVERIFY(thumbpages::write(webp, QByteArrayLiteral("small")));
-    QCOMPARE(thumbpages::find(dir.path(), key, 256, true), webp);
-    QCOMPARE(thumbpages::find(dir.path(), key, 256, false), bmp);
+    QVERIFY(owl::media::thumbs::thumbpages::find(dir.path(), key, 256, true)
+                .isEmpty());
+    const QString bmp =
+        owl::media::thumbs::thumbpages::path(dir.path(), key, 256, false);
+    const QString webp =
+        owl::media::thumbs::thumbpages::path(dir.path(), key, 256, true);
+    QVERIFY(
+        owl::media::thumbs::thumbpages::write(bmp, QByteArrayLiteral("plain")));
+    QCOMPARE(owl::media::thumbs::thumbpages::find(dir.path(), key, 256, true),
+             bmp);
+    QVERIFY(owl::media::thumbs::thumbpages::write(webp,
+                                                  QByteArrayLiteral("small")));
+    QCOMPARE(owl::media::thumbs::thumbpages::find(dir.path(), key, 256, true),
+             webp);
+    QCOMPARE(owl::media::thumbs::thumbpages::find(dir.path(), key, 256, false),
+             bmp);
   }
 };
 

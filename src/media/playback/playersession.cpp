@@ -89,8 +89,9 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   }
   // The video's thumbnail in the notification: one made after it started
   // playing shows once made.
-  if (const ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this,
+  if (const owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             [this](const QList<QUrl>& sources) {
               if (player_ && sources.contains(player_->source())) {
                 updateNotification();
@@ -951,7 +952,8 @@ void PlayerSession::updateNotification() {
   }
   if (artist.isEmpty() && queue_) artist = queue_->title();
   const bool playing = player_->playbackState() == QMediaPlayer::PlayingState;
-  const ThumbService* thumbs = ThumbService::instance();
+  const owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
   const QString art =
       thumbs ? thumbs->picturePath(player_->source()) : QString();
   const QString shown = QStringLiteral("%1\n%2\n%3\n%4\n%5\n%6")

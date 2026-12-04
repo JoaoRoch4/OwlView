@@ -447,7 +447,7 @@ class PlayerSession : public QObject {
   bool image_vector_ = false;
   QSize image_size_;   /**< image_'s, as shown (showImage). */
   qint64 seek_to_ = 0; /**< Where to seek once loaded; 0: done. */
-  ScrubPlace scrub_;
+  owl::media::thumbs::ScrubPlace scrub_;
   qint64 return_to_ = -1; /**< returnOffered's, once seek_to_ is applied. */
   double video_fps_ = 0;
   double video_aspect_ = 0;

@@ -115,8 +115,9 @@ QVariant PlaylistLibrary::data(const QModelIndex& index, int role) const {
     case kDurationRole:
       return model->knownDurationMs();
     case kCoverRole:
-      return model->count() > 0 ? ThumbService::imageUrl(model->source(0))
-                                : QUrl();
+      return model->count() > 0
+                 ? owl::media::thumbs::ThumbService::imageUrl(model->source(0))
+                 : QUrl();
     case kIsPlayingRole:
       return index.row() == playing_;
     default:

@@ -29,6 +29,8 @@
 #include "statefile.h"
 #include "thumbqueue.h"
 
+namespace owl::media::thumbs {
+
 class ThumbResponse;
 
 /**
@@ -331,5 +333,7 @@ class ThumbLevel : public QObject {
   Q_INVOKABLE static void raise(const QUrl& image);
   Q_INVOKABLE static void lower(const QUrl& image);
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // THUMBSERVICE_H

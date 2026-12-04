@@ -238,7 +238,7 @@ class FileBrowser : public QAbstractListModel {
   void checkTermux();
   /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
-  static ThumbService::Facts factsOf(const QUrl& url);
+  static owl::media::thumbs::ThumbService::Facts factsOf(const QUrl& url);
 
   QString storage_; /**< The phone's shared storage, or the home folder. */
   QUrl folder_;

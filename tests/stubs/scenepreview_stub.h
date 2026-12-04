@@ -10,6 +10,8 @@
 #include <QString>
 #include <QUrl>
 
+namespace owl::media::thumbs {
+
 // The screen tests' ScenePreview (src/scenepreview.h): the held thumbnail's
 // preview as QML reads it, with no frames (the real one grabs them through
 // Android's decoder).
@@ -86,5 +88,7 @@ class ScenePreview : public QObject {
   bool main_playing_ = false;
   QHash<QUrl, qint64> places_;
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // SCENEPREVIEW_STUB_H

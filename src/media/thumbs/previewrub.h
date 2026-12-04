@@ -8,6 +8,8 @@
 #include <QObject>
 #include <QTimer>
 
+namespace owl::media::thumbs {
+
 /**
  * A held thumbnail's video moved by the finger: the Image Board Helper's
  * rub (holdRub, the user's request of 2026-11-16). Sliding sideways moves
@@ -93,5 +95,7 @@ class PreviewRub : public QObject {
   QTimer seek_timer_; /**< One seek per interval. */
   QTimer rest_timer_; /**< The finger still this long: a rest. */
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // PREVIEWRUB_H

@@ -61,8 +61,9 @@ HistoryList::HistoryList(QObject* parent)
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this,
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             &HistoryList::factsChanged);
   }
 }
@@ -82,7 +83,7 @@ QVariant HistoryList::data(const QModelIndex& index, int role) const {
     case kIsMovieRole:
       return entry.movie;
     case kThumbnailRole:
-      return ThumbService::imageUrl(entry.source);
+      return owl::media::thumbs::ThumbService::imageUrl(entry.source);
     case kDurationRole:
       return entry.duration_ms;
     case kAspectRole:

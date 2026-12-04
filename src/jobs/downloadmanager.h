@@ -332,7 +332,7 @@ class DownloadManager : public QAbstractListModel {
 
   /** What a download's frame shows: the saved file, or its page until then. */
   static QUrl pictureOf(const Entry& entry);
-  static ThumbService::Facts factsOf(const Entry& entry);
+  static owl::media::thumbs::ThumbService::Facts factsOf(const Entry& entry);
   /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
 

@@ -12,6 +12,8 @@
 
 #include "softframes.h"
 
+namespace owl::media::thumbs {
+
 namespace {
 
 /**
@@ -229,5 +231,7 @@ QImage FrameGrabber::frame(qint64 at_ms, int max_side) {
 }
 
 QImage FrameGrabber::coverArt() { return QImage(); }
+
+}  // namespace owl::media::thumbs
 
 #endif

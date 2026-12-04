@@ -14,6 +14,8 @@
 #include "thumbnailer.h"
 #include "thumbservice.h"
 
+namespace owl::media::thumbs {
+
 namespace {
 
 /**
@@ -126,5 +128,7 @@ void SeekPreview::run() {
         Qt::QueuedConnection);
   }
 }
+
+}  // namespace owl::media::thumbs
 
 #include "moc_seekpreview.cpp"  // IWYU pragma: keep

@@ -7,6 +7,7 @@
 #include <QString>
 
 /**
+ * @file
  * The thumbnails' pages on disk (ThumbService): each source's picture at a
  * level, in dir, as plain BMP or compressed WebP (Settings' "Compress
  * thumbnails"). The two are kept side by side (AutorTodo, 2026-11-28: "as
@@ -14,7 +15,7 @@
  * outra"): making one never removes the other, and switching the option
  * reads the format it asks for first, the other's while it lacks one.
  */
-namespace thumbpages {
+namespace owl::media::thumbs::thumbpages {
 
 /** The page of key at level in dir. That is `<key>-<level>.webp` or `.bmp`. */
 QString path(const QString& dir, const QString& key, int level, bool webp);
@@ -30,6 +31,6 @@ QString find(const QString& dir, const QString& key, int level,
  */
 bool write(const QString& path, const QByteArray& bytes);
 
-}  // namespace thumbpages
+}  // namespace owl::media::thumbs::thumbpages
 
 #endif  // THUMBPAGES_H

@@ -81,7 +81,7 @@ int main(int argc, char* argv[]) {
   QObject::connect(
       &preferences, &owl::Preferences::immersiveChanged, &preferences,
       [&preferences] { owl::applyImmersive(preferences.immersive()); });
-  const auto thumbs = std::make_shared<ThumbService>();
+  const auto thumbs = std::make_shared<owl::ThumbService>();
   // Its pages compressed or plain, as the settings say, switched live.
   thumbs->setCompress(preferences.compressThumbs());
   QObject::connect(&preferences, &owl::Preferences::compressThumbsChanged,
@@ -99,7 +99,7 @@ int main(int argc, char* argv[]) {
   DrawText::drawEveryTextAsCurves();
   QQmlApplicationEngine engine;
   engine.addImageProvider(QStringLiteral(OWL_THUMB_PROVIDER),
-                          new ThumbProvider(thumbs));
+                          new owl::ThumbProvider(thumbs));
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,
                    &QGuiApplication::quit);
   // The texts in the language of the settings (Preferences::language),

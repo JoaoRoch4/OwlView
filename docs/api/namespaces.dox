@@ -192,3 +192,25 @@
  * src/jobs/: the downloads by yt-dlp (DownloadManager) and the conversions
  * of the videos the phone doesn't play smoothly (ReduceManager).
  */
+
+/**
+ * @namespace owl::media::thumbs
+ * The thumbnails and the previews. In src/media/thumbs/: ThumbService (the
+ * thumbnails as a virtual texture, their facts and pages on disk, the
+ * `image://thumb/` provider, ThumbQueue's decoding thread), the frames of a
+ * video (FrameGrabber, SoftFrames, Thumbnailer) and the previews that
+ * borrow its decoder (ScenePreview, SeekPreview, PreviewRub, ScrubPlace).
+ */
+
+/**
+ * @namespace owl::media::thumbs::thumbpages
+ * The thumbnails' pages on disk: each source's picture at a level, as plain
+ * BMP or compressed WebP (Settings' "Compress thumbnails"), the two kept
+ * side by side: making one never removes the other.
+ */
+
+/**
+ * @namespace owl::media::thumbs::thumbprobe
+ * Which sources ThumbService probes in the background: only what is read
+ * where it lies, a file or a content:// document, never a link.
+ */

@@ -190,8 +190,9 @@ DownloadManager::DownloadManager(QObject* parent)
   for (const FolderKind kind : {Videos, Pictures}) {
     folders_[kind] = settings_.value(folderKey(kind)).toString();
   }
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this,
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             &DownloadManager::factsChanged);
   }
   load();
@@ -250,7 +251,7 @@ QVariant DownloadManager::data(const QModelIndex& index, int role) const {
     case kThumbnailRole:
       // ThumbService's: the saved file's, or until then the page's picture
       // (yt-dlp named it when the link played).
-      return ThumbService::imageUrl(pictureOf(entry));
+      return owl::media::thumbs::ThumbService::imageUrl(pictureOf(entry));
     case kAspectRole:
       return factsOf(entry).aspect;
     case kDurationRole:
@@ -276,9 +277,12 @@ QUrl DownloadManager::pictureOf(const Entry& entry) {
                                                        : entry.page;
 }
 
-ThumbService::Facts DownloadManager::factsOf(const Entry& entry) {
-  ThumbService* thumbs = ThumbService::instance();
-  return thumbs ? thumbs->facts(pictureOf(entry)) : ThumbService::Facts();
+owl::media::thumbs::ThumbService::Facts DownloadManager::factsOf(
+    const Entry& entry) {
+  owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
+  return thumbs ? thumbs->facts(pictureOf(entry))
+                : owl::media::thumbs::ThumbService::Facts();
 }
 
 void DownloadManager::factsChanged(const QList<QUrl>& sources) {
@@ -944,7 +948,8 @@ void DownloadManager::finish(const Job& job, const Outcome& outcome) {
     entry->detail =
         tr("Done · %1")
             .arg(QLocale().formattedDataSize(QFileInfo(outcome.file).size()));
-    if (ThumbService* thumbs = ThumbService::instance()) {
+    if (owl::media::thumbs::ThumbService* thumbs =
+            owl::media::thumbs::ThumbService::instance()) {
       thumbs->want({entry->file});
     }
   } else {
@@ -1054,7 +1059,9 @@ void DownloadManager::load() {
     if (entrie.status == Queued) enqueue(entrie);
     if (entrie.status == Done) saved.append(entrie.file);
   }
-  if (ThumbService* thumbs = ThumbService::instance()) thumbs->want(saved);
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance())
+    thumbs->want(saved);
   // Written from entries_, before the old copy goes.
   if (migrated) {
     list_file_.markDirty();
