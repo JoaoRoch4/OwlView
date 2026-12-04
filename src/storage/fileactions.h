@@ -64,8 +64,8 @@ class FileActions : public QObject {
   Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY
                  sessionChanged FINAL)
   /** For "Download" on a link. */
-  Q_PROPERTY(DownloadManager* downloads READ downloads WRITE setDownloads NOTIFY
-                 downloadsChanged FINAL)
+  Q_PROPERTY(owl::jobs::DownloadManager* downloads READ downloads WRITE
+                 setDownloads NOTIFY downloadsChanged FINAL)
   /** Something was copied or cut, to paste; and what, for the user. */
   Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged FINAL)
   Q_PROPERTY(
@@ -79,8 +79,8 @@ class FileActions : public QObject {
 
   PlayerSession* session() const { return session_; }
   void setSession(PlayerSession* session);
-  DownloadManager* downloads() const { return downloads_; }
-  void setDownloads(DownloadManager* downloads);
+  owl::jobs::DownloadManager* downloads() const { return downloads_; }
+  void setDownloads(owl::jobs::DownloadManager* downloads);
   bool canPaste() const { return !clipboard_.isEmpty(); }
   QString clipboardText() const;
   bool busy() const { return busy_; }
@@ -156,7 +156,7 @@ class FileActions : public QObject {
   void setBusy(bool busy);
 
   PlayerSession* session_ = nullptr;
-  DownloadManager* downloads_ = nullptr;
+  owl::jobs::DownloadManager* downloads_ = nullptr;
   QStringList pending_trash_; /**< Paths. */
   QList<QUrl> clipboard_;
   bool cut_ = false; /**< A paste moves what clipboard_ holds. */

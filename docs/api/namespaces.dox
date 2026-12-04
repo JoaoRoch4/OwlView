@@ -185,3 +185,10 @@
  * the protocol asks of the app), the Image Board Helper's bridge
  * (ScriptBridge) and the debug app's (DebugBridge).
  */
+
+/**
+ * @namespace owl::jobs
+ * Long work in the background, one at a time, with a foreground service. In
+ * src/jobs/: the downloads by yt-dlp (DownloadManager) and the conversions
+ * of the videos the phone doesn't play smoothly (ReduceManager).
+ */

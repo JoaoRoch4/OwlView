@@ -185,7 +185,7 @@ FileActions::~FileActions() {
   pool_.waitForDone();  // A copy in progress posts back to this.
 }
 
-void FileActions::setDownloads(DownloadManager* downloads) {
+void FileActions::setDownloads(owl::jobs::DownloadManager* downloads) {
   if (downloads == downloads_) return;
   downloads_ = downloads;
   emit downloadsChanged();
@@ -395,7 +395,7 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
 
   // A video known to be past the hardware decoder: to 1080p, by the
   // Conversions tab.
-  if (!folder && ReduceManager::knownHeavy(url)) {
+  if (!folder && owl::jobs::ReduceManager::knownHeavy(url)) {
     actions.append(withIcon(action("reduce", tr("Reduce to 1080p")), "shrink"));
   }
   const QString name = file.fileName();

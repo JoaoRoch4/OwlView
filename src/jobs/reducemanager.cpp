@@ -42,6 +42,8 @@
 #include "reduce/pipeline.hpp"
 #endif
 
+namespace owl::jobs {
+
 namespace {
 
 /** reductions.json (reflect-cpp). */
@@ -854,5 +856,7 @@ void ReduceManager::factsChanged(const QList<QUrl>& sources) {
     emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
   }
 }
+
+}  // namespace owl::jobs
 
 #include "moc_reducemanager.cpp"  // IWYU pragma: keep

@@ -18,8 +18,9 @@
 
 namespace {
 
-int statusAt(const DownloadManager& downloads, int row) {
-  return downloads.data(downloads.index(row), DownloadManager::kStatusRole)
+int statusAt(const owl::jobs::DownloadManager& downloads, int row) {
+  return downloads
+      .data(downloads.index(row), owl::jobs::DownloadManager::kStatusRole)
       .toInt();
 }
 
@@ -27,7 +28,7 @@ int statusAt(const DownloadManager& downloads, int row) {
 struct Scene {
   // The app's singleton, which the tab's QML reads (main()'s in the app).
   owl::core::Preferences prefs{nullptr};
-  DownloadManager downloads;
+  owl::jobs::DownloadManager downloads;
   UiHarness ui;  // After the list: its items go first.
 
   bool open() {
@@ -52,11 +53,11 @@ struct LiveScene {
   FakeYtDlp ytdlp;  // First: it outlives the runs.
   owl::core::Preferences prefs{nullptr};
   QTemporaryDir dir;
-  DownloadManager downloads;
+  owl::jobs::DownloadManager downloads;
   UiHarness ui;
 
   bool open(int count) {
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     for (int i = 0; i < count; ++i) {
       if (!downloads.download(QStringLiteral("https://x.test/v%1").arg(i))) {
         return false;
@@ -71,7 +72,8 @@ struct LiveScene {
         [this, count] {
           int running = 0;
           for (int row = 0; row < count; ++row) {
-            if (statusAt(downloads, row) == DownloadManager::Running) ++running;
+            if (statusAt(downloads, row) == owl::jobs::DownloadManager::Running)
+              ++running;
           }
           return running == count;
         },
@@ -113,7 +115,8 @@ class TestUiDownloads : public QObject {
     scene.ui.tap(retry);
     // Taken up again: no longer cancelled. Without yt-dlp (the cloud's host)
     // the new run fails at once, so Failed counts too.
-    QTRY_VERIFY(statusAt(scene.downloads, 0) != DownloadManager::Cancelled);
+    QTRY_VERIFY(statusAt(scene.downloads, 0) !=
+                owl::jobs::DownloadManager::Cancelled);
     scene.downloads.cancel(0);
   }
 
@@ -172,7 +175,7 @@ class TestUiDownloads : public QObject {
     QTRY_VERIFY(scene.in(0, "dlPause") && scene.in(0, "dlPause")->isVisible());
     scene.ui.tap(scene.in(0, "dlPause"));
     QTRY_COMPARE(statusAt(scene.downloads, 0),
-                 static_cast<int>(DownloadManager::Paused));
+                 static_cast<int>(owl::jobs::DownloadManager::Paused));
     QTRY_VERIFY(scene.in(0, "dlResume")->isVisible());
     QVERIFY(!scene.in(0, "dlPause")->isVisible());
     scene.ui.shot(QStringLiteral("paused"));
@@ -186,9 +189,9 @@ class TestUiDownloads : public QObject {
     QTRY_VERIFY(scene.in(0, "dlResume") &&
                 scene.in(0, "dlResume")->isVisible());
     scene.ui.tap(scene.in(0, "dlResume"));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(scene.downloads, 0),
-                              static_cast<int>(DownloadManager::Running),
-                              15000);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(scene.downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Running), 15000);
   }
 
   // The header's Pause all, then Resume all.
@@ -220,15 +223,15 @@ class TestUiDownloads : public QObject {
     QVERIFY(!scene.ui.find(QStringLiteral("menuResume"))->isVisible());
     scene.ui.tap(scene.ui.find(QStringLiteral("menuPause")));
     QTRY_COMPARE(statusAt(scene.downloads, 0),
-                 static_cast<int>(DownloadManager::Paused));
+                 static_cast<int>(owl::jobs::DownloadManager::Paused));
     QTest::qWait(500);  // The menu gone.
     scene.ui.hold(scene.ui.find(QStringLiteral("dl0")));
     QTRY_VERIFY(scene.ui.find(QStringLiteral("menuResume"))->isVisible());
     QVERIFY(scene.ui.find(QStringLiteral("menuRemove"))->isVisible());
     scene.ui.tap(scene.ui.find(QStringLiteral("menuResume")));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(scene.downloads, 0),
-                              static_cast<int>(DownloadManager::Running),
-                              15000);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(scene.downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Running), 15000);
   }
 
   // ✕ on one paused cancels it.
@@ -240,7 +243,7 @@ class TestUiDownloads : public QObject {
                 scene.in(0, "dlRemove")->isVisible());
     scene.ui.tap(scene.in(0, "dlRemove"));
     QTRY_COMPARE(statusAt(scene.downloads, 0),
-                 static_cast<int>(DownloadManager::Cancelled));
+                 static_cast<int>(owl::jobs::DownloadManager::Cancelled));
   }
 };
 

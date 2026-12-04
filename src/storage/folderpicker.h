@@ -14,7 +14,8 @@
  */
 namespace folderpicker {
 
-void pick(DownloadManager* target, DownloadManager::FolderKind kind);
+void pick(owl::jobs::DownloadManager* target,
+          owl::jobs::DownloadManager::FolderKind kind);
 
 }  // namespace folderpicker
 

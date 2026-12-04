@@ -261,106 +261,6 @@
     </message>
 </context>
 <context>
-    <name>DownloadManager</name>
-    <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+168"/>
-        <source>%1% of %2</source>
-        <translation>%1% de %2</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>%1 left</source>
-        <translation>faltam %1</translation>
-    </message>
-    <message>
-        <location line="+222"/>
-        <source>Paused</source>
-        <translation>Pausado</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <location line="+81"/>
-        <location line="+88"/>
-        <location line="+462"/>
-        <location line="+53"/>
-        <source>Waiting</source>
-        <translation>Na fila</translation>
-    </message>
-    <message>
-        <location line="-544"/>
-        <source>Cancelled</source>
-        <translation>Cancelado</translation>
-    </message>
-    <message>
-        <location line="+105"/>
-        <location line="+164"/>
-        <source>Starting…</source>
-        <translation>Começando…</translation>
-    </message>
-    <message>
-        <location line="-157"/>
-        <location line="+167"/>
-        <location line="+64"/>
-        <source>Can&apos;t write to %1.</source>
-        <translation>Não dá para gravar em %1.</translation>
-    </message>
-    <message>
-        <location line="-177"/>
-        <source>Joining video and audio…</source>
-        <translation>Juntando vídeo e áudio…</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Saving…</source>
-        <translation>Salvando…</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Part %1: %2</source>
-        <translation>Parte %1: %2</translation>
-    </message>
-    <message>
-        <location line="+62"/>
-        <source>Trying again…</source>
-        <translation>Tentando de novo…</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>yt-dlp didn&apos;t say where it saved the file.</source>
-        <translation>O yt-dlp não disse onde salvou o arquivo.</translation>
-    </message>
-    <message>
-        <location line="+57"/>
-        <source>%1 of %2</source>
-        <translation>%1 de %2</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>Stopped.</source>
-        <translation>Parado.</translation>
-    </message>
-    <message>
-        <location line="+60"/>
-        <source>Done · %1</source>
-        <translation>Concluído · %1</translation>
-    </message>
-    <message>
-        <location line="+139"/>
-        <source>Downloading %1 links</source>
-        <translation>Baixando %1 links</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Downloading</source>
-        <translation>Baixando</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>%1 running · %2 waiting</source>
-        <translation>%1 em andamento · %2 na fila</translation>
-    </message>
-</context>
-<context>
     <name>DownloadsView</name>
     <message>
         <location filename="../MediaPlayer/DownloadsView.qml" line="+88"/>
@@ -1751,96 +1651,6 @@
     </message>
 </context>
 <context>
-    <name>ReduceManager</name>
-    <message>
-        <location filename="../src/jobs/reducemanager.cpp" line="+148"/>
-        <source>%1 × %2, %3 fps → %4 × %5</source>
-        <translation>%1 × %2, %3 fps → %4 × %5</translation>
-    </message>
-    <message>
-        <location line="+20"/>
-        <source>%1 min left</source>
-        <translation>faltam %1 min</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 s left</source>
-        <translation>faltam %1 s</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>The app has no software decoder for %1 (AV1 and VP9 only decode in hardware).</source>
-        <translation>O app não tem decodificador por software para %1 (AV1 e VP9 só decodificam em hardware).</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>%1 failed: %2</source>
-        <translation>%1 falhou: %2</translation>
-    </message>
-    <message>
-        <location line="+125"/>
-        <location line="+479"/>
-        <location line="+30"/>
-        <source>Waiting</source>
-        <translation>Na fila</translation>
-    </message>
-    <message>
-        <location line="-469"/>
-        <source>Cancelled</source>
-        <translation>Cancelada</translation>
-    </message>
-    <message>
-        <location line="+177"/>
-        <source>%1 × %2, %3 fps</source>
-        <translation>%1 × %2, %3 fps</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>Opening…</source>
-        <translation>Abrindo…</translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Couldn&apos;t read the video.</source>
-        <translation>Não foi possível ler o vídeo.</translation>
-    </message>
-    <message>
-        <location line="+34"/>
-        <source>Converting needs Android&apos;s hardware encoder.</source>
-        <translation>A conversão precisa do codificador de hardware do Android.</translation>
-    </message>
-    <message>
-        <location line="+30"/>
-        <source>Plays in hardware already (%1): nothing to do.</source>
-        <translation>Já toca em hardware (%1): nada a fazer.</translation>
-    </message>
-    <message>
-        <location line="+44"/>
-        <source>Couldn&apos;t save the copy as “%1”.</source>
-        <translation>Não foi possível salvar a cópia como “%1”.</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>kept as “%1”</source>
-        <translation>guardada como “%1”</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Android refused the trash: kept beside the original</source>
-        <translation>O Android recusou a lixeira: guardada ao lado do original</translation>
-    </message>
-    <message>
-        <location line="+100"/>
-        <source>Reducing %1 videos</source>
-        <translation>Reduzindo %1 vídeos</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Reducing to 1080p</source>
-        <translation>Reduzindo para 1080p</translation>
-    </message>
-</context>
-<context>
     <name>ReducePrompt</name>
     <message>
         <location filename="../MediaPlayer/ReducePrompt.qml" line="+102"/>
@@ -2501,6 +2311,196 @@
         <location line="+32"/>
         <source>Resolving the link…</source>
         <translation>Resolvendo o link…</translation>
+    </message>
+</context>
+<context>
+    <name>owl::jobs::DownloadManager</name>
+    <message>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+170"/>
+        <source>%1% of %2</source>
+        <translation>%1% de %2</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>%1 left</source>
+        <translation>faltam %1</translation>
+    </message>
+    <message>
+        <location line="+222"/>
+        <source>Paused</source>
+        <translation>Pausado</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+81"/>
+        <location line="+88"/>
+        <location line="+462"/>
+        <location line="+53"/>
+        <source>Waiting</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <location line="-544"/>
+        <source>Cancelled</source>
+        <translation>Cancelado</translation>
+    </message>
+    <message>
+        <location line="+105"/>
+        <location line="+164"/>
+        <source>Starting…</source>
+        <translation>Começando…</translation>
+    </message>
+    <message>
+        <location line="-157"/>
+        <location line="+167"/>
+        <location line="+64"/>
+        <source>Can&apos;t write to %1.</source>
+        <translation>Não dá para gravar em %1.</translation>
+    </message>
+    <message>
+        <location line="-177"/>
+        <source>Joining video and audio…</source>
+        <translation>Juntando vídeo e áudio…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Saving…</source>
+        <translation>Salvando…</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Part %1: %2</source>
+        <translation>Parte %1: %2</translation>
+    </message>
+    <message>
+        <location line="+62"/>
+        <source>Trying again…</source>
+        <translation>Tentando de novo…</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>yt-dlp didn&apos;t say where it saved the file.</source>
+        <translation>O yt-dlp não disse onde salvou o arquivo.</translation>
+    </message>
+    <message>
+        <location line="+57"/>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Stopped.</source>
+        <translation>Parado.</translation>
+    </message>
+    <message>
+        <location line="+60"/>
+        <source>Done · %1</source>
+        <translation>Concluído · %1</translation>
+    </message>
+    <message>
+        <location line="+139"/>
+        <source>Downloading %1 links</source>
+        <translation>Baixando %1 links</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Downloading</source>
+        <translation>Baixando</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 running · %2 waiting</source>
+        <translation>%1 em andamento · %2 na fila</translation>
+    </message>
+</context>
+<context>
+    <name>owl::jobs::ReduceManager</name>
+    <message>
+        <location filename="../src/jobs/reducemanager.cpp" line="+150"/>
+        <source>%1 × %2, %3 fps → %4 × %5</source>
+        <translation>%1 × %2, %3 fps → %4 × %5</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>%1 min left</source>
+        <translation>faltam %1 min</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 s left</source>
+        <translation>faltam %1 s</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The app has no software decoder for %1 (AV1 and VP9 only decode in hardware).</source>
+        <translation>O app não tem decodificador por software para %1 (AV1 e VP9 só decodificam em hardware).</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 failed: %2</source>
+        <translation>%1 falhou: %2</translation>
+    </message>
+    <message>
+        <location line="+125"/>
+        <location line="+479"/>
+        <location line="+30"/>
+        <source>Waiting</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <location line="-469"/>
+        <source>Cancelled</source>
+        <translation>Cancelada</translation>
+    </message>
+    <message>
+        <location line="+177"/>
+        <source>%1 × %2, %3 fps</source>
+        <translation>%1 × %2, %3 fps</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Opening…</source>
+        <translation>Abrindo…</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Couldn&apos;t read the video.</source>
+        <translation>Não foi possível ler o vídeo.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Converting needs Android&apos;s hardware encoder.</source>
+        <translation>A conversão precisa do codificador de hardware do Android.</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Plays in hardware already (%1): nothing to do.</source>
+        <translation>Já toca em hardware (%1): nada a fazer.</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>Couldn&apos;t save the copy as “%1”.</source>
+        <translation>Não foi possível salvar a cópia como “%1”.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>kept as “%1”</source>
+        <translation>guardada como “%1”</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Android refused the trash: kept beside the original</source>
+        <translation>O Android recusou a lixeira: guardada ao lado do original</translation>
+    </message>
+    <message>
+        <location line="+100"/>
+        <source>Reducing %1 videos</source>
+        <translation>Reduzindo %1 vídeos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reducing to 1080p</source>
+        <translation>Reduzindo para 1080p</translation>
     </message>
 </context>
 </TS>

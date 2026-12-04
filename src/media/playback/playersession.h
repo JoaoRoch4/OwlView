@@ -27,7 +27,9 @@
 #include "preferences.h"
 #include "scrubplace.h"
 
+namespace owl::jobs {
 class ReduceManager;
+}  // namespace owl::jobs
 
 /**
  * Plays a queue and remembers where each entry was, out of QML:
@@ -148,8 +150,8 @@ class PlayerSession : public QObject {
    * The conversions: what to ask when a heavy video opens, and the copies
    * that play in place of their originals.
    */
-  Q_PROPERTY(ReduceManager* reducer READ reducer WRITE setReducer NOTIFY
-                 reducerChanged FINAL)
+  Q_PROPERTY(owl::jobs::ReduceManager* reducer READ reducer WRITE setReducer
+                 NOTIFY reducerChanged FINAL)
 
  public:
   /** Not kLoopOff: QML only reaches enum values that start with a capital. */
@@ -178,8 +180,8 @@ class PlayerSession : public QObject {
   QSize imageSize() const { return image_.isEmpty() ? QSize() : image_size_; }
   bool imageLong() const;
   QString status() const { return resolver_.status(); }
-  ReduceManager* reducer() const;
-  void setReducer(ReduceManager* reducer);
+  owl::jobs::ReduceManager* reducer() const;
+  void setReducer(owl::jobs::ReduceManager* reducer);
 
   /**
    * Plays the entry at row of list, from its saved position, and goes on in
@@ -407,7 +409,7 @@ class PlayerSession : public QObject {
   QPointer<PlayQueue> queue_;
   QPointer<MediaList> links_;
   QPointer<PlaylistModel> add_target_;
-  QPointer<ReduceManager> reducer_;
+  QPointer<owl::jobs::ReduceManager> reducer_;
   QList<QMetaObject::Connection> player_connections_;
   QList<QMetaObject::Connection> queue_connections_;
   QMetaObject::Connection frame_connection_;

@@ -36,21 +36,21 @@ QString appVersion() {
 }
 
 /** The contract's AppJobStatus. */
-QString jobStatus(DownloadManager::Status status) {
+QString jobStatus(owl::jobs::DownloadManager::Status status) {
   switch (status) {
-    case DownloadManager::Queued:
+    case owl::jobs::DownloadManager::Queued:
       return QStringLiteral("queued");
-    case DownloadManager::Running:
+    case owl::jobs::DownloadManager::Running:
       return QStringLiteral("running");
-    case DownloadManager::Done:
+    case owl::jobs::DownloadManager::Done:
       return QStringLiteral("done");
-    case DownloadManager::Failed:
+    case owl::jobs::DownloadManager::Failed:
       return QStringLiteral("failed");
-    case DownloadManager::Cancelled:
+    case owl::jobs::DownloadManager::Cancelled:
       return QStringLiteral("cancelled");
     // The contract has no pause: the script follows it as waiting until it
     // goes on (combined with the script-bridge's session, 2026-11-18).
-    case DownloadManager::Paused:
+    case owl::jobs::DownloadManager::Paused:
       return QStringLiteral("queued");
   }
   return QStringLiteral("failed");
@@ -60,25 +60,26 @@ QString jobStatus(DownloadManager::Status status) {
  * The contract's AppDownloadState.reduce.status: waiting until the video is
  * measured, fits when it needs no conversion, else the conversion's.
  */
-QString conversionStatus(const ReduceManager::Conversion& conversion) {
+QString conversionStatus(
+    const owl::jobs::ReduceManager::Conversion& conversion) {
   switch (conversion.stage) {
-    case ReduceManager::Conversion::kMeasuring:
+    case owl::jobs::ReduceManager::Conversion::kMeasuring:
       return QStringLiteral("waiting");
-    case ReduceManager::Conversion::kFits:
+    case owl::jobs::ReduceManager::Conversion::kFits:
       return QStringLiteral("fits");
-    case ReduceManager::Conversion::kConverting:
+    case owl::jobs::ReduceManager::Conversion::kConverting:
       break;
   }
   switch (conversion.status) {
-    case ReduceManager::Queued:
+    case owl::jobs::ReduceManager::Queued:
       return QStringLiteral("queued");
-    case ReduceManager::Running:
+    case owl::jobs::ReduceManager::Running:
       return QStringLiteral("running");
-    case ReduceManager::Done:
+    case owl::jobs::ReduceManager::Done:
       return QStringLiteral("done");
-    case ReduceManager::Failed:
+    case owl::jobs::ReduceManager::Failed:
       return QStringLiteral("failed");
-    case ReduceManager::Cancelled:
+    case owl::jobs::ReduceManager::Cancelled:
       return QStringLiteral("cancelled");
   }
   return QStringLiteral("failed");
@@ -106,7 +107,7 @@ class ManagerApp : public BridgeApp {
 
   int queueDownload(const QString& url, const QString& referer,
                     const QString& title, bool reduce) override {
-    DownloadManager* downloads = bridge_->downloads();
+    owl::jobs::DownloadManager* downloads = bridge_->downloads();
     if (!downloads) return 0;
     const int id = downloads->queue(QUrl(url), QUrl(referer), title, reduce);
     if (id > 0) asked_.insert(id);
@@ -114,8 +115,8 @@ class ManagerApp : public BridgeApp {
   }
 
   QJSValue downloadState(int id) const override {
-    const DownloadManager* downloads = bridge_->downloads();
-    const std::optional<DownloadManager::State> download =
+    const owl::jobs::DownloadManager* downloads = bridge_->downloads();
+    const std::optional<owl::jobs::DownloadManager::State> download =
         downloads ? downloads->state(id) : std::nullopt;
     if (!download) return QJSValue(QJSValue::NullValue);
     QJSEngine* engine = qjsEngine(this);
@@ -123,27 +124,29 @@ class ManagerApp : public BridgeApp {
     state.setProperty(QStringLiteral("status"), jobStatus(download->status));
     state.setProperty(QStringLiteral("progress"), download->progress);
     state.setProperty(QStringLiteral("file"),
-                      download->status == DownloadManager::Done
+                      download->status == owl::jobs::DownloadManager::Done
                           ? download->file.toLocalFile()
                           : QString());
     state.setProperty(QStringLiteral("error"),
-                      download->status == DownloadManager::Failed
+                      download->status == owl::jobs::DownloadManager::Failed
                           ? download->detail
                           : QString());
     QJSValue reduce(QJSValue::NullValue);
     // The client follows a download asked to be converted until its
     // conversion ends: once saved, it always gets one, waiting at first.
-    if (download->status == DownloadManager::Done && download->reduce) {
+    if (download->status == owl::jobs::DownloadManager::Done &&
+        download->reduce) {
       reduce = engine->newObject();
-      const ReduceManager* reducer = bridge_->reducer();
+      const owl::jobs::ReduceManager* reducer = bridge_->reducer();
       if (reducer) {
-        const ReduceManager::Conversion conversion =
+        const owl::jobs::ReduceManager::Conversion conversion =
             reducer->conversionOf(download->file);
         reduce.setProperty(QStringLiteral("status"),
                            conversionStatus(conversion));
         reduce.setProperty(
             QStringLiteral("progress"),
-            conversion.stage == ReduceManager::Conversion::kConverting
+            conversion.stage ==
+                    owl::jobs::ReduceManager::Conversion::kConverting
                 ? conversion.progress
                 : -1.0);
       } else {
@@ -158,14 +161,15 @@ class ManagerApp : public BridgeApp {
   bool ready() const override { return bridge_->downloads() != nullptr; }
 
   int underWay() const override {
-    const DownloadManager* downloads = bridge_->downloads();
+    const owl::jobs::DownloadManager* downloads = bridge_->downloads();
     if (!downloads) return 0;
     // Those finished (or gone) drop out as they are counted.
     for (auto it = asked_.begin(); it != asked_.end();) {
-      const std::optional<DownloadManager::State> state = downloads->state(*it);
-      if (state && (state->status == DownloadManager::Queued ||
-                    state->status == DownloadManager::Running ||
-                    state->status == DownloadManager::Paused)) {
+      const std::optional<owl::jobs::DownloadManager::State> state =
+          downloads->state(*it);
+      if (state && (state->status == owl::jobs::DownloadManager::Queued ||
+                    state->status == owl::jobs::DownloadManager::Running ||
+                    state->status == owl::jobs::DownloadManager::Paused)) {
         ++it;
       } else {
         it = asked_.erase(it);
@@ -196,13 +200,13 @@ ScriptBridge::~ScriptBridge() {
   server_ = nullptr;
 }
 
-void ScriptBridge::setDownloads(DownloadManager* downloads) {
+void ScriptBridge::setDownloads(owl::jobs::DownloadManager* downloads) {
   if (downloads == downloads_) return;
   downloads_ = downloads;
   emit downloadsChanged();
 }
 
-void ScriptBridge::setReducer(ReduceManager* reducer) {
+void ScriptBridge::setReducer(owl::jobs::ReduceManager* reducer) {
   if (reducer == reducer_) return;
   reducer_ = reducer;
   emit reducerChanged();

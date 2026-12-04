@@ -43,6 +43,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::jobs {
+
 namespace {
 
 /** downloads.json (reflect-cpp): the list, newest first. */
@@ -1114,5 +1116,7 @@ void DownloadManager::updateService() {
   service_on_ = waiting > 0;  // No service elsewhere.
 #endif
 }
+
+}  // namespace owl::jobs
 
 #include "moc_downloadmanager.cpp"  // IWYU pragma: keep

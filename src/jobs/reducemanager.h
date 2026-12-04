@@ -25,6 +25,8 @@
 #include "playersession.h"
 #include "statefile.h"
 
+namespace owl::jobs {
+
 /**
  * The drawer's Conversions tab (the user's request, 2026-10-18): videos the
  * phone can't play smoothly (vreduce::fits: past 2560 × 1088, or past
@@ -95,7 +97,7 @@ class ReduceManager : public QAbstractListModel {
 
   /** Queues source (a local file or content:// URI) for destination. */
   Q_INVOKABLE void reduce(const QUrl& source,
-                          ReduceManager::Destination destination);
+                          owl::jobs::ReduceManager::Destination destination);
   /** The user plays source as it is: not asked again. */
   Q_INVOKABLE void decline(const QUrl& source);
   /** Stops a conversion waiting or in progress; its partial file goes. */
@@ -247,5 +249,7 @@ class ReduceManager : public QAbstractListModel {
   std::unique_ptr<std::stop_source> stop_; /**< The running job's. */
   bool quit_ = false;
 };
+
+}  // namespace owl::jobs
 
 #endif  // REDUCEMANAGER_H

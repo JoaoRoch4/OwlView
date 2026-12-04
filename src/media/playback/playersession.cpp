@@ -297,9 +297,9 @@ void PlayerSession::setTall(bool tall) {
   emit videoShapeChanged();
 }
 
-ReduceManager* PlayerSession::reducer() const { return reducer_; }
+owl::jobs::ReduceManager* PlayerSession::reducer() const { return reducer_; }
 
-void PlayerSession::setReducer(ReduceManager* reducer) {
+void PlayerSession::setReducer(owl::jobs::ReduceManager* reducer) {
   if (reducer == reducer_) return;
   reducer_ = reducer;
   emit reducerChanged();
@@ -860,7 +860,8 @@ void PlayerSession::readMetaData() {
                        player_->playbackState() == QMediaPlayer::PlayingState;
   play_after_seek_ = false;
   player_->pause();
-  emit heavyVideoOpened(source, ReduceManager::summary(width, height, fps));
+  emit heavyVideoOpened(source,
+                        owl::jobs::ReduceManager::summary(width, height, fps));
 }
 
 void PlayerSession::continueAfterPrompt() {
