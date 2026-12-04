@@ -97,10 +97,15 @@ QJniObject call(const QJniObject& object, const char* name,
   return result ? QJniObject::fromLocalRef(result) : QJniObject();
 }
 
-/** As call(), for a method that returns an int; -1 when it throws. */
+/**
+ * As call(), for a method that returns an int; -1 when it throws. Its result
+ * is the point of calling it: [[nodiscard]]. call() has none, since a void
+ * Java method (startActivity) gives back an empty QJniObject nobody reads.
+ */
 template <typename... Args>
-jint callInt(const QJniObject& object, const char* name, const char* signature,
-             QString& error, Args... args) {
+[[nodiscard]] jint callInt(const QJniObject& object, const char* name,
+                           const char* signature, QString& error,
+                           Args... args) {
   QJniEnvironment env;
   const jmethodID method =
       env.findMethod(object.objectClass(), name, signature);

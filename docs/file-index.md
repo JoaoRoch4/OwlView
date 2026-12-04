@@ -425,6 +425,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
 - `cmake/sourcedirs.cmake`
+- `cmake/threadsafety.cmake`
 - `cmake/tidy.py`
 - `cmake/unity.cmake`
 - `cmake/unity_blocks.py`
@@ -562,6 +563,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
 - `docs/superpowers/specs/2026-11-25-tags-do-imageboard-design.md`
 - `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md`
+- `docs/thread-safety.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
 - `docs/wiki/Arquitetura.md`
@@ -623,7 +625,7 @@ C++ core, one .h/.cpp pair per class, in folders by role (each folder an include
 - `src/main.cpp`
 
 ### src/core/
-The app's own utilities: every address (addresses.h), settings (Preferences), StateFile, the log, the version, the command line, natural order; the names main.cpp uses (owl.h).
+The app's own utilities: every address (addresses.h), settings (Preferences), StateFile, the log, the version, the command line, natural order, the lock clang's thread-safety analysis knows (threadsafety.h); the names main.cpp uses (owl.h).
 
 - `addresses` {h}
 - `appversion` {cpp, h}
@@ -636,6 +638,7 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 - `preferences` {cpp, h}
 - `statefile` {cpp, h}
 - `threadpriority` {h}
+- `threadsafety` {h}
 
 ### src/media/playback/
 What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, the info tab's sections.
@@ -940,6 +943,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_tabs.cpp`
 - `tests/tst_tagfile.cpp`
 - `tests/tst_threadpriority.cpp`
+- `tests/tst_threadsafety.cpp`
 - `tests/tst_thumbpages.cpp`
 - `tests/tst_thumbprobe.cpp`
 - `tests/tst_thumbqueue.cpp`

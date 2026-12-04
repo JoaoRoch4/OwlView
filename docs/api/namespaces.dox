@@ -13,7 +13,9 @@
  * @namespace owl::core
  * The app's own utilities. In src/core/: the settings (Preferences), the
  * command line (DevOptions), saved lists (StateFile), natural order, the
- * threads' priority; and src/core/owl.h, the names main.cpp uses.
+ * threads' priority, the lock clang's thread-safety analysis knows (Mutex and
+ * MutexLocker, src/core/threadsafety.h); and src/core/owl.h, the names
+ * main.cpp uses.
  */
 
 /**

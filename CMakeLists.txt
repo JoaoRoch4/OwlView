@@ -16,6 +16,10 @@ owl_source_dirs(OWL_SOURCE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src)
 # what Gradle hands the Kotlin and the manifest (qtmediaplayer.properties).
 include(cmake/addresses.cmake)
 
+# Clang's thread-safety analysis as errors (OWL_THREAD_SAFETY_FLAGS,
+# cmake/threadsafety.cmake; the annotations: src/core/threadsafety.h).
+include(cmake/threadsafety.cmake)
+
 # C++23, the user's standard for their projects (unset, clang used gnu++17).
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -289,6 +293,7 @@ qt_add_executable(MediaPlayerApp
     src/core/appversion.cpp
     src/core/addresses.h
     src/core/owl.h
+    src/core/threadsafety.h
     src/media/playback/screenrate.h
     src/media/playback/screenrate.cpp
     src/android/screen/framehint.h
@@ -479,6 +484,7 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     target_compile_options(MediaPlayerApp PRIVATE
         "SHELL:-Xclang -fno-pch-timestamp")
 endif()
+target_compile_options(MediaPlayerApp PRIVATE ${OWL_THREAD_SAFETY_FLAGS})
 
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
 # QT_ANDROID_PACKAGE_NAME is the classes' package, Gradle's namespace (R and

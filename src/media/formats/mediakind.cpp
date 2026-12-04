@@ -7,12 +7,12 @@
 #include <QImageReader>
 #include <QMimeDatabase>
 #include <QMimeType>
-#include <QMutex>
-#include <QMutexLocker>
 #include <QSet>
 #include <QStringView>
 #include <algorithm>
 #include <array>
+
+#include "threadsafety.h"
 
 namespace owl::media::formats {
 
@@ -62,6 +62,17 @@ bool isUnlistedAudio(const QString& file_name) {
   });
 }
 
+/** mediaKindOf()'s kinds by extension, asked from any thread. */
+struct KnownKinds {
+  owl::core::Mutex mutex; /**< Guards what follows. */
+  QHash<QString, MediaKind> by_extension OWL_GUARDED_BY(mutex);
+};
+
+KnownKinds& knownKinds() {
+  static KnownKinds kept;
+  return kept;
+}
+
 }  // namespace
 
 MediaKind mediaKindOfType(const QString& mime_type) {
@@ -89,11 +100,13 @@ MediaKind mediaKindOf(const QString& file_name) {
   const qsizetype dot = name.lastIndexOf(QLatin1Char('.'));
   const QString key =
       dot < 0 ? QString() : name.mid(dot + 1).toString().toLower();
-  static QMutex mutex;
-  static QHash<QString, MediaKind> known;
+  KnownKinds& known = knownKinds();
   if (!key.isEmpty()) {
-    const QMutexLocker lock(&mutex);
-    if (const auto it = known.constFind(key); it != known.cend()) return *it;
+    const owl::core::MutexLocker lock(&known.mutex);
+    if (const auto it = known.by_extension.constFind(key);
+        it != known.by_extension.cend()) {
+      return *it;
+    }
   }
   static const QMimeDatabase mimes;
   MediaKind kind = mediaKindOfType(
@@ -102,8 +115,8 @@ MediaKind mediaKindOf(const QString& file_name) {
     kind = MediaKind::kAudio;
   }
   if (!key.isEmpty()) {
-    const QMutexLocker lock(&mutex);
-    known.insert(key, kind);
+    const owl::core::MutexLocker lock(&known.mutex);
+    known.by_extension.insert(key, kind);
   }
   return kind;
 }
