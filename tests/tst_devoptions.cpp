@@ -18,7 +18,8 @@ class TestDevOptions : public QObject {
 
  private slots:
   void nothingAskedIsTheDefaults() {
-    const DevOptions options = DevOptions::parse({QStringLiteral("app")});
+    const owl::core::DevOptions options =
+        owl::core::DevOptions::parse({QStringLiteral("app")});
     QVERIFY(options.source.isEmpty());
     QVERIFY(!options.browse);
     QVERIFY(!options.scratch);
@@ -29,7 +30,7 @@ class TestDevOptions : public QObject {
   // The first positional argument: a link, or a file of the current folder
   // (QUrl::fromUserInput reads a name that isn't one as a host).
   void theUrlToPlay() {
-    const DevOptions link = DevOptions::parse(
+    const owl::core::DevOptions link = owl::core::DevOptions::parse(
         {QStringLiteral("app"), QStringLiteral("https://x.test/v")});
     QCOMPARE(link.source, QUrl(QStringLiteral("https://x.test/v")));
     QTemporaryDir dir;
@@ -39,14 +40,14 @@ class TestDevOptions : public QObject {
     clip.close();
     const QString before = QDir::currentPath();
     QVERIFY(QDir::setCurrent(dir.path()));
-    const DevOptions file =
-        DevOptions::parse({QStringLiteral("app"), QStringLiteral("clip.mp4")});
+    const owl::core::DevOptions file = owl::core::DevOptions::parse(
+        {QStringLiteral("app"), QStringLiteral("clip.mp4")});
     QDir::setCurrent(before);
     QCOMPARE(file.source, QUrl::fromLocalFile(clip.fileName()));
   }
 
   void theOptions() {
-    const DevOptions options = DevOptions::parse(
+    const owl::core::DevOptions options = owl::core::DevOptions::parse(
         {QStringLiteral("app"), QStringLiteral("--browse"),
          QStringLiteral("--scratch"), QStringLiteral("--sw-decode"),
          QStringLiteral("--rhi=vulkan"), QStringLiteral("--a11y")});
@@ -60,10 +61,11 @@ class TestDevOptions : public QObject {
   // so other settings files); the others go to Qt's environment.
   void applyingThem() {
     const QString name = QCoreApplication::applicationName();
-    DevOptions::parse({QStringLiteral("app")}).apply();
+    owl::core::DevOptions::parse({QStringLiteral("app")}).apply();
     QCOMPARE(QCoreApplication::applicationName(), name);
-    DevOptions::parse({QStringLiteral("app"), QStringLiteral("--scratch"),
-                       QStringLiteral("--rhi=opengl")})
+    owl::core::DevOptions::parse({QStringLiteral("app"),
+                                  QStringLiteral("--scratch"),
+                                  QStringLiteral("--rhi=opengl")})
         .apply();
     QCOMPARE(QCoreApplication::applicationName(),
              QStringLiteral("MediaPlayer Scratch"));

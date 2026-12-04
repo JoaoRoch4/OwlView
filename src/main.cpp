@@ -19,6 +19,7 @@
 #include "mediadb.h"
 #include "mediaindex.h"
 #include "openwith.h"
+#include "owl.h"
 #include "preferences.h"
 #include "thumbservice.h"
 
@@ -26,13 +27,15 @@
 #include "debuglog.h"
 #endif
 
-/** AVIF pictures (src/avifhandler.h), a static image format plugin. */
+/** AVIF pictures (src/media/formats/avifhandler.h), a static image format
+ * plugin. */
 Q_IMPORT_PLUGIN(AvifPlugin)
-/** JPEG XL (src/jxlhandler.h) and cameras' RAW photos (src/rawhandler.h). */
+/** JPEG XL (src/media/formats/jxlhandler.h) and cameras' RAW photos
+ * (src/media/formats/rawhandler.h). */
 Q_IMPORT_PLUGIN(JxlPlugin)
 Q_IMPORT_PLUGIN(RawPlugin)
 #ifdef Q_OS_ANDROID
-/** HEIC/HEIF through Android's decoder (src/heifhandler.h). */
+/** HEIC/HEIF through Android's decoder (src/media/formats/heifhandler.h). */
 Q_IMPORT_PLUGIN(HeifPlugin)
 #endif
 
@@ -41,7 +44,7 @@ Q_IMPORT_PLUGIN(HeifPlugin)
 int main(int argc, char* argv[]) {
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
   // The debug app's log in memory, from its first line (/debug/log).
-  debuglog::install();
+  owl::debuglog::install();
 #endif
   QGuiApplication app(argc, argv);
 
@@ -57,29 +60,31 @@ int main(int argc, char* argv[]) {
   QCoreApplication::setOrganizationName("Rocha");
   // The app's own (VERSION, appversion.h): the APK's versionName, the log's
   // first line, the info card.
-  QCoreApplication::setApplicationVersion(appversion::version());
+  QCoreApplication::setApplicationVersion(owl::appversion::version());
   // The command line and the developer options (src/devoptions.h), applied
   // before anything reads the app's name (--scratch renames it).
-  const DevOptions options = DevOptions::parse(DevOptions::appArguments());
+  const owl::DevOptions options =
+      owl::DevOptions::parse(owl::DevOptions::appArguments());
   options.apply();
   // This run's log on disk, with each line's severity (logfile.h): on
   // Android in the app's folder of the shared storage
   // (Android/data/<package>/files/logs), which adb and a computer reach.
-  logfile::install(logfile::defaultFolder());
+  owl::logfile::install(owl::logfile::defaultFolder());
 
   // The thumbnails (image://thumb/…): made before the engine, so it outlives
   // QML's last request; the provider and each response share it.
   // The settings panel's choices (Preferences): C++ reads them through
   // instance(), QML through the singleton, the same object.
-  Preferences preferences(nullptr);
+  owl::Preferences preferences(nullptr);
   // The whole app on the whole screen, as Settings → Appearance says.
   applyImmersive(preferences.immersive());
-  QObject::connect(&preferences, &Preferences::immersiveChanged, &preferences,
+  QObject::connect(&preferences, &owl::Preferences::immersiveChanged,
+                   &preferences,
                    [&preferences] { applyImmersive(preferences.immersive()); });
   const auto thumbs = std::make_shared<ThumbService>();
   // Its pages compressed or plain, as the settings say, switched live.
   thumbs->setCompress(preferences.compressThumbs());
-  QObject::connect(&preferences, &Preferences::compressThumbsChanged,
+  QObject::connect(&preferences, &owl::Preferences::compressThumbsChanged,
                    thumbs.get(), [&preferences, &thumbs = *thumbs] {
                      thumbs.setCompress(preferences.compressThumbs());
                    });

@@ -145,7 +145,7 @@ class TestDebugBridge : public QObject {
   // Image Board Helper's switch off, the debug override on: it listens,
   // with the override's token.
   void theOverrideSwitchesItOn() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     QVERIFY(!prefs.scriptBridge());
     BridgeServer::setDebugOverride(0, kToken);
     QVERIFY(BridgeServer::debugOverride());
@@ -170,7 +170,7 @@ class TestDebugBridge : public QObject {
 
   // The query reaches the log, a command its name.
   void logAndCommand() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     BridgeServer::setDebugOverride(0, kToken);
     FakeDebug debug;
     FakeApp app;
@@ -189,7 +189,7 @@ class TestDebugBridge : public QObject {
   // The debug routes don't log each request: polling /debug/log would fill
   // the log it reads with its own lines.
   void debugRequestsAreNotLogged() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     BridgeServer::setDebugOverride(0, kToken);
     FakeDebug debug;
     FakeApp app;
@@ -208,7 +208,7 @@ class TestDebugBridge : public QObject {
 
   // No debug part (the release app): 404.
   void noDebugPartIs404() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     BridgeServer::setDebugOverride(0, kToken);
     FakeApp app;
     BridgeServer server(&app, nullptr, 0);
@@ -220,7 +220,7 @@ class TestDebugBridge : public QObject {
 
   // Without the override, the switch off: nothing listens.
   void noOverrideNoServer() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     QVERIFY(!BridgeServer::debugOverride());
     FakeApp app;
     BridgeServer server(&app, nullptr, 0);

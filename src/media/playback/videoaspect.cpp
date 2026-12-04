@@ -48,7 +48,8 @@ void VideoAspect::setFullScreen(bool full_screen) {
   emit changed();
 }
 
-void VideoAspect::setFullScreenFill(Preferences::FullScreenFill fill) {
+void VideoAspect::setFullScreenFill(
+    owl::core::Preferences::FullScreenFill fill) {
   if (fill == fill_) return;
   fill_ = fill;
   emit changed();

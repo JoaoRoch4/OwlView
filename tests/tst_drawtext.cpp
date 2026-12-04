@@ -98,7 +98,7 @@ class TestDrawText : public QObject {
   // Every kind is a DrawText, and a Draw; none is a window. Each draws its
   // own style of the table, in its order, and every style has its kind.
   void theKindsAreTextsAndDraws() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     const std::vector<std::unique_ptr<DrawText>> kinds = everyKind();
     QCOMPARE(kinds.size(), TextValues::kStyles);
     for (std::size_t i = 0; i < kinds.size(); ++i) {
@@ -113,8 +113,8 @@ class TestDrawText : public QObject {
   // label uppercase and spaced as QML spaces (absolute px), the link
   // underlined, the mono text monospace, a duration's digits tabular.
   void eachKindHasItsFont() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     const DisplayText display;
     const TitleText title;
     const HeadingText heading;
@@ -170,7 +170,7 @@ class TestDrawText : public QObject {
   // as the QML's font.pixelSize lines did: a Label resolves the rest where
   // it sits (a Material button's weight), a Text takes the app's.
   void aFontSaysOnlyWhatItsStyleDoes() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     const BodyText body;
     const HeadingText heading;
     const LabelText label;
@@ -191,8 +191,8 @@ class TestDrawText : public QObject {
   // second, what is not chosen, an error, the highlight; in the theme's
   // half, or over a picture the dark one in both themes.
   void theStatesColours() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     const SmallText small;
     const LabelText label;
     const PictureText picture;
@@ -205,7 +205,7 @@ class TestDrawText : public QObject {
     QCOMPARE(label.strongColor(), Colors::pair(Colors::SecondaryColor).dark);
     QCOMPARE(small.property("dimColor").value<QColor>(), small.dimColor());
 
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QCOMPARE(small.dimColor(), Colors::pair(Colors::DimTextColor).light);
     QCOMPARE(small.errorColor(), Colors::pair(Colors::ErrorColor).light);
     QVERIFY(picture.overPicture());
@@ -218,8 +218,8 @@ class TestDrawText : public QObject {
   // In dark the white ink, grey for what is second, the mist for links,
   // a see-through violet mark; Draw's colour is the letters'.
   void theDarkTable() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     const BodyText body;
     const SecondaryText secondary;
     const LinkText link;
@@ -243,13 +243,13 @@ class TestDrawText : public QObject {
   // is drawn again), the navy ink, links in the indigo, the mist as an
   // opaque mark; and back.
   void theThemePicksTheLightVersion() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     BodyText body;
     LinkText link;
     MarkedText marked;
     QSignalSpy changed(&body, &Draw::styleChanged);
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QVERIFY(changed.count() >= 1);
     QCOMPARE(&body.style(), &TextValues::kLight.body);
     QCOMPARE(body.color(), Colors::pair(Colors::SecondaryColor).light);
@@ -260,7 +260,7 @@ class TestDrawText : public QObject {
     // The sizes stay.
     QCOMPARE(body.size(), TextValues::kBodySize);
 
-    prefs.setTheme(Preferences::Dark);
+    prefs.setTheme(owl::core::Preferences::Dark);
     QCOMPARE(&body.style(), &TextValues::kDark.body);
     QCOMPARE(body.color(), QColor(Qt::white));
   }
@@ -268,8 +268,8 @@ class TestDrawText : public QObject {
   // A badge stands over a picture: white in both themes, with a shadow
   // (Draw's) as dark in light as in dark; a body text lies flat.
   void aBadgeStandsOverAPicture() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     const BadgeText badge;
     const BodyText body;
     QVERIFY(badge.depth() > 0);
@@ -279,7 +279,7 @@ class TestDrawText : public QObject {
     QCOMPARE(body.shadowColor().alpha(), 0);
     const qreal darkStrength = badge.shadowStrength();
 
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QCOMPARE(badge.color(), QColor(Qt::white));
     QVERIFY(badge.shadowStrength() > darkStrength);
     QVERIFY(badge.shadowColor().alpha() > 0);
@@ -288,7 +288,7 @@ class TestDrawText : public QObject {
   // Every style of both tables is drawn as its curves (CurveRendering, the
   // user's choice of 2026-11-29); QML reads it.
   void everyStyleIsVector() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     for (TextValues::Style TextValues::Theme::* style : TextValues::kAll) {
       QVERIFY((TextValues::kDark.*style).vector);
       QVERIFY((TextValues::kLight.*style).vector);
@@ -301,8 +301,8 @@ class TestDrawText : public QObject {
   // Transparency is the letters' (their colour's alpha); opacity the whole
   // text's, left to the item.
   void transparencyAndOpacity() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     const SeeThroughText text;
     QCOMPARE(text.transparency(), 0.5);
     QCOMPARE(text.opacity(), 0.8);
@@ -315,7 +315,7 @@ class TestDrawText : public QObject {
 
   // The pieces escape their text: a file's name is never markup.
   void thePiecesEscapeTheirText() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     const BodyText body;
     QCOMPARE(body.inBold(QStringLiteral("a<b>")),
              QStringLiteral("<b>a&lt;b&gt;</b>"));
@@ -338,8 +338,8 @@ class TestDrawText : public QObject {
 
   // QML reads them as properties.
   void qmlReadsThemAsProperties() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     const LabelText label;
     QCOMPARE(label.property("size").toInt(), 13);
     QCOMPARE(label.property("font").value<QFont>().pixelSize(), 13);

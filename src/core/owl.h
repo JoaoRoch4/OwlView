@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef OWL_H
+#define OWL_H
+
+/**
+ * @file
+ * The names main.cpp uses, each as owl::Name. main.cpp alone stays in the
+ * global namespace, and writes owl:: before each of the app's names (the
+ * user, 2026-12-03: "usa owl:: no main"), with no using-directive; this
+ * header lists exactly those names, each brought from its category by a
+ * using-declaration (a class) or an alias (a namespace). It declares
+ * nothing else: main.cpp includes the headers that define them. A name
+ * main.cpp starts or stops using comes in or out here too.
+ */
+namespace owl {
+
+namespace core {
+struct DevOptions;
+class Preferences;
+namespace appversion {}
+namespace debuglog {}
+namespace logfile {}
+}  // namespace core
+
+using core::DevOptions;
+using core::Preferences;
+namespace appversion = core::appversion;
+namespace debuglog = core::debuglog;
+namespace logfile = core::logfile;
+
+}  // namespace owl
+
+#endif  // OWL_H

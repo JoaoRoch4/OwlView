@@ -171,7 +171,7 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   bool complete_ = false;
   SavedQueue pending_queue_;
   /** Last: its destructor writes a last snapshot of the queue. */
-  std::unique_ptr<StateFile> queue_state_;
+  std::unique_ptr<owl::core::StateFile> queue_state_;
 };
 
 #endif  // MEDIALISTS_H

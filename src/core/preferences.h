@@ -14,6 +14,8 @@
 class QJSEngine;
 class QQmlEngine;
 
+namespace owl::core {
+
 /**
  * The settings panel's choices (README §5). Each is kept in QSettings under
  * `prefs/<name>` as it changes; a saved value the app doesn't know reads as
@@ -308,5 +310,7 @@ class Preferences : public QObject {
 
 // QML's singleton must be main()'s, through create() (the constructor above).
 static_assert(!std::is_default_constructible_v<Preferences>);
+
+}  // namespace owl::core
 
 #endif  // PREFERENCES_H

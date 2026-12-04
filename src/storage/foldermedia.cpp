@@ -126,7 +126,7 @@ QList<QUrl> mediaInFolder(const QUrl& folder) {
     }
   }
   std::ranges::sort(found, [](const auto& a, const auto& b) {
-    return naturalLess(a.first, b.first);
+    return owl::core::naturalLess(a.first, b.first);
   });
   QList<QUrl> sources;
   sources.reserve(found.size());

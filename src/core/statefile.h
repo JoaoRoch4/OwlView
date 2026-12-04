@@ -11,6 +11,8 @@
 #include <QTimer>
 #include <functional>
 
+namespace owl::core {
+
 /**
  * A JSON file in the app's data folder for state that changes often (the
  * playlist, the saved positions, the downloads), written off the GUI thread.
@@ -84,5 +86,7 @@ class StateFile : public QObject {
   QTimer timer_;
   QThreadPool pool_; /**< One thread: the writes in order. */
 };
+
+}  // namespace owl::core
 
 #endif  // STATEFILE_H

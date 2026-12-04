@@ -139,6 +139,12 @@ foreach(target MediaPlayerApp vreduce_core MediaPlayer MediaControls)
             string(APPEND listing
                 "${target}\tqml\t${path}\t${source_dir}/${CMAKE_MATCH_1}.qml\n")
             math(EXPR count "${count} + 1")
+        elseif(path STREQUAL "${CMAKE_SOURCE_DIR}/src/main.cpp")
+            # main.cpp compiles alone: the one file in the global namespace,
+            # it reaches the app's names through src/core/owl.h, whose
+            # using-declarations and aliases in owl:: no other file should
+            # see by sharing a block with it (src/CLAUDE.md).
+            continue()
         elseif(path MATCHES "^${CMAKE_SOURCE_DIR}/src/.+\\.cpp$")
             string(APPEND listing "${target}\tcpp\t${path}\t${path}\n")
             math(EXPR count "${count} + 1")

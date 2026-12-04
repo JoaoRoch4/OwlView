@@ -152,7 +152,7 @@ class TestUiSceneThumbnail : public QObject {
   // was; lifted, it stops, and the place is kept for the player.
   void holdThenSlideMovesTheVideo() {
     // The app's singleton (SceneThumbnail reads it).
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
@@ -187,7 +187,7 @@ class TestUiSceneThumbnail : public QObject {
   // From anywhere on the card, the finger reaches the end at its right
   // edge, whatever the video's length.
   void theRightEdgeIsTheEnd() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
@@ -210,7 +210,7 @@ class TestUiSceneThumbnail : public QObject {
 
   // A hold without a slide moves nothing: no place is kept.
   void aHoldAloneKeepsNoPlace() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
@@ -227,7 +227,7 @@ class TestUiSceneThumbnail : public QObject {
 
   // Without the hold, a slide is the row's: it scrolls, nothing previews.
   void aQuickSlideScrollsTheRow() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
@@ -276,7 +276,7 @@ class TestUiSceneThumbnail : public QObject {
 
   // Held and lifted without sliding: the preview starts and ends.
   void holdAndLiftEndsThePreview() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
@@ -295,7 +295,7 @@ class TestUiSceneThumbnail : public QObject {
   // parar ali também e continuar dali"): held again, the video starts at
   // the kept place, not at 00:00. Never rubbed, it starts at 00:00.
   void heldAgainGoesOnFromTheRub() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;

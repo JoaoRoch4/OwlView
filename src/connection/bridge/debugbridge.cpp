@@ -201,16 +201,16 @@ QString DebugBridge::state() const {
 
 QString DebugBridge::log(double since) const {
   QJsonArray lines;
-  for (const debuglog::Line& line :
-       debuglog::since(static_cast<qint64>(since))) {
+  for (const owl::core::debuglog::Line& line :
+       owl::core::debuglog::since(static_cast<qint64>(since))) {
     lines.append(
         QJsonObject{{QStringLiteral("seq"), static_cast<double>(line.seq)},
                     {QStringLiteral("time"), line.time},
                     {QStringLiteral("text"), line.text}});
   }
-  return text(QJsonObject{
-      {QStringLiteral("lines"), lines},
-      {QStringLiteral("last"), static_cast<double>(debuglog::last())}});
+  return text(QJsonObject{{QStringLiteral("lines"), lines},
+                          {QStringLiteral("last"),
+                           static_cast<double>(owl::core::debuglog::last())}});
 }
 
 QString DebugBridge::tree() const {
@@ -390,7 +390,7 @@ QString DebugBridge::command(const QString& name, const QString& args) {
     return done;
   }
   if (name == QLatin1String("setPreference")) {
-    Preferences* prefs = Preferences::instance();
+    owl::core::Preferences* prefs = owl::core::Preferences::instance();
     if (!prefs) return error(QStringLiteral("no preferences"));
     const QString property = string("name");
     const int index =

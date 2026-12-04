@@ -183,7 +183,8 @@ QString progressText(int percent, const QString& size, const QString& speed,
 DownloadManager::DownloadManager(QObject* parent)
     : QAbstractListModel(parent), list_file_(QStringLiteral("downloads.json")) {
   settings_.beginGroup("downloads");
-  quality_ = enumOr(settings_.value("quality", Up1080).toInt(), Up1080);
+  quality_ =
+      owl::core::enumOr(settings_.value("quality", Up1080).toInt(), Up1080);
   for (const FolderKind kind : {Videos, Pictures}) {
     folders_[kind] = settings_.value(folderKey(kind)).toString();
   }
@@ -195,7 +196,7 @@ DownloadManager::DownloadManager(QObject* parent)
   // Nice 10, and yt-dlp's process and threads, which it starts, with them.
   for (int i = 0; i < kMaxRunning; ++i) {
     QThread* thread = QThread::create([this] {
-      lowerThisThread();
+      owl::core::lowerThisThread();
       run();
     });
     thread->start();
@@ -1004,7 +1005,7 @@ void DownloadManager::load() {
            .named = entry.named,
            .work = entry.work.toStdString()});
     }
-    return StateFile::Serializer([state = std::move(state)] {
+    return owl::core::StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });
@@ -1013,8 +1014,8 @@ void DownloadManager::load() {
     entry.id = next_id_++;
     entry.page = QUrl(QString::fromStdString(item.page));
     entry.title = QString::fromStdString(item.title);
-    entry.status = enumOr(item.status, Failed);
-    entry.quality = enumOr(item.quality, Up1080);
+    entry.status = owl::core::enumOr(item.status, Failed);
+    entry.quality = owl::core::enumOr(item.quality, Up1080);
     entry.detail = QString::fromStdString(item.detail);
     entry.reduce = item.reduce;
     entry.referer = QUrl(QString::fromStdString(item.referer));

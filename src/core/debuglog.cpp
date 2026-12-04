@@ -9,7 +9,7 @@
 #include <atomic>
 #include <deque>
 
-namespace debuglog {
+namespace owl::core::debuglog {
 
 namespace {
 
@@ -74,4 +74,4 @@ qint64 last() {
   return kept.next - 1;
 }
 
-}  // namespace debuglog
+}  // namespace owl::core::debuglog

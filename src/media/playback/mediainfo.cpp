@@ -320,7 +320,8 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
   }
 
   // The app's version, last (the user's request of 2026-11-28).
-  sections.append(appversion::section(appversion::version()));
+  sections.append(
+      owl::core::appversion::section(owl::core::appversion::version()));
   return sections;
 }
 

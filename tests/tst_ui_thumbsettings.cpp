@@ -16,9 +16,10 @@ namespace {
 // The settings' thumbnail rows on the tests' ThumbService (stubs/), which
 // tells a redo as an empty factsChanged.
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton, which the rows read.
-  ThumbService thumbs;         // instance(), what ThumbLevel.redoAll() reaches.
-  UiHarness ui;                // Last: its items go first.
+  owl::core::Preferences prefs{
+      nullptr};         // The app's singleton, which the rows read.
+  ThumbService thumbs;  // instance(), what ThumbLevel.redoAll() reaches.
+  UiHarness ui;         // Last: its items go first.
 
   bool open() {
     return ui.load(QStringLiteral("MediaPlayer"),

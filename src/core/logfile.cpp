@@ -20,7 +20,7 @@
 
 #include "addresses.h"
 
-namespace logfile {
+namespace owl::core::logfile {
 
 namespace {
 
@@ -231,4 +231,4 @@ void flush() {
   if (Writer* to = live.load()) to->flush();
 }
 
-}  // namespace logfile
+}  // namespace owl::core::logfile

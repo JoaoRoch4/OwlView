@@ -7,7 +7,9 @@
 #include <QString>
 #include <QTranslator>
 
+namespace owl::core {
 class Preferences;
+}  // namespace owl::core
 class QQmlEngine;
 
 /**
@@ -26,7 +28,7 @@ class QQmlEngine;
 class AppTranslator {
  public:
   /** Both must outlive this. */
-  AppTranslator(Preferences& preferences, QQmlEngine& engine);
+  AppTranslator(owl::core::Preferences& preferences, QQmlEngine& engine);
   ~AppTranslator();
   AppTranslator(const AppTranslator&) = delete;
   AppTranslator& operator=(const AppTranslator&) = delete;

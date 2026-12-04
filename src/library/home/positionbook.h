@@ -90,7 +90,7 @@ class PositionBook : public QObject {
   std::function<qint64()> now_;
   QHash<QString, Entry> positions_;
   /** After positions_: its last write reads them. */
-  StateFile file_;
+  owl::core::StateFile file_;
 };
 
 #endif  // POSITIONBOOK_H

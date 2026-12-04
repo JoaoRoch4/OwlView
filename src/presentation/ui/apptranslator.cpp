@@ -13,7 +13,8 @@
 #include "applocale.h"
 #include "preferences.h"
 
-AppTranslator::AppTranslator(Preferences& preferences, QQmlEngine& engine)
+AppTranslator::AppTranslator(owl::core::Preferences& preferences,
+                             QQmlEngine& engine)
     : engine_(engine) {
   // "system" is the phone's language now.
   const auto follow = [this, &preferences] {
@@ -22,8 +23,8 @@ AppTranslator::AppTranslator(Preferences& preferences, QQmlEngine& engine)
   // The value, not a signal: Preferences may have changed it while it was
   // made (adoptAppLocale), before anyone listened.
   follow();
-  connection_ = QObject::connect(&preferences, &Preferences::languageChanged,
-                                 &engine, follow);
+  connection_ = QObject::connect(
+      &preferences, &owl::core::Preferences::languageChanged, &engine, follow);
   // With the phone's language chosen, a change in the phone's settings
   // shows when the app comes back to the front (apply() does nothing when
   // the language is the same).

@@ -138,7 +138,7 @@ class PlaylistLibrary : public QAbstractListModel {
   int playing_ = 0;
   QSet<PlaylistModel*> touched_;
   QTimer touch_timer_;
-  StateFile state_;
+  owl::core::StateFile state_;
 };
 
 #endif  // PLAYLISTLIBRARY_H

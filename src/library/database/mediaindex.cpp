@@ -29,7 +29,7 @@ MediaIndex::MediaIndex(QStringList roots, QObject* parent)
   thread_ = QThread::create([this] {
     // Nice 10: QThread::LowPriority is ignored on Linux, and Idle would be
     // SCHED_IDLE, which a busy software decode could starve for good.
-    lowerThisThread();
+    owl::core::lowerThisThread();
     run();
   });
   thread_->setObjectName(QStringLiteral("MediaIndex"));

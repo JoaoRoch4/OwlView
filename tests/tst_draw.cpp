@@ -36,7 +36,7 @@ class TestDraw : public QObject {
 
   // Every kind is a DrawWindows, and a Draw.
   void theKindsAreWindowsAndDraws() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     DrawDialog dialog;
     DrawMenu menu;
     DrawPanel panel;
@@ -54,7 +54,7 @@ class TestDraw : public QObject {
   // menu close, a panel and a bar square; a panel's shadow toward the
   // player, a bar's none of its own (BarShadow).
   void eachKindHasItsShape() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     const DrawDialog dialog;
     const DrawMenu menu;
     const DrawPanel panel;
@@ -78,7 +78,7 @@ class TestDraw : public QObject {
   // glass (DrawMenu's, the sort and view menus') and README §11's rows;
   // modal, a shadow that shows; the video's a little wider than an item's.
   void theContextMenusShareAParent() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     const DrawMenu menu;
     const DrawItemMenu item;
     const DrawVideoMenu video;
@@ -114,7 +114,7 @@ class TestDraw : public QObject {
   // in landscape, where it fills the screen. Its content's margins widen
   // there.
   void aDrawersShadowFallsAwayFromTheLamp() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     DrawPanel panel;
     QVERIFY(panel.shadowBlur() > 0);
     QVERIFY(panel.shadowOffset().x() < 0);
@@ -130,7 +130,7 @@ class TestDraw : public QObject {
 
   // Every window's shadow falls away from the lamp (down and to the left).
   void everyShadowFallsAwayFromTheLamp() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     const DrawDialog dialog;
     const DrawMenu menu;
     const DrawItemMenu item;
@@ -147,7 +147,7 @@ class TestDraw : public QObject {
   // One glass for all: every kind's surface lets through what the slider
   // says, and the same blur.
   void theGlassIsTheSameForAll() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setGlassTransparency(0.35);
     const DrawDialog dialog;
     const DrawMenu menu;
@@ -168,7 +168,7 @@ class TestDraw : public QObject {
 
   // The slider moved: every window hears it, and its tint follows.
   void theSliderReachesEveryWindow() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     DrawMenu menu;
     DrawPanel panel;
     QSignalSpy menuSpy(&menu, &Draw::styleChanged);
@@ -183,7 +183,7 @@ class TestDraw : public QObject {
   // The glass off: no blur, and each window's own opaque surface (a
   // portrait drawer's all but opaque, a landscape one's opaque).
   void noGlassIsOpaque() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setGlass(false);
     DrawPanel panel;
     const DrawMenu menu;
@@ -204,12 +204,12 @@ class TestDraw : public QObject {
   // The light theme (Colors): every window's tone and shadow follow it,
   // and every one hears the switch.
   void theThemeReachesEveryWindow() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     DrawPanel panel;
     DrawMenu menu;
     const QColor dark_panel = panel.tone();
     QSignalSpy changed(&panel, &Draw::styleChanged);
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QCOMPARE(changed.count(), 1);
     QVERIFY(panel.tone().lightness() > dark_panel.lightness());
     // Clear glass, not white.
@@ -226,7 +226,7 @@ class TestDraw : public QObject {
   // CONSTANT one stayed as QML first read it (the edges, the light, the
   // base and the depth did, until a theme switch with the app open).
   void whatTheThemeChangesNotifies() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     DrawDialog dialog;
     DrawMenu menu;
     DrawPanel panel;
@@ -235,12 +235,12 @@ class TestDraw : public QObject {
     const QList<Draw*> kinds{&dialog, &menu, &panel, &screen, &bar};
     for (Draw* draw : kinds) {
       const QMetaObject* meta = draw->metaObject();
-      prefs.setTheme(Preferences::Dark);
+      prefs.setTheme(owl::core::Preferences::Dark);
       QVariantList dark;
       for (int i = 0; i < meta->propertyCount(); ++i) {
         dark.append(meta->property(i).read(draw));
       }
-      prefs.setTheme(Preferences::Light);
+      prefs.setTheme(owl::core::Preferences::Light);
       for (int i = 0; i < meta->propertyCount(); ++i) {
         const QMetaProperty property = meta->property(i);
         if (property.read(draw) == dark.at(i)) continue;
@@ -255,7 +255,7 @@ class TestDraw : public QObject {
   // The settings' window fills the screen: square, no shadow, the panels'
   // light and their glow along its top; opaque with the glass off.
   void theScreenIsAPanelFillingIt() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     DrawScreen screen;
     DrawPanel panel;
     QCOMPARE(screen.radius(), 0);

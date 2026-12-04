@@ -18,6 +18,8 @@
 #include "applocale.h"
 #include "enumor.h"
 
+namespace owl::core {
+
 namespace {
 
 /** The panel's hold times (README §5). */
@@ -256,5 +258,7 @@ void Preferences::newBridgeToken() {
     emit bridgeTokenChanged();
   }
 }
+
+}  // namespace owl::core
 
 #include "moc_preferences.cpp"  // IWYU pragma: keep

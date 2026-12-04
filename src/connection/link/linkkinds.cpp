@@ -62,7 +62,7 @@ LinkKinds::LinkKinds(QObject* parent)
           SavedLinkKind{it->kind == Kind::kDirect ? kDirect : kChallenge,
                         it->at});
     }
-    return StateFile::Serializer([state = std::move(state)] {
+    return owl::core::StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });

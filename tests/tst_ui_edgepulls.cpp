@@ -50,7 +50,7 @@ class TestUiEdgePulls : public QObject {
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
   void aPullUpBringsTheControls() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QQuickItem* root = ui.loadInline(kScene, {});
     QVERIFY(root);

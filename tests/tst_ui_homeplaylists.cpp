@@ -29,7 +29,7 @@ const QByteArray kScene =
     "}\n";
 
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton.
+  owl::core::Preferences prefs{nullptr};  // The app's singleton.
   PlaylistLibrary library;
   HomeFeed feed;
   MediaLists lists;

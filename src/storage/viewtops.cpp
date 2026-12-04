@@ -50,7 +50,7 @@ ViewTops::ViewTops(const QString& name)
           SavedTop{it->item.toString(QUrl::FullyEncoded).toStdString(),
                    it->at});
     }
-    return StateFile::Serializer([state = std::move(state)] {
+    return owl::core::StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });

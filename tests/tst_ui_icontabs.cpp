@@ -41,7 +41,7 @@ const QByteArray kScene =
     "}\n";
 
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton (the theme).
+  owl::core::Preferences prefs{nullptr};  // The app's singleton (the theme).
   UiHarness ui;
   QQuickItem* header = nullptr;
 
@@ -138,7 +138,7 @@ class TestUiIconTabs : public QObject {
   void lightIsTheInk() {
     Scene scene;
     QVERIFY(scene.open());
-    scene.prefs.setTheme(Preferences::Light);
+    scene.prefs.setTheme(owl::core::Preferences::Light);
     QTRY_COMPARE(tintOf(scene.tab("files")), Colors::of(Colors::Navy));
   }
 };

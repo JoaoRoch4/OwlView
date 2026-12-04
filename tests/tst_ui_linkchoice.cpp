@@ -18,7 +18,7 @@ class TestUiLinkChoice : public QObject {
   Q_OBJECT
 
   // The app's singleton: the dialogs' glass reads it (GlassSurface).
-  Preferences prefs_{nullptr};
+  owl::core::Preferences prefs_{nullptr};
 
   static QUrl link() {
     return QUrl(QStringLiteral("https://example.com/a/clip.mp4"));

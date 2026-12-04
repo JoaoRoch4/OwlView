@@ -350,7 +350,7 @@ class DownloadManager : public QAbstractListModel {
   Quality quality_ = Up1080;
   QSettings settings_;
   /** downloads.json (after entries_: its last write reads them). */
-  StateFile list_file_;
+  owl::core::StateFile list_file_;
   bool service_on_ = false;
 
   /** kMaxRunning of them, each taking the next job of the queue. */

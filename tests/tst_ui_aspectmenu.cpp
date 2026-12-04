@@ -30,7 +30,7 @@ class TestUiAspectMenu : public QObject {
   Q_OBJECT
 
   struct Scene {
-    Preferences prefs{nullptr};
+    owl::core::Preferences prefs{nullptr};
     FileActions actions;
     VideoAspect aspect;
     DrawVideoMenu look;

@@ -288,6 +288,7 @@ qt_add_executable(MediaPlayerApp
     src/core/appversion.h
     src/core/appversion.cpp
     src/core/addresses.h
+    src/core/owl.h
     src/media/playback/screenrate.h
     src/media/playback/screenrate.cpp
     src/android/screen/framehint.h

@@ -241,7 +241,7 @@ ThumbService::ThumbService(QObject* parent)
   // while it decodes. The readers stay as they are: they serve what is on
   // screen.
   thread_ = QThread::create([this] {
-    lowerThisThread();
+    owl::core::lowerThisThread();
     run();
   });
   thread_->setObjectName(QStringLiteral("thumbs"));
@@ -726,7 +726,7 @@ void ThumbService::tell(const QUrl& source) {
       Qt::QueuedConnection);
 }
 
-StateFile::Serializer ThumbService::snapshotFacts() {
+owl::core::StateFile::Serializer ThumbService::snapshotFacts() {
   // Under the lock only copies, which Qt shares (a reference count each);
   // the picking and the strings come after, so the decoding thread waits no
   // more on up to kMaxFacts sorts and conversions (2026-10-25,
@@ -765,7 +765,7 @@ StateFile::Serializer ThumbService::snapshotFacts() {
     }
     state.emplace(key.toStdString(), std::move(saved));
   }
-  return StateFile::Serializer([state = std::move(state)] {
+  return owl::core::StateFile::Serializer([state = std::move(state)] {
     return QByteArray::fromStdString(rfl::json::write(state));
   });
 }

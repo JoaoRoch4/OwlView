@@ -623,7 +623,7 @@ C++ core, one .h/.cpp pair per class, in folders by role (each folder an include
 - `src/main.cpp`
 
 ### src/core/
-The app's own utilities: every address (addresses.h), settings (Preferences), StateFile, the log, the version, the command line, natural order.
+The app's own utilities: every address (addresses.h), settings (Preferences), StateFile, the log, the version, the command line, natural order; the names main.cpp uses (owl.h).
 
 - `addresses` {h}
 - `appversion` {cpp, h}
@@ -632,6 +632,7 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 - `enumor` {h}
 - `logfile` {cpp, h}
 - `naturalorder` {cpp, h}
+- `owl` {h}
 - `preferences` {cpp, h}
 - `statefile` {cpp, h}
 - `threadpriority` {h}

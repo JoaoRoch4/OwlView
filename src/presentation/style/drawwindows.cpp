@@ -40,14 +40,17 @@ GlassStep step(qreal position, const QColor& color) {
 
 DrawWindows::DrawWindows(QObject* parent) : Draw(parent) {
   // Every window follows Settings → Appearance as it changes.
-  Preferences* prefs = Preferences::instance();
+  owl::core::Preferences* prefs = owl::core::Preferences::instance();
   if (prefs == nullptr) return;
-  connect(prefs, &Preferences::glassChanged, this, &Draw::styleChanged);
-  connect(prefs, &Preferences::glassBlurChanged, this, &Draw::styleChanged);
-  connect(prefs, &Preferences::glassTransparencyChanged, this,
+  connect(prefs, &owl::core::Preferences::glassChanged, this,
+          &Draw::styleChanged);
+  connect(prefs, &owl::core::Preferences::glassBlurChanged, this,
+          &Draw::styleChanged);
+  connect(prefs, &owl::core::Preferences::glassTransparencyChanged, this,
           &Draw::styleChanged);
   // And the theme (Colors), the system's scheme included.
-  connect(prefs, &Preferences::themeChanged, this, &Draw::styleChanged);
+  connect(prefs, &owl::core::Preferences::themeChanged, this,
+          &Draw::styleChanged);
   if (QGuiApplication::instance() != nullptr) {
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
             this, &Draw::styleChanged);
@@ -57,18 +60,18 @@ DrawWindows::DrawWindows(QObject* parent) : Draw(parent) {
 DrawWindows::~DrawWindows() = default;
 
 bool DrawWindows::glass() const {
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   return prefs == nullptr || prefs->glass();
 }
 
 bool DrawWindows::blurs() const {
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   return glass() && (prefs == nullptr || prefs->glassBlur());
 }
 
 QColor DrawWindows::tint() const {
   if (!glass()) return opaqueTone();
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   // The tone's own alpha (clear glass in light) times what the slider
   // leaves.
   QColor color = tone();

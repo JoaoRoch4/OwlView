@@ -219,7 +219,7 @@ class ThumbService : public QObject {
    * facts_file_'s snapshot: a copy under the lock, the JSON made later on
    * the writing thread.
    */
-  StateFile::Serializer snapshotFacts();
+  owl::core::StateFile::Serializer snapshotFacts();
 
   static std::atomic<ThumbService*> instance_;
   static std::atomic<int> generation_; /**< redoAll()'s count, in imageUrl(). */
@@ -239,7 +239,7 @@ class ThumbService : public QObject {
 
   QThread* thread_ = nullptr;
   QThreadPool readers_; /**< Pages already on the disk. */
-  StateFile facts_file_;
+  owl::core::StateFile facts_file_;
   QList<QUrl> changed_; /**< GUI thread: sources whose facts came. */
   QTimer changed_timer_;
   QString making_;          /**< mutex_: the key being made ("" when none). */

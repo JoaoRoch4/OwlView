@@ -56,7 +56,7 @@ OnlineList::OnlineList(QObject* parent)
     for (qsizetype row = 0; row < entries_.size(); ++row) {
       state.entries.push_back(savedOf(entries_.at(row), seen_at_.at(row)));
     }
-    return StateFile::Serializer([state = std::move(state)] {
+    return owl::core::StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });

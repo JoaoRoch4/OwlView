@@ -38,7 +38,7 @@ class ViewTops {
 
   std::function<qint64()> now_;
   QHash<QString, Kept> tops_; /**< By the folder's URL, encoded. */
-  StateFile file_;
+  owl::core::StateFile file_;
 };
 
 #endif  // VIEWTOPS_H

@@ -45,9 +45,9 @@ class TestVideoAspect : public QObject {
     QVERIFY(!aspect.crops());
     // Settings → Playback's other choices.
     aspect.setFullScreen(true);
-    aspect.setFullScreenFill(Preferences::WholeVideo);
+    aspect.setFullScreenFill(owl::core::Preferences::WholeVideo);
     QVERIFY(!aspect.crops());
-    aspect.setFullScreenFill(Preferences::AlwaysFill);
+    aspect.setFullScreenFill(owl::core::Preferences::AlwaysFill);
     aspect.setVideoAspect(4.0 / 3.0);
     QVERIFY(aspect.crops());
   }

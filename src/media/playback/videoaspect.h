@@ -41,8 +41,8 @@ class VideoAspect : public QObject {
                  changed FINAL)
   Q_PROPERTY(
       bool fullScreen READ fullScreen WRITE setFullScreen NOTIFY changed FINAL)
-  Q_PROPERTY(Preferences::FullScreenFill fullScreenFill READ fullScreenFill
-                 WRITE setFullScreenFill NOTIFY changed FINAL)
+  Q_PROPERTY(owl::core::Preferences::FullScreenFill fullScreenFill READ
+                 fullScreenFill WRITE setFullScreenFill NOTIFY changed FINAL)
   Q_PROPERTY(bool picture READ picture WRITE setPicture NOTIFY changed FINAL)
   /**
    * Where the video goes in the frame, and how it fills that box: zoomed
@@ -69,8 +69,10 @@ class VideoAspect : public QObject {
   void setVideoAspect(double aspect);
   bool fullScreen() const { return full_screen_; }
   void setFullScreen(bool full_screen);
-  Preferences::FullScreenFill fullScreenFill() const { return fill_; }
-  void setFullScreenFill(Preferences::FullScreenFill fill);
+  owl::core::Preferences::FullScreenFill fullScreenFill() const {
+    return fill_;
+  }
+  void setFullScreenFill(owl::core::Preferences::FullScreenFill fill);
   bool picture() const { return picture_; }
   void setPicture(bool picture);
 
@@ -95,7 +97,8 @@ class VideoAspect : public QObject {
   QSizeF frame_;
   double video_aspect_ = 0;
   bool full_screen_ = false;
-  Preferences::FullScreenFill fill_ = Preferences::NearShape;
+  owl::core::Preferences::FullScreenFill fill_ =
+      owl::core::Preferences::NearShape;
   bool picture_ = false;
 };
 

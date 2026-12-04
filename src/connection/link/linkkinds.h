@@ -81,7 +81,7 @@ class LinkKinds : public QObject {
   QHash<QString, Learnt> learnt_;
   std::function<qint64()> now_;
   /** After learnt_: its destructor writes a last snapshot of it. */
-  StateFile file_;
+  owl::core::StateFile file_;
 };
 
 #endif  // LINKKINDS_H

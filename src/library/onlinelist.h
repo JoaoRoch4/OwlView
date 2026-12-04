@@ -84,7 +84,7 @@ class OnlineList : public MediaList {
   bool had_file_ = false;
   std::function<qint64()> now_;
   /** Last: its destructor writes a last snapshot of the members above. */
-  StateFile state_;
+  owl::core::StateFile state_;
 };
 
 #endif  // ONLINELIST_H

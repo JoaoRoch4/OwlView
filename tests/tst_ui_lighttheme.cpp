@@ -99,10 +99,10 @@ class TestUiLightTheme : public QObject {
   // On the ground the theme's ink (navy in light); on a drawer tile's bar,
   // over its picture, the dark half's dim grey, as in dark.
   void onTheGroundTheInkOverPicturesTheLight() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     const QColor ink = Colors::of(Colors::SecondaryColor);
     QCOMPARE(ink, Colors::of(Colors::Navy));
     QTRY_COMPARE(colorOf(ui.find(QStringLiteral("homeTileName"))), ink);
@@ -127,14 +127,14 @@ class TestUiLightTheme : public QObject {
 
   // A held item's menu is clear glass in light: its words the ink.
   void theItemMenuReadsInLight() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     FileActions actions;
     UiHarness ui;
     QQuickItem* menu = ui.load(
         QStringLiteral("MediaPlayer"), QStringLiteral("ItemActions"),
         {{QStringLiteral("fileActions"), QVariant::fromValue(&actions)}});
     QVERIFY(menu);
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QVERIFY(QMetaObject::invokeMethod(
         menu, "openFor", Q_ARG(QUrl, QUrl(QStringLiteral("file:///m/a.mp4"))),
         Q_ARG(QString, QStringLiteral("a.mp4")), Q_ARG(int, -1),
@@ -151,7 +151,7 @@ class TestUiLightTheme : public QObject {
   // of 2026-11-24: "deixa os svgs pretos no tema claro"); their own white,
   // untinted, in dark. Over the player they stay white in both.
   void theIconsAreTheInkInLight() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.loadInline(kIcons, {}));
     QQuickItem* header = ui.find(QStringLiteral("header"));
@@ -160,7 +160,7 @@ class TestUiLightTheme : public QObject {
     QVERIFY(header && circle && corner);
     QCOMPARE(tintOf(header).alpha(), 0);
     QCOMPARE(tintOf(circle).alpha(), 0);
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     const QColor ink = Colors::of(Colors::Navy);
     QCOMPARE(ink, QColor(0x09, 0x10, 0x2b));
     QTRY_COMPARE(tintOf(header), ink);
@@ -171,11 +171,11 @@ class TestUiLightTheme : public QObject {
 
   // Back in dark, the same items are white again.
   void darkIsWhite() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
-    prefs.setTheme(Preferences::Light);
-    prefs.setTheme(Preferences::Dark);
+    prefs.setTheme(owl::core::Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Dark);
     QTRY_COMPARE(colorOf(ui.find(QStringLiteral("homeTileName"))),
                  QColor(Qt::white));
     QTRY_COMPARE(colorOf(ui.find(QStringLiteral("lineLabel"))),

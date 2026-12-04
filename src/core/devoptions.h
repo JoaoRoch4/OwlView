@@ -7,6 +7,8 @@
 #include <QStringList>
 #include <QUrl>
 
+namespace owl::core {
+
 /**
  * The command line main() reads before anything else starts: the URL to
  * play and --browse, which go to Main.qml, and the developer options, for
@@ -46,5 +48,7 @@ struct DevOptions {
    */
   void apply() const;
 };
+
+}  // namespace owl::core
 
 #endif  // DEVOPTIONS_H

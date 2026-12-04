@@ -14,8 +14,9 @@
 Lamp::Lamp(QObject* parent) : Draw(parent) {
   // The shadows' and glows' colours follow the theme, the system's scheme
   // included.
-  if (Preferences* prefs = Preferences::instance()) {
-    connect(prefs, &Preferences::themeChanged, this, &Draw::styleChanged);
+  if (owl::core::Preferences* prefs = owl::core::Preferences::instance()) {
+    connect(prefs, &owl::core::Preferences::themeChanged, this,
+            &Draw::styleChanged);
   }
   if (qobject_cast<QGuiApplication*>(QCoreApplication::instance()) != nullptr) {
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,

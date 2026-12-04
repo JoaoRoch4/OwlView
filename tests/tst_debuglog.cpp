@@ -27,9 +27,9 @@ void earlierHandler(QtMsgType /*type*/, const QMessageLogContext& /*context*/,
   }
 }
 
-QStringList textsOf(const QList<debuglog::Line>& lines) {
+QStringList textsOf(const QList<owl::core::debuglog::Line>& lines) {
   QStringList texts;
-  for (const debuglog::Line& line : lines) texts.append(line.text);
+  for (const owl::core::debuglog::Line& line : lines) texts.append(line.text);
   return texts;
 }
 
@@ -44,40 +44,43 @@ class TestDebugLog : public QObject {
  private slots:
   void initTestCase() {
     qInstallMessageHandler(earlierHandler);
-    debuglog::install(3);
+    owl::core::debuglog::install(3);
   }
 
   // Only the newest 3 are kept, numbered from 1; the earlier handler got
   // all of them.
   void keepsTheNewest() {
-    const qint64 before = debuglog::last();
+    const qint64 before = owl::core::debuglog::last();
     earlier().clear();
     qInfo("one");
     qInfo("two");
     qWarning("three");
     qInfo("four");
-    QCOMPARE(debuglog::last(), before + 4);
-    QCOMPARE(textsOf(debuglog::since(0)),
+    QCOMPARE(owl::core::debuglog::last(), before + 4);
+    QCOMPARE(textsOf(owl::core::debuglog::since(0)),
              QStringList({"two", "three", "four"}));
     QCOMPARE(earlier(), QStringList({"one", "two", "three", "four"}));
   }
 
   // since gives what came after it, oldest first; nothing past the last.
   void sinceASequence() {
-    const qint64 before = debuglog::last();
+    const qint64 before = owl::core::debuglog::last();
     qInfo("a");
     qInfo("b");
-    const QList<debuglog::Line> after = debuglog::since(before + 1);
+    const QList<owl::core::debuglog::Line> after =
+        owl::core::debuglog::since(before + 1);
     QCOMPARE(textsOf(after), QStringList({"b"}));
     QCOMPARE(after.first().seq, before + 2);
-    QVERIFY(debuglog::since(debuglog::last()).isEmpty());
-    QVERIFY(debuglog::since(debuglog::last() + 100).isEmpty());
+    QVERIFY(owl::core::debuglog::since(owl::core::debuglog::last()).isEmpty());
+    QVERIFY(owl::core::debuglog::since(owl::core::debuglog::last() + 100)
+                .isEmpty());
   }
 
   // Each line has its time, "HH:mm:ss.zzz".
   void linesHaveTheirTime() {
     qInfo("timed");
-    const QList<debuglog::Line> lines = debuglog::since(debuglog::last() - 1);
+    const QList<owl::core::debuglog::Line> lines =
+        owl::core::debuglog::since(owl::core::debuglog::last() - 1);
     QCOMPARE(lines.size(), 1);
     QCOMPARE(lines.first().time.size(), 12);
     QCOMPARE(lines.first().time.at(2), QLatin1Char(':'));
@@ -88,19 +91,21 @@ class TestDebugLog : public QObject {
   // sends that inner line to its default handler (stderr) instead of
   // calling the installed one again, so only the outer is kept.
   void aHandlerLoggingDoesNotHang() {
-    const qint64 before = debuglog::last();
+    const qint64 before = owl::core::debuglog::last();
     again = true;
     qInfo("outer");
     QVERIFY(!again);  // The earlier handler did log from within.
-    QCOMPARE(textsOf(debuglog::since(before)), QStringList({"outer"}));
+    QCOMPARE(textsOf(owl::core::debuglog::since(before)),
+             QStringList({"outer"}));
     qInfo("after");
-    QCOMPARE(textsOf(debuglog::since(before)), QStringList({"outer", "after"}));
+    QCOMPARE(textsOf(owl::core::debuglog::since(before)),
+             QStringList({"outer", "after"}));
   }
 
   // Installing again changes nothing (the debug app's main() calls it once,
   // a test may call it twice).
   void installIsOnce() {
-    debuglog::install(3);
+    owl::core::debuglog::install(3);
     earlier().clear();
     qInfo("once");
     QCOMPARE(earlier(), QStringList({"once"}));

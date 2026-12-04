@@ -71,7 +71,7 @@ void ScenePreview::start(const QUrl& source) {
     borrowed_ = true;
   }
   source_ = source;
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   playing_ = prefs && prefs->previewPlays(main_playing_);
   if (playing_) {
     // QML's player decodes it: no scenes to grab.

@@ -44,7 +44,7 @@ const QByteArray kScene =
     "}\n";
 
 struct Scene {
-  Preferences prefs{nullptr};
+  owl::core::Preferences prefs{nullptr};
   UiHarness ui;
   QQuickItem* root = nullptr;
 

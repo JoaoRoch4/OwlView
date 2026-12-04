@@ -54,7 +54,8 @@ const QByteArray kScene =
     "}\n";
 
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton (the glass, the theme).
+  owl::core::Preferences prefs{
+      nullptr};  // The app's singleton (the glass, the theme).
   UiHarness ui;
   QQuickItem* window = nullptr;
 
@@ -201,7 +202,7 @@ class TestUiTabWindow : public QObject {
   void lightReadsInTheInk() {
     Scene scene;
     QVERIFY(scene.open());
-    scene.prefs.setTheme(Preferences::Light);
+    scene.prefs.setTheme(owl::core::Preferences::Light);
     QTRY_COMPARE(titleColor(scene.tab("playback")), Colors::of(Colors::Navy));
     scene.ui.shot(QStringLiteral("light"));
   }

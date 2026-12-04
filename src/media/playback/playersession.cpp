@@ -82,8 +82,9 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
             notePosition();
             positions_.flush();
           });
-  if (const Preferences* prefs = Preferences::instance()) {
-    connect(prefs, &Preferences::keepScreenOnChanged, this,
+  if (const owl::core::Preferences* prefs =
+          owl::core::Preferences::instance()) {
+    connect(prefs, &owl::core::Preferences::keepScreenOnChanged, this,
             &PlayerSession::updateKeepScreenOn);
   }
   // The video's thumbnail in the notification: one made after it started
@@ -487,7 +488,7 @@ void PlayerSession::fileRemoved(const QUrl& url) {
 
 void PlayerSession::resume() {
   // "Resume where it was left" off: the app starts with nothing loaded.
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   if (prefs && !prefs->resume()) return;
   if (queue_ && queue_->currentIndex() >= 0) {
     load(queue_->source(queue_->currentIndex()), false);
@@ -803,7 +804,7 @@ void PlayerSession::applyResume() {
 }
 
 bool PlayerSession::cropsToFill(double video_aspect, double screen_aspect,
-                                Preferences::FullScreenFill fill) {
+                                owl::core::Preferences::FullScreenFill fill) {
   // Preferences::FullScreenFill and framepacing::FillMode, the same order.
   return framepacing::cropsToFill(video_aspect, screen_aspect,
                                   static_cast<framepacing::FillMode>(fill));
@@ -958,7 +959,7 @@ void PlayerSession::updateNotification() {
 void PlayerSession::updateKeepScreenOn() {
   // The screen sleeps as usual for audio, when paused or stopped, and when
   // the settings say so.
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   const bool keep = player_ && player_->hasVideo() &&
                     player_->playbackState() == QMediaPlayer::PlayingState &&
                     (!prefs || prefs->keepScreenOn());

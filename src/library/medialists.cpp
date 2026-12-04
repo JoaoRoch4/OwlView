@@ -31,14 +31,15 @@ MediaLists::MediaLists(QObject* parent)
       history_(new HistoryList(this)),
       online_(new OnlineList(this)),
       device_(new DeviceList(this)),
-      queue_state_(std::make_unique<StateFile>(QStringLiteral("queue.json"))) {
+      queue_state_(std::make_unique<owl::core::StateFile>(
+          QStringLiteral("queue.json"))) {
   watch(history_);
   watch(online_);
   connect(this, &MediaLists::shownChanged, this, &MediaLists::addTargetChanged);
   // The queue as it was when it last changed: the player's queue may be gone
   // by the last write (the app closing).
   queue_state_->setSnapshot([this] {
-    return StateFile::Serializer([state = pending_queue_] {
+    return owl::core::StateFile::Serializer([state = pending_queue_] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });

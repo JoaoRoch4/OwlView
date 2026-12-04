@@ -10,6 +10,37 @@
  */
 
 /**
+ * @namespace owl::core
+ * The app's own utilities. In src/core/: the settings (Preferences), the
+ * command line (DevOptions), saved lists (StateFile), natural order, the
+ * threads' priority; and src/core/owl.h, the names main.cpp uses.
+ */
+
+/**
+ * @namespace owl::core::addresses
+ * Compile-time checks of src/core/addresses.h's macros. The addresses
+ * themselves are macros (OWL_...), outside any namespace.
+ */
+
+/**
+ * @namespace owl::core::appversion
+ * The app's version. The VERSION file's, as Android's versionName, the log's
+ * first line and the info card show it.
+ */
+
+/**
+ * @namespace owl::core::debuglog
+ * The debug app's log in memory. The lines the debug bridge serves
+ * (`/debug/log`), kept from the app's first line.
+ */
+
+/**
+ * @namespace owl::core::logfile
+ * This run's log on disk. Each line with its severity, in the app's folder
+ * of the shared storage on Android.
+ */
+
+/**
  * @namespace owl::media
  * What a medium is and how the app reads it. Its subcategories (the
  * formats, the playback, the pictures) hold every name; owl::media declares

@@ -83,8 +83,10 @@ constexpr std::array<Pair, Colors::kCount> kPalette = palette();
 Colors::Colors(QObject* parent) : QObject(parent) {
   // Settings → Appearance → Theme, and the system's scheme for "as the
   // system".
-  if (Preferences* prefs = Preferences::instance(); prefs != nullptr) {
-    connect(prefs, &Preferences::themeChanged, this, &Colors::changed);
+  if (owl::core::Preferences* prefs = owl::core::Preferences::instance();
+      prefs != nullptr) {
+    connect(prefs, &owl::core::Preferences::themeChanged, this,
+            &Colors::changed);
   }
   if (QGuiApplication::instance() != nullptr) {
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
@@ -95,16 +97,16 @@ Colors::Colors(QObject* parent) : QObject(parent) {
 Colors::~Colors() = default;
 
 bool Colors::lightTheme() {
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   if (prefs == nullptr) return false;
   switch (prefs->theme()) {
-    case Preferences::Light:
+    case owl::core::Preferences::Light:
       return true;
-    case Preferences::System:
+    case owl::core::Preferences::System:
       return QGuiApplication::instance() != nullptr &&
              QGuiApplication::styleHints()->colorScheme() ==
                  Qt::ColorScheme::Light;
-    case Preferences::Dark:
+    case owl::core::Preferences::Dark:
       break;
   }
   return false;

@@ -36,7 +36,7 @@ PlaylistLibrary::PlaylistLibrary(QObject* parent)
           &PlaylistLibrary::flushTouched);
 
   // The single playlist of before 2026-10-24.
-  StateFile old(QStringLiteral("playlist.json"));
+  owl::core::StateFile old(QStringLiteral("playlist.json"));
   std::optional<SavedLibrary> saved;
   if (state_.exists()) {
     saved = readLibrary(state_.load());
@@ -71,7 +71,7 @@ PlaylistLibrary::PlaylistLibrary(QObject* parent)
 
   // A copy on the GUI thread; the JSON is made on the writing thread.
   state_.setSnapshot([this] {
-    return StateFile::Serializer([state = savedState()] {
+    return owl::core::StateFile::Serializer([state = savedState()] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });

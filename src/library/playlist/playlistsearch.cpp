@@ -51,7 +51,7 @@ void PlaylistSearch::setOrderKey(const QString& key) {
     settings.beginGroup(key);
     const int saved = settings.value("key", -1).toInt();
     if (saved >= 0) {
-      sort_key_ = enumOr(saved, MediaList::ByName);
+      sort_key_ = owl::core::enumOr(saved, MediaList::ByName);
       ascending_ = settings.value("ascending", true).toBool();
     }
   }

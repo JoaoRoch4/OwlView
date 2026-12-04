@@ -48,7 +48,8 @@ QQuickItem* optionIn(QQuickItem* item, const QString& name) {
 
 // The section loaded, its texts switched by the app's translator.
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton, which the section reads.
+  owl::core::Preferences prefs{
+      nullptr};  // The app's singleton, which the section reads.
   UiHarness ui;
   AppTranslator translator{prefs, *ui.view().engine()};
 
@@ -109,7 +110,7 @@ class TestUiTranslation : public QObject {
   // The language saved before is the one at start, before any QML.
   void theSavedLanguageComesAtStart() {
     {
-      Preferences prefs(nullptr);
+      owl::core::Preferences prefs(nullptr);
       prefs.setLanguage(QStringLiteral("pt_BR"));
     }
     Scene scene;

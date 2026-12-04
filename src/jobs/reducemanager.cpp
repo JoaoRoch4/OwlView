@@ -198,7 +198,7 @@ ReduceManager::ReduceManager(QObject* parent)
   // conversion takes every core left idle, but gives way to the player and
   // the GUI.
   thread_ = QThread::create([this] {
-    lowerThisThread();
+    owl::core::lowerThisThread();
     run();
   });
   thread_->setObjectName(QStringLiteral("reduce"));
@@ -381,7 +381,7 @@ QUrl ReduceManager::copyOf(const QUrl& source) const {
 }
 
 bool ReduceManager::shouldAsk(const QUrl& source) const {
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   if (prefs && !prefs->offerReduce()) return false;
   if (!available() || source.isEmpty() ||
       (!source.isLocalFile() && source.scheme() != QLatin1String("content"))) {
@@ -422,17 +422,18 @@ bool ReduceManager::knownHeavy(const QUrl& source) {
 
 QList<int> ReduceManager::choicesFor(const QUrl& source) {
   const bool beside = canPlaceBeside(source);
-  const Preferences* prefs = Preferences::instance();
-  switch (prefs ? prefs->reduceDestination() : Preferences::AskEachTime) {
-    case Preferences::Beside:
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+  switch (prefs ? prefs->reduceDestination()
+                : owl::core::Preferences::AskEachTime) {
+    case owl::core::Preferences::Beside:
       if (beside) return {Beside};
       break;
-    case Preferences::Replace:
+    case owl::core::Preferences::Replace:
       if (beside) return {Replace};
       break;
-    case Preferences::OwnFolder:
+    case owl::core::Preferences::OwnFolder:
       return {OwnFolder};
-    case Preferences::AskEachTime:
+    case owl::core::Preferences::AskEachTime:
       break;
   }
   return beside ? QList<int>{Beside, Replace, OwnFolder}
@@ -759,7 +760,7 @@ void ReduceManager::load() {
     for (const QString& source : std::as_const(declined_)) {
       state.declined.push_back(source.toStdString());
     }
-    return StateFile::Serializer([state = std::move(state)] {
+    return owl::core::StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });
@@ -777,8 +778,8 @@ void ReduceManager::load() {
     entry.id = next_id_++;
     entry.source = QUrl(QString::fromStdString(item.source));
     entry.title = QString::fromStdString(item.title);
-    entry.destination = enumOr(item.destination, OwnFolder);
-    entry.status = enumOr(item.status, Failed);
+    entry.destination = owl::core::enumOr(item.destination, OwnFolder);
+    entry.status = owl::core::enumOr(item.status, Failed);
     entry.detail = QString::fromStdString(item.detail);
     const QString output = QString::fromStdString(item.output);
     if (!output.isEmpty()) entry.output = QUrl::fromLocalFile(output);

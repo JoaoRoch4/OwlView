@@ -14,6 +14,8 @@
 
 #include "threadpriority.h"
 
+namespace owl::core {
+
 namespace {
 
 /** Changes this close together are written once. */
@@ -113,5 +115,7 @@ void StateFile::write() {
 }
 
 void StateFile::setPrivate(bool owner_only) { private_ = owner_only; }
+
+}  // namespace owl::core
 
 #include "moc_statefile.cpp"  // IWYU pragma: keep

@@ -55,10 +55,10 @@ HomeFeed::HomeFeed(QObject* parent)
             [this, stream] { wantShown(stream); });
   }
   settings_.beginGroup("home");
-  sort_ = enumOr(settings_.value("sort", ByDate).toInt(), ByDate);
+  sort_ = owl::core::enumOr(settings_.value("sort", ByDate).toInt(), ByDate);
   ascending_ = settings_.value("ascending", false).toBool();
-  view_ = enumOr(settings_.value("view", TileLayout::Double).toInt(),
-                 TileLayout::Double);
+  view_ = owl::core::enumOr(settings_.value("view", TileLayout::Double).toInt(),
+                            TileLayout::Double);
   names_ = settings_.value("names", false).toBool();
   scramble_seed_ = QRandomGenerator::global()->generate();
   if (ThumbService* thumbs = ThumbService::instance()) {
@@ -142,14 +142,14 @@ QList<HomeItem> HomeFeed::sorted(QList<Sortable> files) const {
           if (order == 0) order = by(a.item.ext, b.item.ext);
           break;
         case ByName:
-          order = naturalCompare(a.item.name, b.item.name);
+          order = owl::core::naturalCompare(a.item.name, b.item.name);
           if (!ascending_) order = -order;
           break;
         case Scrambled:
           break;
       }
       if (order != 0) return order < 0;
-      return naturalCompare(a.item.name, b.item.name) < 0;
+      return owl::core::naturalCompare(a.item.name, b.item.name) < 0;
     };
     std::ranges::stable_sort(files, before);
   }
@@ -179,7 +179,7 @@ void HomeFeed::sortFolders(QList<HomeFolder>& folders) const {
                                                 : 0;
         }
         if (order == 0) {
-          order = naturalCompare(a.name, b.name);  // ByName, ByType.
+          order = owl::core::naturalCompare(a.name, b.name);  // ByName, ByType.
         }
         return ascending_ ? order < 0 : order > 0;
       });
@@ -427,11 +427,12 @@ void HomeFeed::rebuild(bool announce) {
     // By name, as episodes go: the ones after it first, then the rest.
     QList<int> by_name = *rows;
     std::ranges::sort(by_name, [&](int a, int b) {
-      return naturalLess(media_.at(a).name, media_.at(b).name);
+      return owl::core::naturalLess(media_.at(a).name, media_.at(b).name);
     });
     const QString name = file.fileName();
     for (const int row : std::as_const(by_name)) {
-      if (naturalCompare(media_.at(row).name, name) > 0) take(media_.at(row));
+      if (owl::core::naturalCompare(media_.at(row).name, name) > 0)
+        take(media_.at(row));
     }
     for (const int row : std::as_const(by_name)) take(media_.at(row));
   }

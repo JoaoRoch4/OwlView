@@ -236,7 +236,7 @@ class ReduceManager : public QAbstractListModel {
   QHash<QString, QString> copies_; /**< Original's URL → copy's path. */
   QSet<QString> declined_;         /**< Originals' URLs. */
   /** reductions.json (after what it saves: its last write reads them). */
-  StateFile file_;
+  owl::core::StateFile file_;
   bool service_on_ = false;
 
   QThread* thread_ = nullptr;

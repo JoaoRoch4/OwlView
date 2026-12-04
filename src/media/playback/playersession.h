@@ -284,8 +284,9 @@ class PlayerSession : public QObject {
    * screen, cropping a sliver (framepacing::cropsToFill): Main.qml's fill
    * mode, the user's request of 2026-11-16 for 2560x1080.
    */
-  Q_INVOKABLE static bool cropsToFill(double video_aspect, double screen_aspect,
-                                      Preferences::FullScreenFill fill);
+  Q_INVOKABLE static bool cropsToFill(
+      double video_aspect, double screen_aspect,
+      owl::core::Preferences::FullScreenFill fill);
 
   LoopMode loopMode() const { return loop_mode_; }
   /** Off, then the current entry, then the whole playlist, then off again. */

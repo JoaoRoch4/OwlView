@@ -19,6 +19,8 @@
 #include "bridgeserver.h"
 #endif
 
+namespace owl::core {
+
 DevOptions DevOptions::parse(const QStringList& arguments) {
   // The texts keep main()'s translation context, where they were written.
   QCommandLineParser parser;
@@ -138,3 +140,5 @@ void DevOptions::apply() const {
   }
 #endif
 }
+
+}  // namespace owl::core

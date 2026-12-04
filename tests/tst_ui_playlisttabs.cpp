@@ -33,7 +33,7 @@ class TestUiPlaylistTabs : public QObject {
 
   // The app's singleton (main()'s in the app): the dialogs' glass reads it
   // (GlassSurface, 2026-11-20).
-  Preferences prefs_{nullptr};
+  owl::core::Preferences prefs_{nullptr};
 
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }

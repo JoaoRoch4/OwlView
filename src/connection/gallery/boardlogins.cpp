@@ -89,7 +89,7 @@ BoardLogins::BoardLogins(QObject* parent)
              it->userAgent.toStdString()});
       }
     }
-    return StateFile::Serializer([saved = std::move(saved)] {
+    return owl::core::StateFile::Serializer([saved = std::move(saved)] {
       return QByteArray::fromStdString(rfl::json::write(saved));
     });
   });

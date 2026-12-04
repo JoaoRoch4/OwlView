@@ -122,8 +122,8 @@ class TestUiDrawText : public QObject {
   // Each text takes its kind's look: the font and the ink, the mark behind
   // a marked one, the shadow under a badge, nothing extra on a body.
   void aTextTakesItsKindsLook() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
 
@@ -169,8 +169,8 @@ class TestUiDrawText : public QObject {
   // navy ink, links in the indigo, the mist as the mark; the badge stays
   // white over its picture. And back.
   void theThemeDrawsTheTextAgain() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
     QQuickItem* body = ui.find(QStringLiteral("body"));
@@ -180,7 +180,7 @@ class TestUiDrawText : public QObject {
     QVERIFY(body && link && marked && badge);
     QCOMPARE(colorOf(link, "linkColor"), Colors::of(Colors::VulkanMist));
 
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QTRY_COMPARE(colorOf(body), Colors::of(Colors::Navy));
     QTRY_COMPARE(colorOf(link, "linkColor"), Colors::of(Colors::VulkanIndigo));
     QTRY_COMPARE(colorOf(UiHarness::inside(marked, QStringLiteral("textMark"))),
@@ -189,14 +189,14 @@ class TestUiDrawText : public QObject {
     QCOMPARE(fontOf(body).pixelSize(), TextValues::kBodySize);
     ui.shot(QStringLiteral("light"));
 
-    prefs.setTheme(Preferences::Dark);
+    prefs.setTheme(owl::core::Preferences::Dark);
     QTRY_COMPARE(colorOf(body), QColor(Qt::white));
   }
 
   // Every text is drawn as its TrueType curves (Text.CurveRendering), a
   // kind's and one no kind draws yet alike: no glyph in pixels.
   void everyTextIsDrawnAsCurves() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
     for (const char* name : {"body", "label", "badge", "plain"}) {
@@ -213,8 +213,8 @@ class TestUiDrawText : public QObject {
   // changes. A setting's name sits inside its button and keeps the
   // button's weight, as when the QML only said its size.
   void theAppsTextsTakeTheirKinds() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness ui;
     QQuickItem* section =
         ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("SectionLabel"),
@@ -224,12 +224,12 @@ class TestUiDrawText : public QObject {
     QCOMPARE(fontOf(section).capitalization(), QFont::AllUppercase);
     QCOMPARE(fontOf(section).weight(), QFont::Medium);
     QCOMPARE(colorOf(section), Colors::pair(Colors::SecondaryTextColor).dark);
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QTRY_COMPARE(colorOf(section),
                  Colors::pair(Colors::SecondaryTextColor).light);
     ui.shot(QStringLiteral("section"));
 
-    prefs.setTheme(Preferences::Dark);
+    prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness settings;
     QQuickItem* toggle = settings.load(
         QStringLiteral("MediaPlayer"), QStringLiteral("SettingsToggle"),
@@ -245,7 +245,7 @@ class TestUiDrawText : public QObject {
     QCOMPARE(fontOf(subtitle).pixelSize(), TextValues::kCaptionSize);
     QCOMPARE(colorOf(name), Colors::pair(Colors::SecondaryColor).dark);
     QCOMPARE(colorOf(subtitle), Colors::pair(Colors::SecondaryTextColor).dark);
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QTRY_COMPARE(colorOf(name), Colors::pair(Colors::SecondaryColor).light);
     QTRY_COMPARE(colorOf(subtitle),
                  Colors::pair(Colors::SecondaryTextColor).light);
@@ -254,7 +254,7 @@ class TestUiDrawText : public QObject {
 
   // A tap on a link opens it outside the app.
   void aTapOnALinkOpensIt() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     LinkCatcher catcher;
     QDesktopServices::setUrlHandler(QStringLiteral("https"), &catcher, "open");
     UiHarness ui;

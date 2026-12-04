@@ -96,8 +96,9 @@ BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
   notify_timer_.setSingleShot(true);
   connect(&notify_timer_, &QTimer::timeout, this,
           &BridgeServer::pushNotification);
-  if (const Preferences* prefs = Preferences::instance()) {
-    connect(prefs, &Preferences::scriptBridgeChanged, this,
+  if (const owl::core::Preferences* prefs =
+          owl::core::Preferences::instance()) {
+    connect(prefs, &owl::core::Preferences::scriptBridgeChanged, this,
             &BridgeServer::update);
   }
   if (qGuiApp) {
@@ -122,7 +123,7 @@ int BridgeServer::port() const {
 }
 
 void BridgeServer::update() {
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   const bool wanted = debugOverride() || (prefs && prefs->scriptBridge());
   if (wanted && !server_) listen();
   if (!wanted && server_) close();
@@ -228,7 +229,7 @@ void BridgeServer::serve(QTcpSocket* socket) {
         call(QStringLiteral("feed"), {parser, QString::fromLatin1(bytes)})
             .toString();
     if (state == QLatin1String("incomplete")) return;
-    const Preferences* prefs = Preferences::instance();
+    const owl::core::Preferences* prefs = owl::core::Preferences::instance();
     const QString token = debugOverride() ? debugOverrideState().token
                           : prefs         ? prefs->bridgeToken()
                                           : QString();

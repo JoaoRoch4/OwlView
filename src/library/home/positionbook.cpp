@@ -74,7 +74,7 @@ PositionBook::PositionBook(QObject* parent)
       state.emplace(it.key().toStdString(),
                     SavedPosition{it->ms, it->at, it->duration_ms});
     }
-    return StateFile::Serializer([state = std::move(state)] {
+    return owl::core::StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });

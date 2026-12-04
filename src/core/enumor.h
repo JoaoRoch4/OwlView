@@ -6,6 +6,8 @@
 #include <QMetaEnum>
 #include <type_traits>
 
+namespace owl::core {
+
 /**
  * value as the Q_ENUM E when it is one of E's values, else fallback: a number
  * read back from QSettings or a JSON file may come from another version, or
@@ -18,5 +20,7 @@ E enumOr(int value, E fallback) {
              ? static_cast<E>(value)
              : fallback;
 }
+
+}  // namespace owl::core
 
 #endif  // ENUMOR_H
