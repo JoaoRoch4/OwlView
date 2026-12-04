@@ -315,3 +315,18 @@
  * comesBefore). Its subcategories: database, playlist, post, home.
  */
 
+
+/**
+ * @namespace owl::presentation
+ * What the user sees, as C++: how things look (style) and the screen's
+ * state (ui). No names of its own.
+ */
+
+/**
+ * @namespace owl::presentation::style
+ * How things look. In src/presentation/style/: Draw and its kinds (DrawBar,
+ * DrawMenu, DrawPanel…), the text styles (TextTheme and the *Text types),
+ * the colors (Colors), light and shadow (Light, Lamp, Shadow, Glow, Sheen)
+ * and motion (Animations and the *Anim types).
+ */
+

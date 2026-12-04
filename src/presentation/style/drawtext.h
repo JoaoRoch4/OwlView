@@ -14,6 +14,8 @@
 #include "draw.h"
 #include "textvalues.h"
 
+namespace owl::presentation::style {
+
 /**
  * Every text of the app, as a kind of Draw (the user's request of
  * 2026-11-29: "crie uma classe text filha de draw contendo vários métodos de
@@ -74,7 +76,7 @@
  * (tone), and the shadow, which falls away from the lamp as every shadow
  * does (Render).
  */
-class DrawText : public Draw {
+class DrawText : public owl::presentation::style::Draw {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("DrawText is abstract: use one of its kinds (BodyText…)")
@@ -210,7 +212,7 @@ class DrawText : public Draw {
 };
 
 /** 22 medium: the Home's title. */
-class DisplayText : public DrawText {
+class DisplayText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -221,7 +223,7 @@ class DisplayText : public DrawText {
 };
 
 /** 24: the empty player's "Click here". */
-class PromptText : public DrawText {
+class PromptText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -232,7 +234,7 @@ class PromptText : public DrawText {
 };
 
 /** 18: a dialog's, popup's or window's title. */
-class TitleText : public DrawText {
+class TitleText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -243,7 +245,7 @@ class TitleText : public DrawText {
 };
 
 /** 18 bold: a panel's title (Info, Playlists, Rename). */
-class HeadingText : public DrawText {
+class HeadingText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -254,7 +256,7 @@ class HeadingText : public DrawText {
 };
 
 /** 16: a row's name (a folder, a playlist), a field. */
-class NameText : public DrawText {
+class NameText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -265,7 +267,7 @@ class NameText : public DrawText {
 };
 
 /** 16 bold: a playlist's name over its list. */
-class StrongNameText : public DrawText {
+class StrongNameText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -276,7 +278,7 @@ class StrongNameText : public DrawText {
 };
 
 /** 15: a setting, a choice, a value, a field. */
-class BodyText : public DrawText {
+class BodyText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -287,7 +289,7 @@ class BodyText : public DrawText {
 };
 
 /** 15 grey: what is empty, an explanation. */
-class HintText : public DrawText {
+class HintText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -298,7 +300,7 @@ class HintText : public DrawText {
 };
 
 /** 15 bold, the highlight: a block's title in Info. */
-class SubheadText : public DrawText {
+class SubheadText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -309,7 +311,7 @@ class SubheadText : public DrawText {
 };
 
 /** 15 medium: a dialog's button. */
-class ButtonText : public DrawText {
+class ButtonText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -320,7 +322,7 @@ class ButtonText : public DrawText {
 };
 
 /** 14: a line's name, a choice, a button's text. */
-class SmallText : public DrawText {
+class SmallText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -331,7 +333,7 @@ class SmallText : public DrawText {
 };
 
 /** 14 grey: a second line, "Copied". */
-class SecondaryText : public DrawText {
+class SecondaryText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -342,7 +344,7 @@ class SecondaryText : public DrawText {
 };
 
 /** 14 medium: a small button ("Copy all"). */
-class ActionText : public DrawText {
+class ActionText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -353,7 +355,7 @@ class ActionText : public DrawText {
 };
 
 /** 13 grey: the line under a name (a count). */
-class DetailText : public DrawText {
+class DetailText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -364,7 +366,7 @@ class DetailText : public DrawText {
 };
 
 /** 13 medium: a chip, a place, the rail's names. */
-class ChipText : public DrawText {
+class ChipText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -375,7 +377,7 @@ class ChipText : public DrawText {
 };
 
 /** 13 medium, UPPERCASE: a playlist's tab. */
-class TabText : public DrawText {
+class TabText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -386,7 +388,7 @@ class TabText : public DrawText {
 };
 
 /** 13 medium, UPPERCASE, spaced, grey: a section, a tab. */
-class LabelText : public DrawText {
+class LabelText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -397,7 +399,7 @@ class LabelText : public DrawText {
 };
 
 /** 13 monospace: a token. */
-class MonoText : public DrawText {
+class MonoText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -408,7 +410,7 @@ class MonoText : public DrawText {
 };
 
 /** 12 grey: a detail, a subtitle, a count. */
-class CaptionText : public DrawText {
+class CaptionText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -419,7 +421,7 @@ class CaptionText : public DrawText {
 };
 
 /** 12 grey, tabular digits: a duration in a list. */
-class FigureText : public DrawText {
+class FigureText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -430,7 +432,7 @@ class FigureText : public DrawText {
 };
 
 /** 10 bold, spaced, the ground's colour: NEW. */
-class NewBadgeText : public DrawText {
+class NewBadgeText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -441,7 +443,7 @@ class NewBadgeText : public DrawText {
 };
 
 /** 15, a link's colour, underlined. */
-class LinkText : public DrawText {
+class LinkText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -452,7 +454,7 @@ class LinkText : public DrawText {
 };
 
 /** 15, with a mark behind ("marcado"). */
-class MarkedText : public DrawText {
+class MarkedText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -463,7 +465,7 @@ class MarkedText : public DrawText {
 };
 
 /** 11 over a picture, with a shadow. */
-class BadgeText : public DrawText {
+class BadgeText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -474,7 +476,7 @@ class BadgeText : public DrawText {
 };
 
 /** 15 over a picture or the video: a tile's name, the speed. */
-class PictureText : public DrawText {
+class PictureText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -485,7 +487,7 @@ class PictureText : public DrawText {
 };
 
 /** 13 over a picture: a small tile's name. */
-class SmallPictureText : public DrawText {
+class SmallPictureText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -496,7 +498,7 @@ class SmallPictureText : public DrawText {
 };
 
 /** 14 over the toast's dark pill. */
-class ToastText : public DrawText {
+class ToastText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -507,7 +509,7 @@ class ToastText : public DrawText {
 };
 
 /** 14 bold over the video: the times, the seek bubble. */
-class ClockText : public DrawText {
+class ClockText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -518,7 +520,7 @@ class ClockText : public DrawText {
 };
 
 /** 13 bold over the video: the compact bar's times. */
-class SmallClockText : public DrawText {
+class SmallClockText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -529,7 +531,7 @@ class SmallClockText : public DrawText {
 };
 
 /** 12 medium over a picture: a tile's chip. */
-class TagText : public DrawText {
+class TagText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -540,7 +542,7 @@ class TagText : public DrawText {
 };
 
 /** 12 dim over a picture: a download tile's detail. */
-class PictureCaptionText : public DrawText {
+class PictureCaptionText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -553,7 +555,7 @@ class PictureCaptionText : public DrawText {
 };
 
 /** 11 over a picture: a thumbnail's duration or time. */
-class DurationText : public DrawText {
+class DurationText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -564,7 +566,7 @@ class DurationText : public DrawText {
 };
 
 /** 16 bold over a playlist's cover: its count. */
-class CoverCountText : public DrawText {
+class CoverCountText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -575,7 +577,7 @@ class CoverCountText : public DrawText {
 };
 
 /** 22 bold over the video: a gesture's value, restart. */
-class GestureText : public DrawText {
+class GestureText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -586,7 +588,7 @@ class GestureText : public DrawText {
 };
 
 /** 9 bold on the badge's violet: a tab's count. */
-class CountText : public DrawText {
+class CountText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -597,7 +599,7 @@ class CountText : public DrawText {
 };
 
 /** 8 bold on the badge's violet: the rail's count. */
-class SmallCountText : public DrawText {
+class SmallCountText : public owl::presentation::style::DrawText {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -606,5 +608,7 @@ class SmallCountText : public DrawText {
   using DrawText::DrawText;
   StyleOf styleOf() const override { return &TextValues::Theme::smallCount; }
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // DRAWTEXT_H

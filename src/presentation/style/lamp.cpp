@@ -11,6 +11,8 @@
 #include "preferences.h"
 #include "staticvalues.h"
 
+namespace owl::presentation::style {
+
 Lamp::Lamp(QObject* parent) : Draw(parent) {
   // The shadows' and glows' colours follow the theme, the system's scheme
   // included.
@@ -93,5 +95,7 @@ void Shade::setTo(qreal to) {
   to_ = to;
   emit styleChanged();
 }
+
+}  // namespace owl::presentation::style
 
 #include "moc_lamp.cpp"  // IWYU pragma: keep

@@ -15,6 +15,8 @@
 #include "render.h"
 #include "staticvalues.h"
 
+namespace owl::presentation::style {
+
 /**
  * The app's one light (the user's requests of 2026-11-28: "faz a fonte de
  * luz ser universal no app ela vem do canto superior direito e o brilho e
@@ -29,7 +31,7 @@
  * as everything the app draws: no shape (radius 0), the light's white as
  * its tone. Its values follow the theme (styleChanged).
  */
-class Lamp : public Draw {
+class Lamp : public owl::presentation::style::Draw {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Lamp is abstract: use Light, Glow or Shadow")
@@ -61,7 +63,7 @@ class Lamp : public Draw {
  * whole top (bandColor to clear at bandEnd), so the top is lit end to end
  * and most toward the lamp.
  */
-class Light : public Lamp {
+class Light : public owl::presentation::style::Lamp {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QSizeF size READ size WRITE setSize NOTIFY styleChanged FINAL)
@@ -102,7 +104,7 @@ class Light : public Lamp {
  * The glass's sheen (GlassSurface): from the lamp's corner along the
  * shorter side's diagonal; its stops are the window's (DrawWindows::sheen).
  */
-class Sheen : public Light {
+class Sheen : public owl::presentation::style::Light {
   Q_OBJECT
   QML_ELEMENT
 
@@ -116,7 +118,7 @@ class Sheen : public Light {
  * side toward the lamp: rightEdge), and an edge's glow (gradient-edge) from
  * near, on the lamp's side, to far (leftColor, rightColor).
  */
-class Glow : public Lamp {
+class Glow : public owl::presentation::style::Lamp {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(bool rightEdge READ rightEdge CONSTANT FINAL)
@@ -146,13 +148,14 @@ class Glow : public Lamp {
  * corner of the screen (a RadialGradient from center out to glowRadius,
  * with stops), on the dark ground only (shows).
  */
-class GroundGlow : public Glow {
+class GroundGlow : public owl::presentation::style::Glow {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QSizeF size READ size WRITE setSize NOTIFY styleChanged FINAL)
   Q_PROPERTY(QPointF center READ center NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal glowRadius READ glowRadius NOTIFY styleChanged FINAL)
-  Q_PROPERTY(QList<GlassStep> stops READ stops NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QList<owl::presentation::style::GlassStep> stops READ stops NOTIFY
+                 styleChanged FINAL)
   Q_PROPERTY(bool shows READ shows NOTIFY styleChanged FINAL)
 
  public:
@@ -174,7 +177,7 @@ class GroundGlow : public Glow {
  * draws Draw::shadows): further, softer and fainter the higher. A plain
  * Shadow takes its height from QML; its kinds name theirs (StaticValues).
  */
-class Shadow : public Lamp {
+class Shadow : public owl::presentation::style::Lamp {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(qreal height READ height WRITE setHeight NOTIFY styleChanged FINAL)
@@ -195,7 +198,7 @@ class Shadow : public Lamp {
 };
 
 /** A home tile's, lifted off the ground (shadow-tile). */
-class ShadowTile : public Shadow {
+class ShadowTile : public owl::presentation::style::Shadow {
   Q_OBJECT
   QML_ELEMENT
 
@@ -205,7 +208,7 @@ class ShadowTile : public Shadow {
 };
 
 /** A toast's, over everything. */
-class ShadowToast : public Shadow {
+class ShadowToast : public owl::presentation::style::Shadow {
   Q_OBJECT
   QML_ELEMENT
 
@@ -215,7 +218,7 @@ class ShadowToast : public Shadow {
 };
 
 /** The player's floating controls', over the video. */
-class ShadowControls : public Shadow {
+class ShadowControls : public owl::presentation::style::Shadow {
   Q_OBJECT
   QML_ELEMENT
 
@@ -225,7 +228,7 @@ class ShadowControls : public Shadow {
 };
 
 /** A bar's over the list under it (BarShadow). */
-class ShadowBar : public Shadow {
+class ShadowBar : public owl::presentation::style::Shadow {
   Q_OBJECT
   QML_ELEMENT
 
@@ -238,7 +241,7 @@ class ShadowBar : public Shadow {
  * The home rail's, higher as it opens (open: 0 folded, 1 open; a rail
  * sliding away, below 0, fades it: fade).
  */
-class ShadowRail : public Shadow {
+class ShadowRail : public owl::presentation::style::Shadow {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(qreal open READ open WRITE setOpen NOTIFY styleChanged FINAL)
@@ -259,12 +262,13 @@ class ShadowRail : public Shadow {
  * A surface's depth shade (EasedShade): from `from` opacity on the lamp's
  * side to `to` on the other, eased (stops).
  */
-class Shade : public Shadow {
+class Shade : public owl::presentation::style::Shadow {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(qreal from READ from WRITE setFrom NOTIFY styleChanged FINAL)
   Q_PROPERTY(qreal to READ to WRITE setTo NOTIFY styleChanged FINAL)
-  Q_PROPERTY(QList<GlassStep> stops READ stops NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QList<owl::presentation::style::GlassStep> stops READ stops NOTIFY
+                 styleChanged FINAL)
 
  public:
   using Shadow::Shadow;
@@ -278,5 +282,7 @@ class Shade : public Shadow {
   qreal from_ = 0;
   qreal to_ = 0.45;
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // LAMP_H

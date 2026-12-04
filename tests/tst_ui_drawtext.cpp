@@ -110,7 +110,7 @@ class TestUiDrawText : public QObject {
   void initTestCase() {
     QStandardPaths::setTestModeEnabled(true);
     // As main.cpp, before any text is made.
-    DrawText::drawEveryTextAsCurves();
+    owl::presentation::style::DrawText::drawEveryTextAsCurves();
   }
 
   void init() {
@@ -129,8 +129,12 @@ class TestUiDrawText : public QObject {
 
     QQuickItem* body = ui.find(QStringLiteral("body"));
     QVERIFY(body);
-    QCOMPARE(fontOf(body).pixelSize(), TextValues::kBodySize);
-    QCOMPARE(colorOf(body), Colors::pair(Colors::SecondaryColor).dark);
+    QCOMPARE(fontOf(body).pixelSize(),
+             owl::presentation::style::TextValues::kBodySize);
+    QCOMPARE(colorOf(body),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryColor)
+                 .dark);
     QCOMPARE(body->opacity(), 1.0);
     QQuickItem* bodyMark = UiHarness::inside(body, QStringLiteral("textMark"));
     QVERIFY(bodyMark);
@@ -138,19 +142,28 @@ class TestUiDrawText : public QObject {
 
     QQuickItem* label = ui.find(QStringLiteral("label"));
     QVERIFY(label);
-    QCOMPARE(fontOf(label).pixelSize(), TextValues::kLabelSize);
+    QCOMPARE(fontOf(label).pixelSize(),
+             owl::presentation::style::TextValues::kLabelSize);
     QCOMPARE(fontOf(label).capitalization(), QFont::AllUppercase);
-    QCOMPARE(colorOf(label), Colors::pair(Colors::SecondaryTextColor).dark);
+    QCOMPARE(colorOf(label),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryTextColor)
+                 .dark);
 
     QQuickItem* marked = ui.find(QStringLiteral("marked"));
     QVERIFY(marked);
     QQuickItem* mark = UiHarness::inside(marked, QStringLiteral("textMark"));
     QVERIFY(mark);
     QVERIFY(mark->isVisible());
-    QCOMPARE(colorOf(mark).rgb(), Colors::of(Colors::VulkanViolet).rgb());
-    QCOMPARE(mark->property("radius").toReal(), TextValues::kMarkRadius);
+    QCOMPARE(colorOf(mark).rgb(),
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::VulkanViolet)
+                 .rgb());
+    QCOMPARE(mark->property("radius").toReal(),
+             owl::presentation::style::TextValues::kMarkRadius);
     // The mark's room around the letters.
-    QCOMPARE(marked->property("padding").toReal(), TextValues::kMarkPadding);
+    QCOMPARE(marked->property("padding").toReal(),
+             owl::presentation::style::TextValues::kMarkPadding);
     QCOMPARE(mark->width(), marked->width());
 
     QQuickItem* badge = ui.find(QStringLiteral("badge"));
@@ -178,15 +191,22 @@ class TestUiDrawText : public QObject {
     QQuickItem* marked = ui.find(QStringLiteral("marked"));
     QQuickItem* badge = ui.find(QStringLiteral("badge"));
     QVERIFY(body && link && marked && badge);
-    QCOMPARE(colorOf(link, "linkColor"), Colors::of(Colors::VulkanMist));
+    QCOMPARE(colorOf(link, "linkColor"),
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::VulkanMist));
 
     prefs.setTheme(owl::core::Preferences::Light);
-    QTRY_COMPARE(colorOf(body), Colors::of(Colors::Navy));
-    QTRY_COMPARE(colorOf(link, "linkColor"), Colors::of(Colors::VulkanIndigo));
+    QTRY_COMPARE(colorOf(body), owl::presentation::style::Colors::of(
+                                    owl::presentation::style::Colors::Navy));
+    QTRY_COMPARE(colorOf(link, "linkColor"),
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::VulkanIndigo));
     QTRY_COMPARE(colorOf(UiHarness::inside(marked, QStringLiteral("textMark"))),
-                 Colors::of(Colors::VulkanMist));
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::VulkanMist));
     QCOMPARE(colorOf(badge), QColor(Qt::white));
-    QCOMPARE(fontOf(body).pixelSize(), TextValues::kBodySize);
+    QCOMPARE(fontOf(body).pixelSize(),
+             owl::presentation::style::TextValues::kBodySize);
     ui.shot(QStringLiteral("light"));
 
     prefs.setTheme(owl::core::Preferences::Dark);
@@ -220,13 +240,19 @@ class TestUiDrawText : public QObject {
         ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("SectionLabel"),
                 {{QStringLiteral("text"), QStringLiteral("Videos")}});
     QVERIFY(section);
-    QCOMPARE(fontOf(section).pixelSize(), TextValues::kLabelSize);
+    QCOMPARE(fontOf(section).pixelSize(),
+             owl::presentation::style::TextValues::kLabelSize);
     QCOMPARE(fontOf(section).capitalization(), QFont::AllUppercase);
     QCOMPARE(fontOf(section).weight(), QFont::Medium);
-    QCOMPARE(colorOf(section), Colors::pair(Colors::SecondaryTextColor).dark);
+    QCOMPARE(colorOf(section),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryTextColor)
+                 .dark);
     prefs.setTheme(owl::core::Preferences::Light);
     QTRY_COMPARE(colorOf(section),
-                 Colors::pair(Colors::SecondaryTextColor).light);
+                 owl::presentation::style::Colors::pair(
+                     owl::presentation::style::Colors::SecondaryTextColor)
+                     .light);
     ui.shot(QStringLiteral("section"));
 
     prefs.setTheme(owl::core::Preferences::Dark);
@@ -240,15 +266,28 @@ class TestUiDrawText : public QObject {
     QQuickItem* subtitle =
         textItem(toggle, QStringLiteral("The next one plays"));
     QVERIFY(name && subtitle);
-    QCOMPARE(fontOf(name).pixelSize(), TextValues::kBodySize);
+    QCOMPARE(fontOf(name).pixelSize(),
+             owl::presentation::style::TextValues::kBodySize);
     QCOMPARE(fontOf(name).weight(), fontOf(toggle).weight());
-    QCOMPARE(fontOf(subtitle).pixelSize(), TextValues::kCaptionSize);
-    QCOMPARE(colorOf(name), Colors::pair(Colors::SecondaryColor).dark);
-    QCOMPARE(colorOf(subtitle), Colors::pair(Colors::SecondaryTextColor).dark);
+    QCOMPARE(fontOf(subtitle).pixelSize(),
+             owl::presentation::style::TextValues::kCaptionSize);
+    QCOMPARE(colorOf(name),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryColor)
+                 .dark);
+    QCOMPARE(colorOf(subtitle),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryTextColor)
+                 .dark);
     prefs.setTheme(owl::core::Preferences::Light);
-    QTRY_COMPARE(colorOf(name), Colors::pair(Colors::SecondaryColor).light);
+    QTRY_COMPARE(colorOf(name),
+                 owl::presentation::style::Colors::pair(
+                     owl::presentation::style::Colors::SecondaryColor)
+                     .light);
     QTRY_COMPARE(colorOf(subtitle),
-                 Colors::pair(Colors::SecondaryTextColor).light);
+                 owl::presentation::style::Colors::pair(
+                     owl::presentation::style::Colors::SecondaryTextColor)
+                     .light);
     settings.shot(QStringLiteral("toggle"));
   }
 

@@ -162,9 +162,13 @@ class TestUiDownloads : public QObject {
         UiHarness::inside(scene.entry(), QStringLiteral("dlDetail"));
     QVERIFY(title && detail);
     QTRY_COMPARE(title->property("color").value<QColor>(),
-                 Colors::pair(Colors::SecondaryColor).dark);
+                 owl::presentation::style::Colors::pair(
+                     owl::presentation::style::Colors::SecondaryColor)
+                     .dark);
     QCOMPARE(detail->property("color").value<QColor>(),
-             Colors::pair(Colors::DimTextColor).dark);
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::DimTextColor)
+                 .dark);
     scene.ui.shot(QStringLiteral("lightBar"));
   }
 

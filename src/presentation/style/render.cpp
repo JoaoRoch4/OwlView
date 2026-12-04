@@ -5,6 +5,8 @@
 #include "colors.h"
 #include "staticvalues.h"
 
+namespace owl::presentation::style {
+
 // The sums, at compile time.
 static_assert(Render::direction().x() < 0 && Render::direction().y() > 0,
               "the lamp at the top right shines down and to the left");
@@ -85,5 +87,7 @@ QList<GlassStep> Render::groundStops() {
   }
   return stops;
 }
+
+}  // namespace owl::presentation::style
 
 #include "moc_render.cpp"  // IWYU pragma: keep

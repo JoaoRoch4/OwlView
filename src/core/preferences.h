@@ -160,7 +160,7 @@ class Preferences : public QObject {
   /** The numbers are saved. */
   enum Theme {
     Dark,
-    Light,
+    owl::presentation::style::Light,
     System,
   };
   Q_ENUM(Theme)

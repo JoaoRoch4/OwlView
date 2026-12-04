@@ -133,7 +133,8 @@ class TestUiAppearance : public QObject {
     auto* border = frame->property("border").value<QObject*>();
     QVERIFY(border);
     QTRY_COMPARE(border->property("color").value<QColor>(),
-                 Colors::of(Colors::Ash500));
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::Ash500));
     // The slider isn't over the video: its handle is the theme's ink (navy),
     // not the player's white.
     QQuickItem* slider = ui.find(QStringLiteral("glassSlider"));
@@ -142,7 +143,8 @@ class TestUiAppearance : public QObject {
     auto* handle = slider->property("handle").value<QQuickItem*>();
     QVERIFY(handle);
     QTRY_COMPARE(handle->property("color").value<QColor>(),
-                 Colors::of(Colors::Navy));
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::Navy));
     ui.shot(QStringLiteral("light"));
     ui.tap(system);
     QTRY_COMPARE(prefs.theme(), owl::core::Preferences::System);

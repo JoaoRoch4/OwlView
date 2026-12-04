@@ -92,9 +92,11 @@ class TestUiIconTabs : public QObject {
     QVERIFY(scene.tab("downloads")->property("active").toBool());
     QVERIFY(!scene.tab("files")->property("active").toBool());
     QCOMPARE(tintOf(scene.tab("downloads")),
-             Colors::of(Colors::SecondaryColor));
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::SecondaryColor));
     QCOMPARE(tintOf(scene.tab("files")),
-             Colors::of(Colors::SecondaryTextColor));
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::SecondaryTextColor));
     scene.ui.shot(QStringLiteral("downloads"));
   }
 
@@ -118,7 +120,8 @@ class TestUiIconTabs : public QObject {
     QTRY_VERIFY(scene.count("downloads") &&
                 scene.count("downloads")->isVisible());
     QCOMPARE(scene.count("downloads")->property("color").value<QColor>(),
-             Colors::of(Colors::BadgeColor));
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::BadgeColor));
     QVERIFY(!scene.count("files")->isVisible());
     scene.ui.shot(QStringLiteral("count"));
     scene.tabs()->setDownloadCount(0);
@@ -139,7 +142,9 @@ class TestUiIconTabs : public QObject {
     Scene scene;
     QVERIFY(scene.open());
     scene.prefs.setTheme(owl::core::Preferences::Light);
-    QTRY_COMPARE(tintOf(scene.tab("files")), Colors::of(Colors::Navy));
+    QTRY_COMPARE(tintOf(scene.tab("files")),
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::Navy));
   }
 };
 

@@ -160,7 +160,9 @@ void Preferences::setReduceDestination(ReduceDestination destination) {
 }
 
 void Preferences::setTheme(Theme theme) {
-  if (theme != Dark && theme != Light && theme != System) return;
+  if (theme != Dark && theme != owl::presentation::style::Light &&
+      theme != System)
+    return;
   if (store(theme_, theme, "theme")) emit themeChanged();
 }
 

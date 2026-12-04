@@ -291,17 +291,20 @@ class TestUiHomeRail : public QObject {
     const QObject* cast = shadow->property("draw").value<QObject*>();
     QVERIFY(cast);
     QCOMPARE(cast->property("shadowBlur").toReal(),
-             Render::cast(StaticValues::kRailDepth).blur);
+             owl::presentation::style::Render::cast(
+                 owl::presentation::style::StaticValues::kRailDepth)
+                 .blur);
     if (!scene.ui.drawsShaders()) {
       QSKIP("No shaders offscreen (software scene graph): QT_QPA_PLATFORM=xcb");
     }
     const QImage folded = scene.ui.view().grabWindow();
     scene.rail()->setProperty("expanded", true);
     QTRY_COMPARE(scene.rail()->width(), 124.0);
-    QTRY_COMPARE(
-        cast->property("shadowBlur").toReal(),
-        Render::cast(StaticValues::kRailDepth + StaticValues::kRailOpenDepth)
-            .blur);
+    QTRY_COMPARE(cast->property("shadowBlur").toReal(),
+                 owl::presentation::style::Render::cast(
+                     owl::presentation::style::StaticValues::kRailDepth +
+                     owl::presentation::style::StaticValues::kRailOpenDepth)
+                     .blur);
     const QImage open = scene.ui.view().grabWindow();
     QVERIFY(!folded.isNull() && !open.isNull());
     const qreal ratio = open.devicePixelRatio();

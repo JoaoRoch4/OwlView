@@ -97,7 +97,7 @@ int main(int argc, char* argv[]) {
       owl::MediaIndex::rootsIn(owl::FileBrowser::storagePath()));
   // Every text as its TrueType curves, sharp at any size (DrawText): before
   // the QML makes its first one.
-  DrawText::drawEveryTextAsCurves();
+  owl::DrawText::drawEveryTextAsCurves();
   QQmlApplicationEngine engine;
   engine.addImageProvider(QStringLiteral(OWL_THUMB_PROVIDER),
                           new owl::ThumbProvider(thumbs));

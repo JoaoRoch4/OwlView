@@ -8,6 +8,8 @@
 #include <cstddef>
 #include <numbers>
 
+namespace owl::presentation::style {
+
 /**
  * The app's fixed numbers for light and shade, all constexpr, in one place
  * (the user's request of 2026-11-28: "deixa as variáveis constexpr em uma
@@ -96,5 +98,7 @@ class StaticValues {
   /** Out a little past the farthest corner. */
   static constexpr qreal kGroundReach = 1.1;
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // STATICVALUES_H

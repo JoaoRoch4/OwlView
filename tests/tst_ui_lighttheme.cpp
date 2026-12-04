@@ -103,12 +103,16 @@ class TestUiLightTheme : public QObject {
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
     prefs.setTheme(owl::core::Preferences::Light);
-    const QColor ink = Colors::of(Colors::SecondaryColor);
-    QCOMPARE(ink, Colors::of(Colors::Navy));
+    const QColor ink = owl::presentation::style::Colors::of(
+        owl::presentation::style::Colors::SecondaryColor);
+    QCOMPARE(ink, owl::presentation::style::Colors::of(
+                      owl::presentation::style::Colors::Navy));
     QTRY_COMPARE(colorOf(ui.find(QStringLiteral("homeTileName"))), ink);
     QTRY_COMPARE(colorOf(ui.find(QStringLiteral("lineLabel"))), ink);
     QTRY_COMPARE(colorOf(ui.find(QStringLiteral("tileLabel"))),
-                 Colors::pair(Colors::DimTextColor).dark);
+                 owl::presentation::style::Colors::pair(
+                     owl::presentation::style::Colors::DimTextColor)
+                     .dark);
 
     // The search box's ✕, and its line under focus.
     QQuickItem* clear = ui.find(QStringLiteral("searchClear"));
@@ -142,7 +146,8 @@ class TestUiLightTheme : public QObject {
     QTRY_VERIFY(ui.find(QStringLiteral("menuLabel")) &&
                 ui.find(QStringLiteral("menuLabel"))->isVisible());
     QTRY_COMPARE(colorOf(ui.find(QStringLiteral("menuLabel"))),
-                 Colors::of(Colors::Navy));
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::Navy));
     ui.shot(QStringLiteral("menu"));
   }
 
@@ -161,7 +166,8 @@ class TestUiLightTheme : public QObject {
     QCOMPARE(tintOf(header).alpha(), 0);
     QCOMPARE(tintOf(circle).alpha(), 0);
     prefs.setTheme(owl::core::Preferences::Light);
-    const QColor ink = Colors::of(Colors::Navy);
+    const QColor ink = owl::presentation::style::Colors::of(
+        owl::presentation::style::Colors::Navy);
     QCOMPARE(ink, QColor(0x09, 0x10, 0x2b));
     QTRY_COMPARE(tintOf(header), ink);
     QTRY_COMPARE(tintOf(circle), ink);

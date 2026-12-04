@@ -8,6 +8,8 @@
 
 #include "preferences.h"
 
+namespace owl::presentation::style {
+
 namespace {
 
 using Pair = Colors::Pair;
@@ -118,5 +120,7 @@ QColor Colors::of(Color color) {
   const Pair& value = pair(color);
   return lightTheme() ? value.light : value.dark;
 }
+
+}  // namespace owl::presentation::style
 
 #include "moc_colors.cpp"  // IWYU pragma: keep

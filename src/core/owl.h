@@ -48,6 +48,10 @@ class MediaDb;
 class MediaIndex;
 }  // namespace library::database
 
+namespace presentation::style {
+class DrawText;
+}  // namespace presentation::style
+
 using core::DevOptions;
 using core::Preferences;
 namespace appversion = core::appversion;
@@ -60,6 +64,7 @@ using library::database::MediaDb;
 using library::database::MediaIndex;
 using media::thumbs::ThumbProvider;
 using media::thumbs::ThumbService;
+using presentation::style::DrawText;
 using storage::FileBrowser;
 
 }  // namespace owl

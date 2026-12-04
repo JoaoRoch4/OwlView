@@ -16,6 +16,8 @@
 
 #include "staticvalues.h"
 
+namespace owl::presentation::style {
+
 /**
  * One stop of a gradient the app draws (the glass's sheen, a shade, the
  * ground's light): where, and what colour.
@@ -237,5 +239,7 @@ class Render {
     return root;
   }
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // RENDER_H

@@ -117,9 +117,12 @@ class TestUiTabWindow : public QObject {
     QTRY_COMPARE(scene.tabs()->current(), QStringLiteral("files"));
     QVERIFY(!scene.page("playback")->isVisible());
     // The ink and the glow come over as TabAnim says (Animations).
-    QTRY_COMPARE(titleColor(files), Colors::of(Colors::SecondaryColor));
+    QTRY_COMPARE(titleColor(files),
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::SecondaryColor));
     QTRY_COMPARE(titleColor(scene.tab("playback")),
-                 Colors::of(Colors::SecondaryTextColor));
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::SecondaryTextColor));
     QTRY_VERIFY(
         UiHarness::inside(files, QStringLiteral("tabGlow"))->isVisible());
     QTRY_VERIFY(
@@ -203,7 +206,9 @@ class TestUiTabWindow : public QObject {
     Scene scene;
     QVERIFY(scene.open());
     scene.prefs.setTheme(owl::core::Preferences::Light);
-    QTRY_COMPARE(titleColor(scene.tab("playback")), Colors::of(Colors::Navy));
+    QTRY_COMPARE(titleColor(scene.tab("playback")),
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::Navy));
     scene.ui.shot(QStringLiteral("light"));
   }
 };
