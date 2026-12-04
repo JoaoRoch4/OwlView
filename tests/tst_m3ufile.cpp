@@ -7,12 +7,12 @@
 
 #include "m3ufile.h"
 
-namespace m3u {
+namespace owl::library::playlist::m3u {
 // QCOMPARE's message on a mismatch (found by ADL).
 char* toString(ParseError error) {
   return QTest::toString(static_cast<int>(error));
 }
-}  // namespace m3u
+}  // namespace owl::library::playlist::m3u
 
 class TestM3uFile : public QObject {
   Q_OBJECT
