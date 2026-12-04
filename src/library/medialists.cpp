@@ -173,8 +173,9 @@ MediaList* MediaLists::shownList() const {
 
 owl::library::playlist::PlaylistModel* MediaLists::addTarget() const {
   if (auto* shown =
-          qobject_cast<owl::library::playlist::PlaylistModel*>(shownList()))
+          qobject_cast<owl::library::playlist::PlaylistModel*>(shownList())) {
     return shown;
+  }
   return library_ ? library_->at(0) : nullptr;
 }
 
@@ -273,8 +274,9 @@ QList<MediaList*> MediaLists::all() const {
   // The device's too: a video on the phone keeps its saved position.
   QList<MediaList*> lists{history_, online_, device_};
   if (library_) {
-    for (owl::library::playlist::PlaylistModel* playlist : library_->all())
+    for (owl::library::playlist::PlaylistModel* playlist : library_->all()) {
       lists.append(playlist);
+    }
   }
   return lists;
 }

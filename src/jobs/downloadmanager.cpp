@@ -220,8 +220,9 @@ DownloadManager::~DownloadManager() {
     paused_.unite(running);
   }
   // Or closing the app would wait for the downloads to end.
-  for (const int id : std::as_const(running))
+  for (const int id : std::as_const(running)) {
     owl::connection::web::ytdlp::cancel(processId(id));
+  }
   wake_.wakeAll();
   for (QThread* thread : std::as_const(threads_)) {
     thread->wait();
@@ -1061,8 +1062,9 @@ void DownloadManager::load() {
     if (entrie.status == Done) saved.append(entrie.file);
   }
   if (owl::media::thumbs::ThumbService* thumbs =
-          owl::media::thumbs::ThumbService::instance())
+          owl::media::thumbs::ThumbService::instance()) {
     thumbs->want(saved);
+  }
   // Written from entries_, before the old copy goes.
   if (migrated) {
     list_file_.markDirty();

@@ -97,8 +97,9 @@ void LinkKinds::forget(const QUrl& link) {
 }
 
 QString LinkKinds::keyOf(const QUrl& link) {
-  if (owl::connection::web::ytdlp::isYoutube(link))
+  if (owl::connection::web::ytdlp::isYoutube(link)) {
     return QStringLiteral("youtube");
+  }
   const QStringList folders =
       link.path(QUrl::FullyDecoded).split(u'/', Qt::SkipEmptyParts);
   const QString host = link.host().toLower();

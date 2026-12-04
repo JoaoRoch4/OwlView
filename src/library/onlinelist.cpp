@@ -115,8 +115,10 @@ QString OnlineList::name(int row) const {
 int OnlineList::indexOf(const QUrl& source) const {
   const QString key = owl::library::database::sources::keyOf(source);
   for (int row = 0; row < count(); ++row) {
-    if (owl::library::database::sources::keyOf(entries_.at(row).source) == key)
+    if (owl::library::database::sources::keyOf(entries_.at(row).source) ==
+        key) {
       return row;
+    }
   }
   return -1;
 }
@@ -124,8 +126,9 @@ int OnlineList::indexOf(const QUrl& source) const {
 QList<QUrl> OnlineList::sources() const {
   QList<QUrl> sources;
   sources.reserve(entries_.size());
-  for (const owl::library::database::sources::Entry& entry : entries_)
+  for (const owl::library::database::sources::Entry& entry : entries_) {
     sources.append(entry.source);
+  }
   return sources;
 }
 
@@ -135,8 +138,9 @@ int OnlineList::relocate(const QUrl& from, const QUrl& to) {
   int moved = 0;
   for (int row = 0; row < count(); ++row) {
     owl::library::database::sources::Entry& entry = entries_[row];
-    if (!owl::library::database::sources::isAt(entry.source, old_path))
+    if (!owl::library::database::sources::isAt(entry.source, old_path)) {
       continue;
+    }
     const QUrl source = QUrl::fromLocalFile(
         new_path + entry.source.toLocalFile().mid(old_path.size()));
     entry = owl::library::database::sources::entryFor(
@@ -151,8 +155,9 @@ int OnlineList::relocate(const QUrl& from, const QUrl& to) {
 void OnlineList::removeAt(const QUrl& url) {
   const QString path = url.toLocalFile();
   for (int row = count() - 1; row >= 0; --row) {
-    if (owl::library::database::sources::isAt(entries_.at(row).source, path))
+    if (owl::library::database::sources::isAt(entries_.at(row).source, path)) {
       remove(row);
+    }
   }
 }
 
@@ -226,8 +231,9 @@ void OnlineList::factsChanged(const QList<QUrl>& sources) {
   for (int row = 0; row < count(); ++row) {
     owl::library::database::sources::Entry& entry = entries_[row];
     if (!learnt.contains(entry.source) ||
-        !owl::library::database::sources::learnFacts(entry))
+        !owl::library::database::sources::learnFacts(entry)) {
       continue;
+    }
     emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
     any = true;
   }

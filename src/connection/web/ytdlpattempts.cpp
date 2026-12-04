@@ -69,8 +69,9 @@ namespace {
 QString directFileName(const QUrl& link) {
   QString name = owl::connection::link::linkFileName(link);
   if (name.isEmpty() || owl::media::formats::mediaKindOf(name) ==
-                            owl::media::formats::MediaKind::kNone)
+                            owl::media::formats::MediaKind::kNone) {
     return {};
+  }
   return name;
 }
 

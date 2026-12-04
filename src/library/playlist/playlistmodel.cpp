@@ -168,8 +168,9 @@ int PlaylistModel::append(const QList<QUrl>& sources) {
   const int first = count();
   beginInsertRows(QModelIndex(), first,
                   first + static_cast<int>(sources.size()) - 1);
-  for (const QUrl& source : sources)
+  for (const QUrl& source : sources) {
     entries_.append(owl::library::database::sources::entryFor(source));
+  }
   endInsertRows();
   emit countChanged();
   save();
@@ -194,8 +195,9 @@ void PlaylistModel::insertNext(const QList<QUrl>& sources) {
                   first + static_cast<int>(sources.size()) - 1);
   QList<Entry> block;
   block.reserve(sources.size());
-  for (const QUrl& source : sources)
+  for (const QUrl& source : sources) {
     block.append(owl::library::database::sources::entryFor(source));
+  }
   entries_.insert(first, sources.size(), Entry());
   std::ranges::move(block, entries_.begin() + first);
   endInsertRows();
@@ -356,8 +358,9 @@ int PlaylistModel::relocate(const QUrl& from, const QUrl& to) {
   int moved = 0;
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
-    if (!owl::library::database::sources::isAt(entry.source, old_path))
+    if (!owl::library::database::sources::isAt(entry.source, old_path)) {
       continue;
+    }
     const QUrl source = QUrl::fromLocalFile(
         new_path + entry.source.toLocalFile().mid(old_path.size()));
     if (entry.source == last_) last_ = source;
@@ -374,8 +377,9 @@ int PlaylistModel::relocate(const QUrl& from, const QUrl& to) {
 void PlaylistModel::removeAt(const QUrl& url) {
   const QString path = url.toLocalFile();
   for (int row = count() - 1; row >= 0; --row) {
-    if (owl::library::database::sources::isAt(entries_.at(row).source, path))
+    if (owl::library::database::sources::isAt(entries_.at(row).source, path)) {
       remove(row);
+    }
   }
 }
 
@@ -404,8 +408,9 @@ void PlaylistModel::factsChanged(const QList<QUrl>& sources) {
   for (int row = 0; row < count(); ++row) {
     Entry& entry = entries_[row];
     if (!changed.contains(entry.source) ||
-        !owl::library::database::sources::learnFacts(entry))
+        !owl::library::database::sources::learnFacts(entry)) {
       continue;
+    }
     emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
     any = true;
   }

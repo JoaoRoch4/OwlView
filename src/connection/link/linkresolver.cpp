@@ -184,8 +184,9 @@ void LinkResolver::resolve(const QUrl& page) {
 
 void LinkResolver::cancel() {
   const int old = generation_++;
-  if (pool_.activeThreadCount() > 0)
+  if (pool_.activeThreadCount() > 0) {
     owl::connection::web::ytdlp::cancel(processId(old));
+  }
   pool_.clear();
   setStatus(QString());
 }

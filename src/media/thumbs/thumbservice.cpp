@@ -363,8 +363,10 @@ void ThumbService::want(const QList<QUrl>& sources) {
   const QMutexLocker lock(&mutex_);
   bool added = false;
   for (const QUrl& source : sources) {
-    if (source.isEmpty() || owl::connection::link::LinkResolver::isPage(source))
+    if (source.isEmpty() ||
+        owl::connection::link::LinkResolver::isPage(source)) {
       continue;
+    }
     const QString key = keyOf(source);
     used_.insert(key, time);
     // Over the network: not in the background (thumbprobe.h).

@@ -445,8 +445,9 @@ void HomeFeed::rebuild(bool announce) {
     });
     const QString name = file.fileName();
     for (const int row : std::as_const(by_name)) {
-      if (owl::core::naturalCompare(media_.at(row).name, name) > 0)
+      if (owl::core::naturalCompare(media_.at(row).name, name) > 0) {
         take(media_.at(row));
+      }
     }
     for (const int row : std::as_const(by_name)) take(media_.at(row));
   }

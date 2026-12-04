@@ -468,8 +468,9 @@ void ReduceManager::watchHeavy(const QUrl& source, bool automatic) {
   // factsChanged comes back here.
   heavy_pending_.insert(source);
   if (owl::media::thumbs::ThumbService* thumbs =
-          owl::media::thumbs::ThumbService::instance())
+          owl::media::thumbs::ThumbService::instance()) {
     thumbs->want({source});
+  }
 }
 
 bool ReduceManager::checkHeavy(const QUrl& source) {

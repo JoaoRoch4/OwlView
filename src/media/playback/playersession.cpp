@@ -960,8 +960,9 @@ void PlayerSession::updateNotification() {
   QString title = meta.stringValue(QMediaMetaData::Title);
   const int current = queue_ ? queue_->currentIndex() : -1;
   if (title.isEmpty() && current >= 0) title = queue_->name(current);
-  if (title.isEmpty())
+  if (title.isEmpty()) {
     title = owl::library::database::sources::nameOf(player_->source());
+  }
   QString artist = meta.stringValue(QMediaMetaData::ContributingArtist);
   if (artist.isEmpty()) {
     artist = meta.stringValue(QMediaMetaData::AlbumArtist);

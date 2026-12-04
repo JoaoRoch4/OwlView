@@ -119,8 +119,9 @@ QList<QUrl> mediaInFolder(const QUrl& folder) {
          QDirListing(root, QDirListing::IteratorFlag::FilesOnly)) {
       const QString name = entry.fileName();
       if (owl::media::formats::mediaKindOf(name) ==
-          owl::media::formats::MediaKind::kNone)
+          owl::media::formats::MediaKind::kNone) {
         continue;
+      }
       const QString path = entry.filePath();
       found.append({name, path.startsWith(QLatin1String("content:"))
                               ? QUrl(path)

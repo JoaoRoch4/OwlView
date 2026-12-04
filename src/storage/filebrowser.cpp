@@ -100,8 +100,9 @@ QList<Node> listLocal(const QString& folder) {
       for (const QDirListing::DirEntry& inner :
            QDirListing(entry.filePath(), Flag::FilesOnly)) {
         if (owl::media::formats::mediaKindOf(inner.fileName()) !=
-            owl::media::formats::MediaKind::kNone)
+            owl::media::formats::MediaKind::kNone) {
           ++node.count;
+        }
       }
     } else {
       node.kind = owl::media::formats::mediaKindOf(node.name);
@@ -199,8 +200,9 @@ std::optional<QList<Node>> listContent(const QUrl& folder) {
     if (!node.folder) {
       // Some providers only say application/octet-stream.
       node.kind = owl::media::formats::mediaKindOfType(type);
-      if (node.kind == owl::media::formats::MediaKind::kNone)
+      if (node.kind == owl::media::formats::MediaKind::kNone) {
         node.kind = owl::media::formats::mediaKindOf(node.name);
+      }
       if (node.kind == owl::media::formats::MediaKind::kNone) continue;
       node.size = number(3);
     }

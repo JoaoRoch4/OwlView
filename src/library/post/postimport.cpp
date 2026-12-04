@@ -97,9 +97,10 @@ Import importPost(const QStringList& files, const PostInfo& info,
     const TagFormat format = tagFormatOf(path);
     const bool redownload = write && !in_file && format != TagFormat::kNone &&
                             format != TagFormat::kXmpSidecar;
-    if (db)
+    if (db) {
       db->putPost(
           owl::library::database::MediaDb::KeptPost{path, sha256, info});
+    }
     result.files.append(ImportedFile{path, static_cast<int>(info.tags.size()),
                                      in_file, redownload});
   }
