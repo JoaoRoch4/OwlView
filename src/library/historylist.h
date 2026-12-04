@@ -53,7 +53,7 @@ class HistoryList : public MediaList {
 
   /**
    * source played: on top, now; out of its old place if it was there (by
-   * media::keyOf), keeping its title when title is empty. Past kLimit the
+   * sources::keyOf), keeping its title when title is empty. Past kLimit the
    * oldest goes.
    */
   void record(const QUrl& source, const QString& title);
@@ -81,7 +81,7 @@ class HistoryList : public MediaList {
   void factsChanged(const QList<QUrl>& sources);
   void changed();
 
-  QList<media::Entry> entries_;
+  QList<sources::Entry> entries_;
   QList<qint64> seen_at_; /**< Beside entries_, row for row. */
   bool had_file_ = false;
   std::function<qint64()> now_;

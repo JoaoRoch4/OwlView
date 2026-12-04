@@ -58,7 +58,7 @@ class DeviceList : public MediaList {
  private:
   void indexChanged();
 
-  QList<media::Entry> entries_;
+  QList<sources::Entry> entries_;
   QPointer<MediaIndex> index_;
   QMetaObject::Connection index_connection_;
 };

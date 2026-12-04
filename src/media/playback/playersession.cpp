@@ -340,7 +340,7 @@ void PlayerSession::playInOrder(MediaList* list, int row,
 void PlayerSession::playOutside(const QUrl& source, const QString& title) {
   if (source.isEmpty()) return;
   if (!title.isEmpty()) titles_.insert(keyOf(source), title);
-  if (media::isLink(source)) {
+  if (sources::isLink(source)) {
     // On through the links watched, the newest first.
     QList<QUrl> sources{source};
     const QString key = keyOf(source);
@@ -440,7 +440,7 @@ void PlayerSession::addFolder(const QUrl& folder) {
           const QString playlist =
               add_target_ ? add_target_->title() : QString();
           add(sources);
-          emit folderAdded(folder, media::nameOf(folder),
+          emit folderAdded(folder, sources::nameOf(folder),
                            static_cast<int>(sources.size()), playlist);
         },
         Qt::QueuedConnection);
@@ -484,7 +484,7 @@ void PlayerSession::fileMoved(const QUrl& from, const QUrl& to) {
   // under the new name.
   key_ = moved(key_);
   loaded_key_ = moved(loaded_key_);
-  if (!image_.isEmpty() && media::isAt(image_, old_path)) {
+  if (!image_.isEmpty() && sources::isAt(image_, old_path)) {
     setImage(QUrl(moved(keyOf(image_))));
   }
   emit sourceMoved(from, to);
@@ -577,7 +577,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   if (!player_) return;
   notePosition();  // The entry being left.
   emit played(source, titles_.take(keyOf(source)));
-  if (owl::media::formats::mediaKindOf(media::nameOf(source)) ==
+  if (owl::media::formats::mediaKindOf(sources::nameOf(source)) ==
       owl::media::formats::MediaKind::kImage) {
     showImage(source);
     return;
@@ -711,9 +711,9 @@ void PlayerSession::showImage(const QUrl& source) {
                                            : source.toString());
   // Only one that moves goes to AnimatedImage, which decodes at full size: a
   // still WebP or AVIF photo goes to Image, capped at the screen's pixels.
-  image_vector_ = owl::media::formats::isVectorImage(media::nameOf(source));
+  image_vector_ = owl::media::formats::isVectorImage(sources::nameOf(source));
   image_animated_ =
-      owl::media::formats::isAnimatedImage(media::nameOf(source)) &&
+      owl::media::formats::isAnimatedImage(sources::nameOf(source)) &&
       reader.supportsAnimation();
   QSize size = reader.size();
   if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
@@ -942,7 +942,7 @@ void PlayerSession::updateNotification() {
   QString title = meta.stringValue(QMediaMetaData::Title);
   const int current = queue_ ? queue_->currentIndex() : -1;
   if (title.isEmpty() && current >= 0) title = queue_->name(current);
-  if (title.isEmpty()) title = media::nameOf(player_->source());
+  if (title.isEmpty()) title = sources::nameOf(player_->source());
   QString artist = meta.stringValue(QMediaMetaData::ContributingArtist);
   if (artist.isEmpty()) {
     artist = meta.stringValue(QMediaMetaData::AlbumArtist);

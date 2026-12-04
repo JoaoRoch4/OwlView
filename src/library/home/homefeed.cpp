@@ -515,14 +515,14 @@ bool HomeFeed::hasPosition(const QUrl& source) const {
 }
 
 QString HomeFeed::nameFor(const QUrl& source) const {
-  return lists_ ? lists_->nameFor(source) : media::nameOf(source);
+  return lists_ ? lists_->nameFor(source) : sources::nameOf(source);
 }
 
 HomeItem HomeFeed::item(const QUrl& source, const QString& name,
                         const QString& subtitle) const {
   IndexedMedia medium;
   medium.source = source;
-  medium.name = media::nameOf(source);
+  medium.name = sources::nameOf(source);
   medium.kind = owl::media::formats::mediaKindOf(medium.name);
   HomeItem entry = item(medium, subtitle);
   entry.name = name;

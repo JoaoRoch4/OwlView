@@ -51,7 +51,7 @@ class OnlineList : public MediaList {
 
   /**
    * A link played (anything else is ignored): on top, now; out of its old
-   * place if it was there (by media::keyOf), keeping its title when title is
+   * place if it was there (by sources::keyOf), keeping its title when title is
    * empty.
    */
   void record(const QUrl& source, const QString& title);
@@ -79,7 +79,7 @@ class OnlineList : public MediaList {
   void factsChanged(const QList<QUrl>& sources);
   void changed();
 
-  QList<media::Entry> entries_;
+  QList<sources::Entry> entries_;
   QList<qint64> seen_at_; /**< Beside entries_, row for row. */
   bool had_file_ = false;
   std::function<qint64()> now_;

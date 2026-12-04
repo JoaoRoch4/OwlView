@@ -18,8 +18,8 @@ DeviceList::DeviceList(QObject* parent) : MediaList(parent) {
         [this](const QList<QUrl>& sources) {
           const QSet<QUrl> learnt(sources.cbegin(), sources.cend());
           for (int row = 0; row < count(); ++row) {
-            media::Entry& entry = entries_[row];
-            if (!learnt.contains(entry.source) || !media::learnFacts(entry)) {
+            sources::Entry& entry = entries_[row];
+            if (!learnt.contains(entry.source) || !sources::learnFacts(entry)) {
               continue;
             }
             emit dataChanged(index(row), index(row),
@@ -45,7 +45,7 @@ int DeviceList::rowCount(const QModelIndex& parent) const {
 
 QVariant DeviceList::data(const QModelIndex& index, int role) const {
   if (!checkIndex(index, CheckIndexOption::IndexIsValid)) return {};
-  const media::Entry& entry = entries_.at(index.row());
+  const sources::Entry& entry = entries_.at(index.row());
   switch (role) {
     case kSourceRole:
       return entry.source;
@@ -90,7 +90,7 @@ int DeviceList::indexOf(const QUrl& source) const {
 QList<QUrl> DeviceList::sources() const {
   QList<QUrl> sources;
   sources.reserve(entries_.size());
-  for (const media::Entry& entry : entries_) sources.append(entry.source);
+  for (const sources::Entry& entry : entries_) sources.append(entry.source);
   return sources;
 }
 
@@ -100,9 +100,9 @@ int DeviceList::relocate(const QUrl& from, const QUrl& to) {
   const QString new_path = to.toLocalFile();
   int moved = 0;
   for (int row = 0; row < count(); ++row) {
-    media::Entry& entry = entries_[row];
-    if (!media::isAt(entry.source, old_path)) continue;
-    entry = media::entryFor(
+    sources::Entry& entry = entries_[row];
+    if (!sources::isAt(entry.source, old_path)) continue;
+    entry = sources::entryFor(
         QUrl::fromLocalFile(new_path +
                             entry.source.toLocalFile().mid(old_path.size())),
         entry.duration_ms, entry.title, entry.aspect);
@@ -115,7 +115,7 @@ int DeviceList::relocate(const QUrl& from, const QUrl& to) {
 void DeviceList::removeAt(const QUrl& url) {
   const QString path = url.toLocalFile();
   for (int row = count() - 1; row >= 0; --row) {
-    if (!media::isAt(entries_.at(row).source, path)) continue;
+    if (!sources::isAt(entries_.at(row).source, path)) continue;
     beginRemoveRows(QModelIndex(), row, row);
     entries_.removeAt(row);
     endRemoveRows();
@@ -125,11 +125,11 @@ void DeviceList::removeAt(const QUrl& url) {
 
 void DeviceList::indexChanged() {
   // The index lists newest first already.
-  QList<media::Entry> videos;
+  QList<sources::Entry> videos;
   if (index_) {
     for (const IndexedMedia& medium : index_->media()) {
       if (medium.kind == owl::media::formats::MediaKind::kVideo) {
-        videos.append(media::entryFor(medium.source));
+        videos.append(sources::entryFor(medium.source));
       }
     }
   }

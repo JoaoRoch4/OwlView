@@ -280,7 +280,7 @@ QString MediaLists::nameFor(const QUrl& source) const {
     const int row = list->indexOf(source);
     if (row >= 0) return list->name(row);
   }
-  return media::nameOf(source);
+  return sources::nameOf(source);
 }
 
 void MediaLists::flushForTesting() { queue_state_->flushAndWait(); }

@@ -15,7 +15,7 @@ SnapshotQueue::SnapshotQueue(const QList<QUrl>& sources, int current,
     : PlayQueue(parent) {
   entries_.reserve(sources.size());
   for (const QUrl& source : sources) {
-    entries_.append(media::entryFor(source));
+    entries_.append(sources::entryFor(source));
   }
   // Not count(): a virtual call in a constructor skips the override.
   current_ = current >= 0 && current < static_cast<int>(entries_.size())
@@ -33,7 +33,7 @@ int SnapshotQueue::rowCount(const QModelIndex& parent) const {
 
 QVariant SnapshotQueue::data(const QModelIndex& index, int role) const {
   if (!checkIndex(index, CheckIndexOption::IndexIsValid)) return {};
-  const media::Entry& entry = entries_.at(index.row());
+  const sources::Entry& entry = entries_.at(index.row());
   switch (role) {
     case kSourceRole:
       return entry.source;
@@ -52,7 +52,7 @@ QVariant SnapshotQueue::data(const QModelIndex& index, int role) const {
     case kKindRole:
       return static_cast<int>(owl::media::formats::itemKindOf(entry.kind));
     case kIsLinkRole:
-      return media::isLink(entry.source);
+      return sources::isLink(entry.source);
     default:
       return {};
   }
@@ -78,7 +78,7 @@ int SnapshotQueue::indexOf(const QUrl& source) const {
 QList<QUrl> SnapshotQueue::sources() const {
   QList<QUrl> sources;
   sources.reserve(entries_.size());
-  for (const media::Entry& entry : entries_) sources.append(entry.source);
+  for (const sources::Entry& entry : entries_) sources.append(entry.source);
   return sources;
 }
 
@@ -87,12 +87,12 @@ int SnapshotQueue::relocate(const QUrl& from, const QUrl& to) {
   const QString new_path = to.toLocalFile();
   int moved = 0;
   for (int row = 0; row < count(); ++row) {
-    media::Entry& entry = entries_[row];
-    if (!media::isAt(entry.source, old_path)) continue;
+    sources::Entry& entry = entries_[row];
+    if (!sources::isAt(entry.source, old_path)) continue;
     const QUrl source = QUrl::fromLocalFile(
         new_path + entry.source.toLocalFile().mid(old_path.size()));
     entry =
-        media::entryFor(source, entry.duration_ms, entry.title, entry.aspect);
+        sources::entryFor(source, entry.duration_ms, entry.title, entry.aspect);
     emit dataChanged(index(row), index(row));
     ++moved;
   }
@@ -103,7 +103,7 @@ int SnapshotQueue::relocate(const QUrl& from, const QUrl& to) {
 void SnapshotQueue::removeAt(const QUrl& url) {
   const QString path = url.toLocalFile();
   for (int row = count() - 1; row >= 0; --row) {
-    if (media::isAt(entries_.at(row).source, path)) remove(row);
+    if (sources::isAt(entries_.at(row).source, path)) remove(row);
   }
 }
 
@@ -156,7 +156,7 @@ void SnapshotQueue::insertNext(const QList<QUrl>& sources) {
   beginInsertRows(QModelIndex(), first,
                   first + static_cast<int>(sources.size()) - 1);
   for (qsizetype i = 0; i < sources.size(); ++i) {
-    entries_.insert(first + i, media::entryFor(sources.at(i)));
+    entries_.insert(first + i, sources::entryFor(sources.at(i)));
   }
   endInsertRows();
   emit countChanged();
@@ -166,7 +166,7 @@ void SnapshotQueue::insertNext(const QList<QUrl>& sources) {
 void SnapshotQueue::describe(const QUrl& source, const QString& title,
                              qint64 duration_ms, const QUrl& /*image*/) {
   for (int row = 0; row < count(); ++row) {
-    media::Entry& entry = entries_[row];
+    sources::Entry& entry = entries_[row];
     if (entry.source != source) continue;
     if (!title.isEmpty()) entry.title = title;
     if (duration_ms >= 0) entry.duration_ms = duration_ms;
@@ -177,14 +177,14 @@ void SnapshotQueue::describe(const QUrl& source, const QString& title,
 
 void SnapshotQueue::fill(const QList<QUrl>& sources) {
   const QUrl current = source(current_);
-  QList<media::Entry> entries;
+  QList<sources::Entry> entries;
   entries.reserve(sources.size() + 1);
   if (!current.isEmpty() && !sources.contains(current)) {
     entries.append(entries_.at(current_));
   }
   for (const QUrl& item : sources) {
     const int was = indexOf(item);
-    entries.append(was >= 0 ? entries_.at(was) : media::entryFor(item));
+    entries.append(was >= 0 ? entries_.at(was) : sources::entryFor(item));
   }
   beginResetModel();
   entries_ = std::move(entries);
@@ -205,7 +205,7 @@ SavedQueue SnapshotQueue::snapshot() const {
   SavedQueue state;
   state.current = current_;
   state.entries.reserve(static_cast<size_t>(entries_.size()));
-  for (const media::Entry& entry : entries_) {
+  for (const sources::Entry& entry : entries_) {
     SavedEntry item;
     item.source = entry.source.toString(QUrl::FullyEncoded).toStdString();
     item.duration = entry.duration_ms;
@@ -221,7 +221,7 @@ void SnapshotQueue::restore(const SavedQueue& saved) {
   entries_.clear();
   entries_.reserve(static_cast<qsizetype>(saved.entries.size()));
   for (const SavedEntry& item : saved.entries) {
-    entries_.append(media::entryFor(
+    entries_.append(sources::entryFor(
         QUrl(QString::fromStdString(item.source)), item.duration,
         QString::fromStdString(item.title.value_or("")),
         item.aspect.value_or(0)));
@@ -235,8 +235,8 @@ void SnapshotQueue::restore(const SavedQueue& saved) {
 void SnapshotQueue::factsChanged(const QList<QUrl>& sources) {
   const QSet<QUrl> learnt(sources.cbegin(), sources.cend());
   for (int row = 0; row < count(); ++row) {
-    media::Entry& entry = entries_[row];
-    if (!learnt.contains(entry.source) || !media::learnFacts(entry)) continue;
+    sources::Entry& entry = entries_[row];
+    if (!learnt.contains(entry.source) || !sources::learnFacts(entry)) continue;
     emit dataChanged(index(row), index(row), {kAspectRole, kDurationRole});
   }
 }

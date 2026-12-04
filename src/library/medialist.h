@@ -62,7 +62,7 @@ class MediaList : public QAbstractListModel {
     kExtRole,
     /** ItemKind::Video, Audio, Image (mediaKindOf), or Link for a page. */
     kKindRole,
-    /** Not a file on the phone (media::isLink): the history marks it 🌐. */
+    /** Not a file on the phone (sources::isLink): the history marks it 🌐. */
     kIsLinkRole,
   };
 

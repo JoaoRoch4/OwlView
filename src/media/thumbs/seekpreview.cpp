@@ -49,7 +49,7 @@ void SeekPreview::setSource(const QUrl& source) {
 }
 
 void SeekPreview::request(qint64 ms) {
-  if (owl::media::formats::mediaKindOf(media::nameOf(source_)) !=
+  if (owl::media::formats::mediaKindOf(sources::nameOf(source_)) !=
       owl::media::formats::MediaKind::kVideo)
     return;
   // The decoder is this preview's while a finger drags: no thumbnail starts

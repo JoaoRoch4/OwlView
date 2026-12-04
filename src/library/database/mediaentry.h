@@ -15,7 +15,7 @@
  * a link), kept out of any one list: the playlists, the history and the
  * online list each hold their own entries and none includes another's header.
  */
-namespace media {
+namespace sources {
 
 /**
  * A source's file name: a web link's is the media file it names
@@ -61,6 +61,6 @@ Entry entryFor(const QUrl& source, qint64 duration_ms = -1,
  */
 bool learnFacts(Entry& entry);
 
-}  // namespace media
+}  // namespace sources
 
 #endif  // MEDIAENTRY_H

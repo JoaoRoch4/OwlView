@@ -61,7 +61,7 @@ QString ScenePreview::time() const {
 
 void ScenePreview::start(const QUrl& source) {
   stop();
-  if (owl::media::formats::mediaKindOf(media::nameOf(source)) !=
+  if (owl::media::formats::mediaKindOf(sources::nameOf(source)) !=
       owl::media::formats::MediaKind::kVideo)
     return;
   // The decoder is this preview's while it runs: no thumbnail starts

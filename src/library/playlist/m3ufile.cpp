@@ -70,7 +70,7 @@ QByteArray write(const Playlist& playlist) {
             ? -1
             : qRound64(static_cast<double>(item.duration_ms) / 1000.0);
     // simplified(): a line break in a title would end the line early.
-    const QString title = item.title.isEmpty() ? media::nameOf(item.location)
+    const QString title = item.title.isEmpty() ? sources::nameOf(item.location)
                                                : item.title.simplified();
     out +=
         "#EXTINF:" + QByteArray::number(seconds) + ',' + title.toUtf8() + '\n';
@@ -106,7 +106,7 @@ Parsed parse(const QByteArray& bytes, const QUrl& base) {
     }
   }
   if (parsed.playlist.name.isEmpty()) {
-    parsed.playlist.name = QFileInfo(media::nameOf(base)).completeBaseName();
+    parsed.playlist.name = QFileInfo(sources::nameOf(base)).completeBaseName();
   }
   if (parsed.playlist.items.isEmpty()) parsed.error = ParseError::kEmpty;
   return parsed;

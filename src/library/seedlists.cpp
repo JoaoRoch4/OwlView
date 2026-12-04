@@ -17,7 +17,7 @@ Seeds seedsFrom(const SavedLibrary& library,
   for (const SavedPlaylist& playlist : library.playlists) {
     for (const SavedEntry& entry : playlist.entries) {
       const QString key =
-          media::keyOf(QUrl(QString::fromStdString(entry.source)));
+          sources::keyOf(QUrl(QString::fromStdString(entry.source)));
       if (seen.contains(key)) continue;
       seen.insert(key);
       SavedSeen item;
@@ -36,7 +36,7 @@ Seeds seedsFrom(const SavedLibrary& library,
   });
   Seeds seeds;
   for (const SavedSeen& item : std::as_const(all)) {
-    if (media::isLink(QUrl(QString::fromStdString(item.source)))) {
+    if (sources::isLink(QUrl(QString::fromStdString(item.source)))) {
       seeds.online.append(item);
     }
     if (seeds.history.size() < HistoryList::kLimit) seeds.history.append(item);

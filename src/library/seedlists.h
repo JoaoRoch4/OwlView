@@ -21,7 +21,7 @@ struct Seeds {
 };
 
 /**
- * Every entry of every tab, each once (media::keyOf), in the tabs' order,
+ * Every entry of every tab, each once (sources::keyOf), in the tabs' order,
  * then those noted_at knows (PositionBook's time, s since 1970) put first,
  * the newest on top; the history stops at HistoryList::kLimit.
  */

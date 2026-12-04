@@ -126,7 +126,7 @@ class PlaylistModel : public PlayQueue {
   void changed();
 
  private:
-  using Entry = media::Entry;
+  using Entry = sources::Entry;
 
   /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
