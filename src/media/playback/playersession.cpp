@@ -368,7 +368,7 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
       QUrl::fromLocalFile(QFileInfo(source.toLocalFile()).absolutePath());
   const QPointer<SnapshotQueue> waiting = queue;
   folder_pool_.start([this, folder, waiting] {
-    const QList<QUrl> sources = mediaInFolder(folder);
+    const QList<QUrl> sources = owl::storage::mediaInFolder(folder);
     QMetaObject::invokeMethod(
         this,
         [waiting, sources] {
@@ -435,7 +435,7 @@ void PlayerSession::add(const QList<QUrl>& sources) {
 
 void PlayerSession::addFolder(const QUrl& folder) {
   folder_pool_.start([this, folder] {
-    const QList<QUrl> sources = mediaInFolder(folder);
+    const QList<QUrl> sources = owl::storage::mediaInFolder(folder);
     QMetaObject::invokeMethod(
         this,
         [this, folder, sources] {
@@ -451,7 +451,7 @@ void PlayerSession::addFolder(const QUrl& folder) {
 }
 
 void PlayerSession::addPath(const QUrl& path) {
-  if (FileBrowser::isFolder(path)) {
+  if (owl::storage::FileBrowser::isFolder(path)) {
     addFolder(path);
   } else {
     add({path});
@@ -461,12 +461,12 @@ void PlayerSession::addPath(const QUrl& path) {
 void PlayerSession::addNext(const QUrl& path) {
   // After what plays, in the queue that plays.
   if (!queue_) return;
-  if (!FileBrowser::isFolder(path)) {
+  if (!owl::storage::FileBrowser::isFolder(path)) {
     queue_->insertNext({path});
     return;
   }
   folder_pool_.start([this, path] {
-    const QList<QUrl> sources = mediaInFolder(path);
+    const QList<QUrl> sources = owl::storage::mediaInFolder(path);
     QMetaObject::invokeMethod(
         this,
         [this, sources] {

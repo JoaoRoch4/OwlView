@@ -10,6 +10,8 @@
 
 #include "statefile.h"
 
+namespace owl::storage {
+
 /**
  * Where each folder's list stood: the item at its top when the user last
  * scrolled it, so the file browser opens a folder there again (going back up,
@@ -40,5 +42,7 @@ class ViewTops {
   QHash<QString, Kept> tops_; /**< By the folder's URL, encoded. */
   owl::core::StateFile file_;
 };
+
+}  // namespace owl::storage
 
 #endif  // VIEWTOPS_H

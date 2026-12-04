@@ -7,6 +7,8 @@
 
 #include "info.h"
 
+namespace owl::storage {
+
 /**
  * The file manager's info panel (an item's "Info"): the file or folder's
  * facts, read off the GUI thread (over FUSE a folder's count takes long).
@@ -35,5 +37,7 @@ class FileInfo : public Info {
  private:
   qint64 duration_ms_ = -1;
 };
+
+}  // namespace owl::storage
 
 #endif  // FILEINFO_H

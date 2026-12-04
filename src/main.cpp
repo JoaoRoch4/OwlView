@@ -93,7 +93,7 @@ int main(int argc, char* argv[]) {
   // The app's database (media.db): what the walks find, for the drawer's
   // sort. Made before the index, which writes into it, so it outlives it.
   MediaDb media_db(MediaDb::defaultPath());
-  MediaIndex media_index(MediaIndex::rootsIn(FileBrowser::storagePath()));
+  MediaIndex media_index(MediaIndex::rootsIn(owl::FileBrowser::storagePath()));
   // Every text as its TrueType curves, sharp at any size (DrawText): before
   // the QML makes its first one.
   DrawText::drawEveryTextAsCurves();

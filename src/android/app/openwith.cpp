@@ -267,7 +267,7 @@ QUrl OpenWith::resolve(const QUrl& url) {
         url.path(QUrl::FullyEncoded).section(u'/', -1).toUtf8());
     static const QLatin1String kPrimary(OWL_STORAGE_PRIMARY);
     if (id.startsWith(kPrimary)) {
-      path = FileBrowser::storagePath() + QLatin1Char('/') +
+      path = owl::storage::FileBrowser::storagePath() + QLatin1Char('/') +
              id.mid(kPrimary.size());
     }
   }

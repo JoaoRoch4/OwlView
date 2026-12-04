@@ -15,6 +15,8 @@
 // Whole: moc registers the MediaList* its invokables take.
 #include "medialist.h"
 
+namespace owl::storage {
+
 // The screen tests' FileActions and FileAction (src/fileactions.h): the item
 // menu's QML API with nothing behind it (the real one renames, trashes and
 // downloads through Android). It keeps what the menu ran, for the tests.
@@ -57,8 +59,8 @@ class FileActions : public QObject {
 
   Q_INVOKABLE void paste(const QUrl& /*folder*/) {}
   // "Info" alone: enough for the menu to open.
-  Q_INVOKABLE QList<FileAction> actionsFor(const QUrl& url, int list_row = -1,
-                                           MediaList* list = nullptr) const;
+  Q_INVOKABLE QList<owl::storage::FileAction> actionsFor(
+      const QUrl& url, int list_row = -1, MediaList* list = nullptr) const;
   Q_INVOKABLE qint64 durationOf(const QUrl& /*url*/) const { return -1; }
   Q_INVOKABLE QString fileName(const QUrl& url) const;
   Q_INVOKABLE void run(const QString& key, const QUrl& url, int list_row = -1,
@@ -75,5 +77,7 @@ class FileActions : public QObject {
   void reduceRequested(const QUrl& url);
   void addToRequested(const QUrl& url);
 };
+
+}  // namespace owl::storage
 
 #endif  // FILEACTIONS_STUB_H

@@ -6,6 +6,8 @@
 #include <QList>
 #include <QUrl>
 
+namespace owl::storage {
+
 /**
  * The videos, audio files and pictures directly in folder (mediaKindOf), in
  * natural name order ("ep2" before "ep10", naturalCompare): what "Add
@@ -15,5 +17,7 @@
  * PlayerSession on 2026-10-24 so the host tests reach it.
  */
 QList<QUrl> mediaInFolder(const QUrl& folder);
+
+}  // namespace owl::storage
 
 #endif  // FOLDERMEDIA_H

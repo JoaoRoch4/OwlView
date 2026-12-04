@@ -16,6 +16,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::storage {
+
 namespace {
 
 #ifdef Q_OS_ANDROID
@@ -133,3 +135,5 @@ QList<QUrl> mediaInFolder(const QUrl& folder) {
   for (const auto& item : std::as_const(found)) sources.append(item.second);
   return sources;
 }
+
+}  // namespace owl::storage

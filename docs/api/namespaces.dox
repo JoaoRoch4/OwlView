@@ -231,3 +231,26 @@
  * (ScreenRate). No rate is written here: the display's modes and the
  * video's rate come from the phone and the file.
  */
+
+/**
+ * @namespace owl::storage
+ * The file system. In src/storage/: the file browser (FileBrowser,
+ * BrowserPlace), an item's actions and Info (FileActions, FileAction,
+ * FileInfo), the media in a folder, Android's trees (documents,
+ * treeUriPath, folderpicker) and where each list stopped (ViewTops).
+ */
+
+/**
+ * @namespace owl::storage::documents
+ * Documents of a content:// tree that Android's folder picker granted for
+ * good (the file browser's Termux place). Their URIs are
+ * DocumentsContract's, the ids percent-encoded; Termux's ids are absolute
+ * paths.
+ */
+
+/**
+ * @namespace owl::storage::folderpicker
+ * Android's folder picker for the downloads' folders: TreePicker.kt with a
+ * purpose, which hands the tree URI picked straight back, on the GUI
+ * thread, to a target still there. Nothing off Android.
+ */

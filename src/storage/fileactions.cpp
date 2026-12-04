@@ -32,6 +32,8 @@
 #include <QDesktopServices>
 #endif
 
+namespace owl::storage {
+
 namespace {
 
 FileAction action(const QString& key, const QString& text,
@@ -756,5 +758,7 @@ void FileActions::openInFiles(const QUrl& url) {
   }
 #endif
 }
+
+}  // namespace owl::storage
 
 #include "moc_fileactions.cpp"  // IWYU pragma: keep

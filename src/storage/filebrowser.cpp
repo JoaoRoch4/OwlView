@@ -25,6 +25,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::storage {
+
 namespace {
 
 using documents::TreeDocument;
@@ -904,5 +906,7 @@ void FileBrowser::factsChanged(const QList<QUrl>& sources) {
                      {kAspectRole, kDurationRole});
   }
 }
+
+}  // namespace owl::storage
 
 #include "moc_filebrowser.cpp"  // IWYU pragma: keep

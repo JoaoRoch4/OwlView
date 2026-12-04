@@ -116,7 +116,7 @@ QJniObject context() {
  * Movies and Pictures, as Android's own apps keep them.
  */
 QString defaultFolder(DownloadManager::FolderKind kind) {
-  return FileBrowser::storagePath() +
+  return owl::storage::FileBrowser::storagePath() +
          (kind == DownloadManager::Videos ? QLatin1String(OWL_MOVIES_FOLDER)
                                           : QLatin1String(OWL_PICTURES_FOLDER));
 }
@@ -336,13 +336,13 @@ void DownloadManager::setFolder(FolderKind kind, const QString& path) {
 
 void DownloadManager::chooseFolder(DownloadManager::FolderKind kind) {
   emit folderChoiceAsked(kind);
-  folderpicker::pick(this, kind);
+  owl::storage::folderpicker::pick(this, kind);
 }
 
 bool DownloadManager::setFolderFromTree(FolderKind kind,
                                         const QString& tree_uri) {
-  const std::optional<QString> path =
-      treeUriPath(tree_uri, FileBrowser::storagePath());
+  const std::optional<QString> path = owl::storage::treeUriPath(
+      tree_uri, owl::storage::FileBrowser::storagePath());
   if (!path) {
     // What the picker gave, to see why (an SD card, a provider's shortcut).
     qInfo("downloads: folder refused: %s", qPrintable(tree_uri));

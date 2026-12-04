@@ -128,7 +128,7 @@ class TestUiLightTheme : public QObject {
   // A held item's menu is clear glass in light: its words the ink.
   void theItemMenuReadsInLight() {
     owl::core::Preferences prefs(nullptr);
-    FileActions actions;
+    owl::storage::FileActions actions;
     UiHarness ui;
     QQuickItem* menu = ui.load(
         QStringLiteral("MediaPlayer"), QStringLiteral("ItemActions"),

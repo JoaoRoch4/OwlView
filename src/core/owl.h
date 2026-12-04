@@ -39,6 +39,10 @@ class ThumbProvider;
 class ThumbService;
 }  // namespace media::thumbs
 
+namespace storage {
+class FileBrowser;
+}  // namespace storage
+
 using core::DevOptions;
 using core::Preferences;
 namespace appversion = core::appversion;
@@ -49,6 +53,7 @@ using android::screen::applyImmersive;
 using android::screen::FrameHint;
 using media::thumbs::ThumbProvider;
 using media::thumbs::ThumbService;
+using storage::FileBrowser;
 
 }  // namespace owl
 

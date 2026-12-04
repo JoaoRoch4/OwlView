@@ -187,8 +187,8 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
   double video_fps = 0;  // For the screen's row (Rendering).
   if (!image_.isEmpty()) {
     // A picture: the player is empty meanwhile (PlayerSession::showImage).
-    sections =
-        imageSections(image_, image_animated_, FileBrowser::storagePath());
+    sections = imageSections(image_, image_animated_,
+                             owl::storage::FileBrowser::storagePath());
   } else if (player_ && !player_->source().isEmpty()) {
     const QUrl source = player_->source();
     const QMediaMetaData meta = player_->metaData();

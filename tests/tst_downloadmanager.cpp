@@ -195,10 +195,12 @@ class TestDownloadManager : public QObject {
   // Movies and Pictures of the phone's storage, until others are chosen.
   void theFoldersDefaultToMoviesAndPictures() {
     owl::jobs::DownloadManager downloads;
-    QCOMPARE(downloads.folderOf(owl::jobs::DownloadManager::Videos),
-             FileBrowser::storagePath() + QStringLiteral("/Movies"));
-    QCOMPARE(downloads.folderOf(owl::jobs::DownloadManager::Pictures),
-             FileBrowser::storagePath() + QStringLiteral("/Pictures"));
+    QCOMPARE(
+        downloads.folderOf(owl::jobs::DownloadManager::Videos),
+        owl::storage::FileBrowser::storagePath() + QStringLiteral("/Movies"));
+    QCOMPARE(
+        downloads.folderOf(owl::jobs::DownloadManager::Pictures),
+        owl::storage::FileBrowser::storagePath() + QStringLiteral("/Pictures"));
     QCOMPARE(downloads.property("videoFolderName").toString(),
              QStringLiteral("Movies"));
     QCOMPARE(downloads.property("pictureFolderName").toString(),
@@ -243,8 +245,9 @@ class TestDownloadManager : public QObject {
     QSignalSpy changed(&downloads, &owl::jobs::DownloadManager::foldersChanged);
     downloads.setFolder(owl::jobs::DownloadManager::Pictures, QString());
     QCOMPARE(changed.count(), 1);
-    QCOMPARE(downloads.folderOf(owl::jobs::DownloadManager::Pictures),
-             FileBrowser::storagePath() + QStringLiteral("/Pictures"));
+    QCOMPARE(
+        downloads.folderOf(owl::jobs::DownloadManager::Pictures),
+        owl::storage::FileBrowser::storagePath() + QStringLiteral("/Pictures"));
   }
 
   // A chosen folder gone: the download fails saying so, and no yt-dlp runs.
@@ -652,7 +655,7 @@ class TestDownloadManager : public QObject {
         QStringLiteral("content://com.android.externalstorage.documents/tree/"
                        "primary%3AX")));
     QCOMPARE(downloads.folderOf(owl::jobs::DownloadManager::Pictures),
-             FileBrowser::storagePath() + QStringLiteral("/X"));
+             owl::storage::FileBrowser::storagePath() + QStringLiteral("/X"));
   }
 
   // An SD card (or another app's provider) can't be written by path:

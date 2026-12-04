@@ -4,6 +4,8 @@
 
 #include <QFileInfo>
 
+namespace owl::storage {
+
 QList<FileAction> FileActions::actionsFor(const QUrl& /*url*/, int /*list_row*/,
                                           MediaList* /*list*/) const {
   return {FileAction{.key = QStringLiteral("info"),
@@ -22,3 +24,5 @@ void FileActions::run(const QString& key, const QUrl& url, int /*list_row*/,
                       const QString& /*name*/, MediaList* /*list*/) {
   ran.append(key + QLatin1Char(' ') + url.toString());
 }
+
+}  // namespace owl::storage

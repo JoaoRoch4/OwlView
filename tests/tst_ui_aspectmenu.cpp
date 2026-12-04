@@ -31,7 +31,7 @@ class TestUiAspectMenu : public QObject {
 
   struct Scene {
     owl::core::Preferences prefs{nullptr};
-    FileActions actions;
+    owl::storage::FileActions actions;
     owl::media::playback::VideoAspect aspect;
     DrawVideoMenu look;
     UiHarness ui;  // After the C++ objects: its items go first.

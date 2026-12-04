@@ -16,7 +16,7 @@
 #include "addresses.h"
 #endif
 
-namespace folderpicker {
+namespace owl::storage::folderpicker {
 
 #ifdef Q_OS_ANDROID
 namespace {
@@ -82,4 +82,4 @@ void pick(owl::jobs::DownloadManager* target,
 #endif
 }
 
-}  // namespace folderpicker
+}  // namespace owl::storage::folderpicker

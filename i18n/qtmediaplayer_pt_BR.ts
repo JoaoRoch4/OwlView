@@ -364,230 +364,6 @@
     </message>
 </context>
 <context>
-    <name>FileActions</name>
-    <message>
-        <location filename="../src/storage/fileactions.cpp" line="+93"/>
-        <location line="+2"/>
-        <source>Storage</source>
-        <translation>Armazenamento</translation>
-    </message>
-    <message>
-        <location line="+102"/>
-        <source>“%1” to move here</source>
-        <translation>“%1” para mover para cá</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>“%1” to copy here</source>
-        <translation>“%1” para copiar para cá</translation>
-    </message>
-    <message>
-        <location line="+28"/>
-        <source>“%1” can&apos;t go inside itself.</source>
-        <translation>“%1” não pode ir para dentro de si mesmo.</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <location line="+77"/>
-        <source>Couldn&apos;t move “%1”.</source>
-        <translation>Não foi possível mover “%1”.</translation>
-    </message>
-    <message>
-        <location line="-54"/>
-        <location line="+54"/>
-        <source>Couldn&apos;t copy “%1”.</source>
-        <translation>Não foi possível copiar “%1”.</translation>
-    </message>
-    <message>
-        <location line="+34"/>
-        <location line="+19"/>
-        <source>Play next</source>
-        <translation>Tocar em seguida</translation>
-    </message>
-    <message>
-        <location line="-16"/>
-        <source>Move to the top</source>
-        <translation>Mover para o topo</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Move to the end</source>
-        <translation>Mover para o fim</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Remove from %1</source>
-        <translation>Tirar de %1</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+9"/>
-        <source>Add to a playlist…</source>
-        <translation>Adicionar a uma playlist…</translation>
-    </message>
-    <message>
-        <location line="-6"/>
-        <source>Download</source>
-        <translation>Baixar</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Add to the end of the playlist</source>
-        <translation>Adicionar ao fim da playlist</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Show this folder alone</source>
-        <translation>Mostrar só esta pasta</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Cut</source>
-        <translation>Recortar</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Copy</source>
-        <translation>Copiar</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Paste here</source>
-        <translation>Colar aqui</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Info</source>
-        <translation>Informações</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Reduce to 1080p</source>
-        <translation>Reduzir para 1080p</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Rename</source>
-        <translation>Renomear</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Open in Files</source>
-        <translation>Abrir no Arquivos</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Show again</source>
-        <translation>Mostrar de novo</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Hide</source>
-        <translation>Ocultar</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <location line="+2"/>
-        <source>Move to the trash</source>
-        <translation>Mover para a lixeira</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Delete for good</source>
-        <translation>Apagar de vez</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Delete the folder “%1” and everything in it for good? It can&apos;t be undone.</source>
-        <translation>Apagar de vez a pasta “%1” e tudo o que há nela? Não dá para desfazer.</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Delete “%1” for good? It can&apos;t be undone.</source>
-        <translation>Apagar “%1” de vez? Não dá para desfazer.</translation>
-    </message>
-    <message>
-        <location line="+44"/>
-        <source>This needs “All files access”: switch it on, then try again.</source>
-        <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
-    </message>
-    <message>
-        <location line="+78"/>
-        <source>“%1” can&apos;t be a name.</source>
-        <translation>“%1” não pode ser um nome.</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>There is already a “%1” here.</source>
-        <translation>Já existe um “%1” aqui.</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Couldn&apos;t rename “%1”.</source>
-        <translation>Não foi possível renomear “%1”.</translation>
-    </message>
-    <message>
-        <location line="+50"/>
-        <source>“%1” isn&apos;t in Android&apos;s media index, so it can&apos;t go to the trash; it can be deleted for good.</source>
-        <translation>“%1” não está no índice de mídia do Android, então não pode ir para a lixeira; dá para apagá-lo de vez.</translation>
-    </message>
-    <message>
-        <location line="+14"/>
-        <location line="+11"/>
-        <source>Android refused to move “%1” to the trash.</source>
-        <translation>O Android recusou mover “%1” para a lixeira.</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>Couldn&apos;t move “%1” to the trash.</source>
-        <translation>Não foi possível mover “%1” para a lixeira.</translation>
-    </message>
-    <message>
-        <location line="+33"/>
-        <source>Couldn&apos;t delete “%1”.</source>
-        <translation>Não foi possível apagar “%1”.</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>Only folders in the phone&apos;s storage open in Files.</source>
-        <translation>Só pastas do armazenamento do celular abrem no Arquivos.</translation>
-    </message>
-    <message>
-        <location line="+34"/>
-        <source>Open the folder with</source>
-        <translation>Abrir a pasta com</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>No app opens folders: %1</source>
-        <translation>Nenhum app abre pastas: %1</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>No app opens folders here.</source>
-        <translation>Nenhum app abre pastas aqui.</translation>
-    </message>
-</context>
-<context>
-    <name>FileBrowser</name>
-    <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+319"/>
-        <location line="+136"/>
-        <source>Storage</source>
-        <translation>Armazenamento</translation>
-    </message>
-    <message>
-        <location line="-30"/>
-        <source>1 file</source>
-        <translation>1 arquivo</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>%1 files</source>
-        <translation>%1 arquivos</translation>
-    </message>
-</context>
-<context>
     <name>FileBrowserPanel</name>
     <message>
         <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+122"/>
@@ -678,96 +454,6 @@
         <location line="+0"/>
         <source>Nothing to play here</source>
         <translation>Nada para tocar aqui</translation>
-    </message>
-</context>
-<context>
-    <name>FileInfo</name>
-    <message>
-        <location filename="../src/storage/fileinfo.cpp" line="+25"/>
-        <location line="+2"/>
-        <source>Storage</source>
-        <translation>Armazenamento</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <location line="+6"/>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <location line="-5"/>
-        <source>Address</source>
-        <translation>Endereço</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <location line="+13"/>
-        <source>Folder</source>
-        <translation>Pasta</translation>
-    </message>
-    <message>
-        <location line="-11"/>
-        <source>State</source>
-        <translation>Estado</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Not found</source>
-        <translation>Não encontrado</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <location line="+5"/>
-        <source>Type</source>
-        <translation>Tipo</translation>
-    </message>
-    <message>
-        <location line="-4"/>
-        <source>Contents</source>
-        <translation>Conteúdo</translation>
-    </message>
-    <message numerus="yes">
-        <location line="+1"/>
-        <source>%n item(s)</source>
-        <translation>
-            <numerusform>%n item</numerusform>
-            <numerusform>%n itens</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Size</source>
-        <translation>Tamanho</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Duration</source>
-        <translation>Duração</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Modified</source>
-        <translation>Modificado</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Hidden</source>
-        <translation>Oculto</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Yes</source>
-        <translation>Sim</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Path</source>
-        <translation>Caminho</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>File</source>
-        <translation>Arquivo</translation>
     </message>
 </context>
 <context>
@@ -2501,6 +2187,320 @@
         <location line="+0"/>
         <source>4:3</source>
         <translation>4:3</translation>
+    </message>
+</context>
+<context>
+    <name>owl::storage::FileActions</name>
+    <message>
+        <location filename="../src/storage/fileactions.cpp" line="+95"/>
+        <location line="+2"/>
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location line="+102"/>
+        <source>“%1” to move here</source>
+        <translation>“%1” para mover para cá</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>“%1” to copy here</source>
+        <translation>“%1” para copiar para cá</translation>
+    </message>
+    <message>
+        <location line="+28"/>
+        <source>“%1” can&apos;t go inside itself.</source>
+        <translation>“%1” não pode ir para dentro de si mesmo.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <location line="+77"/>
+        <source>Couldn&apos;t move “%1”.</source>
+        <translation>Não foi possível mover “%1”.</translation>
+    </message>
+    <message>
+        <location line="-54"/>
+        <location line="+54"/>
+        <source>Couldn&apos;t copy “%1”.</source>
+        <translation>Não foi possível copiar “%1”.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <location line="+19"/>
+        <source>Play next</source>
+        <translation>Tocar em seguida</translation>
+    </message>
+    <message>
+        <location line="-16"/>
+        <source>Move to the top</source>
+        <translation>Mover para o topo</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Move to the end</source>
+        <translation>Mover para o fim</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remove from %1</source>
+        <translation>Tirar de %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+9"/>
+        <source>Add to a playlist…</source>
+        <translation>Adicionar a uma playlist…</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Download</source>
+        <translation>Baixar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Add to the end of the playlist</source>
+        <translation>Adicionar ao fim da playlist</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Show this folder alone</source>
+        <translation>Mostrar só esta pasta</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Cut</source>
+        <translation>Recortar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Paste here</source>
+        <translation>Colar aqui</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Info</source>
+        <translation>Informações</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Reduce to 1080p</source>
+        <translation>Reduzir para 1080p</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Rename</source>
+        <translation>Renomear</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open in Files</source>
+        <translation>Abrir no Arquivos</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Show again</source>
+        <translation>Mostrar de novo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+2"/>
+        <source>Move to the trash</source>
+        <translation>Mover para a lixeira</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Delete for good</source>
+        <translation>Apagar de vez</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Delete the folder “%1” and everything in it for good? It can&apos;t be undone.</source>
+        <translation>Apagar de vez a pasta “%1” e tudo o que há nela? Não dá para desfazer.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Delete “%1” for good? It can&apos;t be undone.</source>
+        <translation>Apagar “%1” de vez? Não dá para desfazer.</translation>
+    </message>
+    <message>
+        <location line="+44"/>
+        <source>This needs “All files access”: switch it on, then try again.</source>
+        <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
+    </message>
+    <message>
+        <location line="+78"/>
+        <source>“%1” can&apos;t be a name.</source>
+        <translation>“%1” não pode ser um nome.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>There is already a “%1” here.</source>
+        <translation>Já existe um “%1” aqui.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Couldn&apos;t rename “%1”.</source>
+        <translation>Não foi possível renomear “%1”.</translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <source>“%1” isn&apos;t in Android&apos;s media index, so it can&apos;t go to the trash; it can be deleted for good.</source>
+        <translation>“%1” não está no índice de mídia do Android, então não pode ir para a lixeira; dá para apagá-lo de vez.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <location line="+11"/>
+        <source>Android refused to move “%1” to the trash.</source>
+        <translation>O Android recusou mover “%1” para a lixeira.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Couldn&apos;t move “%1” to the trash.</source>
+        <translation>Não foi possível mover “%1” para a lixeira.</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Couldn&apos;t delete “%1”.</source>
+        <translation>Não foi possível apagar “%1”.</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Only folders in the phone&apos;s storage open in Files.</source>
+        <translation>Só pastas do armazenamento do celular abrem no Arquivos.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Open the folder with</source>
+        <translation>Abrir a pasta com</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>No app opens folders: %1</source>
+        <translation>Nenhum app abre pastas: %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>No app opens folders here.</source>
+        <translation>Nenhum app abre pastas aqui.</translation>
+    </message>
+</context>
+<context>
+    <name>owl::storage::FileBrowser</name>
+    <message>
+        <location filename="../src/storage/filebrowser.cpp" line="+321"/>
+        <location line="+136"/>
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location line="-30"/>
+        <source>1 file</source>
+        <translation>1 arquivo</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 files</source>
+        <translation>%1 arquivos</translation>
+    </message>
+</context>
+<context>
+    <name>owl::storage::FileInfo</name>
+    <message>
+        <location filename="../src/storage/fileinfo.cpp" line="+27"/>
+        <location line="+2"/>
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+6"/>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <source>Address</source>
+        <translation>Endereço</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+13"/>
+        <source>Folder</source>
+        <translation>Pasta</translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>State</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not found</source>
+        <translation>Não encontrado</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+5"/>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <location line="-4"/>
+        <source>Contents</source>
+        <translation>Conteúdo</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n item(s)</source>
+        <translation>
+            <numerusform>%n item</numerusform>
+            <numerusform>%n itens</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Duration</source>
+        <translation>Duração</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Modified</source>
+        <translation>Modificado</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Path</source>
+        <translation>Caminho</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>File</source>
+        <translation>Arquivo</translation>
     </message>
 </context>
 </TS>

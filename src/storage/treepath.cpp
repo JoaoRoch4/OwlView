@@ -8,6 +8,8 @@
 
 #include "addresses.h"
 
+namespace owl::storage {
+
 std::optional<QString> treeUriPath(const QString& tree_uri,
                                    const QString& storage_root) {
   const QUrl uri(tree_uri);
@@ -28,3 +30,5 @@ std::optional<QString> treeUriPath(const QString& tree_uri,
   if (relative.split(u'/').contains(QStringLiteral(".."))) return std::nullopt;
   return relative.isEmpty() ? storage_root : storage_root + u'/' + relative;
 }
+
+}  // namespace owl::storage

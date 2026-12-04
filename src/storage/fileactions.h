@@ -18,6 +18,8 @@
 #include "medialist.h"
 #include "playersession.h"
 
+namespace owl::storage {
+
 /**
  * An entry of the item menu, as QML reads it (fileAction): key names what
  * FileActions::run() does; text is worded; icon names one of the menu's SVGs,
@@ -93,8 +95,8 @@ class FileActions : public QObject {
    * drawer's, the one on show), or -1 for the file browser; no list means
    * the one that plays (the paused video's menu).
    */
-  Q_INVOKABLE QList<FileAction> actionsFor(const QUrl& url, int list_row = -1,
-                                           MediaList* list = nullptr) const;
+  Q_INVOKABLE QList<owl::storage::FileAction> actionsFor(
+      const QUrl& url, int list_row = -1, MediaList* list = nullptr) const;
   /** The length the playlist knows for url, -1 if none (FileInfo's). */
   Q_INVOKABLE qint64 durationOf(const QUrl& url) const;
   /** The name rename starts from. */
@@ -165,5 +167,7 @@ class FileActions : public QObject {
   QSet<QString> deleting_; /**< Paths being deleted, not asked twice. */
   QThreadPool pool_;       /**< Copies and deletes, one at a time. */
 };
+
+}  // namespace owl::storage
 
 #endif  // FILEACTIONS_H

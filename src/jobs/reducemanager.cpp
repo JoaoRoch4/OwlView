@@ -86,7 +86,7 @@ QString pathOf(const QUrl& source) {
 }
 
 QString ownFolder() {
-  return FileBrowser::storagePath() + QLatin1Char('/') +
+  return owl::storage::FileBrowser::storagePath() + QLatin1Char('/') +
          QLatin1String(kOwnFolder);
 }
 
@@ -701,7 +701,7 @@ QString ReduceManager::place(Entry& entry, const QString& part,
   owl::media::thumbs::ThumbService* thumbs =
       owl::media::thumbs::ThumbService::instance();
   if (entry.destination == Replace && original.isLocalFile()) {
-    if (FileActions::trashQuietly(original.toLocalFile())) {
+    if (owl::storage::FileActions::trashQuietly(original.toLocalFile())) {
       // The original is in the trash: the copy takes its name, else keeps
       // its own.
       const QString named =

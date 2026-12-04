@@ -12,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+namespace owl::storage {
+
 namespace {
 
 /** view-tops.json (reflect-cpp), by folder; at in s since 1970. */
@@ -82,3 +84,5 @@ void ViewTops::keep(const QUrl& folder, const QUrl& item) {
   }
   file_.markDirty();
 }
+
+}  // namespace owl::storage

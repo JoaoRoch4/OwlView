@@ -13,6 +13,8 @@
 #include "mediaentry.h"
 #include "timetext.h"
 
+namespace owl::storage {
+
 namespace {
 
 InfoRow line(const QString& label, const QString& value) {
@@ -92,5 +94,7 @@ QList<InfoSection> FileInfo::gather(const QUrl& url) {
   if (url.isEmpty()) return {};
   return {InfoSection{tr("File"), rowsOf(url, duration_ms_)}};
 }
+
+}  // namespace owl::storage
 
 #include "moc_fileinfo.cpp"  // IWYU pragma: keep
