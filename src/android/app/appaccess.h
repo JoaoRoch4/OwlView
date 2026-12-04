@@ -9,6 +9,8 @@
 #include <QObject>
 #include <QString>
 
+namespace owl::android::app {
+
 /**
  * One of Android's accesses the app may hold, as the settings panel lists it.
  */
@@ -45,7 +47,8 @@ struct AccessItem {
 class AppAccess : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(QList<AccessItem> items READ items NOTIFY itemsChanged FINAL)
+  Q_PROPERTY(QList<owl::android::app::AccessItem> items READ items NOTIFY
+                 itemsChanged FINAL)
 
  public:
   explicit AppAccess(QObject* parent = nullptr);
@@ -74,5 +77,7 @@ class AppAccess : public QObject {
  private:
   QList<AccessItem> items_;
 };
+
+}  // namespace owl::android::app
 
 #endif  // APPACCESS_H

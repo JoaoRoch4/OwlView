@@ -108,7 +108,7 @@ int main(int argc, char* argv[]) {
 
   // Another app's "Open with" when the command line names nothing.
   const QUrl source =
-      options.source.isEmpty() ? OpenWith::startUrl() : options.source;
+      options.source.isEmpty() ? owl::OpenWith::startUrl() : options.source;
   engine.setInitialProperties({{"source", source}, {"browse", options.browse}});
   engine.loadFromModule("MediaPlayer", "Main");
   // Android's performance hints for the window's frames.

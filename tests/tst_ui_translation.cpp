@@ -149,8 +149,10 @@ class TestUiTranslation : public QObject {
     QVERIFY(scene.open());
     QVERIFY(scene.pick(QStringLiteral("Padrão do sistema")));
     QTRY_COMPARE(scene.prefs.language(), QStringLiteral("system"));
-    QCOMPARE(scene.translator.language(),
-             applocale::resolve(QStringLiteral("system"), applocale::device()));
+    QCOMPARE(
+        scene.translator.language(),
+        owl::android::app::applocale::resolve(
+            QStringLiteral("system"), owl::android::app::applocale::device()));
   }
 
   // A change made elsewhere (Android's "App languages", adopted when the app
@@ -169,8 +171,8 @@ class TestUiTranslation : public QObject {
   void thePermissionsSwitchToo() {
     Scene scene;
     scene.prefs.setLanguage(QStringLiteral("en"));
-    AppAccess access;
-    QSignalSpy changed(&access, &AppAccess::itemsChanged);
+    owl::android::app::AppAccess access;
+    QSignalSpy changed(&access, &owl::android::app::AppAccess::itemsChanged);
     QCOMPARE(access.items().first().title,
              QStringLiteral("Videos, music and pictures"));
     scene.prefs.setLanguage(QStringLiteral("pt_BR"));

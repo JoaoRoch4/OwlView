@@ -262,37 +262,41 @@ class TestPreferences : public QObject {
   // The language the texts are in: a language picked is that one; "system"
   // is the phone's, English when the app has no language for it.
   void aChoiceResolvesToALanguage() {
-    QCOMPARE(
-        applocale::resolve(QStringLiteral("system"), QStringLiteral("pt-BR")),
-        QStringLiteral("pt_BR"));
-    QCOMPARE(
-        applocale::resolve(QStringLiteral("system"), QStringLiteral("pt-PT")),
-        QStringLiteral("pt_BR"));
-    QCOMPARE(
-        applocale::resolve(QStringLiteral("system"), QStringLiteral("en-US")),
-        QStringLiteral("en"));
-    QCOMPARE(applocale::resolve(QStringLiteral("system"), QStringLiteral("fr")),
+    QCOMPARE(owl::android::app::applocale::resolve(QStringLiteral("system"),
+                                                   QStringLiteral("pt-BR")),
+             QStringLiteral("pt_BR"));
+    QCOMPARE(owl::android::app::applocale::resolve(QStringLiteral("system"),
+                                                   QStringLiteral("pt-PT")),
+             QStringLiteral("pt_BR"));
+    QCOMPARE(owl::android::app::applocale::resolve(QStringLiteral("system"),
+                                                   QStringLiteral("en-US")),
              QStringLiteral("en"));
-    QCOMPARE(applocale::resolve(QStringLiteral("system"), QString()),
+    QCOMPARE(owl::android::app::applocale::resolve(QStringLiteral("system"),
+                                                   QStringLiteral("fr")),
              QStringLiteral("en"));
-    QCOMPARE(
-        applocale::resolve(QStringLiteral("pt_BR"), QStringLiteral("en-US")),
-        QStringLiteral("pt_BR"));
-    QCOMPARE(applocale::resolve(QStringLiteral("en"), QStringLiteral("pt-BR")),
+    QCOMPARE(owl::android::app::applocale::resolve(QStringLiteral("system"),
+                                                   QString()),
+             QStringLiteral("en"));
+    QCOMPARE(owl::android::app::applocale::resolve(QStringLiteral("pt_BR"),
+                                                   QStringLiteral("en-US")),
+             QStringLiteral("pt_BR"));
+    QCOMPARE(owl::android::app::applocale::resolve(QStringLiteral("en"),
+                                                   QStringLiteral("pt-BR")),
              QStringLiteral("en"));
   }
 
   // Android's "App languages" tag as the app's language: any Portuguese is
   // the app's Brazilian one, any English its English, others none.
   void anAppLocaleTagIsALanguage() {
-    QCOMPARE(applocale::languageOf(QStringLiteral("pt-BR")),
+    QCOMPARE(owl::android::app::applocale::languageOf(QStringLiteral("pt-BR")),
              QStringLiteral("pt_BR"));
-    QCOMPARE(applocale::languageOf(QStringLiteral("pt-PT")),
+    QCOMPARE(owl::android::app::applocale::languageOf(QStringLiteral("pt-PT")),
              QStringLiteral("pt_BR"));
-    QCOMPARE(applocale::languageOf(QStringLiteral("en-US")),
+    QCOMPARE(owl::android::app::applocale::languageOf(QStringLiteral("en-US")),
              QStringLiteral("en"));
-    QVERIFY(applocale::languageOf(QStringLiteral("fr")).isEmpty());
-    QVERIFY(applocale::languageOf(QString()).isEmpty());
+    QVERIFY(owl::android::app::applocale::languageOf(QStringLiteral("fr"))
+                .isEmpty());
+    QVERIFY(owl::android::app::applocale::languageOf(QString()).isEmpty());
   }
 };
 

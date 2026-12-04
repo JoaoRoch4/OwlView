@@ -13,7 +13,7 @@
 #include "addresses.h"
 #endif
 
-namespace applocale {
+namespace owl::android::app::applocale {
 
 #ifdef Q_OS_ANDROID
 namespace {
@@ -75,4 +75,4 @@ QString resolve(const QString& choice, const QString& deviceTag) {
   return language.isEmpty() ? QStringLiteral("en") : language;
 }
 
-}  // namespace applocale
+}  // namespace owl::android::app::applocale

@@ -19,6 +19,8 @@
 #include <QMetaObject>
 #endif
 
+namespace owl::android::app {
+
 namespace {
 
 /**
@@ -366,5 +368,7 @@ void OpenWith::returnToSender(const QString& message) {
   Q_UNUSED(message)
 #endif
 }
+
+}  // namespace owl::android::app
 
 #include "moc_openwith.cpp"  // IWYU pragma: keep

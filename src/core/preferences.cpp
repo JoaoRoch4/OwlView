@@ -228,21 +228,23 @@ void Preferences::setLanguage(const QString& language) {
   if (store(language_, language, "language")) {
     // The same choice in the system's App info, where "" is its System
     // default.
-    applocale::choose(language == kPortuguese ? QStringLiteral("pt-BR")
-                      : language == kEnglish  ? QStringLiteral("en")
-                                              : QString());
+    owl::android::app::applocale::choose(
+        language == kPortuguese ? QStringLiteral("pt-BR")
+        : language == kEnglish  ? QStringLiteral("en")
+                                : QString());
     emit languageChanged();
   }
 }
 
 void Preferences::adoptAppLocale() {
   // None outside Android: the saved choice stays.
-  const std::optional<QString> tag = applocale::chosen();
+  const std::optional<QString> tag = owl::android::app::applocale::chosen();
   if (!tag) return;
   // Its System default is the app's "system"; a tag the app has no language
   // for changes nothing.
-  const QString language =
-      tag->isEmpty() ? QString(kSystem) : applocale::languageOf(*tag);
+  const QString language = tag->isEmpty()
+                               ? QString(kSystem)
+                               : owl::android::app::applocale::languageOf(*tag);
   if (!language.isEmpty() && store(language_, language, "language")) {
     emit languageChanged();
   }

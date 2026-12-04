@@ -23,11 +23,16 @@ namespace debuglog {}
 namespace logfile {}
 }  // namespace core
 
+namespace android::app {
+class OpenWith;
+}  // namespace android::app
+
 using core::DevOptions;
 using core::Preferences;
 namespace appversion = core::appversion;
 namespace debuglog = core::debuglog;
 namespace logfile = core::logfile;
+using android::app::OpenWith;
 
 }  // namespace owl
 

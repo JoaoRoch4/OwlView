@@ -7,12 +7,13 @@
 #include <optional>
 
 /**
+ * @file
  * The app's language as Android keeps it ("App languages" in the system's
  * App info, Android 13+): AppLocale.kt. Preferences follows it and sets it,
  * so the two choices are one (the user's request of 2026-11-18). Elsewhere
  * there is none.
  */
-namespace applocale {
+namespace owl::android::app::applocale {
 
 /**
  * The chosen language's BCP 47 tag ("pt-BR", "en"), empty for the system's
@@ -39,6 +40,6 @@ QString languageOf(const QString& tag);
  */
 QString resolve(const QString& choice, const QString& deviceTag);
 
-}  // namespace applocale
+}  // namespace owl::android::app::applocale
 
 #endif  // APPLOCALE_H

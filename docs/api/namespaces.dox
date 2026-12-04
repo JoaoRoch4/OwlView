@@ -68,3 +68,16 @@
  * exception and clear it, so their caller can't tell why they failed. These
  * return it as text.
  */
+
+/**
+ * @namespace owl::android::app
+ * The app on Android. In src/android/app/: the accesses it may hold
+ * (AppAccess, the settings panel's list), "Open with" from other apps
+ * (OpenWith) and the app's language as Android keeps it (applocale).
+ */
+
+/**
+ * @namespace owl::android::app::applocale
+ * The app's language as Android keeps it ("App languages" in the system's
+ * App info): the tag chosen, and the language the app shows for a choice.
+ */

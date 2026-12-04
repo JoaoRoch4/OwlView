@@ -8,6 +8,8 @@
 #include <QObject>
 #include <QUrl>
 
+namespace owl::android::app {
+
 /**
  * "Open with" from other apps: the files and stream links Android hands the
  * app (ACTION_VIEW, through the manifest's filters), as URLs to play, and the
@@ -91,5 +93,7 @@ class OpenWith : public QObject {
   /** The system's App info asked for the app's settings while it runs. */
   void settingsAsked();
 };
+
+}  // namespace owl::android::app
 
 #endif  // OPENWITH_H

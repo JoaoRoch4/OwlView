@@ -14,6 +14,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::android::app {
+
 namespace {
 
 struct Access {
@@ -142,5 +144,7 @@ bool AppAccess::eventFilter(QObject* watched, QEvent* event) {
   }
   return QObject::eventFilter(watched, event);
 }
+
+}  // namespace owl::android::app
 
 #include "moc_appaccess.cpp"  // IWYU pragma: keep

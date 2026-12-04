@@ -18,7 +18,8 @@ AppTranslator::AppTranslator(owl::core::Preferences& preferences,
     : engine_(engine) {
   // "system" is the phone's language now.
   const auto follow = [this, &preferences] {
-    apply(applocale::resolve(preferences.language(), applocale::device()));
+    apply(owl::android::app::applocale::resolve(
+        preferences.language(), owl::android::app::applocale::device()));
   };
   // The value, not a signal: Preferences may have changed it while it was
   // made (adoptAppLocale), before anyone listened.
