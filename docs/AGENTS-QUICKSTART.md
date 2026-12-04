@@ -85,11 +85,11 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 
 | Need | Look at |
 | --- | --- |
-| Playback, resume, orientation | `src/media/playback/playersession.*`, `src/library/positionbook.*` |
-| Playlists and other lists | `src/library/playlistlibrary.*`, `src/library/playlistmodel.*`, `src/library/medialists.*` |
+| Playback, resume, orientation | `src/media/playback/playersession.*`, `src/library/home/positionbook.*` |
+| Playlists and other lists | `src/library/playlist/playlistlibrary.*`, `src/library/playlist/playlistmodel.*`, `src/library/medialists.*` |
 | Saved state | `src/core/statefile.*` |
 | Thumbnails | `src/media/thumbs/thumbservice.*`, `src/media/thumbs/thumbqueue.*` |
-| Home screen | `src/library/homefeed.*`, `src/library/homestream.*`, `MediaPlayer/Home*.qml` |
+| Home screen | `src/library/home/homefeed.*`, `src/library/home/homestream.*`, `MediaPlayer/Home*.qml` |
 | Downloads / conversion | `src/jobs/downloadmanager.*`, `src/jobs/reducemanager.*`, `src/reduce/` |
 | Userscript server | `src/connection/bridge/bridgeserver.*`, `src/connection/bridge/scriptbridge.*`, `src/ts/bridge.mts`, `docs/image-board-helper.md` |
 | Debug bridge | `src/connection/bridge/debugbridge.*`, `src/ts/debug.mts` |

@@ -674,34 +674,50 @@ Thumbnails and previews: ThumbService and its queue and pages, frames of a video
 - `thumbservice` {cpp, h}
 
 ### src/library/
-What the user keeps: lists, playlists, the history, the online list, the database, the Home's lists, tags.
+What the user keeps: the lists the drawer shows, the history, the online list; the media, playlists, posts and Home in their subfolders.
 
-- `devicelist` {cpp, h}
 - `entryorder` {cpp, h}
-- `gifxmp` {cpp, h}
 - `historylist` {cpp, h}
-- `homefeed` {cpp, h}
-- `homeitems` {h}
-- `homestream` {cpp, h}
-- `m3ufile` {cpp, h}
-- `mediadb` {cpp, h}
-- `mediaentry` {cpp, h}
-- `mediaindex` {cpp, h}
 - `medialist` {cpp, h}
 - `medialists` {cpp, h}
 - `onlinelist` {cpp, h}
+- `seedlists` {cpp, h}
+- `seendata` {h}
+
+### src/library/database/
+What one medium is and where the app finds it: the entry, the database, the phone's index, the device's list.
+
+- `devicelist` {cpp, h}
+- `mediadb` {cpp, h}
+- `mediaentry` {cpp, h}
+- `mediaindex` {cpp, h}
+
+### src/library/playlist/
+The playlists and the queue that plays: each playlist, the library of them, the search, .m3u8 files.
+
+- `m3ufile` {cpp, h}
 - `playlistdata` {h}
 - `playlistlibrary` {cpp, h}
 - `playlistmodel` {cpp, h}
 - `playlistsearch` {cpp, h}
 - `playqueue` {cpp, h}
-- `positionbook` {cpp, h}
+- `snapshotqueue` {cpp, h}
+
+### src/library/post/
+Image boards' posts: their tags, imported and kept inside the files.
+
+- `gifxmp` {cpp, h}
 - `postimport` {cpp, h}
 - `posttags` {cpp, h}
-- `seedlists` {cpp, h}
-- `seendata` {h}
-- `snapshotqueue` {cpp, h}
 - `tagfile` {cpp, h}
+
+### src/library/home/
+The Home screen's lists and the positions it resumes from.
+
+- `homefeed` {cpp, h}
+- `homeitems` {h}
+- `homestream` {cpp, h}
+- `positionbook` {cpp, h}
 
 ### src/storage/
 The file system: the file browser, its actions and info, folders, Android's document trees, where lists stood.
@@ -721,20 +737,28 @@ Long work in the background: DownloadManager, ReduceManager.
 - `downloadmanager` {cpp, h}
 - `reducemanager` {cpp, h}
 
-### src/connection/net/
-The web: yt-dlp, gallery-dl, libcurl fetches, links and what they are.
+### src/connection/web/
+The web: yt-dlp, libcurl fetches, certificates.
 
-- `boardlogins` {cpp, h}
 - `curlcerts` {cpp, h}
 - `filefetch` {cpp, h}
-- `gallerydl` {cpp, h}
 - `imagefetch` {cpp, h}
+- `ytdlp` {cpp, h}
+- `ytdlpattempts` {cpp, h}
+
+### src/connection/link/
+Links: what one is, its name, the prompt, resolving it.
+
 - `linkkinds` {cpp, h}
 - `linkname` {cpp, h}
 - `linkprompt` {cpp, h}
 - `linkresolver` {cpp, h}
-- `ytdlp` {cpp, h}
-- `ytdlpattempts` {cpp, h}
+
+### src/connection/gallery/
+gallery-dl and the image boards' logins.
+
+- `boardlogins` {cpp, h}
+- `gallerydl` {cpp, h}
 
 ### src/connection/bridge/
 The app's local server: the Image Board Helper's bridge and the debug bridge.
@@ -774,18 +798,30 @@ The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard a
 - `timetext` {cpp, h}
 
 ### src/android/
-Android alone: JNI calls, notifications, gestures, immersive mode, haptics, permissions, Open with.
+Android alone: the JNI calls; the app, the screen and the notifications in their subfolders.
+
+- `jnicall` {h}
+
+### src/android/app/
+The app on Android: its accesses, its language, Open with.
 
 - `appaccess` {cpp, h}
 - `applocale` {cpp, h}
+- `openwith` {cpp, h}
+
+### src/android/screen/
+The screen and touch: frame rate hints, immersive mode, system gestures, haptics.
+
 - `framehint` {cpp, h}
 - `haptics` {cpp, h}
 - `immersive` {cpp, h}
-- `jnicall` {h}
+- `systemgestures` {cpp, h}
+
+### src/android/notify/
+Android's notifications: the media notification and the others.
+
 - `medianotification` {cpp, h}
 - `notifications` {cpp, h}
-- `openwith` {cpp, h}
-- `systemgestures` {cpp, h}
 
 ## src/reduce/
 VideoReducer engine (MIT, snake_case): converts heavy videos to 1080p H.264 through MediaCodec.

@@ -18,14 +18,23 @@ function(owl_source_dirs out src)
         ${src}/media/playback           # what plays: the session, aspect, frame pacing, info
         ${src}/media/formats            # the image format plugins, what a file is
         ${src}/media/thumbs             # thumbnails, previews, frames of a video
-        ${src}/library                  # what the user keeps: lists, playlists, history, the database, Home
+        ${src}/library                  # what the user keeps: the lists, the history, the online list
+        ${src}/library/database         # a medium: the entry, the database, the phone's index
+        ${src}/library/playlist         # the playlists, the queue that plays, .m3u8
+        ${src}/library/post             # image boards' posts and their tags
+        ${src}/library/home             # the Home's lists and the positions it resumes
         ${src}/storage                  # the file system: browser, actions, folders, Android's trees
         ${src}/jobs                     # long work in the background: downloads, conversions
-        ${src}/connection/net           # the web: yt-dlp, gallery-dl, libcurl, links
+        ${src}/connection/web           # the web: yt-dlp, libcurl fetches, certificates
+        ${src}/connection/link          # links: kinds, names, the prompt, the resolver
+        ${src}/connection/gallery       # gallery-dl and the boards' logins
         ${src}/connection/bridge        # the app's local server: the script's bridge, the debug bridge
         ${src}/presentation/style       # how things look: Draw and its kinds, colours, light, motion
         ${src}/presentation/ui          # the screen's state: tabs, Back, layouts, panels' info
-        ${src}/android                  # Android alone: JNI, notifications, gestures, permissions
+        ${src}/android                  # Android alone: the JNI calls
+        ${src}/android/app              # the app on Android: accesses, language, Open with
+        ${src}/android/screen           # screen and touch: frame hints, immersive, gestures
+        ${src}/android/notify           # Android's notifications
     )
 
     # Every folder with headers is listed (src/reduce and src/ts are their

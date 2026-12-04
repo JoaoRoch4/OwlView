@@ -4,7 +4,7 @@
 <context>
     <name>AppAccess</name>
     <message>
-        <location filename="../src/android/appaccess.cpp" line="+27"/>
+        <location filename="../src/android/app/appaccess.cpp" line="+27"/>
         <source>Videos, music and pictures</source>
         <translation>Vídeos, músicas e fotos</translation>
     </message>
@@ -311,7 +311,7 @@
 <context>
     <name>DeviceList</name>
     <message>
-        <location filename="../src/library/devicelist.cpp" line="+73"/>
+        <location filename="../src/library/database/devicelist.cpp" line="+73"/>
         <source>Device</source>
         <translation>Dispositivo</translation>
     </message>
@@ -727,7 +727,7 @@
         <translation>Só pastas do armazenamento do celular abrem no Arquivos.</translation>
     </message>
     <message>
-        <location line="+34"/>
+        <location line="+33"/>
         <source>Open the folder with</source>
         <translation>Abrir a pasta com</translation>
     </message>
@@ -745,7 +745,7 @@
 <context>
     <name>FileBrowser</name>
     <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+317"/>
+        <location filename="../src/storage/filebrowser.cpp" line="+316"/>
         <location line="+133"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
@@ -1015,7 +1015,7 @@
 <context>
     <name>HomeFeed</name>
     <message>
-        <location filename="../src/library/homefeed.cpp" line="+218"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+218"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -1448,7 +1448,7 @@
 <context>
     <name>LinkResolver</name>
     <message>
-        <location filename="../src/connection/net/linkresolver.cpp" line="+77"/>
+        <location filename="../src/connection/link/linkresolver.cpp" line="+77"/>
         <location line="+31"/>
         <source>Resolving the link…</source>
         <translation>Resolvendo o link…</translation>
@@ -1772,7 +1772,7 @@
 <context>
     <name>PlaylistLibrary</name>
     <message>
-        <location filename="../src/library/playlistlibrary.cpp" line="+273"/>
+        <location filename="../src/library/playlist/playlistlibrary.cpp" line="+273"/>
         <source>Playlist %1</source>
         <translation>Playlist %1</translation>
     </message>
@@ -2294,7 +2294,7 @@
 <context>
     <name>SnapshotQueue</name>
     <message>
-        <location filename="../src/library/snapshotqueue.cpp" line="+61"/>
+        <location filename="../src/library/playlist/snapshotqueue.cpp" line="+61"/>
         <source>Up next</source>
         <translation>A seguir</translation>
     </message>
@@ -2498,7 +2498,7 @@
         <translation>Manter ligada a ponte de acessibilidade do Qt (Android), para o uiautomator.</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+12"/>
         <source>Answer /debug/* on %1, with the token in the app&apos;s debug-bridge.token.</source>
         <translation>Responder a /debug/* em %1, com o token do debug-bridge.token do app.</translation>
     </message>

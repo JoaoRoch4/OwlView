@@ -113,23 +113,23 @@ qt_add_executable(MediaPlayerApp
     src/storage/filebrowser.cpp
     src/media/thumbs/framegrabber.h
     src/media/thumbs/framegrabber.cpp
-    src/android/haptics.h
-    src/android/haptics.cpp
+    src/android/screen/haptics.h
+    src/android/screen/haptics.cpp
     src/presentation/ui/keyboard.h
     src/presentation/ui/keyboard.cpp
-    src/connection/net/curlcerts.h
-    src/connection/net/curlcerts.cpp
+    src/connection/web/curlcerts.h
+    src/connection/web/curlcerts.cpp
     src/storage/folderpicker.h
     src/storage/folderpicker.cpp
-    src/connection/net/filefetch.h
-    src/connection/net/filefetch.cpp
-    src/connection/net/imagefetch.h
-    src/connection/net/imagefetch.cpp
+    src/connection/web/filefetch.h
+    src/connection/web/filefetch.cpp
+    src/connection/web/imagefetch.h
+    src/connection/web/imagefetch.cpp
     src/android/jnicall.h
     src/presentation/ui/justify.h
     src/presentation/ui/justify.cpp
-    src/android/systemgestures.h
-    src/android/systemgestures.cpp
+    src/android/screen/systemgestures.h
+    src/android/screen/systemgestures.cpp
     src/presentation/ui/hittest.h
     src/presentation/ui/hittest.cpp
     src/presentation/style/colors.h
@@ -150,35 +150,35 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/tabs.cpp
     src/presentation/style/animations.h
     src/presentation/style/animations.cpp
-    src/connection/net/linkresolver.h
-    src/connection/net/linkresolver.cpp
-    src/library/mediaindex.h
-    src/library/mediaindex.cpp
-    src/library/homefeed.h
-    src/library/homefeed.cpp
-    src/library/homeitems.h
-    src/library/homestream.h
-    src/library/homestream.cpp
+    src/connection/link/linkresolver.h
+    src/connection/link/linkresolver.cpp
+    src/library/database/mediaindex.h
+    src/library/database/mediaindex.cpp
+    src/library/home/homefeed.h
+    src/library/home/homefeed.cpp
+    src/library/home/homeitems.h
+    src/library/home/homestream.h
+    src/library/home/homestream.cpp
     src/presentation/ui/masonrylayout.h
     src/presentation/ui/masonrylayout.cpp
     src/core/naturalorder.h
     src/core/naturalorder.cpp
-    src/library/posttags.h
-    src/library/posttags.cpp
-    src/library/tagfile.h
-    src/library/tagfile.cpp
-    src/library/gifxmp.h
-    src/library/gifxmp.cpp
-    src/connection/net/gallerydl.h
-    src/connection/net/gallerydl.cpp
-    src/connection/net/boardlogins.h
-    src/connection/net/boardlogins.cpp
-    src/library/postimport.h
-    src/library/postimport.cpp
+    src/library/post/posttags.h
+    src/library/post/posttags.cpp
+    src/library/post/tagfile.h
+    src/library/post/tagfile.cpp
+    src/library/post/gifxmp.h
+    src/library/post/gifxmp.cpp
+    src/connection/gallery/gallerydl.h
+    src/connection/gallery/gallerydl.cpp
+    src/connection/gallery/boardlogins.h
+    src/connection/gallery/boardlogins.cpp
+    src/library/post/postimport.h
+    src/library/post/postimport.cpp
     src/core/preferences.h
     src/core/preferences.cpp
-    src/android/applocale.h
-    src/android/applocale.cpp
+    src/android/app/applocale.h
+    src/android/app/applocale.cpp
     src/presentation/ui/apptranslator.h
     src/presentation/ui/apptranslator.cpp
     src/media/playback/imageinfo.h
@@ -188,14 +188,14 @@ qt_add_executable(MediaPlayerApp
     src/library/historylist.cpp
     src/storage/foldermedia.h
     src/storage/foldermedia.cpp
-    src/library/mediaentry.h
-    src/library/mediaentry.cpp
+    src/library/database/mediaentry.h
+    src/library/database/mediaentry.cpp
     src/library/medialist.h
     src/library/medialists.h
     src/library/medialists.cpp
     src/library/medialist.cpp
-    src/library/m3ufile.h
-    src/library/m3ufile.cpp
+    src/library/playlist/m3ufile.h
+    src/library/playlist/m3ufile.cpp
     src/media/playback/mediainfo.h
     src/media/playback/mediainfo.cpp
     src/presentation/ui/info.h
@@ -204,37 +204,37 @@ qt_add_executable(MediaPlayerApp
     src/storage/fileinfo.cpp
     src/media/formats/mediakind.h
     src/media/formats/mediakind.cpp
-    src/android/medianotification.h
-    src/android/medianotification.cpp
+    src/android/notify/medianotification.h
+    src/android/notify/medianotification.cpp
     src/presentation/ui/memorycare.h
     src/presentation/ui/memorycare.cpp
     src/library/onlinelist.h
     src/library/onlinelist.cpp
-    src/android/openwith.h
-    src/android/openwith.cpp
+    src/android/app/openwith.h
+    src/android/app/openwith.cpp
     src/media/playback/playersession.h
     src/media/playback/playersession.cpp
-    src/library/playlistmodel.h
-    src/library/playlistmodel.cpp
-    src/library/playqueue.h
-    src/library/playqueue.cpp
-    src/library/playlistdata.h
-    src/library/playlistlibrary.h
-    src/library/playlistlibrary.cpp
-    src/library/positionbook.h
-    src/library/positionbook.cpp
-    src/library/playlistsearch.h
-    src/library/playlistsearch.cpp
+    src/library/playlist/playlistmodel.h
+    src/library/playlist/playlistmodel.cpp
+    src/library/playlist/playqueue.h
+    src/library/playlist/playqueue.cpp
+    src/library/playlist/playlistdata.h
+    src/library/playlist/playlistlibrary.h
+    src/library/playlist/playlistlibrary.cpp
+    src/library/home/positionbook.h
+    src/library/home/positionbook.cpp
+    src/library/playlist/playlistsearch.h
+    src/library/playlist/playlistsearch.cpp
     src/library/entryorder.h
     src/library/entryorder.cpp
-    src/library/mediadb.h
-    src/library/mediadb.cpp
-    src/android/notifications.h
-    src/android/notifications.cpp
+    src/library/database/mediadb.h
+    src/library/database/mediadb.cpp
+    src/android/notify/notifications.h
+    src/android/notify/notifications.cpp
     src/jobs/reducemanager.h
     src/jobs/reducemanager.cpp
-    src/library/snapshotqueue.h
-    src/library/snapshotqueue.cpp
+    src/library/playlist/snapshotqueue.h
+    src/library/playlist/snapshotqueue.cpp
     src/media/thumbs/scenepreview.h
     src/library/seendata.h
     src/library/seedlists.h
@@ -261,28 +261,28 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/tilelayout.cpp
     src/storage/viewtops.h
     src/storage/viewtops.cpp
-    src/connection/net/ytdlp.h
-    src/connection/net/ytdlp.cpp
-    src/connection/net/ytdlpattempts.h
-    src/connection/net/ytdlpattempts.cpp
+    src/connection/web/ytdlp.h
+    src/connection/web/ytdlp.cpp
+    src/connection/web/ytdlpattempts.h
+    src/connection/web/ytdlpattempts.cpp
     src/storage/treepath.h
     src/storage/treepath.cpp
-    src/connection/net/linkname.h
-    src/connection/net/linkname.cpp
-    src/connection/net/linkprompt.h
-    src/connection/net/linkprompt.cpp
-    src/connection/net/linkkinds.h
-    src/connection/net/linkkinds.cpp
-    src/android/appaccess.h
-    src/android/appaccess.cpp
+    src/connection/link/linkname.h
+    src/connection/link/linkname.cpp
+    src/connection/link/linkprompt.h
+    src/connection/link/linkprompt.cpp
+    src/connection/link/linkkinds.h
+    src/connection/link/linkkinds.cpp
+    src/android/app/appaccess.h
+    src/android/app/appaccess.cpp
     src/presentation/ui/backstack.h
     src/presentation/ui/backstack.cpp
     src/media/playback/framepacing.h
     src/media/playback/framepacing.cpp
     src/media/playback/videoaspect.h
     src/media/playback/videoaspect.cpp
-    src/android/immersive.h
-    src/android/immersive.cpp
+    src/android/screen/immersive.h
+    src/android/screen/immersive.cpp
     src/core/logfile.h
     src/core/logfile.cpp
     src/core/appversion.h
@@ -290,12 +290,12 @@ qt_add_executable(MediaPlayerApp
     src/core/addresses.h
     src/media/playback/screenrate.h
     src/media/playback/screenrate.cpp
-    src/android/framehint.h
-    src/android/framehint.cpp
+    src/android/screen/framehint.h
+    src/android/screen/framehint.cpp
     src/media/thumbs/previewrub.h
     src/media/thumbs/previewrub.cpp
-    src/library/devicelist.h
-    src/library/devicelist.cpp
+    src/library/database/devicelist.h
+    src/library/database/devicelist.cpp
 )
 # The generated QML type registrations include the headers by name, as the
 # sources do: every folder of src/ (OWL_SOURCE_DIRS, cmake/sourcedirs.cmake).
