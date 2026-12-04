@@ -6,6 +6,8 @@
 #include <QString>
 #include <QUrl>
 
+namespace owl::connection::link {
+
 /**
  * The file name a web link names: its download_filename or filename query
  * item (rule34video's get_file links: .../3127200_1080p.mp4/?…&
@@ -21,5 +23,7 @@ QString linkFileName(const QUrl& link);
  * its link.
  */
 QString storageSafeName(QString name);
+
+}  // namespace owl::connection::link
 
 #endif  // LINKNAME_H

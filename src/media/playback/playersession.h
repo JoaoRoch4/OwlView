@@ -373,7 +373,8 @@ class PlayerSession : public QObject {
   void showImage(const QUrl& source);
   /** Opens url (the media itself, or a page's stream) for the entry key_. */
   void startMedia(const QUrl& url);
-  void streamResolved(const LinkResolver::Stream& stream);
+  void streamResolved(
+      const owl::connection::link::LinkResolver::Stream& stream);
   void playbackError(QMediaPlayer::Error error, const QString& message);
   void setImage(const QUrl& image);
   void setVideoFps(double fps);
@@ -415,7 +416,7 @@ class PlayerSession : public QObject {
   PositionBook positions_;
   QString key_;        /**< The loaded source, as in positions_. */
   QString loaded_key_; /**< The entry on the player (a page's is its stream). */
-  LinkResolver resolver_;
+  owl::connection::link::LinkResolver resolver_;
   /** The web link loaded (a page, or one played straight); empty for a file. */
   QUrl link_;
   bool link_retried_ = false; /**< Resolved again after the player failed. */
@@ -427,7 +428,8 @@ class PlayerSession : public QObject {
    * A page's stream, by key, with when it was resolved: reused for an hour
    * (they expire), only for this run.
    */
-  QHash<QString, std::pair<LinkResolver::Stream, qint64>> streams_;
+  QHash<QString, std::pair<owl::connection::link::LinkResolver::Stream, qint64>>
+      streams_;
   QUrl image_;
   /**
    * The original loaded, until its size and frame rate say whether it is too

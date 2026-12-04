@@ -258,7 +258,9 @@ QVariant DownloadManager::data(const QModelIndex& index, int role) const {
         return QFileInfo(entry.file.toLocalFile()).suffix().toLower();
       }
       if (entry.engine == Engine::kCurl) {
-        return QFileInfo(linkFileName(entry.page)).suffix().toLower();
+        return QFileInfo(owl::connection::link::linkFileName(entry.page))
+            .suffix()
+            .toLower();
       }
       return entry.quality == AudioOnly ? QStringLiteral("m4a")
                                         : QStringLiteral("mp4");
@@ -475,7 +477,7 @@ bool DownloadManager::canFillTags(int) const { return false; }
 void DownloadManager::fillTags(int) {}
 
 DownloadManager::Engine DownloadManager::engineOf(const QUrl& page) {
-  const QString name = linkFileName(page);
+  const QString name = owl::connection::link::linkFileName(page);
   return !name.isEmpty() && owl::media::formats::mediaKindOf(name) ==
                                 owl::media::formats::MediaKind::kImage
              ? Engine::kCurl
@@ -818,7 +820,8 @@ DownloadManager::Outcome DownloadManager::fetchCurl(const Job& job) {
     entry.status = Running;
     entry.detail = tr("Starting…");
   });
-  const QString name = storageSafeName(linkFileName(job.page));
+  const QString name = owl::connection::link::storageSafeName(
+      owl::connection::link::linkFileName(job.page));
   // A GIF moves: it goes with the videos.
   const bool gif = QFileInfo(name).suffix().compare(QLatin1String("gif"),
                                                     Qt::CaseInsensitive) == 0;

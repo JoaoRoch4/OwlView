@@ -134,3 +134,18 @@
  * and the order it is tried in for a link. On Android it is
  * youtubedl-android's through JNI; elsewhere a yt-dlp on PATH.
  */
+
+/**
+ * @namespace owl::connection::link
+ * Links. In src/connection/link/: a link's kind (LinkKinds), its file name
+ * and a name safe for storage (linkFileName, storageSafeName), whether
+ * opening it asks first (linkprompt), and its resolution by yt-dlp into
+ * something to play (LinkResolver).
+ */
+
+/**
+ * @namespace owl::connection::link::linkprompt
+ * Whether a link another app opens asks first, watch it or download it: a
+ * web link asks; a file, a content:// grant or a link the Image Board
+ * Helper sent plays at once.
+ */

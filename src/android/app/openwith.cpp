@@ -95,7 +95,8 @@ void onOpened(JNIEnv* env, jclass, jstring uri, jstring title,
               jboolean from_script) {
   const QUrl url(fromJava(env, uri), QUrl::StrictMode);
   const QString name = fromJava(env, title);
-  const bool ask = linkprompt::asks(url, from_script != JNI_FALSE);
+  const bool ask =
+      owl::connection::link::linkprompt::asks(url, from_script != JNI_FALSE);
   QMetaObject::invokeMethod(
       qApp,
       [url, name, ask] {
@@ -325,7 +326,7 @@ bool OpenWith::startAsks() {
   const bool from_script = intent.callMethod<jboolean>(
       "hasExtra", "(Ljava/lang/String;)Z",
       QJniObject::fromString(QStringLiteral(OWL_EXTRA_MODE)).object<jstring>());
-  return linkprompt::asks(url, from_script);
+  return owl::connection::link::linkprompt::asks(url, from_script);
 #else
   return false;
 #endif

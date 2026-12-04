@@ -81,7 +81,8 @@ Import importPost(const QStringList& files, const PostInfo& info,
     if (move) {
       const QString folder = folderFor(file, videoFolder, pictureFolder);
       QDir().mkpath(folder);
-      path = freePath(folder, storageSafeName(QFileInfo(file).fileName()));
+      path = freePath(folder, owl::connection::link::storageSafeName(
+                                  QFileInfo(file).fileName()));
       if (!moveFile(file, path)) {
         result.error = QStringLiteral("couldn't move %1").arg(file);
         continue;

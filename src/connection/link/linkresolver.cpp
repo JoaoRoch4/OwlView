@@ -16,6 +16,8 @@
 #include "ytdlp.h"
 #include "ytdlpattempts.h"
 
+namespace owl::connection::link {
+
 namespace {
 
 /**
@@ -42,7 +44,8 @@ constexpr char kPrint[] =
     "%(.{title,duration,url,thumbnail,format_id,protocol,extractor,direct})j";
 
 QString translate(const char* text) {
-  return QCoreApplication::translate("LinkResolver", text);
+  return QCoreApplication::translate("owl::connection::link::LinkResolver",
+                                     text);
 }
 
 QString processId(int generation) {
@@ -200,5 +203,7 @@ void LinkResolver::post(int generation, const QString& status) {
       },
       Qt::QueuedConnection);
 }
+
+}  // namespace owl::connection::link
 
 #include "moc_linkresolver.cpp"  // IWYU pragma: keep

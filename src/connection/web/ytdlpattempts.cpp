@@ -67,7 +67,7 @@ namespace {
 
 /** linkFileName() when it names a media file (a direct link), else empty. */
 QString directFileName(const QUrl& link) {
-  QString name = linkFileName(link);
+  QString name = owl::connection::link::linkFileName(link);
   if (name.isEmpty() || owl::media::formats::mediaKindOf(name) ==
                             owl::media::formats::MediaKind::kNone)
     return {};
@@ -83,7 +83,7 @@ QString outputTemplate(const QUrl& link) {
   }
   // --windows-filenames sanitizes the template's fields, not its literal
   // text: Android's shared storage refuses these, and % starts a field.
-  name = storageSafeName(name);
+  name = owl::connection::link::storageSafeName(name);
   return name.replace(u'%', QStringLiteral("%%"));
 }
 

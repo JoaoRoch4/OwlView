@@ -11,6 +11,8 @@
 
 #include "linkkinds.h"
 
+namespace owl::connection::link {
+
 /**
  * Turns a page link (YouTube and the other sites yt-dlp knows) into one URL
  * the player opens, through yt-dlp (ytdlp.h, which readies it on first use).
@@ -68,7 +70,7 @@ class LinkResolver : public QObject {
 
  signals:
   void statusChanged();
-  void resolved(const LinkResolver::Stream& stream);
+  void resolved(const owl::connection::link::LinkResolver::Stream& stream);
   void failed(const QUrl& page, const QString& message);
 
  private:
@@ -80,5 +82,7 @@ class LinkResolver : public QObject {
   QString status_;
   LinkKinds kinds_;
 };
+
+}  // namespace owl::connection::link
 
 #endif  // LINKRESOLVER_H

@@ -16,7 +16,7 @@ QString nameOf(const QUrl& source) {
   // ("watch" on YouTube) names none, and its whole URL stands until yt-dlp
   // gives its title.
   if (!source.isLocalFile() && source.scheme() != QLatin1String("content")) {
-    const QString name = linkFileName(source);
+    const QString name = owl::connection::link::linkFileName(source);
     return owl::media::formats::mediaKindOf(name) ==
                    owl::media::formats::MediaKind::kNone
                ? source.toString()

@@ -4,7 +4,7 @@
 <context>
     <name>AppAccess</name>
     <message>
-        <location filename="../src/android/app/appaccess.cpp" line="+27"/>
+        <location filename="../src/android/app/appaccess.cpp" line="+29"/>
         <source>Videos, music and pictures</source>
         <translation>Vídeos, músicas e fotos</translation>
     </message>
@@ -216,7 +216,7 @@
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+59"/>
+        <location line="+60"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
@@ -347,39 +347,39 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+218"/>
+        <location line="+222"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
     <message>
         <location line="+13"/>
-        <location line="+80"/>
-        <location line="+87"/>
-        <location line="+455"/>
+        <location line="+81"/>
+        <location line="+88"/>
+        <location line="+462"/>
         <location line="+53"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-537"/>
+        <location line="-544"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
         <location line="+105"/>
-        <location line="+161"/>
+        <location line="+164"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
     </message>
     <message>
-        <location line="-154"/>
-        <location line="+163"/>
-        <location line="+61"/>
+        <location line="-157"/>
+        <location line="+167"/>
+        <location line="+64"/>
         <source>Can&apos;t write to %1.</source>
         <translation>Não dá para gravar em %1.</translation>
     </message>
     <message>
-        <location line="-171"/>
+        <location line="-177"/>
         <source>Joining video and audio…</source>
         <translation>Juntando vídeo e áudio…</translation>
     </message>
@@ -394,7 +394,7 @@
         <translation>Parte %1: %2</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+62"/>
         <source>Trying again…</source>
         <translation>Tentando de novo…</translation>
     </message>
@@ -404,7 +404,7 @@
         <translation>O yt-dlp não disse onde salvou o arquivo.</translation>
     </message>
     <message>
-        <location line="+53"/>
+        <location line="+57"/>
         <source>%1 of %2</source>
         <translation>%1 de %2</translation>
     </message>
@@ -727,12 +727,12 @@
         <translation>Só pastas do armazenamento do celular abrem no Arquivos.</translation>
     </message>
     <message>
-        <location line="+33"/>
+        <location line="+34"/>
         <source>Open the folder with</source>
         <translation>Abrir a pasta com</translation>
     </message>
     <message>
-        <location line="+5"/>
+        <location line="+6"/>
         <source>No app opens folders: %1</source>
         <translation>Nenhum app abre pastas: %1</translation>
     </message>
@@ -745,8 +745,8 @@
 <context>
     <name>FileBrowser</name>
     <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+316"/>
-        <location line="+133"/>
+        <location filename="../src/storage/filebrowser.cpp" line="+319"/>
+        <location line="+134"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
     </message>
@@ -1051,17 +1051,17 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+216"/>
+        <location line="+217"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
     <message>
-        <location line="-73"/>
+        <location line="-74"/>
         <source>%1 left</source>
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+74"/>
+        <location line="+75"/>
         <source>1 file</source>
         <translation>1 arquivo</translation>
     </message>
@@ -1446,15 +1446,6 @@
     </message>
 </context>
 <context>
-    <name>LinkResolver</name>
-    <message>
-        <location filename="../src/connection/link/linkresolver.cpp" line="+77"/>
-        <location line="+31"/>
-        <source>Resolving the link…</source>
-        <translation>Resolvendo o link…</translation>
-    </message>
-</context>
-<context>
     <name>MediaInfo</name>
     <message>
         <location filename="../src/media/playback/mediainfo.cpp" line="+194"/>
@@ -1612,7 +1603,7 @@
 <context>
     <name>MediaLists</name>
     <message>
-        <location filename="../src/library/medialists.cpp" line="+201"/>
+        <location filename="../src/library/medialists.cpp" line="+202"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -1862,18 +1853,18 @@
     </message>
     <message>
         <location line="+125"/>
-        <location line="+476"/>
+        <location line="+479"/>
         <location line="+30"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-466"/>
+        <location line="-469"/>
         <source>Cancelled</source>
         <translation>Cancelada</translation>
     </message>
     <message>
-        <location line="+174"/>
+        <location line="+177"/>
         <source>%1 × %2, %3 fps</source>
         <translation>%1 × %2, %3 fps</translation>
     </message>
@@ -2417,7 +2408,7 @@
 <context>
     <name>VideoAspect</name>
     <message>
-        <location filename="../src/media/playback/videoaspect.cpp" line="+114"/>
+        <location filename="../src/media/playback/videoaspect.cpp" line="+115"/>
         <source>Automatic</source>
         <translation>Automático</translation>
     </message>
@@ -2468,7 +2459,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/core/devoptions.cpp" line="+30"/>
+        <location filename="../src/core/devoptions.cpp" line="+32"/>
         <source>The URL(s) to open.</source>
         <translation>A(s) URL(s) a abrir.</translation>
     </message>
@@ -2501,6 +2492,15 @@
         <location line="+12"/>
         <source>Answer /debug/* on %1, with the token in the app&apos;s debug-bridge.token.</source>
         <translation>Responder a /debug/* em %1, com o token do debug-bridge.token do app.</translation>
+    </message>
+</context>
+<context>
+    <name>owl::connection::link::LinkResolver</name>
+    <message>
+        <location filename="../src/connection/link/linkresolver.cpp" line="+81"/>
+        <location line="+32"/>
+        <source>Resolving the link…</source>
+        <translation>Resolvendo o link…</translation>
     </message>
 </context>
 </TS>

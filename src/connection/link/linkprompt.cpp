@@ -4,7 +4,7 @@
 
 #include <QString>
 
-namespace linkprompt {
+namespace owl::connection::link::linkprompt {
 
 bool asks(const QUrl& url, bool from_script) {
   if (from_script) return false;
@@ -13,4 +13,4 @@ bool asks(const QUrl& url, bool from_script) {
   return scheme == QLatin1String("http") || scheme == QLatin1String("https");
 }
 
-}  // namespace linkprompt
+}  // namespace owl::connection::link::linkprompt

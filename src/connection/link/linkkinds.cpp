@@ -14,6 +14,8 @@
 #include "mediakind.h"
 #include "ytdlpattempts.h"
 
+namespace owl::connection::link {
+
 namespace {
 
 /**
@@ -111,5 +113,7 @@ void LinkKinds::learn(const QUrl& link, Kind kind) {
   learnt_.insert(keyOf(link), {kind, now_()});
   file_.markDirty();
 }
+
+}  // namespace owl::connection::link
 
 #include "moc_linkkinds.cpp"  // IWYU pragma: keep

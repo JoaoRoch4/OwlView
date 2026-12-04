@@ -6,6 +6,8 @@
 #include <QStringList>
 #include <QUrlQuery>
 
+namespace owl::connection::link {
+
 QString linkFileName(const QUrl& link) {
   const QUrlQuery query(link);
   for (const QLatin1String key :
@@ -28,3 +30,5 @@ QString storageSafeName(QString name) {
   }
   return name;
 }
+
+}  // namespace owl::connection::link

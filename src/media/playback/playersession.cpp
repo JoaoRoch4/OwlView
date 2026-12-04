@@ -65,11 +65,11 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   // Folders listed for "Add folder" and "Play next": two at once over FUSE
   // at most (the default is one per core, 8 here).
   folder_pool_.setMaxThreadCount(2);
-  connect(&resolver_, &LinkResolver::statusChanged, this,
+  connect(&resolver_, &owl::connection::link::LinkResolver::statusChanged, this,
           &PlayerSession::statusChanged);
-  connect(&resolver_, &LinkResolver::resolved, this,
+  connect(&resolver_, &owl::connection::link::LinkResolver::resolved, this,
           &PlayerSession::streamResolved);
-  connect(&resolver_, &LinkResolver::failed, this,
+  connect(&resolver_, &owl::connection::link::LinkResolver::failed, this,
           [this](const QUrl& page, const QString& message) {
             if (keyOf(page) == key_) emit linkFailed(message);
           });
@@ -532,7 +532,7 @@ void PlayerSession::reloadIfCurrent(const QUrl& source) {
 
 QUrl PlayerSession::currentLink() const {
   const QUrl source = currentSource();
-  return LinkResolver::isPage(source) ? source : QUrl();
+  return owl::connection::link::LinkResolver::isPage(source) ? source : QUrl();
 }
 
 QUrl PlayerSession::currentSource() const {
@@ -607,7 +607,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   auto_full_screen_ = play && chosen;
   heavy_source_.clear();
   setShape(Shape::kUnknown);
-  link_ = LinkResolver::isPage(source) ? source : QUrl();
+  link_ = owl::connection::link::LinkResolver::isPage(source) ? source : QUrl();
   link_retried_ = false;
   stream_without_challenge_ = false;
   if (resolver_.needsResolving(source)) {
@@ -677,7 +677,8 @@ void PlayerSession::playbackError(QMediaPlayer::Error /*error*/,
   emit playbackFailed(message);
 }
 
-void PlayerSession::streamResolved(const LinkResolver::Stream& stream) {
+void PlayerSession::streamResolved(
+    const owl::connection::link::LinkResolver::Stream& stream) {
   const QString key = keyOf(stream.page);
   streams_.insert(key, {stream, QDateTime::currentMSecsSinceEpoch()});
   if (queue_) {

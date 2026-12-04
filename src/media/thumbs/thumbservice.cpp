@@ -279,7 +279,7 @@ QUrl ThumbService::sourceOfId(const QString& id) {
 
 QUrl ThumbService::imageUrl(const QUrl& source) {
   if (source.isEmpty()) return QUrl();
-  if (LinkResolver::isPage(source)) {
+  if (owl::connection::link::LinkResolver::isPage(source)) {
     const ThumbService* self = instance();
     if (!self || !self->hasRemoteImage(source)) return QUrl();
   }
@@ -361,7 +361,8 @@ void ThumbService::want(const QList<QUrl>& sources) {
   const QMutexLocker lock(&mutex_);
   bool added = false;
   for (const QUrl& source : sources) {
-    if (source.isEmpty() || LinkResolver::isPage(source)) continue;
+    if (source.isEmpty() || owl::connection::link::LinkResolver::isPage(source))
+      continue;
     const QString key = keyOf(source);
     used_.insert(key, time);
     // Over the network: not in the background (thumbprobe.h).
@@ -625,7 +626,7 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     remote = remote_.value(key);
   }
   QImage top;
-  if (LinkResolver::isPage(source)) {
+  if (owl::connection::link::LinkResolver::isPage(source)) {
     // A page's length comes from yt-dlp; its picture from the address it
     // gave.
     if (probe || remote.isEmpty()) return QImage();
