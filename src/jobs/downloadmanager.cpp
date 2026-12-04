@@ -100,7 +100,7 @@ QString formatFor(DownloadManager::Quality quality) {
 
 #ifdef Q_OS_ANDROID
 
-/** android/src/com/example/qtmediaplayer/DownloadService.kt. */
+/** android/src/com/rocha/owlview/DownloadService.kt. */
 constexpr char kService[] = OWL_JNI_CLASS("DownloadService");
 
 QJniObject context() {

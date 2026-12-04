@@ -4,12 +4,12 @@
      video" (AndroidManifest.xml's two aliases), shown there once
      PlayerActivity publishes their shortcuts with these categories. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <share-target android:targetClass="com.example.qtmediaplayer.SharePlay">
+    <share-target android:targetClass="com.rocha.owlview.SharePlay">
         <data android:mimeType="text/plain" />
-        <category android:name="com.example.qtmediaplayer.category.SHARE_PLAY" />
+        <category android:name="com.rocha.owlview.category.SHARE_PLAY" />
     </share-target>
-    <share-target android:targetClass="com.example.qtmediaplayer.ShareDownload">
+    <share-target android:targetClass="com.rocha.owlview.ShareDownload">
         <data android:mimeType="text/plain" />
-        <category android:name="com.example.qtmediaplayer.category.SHARE_DOWNLOAD" />
+        <category android:name="com.rocha.owlview.category.SHARE_DOWNLOAD" />
     </share-target>
 </shortcuts>

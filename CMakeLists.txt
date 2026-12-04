@@ -542,6 +542,22 @@ if(ANDROID)
     file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/android-build/qtmediaplayer.properties
         CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\ndebugRes=${debug_res}\n${address_lines}"
         @ONLY)
+    # androiddeployqt copies android/ into android-build/ and never deletes
+    # there: a Kotlin file moved or removed from android/src stays in the
+    # copy and Gradle still compiles it. On 2026-12-03 the classes went from
+    # com.example.qtmediaplayer to com.rocha.owlview, and the old copies,
+    # with R and BuildConfig no longer in their package, stopped the build.
+    # Everything in android-build/src comes from android/src (androiddeployqt
+    # writes there only what it makes again on every run).
+    set(built_sources "${CMAKE_BINARY_DIR}/android-build/src")
+    file(GLOB_RECURSE built_kotlin RELATIVE "${built_sources}"
+        "${built_sources}/*.kt" "${built_sources}/*.java")
+    foreach(source IN LISTS built_kotlin)
+        if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/android/src/${source}")
+            message(STATUS "android-build/src/${source}: gone from android/src, removed")
+            file(REMOVE "${built_sources}/${source}")
+        endif()
+    endforeach()
 endif()
 
 qt_add_qml_module(MediaPlayerApp

@@ -13,7 +13,7 @@
 
 namespace {
 
-/** android/src/com/example/qtmediaplayer/HeifDecoder.kt. */
+/** android/src/com/rocha/owlview/HeifDecoder.kt. */
 constexpr char kDecoder[] = OWL_JNI_CLASS("HeifDecoder");
 
 /**

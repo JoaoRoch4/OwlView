@@ -18,7 +18,7 @@ namespace {
 
 #ifdef Q_OS_ANDROID
 
-/** android/src/com/example/qtmediaplayer/PlaybackService.kt. */
+/** android/src/com/rocha/owlview/PlaybackService.kt. */
 constexpr char kService[] = OWL_JNI_CLASS("PlaybackService");
 /** Its command() values. */
 constexpr int kPlay = 1;

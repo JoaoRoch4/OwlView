@@ -96,14 +96,16 @@
 /**
  * The Kotlin classes' package (android/src): Gradle's namespace
  * (QT_ANDROID_PACKAGE_NAME in CMakeLists.txt) and the manifest's classes,
- * which `am start -n` names. Not the installed app's id, OWL_APP_ID.
+ * which `am start -n` names. The same text as OWL_APP_ID since 2026-12-03
+ * (com.example.qtmediaplayer until then, the demo's), but not the same
+ * thing: the debuggable APKs add their suffix to the id, never to this.
  */
-#define OWL_JAVA_PACKAGE "com.example.qtmediaplayer"
+#define OWL_JAVA_PACKAGE "com.rocha.owlview"
 /**
  * OWL_JAVA_PACKAGE as JNI names it, with slashes; a static_assert below
  * keeps the two the same.
  */
-#define OWL_JNI_PACKAGE "com/example/qtmediaplayer"
+#define OWL_JNI_PACKAGE "com/rocha/owlview"
 /**
  * One of the app's Kotlin classes as JNI names it:
  * OWL_JNI_CLASS("AppAccess").
@@ -126,10 +128,9 @@
  * shortcut). android/res/xml/shortcuts.xml names it too, a resource that
  * no placeholder reaches: cmake/addresses.cmake checks that it does.
  */
-#define OWL_CATEGORY_SHARE_PLAY "com.example.qtmediaplayer.category.SHARE_PLAY"
+#define OWL_CATEGORY_SHARE_PLAY "com.rocha.owlview.category.SHARE_PLAY"
 /** The share sheet's "Download video" category, the same way. */
-#define OWL_CATEGORY_SHARE_DOWNLOAD \
-  "com.example.qtmediaplayer.category.SHARE_DOWNLOAD"
+#define OWL_CATEGORY_SHARE_DOWNLOAD "com.rocha.owlview.category.SHARE_DOWNLOAD"
 /**
  * Android's external storage documents provider (the Files app's): the
  * phone's storage as trees and documents.
