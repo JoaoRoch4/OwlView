@@ -66,7 +66,8 @@ QJniObject context() {
 template <typename... Args>
 QJniObject callThrowing(const QJniObject& object, const char* name,
                         const char* signature, QString& error, Args... args) {
-  const QJniObject result = jni::call(object, name, signature, error, args...);
+  const QJniObject result =
+      owl::android::jni::call(object, name, signature, error, args...);
   if (!error.isEmpty()) error = errorIn(error);
   return result;
 }

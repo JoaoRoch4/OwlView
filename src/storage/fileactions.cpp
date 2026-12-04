@@ -581,7 +581,7 @@ bool FileActions::trashQuietly(const QString& path) {
       "put", "(Ljava/lang/String;Ljava/lang/Integer;)V",
       javaString(QStringLiteral("is_trashed")).object<jstring>(), one.object());
   QString error;
-  const jint rows = jni::callInt(
+  const jint rows = owl::android::jni::callInt(
       contentResolver(), "update",
       "(Landroid/net/Uri;Landroid/content/ContentValues;"
       "Ljava/lang/String;[Ljava/lang/String;)I",
@@ -733,8 +733,9 @@ void FileActions::openInFiles(const QUrl& url) {
   // user's print of 2026-11-16). The Files app opens it by itself.
   intent.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", kNewTask);
   QString error;
-  jni::call(context(), "startActivity", "(Landroid/content/Intent;)V", error,
-            intent.object());
+  owl::android::jni::call(context(), "startActivity",
+                          "(Landroid/content/Intent;)V", error,
+                          intent.object());
   if (error.isEmpty()) return;
   // No app takes folders that way: let the user pick one.
   QJniObject chooser = QJniObject::callStaticObjectMethod(
@@ -743,8 +744,9 @@ void FileActions::openInFiles(const QUrl& url) {
       "Landroid/content/Intent;",
       intent.object(), javaString(tr("Open the folder with")).object());
   chooser.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", kNewTask);
-  jni::call(context(), "startActivity", "(Landroid/content/Intent;)V", error,
-            chooser.object());
+  owl::android::jni::call(context(), "startActivity",
+                          "(Landroid/content/Intent;)V", error,
+                          chooser.object());
   if (!error.isEmpty()) {
     emit failed(tr("No app opens folders: %1").arg(error));
   }

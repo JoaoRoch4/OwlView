@@ -54,3 +54,17 @@
  * them), and Qt's image plugins for AVIF, HEIF, JPEG XL and cameras' RAW
  * photos.
  */
+
+/**
+ * @namespace owl::android
+ * Android only. In src/android/: jni, the Java calls whose exception
+ * matters; its subcategories hold the rest (the app on Android, the screen,
+ * the notifications).
+ */
+
+/**
+ * @namespace owl::android::jni
+ * Java calls whose exception matters: QJniObject's own calls log a Java
+ * exception and clear it, so their caller can't tell why they failed. These
+ * return it as text.
+ */

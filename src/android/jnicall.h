@@ -13,11 +13,12 @@
 #include <QString>
 
 /**
+ * @file
  * Java calls whose exception matters (yt-dlp's errors, a refused trash, no app
  * to open a folder): QJniObject's own calls log a Java exception and clear it,
  * so their caller can't tell why they failed.
  */
-namespace jni {
+namespace owl::android::jni {
 
 /**
  * exception's causes, each with the line that threw it: " <- cause at frame"
@@ -113,7 +114,7 @@ jint callInt(const QJniObject& object, const char* name, const char* signature,
   return error.isEmpty() ? result : -1;
 }
 
-}  // namespace jni
+}  // namespace owl::android::jni
 
 #endif  // Q_OS_ANDROID
 
