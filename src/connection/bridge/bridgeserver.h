@@ -41,12 +41,15 @@ class BridgeApp : public QObject {
   Q_INVOKABLE virtual QString version() const = 0;
   /**
    * Queues a download of url (an http(s) link, checked), referer and title
-   * empty for none. Its id (> 0, valid while the app runs), or 0 if it
-   * couldn't be queued.
+   * empty for none. postUrl is the image board's post the file is and
+   * postJson what gallery-dl would write of it, both empty for none. Its id
+   * (> 0, valid while the app runs), or 0 if it couldn't be queued.
    */
   Q_INVOKABLE virtual int queueDownload(const QString& url,
                                         const QString& referer,
-                                        const QString& title, bool reduce) = 0;
+                                        const QString& title, bool reduce,
+                                        const QString& postUrl,
+                                        const QString& postJson) = 0;
   /**
    * A BridgeDownloadState object, made with qjsEngine(this); null for an id
    * the app doesn't know (or no longer lists).
