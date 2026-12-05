@@ -889,7 +889,7 @@ BackScope {
         id: linkChoice
 
         onWatchChosen: (link, title) => root.playOpened(link, title)
-        onDownloadChosen: link => root.downloadShared(link.toString(), false)
+        onDownloadChosen: link => root.downloadShared(link.toString(), false, "", "", "")
     }
 
     // What another app handed over, played: the overlays and Home go.
@@ -914,9 +914,10 @@ BackScope {
         }
 
         // The share sheet's "Download video", or a link opened to be
-        // downloaded (Image Board Helper's ⬇ App and ⚡ 1080p).
-        function onDownloadRequested(link: string, reduce: bool) {
-            root.downloadShared(link, reduce)
+        // downloaded (Image Board Helper's ⬇ App and ⚡ 1080p, with its post).
+        function onDownloadRequested(link: string, reduce: bool, postUrl: string, postSite: string,
+                                     postId: string) {
+            root.downloadShared(link, reduce, postUrl, postSite, postId)
         }
 
         // "Additional settings in the app" in the system's App info.
@@ -927,10 +928,12 @@ BackScope {
 
     // A link shared to "Download video": queued, and the screen handed back
     // to the app it came from while it downloads in the background; reduce:
-    // converted to 1080p once saved, if past the hardware decoder.
-    function downloadShared(link: string, reduce: bool) {
+    // converted to 1080p once saved, if past the hardware decoder; postUrl,
+    // postSite and postId: the image board's post, empty for none.
+    function downloadShared(link: string, reduce: bool, postUrl: string, postSite: string,
+                            postId: string) {
         const queued = link.length > 0
-            && (reduce ? downloadManager.downloadAndReduce(link) : downloadManager.download(link))
+            && downloadManager.downloadPost(link, reduce, postUrl, postSite, postId)
         if (queued) {
             OpenWith.returnToSender(reduce ? qsTr("Downloading %1 to convert it to 1080p").arg(link)
                                            : qsTr("Downloading %1").arg(link))
@@ -1223,7 +1226,9 @@ BackScope {
         // Started by the share sheet's "Download video".
         const shared = OpenWith.startDownload()
         if (shared !== "") {
-            root.downloadShared(shared, OpenWith.startReduce())
+            const post = OpenWith.startPost()
+            root.downloadShared(shared, OpenWith.startReduce(), post.length === 3 ? post[0] : "",
+                                post.length === 3 ? post[1] : "", post.length === 3 ? post[2] : "")
         }
         // Started from the system's App info for the app's settings.
         if (OpenWith.startSettings()) {

@@ -818,6 +818,63 @@ class TestDownloadManager : public QObject {
         QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
   }
 
+  // The intent's post (Image Board Helper's POST_URL, POST_SITE and
+  // POST_ID extras): no tags in an intent, so gallery-dl brings them.
+  void anIntentPostGoesThroughGalleryDl() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    useFakeGalleryDl("ok");
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    QDir().mkpath(dir.filePath(QStringLiteral("P")));
+    const QString page =
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1");
+    QVERIFY(downloads.downloadPost(QStringLiteral(" https://x.test/a.jpg "),
+                                   false, page, QStringLiteral("rule34.xxx"),
+                                   QStringLiteral("1")));
+    QCOMPARE(downloads.postAt(0), page);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    QVERIFY(ytdlp.starts().isEmpty());
+    QVERIFY(db.postOfFile(fileAt(downloads, 0)).has_value());
+  }
+
+  // A page that isn't a web link: made from the site and the id, as the
+  // server's post without one.
+  void anIntentPostWithoutItsPageGetsOne() {
+    useFakeGalleryDl("ok");
+    owl::jobs::DownloadManager downloads;
+    QVERIFY(downloads.downloadPost(QStringLiteral("https://x.test/a.jpg"),
+                                   false, QStringLiteral("javascript:x"),
+                                   QStringLiteral("gelbooru.com"),
+                                   QStringLiteral("9")));
+    QCOMPARE(
+        downloads.postAt(0),
+        QStringLiteral("https://gelbooru.com/index.php?page=post&s=view&id=9"));
+    downloads.cancel(0);
+  }
+
+  // Without the site or the id there is no post: today's download.
+  void anIntentWithoutAPostIsAPlainDownload() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    owl::jobs::DownloadManager downloads;
+    QVERIFY(downloads.downloadPost(
+        QStringLiteral("https://x.test/v.mp4"), false,
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"),
+        QString(), QStringLiteral("1")));
+    QVERIFY(downloads.postAt(0).isEmpty());
+    QTRY_COMPARE(ytdlp.starts().size(), 1);
+    QVERIFY(!downloads.downloadPost(QStringLiteral("not a link"), false,
+                                    QString(), QStringLiteral("rule34.xxx"),
+                                    QStringLiteral("1")));
+  }
+
   // The post comes back with the list.
   void aPostSurvivesARestart() {
     FakeYtDlp ytdlp;
