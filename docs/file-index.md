@@ -35,6 +35,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 
 - `.github/apt-install.sh`
 - `.github/apt/build-apk.txt`
+- `.github/apt/codeindex.txt`
 - `.github/apt/tests.txt`
 - `.github/copilot-instructions.md`
 - `.github/copilot/settings.json`
@@ -50,6 +51,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/workflows/build-termux.yml`
 - `.github/workflows/claude-code-review.yml`
 - `.github/workflows/claude.yml`
+- `.github/workflows/codeindex.yml`
 - `.github/workflows/tests.yml`
 - `.github/workflows/tidy.yml`
 - `.github/workflows/warm-caches.yml`
@@ -442,27 +444,62 @@ The code index (in progress): src/'s C++ read by Clang LibTooling 22 into SQLite
 - `codeindex/.clangd`
 - `codeindex/CMakeLists.txt`
 - `codeindex/CMakePresets.json`
+- `codeindex/src/batch.h`
+- `codeindex/src/batchqueue.h`
 - `codeindex/src/compiledb.cpp`
 - `codeindex/src/compiledb.h`
+- `codeindex/src/hashing.cpp`
+- `codeindex/src/hashing.h`
+- `codeindex/src/indexer.cpp`
+- `codeindex/src/indexer.h`
 - `codeindex/src/main.cpp`
+- `codeindex/src/managedthread.cpp`
+- `codeindex/src/managedthread.h`
+- `codeindex/src/memorybudget.cpp`
+- `codeindex/src/memorybudget.h`
+- `codeindex/src/memorymanagement.cpp`
+- `codeindex/src/memorymanagement.h`
+- `codeindex/src/metatypes.cpp`
+- `codeindex/src/metatypes.h`
+- `codeindex/src/parser.cpp`
+- `codeindex/src/parser.h`
 - `codeindex/src/records.h`
+- `codeindex/src/signature.cpp`
+- `codeindex/src/signature.h`
 - `codeindex/src/sqlitestore.cpp`
 - `codeindex/src/sqlitestore.h`
 - `codeindex/src/store.h`
 - `codeindex/src/version.cpp`
 - `codeindex/src/version.h`
-- `codeindex/tests/fixtures/compile_commands.json`
+- `codeindex/tests/fixtures/compile_commands.yaml`
+- `codeindex/tests/fixtures/metatypes.yaml`
+- `codeindex/tests/fixtures/project/src/a.cpp`
+- `codeindex/tests/fixtures/project/src/a.h`
+- `codeindex/tests/fixtures/project/src/b.cpp`
+- `codeindex/tests/fixtures/qt.h`
+- `codeindex/tests/fixtures/src/desklamp.h`
+- `codeindex/tests/fixtures/src/fwd.h`
+- `codeindex/tests/fixtures/src/fwduse.cpp`
+- `codeindex/tests/fixtures/src/home/homeitems.h`
+- `codeindex/tests/fixtures/src/lamp.cpp`
+- `codeindex/tests/fixtures/src/lamp.h`
 - `codeindex/tests/print_args.cpp`
 - `codeindex/tests/test_compiledb.cpp`
+- `codeindex/tests/test_index.py`
+- `codeindex/tests/test_metatypes.cpp`
+- `codeindex/tests/test_parser.cpp`
 - `codeindex/tests/test_smoke.cpp`
 - `codeindex/tests/test_sqlitestore.cpp`
+- `codeindex/tests/test_threads.cpp`
 - `codeindex/vcpkg.json`
 
 ## docmcp/
-The code documentation MCP server (owlview-docs in .mcp.json): Doxygen XML of src/, the QML modules, the Javadoc lint.
+The code documentation MCP server (owlview-docs in .mcp.json): src/'s C++ from the code index's database or Doxygen's XML (backend.py chooses), the QML modules, the Javadoc lint.
 
 - `docmcp/README.md`
 - `docmcp/__init__.py`
+- `docmcp/backend.py`
+- `docmcp/codeindex.py`
 - `docmcp/doxygen.py`
 - `docmcp/lint.py`
 - `docmcp/model.py`
@@ -470,14 +507,19 @@ The code documentation MCP server (owlview-docs in .mcp.json): Doxygen XML of sr
 - `docmcp/repo.py`
 - `docmcp/server.py`
 - `docmcp/server.py.lock`
+- `docmcp/sqlindex.py`
 - `docmcp/tests/__init__.py`
+- `docmcp/tests/fixtures/index.sql`
 - `docmcp/tests/fixtures/qml/Dimmer.qml`
 - `docmcp/tests/fixtures/xml/classDesk.xml`
 - `docmcp/tests/fixtures/xml/classLamp.xml`
 - `docmcp/tests/smoke.py`
+- `docmcp/tests/test_backend.py`
+- `docmcp/tests/test_codeindex.py`
 - `docmcp/tests/test_lint.py`
 - `docmcp/tests/test_model.py`
 - `docmcp/tests/test_qml.py`
+- `docmcp/tests/test_sqlindex.py`
 
 ## docs/
 Design specs, plans, handoffs, notes.
