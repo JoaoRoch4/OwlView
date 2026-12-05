@@ -1,0 +1,7 @@
+# codeindex.yml's Ubuntu packages (.github/apt-install.sh).
+ninja-build ccache
+# clang 22 and Clang's libraries for LibTooling (find_package(Clang)), from
+# apt.llvm.org (.github/llvm-apt.sh adds it), as the phone's ~/llvm-22.
+clang-22 llvm-22-dev libclang-22-dev libclang-cpp22-dev
+# What LLVM's CMake package looks for.
+zlib1g-dev libzstd-dev

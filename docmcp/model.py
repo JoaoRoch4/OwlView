@@ -9,6 +9,7 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Self
 
 from .repo import ROOT
 
@@ -87,8 +88,10 @@ class Compound:
 
     @property
     def anonymous(self) -> bool:
-        """True for what lives in an anonymous namespace."""
-        return "anonymous_namespace{" in self.name
+        """True for what lives in an anonymous namespace (Doxygen names it
+        `anonymous_namespace{<file>}`, Clang `(anonymous namespace)`)."""
+        return ("anonymous_namespace{" in self.name
+                or "(anonymous namespace)" in self.name)
 
     def summary(self) -> dict[str, object]:
         """One line of a listing."""
@@ -219,10 +222,14 @@ def parse_compound(path: Path) -> Compound | None:
 
 
 class Index:
-    """Every compound of one Doxygen XML folder."""
+    """Every compound of one Doxygen XML folder, or of another source
+    (the code index's database: sqlindex) through of()."""
+
+    compounds: list[Compound]
+    by_name: dict[str, Compound]
 
     def __init__(self, folder: Path) -> None:
-        self.compounds: list[Compound] = []
+        compounds: list[Compound] = []
         for path in sorted(folder.glob("*.xml")):
             if path.name in ("index.xml", "Doxyfile.xml"):
                 continue
@@ -231,9 +238,19 @@ class Index:
             except ET.ParseError:
                 continue
             if found is not None:
-                self.compounds.append(found)
-        self.by_name = {c.name: c for c in self.compounds
-                        if c.kind != "file"}
+                compounds.append(found)
+        self._keep(compounds)
+
+    @classmethod
+    def of(cls, compounds: list[Compound]) -> Self:
+        """An index of compounds read elsewhere."""
+        index = cls.__new__(cls)
+        index._keep(compounds)
+        return index
+
+    def _keep(self, compounds: list[Compound]) -> None:
+        self.compounds = compounds
+        self.by_name = {c.name: c for c in compounds if c.kind != "file"}
 
     def types(self) -> list[Compound]:
         """The classes and structs, anonymous namespaces' last."""
