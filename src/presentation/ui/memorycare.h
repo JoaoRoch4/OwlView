@@ -10,7 +10,7 @@
 #include <QQuickWindow>
 #include <QTimer>
 
-#include "qtobj.h"
+namespace owl::presentation::ui {
 
 /**
  * Gives memory back once a drawer has closed (the user's request,
@@ -25,7 +25,7 @@
  * after goes to the log. The same, at once, when the app goes to the
  * background.
  */
-class MemoryCare : public QtObj {
+class MemoryCare : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -47,5 +47,7 @@ class MemoryCare : public QtObj {
   QPointer<QQuickWindow> window_;
   QTimer timer_;
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // MEMORYCARE_H

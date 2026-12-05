@@ -32,6 +32,8 @@
 #include <QDesktopServices>
 #endif
 
+namespace owl::storage {
+
 namespace {
 
 FileAction action(const QString& key, const QString& text,
@@ -78,7 +80,8 @@ bool copyPath(const QString& from, const QString& to) {
   return copied;
 }
 
-InfoRow line(const QString& label, const QString& value) {
+owl::presentation::ui::InfoRow line(const QString& label,
+                                    const QString& value) {
   return {label, value};
 }
 
@@ -150,17 +153,17 @@ QJniObject mediaUri(const QString& path) {
   cursor.callMethod<void>("close");
   if (id < 0) return QJniObject();
   QJniObject base = files;
-  switch (mediaKindOf(QFileInfo(path).fileName())) {
-    case MediaKind::kVideo:
+  switch (owl::media::formats::mediaKindOf(QFileInfo(path).fileName())) {
+    case owl::media::formats::MediaKind::kVideo:
       base = collection("android/provider/MediaStore$Video$Media");
       break;
-    case MediaKind::kAudio:
+    case owl::media::formats::MediaKind::kAudio:
       base = collection("android/provider/MediaStore$Audio$Media");
       break;
-    case MediaKind::kImage:
+    case owl::media::formats::MediaKind::kImage:
       base = collection("android/provider/MediaStore$Images$Media");
       break;
-    case MediaKind::kNone:
+    case owl::media::formats::MediaKind::kNone:
       break;
   }
   return QJniObject::callStaticObjectMethod(
@@ -172,7 +175,7 @@ QJniObject mediaUri(const QString& path) {
 
 }  // namespace
 
-FileActions::FileActions(QObject* parent) : QtObj(parent) {
+FileActions::FileActions(QObject* parent) : QObject(parent) {
   pool_.setMaxThreadCount(1);  // The default is one per core: 8 here.
   // Back from Android's trash dialog.
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
@@ -185,7 +188,7 @@ FileActions::~FileActions() {
   pool_.waitForDone();  // A copy in progress posts back to this.
 }
 
-void FileActions::setDownloads(DownloadManager* downloads) {
+void FileActions::setDownloads(owl::jobs::DownloadManager* downloads) {
   if (downloads == downloads_) return;
   downloads_ = downloads;
   emit downloadsChanged();
@@ -222,7 +225,8 @@ void FileActions::paste(const QUrl& folder) {
   bool all_local = true;
   for (const QUrl& source : sources) {
     // Not a folder into itself, or into one of its own.
-    if (source.isLocalFile() && media::isAt(folder, source.toLocalFile())) {
+    if (source.isLocalFile() &&
+        owl::library::database::sources::isAt(folder, source.toLocalFile())) {
       emit failed(tr("“%1” can't go inside itself.").arg(fileName(source)));
       return;
     }
@@ -287,7 +291,7 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
     QStringList failures;
     QList<QUrl> gone;
     for (const QUrl& source : sources) {
-      const QString name = media::nameOf(source);
+      const QString name = owl::library::database::sources::nameOf(source);
       if (FileBrowser::isFolder(source)) {
         failures.append(name);  // Folders stay where they are.
         continue;
@@ -326,21 +330,22 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
   });
 }
 
-void FileActions::setSession(PlayerSession* session) {
+void FileActions::setSession(owl::media::playback::PlayerSession* session) {
   if (session == session_) return;
   session_ = session;
   emit sessionChanged();
 }
 
-MediaList* FileActions::listOr(MediaList* list) const {
+owl::library::MediaList* FileActions::listOr(
+    owl::library::MediaList* list) const {
   if (list) return list;
   return session_ ? session_->queue() : nullptr;
 }
 
 QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
-                                          MediaList* in) const {
+                                          owl::library::MediaList* in) const {
   QList<FileAction> actions;
-  MediaList* playlist = listOr(in);
+  owl::library::MediaList* playlist = listOr(in);
   const QFileInfo file(url.toLocalFile());
   const bool local = isLocal(url);
   // A content:// folder too (the file browser's Termux place).
@@ -349,7 +354,8 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
   const bool link = url.scheme() == QLatin1String("http") ||
                     url.scheme() == QLatin1String("https");
   if (playlist_row >= 0 && playlist) {
-    const auto* queue = qobject_cast<const PlayQueue*>(playlist);
+    const auto* queue =
+        qobject_cast<const owl::library::playlist::PlayQueue*>(playlist);
     const int current = queue ? queue->currentIndex() : -1;
     if (playlist_row != current && playlist_row != current + 1) {
       actions.append(action("next", tr("Play next")));
@@ -395,7 +401,7 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
 
   // A video known to be past the hardware decoder: to 1080p, by the
   // Conversions tab.
-  if (!folder && ReduceManager::knownHeavy(url)) {
+  if (!folder && owl::jobs::ReduceManager::knownHeavy(url)) {
     actions.append(withIcon(action("reduce", tr("Reduce to 1080p")), "shrink"));
   }
   const QString name = file.fileName();
@@ -421,20 +427,23 @@ QList<FileAction> FileActions::actionsFor(const QUrl& url, int playlist_row,
 }
 
 qint64 FileActions::durationOf(const QUrl& url) const {
-  PlayQueue* queue = session_ ? session_->queue() : nullptr;
+  owl::library::playlist::PlayQueue* queue =
+      session_ ? session_->queue() : nullptr;
   const int row = queue ? queue->indexOf(url) : -1;
-  return row >= 0 ? queue->data(queue->index(row), MediaList::kDurationRole)
+  return row >= 0 ? queue
+                        ->data(queue->index(row),
+                               owl::library::MediaList::kDurationRole)
                         .toLongLong()
                   : -1;
 }
 
 QString FileActions::fileName(const QUrl& url) const {
   return url.isLocalFile() ? QFileInfo(url.toLocalFile()).fileName()
-                           : media::nameOf(url);
+                           : owl::library::database::sources::nameOf(url);
 }
 
 void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
-                      const QString& name, MediaList* playlist) {
+                      const QString& name, owl::library::MediaList* playlist) {
   // What only a local file offers (actionsFor): for any other URL,
   // toLocalFile() is "", which QDir takes for the current folder.
   static const QStringList kLocalOnly{
@@ -464,7 +473,8 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
   }
   // "Play next" moves an entry within a queue; from the history or the
   // online list it goes into the queue that plays (addNext).
-  const bool in_queue = qobject_cast<PlayQueue*>(listOr(playlist)) != nullptr;
+  const bool in_queue = qobject_cast<owl::library::playlist::PlayQueue*>(
+                            listOr(playlist)) != nullptr;
   const bool row_action =
       key == QLatin1String("top") || key == QLatin1String("bottom") ||
       key == QLatin1String("remove") ||
@@ -511,13 +521,14 @@ void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
 }
 
 void FileActions::listAction(const QString& key, const QUrl& url, int row,
-                             MediaList* playlist) {
+                             owl::library::MediaList* playlist) {
   if (!playlist) return;
   // The list may have changed since the menu opened.
   if (playlist->source(row) != url) row = playlist->indexOf(url);
   if (row < 0) return;
   if (key == QLatin1String("next")) {
-    const auto* queue = qobject_cast<const PlayQueue*>(playlist);
+    const auto* queue =
+        qobject_cast<const owl::library::playlist::PlayQueue*>(playlist);
     const int current = queue ? queue->currentIndex() : -1;
     // Before the current entry, it lands where the current one was, which
     // moves up one: right after it.
@@ -581,7 +592,7 @@ bool FileActions::trashQuietly(const QString& path) {
       "put", "(Ljava/lang/String;Ljava/lang/Integer;)V",
       javaString(QStringLiteral("is_trashed")).object<jstring>(), one.object());
   QString error;
-  const jint rows = jni::callInt(
+  const jint rows = owl::android::jni::callInt(
       contentResolver(), "update",
       "(Landroid/net/Uri;Landroid/content/ContentValues;"
       "Ljava/lang/String;[Ljava/lang/String;)I",
@@ -733,8 +744,9 @@ void FileActions::openInFiles(const QUrl& url) {
   // user's print of 2026-11-16). The Files app opens it by itself.
   intent.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", kNewTask);
   QString error;
-  jni::call(context(), "startActivity", "(Landroid/content/Intent;)V", error,
-            intent.object());
+  owl::android::jni::call(context(), "startActivity",
+                          "(Landroid/content/Intent;)V", error,
+                          intent.object());
   if (error.isEmpty()) return;
   // No app takes folders that way: let the user pick one.
   QJniObject chooser = QJniObject::callStaticObjectMethod(
@@ -743,8 +755,9 @@ void FileActions::openInFiles(const QUrl& url) {
       "Landroid/content/Intent;",
       intent.object(), javaString(tr("Open the folder with")).object());
   chooser.callObjectMethod("addFlags", "(I)Landroid/content/Intent;", kNewTask);
-  jni::call(context(), "startActivity", "(Landroid/content/Intent;)V", error,
-            chooser.object());
+  owl::android::jni::call(context(), "startActivity",
+                          "(Landroid/content/Intent;)V", error,
+                          chooser.object());
   if (!error.isEmpty()) {
     emit failed(tr("No app opens folders: %1").arg(error));
   }
@@ -754,5 +767,7 @@ void FileActions::openInFiles(const QUrl& url) {
   }
 #endif
 }
+
+}  // namespace owl::storage
 
 #include "moc_fileactions.cpp"  // IWYU pragma: keep

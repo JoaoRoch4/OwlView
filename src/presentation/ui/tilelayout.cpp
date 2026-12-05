@@ -10,6 +10,8 @@
 
 #include "justify.h"
 
+namespace owl::presentation::ui {
+
 namespace {
 
 /** Double's justified rows are this much of rowHeight. */
@@ -434,5 +436,7 @@ void TileRow::sourceChanged(int first, int last, const QList<int>& roles) {
   if (from > to) return;
   emit dataChanged(index(from), index(to), roles);
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_tilelayout.cpp"  // IWYU pragma: keep

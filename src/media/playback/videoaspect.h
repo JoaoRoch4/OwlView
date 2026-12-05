@@ -12,7 +12,8 @@
 #include <QString>
 
 #include "preferences.h"
-#include "qtobj.h"
+
+namespace owl::media::playback {
 
 struct AspectChoice;
 
@@ -29,7 +30,7 @@ struct AspectChoice;
  * QML reads box and crops. The choice stays for the run (not saved):
  * a series in 21:9 keeps it from one episode to the next, Automatic undoes it.
  */
-class VideoAspect : public QtObj {
+class VideoAspect : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(Mode mode READ mode WRITE setMode NOTIFY modeChanged FINAL)
@@ -42,8 +43,8 @@ class VideoAspect : public QtObj {
                  changed FINAL)
   Q_PROPERTY(
       bool fullScreen READ fullScreen WRITE setFullScreen NOTIFY changed FINAL)
-  Q_PROPERTY(Preferences::FullScreenFill fullScreenFill READ fullScreenFill
-                 WRITE setFullScreenFill NOTIFY changed FINAL)
+  Q_PROPERTY(owl::core::Preferences::FullScreenFill fullScreenFill READ
+                 fullScreenFill WRITE setFullScreenFill NOTIFY changed FINAL)
   Q_PROPERTY(bool picture READ picture WRITE setPicture NOTIFY changed FINAL)
   /**
    * Where the video goes in the frame, and how it fills that box: zoomed
@@ -70,8 +71,10 @@ class VideoAspect : public QtObj {
   void setVideoAspect(double aspect);
   bool fullScreen() const { return full_screen_; }
   void setFullScreen(bool full_screen);
-  Preferences::FullScreenFill fullScreenFill() const { return fill_; }
-  void setFullScreenFill(Preferences::FullScreenFill fill);
+  owl::core::Preferences::FullScreenFill fullScreenFill() const {
+    return fill_;
+  }
+  void setFullScreenFill(owl::core::Preferences::FullScreenFill fill);
   bool picture() const { return picture_; }
   void setPicture(bool picture);
 
@@ -79,7 +82,7 @@ class VideoAspect : public QtObj {
   bool crops() const;
 
   /** The menu's rows: every mode in order, with its name. */
-  Q_INVOKABLE QList<AspectChoice> choices() const;
+  Q_INVOKABLE QList<owl::media::playback::AspectChoice> choices() const;
   /**
    * The width / height of the box a mode zooms the video into; 0 for the
    * others.
@@ -96,7 +99,8 @@ class VideoAspect : public QtObj {
   QSizeF frame_;
   double video_aspect_ = 0;
   bool full_screen_ = false;
-  Preferences::FullScreenFill fill_ = Preferences::NearShape;
+  owl::core::Preferences::FullScreenFill fill_ =
+      owl::core::Preferences::NearShape;
   bool picture_ = false;
 };
 
@@ -105,7 +109,7 @@ struct AspectChoice {
   Q_GADGET
   QML_VALUE_TYPE(aspectChoice)
   QML_STRUCTURED_VALUE
-  Q_PROPERTY(VideoAspect::Mode mode MEMBER mode FINAL)
+  Q_PROPERTY(owl::media::playback::VideoAspect::Mode mode MEMBER mode FINAL)
   Q_PROPERTY(QString text MEMBER text FINAL)
 
  public:
@@ -114,5 +118,7 @@ struct AspectChoice {
 
   friend bool operator==(const AspectChoice&, const AspectChoice&) = default;
 };
+
+}  // namespace owl::media::playback
 
 #endif  // VIDEOASPECT_H

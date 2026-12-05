@@ -8,8 +8,9 @@
 #include <QUrl>
 #include <functional>
 
-#include "appbase.h"
 #include "statefile.h"
+
+namespace owl::storage {
 
 /**
  * Where each folder's list stood: the item at its top when the user last
@@ -17,7 +18,7 @@
  * the drawer opening, the next run). view-tops.json through StateFile
  * (reflect-cpp), the most recent kMaxFolders folders.
  */
-class ViewTops : public AppBase {
+class ViewTops {
  public:
   static constexpr int kMaxFolders = 300;
 
@@ -39,7 +40,9 @@ class ViewTops : public AppBase {
 
   std::function<qint64()> now_;
   QHash<QString, Kept> tops_; /**< By the folder's URL, encoded. */
-  StateFile file_;
+  owl::core::StateFile file_;
 };
+
+}  // namespace owl::storage
 
 #endif  // VIEWTOPS_H

@@ -50,7 +50,7 @@ class TestPlaylistLibrary : public QObject {
 
   // The playlists window's ✓ (PlaylistsDialog): each playlist its own.
   void holdsAsksThePlaylistAtRow() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     const QUrl file = QUrl::fromLocalFile(QStringLiteral("/m/a.mp4"));
     library.at(0)->append({file});
@@ -65,9 +65,9 @@ class TestPlaylistLibrary : public QObject {
         "{\"current\":1,\"entries\":["
         "{\"source\":\"file:///m/a.mp4\",\"duration\":5000},"
         "{\"source\":\"file:///m/b.mp4\",\"duration\":-1,\"title\":\"B\"}]}");
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     QCOMPARE(library.count(), 1);
-    PlaylistModel* list = library.at(0);
+    owl::library::playlist::PlaylistModel* list = library.at(0);
     QVERIFY(list);
     QCOMPARE(list->title(), QStringLiteral("Playlist 1"));
     QCOMPARE(list->count(), 2);
@@ -83,7 +83,7 @@ class TestPlaylistLibrary : public QObject {
 
   void interruptedMigrationKeepsTheNewFile() {
     {
-      PlaylistLibrary library;
+      owl::library::playlist::PlaylistLibrary library;
       library.at(0)->append({mediaUrl("new.mp4")});
     }
     // As if the migration died between writing playlists.json and removing
@@ -91,7 +91,7 @@ class TestPlaylistLibrary : public QObject {
     writeData(
         QStringLiteral("playlist.json"),
         "{\"current\":0,\"entries\":[{\"source\":\"file:///m/old.mp4\"}]}");
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     QCOMPARE(library.count(), 1);
     QCOMPARE(library.at(0)->count(), 1);
     QCOMPARE(library.at(0)->source(0), mediaUrl("new.mp4"));
@@ -103,14 +103,14 @@ class TestPlaylistLibrary : public QObject {
     writeData(
         QStringLiteral("playlist.json"),
         "{\"current\":0,\"entries\":[{\"source\":\"file:///m/old.mp4\"}]}");
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     QCOMPARE(library.at(0)->count(), 1);
     QCOMPARE(library.at(0)->source(0), mediaUrl("old.mp4"));
     QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.json.bad"))));
   }
 
   void createNamesTheSmallestFreeNumber() {
-    PlaylistLibrary library;  // "Playlist 1"
+    owl::library::playlist::PlaylistLibrary library;  // "Playlist 1"
     QCOMPARE(library.create(), 1);
     QCOMPARE(library.create(), 2);
     QCOMPARE(library.at(2)->title(), QStringLiteral("Playlist 3"));
@@ -120,7 +120,7 @@ class TestPlaylistLibrary : public QObject {
   }
 
   void renameTrimsAndRefusesBlank() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     QVERIFY(library.rename(0, QStringLiteral("  Anime  ")));
     QCOMPARE(library.at(0)->title(), QStringLiteral("Anime"));
     QVERIFY(!library.rename(0, QStringLiteral("   ")));
@@ -129,19 +129,20 @@ class TestPlaylistLibrary : public QObject {
   }
 
   void closeRefusesTheLastOne() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     QVERIFY(!library.close(0));
     QCOMPARE(library.count(), 1);
     QVERIFY(library.playing() != nullptr);
   }
 
   void closingThePlayingOneLeavesNothingPlaying() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.create();
     library.setPlaying(1);
     library.show(1);
-    const QSignalSpy playing(&library, &PlaylistLibrary::playingChanged);
+    const QSignalSpy playing(
+        &library, &owl::library::playlist::PlaylistLibrary::playingChanged);
     QVERIFY(library.close(1));
     QCOMPARE(library.playingIndex(), -1);
     QVERIFY(library.playing() == nullptr);
@@ -152,12 +153,13 @@ class TestPlaylistLibrary : public QObject {
   }
 
   void closingAnEarlierOneKeepsThePlayingOne() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.create();
     library.setPlaying(2);
-    PlaylistModel* const was = library.playing();
-    const QSignalSpy playing(&library, &PlaylistLibrary::playingChanged);
+    owl::library::playlist::PlaylistModel* const was = library.playing();
+    const QSignalSpy playing(
+        &library, &owl::library::playlist::PlaylistLibrary::playingChanged);
     QVERIFY(library.close(0));
     QCOMPARE(library.playingIndex(), 1);
     QCOMPARE(library.playing(), was);
@@ -167,7 +169,7 @@ class TestPlaylistLibrary : public QObject {
   // The home screen plays a file where it already is (PlayerSession's
   // playSource): the playlist that plays first, then the one on show.
   void locatePrefersThePlayingThenTheShown() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.create();
     library.at(0)->append({mediaUrl("a.mp4")});
@@ -175,7 +177,8 @@ class TestPlaylistLibrary : public QObject {
     library.at(2)->append({mediaUrl("a.mp4")});
     library.setPlaying(1);
     library.show(2);
-    PlaylistLibrary::Place place = library.locate(mediaUrl("a.mp4"));
+    owl::library::playlist::PlaylistLibrary::Place place =
+        library.locate(mediaUrl("a.mp4"));
     QCOMPARE(place.playlist, 1);
     QCOMPARE(place.row, 1);
 
@@ -195,7 +198,7 @@ class TestPlaylistLibrary : public QObject {
 
   void savesAndRestoresEverything() {
     {
-      PlaylistLibrary library;
+      owl::library::playlist::PlaylistLibrary library;
       library.at(0)->append({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
       library.at(0)->setCurrentIndex(1);
       const int second = library.create();
@@ -204,7 +207,7 @@ class TestPlaylistLibrary : public QObject {
       library.show(second);
       library.setPlaying(second);
     }
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     QCOMPARE(library.count(), 2);
     QCOMPARE(library.at(0)->title(), QStringLiteral("Playlist 1"));
     QCOMPARE(library.at(0)->count(), 2);
@@ -217,7 +220,7 @@ class TestPlaylistLibrary : public QObject {
 
   void unreadableFileIsSetAside() {
     writeData(QStringLiteral("playlists.json"), "{not json");
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.json.bad"))));
     QCOMPARE(library.count(), 1);
     QCOMPARE(library.at(0)->title(), QStringLiteral("Playlist 1"));
@@ -225,7 +228,7 @@ class TestPlaylistLibrary : public QObject {
   }
 
   void filesAreFollowedInEveryPlaylist() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.at(0)->append({mediaUrl("x/a.mp4"), mediaUrl("b.mp4")});
     library.at(1)->append({mediaUrl("x/a.mp4")});
@@ -241,12 +244,13 @@ class TestPlaylistLibrary : public QObject {
   }
 
   void entriesRemovedComesFromAnyPlaylistAndFromClosing() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     library.at(1)->append({mediaUrl("a.mp4"), mediaUrl("b.mp4")});
     QCOMPARE(library.allSources(),
              (QSet<QUrl>{mediaUrl("a.mp4"), mediaUrl("b.mp4")}));
-    const QSignalSpy removed(&library, &PlaylistLibrary::entriesRemoved);
+    const QSignalSpy removed(
+        &library, &owl::library::playlist::PlaylistLibrary::entriesRemoved);
     library.at(1)->remove(0);  // Not the one playing.
     QCOMPARE(removed.count(), 1);
     QVERIFY(library.close(1));
@@ -255,15 +259,21 @@ class TestPlaylistLibrary : public QObject {
   }
 
   void rowsDescribeEachPlaylist() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.at(0)->append({mediaUrl("a.mp4")});
     library.at(0)->describe(mediaUrl("a.mp4"), QString(), 90'000, QUrl());
     const QModelIndex row = library.index(0);
-    QCOMPARE(row.data(PlaylistLibrary::kNameRole).toString(),
-             QStringLiteral("Playlist 1"));
-    QCOMPARE(row.data(PlaylistLibrary::kCountRole).toInt(), 1);
-    QCOMPARE(row.data(PlaylistLibrary::kDurationRole).toLongLong(), 90'000);
-    QVERIFY(row.data(PlaylistLibrary::kIsPlayingRole).toBool());
+    QCOMPARE(
+        row.data(owl::library::playlist::PlaylistLibrary::kNameRole).toString(),
+        QStringLiteral("Playlist 1"));
+    QCOMPARE(
+        row.data(owl::library::playlist::PlaylistLibrary::kCountRole).toInt(),
+        1);
+    QCOMPARE(row.data(owl::library::playlist::PlaylistLibrary::kDurationRole)
+                 .toLongLong(),
+             90'000);
+    QVERIFY(row.data(owl::library::playlist::PlaylistLibrary::kIsPlayingRole)
+                .toBool());
   }
 };
 

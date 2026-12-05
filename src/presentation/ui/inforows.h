@@ -9,6 +9,8 @@
 #include <QObject>
 #include <QString>
 
+namespace owl::presentation::ui {
+
 // The info cards' lines (MediaInfo, imageSections, FileActions::info), as QML
 // value types: QML reads them typed (infoRow, infoSection), not as maps, so
 // its bindings compile to C++.
@@ -34,7 +36,7 @@ struct InfoSection {
   QML_VALUE_TYPE(infoSection)
   QML_STRUCTURED_VALUE
   Q_PROPERTY(QString title MEMBER title FINAL)
-  Q_PROPERTY(QList<InfoRow> rows MEMBER rows FINAL)
+  Q_PROPERTY(QList<owl::presentation::ui::InfoRow> rows MEMBER rows FINAL)
 
  public:
   QString title;
@@ -42,5 +44,7 @@ struct InfoSection {
 
   friend bool operator==(const InfoSection&, const InfoSection&) = default;
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // INFOROWS_H

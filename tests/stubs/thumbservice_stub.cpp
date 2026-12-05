@@ -8,11 +8,13 @@
 
 #include "thumbservice.h"
 
+namespace owl::media::thumbs {
+
 std::atomic<ThumbService*> ThumbService::instance_ = nullptr;
 std::atomic<int> ThumbService::generation_ = 0;
 
 ThumbService::ThumbService(QObject* parent)
-    : QtObj(parent), facts_file_(QStringLiteral("thumb-facts-test.json")) {
+    : QObject(parent), facts_file_(QStringLiteral("thumb-facts-test.json")) {
   instance_ = this;
 }
 
@@ -73,3 +75,5 @@ void ThumbLevel::raise(const QUrl& image) {
 void ThumbLevel::lower(const QUrl& image) {
   thumbScreenCalls().append(QStringLiteral("lower ") + image.toString());
 }
+
+}  // namespace owl::media::thumbs

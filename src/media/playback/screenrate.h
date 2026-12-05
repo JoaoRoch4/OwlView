@@ -8,7 +8,7 @@
 #include <QList>
 #include <QObject>
 
-#include "qtobj.h"
+namespace owl::media::playback {
 
 /**
  * The screen's refresh rate (the user's rules of 2026-11-16): the
@@ -19,7 +19,7 @@
  * among the display's own rates (RefreshRate.kt, refreshRates), read once.
  * Off Android it only decides.
  */
-class ScreenRate : public QtObj {
+class ScreenRate : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** The frame rate of the video playing; 0 while none plays. */
@@ -63,5 +63,7 @@ class ScreenRate : public QtObj {
   double preview_fps_ = 0;
   double rate_ = 0;
 };
+
+}  // namespace owl::media::playback
 
 #endif  // SCREENRATE_H

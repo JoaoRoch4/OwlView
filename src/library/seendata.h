@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+namespace owl::library {
+
 // What history.json and online.json hold, read and written by reflect-cpp as
 // they are: each list a file of its own, newest first. A field a later
 // version adds reads as its default from an older file (rfl::DefaultIfMissing).
@@ -24,5 +26,7 @@ struct SavedSeenList {
   int version = 1;
   std::vector<SavedSeen> entries; /**< Newest first. */
 };
+
+}  // namespace owl::library
 
 #endif  // SEENDATA_H

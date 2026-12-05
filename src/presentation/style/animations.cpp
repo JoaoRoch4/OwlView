@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+namespace owl::presentation::style {
+
 /** Out of line, so each class's vtable lives here. */
 Animations::~Animations() = default;
 SlideAnim::~SlideAnim() = default;
@@ -42,5 +44,7 @@ int ToastAnim::waitFor(int length) const {
   return std::clamp(kBase + (length * kPerCharacter), waitDuration(),
                     longestWait());
 }
+
+}  // namespace owl::presentation::style
 
 #include "moc_animations.cpp"  // IWYU pragma: keep

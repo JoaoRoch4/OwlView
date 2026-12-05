@@ -24,6 +24,8 @@
 #include "thumbservice.h"
 #include "viewtops.h"
 
+namespace owl::storage {
+
 /**
  * A place of the file browser's chips, as QML reads it (browserPlace): the
  * storage or one of its usual folders by name and URL, or Termux, whose URL
@@ -76,7 +78,8 @@ class FileBrowser : public QAbstractListModel {
   Q_PROPERTY(QUrl folderUrl READ folderUrl NOTIFY folderChanged FINAL)
   Q_PROPERTY(bool canGoUp READ canGoUp NOTIFY folderChanged FINAL)
   /** The storage and its usual folders that exist, and Termux. */
-  Q_PROPERTY(QList<BrowserPlace> places READ places CONSTANT FINAL)
+  Q_PROPERTY(
+      QList<owl::storage::BrowserPlace> places READ places CONSTANT FINAL)
   /** The place the folder on show is in (an index of places), or -1. */
   Q_PROPERTY(int place READ place NOTIFY folderChanged FINAL)
   /** Whether the folder on show can be listed (see the class comment). */
@@ -177,7 +180,8 @@ class FileBrowser : public QAbstractListModel {
    * scrambled; kept for the next run. The enum named with its class: QML's
    * compiler resolves the signature as written.
    */
-  Q_INVOKABLE void sortBy(FileBrowser::SortKey key, bool ascending);
+  Q_INVOKABLE void sortBy(owl::storage::FileBrowser::SortKey key,
+                          bool ascending);
   /**
    * A file or folder was renamed or deleted (FileActions): if it is the
    * folder on show or one it is in, the browser follows it, or goes up to
@@ -201,7 +205,7 @@ class FileBrowser : public QAbstractListModel {
     QString name;
     QUrl url;
     bool folder = false;
-    MediaKind kind = MediaKind::kNone;
+    owl::media::formats::MediaKind kind = owl::media::formats::MediaKind::kNone;
     qint64 size = -1;
     qint64 modified = -1; /**< ms since the epoch. */
     int count = -1;       /**< A folder's media files; -1 unknown. */
@@ -238,7 +242,7 @@ class FileBrowser : public QAbstractListModel {
   void checkTermux();
   /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
-  static ThumbService::Facts factsOf(const QUrl& url);
+  static owl::media::thumbs::ThumbService::Facts factsOf(const QUrl& url);
 
   QString storage_; /**< The phone's shared storage, or the home folder. */
   QUrl folder_;
@@ -266,5 +270,7 @@ class FileBrowser : public QAbstractListModel {
       changed_; /**< Folders the watcher saw change, listed in a moment. */
   QTimer changed_timer_;
 };
+
+}  // namespace owl::storage
 
 #endif  // FILEBROWSER_H

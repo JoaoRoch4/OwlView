@@ -14,15 +14,15 @@ class TestEnumOr : public QObject {
 
  private slots:
   void valuesOfTheEnumPass() {
-    QCOMPARE(enumOr(0, Second), First);
-    QCOMPARE(enumOr(5, First), Fifth);
+    QCOMPARE(owl::core::enumOr(0, Second), First);
+    QCOMPARE(owl::core::enumOr(5, First), Fifth);
   }
 
   // From another version, or a damaged file: the fallback.
   void othersFallBack() {
-    QCOMPARE(enumOr(3, Second), Second);
-    QCOMPARE(enumOr(-1, Second), Second);
-    QCOMPARE(enumOr(99, First), First);
+    QCOMPARE(owl::core::enumOr(3, Second), Second);
+    QCOMPARE(owl::core::enumOr(-1, Second), Second);
+    QCOMPARE(owl::core::enumOr(99, First), First);
   }
 };
 

@@ -6,7 +6,7 @@
 #include <QFileInfo>
 #include <QLatin1Char>
 
-namespace thumbpages {
+namespace owl::media::thumbs::thumbpages {
 
 QString path(const QString& dir, const QString& key, int level, bool webp) {
   return dir + QLatin1Char('/') + key + QLatin1Char('-') +
@@ -37,4 +37,4 @@ bool write(const QString& path, const QByteArray& bytes) {
   return QFile::rename(part, path);
 }
 
-}  // namespace thumbpages
+}  // namespace owl::media::thumbs::thumbpages

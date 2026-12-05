@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "mediaindex.h"
+
+#include <QDir>
+#include <QDirListing>
+#include <QFileInfo>
+#include <QMutexLocker>
+#include <QSet>
+#include <QTimeZone>
+#include <algorithm>
+#include <utility>
+
+#include "mediadb.h"
+#include "threadpriority.h"
+
+namespace owl::library::database {
+
+namespace {
+
+/** The folders looked into below a root (see the class comment). */
+constexpr int kMaxDepth = 3;
+
+}  // namespace
+
+std::atomic<MediaIndex*> MediaIndex::instance_{nullptr};
+
+MediaIndex::MediaIndex(QStringList roots, QObject* parent)
+    : QObject(parent), roots_(std::move(roots)) {
+  instance_ = this;
+  thread_ = QThread::create([this] {
+    // Nice 10: QThread::LowPriority is ignored on Linux, and Idle would be
+    // SCHED_IDLE, which a busy software decode could starve for good.
+    owl::core::lowerThisThread();
+    run();
+  });
+  thread_->setObjectName(QStringLiteral("MediaIndex"));
+  thread_->start();
+}
+
+MediaIndex::~MediaIndex() {
+  {
+    const QMutexLocker lock(&mutex_);
+    quit_ = true;
+  }
+  // Or closing the app would wait for a walk of the whole storage to end.
+  stop_ = true;
+  wake_.wakeOne();
+  thread_->wait();
+  delete thread_;
+  MediaIndex* self = this;
+  instance_.compare_exchange_strong(self, nullptr);
+}
+
+MediaIndex* MediaIndex::instance() { return instance_; }
+
+QStringList MediaIndex::rootsIn(const QString& storage) {
+  const QDir dir(storage);
+  return {dir.filePath(QStringLiteral("Movies")),
+          dir.filePath(QStringLiteral("Download")),
+          dir.filePath(QStringLiteral("DCIM")),
+          dir.filePath(QStringLiteral("Pictures")),
+          dir.filePath(QStringLiteral("Music"))};
+}
+
+void MediaIndex::rescan() {
+  const QMutexLocker lock(&mutex_);
+  pending_ = true;
+  scanning_ = true;
+  wake_.wakeOne();
+}
+
+QList<IndexedMedia> MediaIndex::media() const {
+  const QMutexLocker lock(&mutex_);
+  return media_;
+}
+
+bool MediaIndex::scanning() const {
+  const QMutexLocker lock(&mutex_);
+  return scanning_;
+}
+
+void MediaIndex::run() {
+  for (;;) {
+    {
+      QMutexLocker lock(&mutex_);
+      while (!quit_ && !pending_) wake_.wait(&mutex_);
+      if (quit_) return;
+      pending_ = false;  // One asked from now on runs after this one.
+      walking_ = true;
+    }
+    QList<IndexedMedia> found = walk();
+    if (stop_) return;  // Unfinished: nobody reads it any more.
+    // What the files said, for the drawer's sort (MediaDb), from this
+    // thread.
+    if (MediaDb* db = MediaDb::instance()) {
+      QList<MediaDb::KeptFile> kept;
+      kept.reserve(found.size());
+      for (const IndexedMedia& medium : std::as_const(found)) {
+        owl::library::FileFacts facts;
+        facts.size = medium.size;
+        facts.modified = medium.modified.toMSecsSinceEpoch();
+        facts.folder = medium.folder;
+        kept.append({medium.source.toLocalFile(), facts});
+      }
+      db->putFiles(kept);
+    }
+    {
+      const QMutexLocker lock(&mutex_);
+      media_ = std::move(found);
+      walking_ = false;
+    }
+    QMetaObject::invokeMethod(this, [this] { walked(); }, Qt::QueuedConnection);
+  }
+}
+
+QList<IndexedMedia> MediaIndex::walk() const {
+  struct Folder {
+    QString path;
+    int depth = 0;
+  };
+  QList<Folder> folders;
+  for (const QString& root : roots_) {
+    folders.append({QDir::cleanPath(QFileInfo(root).absoluteFilePath()), 0});
+  }
+  QList<IndexedMedia> found;
+  QSet<QString> seen;  // A root given twice, or inside another.
+  while (!folders.isEmpty()) {
+    const Folder folder = folders.takeLast();
+    // QDirListing leaves hidden entries out already; the name check below
+    // keeps that true wherever a listing doesn't.
+    for (const QDirListing::DirEntry& entry :
+         QDirListing(folder.path, QDirListing::IteratorFlag::ExcludeOther)) {
+      if (stop_) return found;
+      const QString name = entry.fileName();
+      if (name.startsWith(QLatin1Char('.'))) continue;
+      if (entry.isDir()) {
+        // Not through a link: Termux's home and this rootfs point at each
+        // other.
+        if (entry.isSymLink() || folder.depth >= kMaxDepth ||
+            (folder.depth == 0 && name == QLatin1String("Android"))) {
+          continue;
+        }
+        folders.append({entry.filePath(), folder.depth + 1});
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      const owl::media::formats::MediaKind kind =
+          owl::media::formats::mediaKindOf(name);
+      if (kind == owl::media::formats::MediaKind::kNone) continue;
+      const QString path = entry.filePath();
+      if (seen.contains(path)) continue;
+      seen.insert(path);
+      found.append({QUrl::fromLocalFile(path), name, folder.path,
+                    entry.lastModified(QTimeZone::LocalTime), entry.size(),
+                    kind});
+    }
+  }
+  std::sort(found.begin(), found.end(),
+            [](const IndexedMedia& a, const IndexedMedia& b) {
+              if (a.modified != b.modified) return a.modified > b.modified;
+              if (a.name != b.name) return a.name < b.name;
+              return a.folder < b.folder;
+            });
+  return found;
+}
+
+void MediaIndex::walked() {
+  {
+    const QMutexLocker lock(&mutex_);
+    // Still scanning while a walk asked meanwhile waits or runs.
+    if (!pending_ && !walking_) scanning_ = false;
+  }
+  emit changed();
+}
+
+}  // namespace owl::library::database
+
+#include "moc_mediaindex.cpp"  // IWYU pragma: keep

@@ -7,6 +7,7 @@
 #include <QtTypes>
 
 /**
+ * @file
  * The numbers the app hands Android about its frames (the user's requests of
  * 2026-11-16: a little more performance, and a video in step with the
  * screen while the interface keeps the phone's own rate): the work a frame
@@ -14,7 +15,7 @@
  * rate (ScreenRate). No rate is written here: the display's modes and the
  * video's rate come from the phone and the file.
  */
-namespace framepacing {
+namespace owl::media::playback::framepacing {
 
 /** One refresh of a screen at refresh_hz, in ns; 60 Hz's when unknown. */
 qint64 frameBudgetNs(double refresh_hz);
@@ -60,6 +61,6 @@ bool cropsToFill(double video_aspect, double screen_aspect);
 enum class FillMode { kWhole, kNearShape, kAlways };
 bool cropsToFill(double video_aspect, double screen_aspect, FillMode mode);
 
-}  // namespace framepacing
+}  // namespace owl::media::playback::framepacing
 
 #endif  // FRAMEPACING_H

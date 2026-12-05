@@ -9,7 +9,7 @@
 #include <QObject>
 #include <cstddef>
 
-#include "qtobj.h"
+namespace owl::presentation::style {
 
 /**
  * The app's palette (the user's requests of 2026-11-23: "cria a classe colors
@@ -25,7 +25,7 @@
  * Config's colours, which forward to them), which notify when the theme
  * changes.
  */
-class Colors : public QtObj {
+class Colors : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -158,7 +158,7 @@ class Colors : public QtObj {
    * in both (the overlay over a picture, the player): QML's
    * Colors.dark(Colors.DimTextColor) on MediaTile's bar.
    */
-  Q_INVOKABLE QColor dark(Colors::Color color) const {
+  Q_INVOKABLE QColor dark(owl::presentation::style::Colors::Color color) const {
     return pair(color).dark;
   }
 
@@ -207,5 +207,7 @@ class Colors : public QtObj {
   /** The theme changed: every colour may have. */
   void changed();
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // COLORS_H

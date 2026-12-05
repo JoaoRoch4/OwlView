@@ -14,8 +14,9 @@
 #include <array>
 #include <cstddef>
 
-#include "appbase.h"
 #include "staticvalues.h"
+
+namespace owl::presentation::style {
 
 /**
  * One stop of a gradient the app draws (the glass's sheen, a shade, the
@@ -78,7 +79,7 @@ struct ShadowLayer {
  * Everything that doesn't need a QColor is constexpr, and checked by
  * static_asserts in render.cpp.
  */
-class Render : public AppBase {
+class Render {
  public:
   Render() = delete;
 
@@ -238,5 +239,7 @@ class Render : public AppBase {
     return root;
   }
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // RENDER_H

@@ -6,6 +6,8 @@
 
 #include "framepacing.h"
 
+namespace owl::media::playback {
+
 namespace {
 
 bool known(VideoAspect::Mode mode) {
@@ -21,7 +23,7 @@ AspectChoice choice(VideoAspect::Mode mode, const QString& text) {
 
 }  // namespace
 
-VideoAspect::VideoAspect(QObject* parent) : QtObj(parent) {}
+VideoAspect::VideoAspect(QObject* parent) : QObject(parent) {}
 
 void VideoAspect::setMode(Mode mode) {
   if (!known(mode) || mode == mode_) return;
@@ -48,7 +50,8 @@ void VideoAspect::setFullScreen(bool full_screen) {
   emit changed();
 }
 
-void VideoAspect::setFullScreenFill(Preferences::FullScreenFill fill) {
+void VideoAspect::setFullScreenFill(
+    owl::core::Preferences::FullScreenFill fill) {
   if (fill == fill_) return;
   fill_ = fill;
   emit changed();
@@ -115,5 +118,7 @@ QList<AspectChoice> VideoAspect::choices() const {
           choice(Fill, tr("Fill")),      choice(Ratio21x9, tr("21:9")),
           choice(Ratio16x9, tr("16:9")), choice(Ratio4x3, tr("4:3"))};
 }
+
+}  // namespace owl::media::playback
 
 #include "moc_videoaspect.cpp"  // IWYU pragma: keep

@@ -11,7 +11,7 @@
 #include <QUrl>
 #include <QWaitCondition>
 
-#include "qtobj.h"
+namespace owl::media::thumbs {
 
 /**
  * The frame under the finger while it drags the seek bar: the key frame near
@@ -20,7 +20,7 @@
  * the thumbnails. Only the latest time asked for is grabbed, so a quick drag
  * doesn't queue up; the grabber lets go of the file when the drag ends.
  */
-class SeekPreview : public QtObj {
+class SeekPreview : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** The media on the player. */
@@ -63,5 +63,7 @@ class SeekPreview : public QtObj {
   bool release_ = false;  /**< Let go of the open file. */
   bool quit_ = false;
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // SEEKPREVIEW_H

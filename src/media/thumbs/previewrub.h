@@ -8,7 +8,7 @@
 #include <QObject>
 #include <QTimer>
 
-#include "qtobj.h"
+namespace owl::media::thumbs {
 
 /**
  * A held thumbnail's video moved by the finger: the Image Board Helper's
@@ -26,7 +26,7 @@
  * SceneThumbnail hands it the finger and the player's numbers, and acts on
  * its signals.
  */
-class PreviewRub : public QtObj {
+class PreviewRub : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** The width under the finger, its left edge at x 0, in px. */
@@ -95,5 +95,7 @@ class PreviewRub : public QtObj {
   QTimer seek_timer_; /**< One seek per interval. */
   QTimer rest_timer_; /**< The finger still this long: a rest. */
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // PREVIEWRUB_H

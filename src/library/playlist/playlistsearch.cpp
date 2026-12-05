@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "playlistsearch.h"
+
+#include <QSettings>
+#include <algorithm>
+#include <numeric>
+#include <vector>
+
+#include "enumor.h"
+#include "mediadb.h"
+#include "mediaentry.h"
+#include "mediakind.h"
+
+namespace owl::library::playlist {
+
+namespace {
+
+/** The settings group of the fixed lists' orders. */
+constexpr char kOrderGroup[] = "listOrder";
+
+}  // namespace
+
+PlaylistSearch::PlaylistSearch(QObject* parent)
+    : QSortFilterProxyModel(parent) {}
+
+void PlaylistSearch::setList(owl::library::MediaList* list) {
+  if (list == list_) return;
+  list_ = list;
+  files_.clear();
+  setSourceModel(list);
+  emit listChanged();
+}
+
+void PlaylistSearch::setText(const QString& text) {
+  const QString trimmed = text.trimmed();
+  if (trimmed == text_) return;
+  beginFilterChange();
+  text_ = trimmed;
+  endFilterChange(QSortFilterProxyModel::Direction::Rows);
+  emit textChanged();
+}
+
+void PlaylistSearch::setOrderKey(const QString& key) {
+  if (key == order_key_) return;
+  order_key_ = key;
+  files_.clear();
+  sort_key_.reset();
+  ascending_ = true;
+  if (!key.isEmpty()) {
+    QSettings settings;
+    settings.beginGroup(QLatin1String(kOrderGroup));
+    settings.beginGroup(key);
+    const int saved = settings.value("key", -1).toInt();
+    if (saved >= 0) {
+      sort_key_ = owl::core::enumOr(saved, owl::library::MediaList::ByName);
+      ascending_ = settings.value("ascending", true).toBool();
+    }
+  }
+  applyOrder();
+  emit orderChanged();
+}
+
+void PlaylistSearch::sortBy(owl::library::MediaList::SortKey key,
+                            bool ascending) {
+  if (order_key_.isEmpty()) return;
+  files_.clear();  // Picked again: the files are read again.
+  sort_key_ = key;
+  ascending_ = ascending;
+  saveOrder();
+  applyOrder();
+  emit orderChanged();
+}
+
+void PlaylistSearch::ownOrder() {
+  if (order_key_.isEmpty() || !sort_key_) return;
+  sort_key_.reset();
+  ascending_ = true;
+  saveOrder();
+  applyOrder();
+  emit orderChanged();
+}
+
+void PlaylistSearch::saveOrder() const {
+  QSettings settings;
+  settings.beginGroup(QLatin1String(kOrderGroup));
+  if (!sort_key_) {
+    settings.remove(order_key_);
+    return;
+  }
+  settings.beginGroup(order_key_);
+  settings.setValue("key", static_cast<int>(*sort_key_));
+  settings.setValue("ascending", ascending_);
+}
+
+void PlaylistSearch::applyOrder() {
+  // Column 0 by lessThan(), kept as the list changes (dynamicSortFilter);
+  // -1 is the list's own order. Through -1 each time: sort() does nothing
+  // when the column and Qt's order are the same, and the key and direction
+  // live in lessThan(), which it doesn't see.
+  sort(-1);
+  if (sort_key_) sort(0);
+}
+
+QList<QUrl> PlaylistSearch::orderedSources() const {
+  if (!list_) return {};
+  if (!sort_key_) return list_->sources();
+  std::vector<int> rows(static_cast<size_t>(list_->count()));
+  std::iota(rows.begin(), rows.end(), 0);
+  std::vector<owl::library::OrderFacts> facts;
+  facts.reserve(rows.size());
+  for (const int row : rows) facts.push_back(factsAt(row));
+  std::ranges::stable_sort(rows, [&](int a, int b) {
+    return owl::library::comesBefore(facts[static_cast<size_t>(a)],
+                                     facts[static_cast<size_t>(b)], *sort_key_,
+                                     ascending_);
+  });
+  QList<QUrl> sources;
+  sources.reserve(static_cast<qsizetype>(rows.size()));
+  for (const int row : rows) sources.append(list_->source(row));
+  return sources;
+}
+
+owl::library::OrderFacts PlaylistSearch::factsAt(int row) const {
+  const QModelIndex at = list_->index(row, 0);
+  const QUrl source = at.data(owl::library::MediaList::kSourceRole).toUrl();
+  const QString name = at.data(owl::library::MediaList::kNameRole).toString();
+  // From the name, as an entry's (a link has none: kNone).
+  const owl::media::formats::MediaKind kind =
+      owl::library::database::sources::isLink(source)
+          ? owl::media::formats::MediaKind::kNone
+          : owl::media::formats::mediaKindOf(source.fileName());
+  // ByName reads no file; the file's facts come from files_.
+  owl::library::OrderFacts facts = owl::library::orderFacts(
+      source, name,
+      at.data(owl::library::MediaList::kDurationRole).toLongLong(), kind,
+      owl::library::MediaList::ByName);
+  if (sort_key_ && owl::library::needsFile(*sort_key_)) {
+    auto file = files_.find(source);
+    if (file == files_.end()) {
+      // What the walks kept (MediaDb), else the file itself, once.
+      file = files_.insert(source,
+                           owl::library::database::MediaDb::factsOf(source));
+    }
+    facts.size = file->size;
+    facts.modified = file->modified;
+    facts.folder = file->folder;
+  }
+  return facts;
+}
+
+bool PlaylistSearch::lessThan(const QModelIndex& left,
+                              const QModelIndex& right) const {
+  if (!list_ || !sort_key_) return left.row() < right.row();
+  return owl::library::comesBefore(factsAt(left.row()), factsAt(right.row()),
+                                   *sort_key_, ascending_);
+}
+
+QVariant PlaylistSearch::data(const QModelIndex& index, int role) const {
+  if (role == kListRowRole) return mapToSource(index).row();
+  return QSortFilterProxyModel::data(index, role);
+}
+
+QHash<int, QByteArray> PlaylistSearch::roleNames() const {
+  QHash<int, QByteArray> names = QSortFilterProxyModel::roleNames();
+  names.insert(kListRowRole, "listRow");
+  return names;
+}
+
+bool PlaylistSearch::filterAcceptsRow(int source_row,
+                                      const QModelIndex& source_parent) const {
+  if (text_.isEmpty() || !list_) return true;
+  return list_->index(source_row, 0, source_parent)
+      .data(owl::library::MediaList::kNameRole)
+      .toString()
+      .contains(text_, Qt::CaseInsensitive);
+}
+
+}  // namespace owl::library::playlist
+
+#include "moc_playlistsearch.cpp"  // IWYU pragma: keep

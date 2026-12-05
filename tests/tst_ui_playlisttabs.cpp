@@ -17,7 +17,8 @@
 namespace {
 
 // MediaLists as Main.qml makes it: its library set, then completed.
-void complete(MediaLists& lists, PlaylistLibrary* library) {
+void complete(owl::library::MediaLists& lists,
+              owl::library::playlist::PlaylistLibrary* library) {
   lists.classBegin();
   lists.setLibrary(library);
   lists.componentComplete();
@@ -33,7 +34,7 @@ class TestUiPlaylistTabs : public QObject {
 
   // The app's singleton (main()'s in the app): the dialogs' glass reads it
   // (GlassSurface, 2026-11-20).
-  Preferences prefs_{nullptr};
+  owl::core::Preferences prefs_{nullptr};
 
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -47,8 +48,8 @@ class TestUiPlaylistTabs : public QObject {
   }
 
   void historyOnlineAndDeviceComeFirst() {
-    PlaylistLibrary library;
-    MediaLists lists;
+    owl::library::playlist::PlaylistLibrary library;
+    owl::library::MediaLists lists;
     complete(lists, &library);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
@@ -78,9 +79,9 @@ class TestUiPlaylistTabs : public QObject {
   }
 
   void tappingAChipShowsIt() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
-    MediaLists lists;
+    owl::library::MediaLists lists;
     complete(lists, &library);
     // Wide enough for tab4 past the three fixed chips (the phone scrolls).
     UiHarness ui(QSize(720, 802));
@@ -91,15 +92,16 @@ class TestUiPlaylistTabs : public QObject {
     ui.tap(ui.find(QStringLiteral("tab4")));
     QTRY_COMPARE(lists.shownTab(), QStringLiteral("1"));
     QCOMPARE(library.shownIndex(), 1);
-    QCOMPARE(lists.shownList(), static_cast<MediaList*>(library.at(1)));
+    QCOMPARE(lists.shownList(),
+             static_cast<owl::library::MediaList*>(library.at(1)));
   }
 
   // The chip already on show, tapped again: the list goes back to its top
   // (reselected, the user's request of 2026-11-20); the list stays.
   void tappingTheShownChipAsksForTheTop() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
-    MediaLists lists;
+    owl::library::MediaLists lists;
     complete(lists, &library);
     UiHarness ui(QSize(720, 802));
     QQuickItem* tabs =
@@ -123,9 +125,9 @@ class TestUiPlaylistTabs : public QObject {
   }
 
   void theCrossClosesATab() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
-    MediaLists lists;
+    owl::library::MediaLists lists;
     complete(lists, &library);
     // Wide enough for tab4 past the three fixed chips (the phone scrolls).
     UiHarness ui(QSize(720, 802));
@@ -140,8 +142,8 @@ class TestUiPlaylistTabs : public QObject {
 
   // A playlist's chip held: Rename, the new name typed and confirmed.
   void holdingAChipRenamesIt() {
-    PlaylistLibrary library;
-    MediaLists lists;
+    owl::library::playlist::PlaylistLibrary library;
+    owl::library::MediaLists lists;
     complete(lists, &library);
     UiHarness ui(QSize(720, 802));
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
@@ -161,9 +163,9 @@ class TestUiPlaylistTabs : public QObject {
 
   // A playlist's chip held: Delete, as its ✕.
   void holdingAChipDeletesIt() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
-    MediaLists lists;
+    owl::library::MediaLists lists;
     complete(lists, &library);
     UiHarness ui(QSize(720, 802));
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
@@ -178,8 +180,8 @@ class TestUiPlaylistTabs : public QObject {
   }
 
   void plusCreatesAndShows() {
-    PlaylistLibrary library;
-    MediaLists lists;
+    owl::library::playlist::PlaylistLibrary library;
+    owl::library::MediaLists lists;
     complete(lists, &library);
     // Wide enough for + past the three fixed chips (the phone scrolls).
     UiHarness ui(QSize(720, 802));

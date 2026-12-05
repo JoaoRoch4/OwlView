@@ -110,7 +110,7 @@ class TestUiDrawText : public QObject {
   void initTestCase() {
     QStandardPaths::setTestModeEnabled(true);
     // As main.cpp, before any text is made.
-    DrawText::drawEveryTextAsCurves();
+    owl::presentation::style::DrawText::drawEveryTextAsCurves();
   }
 
   void init() {
@@ -122,15 +122,19 @@ class TestUiDrawText : public QObject {
   // Each text takes its kind's look: the font and the ink, the mark behind
   // a marked one, the shadow under a badge, nothing extra on a body.
   void aTextTakesItsKindsLook() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
 
     QQuickItem* body = ui.find(QStringLiteral("body"));
     QVERIFY(body);
-    QCOMPARE(fontOf(body).pixelSize(), TextValues::kBodySize);
-    QCOMPARE(colorOf(body), Colors::pair(Colors::SecondaryColor).dark);
+    QCOMPARE(fontOf(body).pixelSize(),
+             owl::presentation::style::TextValues::kBodySize);
+    QCOMPARE(colorOf(body),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryColor)
+                 .dark);
     QCOMPARE(body->opacity(), 1.0);
     QQuickItem* bodyMark = UiHarness::inside(body, QStringLiteral("textMark"));
     QVERIFY(bodyMark);
@@ -138,19 +142,28 @@ class TestUiDrawText : public QObject {
 
     QQuickItem* label = ui.find(QStringLiteral("label"));
     QVERIFY(label);
-    QCOMPARE(fontOf(label).pixelSize(), TextValues::kLabelSize);
+    QCOMPARE(fontOf(label).pixelSize(),
+             owl::presentation::style::TextValues::kLabelSize);
     QCOMPARE(fontOf(label).capitalization(), QFont::AllUppercase);
-    QCOMPARE(colorOf(label), Colors::pair(Colors::SecondaryTextColor).dark);
+    QCOMPARE(colorOf(label),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryTextColor)
+                 .dark);
 
     QQuickItem* marked = ui.find(QStringLiteral("marked"));
     QVERIFY(marked);
     QQuickItem* mark = UiHarness::inside(marked, QStringLiteral("textMark"));
     QVERIFY(mark);
     QVERIFY(mark->isVisible());
-    QCOMPARE(colorOf(mark).rgb(), Colors::of(Colors::VulkanViolet).rgb());
-    QCOMPARE(mark->property("radius").toReal(), TextValues::kMarkRadius);
+    QCOMPARE(colorOf(mark).rgb(),
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::VulkanViolet)
+                 .rgb());
+    QCOMPARE(mark->property("radius").toReal(),
+             owl::presentation::style::TextValues::kMarkRadius);
     // The mark's room around the letters.
-    QCOMPARE(marked->property("padding").toReal(), TextValues::kMarkPadding);
+    QCOMPARE(marked->property("padding").toReal(),
+             owl::presentation::style::TextValues::kMarkPadding);
     QCOMPARE(mark->width(), marked->width());
 
     QQuickItem* badge = ui.find(QStringLiteral("badge"));
@@ -169,8 +182,8 @@ class TestUiDrawText : public QObject {
   // navy ink, links in the indigo, the mist as the mark; the badge stays
   // white over its picture. And back.
   void theThemeDrawsTheTextAgain() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
     QQuickItem* body = ui.find(QStringLiteral("body"));
@@ -178,25 +191,32 @@ class TestUiDrawText : public QObject {
     QQuickItem* marked = ui.find(QStringLiteral("marked"));
     QQuickItem* badge = ui.find(QStringLiteral("badge"));
     QVERIFY(body && link && marked && badge);
-    QCOMPARE(colorOf(link, "linkColor"), Colors::of(Colors::VulkanMist));
+    QCOMPARE(colorOf(link, "linkColor"),
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::VulkanMist));
 
-    prefs.setTheme(Preferences::Light);
-    QTRY_COMPARE(colorOf(body), Colors::of(Colors::Navy));
-    QTRY_COMPARE(colorOf(link, "linkColor"), Colors::of(Colors::VulkanIndigo));
+    prefs.setTheme(owl::core::Preferences::Light);
+    QTRY_COMPARE(colorOf(body), owl::presentation::style::Colors::of(
+                                    owl::presentation::style::Colors::Navy));
+    QTRY_COMPARE(colorOf(link, "linkColor"),
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::VulkanIndigo));
     QTRY_COMPARE(colorOf(UiHarness::inside(marked, QStringLiteral("textMark"))),
-                 Colors::of(Colors::VulkanMist));
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::VulkanMist));
     QCOMPARE(colorOf(badge), QColor(Qt::white));
-    QCOMPARE(fontOf(body).pixelSize(), TextValues::kBodySize);
+    QCOMPARE(fontOf(body).pixelSize(),
+             owl::presentation::style::TextValues::kBodySize);
     ui.shot(QStringLiteral("light"));
 
-    prefs.setTheme(Preferences::Dark);
+    prefs.setTheme(owl::core::Preferences::Dark);
     QTRY_COMPARE(colorOf(body), QColor(Qt::white));
   }
 
   // Every text is drawn as its TrueType curves (Text.CurveRendering), a
   // kind's and one no kind draws yet alike: no glyph in pixels.
   void everyTextIsDrawnAsCurves() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.loadInline(kScene, {}));
     for (const char* name : {"body", "label", "badge", "plain"}) {
@@ -213,23 +233,29 @@ class TestUiDrawText : public QObject {
   // changes. A setting's name sits inside its button and keeps the
   // button's weight, as when the QML only said its size.
   void theAppsTextsTakeTheirKinds() {
-    Preferences prefs(nullptr);
-    prefs.setTheme(Preferences::Dark);
+    owl::core::Preferences prefs(nullptr);
+    prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness ui;
     QQuickItem* section =
         ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("SectionLabel"),
                 {{QStringLiteral("text"), QStringLiteral("Videos")}});
     QVERIFY(section);
-    QCOMPARE(fontOf(section).pixelSize(), TextValues::kLabelSize);
+    QCOMPARE(fontOf(section).pixelSize(),
+             owl::presentation::style::TextValues::kLabelSize);
     QCOMPARE(fontOf(section).capitalization(), QFont::AllUppercase);
     QCOMPARE(fontOf(section).weight(), QFont::Medium);
-    QCOMPARE(colorOf(section), Colors::pair(Colors::SecondaryTextColor).dark);
-    prefs.setTheme(Preferences::Light);
+    QCOMPARE(colorOf(section),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryTextColor)
+                 .dark);
+    prefs.setTheme(owl::core::Preferences::Light);
     QTRY_COMPARE(colorOf(section),
-                 Colors::pair(Colors::SecondaryTextColor).light);
+                 owl::presentation::style::Colors::pair(
+                     owl::presentation::style::Colors::SecondaryTextColor)
+                     .light);
     ui.shot(QStringLiteral("section"));
 
-    prefs.setTheme(Preferences::Dark);
+    prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness settings;
     QQuickItem* toggle = settings.load(
         QStringLiteral("MediaPlayer"), QStringLiteral("SettingsToggle"),
@@ -240,21 +266,34 @@ class TestUiDrawText : public QObject {
     QQuickItem* subtitle =
         textItem(toggle, QStringLiteral("The next one plays"));
     QVERIFY(name && subtitle);
-    QCOMPARE(fontOf(name).pixelSize(), TextValues::kBodySize);
+    QCOMPARE(fontOf(name).pixelSize(),
+             owl::presentation::style::TextValues::kBodySize);
     QCOMPARE(fontOf(name).weight(), fontOf(toggle).weight());
-    QCOMPARE(fontOf(subtitle).pixelSize(), TextValues::kCaptionSize);
-    QCOMPARE(colorOf(name), Colors::pair(Colors::SecondaryColor).dark);
-    QCOMPARE(colorOf(subtitle), Colors::pair(Colors::SecondaryTextColor).dark);
-    prefs.setTheme(Preferences::Light);
-    QTRY_COMPARE(colorOf(name), Colors::pair(Colors::SecondaryColor).light);
+    QCOMPARE(fontOf(subtitle).pixelSize(),
+             owl::presentation::style::TextValues::kCaptionSize);
+    QCOMPARE(colorOf(name),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryColor)
+                 .dark);
+    QCOMPARE(colorOf(subtitle),
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::SecondaryTextColor)
+                 .dark);
+    prefs.setTheme(owl::core::Preferences::Light);
+    QTRY_COMPARE(colorOf(name),
+                 owl::presentation::style::Colors::pair(
+                     owl::presentation::style::Colors::SecondaryColor)
+                     .light);
     QTRY_COMPARE(colorOf(subtitle),
-                 Colors::pair(Colors::SecondaryTextColor).light);
+                 owl::presentation::style::Colors::pair(
+                     owl::presentation::style::Colors::SecondaryTextColor)
+                     .light);
     settings.shot(QStringLiteral("toggle"));
   }
 
   // A tap on a link opens it outside the app.
   void aTapOnALinkOpensIt() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     LinkCatcher catcher;
     QDesktopServices::setUrlHandler(QStringLiteral("https"), &catcher, "open");
     UiHarness ui;

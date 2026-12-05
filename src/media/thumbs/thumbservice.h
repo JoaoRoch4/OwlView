@@ -26,9 +26,10 @@
 #include <deque>
 #include <memory>
 
-#include "qtobj.h"
 #include "statefile.h"
 #include "thumbqueue.h"
+
+namespace owl::media::thumbs {
 
 class ThumbResponse;
 
@@ -58,7 +59,7 @@ class ThumbResponse;
  * - Decoders: one at a time, as the phone has few (the IBH keeps one for the
  *   player); the scene and seek previews borrow it (borrowDecoder).
  */
-class ThumbService : public QtObj {
+class ThumbService : public QObject {
   Q_OBJECT
 
  public:
@@ -220,7 +221,7 @@ class ThumbService : public QtObj {
    * facts_file_'s snapshot: a copy under the lock, the JSON made later on
    * the writing thread.
    */
-  StateFile::Serializer snapshotFacts();
+  owl::core::StateFile::Serializer snapshotFacts();
 
   static std::atomic<ThumbService*> instance_;
   static std::atomic<int> generation_; /**< redoAll()'s count, in imageUrl(). */
@@ -240,7 +241,7 @@ class ThumbService : public QtObj {
 
   QThread* thread_ = nullptr;
   QThreadPool readers_; /**< Pages already on the disk. */
-  StateFile facts_file_;
+  owl::core::StateFile facts_file_;
   QList<QUrl> changed_; /**< GUI thread: sources whose facts came. */
   QTimer changed_timer_;
   QString making_;          /**< mutex_: the key being made ("" when none). */
@@ -312,13 +313,13 @@ static_assert(ThumbService::levelFor(0) == 640);
  * ThumbService's levels for QML: ThumbLevel.forPixels(side *
  * Screen.devicePixelRatio) for an Image's sourceSize.
  */
-class ThumbLevel : public QtObj {
+class ThumbLevel : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   Q_INVOKABLE static int forPixels(double pixels) {
     return ThumbService::levelFor(static_cast<int>(pixels));
@@ -332,5 +333,7 @@ class ThumbLevel : public QtObj {
   Q_INVOKABLE static void raise(const QUrl& image);
   Q_INVOKABLE static void lower(const QUrl& image);
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // THUMBSERVICE_H

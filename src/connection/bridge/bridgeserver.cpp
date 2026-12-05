@@ -20,6 +20,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::connection::bridge {
+
 namespace {
 
 /**
@@ -90,14 +92,15 @@ bool BridgeServer::debugOverride() {
 }
 
 BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
-    : QtObj(parent), app_(app), wanted_port_(port) {
+    : QObject(parent), app_(app), wanted_port_(port) {
   setStatus(debugOverride() ? tr("Debug bridge")
                             : tr("Waiting for the script"));
   notify_timer_.setSingleShot(true);
   connect(&notify_timer_, &QTimer::timeout, this,
           &BridgeServer::pushNotification);
-  if (const Preferences* prefs = Preferences::instance()) {
-    connect(prefs, &Preferences::scriptBridgeChanged, this,
+  if (const owl::core::Preferences* prefs =
+          owl::core::Preferences::instance()) {
+    connect(prefs, &owl::core::Preferences::scriptBridgeChanged, this,
             &BridgeServer::update);
   }
   if (qGuiApp) {
@@ -122,7 +125,7 @@ int BridgeServer::port() const {
 }
 
 void BridgeServer::update() {
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   const bool wanted = debugOverride() || (prefs && prefs->scriptBridge());
   if (wanted && !server_) listen();
   if (!wanted && server_) close();
@@ -228,7 +231,7 @@ void BridgeServer::serve(QTcpSocket* socket) {
         call(QStringLiteral("feed"), {parser, QString::fromLatin1(bytes)})
             .toString();
     if (state == QLatin1String("incomplete")) return;
-    const Preferences* prefs = Preferences::instance();
+    const owl::core::Preferences* prefs = owl::core::Preferences::instance();
     const QString token = debugOverride() ? debugOverrideState().token
                           : prefs         ? prefs->bridgeToken()
                                           : QString();
@@ -327,7 +330,7 @@ void BridgeServer::updateService() {
   // in case Android stopped it.
   if (qGuiApp->applicationState() != Qt::ApplicationActive) return;
   // Its notification needs POST_NOTIFICATIONS (Android 13+).
-  askForNotifications();
+  owl::android::notify::askForNotifications();
   const QJniObject title =
       QJniObject::fromString(tr("Image Board Helper server"));
   const QJniObject text = QJniObject::fromString(status_);
@@ -352,5 +355,7 @@ void BridgeServer::setError(const QString& error) {
   error_ = error;
   emit stateChanged();
 }
+
+}  // namespace owl::connection::bridge
 
 #include "moc_bridgeserver.cpp"  // IWYU pragma: keep

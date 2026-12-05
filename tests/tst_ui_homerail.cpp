@@ -93,8 +93,8 @@ const QByteArray kScene =
     "}\n";
 
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton.
-  HomeFeed feed;
+  owl::core::Preferences prefs{nullptr};  // The app's singleton.
+  owl::library::home::HomeFeed feed;
   UiHarness ui;  // After the feed: its items go first.
   QQuickItem* root = nullptr;
 
@@ -243,9 +243,10 @@ class TestUiHomeRail : public QObject {
   void aTapOnAnIconStillChooses() {
     Scene scene;
     QVERIFY(scene.open());
-    auto* tabs = scene.rail()->property("tabs").value<Tabs*>();
+    auto* tabs =
+        scene.rail()->property("tabs").value<owl::presentation::ui::Tabs*>();
     QVERIFY(tabs);
-    QSignalSpy reselected(tabs, &Tabs::reselected);
+    QSignalSpy reselected(tabs, &owl::presentation::ui::Tabs::reselected);
     QSignalSpy chosen(scene.rail(), SIGNAL(chosen(QString)));
     scene.ui.tap(scene.ui.find(QStringLiteral("rail_foryou")));
     QTRY_COMPARE(reselected.count(), 1);
@@ -291,17 +292,20 @@ class TestUiHomeRail : public QObject {
     const QObject* cast = shadow->property("draw").value<QObject*>();
     QVERIFY(cast);
     QCOMPARE(cast->property("shadowBlur").toReal(),
-             Render::cast(StaticValues::kRailDepth).blur);
+             owl::presentation::style::Render::cast(
+                 owl::presentation::style::StaticValues::kRailDepth)
+                 .blur);
     if (!scene.ui.drawsShaders()) {
       QSKIP("No shaders offscreen (software scene graph): QT_QPA_PLATFORM=xcb");
     }
     const QImage folded = scene.ui.view().grabWindow();
     scene.rail()->setProperty("expanded", true);
     QTRY_COMPARE(scene.rail()->width(), 124.0);
-    QTRY_COMPARE(
-        cast->property("shadowBlur").toReal(),
-        Render::cast(StaticValues::kRailDepth + StaticValues::kRailOpenDepth)
-            .blur);
+    QTRY_COMPARE(cast->property("shadowBlur").toReal(),
+                 owl::presentation::style::Render::cast(
+                     owl::presentation::style::StaticValues::kRailDepth +
+                     owl::presentation::style::StaticValues::kRailOpenDepth)
+                     .blur);
     const QImage open = scene.ui.view().grabWindow();
     QVERIFY(!folded.isNull() && !open.isNull());
     const qreal ratio = open.devicePixelRatio();

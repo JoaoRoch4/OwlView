@@ -24,8 +24,9 @@ QUrl mediaUrl(const char* name) {
   return QUrl::fromLocalFile(QStringLiteral("/m/") + QLatin1String(name));
 }
 
-QString nameAt(const PlaylistSearch& search, int row) {
-  return search.data(search.index(row, 0), MediaList::kNameRole).toString();
+QString nameAt(const owl::library::playlist::PlaylistSearch& search, int row) {
+  return search.data(search.index(row, 0), owl::library::MediaList::kNameRole)
+      .toString();
 }
 
 }  // namespace
@@ -38,25 +39,28 @@ class TestPlaylistSearch : public QObject {
 
   // Any MediaList, not only a playlist; each row knows its place in it.
   void filtersAnyMediaListByName() {
-    PlaylistModel list;
+    owl::library::playlist::PlaylistModel list;
     list.append(
         {mediaUrl("Alpha.mp4"), mediaUrl("beta.mp4"), mediaUrl("Gamma.mp4")});
-    PlaylistSearch search;
+    owl::library::playlist::PlaylistSearch search;
     search.setList(&list);
     search.setText(QStringLiteral("A"));
     QCOMPARE(search.rowCount(), 3);  // In any case.
     search.setText(QStringLiteral("bet"));
     QCOMPARE(search.rowCount(), 1);
-    QCOMPARE(
-        search.data(search.index(0, 0), PlaylistSearch::kListRowRole).toInt(),
-        1);
-    QCOMPARE(search.roleNames().value(PlaylistSearch::kListRowRole),
+    QCOMPARE(search
+                 .data(search.index(0, 0),
+                       owl::library::playlist::PlaylistSearch::kListRowRole)
+                 .toInt(),
+             1);
+    QCOMPARE(search.roleNames().value(
+                 owl::library::playlist::PlaylistSearch::kListRowRole),
              QByteArray("listRow"));
   }
 
   void aPlaylistIsAPlayQueue() {
-    PlaylistModel list;
-    QVERIFY(qobject_cast<PlayQueue*>(&list));
+    owl::library::playlist::PlaylistModel list;
+    QVERIFY(qobject_cast<owl::library::playlist::PlayQueue*>(&list));
     QVERIFY(list.reorderable());
     QVERIFY(list.clearable());
     QVERIFY(list.addable());
@@ -64,18 +68,23 @@ class TestPlaylistSearch : public QObject {
 
   // The same role names in every list: the drawer's delegates read them.
   void everyListNamesItsRolesAlike() {
-    PlaylistModel list;
+    owl::library::playlist::PlaylistModel list;
     const QHash<int, QByteArray> names = list.roleNames();
-    QCOMPARE(names.value(MediaList::kSourceRole), QByteArray("source"));
-    QCOMPARE(names.value(MediaList::kNameRole), QByteArray("name"));
-    QCOMPARE(names.value(MediaList::kIsLinkRole), QByteArray("isLink"));
+    QCOMPARE(names.value(owl::library::MediaList::kSourceRole),
+             QByteArray("source"));
+    QCOMPARE(names.value(owl::library::MediaList::kNameRole),
+             QByteArray("name"));
+    QCOMPARE(names.value(owl::library::MediaList::kIsLinkRole),
+             QByteArray("isLink"));
   }
 
   void aLinkSaysSo() {
-    PlaylistModel list;
+    owl::library::playlist::PlaylistModel list;
     list.append({mediaUrl("a.mp4"), QUrl(QStringLiteral("https://x.test/v"))});
-    QVERIFY(!list.data(list.index(0), MediaList::kIsLinkRole).toBool());
-    QVERIFY(list.data(list.index(1), MediaList::kIsLinkRole).toBool());
+    QVERIFY(!list.data(list.index(0), owl::library::MediaList::kIsLinkRole)
+                 .toBool());
+    QVERIFY(list.data(list.index(1), owl::library::MediaList::kIsLinkRole)
+                .toBool());
     QCOMPARE(list.sources(),
              (QList<QUrl>{mediaUrl("a.mp4"),
                           QUrl(QStringLiteral("https://x.test/v"))}));
@@ -85,42 +94,44 @@ class TestPlaylistSearch : public QObject {
   // the rows in it, each still knowing its place in the list.
   void aChosenOrderSortsTheRows() {
     QSettings().remove(QStringLiteral("listOrder"));
-    PlaylistModel list;
+    owl::library::playlist::PlaylistModel list;
     list.append(
         {mediaUrl("Gamma.mp4"), mediaUrl("Alpha.mp4"), mediaUrl("beta.mp4")});
-    PlaylistSearch search;
+    owl::library::playlist::PlaylistSearch search;
     search.setList(&list);
     search.setOrderKey(QStringLiteral("history"));
     QVERIFY(!search.ordered());
-    search.sortBy(MediaList::ByName, true);
+    search.sortBy(owl::library::MediaList::ByName, true);
     QVERIFY(search.ordered());
     QCOMPARE(nameAt(search, 0), QStringLiteral("Alpha.mp4"));
     QCOMPARE(nameAt(search, 1), QStringLiteral("beta.mp4"));
     QCOMPARE(nameAt(search, 2), QStringLiteral("Gamma.mp4"));
-    QCOMPARE(
-        search.data(search.index(0, 0), PlaylistSearch::kListRowRole).toInt(),
-        1);
-    search.sortBy(MediaList::ByName, false);
+    QCOMPARE(search
+                 .data(search.index(0, 0),
+                       owl::library::playlist::PlaylistSearch::kListRowRole)
+                 .toInt(),
+             1);
+    search.sortBy(owl::library::MediaList::ByName, false);
     QCOMPARE(nameAt(search, 0), QStringLiteral("Gamma.mp4"));
   }
 
   // Kept for the next time, per list: another key keeps its own.
   void theOrderIsKeptPerList() {
     QSettings().remove(QStringLiteral("listOrder"));
-    PlaylistModel list;
+    owl::library::playlist::PlaylistModel list;
     list.append({mediaUrl("b.mp4"), mediaUrl("a.mp4")});
     {
-      PlaylistSearch search;
+      owl::library::playlist::PlaylistSearch search;
       search.setList(&list);
       search.setOrderKey(QStringLiteral("device"));
-      search.sortBy(MediaList::ByName, true);
+      search.sortBy(owl::library::MediaList::ByName, true);
     }
-    PlaylistSearch device;
+    owl::library::playlist::PlaylistSearch device;
     device.setList(&list);
     device.setOrderKey(QStringLiteral("device"));
     QVERIFY(device.ordered());
     QCOMPARE(nameAt(device, 0), QStringLiteral("a.mp4"));
-    PlaylistSearch online;
+    owl::library::playlist::PlaylistSearch online;
     online.setList(&list);
     online.setOrderKey(QStringLiteral("online"));
     QVERIFY(!online.ordered());
@@ -130,16 +141,16 @@ class TestPlaylistSearch : public QObject {
   // "Newest first": the list's own order again, forgotten.
   void theListsOwnOrderComesBack() {
     QSettings().remove(QStringLiteral("listOrder"));
-    PlaylistModel list;
+    owl::library::playlist::PlaylistModel list;
     list.append({mediaUrl("b.mp4"), mediaUrl("a.mp4")});
-    PlaylistSearch search;
+    owl::library::playlist::PlaylistSearch search;
     search.setList(&list);
     search.setOrderKey(QStringLiteral("history"));
-    search.sortBy(MediaList::ByName, true);
+    search.sortBy(owl::library::MediaList::ByName, true);
     search.ownOrder();
     QVERIFY(!search.ordered());
     QCOMPARE(nameAt(search, 0), QStringLiteral("b.mp4"));
-    PlaylistSearch again;
+    owl::library::playlist::PlaylistSearch again;
     again.setList(&list);
     again.setOrderKey(QStringLiteral("history"));
     QVERIFY(!again.ordered());
@@ -149,13 +160,13 @@ class TestPlaylistSearch : public QObject {
   // aside.
   void theOrderedSourcesAreTheWholeList() {
     QSettings().remove(QStringLiteral("listOrder"));
-    PlaylistModel list;
+    owl::library::playlist::PlaylistModel list;
     list.append({mediaUrl("c.mp4"), mediaUrl("a.mp4"), mediaUrl("b.mp4")});
-    PlaylistSearch search;
+    owl::library::playlist::PlaylistSearch search;
     search.setList(&list);
     search.setOrderKey(QStringLiteral("device"));
     QCOMPARE(search.orderedSources(), list.sources());
-    search.sortBy(MediaList::ByName, true);
+    search.sortBy(owl::library::MediaList::ByName, true);
     search.setText(QStringLiteral("c"));
     QCOMPARE(search.rowCount(), 1);
     QCOMPARE(
@@ -182,12 +193,12 @@ class TestPlaylistSearch : public QObject {
     };
     const QUrl a = make("a.mp4", 300);
     const QUrl b = make("b.mp4", 100);
-    PlaylistModel list;
+    owl::library::playlist::PlaylistModel list;
     list.append({b, a});
-    PlaylistSearch search;
+    owl::library::playlist::PlaylistSearch search;
     search.setList(&list);
     search.setOrderKey(QStringLiteral("device"));
-    search.sortBy(MediaList::ByDate, true);  // Oldest first.
+    search.sortBy(owl::library::MediaList::ByDate, true);  // Oldest first.
     QCOMPARE(nameAt(search, 0), QStringLiteral("a.mp4"));
     {
       QFile file(a.toLocalFile());
@@ -198,7 +209,7 @@ class TestPlaylistSearch : public QObject {
     // Its row changes, which sorts it again: by the date read before.
     list.describe(a, QStringLiteral("a.mp4"), -1, QUrl());
     QCOMPARE(nameAt(search, 0), QStringLiteral("a.mp4"));
-    search.sortBy(MediaList::ByDate, true);
+    search.sortBy(owl::library::MediaList::ByDate, true);
     QCOMPARE(nameAt(search, 0), QStringLiteral("b.mp4"));
   }
 
@@ -220,18 +231,19 @@ class TestPlaylistSearch : public QObject {
     };
     const QUrl a = make("a.mp4", 300);
     const QUrl b = make("b.mp4", 100);
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
-    FileFacts newest;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::library::FileFacts newest;
     newest.size = 1;
     newest.modified = QDateTime::currentMSecsSinceEpoch();
     newest.folder = dir.path();
     db.putFiles({{a.toLocalFile(), newest}});
-    PlaylistModel list;
+    owl::library::playlist::PlaylistModel list;
     list.append({a, b});
-    PlaylistSearch search;
+    owl::library::playlist::PlaylistSearch search;
     search.setList(&list);
     search.setOrderKey(QStringLiteral("device"));
-    search.sortBy(MediaList::ByDate, true);  // Oldest first.
+    search.sortBy(owl::library::MediaList::ByDate, true);  // Oldest first.
     QCOMPARE(nameAt(search, 0), QStringLiteral("b.mp4"));
   }
 };

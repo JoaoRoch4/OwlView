@@ -48,10 +48,9 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
   packages are the `OWL_*` macros of `src/core/addresses.h`; CMake reads it
   (`cmake/addresses.cmake`) and Gradle hands it to the Kotlin
   (`BuildConfig.OWL_*`) and the manifest (`${OWL_*}`).
-- Every class has a root (since 0.0.93): a class with Qt's object model
-  inherits `QtObj` (`src/core/qtobj.h`, a `QObject` and an `AppBase`), plain C++
-  inherits `AppBase` (`src/core/appbase.h`, empty). Not for classes with another
-  Qt base (`QAbstractListModel`, `QImageIOHandler`…), structs or `src/reduce/`.
+- No root of the app's own (since 0.0.11, the user's decision of 2026-12-01;
+  0.0.93's `AppBase` and `QtObj` are gone): a class with Qt's object model
+  inherits `QObject` (or another Qt base) directly, plain C++ has no base.
   The tree: `docs/class-diagram.md`.
 - `src/` in folders by role (`src/CLAUDE.md`); includes stay flat, so header
   names are unique (`cmake/sourcedirs.cmake` stops the configure otherwise).
@@ -86,11 +85,11 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 
 | Need | Look at |
 | --- | --- |
-| Playback, resume, orientation | `src/media/playback/playersession.*`, `src/library/positionbook.*` |
-| Playlists and other lists | `src/library/playlistlibrary.*`, `src/library/playlistmodel.*`, `src/library/medialists.*` |
+| Playback, resume, orientation | `src/media/playback/playersession.*`, `src/library/home/positionbook.*` |
+| Playlists and other lists | `src/library/playlist/playlistlibrary.*`, `src/library/playlist/playlistmodel.*`, `src/library/medialists.*` |
 | Saved state | `src/core/statefile.*` |
 | Thumbnails | `src/media/thumbs/thumbservice.*`, `src/media/thumbs/thumbqueue.*` |
-| Home screen | `src/library/homefeed.*`, `src/library/homestream.*`, `MediaPlayer/Home*.qml` |
+| Home screen | `src/library/home/homefeed.*`, `src/library/home/homestream.*`, `MediaPlayer/Home*.qml` |
 | Downloads / conversion | `src/jobs/downloadmanager.*`, `src/jobs/reducemanager.*`, `src/reduce/` |
 | Userscript server | `src/connection/bridge/bridgeserver.*`, `src/connection/bridge/scriptbridge.*`, `src/ts/bridge.mts`, `docs/image-board-helper.md` |
 | Debug bridge | `src/connection/bridge/debugbridge.*`, `src/ts/debug.mts` |

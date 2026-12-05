@@ -39,7 +39,7 @@ void write(const QString& path, const QByteArray& bytes) {
 
 // fetch() on a thread of its own, the server answering on the test's.
 struct Run {
-  std::future<filefetch::Result> future;
+  std::future<owl::connection::web::filefetch::Result> future;
   bool done() const {
     return future.wait_for(std::chrono::seconds(0)) ==
            std::future_status::ready;
@@ -47,11 +47,11 @@ struct Run {
 };
 
 Run start(const QUrl& url, const QString& part, const QUrl& referer = {},
-          filefetch::ProgressHandler progress = {}) {
-  return {std::async(std::launch::async,
-                     [url, part, referer, progress = std::move(progress)] {
-                       return filefetch::fetch(url, part, referer, progress);
-                     })};
+          owl::connection::web::filefetch::ProgressHandler progress = {}) {
+  return {std::async(std::launch::async, [url, part, referer,
+                                          progress = std::move(progress)] {
+    return owl::connection::web::filefetch::fetch(url, part, referer, progress);
+  })};
 }
 
 constexpr int kTimeoutMs = 15000;
@@ -71,7 +71,7 @@ class TestFileFetch : public QObject {
     const QString part = dir.filePath(QStringLiteral("a.jpg.part"));
     Run run = start(server.url(QStringLiteral("/a.jpg")), part);
     QTRY_VERIFY_WITH_TIMEOUT(run.done(), kTimeoutMs);
-    const filefetch::Result result = run.future.get();
+    const owl::connection::web::filefetch::Result result = run.future.get();
     QCOMPARE(result.error, QString());
     QVERIFY(!result.stopped);
     QCOMPARE(contents(part), sample());
@@ -112,10 +112,11 @@ class TestFileFetch : public QObject {
     server.serve(QStringLiteral("/a.jpg"), sample(), {.chunk_ms = 50});
     QTemporaryDir dir;
     const QString part = dir.filePath(QStringLiteral("a.jpg.part"));
-    Run run = start(server.url(QStringLiteral("/a.jpg")), part, {},
-                    [](const filefetch::Progress&) { return false; });
+    Run run = start(
+        server.url(QStringLiteral("/a.jpg")), part, {},
+        [](const owl::connection::web::filefetch::Progress&) { return false; });
     QTRY_VERIFY_WITH_TIMEOUT(run.done(), kTimeoutMs);
-    const filefetch::Result result = run.future.get();
+    const owl::connection::web::filefetch::Result result = run.future.get();
     QVERIFY(result.stopped);
     QCOMPARE(result.error, QString());
     QVERIFY(QFile::exists(part));
@@ -128,7 +129,7 @@ class TestFileFetch : public QObject {
     Run run = start(server.url(QStringLiteral("/gone.jpg")),
                     dir.filePath(QStringLiteral("gone.jpg.part")));
     QTRY_VERIFY_WITH_TIMEOUT(run.done(), kTimeoutMs);
-    const filefetch::Result result = run.future.get();
+    const owl::connection::web::filefetch::Result result = run.future.get();
     QVERIFY(!result.error.isEmpty());
     QVERIFY(!result.stopped);
     QCOMPARE(server.requests().size(), 1);
@@ -156,11 +157,12 @@ class TestFileFetch : public QObject {
     const QString part = dir.filePath(QStringLiteral("a.jpg.part"));
     // Read once the run is over (future.get() orders it after the writes).
     auto totals = std::make_shared<QList<qint64>>();
-    Run run = start(server.url(QStringLiteral("/a.jpg")), part, {},
-                    [totals](const filefetch::Progress& progress) {
-                      totals->append(progress.total);
-                      return true;
-                    });
+    Run run = start(
+        server.url(QStringLiteral("/a.jpg")), part, {},
+        [totals](const owl::connection::web::filefetch::Progress& progress) {
+          totals->append(progress.total);
+          return true;
+        });
     QTRY_VERIFY_WITH_TIMEOUT(run.done(), kTimeoutMs);
     QCOMPARE(run.future.get().error, QString());
     QCOMPARE(contents(part), sample());

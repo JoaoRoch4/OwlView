@@ -11,7 +11,8 @@
 #include <QStringList>
 
 #include "inforows.h"
-#include "qtobj.h"
+
+namespace owl::presentation::ui {
 
 /**
  * The system clipboard for QML, which has none of its own: the Info panels'
@@ -19,27 +20,30 @@
  * their own, so clangd takes this header's flags from it (2026-10-25: from
  * another target's source it found no qqmlregistration.h).
  */
-class Clipboard : public QtObj {
+class Clipboard : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   Q_INVOKABLE void setText(const QString& text);
 
   /** The lines as "label: value" lines. */
-  Q_INVOKABLE void setLines(const QList<InfoRow>& lines);
+  Q_INVOKABLE void setLines(const QList<owl::presentation::ui::InfoRow>& lines);
 
   /**
    * MediaInfo's sections: each title, then its lines, a blank line between
    * sections.
    */
-  Q_INVOKABLE void setSections(const QList<InfoSection>& sections);
+  Q_INVOKABLE void setSections(
+      const QList<owl::presentation::ui::InfoSection>& sections);
 
  private:
   static QStringList linesText(const QList<InfoRow>& lines);
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // CLIPBOARD_H

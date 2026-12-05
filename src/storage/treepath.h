@@ -6,6 +6,8 @@
 #include <QString>
 #include <optional>
 
+namespace owl::storage {
+
 /**
  * The path of a folder Android's folder picker chose, when it is on the
  * phone's own storage: the picker answers with a tree URI such as
@@ -17,5 +19,7 @@
  */
 std::optional<QString> treeUriPath(const QString& tree_uri,
                                    const QString& storage_root);
+
+}  // namespace owl::storage
 
 #endif  // TREEPATH_H

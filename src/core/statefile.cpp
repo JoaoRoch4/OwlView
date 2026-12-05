@@ -14,6 +14,8 @@
 
 #include "threadpriority.h"
 
+namespace owl::core {
+
 namespace {
 
 /** Changes this close together are written once. */
@@ -30,7 +32,7 @@ QString pathIn(QStandardPaths::StandardLocation location, const QString& name) {
 
 StateFile::StateFile(const QString& name,
                      QStandardPaths::StandardLocation location, QObject* parent)
-    : QtObj(parent), path_(pathIn(location, name)) {
+    : QObject(parent), path_(pathIn(location, name)) {
   pool_.setMaxThreadCount(1);
   timer_.setSingleShot(true);
   timer_.setInterval(kWriteDelayMs);
@@ -113,5 +115,7 @@ void StateFile::write() {
 }
 
 void StateFile::setPrivate(bool owner_only) { private_ = owner_only; }
+
+}  // namespace owl::core
 
 #include "moc_statefile.cpp"  // IWYU pragma: keep

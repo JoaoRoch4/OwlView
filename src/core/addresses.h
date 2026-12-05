@@ -235,8 +235,8 @@
 #include <cstddef>
 #include <string_view>
 
-/** The checks of the macros above, at compile time. */
-namespace addresses {
+// The checks of the macros above, at compile time.
+namespace owl::core::addresses {
 
 /**
  * Whether slashed is dotted with each '.' a '/' (a package and its JNI
@@ -254,7 +254,7 @@ consteval bool sameJavaPackage(std::string_view dotted,
 static_assert(sameJavaPackage(OWL_JAVA_PACKAGE, OWL_JNI_PACKAGE),
               "OWL_JNI_PACKAGE is OWL_JAVA_PACKAGE with slashes");
 
-}  // namespace addresses
+}  // namespace owl::core::addresses
 #endif
 
 #endif  // ADDRESSES_H

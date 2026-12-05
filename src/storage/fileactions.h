@@ -17,7 +17,8 @@
 #include "inforows.h"
 #include "medialist.h"
 #include "playersession.h"
-#include "qtobj.h"
+
+namespace owl::storage {
 
 /**
  * An entry of the item menu, as QML reads it (fileAction): key names what
@@ -59,14 +60,14 @@ struct FileAction {
  * positions follow a rename, a move or a delete (PlayerSession). Copies run on
  * a worker thread: a video can take a minute.
  */
-class FileActions : public QtObj {
+class FileActions : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY
-                 sessionChanged FINAL)
+  Q_PROPERTY(owl::media::playback::PlayerSession* session READ session WRITE
+                 setSession NOTIFY sessionChanged FINAL)
   /** For "Download" on a link. */
-  Q_PROPERTY(DownloadManager* downloads READ downloads WRITE setDownloads NOTIFY
-                 downloadsChanged FINAL)
+  Q_PROPERTY(owl::jobs::DownloadManager* downloads READ downloads WRITE
+                 setDownloads NOTIFY downloadsChanged FINAL)
   /** Something was copied or cut, to paste; and what, for the user. */
   Q_PROPERTY(bool canPaste READ canPaste NOTIFY clipboardChanged FINAL)
   Q_PROPERTY(
@@ -78,10 +79,10 @@ class FileActions : public QtObj {
   explicit FileActions(QObject* parent = nullptr);
   ~FileActions() override;
 
-  PlayerSession* session() const { return session_; }
-  void setSession(PlayerSession* session);
-  DownloadManager* downloads() const { return downloads_; }
-  void setDownloads(DownloadManager* downloads);
+  owl::media::playback::PlayerSession* session() const { return session_; }
+  void setSession(owl::media::playback::PlayerSession* session);
+  owl::jobs::DownloadManager* downloads() const { return downloads_; }
+  void setDownloads(owl::jobs::DownloadManager* downloads);
   bool canPaste() const { return !clipboard_.isEmpty(); }
   QString clipboardText() const;
   bool busy() const { return busy_; }
@@ -94,8 +95,9 @@ class FileActions : public QtObj {
    * drawer's, the one on show), or -1 for the file browser; no list means
    * the one that plays (the paused video's menu).
    */
-  Q_INVOKABLE QList<FileAction> actionsFor(const QUrl& url, int list_row = -1,
-                                           MediaList* list = nullptr) const;
+  Q_INVOKABLE QList<owl::storage::FileAction> actionsFor(
+      const QUrl& url, int list_row = -1,
+      owl::library::MediaList* list = nullptr) const;
   /** The length the playlist knows for url, -1 if none (FileInfo's). */
   Q_INVOKABLE qint64 durationOf(const QUrl& url) const;
   /** The name rename starts from. */
@@ -113,7 +115,7 @@ class FileActions : public QtObj {
    */
   Q_INVOKABLE void run(const QString& key, const QUrl& url, int list_row = -1,
                        const QString& name = QString(),
-                       MediaList* list = nullptr);
+                       owl::library::MediaList* list = nullptr);
 
  signals:
   void sessionChanged();
@@ -137,9 +139,9 @@ class FileActions : public QtObj {
  private:
   void pasteAcross(const QList<QUrl>& sources, const QUrl& folder);
   void listAction(const QString& key, const QUrl& url, int row,
-                  MediaList* list);
+                  owl::library::MediaList* list);
   /** list, or the one that plays. */
-  MediaList* listOr(MediaList* list) const;
+  owl::library::MediaList* listOr(owl::library::MediaList* list) const;
   void rename(const QUrl& url, const QString& name);
   void trash(const QUrl& url);
   void deleteForGood(const QUrl& url);
@@ -156,8 +158,8 @@ class FileActions : public QtObj {
   void jobEnded();
   void setBusy(bool busy);
 
-  PlayerSession* session_ = nullptr;
-  DownloadManager* downloads_ = nullptr;
+  owl::media::playback::PlayerSession* session_ = nullptr;
+  owl::jobs::DownloadManager* downloads_ = nullptr;
   QStringList pending_trash_; /**< Paths. */
   QList<QUrl> clipboard_;
   bool cut_ = false; /**< A paste moves what clipboard_ holds. */
@@ -166,5 +168,7 @@ class FileActions : public QtObj {
   QSet<QString> deleting_; /**< Paths being deleted, not asked twice. */
   QThreadPool pool_;       /**< Copies and deletes, one at a time. */
 };
+
+}  // namespace owl::storage
 
 #endif  // FILEACTIONS_H

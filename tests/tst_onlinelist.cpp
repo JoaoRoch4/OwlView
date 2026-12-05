@@ -24,7 +24,7 @@ class TestOnlineList : public QObject {
   }
 
   void keepsOnlyLinks() {
-    OnlineList o;
+    owl::library::OnlineList o;
     o.record(QUrl::fromLocalFile(QStringLiteral("/m/a.mp4")), {});
     o.record(QUrl(QStringLiteral("content://p/document/1")), {});
     o.record(QUrl(QStringLiteral("https://x.test/v.mp4")),
@@ -34,7 +34,7 @@ class TestOnlineList : public QObject {
   }
 
   void hasNoLimit() {
-    OnlineList o;
+    owl::library::OnlineList o;
     for (int i = 0; i < 600; ++i) {
       o.record(QUrl(QStringLiteral("https://x.test/%1").arg(i)), {});
     }
@@ -43,7 +43,7 @@ class TestOnlineList : public QObject {
   }
 
   void newestFirstWithoutRepeats() {
-    OnlineList o;
+    owl::library::OnlineList o;
     const QUrl a(QStringLiteral("https://x.test/a?id=1&t=2"));
     o.record(a, QStringLiteral("A"));
     o.record(QUrl(QStringLiteral("https://x.test/b")), {});
@@ -55,7 +55,7 @@ class TestOnlineList : public QObject {
 
   // Only its item menu takes a link out.
   void clearDoesNothing() {
-    OnlineList o;
+    owl::library::OnlineList o;
     o.record(QUrl(QStringLiteral("https://x.test/v")), {});
     o.clear();
     QCOMPARE(o.count(), 1);
@@ -64,31 +64,32 @@ class TestOnlineList : public QObject {
   }
 
   void describeNamesALink() {
-    OnlineList o;
+    owl::library::OnlineList o;
     const QUrl page(QStringLiteral("https://www.youtube.com/watch?v=x"));
     o.record(page, {});
     o.describe(page, QStringLiteral("A talk"), 600'000, QUrl());
     QCOMPARE(o.name(0), QStringLiteral("A talk"));
-    QCOMPARE(o.data(o.index(0), MediaList::kDurationRole).toLongLong(),
-             600'000);
-    QVERIFY(o.data(o.index(0), MediaList::kIsLinkRole).toBool());
+    QCOMPARE(
+        o.data(o.index(0), owl::library::MediaList::kDurationRole).toLongLong(),
+        600'000);
+    QVERIFY(o.data(o.index(0), owl::library::MediaList::kIsLinkRole).toBool());
   }
 
   void savesAndReadsBack() {
     {
-      OnlineList o;
+      owl::library::OnlineList o;
       QVERIFY(!o.hadFile());
       o.record(QUrl(QStringLiteral("https://x.test/v")), QStringLiteral("T"));
       o.flush();
     }
-    OnlineList again;
+    owl::library::OnlineList again;
     QVERIFY(again.hadFile());
     QCOMPARE(again.count(), 1);
     QCOMPARE(again.name(0), QStringLiteral("T"));
   }
 
   void itIsTheOnlineList() {
-    OnlineList o;
+    owl::library::OnlineList o;
     QVERIFY(!o.reorderable());
     QVERIFY(!o.clearable());
     QVERIFY(!o.addable());
@@ -96,10 +97,11 @@ class TestOnlineList : public QObject {
   }
 
   void seedsOnlyWhenEmpty() {
-    OnlineList o;
-    o.seed({SavedSeen{.source = "https://x.test/v", .title = "T"}});
+    owl::library::OnlineList o;
+    o.seed(
+        {owl::library::SavedSeen{.source = "https://x.test/v", .title = "T"}});
     QCOMPARE(o.count(), 1);
-    o.seed({SavedSeen{.source = "https://x.test/w"}});
+    o.seed({owl::library::SavedSeen{.source = "https://x.test/w"}});
     QCOMPARE(o.count(), 1);
   }
 };

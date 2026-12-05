@@ -12,6 +12,8 @@
 #include "addresses.h"
 #endif
 
+namespace owl::media::playback {
+
 namespace {
 
 #ifdef Q_OS_ANDROID
@@ -39,7 +41,7 @@ QList<double> displayRates() {
 }  // namespace
 
 ScreenRate::ScreenRate(QObject* parent)
-    : QtObj(parent), rates_(displayRates()) {}
+    : QObject(parent), rates_(displayRates()) {}
 
 void ScreenRate::setVideoFps(double fps) {
   if (fps == video_fps_) return;
@@ -77,5 +79,7 @@ void ScreenRate::update() {
 #endif
   emit rateChanged();
 }
+
+}  // namespace owl::media::playback
 
 #include "moc_screenrate.cpp"  // IWYU pragma: keep

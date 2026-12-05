@@ -37,7 +37,7 @@ struct Order {
 };
 
 // The managers' stand-in: what was asked of it, and what it answers.
-class FakeApp : public BridgeApp {
+class FakeApp : public owl::connection::bridge::BridgeApp {
  public:
   QString version() const override { return QStringLiteral("1.2.3"); }
   int queueDownload(const QString& url, const QString& referer,
@@ -132,9 +132,9 @@ class TestScriptBridge : public QObject {
 
   // The settings' switch starts and stops it; port 0 takes a free one.
   void listensWhileSwitchedOn() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(!server.listening());
     prefs.setScriptBridge(true);
     QTRY_VERIFY(server.listening());
@@ -146,10 +146,10 @@ class TestScriptBridge : public QObject {
 
   // The protocol from the resources answers, in Qt's engine.
   void answersTheStatus() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply =
         ask(server.port(), get("/v1/status", prefs.bridgeToken()));
@@ -167,11 +167,11 @@ class TestScriptBridge : public QObject {
   // TCP hands the request over in pieces of any size; the body is UTF-8
   // and reaches the app as text.
   void queuesFromPieces() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
     app.under_way = 2;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray body =
         "{\"url\":\"https://api-cdn.rule34.xxx/images/1/a.mp4\",\"referer\":"
@@ -196,12 +196,12 @@ class TestScriptBridge : public QObject {
   // What the app answers crosses as ASCII (JSON escapes), so the Latin-1 of
   // the socket loses nothing and Content-Length is the size.
   void repliesKeepEveryCharacter() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
     app.file = QString::fromUtf8(
         "/sdcard/Download/a\xc3\xa7\xc3\xa3o \xf0\x9f\xa6\x8a.mp4");
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply =
         ask(server.port(), get("/v1/download/7", prefs.bridgeToken()));
@@ -219,10 +219,10 @@ class TestScriptBridge : public QObject {
 
   // The token is read at each request: a new one shuts the old out at once.
   void aNewTokenShutsTheOldOneOut() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QString old = prefs.bridgeToken();
     QCOMPARE(statusOf(ask(server.port(), get("/v1/status", old))), 200);
@@ -240,11 +240,11 @@ class TestScriptBridge : public QObject {
 
   // Managers not set yet: the protocol's 500, after the token.
   void anAppNotReadyIs500() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
     app.is_ready = false;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     QCOMPARE(
         statusOf(ask(server.port(), get("/v1/status", prefs.bridgeToken()))),
@@ -254,10 +254,10 @@ class TestScriptBridge : public QObject {
 
   // A request the parser refuses still gets JSON, then the connection goes.
   void refusesGarbage() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply = ask(server.port(), "NONSENSE\r\n\r\n");
     QCOMPARE(statusOf(reply), 400);
@@ -269,12 +269,13 @@ class TestScriptBridge : public QObject {
 
   // Another server on the port: switched on, not listening, and why.
   void aTakenPortIsAnError() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer first(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer first(&app, nullptr, 0);
     QTRY_VERIFY(first.listening());
-    BridgeServer second(&app, nullptr, static_cast<quint16>(first.port()));
+    owl::connection::bridge::BridgeServer second(
+        &app, nullptr, static_cast<quint16>(first.port()));
     QTRY_VERIFY(!second.error().isEmpty());
     QVERIFY(!second.listening());
     // Still answering on the first.
@@ -286,10 +287,10 @@ class TestScriptBridge : public QObject {
   // A client that never finishes its request is dropped, however far it
   // got (the userscript itself gives up after 1.5 s).
   void dropsAClientThatStalls() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     QTcpSocket client;
     client.connectToHost(QHostAddress::LocalHost, server.port());

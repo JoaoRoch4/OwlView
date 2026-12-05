@@ -10,6 +10,8 @@
 #include "mediakind.h"
 #include "medialist.h"
 
+namespace owl::library {
+
 /**
  * The drawer's sort, shared: what an entry is compared on, and how two
  * compare. PlaylistModel::sort reorders a playlist with it once; a fixed
@@ -43,7 +45,7 @@ bool needsFile(MediaList::SortKey key);
  * ByFolder.
  */
 OrderFacts orderFacts(const QUrl& source, const QString& name,
-                      qint64 duration_ms, MediaKind kind,
+                      qint64 duration_ms, owl::media::formats::MediaKind kind,
                       MediaList::SortKey key);
 
 /**
@@ -53,5 +55,7 @@ OrderFacts orderFacts(const QUrl& source, const QString& name,
  */
 bool comesBefore(const OrderFacts& a, const OrderFacts& b,
                  MediaList::SortKey key, bool ascending);
+
+}  // namespace owl::library
 
 #endif  // ENTRYORDER_H

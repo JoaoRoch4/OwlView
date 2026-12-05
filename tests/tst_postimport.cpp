@@ -33,11 +33,12 @@ QString place(const char* fixture, const QString& dir, const QString& name) {
 const QUrl kPost(
     QStringLiteral("https://safebooru.org/index.php?page=post&s=view&id=7"));
 
-PostInfo safebooru() {
-  const std::optional<PostInfo> info = postInfoFromJson(
-      bytesOf(QStringLiteral(TESTS_DATA_DIR "/posttags/safebooru.json")),
-      kPost);
-  return info ? *info : PostInfo{};
+owl::library::post::PostInfo safebooru() {
+  const std::optional<owl::library::post::PostInfo> info =
+      owl::library::post::postInfoFromJson(
+          bytesOf(QStringLiteral(TESTS_DATA_DIR "/posttags/safebooru.json")),
+          kPost);
+  return info ? *info : owl::library::post::PostInfo{};
 }
 
 }  // namespace
@@ -62,47 +63,49 @@ class TestPostImport : public QObject {
   }
 
   void importsAndTags() {
-    MediaDb db(root_.filePath(QStringLiteral("a.db")));
+    owl::library::database::MediaDb db(root_.filePath(QStringLiteral("a.db")));
     const QString file =
         place("tags/sample.jpg", run(), QStringLiteral("safebooru_7.jpg"));
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.error, QString());
     QCOMPARE(result.files.size(), qsizetype{1});
-    const ImportedFile& imported = result.files.front();
+    const owl::library::post::ImportedFile& imported = result.files.front();
     QCOMPARE(QFileInfo(imported.path).absolutePath(), pictures());
     QVERIFY(imported.inFile);
     QCOMPARE(imported.tags, safebooru().tags.size());
     QVERIFY(!QFileInfo::exists(file));
-    const std::optional<PostInfo> read = readTags(imported.path);
+    const std::optional<owl::library::post::PostInfo> read =
+        owl::library::post::readTags(imported.path);
     QVERIFY(read.has_value());
     QCOMPARE(read->post, kPost);
-    const std::optional<MediaDb::KeptPost> kept = db.postByUrl(kPost);
+    const std::optional<owl::library::database::MediaDb::KeptPost> kept =
+        db.postByUrl(kPost);
     QVERIFY(kept.has_value());
     QCOMPARE(kept->path, imported.path);
   }
 
   // A GIF goes with the videos, as the downloads do.
   void gifGoesWithTheVideos() {
-    MediaDb db(root_.filePath(QStringLiteral("b.db")));
+    owl::library::database::MediaDb db(root_.filePath(QStringLiteral("b.db")));
     const QString file =
         place("tags/sample.gif", run(), QStringLiteral("safebooru_7.gif"));
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
     QCOMPARE(QFileInfo(result.files.front().path).absolutePath(), videos());
   }
 
   void importsEveryFileOfAPost() {
-    MediaDb db(root_.filePath(QStringLiteral("c.db")));
+    owl::library::database::MediaDb db(root_.filePath(QStringLiteral("c.db")));
     const QString jpg =
         place("tags/sample.jpg", run(), QStringLiteral("p_1.jpg"));
     const QString png =
         place("tags/sample.png", run(), QStringLiteral("p_2.png"));
-    const Import result =
-        importPost({jpg, png}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {jpg, png}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{2});
-    for (const ImportedFile& file : result.files) {
+    for (const owl::library::post::ImportedFile& file : result.files) {
       QVERIFY(file.inFile);
       QVERIFY(file.tags > 0);
       QVERIFY(QFileInfo::exists(file.path));
@@ -110,14 +113,14 @@ class TestPostImport : public QObject {
   }
 
   void neverOverwritesAFileInTheFolder() {
-    MediaDb db(root_.filePath(QStringLiteral("d.db")));
+    owl::library::database::MediaDb db(root_.filePath(QStringLiteral("d.db")));
     const QString old =
         place("tags/sample.png", pictures(), QStringLiteral("a.jpg"));
     const QByteArray before = bytesOf(old);
     const QString file =
         place("tags/sample.jpg", run(), QStringLiteral("a.jpg"));
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
     QCOMPARE(QFileInfo(result.files.front().path).fileName(),
              QStringLiteral("a (2).jpg"));
@@ -126,14 +129,14 @@ class TestPostImport : public QObject {
 
   // A file nothing writes into keeps its bytes; the tags go to the app.
   void unwritableFileKeepsItsBytes() {
-    MediaDb db(root_.filePath(QStringLiteral("e.db")));
+    owl::library::database::MediaDb db(root_.filePath(QStringLiteral("e.db")));
     const QString file =
         place("posttags/safebooru.json", run(), QStringLiteral("notes.txt"));
     const QByteArray before = bytesOf(file);
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
-    const ImportedFile& imported = result.files.front();
+    const owl::library::post::ImportedFile& imported = result.files.front();
     QVERIFY(!imported.inFile);
     QVERIFY(!imported.redownload);
     QVERIFY(imported.tags > 0);
@@ -145,15 +148,15 @@ class TestPostImport : public QObject {
   // be downloaded again (the user's call). A format with no tags inside
   // (the .txt above) isn't.
   void aFailedWriteAsksForTheFileAgain() {
-    MediaDb db(root_.filePath(QStringLiteral("h.db")));
+    owl::library::database::MediaDb db(root_.filePath(QStringLiteral("h.db")));
     const QString file = QDir(run()).filePath(QStringLiteral("broken.mp4"));
     {
       QFile out(file);
       QVERIFY(out.open(QIODevice::WriteOnly));
       out.write(QByteArray(200, 'x'));
     }
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
     QVERIFY(!result.files.front().inFile);
     QVERIFY(result.files.front().redownload);
@@ -161,12 +164,12 @@ class TestPostImport : public QObject {
 
   // Downloaded again: the tags to the app only, the file untouched.
   void noWriteLeavesTheFileAlone() {
-    MediaDb db(root_.filePath(QStringLiteral("i.db")));
+    owl::library::database::MediaDb db(root_.filePath(QStringLiteral("i.db")));
     const QString file =
         place("tags/sample.jpg", run(), QStringLiteral("again.jpg"));
     const QByteArray before = bytesOf(file);
-    const Import result =
-        importPost({file}, safebooru(), videos(), pictures(), &db, true, false);
+    const owl::library::post::Import result = owl::library::post::importPost(
+        {file}, safebooru(), videos(), pictures(), &db, true, false);
     QCOMPARE(result.files.size(), qsizetype{1});
     QVERIFY(!result.files.front().inFile);
     QVERIFY(!result.files.front().redownload);
@@ -176,27 +179,30 @@ class TestPostImport : public QObject {
 
   // The Hydrus-style hash is the file's as it came, before the tags.
   void sha256IsOfTheFileAsItCame() {
-    MediaDb db(root_.filePath(QStringLiteral("f.db")));
+    owl::library::database::MediaDb db(root_.filePath(QStringLiteral("f.db")));
     const QString file =
         place("tags/sample.jpg", run(), QStringLiteral("h.jpg"));
     const QString hash = QString::fromLatin1(
         QCryptographicHash::hash(bytesOf(file), QCryptographicHash::Sha256)
             .toHex());
-    importPost({file}, safebooru(), videos(), pictures(), &db);
-    const std::optional<MediaDb::KeptPost> kept = db.postByUrl(kPost);
+    owl::library::post::importPost({file}, safebooru(), videos(), pictures(),
+                                   &db);
+    const std::optional<owl::library::database::MediaDb::KeptPost> kept =
+        db.postByUrl(kPost);
     QVERIFY(kept.has_value());
     QCOMPARE(kept->sha256, hash);
   }
 
   // gallery-dl's run: each file's .json read, the run's folder gone.
   void galleryRunImportsAndCleansUp() {
-    MediaDb db(root_.filePath(QStringLiteral("g.db")));
-    gallerydl::Run gallery;
+    owl::library::database::MediaDb db(root_.filePath(QStringLiteral("g.db")));
+    owl::connection::gallery::gallerydl::Run gallery;
     gallery.files = {place("tags/sample.jpg", run(), QStringLiteral("a.jpg"))};
     gallery.metadata =
         place("posttags/safebooru.json", run(), QStringLiteral("a.jpg.json"));
-    const Import result =
-        importGalleryRun(gallery, kPost, videos(), pictures(), &db);
+    const owl::library::post::Import result =
+        owl::library::post::importGalleryRun(gallery, kPost, videos(),
+                                             pictures(), &db);
     QCOMPARE(result.files.size(), qsizetype{1});
     QVERIFY(result.files.front().tags > 0);
     QVERIFY(!QFileInfo::exists(run()));

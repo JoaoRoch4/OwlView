@@ -11,6 +11,8 @@
 #include <QSize>
 #include <QVariant>
 
+namespace owl::media::formats {
+
 /**
  * HEIC/HEIF pictures (iPhones', many Android cameras'), for everything in the
  * app that reads pictures through Qt (2026-10-20, the user's choice: Android's
@@ -55,5 +57,7 @@ class HeifPlugin : public QImageIOPlugin {
   QImageIOHandler* create(QIODevice* device,
                           const QByteArray& format) const override;
 };
+
+}  // namespace owl::media::formats
 
 #endif  // HEIFHANDLER_H

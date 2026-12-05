@@ -5,7 +5,9 @@
 #include <QCoreApplication>
 #include <QEvent>
 
-Tabs::Tabs(QObject* parent) : QtObj(parent) {
+namespace owl::presentation::ui {
+
+Tabs::Tabs(QObject* parent) : QObject(parent) {
   // A language switch: the titles again (eventFilter).
   if (QCoreApplication* app = QCoreApplication::instance()) {
     app->installEventFilter(this);
@@ -159,5 +161,7 @@ QList<TabEntry> HomeTabs::entriesNow() const {
        .icon = QStringLiteral("playlist")},
   };
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_tabs.cpp"  // IWYU pragma: keep

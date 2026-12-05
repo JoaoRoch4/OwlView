@@ -25,6 +25,8 @@
 #include "playersession.h"
 #include "statefile.h"
 
+namespace owl::jobs {
+
 /**
  * The drawer's Conversions tab (the user's request, 2026-10-18): videos the
  * phone can't play smoothly (vreduce::fits: past 2560 × 1088, or past
@@ -45,8 +47,8 @@ class ReduceManager : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
   /** Moves and reloads what plays when a copy is ready. */
-  Q_PROPERTY(PlayerSession* session READ session WRITE setSession NOTIFY
-                 sessionChanged FINAL)
+  Q_PROPERTY(owl::media::playback::PlayerSession* session READ session WRITE
+                 setSession NOTIFY sessionChanged FINAL)
   /** The conversions waiting or in progress. */
   Q_PROPERTY(int active READ active NOTIFY countsChanged FINAL)
   /** Whether any is over (done, failed or cancelled), to clear. */
@@ -86,8 +88,8 @@ class ReduceManager : public QAbstractListModel {
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 
-  PlayerSession* session() const { return session_; }
-  void setSession(PlayerSession* session);
+  owl::media::playback::PlayerSession* session() const { return session_; }
+  void setSession(owl::media::playback::PlayerSession* session);
   int active() const;
   bool hasFinished() const;
   static bool available();
@@ -95,7 +97,7 @@ class ReduceManager : public QAbstractListModel {
 
   /** Queues source (a local file or content:// URI) for destination. */
   Q_INVOKABLE void reduce(const QUrl& source,
-                          ReduceManager::Destination destination);
+                          owl::jobs::ReduceManager::Destination destination);
   /** The user plays source as it is: not asked again. */
   Q_INVOKABLE void decline(const QUrl& source);
   /** Stops a conversion waiting or in progress; its partial file goes. */
@@ -226,7 +228,7 @@ class ReduceManager : public QAbstractListModel {
    */
   bool checkHeavy(const QUrl& source);
 
-  QPointer<PlayerSession> session_;
+  QPointer<owl::media::playback::PlayerSession> session_;
   QList<Entry> entries_;
   /** offerIfHeavy's sources still waiting for ThumbService's facts. */
   QSet<QUrl> heavy_pending_;
@@ -236,7 +238,7 @@ class ReduceManager : public QAbstractListModel {
   QHash<QString, QString> copies_; /**< Original's URL → copy's path. */
   QSet<QString> declined_;         /**< Originals' URLs. */
   /** reductions.json (after what it saves: its last write reads them). */
-  StateFile file_;
+  owl::core::StateFile file_;
   bool service_on_ = false;
 
   QThread* thread_ = nullptr;
@@ -247,5 +249,7 @@ class ReduceManager : public QAbstractListModel {
   std::unique_ptr<std::stop_source> stop_; /**< The running job's. */
   bool quit_ = false;
 };
+
+}  // namespace owl::jobs
 
 #endif  // REDUCEMANAGER_H

@@ -11,8 +11,9 @@
 #include "bridgeserver.h"
 #include "debugbridge.h"
 #include "downloadmanager.h"
-#include "qtobj.h"
 #include "reducemanager.h"
+
+namespace owl::connection::bridge {
 
 /**
  * The app's side of Image Board Helper's server (the userscript, root
@@ -22,20 +23,21 @@
  * fast file host wants it, and an intent can't send it) and follows it and
  * its conversion.
  */
-class ScriptBridge : public QtObj {
+class ScriptBridge : public QObject {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(DownloadManager* downloads READ downloads WRITE setDownloads NOTIFY
-                 downloadsChanged FINAL)
-  Q_PROPERTY(ReduceManager* reducer READ reducer WRITE setReducer NOTIFY
-                 reducerChanged FINAL)
-  Q_PROPERTY(BridgeServer* server READ server CONSTANT FINAL)
+  Q_PROPERTY(owl::jobs::DownloadManager* downloads READ downloads WRITE
+                 setDownloads NOTIFY downloadsChanged FINAL)
+  Q_PROPERTY(owl::jobs::ReduceManager* reducer READ reducer WRITE setReducer
+                 NOTIFY reducerChanged FINAL)
+  Q_PROPERTY(
+      owl::connection::bridge::BridgeServer* server READ server CONSTANT FINAL)
   /**
    * The debug app's DebugBridge (Main.qml's): handed to the protocol while
    * the debug bridge is on (BridgeServer::debugOverride).
    */
-  Q_PROPERTY(
-      DebugBridge* debug READ debug WRITE setDebug NOTIFY debugChanged FINAL)
+  Q_PROPERTY(owl::connection::bridge::DebugBridge* debug READ debug WRITE
+                 setDebug NOTIFY debugChanged FINAL)
 
  public:
   explicit ScriptBridge(QObject* parent = nullptr);
@@ -43,10 +45,10 @@ class ScriptBridge : public QtObj {
   ScriptBridge(const ScriptBridge&) = delete;
   ScriptBridge& operator=(const ScriptBridge&) = delete;
 
-  DownloadManager* downloads() const { return downloads_; }
-  void setDownloads(DownloadManager* downloads);
-  ReduceManager* reducer() const { return reducer_; }
-  void setReducer(ReduceManager* reducer);
+  owl::jobs::DownloadManager* downloads() const { return downloads_; }
+  void setDownloads(owl::jobs::DownloadManager* downloads);
+  owl::jobs::ReduceManager* reducer() const { return reducer_; }
+  void setReducer(owl::jobs::ReduceManager* reducer);
   BridgeServer* server() const { return server_; }
   DebugBridge* debug() const { return debug_; }
   void setDebug(DebugBridge* debug);
@@ -57,11 +59,13 @@ class ScriptBridge : public QtObj {
   void debugChanged();
 
  private:
-  QPointer<DownloadManager> downloads_;
-  QPointer<ReduceManager> reducer_;
+  QPointer<owl::jobs::DownloadManager> downloads_;
+  QPointer<owl::jobs::ReduceManager> reducer_;
   QPointer<DebugBridge> debug_;
   BridgeApp* app_;       /**< Over the managers; a child. */
   BridgeServer* server_; /**< A child, deleted first: it calls into app_. */
 };
+
+}  // namespace owl::connection::bridge
 
 #endif  // SCRIPTBRIDGE_H

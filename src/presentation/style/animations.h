@@ -8,7 +8,7 @@
 #include <QEasingCurve>
 #include <QObject>
 
-#include "qtobj.h"
+namespace owl::presentation::style {
 
 /**
  * The root of how the app moves (the user's request of 2026-11-24: "cria a
@@ -56,7 +56,7 @@
  * runs. Plain virtual classes, not templates: moc can't read a QObject
  * template, and QML can only name a type moc has read.
  */
-class Animations : public QtObj {
+class Animations : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Animations is abstract: use one of its kinds (TabAnim…)")
@@ -75,7 +75,7 @@ class Animations : public QtObj {
   Q_PROPERTY(int loops READ loops CONSTANT FINAL)
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
   ~Animations() override;
 
   virtual int duration() const = 0;
@@ -97,7 +97,7 @@ class Animations : public QtObj {
  * What comes in from an edge and goes back to it: it slows as it arrives
  * and speeds up as it leaves.
  */
-class SlideAnim : public Animations {
+class SlideAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("SlideAnim is abstract: use WindowSlideAnim or BarAnim")
@@ -111,7 +111,7 @@ class SlideAnim : public Animations {
 };
 
 /** A drawer (the playlist's, the files') sliding in and out. */
-class WindowSlideAnim : public SlideAnim {
+class WindowSlideAnim : public owl::presentation::style::SlideAnim {
   Q_OBJECT
   QML_ELEMENT
 
@@ -126,7 +126,7 @@ class WindowSlideAnim : public SlideAnim {
  * A bar that hides and comes back: the header over a list (IdleHide), a
  * second after the finger leaves it.
  */
-class BarAnim : public SlideAnim {
+class BarAnim : public owl::presentation::style::SlideAnim {
   Q_OBJECT
   QML_ELEMENT
 
@@ -143,7 +143,7 @@ class BarAnim : public SlideAnim {
  * (waitDuration; the user's request, 2026-11-22), and the mini rail hides
  * 5 s later (foldedDuration).
  */
-class RailAnim : public BarAnim {
+class RailAnim : public owl::presentation::style::BarAnim {
   Q_OBJECT
   QML_ELEMENT
   /** How long the mini rail stays before it hides, in ms. */
@@ -164,7 +164,7 @@ class RailAnim : public BarAnim {
  * as plain ints and easing curves, since MediaControls can't name the app's
  * types.
  */
-class ControlsAnim : public Animations {
+class ControlsAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
   /**
@@ -187,7 +187,7 @@ class ControlsAnim : public Animations {
  * A control changing state: a switch's knob crossing, a chevron turning
  * over (turn).
  */
-class IconAnim : public Animations {
+class IconAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
 
@@ -203,7 +203,7 @@ class IconAnim : public Animations {
  * Something appearing in place and going after a while (the metadata's
  * "Copied").
  */
-class FadeAnim : public Animations {
+class FadeAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
 
@@ -216,7 +216,7 @@ class FadeAnim : public Animations {
 };
 
 /** One turn of a spinner, repeated while it waits (a folder loading). */
-class SpinAnim : public Animations {
+class SpinAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
 
@@ -230,7 +230,7 @@ class SpinAnim : public Animations {
 };
 
 /** A list going back to its top (a tap on the open tab, ScrollTop). */
-class ScrollAnim : public Animations {
+class ScrollAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
 
@@ -246,7 +246,7 @@ class ScrollAnim : public Animations {
  * The open tab changing in a text tab bar (TextTabs, PlaylistTabs): the
  * mark under it and its ink come over, the old one's go.
  */
-class TabAnim : public Animations {
+class TabAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
 
@@ -262,7 +262,7 @@ class TabAnim : public Animations {
  * Something shown over the screen that goes by itself (waitDuration): it
  * appears at once, nothing slides.
  */
-class NoticeAnim : public Animations {
+class NoticeAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("NoticeAnim is abstract: use one of its kinds (ToastAnim…)")
@@ -275,7 +275,7 @@ class NoticeAnim : public Animations {
 };
 
 /** The player's error (ErrorPopup): long enough to read FFmpeg's messages. */
-class ErrorNoticeAnim : public NoticeAnim {
+class ErrorNoticeAnim : public owl::presentation::style::NoticeAnim {
   Q_OBJECT
   QML_ELEMENT
 
@@ -290,7 +290,7 @@ class ErrorNoticeAnim : public NoticeAnim {
  * A short message at the bottom of a panel (Toast): about 2.6 s for a few
  * words, up to 3.2 s for a long line (waitFor).
  */
-class ToastAnim : public NoticeAnim {
+class ToastAnim : public owl::presentation::style::NoticeAnim {
   Q_OBJECT
   QML_ELEMENT
   /** The longest it stays, whatever the text, in ms. */
@@ -315,7 +315,7 @@ class ToastAnim : public NoticeAnim {
  * The way back to where a video was, after a scrub on its thumbnail started
  * it elsewhere (ReturnButton).
  */
-class ReturnOfferAnim : public NoticeAnim {
+class ReturnOfferAnim : public owl::presentation::style::NoticeAnim {
   Q_OBJECT
   QML_ELEMENT
 
@@ -329,7 +329,7 @@ class ReturnOfferAnim : public NoticeAnim {
 /**
  * Back to the start, when an entry resumed where it was left (RestartButton).
  */
-class RestartOfferAnim : public NoticeAnim {
+class RestartOfferAnim : public owl::presentation::style::NoticeAnim {
   Q_OBJECT
   QML_ELEMENT
 
@@ -347,7 +347,7 @@ class RestartOfferAnim : public NoticeAnim {
  * (waitDuration). The hold that opens a paused video's menu is the user's
  * setting (Preferences::holdSeconds), not here.
  */
-class GestureAnim : public Animations {
+class GestureAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
   /** A still finger on a playing video plays at 2× after this, in ms. */
@@ -382,7 +382,7 @@ class GestureAnim : public Animations {
  * The hold on a thumbnail that starts its preview, for a rub along it
  * (SceneThumbnail; the Image Board Helper's HOLD_MS).
  */
-class RubAnim : public Animations {
+class RubAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
   /** A still finger starts the preview after this, in ms. */
@@ -401,7 +401,7 @@ class RubAnim : public Animations {
  * Quick events gathered into one (waitDuration): the keys of a search, the
  * moves of a drag, the frames of a scroll. Nothing moves.
  */
-class PaceAnim : public Animations {
+class PaceAnim : public owl::presentation::style::Animations {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("PaceAnim is abstract: use one of its kinds (ScrubPaceAnim…)")
@@ -414,7 +414,7 @@ class PaceAnim : public Animations {
 };
 
 /** The Home's search runs once typing pauses this long (HomeScreen). */
-class SearchPaceAnim : public PaceAnim {
+class SearchPaceAnim : public owl::presentation::style::PaceAnim {
   Q_OBJECT
   QML_ELEMENT
 
@@ -429,7 +429,7 @@ class SearchPaceAnim : public PaceAnim {
  * A drag on the video seeks at most this often, and where it lifts
  * (UiMain's scrub): a seek per move would choke the decoder.
  */
-class ScrubPaceAnim : public PaceAnim {
+class ScrubPaceAnim : public owl::presentation::style::PaceAnim {
   Q_OBJECT
   QML_ELEMENT
 
@@ -444,7 +444,7 @@ class ScrubPaceAnim : public PaceAnim {
  * While its picture loads, a thumbnail looks this often whether it is still
  * on the screen (SceneThumbnail): a scroll moves no frame by itself.
  */
-class ThumbCheckPaceAnim : public PaceAnim {
+class ThumbCheckPaceAnim : public owl::presentation::style::PaceAnim {
   Q_OBJECT
   QML_ELEMENT
 
@@ -454,5 +454,7 @@ class ThumbCheckPaceAnim : public PaceAnim {
 
   int waitDuration() const override { return 200; }
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // ANIMATIONS_H

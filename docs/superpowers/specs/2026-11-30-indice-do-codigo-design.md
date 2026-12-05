@@ -2,6 +2,8 @@
 
 2026-11-30. Conversa com o usuário nesta data ("como fazer um programa em c++ que varre os arquivos e indexa em sqlite e atualiza a documentação sem reescrever manualmente, então um agente já confere o db pra encontrar a função em vez de procurar"; "então cria um sub projeto e começa"; "pode ser qualquer db, não só sqlite"; "sim, aí depois cria uns bancos mais complexos adicionando novas classes no código"; "ela é feita quase manualmente por ia"; "sim, transformar trabalho na nuvem em programa local"; "e a IA toda nova ela demora pra entender o código…"; "sim" ao `doc_map`).
 
+> **Desde 2026-12-03 (0.0.11):** o `AppBase` e o `QtObj` não existem mais (decisão do usuário de 2026-12-01). Onde este documento os cita, leia `QObject`; as classes de C++ puro não têm base.
+
 ## A intenção
 
 Hoje a documentação do código é feita quase à mão pela IA. O `docs/class-diagram.md` (461 linhas de Mermaid, "herança tirada dos headers") e o `docs/file-index.md` (974 linhas, "regenere ao adicionar ou remover arquivos") são reescritos por um agente a cada mudança, e ficam para trás quando ninguém lembra. Para achar uma função, o agente faz `grep` e lê arquivos inteiros.

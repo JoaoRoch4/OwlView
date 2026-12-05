@@ -9,9 +9,9 @@
 #include <QObject>
 #include <QString>
 
-#include "qtobj.h"
-
 class QEvent;
+
+namespace owl::presentation::ui {
 
 /**
  * One tab of a bar: its key (what Tabs::current holds), its title (tr()'s,
@@ -46,7 +46,7 @@ struct TabEntry {
  * kind only says its tabs (entriesNow()), and calls refresh() when they
  * change; the titles come again on a language switch.
  */
-class Tabs : public QtObj {
+class Tabs : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Tabs is abstract: use SettingsTabs…")
@@ -58,7 +58,8 @@ class Tabs : public QtObj {
    */
   Q_PROPERTY(
       int currentIndex READ currentIndex NOTIFY currentIndexChanged FINAL)
-  Q_PROPERTY(QList<TabEntry> entries READ entries NOTIFY entriesChanged FINAL)
+  Q_PROPERTY(QList<owl::presentation::ui::TabEntry> entries READ entries NOTIFY
+                 entriesChanged FINAL)
   /** The tab at the start, where Back comes back to. */
   Q_PROPERTY(QString first READ first NOTIFY entriesChanged FINAL)
 
@@ -122,7 +123,7 @@ class Tabs : public QtObj {
  * Downloads, Conversions (only with MediaCodec), Image Board Helper,
  * Language, Appearance, Permissions.
  */
-class SettingsTabs : public Tabs {
+class SettingsTabs : public owl::presentation::ui::Tabs {
   Q_OBJECT
   QML_ELEMENT
   /** ReduceManager::available: false leaves Conversions out. */
@@ -151,7 +152,7 @@ class SettingsTabs : public Tabs {
  * counting what is under way (DownloadManager's and ReduceManager's
  * active).
  */
-class FileTabs : public Tabs {
+class FileTabs : public owl::presentation::ui::Tabs {
   Q_OBJECT
   QML_ELEMENT
   /** ReduceManager::available: false leaves Conversions out. */
@@ -188,7 +189,7 @@ class FileTabs : public Tabs {
  * Home's tabs (HomeScreen; the rail's first three lines): For you,
  * Folders, Playlists. For you is where Back comes back to.
  */
-class HomeTabs : public Tabs {
+class HomeTabs : public owl::presentation::ui::Tabs {
   Q_OBJECT
   QML_ELEMENT
 
@@ -198,5 +199,7 @@ class HomeTabs : public Tabs {
  protected:
   QList<TabEntry> entriesNow() const override;
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // TABS_H

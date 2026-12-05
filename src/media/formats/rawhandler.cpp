@@ -12,6 +12,8 @@
 #include <cstddef>
 #include <string_view>
 
+namespace owl::media::formats {
+
 namespace {
 
 /** The extensions claimed (raw.json's keys), in order for binary_search. */
@@ -179,5 +181,7 @@ QImageIOHandler* RawPlugin::create(QIODevice* device,
   handler->setFormat(format);
   return handler;
 }
+
+}  // namespace owl::media::formats
 
 #include "moc_rawhandler.cpp"  // IWYU pragma: keep

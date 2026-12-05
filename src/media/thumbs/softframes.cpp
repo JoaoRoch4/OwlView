@@ -15,6 +15,8 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
+namespace owl::media::thumbs {
+
 namespace {
 
 /**
@@ -134,3 +136,5 @@ QImage SoftFrames::keyFrame(qint64 at_ms, int max_side) {
   if (s.turn != 0) image = image.transformed(QTransform().rotate(s.turn));
   return image;
 }
+
+}  // namespace owl::media::thumbs

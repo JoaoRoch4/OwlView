@@ -10,12 +10,13 @@ OUTPUT_DIRECTORY       = $(DOC_OUT)
 # The class diagram (docs/class-diagram.md) is the front page: Termux's
 # Doxygen 1.18 draws its Mermaid blocks in the browser; Fedora's 1.16 has no
 # Mermaid (it shows them as code and warns about the MERMAID_ tag). Named by
-# itself, so no other Markdown (src/CLAUDE.md) becomes a page.
-INPUT                  = src docs/class-diagram.md
+# itself, so no other Markdown (src/CLAUDE.md) becomes a page. docs/api holds
+# the .dox pages: namespaces.dox documents owl:: and its categories.
+INPUT                  = src docs/class-diagram.md docs/api
 USE_MDFILE_AS_MAINPAGE = docs/class-diagram.md
 MERMAID_JS_URL         = https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs
 RECURSIVE              = YES
-FILE_PATTERNS          = *.h *.hpp *.cpp
+FILE_PATTERNS          = *.h *.hpp *.cpp *.dox
 EXTRACT_ALL            = YES
 EXTRACT_STATIC         = YES
 EXTRACT_ANON_NSPACES   = YES
@@ -24,9 +25,9 @@ SOURCE_BROWSER         = YES
 GENERATE_LATEX         = NO
 HAVE_DOT               = YES
 DOT_NUM_THREADS        = 3
-# Every class descends from QtObj or AppBase (0.0.93), so QtObj's and Draw's
-# inheritance graphs and the graphical hierarchy have well over the default
-# 50 nodes, past which Doxygen leaves a graph out. SVG, zoomable, because a
+# Draw's inheritance graph (every kind of text and window) and the graphical
+# hierarchy have well over the default 50 nodes, past which Doxygen leaves a
+# graph out. SVG, zoomable, because a
 # picture of 150 classes is too wide for a PNG.
 DOT_GRAPH_MAX_NODES    = 200
 DOT_IMAGE_FORMAT       = svg

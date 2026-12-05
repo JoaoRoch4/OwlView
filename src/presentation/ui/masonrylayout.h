@@ -16,6 +16,8 @@
 
 #include "homestream.h"
 
+namespace owl::presentation::ui {
+
 /**
  * The Image Board Helper's masonry (its feed's "Masonry (whole images)",
  * the user's request, 2026-10-25) for a HomeStream: columns at least
@@ -31,8 +33,8 @@
 class MasonryLayout : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
-  Q_PROPERTY(
-      HomeStream* stream READ stream WRITE setStream NOTIFY streamChanged FINAL)
+  Q_PROPERTY(owl::library::home::HomeStream* stream READ stream WRITE setStream
+                 NOTIFY streamChanged FINAL)
   Q_PROPERTY(qreal width READ width WRITE setWidth NOTIFY layoutChanged FINAL)
   Q_PROPERTY(qreal minColumnWidth READ minColumnWidth WRITE setMinColumnWidth
                  NOTIFY layoutChanged FINAL)
@@ -63,8 +65,8 @@ class MasonryLayout : public QAbstractListModel {
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 
-  HomeStream* stream() const { return stream_; }
-  void setStream(HomeStream* stream);
+  owl::library::home::HomeStream* stream() const { return stream_; }
+  void setStream(owl::library::home::HomeStream* stream);
   qreal width() const { return width_; }
   void setWidth(qreal width);
   qreal minColumnWidth() const { return min_column_width_; }
@@ -98,9 +100,9 @@ class MasonryLayout : public QAbstractListModel {
   void updateVisible();
   /** A tile's place changed: the rows showing them, told. */
   void placesChanged();
-  HomeItem itemAt(int source_row) const;
+  owl::library::home::HomeItem itemAt(int source_row) const;
 
-  QPointer<HomeStream> stream_;
+  QPointer<owl::library::home::HomeStream> stream_;
   QList<QMetaObject::Connection> connections_;
   qreal width_ = 0;
   qreal min_column_width_ = 140;
@@ -113,5 +115,7 @@ class MasonryLayout : public QAbstractListModel {
   std::vector<qreal> bottoms_; /**< Each column's, for the next entry. */
   std::vector<int> visible_;   /**< The stream's rows held, in order. */
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // MASONRYLAYOUT_H

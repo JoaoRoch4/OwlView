@@ -1,0 +1,341 @@
+/**
+ * @namespace owl
+ * The app's own C++. That is everything in src/ but main.cpp (the entry
+ * point, in the global namespace), src/reduce/ (MIT, kept apart) and src/ts/
+ * (TypeScript). Each folder of src/ is a category (owl::core, owl::media,
+ * owl::library...), each subfolder a subcategory, three levels at most: the
+ * namespace follows the folder. A name of another category is always
+ * written from owl::, as std:: is; within its own category, the short name.
+ * Nothing is reached through a using-directive (src/CLAUDE.md).
+ */
+
+/**
+ * @namespace owl::core
+ * The app's own utilities. In src/core/: the settings (Preferences), the
+ * command line (DevOptions), saved lists (StateFile), natural order, the
+ * threads' priority; and src/core/owl.h, the names main.cpp uses.
+ */
+
+/**
+ * @namespace owl::core::addresses
+ * Compile-time checks of src/core/addresses.h's macros. The addresses
+ * themselves are macros (OWL_...), outside any namespace.
+ */
+
+/**
+ * @namespace owl::core::appversion
+ * The app's version. The VERSION file's, as Android's versionName, the log's
+ * first line and the info card show it.
+ */
+
+/**
+ * @namespace owl::core::debuglog
+ * The debug app's log in memory. The lines the debug bridge serves
+ * (`/debug/log`), kept from the app's first line.
+ */
+
+/**
+ * @namespace owl::core::logfile
+ * This run's log on disk. Each line with its severity, in the app's folder
+ * of the shared storage on Android.
+ */
+
+/**
+ * @namespace owl::media
+ * What a medium is and how the app reads it. Its subcategories (the
+ * formats, the playback, the pictures) hold every name; owl::media declares
+ * none of its own.
+ */
+
+/**
+ * @namespace owl::media::formats
+ * The formats the app reads. In src/media/formats/: a file's kind by its
+ * MIME type or its name (MediaKind, and ItemKind, the same kinds as QML sees
+ * them), and Qt's image plugins for AVIF, HEIF, JPEG XL and cameras' RAW
+ * photos.
+ */
+
+/**
+ * @namespace owl::android
+ * Android only. In src/android/: jni, the Java calls whose exception
+ * matters; its subcategories hold the rest (the app on Android, the screen,
+ * the notifications).
+ */
+
+/**
+ * @namespace owl::android::jni
+ * Java calls whose exception matters: QJniObject's own calls log a Java
+ * exception and clear it, so their caller can't tell why they failed. These
+ * return it as text.
+ */
+
+/**
+ * @namespace owl::android::app
+ * The app on Android. In src/android/app/: the accesses it may hold
+ * (AppAccess, the settings panel's list), "Open with" from other apps
+ * (OpenWith) and the app's language as Android keeps it (applocale).
+ */
+
+/**
+ * @namespace owl::android::app::applocale
+ * The app's language as Android keeps it ("App languages" in the system's
+ * App info): the tag chosen, and the language the app shows for a choice.
+ */
+
+/**
+ * @namespace owl::android::screen
+ * The screen and touch on Android. In src/android/screen/: the frame rate
+ * the window asks for (FrameHint), full screen without the system bars
+ * (applyImmersive), the system's back gesture kept off the app's edges
+ * (SystemGestures) and vibration (Haptics).
+ */
+
+/**
+ * @namespace owl::android::notify
+ * Android's notifications. In src/android/notify/: the media notification
+ * with its buttons (MediaNotification) and the one question for the
+ * permission to post them (askForNotifications).
+ */
+
+/**
+ * @namespace owl::connection
+ * What reaches outside the phone. Its subcategories (the web, links, the
+ * image boards' gallery-dl, the local bridges) hold every name;
+ * owl::connection declares none of its own.
+ */
+
+/**
+ * @namespace owl::connection::web
+ * The web. In src/connection/web/: yt-dlp, files and pictures fetched with
+ * libcurl, and libcurl's certificates.
+ */
+
+/**
+ * @namespace owl::connection::web::curlcerts
+ * What every libcurl user of the app (imagefetch, filefetch) sets up the
+ * same way, from any thread: the system's certificates.
+ */
+
+/**
+ * @namespace owl::connection::web::filefetch
+ * A file from the web into a part file, with libcurl: the Downloads tab's
+ * pictures, which need no yt-dlp. A part file already there is resumed.
+ */
+
+/**
+ * @namespace owl::connection::web::imagefetch
+ * Pictures from the web, such as a link's thumbnail: downloaded with
+ * libcurl and decoded. Blocks: for worker threads.
+ */
+
+/**
+ * @namespace owl::connection::web::ytdlp
+ * yt-dlp, for LinkResolver (play a page link) and DownloadManager (save it),
+ * and the order it is tried in for a link. On Android it is
+ * youtubedl-android's through JNI; elsewhere a yt-dlp on PATH.
+ */
+
+/**
+ * @namespace owl::connection::link
+ * Links. In src/connection/link/: a link's kind (LinkKinds), its file name
+ * and a name safe for storage (linkFileName, storageSafeName), whether
+ * opening it asks first (linkprompt), and its resolution by yt-dlp into
+ * something to play (LinkResolver).
+ */
+
+/**
+ * @namespace owl::connection::link::linkprompt
+ * Whether a link another app opens asks first, watch it or download it: a
+ * web link asks; a file, a content:// grant or a link the Image Board
+ * Helper sent plays at once.
+ */
+
+/**
+ * @namespace owl::connection::gallery
+ * The image boards' downloads. In src/connection/gallery/: gallery-dl
+ * (gallerydl) and what each board knows of the user (BoardLogin,
+ * BoardLogins, boards.json).
+ */
+
+/**
+ * @namespace owl::connection::gallery::gallerydl
+ * gallery-dl in a process of its own, one per download: on Android
+ * youtubedl-android's Python running the app's gallery-dl zip, elsewhere a
+ * gallery-dl on PATH (or MEDIAPLAYER_GALLERYDL). From a worker thread only.
+ */
+
+/**
+ * @namespace owl::connection::gallery::gallerydl::config
+ * gallery-dl's -c file, as reflect-cpp writes it: the API key and the
+ * User-Agent. Named because reflect-cpp can't read a struct without linkage
+ * as another's field.
+ */
+
+/**
+ * @namespace owl::connection::gallery::boards_json
+ * boards.json, as reflect-cpp reads and writes it: one entry per board.
+ * Named because reflect-cpp can't read a struct without linkage as
+ * another's field.
+ */
+
+/**
+ * @namespace owl::connection::bridge
+ * The local server. In src/connection/bridge/: the HTTP transport on
+ * 127.0.0.1 with its TypeScript protocol (BridgeServer, and BridgeApp, what
+ * the protocol asks of the app), the Image Board Helper's bridge
+ * (ScriptBridge) and the debug app's (DebugBridge).
+ */
+
+/**
+ * @namespace owl::jobs
+ * Long work in the background, one at a time, with a foreground service. In
+ * src/jobs/: the downloads by yt-dlp (DownloadManager) and the conversions
+ * of the videos the phone doesn't play smoothly (ReduceManager).
+ */
+
+/**
+ * @namespace owl::media::thumbs
+ * The thumbnails and the previews. In src/media/thumbs/: ThumbService (the
+ * thumbnails as a virtual texture, their facts and pages on disk, the
+ * `image://thumb/` provider, ThumbQueue's decoding thread), the frames of a
+ * video (FrameGrabber, SoftFrames, Thumbnailer) and the previews that
+ * borrow its decoder (ScenePreview, SeekPreview, PreviewRub, ScrubPlace).
+ */
+
+/**
+ * @namespace owl::media::thumbs::thumbpages
+ * The thumbnails' pages on disk: each source's picture at a level, as plain
+ * BMP or compressed WebP (Settings' "Compress thumbnails"), the two kept
+ * side by side: making one never removes the other.
+ */
+
+/**
+ * @namespace owl::media::thumbs::thumbprobe
+ * Which sources ThumbService probes in the background: only what is read
+ * where it lies, a file or a content:// document, never a link.
+ */
+
+/**
+ * @namespace owl::media::playback
+ * What plays. In src/media/playback/: PlayerSession (a queue on the
+ * MediaPlayer, the positions, links, the heavy video's question), the
+ * video's aspect (VideoAspect, AspectChoice), the screen's rate
+ * (ScreenRate, framepacing), the Info card's sections (MediaInfo, and the
+ * image's, imageSections).
+ */
+
+/**
+ * @namespace owl::media::playback::framepacing
+ * The numbers the app hands Android about its frames: the work a frame may
+ * take, for the performance hint session (FrameHint), and the screen's rate
+ * (ScreenRate). No rate is written here: the display's modes and the
+ * video's rate come from the phone and the file.
+ */
+
+/**
+ * @namespace owl::storage
+ * The file system. In src/storage/: the file browser (FileBrowser,
+ * BrowserPlace), an item's actions and Info (FileActions, FileAction,
+ * FileInfo), the media in a folder, Android's trees (documents,
+ * treeUriPath, folderpicker) and where each list stopped (ViewTops).
+ */
+
+/**
+ * @namespace owl::storage::documents
+ * Documents of a content:// tree that Android's folder picker granted for
+ * good (the file browser's Termux place). Their URIs are
+ * DocumentsContract's, the ids percent-encoded; Termux's ids are absolute
+ * paths.
+ */
+
+/**
+ * @namespace owl::storage::folderpicker
+ * Android's folder picker for the downloads' folders: TreePicker.kt with a
+ * purpose, which hands the tree URI picked straight back, on the GUI
+ * thread, to a target still there. Nothing off Android.
+ */
+
+/**
+ * @namespace owl::library::database
+ * What a medium is and where the app finds it. In src/library/database/:
+ * an entry and the questions every part of the app asks of a source
+ * (sources), the database (MediaDb), the index of the phone's media folders
+ * (MediaIndex, IndexedMedia) and the device's list (DeviceList).
+ */
+
+/**
+ * @namespace owl::library::database::sources
+ * What describes one medium in a list, and the questions every part of the
+ * app asks of a source (its name, whether it is under a folder, whether it
+ * is a link), kept out of any one list: the playlists, the history and the
+ * online list each hold their own entries. It was the global namespace
+ * media until 2026-12-04: inside owl::, media:: would find owl::media
+ * first.
+ */
+
+
+/**
+ * @namespace owl::library::playlist
+ * The playlists and what plays. In src/library/playlist/: the playlists
+ * (PlaylistLibrary, PlaylistModel and their saved forms), the queue the
+ * player plays (PlayQueue, SnapshotQueue), the search (PlaylistSearch) and
+ * the .m3u8 files (m3u).
+ */
+
+/**
+ * @namespace owl::library::playlist::m3u
+ * A playlist as an .m3u8 file, written and read (export and import): pure
+ * functions, no files and no Qt Quick, so the caller decides where the
+ * bytes come from and go.
+ */
+
+
+/**
+ * @namespace owl::library::post
+ * The image boards' posts. In src/library/post/: a post's facts (PostInfo,
+ * BoardTitle), its tags, read and written in the file (PostTag, TagFormat,
+ * readTags, writeTags, the GIF's XMP) and the import of gallery-dl's runs
+ * (Import, importPost, importGalleryRun).
+ */
+
+
+/**
+ * @namespace owl::library::home
+ * The Home screen's lists. In src/library/home/: the feed and its paged
+ * streams (HomeFeed, HomeStream, HomeItem, HomeFolder) and the positions it
+ * resumes from (PositionBook, Resumable).
+ */
+
+
+/**
+ * @namespace owl::library
+ * What the user keeps. In src/library/: the drawer's lists (MediaList, the
+ * history, HistoryList, and the online list, OnlineList), MediaLists, the
+ * one that knows them all, and the order of a folder's files (fileFacts,
+ * comesBefore). Its subcategories: database, playlist, post, home.
+ */
+
+
+/**
+ * @namespace owl::presentation
+ * What the user sees, as C++: how things look (style) and the screen's
+ * state (ui). No names of its own.
+ */
+
+/**
+ * @namespace owl::presentation::style
+ * How things look. In src/presentation/style/: Draw and its kinds (DrawBar,
+ * DrawMenu, DrawPanel…), the text styles (TextTheme and the *Text types),
+ * the colors (Colors), light and shadow (Light, Lamp, Shadow, Glow, Sheen)
+ * and motion (Animations and the *Anim types).
+ */
+
+
+/**
+ * @namespace owl::presentation::ui
+ * The screen's state. In src/presentation/ui/: the tabs (Tabs, HomeTabs,
+ * FileTabs, SettingsTabs), the Back stack (BackStack), the lists' layouts
+ * (TileLayout, MasonryLayout, justify), the panels' Info, the keyboard, the
+ * clipboard, the times shown (TimeText), the memory given back
+ * (MemoryCare) and the translation (AppTranslator).
+ */

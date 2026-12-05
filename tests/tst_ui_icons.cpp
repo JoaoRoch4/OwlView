@@ -100,7 +100,7 @@ class TestUiIcons : public QObject {
 
   // Each SVG is in the module: a list line's button loads it.
   void theIconsAreInTheModule() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QQuickItem* line =
         ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("MediaLine"),
@@ -130,7 +130,7 @@ class TestUiIcons : public QObject {
   // the SVG, white over the video, where it wrote "❚❚" or "▶"; text (a
   // seek's "+10s") takes its place again.
   void theBadgeShowsTheIcon() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QQuickItem* gestures = ui.load(QStringLiteral("MediaPlayer"),
                                    QStringLiteral("VideoGestures"), {});
@@ -143,7 +143,7 @@ class TestUiIcons : public QObject {
     QVERIFY(icon->property("source").toUrl().toString().endsWith(
         QStringLiteral("icons/pause.svg")));
     QCOMPARE(icon->property("tint").value<QColor>().alpha(), 0);
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QCOMPARE(icon->property("tint").value<QColor>().alpha(), 0);
     ui.shot(QStringLiteral("badge"));
     QVERIFY(QMetaObject::invokeMethod(gestures, "showBadge",

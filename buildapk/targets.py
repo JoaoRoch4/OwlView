@@ -140,6 +140,16 @@ class Target:
                              for name, value in resolved[key].items()}
         return resolved
 
+    def vcpkg_root(self) -> Path | None:
+        """The vcpkg of its toolchain (CMAKE_TOOLCHAIN_FILE is
+        <vcpkg>/scripts/buildsystems/vcpkg.cmake); None without one."""
+        toolchain = self.configure_preset()["cacheVariables"].get(
+            "CMAKE_TOOLCHAIN_FILE")
+        if not isinstance(toolchain, str) or not toolchain.endswith(
+                "vcpkg.cmake"):
+            return None
+        return Path(toolchain).parents[2]
+
     def cached(self, name: str) -> str | None:
         """A variable's value in its CMake cache; None without one."""
         if not self.cache.exists():

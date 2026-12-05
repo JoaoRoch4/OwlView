@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <numbers>
 
-#include "appbase.h"
+namespace owl::presentation::style {
 
 /**
  * The app's fixed numbers for light and shade, all constexpr, in one place
@@ -17,7 +17,7 @@
  * Draw kinds (drawwindows.h) and the Lamp's (lamp.h) name their depths and
  * shapes here. Changing a value here changes it everywhere it is drawn.
  */
-class StaticValues : public AppBase {
+class StaticValues {
  public:
   StaticValues() = delete;
 
@@ -98,5 +98,7 @@ class StaticValues : public AppBase {
   /** Out a little past the farthest corner. */
   static constexpr qreal kGroundReach = 1.1;
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // STATICVALUES_H

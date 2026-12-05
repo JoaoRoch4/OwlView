@@ -4,6 +4,8 @@
 
 #include <QChar>
 
+namespace owl::core {
+
 namespace {
 
 bool isDigit(QChar c) { return c >= u'0' && c <= u'9'; }
@@ -68,3 +70,5 @@ int naturalCompare(QStringView a, QStringView b) {
   if (j < b.size()) return -1;
   return tie;
 }
+
+}  // namespace owl::core

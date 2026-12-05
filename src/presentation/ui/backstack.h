@@ -9,7 +9,7 @@
 #include <QObject>
 #include <QString>
 
-#include "qtobj.h"
+namespace owl::presentation::ui {
 
 /**
  * Where the app is, for Back (backPlace): the screen underneath (Home, on
@@ -55,7 +55,7 @@ struct BackPlace {
  * and the history never loops. Another tab of the same panel only updates
  * the top: Back doesn't step through a drawer's tabs.
  */
-class BackStack : public QtObj {
+class BackStack : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** Places before the current one (0 at Home). */
@@ -65,7 +65,7 @@ class BackStack : public QtObj {
   /** Bounds the history (the oldest steps go first). */
   static constexpr int kMaxPlaces = 32;
 
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   int depth() const {
     return places_.isEmpty() ? 0 : static_cast<int>(places_.size()) - 1;
@@ -83,7 +83,7 @@ class BackStack : public QtObj {
    * The place before the current one, now current; Home (on the tab it was
    * left at) when there is none.
    */
-  Q_INVOKABLE BackPlace back();
+  Q_INVOKABLE owl::presentation::ui::BackPlace back();
 
   const QList<BackPlace>& places() const { return places_; }
 
@@ -93,5 +93,7 @@ class BackStack : public QtObj {
  private:
   QList<BackPlace> places_; /**< The current place last. */
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // BACKSTACK_H
