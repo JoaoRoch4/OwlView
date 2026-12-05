@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .common import Failure, step, stream, termux
+from .readyapk import ReadyApk
 from .targets import Target
 
 
@@ -45,3 +46,4 @@ class Signer:
         size_mb = target.signed_apk.stat().st_size / 1e6
         print(f"APK: {target.signed_apk} ({size_mb:.1f} MB, "
               f"{variant.package})")
+        ReadyApk(target).keep()

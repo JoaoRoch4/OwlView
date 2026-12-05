@@ -91,8 +91,8 @@ class CcacheTest(unittest.TestCase):
 
     def test_ninja_last_build_only(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            build = Path(folder) / "b"
-            build.mkdir()
+            build = Path(folder) / "build" / "b"
+            build.mkdir(parents=True)
             (build / ".ninja_log").write_text(
                 "# ninja log v7\n"
                 "0\t9000\t1\told.o\th\n"
@@ -105,6 +105,16 @@ class CcacheTest(unittest.TestCase):
         self.assertEqual(found["objects"], 2)
         self.assertEqual(found["under_3s_likely_hits"], 1)
         self.assertEqual(found["slowest"], ["8.0s Unity_1.o"])
+
+    def test_build_path_in_build(self) -> None:
+        """Every build dir is in build/; build is the everyday one."""
+        with mock.patch.object(ccache, "ROOT", Path("/r")):
+            self.assertEqual(ccache.build_path("build-max"),
+                             Path("/r/build/build-max"))
+            self.assertEqual(ccache.build_path("build/build-max"),
+                             Path("/r/build/build-max"))
+            self.assertEqual(ccache.build_path("build"),
+                             Path("/r/build/build-no-op"))
 
 
 if __name__ == "__main__":

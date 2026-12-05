@@ -46,8 +46,9 @@ std::vector<std::string> staleness(const std::vector<Unit>& units,
                                    const std::vector<std::string>& tracked);
 
 /**
- * The `build*` folder under `root` whose `clangd/compile_commands.json` is
- * the newest, or an empty path when there is none.
+ * The `build*` folder in `root`'s `build/` (every build dir is there since
+ * 2026-12-03) whose `clangd/compile_commands.json` is the newest, or an
+ * empty path when there is none.
  */
 std::filesystem::path freshestBuild(const std::filesystem::path& root);
 

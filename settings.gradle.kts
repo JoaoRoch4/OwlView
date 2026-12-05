@@ -18,7 +18,7 @@ plugins {
 rootProject.name = "qtmobilemedia"
 
 val qtAndroidBuild = providers.gradleProperty("qtAndroidBuild")
-    .getOrElse("build/android-build")
+    .getOrElse("build/build-no-op/android-build")
 // The app's build.gradle.kts (OwlView 0.0.1), which androiddeployqt copies
 // from android/ over Qt's template: the template's Groovy build.gradle is
 // there too, but only android/settings.gradle names the Kotlin one.

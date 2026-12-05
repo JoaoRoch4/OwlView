@@ -71,7 +71,7 @@ jobs:
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
       # Also for a configure that runs without the preset (a later
-      # `cmake --build build-ci` that re-runs CMake): without it vcpkg fetched
+      # `cmake --build build/build-ci` that re-runs CMake): without it vcpkg fetched
       # its own cmake 4.4.4, every port's ABI hash changed and all 40 were
       # rebuilt inside the qmllint step (2026-11-23).
       VCPKG_FORCE_SYSTEM_BINARIES: '1'
@@ -156,7 +156,7 @@ jobs:
           restore-keys: ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
       # The build dir's own caches (2026-11-23): cmake/unity_blocks.py's
-      # blocks and their compile times (build-ci/unitybuild), so the blocks
+      # blocks and their compile times (build/build-ci/unitybuild), so the blocks
       # stay put between runs and ccache hits them (packed afresh, a new
       # file shifted every block after it and ccache missed nearly all),
       # and ThinLTO's cache (android-ci-max only), which makes the link
@@ -167,8 +167,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: |
-            build-ci/unitybuild
-            build-ci/thinlto-cache
+            build/build-ci/unitybuild
+            build/build-ci/thinlto-cache
           key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
           restore-keys: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
@@ -289,7 +289,7 @@ jobs:
       - name: The libraries' ABI hashes
         id: abi
         run: |
-          abis="$(sed -n 's/^Abi: //p' build-ci/vcpkg_installed/vcpkg/status | sort -u)"
+          abis="$(sed -n 's/^Abi: //p' build/build-ci/vcpkg_installed/vcpkg/status | sort -u)"
           test -n "$abis"
           find vcpkg-archives -name '*.zip' -print0 | while IFS= read -r -d '' zip; do
             grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
@@ -335,16 +335,16 @@ jobs:
         run: .github/prune-caches.sh ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "ccache-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
 
       - name: Save the build dir's caches
-        if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build-ci/unitybuild/blocks.tsv') != '' }}
+        if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build/build-ci/unitybuild/blocks.tsv') != '' }}
         uses: actions/cache/save@v6
         with:
           path: |
-            build-ci/unitybuild
-            build-ci/thinlto-cache
+            build/build-ci/unitybuild
+            build/build-ci/thinlto-cache
           key: builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}
 
       - name: Prune the old builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-*
-        if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build-ci/unitybuild/blocks.tsv') != '' }}
+        if: ${{ !cancelled() && !inputs.lint_only && hashFiles('build/build-ci/unitybuild/blocks.tsv') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}- "builddir-${{ env.PRESET }}-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-${{ github.run_id }}"
@@ -354,7 +354,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: MediaPlayerApp-unsigned
-          path: build-ci/android-build/build/outputs/apk/release/android-build-release-unsigned.apk
+          path: build/build-ci/android-build/build/outputs/apk/release/android-build-release-unsigned.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -366,7 +366,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: MediaPlayerApp-${{ env.VARIANT }}
-          path: build-ci/android-build/build/outputs/apk/debug/android-build-debug.apk
+          path: build/build-ci/android-build/build/outputs/apk/debug/android-build-debug.apk
           if-no-files-found: error
           retention-days: 7
 
@@ -383,5 +383,5 @@ jobs:
       # lint_only it is the run.
       - name: qmllint
         run: |
-          cmake --build build-ci --target all_qmllint_json -- -k 0 || true
-          python3 cmake/qmllint_check.py build-ci .
+          cmake --build build/build-ci --target all_qmllint_json -- -k 0 || true
+          python3 cmake/qmllint_check.py build/build-ci .

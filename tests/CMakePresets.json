@@ -5,7 +5,7 @@
             "name": "termux",
             "displayName": "Host tests on Termux's Qt (native Termux only)",
             "generator": "Ninja",
-            "binaryDir": "${sourceDir}/../build-tests",
+            "binaryDir": "${sourceDir}/../build/build-tests",
             "environment": {
                 "VCPKG_FORCE_SYSTEM_BINARIES": "1"
             },
@@ -25,7 +25,7 @@
             "name": "ci",
             "displayName": "Host tests on the cloud's desktop Qt (build-apk.yml)",
             "generator": "Ninja",
-            "binaryDir": "${sourceDir}/../build-tests",
+            "binaryDir": "${sourceDir}/../build/build-tests",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",

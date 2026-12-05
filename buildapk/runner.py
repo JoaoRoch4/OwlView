@@ -11,6 +11,7 @@ from pathlib import Path
 from .cli import USAGE, CommandLine
 from .common import load_pc_environment, on_windows, script_python
 from .front import Front
+from .layout import BuildLayout
 from .runlog import LOGS, RunLog
 from .stop import RunStopper
 from .variant import choose
@@ -34,6 +35,10 @@ def main(root: Path) -> int:
     if args.usage:
         print(USAGE, end="")
         return 0
+    # The build dirs of the layout before 2026-12-03 moved into build/
+    # (once; each is configured again by its next build).
+    for moved in BuildLayout().migrate():
+        print(f"build layout: {moved}")
     if args.elf or args.exe:
         # buildApk itself compiled: build_elf.py, then build_exe.py.
         scripts = [name for name, wanted in (("build_elf.py", args.elf),

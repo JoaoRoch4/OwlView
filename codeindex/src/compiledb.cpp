@@ -143,7 +143,7 @@ std::vector<std::string> staleness(const std::vector<Unit>& units,
 fs::path freshestBuild(const fs::path& root) {
   std::optional<std::pair<fs::file_time_type, fs::path>> freshest;
   std::error_code error;
-  for (const auto& entry : fs::directory_iterator(root, error)) {
+  for (const auto& entry : fs::directory_iterator(root / "build", error)) {
     if (!entry.is_directory() ||
         !entry.path().filename().string().starts_with("build")) {
       continue;

@@ -27,7 +27,7 @@ O build roda **no próprio celular**, no Termux nativo (Qt 6.12 do Termux, NDK r
 ./buildApk.py              # compila, assina, instala pelo adb e abre
 ./buildApk.py -C           # e roda as verificações (pyright, qmllint, clangd, clang-tidy)
 ./buildApk.py -g           # o GitHub Actions compila; o celular só assina e instala
-./buildApk.py -t           # versão Linux para o Termux:X11 (build-termux/), aberta por ./run-termux.sh
+./buildApk.py -t           # versão Linux para o Termux:X11 (build/build-termux/), aberta por ./run-termux.sh
 ./buildApk.py --usage      # todas as opções, com exemplos
 ```
 

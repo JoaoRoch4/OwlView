@@ -61,7 +61,7 @@ class CMakeBuild:
             # Everything but unitybuild/: the unity blocks and their compile
             # times (cmake/unity_blocks.py), so the clean build packs the same
             # blocks and ccache finds them (the user, 2026-11-23: "guarda
-            # dentro da pasta de build tipo build-max/unitybuild").
+            # dentro da pasta de build tipo build/build-max/unitybuild").
             command = native("find", str(folder), "-mindepth", "1",
                              "-maxdepth", "1", "!", "-name", KEEP_ON_CLEAN,
                              "-exec", "rm", "-rf", "{}", "+")

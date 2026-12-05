@@ -75,8 +75,8 @@ ccache --show-stats | head -12
 
 # The executable alone: the QML modules and image plugins are static, and Qt
 # is Termux's own on the phone.
-# Every termux preset builds in build-<preset> (CMakePresets.json).
-build_dir=build-$preset
+# Every termux preset builds in build/build-<preset> (CMakePresets.json).
+build_dir=build/build-$preset
 mkdir -p "$cache/out"
 tar -C "$build_dir" -czf "$cache/out/MediaPlayerApp-$preset.tar.gz" MediaPlayerApp
 ls -l "$cache/out"

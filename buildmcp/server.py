@@ -145,8 +145,8 @@ def build_timings(build_dir: str = "build-max",
                   top: int = 10) -> dict[str, object]:
     """The last local build's slowest compiles (unity blocks) from
     `<build_dir>/.ninja_log`, and how many objects took under 3 s (ccache
-    hits). Build dirs: build, build-max, build-debug, build-relwithdebinfo,
-    build-termux-max…"""
+    hits). Build dirs (all in build/): build-no-op, build-max, build-debug,
+    build-relwithdebinfo, build-termux-max…"""
     try:
         return ccache.ninja_hits(build_dir, top)
     except BuildError as error:

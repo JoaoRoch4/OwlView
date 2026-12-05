@@ -11,6 +11,7 @@ import time
 from typing import Any
 
 from .common import Failure, capture, step, stream
+from .readyapk import VERSION_FILE
 from .runlog import LOGS
 from .targets import (
     CLOUD_DEBUG, CLOUD_RELDEBUG, Target, artifact, artifact_file,
@@ -91,7 +92,7 @@ class CloudBuild:
         remote = cls.commit()
         found = [(target, cls.run(target, remote)) for target in targets]
         for target, run_id in found:
-            cls.finish(target, run_id)
+            cls.finish(target, run_id, remote)
 
     @classmethod
     def commit(cls) -> str:
@@ -155,8 +156,10 @@ class CloudBuild:
         return run_id
 
     @classmethod
-    def finish(cls, target: Target, run_id: str) -> None:
-        """The run watched to its end, its log kept, its APK downloaded."""
+    def finish(cls, target: Target, run_id: str, remote: str) -> None:
+        """The run watched to its end, its log kept, its APK downloaded,
+        with the version of the commit it built (remote's VERSION) beside
+        it, for the copy in ready-apk/ (ReadyApk)."""
         label = cls.label(target)
         with step(f"{label}: the build"):
             watched = cls.watch(run_id)
@@ -175,6 +178,9 @@ class CloudBuild:
                 raise Failure(f"couldn't download {name} of run {run_id}")
             if not file.exists():
                 raise Failure(f"no {file.name} in the artifact")
+            if version := cls.git_out("show", f"{remote}:{VERSION_FILE}"):
+                (target.build_dir / VERSION_FILE).write_text(
+                    version.strip() + "\n", encoding="utf-8")
             size_mb = file.stat().st_size / 1e6
             if target.is_termux:
                 # The executable alone (build.sh): where run-termux.sh looks.

@@ -6,7 +6,7 @@
     "vscode": {
       "settings": {
         "clangd.arguments": [
-          "--compile-commands-dir=${workspaceFolder}/build-linux-ci/clangd",
+          "--compile-commands-dir=${workspaceFolder}/build/build-linux-ci/clangd",
           "--header-insertion=never",
           "--clang-tidy"
         ],

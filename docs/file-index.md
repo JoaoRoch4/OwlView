@@ -363,6 +363,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/freememory.py`
 - `buildapk/front.py`
 - `buildapk/gradle.py`
+- `buildapk/layout.py`
 - `buildapk/linecolor.py`
 - `buildapk/phone/__init__.py`
 - `buildapk/phone/adb.py`
@@ -370,6 +371,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/phone/battery.py`
 - `buildapk/phone/device.py`
 - `buildapk/phone/rish.py`
+- `buildapk/readyapk.py`
 - `buildapk/requirements-elf.txt`
 - `buildapk/runlog.py`
 - `buildapk/runner.py`
@@ -385,6 +387,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/tests/test_cleanup.py`
 - `buildapk/tests/test_format.py`
 - `buildapk/tests/test_freememory.py`
+- `buildapk/tests/test_layout.py`
 - `buildapk/tests/test_linecolor.py`
 - `buildapk/tests/test_stamped.py`
 - `buildapk/tests/test_unity_blocks.py`
