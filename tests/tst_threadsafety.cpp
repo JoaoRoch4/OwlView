@@ -54,16 +54,17 @@ class TestThreadSafety : public QObject {
   // held, so the guarded flag is read under its lock.
   void waitsOnItWithQWaitCondition() {
     Shared shared;
-    std::thread setter([&shared] {
-      {
-        const MutexLocker lock(&shared.mutex);
-        shared.ready = true;
-      }
-      shared.wake.wakeAll();
-    });
+    std::thread setter;
     bool seen = false;
     {
       const MutexLocker lock(&shared.mutex);
+      setter = std::thread([&shared] {
+        {
+          const MutexLocker setter_lock(&shared.mutex);
+          shared.ready = true;
+        }
+        shared.wake.wakeAll();
+      });
       while (!shared.ready) shared.wake.wait(&shared.mutex);
       seen = shared.ready;
     }
