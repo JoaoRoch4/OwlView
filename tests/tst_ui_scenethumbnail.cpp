@@ -94,7 +94,8 @@ class PendingProvider : public QQuickAsyncImageProvider {
 QList<int> framesOf(const QString& call) {
   QList<int> frames;
   const QString prefix = call + QStringLiteral(" image://pending/");
-  for (const QString& line : std::as_const(thumbScreenCalls())) {
+  for (const QString& line :
+       std::as_const(owl::media::thumbs::thumbScreenCalls())) {
     if (line.startsWith(prefix)) frames.append(line.mid(prefix.size()).toInt());
   }
   return frames;
@@ -104,7 +105,8 @@ QList<int> framesOf(const QString& call) {
 QSet<int> raisedNow() {
   QSet<int> raised;
   const QString prefix = QStringLiteral("image://pending/");
-  for (const QString& line : std::as_const(thumbScreenCalls())) {
+  for (const QString& line :
+       std::as_const(owl::media::thumbs::thumbScreenCalls())) {
     const int frame = line.mid(line.indexOf(prefix) + prefix.size()).toInt();
     if (line.startsWith(QStringLiteral("raise"))) {
       raised.insert(frame);
@@ -124,8 +126,9 @@ QSet<int> onScreen(qreal content_y) {
   return frames;
 }
 
-PreviewRub* rubOf(QQuickItem* thumb) {
-  return thumb ? thumb->findChild<PreviewRub*>(QStringLiteral("previewRub"))
+owl::media::thumbs::PreviewRub* rubOf(QQuickItem* thumb) {
+  return thumb ? thumb->findChild<owl::media::thumbs::PreviewRub*>(
+                     QStringLiteral("previewRub"))
                : nullptr;
 }
 
@@ -152,8 +155,8 @@ class TestUiSceneThumbnail : public QObject {
   // was; lifted, it stops, and the place is kept for the player.
   void holdThenSlideMovesTheVideo() {
     // The app's singleton (SceneThumbnail reads it).
-    Preferences prefs(nullptr);
-    ScenePreview preview;
+    owl::core::Preferences prefs(nullptr);
+    owl::media::thumbs::ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
     QQuickItem* row = ui.loadInline(
@@ -166,7 +169,7 @@ class TestUiSceneThumbnail : public QObject {
     QTRY_COMPARE(preview.starts, 1);
     QCOMPARE(preview.source(), QUrl(QStringLiteral("file:///m/v0.mp4")));
     QVERIFY(preview.playing());
-    PreviewRub* rub = rubOf(thumb);
+    owl::media::thumbs::PreviewRub* rub = rubOf(thumb);
     QVERIFY(rub);
     rub->setDuration(60'000);  // The test's file doesn't exist.
     ui.slide(QPointF(75, 0));
@@ -187,8 +190,8 @@ class TestUiSceneThumbnail : public QObject {
   // From anywhere on the card, the finger reaches the end at its right
   // edge, whatever the video's length.
   void theRightEdgeIsTheEnd() {
-    Preferences prefs(nullptr);
-    ScenePreview preview;
+    owl::core::Preferences prefs(nullptr);
+    owl::media::thumbs::ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
     QVERIFY(ui.loadInline(
@@ -198,7 +201,7 @@ class TestUiSceneThumbnail : public QObject {
     ui.press(thumb);
     ui.keep(400);
     QTRY_COMPARE(preview.starts, 1);
-    PreviewRub* rub = rubOf(thumb);
+    owl::media::thumbs::PreviewRub* rub = rubOf(thumb);
     QVERIFY(rub);
     rub->setDuration(3'600'000);  // An hour.
     ui.slide(QPointF(149, 0));    // To the card's last pixel.
@@ -210,8 +213,8 @@ class TestUiSceneThumbnail : public QObject {
 
   // A hold without a slide moves nothing: no place is kept.
   void aHoldAloneKeepsNoPlace() {
-    Preferences prefs(nullptr);
-    ScenePreview preview;
+    owl::core::Preferences prefs(nullptr);
+    owl::media::thumbs::ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
     QVERIFY(ui.loadInline(
@@ -227,8 +230,8 @@ class TestUiSceneThumbnail : public QObject {
 
   // Without the hold, a slide is the row's: it scrolls, nothing previews.
   void aQuickSlideScrollsTheRow() {
-    Preferences prefs(nullptr);
-    ScenePreview preview;
+    owl::core::Preferences prefs(nullptr);
+    owl::media::thumbs::ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
     QQuickItem* row = ui.loadInline(
@@ -247,7 +250,7 @@ class TestUiSceneThumbnail : public QObject {
   // they were made from the bottom up); a scroll raises the frames that come
   // on screen and lowers those that leave it.
   void framesOnScreenAreRaisedInOrder() {
-    thumbScreenCalls().clear();
+    owl::media::thumbs::thumbScreenCalls().clear();
     UiHarness ui(QSize(360, kScreen));
     ui.view().engine()->addImageProvider(QStringLiteral("pending"),
                                          new PendingProvider);
@@ -276,8 +279,8 @@ class TestUiSceneThumbnail : public QObject {
 
   // Held and lifted without sliding: the preview starts and ends.
   void holdAndLiftEndsThePreview() {
-    Preferences prefs(nullptr);
-    ScenePreview preview;
+    owl::core::Preferences prefs(nullptr);
+    owl::media::thumbs::ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
     QVERIFY(ui.loadInline(
@@ -295,8 +298,8 @@ class TestUiSceneThumbnail : public QObject {
   // parar ali também e continuar dali"): held again, the video starts at
   // the kept place, not at 00:00. Never rubbed, it starts at 00:00.
   void heldAgainGoesOnFromTheRub() {
-    Preferences prefs(nullptr);
-    ScenePreview preview;
+    owl::core::Preferences prefs(nullptr);
+    owl::media::thumbs::ScenePreview preview;
     preview.plays_on_start = true;
     UiHarness ui;
     QVERIFY(ui.loadInline(
@@ -309,7 +312,7 @@ class TestUiSceneThumbnail : public QObject {
     QObject* played = thumb->property("played").value<QObject*>();
     QVERIFY(played);
     QCOMPARE(played->property("startAt").toReal(), 0.0);
-    PreviewRub* rub = rubOf(thumb);
+    owl::media::thumbs::PreviewRub* rub = rubOf(thumb);
     QVERIFY(rub);
     rub->setDuration(60'000);
     ui.slide(QPointF(75, 0));

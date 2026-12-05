@@ -1,56 +1,29 @@
 # Diagrama de classes
 
-As classes C++ de `src/` (2026-11-29, `main`, versão 0.0.6), em Mermaid: o GitHub, o VS Code e as páginas do Doxygen (`buildApk.py --doc`, a página "Diagrama de classes") desenham os blocos abaixo, e o `docs/diagram/class-diagram.html` os deixa interativos. Herança (`<|--`) tirada dos headers e dos `.cpp`; uso (`-->`) tirado de `src/CLAUDE.md` e do código. Um bloco por área, para caber na tela. Os tipos QML (`MediaPlayer/`, `MediaControls/`, `Config/`) ficam de fora, exceto onde um deles é o único que usa uma classe. O `src/reduce/` (o motor MIT do VideoReducer, `vreduce::`) também fica de fora: ele não segue a regra das raízes.
+As classes C++ de `src/` (2026-11-29, `main`, versão 0.0.6), em Mermaid: o GitHub, o VS Code e as páginas do Doxygen (`buildApk.py --doc`, a página "Diagrama de classes") desenham os blocos abaixo, e o `docs/diagram/class-diagram.html` os deixa interativos. Herança (`<|--`) tirada dos headers e dos `.cpp`; uso (`-->`) tirado de `src/CLAUDE.md` e do código. Um bloco por área, para caber na tela. Os tipos QML (`MediaPlayer/`, `MediaControls/`, `Config/`) ficam de fora, exceto onde um deles é o único que usa uma classe. O `src/reduce/` (o motor MIT do VideoReducer, `vreduce::`) também fica de fora.
 
-## As raízes: AppBase e QtObj
+## As raízes
 
-Desde a 0.0.93 (pedidos do usuário de 2026-11-28), toda classe do app desce de uma de duas raízes. `AppBase` é C++ puro, vazia, sem função virtual: quem não tem o modelo de objetos do Qt herda dela direto. `QtObj` é um `QObject` e um `AppBase` (o `QObject` primeiro, como o moc exige): toda classe que era `QObject` herda dela. Ficam de fora as classes cuja base do Qt é outro `QObject` (`QAbstractListModel`, `QSortFilterProxyModel`, `QQuickImageResponse`…) ou outra classe do Qt (`QImageIOHandler`, `QImageIOPlugin`, `QQuickAsyncImageProvider`), porque um objeto C++ só tem um `QObject`; as `struct` (os registros JSON do reflect-cpp e os value types: uma base tomaria o primeiro valor do `{…}`); e o `src/reduce/`.
+O app não tem raiz própria desde a 0.0.11: o `AppBase` e o `QtObj` (as raízes da 0.0.93, pedidas em 2026-11-28) saíram por decisão do usuário de 2026-12-01. Uma classe com o modelo de objetos do Qt herda direto do `QObject` ou de outra base do Qt (`QAbstractListModel`, `QSortFilterProxyModel`, `QQuickImageResponse`, `QImageIOHandler`, `QImageIOPlugin`, `QQuickAsyncImageProvider`…); uma de C++ puro não tem base e só aparece nos blocos abaixo, ao lado do que a usa.
 
 ```mermaid
 classDiagram
     direction TB
-    QObject <|-- QtObj
-    AppBase <|-- QtObj
-    QtObj <|-- Draw
-    QtObj <|-- Animations
-    QtObj <|-- Tabs
-    QtObj <|-- Info
-    QtObj <|-- BridgeApp
-    AppBase <|-- AppTranslator
-    AppBase <|-- FrameGrabber
-    AppBase <|-- MediaDb
-    AppBase <|-- Render
-    AppBase <|-- ScrubPlace
-    AppBase <|-- SoftFrames
-    AppBase <|-- StaticValues
-    AppBase <|-- TextValues
-    AppBase <|-- Thumbnailer
-    AppBase <|-- ThumbQueue
-    AppBase <|-- ViewTops
-    class Writer_logfile["Writer (logfile.cpp)"]
-    class Statement_mediadb["Statement (mediadb.cpp)"]
-    AppBase <|-- Writer_logfile
-    AppBase <|-- Statement_mediadb
-
-    class AppBase {
-        <<empty>>
-        sem base, sem vtable
-    }
-    class QtObj {
-        <<uncreatable>>
-        QObject + AppBase
-        using QObject::QObject
-    }
+    QObject <|-- Draw
+    QObject <|-- Animations
+    QObject <|-- Tabs
+    QObject <|-- Info
+    QObject <|-- BridgeApp
 ```
 
-Os outros filhos diretos de `QtObj` aparecem nas áreas abaixo, cada um ao lado do que usa.
+Os outros filhos diretos de `QObject` aparecem nas áreas abaixo, cada um ao lado do que usa.
 
 ## O que se desenha: Draw, as janelas, a luz (Render, StaticValues)
 
 ```mermaid
 classDiagram
     direction TB
-    QtObj <|-- Draw
+    QObject <|-- Draw
     Draw <|-- DrawWindows
     DrawWindows <|-- DrawDialog
     DrawWindows <|-- DrawMenu
@@ -222,19 +195,18 @@ classDiagram
     MediaList <|-- OnlineList
     MediaList <|-- DeviceList
     QAbstractListModel <|-- PlaylistLibrary
-    QtObj <|-- Tabs
+    QObject <|-- Tabs
     Tabs <|-- MediaLists
     QQmlParserStatus <|-- MediaLists
     Tabs <|-- FileTabs
     Tabs <|-- HomeTabs
     Tabs <|-- SettingsTabs
     QSortFilterProxyModel <|-- PlaylistSearch
-    QtObj <|-- PlayerSession
-    QtObj <|-- PositionBook
-    QtObj <|-- StateFile
-    QtObj <|-- LinkResolver
-    QtObj <|-- MediaNotification
-    AppBase <|-- ScrubPlace
+    QObject <|-- PlayerSession
+    QObject <|-- PositionBook
+    QObject <|-- StateFile
+    QObject <|-- LinkResolver
+    QObject <|-- MediaNotification
 
     class MediaLists {
         conhece todas as listas
@@ -277,19 +249,16 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
-    QtObj <|-- HomeFeed
+    QObject <|-- HomeFeed
     QAbstractListModel <|-- HomeStream
     QAbstractListModel <|-- MasonryLayout
-    QtObj <|-- MediaIndex
-    AppBase <|-- MediaDb
+    QObject <|-- MediaIndex
     HomeFeed --> HomeStream : models paginados
     HomeFeed --> MediaIndex : o que as pastas têm
     MasonryLayout --> HomeStream
     MediaIndex --> MediaDb : media.db
-    QtObj <|-- ThumbService
-    QtObj <|-- ThumbLevel
-    AppBase <|-- ThumbQueue
-    AppBase <|-- Thumbnailer
+    QObject <|-- ThumbService
+    QObject <|-- ThumbLevel
     QQuickAsyncImageProvider <|-- ThumbProvider
     QQuickImageResponse <|-- ThumbResponse
     ThumbProvider --> ThumbService : as URLs image (thumb)
@@ -302,18 +271,16 @@ classDiagram
         as páginas simples e comprimidas
     }
     ThumbService ..> thumbpages
-    QtObj <|-- ScenePreview
-    QtObj <|-- SeekPreview
-    AppBase <|-- FrameGrabber
-    AppBase <|-- SoftFrames
+    QObject <|-- ScenePreview
+    QObject <|-- SeekPreview
     ScenePreview --> ThumbService : decodificador emprestado
     SeekPreview --> ThumbService
     SeekPreview --> FrameGrabber
     ScenePreview --> FrameGrabber
     FrameGrabber ..> SoftFrames : quadros por software
-    QtObj <|-- PreviewRub
-    QtObj <|-- MemoryCare
-    QtObj <|-- Info
+    QObject <|-- PreviewRub
+    QObject <|-- MemoryCare
+    QObject <|-- Info
     Info <|-- FileInfo
     Info <|-- MediaInfo
 ```
@@ -325,15 +292,15 @@ classDiagram
     direction TB
     QAbstractListModel <|-- DownloadManager
     QAbstractListModel <|-- ReduceManager
-    QtObj <|-- BridgeServer
-    QtObj <|-- ScriptBridge
-    QtObj <|-- BridgeApp
+    QObject <|-- BridgeServer
+    QObject <|-- ScriptBridge
+    QObject <|-- BridgeApp
     class ManagerApp_scriptbridge["ManagerApp (scriptbridge.cpp)"]
     BridgeApp <|-- ManagerApp_scriptbridge
-    QtObj <|-- DebugBridge
-    QtObj <|-- OpenWith
-    QtObj <|-- FileActions
-    QtObj <|-- BoardLogins
+    QObject <|-- DebugBridge
+    QObject <|-- OpenWith
+    QObject <|-- FileActions
+    QObject <|-- BoardLogins
     class FileReader_reducemanager["FileReader (reducemanager.cpp)"]
     class vreduce_Reader["vreduce::Reader"]
     vreduce_Reader <|-- FileReader_reducemanager
@@ -359,22 +326,21 @@ classDiagram
 ```mermaid
 classDiagram
     direction TB
-    QtObj <|-- Preferences
-    QtObj <|-- Colors
-    QtObj <|-- VideoAspect
-    QtObj <|-- BackStack
-    QtObj <|-- AppAccess
-    QtObj <|-- FrameHint
-    QtObj <|-- ScreenRate
-    QtObj <|-- Haptics
-    QtObj <|-- Keyboard
-    QtObj <|-- Clipboard
-    QtObj <|-- SystemGestures
-    QtObj <|-- HitTest
-    QtObj <|-- LinkKinds
-    QtObj <|-- TimeText
-    AppBase <|-- AppTranslator
-    AppBase <|-- ViewTops
+    QObject <|-- Preferences
+    QObject <|-- Colors
+    QObject <|-- VideoAspect
+    QObject <|-- BackStack
+    QObject <|-- AppAccess
+    QObject <|-- FrameHint
+    QObject <|-- ScreenRate
+    QObject <|-- Haptics
+    QObject <|-- Keyboard
+    QObject <|-- Clipboard
+    QObject <|-- SystemGestures
+    QObject <|-- HitTest
+    QObject <|-- LinkKinds
+    QObject <|-- TimeText
+    class ViewTops
     class Preferences {
         <<singleton>>
         immersive, fullScreenFill, glass…
@@ -422,7 +388,7 @@ classDiagram
 ```mermaid
 classDiagram
     direction LR
-    QtObj <|-- Animations
+    QObject <|-- Animations
     Animations <|-- FadeAnim
     Animations <|-- SlideAnim
     SlideAnim <|-- BarAnim

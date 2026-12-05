@@ -34,7 +34,7 @@ void writeFile(const QString& path, const QDateTime& modified) {
 // A folder of media, walked once before the test looks.
 struct Fixture {
   QTemporaryDir dir;
-  MediaIndex index{{dir.path()}};
+  owl::library::database::MediaIndex index{{dir.path()}};
 
   QString path(const char* name) const {
     return QFileInfo(dir.path()).absoluteFilePath() + QLatin1Char('/') +
@@ -65,7 +65,7 @@ class TestDeviceList : public QObject {
     writeFile(f.path("song.mp3"), day(4));
     writeFile(f.path("photo.jpg"), day(5));
     f.walk();
-    DeviceList list;
+    owl::library::database::DeviceList list;
     list.setIndex(&f.index);
     QCOMPARE(list.count(), 2);
     QCOMPARE(list.source(0), f.url("new.mkv"));
@@ -84,7 +84,7 @@ class TestDeviceList : public QObject {
     Fixture f;
     writeFile(f.path("a.mp4"), day(1));
     f.walk();
-    DeviceList list;
+    owl::library::database::DeviceList list;
     list.setIndex(&f.index);
     QCOMPARE(list.count(), 1);
     writeFile(f.path("b.mp4"), day(2));
@@ -99,7 +99,7 @@ class TestDeviceList : public QObject {
     writeFile(f.path("a.mp4"), day(1));
     writeFile(f.path("b.mp4"), day(2));
     f.walk();
-    DeviceList list;
+    owl::library::database::DeviceList list;
     list.setIndex(&f.index);
     QCOMPARE(list.relocate(f.url("a.mp4"), f.url("c.mp4")), 1);
     QCOMPARE(list.indexOf(f.url("c.mp4")), 1);

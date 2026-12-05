@@ -11,10 +11,10 @@
 #include <QString>
 #include <type_traits>
 
-#include "qtobj.h"
-
 class QJSEngine;
 class QQmlEngine;
+
+namespace owl::core {
 
 /**
  * The settings panel's choices (README §5). Each is kept in QSettings under
@@ -25,7 +25,7 @@ class QQmlEngine;
  * hidden files" and the download quality stay where they were
  * (PlaybackControl, FileBrowser, DownloadManager); the panel binds to them.
  */
-class Preferences : public QtObj {
+class Preferences : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
@@ -310,5 +310,7 @@ class Preferences : public QtObj {
 
 // QML's singleton must be main()'s, through create() (the constructor above).
 static_assert(!std::is_default_constructible_v<Preferences>);
+
+}  // namespace owl::core
 
 #endif  // PREFERENCES_H

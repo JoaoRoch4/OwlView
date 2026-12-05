@@ -8,6 +8,8 @@
 
 #include "naturalorder.h"
 
+namespace owl::library {
+
 FileFacts fileFacts(const QUrl& source) {
   FileFacts facts;
   if (!source.isLocalFile()) return facts;
@@ -26,7 +28,7 @@ bool needsFile(MediaList::SortKey key) {
 }
 
 OrderFacts orderFacts(const QUrl& source, const QString& name,
-                      qint64 duration_ms, MediaKind kind,
+                      qint64 duration_ms, owl::media::formats::MediaKind kind,
                       MediaList::SortKey key) {
   OrderFacts facts;
   facts.name = name;
@@ -38,16 +40,16 @@ OrderFacts orderFacts(const QUrl& source, const QString& name,
     facts.folder = file.folder;
   }
   switch (kind) {
-    case MediaKind::kVideo:
+    case owl::media::formats::MediaKind::kVideo:
       facts.type = 0;
       break;
-    case MediaKind::kAudio:
+    case owl::media::formats::MediaKind::kAudio:
       facts.type = 1;
       break;
-    case MediaKind::kImage:
+    case owl::media::formats::MediaKind::kImage:
       facts.type = 2;
       break;
-    case MediaKind::kNone:
+    case owl::media::formats::MediaKind::kNone:
       facts.type = source.scheme().startsWith(QLatin1String("http")) ? 3 : 4;
       break;
   }
@@ -80,7 +82,7 @@ bool comesBefore(const OrderFacts& a, const OrderFacts& b,
       if (a.folder.isEmpty() != b.folder.isEmpty()) {
         return b.folder.isEmpty();  // Links last.
       }
-      order = naturalCompare(a.folder, b.folder);
+      order = owl::core::naturalCompare(a.folder, b.folder);
       if (!ascending) order = -order;
       break;
     case MediaList::ByName:
@@ -88,6 +90,8 @@ bool comesBefore(const OrderFacts& a, const OrderFacts& b,
   }
   if (order != 0) return order < 0;
   // Then by name, which is also ByName itself.
-  const int by_name = naturalCompare(a.name, b.name);
+  const int by_name = owl::core::naturalCompare(a.name, b.name);
   return key == MediaList::ByName && !ascending ? by_name > 0 : by_name < 0;
 }
+
+}  // namespace owl::library

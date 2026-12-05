@@ -1,0 +1,574 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "homefeed.h"
+
+#include <QDir>
+#include <QElapsedTimer>
+#include <QFileInfo>
+#include <QGuiApplication>
+#include <QLocale>
+#include <QRandomGenerator>
+#include <algorithm>
+#include <random>
+
+#include "enumor.h"
+#include "mediaentry.h"
+#include "mediakind.h"
+#include "medialist.h"
+#include "naturalorder.h"
+#include "thumbservice.h"
+#include "timetext.h"
+
+namespace owl::library::home {
+
+namespace {
+
+/** A rebuild this long or longer is logged (a quarter of a 60 Hz frame). */
+constexpr qint64 kSlowRebuildMs = 4;
+constexpr int kContinueCount = 20;
+constexpr int kRecentCount = 20;
+constexpr int kNewCount = 2; /**< NEW on the newest of Recently added. */
+constexpr qsizetype kRecommendedCount = 8;
+constexpr int kNewDays = 7; /**< A folder is new with a file this recent. */
+constexpr qint64 kWalkEverySeconds = 30;
+constexpr qsizetype kSearchLimit = 500;
+
+/** Where a playlist entry is: its folder's name, a link's host. */
+QString placeOf(const QUrl& source) {
+  if (source.isLocalFile()) {
+    return QFileInfo(QFileInfo(source.toLocalFile()).absolutePath()).fileName();
+  }
+  return source.host();
+}
+
+}  // namespace
+
+HomeFeed::HomeFeed(QObject* parent)
+    : QObject(parent),
+      now_([] { return QDateTime::currentDateTime(); }),
+      all_media_(new HomeStream(this)),
+      folder_list_(new HomeStream(this)),
+      folder_files_(new HomeStream(this)),
+      search_results_(new HomeStream(this)),
+      recommended_stream_(new HomeStream(this)) {
+  // A page shown asks for its facts (the lengths and shapes of its tiles).
+  for (HomeStream* stream : {all_media_, folder_files_, search_results_}) {
+    connect(stream, &HomeStream::countChanged, this,
+            [this, stream] { wantShown(stream); });
+  }
+  settings_.beginGroup("home");
+  sort_ = owl::core::enumOr(settings_.value("sort", ByDate).toInt(), ByDate);
+  ascending_ = settings_.value("ascending", false).toBool();
+  view_ = owl::core::enumOr(
+      settings_.value("view", owl::presentation::ui::TileLayout::Double)
+          .toInt(),
+      owl::presentation::ui::TileLayout::Double);
+  names_ = settings_.value("names", false).toBool();
+  scramble_seed_ = QRandomGenerator::global()->generate();
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
+            &HomeFeed::factsChanged);
+  }
+  setIndex(owl::library::database::MediaIndex::instance());
+  if (qGuiApp) {
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState state) {
+              if (active_ && state == Qt::ApplicationActive) refresh();
+            });
+  }
+}
+
+void HomeFeed::setActive(bool active) {
+  if (active == active_) return;
+  active_ = active;
+  emit activeChanged();
+  if (active_) refresh();
+}
+
+void HomeFeed::sortBy(HomeFeed::SortKey key, bool ascending) {
+  // Scrambled deals a new order at each choice; the others only change.
+  if (key == Scrambled) scramble_seed_ = QRandomGenerator::global()->generate();
+  if (key == sort_ && ascending == ascending_ && key != Scrambled) return;
+  sort_ = key;
+  ascending_ = ascending;
+  settings_.setValue("sort", static_cast<int>(sort_));
+  settings_.setValue("ascending", ascending_);
+  emit sortChanged();
+  rebuild(true);
+}
+
+void HomeFeed::setView(owl::presentation::ui::TileLayout::ViewMode view) {
+  if (view == view_) return;
+  view_ = view;
+  settings_.setValue("view", static_cast<int>(view_));
+  emit viewChanged();
+}
+
+void HomeFeed::setNames(bool names) {
+  if (names == names_) return;
+  names_ = names;
+  settings_.setValue("names", names_);
+  emit namesChanged();
+}
+
+void HomeFeed::nextView() {
+  setView(view_ == owl::presentation::ui::TileLayout::Masonry
+              ? owl::presentation::ui::TileLayout::Single
+          : view_ == owl::presentation::ui::TileLayout::Single
+              ? owl::presentation::ui::TileLayout::Double
+          : view_ == owl::presentation::ui::TileLayout::Double
+              ? owl::presentation::ui::TileLayout::List
+              : owl::presentation::ui::TileLayout::Masonry);
+}
+
+QList<HomeItem> HomeFeed::sorted(QList<Sortable> files) const {
+  if (sort_ == Scrambled) {
+    std::mt19937 random(scramble_seed_);
+    std::ranges::shuffle(files, random);
+  } else {
+    // The key in the order asked, what is unknown last, then by name.
+    const auto before = [this](const Sortable& a, const Sortable& b) {
+      const auto by = [this](const auto& x, const auto& y) -> int {
+        const int order = x < y ? -1 : y < x ? 1 : 0;
+        return ascending_ ? order : -order;
+      };
+      int order = 0;
+      switch (sort_) {
+        case ByDate:
+          if (a.modified.isValid() != b.modified.isValid()) {
+            return a.modified.isValid();
+          }
+          order = by(a.modified, b.modified);
+          break;
+        case BySize:
+          if ((a.size >= 0) != (b.size >= 0)) return a.size >= 0;
+          order = by(a.size, b.size);
+          break;
+        case ByType:
+          order =
+              by(static_cast<int>(a.item.kind), static_cast<int>(b.item.kind));
+          if (order == 0) order = by(a.item.ext, b.item.ext);
+          break;
+        case ByName:
+          order = owl::core::naturalCompare(a.item.name, b.item.name);
+          if (!ascending_) order = -order;
+          break;
+        case Scrambled:
+          break;
+      }
+      if (order != 0) return order < 0;
+      return owl::core::naturalCompare(a.item.name, b.item.name) < 0;
+    };
+    std::ranges::stable_sort(files, before);
+  }
+  QList<HomeItem> items;
+  items.reserve(files.size());
+  for (Sortable& file : files) items.append(std::move(file.item));
+  return items;
+}
+
+void HomeFeed::sortFolders(QList<HomeFolder>& folders) const {
+  // They come with the newest file's first: that is ByDate's order.
+  if (sort_ == ByDate) {
+    if (ascending_) std::ranges::reverse(folders);
+    return;
+  }
+  if (sort_ == Scrambled) {
+    std::mt19937 random(scramble_seed_);
+    std::ranges::shuffle(folders, random);
+    return;
+  }
+  std::ranges::stable_sort(
+      folders, [this](const HomeFolder& a, const HomeFolder& b) {
+        int order = 0;
+        if (sort_ == BySize) {
+          order = a.size_bytes < b.size_bytes   ? -1
+                  : b.size_bytes < a.size_bytes ? 1
+                                                : 0;
+        }
+        if (order == 0) {
+          order = owl::core::naturalCompare(a.name, b.name);  // ByName, ByType.
+        }
+        return ascending_ ? order < 0 : order > 0;
+      });
+}
+
+void HomeFeed::setLists(owl::library::MediaLists* lists) {
+  if (lists == lists_) return;
+  lists_ = lists;
+  emit listsChanged();
+  rebuild();
+}
+
+void HomeFeed::setPositions(PositionBook* positions) {
+  if (positions == positions_) return;
+  positions_ = positions;
+  emit positionsChanged();
+  rebuild();
+}
+
+void HomeFeed::setIndex(owl::library::database::MediaIndex* index) {
+  disconnect(index_connection_);
+  index_ = index;
+  last_walk_ = QDateTime();
+  if (index_) {
+    index_connection_ =
+        connect(index_, &owl::library::database::MediaIndex::changed, this,
+                &HomeFeed::indexChanged);
+  }
+  indexChanged();
+}
+
+void HomeFeed::setNowForTesting(const QDateTime& now) {
+  now_ = [now] { return now; };
+}
+
+QString HomeFeed::dayText(const QDate& day, const QDate& today) {
+  if (day == today) return tr("Today");
+  if (day == today.addDays(-1)) return tr("Yesterday");
+  // English, as the rest of the text until the translation (TODO.md).
+  const QLocale english(QLocale::English);
+  return day.year() == today.year()
+             ? english.toString(day, QStringLiteral("MMM d"))
+             : english.toString(day, QStringLiteral("MMM d, yyyy"));
+}
+
+QString HomeFeed::clock(qint64 ms) {
+  return owl::presentation::ui::clockText(ms);
+}
+
+QString HomeFeed::sizeText(qint64 bytes) {
+  constexpr qint64 kKilobyte = 1024;
+  constexpr qint64 kMegabyte = kKilobyte * 1024;
+  // Under a megabyte the design's "0 MB" said nothing: kilobytes, rounded up.
+  if (bytes < kMegabyte) {
+    return tr("%1 KB").arg((std::max<qint64>(bytes, 0) + kKilobyte - 1) /
+                           kKilobyte);
+  }
+  const double megabytes =
+      static_cast<double>(bytes) / static_cast<double>(kMegabyte);
+  return megabytes >= 1024 ? tr("%1 GB").arg(megabytes / 1024, 0, 'f', 1)
+                           : tr("%1 MB").arg(qRound64(megabytes));
+}
+
+QString HomeFeed::playlistSummary(int count, qint64 duration_ms) const {
+  const QString items = count == 1 ? tr("1 item") : tr("%1 items").arg(count);
+  return duration_ms > 0 ? tr("%1 · %2").arg(items, clock(duration_ms)) : items;
+}
+
+void HomeFeed::showFolder(const QUrl& folder) {
+  open_folder_ = folder;
+  folder_files_->setItems(folder.isEmpty() ? QList<HomeItem>()
+                                           : this->folder(folder));
+}
+
+void HomeFeed::searchFor(const QString& text) {
+  search_text_ = text;
+  searching_ = true;
+  search_results_->setItems(search(text));
+}
+
+void HomeFeed::endSearch() {
+  searching_ = false;
+  search_text_.clear();
+  search_results_->setItems({});
+}
+
+QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders) {
+  // For you's endless list: every medium indexed, its folder below.
+  QList<Sortable> all;
+  all.reserve(media_.size());
+  for (const owl::library::database::IndexedMedia& medium : media_) {
+    all.append({item(medium, QFileInfo(medium.folder).fileName()),
+                medium.modified, medium.size});
+  }
+  all_media_->setItems(sorted(std::move(all)));
+  folder_list_->setFolders(folders);
+  if (!open_folder_.isEmpty()) folder_files_->setItems(folder(open_folder_));
+  if (searching_) search_results_->setItems(search(search_text_));
+  QSet<QString> shown;
+  for (const HomeStream* stream :
+       {all_media_, folder_files_, search_results_}) {
+    for (const QUrl& source : stream->shownSources()) {
+      shown.insert(PositionBook::keyOf(source));
+    }
+  }
+  return shown;
+}
+
+void HomeFeed::wantShown(const HomeStream* stream) const {
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    thumbs->want(stream->shownSources());
+  }
+}
+
+QList<HomeItem> HomeFeed::folder(const QUrl& folder) const {
+  QList<Sortable> files;
+  const QDate today = now_().date();
+  const auto rows = by_folder_.constFind(QDir::cleanPath(folder.toLocalFile()));
+  if (rows == by_folder_.cend()) return {};
+  for (const int row : *rows) {
+    const owl::library::database::IndexedMedia& medium = media_.at(row);
+    files.append({item(medium, dayText(medium.modified.date(), today)),
+                  medium.modified, medium.size});
+  }
+  return sorted(std::move(files));
+}
+
+QList<HomeItem> HomeFeed::search(const QString& text) const {
+  // The first 500 found (the index's newest first, then the lists'),
+  // then in the order asked.
+  QList<Sortable> found;
+  const QString needle = text.trimmed();
+  QSet<QString> seen;
+  for (const owl::library::database::IndexedMedia& medium : media_) {
+    if (found.size() >= kSearchLimit) return sorted(std::move(found));
+    if (!medium.name.contains(needle, Qt::CaseInsensitive)) continue;
+    seen.insert(PositionBook::keyOf(medium.source));
+    found.append({item(medium, QFileInfo(medium.folder).fileName()),
+                  medium.modified, medium.size});
+  }
+  if (!lists_) return sorted(std::move(found));
+  for (const owl::library::MediaList* playlist : lists_->all()) {
+    for (int row = 0; row < playlist->count(); ++row) {
+      if (found.size() >= kSearchLimit) return sorted(std::move(found));
+      const QString name = playlist->name(row);
+      if (!name.contains(needle, Qt::CaseInsensitive)) continue;
+      const QUrl source = playlist->source(row);
+      const QString key = PositionBook::keyOf(source);
+      if (seen.contains(key)) continue;
+      seen.insert(key);
+      found.append({item(source, name, placeOf(source)), QDateTime(), -1});
+    }
+  }
+  return sorted(std::move(found));
+}
+
+void HomeFeed::refresh() {
+  rebuild();
+  if (!index_) return;
+  const QDateTime now = now_();
+  // Unless the clock went back, or the last walk found nothing: it cost
+  // nothing, and "All files access" may have just been granted.
+  const qint64 since = last_walk_.isValid() ? last_walk_.secsTo(now) : -1;
+  if (since >= 0 && since < kWalkEverySeconds && !media_.isEmpty()) return;
+  last_walk_ = now;
+  index_->rescan();
+  setScanning(true);
+}
+
+void HomeFeed::rescan() {
+  last_walk_ = QDateTime();
+  refresh();
+}
+
+void HomeFeed::indexChanged() {
+  media_ =
+      index_ ? index_->media() : QList<owl::library::database::IndexedMedia>();
+  by_folder_.clear();
+  folder_order_.clear();
+  for (int row = 0; row < media_.size(); ++row) {
+    QList<int>& rows = by_folder_[media_.at(row).folder];
+    if (rows.isEmpty()) folder_order_.append(media_.at(row).folder);
+    rows.append(row);
+  }
+  // The lists first: what reads them once the walk is over finds them done.
+  rebuild();
+  setScanning(index_ && index_->scanning());
+}
+
+void HomeFeed::rebuild(bool announce) {
+  // Timed on the phone before moving it off the GUI thread (item 43 of
+  // docs/otimizacoes-2026-10-25.md): logged when it costs a quarter frame.
+  QElapsedTimer timer;  // Not "clock": that is the static member below.
+  timer.start();
+  const QDateTime now = now_();
+  const QDate today = now.date();
+  QSet<QString> listed;
+
+  QList<HomeItem> watching;
+  const QList<Resumable> resumable =
+      positions_ ? positions_->resumable(kContinueCount) : QList<Resumable>();
+  QSet<QString> watched;  // Their keys: not recommended.
+  for (const Resumable& left : resumable) {
+    HomeItem entry = item(left.source, nameFor(left.source), QString());
+    const qint64 duration =
+        left.duration_ms > 0 ? left.duration_ms : entry.duration_ms;
+    if (duration > 0) {
+      entry.duration_ms = duration;
+      entry.chip = clock(duration);
+      entry.subtitle = tr("%1 left").arg(clock(duration - left.position_ms));
+      entry.progress = std::clamp(
+          static_cast<double>(left.position_ms) / static_cast<double>(duration),
+          0.0, 1.0);
+    }
+    watched.insert(PositionBook::keyOf(left.source));
+    watching.append(entry);
+  }
+  listed.unite(watched);
+
+  QList<HomeItem> recent;
+  for (int row = 0; row < std::min<qsizetype>(kRecentCount, media_.size());
+       ++row) {
+    const owl::library::database::IndexedMedia& medium = media_.at(row);
+    HomeItem entry = item(medium, dayText(medium.modified.date(), today));
+    entry.is_new = row < kNewCount;
+    listed.insert(PositionBook::keyOf(medium.source));
+    recent.append(entry);
+  }
+
+  QList<HomeItem> recommended;
+  QSet<QString> chosen;
+  const auto take = [&](const owl::library::database::IndexedMedia& medium) {
+    if (recommended.size() >= kRecommendedCount) return;
+    const QString key = PositionBook::keyOf(medium.source);
+    if (chosen.contains(key) || watched.contains(key) ||
+        hasPosition(medium.source)) {
+      return;
+    }
+    chosen.insert(key);
+    listed.insert(key);
+    recommended.append(item(medium, QFileInfo(medium.folder).fileName()));
+  };
+  for (const Resumable& left : resumable) {
+    if (recommended.size() >= kRecommendedCount) break;
+    if (!left.source.isLocalFile()) continue;
+    const QFileInfo file(left.source.toLocalFile());
+    const auto rows = by_folder_.constFind(file.absolutePath());
+    if (rows == by_folder_.cend()) continue;
+    // By name, as episodes go: the ones after it first, then the rest.
+    QList<int> by_name = *rows;
+    std::ranges::sort(by_name, [&](int a, int b) {
+      return owl::core::naturalLess(media_.at(a).name, media_.at(b).name);
+    });
+    const QString name = file.fileName();
+    for (const int row : std::as_const(by_name)) {
+      if (owl::core::naturalCompare(media_.at(row).name, name) > 0) {
+        take(media_.at(row));
+      }
+    }
+    for (const int row : std::as_const(by_name)) take(media_.at(row));
+  }
+  for (const owl::library::database::IndexedMedia& medium : media_) {
+    if (recommended.size() >= kRecommendedCount) break;
+    take(medium);
+  }
+
+  QList<HomeFolder> folders;
+  const QDateTime fresh_since = now.addDays(-kNewDays);
+  for (const QString& path : std::as_const(folder_order_)) {
+    const QList<int>& rows = by_folder_[path];
+    qint64 size = 0;
+    bool fresh = false;
+    for (const int row : rows) {
+      const owl::library::database::IndexedMedia& medium = media_.at(row);
+      size += medium.size;
+      // The date first: a position costs a lookup.
+      fresh = fresh ||
+              (medium.modified >= fresh_since && !hasPosition(medium.source));
+    }
+    folders.append({
+        QUrl::fromLocalFile(path),
+        QFileInfo(path).fileName(),
+        static_cast<int>(rows.size()),
+        size,
+        tr("%1 · %2").arg(
+            rows.size() == 1 ? tr("1 file") : tr("%1 files").arg(rows.size()),
+            sizeText(size)),
+        fresh,
+    });
+  }
+  sortFolders(folders);
+
+  if (const qint64 ms = timer.elapsed(); ms >= kSlowRebuildMs) {
+    qInfo("homefeed: rebuilt in %lld ms (%lld files, %lld folders)", ms,
+          static_cast<long long>(media_.size()),
+          static_cast<long long>(folders.size()));
+  }
+  // The streams follow the lists (their own rows only change in place when
+  // the entries and their order stay).
+  listed.unite(updateStreams(folders));
+  recommended_stream_->setItems(recommended);
+  listed_ = listed;
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    // Their lengths and shapes, for the chips (factsChanged brings them).
+    QList<QUrl> sources;
+    for (const QList<HomeItem>* list : {&watching, &recent, &recommended}) {
+      for (const HomeItem& entry : *list) sources.append(entry.source);
+    }
+    thumbs->want(sources);
+  }
+  if (!announce && watching == continue_watching_ &&
+      recent == recently_added_ && recommended == recommended_ &&
+      folders == folders_) {
+    return;
+  }
+  continue_watching_ = watching;
+  recently_added_ = recent;
+  recommended_ = recommended;
+  folders_ = folders;
+  emit feedChanged();
+}
+
+void HomeFeed::factsChanged(const QList<QUrl>& sources) {
+  const bool shown = std::ranges::any_of(sources, [this](const QUrl& source) {
+    return listed_.contains(PositionBook::keyOf(source));
+  });
+  if (shown) rebuild();
+}
+
+void HomeFeed::setScanning(bool scanning) {
+  if (scanning == scanning_) return;
+  scanning_ = scanning;
+  emit scanningChanged();
+}
+
+bool HomeFeed::hasPosition(const QUrl& source) const {
+  return positions_ && positions_->at(PositionBook::keyOf(source)) > 0;
+}
+
+QString HomeFeed::nameFor(const QUrl& source) const {
+  return lists_ ? lists_->nameFor(source)
+                : owl::library::database::sources::nameOf(source);
+}
+
+HomeItem HomeFeed::item(const QUrl& source, const QString& name,
+                        const QString& subtitle) const {
+  owl::library::database::IndexedMedia medium;
+  medium.source = source;
+  medium.name = owl::library::database::sources::nameOf(source);
+  medium.kind = owl::media::formats::mediaKindOf(medium.name);
+  HomeItem entry = item(medium, subtitle);
+  entry.name = name;
+  return entry;
+}
+
+HomeItem HomeFeed::item(const owl::library::database::IndexedMedia& medium,
+                        const QString& subtitle) const {
+  owl::media::thumbs::ThumbService::Facts facts;
+  if (const owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    facts = thumbs->facts(medium.source);
+  }
+  const bool link = medium.kind == owl::media::formats::MediaKind::kNone;
+  const QString ext =
+      link ? QString() : QFileInfo(medium.name).suffix().toLower();
+  HomeItem entry;
+  entry.source = medium.source;
+  entry.name = medium.name;
+  entry.subtitle = subtitle;
+  entry.thumbnail = owl::media::thumbs::ThumbService::imageUrl(medium.source);
+  entry.aspect = facts.aspect;
+  entry.duration_ms = facts.duration_ms;
+  entry.kind = owl::media::formats::itemKindOf(medium.kind);
+  entry.ext = ext;
+  entry.chip = facts.duration_ms > 0 ? clock(facts.duration_ms) : ext.toUpper();
+  return entry;
+}
+
+}  // namespace owl::library::home
+
+#include "moc_homefeed.cpp"  // IWYU pragma: keep

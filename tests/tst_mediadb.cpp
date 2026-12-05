@@ -19,8 +19,9 @@
 
 namespace {
 
-FileFacts facts(qint64 size, qint64 modified, const QString& folder) {
-  FileFacts kept;
+owl::library::FileFacts facts(qint64 size, qint64 modified,
+                              const QString& folder) {
+  owl::library::FileFacts kept;
   kept.size = size;
   kept.modified = modified;
   kept.folder = folder;
@@ -55,8 +56,9 @@ QStringList tablesOf(const QString& path, int* version) {
 }
 
 // A post as an image board's download keeps it.
-MediaDb::KeptPost keptPost(const QString& path, const QString& tag) {
-  MediaDb::KeptPost post;
+owl::library::database::MediaDb::KeptPost keptPost(const QString& path,
+                                                   const QString& tag) {
+  owl::library::database::MediaDb::KeptPost post;
   post.path = path;
   post.sha256 = QStringLiteral(
       "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08");
@@ -78,8 +80,10 @@ MediaDb::KeptPost keptPost(const QString& path, const QString& tag) {
 }
 
 // The same tags, whatever their order.
-bool sameTags(QList<PostTag> a, QList<PostTag> b) {
-  const auto byText = [](const PostTag& x, const PostTag& y) {
+bool sameTags(QList<owl::library::post::PostTag> a,
+              QList<owl::library::post::PostTag> b) {
+  const auto byText = [](const owl::library::post::PostTag& x,
+                         const owl::library::post::PostTag& y) {
     return x.text() < y.text();
   };
   std::ranges::sort(a, byText);
@@ -127,11 +131,13 @@ class TestMediaDb : public QObject {
  private slots:
   void keepsWhatAFileSays() {
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     QVERIFY(db.isOpen());
     db.putFiles(
         {{QStringLiteral("/m/a.mp4"), facts(10, 1000, QStringLiteral("/m"))}});
-    const std::optional<FileFacts> kept = db.file(QStringLiteral("/m/a.mp4"));
+    const std::optional<owl::library::FileFacts> kept =
+        db.file(QStringLiteral("/m/a.mp4"));
     QVERIFY(kept.has_value());
     QCOMPARE(kept->size, 10);
     QCOMPARE(kept->modified, 1000);
@@ -142,7 +148,8 @@ class TestMediaDb : public QObject {
   // Written again: the new facts replace the old.
   void aFileWrittenAgainIsReplaced() {
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     db.putFiles(
         {{QStringLiteral("/m/a.mp4"), facts(10, 1000, QStringLiteral("/m"))}});
     db.putFiles(
@@ -156,11 +163,11 @@ class TestMediaDb : public QObject {
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("media.db"));
     {
-      MediaDb db(path);
+      owl::library::database::MediaDb db(path);
       db.putFiles({{QStringLiteral("/m/a.mp4"),
                     facts(10, 1000, QStringLiteral("/m"))}});
     }
-    MediaDb db(path);
+    owl::library::database::MediaDb db(path);
     QCOMPARE(db.file(QStringLiteral("/m/a.mp4"))->size, 10);
   }
 
@@ -175,7 +182,7 @@ class TestMediaDb : public QObject {
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("media.db"));
     {
-      MediaDb db(path);
+      owl::library::database::MediaDb db(path);
     }
     int version = 0;
     const QStringList tables = tablesOf(path, &version);
@@ -197,7 +204,8 @@ class TestMediaDb : public QObject {
   // The walks write from their thread, the sort from others: none lost.
   void writesFromSeveralThreads() {
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     std::vector<std::thread> threads;
     for (int t = 0; t < 4; ++t) {
       threads.emplace_back([&db, t] {
@@ -219,11 +227,12 @@ class TestMediaDb : public QObject {
   // same tags, hashes and URLs.
   void postRoundTrip() {
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
-    const MediaDb::KeptPost post =
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    const owl::library::database::MediaDb::KeptPost post =
         keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("landscape"));
     QVERIFY(db.putPost(post));
-    for (const std::optional<MediaDb::KeptPost>& kept :
+    for (const std::optional<owl::library::database::MediaDb::KeptPost>& kept :
          {db.postByUrl(post.info.post), db.postOfFile(post.path)}) {
       QVERIFY(kept.has_value());
       QCOMPARE(kept->path, post.path);
@@ -254,9 +263,9 @@ class TestMediaDb : public QObject {
             "INSERT INTO files VALUES ('/m/old.mp4', '/m', 7, 8);"
             "PRAGMA user_version = 1;");
     {
-      MediaDb db(path);
+      owl::library::database::MediaDb db(path);
       QVERIFY(db.isOpen());
-      const std::optional<FileFacts> old =
+      const std::optional<owl::library::FileFacts> old =
           db.file(QStringLiteral("/m/old.mp4"));
       QVERIFY(old.has_value());
       QCOMPARE(old->size, qint64{7});
@@ -270,7 +279,8 @@ class TestMediaDb : public QObject {
 
   void movePathFollowsTheFile() {
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     QVERIFY(db.putPost(
         keptPost(QStringLiteral("/m/a.mp4"), QStringLiteral("landscape"))));
     db.movePath(QStringLiteral("/m/a.mp4"), QStringLiteral("/m/a 1080p.mp4"));
@@ -283,18 +293,18 @@ class TestMediaDb : public QObject {
     QTemporaryDir dir;
     const QString path = dir.filePath(QStringLiteral("media.db"));
     {
-      MediaDb db(path);
+      owl::library::database::MediaDb db(path);
       QVERIFY(db.putPost(
           keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("landscape"))));
       QVERIFY(db.putPost(
           keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("balcony"))));
-      const std::optional<MediaDb::KeptPost> kept =
+      const std::optional<owl::library::database::MediaDb::KeptPost> kept =
           db.postOfFile(QStringLiteral("/m/a.jpg"));
       QVERIFY(kept.has_value());
       QVERIFY(kept->info.tags.contains(
-          PostTag{QString(), QStringLiteral("balcony")}));
+          owl::library::post::PostTag{QString(), QStringLiteral("balcony")}));
       QVERIFY(!kept->info.tags.contains(
-          PostTag{QString(), QStringLiteral("landscape")}));
+          owl::library::post::PostTag{QString(), QStringLiteral("landscape")}));
     }
     sqlite3* db = nullptr;
     sqlite3_open(path.toUtf8().constData(), &db);
@@ -310,10 +320,11 @@ class TestMediaDb : public QObject {
   void theInstanceIsTheLastMade() {
     QTemporaryDir dir;
     {
-      MediaDb db(dir.filePath(QStringLiteral("media.db")));
-      QCOMPARE(MediaDb::instance(), &db);
+      owl::library::database::MediaDb db(
+          dir.filePath(QStringLiteral("media.db")));
+      QCOMPARE(owl::library::database::MediaDb::instance(), &db);
     }
-    QCOMPARE(MediaDb::instance(), nullptr);
+    QCOMPARE(owl::library::database::MediaDb::instance(), nullptr);
   }
 };
 

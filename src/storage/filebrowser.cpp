@@ -25,6 +25,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::storage {
+
 namespace {
 
 using documents::TreeDocument;
@@ -97,11 +99,14 @@ QList<Node> listLocal(const QString& folder) {
       node.count = 0;
       for (const QDirListing::DirEntry& inner :
            QDirListing(entry.filePath(), Flag::FilesOnly)) {
-        if (mediaKindOf(inner.fileName()) != MediaKind::kNone) ++node.count;
+        if (owl::media::formats::mediaKindOf(inner.fileName()) !=
+            owl::media::formats::MediaKind::kNone) {
+          ++node.count;
+        }
       }
     } else {
-      node.kind = mediaKindOf(node.name);
-      if (node.kind == MediaKind::kNone) continue;
+      node.kind = owl::media::formats::mediaKindOf(node.name);
+      if (node.kind == owl::media::formats::MediaKind::kNone) continue;
       node.size = entry.size();
     }
     node.modified = entry.lastModified(QTimeZone::UTC).toMSecsSinceEpoch();
@@ -194,9 +199,11 @@ std::optional<QList<Node>> listContent(const QUrl& folder) {
     node.folder = type == QLatin1String(kFolderType);
     if (!node.folder) {
       // Some providers only say application/octet-stream.
-      node.kind = mediaKindOfType(type);
-      if (node.kind == MediaKind::kNone) node.kind = mediaKindOf(node.name);
-      if (node.kind == MediaKind::kNone) continue;
+      node.kind = owl::media::formats::mediaKindOfType(type);
+      if (node.kind == owl::media::formats::MediaKind::kNone) {
+        node.kind = owl::media::formats::mediaKindOf(node.name);
+      }
+      if (node.kind == owl::media::formats::MediaKind::kNone) continue;
       node.size = number(3);
     }
     node.modified = number(4);
@@ -355,8 +362,9 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
       if (folder == folder_ || expanded_.contains(folder)) list(folder);
     }
   });
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this,
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             &FileBrowser::factsChanged);
   }
   // Back from Settings, where the user may have granted the access, or from
@@ -407,8 +415,9 @@ QVariant FileBrowser::data(const QModelIndex& index, int role) const {
     case kUrlRole:
       return node.url;
     case kKindRole:
-      return static_cast<int>(node.folder ? ItemKind::Folder
-                                          : itemKindOf(node.kind));
+      return static_cast<int>(node.folder
+                                  ? owl::media::formats::ItemKind::Folder
+                                  : owl::media::formats::itemKindOf(node.kind));
     case kIsFolderRole:
       return node.folder;
     case kDepthRole:
@@ -421,7 +430,8 @@ QVariant FileBrowser::data(const QModelIndex& index, int role) const {
     case kThumbnailRole:
       // image://thumb/…: made, kept and loaded by ThumbService, only for
       // the frames on screen.
-      return node.folder ? QUrl() : ThumbService::imageUrl(node.url);
+      return node.folder ? QUrl()
+                         : owl::media::thumbs::ThumbService::imageUrl(node.url);
     case kAspectRole:
       return node.folder ? 0.0 : factsOf(node.url).aspect;
     case kExtRole:
@@ -709,7 +719,8 @@ void FileBrowser::listed(const QUrl& folder, bool ok, const QList<Node>& nodes,
     return;
   }
   // Their shapes and lengths, learnt in the background (ThumbService).
-  if (ThumbService* thumbs = ThumbService::instance()) {
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
     QList<QUrl> files;
     for (const Node& node : nodes) {
       if (!node.folder) files.append(node.url);
@@ -742,8 +753,8 @@ bool FileBrowser::before(const Node& a, const Node& b) const {
         order = numbers(a.size, b.size);
         break;
       case ByType:
-        order = naturalCompare(QFileInfo(a.name).suffix(),
-                               QFileInfo(b.name).suffix());
+        order = owl::core::naturalCompare(QFileInfo(a.name).suffix(),
+                                          QFileInfo(b.name).suffix());
         break;
       case Scrambled:
         return qHash(a.name, scramble_seed_) < qHash(b.name, scramble_seed_);
@@ -751,7 +762,7 @@ bool FileBrowser::before(const Node& a, const Node& b) const {
         break;
     }
   }
-  if (order == 0) order = naturalCompare(a.name, b.name);
+  if (order == 0) order = owl::core::naturalCompare(a.name, b.name);
   // Scrambled files apart, folders follow the name's direction.
   const bool ascending = sort_ == Scrambled || ascending_;
   return ascending ? order < 0 : order > 0;
@@ -882,9 +893,11 @@ void FileBrowser::checkTermux() {
 #endif
 }
 
-ThumbService::Facts FileBrowser::factsOf(const QUrl& url) {
-  ThumbService* thumbs = ThumbService::instance();
-  return thumbs ? thumbs->facts(url) : ThumbService::Facts();
+owl::media::thumbs::ThumbService::Facts FileBrowser::factsOf(const QUrl& url) {
+  owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
+  return thumbs ? thumbs->facts(url)
+                : owl::media::thumbs::ThumbService::Facts();
 }
 
 void FileBrowser::factsChanged(const QList<QUrl>& sources) {
@@ -895,5 +908,7 @@ void FileBrowser::factsChanged(const QList<QUrl>& sources) {
                      {kAspectRole, kDurationRole});
   }
 }
+
+}  // namespace owl::storage
 
 #include "moc_filebrowser.cpp"  // IWYU pragma: keep

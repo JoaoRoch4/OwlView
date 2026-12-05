@@ -8,13 +8,14 @@
 #include <QtGlobal>
 
 /**
+ * @file
  * The debug app's log in memory, for the debug bridge's /debug/log
  * (docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md): every
  * qDebug/qInfo/qWarning/qCritical and QML console line, numbered from 1,
  * the newest `capacity` of them kept. The handler before it (the logcat's,
  * on Android) still gets every line. Any thread.
  */
-namespace debuglog {
+namespace owl::core::debuglog {
 
 struct Line {
   qint64 seq = 0;
@@ -29,6 +30,6 @@ QList<Line> since(qint64 seq);
 /** The newest line's seq; 0 before any. */
 qint64 last();
 
-}  // namespace debuglog
+}  // namespace owl::core::debuglog
 
 #endif  // DEBUGLOG_H

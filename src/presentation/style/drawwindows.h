@@ -14,6 +14,8 @@
 #include "lamp.h"
 #include "staticvalues.h"
 
+namespace owl::presentation::style {
+
 /**
  * Every window of the app (dialogs, menus, the drawers and the settings,
  * the bars floating over lists) as the Vulkanic Ashes' frosted glass, with
@@ -24,7 +26,7 @@
  * edges from the app's one lamp (Lamp: the top right corner). The kinds below
  * only say their shape, tone, shadow and light. GlassSurface draws one.
  */
-class DrawWindows : public Draw {
+class DrawWindows : public owl::presentation::style::Draw {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("DrawWindows is abstract: use DrawDialog, DrawMenu…")
@@ -62,7 +64,8 @@ class DrawWindows : public Draw {
    * (gradient-glass-sheen), its stops from the corner (0) to the shorter
    * side's length (1).
    */
-  Q_PROPERTY(QList<GlassStep> sheen READ sheen CONSTANT FINAL)
+  Q_PROPERTY(QList<owl::presentation::style::GlassStep> sheen READ sheen
+                 CONSTANT FINAL)
   /**
    * The lit edges, the top and the lamp's side (Glow), where the light
    * comes from (shadow-glass-edge).
@@ -108,7 +111,7 @@ class DrawWindows : public Draw {
  * window: corners of 16, a deep shadow, lit from the top by vulkan-navy
  * (gradient-dialog).
  */
-class DrawDialog : public DrawWindows {
+class DrawDialog : public owl::presentation::style::DrawWindows {
   Q_OBJECT
   QML_ELEMENT
 
@@ -125,7 +128,7 @@ class DrawDialog : public DrawWindows {
  * A menu (README §11: the item's menu, the sort and view menus): ash-400,
  * corners of 4, a shadow close under it.
  */
-class DrawMenu : public DrawWindows {
+class DrawMenu : public owl::presentation::style::DrawWindows {
   Q_OBJECT
   QML_ELEMENT
 
@@ -150,7 +153,7 @@ class DrawMenu : public DrawWindows {
  * from the lamp (Shadow).
  * The sort and view menus are not context menus: they stay DrawMenu.
  */
-class DrawContextMenu : public DrawWindows {
+class DrawContextMenu : public owl::presentation::style::DrawWindows {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE(
@@ -191,7 +194,7 @@ class DrawContextMenu : public DrawWindows {
  * A held item's menu: a file in the browser, an entry of a playlist, a tile
  * of the home screen, a tab, a download (ItemActions and the others).
  */
-class DrawItemMenu : public DrawContextMenu {
+class DrawItemMenu : public owl::presentation::style::DrawContextMenu {
   Q_OBJECT
   QML_ELEMENT
 
@@ -204,7 +207,7 @@ class DrawItemMenu : public DrawContextMenu {
  * aspect's: over the picture, not a list, so a little wider, the choices'
  * names and the current one's check in one row.
  */
-class DrawVideoMenu : public DrawContextMenu {
+class DrawVideoMenu : public owl::presentation::style::DrawContextMenu {
   Q_OBJECT
   QML_ELEMENT
 
@@ -223,7 +226,7 @@ class DrawVideoMenu : public DrawContextMenu {
  * Without the glass, nearly opaque in portrait (the video faint behind
  * it), opaque in landscape.
  */
-class DrawPanel : public DrawWindows {
+class DrawPanel : public owl::presentation::style::DrawWindows {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(bool landscape READ landscape WRITE setLandscape NOTIFY
@@ -264,7 +267,7 @@ class DrawPanel : public DrawWindows {
  * shadow (nothing lies beside it), the panels' tone and their light from
  * the top, the edge's glow along its top; opaque without the glass.
  */
-class DrawScreen : public DrawWindows {
+class DrawScreen : public owl::presentation::style::DrawWindows {
   Q_OBJECT
   QML_ELEMENT
 
@@ -283,7 +286,7 @@ class DrawScreen : public DrawWindows {
  * square, the panels' tone; its shadow falls under it (BarShadow). Its
  * lines keep padding from its top and bottom, and spacing between them.
  */
-class DrawBar : public DrawWindows {
+class DrawBar : public owl::presentation::style::DrawWindows {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(qreal padding READ padding CONSTANT FINAL)
@@ -296,5 +299,7 @@ class DrawBar : public DrawWindows {
   qreal padding() const { return 6; }
   qreal spacing() const { return 6; }
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // DRAWWINDOWS_H

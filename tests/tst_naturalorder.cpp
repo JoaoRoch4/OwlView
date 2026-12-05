@@ -15,42 +15,42 @@ class TestNaturalOrder : public QObject {
 
  private slots:
   void numbersCompareAsNumbers() {
-    QVERIFY(naturalLess(u"ep2", u"ep10"));
-    QVERIFY(!naturalLess(u"ep10", u"ep2"));
-    QVERIFY(naturalLess(u"9", u"10"));
-    QVERIFY(naturalLess(u"a2b", u"a2c"));
-    QVERIFY(naturalLess(u"a2c", u"a10b"));
+    QVERIFY(owl::core::naturalLess(u"ep2", u"ep10"));
+    QVERIFY(!owl::core::naturalLess(u"ep10", u"ep2"));
+    QVERIFY(owl::core::naturalLess(u"9", u"10"));
+    QVERIFY(owl::core::naturalLess(u"a2b", u"a2c"));
+    QVERIFY(owl::core::naturalLess(u"a2c", u"a10b"));
     // Longer than any integer type.
-    QVERIFY(
-        naturalLess(u"x99999999999999999999999", u"x100000000000000000000000"));
+    QVERIFY(owl::core::naturalLess(u"x99999999999999999999999",
+                                   u"x100000000000000000000000"));
   }
 
   void caseDoesNotDecideUnlessAllElseIsEqual() {
-    QVERIFY(naturalLess(u"apple", u"Banana"));
-    QVERIFY(naturalLess(u"Ep2", u"ep10"));
-    QVERIFY(naturalLess(u"Apple", u"apple"));
-    QVERIFY(!naturalLess(u"apple", u"Apple"));
+    QVERIFY(owl::core::naturalLess(u"apple", u"Banana"));
+    QVERIFY(owl::core::naturalLess(u"Ep2", u"ep10"));
+    QVERIFY(owl::core::naturalLess(u"Apple", u"apple"));
+    QVERIFY(!owl::core::naturalLess(u"apple", u"Apple"));
     // Case only matters where nothing else differs.
-    QVERIFY(naturalLess(u"apple1", u"Apple2"));
+    QVERIFY(owl::core::naturalLess(u"apple1", u"Apple2"));
   }
 
   void leadingZerosOnlyBreakTies() {
-    QVERIFY(naturalLess(u"file1", u"file01"));
-    QVERIFY(naturalLess(u"file01", u"file2"));
-    QVERIFY(naturalLess(u"x0", u"x00"));
-    QCOMPARE(naturalCompare(u"x007", u"x007"), 0);
+    QVERIFY(owl::core::naturalLess(u"file1", u"file01"));
+    QVERIFY(owl::core::naturalLess(u"file01", u"file2"));
+    QVERIFY(owl::core::naturalLess(u"x0", u"x00"));
+    QCOMPARE(owl::core::naturalCompare(u"x007", u"x007"), 0);
   }
 
   void theShorterStartComesFirst() {
-    QVERIFY(naturalLess(u"ep", u"ep1"));
-    QVERIFY(naturalLess(u"ep1", u"ep1 part"));
-    QCOMPARE(naturalCompare(u"", u""), 0);
-    QVERIFY(naturalLess(u"", u"a"));
+    QVERIFY(owl::core::naturalLess(u"ep", u"ep1"));
+    QVERIFY(owl::core::naturalLess(u"ep1", u"ep1 part"));
+    QCOMPARE(owl::core::naturalCompare(u"", u""), 0);
+    QVERIFY(owl::core::naturalLess(u"", u"a"));
   }
 
   void sameTextIsEqual() {
-    QCOMPARE(naturalCompare(u"Movie 3.mkv", u"Movie 3.mkv"), 0);
-    QVERIFY(naturalCompare(u"Movie 3.mkv", u"movie 3.mkv") != 0);
+    QCOMPARE(owl::core::naturalCompare(u"Movie 3.mkv", u"Movie 3.mkv"), 0);
+    QVERIFY(owl::core::naturalCompare(u"Movie 3.mkv", u"movie 3.mkv") != 0);
   }
 
   void sortsAShowInOrder() {
@@ -59,7 +59,7 @@ class TestNaturalOrder : public QObject {
         QStringLiteral("Show S01E1.mkv"),  QStringLiteral("Show S02E01.mkv"),
         QStringLiteral("Extras"),          QStringLiteral("show s01e03.mkv")};
     std::ranges::sort(names, [](const QString& a, const QString& b) {
-      return naturalLess(a, b);
+      return owl::core::naturalLess(a, b);
     });
     QCOMPARE(names, QStringList({QStringLiteral("Extras"),
                                  QStringLiteral("Show S01E1.mkv"),
@@ -90,13 +90,15 @@ class TestNaturalOrder : public QObject {
       names.append(name);
     }
     for (const QString& a : names) {
-      QVERIFY(!naturalLess(a, a));
+      QVERIFY(!owl::core::naturalLess(a, a));
       for (const QString& b : names) {
-        QCOMPARE(naturalCompare(a, b) < 0, naturalCompare(b, a) > 0);
-        if (!naturalLess(a, b)) continue;
+        QCOMPARE(owl::core::naturalCompare(a, b) < 0,
+                 owl::core::naturalCompare(b, a) > 0);
+        if (!owl::core::naturalLess(a, b)) continue;
         for (const QString& c : names) {
-          if (naturalLess(b, c))
-            QVERIFY2(naturalLess(a, c), qPrintable(a + u" " + b + u" " + c));
+          if (owl::core::naturalLess(b, c))
+            QVERIFY2(owl::core::naturalLess(a, c),
+                     qPrintable(a + u" " + b + u" " + c));
         }
       }
     }

@@ -19,6 +19,8 @@
 #include "bridgeserver.h"
 #endif
 
+namespace owl::core {
+
 DevOptions DevOptions::parse(const QStringList& arguments) {
   // The texts keep main()'s translation context, where they were written.
   QCommandLineParser parser;
@@ -126,10 +128,11 @@ void DevOptions::apply() const {
     const QString token = file.open(QIODevice::ReadOnly)
                               ? QString::fromUtf8(file.readAll()).trimmed()
                               : QString();
-    BridgeServer::setDebugOverride(BridgeServer::kDebugPort, token);
-    if (BridgeServer::debugOverride()) {
+    owl::connection::bridge::BridgeServer::setDebugOverride(
+        owl::connection::bridge::BridgeServer::kDebugPort, token);
+    if (owl::connection::bridge::BridgeServer::debugOverride()) {
       qInfo("bridge: debug bridge on %s:%d", OWL_BRIDGE_HOST,
-            BridgeServer::kDebugPort);
+            owl::connection::bridge::BridgeServer::kDebugPort);
     } else {
       qWarning("bridge: debug bridge off: %s %s", qPrintable(file.fileName()),
                token.isEmpty() ? "is missing or empty"
@@ -138,3 +141,5 @@ void DevOptions::apply() const {
   }
 #endif
 }
+
+}  // namespace owl::core

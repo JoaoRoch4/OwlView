@@ -11,7 +11,7 @@
 #include <QQuickWindow>
 #include <QString>
 
-#include "qtobj.h"
+namespace owl::connection::bridge {
 
 /**
  * The debug app's side of the debug bridge (`/debug/…` on the app's server,
@@ -27,7 +27,7 @@
  * Main.qml stays typed, but debugbridge_off.cpp gives it no behaviour:
  * available() is false, every answer is "{}" and no signal fires.
  */
-class DebugBridge : public QtObj {
+class DebugBridge : public QObject {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(QQuickWindow* window READ window WRITE setWindow NOTIFY
@@ -132,5 +132,7 @@ class DebugBridge : public QtObj {
   bool busy_ = false;  /**< A gesture under way. */
   int generation_ = 0; /**< Bumped per gesture: an old one's steps stop. */
 };
+
+}  // namespace owl::connection::bridge
 
 #endif  // DEBUGBRIDGE_H

@@ -7,7 +7,7 @@
 #include <QString>
 #include <memory>
 
-#include "appbase.h"
+namespace owl::media::thumbs {
 
 /**
  * Key frames of a local video decoded in software, by the app's FFmpeg (the
@@ -18,7 +18,7 @@
  * 2026-11-18). It opens the file once for any number of frames; use it on one
  * thread, not the UI thread.
  */
-class SoftFrames : public AppBase {
+class SoftFrames {
  public:
   explicit SoftFrames(const QString& path);
   ~SoftFrames();
@@ -36,5 +36,7 @@ class SoftFrames : public AppBase {
   struct State;
   std::unique_ptr<State> state_;
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // SOFTFRAMES_H

@@ -19,14 +19,13 @@
 #include <thread>
 
 #include "addresses.h"
-#include "appbase.h"
 
-namespace logfile {
+namespace owl::core::logfile {
 
 namespace {
 
 /** The lines on their way to the file, and the thread that writes them. */
-class Writer : public AppBase {
+class Writer {
  public:
   explicit Writer(const QString& file_path) : path_(file_path) {
     file_.setFileName(path_);
@@ -232,4 +231,4 @@ void flush() {
   if (Writer* to = live.load()) to->flush();
 }
 
-}  // namespace logfile
+}  // namespace owl::core::logfile

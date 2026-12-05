@@ -28,24 +28,28 @@
 
 namespace {
 
-int statusAt(const DownloadManager& downloads, int row) {
-  return downloads.data(downloads.index(row), DownloadManager::kStatusRole)
+int statusAt(const owl::jobs::DownloadManager& downloads, int row) {
+  return downloads
+      .data(downloads.index(row), owl::jobs::DownloadManager::kStatusRole)
       .toInt();
 }
 
-QString detailAt(const DownloadManager& downloads, int row) {
-  return downloads.data(downloads.index(row), DownloadManager::kDetailRole)
+QString detailAt(const owl::jobs::DownloadManager& downloads, int row) {
+  return downloads
+      .data(downloads.index(row), owl::jobs::DownloadManager::kDetailRole)
       .toString();
 }
 
-QString fileAt(const DownloadManager& downloads, int row) {
-  return downloads.data(downloads.index(row), DownloadManager::kFileRole)
+QString fileAt(const owl::jobs::DownloadManager& downloads, int row) {
+  return downloads
+      .data(downloads.index(row), owl::jobs::DownloadManager::kFileRole)
       .toUrl()
       .toLocalFile();
 }
 
 // How many rows have status.
-int countOf(const DownloadManager& downloads, DownloadManager::Status status) {
+int countOf(const owl::jobs::DownloadManager& downloads,
+            owl::jobs::DownloadManager::Status status) {
   int count = 0;
   for (int row = 0; row < downloads.rowCount({}); ++row) {
     if (statusAt(downloads, row) == status) ++count;
@@ -87,8 +91,8 @@ QString homeOf(const QString& start) { return start.section(u' ', 2); }
 constexpr int kTimeoutMs = 15000;
 
 // The post's tags as the script sends them (namespaced already).
-PostInfo boardPost(bool with_tags) {
-  PostInfo info;
+owl::library::post::PostInfo boardPost(bool with_tags) {
+  owl::library::post::PostInfo info;
   info.site = QStringLiteral("rule34");
   info.id = QStringLiteral("1");
   info.post = QUrl(
@@ -137,17 +141,17 @@ class TestDownloadManager : public QObject {
 
   // The ↺ of a download cancelled (or failed): queued again, the same page.
   void retryQueuesACancelledOneAgain() {
-    DownloadManager downloads;
+    owl::jobs::DownloadManager downloads;
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     downloads.cancel(0);
     QCOMPARE(statusAt(downloads, 0),
-             static_cast<int>(DownloadManager::Cancelled));
+             static_cast<int>(owl::jobs::DownloadManager::Cancelled));
     QVERIFY(downloads.canRetry(0));
     downloads.retry(0);
     const int status = statusAt(downloads, 0);
-    QVERIFY2(
-        status == DownloadManager::Queued || status == DownloadManager::Running,
-        qPrintable(QString::number(status)));
+    QVERIFY2(status == owl::jobs::DownloadManager::Queued ||
+                 status == owl::jobs::DownloadManager::Running,
+             qPrintable(QString::number(status)));
     QCOMPARE(downloads.rowCount({}), 1);  // The same entry, not a new one.
     QVERIFY(!downloads.canRetry(0));
     downloads.cancel(0);
@@ -155,7 +159,7 @@ class TestDownloadManager : public QObject {
 
   // Nothing to retry in one waiting, running or saved, nor out of range.
   void retryLeavesTheOthers() {
-    DownloadManager downloads;
+    owl::jobs::DownloadManager downloads;
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     QVERIFY(!downloads.canRetry(0));
     downloads.retry(0);
@@ -168,8 +172,8 @@ class TestDownloadManager : public QObject {
 
   // A link downloaded goes into the online list too (Main.qml passes it on).
   void aDownloadTellsItsLink() {
-    DownloadManager downloads;
-    QSignalSpy added(&downloads, &DownloadManager::linkAdded);
+    owl::jobs::DownloadManager downloads;
+    QSignalSpy added(&downloads, &owl::jobs::DownloadManager::linkAdded);
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     QCOMPARE(added.count(), 1);
     QCOMPARE(added.at(0).at(0).toUrl(),
@@ -181,7 +185,7 @@ class TestDownloadManager : public QObject {
 
   // The context menu's "Copy link": the page each entry downloads.
   void eachEntryTellsItsPage() {
-    DownloadManager downloads;
+    owl::jobs::DownloadManager downloads;
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     QCOMPARE(downloads.linkAt(0), QStringLiteral("https://x.test/v"));
     QCOMPARE(downloads.linkAt(3), QString());
@@ -190,11 +194,13 @@ class TestDownloadManager : public QObject {
 
   // Movies and Pictures of the phone's storage, until others are chosen.
   void theFoldersDefaultToMoviesAndPictures() {
-    DownloadManager downloads;
-    QCOMPARE(downloads.folderOf(DownloadManager::Videos),
-             FileBrowser::storagePath() + QStringLiteral("/Movies"));
-    QCOMPARE(downloads.folderOf(DownloadManager::Pictures),
-             FileBrowser::storagePath() + QStringLiteral("/Pictures"));
+    owl::jobs::DownloadManager downloads;
+    QCOMPARE(
+        downloads.folderOf(owl::jobs::DownloadManager::Videos),
+        owl::storage::FileBrowser::storagePath() + QStringLiteral("/Movies"));
+    QCOMPARE(
+        downloads.folderOf(owl::jobs::DownloadManager::Pictures),
+        owl::storage::FileBrowser::storagePath() + QStringLiteral("/Pictures"));
     QCOMPARE(downloads.property("videoFolderName").toString(),
              QStringLiteral("Movies"));
     QCOMPARE(downloads.property("pictureFolderName").toString(),
@@ -208,12 +214,12 @@ class TestDownloadManager : public QObject {
     QTemporaryDir dir;
     const QString videos = dir.filePath(QStringLiteral("V"));
     QVERIFY(QDir().mkpath(videos));
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, videos);
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, videos);
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(ytdlp.starts().size(), 1);
     QCOMPARE(homeOf(ytdlp.starts().at(0)), videos);
     QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(), videos);
@@ -224,20 +230,24 @@ class TestDownloadManager : public QObject {
     QTemporaryDir dir;
     const QString pictures = dir.filePath(QStringLiteral("P"));
     {
-      DownloadManager downloads;
-      QSignalSpy changed(&downloads, &DownloadManager::foldersChanged);
-      downloads.setFolder(DownloadManager::Pictures, pictures);
+      owl::jobs::DownloadManager downloads;
+      QSignalSpy changed(&downloads,
+                         &owl::jobs::DownloadManager::foldersChanged);
+      downloads.setFolder(owl::jobs::DownloadManager::Pictures, pictures);
       QCOMPARE(changed.count(), 1);
-      downloads.setFolder(DownloadManager::Pictures, pictures);  // The same.
+      downloads.setFolder(owl::jobs::DownloadManager::Pictures,
+                          pictures);  // The same.
       QCOMPARE(changed.count(), 1);
     }
-    DownloadManager downloads;
-    QCOMPARE(downloads.folderOf(DownloadManager::Pictures), pictures);
-    QSignalSpy changed(&downloads, &DownloadManager::foldersChanged);
-    downloads.setFolder(DownloadManager::Pictures, QString());
+    owl::jobs::DownloadManager downloads;
+    QCOMPARE(downloads.folderOf(owl::jobs::DownloadManager::Pictures),
+             pictures);
+    QSignalSpy changed(&downloads, &owl::jobs::DownloadManager::foldersChanged);
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures, QString());
     QCOMPARE(changed.count(), 1);
-    QCOMPARE(downloads.folderOf(DownloadManager::Pictures),
-             FileBrowser::storagePath() + QStringLiteral("/Pictures"));
+    QCOMPARE(
+        downloads.folderOf(owl::jobs::DownloadManager::Pictures),
+        owl::storage::FileBrowser::storagePath() + QStringLiteral("/Pictures"));
   }
 
   // A chosen folder gone: the download fails saying so, and no yt-dlp runs.
@@ -246,12 +256,12 @@ class TestDownloadManager : public QObject {
     ytdlp.release();
     QTemporaryDir dir;
     const QString gone = dir.filePath(QStringLiteral("gone"));
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, gone);
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, gone);
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Failed),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Failed), kTimeoutMs);
     QVERIFY2(detailAt(downloads, 0).contains(gone),
              qPrintable(detailAt(downloads, 0)));
     QVERIFY(ytdlp.starts().isEmpty());
@@ -261,22 +271,23 @@ class TestDownloadManager : public QObject {
   void fourRunAtOnce() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     for (int i = 0; i < 5; ++i) {
       QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
     }
-    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Running), 4,
-                              kTimeoutMs);
-    QCOMPARE(countOf(downloads, DownloadManager::Queued), 1);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Running), 4, kTimeoutMs);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 1);
     // Newest first on screen: the last row is the first one asked for.
     QCOMPARE(statusAt(downloads, 4),
-             static_cast<int>(DownloadManager::Running));
-    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Queued));
+             static_cast<int>(owl::jobs::DownloadManager::Running));
+    QCOMPARE(statusAt(downloads, 0),
+             static_cast<int>(owl::jobs::DownloadManager::Queued));
     QCOMPARE(downloads.property("maxRunning").toInt(), 4);
     ytdlp.release();
-    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Done), 5,
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Done), 5, kTimeoutMs);
     QVERIFY(!ytdlp.overlapped());
   }
 
@@ -284,8 +295,8 @@ class TestDownloadManager : public QObject {
   void quittingStopsEveryRun() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
-    auto downloads = std::make_unique<DownloadManager>();
-    downloads->setFolder(DownloadManager::Videos, dir.path());
+    auto downloads = std::make_unique<owl::jobs::DownloadManager>();
+    downloads->setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     for (int i = 0; i < 4; ++i) {
       QVERIFY(downloads->download(QStringLiteral("https://x.test/v%1").arg(i)));
     }
@@ -310,12 +321,13 @@ class TestDownloadManager : public QObject {
   void pauseKeepsTheWorkAndResumeGoesOnInIt() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
     downloads.pause(0);
-    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    QCOMPARE(statusAt(downloads, 0),
+             static_cast<int>(owl::jobs::DownloadManager::Paused));
     QVERIFY(!downloads.workPath(0).isEmpty());
     QVERIFY(QDir(downloads.workPath(0)).exists());
     downloads.resume(0);
@@ -330,15 +342,16 @@ class TestDownloadManager : public QObject {
   void aLateProgressLineDoesNotUnpause() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
     const qint64 pid = ytdlp.starts().at(0).section(u' ', 0, 0).toLongLong();
     downloads.pause(0);
     QTRY_VERIFY_WITH_TIMEOUT(!alive(pid), kTimeoutMs);
     QTest::qWait(300);  // What it had written arrives.
-    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    QCOMPARE(statusAt(downloads, 0),
+             static_cast<int>(owl::jobs::DownloadManager::Paused));
     downloads.cancel(0);
   }
 
@@ -346,16 +359,16 @@ class TestDownloadManager : public QObject {
   void aResumeRightAfterAPauseStillCompletes() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
     downloads.pause(0);
     downloads.resume(0);
     ytdlp.release();
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(), dir.path());
     QVERIFY(!ytdlp.overlapped());
   }
@@ -365,14 +378,15 @@ class TestDownloadManager : public QObject {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
     {
-      DownloadManager downloads;
-      downloads.setFolder(DownloadManager::Videos, dir.path());
+      owl::jobs::DownloadManager downloads;
+      downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
       QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
       QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
       downloads.pause(0);
     }
-    DownloadManager downloads;
-    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    owl::jobs::DownloadManager downloads;
+    QCOMPARE(statusAt(downloads, 0),
+             static_cast<int>(owl::jobs::DownloadManager::Paused));
     QCOMPARE(downloads.property("paused").toInt(), 1);
     QCOMPARE(downloads.active(), 0);
     QTest::qWait(500);
@@ -384,15 +398,16 @@ class TestDownloadManager : public QObject {
   void clearingFinishedKeepsThePaused() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     QVERIFY(downloads.download(QStringLiteral("https://x.test/a")));
     QVERIFY(downloads.download(QStringLiteral("https://x.test/b")));
     downloads.pause(1);   // a.
     downloads.cancel(0);  // b.
     downloads.clearFinished();
     QCOMPARE(downloads.rowCount({}), 1);
-    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    QCOMPARE(statusAt(downloads, 0),
+             static_cast<int>(owl::jobs::DownloadManager::Paused));
     QCOMPARE(downloads.linkAt(0), QStringLiteral("https://x.test/a"));
     downloads.cancel(0);
   }
@@ -401,8 +416,8 @@ class TestDownloadManager : public QObject {
   void removingOrCancellingAPausedOneDropsItsWork() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     QVERIFY(downloads.download(QStringLiteral("https://x.test/a")));
     QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
     downloads.pause(0);
@@ -416,7 +431,7 @@ class TestDownloadManager : public QObject {
     const QString second = downloads.workPath(0);
     downloads.cancel(0);
     QCOMPARE(statusAt(downloads, 0),
-             static_cast<int>(DownloadManager::Cancelled));
+             static_cast<int>(owl::jobs::DownloadManager::Cancelled));
     QTRY_VERIFY_WITH_TIMEOUT(!QDir(second).exists(), kTimeoutMs);
   }
 
@@ -425,33 +440,34 @@ class TestDownloadManager : public QObject {
   void pauseAllAndResumeAll() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     for (int i = 0; i < 5; ++i) {
       QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
     }
-    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Running), 4,
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Running), 4, kTimeoutMs);
     downloads.pauseAll();
-    QCOMPARE(countOf(downloads, DownloadManager::Paused), 5);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Paused), 5);
     QCOMPARE(downloads.active(), 0);
     QVERIFY(downloads.download(QStringLiteral("https://x.test/new")));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Running),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Running), kTimeoutMs);
     // The paused runs gone first: a resumed one waits for its own to end.
     for (const QString& start : ytdlp.starts().mid(0, 4)) {
       QTRY_VERIFY_WITH_TIMEOUT(!alive(start.section(u' ', 0, 0).toLongLong()),
                                kTimeoutMs);
     }
     downloads.resumeAll();
-    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Running), 4,
-                              kTimeoutMs);
-    QCOMPARE(countOf(downloads, DownloadManager::Queued), 2);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Running), 4, kTimeoutMs);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 2);
     // The oldest (the last rows) run; the newest paused ones wait.
     QCOMPARE(statusAt(downloads, 5),
-             static_cast<int>(DownloadManager::Running));
-    QCOMPARE(statusAt(downloads, 1), static_cast<int>(DownloadManager::Queued));
+             static_cast<int>(owl::jobs::DownloadManager::Running));
+    QCOMPARE(statusAt(downloads, 1),
+             static_cast<int>(owl::jobs::DownloadManager::Queued));
     downloads.pauseAll();
   }
 
@@ -461,17 +477,18 @@ class TestDownloadManager : public QObject {
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     downloads.pause(0);
     QTRY_VERIFY_WITH_TIMEOUT(
-        statusAt(downloads, 0) == DownloadManager::Done ||
-            (statusAt(downloads, 0) == DownloadManager::Paused &&
+        statusAt(downloads, 0) == owl::jobs::DownloadManager::Done ||
+            (statusAt(downloads, 0) == owl::jobs::DownloadManager::Paused &&
              ytdlp.starts().size() <= 1),
         kTimeoutMs);
     QTest::qWait(500);
-    const bool saved = statusAt(downloads, 0) == DownloadManager::Done;
+    const bool saved =
+        statusAt(downloads, 0) == owl::jobs::DownloadManager::Done;
     const bool any = !QDir(dir.path()).entryList(QDir::Files).isEmpty();
     QCOMPARE(any, saved);
   }
@@ -482,8 +499,8 @@ class TestDownloadManager : public QObject {
     QTemporaryDir dir;
     QStringList works;
     {
-      DownloadManager downloads;
-      downloads.setFolder(DownloadManager::Videos, dir.path());
+      owl::jobs::DownloadManager downloads;
+      downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
       for (int i = 0; i < 4; ++i) {
         QVERIFY(
             downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
@@ -493,7 +510,7 @@ class TestDownloadManager : public QObject {
     }
     for (const QString& work : std::as_const(works))
       QVERIFY(QDir(work).exists());
-    DownloadManager downloads;
+    owl::jobs::DownloadManager downloads;
     QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 8, kTimeoutMs);
     QStringList again;
     for (const QString& start : ytdlp.starts().mid(4)) {
@@ -509,19 +526,19 @@ class TestDownloadManager : public QObject {
   void aResumedOneGoesToTheFolderOfNow() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
     QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 1, kTimeoutMs);
     downloads.pause(0);
     const QString later = dir.filePath(QStringLiteral("B"));
     QVERIFY(QDir().mkpath(later));
-    downloads.setFolder(DownloadManager::Videos, later);
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, later);
     downloads.resume(0);
     ytdlp.release();
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(), later);
   }
 
@@ -532,18 +549,18 @@ class TestDownloadManager : public QObject {
     HttpStub server;
     server.serve(QStringLiteral("/a.jpg"), body());
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Pictures,
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
                         dir.filePath(QStringLiteral("P")));
-    downloads.setFolder(DownloadManager::Videos,
+    downloads.setFolder(owl::jobs::DownloadManager::Videos,
                         dir.filePath(QStringLiteral("V")));
     QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("P"))) &&
             QDir().mkpath(dir.filePath(QStringLiteral("V"))));
     QVERIFY(
         downloads.download(server.url(QStringLiteral("/a.jpg")).toString()));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(fileAt(downloads, 0), dir.filePath(QStringLiteral("P/a.jpg")));
     QCOMPARE(contents(dir.filePath(QStringLiteral("P/a.jpg"))), body());
     QVERIFY(ytdlp.starts().isEmpty());
@@ -557,16 +574,16 @@ class TestDownloadManager : public QObject {
     QTemporaryDir dir;
     QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("P"))) &&
             QDir().mkpath(dir.filePath(QStringLiteral("V"))));
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Pictures,
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
                         dir.filePath(QStringLiteral("P")));
-    downloads.setFolder(DownloadManager::Videos,
+    downloads.setFolder(owl::jobs::DownloadManager::Videos,
                         dir.filePath(QStringLiteral("V")));
     QVERIFY(
         downloads.download(server.url(QStringLiteral("/b.gif")).toString()));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(fileAt(downloads, 0), dir.filePath(QStringLiteral("V/b.gif")));
   }
 
@@ -579,13 +596,13 @@ class TestDownloadManager : public QObject {
     QVERIFY(kept.open(QIODevice::WriteOnly));
     kept.write("x");
     kept.close();
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Pictures, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures, dir.path());
     QVERIFY(
         downloads.download(server.url(QStringLiteral("/a.jpg")).toString()));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QVERIFY(server.requests().isEmpty());
   }
 
@@ -594,19 +611,20 @@ class TestDownloadManager : public QObject {
     HttpStub server;
     server.serve(QStringLiteral("/a.jpg"), body(), {.chunk_ms = 50});
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Pictures, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures, dir.path());
     QVERIFY(
         downloads.download(server.url(QStringLiteral("/a.jpg")).toString()));
     QTRY_VERIFY_WITH_TIMEOUT(partSize(downloads.workPath(0)) > 0, kTimeoutMs);
     downloads.pause(0);
-    QCOMPARE(statusAt(downloads, 0), static_cast<int>(DownloadManager::Paused));
+    QCOMPARE(statusAt(downloads, 0),
+             static_cast<int>(owl::jobs::DownloadManager::Paused));
     QTest::qWait(500);
     QVERIFY(partSize(downloads.workPath(0)) > 0);
     downloads.resume(0);
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(contents(dir.filePath(QStringLiteral("a.jpg"))), body());
     QVERIFY(server.requests().last().value("range").startsWith("bytes="));
   }
@@ -616,13 +634,13 @@ class TestDownloadManager : public QObject {
     HttpStub server;
     server.serve(QStringLiteral("/a.jpg"), body(), {.chunk_ms = 20});
     QTemporaryDir dir;
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Pictures, dir.path());
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures, dir.path());
     const QString link = server.url(QStringLiteral("/a.jpg")).toString();
     QVERIFY(downloads.download(link));
     QVERIFY(downloads.download(link));
-    QTRY_COMPARE_WITH_TIMEOUT(countOf(downloads, DownloadManager::Done), 2,
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Done), 2, kTimeoutMs);
     QCOMPARE(fileAt(downloads, 0), fileAt(downloads, 1));
     QCOMPARE(QDir(dir.path()).entryList(QDir::Files).size(), 1);
     QCOMPARE(contents(dir.filePath(QStringLiteral("a.jpg"))), body());
@@ -631,37 +649,39 @@ class TestDownloadManager : public QObject {
   // Android's folder picker answers with a tree URI: one on the phone's own
   // storage becomes the folder, by its path.
   void aTreeOnTheInternalStorageIsTaken() {
-    DownloadManager downloads;
+    owl::jobs::DownloadManager downloads;
     QVERIFY(downloads.setFolderFromTree(
-        DownloadManager::Pictures,
+        owl::jobs::DownloadManager::Pictures,
         QStringLiteral("content://com.android.externalstorage.documents/tree/"
                        "primary%3AX")));
-    QCOMPARE(downloads.folderOf(DownloadManager::Pictures),
-             FileBrowser::storagePath() + QStringLiteral("/X"));
+    QCOMPARE(downloads.folderOf(owl::jobs::DownloadManager::Pictures),
+             owl::storage::FileBrowser::storagePath() + QStringLiteral("/X"));
   }
 
   // An SD card (or another app's provider) can't be written by path:
   // refused, said so, the folder as it was.
   void aTreeElsewhereIsRefused() {
-    DownloadManager downloads;
-    const QString before = downloads.folderOf(DownloadManager::Videos);
-    QSignalSpy refused(&downloads, &DownloadManager::folderRefused);
+    owl::jobs::DownloadManager downloads;
+    const QString before =
+        downloads.folderOf(owl::jobs::DownloadManager::Videos);
+    QSignalSpy refused(&downloads, &owl::jobs::DownloadManager::folderRefused);
     QVERIFY(!downloads.setFolderFromTree(
-        DownloadManager::Videos,
+        owl::jobs::DownloadManager::Videos,
         QStringLiteral("content://com.android.externalstorage.documents/tree/"
                        "1234-5678%3ADCIM")));
     QCOMPARE(refused.count(), 1);
-    QCOMPARE(downloads.folderOf(DownloadManager::Videos), before);
+    QCOMPARE(downloads.folderOf(owl::jobs::DownloadManager::Videos), before);
   }
 
   // Settings' row asks for the picker, for its kind.
   void choosingAsksForTheKind() {
-    DownloadManager downloads;
-    QSignalSpy asked(&downloads, &DownloadManager::folderChoiceAsked);
-    downloads.chooseFolder(DownloadManager::Videos);
+    owl::jobs::DownloadManager downloads;
+    QSignalSpy asked(&downloads,
+                     &owl::jobs::DownloadManager::folderChoiceAsked);
+    downloads.chooseFolder(owl::jobs::DownloadManager::Videos);
     QCOMPARE(asked.count(), 1);
-    QCOMPARE(asked.at(0).at(0).value<DownloadManager::FolderKind>(),
-             DownloadManager::Videos);
+    QCOMPARE(asked.at(0).at(0).value<owl::jobs::DownloadManager::FolderKind>(),
+             owl::jobs::DownloadManager::Videos);
   }
 
   // --- An image board's post (the script's trigger, 2026-11-25) ---
@@ -674,24 +694,25 @@ class TestDownloadManager : public QObject {
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos,
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos,
                         dir.filePath(QStringLiteral("V")));
     QDir().mkpath(dir.filePath(QStringLiteral("V")));
-    const PostInfo post = boardPost(true);
+    const owl::library::post::PostInfo post = boardPost(true);
     QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
                             QUrl(), QStringLiteral("rule34 1"), false,
                             post) > 0);
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(downloads.postAt(0), post.post.toString());
-    const std::optional<MediaDb::KeptPost> kept =
+    const std::optional<owl::library::database::MediaDb::KeptPost> kept =
         db.postOfFile(fileAt(downloads, 0));
     QVERIFY(kept.has_value());
     QVERIFY(kept->info.tags.contains(
-        PostTag{QString(), QStringLiteral("landscape")}));
+        owl::library::post::PostTag{QString(), QStringLiteral("landscape")}));
     // The fake's file isn't a real MP4: the write fails, so it may be
     // damaged and is downloaded again (the user's call), its tags then in
     // the app only.
@@ -706,17 +727,18 @@ class TestDownloadManager : public QObject {
     ytdlp.release();
     useFakeGalleryDl("ok");
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Pictures,
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
                         dir.filePath(QStringLiteral("P")));
     QDir().mkpath(dir.filePath(QStringLiteral("P")));
     QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/a.jpg")),
                             QUrl(), QStringLiteral("rule34 1"), false,
                             boardPost(false)) > 0);
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QVERIFY(ytdlp.starts().isEmpty());
     QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(),
              dir.filePath(QStringLiteral("P")));
@@ -730,17 +752,18 @@ class TestDownloadManager : public QObject {
     ytdlp.release();
     useFakeGalleryDl("fail");
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos,
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos,
                         dir.filePath(QStringLiteral("V")));
     QDir().mkpath(dir.filePath(QStringLiteral("V")));
     QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v")), QUrl(),
                             QStringLiteral("rule34 1"), false,
                             boardPost(false)) > 0);
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(ytdlp.starts().size(), 1);
     QCOMPARE(detailAt(downloads, 0), QStringLiteral("No tags"));
   }
@@ -751,15 +774,16 @@ class TestDownloadManager : public QObject {
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     const QString kept = dir.filePath(QStringLiteral("old.mp4"));
     QVERIFY(db.putPost({kept, QStringLiteral("ab"), boardPost(true)}));
-    DownloadManager downloads;
+    owl::jobs::DownloadManager downloads;
     QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
                             QUrl(), QStringLiteral("rule34 1"), false,
                             boardPost(true)) > 0);
     QTRY_COMPARE(statusAt(downloads, 0),
-                 static_cast<int>(DownloadManager::Done));
+                 static_cast<int>(owl::jobs::DownloadManager::Done));
     QCOMPARE(detailAt(downloads, 0), QStringLiteral("Already downloaded"));
     QCOMPARE(fileAt(downloads, 0), kept);
     QVERIFY(ytdlp.starts().isEmpty());
@@ -770,7 +794,7 @@ class TestDownloadManager : public QObject {
     QSKIP(kPostPending);
     QString leftover;
     {
-      DownloadManager downloads;
+      owl::jobs::DownloadManager downloads;
       QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));
       const QDir root =
           QFileInfo(QFileInfo(downloads.workPath(0)).absolutePath())
@@ -779,7 +803,7 @@ class TestDownloadManager : public QObject {
       QVERIFY(QDir().mkpath(leftover));
       downloads.cancel(0);
     }
-    DownloadManager again;
+    owl::jobs::DownloadManager again;
     QTRY_VERIFY(!QFileInfo::exists(leftover));
   }
 
@@ -790,16 +814,17 @@ class TestDownloadManager : public QObject {
     ytdlp.release();
     useFakeGalleryDl("ok");
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
-    DownloadManager downloads;
-    downloads.setFolder(DownloadManager::Videos,
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos,
                         dir.filePath(QStringLiteral("V")));
     QDir().mkpath(dir.filePath(QStringLiteral("V")));
     QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v")), QUrl(),
                             QStringLiteral("rule34 1"), false) > 0);
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                              static_cast<int>(DownloadManager::Done),
-                              kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QVERIFY(downloads.canFillTags(0));
     downloads.fillTags(0);
     QTRY_VERIFY_WITH_TIMEOUT(db.postOfFile(fileAt(downloads, 0)).has_value(),
@@ -816,20 +841,21 @@ class TestDownloadManager : public QObject {
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;
-    MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     {
-      DownloadManager downloads;
-      downloads.setFolder(DownloadManager::Videos,
+      owl::jobs::DownloadManager downloads;
+      downloads.setFolder(owl::jobs::DownloadManager::Videos,
                           dir.filePath(QStringLiteral("V")));
       QDir().mkpath(dir.filePath(QStringLiteral("V")));
       QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
                               QUrl(), QStringLiteral("rule34 1"), false,
                               boardPost(true)) > 0);
-      QTRY_COMPARE_WITH_TIMEOUT(statusAt(downloads, 0),
-                                static_cast<int>(DownloadManager::Done),
-                                kTimeoutMs);
+      QTRY_COMPARE_WITH_TIMEOUT(
+          statusAt(downloads, 0),
+          static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     }
-    DownloadManager again;
+    owl::jobs::DownloadManager again;
     QCOMPARE(again.postAt(0), boardPost(true).post.toString());
     // The file's record (reflect-cpp, downloads.json): the post's tags and
     // what the import did, back with the list.

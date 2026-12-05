@@ -16,7 +16,7 @@ class TestSeedLists : public QObject {
   // the online list (links), newest first by when PositionBook noted them,
   // each once.
   void filesAndLinksSplitNewestFirst() {
-    SavedLibrary lib;
+    owl::library::playlist::SavedLibrary lib;
     lib.playlists.push_back({.name = "Playlist 1",
                              .entries = {{.source = "file:///m/a.mp4"},
                                          {.source = "https://x.test/v"},
@@ -25,8 +25,8 @@ class TestSeedLists : public QObject {
         {.name = "Playlist 2", .entries = {{.source = "file:///m/a.mp4"}}});
     const QHash<QString, qint64> at{{QStringLiteral("file:///m/b.mp4"), 200},
                                     {QStringLiteral("https://x.test/v"), 100}};
-    const Seeds s =
-        seedsFrom(lib, [&](const QString& key) { return at.value(key); });
+    const owl::library::Seeds s = owl::library::seedsFrom(
+        lib, [&](const QString& key) { return at.value(key); });
     QCOMPARE(s.history.size(), 3);  // a only once.
     QCOMPARE(s.history[0].source, std::string("file:///m/b.mp4"));
     QCOMPARE(s.history[0].seen_at, 200);
@@ -37,11 +37,12 @@ class TestSeedLists : public QObject {
   }
 
   void keepsALinksTitleAndLength() {
-    SavedLibrary lib;
+    owl::library::playlist::SavedLibrary lib;
     lib.playlists.push_back(
         {.entries = {
              {.source = "https://x.test/v", .duration = 9000, .title = "T"}}});
-    const Seeds s = seedsFrom(lib, [](const QString&) { return 0; });
+    const owl::library::Seeds s =
+        owl::library::seedsFrom(lib, [](const QString&) { return 0; });
     QCOMPARE(*s.online[0].title, std::string("T"));
     QCOMPARE(s.online[0].duration, 9000);
     QCOMPARE(*s.history[0].title, std::string("T"));
@@ -49,28 +50,30 @@ class TestSeedLists : public QObject {
 
   // Unknown times keep the tabs' order, after the known ones.
   void unknownTimesKeepTheirOrder() {
-    SavedLibrary lib;
+    owl::library::playlist::SavedLibrary lib;
     lib.playlists.push_back({.entries = {{.source = "file:///m/x.mp4"},
                                          {.source = "file:///m/y.mp4"},
                                          {.source = "file:///m/z.mp4"}}});
-    const Seeds s = seedsFrom(lib, [](const QString& key) {
-      return key.endsWith(QLatin1String("z.mp4")) ? 50 : 0;
-    });
+    const owl::library::Seeds s =
+        owl::library::seedsFrom(lib, [](const QString& key) {
+          return key.endsWith(QLatin1String("z.mp4")) ? 50 : 0;
+        });
     QCOMPARE(s.history[0].source, std::string("file:///m/z.mp4"));
     QCOMPARE(s.history[1].source, std::string("file:///m/x.mp4"));
     QCOMPARE(s.history[2].source, std::string("file:///m/y.mp4"));
   }
 
   void theHistoryStopsAtItsLimit() {
-    SavedLibrary lib;
-    SavedPlaylist big;
-    for (int i = 0; i < HistoryList::kLimit + 20; ++i) {
+    owl::library::playlist::SavedLibrary lib;
+    owl::library::playlist::SavedPlaylist big;
+    for (int i = 0; i < owl::library::HistoryList::kLimit + 20; ++i) {
       big.entries.push_back(
           {.source = "file:///m/" + std::to_string(i) + ".mp4"});
     }
     lib.playlists.push_back(big);
-    const Seeds s = seedsFrom(lib, [](const QString&) { return 0; });
-    QCOMPARE(s.history.size(), HistoryList::kLimit);
+    const owl::library::Seeds s =
+        owl::library::seedsFrom(lib, [](const QString&) { return 0; });
+    QCOMPARE(s.history.size(), owl::library::HistoryList::kLimit);
   }
 };
 

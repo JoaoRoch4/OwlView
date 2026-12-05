@@ -5,6 +5,8 @@
 #include <QtMath>
 #include <algorithm>
 
+namespace owl::media::thumbs {
+
 namespace {
 
 /** The Image Board Helper's SCRUB_SLOP and RUB_REST_MS. */
@@ -17,7 +19,7 @@ constexpr qint64 kEndMarginMs = 50;
 
 }  // namespace
 
-PreviewRub::PreviewRub(QObject* parent) : QtObj(parent) {
+PreviewRub::PreviewRub(QObject* parent) : QObject(parent) {
   seek_timer_.setSingleShot(true);
   seek_timer_.setInterval(kSeekIntervalMs);
   connect(&seek_timer_, &QTimer::timeout, this, [this] {
@@ -123,5 +125,7 @@ void PreviewRub::seekNow() {
   emit seekRequested(target_);
   seek_timer_.start();
 }
+
+}  // namespace owl::media::thumbs
 
 #include "moc_previewrub.cpp"  // IWYU pragma: keep

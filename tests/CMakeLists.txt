@@ -47,10 +47,7 @@ enable_testing()
 # the end: each was compiled again for each test that named it (200 compiles
 # of 39 files, most of the cloud's 15 minutes, 2026-11-16). The linker takes
 # from it only what a test uses, as before.
-# AppBase and QtObj, the roots of the app's classes, which every test
-# compiles one of.
-set_property(GLOBAL PROPERTY APP_UNDER_TEST_SOURCES
-    ${APP_SRC}/core/appbase.h ${APP_SRC}/core/qtobj.h ${APP_SRC}/core/qtobj.cpp)
+set_property(GLOBAL PROPERTY APP_UNDER_TEST_SOURCES)
 function(add_qt_test name)
     set_property(GLOBAL APPEND PROPERTY APP_UNDER_TEST_SOURCES ${ARGN})
     add_executable(tst_${name} tst_${name}.cpp)
@@ -67,47 +64,47 @@ endfunction()
 # What most tests need: the playlist with its state file, and a ThumbService
 # that knows nothing (the real one decodes through Android and libwebp).
 set(PLAYLIST_SOURCES
-    ${APP_SRC}/library/playlistmodel.h ${APP_SRC}/library/playlistmodel.cpp
+    ${APP_SRC}/library/playlist/playlistmodel.h ${APP_SRC}/library/playlist/playlistmodel.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
-    ${APP_SRC}/library/mediadb.h ${APP_SRC}/library/mediadb.cpp
-    ${APP_SRC}/library/posttags.h ${APP_SRC}/library/posttags.cpp
-    ${APP_SRC}/connection/net/linkname.h ${APP_SRC}/connection/net/linkname.cpp
+    ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
+    ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
     ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
-    ${APP_SRC}/library/mediaentry.h ${APP_SRC}/library/mediaentry.cpp
+    ${APP_SRC}/library/database/mediaentry.h ${APP_SRC}/library/database/mediaentry.cpp
     ${APP_SRC}/library/medialist.h ${APP_SRC}/library/medialist.cpp
-    ${APP_SRC}/library/playqueue.h ${APP_SRC}/library/playqueue.cpp
+    ${APP_SRC}/library/playlist/playqueue.h ${APP_SRC}/library/playlist/playqueue.cpp
     ${APP_SRC}/media/thumbs/thumbservice.h stubs/thumbservice_stub.cpp)
 
 add_qt_test(naturalorder ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
 # gallery-dl's metadata as Hydrus-style tags (the image boards' downloads).
-add_qt_test(posttags ${APP_SRC}/library/posttags.h ${APP_SRC}/library/posttags.cpp)
+add_qt_test(posttags ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
 # The posts' tags inside the files, each format its own way.
-add_qt_test(tagfile ${APP_SRC}/library/tagfile.h ${APP_SRC}/library/tagfile.cpp
-    ${APP_SRC}/library/gifxmp.h ${APP_SRC}/library/gifxmp.cpp
-    ${APP_SRC}/library/posttags.h ${APP_SRC}/library/posttags.cpp)
+add_qt_test(tagfile ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
+    ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
 # gallery-dl in a process of its own (a stand-in script plays it).
-add_qt_test(gallerydl ${APP_SRC}/connection/net/gallerydl.h ${APP_SRC}/connection/net/gallerydl.cpp)
+add_qt_test(gallerydl ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp)
 # A link opened from another app: asked to watch or download (LinkChoice).
-add_qt_test(linkprompt ${APP_SRC}/connection/net/linkprompt.h ${APP_SRC}/connection/net/linkprompt.cpp)
+add_qt_test(linkprompt ${APP_SRC}/connection/link/linkprompt.h ${APP_SRC}/connection/link/linkprompt.cpp)
 # rule34's API key and login cookie, kept private.
-add_qt_test(boardlogins ${APP_SRC}/connection/net/boardlogins.h ${APP_SRC}/connection/net/boardlogins.cpp
+add_qt_test(boardlogins ${APP_SRC}/connection/gallery/boardlogins.h ${APP_SRC}/connection/gallery/boardlogins.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
-    ${APP_SRC}/connection/net/gallerydl.h ${APP_SRC}/connection/net/gallerydl.cpp)
+    ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp)
 # A post's import: the tags into the file, then the database.
-add_qt_test(postimport ${APP_SRC}/library/postimport.h ${APP_SRC}/library/postimport.cpp
-    ${APP_SRC}/library/tagfile.h ${APP_SRC}/library/tagfile.cpp
-    ${APP_SRC}/library/gifxmp.h ${APP_SRC}/library/gifxmp.cpp
-    ${APP_SRC}/library/mediadb.h ${APP_SRC}/library/mediadb.cpp
+add_qt_test(postimport ${APP_SRC}/library/post/postimport.h ${APP_SRC}/library/post/postimport.cpp
+    ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
+    ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
+    ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
     ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
-    ${APP_SRC}/connection/net/linkname.h ${APP_SRC}/connection/net/linkname.cpp
-    ${APP_SRC}/library/posttags.h ${APP_SRC}/library/posttags.cpp
-    ${APP_SRC}/connection/net/gallerydl.h ${APP_SRC}/connection/net/gallerydl.cpp)
+    ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
+    ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp)
 # A GIF's XMP block, which no library writes.
-add_qt_test(gifxmp ${APP_SRC}/library/gifxmp.h ${APP_SRC}/library/gifxmp.cpp)
+add_qt_test(gifxmp ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp)
 add_qt_test(devoptions ${APP_SRC}/core/devoptions.h ${APP_SRC}/core/devoptions.cpp)
 add_qt_test(threadpriority ${APP_SRC}/core/threadpriority.h)
 add_qt_test(thumbqueue ${APP_SRC}/media/thumbs/thumbqueue.h)
@@ -133,71 +130,71 @@ add_qt_test(lamp ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/st
     ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
-    ${APP_SRC}/android/applocale.h ${APP_SRC}/android/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media/playback/videoaspect.cpp
     ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media/playback/framepacing.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
-    ${APP_SRC}/android/applocale.h ${APP_SRC}/android/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 add_qt_test(previewrub ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp)
 # The downloads' list, cancel and retry: yt-dlp is the host's own (QProcess)
 # here, and the storage a temporary folder (stubs/filebrowser_stub.cpp).
 add_qt_test(downloadmanager
     ${APP_SRC}/jobs/downloadmanager.h ${APP_SRC}/jobs/downloadmanager.cpp
-    ${APP_SRC}/connection/net/ytdlp.h ${APP_SRC}/connection/net/ytdlp.cpp
-    ${APP_SRC}/connection/net/ytdlpattempts.h ${APP_SRC}/connection/net/ytdlpattempts.cpp
-    ${APP_SRC}/connection/net/linkname.h ${APP_SRC}/connection/net/linkname.cpp
+    ${APP_SRC}/connection/web/ytdlp.h ${APP_SRC}/connection/web/ytdlp.cpp
+    ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
+    ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
-    ${APP_SRC}/android/notifications.h ${APP_SRC}/android/notifications.cpp
+    ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp
     ${APP_SRC}/core/threadpriority.h ${APP_SRC}/core/enumor.h
     stubs/filebrowser_stub.cpp
-    ${APP_SRC}/connection/net/filefetch.h ${APP_SRC}/connection/net/filefetch.cpp
-    ${APP_SRC}/connection/net/curlcerts.h ${APP_SRC}/connection/net/curlcerts.cpp
+    ${APP_SRC}/connection/web/filefetch.h ${APP_SRC}/connection/web/filefetch.cpp
+    ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp
     ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp
     ${APP_SRC}/storage/folderpicker.h ${APP_SRC}/storage/folderpicker.cpp
     ${APP_SRC}/media/thumbs/thumbservice.h stubs/thumbservice_stub.cpp
-    ${APP_SRC}/library/posttags.h ${APP_SRC}/library/posttags.cpp
-    ${APP_SRC}/library/postimport.h ${APP_SRC}/library/postimport.cpp
-    ${APP_SRC}/library/tagfile.h ${APP_SRC}/library/tagfile.cpp
-    ${APP_SRC}/library/gifxmp.h ${APP_SRC}/library/gifxmp.cpp
-    ${APP_SRC}/connection/net/gallerydl.h ${APP_SRC}/connection/net/gallerydl.cpp
-    ${APP_SRC}/library/mediadb.h ${APP_SRC}/library/mediadb.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
+    ${APP_SRC}/library/post/postimport.h ${APP_SRC}/library/post/postimport.cpp
+    ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
+    ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
+    ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp
+    ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
     ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
 # Pictures come by libcurl, from a web server in the test (httpstub.h).
 target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
-add_qt_test(ytdlpattempts ${APP_SRC}/connection/net/ytdlpattempts.h ${APP_SRC}/connection/net/ytdlpattempts.cpp
-    ${APP_SRC}/connection/net/linkname.h ${APP_SRC}/connection/net/linkname.cpp
+add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
+    ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
-add_qt_test(linkname ${APP_SRC}/connection/net/linkname.h ${APP_SRC}/connection/net/linkname.cpp)
-add_qt_test(appaccess ${APP_SRC}/android/appaccess.h ${APP_SRC}/android/appaccess.cpp)
+add_qt_test(linkname ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp)
+add_qt_test(appaccess ${APP_SRC}/android/app/appaccess.h ${APP_SRC}/android/app/appaccess.cpp)
 # Android's Back through the places the app went (BackStack).
 add_qt_test(backstack ${APP_SRC}/presentation/ui/backstack.h ${APP_SRC}/presentation/ui/backstack.cpp)
-add_qt_test(linkkinds ${APP_SRC}/connection/net/linkkinds.h ${APP_SRC}/connection/net/linkkinds.cpp
+add_qt_test(linkkinds ${APP_SRC}/connection/link/linkkinds.h ${APP_SRC}/connection/link/linkkinds.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
-    ${APP_SRC}/connection/net/linkname.h ${APP_SRC}/connection/net/linkname.cpp
+    ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
-    ${APP_SRC}/connection/net/ytdlpattempts.h ${APP_SRC}/connection/net/ytdlpattempts.cpp)
-add_qt_test(homestream ${APP_SRC}/library/homeitems.h ${APP_SRC}/library/homestream.h
-    ${APP_SRC}/library/homestream.cpp ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
+    ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp)
+add_qt_test(homestream ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h
+    ${APP_SRC}/library/home/homestream.cpp ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 # The downloads' pictures through libcurl, against a web server in the test.
-add_qt_test(filefetch ${APP_SRC}/connection/net/filefetch.h ${APP_SRC}/connection/net/filefetch.cpp
-    ${APP_SRC}/connection/net/curlcerts.h ${APP_SRC}/connection/net/curlcerts.cpp)
+add_qt_test(filefetch ${APP_SRC}/connection/web/filefetch.h ${APP_SRC}/connection/web/filefetch.cpp
+    ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp)
 target_link_libraries(tst_filefetch PRIVATE CURL::libcurl Qt6::Network)
 # The downloads' folders, from the tree URI Android's folder picker gives.
 add_qt_test(treepath ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp)
 add_qt_test(masonrylayout ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
-    ${APP_SRC}/library/homeitems.h ${APP_SRC}/library/homestream.h ${APP_SRC}/library/homestream.cpp
+    ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(mediakind ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(preferences ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
-    ${APP_SRC}/android/applocale.h ${APP_SRC}/android/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # The palette, dark and light (2026-11-23).
 add_qt_test(colors ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
-    ${APP_SRC}/android/applocale.h ${APP_SRC}/android/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # What the app draws, as one tree of classes down to Draw (2026-11-23).
 add_qt_test(draw ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/style/draw.cpp
     ${APP_SRC}/presentation/style/drawwindows.h ${APP_SRC}/presentation/style/drawwindows.cpp
@@ -205,7 +202,7 @@ add_qt_test(draw ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/st
         ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
-    ${APP_SRC}/android/applocale.h ${APP_SRC}/android/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # Every text's look, as kinds of Draw read from TextValues' constexpr
 # tables, the dark one and its light version (2026-11-29).
 add_qt_test(drawtext ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/style/draw.cpp
@@ -214,7 +211,7 @@ add_qt_test(drawtext ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentatio
     ${APP_SRC}/presentation/style/render.h ${APP_SRC}/presentation/style/render.cpp ${APP_SRC}/presentation/style/staticvalues.h
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
-    ${APP_SRC}/android/applocale.h ${APP_SRC}/android/applocale.cpp)
+    ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # Every tab bar's state, the settings' sections first (2026-11-24).
 add_qt_test(tabs ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp)
 add_qt_test(animations ${APP_SRC}/presentation/style/animations.h ${APP_SRC}/presentation/style/animations.cpp)
@@ -224,7 +221,7 @@ add_qt_test(animations ${APP_SRC}/presentation/style/animations.h ${APP_SRC}/pre
 add_qt_test(scriptbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
-    ${APP_SRC}/android/notifications.h ${APP_SRC}/android/notifications.cpp)
+    ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
 # The protocol at the app's own resource path (the root CMakeLists.txt).
 qt_add_resources(tst_scriptbridge "bridge_protocol"
     PREFIX "/ts"
@@ -235,7 +232,7 @@ qt_add_resources(tst_scriptbridge "bridge_protocol"
 add_qt_test(debugbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
-    ${APP_SRC}/android/notifications.h ${APP_SRC}/android/notifications.cpp)
+    ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
 qt_add_resources(tst_debugbridge "debug_protocol"
     PREFIX "/ts"
     BASE "${APP_SRC}/ts/dist"
@@ -254,61 +251,61 @@ add_qt_test(onlinelist ${PLAYLIST_SOURCES} ${APP_SRC}/library/seendata.h
     ${APP_SRC}/library/onlinelist.h ${APP_SRC}/library/onlinelist.cpp)
 add_qt_test(snapshotqueue ${PLAYLIST_SOURCES} ${APP_SRC}/library/seendata.h
     ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
-    ${APP_SRC}/library/snapshotqueue.h ${APP_SRC}/library/snapshotqueue.cpp)
+    ${APP_SRC}/library/playlist/snapshotqueue.h ${APP_SRC}/library/playlist/snapshotqueue.cpp)
 add_qt_test(seedlists ${PLAYLIST_SOURCES} ${APP_SRC}/library/seendata.h
     ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
     ${APP_SRC}/library/seedlists.h ${APP_SRC}/library/seedlists.cpp)
-add_qt_test(m3ufile ${PLAYLIST_SOURCES} ${APP_SRC}/library/m3ufile.h
-    ${APP_SRC}/library/m3ufile.cpp)
+add_qt_test(m3ufile ${PLAYLIST_SOURCES} ${APP_SRC}/library/playlist/m3ufile.h
+    ${APP_SRC}/library/playlist/m3ufile.cpp)
 add_qt_test(playlistsearch ${PLAYLIST_SOURCES}
-    ${APP_SRC}/library/playlistsearch.h ${APP_SRC}/library/playlistsearch.cpp)
+    ${APP_SRC}/library/playlist/playlistsearch.h ${APP_SRC}/library/playlist/playlistsearch.cpp)
 add_qt_test(viewtops ${APP_SRC}/storage/viewtops.h ${APP_SRC}/storage/viewtops.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp)
 add_qt_test(tilelayout
     ${APP_SRC}/presentation/ui/tilelayout.h ${APP_SRC}/presentation/ui/tilelayout.cpp
     ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp)
 set(LIBRARY_SOURCES ${PLAYLIST_SOURCES}
-    ${APP_SRC}/library/playlistdata.h
-    ${APP_SRC}/library/playlistlibrary.h ${APP_SRC}/library/playlistlibrary.cpp)
+    ${APP_SRC}/library/playlist/playlistdata.h
+    ${APP_SRC}/library/playlist/playlistlibrary.h ${APP_SRC}/library/playlist/playlistlibrary.cpp)
 add_qt_test(playlistlibrary ${LIBRARY_SOURCES})
 add_qt_test(positionbook ${LIBRARY_SOURCES}
-    ${APP_SRC}/library/positionbook.h ${APP_SRC}/library/positionbook.cpp)
+    ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp)
 add_qt_test(medialists ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
-    ${APP_SRC}/library/positionbook.h ${APP_SRC}/library/positionbook.cpp
+    ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp
     ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
     ${APP_SRC}/library/onlinelist.h ${APP_SRC}/library/onlinelist.cpp
-    ${APP_SRC}/library/snapshotqueue.h ${APP_SRC}/library/snapshotqueue.cpp
+    ${APP_SRC}/library/playlist/snapshotqueue.h ${APP_SRC}/library/playlist/snapshotqueue.cpp
     ${APP_SRC}/library/seedlists.h ${APP_SRC}/library/seedlists.cpp
-    ${APP_SRC}/library/devicelist.h ${APP_SRC}/library/devicelist.cpp
-    ${APP_SRC}/library/mediaindex.h ${APP_SRC}/library/mediaindex.cpp
+    ${APP_SRC}/library/database/devicelist.h ${APP_SRC}/library/database/devicelist.cpp
+    ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
     ${APP_SRC}/library/medialists.h ${APP_SRC}/library/medialists.cpp)
 add_qt_test(devicelist ${PLAYLIST_SOURCES}
-    ${APP_SRC}/library/mediaindex.h ${APP_SRC}/library/mediaindex.cpp
-    ${APP_SRC}/library/devicelist.h ${APP_SRC}/library/devicelist.cpp)
+    ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
+    ${APP_SRC}/library/database/devicelist.h ${APP_SRC}/library/database/devicelist.cpp)
 add_qt_test(mediaindex
-    ${APP_SRC}/library/mediaindex.h ${APP_SRC}/library/mediaindex.cpp
+    ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
-    ${APP_SRC}/library/mediadb.h ${APP_SRC}/library/mediadb.cpp
-    ${APP_SRC}/library/posttags.h ${APP_SRC}/library/posttags.cpp
+    ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
     ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
 # The app's database: the files' facts, the tags' tables.
-add_qt_test(mediadb ${APP_SRC}/library/mediadb.h ${APP_SRC}/library/mediadb.cpp
-    ${APP_SRC}/library/posttags.h ${APP_SRC}/library/posttags.cpp
+add_qt_test(mediadb ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
     ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
-    ${APP_SRC}/library/positionbook.h ${APP_SRC}/library/positionbook.cpp
+    ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp
     ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
     ${APP_SRC}/library/onlinelist.h ${APP_SRC}/library/onlinelist.cpp
-    ${APP_SRC}/library/snapshotqueue.h ${APP_SRC}/library/snapshotqueue.cpp
+    ${APP_SRC}/library/playlist/snapshotqueue.h ${APP_SRC}/library/playlist/snapshotqueue.cpp
     ${APP_SRC}/library/seedlists.h ${APP_SRC}/library/seedlists.cpp
     ${APP_SRC}/library/medialists.h ${APP_SRC}/library/medialists.cpp
-    ${APP_SRC}/library/devicelist.h ${APP_SRC}/library/devicelist.cpp
-    ${APP_SRC}/library/mediaindex.h ${APP_SRC}/library/mediaindex.cpp
-    ${APP_SRC}/library/homefeed.h ${APP_SRC}/library/homefeed.cpp
-    ${APP_SRC}/library/homeitems.h ${APP_SRC}/library/homestream.h ${APP_SRC}/library/homestream.cpp
+    ${APP_SRC}/library/database/devicelist.h ${APP_SRC}/library/database/devicelist.cpp
+    ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
+    ${APP_SRC}/library/home/homefeed.h ${APP_SRC}/library/home/homefeed.cpp
+    ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp
     ${APP_SRC}/core/enumor.h
     ${APP_SRC}/presentation/ui/tilelayout.h ${APP_SRC}/presentation/ui/tilelayout.cpp
@@ -343,17 +340,16 @@ qt_add_qml_module(AppTypes
     OUTPUT_DIRECTORY app/io/qt/filenameprovider
     SOURCES
         ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
-        ${APP_SRC}/core/appbase.h ${APP_SRC}/core/qtobj.h ${APP_SRC}/core/qtobj.cpp
-        ${APP_SRC}/library/positionbook.h ${APP_SRC}/library/positionbook.cpp
+        ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp
         ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp
         ${APP_SRC}/presentation/ui/backstack.h ${APP_SRC}/presentation/ui/backstack.cpp
         ${APP_SRC}/library/onlinelist.h ${APP_SRC}/library/onlinelist.cpp
-        ${APP_SRC}/library/snapshotqueue.h ${APP_SRC}/library/snapshotqueue.cpp
+        ${APP_SRC}/library/playlist/snapshotqueue.h ${APP_SRC}/library/playlist/snapshotqueue.cpp
         ${APP_SRC}/library/seedlists.h ${APP_SRC}/library/seedlists.cpp
         # The home screen's (tst_ui_hometitles): the feed and its tiles.
-        ${APP_SRC}/library/homefeed.h ${APP_SRC}/library/homefeed.cpp
-        ${APP_SRC}/library/homeitems.h
-        ${APP_SRC}/library/homestream.h ${APP_SRC}/library/homestream.cpp
+        ${APP_SRC}/library/home/homefeed.h ${APP_SRC}/library/home/homefeed.cpp
+        ${APP_SRC}/library/home/homeitems.h
+        ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
         ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
         # The home rail's swipe (tst_ui_homerail).
         ${APP_SRC}/presentation/ui/hittest.h ${APP_SRC}/presentation/ui/hittest.cpp
@@ -371,18 +367,18 @@ qt_add_qml_module(AppTypes
         # Every movement's timing (the drawers, the bars, the tabs…).
         ${APP_SRC}/presentation/style/animations.h ${APP_SRC}/presentation/style/animations.cpp
         ${APP_SRC}/library/medialists.h ${APP_SRC}/library/medialists.cpp
-        ${APP_SRC}/library/devicelist.h ${APP_SRC}/library/devicelist.cpp
-        ${APP_SRC}/library/mediaindex.h ${APP_SRC}/library/mediaindex.cpp
-        ${APP_SRC}/library/playlistsearch.h ${APP_SRC}/library/playlistsearch.cpp
+        ${APP_SRC}/library/database/devicelist.h ${APP_SRC}/library/database/devicelist.cpp
+        ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
+        ${APP_SRC}/library/playlist/playlistsearch.h ${APP_SRC}/library/playlist/playlistsearch.cpp
         ${APP_SRC}/presentation/ui/tilelayout.h ${APP_SRC}/presentation/ui/tilelayout.cpp
         ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp
         ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp
         ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
-        ${APP_SRC}/android/applocale.h ${APP_SRC}/android/applocale.cpp
+        ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp
         ${APP_SRC}/core/enumor.h
         # The drawer's (tst_ui_drawer): the light ones as they are, stubs
         # where Android or the hardware would come in.
-        ${APP_SRC}/android/haptics.h ${APP_SRC}/android/haptics.cpp
+        ${APP_SRC}/android/screen/haptics.h ${APP_SRC}/android/screen/haptics.cpp
         ${APP_SRC}/presentation/ui/keyboard.h ${APP_SRC}/presentation/ui/keyboard.cpp
         ${APP_SRC}/presentation/ui/clipboard.h ${APP_SRC}/presentation/ui/clipboard.cpp
         ${APP_SRC}/presentation/ui/inforows.h
@@ -398,13 +394,13 @@ qt_add_qml_module(AppTypes
         # The Downloads tab's (tst_ui_downloads): the real list, yt-dlp the
         # host's own, the storage a temporary folder.
         ${APP_SRC}/jobs/downloadmanager.h ${APP_SRC}/jobs/downloadmanager.cpp
-        ${APP_SRC}/connection/net/filefetch.h ${APP_SRC}/connection/net/filefetch.cpp
-        ${APP_SRC}/connection/net/curlcerts.h ${APP_SRC}/connection/net/curlcerts.cpp
+        ${APP_SRC}/connection/web/filefetch.h ${APP_SRC}/connection/web/filefetch.cpp
+        ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp
         ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp
         ${APP_SRC}/storage/folderpicker.h ${APP_SRC}/storage/folderpicker.cpp
-        ${APP_SRC}/connection/net/ytdlp.h ${APP_SRC}/connection/net/ytdlp.cpp
-        ${APP_SRC}/connection/net/ytdlpattempts.h ${APP_SRC}/connection/net/ytdlpattempts.cpp
-        ${APP_SRC}/android/notifications.h ${APP_SRC}/android/notifications.cpp
+        ${APP_SRC}/connection/web/ytdlp.h ${APP_SRC}/connection/web/ytdlp.cpp
+        ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
+        ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp
         ${APP_SRC}/core/threadpriority.h
         stubs/filebrowser_stub.cpp
         stubs/scenepreview_stub.h
@@ -502,7 +498,7 @@ endforeach()
 # CMakeLists.txt), and the Language section switching the texts live.
 find_package(Qt6 REQUIRED COMPONENTS LinguistTools)
 add_ui_test(translation ${APP_SRC}/presentation/ui/apptranslator.h ${APP_SRC}/presentation/ui/apptranslator.cpp
-    ${APP_SRC}/android/appaccess.h ${APP_SRC}/android/appaccess.cpp)
+    ${APP_SRC}/android/app/appaccess.h ${APP_SRC}/android/app/appaccess.cpp)
 qt_add_lrelease(
     TS_FILES "${APP_SRC}/../i18n/qtmediaplayer_pt_BR.ts"
     QM_FILES_OUTPUT_VARIABLE translation_qm_files)

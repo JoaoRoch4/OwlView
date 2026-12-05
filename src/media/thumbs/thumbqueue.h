@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <deque>
 
-#include "appbase.h"
+namespace owl::media::thumbs {
 
 /**
  * The order in which ThumbService's decoding thread makes the pictures it
@@ -24,7 +24,7 @@
  * from the bottom up.
  * Not thread-safe: ThumbService keeps it under its mutex.
  */
-class ThumbQueue : public AppBase {
+class ThumbQueue {
  public:
   /** Raises whose request hasn't come are kept this many, the newest. */
   static constexpr int kMaxEarly = 64;
@@ -132,5 +132,7 @@ class ThumbQueue : public AppBase {
   QHash<QString, quint64> raised_at_;
   quint64 raises_ = 0;
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // THUMBQUEUE_H

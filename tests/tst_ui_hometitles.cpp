@@ -45,8 +45,9 @@ const QByteArray kScene =
     "}\n";
 
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton (the tiles' hold time).
-  HomeFeed feed;
+  owl::core::Preferences prefs{
+      nullptr};  // The app's singleton (the tiles' hold time).
+  owl::library::home::HomeFeed feed;
   UiHarness ui;  // After the feed: its items go first.
   QQuickItem* root = nullptr;
 
@@ -79,7 +80,7 @@ class TestUiHomeTitles : public QObject {
   // Off at first; a tap on the "i" names the tile, another hides it again.
   void theButtonShowsAndHidesTheTitles() {
     Scene scene;
-    scene.feed.setView(TileLayout::Masonry);
+    scene.feed.setView(owl::presentation::ui::TileLayout::Masonry);
     QVERIFY(scene.open());
     QQuickItem* button = scene.button();
     QQuickItem* name = scene.name();
@@ -102,14 +103,14 @@ class TestUiHomeTitles : public QObject {
   // there the "i" goes.
   void onlyWhereTheTilesHaveNoName() {
     Scene scene;
-    scene.feed.setView(TileLayout::Single);
+    scene.feed.setView(owl::presentation::ui::TileLayout::Single);
     QVERIFY(scene.open());
     QQuickItem* button = scene.button();
     QVERIFY(button);
     QVERIFY(button->isVisible());
-    scene.feed.setView(TileLayout::Double);
+    scene.feed.setView(owl::presentation::ui::TileLayout::Double);
     QTRY_VERIFY(!button->isVisible());
-    scene.feed.setView(TileLayout::List);
+    scene.feed.setView(owl::presentation::ui::TileLayout::List);
     QTRY_VERIFY(!button->isVisible());
   }
 
@@ -117,11 +118,12 @@ class TestUiHomeTitles : public QObject {
   // hold the four in a menu.
   void theViewButtonCyclesAndHoldPicks() {
     Scene scene;
-    scene.feed.setView(TileLayout::Masonry);
+    scene.feed.setView(owl::presentation::ui::TileLayout::Masonry);
     QVERIFY(scene.open());
     QQuickItem* view = scene.ui.find(QStringLiteral("viewButton"));
     QVERIFY(view);
-    const TileLayout::ViewMode before = scene.feed.view();
+    const owl::presentation::ui::TileLayout::ViewMode before =
+        scene.feed.view();
     scene.ui.tap(view);
     QTRY_VERIFY(scene.feed.view() != before);
     QObject* menu = scene.root->findChild<QObject*>(QStringLiteral("viewMenu"));

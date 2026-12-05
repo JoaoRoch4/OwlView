@@ -5,7 +5,7 @@
 
 #include <QUrl>
 
-namespace thumbprobe {
+namespace owl::media::thumbs::thumbprobe {
 
 /**
  * Whether ThumbService probes source in the background (want()): only
@@ -19,6 +19,6 @@ inline bool readsLocally(const QUrl& source) {
   return source.isLocalFile() || source.scheme() == QLatin1String("content");
 }
 
-}  // namespace thumbprobe
+}  // namespace owl::media::thumbs::thumbprobe
 
 #endif  // THUMBPROBE_H

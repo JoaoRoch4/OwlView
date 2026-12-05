@@ -4,6 +4,8 @@
 
 #include <QQuickItem>
 
+namespace owl::presentation::ui {
+
 bool HitTest::named(QQuickItem* item, QPointF scene_at, const QString& name) {
   if (item == nullptr) return false;
   QPointF at = item->mapFromScene(scene_at);
@@ -22,5 +24,7 @@ QRectF HitTest::rectIn(QQuickItem* item, QQuickItem* target, qreal margin) {
   return item->mapRectToItem(
       target, item->boundingRect().adjusted(-margin, -margin, margin, margin));
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_hittest.cpp"  // IWYU pragma: keep

@@ -13,7 +13,7 @@
 #include <QMimeDatabase>
 #endif
 
-namespace documents {
+namespace owl::storage::documents {
 namespace {
 
 /** A local file's path, or the content:// URI as QFile takes it. */
@@ -129,4 +129,4 @@ bool copyFile(const QUrl& from, const QUrl& to) {
   return in.error() == QFile::NoError;
 }
 
-}  // namespace documents
+}  // namespace owl::storage::documents

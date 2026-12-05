@@ -7,7 +7,7 @@
 #include <QtGlobal>
 #include <optional>
 
-#include "appbase.h"
+namespace owl::media::thumbs {
 
 /**
  * Where a video scrubbed on its thumbnail starts (the user's request of
@@ -19,7 +19,7 @@
  * played much later starts where it was saved. Keys are PlayerSession's
  * (the source's), times in ms; now is the caller's clock.
  */
-class ScrubPlace : public AppBase {
+class ScrubPlace {
  public:
   static constexpr qint64 kLifeMs = qint64{5} * 60 * 1000;
   /** Saved and scrubbed this close: nothing to go back to. */
@@ -58,5 +58,7 @@ class ScrubPlace : public AppBase {
   qint64 position_ms_ = 0;
   qint64 kept_at_ms_ = 0;
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // SCRUBPLACE_H

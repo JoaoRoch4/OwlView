@@ -9,6 +9,8 @@
 #include <QString>
 #include <QStringList>
 
+namespace owl::media::formats {
+
 /**
  * What the app does with a file, by its MIME type: plays videos and audio
  * (WebM's VP8, VP9 and AV1 too, which Qt's FFmpeg decodes through the phone's
@@ -67,5 +69,7 @@ constexpr ItemKind::Kind itemKindOf(MediaKind kind) {
 }
 static_assert(itemKindOf(MediaKind::kVideo) == ItemKind::Video);
 static_assert(itemKindOf(MediaKind::kNone) == ItemKind::Link);
+
+}  // namespace owl::media::formats
 
 #endif  // MEDIAKIND_H

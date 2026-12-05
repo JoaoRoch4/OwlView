@@ -5,6 +5,8 @@
 
 #include <sys/resource.h>
 
+namespace owl::core {
+
 /**
  * The calling thread as background work: nice 10, Android's
  * THREAD_PRIORITY_BACKGROUND. QThread::LowPriority does nothing on Linux
@@ -18,5 +20,7 @@ inline void lowerThisThread() {
   constexpr int kBackgroundNice = 10;
   setpriority(PRIO_PROCESS, 0, kBackgroundNice);
 }
+
+}  // namespace owl::core
 
 #endif  // THREADPRIORITY_H

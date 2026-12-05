@@ -8,12 +8,14 @@
 #include <QString>
 #include <QUrl>
 
-#include "appbase.h"
-
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <memory>
+#endif
 
+namespace owl::media::thumbs {
+
+#ifdef Q_OS_ANDROID
 class SoftFrames;
 #endif
 
@@ -25,7 +27,7 @@ class SoftFrames;
  * software (SoftFrames). Elsewhere it opens nothing. Use it on one thread; it
  * blocks while it reads, so not on the UI thread.
  */
-class FrameGrabber : public AppBase {
+class FrameGrabber {
  public:
   explicit FrameGrabber(const QUrl& source);
   ~FrameGrabber();
@@ -71,5 +73,7 @@ class FrameGrabber : public AppBase {
   QImage softFrame(qint64 at_ms, int max_side);
 #endif
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // FRAMEGRABBER_H

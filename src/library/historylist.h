@@ -15,6 +15,8 @@
 #include "seendata.h"
 #include "statefile.h"
 
+namespace owl::library {
+
 /**
  * What played, by itself, newest first: everything the player opened (files,
  * links, pictures), each once, in history.json. A list of its own: it knows
@@ -22,7 +24,7 @@
  * from (MediaLists hands them over). Up to kLimit entries; the bin empties
  * it.
  */
-class HistoryList : public MediaList {
+class HistoryList : public owl::library::MediaList {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("The app's one history: MediaLists makes it.")
@@ -53,7 +55,7 @@ class HistoryList : public MediaList {
 
   /**
    * source played: on top, now; out of its old place if it was there (by
-   * media::keyOf), keeping its title when title is empty. Past kLimit the
+   * sources::keyOf), keeping its title when title is empty. Past kLimit the
    * oldest goes.
    */
   void record(const QUrl& source, const QString& title);
@@ -81,12 +83,14 @@ class HistoryList : public MediaList {
   void factsChanged(const QList<QUrl>& sources);
   void changed();
 
-  QList<media::Entry> entries_;
+  QList<owl::library::database::sources::Entry> entries_;
   QList<qint64> seen_at_; /**< Beside entries_, row for row. */
   bool had_file_ = false;
   std::function<qint64()> now_;
   /** Last: its destructor writes a last snapshot of the members above. */
-  StateFile state_;
+  owl::core::StateFile state_;
 };
+
+}  // namespace owl::library
 
 #endif  // HISTORYLIST_H

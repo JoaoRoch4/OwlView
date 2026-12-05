@@ -43,7 +43,8 @@ class TestFolderMedia : public QObject {
       touch(dir.filePath(QString::fromLatin1(name)));
     }
     touch(dir.filePath(QStringLiteral("sub/deeper.mp4")));
-    const QList<QUrl> sources = mediaInFolder(QUrl::fromLocalFile(dir.path()));
+    const QList<QUrl> sources =
+        owl::storage::mediaInFolder(QUrl::fromLocalFile(dir.path()));
     QCOMPARE(
         namesOf(sources),
         QStringList({QStringLiteral("cover.png"), QStringLiteral("Ep1.MKV"),
@@ -55,9 +56,11 @@ class TestFolderMedia : public QObject {
   void emptyOrMissingFolderIsEmpty() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    QVERIFY(mediaInFolder(QUrl::fromLocalFile(dir.path())).isEmpty());
     QVERIFY(
-        mediaInFolder(QUrl::fromLocalFile(dir.filePath("missing"))).isEmpty());
+        owl::storage::mediaInFolder(QUrl::fromLocalFile(dir.path())).isEmpty());
+    QVERIFY(owl::storage::mediaInFolder(
+                QUrl::fromLocalFile(dir.filePath("missing")))
+                .isEmpty());
   }
 };
 

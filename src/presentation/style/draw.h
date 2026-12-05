@@ -10,8 +10,9 @@
 #include <QObject>
 #include <QPointF>
 
-#include "qtobj.h"
 #include "render.h"
+
+namespace owl::presentation::style {
 
 /**
  * The root of what the app draws in one style (the user's request of
@@ -28,7 +29,7 @@
  * through its private API. Plain virtual classes, not templates: moc can't
  * read a QObject template, and QML can only name a type moc has read.
  */
-class Draw : public QtObj {
+class Draw : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Draw is abstract: use one of its kinds (DrawDialog…)")
@@ -44,7 +45,8 @@ class Draw : public QtObj {
    */
   Q_PROPERTY(qreal depth READ depth NOTIFY styleChanged FINAL)
   /** Its shadow's layers, for ShadowCast.qml: the contact shade, the cast. */
-  Q_PROPERTY(QList<ShadowLayer> shadows READ shadows NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QList<owl::presentation::style::ShadowLayer> shadows READ shadows
+                 NOTIFY styleChanged FINAL)
   /**
    * The cast shadow alone: how soft, in dp (0 none), how far, how dark, and
    * how far it grows past the shape before it softens.
@@ -55,7 +57,7 @@ class Draw : public QtObj {
   Q_PROPERTY(qreal shadowSpread READ shadowSpread NOTIFY styleChanged FINAL)
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
   ~Draw() override;
 
   virtual qreal radius() const = 0;
@@ -88,5 +90,7 @@ class Draw : public QtObj {
     return Render::cast(depth(), shadowStrength(), shadowSpread());
   }
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // DRAW_H

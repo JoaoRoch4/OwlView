@@ -10,9 +10,9 @@
 #include <QRectF>
 #include <QString>
 
-#include "qtobj.h"
-
 class QQuickItem;
+
+namespace owl::presentation::ui {
 
 /**
  * Where items lie, for QML that needs it typed: what is under a finger
@@ -20,13 +20,13 @@ class QQuickItem;
  * over another (GlassSurface): Item.childAt and mapToItem return types
  * qmllint's compiler can't follow, so the walks are here.
  */
-class HitTest : public QtObj {
+class HitTest : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   /**
    * Whether an item named name is under scene_at (a point in the scene):
@@ -45,5 +45,7 @@ class HitTest : public QtObj {
   Q_INVOKABLE static QRectF rectIn(QQuickItem* item, QQuickItem* target,
                                    qreal margin);
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // HITTEST_H

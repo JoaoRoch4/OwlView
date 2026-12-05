@@ -9,6 +9,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace owl::media::formats {
+
 JxlHandler::JxlHandler() = default;
 
 JxlHandler::~JxlHandler() {
@@ -178,5 +180,7 @@ QImageIOHandler* JxlPlugin::create(QIODevice* device,
   handler->setFormat(format.isEmpty() ? QByteArray("jxl") : format);
   return handler;
 }
+
+}  // namespace owl::media::formats
 
 #include "moc_jxlhandler.cpp"  // IWYU pragma: keep

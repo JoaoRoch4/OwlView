@@ -8,7 +8,7 @@
 // kAppVersion, written by cmake/appversion.cmake from VERSION.
 #include "appversion_value.h"
 
-namespace appversion {
+namespace owl::core::appversion {
 
 QString version() { return QString::fromLatin1(kAppVersion); }
 
@@ -29,12 +29,12 @@ int code(const QString& version) {
   return numbers[0] * 1000000 + numbers[1] * 1000 + numbers[2];
 }
 
-InfoSection section(const QString& version) {
-  InfoSection app;
+owl::presentation::ui::InfoSection section(const QString& version) {
+  owl::presentation::ui::InfoSection app;
   app.title = QCoreApplication::translate("AppVersion", "App");
   app.rows.append(
       {QCoreApplication::translate("AppVersion", "Version"), version});
   return app;
 }
 
-}  // namespace appversion
+}  // namespace owl::core::appversion

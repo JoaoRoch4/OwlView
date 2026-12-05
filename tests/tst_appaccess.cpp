@@ -14,9 +14,9 @@ class TestAppAccess : public QObject {
   // Every access the user asked for, the gallery's first, each named and
   // explained.
   void listsEveryAccess() {
-    const AppAccess access;
+    const owl::android::app::AppAccess access;
     QStringList keys;
-    for (const AccessItem& item : access.items()) {
+    for (const owl::android::app::AccessItem& item : access.items()) {
       keys << item.key;
       QVERIFY2(!item.title.isEmpty(), qPrintable(item.key));
       QVERIFY2(!item.detail.isEmpty(), qPrintable(item.key));
@@ -35,11 +35,11 @@ class TestAppAccess : public QObject {
 
   // Off Android every one is held, and asking changes nothing.
   void offAndroidAllAreGranted() {
-    AppAccess access;
-    for (const AccessItem& item : access.items()) {
+    owl::android::app::AppAccess access;
+    for (const owl::android::app::AccessItem& item : access.items()) {
       QVERIFY2(item.granted, qPrintable(item.key));
     }
-    QSignalSpy changed(&access, &AppAccess::itemsChanged);
+    QSignalSpy changed(&access, &owl::android::app::AppAccess::itemsChanged);
     access.request(QStringLiteral("overlay"));
     access.request(QStringLiteral("no-such-access"));
     access.refresh();

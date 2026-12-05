@@ -8,9 +8,10 @@
 #include <array>
 #include <cstddef>
 
-#include "appbase.h"
 #include "colors.h"
 #include "staticvalues.h"
+
+namespace owl::presentation::style {
 
 /**
  * One kind of DrawText's style (TextValues' tables). Everything but the
@@ -129,7 +130,7 @@ struct TextTheme {
  * dark table the dark half, the light one the light half. A text over a
  * picture (overPicture) takes the dark half in both, as the overlay does.
  */
-class TextValues : public AppBase {
+class TextValues {
  public:
   TextValues() = delete;
 
@@ -302,5 +303,7 @@ class TextValues : public AppBase {
     return light ? kLight : kDark;
   }
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // TEXTVALUES_H

@@ -53,7 +53,7 @@ class TestUiBackScope : public QObject {
 
   struct Scene {
     // The app's singleton: the Config the controls read asks for it.
-    Preferences prefs{nullptr};
+    owl::core::Preferences prefs{nullptr};
     UiHarness ui;
     QQuickItem* root = nullptr;
 

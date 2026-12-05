@@ -7,6 +7,7 @@
 #include <QJsonObject>
 #include <QQuickItem>
 #include <QSignalSpy>
+#include <QSizeF>
 #include <QString>
 #include <QTest>
 
@@ -65,7 +66,7 @@ QJsonObject itemNamed(const QJsonObject& tree, const QString& name) {
 
 struct Scene {
   UiHarness ui;
-  DebugBridge bridge;
+  owl::connection::bridge::DebugBridge bridge;
   QQuickItem* root = nullptr;
 
   bool open() {
@@ -78,6 +79,16 @@ struct Scene {
 
 }  // namespace
 
+// A C++ item in a namespace, as the app's own are in owl::.
+namespace elsewhere {
+class Marker : public QQuickItem {
+  Q_OBJECT
+
+ public:
+  using QQuickItem::QQuickItem;
+};
+}  // namespace elsewhere
+
 // The debug app's DebugBridge (the debug bridge's /debug/*, docs/superpowers/
 // specs/2026-11-18-ponte-de-debug-design.md): the items on screen read, and a
 // tap, a drag and the app's commands acting on them, as a finger would.
@@ -89,7 +100,7 @@ class TestUiDebugBridge : public QObject {
   void theTreeHasTheButton() {
     Scene scene;
     QVERIFY(scene.open());
-    QVERIFY(DebugBridge::available());
+    QVERIFY(owl::connection::bridge::DebugBridge::available());
     const QJsonObject tree = parsed(scene.bridge.tree());
     QCOMPARE(tree.value(QStringLiteral("truncated")).toBool(true), false);
     const QJsonObject go = itemNamed(tree, QStringLiteral("go"));
@@ -97,6 +108,22 @@ class TestUiDebugBridge : public QObject {
     QCOMPARE(go.value(QStringLiteral("x")).toDouble(), 20.0);
     QCOMPARE(go.value(QStringLiteral("w")).toDouble(), 120.0);
     QCOMPARE(go.value(QStringLiteral("text")).toString(), QStringLiteral("Go"));
+  }
+
+  // A C++ item's type is its class's own name, without the namespace
+  // ("Marker" of elsewhere::Marker), as before the app's classes were in
+  // owl::.
+  void aClassInANamespaceShowsItsOwnName() {
+    Scene scene;
+    QVERIFY(scene.open());
+    auto* marker = new elsewhere::Marker(scene.root);  // Goes with root.
+    marker->setObjectName(QStringLiteral("marker"));
+    marker->setSize(QSizeF(40, 40));
+    const QJsonObject item =
+        itemNamed(parsed(scene.bridge.tree()), QStringLiteral("marker"));
+    QVERIFY2(!item.isEmpty(), qPrintable(scene.bridge.tree().left(400)));
+    QCOMPARE(item.value(QStringLiteral("type")).toString(),
+             QStringLiteral("Marker"));
   }
 
   // A tap at the button's center (find) clicks it.
@@ -178,8 +205,10 @@ class TestUiDebugBridge : public QObject {
     QVERIFY2(done.value(QStringLiteral("done")).toBool(),
              qPrintable(QJsonDocument(done).toJson()));
     QTRY_VERIFY(scene.list()->property("contentY").toReal() >= 40 * 60 - 702);
-    QSignalSpy home(&scene.bridge, &DebugBridge::homeRequested);
-    QSignalSpy drawer(&scene.bridge, &DebugBridge::drawerRequested);
+    QSignalSpy home(&scene.bridge,
+                    &owl::connection::bridge::DebugBridge::homeRequested);
+    QSignalSpy drawer(&scene.bridge,
+                      &owl::connection::bridge::DebugBridge::drawerRequested);
     scene.bridge.command(QStringLiteral("home"),
                          QStringLiteral("{\"tab\":\"folders\"}"));
     scene.bridge.command(QStringLiteral("drawer"),

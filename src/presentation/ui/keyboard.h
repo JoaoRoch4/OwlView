@@ -7,7 +7,7 @@
 
 #include <QObject>
 
-#include "qtobj.h"
+namespace owl::presentation::ui {
 
 /**
  * The on-screen keyboard for QML: Qt.inputMethod comes as a plain QObject to
@@ -15,16 +15,18 @@
  * the search fields and the dialogs that type a name or a link. Defined in
  * keyboard.cpp, which clangd takes this header's flags from.
  */
-class Keyboard : public QtObj {
+class Keyboard : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_SINGLETON
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   Q_INVOKABLE void show();
   Q_INVOKABLE void hide();
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // KEYBOARD_H

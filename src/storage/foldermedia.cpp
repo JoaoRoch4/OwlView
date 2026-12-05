@@ -16,6 +16,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::storage {
+
 namespace {
 
 #ifdef Q_OS_ANDROID
@@ -83,8 +85,10 @@ bool listTree(const QUrl& folder, QList<std::pair<QString, QUrl>>& found) {
   while (cursor.callMethod<jboolean>("moveToNext")) {
     const QString name = column(1);
     // Some providers only say application/octet-stream.
-    if (mediaKindOfType(column(2)) == MediaKind::kNone &&
-        mediaKindOf(name) == MediaKind::kNone) {
+    if (owl::media::formats::mediaKindOfType(column(2)) ==
+            owl::media::formats::MediaKind::kNone &&
+        owl::media::formats::mediaKindOf(name) ==
+            owl::media::formats::MediaKind::kNone) {
       continue;
     }
     const QJniObject document = QJniObject::callStaticObjectMethod(
@@ -114,7 +118,10 @@ QList<QUrl> mediaInFolder(const QUrl& folder) {
     for (const QDirListing::DirEntry& entry :
          QDirListing(root, QDirListing::IteratorFlag::FilesOnly)) {
       const QString name = entry.fileName();
-      if (mediaKindOf(name) == MediaKind::kNone) continue;
+      if (owl::media::formats::mediaKindOf(name) ==
+          owl::media::formats::MediaKind::kNone) {
+        continue;
+      }
       const QString path = entry.filePath();
       found.append({name, path.startsWith(QLatin1String("content:"))
                               ? QUrl(path)
@@ -122,10 +129,12 @@ QList<QUrl> mediaInFolder(const QUrl& folder) {
     }
   }
   std::ranges::sort(found, [](const auto& a, const auto& b) {
-    return naturalLess(a.first, b.first);
+    return owl::core::naturalLess(a.first, b.first);
   });
   QList<QUrl> sources;
   sources.reserve(found.size());
   for (const auto& item : std::as_const(found)) sources.append(item.second);
   return sources;
 }
+
+}  // namespace owl::storage

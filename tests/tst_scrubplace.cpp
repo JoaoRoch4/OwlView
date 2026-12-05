@@ -23,7 +23,7 @@ class TestScrubPlace : public QObject {
   // Played after a scrub: from the scrub's place, and the button goes back
   // to the saved position.
   void aScrubbedVideoStartsThere() {
-    ScrubPlace place;
+    owl::media::thumbs::ScrubPlace place;
     place.keep(kVideo, 40'000, 1'000);
     const auto start = place.take(kVideo, 12'000, 2'000);
     QVERIFY(start.has_value());
@@ -33,7 +33,7 @@ class TestScrubPlace : public QObject {
 
   // Used once: the next time it plays from its saved position.
   void thePlaceIsUsedOnce() {
-    ScrubPlace place;
+    owl::media::thumbs::ScrubPlace place;
     place.keep(kVideo, 40'000, 1'000);
     QVERIFY(place.take(kVideo, 0, 2'000).has_value());
     QVERIFY(!place.take(kVideo, 0, 3'000).has_value());
@@ -41,7 +41,7 @@ class TestScrubPlace : public QObject {
 
   // Another video doesn't take it, nor drop it.
   void onlyThatVideoTakesIt() {
-    ScrubPlace place;
+    owl::media::thumbs::ScrubPlace place;
     place.keep(kVideo, 40'000, 1'000);
     QVERIFY(!place.take(kOther, 0, 2'000).has_value());
     QVERIFY(place.take(kVideo, 0, 3'000).has_value());
@@ -49,7 +49,7 @@ class TestScrubPlace : public QObject {
 
   // A newer scrub, of any video, replaces it.
   void theNewestScrubCounts() {
-    ScrubPlace place;
+    owl::media::thumbs::ScrubPlace place;
     place.keep(kVideo, 40'000, 1'000);
     place.keep(kOther, 5'000, 2'000);
     QVERIFY(!place.take(kVideo, 0, 3'000).has_value());
@@ -58,14 +58,15 @@ class TestScrubPlace : public QObject {
 
   // Played long after the scrub, the video starts where it was saved.
   void anOldScrubIsForgotten() {
-    ScrubPlace place;
+    owl::media::thumbs::ScrubPlace place;
     place.keep(kVideo, 40'000, 0);
-    QVERIFY(!place.take(kVideo, 0, ScrubPlace::kLifeMs + 1).has_value());
+    QVERIFY(!place.take(kVideo, 0, owl::media::thumbs::ScrubPlace::kLifeMs + 1)
+                 .has_value());
   }
 
   // Nothing to go back to when the saved position is about the same.
   void noWayBackToTheSamePlace() {
-    ScrubPlace place;
+    owl::media::thumbs::ScrubPlace place;
     place.keep(kVideo, 40'000, 0);
     QCOMPARE(place.take(kVideo, 39'000, 1'000)->back_to, qint64{-1});
     place.keep(kVideo, 40'000, 0);

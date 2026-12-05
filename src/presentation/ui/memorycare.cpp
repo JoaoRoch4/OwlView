@@ -16,6 +16,8 @@
 
 #include "addresses.h"
 
+namespace owl::presentation::ui {
+
 namespace {
 
 /** Long enough that a drawer opened again at once finds its pictures cached. */
@@ -51,7 +53,7 @@ void purgeHeap() {
 
 }  // namespace
 
-MemoryCare::MemoryCare(QObject* parent) : QtObj(parent) {
+MemoryCare::MemoryCare(QObject* parent) : QObject(parent) {
   timer_.setSingleShot(true);
   timer_.setInterval(kDelayMs);
   connect(&timer_, &QTimer::timeout, this, &MemoryCare::releaseNow);
@@ -86,5 +88,7 @@ void MemoryCare::releaseNow() {
   qInfo("memory: released, resident %lld MB -> %lld MB (%lld ms)", before,
         residentMb(), clock.elapsed());
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_memorycare.cpp"  // IWYU pragma: keep

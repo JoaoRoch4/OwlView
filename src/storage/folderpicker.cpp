@@ -16,7 +16,7 @@
 #include "addresses.h"
 #endif
 
-namespace folderpicker {
+namespace owl::storage::folderpicker {
 
 #ifdef Q_OS_ANDROID
 namespace {
@@ -25,7 +25,7 @@ namespace {
 constexpr char kPicker[] = OWL_JNI_CLASS("TreePicker");
 
 /** The one waiting for the picker's answer. */
-QPointer<DownloadManager> waiting;
+QPointer<owl::jobs::DownloadManager> waiting;
 
 /** TreePicker.picked(int, String), on Android's main thread. */
 void onPicked(JNIEnv* /*env*/, jclass /*picker*/, jint purpose, jstring uri) {
@@ -35,7 +35,8 @@ void onPicked(JNIEnv* /*env*/, jclass /*picker*/, jint purpose, jstring uri) {
       [purpose, tree] {
         if (waiting) {
           waiting->setFolderFromTree(
-              static_cast<DownloadManager::FolderKind>(purpose), tree);
+              static_cast<owl::jobs::DownloadManager::FolderKind>(purpose),
+              tree);
         }
       },
       Qt::QueuedConnection);
@@ -44,7 +45,8 @@ void onPicked(JNIEnv* /*env*/, jclass /*picker*/, jint purpose, jstring uri) {
 }  // namespace
 #endif
 
-void pick(DownloadManager* target, DownloadManager::FolderKind kind) {
+void pick(owl::jobs::DownloadManager* target,
+          owl::jobs::DownloadManager::FolderKind kind) {
 #ifdef Q_OS_ANDROID
   static const bool registered = [] {
     QJniEnvironment env;
@@ -80,4 +82,4 @@ void pick(DownloadManager* target, DownloadManager::FolderKind kind) {
 #endif
 }
 
-}  // namespace folderpicker
+}  // namespace owl::storage::folderpicker

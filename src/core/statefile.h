@@ -11,7 +11,7 @@
 #include <QTimer>
 #include <functional>
 
-#include "qtobj.h"
+namespace owl::core {
 
 /**
  * A JSON file in the app's data folder for state that changes often (the
@@ -27,7 +27,7 @@
  * its own, which serializes it (reflect-cpp, in the owner's Serializer) and
  * writes it (QSaveFile); the newest snapshot wins.
  */
-class StateFile : public QtObj {
+class StateFile : public QObject {
   Q_OBJECT
 
  public:
@@ -86,5 +86,7 @@ class StateFile : public QtObj {
   QTimer timer_;
   QThreadPool pool_; /**< One thread: the writes in order. */
 };
+
+}  // namespace owl::core
 
 #endif  // STATEFILE_H

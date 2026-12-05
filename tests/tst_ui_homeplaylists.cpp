@@ -29,10 +29,10 @@ const QByteArray kScene =
     "}\n";
 
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton.
-  PlaylistLibrary library;
-  HomeFeed feed;
-  MediaLists lists;
+  owl::core::Preferences prefs{nullptr};  // The app's singleton.
+  owl::library::playlist::PlaylistLibrary library;
+  owl::library::home::HomeFeed feed;
+  owl::library::MediaLists lists;
   UiHarness ui;  // After the models: its items go first.
 
   Scene() {

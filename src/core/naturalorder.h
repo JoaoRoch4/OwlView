@@ -5,6 +5,8 @@
 
 #include <QStringView>
 
+namespace owl::core {
+
 /**
  * Names in natural order, the same on every platform: runs of digits compare
  * as numbers ("ep2" before "ep10"), letters without their case ("apple"
@@ -25,5 +27,7 @@ int naturalCompare(QStringView a, QStringView b);
 inline bool naturalLess(QStringView a, QStringView b) {
   return naturalCompare(a, b) < 0;
 }
+
+}  // namespace owl::core
 
 #endif  // NATURALORDER_H

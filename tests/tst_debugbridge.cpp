@@ -57,7 +57,7 @@ class FakeDebug : public QObject {
 
 // The app as the debug app's ScriptBridge hands it: no managers (the /v1
 // calls aren't these tests'), its debug part.
-class FakeApp : public BridgeApp {
+class FakeApp : public owl::connection::bridge::BridgeApp {
  public:
   QString version() const override { return QStringLiteral("1.2.3"); }
   int queueDownload(const QString& /*url*/, const QString& /*referer*/,
@@ -137,22 +137,24 @@ class TestDebugBridge : public QObject {
     QSettings settings;
     settings.clear();
     settings.sync();
-    BridgeServer::setDebugOverride(0, QString());
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, QString());
   }
 
-  void cleanup() { BridgeServer::setDebugOverride(0, QString()); }
+  void cleanup() {
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, QString());
+  }
 
   // Image Board Helper's switch off, the debug override on: it listens,
   // with the override's token.
   void theOverrideSwitchesItOn() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     QVERIFY(!prefs.scriptBridge());
-    BridgeServer::setDebugOverride(0, kToken);
-    QVERIFY(BridgeServer::debugOverride());
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    QVERIFY(owl::connection::bridge::BridgeServer::debugOverride());
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const auto port = static_cast<quint16>(server.port());
     const QByteArray state = ask(port, get("/debug/state", kToken));
@@ -170,12 +172,12 @@ class TestDebugBridge : public QObject {
 
   // The query reaches the log, a command its name.
   void logAndCommand() {
-    Preferences prefs(nullptr);
-    BridgeServer::setDebugOverride(0, kToken);
+    owl::core::Preferences prefs(nullptr);
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const auto port = static_cast<quint16>(server.port());
     QCOMPARE(statusOf(ask(port, get("/debug/log?since=5", kToken))), 200);
@@ -189,12 +191,12 @@ class TestDebugBridge : public QObject {
   // The debug routes don't log each request: polling /debug/log would fill
   // the log it reads with its own lines.
   void debugRequestsAreNotLogged() {
-    Preferences prefs(nullptr);
-    BridgeServer::setDebugOverride(0, kToken);
+    owl::core::Preferences prefs(nullptr);
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     seen().clear();
     const QtMessageHandler before = qInstallMessageHandler(capture);
@@ -208,10 +210,10 @@ class TestDebugBridge : public QObject {
 
   // No debug part (the release app): 404.
   void noDebugPartIs404() {
-    Preferences prefs(nullptr);
-    BridgeServer::setDebugOverride(0, kToken);
+    owl::core::Preferences prefs(nullptr);
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     QCOMPARE(statusOf(ask(static_cast<quint16>(server.port()),
                           get("/debug/state", kToken))),
@@ -220,18 +222,19 @@ class TestDebugBridge : public QObject {
 
   // Without the override, the switch off: nothing listens.
   void noOverrideNoServer() {
-    Preferences prefs(nullptr);
-    QVERIFY(!BridgeServer::debugOverride());
+    owl::core::Preferences prefs(nullptr);
+    QVERIFY(!owl::connection::bridge::BridgeServer::debugOverride());
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTest::qWait(100);
     QVERIFY(!server.listening());
   }
 
   // A short token never switches it on.
   void aShortTokenIsNone() {
-    BridgeServer::setDebugOverride(0, QStringLiteral("short"));
-    QVERIFY(!BridgeServer::debugOverride());
+    owl::connection::bridge::BridgeServer::setDebugOverride(
+        0, QStringLiteral("short"));
+    QVERIFY(!owl::connection::bridge::BridgeServer::debugOverride());
   }
 };
 

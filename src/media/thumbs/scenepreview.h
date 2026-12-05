@@ -15,7 +15,7 @@
 #include <QUrl>
 #include <atomic>
 
-#include "qtobj.h"
+namespace owl::media::thumbs {
 
 /**
  * The Image Board Helper's "hold for a slideshow" scene preview, for a video's
@@ -27,7 +27,7 @@
  * Preferences' Play while the main video doesn't play, the video itself
  * (playing).
  */
-class ScenePreview : public QtObj {
+class ScenePreview : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** The video being previewed; empty when none. */
@@ -121,5 +121,7 @@ class ScenePreview : public QtObj {
   QHash<QUrl, qint64> durations_; /**< Of the videos held before, in ms. */
   QHash<QUrl, qint64> places_;    /**< keepPlace's, by video, in ms. */
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // SCENEPREVIEW_H

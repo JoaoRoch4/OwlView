@@ -30,17 +30,20 @@
 #include <QTimer>
 #endif
 
+namespace owl::media::playback {
+
 namespace {
 
 #ifdef Q_OS_ANDROID
 constexpr int kWarmCodecsDelayMs = 5000;
 #endif
 
-InfoRow row(const QString& label, const QString& value) {
+owl::presentation::ui::InfoRow row(const QString& label, const QString& value) {
   return {label, value};
 }
 
-InfoSection section(const QString& title, const QList<InfoRow>& rows) {
+owl::presentation::ui::InfoSection section(
+    const QString& title, const QList<owl::presentation::ui::InfoRow>& rows) {
   return {title, rows};
 }
 
@@ -100,7 +103,7 @@ QString graphicsApiName(QSGRendererInterface::GraphicsApi api) {
 
 }  // namespace
 
-MediaInfo::MediaInfo(QObject* parent) : Info(parent) {
+MediaInfo::MediaInfo(QObject* parent) : owl::presentation::ui::Info(parent) {
 #ifdef Q_OS_ANDROID
   // Android lists the codecs once per process (MediaCodecList keeps them),
   // asking the media service: done on a thread of its own a few seconds in,
@@ -180,18 +183,19 @@ void MediaInfo::setImageAnimated(bool animated) {
   refresh();
 }
 
-QList<InfoSection> MediaInfo::gather(const QUrl&) {
-  QList<InfoSection> sections;
+QList<owl::presentation::ui::InfoSection> MediaInfo::gather(const QUrl&) {
+  QList<owl::presentation::ui::InfoSection> sections;
   double video_fps = 0;  // For the screen's row (Rendering).
   if (!image_.isEmpty()) {
     // A picture: the player is empty meanwhile (PlayerSession::showImage).
-    sections =
-        imageSections(image_, image_animated_, FileBrowser::storagePath());
+    sections = imageSections(image_, image_animated_,
+                             owl::storage::FileBrowser::storagePath());
   } else if (player_ && !player_->source().isEmpty()) {
     const QUrl source = player_->source();
     const QMediaMetaData meta = player_->metaData();
 
-    QList<InfoRow> file{row(tr("Name"), media::nameOf(source))};
+    QList<owl::presentation::ui::InfoRow> file{
+        row(tr("Name"), owl::library::database::sources::nameOf(source))};
     const QVariant format = meta.value(QMediaMetaData::FileFormat);
     if (format.isValid()) {
       file.append(
@@ -199,7 +203,8 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
                                 format.value<QMediaFormat::FileFormat>())));
     }
     if (player_->duration() > 0) {
-      file.append(row(tr("Duration"), clockText(player_->duration())));
+      file.append(row(tr("Duration"),
+                      owl::presentation::ui::clockText(player_->duration())));
     }
     if (source.scheme().startsWith(QLatin1String("http"))) {
       file.append(row(tr("Source"), tr("Link (%1)").arg(source.host())));
@@ -213,7 +218,7 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
     }
     sections.append(section(tr("File"), file));
 
-    QList<InfoRow> tags;
+    QList<owl::presentation::ui::InfoRow> tags;
     for (const QMediaMetaData::Key key :
          {QMediaMetaData::Title, QMediaMetaData::ContributingArtist,
           QMediaMetaData::AlbumArtist, QMediaMetaData::AlbumTitle,
@@ -230,7 +235,7 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
     if (!tags.isEmpty()) sections.append(section(tr("Tags"), tags));
 
     if (player_->hasVideo()) {
-      QList<InfoRow> video;
+      QList<owl::presentation::ui::InfoRow> video;
       const auto codec = meta.value(QMediaMetaData::VideoCodec)
                              .value<QMediaFormat::VideoCodec>();
       if (codec != QMediaFormat::VideoCodec::Unspecified) {
@@ -279,7 +284,7 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
     }
 
     if (player_->hasAudio()) {
-      QList<InfoRow> audio;
+      QList<owl::presentation::ui::InfoRow> audio;
       const auto codec = meta.value(QMediaMetaData::AudioCodec)
                              .value<QMediaFormat::AudioCodec>();
       if (codec != QMediaFormat::AudioCodec::Unspecified) {
@@ -298,7 +303,7 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
   }
 
   if (window_) {
-    QList<InfoRow> rendering;
+    QList<owl::presentation::ui::InfoRow> rendering;
     if (const QSGRendererInterface* renderer = window_->rendererInterface()) {
       rendering.append(
           row(tr("Graphics API"), graphicsApiName(renderer->graphicsApi())));
@@ -320,7 +325,8 @@ QList<InfoSection> MediaInfo::gather(const QUrl&) {
   }
 
   // The app's version, last (the user's request of 2026-11-28).
-  sections.append(appversion::section(appversion::version()));
+  sections.append(
+      owl::core::appversion::section(owl::core::appversion::version()));
   return sections;
 }
 
@@ -392,5 +398,7 @@ QString MediaInfo::hardwareDecoder(const QString& mime) {
   decoders_.insert(mime, found);
   return found;
 }
+
+}  // namespace owl::media::playback
 
 #include "moc_mediainfo.cpp"  // IWYU pragma: keep

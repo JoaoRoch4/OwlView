@@ -14,18 +14,19 @@
 #include <memory>
 
 #include "addresses.h"
-#include "qtobj.h"
 
 class QJSEngine;
 class QTcpServer;
 class QTcpSocket;
+
+namespace owl::connection::bridge {
 
 /**
  * What the protocol (src/ts/bridge.mts) asks of the app: src/ts/app.d.ts's
  * BridgeApp, one Q_INVOKABLE each, called from JavaScript on the GUI thread.
  * ScriptBridge's answers from the managers; the tests stand in their own.
  */
-class BridgeApp : public QtObj {
+class BridgeApp : public QObject {
   Q_OBJECT
   /**
    * The debug app's DebugBridge, while the debug bridge is on: the
@@ -34,7 +35,7 @@ class BridgeApp : public QtObj {
   Q_PROPERTY(QObject* debug READ debug NOTIFY debugChanged FINAL)
 
  public:
-  using QtObj::QtObj;
+  using QObject::QObject;
 
   /** The app's version name. */
   Q_INVOKABLE virtual QString version() const = 0;
@@ -80,7 +81,7 @@ class BridgeApp : public QtObj {
  * in the background, so the port answers while the user is in Firefox; the
  * notification says what the last request did and when.
  */
-class BridgeServer : public QtObj {
+class BridgeServer : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("ScriptBridge makes it")
@@ -180,5 +181,7 @@ class BridgeServer : public QtObj {
   QElapsedTimer last_push_;
   bool service_on_ = false;
 };
+
+}  // namespace owl::connection::bridge
 
 #endif  // BRIDGESERVER_H

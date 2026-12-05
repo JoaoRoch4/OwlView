@@ -8,6 +8,7 @@
 #include <QtGlobal>
 
 /**
+ * @file
  * The app's log on disk (AutorTodo, 2026-11-28: "crie um arquivo de texto
  * com log do app toda vez que for aberto com nível de severidade"). Every
  * run writes its own text file, `app-<yyyyMMdd>-<HHmmss>.log`, one line per
@@ -20,7 +21,7 @@
  * app's own on the shared storage (`Android/data/<package>/files/logs`),
  * which adb and a computer can read (main.cpp).
  */
-namespace logfile {
+namespace owl::core::logfile {
 
 /**
  * The run's file in folder (made if missing), the newest keep runs kept;
@@ -54,6 +55,6 @@ QString fileName(const QDateTime& start);
 /** Removes all but the newest keep runs' files in folder. */
 void prune(const QString& folder, int keep);
 
-}  // namespace logfile
+}  // namespace owl::core::logfile
 
 #endif  // LOGFILE_H

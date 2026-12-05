@@ -43,6 +43,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::jobs {
+
 namespace {
 
 /** downloads.json (reflect-cpp): the list, newest first. */
@@ -114,7 +116,7 @@ QJniObject context() {
  * Movies and Pictures, as Android's own apps keep them.
  */
 QString defaultFolder(DownloadManager::FolderKind kind) {
-  return FileBrowser::storagePath() +
+  return owl::storage::FileBrowser::storagePath() +
          (kind == DownloadManager::Videos ? QLatin1String(OWL_MOVIES_FOLDER)
                                           : QLatin1String(OWL_PICTURES_FOLDER));
 }
@@ -183,19 +185,21 @@ QString progressText(int percent, const QString& size, const QString& speed,
 DownloadManager::DownloadManager(QObject* parent)
     : QAbstractListModel(parent), list_file_(QStringLiteral("downloads.json")) {
   settings_.beginGroup("downloads");
-  quality_ = enumOr(settings_.value("quality", Up1080).toInt(), Up1080);
+  quality_ =
+      owl::core::enumOr(settings_.value("quality", Up1080).toInt(), Up1080);
   for (const FolderKind kind : {Videos, Pictures}) {
     folders_[kind] = settings_.value(folderKey(kind)).toString();
   }
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this,
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             &DownloadManager::factsChanged);
   }
   load();
   // Nice 10, and yt-dlp's process and threads, which it starts, with them.
   for (int i = 0; i < kMaxRunning; ++i) {
     QThread* thread = QThread::create([this] {
-      lowerThisThread();
+      owl::core::lowerThisThread();
       run();
     });
     thread->start();
@@ -216,7 +220,9 @@ DownloadManager::~DownloadManager() {
     paused_.unite(running);
   }
   // Or closing the app would wait for the downloads to end.
-  for (const int id : std::as_const(running)) ytdlp::cancel(processId(id));
+  for (const int id : std::as_const(running)) {
+    owl::connection::web::ytdlp::cancel(processId(id));
+  }
   wake_.wakeAll();
   for (QThread* thread : std::as_const(threads_)) {
     thread->wait();
@@ -246,7 +252,7 @@ QVariant DownloadManager::data(const QModelIndex& index, int role) const {
     case kThumbnailRole:
       // ThumbService's: the saved file's, or until then the page's picture
       // (yt-dlp named it when the link played).
-      return ThumbService::imageUrl(pictureOf(entry));
+      return owl::media::thumbs::ThumbService::imageUrl(pictureOf(entry));
     case kAspectRole:
       return factsOf(entry).aspect;
     case kDurationRole:
@@ -256,7 +262,9 @@ QVariant DownloadManager::data(const QModelIndex& index, int role) const {
         return QFileInfo(entry.file.toLocalFile()).suffix().toLower();
       }
       if (entry.engine == Engine::kCurl) {
-        return QFileInfo(linkFileName(entry.page)).suffix().toLower();
+        return QFileInfo(owl::connection::link::linkFileName(entry.page))
+            .suffix()
+            .toLower();
       }
       return entry.quality == AudioOnly ? QStringLiteral("m4a")
                                         : QStringLiteral("mp4");
@@ -270,9 +278,12 @@ QUrl DownloadManager::pictureOf(const Entry& entry) {
                                                        : entry.page;
 }
 
-ThumbService::Facts DownloadManager::factsOf(const Entry& entry) {
-  ThumbService* thumbs = ThumbService::instance();
-  return thumbs ? thumbs->facts(pictureOf(entry)) : ThumbService::Facts();
+owl::media::thumbs::ThumbService::Facts DownloadManager::factsOf(
+    const Entry& entry) {
+  owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
+  return thumbs ? thumbs->facts(pictureOf(entry))
+                : owl::media::thumbs::ThumbService::Facts();
 }
 
 void DownloadManager::factsChanged(const QList<QUrl>& sources) {
@@ -326,13 +337,13 @@ void DownloadManager::setFolder(FolderKind kind, const QString& path) {
 
 void DownloadManager::chooseFolder(DownloadManager::FolderKind kind) {
   emit folderChoiceAsked(kind);
-  folderpicker::pick(this, kind);
+  owl::storage::folderpicker::pick(this, kind);
 }
 
 bool DownloadManager::setFolderFromTree(FolderKind kind,
                                         const QString& tree_uri) {
-  const std::optional<QString> path =
-      treeUriPath(tree_uri, FileBrowser::storagePath());
+  const std::optional<QString> path = owl::storage::treeUriPath(
+      tree_uri, owl::storage::FileBrowser::storagePath());
   if (!path) {
     // What the picker gave, to see why (an SD card, a provider's shortcut).
     qInfo("downloads: folder refused: %s", qPrintable(tree_uri));
@@ -390,7 +401,7 @@ void DownloadManager::pause(int row) {
     running = running_.contains(entry.run);
     if (running) paused_.insert(entry.run);
   }
-  if (running) ytdlp::cancel(processId(entry.run));
+  if (running) owl::connection::web::ytdlp::cancel(processId(entry.run));
   entry.status = Paused;
   entry.detail = tr("Paused");
   emit dataChanged(index(row), index(row));
@@ -462,7 +473,8 @@ int DownloadManager::queue(const QUrl& link, const QUrl& referer,
 }
 
 int DownloadManager::queue(const QUrl& link, const QUrl& referer,
-                           const QString& title, bool reduce, const PostInfo&) {
+                           const QString& title, bool reduce,
+                           const owl::library::post::PostInfo&) {
   return queue(link, referer, title, reduce);
 }
 
@@ -473,8 +485,9 @@ bool DownloadManager::canFillTags(int) const { return false; }
 void DownloadManager::fillTags(int) {}
 
 DownloadManager::Engine DownloadManager::engineOf(const QUrl& page) {
-  const QString name = linkFileName(page);
-  return !name.isEmpty() && mediaKindOf(name) == MediaKind::kImage
+  const QString name = owl::connection::link::linkFileName(page);
+  return !name.isEmpty() && owl::media::formats::mediaKindOf(name) ==
+                                owl::media::formats::MediaKind::kImage
              ? Engine::kCurl
              : Engine::kYtDlp;
 }
@@ -493,7 +506,7 @@ int DownloadManager::add(Entry entry) {
   save();
   emit countsChanged();
   emit linkAdded(entry.page);
-  askForNotifications();
+  owl::android::notify::askForNotifications();
   updateService();
   return entry.id;
 }
@@ -537,7 +550,8 @@ void DownloadManager::cancel(int row) {
     if (running) cancelled_.insert(entry.run);
   }
   if (running) {
-    ytdlp::cancel(processId(entry.run));  // Its thread drops the work.
+    owl::connection::web::ytdlp::cancel(
+        processId(entry.run));  // Its thread drops the work.
   } else {
     dropWork(entry.work);
   }
@@ -658,9 +672,10 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
     outcome.error = tr("Can't write to %1.").arg(folder.path);
     return outcome;
   }
-  outcome.error = ytdlp::prepare([this, &job](const QString& status) {
-    post(job, [status](Entry& entry) { entry.detail = status; });
-  });
+  outcome.error =
+      owl::connection::web::ytdlp::prepare([this, &job](const QString& status) {
+        post(job, [status](Entry& entry) { entry.detail = status; });
+      });
   if (!outcome.error.isEmpty()) return outcome;
   {
     const QMutexLocker lock(&mutex_);
@@ -737,8 +752,9 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
   // YouTube first without its JS challenge, then with it when that fails
   // the way the challenge can fix, such as a 403 on the file (ytdlpattempts.h);
   // other sites once.
-  const QList<ytdlp::Attempt> attempts = ytdlp::attemptsFor(job.page);
-  ytdlp::Run run;
+  const QList<owl::connection::web::ytdlp::Attempt> attempts =
+      owl::connection::web::ytdlp::attemptsFor(job.page);
+  owl::connection::web::ytdlp::Run run;
   for (qsizetype i = 0; i < attempts.size(); ++i) {
     QStringList options = attempts[i].options;
     options << QStringLiteral("--no-playlist") << QStringLiteral("-f")
@@ -757,8 +773,8 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
             << QStringLiteral("--windows-filenames") << QStringLiteral("-P")
             << QStringLiteral("home:") + folder.path << QStringLiteral("-P")
             << QStringLiteral("temp:") + work << QStringLiteral("-o")
-            << ytdlp::outputTemplate(job.page)
-            << ytdlp::directFileOptions(job.page)
+            << owl::connection::web::ytdlp::outputTemplate(job.page)
+            << owl::connection::web::ytdlp::directFileOptions(job.page)
             // Where it went, once moved. Not --print, which would silence the
             // progress (it implies --quiet).
             << QStringLiteral("--print-to-file")
@@ -770,9 +786,10 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
       options << QStringLiteral("--referer")
               << job.referer.toString(QUrl::FullyEncoded);
     }
-    run = ytdlp::run(job.page, options, processId(job.run), on_line);
+    run = owl::connection::web::ytdlp::run(job.page, options,
+                                           processId(job.run), on_line);
     if (run.error.isEmpty() || i + 1 == attempts.size() ||
-        !ytdlp::worthRetrying(run.error)) {
+        !owl::connection::web::ytdlp::worthRetrying(run.error)) {
       break;
     }
     {
@@ -811,7 +828,8 @@ DownloadManager::Outcome DownloadManager::fetchCurl(const Job& job) {
     entry.status = Running;
     entry.detail = tr("Starting…");
   });
-  const QString name = storageSafeName(linkFileName(job.page));
+  const QString name = owl::connection::link::storageSafeName(
+      owl::connection::link::linkFileName(job.page));
   // A GIF moves: it goes with the videos.
   const bool gif = QFileInfo(name).suffix().compare(QLatin1String("gif"),
                                                     Qt::CaseInsensitive) == 0;
@@ -830,42 +848,45 @@ DownloadManager::Outcome DownloadManager::fetchCurl(const Job& job) {
   QDir().mkpath(work);
   const QString part = work + u'/' + name + QLatin1String(".part");
   QElapsedTimer since_post;
-  const filefetch::Result result = filefetch::fetch(
-      job.page, part, job.referer,
-      [this, &job, &since_post](const filefetch::Progress& progress) {
-        {
-          const QMutexLocker lock(&mutex_);
-          // The analyzer guesses this null in the callback; it never is.
-          // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
-          if (cancelled_.contains(job.run) || paused_.contains(job.run)) {
-            return false;  // Stopped: the part stays (or its run drops it).
-          }
-        }
-        if (since_post.isValid() && since_post.elapsed() < kPostIntervalMs) {
-          return true;
-        }
-        since_post.start();
-        const QLocale locale;
-        QString detail =
-            progress.total > 0
-                ? tr("%1 of %2")
-                      .arg(locale.formattedDataSize(progress.received),
-                           locale.formattedDataSize(progress.total))
-                : locale.formattedDataSize(progress.received);
-        if (progress.bytes_per_second > 0) {
-          detail += QStringLiteral(" · %1/s").arg(locale.formattedDataSize(
-              static_cast<qint64>(progress.bytes_per_second)));
-        }
-        const double fraction = progress.total > 0
-                                    ? static_cast<double>(progress.received) /
-                                          static_cast<double>(progress.total)
-                                    : -1;
-        post(job, [fraction, detail](Entry& entry) {
-          entry.progress = fraction;
-          entry.detail = detail;
-        });
-        return true;
-      });
+  const owl::connection::web::filefetch::Result result =
+      owl::connection::web::filefetch::fetch(
+          job.page, part, job.referer,
+          [this, &job, &since_post](
+              const owl::connection::web::filefetch::Progress& progress) {
+            {
+              const QMutexLocker lock(&mutex_);
+              // The analyzer guesses this null in the callback; it never is.
+              // NOLINTNEXTLINE(clang-analyzer-core.CallAndMessage)
+              if (cancelled_.contains(job.run) || paused_.contains(job.run)) {
+                return false;  // Stopped: the part stays (or its run drops it).
+              }
+            }
+            if (since_post.isValid() &&
+                since_post.elapsed() < kPostIntervalMs) {
+              return true;
+            }
+            since_post.start();
+            const QLocale locale;
+            QString detail =
+                progress.total > 0
+                    ? tr("%1 of %2")
+                          .arg(locale.formattedDataSize(progress.received),
+                               locale.formattedDataSize(progress.total))
+                    : locale.formattedDataSize(progress.received);
+            if (progress.bytes_per_second > 0) {
+              detail += QStringLiteral(" · %1/s").arg(locale.formattedDataSize(
+                  static_cast<qint64>(progress.bytes_per_second)));
+            }
+            const double fraction =
+                progress.total > 0 ? static_cast<double>(progress.received) /
+                                         static_cast<double>(progress.total)
+                                   : -1;
+            post(job, [fraction, detail](Entry& entry) {
+              entry.progress = fraction;
+              entry.detail = detail;
+            });
+            return true;
+          });
   if (result.stopped) {
     outcome.error = tr("Stopped.");
     return outcome;
@@ -929,7 +950,8 @@ void DownloadManager::finish(const Job& job, const Outcome& outcome) {
     entry->detail =
         tr("Done · %1")
             .arg(QLocale().formattedDataSize(QFileInfo(outcome.file).size()));
-    if (ThumbService* thumbs = ThumbService::instance()) {
+    if (owl::media::thumbs::ThumbService* thumbs =
+            owl::media::thumbs::ThumbService::instance()) {
       thumbs->want({entry->file});
     }
   } else {
@@ -1003,7 +1025,7 @@ void DownloadManager::load() {
            .named = entry.named,
            .work = entry.work.toStdString()});
     }
-    return StateFile::Serializer([state = std::move(state)] {
+    return owl::core::StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
     });
   });
@@ -1012,8 +1034,8 @@ void DownloadManager::load() {
     entry.id = next_id_++;
     entry.page = QUrl(QString::fromStdString(item.page));
     entry.title = QString::fromStdString(item.title);
-    entry.status = enumOr(item.status, Failed);
-    entry.quality = enumOr(item.quality, Up1080);
+    entry.status = owl::core::enumOr(item.status, Failed);
+    entry.quality = owl::core::enumOr(item.quality, Up1080);
     entry.detail = QString::fromStdString(item.detail);
     entry.reduce = item.reduce;
     entry.referer = QUrl(QString::fromStdString(item.referer));
@@ -1039,7 +1061,10 @@ void DownloadManager::load() {
     if (entrie.status == Queued) enqueue(entrie);
     if (entrie.status == Done) saved.append(entrie.file);
   }
-  if (ThumbService* thumbs = ThumbService::instance()) thumbs->want(saved);
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    thumbs->want(saved);
+  }
   // Written from entries_, before the old copy goes.
   if (migrated) {
     list_file_.markDirty();
@@ -1101,5 +1126,7 @@ void DownloadManager::updateService() {
   service_on_ = waiting > 0;  // No service elsewhere.
 #endif
 }
+
+}  // namespace owl::jobs
 
 #include "moc_downloadmanager.cpp"  // IWYU pragma: keep

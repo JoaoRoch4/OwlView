@@ -7,10 +7,12 @@
 #include <QString>
 #include <QTranslator>
 
-#include "appbase.h"
-
+namespace owl::core {
 class Preferences;
+}  // namespace owl::core
 class QQmlEngine;
+
+namespace owl::presentation::ui {
 
 /**
  * The app's texts in Preferences::language, "system" being the phone's
@@ -25,10 +27,10 @@ class QQmlEngine;
  * to the front. Texts C++ already handed over (a download's state line, a
  * list's title) change when they are next made.
  */
-class AppTranslator : public AppBase {
+class AppTranslator {
  public:
   /** Both must outlive this. */
-  AppTranslator(Preferences& preferences, QQmlEngine& engine);
+  AppTranslator(owl::core::Preferences& preferences, QQmlEngine& engine);
   ~AppTranslator();
   AppTranslator(const AppTranslator&) = delete;
   AppTranslator& operator=(const AppTranslator&) = delete;
@@ -51,5 +53,7 @@ class AppTranslator : public AppBase {
   QMetaObject::Connection connection_;
   QMetaObject::Connection active_;
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // APPTRANSLATOR_H

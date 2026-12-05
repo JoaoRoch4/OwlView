@@ -12,6 +12,8 @@
 
 #include "mediaentry.h"
 
+namespace owl::media::playback {
+
 namespace {
 
 QString text(const char* source) {
@@ -30,14 +32,15 @@ QString folderName(const QString& folder, const QString& storage) {
 
 }  // namespace
 
-QList<InfoSection> imageSections(const QUrl& image, bool animated,
-                                 const QString& storage) {
+QList<owl::presentation::ui::InfoSection> imageSections(
+    const QUrl& image, bool animated, const QString& storage) {
   const QString path =
       image.isLocalFile() ? image.toLocalFile() : image.toString();
   QImageReader reader(path);
   const QFileInfo info(path);
 
-  QList<InfoRow> file{{text("Name"), media::nameOf(image)}};
+  QList<owl::presentation::ui::InfoRow> file{
+      {text("Name"), owl::library::database::sources::nameOf(image)}};
   const QByteArray format = reader.format();
   if (!format.isEmpty()) {
     file.append({text("Format"), QString::fromLatin1(format).toUpper()});
@@ -49,7 +52,7 @@ QList<InfoSection> imageSections(const QUrl& image, bool animated,
     file.append({text("Folder"), folderName(info.absolutePath(), storage)});
   }
 
-  QList<InfoRow> picture;
+  QList<owl::presentation::ui::InfoRow> picture;
   const QImageIOHandler::Transformations turned = reader.transformation();
   QSize size = reader.size();
   if (turned & QImageIOHandler::TransformationRotate90) size.transpose();
@@ -71,3 +74,5 @@ bool isLongImage(const QSize& shown) {
   constexpr int kLongRatio = 2;  // Height over width.
   return !shown.isEmpty() && shown.height() >= kLongRatio * shown.width();
 }
+
+}  // namespace owl::media::playback

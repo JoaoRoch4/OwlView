@@ -6,6 +6,8 @@
 #include <QGuiApplication>
 #include <QLatin1Char>
 
+namespace owl::presentation::ui {
+
 void Clipboard::setText(const QString& text) {
   QGuiApplication::clipboard()->setText(text);
 }
@@ -30,5 +32,7 @@ QStringList Clipboard::linesText(const QList<InfoRow>& lines) {
   }
   return text;
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_clipboard.cpp"  // IWYU pragma: keep

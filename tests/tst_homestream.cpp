@@ -8,10 +8,11 @@
 
 namespace {
 
-QList<HomeItem> media(int count, const QString& prefix = QStringLiteral("m")) {
-  QList<HomeItem> items;
+QList<owl::library::home::HomeItem> media(
+    int count, const QString& prefix = QStringLiteral("m")) {
+  QList<owl::library::home::HomeItem> items;
   for (int n = 0; n < count; ++n) {
-    HomeItem item;
+    owl::library::home::HomeItem item;
     item.source =
         QUrl::fromLocalFile(QStringLiteral("/s/%1%2.mp4").arg(prefix).arg(n));
     item.name = QStringLiteral("%1%2").arg(prefix).arg(n);
@@ -28,14 +29,14 @@ class TestHomeStream : public QObject {
  private slots:
   // A page at first, then a page per more(), until all show.
   void pagesAsItIsScrolled() {
-    HomeStream stream;
+    owl::library::home::HomeStream stream;
     stream.setItems(media(50));
     QCOMPARE(stream.total(), 50);
-    QCOMPARE(stream.rowCount({}), HomeStream::kPage);
+    QCOMPARE(stream.rowCount({}), owl::library::home::HomeStream::kPage);
     QVERIFY(stream.hasMore());
     QSignalSpy inserted(&stream, &QAbstractItemModel::rowsInserted);
     stream.more();
-    QCOMPARE(stream.rowCount({}), 2 * HomeStream::kPage);
+    QCOMPARE(stream.rowCount({}), 2 * owl::library::home::HomeStream::kPage);
     stream.more();
     QCOMPARE(stream.rowCount({}), 50);
     QVERIFY(!stream.hasMore());
@@ -43,15 +44,16 @@ class TestHomeStream : public QObject {
     QCOMPARE(stream.rowCount({}), 50);
     QCOMPARE(inserted.count(), 2);  // Added, never reset.
     const auto item =
-        stream.data(stream.index(30), HomeStream::kItemRole).value<HomeItem>();
+        stream.data(stream.index(30), owl::library::home::HomeStream::kItemRole)
+            .value<owl::library::home::HomeItem>();
     QCOMPARE(item.name, QStringLiteral("m30"));
   }
 
   // The same entries in the same order: only the changed rows, the pages
   // shown kept (the view keeps its place).
   void sameOrderUpdatesInPlace() {
-    HomeStream stream;
-    QList<HomeItem> items = media(50);
+    owl::library::home::HomeStream stream;
+    QList<owl::library::home::HomeItem> items = media(50);
     stream.setItems(items);
     stream.more();
     QSignalSpy reset(&stream, &QAbstractItemModel::modelReset);
@@ -61,32 +63,33 @@ class TestHomeStream : public QObject {
     stream.setItems(items);
     QCOMPARE(reset.count(), 0);
     QCOMPARE(changed.count(), 1);
-    QCOMPARE(stream.rowCount({}), 2 * HomeStream::kPage);
+    QCOMPARE(stream.rowCount({}), 2 * owl::library::home::HomeStream::kPage);
     stream.more();
-    QCOMPARE(stream.data(stream.index(49), HomeStream::kItemRole)
-                 .value<HomeItem>()
-                 .duration_ms,
-             2000);
+    QCOMPARE(
+        stream.data(stream.index(49), owl::library::home::HomeStream::kItemRole)
+            .value<owl::library::home::HomeItem>()
+            .duration_ms,
+        2000);
   }
 
   // Another order: back to one page, from the top.
   void anotherOrderStartsAgain() {
-    HomeStream stream;
-    QList<HomeItem> items = media(50);
+    owl::library::home::HomeStream stream;
+    QList<owl::library::home::HomeItem> items = media(50);
     stream.setItems(items);
     stream.more();
     QSignalSpy reset(&stream, &QAbstractItemModel::modelReset);
     std::ranges::reverse(items);
     stream.setItems(items);
     QCOMPARE(reset.count(), 1);
-    QCOMPARE(stream.rowCount({}), HomeStream::kPage);
+    QCOMPARE(stream.rowCount({}), owl::library::home::HomeStream::kPage);
   }
 
   void foldersToo() {
-    HomeStream stream;
-    QList<HomeFolder> folders;
+    owl::library::home::HomeStream stream;
+    QList<owl::library::home::HomeFolder> folders;
     for (int n = 0; n < 3; ++n) {
-      HomeFolder folder;
+      owl::library::home::HomeFolder folder;
       folder.url = QUrl::fromLocalFile(QStringLiteral("/s/f%1").arg(n));
       folders.append(folder);
     }

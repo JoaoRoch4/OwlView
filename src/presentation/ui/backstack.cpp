@@ -2,6 +2,8 @@
 
 #include "backstack.h"
 
+namespace owl::presentation::ui {
+
 void BackStack::visit(const BackPlace& place) {
   if (place.root()) {
     places_ = {place};
@@ -55,5 +57,7 @@ BackPlace BackStack::back() {
   emit changed();
   return home;
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_backstack.cpp"  // IWYU pragma: keep

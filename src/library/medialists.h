@@ -26,7 +26,11 @@
 #include "statefile.h"
 #include "tabs.h"
 
+namespace owl::library::playlist {
 class SnapshotQueue;
+}  // namespace owl::library::playlist
+
+namespace owl::library {
 
 /**
  * The one place that knows every list: the playlists (PlaylistLibrary), the
@@ -45,39 +49,41 @@ class SnapshotQueue;
  * - once, the history and the online list seeded from the tabs of before
  *   2026-11-15 (seedsFrom), when neither file exists.
  */
-class MediaLists : public Tabs, public QQmlParserStatus {
+class MediaLists : public owl::presentation::ui::Tabs, public QQmlParserStatus {
   Q_OBJECT
   QML_ELEMENT
   Q_INTERFACES(QQmlParserStatus)
-  Q_PROPERTY(PlaylistLibrary* library READ library WRITE setLibrary NOTIFY
-                 libraryChanged FINAL)
-  Q_PROPERTY(PositionBook* positions READ positions WRITE setPositions NOTIFY
-                 positionsChanged FINAL)
-  Q_PROPERTY(HistoryList* history READ history CONSTANT FINAL)
-  Q_PROPERTY(OnlineList* online READ online CONSTANT FINAL)
+  Q_PROPERTY(owl::library::playlist::PlaylistLibrary* library READ library WRITE
+                 setLibrary NOTIFY libraryChanged FINAL)
+  Q_PROPERTY(owl::library::home::PositionBook* positions READ positions WRITE
+                 setPositions NOTIFY positionsChanged FINAL)
+  Q_PROPERTY(owl::library::HistoryList* history READ history CONSTANT FINAL)
+  Q_PROPERTY(owl::library::OnlineList* online READ online CONSTANT FINAL)
   /** The device's videos (MediaIndex's), the Device tab. */
-  Q_PROPERTY(DeviceList* device READ device CONSTANT FINAL)
-  /** What plays (PlayerSession.queue): saved as queue.json. */
   Q_PROPERTY(
-      PlayQueue* queue READ queue WRITE setQueue NOTIFY queueChanged FINAL)
+      owl::library::database::DeviceList* device READ device CONSTANT FINAL)
+  /** What plays (PlayerSession.queue): saved as queue.json. */
+  Q_PROPERTY(owl::library::playlist::PlayQueue* queue READ queue WRITE setQueue
+                 NOTIFY queueChanged FINAL)
   /**
    * The queue that played when the app last ran (a playlist, or a frozen
    * list made here), for PlayerSession to go on with; null for none.
    */
-  Q_PROPERTY(
-      PlayQueue* savedQueue READ savedQueue NOTIFY savedQueueChanged FINAL)
+  Q_PROPERTY(owl::library::playlist::PlayQueue* savedQueue READ savedQueue
+                 NOTIFY savedQueueChanged FINAL)
   /**
    * "history", "online", "device", or a playlist's id (its row as text,
    * until ids): Tabs::current, by the name the app knew it.
    */
   Q_PROPERTY(QString shownTab READ shownTab NOTIFY shownChanged FINAL)
-  Q_PROPERTY(MediaList* shownList READ shownList NOTIFY shownChanged FINAL)
+  Q_PROPERTY(owl::library::MediaList* shownList READ shownList NOTIFY
+                 shownChanged FINAL)
   /**
    * Where "Add file", "Add folder" and a folder's + put what they get: the
    * playlist on show, else the first one; null when there is none.
    */
-  Q_PROPERTY(
-      PlaylistModel* addTarget READ addTarget NOTIFY addTargetChanged FINAL)
+  Q_PROPERTY(owl::library::playlist::PlaylistModel* addTarget READ addTarget
+                 NOTIFY addTargetChanged FINAL)
 
  public:
   explicit MediaLists(QObject* parent = nullptr);
@@ -86,19 +92,19 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   void classBegin() override {}
   void componentComplete() override;
 
-  PlaylistLibrary* library() const { return library_; }
-  void setLibrary(PlaylistLibrary* library);
-  PositionBook* positions() const { return positions_; }
-  void setPositions(PositionBook* positions);
+  owl::library::playlist::PlaylistLibrary* library() const { return library_; }
+  void setLibrary(owl::library::playlist::PlaylistLibrary* library);
+  owl::library::home::PositionBook* positions() const { return positions_; }
+  void setPositions(owl::library::home::PositionBook* positions);
   HistoryList* history() const { return history_; }
   OnlineList* online() const { return online_; }
-  DeviceList* device() const { return device_; }
-  PlayQueue* queue() const { return queue_; }
-  void setQueue(PlayQueue* queue);
-  PlayQueue* savedQueue() const { return saved_queue_; }
+  owl::library::database::DeviceList* device() const { return device_; }
+  owl::library::playlist::PlayQueue* queue() const { return queue_; }
+  void setQueue(owl::library::playlist::PlayQueue* queue);
+  owl::library::playlist::PlayQueue* savedQueue() const { return saved_queue_; }
   QString shownTab() const { return current(); }
   MediaList* shownList() const;
-  PlaylistModel* addTarget() const;
+  owl::library::playlist::PlaylistModel* addTarget() const;
 
   Q_INVOKABLE void showTab(const QString& tab);
   /** Tabs': a tab opened (a tap, Back) is shown as showTab() shows it. */
@@ -137,7 +143,7 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   void addTargetChanged();
 
  protected:
-  QList<TabEntry> entriesNow() const override;
+  QList<owl::presentation::ui::TabEntry> entriesNow() const override;
   /**
    * The tab on show after a playlist before it closed moves with it
    * (shownIndexChanged comes after the row is gone): never to the history
@@ -158,20 +164,22 @@ class MediaLists : public Tabs, public QQmlParserStatus {
   /** shownChanged, when the tab or the list it names is another. */
   void announceShown();
 
-  QPointer<PlaylistLibrary> library_;
-  QPointer<PositionBook> positions_;
+  QPointer<owl::library::playlist::PlaylistLibrary> library_;
+  QPointer<owl::library::home::PositionBook> positions_;
   HistoryList* history_;
   OnlineList* online_;
-  DeviceList* device_;
-  QPointer<PlayQueue> queue_;
-  QPointer<PlayQueue> saved_queue_;
+  owl::library::database::DeviceList* device_;
+  QPointer<owl::library::playlist::PlayQueue> queue_;
+  QPointer<owl::library::playlist::PlayQueue> saved_queue_;
   QString announced_tab_;
   QPointer<MediaList> announced_list_;
   QList<QMetaObject::Connection> queue_connections_;
   bool complete_ = false;
-  SavedQueue pending_queue_;
+  owl::library::playlist::SavedQueue pending_queue_;
   /** Last: its destructor writes a last snapshot of the queue. */
-  std::unique_ptr<StateFile> queue_state_;
+  std::unique_ptr<owl::core::StateFile> queue_state_;
 };
+
+}  // namespace owl::library
 
 #endif  // MEDIALISTS_H

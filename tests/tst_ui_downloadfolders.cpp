@@ -16,7 +16,7 @@ namespace {
 
 // Settings' downloads folders, on a real DownloadManager.
 struct Scene {
-  DownloadManager downloads;
+  owl::jobs::DownloadManager downloads;
   UiHarness ui;  // After the list: its items go first.
 
   bool open() {
@@ -47,13 +47,14 @@ class TestUiDownloadFolders : public QObject {
   void tappingARowAsksForItsFolder() {
     Scene scene;
     QVERIFY(scene.open());
-    QSignalSpy asked(&scene.downloads, &DownloadManager::folderChoiceAsked);
+    QSignalSpy asked(&scene.downloads,
+                     &owl::jobs::DownloadManager::folderChoiceAsked);
     QTRY_VERIFY(scene.find("folderPictures") &&
                 scene.find("folderPictures")->isVisible());
     scene.ui.tap(scene.find("folderPictures"));
     QTRY_COMPARE(asked.count(), 1);
-    QCOMPARE(asked.at(0).at(0).value<DownloadManager::FolderKind>(),
-             DownloadManager::Pictures);
+    QCOMPARE(asked.at(0).at(0).value<owl::jobs::DownloadManager::FolderKind>(),
+             owl::jobs::DownloadManager::Pictures);
     scene.ui.shot(QStringLiteral("folders"));
   }
 
@@ -64,7 +65,7 @@ class TestUiDownloadFolders : public QObject {
     QVERIFY(QDir().mkpath(clips));
     Scene scene;
     QVERIFY(scene.open());
-    scene.downloads.setFolder(DownloadManager::Videos, clips);
+    scene.downloads.setFolder(owl::jobs::DownloadManager::Videos, clips);
     QTRY_VERIFY(scene.find("folderVideos") &&
                 scene.find("folderVideos")
                     ->property("text")
@@ -80,7 +81,7 @@ class TestUiDownloadFolders : public QObject {
     QTRY_VERIFY(scene.find("folderRefused"));
     QVERIFY(!scene.find("folderRefused")->isVisible());
     scene.downloads.setFolderFromTree(
-        DownloadManager::Videos,
+        owl::jobs::DownloadManager::Videos,
         QStringLiteral("content://com.android.externalstorage.documents/tree/"
                        "1234-5678%3ADCIM"));
     QTRY_VERIFY(scene.find("folderRefused")->isVisible());

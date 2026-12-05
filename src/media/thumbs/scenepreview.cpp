@@ -15,6 +15,8 @@
 #include "thumbservice.h"
 #include "timetext.h"
 
+namespace owl::media::thumbs {
+
 namespace {
 
 /**
@@ -31,7 +33,7 @@ constexpr int kHeight = 180;
 
 }  // namespace
 
-ScenePreview::ScenePreview(QObject* parent) : QtObj(parent) {
+ScenePreview::ScenePreview(QObject* parent) : QObject(parent) {
   pool_.setMaxThreadCount(1);
   timer_.setInterval(kTickMs);
   connect(&timer_, &QTimer::timeout, this, &ScenePreview::tick);
@@ -55,13 +57,16 @@ qreal ScenePreview::position() const {
 
 QString ScenePreview::time() const {
   if (shown_ < 0 || duration_ms_ <= 0) return QString();
-  return clockText(duration_ms_ * shown_ / kScenes) + QStringLiteral(" / ") +
-         clockText(duration_ms_);
+  return owl::presentation::ui::clockText(duration_ms_ * shown_ / kScenes) +
+         QStringLiteral(" / ") + owl::presentation::ui::clockText(duration_ms_);
 }
 
 void ScenePreview::start(const QUrl& source) {
   stop();
-  if (mediaKindOf(media::nameOf(source)) != MediaKind::kVideo) return;
+  if (owl::media::formats::mediaKindOf(owl::library::database::sources::nameOf(
+          source)) != owl::media::formats::MediaKind::kVideo) {
+    return;
+  }
   // The decoder is this preview's while it runs: no thumbnail starts
   // (ThumbService), as the IBH lends a cover's decoder to its previews.
   if (ThumbService* thumbs = ThumbService::instance()) {
@@ -69,7 +74,7 @@ void ScenePreview::start(const QUrl& source) {
     borrowed_ = true;
   }
   source_ = source;
-  const Preferences* prefs = Preferences::instance();
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   playing_ = prefs && prefs->previewPlays(main_playing_);
   if (playing_) {
     // QML's player decodes it: no scenes to grab.
@@ -183,5 +188,7 @@ double ScenePreview::fps() const {
   const ThumbService* thumbs = ThumbService::instance();
   return thumbs && !source_.isEmpty() ? thumbs->facts(source_).fps : 0;
 }
+
+}  // namespace owl::media::thumbs
 
 #include "moc_scenepreview.cpp"  // IWYU pragma: keep

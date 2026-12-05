@@ -9,6 +9,8 @@
 
 #include "preferences.h"
 
+namespace owl::presentation::style {
+
 namespace {
 
 /**
@@ -29,9 +31,10 @@ QString wrapped(const QString& tag, const QString& text) {
 DrawText::DrawText(QObject* parent) : Draw(parent) {
   // Every text is drawn again as the theme changes, the system's scheme
   // included (as DrawWindows' windows): the other table, the other half.
-  Preferences* prefs = Preferences::instance();
+  owl::core::Preferences* prefs = owl::core::Preferences::instance();
   if (prefs != nullptr) {
-    connect(prefs, &Preferences::themeChanged, this, &Draw::styleChanged);
+    connect(prefs, &owl::core::Preferences::themeChanged, this,
+            &Draw::styleChanged);
   }
   if (QGuiApplication::instance() != nullptr) {
     connect(QGuiApplication::styleHints(), &QStyleHints::colorSchemeChanged,
@@ -118,5 +121,7 @@ QString DrawText::inLink(const QString& url, const QString& text) const {
   return QStringLiteral("<a href=\"%1\">%2</a>")
       .arg(url.toHtmlEscaped(), (text.isEmpty() ? url : text).toHtmlEscaped());
 }
+
+}  // namespace owl::presentation::style
 
 #include "moc_drawtext.cpp"  // IWYU pragma: keep

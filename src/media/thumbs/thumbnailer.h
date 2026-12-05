@@ -6,7 +6,7 @@
 #include <QString>
 #include <QUrl>
 
-#include "appbase.h"
+namespace owl::media::thumbs {
 
 /**
  * Where the scene preview (ScenePreview) and the seek bar's preview
@@ -14,7 +14,7 @@
  * are `<cache>/thumbnails/<sha1 of the source>-…`. The thumbnails themselves
  * are ThumbService's since 2026-10-18; this made them before.
  */
-class Thumbnailer : public AppBase {
+class Thumbnailer {
  public:
   Thumbnailer() = delete;
 
@@ -26,5 +26,7 @@ class Thumbnailer : public AppBase {
    */
   static QString seekFileFor(const QUrl& source, qint64 second);
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // THUMBNAILER_H
