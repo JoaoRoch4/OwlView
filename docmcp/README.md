@@ -32,11 +32,33 @@ sobre o código pelo que a documentação dele diz. Pedido do usuário em
   `docs/class-diagram.md` que citam a classe. Esse diagrama é desenhado à
   mão e pode estar atrás do código.
 
+## O banco do `codeindex` ou o Doxygen
+
+O C++ vem do banco do `codeindex/` (`.cache/codeindex/index.db`, a AST do
+Clang em SQLite) sempre que ele existe, e do XML do Doxygen só sem ele. O
+`docmcp/backend.py` escolhe, nesta ordem:
+
+1. `DOCMCP_BACKEND=doxygen` no ambiente força o Doxygen;
+2. sem banco, o Doxygen (`codeindex not built`, ou `no index yet` quando
+   há o binário: o primeiro índice é à mão, `codeindex index`);
+3. o banco atual (nenhum arquivo de `src/` mais novo que ele);
+4. o banco velho com o celular quente (o `phone.state()` do `buildmcp`,
+   só no celular): responde sem indexar;
+5. o banco velho que o `codeindex.ensure()` não quer atualizar (leitura
+   grande, um build rodando, sem binário) ou que falhou ao atualizar:
+   responde como está, com o motivo;
+6. senão o `ensure()` roda o `codeindex index` e o banco atualizado responde.
+
+O `doc_status` mostra `backend` e `backend_reason`, e toda resposta de um
+banco velho diz o porquê no campo `index`. Um banco que não abre cai no
+Doxygen. O `doc_lint` lê sempre o Doxygen, porque a verificação `doxygen`
+são os avisos dele.
+
 ## Ferramentas (todas só leem)
 
 | Ferramenta | O que faz |
 |---|---|
-| `doc_status` | o índice: quando e por qual Doxygen foi feito, quanto tem, os avisos, o que fica de fora; `rebuild` refaz |
+| `doc_status` | o índice: qual responde (`backend`, `backend_reason`), quando foi feito, quanto tem, os avisos do Doxygen, o que fica de fora; `rebuild` refaz o do Doxygen ou relê o banco |
 | `doc_search` | classes, membros e componentes QML por nome (exato, prefixo, trecho), depois pelas palavras da documentação; `kind` filtra (`class`, `member`, `property`, `signal`, `qml`…) |
 | `doc_symbol` | uma classe ou namespace (`DrawText`, `vreduce::Render`) ou um membro (`DrawText::font`): documentação, local, bases e derivadas, linhas do diagrama, membros agrupados (properties, signals, slots, methods, fields, types) |
 | `doc_file` | o que um arquivo declara: um `.h`/`.cpp` de `src/` ou um `.qml` de um módulo |
