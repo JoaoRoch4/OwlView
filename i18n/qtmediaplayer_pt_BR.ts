@@ -354,6 +354,14 @@
         <source>Audio</source>
         <translation>Áudio</translation>
     </message>
+    <message>
+        <source>Open post page</source>
+        <translation>Abrir página do post</translation>
+    </message>
+    <message>
+        <source>Fill in tags</source>
+        <translation>Preencher tags</translation>
+    </message>
 </context>
 <context>
     <name>FileBrowserPanel</name>

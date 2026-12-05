@@ -170,6 +170,12 @@ class DownloadManager : public QAbstractListModel {
   /** The post row downloads: its page; empty without a post. */
   Q_INVOKABLE QString postAt(int row) const;
   /**
+   * The menu's "Open post page": row's post page in the browser
+   * (QDesktopServices; on Android the default browser). Nothing without a
+   * post.
+   */
+  Q_INVOKABLE void openPost(int row) const;
+  /**
    * Whether row is a download done before the posts' tags, whose tags can be
    * filled in (gallery-dl, the metadata only). Such a download is done,
    * has the script's title, `<site> <id>`, and no post. Whether MediaDb has
