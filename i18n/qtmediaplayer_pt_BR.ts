@@ -1714,6 +1714,49 @@
         <source>%1 running · %2 waiting</source>
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
+    <message>
+        <source>Filling in tags…</source>
+        <translation>Preenchendo as tags…</translation>
+    </message>
+    <message>
+        <source>Tags in the app only</source>
+        <translation>Tags só no app</translation>
+    </message>
+    <message>
+        <source>Already downloaded</source>
+        <translation>Já baixado</translation>
+    </message>
+    <message>
+        <source>No tags</source>
+        <translation>Sem tags</translation>
+    </message>
+    <message>
+        <source>Downloading again…</source>
+        <translation>Baixando de novo…</translation>
+    </message>
+    <message>
+        <source>Fetching the post…</source>
+        <translation>Buscando o post…</translation>
+    </message>
+    <message>
+        <source>gallery-dl brought no file.</source>
+        <translation>O gallery-dl não trouxe nenhum arquivo.</translation>
+    </message>
+    <message>
+        <source>gallery-dl brought no tags.</source>
+        <translation>O gallery-dl não trouxe nenhuma tag.</translation>
+    </message>
+    <message>
+        <source>Couldn&apos;t fill in the tags: %1</source>
+        <translation>Não deu para preencher as tags: %1</translation>
+    </message>
+    <message numerus="yes">
+        <source>%n tag(s)</source>
+        <translation>
+            <numerusform>%n tag</numerusform>
+            <numerusform>%n tags</numerusform>
+        </translation>
+    </message>
 </context>
 <context>
     <name>owl::jobs::ReduceManager</name>

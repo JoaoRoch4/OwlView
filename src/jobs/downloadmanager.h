@@ -171,8 +171,10 @@ class DownloadManager : public QAbstractListModel {
   Q_INVOKABLE QString postAt(int row) const;
   /**
    * Whether row is a download done before the posts' tags, whose tags can be
-   * filled in (gallery-dl, the metadata only). Such a download has the
-   * script's title, `<site> <id>`, and its file has no post in MediaDb.
+   * filled in (gallery-dl, the metadata only). Such a download is done,
+   * has the script's title, `<site> <id>`, and no post. Whether MediaDb has
+   * its file is asked off the GUI thread when filling: one it has gets that
+   * post, without gallery-dl.
    */
   Q_INVOKABLE bool canFillTags(int row) const;
   Q_INVOKABLE void fillTags(int row);
@@ -279,6 +281,14 @@ class DownloadManager : public QAbstractListModel {
      * after a failure and runs of the app: the part downloaded is there.
      */
     QString work;
+    /**
+     * The image board's post it downloads (queue() with a post; post.post
+     * empty without one), or whose tags fillTags() brought: its page, and
+     * the tags the script sent.
+     */
+    owl::library::post::PostInfo post;
+    /** fillTags() under way: no second one. */
+    bool filling = false;
   };
   struct Job {
     int id = 0;
@@ -288,12 +298,22 @@ class DownloadManager : public QAbstractListModel {
     QUrl page;
     Quality quality = Up1080;
     QUrl referer;
+    owl::library::post::PostInfo post; /**< Entry::post. */
+    /** fillTags(): the post's metadata only, for file. */
+    bool fill = false;
+    QString file;
   };
   struct Outcome {
     QString file;  /**< The saved file's path. */
     QString error; /**< Empty when it worked. */
     bool cancelled = false;
     bool paused = false; /**< Stopped by pause() or by closing the app. */
+    /** Done: the list's words in place of the size (a post's tags). */
+    QString note;
+    /** A post the database had: nothing was downloaded. */
+    bool already = false;
+    /** fillTags(): the post the tags came from. */
+    std::optional<owl::library::post::PostInfo> post;
   };
 
   /** Queues entry (its page an http(s) link); its id. */
@@ -305,12 +325,33 @@ class DownloadManager : public QAbstractListModel {
    * part file, then moved to the pictures' folder (a GIF's: the videos').
    */
   Outcome fetchCurl(const Job& job);
+  /** The file of job's link: fetchCurl() for a picture, else fetch(). */
+  Outcome fetchFile(const Job& job);
+  /**
+   * An image board's post: nothing when MediaDb has it; with the script's
+   * tags, fetchFile() and then the import (postimport.h), the file
+   * downloaded again when writing the tags may have damaged it; without
+   * them, fetchGallery(), and fetchFile() untagged when that fails.
+   */
+  Outcome fetchPost(const Job& job);
+  /** The post by gallery-dl, file and tags, imported into the folders. */
+  Outcome fetchGallery(const Job& job);
+  /** fillTags()' run: gallery-dl's metadata only, imported for job.file. */
+  Outcome fillPost(const Job& job);
+  /** Whether job was cancelled or paused (locks mutex_). */
+  bool stopped(const Job& job) const;
+  /** Kills whichever process (yt-dlp, gallery-dl) runs for run. */
+  static void stopProcess(int run);
+  /** The list's words for a post imported: its tags, or where they went. */
+  static QString tagsNote(const QString& file, int tags, bool in_file);
   /**
    * Applies change to job's entry on the GUI thread, from any thread;
    * nothing once it is paused, cancelled, off the list or run again.
    */
   void post(const Job& job, std::function<void(Entry&)> change);
   void finish(const Job& job, const Outcome& outcome);
+  /** fillTags()' end: the post kept on the entry, or why not. */
+  void finishFill(const Job& job, const Outcome& outcome);
   /**
    * The folder of a work key, under the app's data kept out of Android's
    * backup and cache (workRoot()).
@@ -318,6 +359,16 @@ class DownloadManager : public QAbstractListModel {
   static QString workPathOf(const QString& work);
   /** Removes a work folder, off the GUI thread. */
   static void dropWork(const QString& work);
+  /**
+   * Where gallery-dl writes a work's post (the file and its .json, a
+   * temporary cache), beside the work folders: `<workRoot>/gallerydl/<work>`.
+   */
+  static QString galleryPathOf(const QString& work);
+  /**
+   * What gallery-dl runs killed with the app left, gone before any job
+   * starts (the first download thread, then leftovers_gone_).
+   */
+  void dropGalleryLeftovers();
   int rowOf(int id) const;
   /** Hands entry to the download thread. */
   void enqueue(const Entry& entry);
@@ -373,6 +424,8 @@ class DownloadManager : public QAbstractListModel {
    */
   QSet<QString> busy_works_;
   bool quit_ = false;
+  /** dropGalleryLeftovers() is done: the threads may take jobs. */
+  bool leftovers_gone_ = false;
   /**
    * The folders chosen, by FolderKind; empty for the default. Read by the
    * download thread when a download starts.
