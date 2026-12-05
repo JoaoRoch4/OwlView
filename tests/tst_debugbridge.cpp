@@ -61,9 +61,7 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
  public:
   QString version() const override { return QStringLiteral("1.2.3"); }
   int queueDownload(const QString& /*url*/, const QString& /*referer*/,
-                    const QString& /*title*/, bool /*reduce*/,
-                    const QString& /*postUrl*/,
-                    const QString& /*postJson*/) override {
+                    const QString& /*title*/, bool /*reduce*/) override {
     return 0;
   }
   QJSValue downloadState(int /*id*/) const override {

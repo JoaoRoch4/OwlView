@@ -20,13 +20,10 @@ interface BridgeApp {
   version(): string
   /**
    * Queues a download: links already checked as http(s), referer and title
-   * empty for none. postUrl is the image board's post the file is, and
-   * postJson what gallery-dl would write of it (category, id, source, and
-   * with the tags the rating and the tags_* lists); both empty for none.
-   * The download's id (> 0, valid while the app runs), or 0 if it couldn't
-   * be queued.
+   * empty for none. The download's id (> 0, valid while the app runs), or 0
+   * if it couldn't be queued.
    */
-  queueDownload(url: string, referer: string, title: string, reduce: boolean, postUrl: string, postJson: string): number
+  queueDownload(url: string, referer: string, title: string, reduce: boolean): number
   /** null for an id the app doesn't know (or no longer lists). */
   downloadState(id: number): BridgeDownloadState | null
   /**

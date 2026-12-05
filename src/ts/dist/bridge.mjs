@@ -294,76 +294,11 @@ function queue(body, app) {
     const reduce = field(order, 'reduce');
     if (reduce !== undefined && typeof reduce !== 'boolean')
         return failure(400, "reduce isn't true or false");
-    const postField = field(order, 'post');
-    const post = postField === undefined || postField === null ? NO_POST : readPost(postField);
-    if (typeof post === 'string')
-        return failure(400, post);
-    const title = typeof titleField === 'string' ? cleanTitle(titleField) : '';
-    const id = app.queueDownload(url, referer, title, reduce === true, post.url, post.json);
+    const id = app.queueDownload(url, referer, typeof titleField === 'string' ? cleanTitle(titleField) : '', reduce === true);
     if (!(id > 0))
         return failure(500, "the download wasn't queued");
     const queued = { ok: true, id };
     return jsonReply(202, queued, 'queued');
-}
-const NO_POST = { url: '', json: '' };
-// AppPostTags' kinds, each with gallery-dl's field for it.
-const TAG_KINDS = [
-    ['artist', 'tags_artist'],
-    ['character', 'tags_character'],
-    ['copyright', 'tags_copyright'],
-    ['metadata', 'tags_metadata'],
-    ['general', 'tags_general'],
-];
-// A site's host, as the script sends it (rule34.xxx).
-const HOST = /^[A-Za-z0-9.-]+$/;
-// A post's id: no blanks nor control characters.
-const POST_ID = /^[^\s\u0000-\u001f\u007f-\u009f]+$/;
-// The body's post (the contract's AppPost), or why it was refused.
-function readPost(value) {
-    var _a;
-    if (typeof value !== 'object' || value === null || Array.isArray(value))
-        return "post isn't an object";
-    const post = value;
-    const url = webLink(field(post, 'url'));
-    if (url === null)
-        return "post.url isn't an http(s) link";
-    const site = field(post, 'site');
-    if (typeof site !== 'string' || !HOST.test(site))
-        return "post.site isn't a host";
-    const id = field(post, 'id');
-    if (typeof id !== 'string' || !POST_ID.test(id))
-        return "post.id isn't an id";
-    const rating = field(post, 'rating');
-    if (rating !== undefined && rating !== null && typeof rating !== 'string')
-        return "post.rating isn't text";
-    const source = field(post, 'source');
-    if (source !== undefined && source !== null && typeof source !== 'string')
-        return "post.source isn't text";
-    // gallery-dl's category is the site's name: rule34.xxx is rule34.
-    const json = { category: (_a = site.toLowerCase().replace(/^www\./, '').split('.')[0]) !== null && _a !== void 0 ? _a : '', id };
-    const link = webLink(source);
-    if (link !== null)
-        json.source = link;
-    const tags = field(post, 'tags');
-    if (tags !== undefined && tags !== null) {
-        if (typeof tags !== 'object' || Array.isArray(tags))
-            return "post.tags isn't an object";
-        if (typeof rating === 'string' && rating !== '')
-            json.rating = rating;
-        for (const [kind, name] of TAG_KINDS) {
-            const names = field(tags, kind);
-            const list = names === undefined || names === null ? [] : names;
-            if (!Array.isArray(list) || !list.every((tag) => typeof tag === 'string')) {
-                return `post.tags.${kind} isn't a list of names`;
-            }
-            // gallery-dl's lists are split on spaces: a name keeps none.
-            json[name] = list
-                .map((tag) => tag.trim().replace(/\s+/g, '_').replace(CONTROL_CHARACTERS, ''))
-                .filter((tag) => tag !== '')
-                .join(' ');
-        }
-    }
-    return { url, json: JSON.stringify(json) };
 }
 // A field the body itself has, never one of Object.prototype's.
 function field(object, name) {
