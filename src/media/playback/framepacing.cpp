@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace framepacing {
+namespace owl::media::playback::framepacing {
 
 namespace {
 
@@ -71,4 +71,4 @@ bool cropsToFill(double video_aspect, double screen_aspect) {
   return ratio <= kMostCropped;
 }
 
-}  // namespace framepacing
+}  // namespace owl::media::playback::framepacing

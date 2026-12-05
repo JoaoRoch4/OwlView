@@ -14,16 +14,16 @@ class TestThumbProbe : public QObject {
 
  private slots:
   void filesAndDocumentsAreProbed() {
-    QVERIFY(thumbprobe::readsLocally(
+    QVERIFY(owl::media::thumbs::thumbprobe::readsLocally(
         QUrl(QStringLiteral("file:///storage/emulated/0/Movies/a.mp4"))));
-    QVERIFY(thumbprobe::readsLocally(QUrl(QStringLiteral(
+    QVERIFY(owl::media::thumbs::thumbprobe::readsLocally(QUrl(QStringLiteral(
         "content://com.android.externalstorage.documents/document/x"))));
   }
 
   void theNetworkIsNot() {
-    QVERIFY(!thumbprobe::readsLocally(
+    QVERIFY(!owl::media::thumbs::thumbprobe::readsLocally(
         QUrl(QStringLiteral("https://api-cdn.rule34.xxx/images/1/a.mp4"))));
-    QVERIFY(!thumbprobe::readsLocally(
+    QVERIFY(!owl::media::thumbs::thumbprobe::readsLocally(
         QUrl(QStringLiteral("http://example.test/v.mp4"))));
   }
 };

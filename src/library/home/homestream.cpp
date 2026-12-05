@@ -5,6 +5,8 @@
 #include <QVariant>
 #include <algorithm>
 
+namespace owl::library::home {
+
 namespace {
 
 /** What tells two entries apart, for a list given again. */
@@ -87,5 +89,7 @@ void HomeStream::more() {
   endInsertRows();
   emit countChanged();
 }
+
+}  // namespace owl::library::home
 
 #include "moc_homestream.cpp"  // IWYU pragma: keep

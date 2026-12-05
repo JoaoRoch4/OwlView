@@ -16,6 +16,8 @@
 
 #include "mediakind.h"
 
+namespace owl::library::database {
+
 /** A video, audio file or picture found on the phone. */
 struct IndexedMedia {
   QUrl source;
@@ -98,5 +100,7 @@ class MediaIndex : public QObject {
 
   static std::atomic<MediaIndex*> instance_;
 };
+
+}  // namespace owl::library::database
 
 #endif  // MEDIAINDEX_H

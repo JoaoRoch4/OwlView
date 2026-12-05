@@ -26,6 +26,8 @@
 #include "statefile.h"
 #include "thumbservice.h"
 
+namespace owl::jobs {
+
 /**
  * The file browser's Downloads tab: page links (YouTube and the other sites
  * yt-dlp knows) saved as files in the folders chosen for videos and for
@@ -126,7 +128,7 @@ class DownloadManager : public QAbstractListModel {
    * Settings' row: Android's folder picker for kind (folderpicker.h); its
    * answer comes back to setFolderFromTree(). Elsewhere only the signal.
    */
-  Q_INVOKABLE void chooseFolder(DownloadManager::FolderKind kind);
+  Q_INVOKABLE void chooseFolder(owl::jobs::DownloadManager::FolderKind kind);
   /**
    * The picker's answer, a tree URI: its folder when it is on the phone's
    * own storage (treepath.h); else folderRefused() and false.
@@ -164,7 +166,7 @@ class DownloadManager : public QAbstractListModel {
    * already has is not downloaded again.
    */
   int queue(const QUrl& link, const QUrl& referer, const QString& title,
-            bool reduce, const PostInfo& post);
+            bool reduce, const owl::library::post::PostInfo& post);
   /** The post row downloads: its page; empty without a post. */
   Q_INVOKABLE QString postAt(int row) const;
   /**
@@ -223,7 +225,7 @@ class DownloadManager : public QAbstractListModel {
   void countsChanged();
   void qualityChanged();
   void foldersChanged();
-  void folderChoiceAsked(DownloadManager::FolderKind kind);
+  void folderChoiceAsked(owl::jobs::DownloadManager::FolderKind kind);
   /**
    * A folder picked off the phone's own storage, which the downloads can't
    * write by path.
@@ -330,7 +332,7 @@ class DownloadManager : public QAbstractListModel {
 
   /** What a download's frame shows: the saved file, or its page until then. */
   static QUrl pictureOf(const Entry& entry);
-  static ThumbService::Facts factsOf(const Entry& entry);
+  static owl::media::thumbs::ThumbService::Facts factsOf(const Entry& entry);
   /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
 
@@ -377,5 +379,7 @@ class DownloadManager : public QAbstractListModel {
    */
   std::array<QString, 2> folders_;
 };
+
+}  // namespace owl::jobs
 
 #endif  // DOWNLOADMANAGER_H

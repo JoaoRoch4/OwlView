@@ -8,6 +8,8 @@
 #include <QObject>
 #include <QString>
 
+namespace owl::presentation::ui {
+
 /**
  * A length or a position as the app words it: "03:59", "1:02:03" (minutes
  * and seconds two digits, the hours only past an hour). Negative reads as 0.
@@ -31,5 +33,7 @@ class TimeText : public QObject {
   Q_INVOKABLE static QString clock(double ms);
   Q_INVOKABLE static QString longClock(double ms);
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // TIMETEXT_H

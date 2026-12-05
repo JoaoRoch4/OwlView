@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <utility>
 
+namespace owl::presentation::ui {
+
 std::vector<JustifiedRow> justify(std::span<const double> aspects, double width,
                                   double row_height, double gap,
                                   int max_per_row) {
@@ -64,3 +66,5 @@ std::vector<JustifiedRow> justify(std::span<const double> aspects, double width,
   flush(true);
   return rows;
 }
+
+}  // namespace owl::presentation::ui

@@ -14,6 +14,8 @@
 
 #include "addresses.h"
 
+namespace owl::library::post {
+
 namespace {
 
 /** The namespaces a "ns:name" read back from a file may name. */
@@ -160,3 +162,5 @@ QUrl postUrlFor(const QString& site, const QString& id) {
   if (host.isEmpty() || id.isEmpty()) return {};
   return QUrl(QStringLiteral(OWL_BOARD_POST_URL).arg(host, id));
 }
+
+}  // namespace owl::library::post

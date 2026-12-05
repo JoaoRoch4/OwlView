@@ -19,6 +19,8 @@ class QJSEngine;
 class QTcpServer;
 class QTcpSocket;
 
+namespace owl::connection::bridge {
+
 /**
  * What the protocol (src/ts/bridge.mts) asks of the app: src/ts/app.d.ts's
  * BridgeApp, one Q_INVOKABLE each, called from JavaScript on the GUI thread.
@@ -179,5 +181,7 @@ class BridgeServer : public QObject {
   QElapsedTimer last_push_;
   bool service_on_ = false;
 };
+
+}  // namespace owl::connection::bridge
 
 #endif  // BRIDGESERVER_H

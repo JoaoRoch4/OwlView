@@ -14,6 +14,8 @@
 #include "mediaentry.h"
 #include "medialist.h"
 
+namespace owl::library::database {
+
 class MediaIndex;
 
 /**
@@ -24,7 +26,7 @@ class MediaIndex;
  * list. It can't be sorted, cleared, added to nor have entries removed: a +
  * sends one to a playlist, as the history's does.
  */
-class DeviceList : public MediaList {
+class DeviceList : public owl::library::MediaList {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("The device's videos: MediaLists makes it.")
@@ -62,5 +64,7 @@ class DeviceList : public MediaList {
   QPointer<MediaIndex> index_;
   QMetaObject::Connection index_connection_;
 };
+
+}  // namespace owl::library::database
 
 #endif  // DEVICELIST_H

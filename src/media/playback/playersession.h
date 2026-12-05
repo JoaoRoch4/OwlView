@@ -27,7 +27,11 @@
 #include "preferences.h"
 #include "scrubplace.h"
 
+namespace owl::jobs {
 class ReduceManager;
+}  // namespace owl::jobs
+
+namespace owl::media::playback {
 
 /**
  * Plays a queue and remembers where each entry was, out of QML:
@@ -62,20 +66,22 @@ class PlayerSession : public QObject {
   Q_PROPERTY(QMediaPlayer* player READ player WRITE setPlayer NOTIFY
                  playerChanged FINAL)
   /** What plays; null when nothing does. */
-  Q_PROPERTY(PlayQueue* queue READ queue NOTIFY queueChanged FINAL)
+  Q_PROPERTY(owl::library::playlist::PlayQueue* queue READ queue NOTIFY
+                 queueChanged FINAL)
   /**
    * The links watched (the online list): a link opened goes on through them.
    */
-  Q_PROPERTY(
-      MediaList* links READ links WRITE setLinks NOTIFY linksChanged FINAL)
+  Q_PROPERTY(owl::library::MediaList* links READ links WRITE setLinks NOTIFY
+                 linksChanged FINAL)
   /**
    * Where add(), addFolder() and addPath() put what they get: the playlist
    * on show, else the first one (until "Add to a playlist…" asks).
    */
-  Q_PROPERTY(PlaylistModel* addTarget READ addTarget WRITE setAddTarget NOTIFY
-                 addTargetChanged FINAL)
+  Q_PROPERTY(owl::library::playlist::PlaylistModel* addTarget READ addTarget
+                 WRITE setAddTarget NOTIFY addTargetChanged FINAL)
   /** Where each source was left (the home screen's Continue watching). */
-  Q_PROPERTY(PositionBook* positions READ positions CONSTANT FINAL)
+  Q_PROPERTY(
+      owl::library::home::PositionBook* positions READ positions CONSTANT FINAL)
   /**
    * Whether next and previous pick a random entry, in whichever playlist
    * plays (the playback bar's button).
@@ -148,8 +154,8 @@ class PlayerSession : public QObject {
    * The conversions: what to ask when a heavy video opens, and the copies
    * that play in place of their originals.
    */
-  Q_PROPERTY(ReduceManager* reducer READ reducer WRITE setReducer NOTIFY
-                 reducerChanged FINAL)
+  Q_PROPERTY(owl::jobs::ReduceManager* reducer READ reducer WRITE setReducer
+                 NOTIFY reducerChanged FINAL)
 
  public:
   /** Not kLoopOff: QML only reaches enum values that start with a capital. */
@@ -161,11 +167,13 @@ class PlayerSession : public QObject {
 
   QMediaPlayer* player() const { return player_; }
   void setPlayer(QMediaPlayer* player);
-  PlayQueue* queue() const { return queue_; }
-  MediaList* links() const { return links_; }
-  void setLinks(MediaList* links);
-  PlaylistModel* addTarget() const { return add_target_; }
-  void setAddTarget(PlaylistModel* target);
+  owl::library::playlist::PlayQueue* queue() const { return queue_; }
+  owl::library::MediaList* links() const { return links_; }
+  void setLinks(owl::library::MediaList* links);
+  owl::library::playlist::PlaylistModel* addTarget() const {
+    return add_target_;
+  }
+  void setAddTarget(owl::library::playlist::PlaylistModel* target);
   bool shuffle() const { return shuffle_; }
   void setShuffle(bool shuffle);
   bool fullScreen() const { return full_screen_; }
@@ -178,20 +186,20 @@ class PlayerSession : public QObject {
   QSize imageSize() const { return image_.isEmpty() ? QSize() : image_size_; }
   bool imageLong() const;
   QString status() const { return resolver_.status(); }
-  ReduceManager* reducer() const;
-  void setReducer(ReduceManager* reducer);
+  owl::jobs::ReduceManager* reducer() const;
+  void setReducer(owl::jobs::ReduceManager* reducer);
 
   /**
    * Plays the entry at row of list, from its saved position, and goes on in
    * it: a playlist plays itself, any other list a copy of it as it is now.
    */
-  Q_INVOKABLE void playFrom(MediaList* list, int row);
+  Q_INVOKABLE void playFrom(owl::library::MediaList* list, int row);
   /**
    * The same, going on in order (the drawer's sources as shown: a fixed
    * list's order picked in its sort menu) instead of the list's; a playlist
    * plays itself as playFrom().
    */
-  Q_INVOKABLE void playInOrder(MediaList* list, int row,
+  Q_INVOKABLE void playInOrder(owl::library::MediaList* list, int row,
                                const QList<QUrl>& order);
   /**
    * Plays source with nothing of a list around it (a file from the browser
@@ -206,12 +214,12 @@ class PlayerSession : public QObject {
    * last, else the first; the home screen's playlists); an empty one only
    * says so (emptyQueueChosen).
    */
-  Q_INVOKABLE void resumeQueue(PlayQueue* queue);
+  Q_INVOKABLE void resumeQueue(owl::library::playlist::PlayQueue* queue);
   /**
    * queue plays from now on, nothing loaded yet (app start: resume() loads
    * its current entry).
    */
-  Q_INVOKABLE void restoreQueue(PlayQueue* queue);
+  Q_INVOKABLE void restoreQueue(owl::library::playlist::PlayQueue* queue);
   Q_INVOKABLE void next();
   Q_INVOKABLE void previous();
   /**
@@ -269,10 +277,10 @@ class PlayerSession : public QObject {
    */
   void reloadIfCurrent(const QUrl& source);
   /** The sources left in the middle, newest first (the home screen). */
-  QList<Resumable> resumable(int limit) const {
+  QList<owl::library::home::Resumable> resumable(int limit) const {
     return positions_.resumable(limit);
   }
-  PositionBook* positions() { return &positions_; }
+  owl::library::home::PositionBook* positions() { return &positions_; }
 
   QUrl currentLink() const;
   QString currentLinkName() const;
@@ -364,7 +372,7 @@ class PlayerSession : public QObject {
   /** chosen: the user picked this entry, so a wide video goes full screen. */
   void playEntry(int index, bool chosen);
   /** queue plays from now on; one made here goes once another replaces it. */
-  void follow(PlayQueue* queue);
+  void follow(owl::library::playlist::PlayQueue* queue);
   /** The queue that played was deleted (a playlist deleted): nothing plays. */
   void queueGone();
   /** Lets go of what was loaded: nothing on show. */
@@ -373,7 +381,8 @@ class PlayerSession : public QObject {
   void showImage(const QUrl& source);
   /** Opens url (the media itself, or a page's stream) for the entry key_. */
   void startMedia(const QUrl& url);
-  void streamResolved(const LinkResolver::Stream& stream);
+  void streamResolved(
+      const owl::connection::link::LinkResolver::Stream& stream);
   void playbackError(QMediaPlayer::Error error, const QString& message);
   void setImage(const QUrl& image);
   void setVideoFps(double fps);
@@ -403,19 +412,19 @@ class PlayerSession : public QObject {
   void applyModes();
 
   QPointer<QMediaPlayer> player_;
-  QPointer<PlayQueue> queue_;
-  QPointer<MediaList> links_;
-  QPointer<PlaylistModel> add_target_;
-  QPointer<ReduceManager> reducer_;
+  QPointer<owl::library::playlist::PlayQueue> queue_;
+  QPointer<owl::library::MediaList> links_;
+  QPointer<owl::library::playlist::PlaylistModel> add_target_;
+  QPointer<owl::jobs::ReduceManager> reducer_;
   QList<QMetaObject::Connection> player_connections_;
   QList<QMetaObject::Connection> queue_connections_;
   QMetaObject::Connection frame_connection_;
   QTimer save_timer_;
   QThreadPool folder_pool_; /**< Lists folders, off the UI thread. */
-  PositionBook positions_;
+  owl::library::home::PositionBook positions_;
   QString key_;        /**< The loaded source, as in positions_. */
   QString loaded_key_; /**< The entry on the player (a page's is its stream). */
-  LinkResolver resolver_;
+  owl::connection::link::LinkResolver resolver_;
   /** The web link loaded (a page, or one played straight); empty for a file. */
   QUrl link_;
   bool link_retried_ = false; /**< Resolved again after the player failed. */
@@ -427,7 +436,8 @@ class PlayerSession : public QObject {
    * A page's stream, by key, with when it was resolved: reused for an hour
    * (they expire), only for this run.
    */
-  QHash<QString, std::pair<LinkResolver::Stream, qint64>> streams_;
+  QHash<QString, std::pair<owl::connection::link::LinkResolver::Stream, qint64>>
+      streams_;
   QUrl image_;
   /**
    * The original loaded, until its size and frame rate say whether it is too
@@ -443,7 +453,7 @@ class PlayerSession : public QObject {
   bool image_vector_ = false;
   QSize image_size_;   /**< image_'s, as shown (showImage). */
   qint64 seek_to_ = 0; /**< Where to seek once loaded; 0: done. */
-  ScrubPlace scrub_;
+  owl::media::thumbs::ScrubPlace scrub_;
   qint64 return_to_ = -1; /**< returnOffered's, once seek_to_ is applied. */
   double video_fps_ = 0;
   double video_aspect_ = 0;
@@ -470,5 +480,7 @@ class PlayerSession : public QObject {
   LoopMode loop_mode_ = LoopOff;
   bool shuffle_ = false;
 };
+
+}  // namespace owl::media::playback
 
 #endif  // PLAYERSESSION_H

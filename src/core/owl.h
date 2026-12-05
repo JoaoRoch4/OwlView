@@ -34,6 +34,28 @@ class FrameHint;
 void applyImmersive(bool on);
 }  // namespace android::screen
 
+namespace media::thumbs {
+class ThumbProvider;
+class ThumbService;
+}  // namespace media::thumbs
+
+namespace storage {
+class FileBrowser;
+}  // namespace storage
+
+namespace library::database {
+class MediaDb;
+class MediaIndex;
+}  // namespace library::database
+
+namespace presentation::style {
+class DrawText;
+}  // namespace presentation::style
+
+namespace presentation::ui {
+class AppTranslator;
+}  // namespace presentation::ui
+
 using core::DevOptions;
 using core::Preferences;
 namespace appversion = core::appversion;
@@ -42,6 +64,13 @@ namespace logfile = core::logfile;
 using android::app::OpenWith;
 using android::screen::applyImmersive;
 using android::screen::FrameHint;
+using library::database::MediaDb;
+using library::database::MediaIndex;
+using media::thumbs::ThumbProvider;
+using media::thumbs::ThumbService;
+using presentation::style::DrawText;
+using presentation::ui::AppTranslator;
+using storage::FileBrowser;
 
 }  // namespace owl
 

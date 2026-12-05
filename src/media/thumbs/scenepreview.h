@@ -15,6 +15,8 @@
 #include <QUrl>
 #include <atomic>
 
+namespace owl::media::thumbs {
+
 /**
  * The Image Board Helper's "hold for a slideshow" scene preview, for a video's
  * thumbnail: while a finger holds it, its scenes from 00:00 through the video
@@ -119,5 +121,7 @@ class ScenePreview : public QObject {
   QHash<QUrl, qint64> durations_; /**< Of the videos held before, in ms. */
   QHash<QUrl, qint64> places_;    /**< keepPlace's, by video, in ms. */
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // SCENEPREVIEW_H

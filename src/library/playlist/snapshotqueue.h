@@ -13,6 +13,8 @@
 #include "playlistdata.h"
 #include "playqueue.h"
 
+namespace owl::library::playlist {
+
 /**
  * A list to play that no one sees as a tab: the history's or the online
  * list's entries as they were when one was tapped (the history moves an entry
@@ -20,7 +22,7 @@
  * order. Saved as queue.json by MediaLists, so next goes on after a restart.
  * Its own rules, none shared with PlaylistModel.
  */
-class SnapshotQueue : public PlayQueue {
+class SnapshotQueue : public owl::library::playlist::PlayQueue {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Made by PlayerSession for what it plays.")
@@ -36,7 +38,7 @@ class SnapshotQueue : public PlayQueue {
    * list plays itself (a PlayQueue: a playlist) or order isn't the whole
    * list: PlayerSession then plays it as playFrom() does.
    */
-  static SnapshotQueue* inOrder(const MediaList* list, int row,
+  static SnapshotQueue* inOrder(const owl::library::MediaList* list, int row,
                                 const QList<QUrl>& order,
                                 QObject* parent = nullptr);
 
@@ -88,10 +90,12 @@ class SnapshotQueue : public PlayQueue {
   void factsChanged(const QList<QUrl>& sources);
   int randomOther() const;
 
-  QList<sources::Entry> entries_;
+  QList<owl::library::database::sources::Entry> entries_;
   int current_ = -1;
   bool shuffle_ = false;
   bool loop_ = false;
 };
+
+}  // namespace owl::library::playlist
 
 #endif  // SNAPSHOTQUEUE_H

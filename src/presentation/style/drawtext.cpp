@@ -9,6 +9,8 @@
 
 #include "preferences.h"
 
+namespace owl::presentation::style {
+
 namespace {
 
 /**
@@ -119,5 +121,7 @@ QString DrawText::inLink(const QString& url, const QString& text) const {
   return QStringLiteral("<a href=\"%1\">%2</a>")
       .arg(url.toHtmlEscaped(), (text.isEmpty() ? url : text).toHtmlEscaped());
 }
+
+}  // namespace owl::presentation::style
 
 #include "moc_drawtext.cpp"  // IWYU pragma: keep

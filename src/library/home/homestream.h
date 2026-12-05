@@ -12,6 +12,8 @@
 
 #include "homeitems.h"
 
+namespace owl::library::home {
+
 /**
  * A home screen list that grows as it is scrolled (the user's "scroll
  * infinito", 2026-10-25): it holds the whole list, already in order, and
@@ -73,5 +75,7 @@ class HomeStream : public QAbstractListModel {
   QList<HomeFolder> folders_;
   int shown_ = 0;
 };
+
+}  // namespace owl::library::home
 
 #endif  // HOMESTREAM_H

@@ -12,6 +12,8 @@
 #include "mediakind.h"
 #include "tagfile.h"
 
+namespace owl::library::post {
+
 namespace {
 
 QString sha256Of(const QString& path) {
@@ -68,7 +70,7 @@ bool moveFile(const QString& from, const QString& to) {
 
 Import importPost(const QStringList& files, const PostInfo& info,
                   const QString& videoFolder, const QString& pictureFolder,
-                  MediaDb* db, bool move, bool write) {
+                  owl::library::database::MediaDb* db, bool move, bool write) {
   Import result;
   for (const QString& file : files) {
     if (!QFileInfo::exists(file)) {
@@ -81,7 +83,8 @@ Import importPost(const QStringList& files, const PostInfo& info,
     if (move) {
       const QString folder = folderFor(file, videoFolder, pictureFolder);
       QDir().mkpath(folder);
-      path = freePath(folder, storageSafeName(QFileInfo(file).fileName()));
+      path = freePath(folder, owl::connection::link::storageSafeName(
+                                  QFileInfo(file).fileName()));
       if (!moveFile(file, path)) {
         result.error = QStringLiteral("couldn't move %1").arg(file);
         continue;
@@ -94,16 +97,20 @@ Import importPost(const QStringList& files, const PostInfo& info,
     const TagFormat format = tagFormatOf(path);
     const bool redownload = write && !in_file && format != TagFormat::kNone &&
                             format != TagFormat::kXmpSidecar;
-    if (db) db->putPost(MediaDb::KeptPost{path, sha256, info});
+    if (db) {
+      db->putPost(
+          owl::library::database::MediaDb::KeptPost{path, sha256, info});
+    }
     result.files.append(ImportedFile{path, static_cast<int>(info.tags.size()),
                                      in_file, redownload});
   }
   return result;
 }
 
-Import importGalleryRun(const gallerydl::Run& run, const QUrl& post,
-                        const QString& videoFolder,
-                        const QString& pictureFolder, MediaDb* db) {
+Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
+                        const QUrl& post, const QString& videoFolder,
+                        const QString& pictureFolder,
+                        owl::library::database::MediaDb* db) {
   Import result;
   for (const QString& file : run.files) {
     // Each file's own .json, else the run's one.
@@ -132,3 +139,5 @@ Import importGalleryRun(const gallerydl::Run& run, const QUrl& post,
   if (!folder.isEmpty()) QDir(folder).removeRecursively();
   return result;
 }
+
+}  // namespace owl::library::post

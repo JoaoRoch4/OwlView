@@ -14,6 +14,8 @@
 
 struct sqlite3;
 
+namespace owl::library::database {
+
 /**
  * The app's database (SQLite, vcpkg's, media.db in the app's data, the
  * user's request of 2026-11-18): what the files say (size, date modified,
@@ -29,7 +31,7 @@ class MediaDb {
  public:
   struct KeptFile {
     QString path;
-    FileFacts facts;
+    owl::library::FileFacts facts;
   };
   /**
    * A post an image board's download brought (schema 2, Hydrus-style): the
@@ -39,7 +41,7 @@ class MediaDb {
   struct KeptPost {
     QString path;
     QString sha256;
-    PostInfo info;
+    owl::library::post::PostInfo info;
   };
 
   /**
@@ -58,14 +60,14 @@ class MediaDb {
 
   bool isOpen() const;
   /** What was kept of the file at path; none if nothing was. */
-  std::optional<FileFacts> file(const QString& path) const;
+  std::optional<owl::library::FileFacts> file(const QString& path) const;
   /**
    * What the database keeps of source (the walks' facts), else what the
    * file itself says (one stat): the sorts' facts, so a sort by date, size
    * or folder reads only the files no walk found (PlaylistSearch, and
    * PlaylistModel::sort, S6).
    */
-  static FileFacts factsOf(const QUrl& source);
+  static owl::library::FileFacts factsOf(const QUrl& source);
   /**
    * Keeps post (one transaction): its medium by the post's page (the same
    * post again replaces the first, tags included), its URLs and its tags.
@@ -88,5 +90,7 @@ class MediaDb {
   sqlite3* db_ = nullptr;
   mutable QMutex mutex_;
 };
+
+}  // namespace owl::library::database
 
 #endif  // MEDIADB_H

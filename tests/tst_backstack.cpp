@@ -9,21 +9,23 @@
 
 namespace {
 
-BackPlace home(const QString& tab = QStringLiteral("foryou")) {
-  BackPlace place;
+owl::presentation::ui::BackPlace home(
+    const QString& tab = QStringLiteral("foryou")) {
+  owl::presentation::ui::BackPlace place;
   place.home = tab;
   return place;
 }
 
-BackPlace player() {
-  BackPlace place;
+owl::presentation::ui::BackPlace player() {
+  owl::presentation::ui::BackPlace place;
   place.player = true;
   return place;
 }
 
 // panel over under, on tab.
-BackPlace over(BackPlace under, const QString& panel,
-               const QString& tab = QString()) {
+owl::presentation::ui::BackPlace over(owl::presentation::ui::BackPlace under,
+                                      const QString& panel,
+                                      const QString& tab = QString()) {
   under.panel = panel;
   under.tab = tab;
   return under;
@@ -40,7 +42,7 @@ class TestBackStack : public QObject {
   // Home, a drawer, a video from it: Back reopens the drawer on its tab,
   // then Home.
   void backReopensTheDrawerAVideoCameFrom() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(home());
     stack.visit(over(home(), QStringLiteral("playlist"), QStringLiteral("3")));
     stack.visit(player());
@@ -54,7 +56,7 @@ class TestBackStack : public QObject {
   // Home with nothing over it starts over: the X that closes a video, or a
   // drawer closed back to Home, leaves no way back into them.
   void homeStartsOver() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(home());
     stack.visit(player());
     stack.visit(over(player(), QStringLiteral("files")));
@@ -66,7 +68,7 @@ class TestBackStack : public QObject {
   // A drawer closed by hand over the player: back at the player, which is
   // in the history already, so Back doesn't reopen the drawer.
   void closingADrawerByHandIsNoStep() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(home());
     stack.visit(player());
     stack.visit(over(player(), QStringLiteral("playlist")));
@@ -78,7 +80,7 @@ class TestBackStack : public QObject {
   // Another video from the drawer over the player: the history goes back
   // to the player, never round the same two places.
   void playingFromADrawerOverThePlayerDoesntLoop() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(home());
     stack.visit(over(home(), QStringLiteral("files"), QStringLiteral("1")));
     stack.visit(player());
@@ -93,7 +95,7 @@ class TestBackStack : public QObject {
 
   // Another tab of the same drawer: the top only, its tab the newest.
   void aDrawersTabsAreOneStep() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(home());
     stack.visit(over(home(), QStringLiteral("playlist"), QStringLiteral("0")));
     stack.visit(
@@ -106,7 +108,7 @@ class TestBackStack : public QObject {
 
   // The settings opened from a drawer: Back reopens the drawer.
   void oneDrawerAfterAnother() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(home());
     stack.visit(over(home(), QStringLiteral("files")));
     stack.visit(over(home(), QStringLiteral("settings")));
@@ -117,7 +119,7 @@ class TestBackStack : public QObject {
   // Opened on a video (another app's "Open with"): nothing before it, so
   // Back goes Home.
   void openedOnAVideoBackGoesHome() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(player());
     QCOMPARE(stack.depth(), 0);
     QCOMPARE(stack.back(), home(QString()));
@@ -127,7 +129,7 @@ class TestBackStack : public QObject {
   // Opened on a video and a drawer opened over it before anything else was
   // reported: Back closes the drawer, the player stays.
   void aPanelAloneClosesToItsScreen() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(over(player(), QStringLiteral("playlist")));
     QCOMPARE(stack.back(), player());
     QCOMPARE(stack.back(), home(QString()));
@@ -135,24 +137,25 @@ class TestBackStack : public QObject {
 
   // Back at the start of the history: Home on the tab it was left at.
   void backWithNothingBeforeKeepsHomesTab() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(home(QStringLiteral("playlists")));
     QCOMPARE(stack.back(), home(QStringLiteral("playlists")));
   }
 
   // A long way never grows past kMaxPlaces: the oldest steps go.
   void theHistoryIsBounded() {
-    BackStack stack;
+    owl::presentation::ui::BackStack stack;
     stack.visit(home());
     // Places that never repeat: Home on another tab each time, under a drawer.
-    for (int i = 0; i < BackStack::kMaxPlaces * 2; ++i)
+    for (int i = 0; i < owl::presentation::ui::BackStack::kMaxPlaces * 2; ++i)
       stack.visit(over(home(QString::number(i)), QStringLiteral("files")));
-    QCOMPARE(stack.places().size(), BackStack::kMaxPlaces);
+    QCOMPARE(stack.places().size(),
+             owl::presentation::ui::BackStack::kMaxPlaces);
   }
 
   void changedIsSignalled() {
-    BackStack stack;
-    QSignalSpy changed(&stack, &BackStack::changed);
+    owl::presentation::ui::BackStack stack;
+    QSignalSpy changed(&stack, &owl::presentation::ui::BackStack::changed);
     stack.visit(home());
     stack.visit(player());
     stack.back();

@@ -33,7 +33,9 @@ QUrl file(const char* name) {
 
 QUrl link() { return QUrl(QStringLiteral("https://x.test/v")); }
 
-QVariant listValue(MediaList* list) { return QVariant::fromValue(list); }
+QVariant listValue(owl::library::MediaList* list) {
+  return QVariant::fromValue(list);
+}
 
 // The drawer (PlaylistInfo.qml) as Main.qml makes it, over real lists: a
 // library of two playlists (the first holds a.mp4 and b.mp4), a history that
@@ -42,10 +44,10 @@ QVariant listValue(MediaList* list) { return QVariant::fromValue(list); }
 struct Scene {
   // The app's singleton, which the drawer's QML reads (main()'s in the app).
   owl::core::Preferences prefs{nullptr};
-  PlaylistLibrary library;
-  MediaLists lists;
-  FileActions actions;
-  ScenePreview preview;
+  owl::library::playlist::PlaylistLibrary library;
+  owl::library::MediaLists lists;
+  owl::storage::FileActions actions;
+  owl::media::thumbs::ScenePreview preview;
   UiHarness ui;  // After the C++ objects: its items go first.
   QQuickItem* drawer = nullptr;
 
@@ -76,11 +78,12 @@ struct Scene {
     if (!drawer) return false;
     // Main.qml's bindings: the list on show, and its links marked in the
     // history.
-    QObject::connect(&lists, &MediaLists::shownChanged, drawer, [this] {
-      drawer->setProperty("list", listValue(lists.shownList()));
-      drawer->setProperty("markLinks",
-                          lists.shownTab() == QLatin1String("history"));
-    });
+    QObject::connect(
+        &lists, &owl::library::MediaLists::shownChanged, drawer, [this] {
+          drawer->setProperty("list", listValue(lists.shownList()));
+          drawer->setProperty("markLinks",
+                              lists.shownTab() == QLatin1String("history"));
+        });
     return true;
   }
 
@@ -202,8 +205,9 @@ class TestUiDrawer : public QObject {
              QVariant(QStringLiteral("globe")));
     scene.ui.tap(scene.ui.find(QStringLiteral("tab1")));
     QTRY_COMPARE(scene.lists.shownTab(), QStringLiteral("online"));
-    QTRY_COMPARE(scene.drawer->property("list").value<MediaList*>(),
-                 static_cast<MediaList*>(scene.lists.online()));
+    QTRY_COMPARE(
+        scene.drawer->property("list").value<owl::library::MediaList*>(),
+        static_cast<owl::library::MediaList*>(scene.lists.online()));
   }
 
   // In the history a link wears the globe, a file doesn't, and each entry
@@ -357,7 +361,7 @@ class TestUiDrawer : public QObject {
     QVERIFY(video.open(QIODevice::WriteOnly));
     video.write("x");
     video.close();
-    MediaIndex index({dir.path()});
+    owl::library::database::MediaIndex index({dir.path()});
     index.rescan();
     QTRY_VERIFY(!index.scanning());
     Scene scene;

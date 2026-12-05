@@ -31,9 +31,9 @@ class TestUiAspectMenu : public QObject {
 
   struct Scene {
     owl::core::Preferences prefs{nullptr};
-    FileActions actions;
-    VideoAspect aspect;
-    DrawVideoMenu look;
+    owl::storage::FileActions actions;
+    owl::media::playback::VideoAspect aspect;
+    owl::presentation::style::DrawVideoMenu look;
     UiHarness ui;  // After the C++ objects: its items go first.
     QQuickItem* menu = nullptr;
 
@@ -172,7 +172,8 @@ class TestUiAspectMenu : public QObject {
         (wide = scene.shown(QStringLiteral("aspectChoice-3"))) != nullptr,
         qPrintable(scene.state()));
     scene.ui.tap(wide);
-    QTRY_COMPARE(scene.aspect.mode(), VideoAspect::Ratio21x9);
+    QTRY_COMPARE(scene.aspect.mode(),
+                 owl::media::playback::VideoAspect::Ratio21x9);
     QTRY_VERIFY(scene.shown(QStringLiteral("aspectChoice-3")) == nullptr);
 
     QVERIFY(scene.open());
@@ -190,7 +191,7 @@ class TestUiAspectMenu : public QObject {
                  ->isVisible());
     // Back to Automatic: the stage's own rule again.
     scene.ui.tap(automatic);
-    QTRY_COMPARE(scene.aspect.mode(), VideoAspect::Auto);
+    QTRY_COMPARE(scene.aspect.mode(), owl::media::playback::VideoAspect::Auto);
   }
 
   // The submenu's back row: the item menu again, its actions there.
@@ -210,7 +211,7 @@ class TestUiAspectMenu : public QObject {
     scene.ui.tap(back);
     QTRY_VERIFY(scene.shown(QStringLiteral("aspectRow")) != nullptr);
     QTRY_VERIFY(scene.shown(QStringLiteral("aspectBack")) == nullptr);
-    QCOMPARE(scene.aspect.mode(), VideoAspect::Auto);
+    QCOMPARE(scene.aspect.mode(), owl::media::playback::VideoAspect::Auto);
     // The menu is busy throughout: the player's controls stay.
     QVERIFY(scene.menu->property("busy").toBool());
   }

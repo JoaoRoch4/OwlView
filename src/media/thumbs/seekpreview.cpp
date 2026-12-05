@@ -14,6 +14,8 @@
 #include "thumbnailer.h"
 #include "thumbservice.h"
 
+namespace owl::media::thumbs {
+
 namespace {
 
 /**
@@ -49,9 +51,10 @@ void SeekPreview::setSource(const QUrl& source) {
 }
 
 void SeekPreview::request(qint64 ms) {
-  if (owl::media::formats::mediaKindOf(sources::nameOf(source_)) !=
-      owl::media::formats::MediaKind::kVideo)
+  if (owl::media::formats::mediaKindOf(owl::library::database::sources::nameOf(
+          source_)) != owl::media::formats::MediaKind::kVideo) {
     return;
+  }
   // The decoder is this preview's while a finger drags: no thumbnail starts
   // (ThumbService).
   if (!active_) {
@@ -126,5 +129,7 @@ void SeekPreview::run() {
         Qt::QueuedConnection);
   }
 }
+
+}  // namespace owl::media::thumbs
 
 #include "moc_seekpreview.cpp"  // IWYU pragma: keep

@@ -12,7 +12,7 @@
 
 #include "curlcerts.h"
 
-namespace imagefetch {
+namespace owl::connection::web::imagefetch {
 namespace {
 
 /** What curl writes, up to a limit. */
@@ -94,4 +94,4 @@ QImage fetch(const QUrl& url) {
   return QImage::fromData(data);
 }
 
-}  // namespace imagefetch
+}  // namespace owl::connection::web::imagefetch

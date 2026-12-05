@@ -14,6 +14,8 @@
 #include "mediakind.h"
 #include "ytdlpattempts.h"
 
+namespace owl::connection::link {
+
 namespace {
 
 /**
@@ -95,7 +97,9 @@ void LinkKinds::forget(const QUrl& link) {
 }
 
 QString LinkKinds::keyOf(const QUrl& link) {
-  if (ytdlp::isYoutube(link)) return QStringLiteral("youtube");
+  if (owl::connection::web::ytdlp::isYoutube(link)) {
+    return QStringLiteral("youtube");
+  }
   const QStringList folders =
       link.path(QUrl::FullyDecoded).split(u'/', Qt::SkipEmptyParts);
   const QString host = link.host().toLower();
@@ -110,5 +114,7 @@ void LinkKinds::learn(const QUrl& link, Kind kind) {
   learnt_.insert(keyOf(link), {kind, now_()});
   file_.markDirty();
 }
+
+}  // namespace owl::connection::link
 
 #include "moc_linkkinds.cpp"  // IWYU pragma: keep

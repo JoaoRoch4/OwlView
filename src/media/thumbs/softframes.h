@@ -7,6 +7,8 @@
 #include <QString>
 #include <memory>
 
+namespace owl::media::thumbs {
+
 /**
  * Key frames of a local video decoded in software, by the app's FFmpeg (the
  * reduce engine's, Android only): FrameGrabber's fallback where Android's
@@ -34,5 +36,7 @@ class SoftFrames {
   struct State;
   std::unique_ptr<State> state_;
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // SOFTFRAMES_H

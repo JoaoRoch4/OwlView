@@ -11,6 +11,8 @@
 #include <QUrl>
 #include <QWaitCondition>
 
+namespace owl::media::thumbs {
+
 /**
  * The frame under the finger while it drags the seek bar: the key frame near
  * that time (fast: no decoding up to it), from a FrameGrabber kept open on
@@ -61,5 +63,7 @@ class SeekPreview : public QObject {
   bool release_ = false;  /**< Let go of the open file. */
   bool quit_ = false;
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // SEEKPREVIEW_H

@@ -9,6 +9,8 @@
 
 #include "posttags.h"
 
+namespace owl::library::post {
+
 /**
  * Where a file keeps a post's tags (the image boards' downloads, the user's
  * request of 2026-11-25: inside the file, the best way for each format).
@@ -61,5 +63,7 @@ std::optional<PostInfo> postInfoFromXmp(const QByteArray& packet);
 
 /** The post's tags a file keeps; none if it keeps none. */
 std::optional<PostInfo> readTags(const QString& path);
+
+}  // namespace owl::library::post
 
 #endif  // TAGFILE_H

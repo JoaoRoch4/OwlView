@@ -4,7 +4,7 @@
 <context>
     <name>AppAccess</name>
     <message>
-        <location filename="../src/android/app/appaccess.cpp" line="+27"/>
+        <location filename="../src/android/app/appaccess.cpp" line="+29"/>
         <source>Videos, music and pictures</source>
         <translation>Vídeos, músicas e fotos</translation>
     </message>
@@ -204,80 +204,6 @@
     </message>
 </context>
 <context>
-    <name>BridgeServer</name>
-    <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+94"/>
-        <source>Debug bridge</source>
-        <translation>Ponte de debug</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Waiting for the script</source>
-        <translation>Esperando o script</translation>
-    </message>
-    <message>
-        <location line="+59"/>
-        <source>The server&apos;s protocol didn&apos;t load (%1).</source>
-        <translation>O protocolo do servidor não carregou (%1).</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Port %1 is taken (%2).</source>
-        <translation>A porta %1 está ocupada (%2).</translation>
-    </message>
-    <message>
-        <location line="+93"/>
-        <source>Status checked</source>
-        <translation>Status consultado</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Download received</source>
-        <translation>Download recebido</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Progress checked</source>
-        <translation>Progresso consultado</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Wrong token refused</source>
-        <translation>Token errado recusado</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Unknown download or route</source>
-        <translation>Download ou rota desconhecidos</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Bad request refused</source>
-        <translation>Pedido inválido recusado</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>A request failed</source>
-        <translation>Um pedido falhou</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>1 download under way</source>
-        <translation>1 download em andamento</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>%1 downloads under way</source>
-        <translation>%1 downloads em andamento</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <location line="+29"/>
-        <source>Image Board Helper server</source>
-        <translation>Servidor do Image Board Helper</translation>
-    </message>
-</context>
-<context>
     <name>CenterTransport</name>
     <message>
         <location filename="../MediaControls/CenterTransport.qml" line="+57"/>
@@ -309,14 +235,6 @@
     </message>
 </context>
 <context>
-    <name>DeviceList</name>
-    <message>
-        <location filename="../src/library/database/devicelist.cpp" line="+73"/>
-        <source>Device</source>
-        <translation>Dispositivo</translation>
-    </message>
-</context>
-<context>
     <name>DownloadFolders</name>
     <message>
         <location filename="../MediaPlayer/DownloadFolders.qml" line="+43"/>
@@ -332,106 +250,6 @@
         <location line="+11"/>
         <source>Pick a folder in the phone&apos;s own storage.</source>
         <translation>Escolha uma pasta no armazenamento do próprio celular.</translation>
-    </message>
-</context>
-<context>
-    <name>DownloadManager</name>
-    <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+168"/>
-        <source>%1% of %2</source>
-        <translation>%1% de %2</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>%1 left</source>
-        <translation>faltam %1</translation>
-    </message>
-    <message>
-        <location line="+218"/>
-        <source>Paused</source>
-        <translation>Pausado</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <location line="+80"/>
-        <location line="+87"/>
-        <location line="+455"/>
-        <location line="+53"/>
-        <source>Waiting</source>
-        <translation>Na fila</translation>
-    </message>
-    <message>
-        <location line="-537"/>
-        <source>Cancelled</source>
-        <translation>Cancelado</translation>
-    </message>
-    <message>
-        <location line="+105"/>
-        <location line="+161"/>
-        <source>Starting…</source>
-        <translation>Começando…</translation>
-    </message>
-    <message>
-        <location line="-154"/>
-        <location line="+163"/>
-        <location line="+61"/>
-        <source>Can&apos;t write to %1.</source>
-        <translation>Não dá para gravar em %1.</translation>
-    </message>
-    <message>
-        <location line="-171"/>
-        <source>Joining video and audio…</source>
-        <translation>Juntando vídeo e áudio…</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Saving…</source>
-        <translation>Salvando…</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Part %1: %2</source>
-        <translation>Parte %1: %2</translation>
-    </message>
-    <message>
-        <location line="+60"/>
-        <source>Trying again…</source>
-        <translation>Tentando de novo…</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>yt-dlp didn&apos;t say where it saved the file.</source>
-        <translation>O yt-dlp não disse onde salvou o arquivo.</translation>
-    </message>
-    <message>
-        <location line="+53"/>
-        <source>%1 of %2</source>
-        <translation>%1 de %2</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>Stopped.</source>
-        <translation>Parado.</translation>
-    </message>
-    <message>
-        <location line="+60"/>
-        <source>Done · %1</source>
-        <translation>Concluído · %1</translation>
-    </message>
-    <message>
-        <location line="+139"/>
-        <source>Downloading %1 links</source>
-        <translation>Baixando %1 links</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Downloading</source>
-        <translation>Baixando</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>%1 running · %2 waiting</source>
-        <translation>%1 em andamento · %2 na fila</translation>
     </message>
 </context>
 <context>
@@ -538,230 +356,6 @@
     </message>
 </context>
 <context>
-    <name>FileActions</name>
-    <message>
-        <location filename="../src/storage/fileactions.cpp" line="+93"/>
-        <location line="+2"/>
-        <source>Storage</source>
-        <translation>Armazenamento</translation>
-    </message>
-    <message>
-        <location line="+102"/>
-        <source>“%1” to move here</source>
-        <translation>“%1” para mover para cá</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>“%1” to copy here</source>
-        <translation>“%1” para copiar para cá</translation>
-    </message>
-    <message>
-        <location line="+28"/>
-        <source>“%1” can&apos;t go inside itself.</source>
-        <translation>“%1” não pode ir para dentro de si mesmo.</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <location line="+77"/>
-        <source>Couldn&apos;t move “%1”.</source>
-        <translation>Não foi possível mover “%1”.</translation>
-    </message>
-    <message>
-        <location line="-54"/>
-        <location line="+54"/>
-        <source>Couldn&apos;t copy “%1”.</source>
-        <translation>Não foi possível copiar “%1”.</translation>
-    </message>
-    <message>
-        <location line="+34"/>
-        <location line="+19"/>
-        <source>Play next</source>
-        <translation>Tocar em seguida</translation>
-    </message>
-    <message>
-        <location line="-16"/>
-        <source>Move to the top</source>
-        <translation>Mover para o topo</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Move to the end</source>
-        <translation>Mover para o fim</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Remove from %1</source>
-        <translation>Tirar de %1</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+9"/>
-        <source>Add to a playlist…</source>
-        <translation>Adicionar a uma playlist…</translation>
-    </message>
-    <message>
-        <location line="-6"/>
-        <source>Download</source>
-        <translation>Baixar</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Add to the end of the playlist</source>
-        <translation>Adicionar ao fim da playlist</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Show this folder alone</source>
-        <translation>Mostrar só esta pasta</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Cut</source>
-        <translation>Recortar</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Copy</source>
-        <translation>Copiar</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Paste here</source>
-        <translation>Colar aqui</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Info</source>
-        <translation>Informações</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Reduce to 1080p</source>
-        <translation>Reduzir para 1080p</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Rename</source>
-        <translation>Renomear</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Open in Files</source>
-        <translation>Abrir no Arquivos</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Show again</source>
-        <translation>Mostrar de novo</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Hide</source>
-        <translation>Ocultar</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <location line="+2"/>
-        <source>Move to the trash</source>
-        <translation>Mover para a lixeira</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Delete for good</source>
-        <translation>Apagar de vez</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Delete the folder “%1” and everything in it for good? It can&apos;t be undone.</source>
-        <translation>Apagar de vez a pasta “%1” e tudo o que há nela? Não dá para desfazer.</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Delete “%1” for good? It can&apos;t be undone.</source>
-        <translation>Apagar “%1” de vez? Não dá para desfazer.</translation>
-    </message>
-    <message>
-        <location line="+44"/>
-        <source>This needs “All files access”: switch it on, then try again.</source>
-        <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
-    </message>
-    <message>
-        <location line="+78"/>
-        <source>“%1” can&apos;t be a name.</source>
-        <translation>“%1” não pode ser um nome.</translation>
-    </message>
-    <message>
-        <location line="+10"/>
-        <source>There is already a “%1” here.</source>
-        <translation>Já existe um “%1” aqui.</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>Couldn&apos;t rename “%1”.</source>
-        <translation>Não foi possível renomear “%1”.</translation>
-    </message>
-    <message>
-        <location line="+50"/>
-        <source>“%1” isn&apos;t in Android&apos;s media index, so it can&apos;t go to the trash; it can be deleted for good.</source>
-        <translation>“%1” não está no índice de mídia do Android, então não pode ir para a lixeira; dá para apagá-lo de vez.</translation>
-    </message>
-    <message>
-        <location line="+14"/>
-        <location line="+11"/>
-        <source>Android refused to move “%1” to the trash.</source>
-        <translation>O Android recusou mover “%1” para a lixeira.</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>Couldn&apos;t move “%1” to the trash.</source>
-        <translation>Não foi possível mover “%1” para a lixeira.</translation>
-    </message>
-    <message>
-        <location line="+33"/>
-        <source>Couldn&apos;t delete “%1”.</source>
-        <translation>Não foi possível apagar “%1”.</translation>
-    </message>
-    <message>
-        <location line="+21"/>
-        <source>Only folders in the phone&apos;s storage open in Files.</source>
-        <translation>Só pastas do armazenamento do celular abrem no Arquivos.</translation>
-    </message>
-    <message>
-        <location line="+33"/>
-        <source>Open the folder with</source>
-        <translation>Abrir a pasta com</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>No app opens folders: %1</source>
-        <translation>Nenhum app abre pastas: %1</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>No app opens folders here.</source>
-        <translation>Nenhum app abre pastas aqui.</translation>
-    </message>
-</context>
-<context>
-    <name>FileBrowser</name>
-    <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+316"/>
-        <location line="+133"/>
-        <source>Storage</source>
-        <translation>Armazenamento</translation>
-    </message>
-    <message>
-        <location line="-29"/>
-        <source>1 file</source>
-        <translation>1 arquivo</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>%1 files</source>
-        <translation>%1 arquivos</translation>
-    </message>
-</context>
-<context>
     <name>FileBrowserPanel</name>
     <message>
         <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+122"/>
@@ -855,114 +449,6 @@
     </message>
 </context>
 <context>
-    <name>FileInfo</name>
-    <message>
-        <location filename="../src/storage/fileinfo.cpp" line="+25"/>
-        <location line="+2"/>
-        <source>Storage</source>
-        <translation>Armazenamento</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <location line="+6"/>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <location line="-5"/>
-        <source>Address</source>
-        <translation>Endereço</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <location line="+13"/>
-        <source>Folder</source>
-        <translation>Pasta</translation>
-    </message>
-    <message>
-        <location line="-11"/>
-        <source>State</source>
-        <translation>Estado</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Not found</source>
-        <translation>Não encontrado</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <location line="+5"/>
-        <source>Type</source>
-        <translation>Tipo</translation>
-    </message>
-    <message>
-        <location line="-4"/>
-        <source>Contents</source>
-        <translation>Conteúdo</translation>
-    </message>
-    <message numerus="yes">
-        <location line="+1"/>
-        <source>%n item(s)</source>
-        <translation>
-            <numerusform>%n item</numerusform>
-            <numerusform>%n itens</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Size</source>
-        <translation>Tamanho</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Duration</source>
-        <translation>Duração</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Modified</source>
-        <translation>Modificado</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Hidden</source>
-        <translation>Oculto</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Yes</source>
-        <translation>Sim</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Path</source>
-        <translation>Caminho</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>File</source>
-        <translation>Arquivo</translation>
-    </message>
-</context>
-<context>
-    <name>FileTabs</name>
-    <message>
-        <location filename="../src/presentation/ui/tabs.cpp" line="+131"/>
-        <source>Files</source>
-        <translation>Arquivos</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Downloads</source>
-        <translation>Downloads</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Conversions</source>
-        <translation>Conversões</translation>
-    </message>
-</context>
-<context>
     <name>FullScreenFillChoice</name>
     <message>
         <location filename="../MediaPlayer/FullScreenFillChoice.qml" line="+21"/>
@@ -991,14 +477,6 @@
     </message>
 </context>
 <context>
-    <name>HistoryList</name>
-    <message>
-        <location filename="../src/library/historylist.cpp" line="+101"/>
-        <source>History</source>
-        <translation>Histórico</translation>
-    </message>
-</context>
-<context>
     <name>HomeBrowseRow</name>
     <message>
         <location filename="../MediaPlayer/HomeBrowseRow.qml" line="+18"/>
@@ -1010,65 +488,6 @@
         <location line="+8"/>
         <source>Every folder on the phone</source>
         <translation>Todas as pastas do celular</translation>
-    </message>
-</context>
-<context>
-    <name>HomeFeed</name>
-    <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+218"/>
-        <source>Today</source>
-        <translation>Hoje</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Yesterday</source>
-        <translation>Ontem</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>%1 KB</source>
-        <translation>%1 KB</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>%1 GB</source>
-        <translation>%1 GB</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 MB</source>
-        <translation>%1 MB</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>1 item</source>
-        <translation>1 item</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>%1 items</source>
-        <translation>%1 itens</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <location line="+216"/>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
-    </message>
-    <message>
-        <location line="-73"/>
-        <source>%1 left</source>
-        <translation>faltam %1</translation>
-    </message>
-    <message>
-        <location line="+74"/>
-        <source>1 file</source>
-        <translation>1 arquivo</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>%1 files</source>
-        <translation>%1 arquivos</translation>
     </message>
 </context>
 <context>
@@ -1313,24 +732,6 @@
     </message>
 </context>
 <context>
-    <name>HomeTabs</name>
-    <message>
-        <location filename="../src/presentation/ui/tabs.cpp" line="+12"/>
-        <source>For you</source>
-        <translation>Para você</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Folders</source>
-        <translation>Pastas</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Playlists</source>
-        <translation>Playlists</translation>
-    </message>
-</context>
-<context>
     <name>HomeTools</name>
     <message>
         <location filename="../MediaPlayer/HomeTools.qml" line="+37"/>
@@ -1446,188 +847,6 @@
     </message>
 </context>
 <context>
-    <name>LinkResolver</name>
-    <message>
-        <location filename="../src/connection/link/linkresolver.cpp" line="+77"/>
-        <location line="+31"/>
-        <source>Resolving the link…</source>
-        <translation>Resolvendo o link…</translation>
-    </message>
-</context>
-<context>
-    <name>MediaInfo</name>
-    <message>
-        <location filename="../src/media/playback/mediainfo.cpp" line="+194"/>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Format</source>
-        <translation>Formato</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Duration</source>
-        <translation>Duração</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Source</source>
-        <translation>Origem</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Link (%1)</source>
-        <translation>Link (%1)</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Size</source>
-        <translation>Tamanho</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>File</source>
-        <translation>Arquivo</translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Tags</source>
-        <translation>Tags</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <location line="+49"/>
-        <source>Codec</source>
-        <translation>Codec</translation>
-    </message>
-    <message>
-        <location line="-44"/>
-        <source>Resolution</source>
-        <translation>Resolução</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Rotation</source>
-        <translation>Rotação</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Frame rate</source>
-        <translation>Taxa de quadros</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <location line="+33"/>
-        <source>Bit rate</source>
-        <translation>Taxa de bits</translation>
-    </message>
-    <message>
-        <location line="-29"/>
-        <source>HDR</source>
-        <translation>HDR</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Yes</source>
-        <translation>Sim</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>No</source>
-        <translation>Não</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Waiting for the first frame</source>
-        <translation>Esperando o primeiro quadro</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+27"/>
-        <source>Software (FFmpeg)</source>
-        <translation>Software (FFmpeg)</translation>
-    </message>
-    <message>
-        <location line="-24"/>
-        <source>Hardware (MediaCodec)</source>
-        <translation>Hardware (MediaCodec)</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Hardware (MediaCodec %1)</source>
-        <translation>Hardware (MediaCodec %1)</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <location line="+21"/>
-        <source>Decoder</source>
-        <translation>Decodificador</translation>
-    </message>
-    <message>
-        <location line="-19"/>
-        <source>Frames</source>
-        <translation>Quadros</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Video</source>
-        <translation>Vídeo</translation>
-    </message>
-    <message>
-        <location line="+18"/>
-        <source>Audio</source>
-        <translation>Áudio</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Graphics API</source>
-        <translation>API gráfica</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>Screen</source>
-        <translation>Tela</translation>
-    </message>
-    <message numerus="yes">
-        <location line="+1"/>
-        <source>%1 Hz, %n refresh(es) per frame</source>
-        <translation>
-            <numerusform>%1 Hz, %n atualização por quadro</numerusform>
-            <numerusform>%1 Hz, %n atualizações por quadro</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>%1 Hz</source>
-        <translation>%1 Hz</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Rendering</source>
-        <translation>Renderização</translation>
-    </message>
-</context>
-<context>
-    <name>MediaLists</name>
-    <message>
-        <location filename="../src/library/medialists.cpp" line="+201"/>
-        <source>History</source>
-        <translation>Histórico</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Online</source>
-        <translation>Online</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Device</source>
-        <translation>Dispositivo</translation>
-    </message>
-</context>
-<context>
     <name>MetadataInfo</name>
     <message>
         <location filename="../MediaPlayer/MetadataInfo.qml" line="+53"/>
@@ -1652,14 +871,6 @@
         <location filename="../MediaPlayer/NewBadge.qml" line="+19"/>
         <source>NEW</source>
         <translation>NOVO</translation>
-    </message>
-</context>
-<context>
-    <name>OnlineList</name>
-    <message>
-        <location filename="../src/library/onlinelist.cpp" line="+100"/>
-        <source>Online</source>
-        <translation>Online</translation>
     </message>
 </context>
 <context>
@@ -1770,14 +981,6 @@
     </message>
 </context>
 <context>
-    <name>PlaylistLibrary</name>
-    <message>
-        <location filename="../src/library/playlist/playlistlibrary.cpp" line="+273"/>
-        <source>Playlist %1</source>
-        <translation>Playlist %1</translation>
-    </message>
-</context>
-<context>
     <name>PlaylistTabs</name>
     <message>
         <location filename="../MediaPlayer/PlaylistTabs.qml" line="+123"/>
@@ -1831,96 +1034,6 @@
         <location line="+71"/>
         <source>New playlist</source>
         <translation>Nova playlist</translation>
-    </message>
-</context>
-<context>
-    <name>ReduceManager</name>
-    <message>
-        <location filename="../src/jobs/reducemanager.cpp" line="+148"/>
-        <source>%1 × %2, %3 fps → %4 × %5</source>
-        <translation>%1 × %2, %3 fps → %4 × %5</translation>
-    </message>
-    <message>
-        <location line="+20"/>
-        <source>%1 min left</source>
-        <translation>faltam %1 min</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>%1 s left</source>
-        <translation>faltam %1 s</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>The app has no software decoder for %1 (AV1 and VP9 only decode in hardware).</source>
-        <translation>O app não tem decodificador por software para %1 (AV1 e VP9 só decodificam em hardware).</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>%1 failed: %2</source>
-        <translation>%1 falhou: %2</translation>
-    </message>
-    <message>
-        <location line="+125"/>
-        <location line="+476"/>
-        <location line="+30"/>
-        <source>Waiting</source>
-        <translation>Na fila</translation>
-    </message>
-    <message>
-        <location line="-466"/>
-        <source>Cancelled</source>
-        <translation>Cancelada</translation>
-    </message>
-    <message>
-        <location line="+174"/>
-        <source>%1 × %2, %3 fps</source>
-        <translation>%1 × %2, %3 fps</translation>
-    </message>
-    <message>
-        <location line="+25"/>
-        <source>Opening…</source>
-        <translation>Abrindo…</translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <source>Couldn&apos;t read the video.</source>
-        <translation>Não foi possível ler o vídeo.</translation>
-    </message>
-    <message>
-        <location line="+34"/>
-        <source>Converting needs Android&apos;s hardware encoder.</source>
-        <translation>A conversão precisa do codificador de hardware do Android.</translation>
-    </message>
-    <message>
-        <location line="+30"/>
-        <source>Plays in hardware already (%1): nothing to do.</source>
-        <translation>Já toca em hardware (%1): nada a fazer.</translation>
-    </message>
-    <message>
-        <location line="+44"/>
-        <source>Couldn&apos;t save the copy as “%1”.</source>
-        <translation>Não foi possível salvar a cópia como “%1”.</translation>
-    </message>
-    <message>
-        <location line="+13"/>
-        <source>kept as “%1”</source>
-        <translation>guardada como “%1”</translation>
-    </message>
-    <message>
-        <location line="+15"/>
-        <source>Android refused the trash: kept beside the original</source>
-        <translation>O Android recusou a lixeira: guardada ao lado do original</translation>
-    </message>
-    <message>
-        <location line="+100"/>
-        <source>Reducing %1 videos</source>
-        <translation>Reduzindo %1 vídeos</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Reducing to 1080p</source>
-        <translation>Reduzindo para 1080p</translation>
     </message>
 </context>
 <context>
@@ -2249,57 +1362,6 @@
     </message>
 </context>
 <context>
-    <name>SettingsTabs</name>
-    <message>
-        <location filename="../src/presentation/ui/tabs.cpp" line="-78"/>
-        <source>Playback</source>
-        <translation>Reprodução</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Files</source>
-        <translation>Arquivos</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Downloads</source>
-        <translation>Downloads</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Conversions</source>
-        <translation>Conversões</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Image Board Helper</source>
-        <translation>Image Board Helper</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Language</source>
-        <translation>Idioma</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Appearance</source>
-        <translation>Aparência</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Permissions</source>
-        <translation>Permissões</translation>
-    </message>
-</context>
-<context>
-    <name>SnapshotQueue</name>
-    <message>
-        <location filename="../src/library/playlist/snapshotqueue.cpp" line="+61"/>
-        <source>Up next</source>
-        <translation>A seguir</translation>
-    </message>
-</context>
-<context>
     <name>TabWindow</name>
     <message>
         <location filename="../MediaPlayer/TabWindow.qml" line="+92"/>
@@ -2415,39 +1477,6 @@
     </message>
 </context>
 <context>
-    <name>VideoAspect</name>
-    <message>
-        <location filename="../src/media/playback/videoaspect.cpp" line="+114"/>
-        <source>Automatic</source>
-        <translation>Automático</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Fit</source>
-        <translation>Ajustar</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Fill</source>
-        <translation>Preencher</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>21:9</source>
-        <translation>21:9</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>16:9</source>
-        <translation>16:9</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>4:3</source>
-        <translation>4:3</translation>
-    </message>
-</context>
-<context>
     <name>ViewButton</name>
     <message>
         <location filename="../MediaPlayer/ViewButton.qml" line="+32"/>
@@ -2468,7 +1497,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/core/devoptions.cpp" line="+30"/>
+        <location filename="../src/core/devoptions.cpp" line="+32"/>
         <source>The URL(s) to open.</source>
         <translation>A(s) URL(s) a abrir.</translation>
     </message>
@@ -2501,6 +1530,977 @@
         <location line="+12"/>
         <source>Answer /debug/* on %1, with the token in the app&apos;s debug-bridge.token.</source>
         <translation>Responder a /debug/* em %1, com o token do debug-bridge.token do app.</translation>
+    </message>
+</context>
+<context>
+    <name>owl::connection::bridge::BridgeServer</name>
+    <message>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+96"/>
+        <source>Debug bridge</source>
+        <translation>Ponte de debug</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Waiting for the script</source>
+        <translation>Esperando o script</translation>
+    </message>
+    <message>
+        <location line="+60"/>
+        <source>The server&apos;s protocol didn&apos;t load (%1).</source>
+        <translation>O protocolo do servidor não carregou (%1).</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Port %1 is taken (%2).</source>
+        <translation>A porta %1 está ocupada (%2).</translation>
+    </message>
+    <message>
+        <location line="+93"/>
+        <source>Status checked</source>
+        <translation>Status consultado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Download received</source>
+        <translation>Download recebido</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Progress checked</source>
+        <translation>Progresso consultado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Wrong token refused</source>
+        <translation>Token errado recusado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Unknown download or route</source>
+        <translation>Download ou rota desconhecidos</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Bad request refused</source>
+        <translation>Pedido inválido recusado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>A request failed</source>
+        <translation>Um pedido falhou</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>1 download under way</source>
+        <translation>1 download em andamento</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 downloads under way</source>
+        <translation>%1 downloads em andamento</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <location line="+29"/>
+        <source>Image Board Helper server</source>
+        <translation>Servidor do Image Board Helper</translation>
+    </message>
+</context>
+<context>
+    <name>owl::connection::link::LinkResolver</name>
+    <message>
+        <location filename="../src/connection/link/linkresolver.cpp" line="+82"/>
+        <location line="+32"/>
+        <source>Resolving the link…</source>
+        <translation>Resolvendo o link…</translation>
+    </message>
+</context>
+<context>
+    <name>owl::jobs::DownloadManager</name>
+    <message>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+170"/>
+        <source>%1% of %2</source>
+        <translation>%1% de %2</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>%1 left</source>
+        <translation>faltam %1</translation>
+    </message>
+    <message>
+        <location line="+227"/>
+        <source>Paused</source>
+        <translation>Pausado</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <location line="+82"/>
+        <location line="+88"/>
+        <location line="+463"/>
+        <location line="+56"/>
+        <source>Waiting</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <location line="-548"/>
+        <source>Cancelled</source>
+        <translation>Cancelado</translation>
+    </message>
+    <message>
+        <location line="+105"/>
+        <location line="+164"/>
+        <source>Starting…</source>
+        <translation>Começando…</translation>
+    </message>
+    <message>
+        <location line="-157"/>
+        <location line="+167"/>
+        <location line="+64"/>
+        <source>Can&apos;t write to %1.</source>
+        <translation>Não dá para gravar em %1.</translation>
+    </message>
+    <message>
+        <location line="-177"/>
+        <source>Joining video and audio…</source>
+        <translation>Juntando vídeo e áudio…</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Saving…</source>
+        <translation>Salvando…</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Part %1: %2</source>
+        <translation>Parte %1: %2</translation>
+    </message>
+    <message>
+        <location line="+62"/>
+        <source>Trying again…</source>
+        <translation>Tentando de novo…</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>yt-dlp didn&apos;t say where it saved the file.</source>
+        <translation>O yt-dlp não disse onde salvou o arquivo.</translation>
+    </message>
+    <message>
+        <location line="+57"/>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Stopped.</source>
+        <translation>Parado.</translation>
+    </message>
+    <message>
+        <location line="+60"/>
+        <source>Done · %1</source>
+        <translation>Concluído · %1</translation>
+    </message>
+    <message>
+        <location line="+143"/>
+        <source>Downloading %1 links</source>
+        <translation>Baixando %1 links</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Downloading</source>
+        <translation>Baixando</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 running · %2 waiting</source>
+        <translation>%1 em andamento · %2 na fila</translation>
+    </message>
+</context>
+<context>
+    <name>owl::jobs::ReduceManager</name>
+    <message>
+        <location filename="../src/jobs/reducemanager.cpp" line="+150"/>
+        <source>%1 × %2, %3 fps → %4 × %5</source>
+        <translation>%1 × %2, %3 fps → %4 × %5</translation>
+    </message>
+    <message>
+        <location line="+20"/>
+        <source>%1 min left</source>
+        <translation>faltam %1 min</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 s left</source>
+        <translation>faltam %1 s</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>The app has no software decoder for %1 (AV1 and VP9 only decode in hardware).</source>
+        <translation>O app não tem decodificador por software para %1 (AV1 e VP9 só decodificam em hardware).</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 failed: %2</source>
+        <translation>%1 falhou: %2</translation>
+    </message>
+    <message>
+        <location line="+128"/>
+        <location line="+492"/>
+        <location line="+30"/>
+        <source>Waiting</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <location line="-482"/>
+        <source>Cancelled</source>
+        <translation>Cancelada</translation>
+    </message>
+    <message>
+        <location line="+186"/>
+        <source>%1 × %2, %3 fps</source>
+        <translation>%1 × %2, %3 fps</translation>
+    </message>
+    <message>
+        <location line="+25"/>
+        <source>Opening…</source>
+        <translation>Abrindo…</translation>
+    </message>
+    <message>
+        <location line="+27"/>
+        <source>Couldn&apos;t read the video.</source>
+        <translation>Não foi possível ler o vídeo.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Converting needs Android&apos;s hardware encoder.</source>
+        <translation>A conversão precisa do codificador de hardware do Android.</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>Plays in hardware already (%1): nothing to do.</source>
+        <translation>Já toca em hardware (%1): nada a fazer.</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>Couldn&apos;t save the copy as “%1”.</source>
+        <translation>Não foi possível salvar a cópia como “%1”.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>kept as “%1”</source>
+        <translation>guardada como “%1”</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Android refused the trash: kept beside the original</source>
+        <translation>O Android recusou a lixeira: guardada ao lado do original</translation>
+    </message>
+    <message>
+        <location line="+100"/>
+        <source>Reducing %1 videos</source>
+        <translation>Reduzindo %1 vídeos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Reducing to 1080p</source>
+        <translation>Reduzindo para 1080p</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::HistoryList</name>
+    <message>
+        <location filename="../src/library/historylist.cpp" line="+106"/>
+        <source>History</source>
+        <translation>Histórico</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::MediaLists</name>
+    <message>
+        <location filename="../src/library/medialists.cpp" line="+211"/>
+        <source>History</source>
+        <translation>Histórico</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::OnlineList</name>
+    <message>
+        <location filename="../src/library/onlinelist.cpp" line="+105"/>
+        <source>Online</source>
+        <translation>Online</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::database::DeviceList</name>
+    <message>
+        <location filename="../src/library/database/devicelist.cpp" line="+76"/>
+        <source>Device</source>
+        <translation>Dispositivo</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::home::HomeFeed</name>
+    <message>
+        <location filename="../src/library/home/homefeed.cpp" line="+228"/>
+        <source>Today</source>
+        <translation>Hoje</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Yesterday</source>
+        <translation>Ontem</translation>
+    </message>
+    <message>
+        <location line="+17"/>
+        <source>%1 KB</source>
+        <translation>%1 KB</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>%1 GB</source>
+        <translation>%1 GB</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>%1 MB</source>
+        <translation>%1 MB</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>1 item</source>
+        <translation>1 item</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 items</source>
+        <translation>%1 itens</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+220"/>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
+    <message>
+        <location line="-75"/>
+        <source>%1 left</source>
+        <translation>faltam %1</translation>
+    </message>
+    <message>
+        <location line="+76"/>
+        <source>1 file</source>
+        <translation>1 arquivo</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 files</source>
+        <translation>%1 arquivos</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::playlist::PlaylistLibrary</name>
+    <message>
+        <location filename="../src/library/playlist/playlistlibrary.cpp" line="+276"/>
+        <source>Playlist %1</source>
+        <translation>Playlist %1</translation>
+    </message>
+</context>
+<context>
+    <name>owl::library::playlist::SnapshotQueue</name>
+    <message>
+        <location filename="../src/library/playlist/snapshotqueue.cpp" line="+65"/>
+        <source>Up next</source>
+        <translation>A seguir</translation>
+    </message>
+</context>
+<context>
+    <name>owl::media::playback::MediaInfo</name>
+    <message>
+        <location filename="../src/media/playback/mediainfo.cpp" line="+198"/>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Format</source>
+        <translation>Formato</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Duration</source>
+        <translation>Duração</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Source</source>
+        <translation>Origem</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Link (%1)</source>
+        <translation>Link (%1)</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>File</source>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <location line="+49"/>
+        <source>Codec</source>
+        <translation>Codec</translation>
+    </message>
+    <message>
+        <location line="-44"/>
+        <source>Resolution</source>
+        <translation>Resolução</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Rotation</source>
+        <translation>Rotação</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Frame rate</source>
+        <translation>Taxa de quadros</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+33"/>
+        <source>Bit rate</source>
+        <translation>Taxa de bits</translation>
+    </message>
+    <message>
+        <location line="-29"/>
+        <source>HDR</source>
+        <translation>HDR</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No</source>
+        <translation>Não</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Waiting for the first frame</source>
+        <translation>Esperando o primeiro quadro</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+27"/>
+        <source>Software (FFmpeg)</source>
+        <translation>Software (FFmpeg)</translation>
+    </message>
+    <message>
+        <location line="-24"/>
+        <source>Hardware (MediaCodec)</source>
+        <translation>Hardware (MediaCodec)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hardware (MediaCodec %1)</source>
+        <translation>Hardware (MediaCodec %1)</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+21"/>
+        <source>Decoder</source>
+        <translation>Decodificador</translation>
+    </message>
+    <message>
+        <location line="-19"/>
+        <source>Frames</source>
+        <translation>Quadros</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Video</source>
+        <translation>Vídeo</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Audio</source>
+        <translation>Áudio</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Graphics API</source>
+        <translation>API gráfica</translation>
+    </message>
+    <message>
+        <location line="+7"/>
+        <source>Screen</source>
+        <translation>Tela</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%1 Hz, %n refresh(es) per frame</source>
+        <translation>
+            <numerusform>%1 Hz, %n atualização por quadro</numerusform>
+            <numerusform>%1 Hz, %n atualizações por quadro</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 Hz</source>
+        <translation>%1 Hz</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Rendering</source>
+        <translation>Renderização</translation>
+    </message>
+</context>
+<context>
+    <name>owl::media::playback::VideoAspect</name>
+    <message>
+        <location filename="../src/media/playback/videoaspect.cpp" line="+117"/>
+        <source>Automatic</source>
+        <translation>Automático</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fit</source>
+        <translation>Ajustar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Fill</source>
+        <translation>Preencher</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>21:9</source>
+        <translation>21:9</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>16:9</source>
+        <translation>16:9</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>4:3</source>
+        <translation>4:3</translation>
+    </message>
+</context>
+<context>
+    <name>owl::presentation::ui::FileTabs</name>
+    <message>
+        <location filename="../src/presentation/ui/tabs.cpp" line="+133"/>
+        <source>Files</source>
+        <translation>Arquivos</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Conversions</source>
+        <translation>Conversões</translation>
+    </message>
+</context>
+<context>
+    <name>owl::presentation::ui::HomeTabs</name>
+    <message>
+        <location line="+12"/>
+        <source>For you</source>
+        <translation>Para você</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Folders</source>
+        <translation>Pastas</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Playlists</source>
+        <translation>Playlists</translation>
+    </message>
+</context>
+<context>
+    <name>owl::presentation::ui::SettingsTabs</name>
+    <message>
+        <location line="-78"/>
+        <source>Playback</source>
+        <translation>Reprodução</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Files</source>
+        <translation>Arquivos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Downloads</source>
+        <translation>Downloads</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Conversions</source>
+        <translation>Conversões</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Image Board Helper</source>
+        <translation>Image Board Helper</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Language</source>
+        <translation>Idioma</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Appearance</source>
+        <translation>Aparência</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Permissions</source>
+        <translation>Permissões</translation>
+    </message>
+</context>
+<context>
+    <name>owl::storage::FileActions</name>
+    <message>
+        <location filename="../src/storage/fileactions.cpp" line="+96"/>
+        <location line="+2"/>
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location line="+102"/>
+        <source>“%1” to move here</source>
+        <translation>“%1” para mover para cá</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>“%1” to copy here</source>
+        <translation>“%1” para copiar para cá</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>“%1” can&apos;t go inside itself.</source>
+        <translation>“%1” não pode ir para dentro de si mesmo.</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <location line="+77"/>
+        <source>Couldn&apos;t move “%1”.</source>
+        <translation>Não foi possível mover “%1”.</translation>
+    </message>
+    <message>
+        <location line="-54"/>
+        <location line="+54"/>
+        <source>Couldn&apos;t copy “%1”.</source>
+        <translation>Não foi possível copiar “%1”.</translation>
+    </message>
+    <message>
+        <location line="+36"/>
+        <location line="+19"/>
+        <source>Play next</source>
+        <translation>Tocar em seguida</translation>
+    </message>
+    <message>
+        <location line="-16"/>
+        <source>Move to the top</source>
+        <translation>Mover para o topo</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Move to the end</source>
+        <translation>Mover para o fim</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Remove from %1</source>
+        <translation>Tirar de %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+9"/>
+        <source>Add to a playlist…</source>
+        <translation>Adicionar a uma playlist…</translation>
+    </message>
+    <message>
+        <location line="-6"/>
+        <source>Download</source>
+        <translation>Baixar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Add to the end of the playlist</source>
+        <translation>Adicionar ao fim da playlist</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Show this folder alone</source>
+        <translation>Mostrar só esta pasta</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Cut</source>
+        <translation>Recortar</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Paste here</source>
+        <translation>Colar aqui</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Info</source>
+        <translation>Informações</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Reduce to 1080p</source>
+        <translation>Reduzir para 1080p</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Rename</source>
+        <translation>Renomear</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Open in Files</source>
+        <translation>Abrir no Arquivos</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Show again</source>
+        <translation>Mostrar de novo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hide</source>
+        <translation>Ocultar</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <location line="+2"/>
+        <source>Move to the trash</source>
+        <translation>Mover para a lixeira</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Delete for good</source>
+        <translation>Apagar de vez</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Delete the folder “%1” and everything in it for good? It can&apos;t be undone.</source>
+        <translation>Apagar de vez a pasta “%1” e tudo o que há nela? Não dá para desfazer.</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Delete “%1” for good? It can&apos;t be undone.</source>
+        <translation>Apagar “%1” de vez? Não dá para desfazer.</translation>
+    </message>
+    <message>
+        <location line="+47"/>
+        <source>This needs “All files access”: switch it on, then try again.</source>
+        <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
+    </message>
+    <message>
+        <location line="+80"/>
+        <source>“%1” can&apos;t be a name.</source>
+        <translation>“%1” não pode ser um nome.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>There is already a “%1” here.</source>
+        <translation>Já existe um “%1” aqui.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Couldn&apos;t rename “%1”.</source>
+        <translation>Não foi possível renomear “%1”.</translation>
+    </message>
+    <message>
+        <location line="+50"/>
+        <source>“%1” isn&apos;t in Android&apos;s media index, so it can&apos;t go to the trash; it can be deleted for good.</source>
+        <translation>“%1” não está no índice de mídia do Android, então não pode ir para a lixeira; dá para apagá-lo de vez.</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <location line="+11"/>
+        <source>Android refused to move “%1” to the trash.</source>
+        <translation>O Android recusou mover “%1” para a lixeira.</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>Couldn&apos;t move “%1” to the trash.</source>
+        <translation>Não foi possível mover “%1” para a lixeira.</translation>
+    </message>
+    <message>
+        <location line="+33"/>
+        <source>Couldn&apos;t delete “%1”.</source>
+        <translation>Não foi possível apagar “%1”.</translation>
+    </message>
+    <message>
+        <location line="+21"/>
+        <source>Only folders in the phone&apos;s storage open in Files.</source>
+        <translation>Só pastas do armazenamento do celular abrem no Arquivos.</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Open the folder with</source>
+        <translation>Abrir a pasta com</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>No app opens folders: %1</source>
+        <translation>Nenhum app abre pastas: %1</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>No app opens folders here.</source>
+        <translation>Nenhum app abre pastas aqui.</translation>
+    </message>
+</context>
+<context>
+    <name>owl::storage::FileBrowser</name>
+    <message>
+        <location filename="../src/storage/filebrowser.cpp" line="+323"/>
+        <location line="+136"/>
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location line="-30"/>
+        <source>1 file</source>
+        <translation>1 arquivo</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>%1 files</source>
+        <translation>%1 arquivos</translation>
+    </message>
+</context>
+<context>
+    <name>owl::storage::FileInfo</name>
+    <message>
+        <location filename="../src/storage/fileinfo.cpp" line="+28"/>
+        <location line="+2"/>
+        <source>Storage</source>
+        <translation>Armazenamento</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <location line="+7"/>
+        <source>Name</source>
+        <translation>Nome</translation>
+    </message>
+    <message>
+        <location line="-5"/>
+        <source>Address</source>
+        <translation>Endereço</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <location line="+13"/>
+        <source>Folder</source>
+        <translation>Pasta</translation>
+    </message>
+    <message>
+        <location line="-11"/>
+        <source>State</source>
+        <translation>Estado</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Not found</source>
+        <translation>Não encontrado</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <location line="+5"/>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <location line="-4"/>
+        <source>Contents</source>
+        <translation>Conteúdo</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n item(s)</source>
+        <translation>
+            <numerusform>%n item</numerusform>
+            <numerusform>%n itens</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Duration</source>
+        <translation>Duração</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Modified</source>
+        <translation>Modificado</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Path</source>
+        <translation>Caminho</translation>
+    </message>
+    <message>
+        <location line="+19"/>
+        <source>File</source>
+        <translation>Arquivo</translation>
     </message>
 </context>
 </TS>

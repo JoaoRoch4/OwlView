@@ -355,6 +355,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/checks/qmllint.py`
 - `buildapk/checks/sources.py`
 - `buildapk/checks/tools.py`
+- `buildapk/cleanup.py`
 - `buildapk/cli.py`
 - `buildapk/cloud.py`
 - `buildapk/cmakebuild.py`
@@ -381,6 +382,8 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/tests/test_boost.py`
 - `buildapk/tests/test_buildapk.py`
 - `buildapk/tests/test_clangd_database.py`
+- `buildapk/tests/test_cleanup.py`
+- `buildapk/tests/test_format.py`
 - `buildapk/tests/test_freememory.py`
 - `buildapk/tests/test_linecolor.py`
 - `buildapk/tests/test_stamped.py`

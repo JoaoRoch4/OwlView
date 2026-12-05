@@ -23,7 +23,7 @@
 #include <QStandardPaths>
 #endif
 
-namespace ytdlp {
+namespace owl::connection::web::ytdlp {
 namespace {
 
 QString translate(const char* text) {
@@ -311,4 +311,4 @@ void cancel(const QString& process_id) {
 
 #endif
 
-}  // namespace ytdlp
+}  // namespace owl::connection::web::ytdlp

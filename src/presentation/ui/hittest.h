@@ -12,6 +12,8 @@
 
 class QQuickItem;
 
+namespace owl::presentation::ui {
+
 /**
  * Where items lie, for QML that needs it typed: what is under a finger
  * (RailSwipe gives way to For you's sideways rows) and where a panel sits
@@ -43,5 +45,7 @@ class HitTest : public QObject {
   Q_INVOKABLE static QRectF rectIn(QQuickItem* item, QQuickItem* target,
                                    qreal margin);
 };
+
+}  // namespace owl::presentation::ui
 
 #endif  // HITTEST_H

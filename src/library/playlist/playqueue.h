@@ -11,13 +11,15 @@
 
 #include "medialist.h"
 
+namespace owl::library::playlist {
+
 /**
  * A list the player plays: a MediaList with a current entry and the rules for
  * what comes after it. A playlist plays itself; the history, the online list
  * and a folder play from a frozen copy (SnapshotQueue). PlayerSession knows
  * this and not which one it is.
  */
-class PlayQueue : public MediaList {
+class PlayQueue : public owl::library::MediaList {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("Made by the app: a playlist or a frozen list to play.")
@@ -25,7 +27,7 @@ class PlayQueue : public MediaList {
       int currentIndex READ currentIndex NOTIFY currentIndexChanged FINAL)
 
  public:
-  using MediaList::MediaList;
+  using owl::library::MediaList::MediaList;
 
   virtual int currentIndex() const = 0;
   virtual void setCurrentIndex(int index) = 0;
@@ -60,5 +62,7 @@ class PlayQueue : public MediaList {
    */
   void currentRemoved();
 };
+
+}  // namespace owl::library::playlist
 
 #endif  // PLAYQUEUE_H

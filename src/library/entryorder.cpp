@@ -8,6 +8,8 @@
 
 #include "naturalorder.h"
 
+namespace owl::library {
+
 FileFacts fileFacts(const QUrl& source) {
   FileFacts facts;
   if (!source.isLocalFile()) return facts;
@@ -91,3 +93,5 @@ bool comesBefore(const OrderFacts& a, const OrderFacts& b,
   const int by_name = owl::core::naturalCompare(a.name, b.name);
   return key == MediaList::ByName && !ascending ? by_name > 0 : by_name < 0;
 }
+
+}  // namespace owl::library

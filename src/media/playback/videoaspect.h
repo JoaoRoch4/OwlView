@@ -13,6 +13,8 @@
 
 #include "preferences.h"
 
+namespace owl::media::playback {
+
 struct AspectChoice;
 
 /**
@@ -80,7 +82,7 @@ class VideoAspect : public QObject {
   bool crops() const;
 
   /** The menu's rows: every mode in order, with its name. */
-  Q_INVOKABLE QList<AspectChoice> choices() const;
+  Q_INVOKABLE QList<owl::media::playback::AspectChoice> choices() const;
   /**
    * The width / height of the box a mode zooms the video into; 0 for the
    * others.
@@ -107,7 +109,7 @@ struct AspectChoice {
   Q_GADGET
   QML_VALUE_TYPE(aspectChoice)
   QML_STRUCTURED_VALUE
-  Q_PROPERTY(VideoAspect::Mode mode MEMBER mode FINAL)
+  Q_PROPERTY(owl::media::playback::VideoAspect::Mode mode MEMBER mode FINAL)
   Q_PROPERTY(QString text MEMBER text FINAL)
 
  public:
@@ -116,5 +118,7 @@ struct AspectChoice {
 
   friend bool operator==(const AspectChoice&, const AspectChoice&) = default;
 };
+
+}  // namespace owl::media::playback
 
 #endif  // VIDEOASPECT_H

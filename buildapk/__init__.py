@@ -18,7 +18,8 @@ Steps, each timed:
   vcpkg      vcpkg.json's libraries, built by Termux's vcpkg for the preset's
              triplet (arm64-android36 with the NDK; arm64-termux for --termux)
              into <build dir>/vcpkg_installed, when the manifest or the preset
-             changed since the last install.
+             changed since the last install; each port's buildtrees/ and
+             packages/ emptied once installed (--clean-*-after-build).
              The preset's toolchain (vcpkg.cmake) runs the same install at
              every CMake run, but only into a log file: here it shows, and
              CMake then finds everything installed;
@@ -54,7 +55,13 @@ Steps, each timed:
              rish (Shizuku).
              Never Android's installer, which calls Play Protect: with neither,
              the script stops;
-  open       am start; with --termux, run-termux.sh on Termux:X11.
+  open       am start; with --termux, run-termux.sh on Termux:X11;
+  cleanup    once the run went well, after Gradle's daemons stopped: what
+             the build left and no build reads (BuildCleanup): vcpkg's
+             buildtrees/ and packages/, unless a vcpkg is running, and the
+             logs of the stopped Gradle daemons. Never a cache (ccache,
+             vcpkg's binary cache and downloads/, the build dirs, Gradle's
+             caches/), and nothing after a failure, whose logs those are.
 
 With --rel-with-deb-info (-X) it builds a debuggable APK of its own
 (com.rocha.owlview.reldebug, .relDbg from 2026-11-20 until OwlView; the debug

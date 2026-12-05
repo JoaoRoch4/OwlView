@@ -5,6 +5,8 @@
 #include <QtMath>
 #include <algorithm>
 
+namespace owl::media::thumbs {
+
 namespace {
 
 /** The Image Board Helper's SCRUB_SLOP and RUB_REST_MS. */
@@ -123,5 +125,7 @@ void PreviewRub::seekNow() {
   emit seekRequested(target_);
   seek_timer_.start();
 }
+
+}  // namespace owl::media::thumbs
 
 #include "moc_previewrub.cpp"  // IWYU pragma: keep

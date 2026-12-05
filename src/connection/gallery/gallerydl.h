@@ -7,6 +7,8 @@
 #include <QStringList>
 #include <QUrl>
 
+namespace owl::connection::gallery {
+
 /**
  * What a board knows of the user (BoardLogins): rule34's API key and user
  * id, the login's Cookie header (cf_clearance included) and the browser's
@@ -22,12 +24,10 @@ struct BoardLogin {
   }
 };
 
-/**
- * gallery-dl in a process of its own, one per download (the user's choice,
- * 2026-11-25): on Android youtubedl-android's Python running the app's
- * gallery-dl zip, elsewhere a gallery-dl on PATH (or MEDIAPLAYER_GALLERYDL).
- * From a worker thread only.
- */
+// gallery-dl in a process of its own, one per download (the user's choice,
+// 2026-11-25): on Android youtubedl-android's Python running the app's
+// gallery-dl zip, elsewhere a gallery-dl on PATH (or MEDIAPLAYER_GALLERYDL).
+// From a worker thread only.
 namespace gallerydl {
 
 struct Run {
@@ -47,5 +47,7 @@ Run run(const QUrl& post, const QString& dir, bool metadataOnly,
 void cancel(const QString& processId);
 
 }  // namespace gallerydl
+
+}  // namespace owl::connection::gallery
 
 #endif  // GALLERYDL_H

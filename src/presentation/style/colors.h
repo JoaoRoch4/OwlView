@@ -9,6 +9,8 @@
 #include <QObject>
 #include <cstddef>
 
+namespace owl::presentation::style {
+
 /**
  * The app's palette (the user's requests of 2026-11-23: "cria a classe colors
  * que já armazena a paleta do app e do estilo vkashes", "coloca menos cores,
@@ -156,7 +158,7 @@ class Colors : public QObject {
    * in both (the overlay over a picture, the player): QML's
    * Colors.dark(Colors.DimTextColor) on MediaTile's bar.
    */
-  Q_INVOKABLE QColor dark(Colors::Color color) const {
+  Q_INVOKABLE QColor dark(owl::presentation::style::Colors::Color color) const {
     return pair(color).dark;
   }
 
@@ -205,5 +207,7 @@ class Colors : public QObject {
   /** The theme changed: every colour may have. */
   void changed();
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // COLORS_H

@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+namespace owl::library::playlist {
+
 // What playlists.json holds, read and written by reflect-cpp as they are. A
 // field a later version adds reads as its default from an older file
 // (rfl::DefaultIfMissing), which is also how the single playlist.json of
@@ -54,5 +56,7 @@ struct SavedQueue {
   int current = -1;
   std::vector<SavedEntry> entries;
 };
+
+}  // namespace owl::library::playlist
 
 #endif  // PLAYLISTDATA_H

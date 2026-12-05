@@ -8,6 +8,8 @@
 #include "colors.h"
 #include "preferences.h"
 
+namespace owl::presentation::style {
+
 namespace {
 
 /** With the slider never moved. */
@@ -152,5 +154,7 @@ QColor DrawScreen::opaqueTone() const {
 QColor DrawScreen::lightColor() const { return topLight(0.97); }
 
 QColor DrawBar::tone() const { return Colors::of(Colors::DrawerColor); }
+
+}  // namespace owl::presentation::style
 
 #include "moc_drawwindows.cpp"  // IWYU pragma: keep

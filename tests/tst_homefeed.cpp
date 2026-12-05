@@ -53,11 +53,11 @@ auto pluck(const QList<T>& items, Field field) {
 // noon() as now; walked once before the test looks.
 struct Fixture {
   QTemporaryDir dir;
-  MediaIndex index{{dir.path()}};
-  PositionBook positions;
-  PlaylistLibrary library;
-  MediaLists lists;
-  HomeFeed feed;
+  owl::library::database::MediaIndex index{{dir.path()}};
+  owl::library::home::PositionBook positions;
+  owl::library::playlist::PlaylistLibrary library;
+  owl::library::MediaLists lists;
+  owl::library::home::HomeFeed feed;
 
   Fixture() {
     // As Main.qml makes it: its library set, then completed.
@@ -110,12 +110,12 @@ class TestHomeFeed : public QObject {
     writeFile(f.path("yesterday.mp4"), noon().addDays(-1));
     writeFile(f.path("before.mp4"), noon().addDays(-2));
     QVERIFY(f.walk());
-    const QList<HomeItem> recent = f.feed.recentlyAdded();
-    QCOMPARE(pluck(recent, &HomeItem::name),
+    const QList<owl::library::home::HomeItem> recent = f.feed.recentlyAdded();
+    QCOMPARE(pluck(recent, &owl::library::home::HomeItem::name),
              QStringList({QStringLiteral("today.mp4"),
                           QStringLiteral("yesterday.mp4"),
                           QStringLiteral("before.mp4")}));
-    QCOMPARE(pluck(recent, &HomeItem::subtitle),
+    QCOMPARE(pluck(recent, &owl::library::home::HomeItem::subtitle),
              QStringList({QStringLiteral("Today"), QStringLiteral("Yesterday"),
                           QStringLiteral("Oct 21")}));
     QCOMPARE(recent.at(0).source, f.url("today.mp4"));
@@ -128,23 +128,26 @@ class TestHomeFeed : public QObject {
 
   void dayTextNamesTheDayInEnglish() {
     const QDate today(2026, 10, 23);
-    QCOMPARE(HomeFeed::dayText(today, today), QStringLiteral("Today"));
-    QCOMPARE(HomeFeed::dayText(today.addDays(-1), today),
+    QCOMPARE(owl::library::home::HomeFeed::dayText(today, today),
+             QStringLiteral("Today"));
+    QCOMPARE(owl::library::home::HomeFeed::dayText(today.addDays(-1), today),
              QStringLiteral("Yesterday"));
-    QCOMPARE(HomeFeed::dayText(QDate(2026, 1, 5), today),
+    QCOMPARE(owl::library::home::HomeFeed::dayText(QDate(2026, 1, 5), today),
              QStringLiteral("Jan 5"));
     // Another year says which.
-    QCOMPARE(HomeFeed::dayText(QDate(2025, 12, 31), today),
+    QCOMPARE(owl::library::home::HomeFeed::dayText(QDate(2025, 12, 31), today),
              QStringLiteral("Dec 31, 2025"));
   }
 
   void continueWatchingSaysTimeLeft() {
     Fixture f;
-    f.positions.note(PositionBook::keyOf(f.url("a.mp4")), 61'000, 300'000);
+    f.positions.note(owl::library::home::PositionBook::keyOf(f.url("a.mp4")),
+                     61'000, 300'000);
     f.feed.refresh();
-    const QList<HomeItem> watching = f.feed.continueWatching();
+    const QList<owl::library::home::HomeItem> watching =
+        f.feed.continueWatching();
     QCOMPARE(watching.size(), 1);
-    const HomeItem& item = watching.at(0);
+    const owl::library::home::HomeItem& item = watching.at(0);
     QCOMPARE(item.name, QStringLiteral("a.mp4"));
     QCOMPARE(item.subtitle, QStringLiteral("03:59 left"));
     QCOMPARE(item.duration_ms, 300'000);
@@ -154,19 +157,22 @@ class TestHomeFeed : public QObject {
   }
 
   void clockGrowsHoursPastAnHour() {
-    QCOMPARE(HomeFeed::clock(239'000), QStringLiteral("03:59"));
-    QCOMPARE(HomeFeed::clock(3'723'000), QStringLiteral("1:02:03"));
-    QCOMPARE(HomeFeed::clock(0), QStringLiteral("00:00"));
+    QCOMPARE(owl::library::home::HomeFeed::clock(239'000),
+             QStringLiteral("03:59"));
+    QCOMPARE(owl::library::home::HomeFeed::clock(3'723'000),
+             QStringLiteral("1:02:03"));
+    QCOMPARE(owl::library::home::HomeFeed::clock(0), QStringLiteral("00:00"));
   }
 
   void sizesAndSummariesAsTheDesign() {
-    QCOMPARE(HomeFeed::sizeText(0), QStringLiteral("0 KB"));
-    QCOMPARE(HomeFeed::sizeText(223'506), QStringLiteral("219 KB"));
-    QCOMPARE(HomeFeed::sizeText(qint64{640} * 1024 * 1024),
+    QCOMPARE(owl::library::home::HomeFeed::sizeText(0), QStringLiteral("0 KB"));
+    QCOMPARE(owl::library::home::HomeFeed::sizeText(223'506),
+             QStringLiteral("219 KB"));
+    QCOMPARE(owl::library::home::HomeFeed::sizeText(qint64{640} * 1024 * 1024),
              QStringLiteral("640 MB"));
-    QCOMPARE(HomeFeed::sizeText(qint64{1434} * 1024 * 1024),
+    QCOMPARE(owl::library::home::HomeFeed::sizeText(qint64{1434} * 1024 * 1024),
              QStringLiteral("1.4 GB"));
-    const HomeFeed feed;
+    const owl::library::home::HomeFeed feed;
     QCOMPARE(feed.playlistSummary(1, -1), QStringLiteral("1 item"));
     QCOMPARE(feed.playlistSummary(3, 724'000),
              QStringLiteral("3 items · 12:04"));
@@ -178,9 +184,10 @@ class TestHomeFeed : public QObject {
     const QUrl page(QStringLiteral("https://example.com/watch?v=1"));
     f.library.at(0)->append({page});
     f.library.at(0)->describe(page, QStringLiteral("A talk"), 600'000, QUrl());
-    f.positions.note(PositionBook::keyOf(page), 60'000, 600'000);
+    f.positions.note(owl::library::home::PositionBook::keyOf(page), 60'000,
+                     600'000);
     f.feed.refresh();
-    const HomeItem item = f.feed.continueWatching().at(0);
+    const owl::library::home::HomeItem item = f.feed.continueWatching().at(0);
     QCOMPARE(item.name, QStringLiteral("A talk"));
     QCOMPARE(item.kind, owl::media::formats::ItemKind::Link);
   }
@@ -192,8 +199,9 @@ class TestHomeFeed : public QObject {
                 noon().addSecs(-60 * (i + 1)));
     }
     QVERIFY(f.walk());
-    QCOMPARE(pluck(f.feed.recentlyAdded(), &HomeItem::is_new),
-             QList<bool>({true, true, false, false, false}));
+    QCOMPARE(
+        pluck(f.feed.recentlyAdded(), &owl::library::home::HomeItem::is_new),
+        QList<bool>({true, true, false, false, false}));
   }
 
   void recentlyAddedStopsAtTwenty() {
@@ -219,17 +227,21 @@ class TestHomeFeed : public QObject {
     // ep2 noted last, so its folder comes first.
     qint64 clock = 100;
     f.positions.setClockForTesting([&clock] { return clock; });
-    f.positions.note(PositionBook::keyOf(f.url("seen.mp4")), 60'000, 600'000);
+    f.positions.note(owl::library::home::PositionBook::keyOf(f.url("seen.mp4")),
+                     60'000, 600'000);
     clock = 200;
-    f.positions.note(PositionBook::keyOf(f.url("show/ep2.mp4")), 60'000,
-                     600'000);
+    f.positions.note(
+        owl::library::home::PositionBook::keyOf(f.url("show/ep2.mp4")), 60'000,
+        600'000);
     QVERIFY(f.walk());
     QCOMPARE(
-        pluck(f.feed.recommended(), &HomeItem::name),
+        pluck(f.feed.recommended(), &owl::library::home::HomeItem::name),
         QStringList({QStringLiteral("ep3.mp4"), QStringLiteral("ep10.mp4"),
                      QStringLiteral("ep1.mp4"), QStringLiteral("new.mp4")}));
-    QCOMPARE(pluck(f.feed.recommended(), &HomeItem::subtitle).first(),
-             QStringLiteral("show"));
+    QCOMPARE(
+        pluck(f.feed.recommended(), &owl::library::home::HomeItem::subtitle)
+            .first(),
+        QStringLiteral("show"));
   }
 
   void recommendedStopsAtEight() {
@@ -253,16 +265,18 @@ class TestHomeFeed : public QObject {
     // Recent, but seen: not new.
     writeFile(f.path("seen/d.mp4"), noon().addDays(-1), 3);
     writeFile(f.path("seen/e.mp4"), noon().addDays(-50), 3);
-    f.positions.note(PositionBook::keyOf(f.url("seen/d.mp4")), 60'000, 600'000);
+    f.positions.note(
+        owl::library::home::PositionBook::keyOf(f.url("seen/d.mp4")), 60'000,
+        600'000);
     QVERIFY(f.walk());
-    const QList<HomeFolder> folders = f.feed.folders();
+    const QList<owl::library::home::HomeFolder> folders = f.feed.folders();
     // The folder with the newest file first.
-    QCOMPARE(pluck(folders, &HomeFolder::name),
+    QCOMPARE(pluck(folders, &owl::library::home::HomeFolder::name),
              QStringList({QStringLiteral("seen"), QStringLiteral("fresh"),
                           QStringLiteral("old")}));
-    QCOMPARE(pluck(folders, &HomeFolder::is_new),
+    QCOMPARE(pluck(folders, &owl::library::home::HomeFolder::is_new),
              QList<bool>({false, true, false}));
-    const HomeFolder& fresh = folders.at(1);
+    const owl::library::home::HomeFolder& fresh = folders.at(1);
     QCOMPARE(fresh.count, 2);
     QCOMPARE(fresh.size_bytes, 15);
     QCOMPARE(fresh.url, f.url("fresh"));
@@ -276,12 +290,13 @@ class TestHomeFeed : public QObject {
     writeFile(f.path("fresh/b.png"), noon());
     writeFile(f.path("other/c.mp4"), noon());
     QVERIFY(f.walk());
-    const QList<HomeItem> files = f.feed.folder(f.url("fresh"));
-    QCOMPARE(pluck(files, &HomeItem::name),
+    const QList<owl::library::home::HomeItem> files =
+        f.feed.folder(f.url("fresh"));
+    QCOMPARE(pluck(files, &owl::library::home::HomeItem::name),
              QStringList({QStringLiteral("b.png"), QStringLiteral("a.mp4")}));
-    QCOMPARE(pluck(files, &HomeItem::subtitle),
+    QCOMPARE(pluck(files, &owl::library::home::HomeItem::subtitle),
              QStringList({QStringLiteral("Today"), QStringLiteral("Oct 21")}));
-    QCOMPARE(pluck(files, &HomeItem::kind).first(),
+    QCOMPARE(pluck(files, &owl::library::home::HomeItem::kind).first(),
              owl::media::formats::ItemKind::Image);
   }
 
@@ -298,7 +313,8 @@ class TestHomeFeed : public QObject {
                               QUrl());
     // In the index and in the playlist: once; case doesn't matter.
     QCOMPARE(
-        pluck(f.feed.search(QStringLiteral("alp")), &HomeItem::name),
+        pluck(f.feed.search(QStringLiteral("alp")),
+              &owl::library::home::HomeItem::name),
         QStringList({QStringLiteral("Alpha.mp4"), QStringLiteral("ALPINE talk"),
                      QStringLiteral("alps.mkv")}));
     // Blank, as the search opens: everything, each source once.
@@ -316,39 +332,41 @@ class TestHomeFeed : public QObject {
     writeFile(f.path("a/x.mp4"), noon().addDays(-5), 100);
     QVERIFY(f.walk());
     const auto names = [&f] {
-      return pluck(f.feed.folder(f.url("v")), &HomeItem::name);
+      return pluck(f.feed.folder(f.url("v")),
+                   &owl::library::home::HomeItem::name);
     };
     // Newest first, as before the menu.
     QCOMPARE(names(),
              QStringList({QStringLiteral("ep2.mp4"), QStringLiteral("Ep1.png"),
                           QStringLiteral("ep10.mp4")}));
-    QSignalSpy sorted(&f.feed, &HomeFeed::sortChanged);
-    f.feed.sortBy(HomeFeed::ByName, true);
+    QSignalSpy sorted(&f.feed, &owl::library::home::HomeFeed::sortChanged);
+    f.feed.sortBy(owl::library::home::HomeFeed::ByName, true);
     QCOMPARE(sorted.count(), 1);
     QCOMPARE(names(),
              QStringList({QStringLiteral("Ep1.png"), QStringLiteral("ep2.mp4"),
                           QStringLiteral("ep10.mp4")}));
-    f.feed.sortBy(HomeFeed::BySize, false);
+    f.feed.sortBy(owl::library::home::HomeFeed::BySize, false);
     QCOMPARE(names(),
              QStringList({QStringLiteral("ep10.mp4"), QStringLiteral("Ep1.png"),
                           QStringLiteral("ep2.mp4")}));
-    QCOMPARE(pluck(f.feed.folders(), &HomeFolder::name),
+    QCOMPARE(pluck(f.feed.folders(), &owl::library::home::HomeFolder::name),
              QStringList({QStringLiteral("a"), QStringLiteral("v")}));
     // Videos before pictures (ItemKind's order).
-    f.feed.sortBy(HomeFeed::ByType, true);
+    f.feed.sortBy(owl::library::home::HomeFeed::ByType, true);
     QCOMPARE(names().last(), QStringLiteral("Ep1.png"));
     // Oldest first: a link only a playlist holds has no date, so it is last.
     const QUrl page(QStringLiteral("https://example.com/watch?v=ep"));
     f.library.at(0)->append({page});
     f.library.at(0)->describe(page, QStringLiteral("ep live"), 1000, QUrl());
-    f.feed.sortBy(HomeFeed::ByDate, true);
+    f.feed.sortBy(owl::library::home::HomeFeed::ByDate, true);
     QCOMPARE(
-        pluck(f.feed.search(QStringLiteral("ep")), &HomeItem::name),
+        pluck(f.feed.search(QStringLiteral("ep")),
+              &owl::library::home::HomeItem::name),
         QStringList({QStringLiteral("ep10.mp4"), QStringLiteral("Ep1.png"),
                      QStringLiteral("ep2.mp4"), QStringLiteral("ep live")}));
     // Kept: the next run opens in this order.
-    HomeFeed again;
-    QCOMPARE(again.sortKey(), HomeFeed::ByDate);
+    owl::library::home::HomeFeed again;
+    QCOMPARE(again.sortKey(), owl::library::home::HomeFeed::ByDate);
     QVERIFY(again.ascending());
   }
 
@@ -360,16 +378,18 @@ class TestHomeFeed : public QObject {
     writeFile(f.path("v/a.mp4"), noon().addDays(-2), 20);
     writeFile(f.path("w/c.mp4"), noon().addDays(-3), 30);
     QVERIFY(f.walk());
-    const auto names = [](const HomeStream* stream) {
+    const auto names = [](const owl::library::home::HomeStream* stream) {
       QStringList found;
       for (int row = 0; row < stream->rowCount({}); ++row) {
-        found.append(stream->data(stream->index(row), HomeStream::kItemRole)
-                         .value<HomeItem>()
+        found.append(stream
+                         ->data(stream->index(row),
+                                owl::library::home::HomeStream::kItemRole)
+                         .value<owl::library::home::HomeItem>()
                          .name);
       }
       return found;
     };
-    f.feed.sortBy(HomeFeed::ByName, true);
+    f.feed.sortBy(owl::library::home::HomeFeed::ByName, true);
     QCOMPARE(f.feed.allMedia()->total(), 3);
     QCOMPARE(names(f.feed.allMedia()),
              QStringList({QStringLiteral("a.mp4"), QStringLiteral("b.mp4"),
@@ -382,7 +402,7 @@ class TestHomeFeed : public QObject {
     QCOMPARE(names(f.feed.searchResults()),
              QStringList({QStringLiteral("c.mp4")}));
     // A new order reaches them all.
-    f.feed.sortBy(HomeFeed::ByName, false);
+    f.feed.sortBy(owl::library::home::HomeFeed::ByName, false);
     QCOMPARE(names(f.feed.allMedia()).first(), QStringLiteral("c.mp4"));
     QCOMPARE(names(f.feed.folderFiles()).first(), QStringLiteral("b.mp4"));
     f.feed.showFolder(QUrl());
@@ -393,46 +413,48 @@ class TestHomeFeed : public QObject {
 
   // The drawers' view button: Masonry, Double, List; kept.
   void viewCyclesAndIsKept() {
-    HomeFeed feed;
-    QCOMPARE(feed.view(), TileLayout::Double);
-    QSignalSpy changed(&feed, &HomeFeed::viewChanged);
+    owl::library::home::HomeFeed feed;
+    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Double);
+    QSignalSpy changed(&feed, &owl::library::home::HomeFeed::viewChanged);
     feed.nextView();
-    QCOMPARE(feed.view(), TileLayout::List);
+    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::List);
     feed.nextView();
-    QCOMPARE(feed.view(), TileLayout::Masonry);
+    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Masonry);
     feed.nextView();  // One column of whole pictures (2026-10-25).
-    QCOMPARE(feed.view(), TileLayout::Single);
+    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Single);
     QCOMPARE(changed.count(), 3);
-    QCOMPARE(HomeFeed().view(), TileLayout::Single);
+    QCOMPARE(owl::library::home::HomeFeed().view(),
+             owl::presentation::ui::TileLayout::Single);
   }
 
   // The masonry's titles (the "i"): off at first, kept once on.
   void namesAreOffAndKept() {
-    HomeFeed feed;
+    owl::library::home::HomeFeed feed;
     QVERIFY(!feed.names());
-    QSignalSpy changed(&feed, &HomeFeed::namesChanged);
+    QSignalSpy changed(&feed, &owl::library::home::HomeFeed::namesChanged);
     feed.setNames(true);
     feed.setNames(true);  // Already on: no second signal.
     QCOMPARE(changed.count(), 1);
-    QVERIFY(HomeFeed().names());
+    QVERIFY(owl::library::home::HomeFeed().names());
     feed.setNames(false);
-    QVERIFY(!HomeFeed().names());
+    QVERIFY(!owl::library::home::HomeFeed().names());
   }
 
   void emptyIndexGivesEmptyListsNotNulls() {
     QTemporaryDir dir;
-    MediaIndex index({dir.filePath(QStringLiteral("missing"))});
-    PositionBook positions;
-    PlaylistLibrary library;
-    MediaLists lists;
+    owl::library::database::MediaIndex index(
+        {dir.filePath(QStringLiteral("missing"))});
+    owl::library::home::PositionBook positions;
+    owl::library::playlist::PlaylistLibrary library;
+    owl::library::MediaLists lists;
     lists.classBegin();
     lists.setLibrary(&library);
     lists.componentComplete();
-    HomeFeed feed;
+    owl::library::home::HomeFeed feed;
     feed.setIndex(&index);
     feed.setPositions(&positions);
     feed.setLists(&lists);
-    QSignalSpy changed(&feed, &HomeFeed::feedChanged);
+    QSignalSpy changed(&feed, &owl::library::home::HomeFeed::feedChanged);
     feed.refresh();
     QVERIFY(feed.scanning());
     QTRY_VERIFY(!feed.scanning());
@@ -444,10 +466,10 @@ class TestHomeFeed : public QObject {
     QVERIFY(feed.folders().isEmpty());
     // Through the meta-object too, as QML reads them: typed lists, not nulls.
     QCOMPARE(feed.property("folders").metaType(),
-             QMetaType::fromType<QList<HomeFolder>>());
+             QMetaType::fromType<QList<owl::library::home::HomeFolder>>());
 
     // Nothing set at all: still lists.
-    HomeFeed bare;
+    owl::library::home::HomeFeed bare;
     bare.setIndex(nullptr);
     bare.refresh();
     QVERIFY(bare.recentlyAdded().isEmpty());
@@ -467,7 +489,7 @@ class TestHomeFeed : public QObject {
   void activeRefreshesAsItOpens() {
     Fixture f;
     writeFile(f.path("a.mp4"), noon());
-    QSignalSpy active(&f.feed, &HomeFeed::activeChanged);
+    QSignalSpy active(&f.feed, &owl::library::home::HomeFeed::activeChanged);
     f.feed.setActive(true);
     QCOMPARE(active.count(), 1);
     QVERIFY(f.feed.scanning());

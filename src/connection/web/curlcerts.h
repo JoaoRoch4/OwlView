@@ -6,10 +6,11 @@
 #include <curl/curl.h>
 
 /**
+ * @file
  * What every libcurl user of the app (imagefetch, filefetch) sets up the
  * same way, from any thread.
  */
-namespace curlcerts {
+namespace owl::connection::web::curlcerts {
 
 /**
  * curl_global_init, once per run, by whichever thread asks first: two
@@ -24,6 +25,6 @@ void init();
  */
 void use(CURL* curl);
 
-}  // namespace curlcerts
+}  // namespace owl::connection::web::curlcerts
 
 #endif  // CURLCERTS_H

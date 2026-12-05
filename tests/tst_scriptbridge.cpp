@@ -37,7 +37,7 @@ struct Order {
 };
 
 // The managers' stand-in: what was asked of it, and what it answers.
-class FakeApp : public BridgeApp {
+class FakeApp : public owl::connection::bridge::BridgeApp {
  public:
   QString version() const override { return QStringLiteral("1.2.3"); }
   int queueDownload(const QString& url, const QString& referer,
@@ -134,7 +134,7 @@ class TestScriptBridge : public QObject {
   void listensWhileSwitchedOn() {
     owl::core::Preferences prefs(nullptr);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(!server.listening());
     prefs.setScriptBridge(true);
     QTRY_VERIFY(server.listening());
@@ -149,7 +149,7 @@ class TestScriptBridge : public QObject {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply =
         ask(server.port(), get("/v1/status", prefs.bridgeToken()));
@@ -171,7 +171,7 @@ class TestScriptBridge : public QObject {
     prefs.setScriptBridge(true);
     FakeApp app;
     app.under_way = 2;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray body =
         "{\"url\":\"https://api-cdn.rule34.xxx/images/1/a.mp4\",\"referer\":"
@@ -201,7 +201,7 @@ class TestScriptBridge : public QObject {
     FakeApp app;
     app.file = QString::fromUtf8(
         "/sdcard/Download/a\xc3\xa7\xc3\xa3o \xf0\x9f\xa6\x8a.mp4");
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply =
         ask(server.port(), get("/v1/download/7", prefs.bridgeToken()));
@@ -222,7 +222,7 @@ class TestScriptBridge : public QObject {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QString old = prefs.bridgeToken();
     QCOMPARE(statusOf(ask(server.port(), get("/v1/status", old))), 200);
@@ -244,7 +244,7 @@ class TestScriptBridge : public QObject {
     prefs.setScriptBridge(true);
     FakeApp app;
     app.is_ready = false;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     QCOMPARE(
         statusOf(ask(server.port(), get("/v1/status", prefs.bridgeToken()))),
@@ -257,7 +257,7 @@ class TestScriptBridge : public QObject {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply = ask(server.port(), "NONSENSE\r\n\r\n");
     QCOMPARE(statusOf(reply), 400);
@@ -272,9 +272,10 @@ class TestScriptBridge : public QObject {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer first(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer first(&app, nullptr, 0);
     QTRY_VERIFY(first.listening());
-    BridgeServer second(&app, nullptr, static_cast<quint16>(first.port()));
+    owl::connection::bridge::BridgeServer second(
+        &app, nullptr, static_cast<quint16>(first.port()));
     QTRY_VERIFY(!second.error().isEmpty());
     QVERIFY(!second.listening());
     // Still answering on the first.
@@ -289,7 +290,7 @@ class TestScriptBridge : public QObject {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
     FakeApp app;
-    BridgeServer server(&app, nullptr, 0);
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     QTcpSocket client;
     client.connectToHost(QHostAddress::LocalHost, server.port());

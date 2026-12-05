@@ -43,7 +43,7 @@ class TestUiPlaylistsDialog : public QObject {
 
   // The drawer's 🗄: every playlist; a tap picks one and closes.
   void aTapPicksAPlaylist() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.create();
     UiHarness ui;
     QObject* dialog = ui.loadPopup(
@@ -63,7 +63,7 @@ class TestUiPlaylistsDialog : public QObject {
 
   // "New playlist" makes one and picks it.
   void newPlaylistMakesAndPicksIt() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     UiHarness ui;
     QObject* dialog = ui.loadPopup(
         QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistsDialog"),
@@ -82,7 +82,7 @@ class TestUiPlaylistsDialog : public QObject {
   // Adding: the playlist that holds the entry already wears ✓, the other
   // doesn't (each its own, the user's report of 2026-11-16).
   void addingMarksOnlyWhereItIs() {
-    PlaylistLibrary library;
+    owl::library::playlist::PlaylistLibrary library;
     library.at(0)->append({file("a.mp4")});
     library.create();
     UiHarness ui;

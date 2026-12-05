@@ -48,7 +48,7 @@ class TestAppVersion : public QObject {
 
   // The info card: an App section with the version.
   void theInfoCardShowsIt() {
-    const InfoSection app =
+    const owl::presentation::ui::InfoSection app =
         owl::core::appversion::section(QStringLiteral("0.0.90"));
     QCOMPARE(app.title, QStringLiteral("App"));
     QCOMPARE(app.rows.size(), qsizetype{1});

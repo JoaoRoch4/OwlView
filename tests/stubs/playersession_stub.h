@@ -7,6 +7,8 @@
 
 #include <QObject>
 
+namespace owl::media::playback {
+
 // The screen tests' PlayerSession (src/playersession.h): only what the
 // drawer reads of it, the loop modes (the real one needs Qt Multimedia and
 // Android). The drawer's taps reach the player through Main.qml, which the
@@ -21,5 +23,7 @@ class PlayerSession : public QObject {
 
   using QObject::QObject;
 };
+
+}  // namespace owl::media::playback
 
 #endif  // PLAYERSESSION_STUB_H

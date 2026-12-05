@@ -11,7 +11,11 @@
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #include <memory>
+#endif
 
+namespace owl::media::thumbs {
+
+#ifdef Q_OS_ANDROID
 class SoftFrames;
 #endif
 
@@ -69,5 +73,7 @@ class FrameGrabber {
   QImage softFrame(qint64 at_ms, int max_side);
 #endif
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // FRAMEGRABBER_H

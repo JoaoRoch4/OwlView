@@ -11,6 +11,8 @@
 #include "colors.h"
 #include "staticvalues.h"
 
+namespace owl::presentation::style {
+
 /**
  * One kind of DrawText's style (TextValues' tables). Everything but the
  * size has a default: a style says only where it differs from the body's.
@@ -301,5 +303,7 @@ class TextValues {
     return light ? kLight : kDark;
   }
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // TEXTVALUES_H

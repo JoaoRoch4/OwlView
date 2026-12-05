@@ -37,16 +37,17 @@ class TestDraw : public QObject {
   // Every kind is a DrawWindows, and a Draw.
   void theKindsAreWindowsAndDraws() {
     owl::core::Preferences prefs(nullptr);
-    DrawDialog dialog;
-    DrawMenu menu;
-    DrawPanel panel;
-    DrawBar bar;
+    owl::presentation::style::DrawDialog dialog;
+    owl::presentation::style::DrawMenu menu;
+    owl::presentation::style::DrawPanel panel;
+    owl::presentation::style::DrawBar bar;
     for (QObject* kind :
          {static_cast<QObject*>(&dialog), static_cast<QObject*>(&menu),
           static_cast<QObject*>(&panel), static_cast<QObject*>(&bar)}) {
-      QVERIFY(qobject_cast<DrawWindows*>(kind) != nullptr);
-      QVERIFY(qobject_cast<Draw*>(kind) != nullptr);
-      QVERIFY(kind->inherits("Draw"));
+      QVERIFY(qobject_cast<owl::presentation::style::DrawWindows*>(kind) !=
+              nullptr);
+      QVERIFY(qobject_cast<owl::presentation::style::Draw*>(kind) != nullptr);
+      QVERIFY(kind->inherits("owl::presentation::style::Draw"));
     }
   }
 
@@ -55,10 +56,10 @@ class TestDraw : public QObject {
   // player, a bar's none of its own (BarShadow).
   void eachKindHasItsShape() {
     owl::core::Preferences prefs(nullptr);
-    const DrawDialog dialog;
-    const DrawMenu menu;
-    const DrawPanel panel;
-    const DrawBar bar;
+    const owl::presentation::style::DrawDialog dialog;
+    const owl::presentation::style::DrawMenu menu;
+    const owl::presentation::style::DrawPanel panel;
+    const owl::presentation::style::DrawBar bar;
     QCOMPARE(dialog.radius(), 16.0);
     QCOMPARE(menu.radius(), 4.0);
     QCOMPARE(panel.radius(), 0.0);
@@ -79,15 +80,17 @@ class TestDraw : public QObject {
   // modal, a shadow that shows; the video's a little wider than an item's.
   void theContextMenusShareAParent() {
     owl::core::Preferences prefs(nullptr);
-    const DrawMenu menu;
-    const DrawItemMenu item;
-    const DrawVideoMenu video;
-    for (const DrawContextMenu* kind :
-         {static_cast<const DrawContextMenu*>(&item),
-          static_cast<const DrawContextMenu*>(&video)}) {
-      QVERIFY(qobject_cast<const DrawWindows*>(kind) != nullptr);
-      QVERIFY(kind->inherits("DrawContextMenu"));
-      QVERIFY(!kind->inherits("DrawMenu"));
+    const owl::presentation::style::DrawMenu menu;
+    const owl::presentation::style::DrawItemMenu item;
+    const owl::presentation::style::DrawVideoMenu video;
+    for (const owl::presentation::style::DrawContextMenu* kind :
+         {static_cast<const owl::presentation::style::DrawContextMenu*>(&item),
+          static_cast<const owl::presentation::style::DrawContextMenu*>(
+              &video)}) {
+      QVERIFY(qobject_cast<const owl::presentation::style::DrawWindows*>(
+                  kind) != nullptr);
+      QVERIFY(kind->inherits("owl::presentation::style::DrawContextMenu"));
+      QVERIFY(!kind->inherits("owl::presentation::style::DrawMenu"));
       QCOMPARE(kind->radius(), menu.radius());
       QCOMPARE(kind->tone(), menu.tone());
       // Modal, with a shadow denser than a menu's, grown past it and
@@ -115,12 +118,13 @@ class TestDraw : public QObject {
   // there.
   void aDrawersShadowFallsAwayFromTheLamp() {
     owl::core::Preferences prefs(nullptr);
-    DrawPanel panel;
+    owl::presentation::style::DrawPanel panel;
     QVERIFY(panel.shadowBlur() > 0);
     QVERIFY(panel.shadowOffset().x() < 0);
     QVERIFY(panel.shadowOffset().y() > 0);
-    QCOMPARE(panel.shadowOffset(), Shadow::offsetFor(10));
-    QSignalSpy changed(&panel, &Draw::styleChanged);
+    QCOMPARE(panel.shadowOffset(),
+             owl::presentation::style::Shadow::offsetFor(10));
+    QSignalSpy changed(&panel, &owl::presentation::style::Draw::styleChanged);
     const qreal portrait = panel.sideMargin();
     panel.setLandscape(true);
     QCOMPARE(changed.count(), 1);
@@ -131,13 +135,15 @@ class TestDraw : public QObject {
   // Every window's shadow falls away from the lamp (down and to the left).
   void everyShadowFallsAwayFromTheLamp() {
     owl::core::Preferences prefs(nullptr);
-    const DrawDialog dialog;
-    const DrawMenu menu;
-    const DrawItemMenu item;
-    const DrawPanel panel;
-    for (const Draw* kind :
-         {static_cast<const Draw*>(&dialog), static_cast<const Draw*>(&menu),
-          static_cast<const Draw*>(&item), static_cast<const Draw*>(&panel)}) {
+    const owl::presentation::style::DrawDialog dialog;
+    const owl::presentation::style::DrawMenu menu;
+    const owl::presentation::style::DrawItemMenu item;
+    const owl::presentation::style::DrawPanel panel;
+    for (const owl::presentation::style::Draw* kind :
+         {static_cast<const owl::presentation::style::Draw*>(&dialog),
+          static_cast<const owl::presentation::style::Draw*>(&menu),
+          static_cast<const owl::presentation::style::Draw*>(&item),
+          static_cast<const owl::presentation::style::Draw*>(&panel)}) {
       QVERIFY(kind->shadowOffset().x() < 0);
       QVERIFY(kind->shadowOffset().y() > 0);
       QCOMPARE(-kind->shadowOffset().x(), kind->shadowOffset().y());
@@ -149,14 +155,15 @@ class TestDraw : public QObject {
   void theGlassIsTheSameForAll() {
     owl::core::Preferences prefs(nullptr);
     prefs.setGlassTransparency(0.35);
-    const DrawDialog dialog;
-    const DrawMenu menu;
-    const DrawPanel panel;
-    const DrawBar bar;
-    for (const DrawWindows* kind : {static_cast<const DrawWindows*>(&dialog),
-                                    static_cast<const DrawWindows*>(&menu),
-                                    static_cast<const DrawWindows*>(&panel),
-                                    static_cast<const DrawWindows*>(&bar)}) {
+    const owl::presentation::style::DrawDialog dialog;
+    const owl::presentation::style::DrawMenu menu;
+    const owl::presentation::style::DrawPanel panel;
+    const owl::presentation::style::DrawBar bar;
+    for (const owl::presentation::style::DrawWindows* kind :
+         {static_cast<const owl::presentation::style::DrawWindows*>(&dialog),
+          static_cast<const owl::presentation::style::DrawWindows*>(&menu),
+          static_cast<const owl::presentation::style::DrawWindows*>(&panel),
+          static_cast<const owl::presentation::style::DrawWindows*>(&bar)}) {
       QVERIFY(kind->glass());
       QVERIFY(kind->blurs());
       // The glass's own 0.85 times the 0.65 the slider leaves.
@@ -169,10 +176,10 @@ class TestDraw : public QObject {
   // The slider moved: every window hears it, and its tint follows.
   void theSliderReachesEveryWindow() {
     owl::core::Preferences prefs(nullptr);
-    DrawMenu menu;
-    DrawPanel panel;
-    QSignalSpy menuSpy(&menu, &Draw::styleChanged);
-    QSignalSpy panelSpy(&panel, &Draw::styleChanged);
+    owl::presentation::style::DrawMenu menu;
+    owl::presentation::style::DrawPanel panel;
+    QSignalSpy menuSpy(&menu, &owl::presentation::style::Draw::styleChanged);
+    QSignalSpy panelSpy(&panel, &owl::presentation::style::Draw::styleChanged);
     prefs.setGlassTransparency(0.6);
     QCOMPARE(menuSpy.count(), 1);
     QCOMPARE(panelSpy.count(), 1);
@@ -185,13 +192,13 @@ class TestDraw : public QObject {
   void noGlassIsOpaque() {
     owl::core::Preferences prefs(nullptr);
     prefs.setGlass(false);
-    DrawPanel panel;
-    const DrawMenu menu;
+    owl::presentation::style::DrawPanel panel;
+    const owl::presentation::style::DrawMenu menu;
     QVERIFY(!panel.blurs());
     QCOMPARE(menu.tint(), menu.opaqueTone());
     QCOMPARE(menu.tint().alphaF(), 1.0F);
     QCOMPARE(qRound(panel.tint().alphaF() * 100), 97);
-    QSignalSpy changed(&panel, &Draw::styleChanged);
+    QSignalSpy changed(&panel, &owl::presentation::style::Draw::styleChanged);
     panel.setLandscape(true);
     QCOMPARE(changed.count(), 1);
     QCOMPARE(panel.tint().alphaF(), 1.0F);
@@ -205,10 +212,10 @@ class TestDraw : public QObject {
   // and every one hears the switch.
   void theThemeReachesEveryWindow() {
     owl::core::Preferences prefs(nullptr);
-    DrawPanel panel;
-    DrawMenu menu;
+    owl::presentation::style::DrawPanel panel;
+    owl::presentation::style::DrawMenu menu;
     const QColor dark_panel = panel.tone();
-    QSignalSpy changed(&panel, &Draw::styleChanged);
+    QSignalSpy changed(&panel, &owl::presentation::style::Draw::styleChanged);
     prefs.setTheme(owl::core::Preferences::Light);
     QCOMPARE(changed.count(), 1);
     QVERIFY(panel.tone().lightness() > dark_panel.lightness());
@@ -227,13 +234,14 @@ class TestDraw : public QObject {
   // base and the depth did, until a theme switch with the app open).
   void whatTheThemeChangesNotifies() {
     owl::core::Preferences prefs(nullptr);
-    DrawDialog dialog;
-    DrawMenu menu;
-    DrawPanel panel;
-    DrawScreen screen;
-    DrawBar bar;
-    const QList<Draw*> kinds{&dialog, &menu, &panel, &screen, &bar};
-    for (Draw* draw : kinds) {
+    owl::presentation::style::DrawDialog dialog;
+    owl::presentation::style::DrawMenu menu;
+    owl::presentation::style::DrawPanel panel;
+    owl::presentation::style::DrawScreen screen;
+    owl::presentation::style::DrawBar bar;
+    const QList<owl::presentation::style::Draw*> kinds{&dialog, &menu, &panel,
+                                                       &screen, &bar};
+    for (owl::presentation::style::Draw* draw : kinds) {
       const QMetaObject* meta = draw->metaObject();
       prefs.setTheme(owl::core::Preferences::Dark);
       QVariantList dark;
@@ -256,15 +264,15 @@ class TestDraw : public QObject {
   // light and their glow along its top; opaque with the glass off.
   void theScreenIsAPanelFillingIt() {
     owl::core::Preferences prefs(nullptr);
-    DrawScreen screen;
-    DrawPanel panel;
+    owl::presentation::style::DrawScreen screen;
+    owl::presentation::style::DrawPanel panel;
     QCOMPARE(screen.radius(), 0);
     QCOMPARE(screen.shadowBlur(), 0);
     QCOMPARE(screen.tone(), panel.tone());
     QCOMPARE(screen.lightColor(), panel.lightColor());
     QCOMPARE(screen.glowWidth(), panel.glowWidth());
     QVERIFY(screen.glowWidth() > 0);
-    QCOMPARE(DrawMenu().glowWidth(), 0);
+    QCOMPARE(owl::presentation::style::DrawMenu().glowWidth(), 0);
     prefs.setGlass(false);
     QCOMPARE(screen.tint().alphaF(), 1);
   }

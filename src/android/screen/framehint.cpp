@@ -19,7 +19,7 @@ namespace owl::android::screen {
 FrameHint::FrameHint(QQuickWindow* window)
     : QObject(window),
       window_(window),
-      budget_ns_(framepacing::frameBudgetNs(0)) {
+      budget_ns_(owl::media::playback::framepacing::frameBudgetNs(0)) {
 #ifdef Q_OS_ANDROID
   gui_tid_ = gettid();
   // Direct: the render thread's signals, handled there.
@@ -41,7 +41,8 @@ void FrameHint::watchScreen() {
   const QScreen* screen = window_ ? window_->screen() : nullptr;
   if (!screen) return;
   const auto update = [this, screen] {
-    budget_ns_ = framepacing::frameBudgetNs(screen->refreshRate());
+    budget_ns_ =
+        owl::media::playback::framepacing::frameBudgetNs(screen->refreshRate());
   };
   // ScreenRate switches the display's mode while a video plays alone.
   screen_connection_ =

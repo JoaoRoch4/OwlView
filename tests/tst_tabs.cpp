@@ -13,9 +13,10 @@
 
 namespace {
 
-QStringList keysOf(const Tabs& tabs) {
+QStringList keysOf(const owl::presentation::ui::Tabs& tabs) {
   QStringList keys;
-  for (const TabEntry& entry : tabs.entries()) keys.append(entry.key);
+  for (const owl::presentation::ui::TabEntry& entry : tabs.entries())
+    keys.append(entry.key);
   return keys;
 }
 
@@ -30,7 +31,7 @@ class TestTabs : public QObject {
  private slots:
   // The settings' sections, in the panel's order; the first one open.
   void theSettingsSections() {
-    SettingsTabs tabs;
+    owl::presentation::ui::SettingsTabs tabs;
     QCOMPARE(
         keysOf(tabs),
         QStringList({QStringLiteral("playback"), QStringLiteral("files"),
@@ -41,7 +42,7 @@ class TestTabs : public QObject {
     QCOMPARE(tabs.current(), QStringLiteral("playback"));
     QCOMPARE(tabs.currentIndex(), 0);
     QCOMPARE(tabs.first(), QStringLiteral("playback"));
-    for (const TabEntry& entry : tabs.entries()) {
+    for (const owl::presentation::ui::TabEntry& entry : tabs.entries()) {
       QVERIFY2(!entry.title.isEmpty(), qPrintable(entry.key));
       QCOMPARE(entry.count, -1);
     }
@@ -50,9 +51,9 @@ class TestTabs : public QObject {
   // A tap on another tab opens it; on the one open, it says so instead
   // (its list goes back to the top).
   void aTapOpensOrReselects() {
-    SettingsTabs tabs;
-    QSignalSpy changed(&tabs, &Tabs::currentChanged);
-    QSignalSpy reselected(&tabs, &Tabs::reselected);
+    owl::presentation::ui::SettingsTabs tabs;
+    QSignalSpy changed(&tabs, &owl::presentation::ui::Tabs::currentChanged);
+    QSignalSpy reselected(&tabs, &owl::presentation::ui::Tabs::reselected);
     tabs.tap(QStringLiteral("appearance"));
     QCOMPARE(tabs.current(), QStringLiteral("appearance"));
     QCOMPARE(tabs.currentIndex(), 6);
@@ -67,9 +68,9 @@ class TestTabs : public QObject {
   // A key it doesn't have changes nothing: Back's history may hold a tab
   // since left out.
   void anUnknownKeyIsIgnored() {
-    SettingsTabs tabs;
+    owl::presentation::ui::SettingsTabs tabs;
     tabs.setCurrent(QStringLiteral("language"));
-    QSignalSpy changed(&tabs, &Tabs::currentChanged);
+    QSignalSpy changed(&tabs, &owl::presentation::ui::Tabs::currentChanged);
     tabs.setCurrent(QStringLiteral("nowhere"));
     tabs.tap(QStringLiteral("nowhere"));
     QCOMPARE(tabs.current(), QStringLiteral("language"));
@@ -79,9 +80,9 @@ class TestTabs : public QObject {
   // Without MediaCodec (Termux:X11) there are no conversions: the tab goes,
   // and if it was open, the first one opens.
   void noConversionsNoTab() {
-    SettingsTabs tabs;
+    owl::presentation::ui::SettingsTabs tabs;
     tabs.setCurrent(QStringLiteral("conversions"));
-    QSignalSpy entries(&tabs, &Tabs::entriesChanged);
+    QSignalSpy entries(&tabs, &owl::presentation::ui::Tabs::entriesChanged);
     tabs.setConversions(false);
     QCOMPARE(entries.count(), 1);
     QVERIFY(!keysOf(tabs).contains(QStringLiteral("conversions")));
@@ -97,7 +98,7 @@ class TestTabs : public QObject {
   // The file browser's tabs, as icons: the files, the downloads and the
   // conversions, the last two counting what is under way (no count: -1).
   void theFileBrowserTabs() {
-    FileTabs tabs;
+    owl::presentation::ui::FileTabs tabs;
     QCOMPARE(keysOf(tabs),
              QStringList({QStringLiteral("files"), QStringLiteral("downloads"),
                           QStringLiteral("conversions")}));
@@ -106,7 +107,7 @@ class TestTabs : public QObject {
     QCOMPARE(tabs.entries().at(2).icon, QStringLiteral("shrink"));
     QCOMPARE(tabs.entries().at(1).count, -1);
     tabs.setCurrent(QStringLiteral("downloads"));
-    QSignalSpy entries(&tabs, &Tabs::entriesChanged);
+    QSignalSpy entries(&tabs, &owl::presentation::ui::Tabs::entriesChanged);
     tabs.setDownloadCount(2);
     tabs.setConversionCount(1);
     QCOMPARE(entries.count(), 2);
@@ -125,7 +126,7 @@ class TestTabs : public QObject {
 
   // Home's tabs: For you first, where Back comes back to.
   void theHomeTabs() {
-    HomeTabs tabs;
+    owl::presentation::ui::HomeTabs tabs;
     QCOMPARE(keysOf(tabs),
              QStringList({QStringLiteral("foryou"), QStringLiteral("folders"),
                           QStringLiteral("playlists")}));
@@ -137,8 +138,8 @@ class TestTabs : public QObject {
 
   // A language switch: the titles again (C++'s tr() is read once).
   void theTitlesFollowTheLanguage() {
-    SettingsTabs tabs;
-    QSignalSpy entries(&tabs, &Tabs::entriesChanged);
+    owl::presentation::ui::SettingsTabs tabs;
+    QSignalSpy entries(&tabs, &owl::presentation::ui::Tabs::entriesChanged);
     QEvent change(QEvent::LanguageChange);
     QCoreApplication::sendEvent(QCoreApplication::instance(), &change);
     QCOMPARE(entries.count(), 1);

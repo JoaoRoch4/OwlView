@@ -16,6 +16,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::storage {
+
 namespace {
 
 #ifdef Q_OS_ANDROID
@@ -117,8 +119,9 @@ QList<QUrl> mediaInFolder(const QUrl& folder) {
          QDirListing(root, QDirListing::IteratorFlag::FilesOnly)) {
       const QString name = entry.fileName();
       if (owl::media::formats::mediaKindOf(name) ==
-          owl::media::formats::MediaKind::kNone)
+          owl::media::formats::MediaKind::kNone) {
         continue;
+      }
       const QString path = entry.filePath();
       found.append({name, path.startsWith(QLatin1String("content:"))
                               ? QUrl(path)
@@ -133,3 +136,5 @@ QList<QUrl> mediaInFolder(const QUrl& folder) {
   for (const auto& item : std::as_const(found)) sources.append(item.second);
   return sources;
 }
+
+}  // namespace owl::storage

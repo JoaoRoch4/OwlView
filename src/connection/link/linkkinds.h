@@ -11,6 +11,8 @@
 
 #include "statefile.h"
 
+namespace owl::connection::link {
+
 /**
  * What the app knows of a link before resolving it, and learns after (the
  * user's request of 2026-11-16): a direct file, which the player opens at once
@@ -83,5 +85,7 @@ class LinkKinds : public QObject {
   /** After learnt_: its destructor writes a last snapshot of it. */
   owl::core::StateFile file_;
 };
+
+}  // namespace owl::connection::link
 
 #endif  // LINKKINDS_H

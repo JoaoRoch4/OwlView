@@ -4,7 +4,7 @@
 
 #include "ytdlpattempts.h"
 
-using ytdlp::Attempt;
+using owl::connection::web::ytdlp::Attempt;
 
 class TestYtdlpAttempts : public QObject {
   Q_OBJECT
@@ -17,7 +17,8 @@ class TestYtdlpAttempts : public QObject {
                              "https://youtu.be/OnkTUKtxRic?si=9zXjpbFwADD5wlCZ",
                              "https://music.youtube.com/watch?v=l-5aPNxv-pU",
                              "https://m.youtube.com/watch?v=jNQXAC9IVRw"}) {
-      const QList<Attempt> attempts = ytdlp::attemptsFor(QUrl(link));
+      const QList<Attempt> attempts =
+          owl::connection::web::ytdlp::attemptsFor(QUrl(link));
       QCOMPARE(attempts.size(), 2);
       QCOMPARE(attempts[0].options,
                QStringList({QStringLiteral("--extractor-args"),
@@ -29,8 +30,8 @@ class TestYtdlpAttempts : public QObject {
   }
 
   void otherSitesOnce() {
-    const QList<Attempt> attempts =
-        ytdlp::attemptsFor(QUrl(QStringLiteral("https://vimeo.com/76979871")));
+    const QList<Attempt> attempts = owl::connection::web::ytdlp::attemptsFor(
+        QUrl(QStringLiteral("https://vimeo.com/76979871")));
     QCOMPARE(attempts.size(), 1);
     QVERIFY(attempts[0].options.isEmpty());
     // rule34's and rule34video's are direct links: no JS challenge there.
@@ -38,30 +39,32 @@ class TestYtdlpAttempts : public QObject {
          {"https://api-cdn-mp4.rule34.xxx/images/1234/abcd.mp4?5678",
           "https://rule34video.com/get_file/58/x/3127000/3127200/"
           "3127200_1080p.mp4/?download=true"}) {
-      const QList<Attempt> direct = ytdlp::attemptsFor(QUrl(link));
+      const QList<Attempt> direct =
+          owl::connection::web::ytdlp::attemptsFor(QUrl(link));
       QCOMPARE(direct.size(), 1);
       QVERIFY(direct[0].options.isEmpty());
     }
     // Not a host whose name merely ends like YouTube's.
-    QCOMPARE(
-        ytdlp::attemptsFor(QUrl(QStringLiteral("https://notyoutube.com/x")))
-            .size(),
-        1);
+    QCOMPARE(owl::connection::web::ytdlp::attemptsFor(
+                 QUrl(QStringLiteral("https://notyoutube.com/x")))
+                 .size(),
+             1);
   }
 
   // What yt-dlp says when the formats it found without the challenge don't
   // work: the 403 of the screenshots, or no format left.
   void retriesWhatTheChallengeCanFix() {
-    QVERIFY(ytdlp::worthRetrying(
+    QVERIFY(owl::connection::web::ytdlp::worthRetrying(
         QStringLiteral("unable to download video data: HTTP Error 403: "
                        "Forbidden")));
-    QVERIFY(ytdlp::worthRetrying(QStringLiteral(
+    QVERIFY(owl::connection::web::ytdlp::worthRetrying(QStringLiteral(
         "[youtube] wTP2RUD_cL0: Requested format is not available. Use "
         "--list-formats for a list of available formats")));
-    QVERIFY(ytdlp::worthRetrying(
+    QVERIFY(owl::connection::web::ytdlp::worthRetrying(
         QStringLiteral("[youtube] x: No video formats found!")));
-    QVERIFY(!ytdlp::worthRetrying(QStringLiteral("Unsupported URL: x")));
-    QVERIFY(!ytdlp::worthRetrying(QString()));
+    QVERIFY(!owl::connection::web::ytdlp::worthRetrying(
+        QStringLiteral("Unsupported URL: x")));
+    QVERIFY(!owl::connection::web::ytdlp::worthRetrying(QString()));
   }
 
   // The player opens one URL: a file with video and audio. Without the
@@ -72,25 +75,30 @@ class TestYtdlpAttempts : public QObject {
     const QUrl video(QStringLiteral("https://youtu.be/wTP2RUD_cL0"));
     const QUrl song(QStringLiteral("https://music.youtube.com/watch?v=x"));
     const QUrl other(QStringLiteral("https://vimeo.com/76979871"));
-    const QList<Attempt> attempts = ytdlp::attemptsFor(video);
-    QCOMPARE(ytdlp::playerFormat(video, attempts[0]), QStringLiteral("b"));
-    QCOMPARE(ytdlp::playerFormat(video, attempts[1]), QStringLiteral("b/ba"));
-    QCOMPARE(ytdlp::playerFormat(song, ytdlp::attemptsFor(song)[0]),
+    const QList<Attempt> attempts =
+        owl::connection::web::ytdlp::attemptsFor(video);
+    QCOMPARE(owl::connection::web::ytdlp::playerFormat(video, attempts[0]),
+             QStringLiteral("b"));
+    QCOMPARE(owl::connection::web::ytdlp::playerFormat(video, attempts[1]),
              QStringLiteral("b/ba"));
-    QCOMPARE(ytdlp::playerFormat(other, ytdlp::attemptsFor(other)[0]),
+    QCOMPARE(owl::connection::web::ytdlp::playerFormat(
+                 song, owl::connection::web::ytdlp::attemptsFor(song)[0]),
+             QStringLiteral("b/ba"));
+    QCOMPARE(owl::connection::web::ytdlp::playerFormat(
+                 other, owl::connection::web::ytdlp::attemptsFor(other)[0]),
              QStringLiteral("b/ba"));
   }
 
   // rule34video's CDN answers at remote_control.php: without the link's own
   // name, yt-dlp saved a video as "remote_control [remote_control].php".
   void aDirectFileKeepsItsName() {
-    QCOMPARE(ytdlp::outputTemplate(QUrl(QStringLiteral(
+    QCOMPARE(owl::connection::web::ytdlp::outputTemplate(QUrl(QStringLiteral(
                  "https://rule34video.com/get_file/58/x/3127000/3127200/"
                  "3127200_1080p.mp4/?download=true&download_filename=goddess-"
                  "i-hmv-pmv-eolora_1080p.mp4"))),
              QStringLiteral("goddess-i-hmv-pmv-eolora_1080p.mp4"));
     // A template: % doubled; and no character Android's storage refuses.
-    QCOMPARE(ytdlp::outputTemplate(QUrl(QStringLiteral(
+    QCOMPARE(owl::connection::web::ytdlp::outputTemplate(QUrl(QStringLiteral(
                  "https://x.test/f?filename=50%25%20off%3A%20a%3Fb.mp4"))),
              QStringLiteral("50%% off_ a_b.mp4"));
   }
@@ -98,7 +106,7 @@ class TestYtdlpAttempts : public QObject {
   void aPageIsNamedByItsTitle() {
     for (const char* link : {"https://www.youtube.com/watch?v=wTP2RUD_cL0",
                              "https://x.test/", "https://x.test/post/123"}) {
-      QCOMPARE(ytdlp::outputTemplate(QUrl(link)),
+      QCOMPARE(owl::connection::web::ytdlp::outputTemplate(QUrl(link)),
                QStringLiteral("%(title).150B [%(id)s].%(ext)s"));
     }
   }
@@ -107,7 +115,7 @@ class TestYtdlpAttempts : public QObject {
   // although it saves under the link's .mp4 name: the check is let off for a
   // direct file only.
   void aDirectFileIsLetOffTheExtensionCheck() {
-    QCOMPARE(ytdlp::directFileOptions(QUrl(QStringLiteral(
+    QCOMPARE(owl::connection::web::ytdlp::directFileOptions(QUrl(QStringLiteral(
                  "https://rule34video.com/get_file/58/x/4533000/4533845/"
                  "4533845_1080p.mp4/?download=true&download_filename=protocol-"
                  "heat_1080p.mp4"))),
@@ -115,7 +123,8 @@ class TestYtdlpAttempts : public QObject {
                           QStringLiteral("allow-unsafe-ext")}));
     for (const char* link : {"https://www.youtube.com/watch?v=wTP2RUD_cL0",
                              "https://x.test/post/123"}) {
-      QVERIFY(ytdlp::directFileOptions(QUrl(link)).isEmpty());
+      QVERIFY(
+          owl::connection::web::ytdlp::directFileOptions(QUrl(link)).isEmpty());
     }
   }
 };

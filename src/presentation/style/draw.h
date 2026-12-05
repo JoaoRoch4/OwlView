@@ -12,6 +12,8 @@
 
 #include "render.h"
 
+namespace owl::presentation::style {
+
 /**
  * The root of what the app draws in one style (the user's request of
  * 2026-11-23: "faz cada coisa ter uma classe template virtual até chegar na
@@ -43,7 +45,8 @@ class Draw : public QObject {
    */
   Q_PROPERTY(qreal depth READ depth NOTIFY styleChanged FINAL)
   /** Its shadow's layers, for ShadowCast.qml: the contact shade, the cast. */
-  Q_PROPERTY(QList<ShadowLayer> shadows READ shadows NOTIFY styleChanged FINAL)
+  Q_PROPERTY(QList<owl::presentation::style::ShadowLayer> shadows READ shadows
+                 NOTIFY styleChanged FINAL)
   /**
    * The cast shadow alone: how soft, in dp (0 none), how far, how dark, and
    * how far it grows past the shape before it softens.
@@ -87,5 +90,7 @@ class Draw : public QObject {
     return Render::cast(depth(), shadowStrength(), shadowSpread());
   }
 };
+
+}  // namespace owl::presentation::style
 
 #endif  // DRAW_H

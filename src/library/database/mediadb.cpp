@@ -12,6 +12,8 @@
 #include <QtLogging>
 #include <utility>
 
+namespace owl::library::database {
+
 namespace {
 
 MediaDb* current = nullptr;
@@ -177,7 +179,8 @@ QString MediaDb::defaultPath() {
 
 bool MediaDb::isOpen() const { return db_ != nullptr; }
 
-std::optional<FileFacts> MediaDb::file(const QString& path) const {
+std::optional<owl::library::FileFacts> MediaDb::file(
+    const QString& path) const {
   const QMutexLocker lock(&mutex_);
   if (!db_) return std::nullopt;
   Statement query(db_,
@@ -185,20 +188,21 @@ std::optional<FileFacts> MediaDb::file(const QString& path) const {
   if (!query) return std::nullopt;
   query.bind(1, path);
   if (sqlite3_step(query.get()) != SQLITE_ROW) return std::nullopt;
-  FileFacts facts;
+  owl::library::FileFacts facts;
   facts.folder = query.text(0);
   facts.size = sqlite3_column_int64(query.get(), 1);
   facts.modified = sqlite3_column_int64(query.get(), 2);
   return facts;
 }
 
-FileFacts MediaDb::factsOf(const QUrl& source) {
+owl::library::FileFacts MediaDb::factsOf(const QUrl& source) {
   if (const MediaDb* db = instance(); db && source.isLocalFile()) {
-    if (std::optional<FileFacts> kept = db->file(source.toLocalFile())) {
+    if (std::optional<owl::library::FileFacts> kept =
+            db->file(source.toLocalFile())) {
       return *kept;
     }
   }
-  return fileFacts(source);
+  return owl::library::fileFacts(source);
 }
 
 bool MediaDb::putPost(const KeptPost& post) {
@@ -246,7 +250,7 @@ bool MediaDb::putPost(const KeptPost& post) {
   Statement link(db_,
                  "INSERT OR IGNORE INTO media_tags (media, tag) SELECT ?, id"
                  " FROM tags WHERE name = ? AND type = ?");
-  for (const PostTag& each : post.info.tags) {
+  for (const owl::library::post::PostTag& each : post.info.tags) {
     tag.bind(1, each.name);
     tag.bind(2, each.ns);
     run(tag);
@@ -296,7 +300,8 @@ std::optional<MediaDb::KeptPost> MediaDb::postWhere(
                  " ON tags.id = media_tags.tag WHERE media_tags.media = ?");
   tags.bind(1, id);
   while (tags && sqlite3_step(tags.get()) == SQLITE_ROW) {
-    post.info.tags.append(PostTag{tags.text(1), tags.text(0)});
+    post.info.tags.append(
+        owl::library::post::PostTag{tags.text(1), tags.text(0)});
   }
   Statement urls(db_, "SELECT url, kind FROM media_urls WHERE media = ?");
   urls.bind(1, id);
@@ -347,3 +352,5 @@ void MediaDb::putFiles(const QList<KeptFile>& files) {
   }
   sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr);
 }
+
+}  // namespace owl::library::database

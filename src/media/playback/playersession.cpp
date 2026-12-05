@@ -36,6 +36,8 @@
 #include <QJniObject>
 #endif
 
+namespace owl::media::playback {
+
 namespace {
 
 constexpr int kSaveIntervalMs = 3000;
@@ -47,7 +49,9 @@ constexpr int kSensorLandscape =
 /** android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON. */
 constexpr int kKeepScreenOn = 0x80;
 
-QString keyOf(const QUrl& url) { return PositionBook::keyOf(url); }
+QString keyOf(const QUrl& url) {
+  return owl::library::home::PositionBook::keyOf(url);
+}
 
 /** Turned by 90° or 270°: phones store tall video wide, tagged like this. */
 bool isTurned(int degrees) { return (degrees / 90) % 2 != 0; }
@@ -65,11 +69,11 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   // Folders listed for "Add folder" and "Play next": two at once over FUSE
   // at most (the default is one per core, 8 here).
   folder_pool_.setMaxThreadCount(2);
-  connect(&resolver_, &LinkResolver::statusChanged, this,
+  connect(&resolver_, &owl::connection::link::LinkResolver::statusChanged, this,
           &PlayerSession::statusChanged);
-  connect(&resolver_, &LinkResolver::resolved, this,
+  connect(&resolver_, &owl::connection::link::LinkResolver::resolved, this,
           &PlayerSession::streamResolved);
-  connect(&resolver_, &LinkResolver::failed, this,
+  connect(&resolver_, &owl::connection::link::LinkResolver::failed, this,
           [this](const QUrl& page, const QString& message) {
             if (keyOf(page) == key_) emit linkFailed(message);
           });
@@ -89,8 +93,9 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   }
   // The video's thumbnail in the notification: one made after it started
   // playing shows once made.
-  if (const ThumbService* thumbs = ThumbService::instance()) {
-    connect(thumbs, &ThumbService::factsChanged, this,
+  if (const owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             [this](const QList<QUrl>& sources) {
               if (player_ && sources.contains(player_->source())) {
                 updateNotification();
@@ -215,19 +220,20 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
   emit playerChanged();
 }
 
-void PlayerSession::setLinks(MediaList* links) {
+void PlayerSession::setLinks(owl::library::MediaList* links) {
   if (links == links_) return;
   links_ = links;
   emit linksChanged();
 }
 
-void PlayerSession::setAddTarget(PlaylistModel* target) {
+void PlayerSession::setAddTarget(
+    owl::library::playlist::PlaylistModel* target) {
   if (target == add_target_) return;
   add_target_ = target;
   emit addTargetChanged();
 }
 
-void PlayerSession::follow(PlayQueue* queue) {
+void PlayerSession::follow(owl::library::playlist::PlayQueue* queue) {
   if (queue == queue_) return;
   if (!queue && player_) {
     // The queue went (its playlist deleted): nothing plays.
@@ -242,7 +248,8 @@ void PlayerSession::follow(PlayQueue* queue) {
   if (queue_) {
     queue_connections_ = {
         connect(queue_, &QObject::destroyed, this, &PlayerSession::queueGone),
-        connect(queue_, &PlayQueue::currentRemoved, this,
+        connect(queue_, &owl::library::playlist::PlayQueue::currentRemoved,
+                this,
                 [this] {
                   if (!player_) return;
                   player_->stop();
@@ -252,14 +259,14 @@ void PlayerSession::follow(PlayQueue* queue) {
                     unload();
                   }
                 }),
-        connect(queue_, &PlayQueue::currentIndexChanged, this,
-                &PlayerSession::currentLinkChanged),
-        connect(queue_, &PlayQueue::currentIndexChanged, this,
-                &PlayerSession::updateNotification),
+        connect(queue_, &owl::library::playlist::PlayQueue::currentIndexChanged,
+                this, &PlayerSession::currentLinkChanged),
+        connect(queue_, &owl::library::playlist::PlayQueue::currentIndexChanged,
+                this, &PlayerSession::updateNotification),
         // The name comes later for a link (yt-dlp's title).
-        connect(queue_, &PlayQueue::dataChanged, this,
+        connect(queue_, &owl::library::playlist::PlayQueue::dataChanged, this,
                 &PlayerSession::currentLinkChanged),
-        connect(queue_, &PlayQueue::dataChanged, this,
+        connect(queue_, &owl::library::playlist::PlayQueue::dataChanged, this,
                 &PlayerSession::updateNotification),
     };
   }
@@ -297,9 +304,9 @@ void PlayerSession::setTall(bool tall) {
   emit videoShapeChanged();
 }
 
-ReduceManager* PlayerSession::reducer() const { return reducer_; }
+owl::jobs::ReduceManager* PlayerSession::reducer() const { return reducer_; }
 
-void PlayerSession::setReducer(ReduceManager* reducer) {
+void PlayerSession::setReducer(owl::jobs::ReduceManager* reducer) {
   if (reducer == reducer_) return;
   reducer_ = reducer;
   emit reducerChanged();
@@ -314,21 +321,24 @@ void PlayerSession::setFullScreen(bool full_screen) {
   requestOrientation();
 }
 
-void PlayerSession::playFrom(MediaList* list, int row) {
+void PlayerSession::playFrom(owl::library::MediaList* list, int row) {
   if (!list || row < 0 || row >= list->count()) return;
-  auto* queue = qobject_cast<PlayQueue*>(list);
+  auto* queue = qobject_cast<owl::library::playlist::PlayQueue*>(list);
   // The history moves an entry to the top as it plays, and next must not
   // skip: what isn't a queue plays from a copy of itself as it is now.
-  follow(queue ? queue : new SnapshotQueue(list->sources(), row, this));
+  follow(queue ? queue
+               : new owl::library::playlist::SnapshotQueue(list->sources(), row,
+                                                           this));
   // The analyzer misses that a SnapshotQueue made with this as parent is
   // this's: a QObject child, deleted with it or by follow().
   // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks)
   playEntry(row, true);
 }
 
-void PlayerSession::playInOrder(MediaList* list, int row,
+void PlayerSession::playInOrder(owl::library::MediaList* list, int row,
                                 const QList<QUrl>& order) {
-  SnapshotQueue* queue = SnapshotQueue::inOrder(list, row, order, this);
+  owl::library::playlist::SnapshotQueue* queue =
+      owl::library::playlist::SnapshotQueue::inOrder(list, row, order, this);
   if (!queue) {
     playFrom(list, row);
     return;
@@ -340,7 +350,7 @@ void PlayerSession::playInOrder(MediaList* list, int row,
 void PlayerSession::playOutside(const QUrl& source, const QString& title) {
   if (source.isEmpty()) return;
   if (!title.isEmpty()) titles_.insert(keyOf(source), title);
-  if (sources::isLink(source)) {
+  if (owl::library::database::sources::isLink(source)) {
     // On through the links watched, the newest first.
     QList<QUrl> sources{source};
     const QString key = keyOf(source);
@@ -349,13 +359,13 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
         if (keyOf(link) != key) sources.append(link);
       }
     }
-    follow(new SnapshotQueue(sources, 0, this));
+    follow(new owl::library::playlist::SnapshotQueue(sources, 0, this));
     // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): this owns it.
     if (!title.isEmpty()) queue_->describe(source, title, -1, QUrl());
     playEntry(0, true);
     return;
   }
-  auto* queue = new SnapshotQueue({source}, 0, this);
+  auto* queue = new owl::library::playlist::SnapshotQueue({source}, 0, this);
   follow(queue);
   playEntry(0, true);
   // NOLINTNEXTLINE(clang-analyzer-cplusplus.NewDeleteLeaks): this owns it.
@@ -363,9 +373,9 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
   // The rest of its folder, in name order, once listed.
   const QUrl folder =
       QUrl::fromLocalFile(QFileInfo(source.toLocalFile()).absolutePath());
-  const QPointer<SnapshotQueue> waiting = queue;
+  const QPointer<owl::library::playlist::SnapshotQueue> waiting = queue;
   folder_pool_.start([this, folder, waiting] {
-    const QList<QUrl> sources = mediaInFolder(folder);
+    const QList<QUrl> sources = owl::storage::mediaInFolder(folder);
     QMetaObject::invokeMethod(
         this,
         [waiting, sources] {
@@ -375,7 +385,7 @@ void PlayerSession::playOutside(const QUrl& source, const QString& title) {
   });
 }
 
-void PlayerSession::resumeQueue(PlayQueue* queue) {
+void PlayerSession::resumeQueue(owl::library::playlist::PlayQueue* queue) {
   if (!queue) return;
   if (queue->count() == 0) {
     emit emptyQueueChosen();
@@ -387,7 +397,9 @@ void PlayerSession::resumeQueue(PlayQueue* queue) {
   playEntry(queue->resumeIndex(), true);
 }
 
-void PlayerSession::restoreQueue(PlayQueue* queue) { follow(queue); }
+void PlayerSession::restoreQueue(owl::library::playlist::PlayQueue* queue) {
+  follow(queue);
+}
 
 void PlayerSession::playEntry(int index, bool chosen) {
   if (!queue_ || index < 0 || index >= queue_->count()) return;
@@ -416,7 +428,7 @@ bool PlayerSession::openLink(const QString& text) {
 
 void PlayerSession::add(const QList<QUrl>& sources) {
   // To addTarget; it plays only when nothing does.
-  PlaylistModel* target = add_target_;
+  owl::library::playlist::PlaylistModel* target = add_target_;
   if (!target) return;
   const int first = target->append(sources);
   // Nothing on show: a picture or a link being resolved leaves the player
@@ -432,7 +444,7 @@ void PlayerSession::add(const QList<QUrl>& sources) {
 
 void PlayerSession::addFolder(const QUrl& folder) {
   folder_pool_.start([this, folder] {
-    const QList<QUrl> sources = mediaInFolder(folder);
+    const QList<QUrl> sources = owl::storage::mediaInFolder(folder);
     QMetaObject::invokeMethod(
         this,
         [this, folder, sources] {
@@ -440,7 +452,8 @@ void PlayerSession::addFolder(const QUrl& folder) {
           const QString playlist =
               add_target_ ? add_target_->title() : QString();
           add(sources);
-          emit folderAdded(folder, sources::nameOf(folder),
+          emit folderAdded(folder,
+                           owl::library::database::sources::nameOf(folder),
                            static_cast<int>(sources.size()), playlist);
         },
         Qt::QueuedConnection);
@@ -448,7 +461,7 @@ void PlayerSession::addFolder(const QUrl& folder) {
 }
 
 void PlayerSession::addPath(const QUrl& path) {
-  if (FileBrowser::isFolder(path)) {
+  if (owl::storage::FileBrowser::isFolder(path)) {
     addFolder(path);
   } else {
     add({path});
@@ -458,12 +471,12 @@ void PlayerSession::addPath(const QUrl& path) {
 void PlayerSession::addNext(const QUrl& path) {
   // After what plays, in the queue that plays.
   if (!queue_) return;
-  if (!FileBrowser::isFolder(path)) {
+  if (!owl::storage::FileBrowser::isFolder(path)) {
     queue_->insertNext({path});
     return;
   }
   folder_pool_.start([this, path] {
-    const QList<QUrl> sources = mediaInFolder(path);
+    const QList<QUrl> sources = owl::storage::mediaInFolder(path);
     QMetaObject::invokeMethod(
         this,
         [this, sources] {
@@ -477,14 +490,15 @@ void PlayerSession::fileMoved(const QUrl& from, const QUrl& to) {
   const QString old_path = from.toLocalFile();
   const QString new_path = to.toLocalFile();
   const auto moved = [&](const QString& key) {
-    return PositionBook::movedKey(key, old_path, new_path);
+    return owl::library::home::PositionBook::movedKey(key, old_path, new_path);
   };
   positions_.move(from, to);
   // What plays keeps playing (the file stays open); its position is saved
   // under the new name.
   key_ = moved(key_);
   loaded_key_ = moved(loaded_key_);
-  if (!image_.isEmpty() && sources::isAt(image_, old_path)) {
+  if (!image_.isEmpty() &&
+      owl::library::database::sources::isAt(image_, old_path)) {
     setImage(QUrl(moved(keyOf(image_))));
   }
   emit sourceMoved(from, to);
@@ -532,7 +546,7 @@ void PlayerSession::reloadIfCurrent(const QUrl& source) {
 
 QUrl PlayerSession::currentLink() const {
   const QUrl source = currentSource();
-  return LinkResolver::isPage(source) ? source : QUrl();
+  return owl::connection::link::LinkResolver::isPage(source) ? source : QUrl();
 }
 
 QUrl PlayerSession::currentSource() const {
@@ -569,7 +583,8 @@ void PlayerSession::applyModes() {
 QString PlayerSession::currentLinkName() const {
   if (currentLink().isEmpty()) return QString();
   return queue_
-      ->data(queue_->index(queue_->currentIndex()), MediaList::kNameRole)
+      ->data(queue_->index(queue_->currentIndex()),
+             owl::library::MediaList::kNameRole)
       .toString();
 }
 
@@ -577,8 +592,8 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   if (!player_) return;
   notePosition();  // The entry being left.
   emit played(source, titles_.take(keyOf(source)));
-  if (owl::media::formats::mediaKindOf(sources::nameOf(source)) ==
-      owl::media::formats::MediaKind::kImage) {
+  if (owl::media::formats::mediaKindOf(owl::library::database::sources::nameOf(
+          source)) == owl::media::formats::MediaKind::kImage) {
     showImage(source);
     return;
   }
@@ -607,7 +622,7 @@ void PlayerSession::load(const QUrl& source, bool play, bool chosen) {
   auto_full_screen_ = play && chosen;
   heavy_source_.clear();
   setShape(Shape::kUnknown);
-  link_ = LinkResolver::isPage(source) ? source : QUrl();
+  link_ = owl::connection::link::LinkResolver::isPage(source) ? source : QUrl();
   link_retried_ = false;
   stream_without_challenge_ = false;
   if (resolver_.needsResolving(source)) {
@@ -677,7 +692,8 @@ void PlayerSession::playbackError(QMediaPlayer::Error /*error*/,
   emit playbackFailed(message);
 }
 
-void PlayerSession::streamResolved(const LinkResolver::Stream& stream) {
+void PlayerSession::streamResolved(
+    const owl::connection::link::LinkResolver::Stream& stream) {
   const QString key = keyOf(stream.page);
   streams_.insert(key, {stream, QDateTime::currentMSecsSinceEpoch()});
   if (queue_) {
@@ -711,10 +727,11 @@ void PlayerSession::showImage(const QUrl& source) {
                                            : source.toString());
   // Only one that moves goes to AnimatedImage, which decodes at full size: a
   // still WebP or AVIF photo goes to Image, capped at the screen's pixels.
-  image_vector_ = owl::media::formats::isVectorImage(sources::nameOf(source));
-  image_animated_ =
-      owl::media::formats::isAnimatedImage(sources::nameOf(source)) &&
-      reader.supportsAnimation();
+  image_vector_ = owl::media::formats::isVectorImage(
+      owl::library::database::sources::nameOf(source));
+  image_animated_ = owl::media::formats::isAnimatedImage(
+                        owl::library::database::sources::nameOf(source)) &&
+                    reader.supportsAnimation();
   QSize size = reader.size();
   if (reader.transformation() & QImageIOHandler::TransformationRotate90) {
     size.transpose();
@@ -859,7 +876,8 @@ void PlayerSession::readMetaData() {
                        player_->playbackState() == QMediaPlayer::PlayingState;
   play_after_seek_ = false;
   player_->pause();
-  emit heavyVideoOpened(source, ReduceManager::summary(width, height, fps));
+  emit heavyVideoOpened(source,
+                        owl::jobs::ReduceManager::summary(width, height, fps));
 }
 
 void PlayerSession::continueAfterPrompt() {
@@ -942,14 +960,17 @@ void PlayerSession::updateNotification() {
   QString title = meta.stringValue(QMediaMetaData::Title);
   const int current = queue_ ? queue_->currentIndex() : -1;
   if (title.isEmpty() && current >= 0) title = queue_->name(current);
-  if (title.isEmpty()) title = sources::nameOf(player_->source());
+  if (title.isEmpty()) {
+    title = owl::library::database::sources::nameOf(player_->source());
+  }
   QString artist = meta.stringValue(QMediaMetaData::ContributingArtist);
   if (artist.isEmpty()) {
     artist = meta.stringValue(QMediaMetaData::AlbumArtist);
   }
   if (artist.isEmpty() && queue_) artist = queue_->title();
   const bool playing = player_->playbackState() == QMediaPlayer::PlayingState;
-  const ThumbService* thumbs = ThumbService::instance();
+  const owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
   const QString art =
       thumbs ? thumbs->picturePath(player_->source()) : QString();
   const QString shown = QStringLiteral("%1\n%2\n%3\n%4\n%5\n%6")
@@ -985,5 +1006,7 @@ void PlayerSession::updateKeepScreenOn() {
   });
 #endif
 }
+
+}  // namespace owl::media::playback
 
 #include "moc_playersession.cpp"  // IWYU pragma: keep

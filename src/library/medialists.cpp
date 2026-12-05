@@ -15,6 +15,8 @@
 #include "seedlists.h"
 #include "snapshotqueue.h"
 
+namespace owl::library {
+
 namespace {
 
 const QString kHistory = QStringLiteral("history");
@@ -27,10 +29,10 @@ const QString kTabKey = QStringLiteral("drawer/tab");
 }  // namespace
 
 MediaLists::MediaLists(QObject* parent)
-    : Tabs(parent),
+    : owl::presentation::ui::Tabs(parent),
       history_(new HistoryList(this)),
       online_(new OnlineList(this)),
-      device_(new DeviceList(this)),
+      device_(new owl::library::database::DeviceList(this)),
       queue_state_(std::make_unique<owl::core::StateFile>(
           QStringLiteral("queue.json"))) {
   watch(history_);
@@ -69,7 +71,7 @@ void MediaLists::componentComplete() {
   QSettings settings;
   if (library_ && !settings.value(kPlayedLeftKey, false).toBool()) {
     settings.setValue(kPlayedLeftKey, true);
-    for (PlaylistModel* playlist : library_->all()) {
+    for (owl::library::playlist::PlaylistModel* playlist : library_->all()) {
       for (int row = playlist->count() - 1; row >= 0; --row) {
         if (history_->indexOf(playlist->source(row)) >= 0) {
           playlist->remove(row);
@@ -86,22 +88,24 @@ void MediaLists::componentComplete() {
   restoreQueue();
 }
 
-void MediaLists::setLibrary(PlaylistLibrary* library) {
+void MediaLists::setLibrary(owl::library::playlist::PlaylistLibrary* library) {
   if (library == library_) return;
   if (library_) library_->disconnect(this);
   library_ = library;
   if (library_) {
-    connect(library_, &PlaylistLibrary::entriesRemoved, this,
-            &MediaLists::forgetRemoved);
+    connect(library_, &owl::library::playlist::PlaylistLibrary::entriesRemoved,
+            this, &MediaLists::forgetRemoved);
     // A playlist closed moves the one on show: the tab follows it.
-    connect(library_, &PlaylistLibrary::shownIndexChanged, this, [this] {
-      bool number = false;
-      static_cast<void>(current().toInt(&number));
-      if (!number) return;
-      adopt(QString::number(library_->shownIndex()));
-      QSettings().setValue(kTabKey, current());
-      announceShown();
-    });
+    connect(library_,
+            &owl::library::playlist::PlaylistLibrary::shownIndexChanged, this,
+            [this] {
+              bool number = false;
+              static_cast<void>(current().toInt(&number));
+              if (!number) return;
+              adopt(QString::number(library_->shownIndex()));
+              QSettings().setValue(kTabKey, current());
+              announceShown();
+            });
     // A playlist made or closed: the first one may be another.
     for (const auto rows : {&QAbstractItemModel::rowsInserted,
                             &QAbstractItemModel::rowsRemoved}) {
@@ -122,13 +126,13 @@ void MediaLists::setLibrary(PlaylistLibrary* library) {
   announceShown();
 }
 
-void MediaLists::setPositions(PositionBook* positions) {
+void MediaLists::setPositions(owl::library::home::PositionBook* positions) {
   if (positions == positions_) return;
   positions_ = positions;
   emit positionsChanged();
 }
 
-void MediaLists::setQueue(PlayQueue* queue) {
+void MediaLists::setQueue(owl::library::playlist::PlayQueue* queue) {
   if (queue == queue_) return;
   for (const QMetaObject::Connection& connection :
        std::as_const(queue_connections_)) {
@@ -136,21 +140,23 @@ void MediaLists::setQueue(PlayQueue* queue) {
   }
   queue_connections_.clear();
   queue_ = queue;
-  if (auto* frozen = qobject_cast<SnapshotQueue*>(queue_.data())) {
+  if (auto* frozen =
+          qobject_cast<owl::library::playlist::SnapshotQueue*>(queue_.data())) {
     queue_connections_ = {
-        connect(frozen, &SnapshotQueue::changed, this, &MediaLists::noteQueue),
+        connect(frozen, &owl::library::playlist::SnapshotQueue::changed, this,
+                &MediaLists::noteQueue),
         connect(frozen, &QAbstractItemModel::rowsRemoved, this,
                 &MediaLists::forgetRemoved),
     };
   } else if (queue_) {
     queue_connections_ = {
-        connect(queue_, &PlayQueue::currentIndexChanged, this,
-                &MediaLists::noteQueue),
+        connect(queue_, &owl::library::playlist::PlayQueue::currentIndexChanged,
+                this, &MediaLists::noteQueue),
     };
   }
   if (library_) {
-    library_->setPlaying(static_cast<int>(
-        library_->all().indexOf(qobject_cast<PlaylistModel*>(queue_.data()))));
+    library_->setPlaying(static_cast<int>(library_->all().indexOf(
+        qobject_cast<owl::library::playlist::PlaylistModel*>(queue_.data()))));
   }
   noteQueue();
   emit queueChanged();
@@ -165,8 +171,11 @@ MediaList* MediaLists::shownList() const {
   return history_;
 }
 
-PlaylistModel* MediaLists::addTarget() const {
-  if (auto* shown = qobject_cast<PlaylistModel*>(shownList())) return shown;
+owl::library::playlist::PlaylistModel* MediaLists::addTarget() const {
+  if (auto* shown =
+          qobject_cast<owl::library::playlist::PlaylistModel*>(shownList())) {
+    return shown;
+  }
   return library_ ? library_->at(0) : nullptr;
 }
 
@@ -196,8 +205,8 @@ void MediaLists::setCurrent(const QString& key) {
   showTab(key);
 }
 
-QList<TabEntry> MediaLists::entriesNow() const {
-  QList<TabEntry> entries{
+QList<owl::presentation::ui::TabEntry> MediaLists::entriesNow() const {
+  QList<owl::presentation::ui::TabEntry> entries{
       {.key = kHistory,
        .title = tr("History"),
        .icon = QStringLiteral("history")},
@@ -209,9 +218,13 @@ QList<TabEntry> MediaLists::entriesNow() const {
   if (library_ == nullptr) return entries;
   for (int row = 0; row < library_->count(); ++row) {
     const QModelIndex index = library_->index(row);
-    entries.append({.key = QString::number(row),
-                    .title = index.data(PlaylistLibrary::kNameRole).toString(),
-                    .count = index.data(PlaylistLibrary::kCountRole).toInt()});
+    entries.append(
+        {.key = QString::number(row),
+         .title = index.data(owl::library::playlist::PlaylistLibrary::kNameRole)
+                      .toString(),
+         .count =
+             index.data(owl::library::playlist::PlaylistLibrary::kCountRole)
+                 .toInt()});
   }
   return entries;
 }
@@ -240,7 +253,8 @@ void MediaLists::relocateAll(const QUrl& from, const QUrl& to) {
   online_->relocate(from, to);
   device_->relocate(from, to);
   if (library_) library_->relocateAll(from, to);
-  if (auto* frozen = qobject_cast<SnapshotQueue*>(queue_.data())) {
+  if (auto* frozen =
+          qobject_cast<owl::library::playlist::SnapshotQueue*>(queue_.data())) {
     frozen->relocate(from, to);
   }
 }
@@ -250,7 +264,8 @@ void MediaLists::removeAll(const QUrl& url) {
   online_->removeAt(url);
   device_->removeAt(url);
   if (library_) library_->removeAll(url);
-  if (auto* frozen = qobject_cast<SnapshotQueue*>(queue_.data())) {
+  if (auto* frozen =
+          qobject_cast<owl::library::playlist::SnapshotQueue*>(queue_.data())) {
     frozen->removeAt(url);
   }
 }
@@ -259,7 +274,9 @@ QList<MediaList*> MediaLists::all() const {
   // The device's too: a video on the phone keeps its saved position.
   QList<MediaList*> lists{history_, online_, device_};
   if (library_) {
-    for (PlaylistModel* playlist : library_->all()) lists.append(playlist);
+    for (owl::library::playlist::PlaylistModel* playlist : library_->all()) {
+      lists.append(playlist);
+    }
   }
   return lists;
 }
@@ -280,7 +297,7 @@ QString MediaLists::nameFor(const QUrl& source) const {
     const int row = list->indexOf(source);
     if (row >= 0) return list->name(row);
   }
-  return sources::nameOf(source);
+  return owl::library::database::sources::nameOf(source);
 }
 
 void MediaLists::flushForTesting() { queue_state_->flushAndWait(); }
@@ -295,10 +312,14 @@ void MediaLists::watch(QAbstractItemModel* model) {
 }
 
 void MediaLists::noteQueue() {
-  SavedQueue state;
-  if (const auto* frozen = qobject_cast<const SnapshotQueue*>(queue_.data())) {
+  owl::library::playlist::SavedQueue state;
+  if (const auto* frozen =
+          qobject_cast<const owl::library::playlist::SnapshotQueue*>(
+              queue_.data())) {
     state = frozen->snapshot();
-  } else if (auto* playlist = qobject_cast<PlaylistModel*>(queue_.data());
+  } else if (auto* playlist =
+                 qobject_cast<owl::library::playlist::PlaylistModel*>(
+                     queue_.data());
              playlist && library_) {
     state.playlist =
         QString::number(library_->all().indexOf(playlist)).toStdString();
@@ -309,9 +330,10 @@ void MediaLists::noteQueue() {
 }
 
 void MediaLists::restoreQueue() {
-  PlayQueue* queue = nullptr;
+  owl::library::playlist::PlayQueue* queue = nullptr;
   if (queue_state_->exists()) {
-    auto read = rfl::json::read<SavedQueue, rfl::DefaultIfMissing>(
+    auto read = rfl::json::read<owl::library::playlist::SavedQueue,
+                                rfl::DefaultIfMissing>(
         queue_state_->load().toStdString());
     if (!read) {
       queue_state_->setAside();
@@ -320,7 +342,7 @@ void MediaLists::restoreQueue() {
       const int row = QString::fromStdString(read->playlist).toInt(&number);
       if (number && library_) queue = library_->at(row);
     } else if (!read->entries.empty()) {
-      auto* frozen = new SnapshotQueue({}, -1, this);
+      auto* frozen = new owl::library::playlist::SnapshotQueue({}, -1, this);
       frozen->restore(*read);
       queue = frozen;
     }
@@ -332,5 +354,7 @@ void MediaLists::restoreQueue() {
   saved_queue_ = queue;
   emit savedQueueChanged();
 }
+
+}  // namespace owl::library
 
 #include "moc_medialists.cpp"  // IWYU pragma: keep

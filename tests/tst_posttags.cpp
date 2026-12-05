@@ -15,14 +15,16 @@ QByteArray fixture(const char* name) {
   return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
 }
 
-PostInfo infoOf(const char* name) {
-  const std::optional<PostInfo> info = postInfoFromJson(
-      fixture(name), QUrl(QStringLiteral("https://example.org/post")));
-  return info ? *info : PostInfo{};
+owl::library::post::PostInfo infoOf(const char* name) {
+  const std::optional<owl::library::post::PostInfo> info =
+      owl::library::post::postInfoFromJson(
+          fixture(name), QUrl(QStringLiteral("https://example.org/post")));
+  return info ? *info : owl::library::post::PostInfo{};
 }
 
-bool has(const PostInfo& info, const QString& ns, const QString& name) {
-  return info.tags.contains(PostTag{ns, name});
+bool has(const owl::library::post::PostInfo& info, const QString& ns,
+         const QString& name) {
+  return info.tags.contains(owl::library::post::PostTag{ns, name});
 }
 
 }  // namespace
@@ -32,7 +34,7 @@ class TestPostTags : public QObject {
 
  private slots:
   void safebooruTagsByNamespace() {
-    const PostInfo info = infoOf("safebooru.json");
+    const owl::library::post::PostInfo info = infoOf("safebooru.json");
     QCOMPARE(info.site, QStringLiteral("safebooru"));
     QCOMPARE(info.id, QStringLiteral("7345416"));
     QCOMPARE(info.md5, QStringLiteral("16f77525791b7b057678df877be4b246"));
@@ -54,7 +56,7 @@ class TestPostTags : public QObject {
   // rule34's: no artist, the characters and the series typed, "sfw" a meta
   // tag, its rating a letter.
   void rule34TagsByNamespace() {
-    const PostInfo info = infoOf("rule34.json");
+    const owl::library::post::PostInfo info = infoOf("rule34.json");
     QCOMPARE(info.site, QStringLiteral("rule34"));
     QCOMPARE(info.id, QStringLiteral("19445441"));
     QCOMPARE(info.md5, QStringLiteral("e1f777e9f979b6b26ee3513936a012b8"));
@@ -71,7 +73,7 @@ class TestPostTags : public QObject {
   // gelbooru writes the id as a number and the rating as a word; its
   // "general" is the app's rating:safe.
   void gelbooruTagsByNamespace() {
-    const PostInfo info = infoOf("gelbooru.json");
+    const owl::library::post::PostInfo info = infoOf("gelbooru.json");
     QCOMPARE(info.site, QStringLiteral("gelbooru"));
     QCOMPARE(info.id, QStringLiteral("15334848"));
     QVERIFY(has(info, QStringLiteral("creator"),
@@ -87,10 +89,10 @@ class TestPostTags : public QObject {
   // rule34's own tags list "skinny" twice; each tag comes once, though it
   // is in tags and in its tags_ list too.
   void noTagTwice() {
-    const PostInfo info = infoOf("rule34.json");
+    const owl::library::post::PostInfo info = infoOf("rule34.json");
     QVERIFY(!info.tags.isEmpty());
     QSet<QString> seen;
-    for (const PostTag& tag : info.tags) {
+    for (const owl::library::post::PostTag& tag : info.tags) {
       QVERIFY2(!seen.contains(tag.text()), qPrintable(tag.text()));
       seen.insert(tag.text());
     }
@@ -98,38 +100,50 @@ class TestPostTags : public QObject {
   }
 
   void colonInANameIsNotANamespace() {
-    QCOMPARE(postTagFromText(QStringLiteral("re:zero")),
-             (PostTag{QString(), QStringLiteral("re:zero")}));
-    QCOMPARE(postTagFromText(QStringLiteral("series:re:zero")),
-             (PostTag{QStringLiteral("series"), QStringLiteral("re:zero")}));
-    QCOMPARE(postTagFromText(QStringLiteral("creator:someone")),
-             (PostTag{QStringLiteral("creator"), QStringLiteral("someone")}));
     QCOMPARE(
-        (PostTag{QStringLiteral("series"), QStringLiteral("re:zero")}).text(),
-        QStringLiteral("series:re:zero"));
-    QCOMPARE((PostTag{QString(), QStringLiteral("re:zero")}).text(),
+        owl::library::post::postTagFromText(QStringLiteral("re:zero")),
+        (owl::library::post::PostTag{QString(), QStringLiteral("re:zero")}));
+    QCOMPARE(
+        owl::library::post::postTagFromText(QStringLiteral("series:re:zero")),
+        (owl::library::post::PostTag{QStringLiteral("series"),
+                                     QStringLiteral("re:zero")}));
+    QCOMPARE(
+        owl::library::post::postTagFromText(QStringLiteral("creator:someone")),
+        (owl::library::post::PostTag{QStringLiteral("creator"),
+                                     QStringLiteral("someone")}));
+    QCOMPARE((owl::library::post::PostTag{QStringLiteral("series"),
+                                          QStringLiteral("re:zero")})
+                 .text(),
+             QStringLiteral("series:re:zero"));
+    QCOMPARE((owl::library::post::PostTag{QString(), QStringLiteral("re:zero")})
+                 .text(),
              QStringLiteral("re:zero"));
   }
 
   void boardTitles() {
-    const std::optional<BoardTitle> title =
-        boardTitle(QStringLiteral("rule34 1234567"));
+    const std::optional<owl::library::post::BoardTitle> title =
+        owl::library::post::boardTitle(QStringLiteral("rule34 1234567"));
     QVERIFY(title.has_value());
     QCOMPARE(title->site, QStringLiteral("rule34"));
     QCOMPARE(title->id, QStringLiteral("1234567"));
-    QVERIFY(!boardTitle(QStringLiteral("My video")).has_value());
-    QVERIFY(!boardTitle(QStringLiteral("rule34 abc")).has_value());
-    QVERIFY(!boardTitle(QString()).has_value());
+    QVERIFY(!owl::library::post::boardTitle(QStringLiteral("My video"))
+                 .has_value());
+    QVERIFY(!owl::library::post::boardTitle(QStringLiteral("rule34 abc"))
+                 .has_value());
+    QVERIFY(!owl::library::post::boardTitle(QString()).has_value());
   }
 
   void postUrls() {
-    QCOMPARE(postUrlFor(QStringLiteral("rule34"), QStringLiteral("42")),
+    QCOMPARE(owl::library::post::postUrlFor(QStringLiteral("rule34"),
+                                            QStringLiteral("42")),
              QUrl(QStringLiteral(
                  "https://rule34.xxx/index.php?page=post&s=view&id=42")));
-    QCOMPARE(postUrlFor(QStringLiteral("rule34.xxx"), QStringLiteral("42")),
+    QCOMPARE(owl::library::post::postUrlFor(QStringLiteral("rule34.xxx"),
+                                            QStringLiteral("42")),
              QUrl(QStringLiteral(
                  "https://rule34.xxx/index.php?page=post&s=view&id=42")));
-    QCOMPARE(postUrlFor(QStringLiteral("gelbooru.com"), QStringLiteral("7")),
+    QCOMPARE(owl::library::post::postUrlFor(QStringLiteral("gelbooru.com"),
+                                            QStringLiteral("7")),
              QUrl(QStringLiteral(
                  "https://gelbooru.com/index.php?page=post&s=view&id=7")));
   }
@@ -140,17 +154,18 @@ class TestPostTags : public QObject {
       const QByteArray json =
           QByteArray("{\"category\":\"x\",\"id\":\"1\",\"rating\":\"") +
           rating + "\"}";
-      const std::optional<PostInfo> info = postInfoFromJson(json, QUrl());
+      const std::optional<owl::library::post::PostInfo> info =
+          owl::library::post::postInfoFromJson(json, QUrl());
       QVERIFY(info.has_value());
-      QVERIFY2(info->tags.contains(
-                   PostTag{QStringLiteral("rating"), QStringLiteral("safe")}),
+      QVERIFY2(info->tags.contains(owl::library::post::PostTag{
+                   QStringLiteral("rating"), QStringLiteral("safe")}),
                rating);
     }
   }
 
   void brokenJson() {
-    QVERIFY(!postInfoFromJson("{", QUrl()).has_value());
-    QVERIFY(!postInfoFromJson("[]", QUrl()).has_value());
+    QVERIFY(!owl::library::post::postInfoFromJson("{", QUrl()).has_value());
+    QVERIFY(!owl::library::post::postInfoFromJson("[]", QUrl()).has_value());
   }
 };
 

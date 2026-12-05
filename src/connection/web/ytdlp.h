@@ -9,12 +9,13 @@
 #include <functional>
 
 /**
+ * @file
  * yt-dlp, for LinkResolver (play a page link) and DownloadManager (save it),
  * each on a thread of its own. On Android it is youtubedl-android's (its own
  * Python and QuickJS) through JNI; elsewhere a yt-dlp on PATH, through
  * QProcess.
  */
-namespace ytdlp {
+namespace owl::connection::web::ytdlp {
 
 struct Run {
   QString out;   /**< What yt-dlp wrote to stdout. */
@@ -46,6 +47,6 @@ Run run(const QUrl& url, const QStringList& options, const QString& process_id,
         const LineHandler& lines = {});
 void cancel(const QString& process_id);
 
-}  // namespace ytdlp
+}  // namespace owl::connection::web::ytdlp
 
 #endif  // YTDLP_H

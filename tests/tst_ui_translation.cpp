@@ -51,7 +51,7 @@ struct Scene {
   owl::core::Preferences prefs{
       nullptr};  // The app's singleton, which the section reads.
   UiHarness ui;
-  AppTranslator translator{prefs, *ui.view().engine()};
+  owl::presentation::ui::AppTranslator translator{prefs, *ui.view().engine()};
 
   bool open() { return ui.loadInline(kSection, {}) != nullptr; }
 
@@ -95,15 +95,20 @@ class TestUiTranslation : public QObject {
 
   // The catalog is built in and translates, plurals included.
   void theCatalogTranslates() {
-    QVERIFY(AppTranslator::catalogOf(QStringLiteral("en")).isEmpty());
+    QVERIFY(
+        owl::presentation::ui::AppTranslator::catalogOf(QStringLiteral("en"))
+            .isEmpty());
     QTranslator translator;
-    QVERIFY(translator.load(AppTranslator::catalogOf(QStringLiteral("pt_BR"))));
+    QVERIFY(translator.load(owl::presentation::ui::AppTranslator::catalogOf(
+        QStringLiteral("pt_BR"))));
     QCOMPARE(translator.language(), QStringLiteral("pt_BR"));
     QCOMPARE(translator.translate("SettingsPanel", "Settings"),
              QStringLiteral("Configurações"));
-    QCOMPARE(translator.translate("FileInfo", "%n item(s)", nullptr, 1),
+    QCOMPARE(translator.translate("owl::storage::FileInfo", "%n item(s)",
+                                  nullptr, 1),
              QStringLiteral("%n item"));
-    QCOMPARE(translator.translate("FileInfo", "%n item(s)", nullptr, 3),
+    QCOMPARE(translator.translate("owl::storage::FileInfo", "%n item(s)",
+                                  nullptr, 3),
              QStringLiteral("%n itens"));
   }
 

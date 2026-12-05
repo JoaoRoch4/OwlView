@@ -17,6 +17,8 @@
 #include "playlistmodel.h"
 #include "statefile.h"
 
+namespace owl::library::playlist {
+
 /**
  * The playlists (the drawer's tabs): one PlaylistModel each, all saved in
  * playlists.json (StateFile, off the GUI thread a second after a change), and
@@ -29,10 +31,12 @@ class PlaylistLibrary : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
   Q_PROPERTY(int count READ count NOTIFY countChanged FINAL)
-  Q_PROPERTY(PlaylistModel* shown READ shown NOTIFY shownChanged FINAL)
+  Q_PROPERTY(owl::library::playlist::PlaylistModel* shown READ shown NOTIFY
+                 shownChanged FINAL)
   Q_PROPERTY(int shownIndex READ shownIndex NOTIFY shownIndexChanged FINAL)
   /** Null once the playlist that played was closed, until another plays. */
-  Q_PROPERTY(PlaylistModel* playing READ playing NOTIFY playingChanged FINAL)
+  Q_PROPERTY(owl::library::playlist::PlaylistModel* playing READ playing NOTIFY
+                 playingChanged FINAL)
   Q_PROPERTY(
       int playingIndex READ playingIndex NOTIFY playingIndexChanged FINAL)
 
@@ -76,7 +80,7 @@ class PlaylistLibrary : public QAbstractListModel {
   Q_INVOKABLE void show(int row);
   /** -1: nothing plays. */
   Q_INVOKABLE void setPlaying(int row);
-  Q_INVOKABLE PlaylistModel* at(int row) const;
+  Q_INVOKABLE owl::library::playlist::PlaylistModel* at(int row) const;
   /**
    * Whether the playlist at row holds path (PlaylistModel::holds): for QML,
    * which can't call into what at() returns (qmllint's compiler category).
@@ -140,5 +144,7 @@ class PlaylistLibrary : public QAbstractListModel {
   QTimer touch_timer_;
   owl::core::StateFile state_;
 };
+
+}  // namespace owl::library::playlist
 
 #endif  // PLAYLISTLIBRARY_H

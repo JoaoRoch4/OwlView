@@ -6,6 +6,8 @@
 #include <span>
 #include <vector>
 
+namespace owl::presentation::ui {
+
 /**
  * One row of a justified layout: the tiles first .. first + widths.size() - 1
  * of the input, all height high, side by side.
@@ -33,5 +35,7 @@ struct JustifiedRow {
 std::vector<JustifiedRow> justify(std::span<const double> aspects, double width,
                                   double row_height, double gap,
                                   int max_per_row = 0);
+
+}  // namespace owl::presentation::ui
 
 #endif  // JUSTIFY_H

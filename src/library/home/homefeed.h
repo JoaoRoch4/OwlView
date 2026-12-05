@@ -26,6 +26,8 @@
 #include "positionbook.h"
 #include "tilelayout.h"
 
+namespace owl::library::home {
+
 /**
  * The home screen's lists (HomeScreen.qml), from the phone's media
  * (MediaIndex), the saved positions (PositionBook, PlayerSession's) and the
@@ -46,17 +48,18 @@ class HomeFeed : public QObject {
   Q_OBJECT
   QML_ELEMENT
   /** Every list (MediaLists): the playlists, the history, the online list. */
-  Q_PROPERTY(
-      MediaLists* lists READ lists WRITE setLists NOTIFY listsChanged FINAL)
-  Q_PROPERTY(PositionBook* positions READ positions WRITE setPositions NOTIFY
-                 positionsChanged FINAL)
-  Q_PROPERTY(QList<HomeItem> continueWatching READ continueWatching NOTIFY
+  Q_PROPERTY(owl::library::MediaLists* lists READ lists WRITE setLists NOTIFY
+                 listsChanged FINAL)
+  Q_PROPERTY(owl::library::home::PositionBook* positions READ positions WRITE
+                 setPositions NOTIFY positionsChanged FINAL)
+  Q_PROPERTY(QList<owl::library::home::HomeItem> continueWatching READ
+                 continueWatching NOTIFY feedChanged FINAL)
+  Q_PROPERTY(QList<owl::library::home::HomeItem> recentlyAdded READ
+                 recentlyAdded NOTIFY feedChanged FINAL)
+  Q_PROPERTY(QList<owl::library::home::HomeItem> recommended READ recommended
+                 NOTIFY feedChanged FINAL)
+  Q_PROPERTY(QList<owl::library::home::HomeFolder> folders READ folders NOTIFY
                  feedChanged FINAL)
-  Q_PROPERTY(
-      QList<HomeItem> recentlyAdded READ recentlyAdded NOTIFY feedChanged FINAL)
-  Q_PROPERTY(
-      QList<HomeItem> recommended READ recommended NOTIFY feedChanged FINAL)
-  Q_PROPERTY(QList<HomeFolder> folders READ folders NOTIFY feedChanged FINAL)
   Q_PROPERTY(bool scanning READ scanning NOTIFY scanningChanged FINAL)
   /**
    * While the home screen shows: refresh() as it opens, and again each time
@@ -73,8 +76,8 @@ class HomeFeed : public QObject {
    * How a folder's files and the search show, as the drawers' view button:
    * Masonry one big tile across, Double two, List lines; kept.
    */
-  Q_PROPERTY(TileLayout::ViewMode view READ view WRITE setView NOTIFY
-                 viewChanged FINAL)
+  Q_PROPERTY(owl::presentation::ui::TileLayout::ViewMode view READ view WRITE
+                 setView NOTIFY viewChanged FINAL)
   /**
    * The masonry's tiles (Masonry and One column) named over their picture,
    * by the "i" beside the view button (the user's request, 2026-11-18:
@@ -90,12 +93,16 @@ class HomeFeed : public QObject {
    * (searchResults). Recommended too (recommendedStream), for its masonry
    * and its one column: a few tiles, all on its first page.
    */
-  Q_PROPERTY(HomeStream* allMedia READ allMedia CONSTANT FINAL)
-  Q_PROPERTY(HomeStream* folderList READ folderList CONSTANT FINAL)
-  Q_PROPERTY(HomeStream* folderFiles READ folderFiles CONSTANT FINAL)
-  Q_PROPERTY(HomeStream* searchResults READ searchResults CONSTANT FINAL)
   Q_PROPERTY(
-      HomeStream* recommendedStream READ recommendedStream CONSTANT FINAL)
+      owl::library::home::HomeStream* allMedia READ allMedia CONSTANT FINAL)
+  Q_PROPERTY(
+      owl::library::home::HomeStream* folderList READ folderList CONSTANT FINAL)
+  Q_PROPERTY(owl::library::home::HomeStream* folderFiles READ folderFiles
+                 CONSTANT FINAL)
+  Q_PROPERTY(owl::library::home::HomeStream* searchResults READ searchResults
+                 CONSTANT FINAL)
+  Q_PROPERTY(owl::library::home::HomeStream* recommendedStream READ
+                 recommendedStream CONSTANT FINAL)
 
  public:
   /**
@@ -110,11 +117,11 @@ class HomeFeed : public QObject {
   /** With the index main() made (MediaIndex::instance()), if any. */
   explicit HomeFeed(QObject* parent = nullptr);
 
-  MediaLists* lists() const { return lists_; }
-  void setLists(MediaLists* lists);
+  owl::library::MediaLists* lists() const { return lists_; }
+  void setLists(owl::library::MediaLists* lists);
   PositionBook* positions() const { return positions_; }
   void setPositions(PositionBook* positions);
-  void setIndex(MediaIndex* index);
+  void setIndex(owl::library::database::MediaIndex* index);
 
   QList<HomeItem> continueWatching() const { return continue_watching_; }
   QList<HomeItem> recentlyAdded() const { return recently_added_; }
@@ -125,8 +132,8 @@ class HomeFeed : public QObject {
   void setActive(bool active);
   SortKey sortKey() const { return sort_; }
   bool ascending() const { return ascending_; }
-  TileLayout::ViewMode view() const { return view_; }
-  void setView(TileLayout::ViewMode view);
+  owl::presentation::ui::TileLayout::ViewMode view() const { return view_; }
+  void setView(owl::presentation::ui::TileLayout::ViewMode view);
   bool names() const { return names_; }
   void setNames(bool names);
   HomeStream* allMedia() const { return all_media_; }
@@ -151,7 +158,8 @@ class HomeFeed : public QObject {
    * The order, kept (QSettings home/sort, home/ascending). The enum named
    * with its class: QML's compiler resolves the signature as written.
    */
-  Q_INVOKABLE void sortBy(HomeFeed::SortKey key, bool ascending);
+  Q_INVOKABLE void sortBy(owl::library::home::HomeFeed::SortKey key,
+                          bool ascending);
   /**
    * Masonry, Single, Double, List, then Masonry again (a tap on the view
    * button).
@@ -159,13 +167,15 @@ class HomeFeed : public QObject {
   Q_INVOKABLE void nextView();
 
   /** The files of folder (a folders() url), newest first, dated. */
-  Q_INVOKABLE QList<HomeItem> folder(const QUrl& folder) const;
+  Q_INVOKABLE QList<owl::library::home::HomeItem> folder(
+      const QUrl& folder) const;
   /**
    * The media whose name holds text, whatever its case: the index's, then
    * the lists' not found there, each source once; all of them (500 at
    * most) for blank text, as the search opens.
    */
-  Q_INVOKABLE QList<HomeItem> search(const QString& text) const;
+  Q_INVOKABLE QList<owl::library::home::HomeItem> search(
+      const QString& text) const;
   /**
    * A playlist's line on the home screen: "3 items · 12:04" (no length
    * while none is known).
@@ -229,7 +239,8 @@ class HomeFeed : public QObject {
   QString nameFor(const QUrl& source) const;
   HomeItem item(const QUrl& source, const QString& name,
                 const QString& subtitle) const;
-  HomeItem item(const IndexedMedia& medium, const QString& subtitle) const;
+  HomeItem item(const owl::library::database::IndexedMedia& medium,
+                const QString& subtitle) const;
   /**
    * A file the sort orders: its item and what it sorts by (no date and a
    * size of -1 for one only a playlist holds, as a link).
@@ -249,9 +260,9 @@ class HomeFeed : public QObject {
   /** ThumbService asked for the facts of what a stream shows. */
   void wantShown(const HomeStream* stream) const;
 
-  QPointer<MediaLists> lists_;
+  QPointer<owl::library::MediaLists> lists_;
   QPointer<PositionBook> positions_;
-  QPointer<MediaIndex> index_;
+  QPointer<owl::library::database::MediaIndex> index_;
   QMetaObject::Connection index_connection_;
   std::function<QDateTime()> now_;
   QDateTime last_walk_; /**< When refresh() last asked for one. */
@@ -261,10 +272,12 @@ class HomeFeed : public QObject {
   SortKey sort_ = ByDate;
   bool ascending_ = false; /**< Newest first, as before the sort menu. */
   quint32 scramble_seed_ = 0;
-  TileLayout::ViewMode view_ = TileLayout::Double;
+  owl::presentation::ui::TileLayout::ViewMode view_ =
+      owl::presentation::ui::TileLayout::Double;
   bool names_ = false;
 
-  QList<IndexedMedia> media_;            /**< The index's, newest first. */
+  QList<owl::library::database::IndexedMedia>
+      media_;                            /**< The index's, newest first. */
   QHash<QString, QList<int>> by_folder_; /**< Rows of media_, newest first. */
   QStringList folder_order_;             /**< Newest file first. */
   QSet<QString> listed_; /**< The keys of what the lists show (facts). */
@@ -282,5 +295,7 @@ class HomeFeed : public QObject {
   QString search_text_; /**< searchFor()'s. */
   bool searching_ = false;
 };
+
+}  // namespace owl::library::home
 
 #endif  // HOMEFEED_H

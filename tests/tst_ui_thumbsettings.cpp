@@ -17,9 +17,10 @@ namespace {
 // tells a redo as an empty factsChanged.
 struct Scene {
   owl::core::Preferences prefs{
-      nullptr};         // The app's singleton, which the rows read.
-  ThumbService thumbs;  // instance(), what ThumbLevel.redoAll() reaches.
-  UiHarness ui;         // Last: its items go first.
+      nullptr};  // The app's singleton, which the rows read.
+  owl::media::thumbs::ThumbService
+      thumbs;    // instance(), what ThumbLevel.redoAll() reaches.
+  UiHarness ui;  // Last: its items go first.
 
   bool open() {
     return ui.load(QStringLiteral("MediaPlayer"),
@@ -71,7 +72,8 @@ class TestUiThumbSettings : public QObject {
     QVERIFY(redo);
     QCOMPARE(redo->property("text").toString(),
              QStringLiteral("Redo thumbnails"));
-    QSignalSpy told(&scene.thumbs, &ThumbService::factsChanged);
+    QSignalSpy told(&scene.thumbs,
+                    &owl::media::thumbs::ThumbService::factsChanged);
     scene.ui.tap(redo);
     QTRY_COMPARE(told.count(), 1);
     QCOMPARE(redo->property("text").toString(),

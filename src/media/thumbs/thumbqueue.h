@@ -8,6 +8,8 @@
 #include <algorithm>
 #include <deque>
 
+namespace owl::media::thumbs {
+
 /**
  * The order in which ThumbService's decoding thread makes the pictures it
  * was asked for, by key (the user's request of 2026-11-18: "dá prioridade
@@ -130,5 +132,7 @@ class ThumbQueue {
   QHash<QString, quint64> raised_at_;
   quint64 raises_ = 0;
 };
+
+}  // namespace owl::media::thumbs
 
 #endif  // THUMBQUEUE_H

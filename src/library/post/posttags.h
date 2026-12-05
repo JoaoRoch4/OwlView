@@ -10,6 +10,8 @@
 #include <QUrl>
 #include <optional>
 
+namespace owl::library::post {
+
 /**
  * An image board's tag, Hydrus-style: a namespace (creator, series,
  * character, meta, rating; empty for a general tag) and the name as the
@@ -61,5 +63,7 @@ std::optional<BoardTitle> boardTitle(const QString& title);
  * (rule34.xxx), or rule34 as the title writes it.
  */
 QUrl postUrlFor(const QString& site, const QString& id);
+
+}  // namespace owl::library::post
 
 #endif  // POSTTAGS_H

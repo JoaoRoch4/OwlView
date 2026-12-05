@@ -8,6 +8,8 @@
 #include <QList>
 #include <QObject>
 
+namespace owl::media::playback {
+
 /**
  * The screen's refresh rate (the user's rules of 2026-11-16): the
  * interface at the phone's own, and a video alone on screen, or a
@@ -61,5 +63,7 @@ class ScreenRate : public QObject {
   double preview_fps_ = 0;
   double rate_ = 0;
 };
+
+}  // namespace owl::media::playback
 
 #endif  // SCREENRATE_H

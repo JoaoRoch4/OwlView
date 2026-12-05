@@ -11,6 +11,8 @@
 #include <QQuickWindow>
 #include <QString>
 
+namespace owl::connection::bridge {
+
 /**
  * The debug app's side of the debug bridge (`/debug/…` on the app's server,
  * docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md): the app's
@@ -130,5 +132,7 @@ class DebugBridge : public QObject {
   bool busy_ = false;  /**< A gesture under way. */
   int generation_ = 0; /**< Bumped per gesture: an old one's steps stop. */
 };
+
+}  // namespace owl::connection::bridge
 
 #endif  // DEBUGBRIDGE_H

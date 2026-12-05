@@ -13,6 +13,8 @@
 #include "applocale.h"
 #include "preferences.h"
 
+namespace owl::presentation::ui {
+
 AppTranslator::AppTranslator(owl::core::Preferences& preferences,
                              QQmlEngine& engine)
     : engine_(engine) {
@@ -65,3 +67,5 @@ void AppTranslator::apply(const QString& language) {
   // Every qsTr() binding again, in the new language.
   engine_.retranslate();
 }
+
+}  // namespace owl::presentation::ui

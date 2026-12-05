@@ -7,13 +7,14 @@
 #include <QUrl>
 
 /**
+ * @file
  * Documents of a content:// tree that Android's folder picker granted for
  * good (the file browser's Termux place: Termux's home, through its own
  * documents provider). Their URIs are DocumentsContract's,
  * `content://<authority>/tree/<tree id>/document/<document id>`, the ids
  * percent-encoded. Termux's ids are absolute paths.
  */
-namespace documents {
+namespace owl::storage::documents {
 
 struct TreeDocument {
   QString authority;
@@ -52,6 +53,6 @@ bool remove(const QUrl& url);
  */
 bool copyFile(const QUrl& from, const QUrl& to);
 
-}  // namespace documents
+}  // namespace owl::storage::documents
 
 #endif  // DOCUMENTS_H

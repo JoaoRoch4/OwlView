@@ -42,9 +42,10 @@ void writeFile(const QString& path, const QDateTime& modified = QDateTime()) {
   }
 }
 
-QStringList namesOf(const QList<IndexedMedia>& media) {
+QStringList namesOf(const QList<owl::library::database::IndexedMedia>& media) {
   QStringList names;
-  for (const IndexedMedia& medium : media) names.append(medium.name);
+  for (const owl::library::database::IndexedMedia& medium : media)
+    names.append(medium.name);
   return names;
 }
 
@@ -65,13 +66,13 @@ class TestMediaIndex : public QObject {
     writeFile(dir.filePath(QStringLiteral("c.png")), today);
     writeFile(dir.filePath(QStringLiteral("sub/d.mkv")), today.addDays(-2));
 
-    MediaIndex index({dir.path()});
-    QSignalSpy changed(&index, &MediaIndex::changed);
+    owl::library::database::MediaIndex index({dir.path()});
+    QSignalSpy changed(&index, &owl::library::database::MediaIndex::changed);
     index.rescan();
     QTRY_COMPARE(changed.count(), 1);
     QVERIFY(!index.scanning());
 
-    const QList<IndexedMedia> media = index.media();
+    const QList<owl::library::database::IndexedMedia> media = index.media();
     // Not by name: d.mkv is the oldest.
     QCOMPARE(namesOf(media),
              QStringList({QStringLiteral("c.png"), QStringLiteral("a.mp4"),
@@ -98,14 +99,15 @@ class TestMediaIndex : public QObject {
     const QDateTime today = now();
     writeFile(dir.filePath(QStringLiteral("a.mp4")), today);
     QTemporaryDir data;
-    MediaDb db(data.filePath(QStringLiteral("media.db")));
-    MediaIndex index({dir.path()});
-    QSignalSpy changed(&index, &MediaIndex::changed);
+    owl::library::database::MediaDb db(
+        data.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaIndex index({dir.path()});
+    QSignalSpy changed(&index, &owl::library::database::MediaIndex::changed);
     index.rescan();
     QTRY_COMPARE(changed.count(), 1);
     const QString path =
         QFileInfo(dir.path()).absoluteFilePath() + QStringLiteral("/a.mp4");
-    const std::optional<FileFacts> kept = db.file(path);
+    const std::optional<owl::library::FileFacts> kept = db.file(path);
     QVERIFY(kept.has_value());
     QCOMPARE(kept->size, 1);
     QCOMPARE(kept->modified / 1000, today.toSecsSinceEpoch());
@@ -131,8 +133,8 @@ class TestMediaIndex : public QObject {
     QVERIFY(QFile::link(dir.filePath(QStringLiteral("1")),
                         dir.filePath(QStringLiteral("loop"))));
 
-    MediaIndex index({dir.path()});
-    QSignalSpy changed(&index, &MediaIndex::changed);
+    owl::library::database::MediaIndex index({dir.path()});
+    QSignalSpy changed(&index, &owl::library::database::MediaIndex::changed);
     index.rescan();
     QTRY_COMPARE(changed.count(), 1);
     QCOMPARE(namesOf(index.media()),
@@ -146,8 +148,9 @@ class TestMediaIndex : public QObject {
   void missingRootIsEmptyNotAnError() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    MediaIndex index({dir.filePath(QStringLiteral("missing"))});
-    QSignalSpy changed(&index, &MediaIndex::changed);
+    owl::library::database::MediaIndex index(
+        {dir.filePath(QStringLiteral("missing"))});
+    QSignalSpy changed(&index, &owl::library::database::MediaIndex::changed);
     index.rescan();
     QTRY_COMPARE(changed.count(), 1);
     // Once: no second word after it.
@@ -169,12 +172,12 @@ class TestMediaIndex : public QObject {
       }
     }
 
-    MediaIndex index({dir.path()});
-    QSignalSpy changed(&index, &MediaIndex::changed);
+    owl::library::database::MediaIndex index({dir.path()});
+    QSignalSpy changed(&index, &owl::library::database::MediaIndex::changed);
     QList<QThread*> threads;
     // Direct: the thread that emits, not the receiver's.
     connect(
-        &index, &MediaIndex::changed, this,
+        &index, &owl::library::database::MediaIndex::changed, this,
         [&threads] { threads.append(QThread::currentThread()); },
         Qt::DirectConnection);
     QElapsedTimer timer;
@@ -190,7 +193,7 @@ class TestMediaIndex : public QObject {
     writeFile(dir.filePath(QStringLiteral("late.mp4")), today);
     index.rescan();
     QTRY_VERIFY_WITH_TIMEOUT(!index.scanning(), 20000);
-    const QList<IndexedMedia> media = index.media();
+    const QList<owl::library::database::IndexedMedia> media = index.media();
     QCOMPARE(media.size(), 2001);
     QCOMPARE(media.first().name, QStringLiteral("late.mp4"));
     QVERIFY(changed.count() >= 1);
@@ -199,13 +202,14 @@ class TestMediaIndex : public QObject {
 
     // Gone mid-walk: it stops and joins its thread.
     {
-      MediaIndex busy({dir.path()});
+      owl::library::database::MediaIndex busy({dir.path()});
       busy.rescan();
     }
   }
 
   void rootsAreTheStoragesMediaFolders() {
-    QCOMPARE(MediaIndex::rootsIn(QStringLiteral("/storage/emulated/0")),
+    QCOMPARE(owl::library::database::MediaIndex::rootsIn(
+                 QStringLiteral("/storage/emulated/0")),
              QStringList({QStringLiteral("/storage/emulated/0/Movies"),
                           QStringLiteral("/storage/emulated/0/Download"),
                           QStringLiteral("/storage/emulated/0/DCIM"),

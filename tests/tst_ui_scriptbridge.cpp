@@ -23,7 +23,7 @@
 namespace {
 
 // The protocol's app: only the status is asked here.
-class FakeApp : public BridgeApp {
+class FakeApp : public owl::connection::bridge::BridgeApp {
  public:
   QString version() const override { return QStringLiteral("1.2.3"); }
   int queueDownload(const QString&, const QString&, const QString&,
@@ -63,7 +63,7 @@ struct Scene {
   owl::core::Preferences prefs{
       nullptr};  // The app's singleton, which the section reads.
   FakeApp app;
-  BridgeServer server{&app, nullptr, 0};
+  owl::connection::bridge::BridgeServer server{&app, nullptr, 0};
   UiHarness ui;  // After the server: its items go first.
 
   bool open() {

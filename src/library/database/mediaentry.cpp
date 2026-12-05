@@ -8,7 +8,7 @@
 #include "linkname.h"
 #include "thumbservice.h"
 
-namespace sources {
+namespace owl::library::database::sources {
 
 QString nameOf(const QUrl& source) {
   // A web link's is the media file it names (linkFileName: a query's
@@ -16,7 +16,7 @@ QString nameOf(const QUrl& source) {
   // ("watch" on YouTube) names none, and its whole URL stands until yt-dlp
   // gives its title.
   if (!source.isLocalFile() && source.scheme() != QLatin1String("content")) {
-    const QString name = linkFileName(source);
+    const QString name = owl::connection::link::linkFileName(source);
     return owl::media::formats::mediaKindOf(name) ==
                    owl::media::formats::MediaKind::kNone
                ? source.toString()
@@ -66,8 +66,9 @@ Entry entryFor(const QUrl& source, qint64 duration_ms, const QString& title,
               .aspect = aspect};
   // What the page table knows already; the rest is learnt in the
   // background (learnFacts).
-  if (ThumbService* thumbs = ThumbService::instance()) {
-    const ThumbService::Facts facts = thumbs->facts(source);
+  if (owl::media::thumbs::ThumbService* thumbs =
+          owl::media::thumbs::ThumbService::instance()) {
+    const owl::media::thumbs::ThumbService::Facts facts = thumbs->facts(source);
     if (entry.aspect <= 0) entry.aspect = facts.aspect;
     if (entry.duration_ms < 0) entry.duration_ms = facts.duration_ms;
     if (entry.aspect <= 0 || entry.duration_ms < 0) thumbs->want({source});
@@ -76,9 +77,11 @@ Entry entryFor(const QUrl& source, qint64 duration_ms, const QString& title,
 }
 
 bool learnFacts(Entry& entry) {
-  ThumbService* thumbs = ThumbService::instance();
+  owl::media::thumbs::ThumbService* thumbs =
+      owl::media::thumbs::ThumbService::instance();
   if (!thumbs) return false;
-  const ThumbService::Facts facts = thumbs->facts(entry.source);
+  const owl::media::thumbs::ThumbService::Facts facts =
+      thumbs->facts(entry.source);
   const double aspect = facts.aspect > 0 ? facts.aspect : entry.aspect;
   const qint64 duration = facts.duration_ms >= 0 && entry.duration_ms < 0
                               ? facts.duration_ms
@@ -89,4 +92,4 @@ bool learnFacts(Entry& entry) {
   return true;
 }
 
-}  // namespace sources
+}  // namespace owl::library::database::sources

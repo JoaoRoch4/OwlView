@@ -81,7 +81,7 @@ int main(int argc, char* argv[]) {
   QObject::connect(
       &preferences, &owl::Preferences::immersiveChanged, &preferences,
       [&preferences] { owl::applyImmersive(preferences.immersive()); });
-  const auto thumbs = std::make_shared<ThumbService>();
+  const auto thumbs = std::make_shared<owl::ThumbService>();
   // Its pages compressed or plain, as the settings say, switched live.
   thumbs->setCompress(preferences.compressThumbs());
   QObject::connect(&preferences, &owl::Preferences::compressThumbsChanged,
@@ -92,19 +92,20 @@ int main(int argc, char* argv[]) {
   // before the engine, so it outlives the feed.
   // The app's database (media.db): what the walks find, for the drawer's
   // sort. Made before the index, which writes into it, so it outlives it.
-  MediaDb media_db(MediaDb::defaultPath());
-  MediaIndex media_index(MediaIndex::rootsIn(FileBrowser::storagePath()));
+  owl::MediaDb media_db(owl::MediaDb::defaultPath());
+  owl::MediaIndex media_index(
+      owl::MediaIndex::rootsIn(owl::FileBrowser::storagePath()));
   // Every text as its TrueType curves, sharp at any size (DrawText): before
   // the QML makes its first one.
-  DrawText::drawEveryTextAsCurves();
+  owl::DrawText::drawEveryTextAsCurves();
   QQmlApplicationEngine engine;
   engine.addImageProvider(QStringLiteral(OWL_THUMB_PROVIDER),
-                          new ThumbProvider(thumbs));
+                          new owl::ThumbProvider(thumbs));
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,
                    &QGuiApplication::quit);
   // The texts in the language of the settings (Preferences::language),
   // before the QML loads; switched live, the engine retranslating.
-  const AppTranslator translator(preferences, engine);
+  const owl::AppTranslator translator(preferences, engine);
 
   // Another app's "Open with" when the command line names nothing.
   const QUrl source =

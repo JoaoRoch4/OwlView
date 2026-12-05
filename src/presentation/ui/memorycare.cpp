@@ -16,6 +16,8 @@
 
 #include "addresses.h"
 
+namespace owl::presentation::ui {
+
 namespace {
 
 /** Long enough that a drawer opened again at once finds its pictures cached. */
@@ -86,5 +88,7 @@ void MemoryCare::releaseNow() {
   qInfo("memory: released, resident %lld MB -> %lld MB (%lld ms)", before,
         residentMb(), clock.elapsed());
 }
+
+}  // namespace owl::presentation::ui
 
 #include "moc_memorycare.cpp"  // IWYU pragma: keep

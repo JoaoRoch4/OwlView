@@ -15,30 +15,30 @@ class TestLinkPrompt : public QObject {
  private slots:
   // A web link from a browser asks.
   void aWebLinkAsks() {
-    QVERIFY(linkprompt::asks(
+    QVERIFY(owl::connection::link::linkprompt::asks(
         QUrl(QStringLiteral("https://example.com/clip.mp4")), false));
-    QVERIFY(linkprompt::asks(QUrl(QStringLiteral("http://example.com/a.webm")),
-                             false));
-    QVERIFY(
-        linkprompt::asks(QUrl(QStringLiteral("HTTPS://example.com/a")), false));
+    QVERIFY(owl::connection::link::linkprompt::asks(
+        QUrl(QStringLiteral("http://example.com/a.webm")), false));
+    QVERIFY(owl::connection::link::linkprompt::asks(
+        QUrl(QStringLiteral("HTTPS://example.com/a")), false));
   }
 
   // The Image Board Helper's links (EXTRA_MODE) play or download as it
   // says.
   void theScriptsLinksDoNotAsk() {
-    QVERIFY(!linkprompt::asks(
+    QVERIFY(!owl::connection::link::linkprompt::asks(
         QUrl(QStringLiteral("https://example.com/clip.mp4")), true));
   }
 
   // A file, a content:// grant, a stream that is no web page: they play.
   void aFileDoesNotAsk() {
-    QVERIFY(!linkprompt::asks(QUrl::fromLocalFile(QStringLiteral("/m/a.mp4")),
-                              false));
-    QVERIFY(!linkprompt::asks(
+    QVERIFY(!owl::connection::link::linkprompt::asks(
+        QUrl::fromLocalFile(QStringLiteral("/m/a.mp4")), false));
+    QVERIFY(!owl::connection::link::linkprompt::asks(
         QUrl(QStringLiteral("content://media/external/video/media/7")), false));
-    QVERIFY(!linkprompt::asks(QUrl(QStringLiteral("rtsp://cam.local/live")),
-                              false));
-    QVERIFY(!linkprompt::asks(QUrl(), false));
+    QVERIFY(!owl::connection::link::linkprompt::asks(
+        QUrl(QStringLiteral("rtsp://cam.local/live")), false));
+    QVERIFY(!owl::connection::link::linkprompt::asks(QUrl(), false));
   }
 };
 

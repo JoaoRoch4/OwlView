@@ -15,6 +15,8 @@
 #include "playlistdata.h"
 #include "playqueue.h"
 
+namespace owl::library::playlist {
+
 /**
  * A playlist: its name, its entries (local files and links) and the current
  * one, with each entry's name, thumbnail, shape and duration (ThumbService's
@@ -23,7 +25,7 @@
  * (playlists.json): each change here emits changed(). QML only shows it and
  * passes the user's taps on.
  */
-class PlaylistModel : public PlayQueue {
+class PlaylistModel : public owl::library::playlist::PlayQueue {
   Q_OBJECT
   QML_ELEMENT
   /**
@@ -109,7 +111,7 @@ class PlaylistModel : public PlayQueue {
    * Once, by MediaList::SortKey (entryorder.h). Named with its class, for
    * QML's compiler (as FileBrowser::sortBy).
    */
-  Q_INVOKABLE void sort(MediaList::SortKey key, bool ascending);
+  Q_INVOKABLE void sort(owl::library::MediaList::SortKey key, bool ascending);
   /** A random order, once (unlike shuffle, which picks what plays next). */
   Q_INVOKABLE void shuffleOrder();
   /** The list upside down. */
@@ -126,7 +128,7 @@ class PlaylistModel : public PlayQueue {
   void changed();
 
  private:
-  using Entry = sources::Entry;
+  using Entry = owl::library::database::sources::Entry;
 
   /** ThumbService learnt the shapes or lengths of sources. */
   void factsChanged(const QList<QUrl>& sources);
@@ -145,5 +147,7 @@ class PlaylistModel : public PlayQueue {
   QString title_;
   qint64 known_duration_ms_ = 0;
 };
+
+}  // namespace owl::library::playlist
 
 #endif  // PLAYLISTMODEL_H
