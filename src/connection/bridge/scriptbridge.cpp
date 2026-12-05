@@ -10,6 +10,8 @@
 #include <QUrl>
 #include <optional>
 
+#include "posttags.h"
+
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 
@@ -106,10 +108,18 @@ class ManagerApp : public BridgeApp {
   }
 
   int queueDownload(const QString& url, const QString& referer,
-                    const QString& title, bool reduce) override {
+                    const QString& title, bool reduce, const QString& postUrl,
+                    const QString& postJson) override {
     owl::jobs::DownloadManager* downloads = bridge_->downloads();
     if (!downloads) return 0;
-    const int id = downloads->queue(QUrl(url), QUrl(referer), title, reduce);
+    // The protocol wrote it as gallery-dl would: read as its .json is.
+    const std::optional<owl::library::post::PostInfo> post =
+        postUrl.isEmpty() ? std::nullopt
+                          : owl::library::post::postInfoFromJson(
+                                postJson.toUtf8(), QUrl(postUrl));
+    const int id =
+        downloads->queue(QUrl(url), QUrl(referer), title, reduce,
+                         post.value_or(owl::library::post::PostInfo{}));
     if (id > 0) asked_.insert(id);
     return id;
   }

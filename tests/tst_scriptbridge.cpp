@@ -34,6 +34,8 @@ struct Order {
   QString referer;
   QString title;
   bool reduce = false;
+  QString postUrl;
+  QString postJson;
 };
 
 // The managers' stand-in: what was asked of it, and what it answers.
@@ -41,8 +43,9 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
  public:
   QString version() const override { return QStringLiteral("1.2.3"); }
   int queueDownload(const QString& url, const QString& referer,
-                    const QString& title, bool reduce) override {
-    orders.append({url, referer, title, reduce});
+                    const QString& title, bool reduce, const QString& postUrl,
+                    const QString& postJson) override {
+    orders.append({url, referer, title, reduce, postUrl, postJson});
     return 7;
   }
   QJSValue downloadState(int id) const override {
@@ -191,6 +194,44 @@ class TestScriptBridge : public QObject {
     // The notification's text: what came, and the downloads under way.
     QTRY_COMPARE(server.status(),
                  QStringLiteral("Download received · 2 downloads under way"));
+  }
+
+  // The script's post reaches the app as its page and gallery-dl's JSON,
+  // through the real protocol in V4; none without one.
+  void queuesAPost() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray body =
+        "{\"url\":\"https://api-cdn.rule34.xxx/images/1/a.mp4\",\"reduce\":"
+        "false,\"post\":{\"url\":\"https://rule34.xxx/index.php?page=post&s="
+        "view&id=12\",\"site\":\"rule34.xxx\",\"id\":\"12\",\"rating\":"
+        "\"Explicit\",\"tags\":{\"artist\":[\"an_artist\"],\"character\":"
+        "[],\"copyright\":[],\"metadata\":[],\"general\":[\"blue_sky\"]}}}";
+    QCOMPARE(statusOf(ask(server.port(), post(body, prefs.bridgeToken()))),
+             202);
+    QCOMPARE(app.orders.size(), 1);
+    QCOMPARE(
+        app.orders.first().postUrl,
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=12"));
+    const QJsonObject board =
+        QJsonDocument::fromJson(app.orders.first().postJson.toUtf8()).object();
+    QCOMPARE(board.value("category").toString(), QStringLiteral("rule34"));
+    QCOMPARE(board.value("id").toString(), QStringLiteral("12"));
+    QCOMPARE(board.value("rating").toString(), QStringLiteral("Explicit"));
+    QCOMPARE(board.value("tags_artist").toString(),
+             QStringLiteral("an_artist"));
+    QCOMPARE(board.value("tags_general").toString(),
+             QStringLiteral("blue_sky"));
+
+    const QByteArray plain = "{\"url\":\"https://x/y.mp4\"}";
+    QCOMPARE(statusOf(ask(server.port(), post(plain, prefs.bridgeToken()))),
+             202);
+    QCOMPARE(app.orders.size(), 2);
+    QVERIFY(app.orders.last().postUrl.isEmpty());
+    QVERIFY(app.orders.last().postJson.isEmpty());
   }
 
   // What the app answers crosses as ASCII (JSON escapes), so the Latin-1 of

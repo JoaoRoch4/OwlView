@@ -36,13 +36,16 @@ interface Order {
 // The managers' stand-in: what was asked of it, and what it answers.
 class FakeApp implements BridgeApp {
   orders: Order[] = []
+  // Each order's post: its page and the gallery-dl JSON, '' and '' for none.
+  posts: Array<{ url: string; json: string }> = []
   nextId = 7
   states = new Map<number, BridgeDownloadState>()
   version(): string {
     return '1.2.3'
   }
-  queueDownload(url: string, referer: string, title: string, reduce: boolean): number {
+  queueDownload(url: string, referer: string, title: string, reduce: boolean, postUrl: string, postJson: string): number {
     this.orders.push({ url, referer, title, reduce })
+    this.posts.push({ url: postUrl, json: postJson })
     return this.nextId
   }
   downloadState(id: number): BridgeDownloadState | null {
@@ -394,6 +397,67 @@ describe('the routes', () => {
     assert.equal(app.orders[0]?.referer, 'http://[::1]/')
   })
 
+  // The post the script read (the contract's AppPost), as the gallery-dl
+  // JSON the app already reads: the site's host as gallery-dl's category.
+  test('a post with its tags', () => {
+    const app = new FakeApp()
+    const post = {
+      url: 'https://rule34.xxx/index.php?page=post&s=view&id=1234567',
+      site: 'rule34.xxx',
+      id: '1234567',
+      tags: { artist: ['an_artist'], character: ['a', 'b'], copyright: [], metadata: ['animated'], general: ['blue_sky', 'two words', ''] },
+      rating: 'Explicit',
+      source: 'https://www.pixiv.net/artworks/1',
+    }
+    const body = JSON.stringify({ url: 'https://x/y.mp4', reduce: false, post })
+    assert.equal(route(request('POST', '/v1/download', body), TOKEN, app).status, 202)
+    assert.equal(app.posts[0]?.url, post.url)
+    assert.deepEqual(JSON.parse(app.posts[0]?.json ?? 'null'), {
+      category: 'rule34',
+      id: '1234567',
+      source: 'https://www.pixiv.net/artworks/1',
+      rating: 'Explicit',
+      tags_artist: 'an_artist',
+      tags_character: 'a b',
+      tags_copyright: '',
+      tags_metadata: 'animated',
+      // A name with a space can't go in a list split on spaces; an empty one goes.
+      tags_general: 'blue_sky two_words',
+    })
+  })
+
+  // Without tags the app asks gallery-dl: no rating either, and a missing
+  // kind or a source that isn't a link is left out.
+  test('a post without its tags', () => {
+    const app = new FakeApp()
+    const send = (post: unknown): unknown => {
+      route(request('POST', '/v1/download', JSON.stringify({ url: 'https://x/y.mp4', reduce: false, post })), TOKEN, app)
+      return JSON.parse(app.posts.pop()?.json ?? 'null')
+    }
+    const page = 'https://gelbooru.com/index.php?page=post&s=view&id=9'
+    assert.deepEqual(send({ url: page, site: 'www.gelbooru.com', id: '9', rating: 'safe' }), { category: 'gelbooru', id: '9' })
+    assert.deepEqual(send({ url: page, site: 'gelbooru.com', id: '9', source: 'not a link' }), { category: 'gelbooru', id: '9' })
+    assert.deepEqual(send({ url: page, site: 'gelbooru.com', id: '9', tags: { general: ['x'] } }), {
+      category: 'gelbooru',
+      id: '9',
+      tags_artist: '',
+      tags_character: '',
+      tags_copyright: '',
+      tags_metadata: '',
+      tags_general: 'x',
+    })
+  })
+
+  test('no post, or a null one: none to the app', () => {
+    const app = new FakeApp()
+    route(request('POST', '/v1/download', '{"url":"https://x/y.mp4"}'), TOKEN, app)
+    route(request('POST', '/v1/download', '{"url":"https://x/y.mp4","post":null}'), TOKEN, app)
+    assert.deepEqual(app.posts, [
+      { url: '', json: '' },
+      { url: '', json: '' },
+    ])
+  })
+
   const badDownloads: Record<string, string> = {
     empty: '',
     'not JSON': 'url=https://x/y.mp4',
@@ -413,6 +477,22 @@ describe('the routes', () => {
     'title as number': '{"url":"https://x/y.mp4","title":5,"reduce":false}',
     'reduce as text': '{"url":"https://x/y.mp4","reduce":"yes"}',
     'reduce as null': '{"url":"https://x/y.mp4","reduce":null}',
+    'post as text': '{"url":"https://x/y.mp4","post":"rule34 1"}',
+    'post as array': '{"url":"https://x/y.mp4","post":[]}',
+    'post without url': '{"url":"https://x/y.mp4","post":{"site":"rule34.xxx","id":"1"}}',
+    'post url not a link': '{"url":"https://x/y.mp4","post":{"url":"rule34","site":"rule34.xxx","id":"1"}}',
+    'post without site': '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","id":"1"}}',
+    'post site not a host': '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","site":"a b","id":"1"}}',
+    'post without id': '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","site":"rule34.xxx"}}',
+    'post id as number': '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","site":"rule34.xxx","id":1}}',
+    'post id with a space': '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","site":"rule34.xxx","id":"1 2"}}',
+    'post tags as array': '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","site":"rule34.xxx","id":"1","tags":[]}}',
+    'post tag kind as text':
+      '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","site":"rule34.xxx","id":"1","tags":{"general":"a b"}}}',
+    'post tag as number':
+      '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","site":"rule34.xxx","id":"1","tags":{"general":[5]}}}',
+    'post rating as number': '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","site":"rule34.xxx","id":"1","rating":5}}',
+    'post source as number': '{"url":"https://x/y.mp4","post":{"url":"https://rule34.xxx/","site":"rule34.xxx","id":"1","source":5}}',
     'url as number': '{"url":5}',
     'not UTF-8': '{"url":"https://x/y.mp4","title":"\xff"}',
     'a lone surrogate': `{"url":"https://x/y.mp4","title":"${'\xed\xa0\x80'}"}`,
