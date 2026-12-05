@@ -43,7 +43,12 @@ PREDEFINED             = Q_OBJECT= Q_GADGET= QML_ELEMENT= QML_SINGLETON= \
                          "QML_VALUE_TYPE(x)=" "QML_UNCREATABLE(x)=" \
                          "QML_NAMED_ELEMENT(x)=" \
                          "Q_ENUM(x)=" Q_INVOKABLE= Q_SIGNALS=signals \
-                         signals=public slots= Q_OS_ANDROID
+                         signals=public slots= Q_OS_ANDROID \
+                         "OWL_CAPABILITY(x)=" OWL_SCOPED_CAPABILITY= \
+                         "OWL_GUARDED_BY(x)=" "OWL_PT_GUARDED_BY(x)=" \
+                         "OWL_REQUIRES(...)=" "OWL_EXCLUDES(...)=" \
+                         "OWL_ACQUIRE(...)=" "OWL_RELEASE(...)=" \
+                         OWL_NO_THREAD_SAFETY_ANALYSIS=
 # The class diagram, interactive (docs/diagram/class-diagram.js, 2026-11-28):
 # the page, its script and the diagram copied beside the pages, opened as
 # <build>/doc/html/class-diagram.html; it finds each class's page through the

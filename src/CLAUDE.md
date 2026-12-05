@@ -27,6 +27,8 @@ As subpastas (pedido do usuário de 2026-12-03: "cria mais subpastas tipo librar
 - Os stubs de `tests/stubs/` ficam no namespace da classe que substituem.
 - Cada namespace tem a sua página em `docs/api/namespaces.dox`, e um novo ganha a dele (o `--doc` não pode dar aviso).
 
+**Dados entre threads: a análise de thread-safety do clang** (pedido do usuário de 2026-12-04, `docs/thread-safety.md`): um mutex novo é `owl::core::Mutex` (`core/threadsafety.h`), travado por `owl::core::MutexLocker`, nunca `QMutexLocker`. Cada membro que ele guarda leva `OWL_GUARDED_BY(mutex_)`, e o build (`-Werror=thread-safety`, `cmake/threadsafety.cmake`) recusa um acesso sem a trava. O `QWaitCondition` espera nele como num `QMutex`. Um `static` local não aceita o atributo: mutex e dados vão para um `struct` de namespace anônimo, como o `Store` do `debuglog.cpp`. Os mutexes antigos são anotados depois do lote de namespace da categoria deles (a tabela do doc).
+
 **Nenhuma raiz própria** (decisão do usuário de 2026-12-01, que desfez o `AppBase` e o `QtObj` pedidos em 2026-11-28; saíram na 0.0.11): uma classe com o modelo de objetos do Qt (sinais, propriedades, QML) herda direto do `QObject`, ou de outra base do Qt (`QAbstractListModel`, `QQuickItem`, `QThread`, `QImageIOHandler`…), e chama `QObject(parent)` ou `using QObject::QObject`; uma de C++ puro não tem base. Uma classe só de membros `static` continua classe, não vira namespace. Os stubs de `tests/stubs/` herdam o mesmo que a classe que substituem.
 
 **O núcleo:**

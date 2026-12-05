@@ -36,6 +36,10 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/sourcedirs.cmake)
 owl_source_dirs(OWL_SOURCE_DIRS ${APP_SRC})
 # The app's version, as the app reads it (appversion_value.h, here).
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/appversion.cmake)
+# Clang's thread-safety analysis as errors, as in the app, on every target
+# here: the app's sources compile again in the tests.
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/threadsafety.cmake)
+add_compile_options(${OWL_THREAD_SAFETY_FLAGS})
 # The tests' fixtures (tests/data/), read where they are.
 add_compile_definitions(TESTS_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
@@ -107,6 +111,8 @@ add_qt_test(postimport ${APP_SRC}/library/post/postimport.h ${APP_SRC}/library/p
 add_qt_test(gifxmp ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp)
 add_qt_test(devoptions ${APP_SRC}/core/devoptions.h ${APP_SRC}/core/devoptions.cpp)
 add_qt_test(threadpriority ${APP_SRC}/core/threadpriority.h)
+# The lock clang's thread-safety analysis knows (threadsafety.h).
+add_qt_test(threadsafety ${APP_SRC}/core/threadsafety.h)
 add_qt_test(thumbqueue ${APP_SRC}/media/thumbs/thumbqueue.h)
 add_qt_test(scrubplace ${APP_SRC}/media/thumbs/scrubplace.h)
 # The debug bridge's log in memory (debuglog.h).
