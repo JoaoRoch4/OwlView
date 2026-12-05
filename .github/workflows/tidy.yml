@@ -104,7 +104,7 @@ jobs:
         run: |
           cmake --preset android-ci-max -DCMAKE_GLOBAL_AUTOGEN_TARGET=ON \
             -DMEDIAPLAYER_UNITY=OFF
-          cmake --build build-ci --target autogen
+          cmake --build build/build-ci --target autogen
 
       # From PyPI at the version nearest the phone's (the phone's ~/llvm-22, 22.1.8),
       # without the PCH, which only the NDK's clang loads.
@@ -113,7 +113,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/tidy"
           "$RUNNER_TEMP/tidy/bin/pip" install --quiet clang-tidy==22.1.8
-          python3 cmake/tidy.py all build-ci/compile_commands.json . --no-pch \
+          python3 cmake/tidy.py all build/build-ci/compile_commands.json . --no-pch \
             --jobs 4 --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy"
 
       # On request (workflow_dispatch with tidy_fix), the fixes of the checks
@@ -123,7 +123,7 @@ jobs:
         if: ${{ inputs.tidy_fix }}
         continue-on-error: true
         run: |
-          python3 cmake/tidy.py all build-ci/compile_commands.json . --no-pch \
+          python3 cmake/tidy.py all build/build-ci/compile_commands.json . --no-pch \
             --fix --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy" \
             --checks='-*,google-readability-casting,google-readability-braces-around-statements,modernize-loop-convert,modernize-use-scoped-lock'
           git diff -- src/ > tidy-fixes.patch

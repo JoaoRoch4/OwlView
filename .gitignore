@@ -5,16 +5,12 @@ build/
 \#*#
 .claude/settings.local.json
 vcpkg_installed/
-build-termux/
-build-max/
-build-debug/
-build-relwithdebinfo/
-build-termux-max/
-build-termux-preview/
-build-ci/
-build-cloud/
-build-cloud-*/
-build-termux-*/
+# Every build dir is in build/ (2026-12-03); the old layout's build-*/ beside
+# it, until buildApk.py moves them in (buildapk/layout.py).
+/build-*/
+/.build-moving/
+# buildApk.py's copy of every APK it signs (buildapk/readyapk.py).
+/ready-apk/
 .buildApk-boost.json
 __pycache__/
 # Eclipse files jdtls writes when it imports android/ as a Gradle project.
@@ -23,7 +19,6 @@ android/.project
 android/.classpath
 android/.settings/
 .recall/
-build-tests/
 
 # buildApk.py: each run's whole output, and -v's Maven tree.
 /logs/

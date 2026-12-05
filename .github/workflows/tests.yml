@@ -164,7 +164,7 @@ jobs:
       - name: The libraries' ABI hashes
         id: abi
         run: |
-          abis="$(sed -n 's/^Abi: //p' build-tests/vcpkg_installed/vcpkg/status | sort -u)"
+          abis="$(sed -n 's/^Abi: //p' build/build-tests/vcpkg_installed/vcpkg/status | sort -u)"
           test -n "$abis"
           find vcpkg-archives -name '*.zip' -print0 | while IFS= read -r -d '' zip; do
             grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
@@ -259,7 +259,7 @@ jobs:
             local video=$1 name=$2
             shift 2
             local test
-            test="$(find ../build-tests -name "$name" -type f -perm -u+x | head -1)"
+            test="$(find ../build/build-tests -name "$name" -type f -perm -u+x | head -1)"
             if [ -z "$test" ]; then
               echo "::error::$name: no test binary"
               rc=1

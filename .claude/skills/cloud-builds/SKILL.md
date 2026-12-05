@@ -64,7 +64,7 @@ still needs a green rerun. Chain it after the poll above, and notify.
 ## Caches
 
 ccache per preset, vcpkg archives, Ubuntu `.deb`s, Qt, and `builddir-*`
-(`unitybuild/`, `thinlto-cache/`). `gh cache list` shows them;
+(`build/build-ci/unitybuild/`, `build/build-ci/thinlto-cache/`, `build/build-linux-ci/unitybuild/`: their path moved into build/ on 2026-12-03, so the first runs after it start those empty). `gh cache list` shows them;
 `.github/prune-caches.sh` keeps the newest of each prefix. Clearing them
 all (`gh cache delete --all`, only when the user asks) makes every next run
 cold: then `gh workflow run warm-caches.yml`, and judge no run's speed

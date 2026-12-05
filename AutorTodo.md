@@ -50,8 +50,6 @@ Este documento tem prioridade sobre o TODO feito por agentes.
 
 *(Acrescentados pelo Claude a pedido do usuário: "atualiza os todos", "reorganiza o autor*". Os detalhes de cada um estão no `TODO.md`.)*
 
-- [ ] uma pasta build onde todos os build-* ficam, e o build comum vira build-no-op ("não esqueça da nuvem, que ainda vai ficar na pasta build")
-- [ ] uma pasta ready-apk para os APKs assinados
 - [ ] o buildApk.py só chama o executável certo
 - [ ] buildApk-proot, no futuro
 - [ ] o upip no Termux com pacotes compilados ("depois veja uma solução")

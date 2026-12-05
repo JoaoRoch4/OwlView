@@ -27,7 +27,7 @@ The build runs **on the phone itself**, in native Termux (Termux's Qt 6.12, NDK 
 ./buildApk.py              # build, sign, install with adb and open
 ./buildApk.py -C           # and run the checks (pyright, qmllint, clangd, clang-tidy)
 ./buildApk.py -g           # GitHub Actions builds; the phone only signs and installs
-./buildApk.py -t           # Linux build for Termux:X11 (build-termux/), opened by ./run-termux.sh
+./buildApk.py -t           # Linux build for Termux:X11 (build/build-termux/), opened by ./run-termux.sh
 ./buildApk.py --usage      # every option, with examples
 ```
 

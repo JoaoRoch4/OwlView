@@ -89,7 +89,7 @@ jobs:
           key: ccache-x11-x64-linux-clang22-${{ github.run_id }}
           restore-keys: ccache-x11-x64-linux-clang22-
 
-      # The unity blocks and their compile times (build-linux-ci/unitybuild,
+      # The unity blocks and their compile times (build/build-linux-ci/unitybuild,
       # 2026-11-23), so they stay put between runs and ccache hits them. A
       # cache apart from ccache's: new paths in that one would change its
       # version, and the next run would restore nothing.
@@ -97,7 +97,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: |
-            build-linux-ci/unitybuild
+            build/build-linux-ci/unitybuild
           key: builddir-x11-x64-linux-clang22-${{ github.run_id }}
           restore-keys: builddir-x11-x64-linux-clang22-
 
@@ -174,22 +174,22 @@ jobs:
         run: .github/prune-caches.sh ccache-x11-x64-linux-clang22- "ccache-x11-x64-linux-clang22-${{ github.run_id }}"
 
       - name: Save the build dir's caches
-        if: ${{ !cancelled() && hashFiles('build-linux-ci/unitybuild/blocks.tsv') != '' }}
+        if: ${{ !cancelled() && hashFiles('build/build-linux-ci/unitybuild/blocks.tsv') != '' }}
         uses: actions/cache/save@v6
         with:
           path: |
-            build-linux-ci/unitybuild
+            build/build-linux-ci/unitybuild
           key: builddir-x11-x64-linux-clang22-${{ github.run_id }}
 
       - name: Prune the old builddir-x11-x64-linux-clang22-*
-        if: ${{ !cancelled() && hashFiles('build-linux-ci/unitybuild/blocks.tsv') != '' }}
+        if: ${{ !cancelled() && hashFiles('build/build-linux-ci/unitybuild/blocks.tsv') != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh builddir-x11-x64-linux-clang22- "builddir-x11-x64-linux-clang22-${{ github.run_id }}"
 
       - name: Tour (${{ inputs.tour || 'basic' }})
         run: |
-          app=$(find build-linux-ci -maxdepth 2 -type f -name MediaPlayerApp -perm -u+x | head -1)
+          app=$(find build/build-linux-ci -maxdepth 2 -type f -name MediaPlayerApp -perm -u+x | head -1)
           .github/x11/run.sh "$app" "${{ inputs.tour || 'basic' }}" "$RUNNER_TEMP/x11-shots"
 
       - name: The pictures and the app's log

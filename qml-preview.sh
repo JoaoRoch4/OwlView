@@ -1,5 +1,5 @@
 #!/bin/sh
-# Live QML preview: runs the preview build (build-termux-preview/, preset
+# Live QML preview: runs the preview build (build/build-termux-preview/, preset
 # termux-preview: ./buildApk.py --preview) under Qt's qmlpreview on
 # Termux:X11. qmlpreview starts the app with QML debugging, watches the .qml
 # files and swaps each one saved into the running app: layout, colors, texts
@@ -16,7 +16,7 @@ fi
 P=/data/data/com.termux/files/usr
 export PATH=$P/bin:/system/bin TMPDIR=$P/tmp
 unset LD_LIBRARY_PATH
-APP=build-termux-preview/MediaPlayerApp
+APP=build/build-termux-preview/MediaPlayerApp
 if [ ! -x "$APP" ]; then
   echo "qml-preview: no $APP; build it with ./buildApk.py --preview" >&2
   exit 1
@@ -34,7 +34,7 @@ unset GALLIUM_DRIVER MESA_GL_VERSION_OVERRIDE
 
 # One --resource per module's .qrc (the project's paths have no spaces).
 RESOURCES=
-for qrc in build-termux-preview/.qt/rcc/*.qrc build-termux-preview/*/.qt/rcc/*.qrc; do
+for qrc in build/build-termux-preview/.qt/rcc/*.qrc build/build-termux-preview/*/.qt/rcc/*.qrc; do
   [ -f "$qrc" ] && RESOURCES="$RESOURCES --resource $qrc"
 done
 # qmlpreview 6.12 reads commands from stdin and quits at its end: with

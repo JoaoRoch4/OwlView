@@ -6,4 +6,4 @@
 If:
   PathExclude: (tests|codeindex)/.*
 CompileFlags:
-  CompilationDatabase: build/clangd
+  CompilationDatabase: build/build-no-op/clangd

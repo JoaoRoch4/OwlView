@@ -13,7 +13,7 @@ O projeto mora no container Fedora (proot) dentro do Termux, mas os builds rodam
 ./buildApk.py -D           # APK depurável, pacote .debug (lado a lado com o app)
 ./buildApk.py -X           # RelWithDebInfo depurável, pacote .relDbg
 ./buildApk.py -A           # as três versões, assinadas e instaladas, nenhuma aberta
-./buildApk.py -t           # a versão Linux para o Termux:X11 (build-termux/)
+./buildApk.py -t           # a versão Linux para o Termux:X11 (build/build-termux/)
 ./buildApk.py -M           # libera memória antes (fecha apps em segundo plano)
 ./buildApk.py --usage      # todas as opções, com exemplos
 ```
@@ -26,7 +26,7 @@ Só o build, sem o script: `native sh -c 'cmake --preset android && cmake --buil
 
 ### Rodar no Termux:X11
 
-`./buildApk.py -t` compila o preset `termux` (o Qt do Termux como Linux, Qt Multimedia sobre GStreamer) em `build-termux/`, e `./run-termux.sh` abre o app no Termux:X11 com o Openbox maximizando a janela. `./qml-preview.sh` (com `-p`) recarrega o QML salvo no app em execução, sem build.
+`./buildApk.py -t` compila o preset `termux` (o Qt do Termux como Linux, Qt Multimedia sobre GStreamer) em `build/build-termux/`, e `./run-termux.sh` abre o app no Termux:X11 com o Openbox maximizando a janela. `./qml-preview.sh` (com `-p`) recarrega o QML salvo no app em execução, sem build.
 
 ## Na nuvem
 
