@@ -400,6 +400,12 @@ qt_add_qml_module(AppTypes
         # The Downloads tab's (tst_ui_downloads): the real list, yt-dlp the
         # host's own, the storage a temporary folder.
         ${APP_SRC}/jobs/downloadmanager.h ${APP_SRC}/jobs/downloadmanager.cpp
+        # An image board's post (DownloadManager::fetchPost, fillTags): the
+        # import, the tags into the file, gallery-dl.
+        ${APP_SRC}/library/post/postimport.h ${APP_SRC}/library/post/postimport.cpp
+        ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
+        ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
+        ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp
         ${APP_SRC}/connection/web/filefetch.h ${APP_SRC}/connection/web/filefetch.cpp
         ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp
         ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp
@@ -428,7 +434,8 @@ target_include_directories(AppTypes PUBLIC ${OWL_SOURCE_DIRS}
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
 target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
-    reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl)
+    reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
+    TagLib::tag Exiv2::exiv2lib)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.

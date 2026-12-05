@@ -3,6 +3,7 @@
 #include "downloadmanager.h"
 
 #include <QAnyStringView>
+#include <QDesktopServices>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -534,6 +535,14 @@ int DownloadManager::queue(const QUrl& link, const QUrl& referer,
 QString DownloadManager::postAt(int row) const {
   if (row < 0 || row >= entries_.size()) return {};
   return entries_.at(row).post.post.toString();
+}
+
+void DownloadManager::openPost(int row) const {
+  if (row < 0 || row >= entries_.size()) return;
+  const QUrl page = entries_.at(row).post.post;
+  if (page.isEmpty()) return;
+  qInfo("downloads: opening the post %s", qPrintable(page.toString()));
+  QDesktopServices::openUrl(page);
 }
 
 bool DownloadManager::canFillTags(int row) const {

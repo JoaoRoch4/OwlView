@@ -2,17 +2,20 @@
 
 #include <QClipboard>
 #include <QColor>
+#include <QDesktopServices>
 #include <QDir>
 #include <QGuiApplication>
 #include <QQuickItem>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
 #include <QVariant>
 
 #include "colors.h"
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
+#include "posttags.h"
 #include "preferences.h"
 #include "uiharness.h"
 
@@ -86,12 +89,31 @@ struct LiveScene {
   }
 };
 
+// An image board's post, as the script sends it: its page and its tags.
+owl::library::post::PostInfo boardPost() {
+  owl::library::post::PostInfo info;
+  info.site = QStringLiteral("rule34");
+  info.id = QStringLiteral("1");
+  info.post = QUrl(
+      QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
+  info.tags = {{QString(), QStringLiteral("landscape")}};
+  return info;
+}
+
 }  // namespace
 
 // The Downloads tab's ↺ and menu (the user's request of 2026-11-16) as the
 // finger uses them.
 class TestUiDownloads : public QObject {
   Q_OBJECT
+
+ public slots:
+  // QDesktopServices' handler for https while a test asks for it: what the
+  // browser would have opened.
+  void openUrl(const QUrl& url) { opened_ = url; }
+
+ private:
+  QUrl opened_;
 
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -236,6 +258,71 @@ class TestUiDownloads : public QObject {
     QTRY_COMPARE_WITH_TIMEOUT(
         statusAt(scene.downloads, 0),
         static_cast<int>(owl::jobs::DownloadManager::Running), 15000);
+  }
+
+  // Held: a post's download offers its page; a tap opens it in the browser.
+  void theMenuOpensThePostPage() {
+    owl::core::Preferences prefs{nullptr};
+    owl::jobs::DownloadManager downloads;
+    UiHarness ui;
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            boardPost()) > 0);
+    downloads.cancel(0);
+    QQuickItem* view = ui.load(
+        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadsView"),
+        {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
+    QVERIFY(view);
+    view->setHeight(ui.view().height());
+    QTRY_VERIFY(ui.find(QStringLiteral("dl0")));
+    QDesktopServices::setUrlHandler(QStringLiteral("https"), this, "openUrl");
+    opened_.clear();
+    ui.hold(ui.find(QStringLiteral("dl0")));
+    QTRY_VERIFY(ui.find(QStringLiteral("menuPost")) &&
+                ui.find(QStringLiteral("menuPost"))->isVisible());
+    // It has its post: nothing to fill in.
+    QVERIFY(!ui.find(QStringLiteral("menuFillTags"))->isVisible());
+    ui.shot(QStringLiteral("postMenu"));
+    ui.tap(ui.find(QStringLiteral("menuPost")));
+    QTRY_COMPARE(opened_, boardPost().post);
+    QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
+  }
+
+  // Held: an old download titled `<site> <id>` offers Fill in tags (and no
+  // post page); a tap brings its post (gallery-dl, the tests' stand-in).
+  void theMenuFillsInTags() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    qputenv("MEDIAPLAYER_GALLERYDL",
+            QByteArray(TESTS_DATA_DIR "/gallerydl/fake-gallery-dl.py"));
+    qputenv("FAKE_MODE", "ok");
+    owl::core::Preferences prefs{nullptr};
+    QTemporaryDir dir;
+    owl::jobs::DownloadManager downloads;
+    UiHarness ui;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v")), QUrl(),
+                            QStringLiteral("rule34 1"), false) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), 15000);
+    QQuickItem* view = ui.load(
+        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadsView"),
+        {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
+    QVERIFY(view);
+    view->setHeight(ui.view().height());
+    QTRY_VERIFY(ui.find(QStringLiteral("dl0")));
+    ui.hold(ui.find(QStringLiteral("dl0")));
+    QTRY_VERIFY(ui.find(QStringLiteral("menuFillTags")) &&
+                ui.find(QStringLiteral("menuFillTags"))->isVisible());
+    QVERIFY(!ui.find(QStringLiteral("menuPost"))->isVisible());
+    ui.shot(QStringLiteral("fillMenu"));
+    ui.tap(ui.find(QStringLiteral("menuFillTags")));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        downloads.postAt(0),
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"),
+        15000);
+    QVERIFY(!downloads.canFillTags(0));
   }
 
   // ✕ on one paused cancels it.
