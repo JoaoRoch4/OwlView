@@ -34,20 +34,24 @@ class TestColors : public QObject {
   // glasses, the 18 roles and the video's black; each with both halves,
   // none left invalid.
   void thePaletteIsTheEnum() {
-    const QMetaEnum colors = QMetaEnum::fromType<Colors::Color>();
+    const QMetaEnum colors =
+        QMetaEnum::fromType<owl::presentation::style::Colors::Color>();
     QCOMPARE(colors.keyCount(), 38);
-    QCOMPARE(static_cast<int>(Colors::kCount), 38);
+    QCOMPARE(static_cast<int>(owl::presentation::style::Colors::kCount), 38);
     for (int i = 0; i < colors.keyCount(); ++i) {
-      const auto color = static_cast<Colors::Color>(colors.value(i));
-      QVERIFY2(Colors::pair(color).dark.isValid(), colors.key(i));
-      QVERIFY2(Colors::pair(color).light.isValid(), colors.key(i));
+      const auto color =
+          static_cast<owl::presentation::style::Colors::Color>(colors.value(i));
+      QVERIFY2(owl::presentation::style::Colors::pair(color).dark.isValid(),
+               colors.key(i));
+      QVERIFY2(owl::presentation::style::Colors::pair(color).light.isValid(),
+               colors.key(i));
     }
   }
 
   // Dark at first: the ash ground and white ink.
   void darkFirst() {
-    Preferences prefs(nullptr);
-    const Colors colors;
+    owl::core::Preferences prefs(nullptr);
+    const owl::presentation::style::Colors colors;
     QVERIFY(!colors.isLight());
     QCOMPARE(colors.mainColor(), QColor(0x13, 0x13, 0x13));
     QCOMPARE(colors.secondaryColor(), QColor(Qt::white));
@@ -57,16 +61,18 @@ class TestColors : public QObject {
   // Light: the ramp inverted, navy ink, vulkan-mist for what is selected;
   // every colour says it changed.
   void lightInvertsTheRamp() {
-    Preferences prefs(nullptr);
-    Colors colors;
-    QSignalSpy changed(&colors, &Colors::changed);
-    prefs.setTheme(Preferences::Light);
+    owl::core::Preferences prefs(nullptr);
+    owl::presentation::style::Colors colors;
+    QSignalSpy changed(&colors, &owl::presentation::style::Colors::changed);
+    prefs.setTheme(owl::core::Preferences::Light);
     QCOMPARE(changed.count(), 1);
     QVERIFY(colors.isLight());
     QCOMPARE(colors.mainColor(), QColor(Qt::white));
     QCOMPARE(colors.secondaryColor(), colors.navy());
     QCOMPARE(colors.activeColor(), colors.vulkanMist());
-    QCOMPARE(Colors::of(Colors::Ash900), QColor(0x55, 0x55, 0x5b));
+    QCOMPARE(owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::Ash900),
+             QColor(0x55, 0x55, 0x5b));
     // Text holds its contrast: the secondary text darker than the ground.
     QVERIFY(colors.secondaryTextColor().lightness() <
             colors.mainColor().lightness());
@@ -77,10 +83,10 @@ class TestColors : public QObject {
   // The player and what lies over pictures stay dark in light; the scrim
   // stays dark, only lighter.
   void thePlayerAndTheScrimsStayDark() {
-    Preferences prefs(nullptr);
-    const Colors colors;
+    owl::core::Preferences prefs(nullptr);
+    const owl::presentation::style::Colors colors;
     const QColor dark_scrim = colors.dialogScrimColor();
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QCOMPARE(colors.playerColor(), QColor(0x13, 0x13, 0x13));
     // Behind the video: completely black, in both.
     QCOMPARE(colors.videoColor(), QColor(0, 0, 0));
@@ -88,19 +94,21 @@ class TestColors : public QObject {
     QCOMPARE(colors.dialogScrimColor().red(), 2);
     QVERIFY(colors.dialogScrimColor().alphaF() < dark_scrim.alphaF());
     // What lies on those reads the dark half, the theme notwithstanding.
-    QCOMPARE(colors.dark(Colors::DimTextColor), QColor(0xbb, 0xbb, 0xbb));
-    QVERIFY(colors.dark(Colors::DimTextColor) != colors.dimTextColor());
+    QCOMPARE(colors.dark(owl::presentation::style::Colors::DimTextColor),
+             QColor(0xbb, 0xbb, 0xbb));
+    QVERIFY(colors.dark(owl::presentation::style::Colors::DimTextColor) !=
+            colors.dimTextColor());
   }
 
   // The windows' tones are glass, the same logic in both themes: dark glass
   // in dark, clear glass (not white) in light, each with its own alpha.
   void theWindowsAreGlass() {
-    Preferences prefs(nullptr);
-    const Colors colors;
+    owl::core::Preferences prefs(nullptr);
+    const owl::presentation::style::Colors colors;
     QCOMPARE(colors.drawerColor(), colors.darkGlass());
     QVERIFY(colors.drawerColor().alphaF() < 1);
     QVERIFY(colors.menuColor().alphaF() < 1);
-    prefs.setTheme(Preferences::Light);
+    prefs.setTheme(owl::core::Preferences::Light);
     QCOMPARE(colors.drawerColor(), colors.clearGlass());
     QCOMPARE(colors.menuColor(), colors.clearGlass());
     QCOMPARE(colors.dialogColor(), colors.clearGlass());
@@ -111,16 +119,16 @@ class TestColors : public QObject {
   // The theme is kept, and an unknown one read back is the dark.
   void theThemeIsKept() {
     {
-      Preferences prefs(nullptr);
-      prefs.setTheme(Preferences::System);
+      owl::core::Preferences prefs(nullptr);
+      prefs.setTheme(owl::core::Preferences::System);
     }
     {
-      const Preferences prefs(nullptr);
-      QCOMPARE(prefs.theme(), Preferences::System);
+      const owl::core::Preferences prefs(nullptr);
+      QCOMPARE(prefs.theme(), owl::core::Preferences::System);
     }
     QSettings().setValue(QStringLiteral("prefs/theme"), 7);
-    const Preferences prefs(nullptr);
-    QCOMPARE(prefs.theme(), Preferences::Dark);
+    const owl::core::Preferences prefs(nullptr);
+    QCOMPARE(prefs.theme(), owl::core::Preferences::Dark);
   }
 };
 

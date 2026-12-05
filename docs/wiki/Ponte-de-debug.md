@@ -8,7 +8,7 @@ O token vem só de um arquivo, nunca do intent: a activity é exportada, e um to
 
 ```sh
 adb shell run-as com.rocha.owlview.debug sh -c 'echo <token de 16+ caracteres> > files/debug-bridge.token'
-adb shell am start -S -n com.rocha.owlview.debug/com.example.qtmediaplayer.PlayerActivity --es devArgs "--debug-bridge"
+adb shell am start -S -n com.rocha.owlview.debug/com.rocha.owlview.PlayerActivity --es devArgs "--debug-bridge"
 ```
 
 ## Usar
@@ -31,4 +31,4 @@ curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8746/debug/state
 
 Com o app em segundo plano, o estado, o log e os comandos respondem; a árvore e os toques dão 409 até a janela voltar.
 
-O código fica em `src/ts/debug.mts`, `src/debugbridge.{h,cpp}` e `src/debuglog.{h,cpp}`.
+O código fica em `src/ts/debug.mts`, `src/connection/bridge/debugbridge.{h,cpp}` e `src/core/debuglog.{h,cpp}`.

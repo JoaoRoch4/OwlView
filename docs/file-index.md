@@ -4,7 +4,7 @@ Generated from `git ls-files`. Regenerate after adding or removing files.
 Read `docs/AGENTS-QUICKSTART.md` first.
 
 ## .claude/
-Claude Code settings and project skills (brainstorming, pc-build).
+Claude Code settings and project skills (brainstorming, build-optimization, cloud-builds, cloud-tests, pc-build).
 
 - `.claude/settings.json`
 - `.claude/skills/brainstorming/SKILL.md`
@@ -39,6 +39,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/copilot-instructions.md`
 - `.github/copilot/settings.json`
 - `.github/llvm-apt.sh`
+- `.github/ndk-llvm.sh`
 - `.github/prune-caches.sh`
 - `.github/termux/build.sh`
 - `.github/termux/packages.txt`
@@ -61,18 +62,12 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/x11/tours/topline.sh`
 
 ## .idea/
-CLion/IDE settings.
+CLion/IDE settings (only the shared ones; .gitignore keeps the rest local).
 
 - `.idea/.gitignore`
-- `.idea/claudeCodeEditorTabs.xml`
 - `.idea/codeStyles/Project.xml`
 - `.idea/codeStyles/codeStyleConfig.xml`
-- `.idea/compiler.xml`
-- `.idea/developer-tools.xml`
 - `.idea/editor.xml`
-- `.idea/inspectionProfiles/profiles_settings.xml`
-- `.idea/jsonSchemas.xml`
-- `.idea/migrations.xml`
 - `.idea/runConfigurations/buildApk.xml`
 - `.idea/runConfigurations/build_elf.xml`
 - `.idea/runConfigurations/buildapk_tests.xml`
@@ -91,7 +86,6 @@ QML module: theme singleton (colors, sizes, icon names).
 
 - `Config/CMakeLists.txt`
 - `Config/Config.qml`
-- `Config/qmldir`
 
 ## LICENSES/
 License texts.
@@ -110,7 +104,6 @@ QML module: playback bar (seek, volume, rate, transport buttons).
 - `MediaControls/CMakeLists.txt`
 - `MediaControls/CenterTransport.qml`
 - `MediaControls/ControlImages.qml`
-- `MediaControls/CustomButton.qml`
 - `MediaControls/CustomSlider.qml`
 - `MediaControls/PlaybackControl.qml`
 - `MediaControls/PlaybackRateControl.qml`
@@ -139,8 +132,6 @@ QML module: playback bar (seek, volume, rate, transport buttons).
 - `MediaControls/icons/Playlist_Icon_Dark.svg`
 - `MediaControls/icons/Previous_Icon.svg`
 - `MediaControls/icons/Previous_Icon_Dark.svg`
-- `MediaControls/icons/Rate_Icon.svg`
-- `MediaControls/icons/Rate_Icon_Dark.svg`
 - `MediaControls/icons/Shuffle_Active.svg`
 - `MediaControls/icons/Shuffle_Icon.svg`
 - `MediaControls/icons/Shuffle_Icon_Dark.svg`
@@ -152,7 +143,6 @@ QML module: playback bar (seek, volume, rate, transport buttons).
 - `MediaControls/icons/Trash_Icon_Dark.svg`
 - `MediaControls/icons/Volume_Icon.svg`
 - `MediaControls/icons/Volume_Icon_Dark.svg`
-- `MediaControls/qmldir`
 
 ## MediaPlayer/
 QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panels.
@@ -254,15 +244,12 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/VideoStage.qml`
 - `MediaPlayer/ViewButton.qml`
 - `MediaPlayer/icons/Default_CoverArt.svg`
-- `MediaPlayer/icons/Movie_Active.svg`
 - `MediaPlayer/icons/Movie_Icon.svg`
 - `MediaPlayer/icons/Movie_Icon_Dark.svg`
-- `MediaPlayer/icons/Music_Active.svg`
 - `MediaPlayer/icons/Music_Icon.svg`
 - `MediaPlayer/icons/Music_Icon_Dark.svg`
 - `MediaPlayer/icons/Shadow.png`
 - `MediaPlayer/icons/Shadow@2x.png`
-- `MediaPlayer/icons/Warning_Icon.svg`
 - `MediaPlayer/icons/archive.svg`
 - `MediaPlayer/icons/arrow-left.svg`
 - `MediaPlayer/icons/arrow-up.svg`
@@ -278,7 +265,6 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/glass-grain.svg`
 - `MediaPlayer/icons/globe.svg`
 - `MediaPlayer/icons/grid-2x2.svg`
-- `MediaPlayer/icons/grid-3x3.svg`
 - `MediaPlayer/icons/history.svg`
 - `MediaPlayer/icons/house.svg`
 - `MediaPlayer/icons/link.svg`
@@ -298,10 +284,9 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/smartphone.svg`
 - `MediaPlayer/icons/square.svg`
 - `MediaPlayer/icons/x.svg`
-- `MediaPlayer/qmldir`
 
 ## android/
-Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreground services, pickers; package `com.example.qtmediaplayer`, the app `com.rocha.owlview`) and the launcher icon (`launcher/` renders its PNGs into `res*/`).
+Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreground services, pickers; package and app `com.rocha.owlview`) and the launcher icon (`launcher/` renders its PNGs into `res*/`).
 
 - `android/AndroidManifest.xml`
 - `android/build.gradle.kts`
@@ -336,45 +321,20 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/res/xml/locales_config.xml`
 - `android/res/xml/shortcuts.xml`
 - `android/settings.gradle`
-- `android/src/com/example/qtmediaplayer/AppAccess.kt`
-- `android/src/com/example/qtmediaplayer/AppLocale.kt`
-- `android/src/com/example/qtmediaplayer/BridgeService.kt`
-- `android/src/com/example/qtmediaplayer/DownloadService.kt`
-- `android/src/com/example/qtmediaplayer/FullScreen.kt`
-- `android/src/com/example/qtmediaplayer/GalleryDl.kt`
-- `android/src/com/example/qtmediaplayer/HeifDecoder.kt`
-- `android/src/com/example/qtmediaplayer/PlaybackService.kt`
-- `android/src/com/example/qtmediaplayer/PlayerActivity.kt`
-- `android/src/com/example/qtmediaplayer/ReduceService.kt`
-- `android/src/com/example/qtmediaplayer/RefreshRate.kt`
-- `android/src/com/example/qtmediaplayer/TreePicker.kt`
-- `android/src/com/example/qtmediaplayer/YtDlpLines.kt`
+- `android/src/com/rocha/owlview/AppAccess.kt`
+- `android/src/com/rocha/owlview/AppLocale.kt`
+- `android/src/com/rocha/owlview/BridgeService.kt`
+- `android/src/com/rocha/owlview/DownloadService.kt`
+- `android/src/com/rocha/owlview/FullScreen.kt`
+- `android/src/com/rocha/owlview/GalleryDl.kt`
+- `android/src/com/rocha/owlview/HeifDecoder.kt`
+- `android/src/com/rocha/owlview/PlaybackService.kt`
+- `android/src/com/rocha/owlview/PlayerActivity.kt`
+- `android/src/com/rocha/owlview/ReduceService.kt`
+- `android/src/com/rocha/owlview/RefreshRate.kt`
+- `android/src/com/rocha/owlview/TreePicker.kt`
+- `android/src/com/rocha/owlview/YtDlpLines.kt`
 - `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
-
-## buildInteractive/
-Interactive build helper.
-
-- `buildInteractive/.clangd`
-- `buildInteractive/.gitignore`
-- `buildInteractive/CMakeLists.txt`
-- `buildInteractive/CMakePresets.json`
-- `buildInteractive/src/main.cpp`
-- `buildInteractive/src/menu.cpp`
-- `buildInteractive/src/menu.hpp`
-- `buildInteractive/src/menu_model.cpp`
-- `buildInteractive/src/menu_model.hpp`
-- `buildInteractive/src/options.cpp`
-- `buildInteractive/src/options.hpp`
-- `buildInteractive/src/settings.cpp`
-- `buildInteractive/src/settings.hpp`
-- `buildInteractive/src/target.cpp`
-- `buildInteractive/src/target.hpp`
-- `buildInteractive/tests/cli_drift.py`
-- `buildInteractive/tests/unit/main.cpp`
-- `buildInteractive/tests/unit/test_menu.cpp`
-- `buildInteractive/tests/unit/test_options.cpp`
-- `buildInteractive/vcpkg-configuration.json`
-- `buildInteractive/vcpkg.json`
 
 ## buildapk/
 Python package behind buildApk.py (one class per file, pyright strict).
@@ -395,6 +355,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/checks/qmllint.py`
 - `buildapk/checks/sources.py`
 - `buildapk/checks/tools.py`
+- `buildapk/cleanup.py`
 - `buildapk/cli.py`
 - `buildapk/cloud.py`
 - `buildapk/cmakebuild.py`
@@ -402,6 +363,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/freememory.py`
 - `buildapk/front.py`
 - `buildapk/gradle.py`
+- `buildapk/layout.py`
 - `buildapk/linecolor.py`
 - `buildapk/phone/__init__.py`
 - `buildapk/phone/adb.py`
@@ -409,6 +371,7 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/phone/battery.py`
 - `buildapk/phone/device.py`
 - `buildapk/phone/rish.py`
+- `buildapk/readyapk.py`
 - `buildapk/requirements-elf.txt`
 - `buildapk/runlog.py`
 - `buildapk/runner.py`
@@ -421,7 +384,10 @@ Python package behind buildApk.py (one class per file, pyright strict).
 - `buildapk/tests/test_boost.py`
 - `buildapk/tests/test_buildapk.py`
 - `buildapk/tests/test_clangd_database.py`
+- `buildapk/tests/test_cleanup.py`
+- `buildapk/tests/test_format.py`
 - `buildapk/tests/test_freememory.py`
+- `buildapk/tests/test_layout.py`
 - `buildapk/tests/test_linecolor.py`
 - `buildapk/tests/test_stamped.py`
 - `buildapk/tests/test_unity_blocks.py`
@@ -454,6 +420,7 @@ The build MCP server (owlview-build in .mcp.json): build skills and buildApk.py 
 ## cmake/
 CMake helpers (unity blocks, clangd database, ...).
 
+- `cmake/addresses.cmake`
 - `cmake/appversion.cmake`
 - `cmake/appversion_value.h.in`
 - `cmake/clangd_database.py`
@@ -463,9 +430,33 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/pch_ffmpeg.h`
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
+- `cmake/sourcedirs.cmake`
+- `cmake/threadsafety.cmake`
 - `cmake/tidy.py`
 - `cmake/unity.cmake`
 - `cmake/unity_blocks.py`
+
+## codeindex/
+The code index (in progress): src/'s C++ read by Clang LibTooling 22 into SQLite, for owlview-docs to query; its own CMake project (preset termux).
+
+- `codeindex/.clangd`
+- `codeindex/CMakeLists.txt`
+- `codeindex/CMakePresets.json`
+- `codeindex/src/compiledb.cpp`
+- `codeindex/src/compiledb.h`
+- `codeindex/src/main.cpp`
+- `codeindex/src/records.h`
+- `codeindex/src/sqlitestore.cpp`
+- `codeindex/src/sqlitestore.h`
+- `codeindex/src/store.h`
+- `codeindex/src/version.cpp`
+- `codeindex/src/version.h`
+- `codeindex/tests/fixtures/compile_commands.json`
+- `codeindex/tests/print_args.cpp`
+- `codeindex/tests/test_compiledb.cpp`
+- `codeindex/tests/test_smoke.cpp`
+- `codeindex/tests/test_sqlitestore.cpp`
+- `codeindex/vcpkg.json`
 
 ## docmcp/
 The code documentation MCP server (owlview-docs in .mcp.json): Doxygen XML of src/, the QML modules, the Javadoc lint.
@@ -493,6 +484,7 @@ Design specs, plans, handoffs, notes.
 
 - `docs/AGENTS-QUICKSTART.md`
 - `docs/android-studio.md`
+- `docs/api/namespaces.dox`
 - `docs/class-diagram.md`
 - `docs/design.md`
 - `docs/diagram/class-diagram.html`
@@ -555,6 +547,7 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-11-18-servidor-do-script.md`
 - `docs/handoff/2026-11-20-handoff.md`
 - `docs/handoff/2026-11-20-transcricao.md`
+- `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
 - `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
 - `docs/superpowers/plans/2026-10-23-handoff-todo.md`
@@ -563,6 +556,8 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/plans/2026-11-18-ponte-de-debug.md`
 - `docs/superpowers/plans/2026-11-19-barra-da-home-escondida.md`
 - `docs/superpowers/plans/2026-11-25-tags-do-imageboard.md`
+- `docs/superpowers/plans/2026-11-30-indice-do-codigo-lista.md`
+- `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
 - `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
@@ -573,6 +568,8 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-11-18-servidor-do-script-em-ts-design.md`
 - `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
 - `docs/superpowers/specs/2026-11-25-tags-do-imageboard-design.md`
+- `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md`
+- `docs/thread-safety.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
 - `docs/wiki/Arquitetura.md`
@@ -628,131 +625,214 @@ vcpkg overlay ports (FFmpeg with mbedTLS); only port files may live here.
 - `ports/libjxl/vcpkg.json`
 
 ## src/
-C++ core: playlists, PlayerSession, StateFile, ThumbService, managers, bridges (one .h/.cpp pair per class).
+C++ core, one .h/.cpp pair per class, in folders by role (each folder an include directory, cmake/sourcedirs.cmake; header names unique across them).
 
-Files by class (extensions in braces):
+- `src/CLAUDE.md`
+- `src/main.cpp`
 
-- `CLAUDE` {md}
-- `animations` {cpp, h}
-- `appaccess` {cpp, h}
-- `appbase` {h}
-- `applocale` {cpp, h}
-- `apptranslator` {cpp, h}
+### src/core/
+The app's own utilities: every address (addresses.h), settings (Preferences), StateFile, the log, the version, the command line, natural order, the lock clang's thread-safety analysis knows (threadsafety.h); the names main.cpp uses (owl.h).
+
+- `addresses` {h}
 - `appversion` {cpp, h}
+- `debuglog` {cpp, h}
+- `devoptions` {cpp, h}
+- `enumor` {h}
+- `logfile` {cpp, h}
+- `naturalorder` {cpp, h}
+- `owl` {h}
+- `preferences` {cpp, h}
+- `statefile` {cpp, h}
+- `threadpriority` {h}
+- `threadsafety` {h}
+
+### src/media/playback/
+What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, the info tab's sections.
+
+- `framepacing` {cpp, h}
+- `imageinfo` {cpp, h}
+- `mediainfo` {cpp, h}
+- `playersession` {cpp, h}
+- `screenrate` {cpp, h}
+- `videoaspect` {cpp, h}
+
+### src/media/formats/
+The image format plugins (AVIF, JPEG XL, RAW, HEIF) and what a file is (MediaKind).
+
 - `avif` {json}
 - `avifhandler` {cpp, h}
-- `backstack` {cpp, h}
-- `boardlogins` {cpp, h}
-- `bridgeserver` {cpp, h}
-- `clipboard` {cpp, h}
-- `colors` {cpp, h}
-- `curlcerts` {cpp, h}
-- `debugbridge` {cpp, h}
-- `debuglog` {cpp, h}
-- `devicelist` {cpp, h}
-- `devoptions` {cpp, h}
-- `documents` {cpp, h}
-- `downloadmanager` {cpp, h}
-- `draw` {cpp, h}
-- `drawtext` {cpp, h}
-- `drawwindows` {cpp, h}
-- `entryorder` {cpp, h}
-- `enumor` {h}
-- `fileactions` {cpp, h}
-- `filebrowser` {cpp, h}
-- `filefetch` {cpp, h}
-- `fileinfo` {cpp, h}
-- `foldermedia` {cpp, h}
-- `folderpicker` {cpp, h}
-- `framegrabber` {cpp, h}
-- `framehint` {cpp, h}
-- `framepacing` {cpp, h}
-- `gallerydl` {cpp, h}
-- `gifxmp` {cpp, h}
-- `haptics` {cpp, h}
 - `heif` {json}
 - `heifhandler` {cpp, h}
-- `historylist` {cpp, h}
-- `hittest` {cpp, h}
-- `homefeed` {cpp, h}
-- `homeitems` {h}
-- `homestream` {cpp, h}
-- `imagefetch` {cpp, h}
-- `imageinfo` {cpp, h}
-- `immersive` {cpp, h}
-- `info` {cpp, h}
-- `inforows` {h}
-- `jnicall` {h}
-- `justify` {cpp, h}
 - `jxl` {json}
 - `jxlhandler` {cpp, h}
-- `keyboard` {cpp, h}
-- `lamp` {cpp, h}
-- `linkkinds` {cpp, h}
-- `linkname` {cpp, h}
-- `linkprompt` {cpp, h}
-- `linkresolver` {cpp, h}
-- `logfile` {cpp, h}
-- `m3ufile` {cpp, h}
-- `main` {cpp}
-- `masonrylayout` {cpp, h}
-- `mediadb` {cpp, h}
-- `mediaentry` {cpp, h}
-- `mediaindex` {cpp, h}
-- `mediainfo` {cpp, h}
 - `mediakind` {cpp, h}
-- `medialist` {cpp, h}
-- `medialists` {cpp, h}
-- `medianotification` {cpp, h}
-- `memorycare` {cpp, h}
-- `naturalorder` {cpp, h}
-- `notifications` {cpp, h}
-- `onlinelist` {cpp, h}
-- `openwith` {cpp, h}
-- `playersession` {cpp, h}
-- `playlistdata` {h}
-- `playlistlibrary` {cpp, h}
-- `playlistmodel` {cpp, h}
-- `playlistsearch` {cpp, h}
-- `playqueue` {cpp, h}
-- `positionbook` {cpp, h}
-- `postimport` {cpp, h}
-- `posttags` {cpp, h}
-- `preferences` {cpp, h}
-- `previewrub` {cpp, h}
-- `qtobj` {cpp, h}
 - `raw` {json}
 - `rawhandler` {cpp, h}
-- `reducemanager` {cpp, h}
-- `render` {cpp, h}
+
+### src/media/thumbs/
+Thumbnails and previews: ThumbService and its queue and pages, frames of a video, the scene and seek previews.
+
+- `framegrabber` {cpp, h}
+- `previewrub` {cpp, h}
 - `scenepreview` {cpp, h}
-- `screenrate` {cpp, h}
-- `scriptbridge` {cpp, h}
 - `scrubplace` {h}
-- `seedlists` {cpp, h}
 - `seekpreview` {cpp, h}
-- `seendata` {h}
-- `snapshotqueue` {cpp, h}
 - `softframes` {cpp, h}
-- `statefile` {cpp, h}
-- `staticvalues` {h}
-- `systemgestures` {cpp, h}
-- `tabs` {cpp, h}
-- `tagfile` {cpp, h}
-- `textvalues` {h}
-- `threadpriority` {h}
 - `thumbnailer` {cpp, h}
 - `thumbpages` {cpp, h}
 - `thumbprobe` {h}
 - `thumbqueue` {h}
 - `thumbservice` {cpp, h}
-- `tilelayout` {cpp, h}
-- `timetext` {cpp, h}
+
+### src/library/
+What the user keeps: the lists the drawer shows, the history, the online list; the media, playlists, posts and Home in their subfolders.
+
+- `entryorder` {cpp, h}
+- `historylist` {cpp, h}
+- `medialist` {cpp, h}
+- `medialists` {cpp, h}
+- `onlinelist` {cpp, h}
+- `seedlists` {cpp, h}
+- `seendata` {h}
+
+### src/library/database/
+What one medium is and where the app finds it: the entry, the database, the phone's index, the device's list.
+
+- `devicelist` {cpp, h}
+- `mediadb` {cpp, h}
+- `mediaentry` {cpp, h}
+- `mediaindex` {cpp, h}
+
+### src/library/playlist/
+The playlists and the queue that plays: each playlist, the library of them, the search, .m3u8 files.
+
+- `m3ufile` {cpp, h}
+- `playlistdata` {h}
+- `playlistlibrary` {cpp, h}
+- `playlistmodel` {cpp, h}
+- `playlistsearch` {cpp, h}
+- `playqueue` {cpp, h}
+- `snapshotqueue` {cpp, h}
+
+### src/library/post/
+Image boards' posts: their tags, imported and kept inside the files.
+
+- `gifxmp` {cpp, h}
+- `postimport` {cpp, h}
+- `posttags` {cpp, h}
+- `tagfile` {cpp, h}
+
+### src/library/home/
+The Home screen's lists and the positions it resumes from.
+
+- `homefeed` {cpp, h}
+- `homeitems` {h}
+- `homestream` {cpp, h}
+- `positionbook` {cpp, h}
+
+### src/storage/
+The file system: the file browser, its actions and info, folders, Android's document trees, where lists stood.
+
+- `documents` {cpp, h}
+- `fileactions` {cpp, h}
+- `filebrowser` {cpp, h}
+- `fileinfo` {cpp, h}
+- `foldermedia` {cpp, h}
+- `folderpicker` {cpp, h}
 - `treepath` {cpp, h}
-- `videoaspect` {cpp, h}
 - `viewtops` {cpp, h}
+
+### src/jobs/
+Long work in the background: DownloadManager, ReduceManager.
+
+- `downloadmanager` {cpp, h}
+- `reducemanager` {cpp, h}
+
+### src/connection/web/
+The web: yt-dlp, libcurl fetches, certificates.
+
+- `curlcerts` {cpp, h}
+- `filefetch` {cpp, h}
+- `imagefetch` {cpp, h}
 - `ytdlp` {cpp, h}
 - `ytdlpattempts` {cpp, h}
+
+### src/connection/link/
+Links: what one is, its name, the prompt, resolving it.
+
+- `linkkinds` {cpp, h}
+- `linkname` {cpp, h}
+- `linkprompt` {cpp, h}
+- `linkresolver` {cpp, h}
+
+### src/connection/gallery/
+gallery-dl and the image boards' logins.
+
+- `boardlogins` {cpp, h}
+- `gallerydl` {cpp, h}
+
+### src/connection/bridge/
+The app's local server: the Image Board Helper's bridge and the debug bridge.
+
+- `bridgeserver` {cpp, h}
+- `debugbridge` {cpp, h}
+- `scriptbridge` {cpp, h}
+
+### src/presentation/style/
+How things look: Draw and its kinds, DrawText, the windows, light and shade, colours, motion.
+
+- `animations` {cpp, h}
+- `colors` {cpp, h}
+- `draw` {cpp, h}
+- `drawtext` {cpp, h}
+- `drawwindows` {cpp, h}
+- `lamp` {cpp, h}
+- `render` {cpp, h}
+- `staticvalues` {h}
+- `textvalues` {h}
+
+### src/presentation/ui/
+The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard and clipboard, translation.
+
+- `apptranslator` {cpp, h}
+- `backstack` {cpp, h}
+- `clipboard` {cpp, h}
+- `hittest` {cpp, h}
+- `info` {cpp, h}
+- `inforows` {h}
+- `justify` {cpp, h}
+- `keyboard` {cpp, h}
+- `masonrylayout` {cpp, h}
+- `memorycare` {cpp, h}
+- `tabs` {cpp, h}
+- `tilelayout` {cpp, h}
+- `timetext` {cpp, h}
+
+### src/android/
+Android alone: the JNI calls; the app, the screen and the notifications in their subfolders.
+
+- `jnicall` {h}
+
+### src/android/app/
+The app on Android: its accesses, its language, Open with.
+
+- `appaccess` {cpp, h}
+- `applocale` {cpp, h}
+- `openwith` {cpp, h}
+
+### src/android/screen/
+The screen and touch: frame rate hints, immersive mode, system gestures, haptics.
+
+- `framehint` {cpp, h}
+- `haptics` {cpp, h}
+- `immersive` {cpp, h}
+- `systemgestures` {cpp, h}
+
+### src/android/notify/
+Android's notifications: the media notification and the others.
+
+- `medianotification` {cpp, h}
+- `notifications` {cpp, h}
 
 ## src/reduce/
 VideoReducer engine (MIT, snake_case): converts heavy videos to 1080p H.264 through MediaCodec.
@@ -869,6 +949,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_tabs.cpp`
 - `tests/tst_tagfile.cpp`
 - `tests/tst_threadpriority.cpp`
+- `tests/tst_threadsafety.cpp`
 - `tests/tst_thumbpages.cpp`
 - `tests/tst_thumbprobe.cpp`
 - `tests/tst_thumbqueue.cpp`

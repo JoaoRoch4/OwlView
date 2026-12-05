@@ -27,7 +27,7 @@ class TestUiFullScreenFill : public QObject {
   }
 
   void eachChoiceSetsThePreference() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("FullScreenFillChoice"), {}));
@@ -37,10 +37,10 @@ class TestUiFullScreenFill : public QObject {
     QCOMPARE(choice->property("options").toStringList().size(), qsizetype{3});
     const struct {
       int index;
-      Preferences::FullScreenFill fill;
-    } picks[] = {{0, Preferences::WholeVideo},
-                 {2, Preferences::AlwaysFill},
-                 {1, Preferences::NearShape}};
+      owl::core::Preferences::FullScreenFill fill;
+    } picks[] = {{0, owl::core::Preferences::WholeVideo},
+                 {2, owl::core::Preferences::AlwaysFill},
+                 {1, owl::core::Preferences::NearShape}};
     for (const auto& pick : picks) {
       ui.tap(ui.find(QStringLiteral("fullScreenFillChoice-header")));
       QQuickItem* option = nullptr;
@@ -59,7 +59,7 @@ class TestUiFullScreenFill : public QObject {
   // to its side of the row: the label and its line keep most of the width,
   // and the value starts after them.
   void aLongValueStaysBesideTheLabel() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("FullScreenFillChoice"), {}));

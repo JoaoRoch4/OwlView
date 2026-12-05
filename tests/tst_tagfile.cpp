@@ -31,8 +31,8 @@ QString copyFixture(const char* name, const QTemporaryDir& dir) {
 }
 
 // A post as gallery-dl's metadata gives it (rule34's, 19445441).
-PostInfo post() {
-  PostInfo info;
+owl::library::post::PostInfo post() {
+  owl::library::post::PostInfo info;
   info.site = QStringLiteral("rule34");
   info.id = QStringLiteral("19445441");
   info.post = QUrl(QStringLiteral(
@@ -50,8 +50,10 @@ PostInfo post() {
   return info;
 }
 
-bool sameTags(QList<PostTag> a, QList<PostTag> b) {
-  const auto byText = [](const PostTag& x, const PostTag& y) {
+bool sameTags(QList<owl::library::post::PostTag> a,
+              QList<owl::library::post::PostTag> b) {
+  const auto byText = [](const owl::library::post::PostTag& x,
+                         const owl::library::post::PostTag& y) {
     return x.text() < y.text();
   };
   std::ranges::sort(a, byText);
@@ -98,8 +100,9 @@ class TestTagFile : public QObject {
   void roundTrip(const char* fixture) {
     QTemporaryDir dir;
     const QString path = copyFixture(fixture, dir);
-    QVERIFY(writeTags(path, post()));
-    const std::optional<PostInfo> read = readTags(path);
+    QVERIFY(owl::library::post::writeTags(path, post()));
+    const std::optional<owl::library::post::PostInfo> read =
+        owl::library::post::readTags(path);
     QVERIFY(read.has_value());
     QCOMPARE(read->site, post().site);
     QCOMPARE(read->id, post().id);
@@ -107,7 +110,7 @@ class TestTagFile : public QObject {
     QCOMPARE(read->source, post().source);
     QCOMPARE(read->md5, post().md5);
     QVERIFY(sameTags(read->tags, post().tags));
-    QVERIFY(!QFileInfo::exists(taggingCopyOf(path)));
+    QVERIFY(!QFileInfo::exists(owl::library::post::taggingCopyOf(path)));
   }
 
  private slots:
@@ -125,19 +128,20 @@ class TestTagFile : public QObject {
       const QString path = copyFixture(name, dir);
       const QImage before(path);
       QVERIFY2(!before.isNull(), name);
-      QVERIFY(writeTags(path, post()));
+      QVERIFY(owl::library::post::writeTags(path, post()));
       QCOMPARE(QImage(path), before);
     }
   }
 
   // digiKam's and Lightroom's tree: "ns|name", a general tag alone.
   void hierarchicalSubject() {
-    const QByteArray packet = xmpPacket(post());
+    const QByteArray packet = owl::library::post::xmpPacket(post());
     QVERIFY(packet.contains("lr:hierarchicalSubject"));
     QVERIFY(packet.contains("creator|some_artist"));
     QVERIFY(packet.contains("<rdf:li>landscape</rdf:li>"));
     QVERIFY(packet.contains("creator:some_artist"));
-    const std::optional<PostInfo> back = postInfoFromXmp(packet);
+    const std::optional<owl::library::post::PostInfo> back =
+        owl::library::post::postInfoFromXmp(packet);
     QVERIFY(back.has_value());
     QVERIFY(sameTags(back->tags, post().tags));
     QCOMPARE(back->post, post().post);
@@ -148,10 +152,11 @@ class TestTagFile : public QObject {
     QTemporaryDir dir;
     const QString path = copyFixture("sample.avif", dir);
     const QByteArray before = bytesOf(path);
-    QVERIFY(writeTags(path, post()));
+    QVERIFY(owl::library::post::writeTags(path, post()));
     QCOMPARE(bytesOf(path), before);
     QVERIFY(QFileInfo::exists(path + QStringLiteral(".xmp")));
-    const std::optional<PostInfo> read = readTags(path);
+    const std::optional<owl::library::post::PostInfo> read =
+        owl::library::post::readTags(path);
     QVERIFY(read.has_value());
     QVERIFY(sameTags(read->tags, post().tags));
   }
@@ -163,12 +168,12 @@ class TestTagFile : public QObject {
     const QString mp4 = copyFixture("sample.mp4", dir);
     const QByteArray frames = mdatOf(bytesOf(mp4));
     QVERIFY(!frames.isEmpty());
-    QVERIFY(writeTags(mp4, post()));
+    QVERIFY(owl::library::post::writeTags(mp4, post()));
     QCOMPARE(mdatOf(bytesOf(mp4)), frames);
     const QString webm = copyFixture("sample.webm", dir);
     const QByteArray cluster = clusterOf(bytesOf(webm));
     QVERIFY(!cluster.isEmpty());
-    QVERIFY(writeTags(webm, post()));
+    QVERIFY(owl::library::post::writeTags(webm, post()));
     QCOMPARE(clusterOf(bytesOf(webm)), cluster);
   }
 
@@ -176,47 +181,74 @@ class TestTagFile : public QObject {
   void matroskaKeepsCommasInTags() {
     QTemporaryDir dir;
     const QString path = copyFixture("sample.webm", dir);
-    PostInfo info = post();
-    info.tags.append(PostTag{QString(), QStringLiteral("hello,_world")});
-    QVERIFY(writeTags(path, info));
-    const std::optional<PostInfo> read = readTags(path);
+    owl::library::post::PostInfo info = post();
+    info.tags.append(
+        owl::library::post::PostTag{QString(), QStringLiteral("hello,_world")});
+    QVERIFY(owl::library::post::writeTags(path, info));
+    const std::optional<owl::library::post::PostInfo> read =
+        owl::library::post::readTags(path);
     QVERIFY(read.has_value());
-    QVERIFY(read->tags.contains(
-        PostTag{QString(), QStringLiteral("hello,_world")}));
+    QVERIFY(read->tags.contains(owl::library::post::PostTag{
+        QString(), QStringLiteral("hello,_world")}));
     QVERIFY(sameTags(read->tags, info.tags));
   }
 
   void formats() {
-    QCOMPARE(tagFormatOf(QStringLiteral("/a/b.MP4")), TagFormat::kMp4);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.m4v")), TagFormat::kMp4);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.mov")), TagFormat::kMp4);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.webm")), TagFormat::kMatroska);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.mkv")), TagFormat::kMatroska);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.jpg")), TagFormat::kXmpInside);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.jpeg")), TagFormat::kXmpInside);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.png")), TagFormat::kXmpInside);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.webp")), TagFormat::kXmpInside);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.tiff")), TagFormat::kXmpInside);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.gif")), TagFormat::kGif);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.avif")), TagFormat::kXmpSidecar);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.heic")), TagFormat::kXmpSidecar);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.jxl")), TagFormat::kXmpSidecar);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("/a/b.MP4")),
+             owl::library::post::TagFormat::kMp4);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.m4v")),
+             owl::library::post::TagFormat::kMp4);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.mov")),
+             owl::library::post::TagFormat::kMp4);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.webm")),
+             owl::library::post::TagFormat::kMatroska);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.mkv")),
+             owl::library::post::TagFormat::kMatroska);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.jpg")),
+             owl::library::post::TagFormat::kXmpInside);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.jpeg")),
+             owl::library::post::TagFormat::kXmpInside);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.png")),
+             owl::library::post::TagFormat::kXmpInside);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.webp")),
+             owl::library::post::TagFormat::kXmpInside);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.tiff")),
+             owl::library::post::TagFormat::kXmpInside);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.gif")),
+             owl::library::post::TagFormat::kGif);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.avif")),
+             owl::library::post::TagFormat::kXmpSidecar);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.heic")),
+             owl::library::post::TagFormat::kXmpSidecar);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.jxl")),
+             owl::library::post::TagFormat::kXmpSidecar);
     // No room for metadata inside a BMP, TGA or ICO: a .xmp beside it.
-    QCOMPARE(tagFormatOf(QStringLiteral("b.bmp")), TagFormat::kXmpSidecar);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.tga")), TagFormat::kXmpSidecar);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.ico")), TagFormat::kXmpSidecar);
-    QCOMPARE(tagFormatOf(QStringLiteral("b.txt")), TagFormat::kNone);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.bmp")),
+             owl::library::post::TagFormat::kXmpSidecar);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.tga")),
+             owl::library::post::TagFormat::kXmpSidecar);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.ico")),
+             owl::library::post::TagFormat::kXmpSidecar);
+    QCOMPARE(owl::library::post::tagFormatOf(QStringLiteral("b.txt")),
+             owl::library::post::TagFormat::kNone);
   }
 
   // No whole copy of a big video (the user's request, 2026-11-25): a file
   // just downloaded is written in place, an old one through a copy only
   // while it is small.
   void aCopyOnlyWhereItIsCheap() {
-    QVERIFY(!writesThroughACopy(10, TagWrite::kInPlace));
-    QVERIFY(!writesThroughACopy(kCopyUpTo * 16, TagWrite::kInPlace));
-    QVERIFY(writesThroughACopy(10, TagWrite::kSafe));
-    QVERIFY(writesThroughACopy(kCopyUpTo, TagWrite::kSafe));
-    QVERIFY(!writesThroughACopy(kCopyUpTo + 1, TagWrite::kSafe));
+    QVERIFY(!owl::library::post::writesThroughACopy(
+        10, owl::library::post::TagWrite::kInPlace));
+    QVERIFY(!owl::library::post::writesThroughACopy(
+        owl::library::post::kCopyUpTo * 16,
+        owl::library::post::TagWrite::kInPlace));
+    QVERIFY(owl::library::post::writesThroughACopy(
+        10, owl::library::post::TagWrite::kSafe));
+    QVERIFY(owl::library::post::writesThroughACopy(
+        owl::library::post::kCopyUpTo, owl::library::post::TagWrite::kSafe));
+    QVERIFY(!owl::library::post::writesThroughACopy(
+        owl::library::post::kCopyUpTo + 1,
+        owl::library::post::TagWrite::kSafe));
   }
 
   // In place, the same tags come back, for every format, and no copy is
@@ -226,11 +258,14 @@ class TestTagFile : public QObject {
                              "sample.png", "sample.gif"}) {
       QTemporaryDir dir;
       const QString path = copyFixture(name, dir);
-      QVERIFY2(writeTags(path, post(), TagWrite::kInPlace), name);
-      const std::optional<PostInfo> read = readTags(path);
+      QVERIFY2(owl::library::post::writeTags(
+                   path, post(), owl::library::post::TagWrite::kInPlace),
+               name);
+      const std::optional<owl::library::post::PostInfo> read =
+          owl::library::post::readTags(path);
       QVERIFY2(read.has_value(), name);
       QVERIFY2(sameTags(read->tags, post().tags), name);
-      QVERIFY(!QFileInfo::exists(taggingCopyOf(path)));
+      QVERIFY(!QFileInfo::exists(owl::library::post::taggingCopyOf(path)));
     }
   }
 
@@ -247,9 +282,9 @@ class TestTagFile : public QObject {
       QVERIFY(file.open(QIODevice::WriteOnly));
       file.write(noise);
     }
-    QVERIFY(!writeTags(path, post()));
+    QVERIFY(!owl::library::post::writeTags(path, post()));
     QCOMPARE(bytesOf(path), noise);
-    QVERIFY(!QFileInfo::exists(taggingCopyOf(path)));
+    QVERIFY(!QFileInfo::exists(owl::library::post::taggingCopyOf(path)));
   }
 };
 

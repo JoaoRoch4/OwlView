@@ -64,7 +64,10 @@ mkdir -p "$cache/vcpkg-archives" "$CCACHE_DIR"
 
 cd "$source_dir"
 echo "==> configure ($preset)"
-cmake --preset "$preset"
+# The presets compile with the phone's ~/llvm-22 (JoaoRoch4/termux-llvm), which
+# publishes no release this image could fetch: Termux's own clang here, given
+# on the command line, which wins over the preset's cache variables.
+cmake --preset "$preset" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 echo "==> build ($preset)"
 ccache --zero-stats >/dev/null
 cmake --build --preset "$preset" -j "$(nproc)"
@@ -72,8 +75,8 @@ ccache --show-stats | head -12
 
 # The executable alone: the QML modules and image plugins are static, and Qt
 # is Termux's own on the phone.
-# Every termux preset builds in build-<preset> (CMakePresets.json).
-build_dir=build-$preset
+# Every termux preset builds in build/build-<preset> (CMakePresets.json).
+build_dir=build/build-$preset
 mkdir -p "$cache/out"
 tar -C "$build_dir" -czf "$cache/out/MediaPlayerApp-$preset.tar.gz" MediaPlayerApp
 ls -l "$cache/out"

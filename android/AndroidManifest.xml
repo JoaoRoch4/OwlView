@@ -13,9 +13,10 @@
     <!-- %%INSERT_PERMISSIONS -->
     <!-- %%INSERT_FEATURES -->
     <!-- Termux's documents provider, for the file browser's "Termux" place
-         (src/filebrowser.cpp): Android 11+ hides other apps unless named. -->
+         (src/storage/filebrowser.cpp): Android 11+ hides other apps unless
+         named. -->
     <queries>
-        <provider android:authorities="com.termux.documents" />
+        <provider android:authorities="${OWL_TERMUX_AUTHORITY}" />
     </queries>
     <supports-screens
         android:anyDensity="true"
@@ -30,7 +31,7 @@
         android:localeConfig="@xml/locales_config"
         android:enableOnBackInvokedCallback="true">
         <activity
-            android:name="com.example.qtmediaplayer.PlayerActivity"
+            android:name="${OWL_JAVA_PACKAGE}.PlayerActivity"
             android:configChanges="orientation|uiMode|screenLayout|screenSize|smallestScreenSize|layoutDirection|locale|fontScale|keyboard|keyboardHidden|navigation|mcc|mnc|density"
             android:label="${appLabel}"
             android:launchMode="singleTask"
@@ -158,10 +159,10 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                <data android:host="youtube.com" />
-                <data android:host="www.youtube.com" />
-                <data android:host="m.youtube.com" />
-                <data android:host="music.youtube.com" />
+                <data android:host="${OWL_YOUTUBE_HOST}" />
+                <data android:host="www.${OWL_YOUTUBE_HOST}" />
+                <data android:host="m.${OWL_YOUTUBE_HOST}" />
+                <data android:host="music.${OWL_YOUTUBE_HOST}" />
                 <data android:pathPrefix="/watch" />
                 <data android:pathPrefix="/shorts/" />
                 <data android:pathPrefix="/live/" />
@@ -173,7 +174,7 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="http" />
                 <data android:scheme="https" />
-                <data android:host="youtu.be" />
+                <data android:host="${OWL_YOUTUBE_SHORT_HOST}" />
             </intent-filter>
 
             <!-- Share targets (res/xml/shortcuts.xml): "Play video" and
@@ -209,12 +210,12 @@
         <!-- Android's share sheet (2026-10-20, the user's request): a link
              shared from another app (YouTube, a browser) as two entries, both
              PlayerActivity, told apart by the alias that started it
-             (PlayerActivity.java, src/openwith.cpp). "Download video" saves
-             it in the background (DownloadManager) and hands the screen
+             (PlayerActivity.kt, src/android/openwith.cpp). "Download video"
+             saves it in the background (DownloadManager) and hands the screen
              back; "Play video" opens the app and plays it. -->
         <activity-alias
-            android:name="com.example.qtmediaplayer.ShareDownload"
-            android:targetActivity="com.example.qtmediaplayer.PlayerActivity"
+            android:name="${OWL_JAVA_PACKAGE}.ShareDownload"
+            android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
             android:label="Download video"
             android:exported="true">
             <intent-filter>
@@ -239,8 +240,8 @@
                 android:value="true" />
         </activity-alias>
         <activity-alias
-            android:name="com.example.qtmediaplayer.SharePlay"
-            android:targetActivity="com.example.qtmediaplayer.PlayerActivity"
+            android:name="${OWL_JAVA_PACKAGE}.SharePlay"
+            android:targetActivity="${OWL_JAVA_PACKAGE}.PlayerActivity"
             android:label="Play video"
             android:exported="true">
             <intent-filter>
@@ -266,28 +267,29 @@
         </activity-alias>
 
         <!-- Keeps the app alive, with a progress notification, while yt-dlp
-             downloads (src/downloadmanager.cpp,
-             android/src/com/example/qtmediaplayer/DownloadService.java). -->
+             downloads (src/jobs/downloadmanager.cpp,
+             android/src/com/rocha/owlview/DownloadService.kt). -->
         <service
-            android:name="com.example.qtmediaplayer.DownloadService"
+            android:name="${OWL_JAVA_PACKAGE}.DownloadService"
             android:foregroundServiceType="dataSync"
             android:exported="false" />
 
         <!-- Keeps the app alive, with a progress notification, while a video
-             is reduced to 1080p (src/reducemanager.cpp,
-             android/src/com/example/qtmediaplayer/ReduceService.java):
+             is reduced to 1080p (src/jobs/reducemanager.cpp,
+             android/src/com/rocha/owlview/ReduceService.kt):
              mediaProcessing on Android 15+, dataSync before. -->
         <service
-            android:name="com.example.qtmediaplayer.ReduceService"
+            android:name="${OWL_JAVA_PACKAGE}.ReduceService"
             android:foregroundServiceType="mediaProcessing|dataSync"
             android:exported="false" />
 
-        <!-- Keeps Image Board Helper's server (src/scriptbridge.cpp, on
+        <!-- Keeps Image Board Helper's server
+             (src/connection/bridge/scriptbridge.cpp, on
              127.0.0.1:8745 while the settings switch it on) answering while
              the app is in the background, with an ongoing notification
-             (android/src/com/example/qtmediaplayer/BridgeService.java). -->
+             (android/src/com/rocha/owlview/BridgeService.kt). -->
         <service
-            android:name="com.example.qtmediaplayer.BridgeService"
+            android:name="${OWL_JAVA_PACKAGE}.BridgeService"
             android:foregroundServiceType="specialUse"
             android:exported="false">
             <property
@@ -296,18 +298,18 @@
         </service>
 
         <!-- Playback in the background with its controls: a MediaSession and
-             its notification (src/medianotification.cpp,
-             android/src/com/example/qtmediaplayer/PlaybackService.java). -->
+             its notification (src/android/medianotification.cpp,
+             android/src/com/rocha/owlview/PlaybackService.kt). -->
         <service
-            android:name="com.example.qtmediaplayer.PlaybackService"
+            android:name="${OWL_JAVA_PACKAGE}.PlaybackService"
             android:foregroundServiceType="mediaPlayback"
             android:exported="false" />
 
         <!-- Android's folder picker for the file browser's "Termux" place,
-             kept for good (android/src/com/example/qtmediaplayer/
-             TreePicker.java); invisible. -->
+             kept for good (android/src/com/rocha/owlview/TreePicker.kt);
+             invisible. -->
         <activity
-            android:name="com.example.qtmediaplayer.TreePicker"
+            android:name="${OWL_JAVA_PACKAGE}.TreePicker"
             android:theme="@android:style/Theme.Translucent.NoTitleBar"
             android:exported="false" />
 

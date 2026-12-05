@@ -32,44 +32,53 @@ class TestBoardLogins : public QObject {
   // As rule34's options page shows it, with the & first or not, the two in
   // either order.
   void apiKeyLine() {
-    const auto both = parseApiKeyLine(QStringLiteral("&api_key=") + kKey +
-                                      QStringLiteral("&user_id=42"));
+    const auto both = owl::connection::gallery::parseApiKeyLine(
+        QStringLiteral("&api_key=") + kKey + QStringLiteral("&user_id=42"));
     QVERIFY(both.has_value());
     QCOMPARE(both->first, kKey);
     QCOMPARE(both->second, QStringLiteral("42"));
-    const auto reversed =
-        parseApiKeyLine(QStringLiteral("user_id=7&api_key=") + kKey);
+    const auto reversed = owl::connection::gallery::parseApiKeyLine(
+        QStringLiteral("user_id=7&api_key=") + kKey);
     QVERIFY(reversed.has_value());
     QCOMPARE(reversed->second, QStringLiteral("7"));
-    QVERIFY(!parseApiKeyLine(QStringLiteral("&api_key=") + kKey).has_value());
-    QVERIFY(!parseApiKeyLine(QStringLiteral("hello")).has_value());
+    QVERIFY(!owl::connection::gallery::parseApiKeyLine(
+                 QStringLiteral("&api_key=") + kKey)
+                 .has_value());
+    QVERIFY(!owl::connection::gallery::parseApiKeyLine(QStringLiteral("hello"))
+                 .has_value());
   }
 
   void cookieHeader() {
     const QString header =
         QStringLiteral("user_id=42; pass_hash=abc; cf_clearance=x");
-    QCOMPARE(parseCookieHeader(header), std::optional<QString>(header));
-    QCOMPARE(parseCookieHeader(QStringLiteral("Cookie: ") + header),
+    QCOMPARE(owl::connection::gallery::parseCookieHeader(header),
              std::optional<QString>(header));
-    QVERIFY(!parseCookieHeader(QStringLiteral("user_id=42")).has_value());
-    QVERIFY(!parseCookieHeader(QString()).has_value());
+    QCOMPARE(owl::connection::gallery::parseCookieHeader(
+                 QStringLiteral("Cookie: ") + header),
+             std::optional<QString>(header));
+    QVERIFY(!owl::connection::gallery::parseCookieHeader(
+                 QStringLiteral("user_id=42"))
+                 .has_value());
+    QVERIFY(
+        !owl::connection::gallery::parseCookieHeader(QString()).has_value());
   }
 
   void keptAcrossRuns() {
     {
-      BoardLogins logins;
-      QSignalSpy changed(&logins, &BoardLogins::changed);
+      owl::connection::gallery::BoardLogins logins;
+      QSignalSpy changed(&logins,
+                         &owl::connection::gallery::BoardLogins::changed);
       QVERIFY(logins.setApiKey(kSite, QStringLiteral("&api_key=") + kKey +
                                           QStringLiteral("&user_id=42")));
       QVERIFY(
           logins.setCookie(kSite, QStringLiteral("user_id=42; pass_hash=abc")));
       QCOMPARE(changed.count(), 2);
-      QCOMPARE(BoardLogins::instance(), &logins);
+      QCOMPARE(owl::connection::gallery::BoardLogins::instance(), &logins);
     }
-    BoardLogins again;
+    owl::connection::gallery::BoardLogins again;
     QVERIFY(again.hasApiKey(kSite));
     QVERIFY(again.hasCookie(kSite));
-    const BoardLogin login = again.loginFor(kSite);
+    const owl::connection::gallery::BoardLogin login = again.loginFor(kSite);
     QCOMPARE(login.apiKey, kKey);
     QCOMPARE(login.userId, QStringLiteral("42"));
     QCOMPARE(login.cookie, QStringLiteral("user_id=42; pass_hash=abc"));
@@ -82,7 +91,7 @@ class TestBoardLogins : public QObject {
   // Secrets: the file is its owner's alone.
   void fileIsPrivate() {
     {
-      BoardLogins logins;
+      owl::connection::gallery::BoardLogins logins;
       QVERIFY(
           logins.setCookie(kSite, QStringLiteral("user_id=42; pass_hash=abc")));
     }
@@ -94,7 +103,7 @@ class TestBoardLogins : public QObject {
   }
 
   void badInputKeepsTheOld() {
-    BoardLogins logins;
+    owl::connection::gallery::BoardLogins logins;
     QVERIFY(logins.setApiKey(kSite, QStringLiteral("&api_key=") + kKey +
                                         QStringLiteral("&user_id=42")));
     QVERIFY(!logins.setApiKey(kSite, QStringLiteral("not a key")));

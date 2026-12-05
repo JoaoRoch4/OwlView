@@ -1,3 +1,5 @@
 # The environment buildapk/build_elf.py compiles buildApk in (buildapk/.venv,
-# Termux's Python; made and kept up to date by the script itself).
-nuitka==4.3.1
+# Termux's Python 3.15, or the PC's; made and kept up to date by the script
+# itself). Pyright beside Nuitka: the user's request of 2026-12-03.
+nuitka==4.4.1
+pyright==1.1.414

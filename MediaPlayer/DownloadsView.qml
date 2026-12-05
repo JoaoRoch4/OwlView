@@ -18,11 +18,12 @@ import io.qt.filenameprovider
 // ✕ cancels one waiting, in progress or paused, or takes it off the list;
 // the header's Pause all / Resume all does it to every one. A hold opens
 // its menu (the user's request of 2026-11-16): Try again, Pause, Resume,
-// Cancel, Play, Add to a playlist…, Copy link, Remove from the list, each
-// where it applies. Named for the screen tests: dl<row> (each entry),
-// dlRetry/dlPause/dlResume/dlRemove (its buttons), dlPauseAll, and the
-// menu's items menuRetry, menuPause, menuResume, menuCancel, menuPlay,
-// menuAddTo, menuCopy, menuRemove.
+// Cancel, Play, Add to a playlist…, Open post page (an image board's post),
+// Fill in tags (an old download of one, 2026-11-25), Copy link, Remove from
+// the list, each where it applies. Named for the screen tests: dl<row> (each
+// entry), dlRetry/dlPause/dlResume/dlRemove (its buttons), dlPauseAll, and
+// the menu's items menuRetry, menuPause, menuResume, menuCancel, menuPlay,
+// menuAddTo, menuPost, menuFillTags, menuCopy, menuRemove.
 ColumnLayout {
     id: root
 
@@ -50,11 +51,17 @@ ColumnLayout {
     property int menuRow: -1
     property int menuStatus: -1
     property url menuFile
+    // Its post's page (empty without one), and whether its tags can be
+    // filled in: asked of C++ when the menu opens.
+    property string menuPost
+    property bool menuFillable: false
 
     function openMenu(row: int, status: int, file: url, item: Item, x: real, y: real): void {
         root.menuRow = row
         root.menuStatus = status
         root.menuFile = file
+        root.menuPost = root.downloads.postAt(row)
+        root.menuFillable = root.downloads.canFillTags(row)
         Haptics.longPress()
         entryMenu.popup(item, x, y)
     }
@@ -143,6 +150,20 @@ ColumnLayout {
             visible: root.menuStatus === DownloadManager.Done
             height: visible ? implicitHeight : 0
             onTriggered: root.addToChosen(root.menuFile)
+        }
+        MenuItem {
+            objectName: "menuPost"
+            text: qsTr("Open post page")
+            visible: root.menuPost !== ""
+            height: visible ? implicitHeight : 0
+            onTriggered: root.downloads.openPost(root.menuRow)
+        }
+        MenuItem {
+            objectName: "menuFillTags"
+            text: qsTr("Fill in tags")
+            visible: root.menuFillable
+            height: visible ? implicitHeight : 0
+            onTriggered: root.downloads.fillTags(root.menuRow)
         }
         MenuItem {
             objectName: "menuCopy"

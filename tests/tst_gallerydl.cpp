@@ -39,8 +39,8 @@ using fake::FakeRecord;
 const QUrl kPost(
     QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
 
-BoardLogin login() {
-  BoardLogin login;
+owl::connection::gallery::BoardLogin login() {
+  owl::connection::gallery::BoardLogin login;
   login.apiKey = QStringLiteral("0123456789abcdef0123456789abcdef");
   login.userId = QStringLiteral("42");
   login.cookie =
@@ -79,8 +79,9 @@ class TestGalleryDl : public QObject {
 
   void downloadsFileAndMetadata() {
     QTemporaryDir dir;
-    const gallerydl::Run run =
-        gallerydl::run(kPost, dir.path(), false, QStringLiteral("t1"));
+    const owl::connection::gallery::gallerydl::Run run =
+        owl::connection::gallery::gallerydl::run(kPost, dir.path(), false,
+                                                 QStringLiteral("t1"));
     QCOMPARE(run.error, QString());
     QCOMPARE(run.files, QStringList{dir.filePath(QStringLiteral("a.jpg"))});
     QCOMPARE(run.metadata, dir.filePath(QStringLiteral("a.jpg.json")));
@@ -94,8 +95,9 @@ class TestGalleryDl : public QObject {
 
   void metadataOnlyWritesNoFile() {
     QTemporaryDir dir;
-    const gallerydl::Run run =
-        gallerydl::run(kPost, dir.path(), true, QStringLiteral("t2"));
+    const owl::connection::gallery::gallerydl::Run run =
+        owl::connection::gallery::gallerydl::run(kPost, dir.path(), true,
+                                                 QStringLiteral("t2"));
     QCOMPARE(run.error, QString());
     QVERIFY(run.files.isEmpty());
     QCOMPARE(run.metadata, dir.filePath(QStringLiteral("a.jpg.json")));
@@ -107,8 +109,9 @@ class TestGalleryDl : public QObject {
   void failureSaysWhy() {
     qputenv("FAKE_MODE", "fail");
     QTemporaryDir dir;
-    const gallerydl::Run run =
-        gallerydl::run(kPost, dir.path(), false, QStringLiteral("t3"));
+    const owl::connection::gallery::gallerydl::Run run =
+        owl::connection::gallery::gallerydl::run(kPost, dir.path(), false,
+                                                 QStringLiteral("t3"));
     QVERIFY2(run.error.contains(QStringLiteral("unsupported URL")),
              qPrintable(run.error));
     QVERIFY(run.files.isEmpty());
@@ -120,11 +123,12 @@ class TestGalleryDl : public QObject {
     QElapsedTimer clock;
     clock.start();
     auto running = std::async(std::launch::async, [&dir] {
-      return gallerydl::run(kPost, dir.path(), false, QStringLiteral("t4"));
+      return owl::connection::gallery::gallerydl::run(kPost, dir.path(), false,
+                                                      QStringLiteral("t4"));
     });
     QTest::qWait(500);
-    gallerydl::cancel(QStringLiteral("t4"));
-    const gallerydl::Run run = running.get();
+    owl::connection::gallery::gallerydl::cancel(QStringLiteral("t4"));
+    const owl::connection::gallery::gallerydl::Run run = running.get();
     QVERIFY2(clock.elapsed() < 5000,
              qPrintable(QString::number(clock.elapsed())));
     QVERIFY(!run.error.isEmpty());
@@ -133,8 +137,9 @@ class TestGalleryDl : public QObject {
   void twoFilesBothListed() {
     qputenv("FAKE_MODE", "two");
     QTemporaryDir dir;
-    const gallerydl::Run run =
-        gallerydl::run(kPost, dir.path(), false, QStringLiteral("t5"));
+    const owl::connection::gallery::gallerydl::Run run =
+        owl::connection::gallery::gallerydl::run(kPost, dir.path(), false,
+                                                 QStringLiteral("t5"));
     QStringList files = run.files;
     files.sort();
     QCOMPARE(files, QStringList({dir.filePath(QStringLiteral("a.jpg")),
@@ -145,8 +150,9 @@ class TestGalleryDl : public QObject {
   // gone once it ends; never on its command line.
   void credentialsOnlyInTheRunFolder() {
     QTemporaryDir dir;
-    const gallerydl::Run run =
-        gallerydl::run(kPost, dir.path(), false, QStringLiteral("t6"), login());
+    const owl::connection::gallery::gallerydl::Run run =
+        owl::connection::gallery::gallerydl::run(kPost, dir.path(), false,
+                                                 QStringLiteral("t6"), login());
     QCOMPARE(run.error, QString());
     const FakeRecord seen = recorded();
     for (const std::string& arg : seen.argv) {
@@ -173,10 +179,11 @@ class TestGalleryDl : public QObject {
   // gallery-dl's config, which would send an empty header.
   void keyAloneWritesNoNulls() {
     QTemporaryDir dir;
-    BoardLogin key_only;
+    owl::connection::gallery::BoardLogin key_only;
     key_only.apiKey = QStringLiteral("0123456789abcdef0123456789abcdef");
     key_only.userId = QStringLiteral("42");
-    gallerydl::run(kPost, dir.path(), false, QStringLiteral("t8"), key_only);
+    owl::connection::gallery::gallerydl::run(kPost, dir.path(), false,
+                                             QStringLiteral("t8"), key_only);
     const FakeRecord seen = recorded();
     QVERIFY(seen.config.has_value());
     QVERIFY2(seen.config->text.find("null") == std::string::npos,
@@ -188,7 +195,8 @@ class TestGalleryDl : public QObject {
   // The cookie's cf_clearance holds only with its browser's User-Agent.
   void userAgentGoesToGalleryDl() {
     QTemporaryDir dir;
-    gallerydl::run(kPost, dir.path(), false, QStringLiteral("t7"), login());
+    owl::connection::gallery::gallerydl::run(kPost, dir.path(), false,
+                                             QStringLiteral("t7"), login());
     const FakeRecord seen = recorded();
     QVERIFY(seen.config.has_value());
     QVERIFY(seen.config->text.find("Mozilla/5.0 Test") != std::string::npos);

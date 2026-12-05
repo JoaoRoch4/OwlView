@@ -9,10 +9,10 @@ namespace {
 
 // count media, each of the shape aspect(n).
 template <typename Aspect>
-QList<HomeItem> media(int count, Aspect aspect) {
-  QList<HomeItem> items;
+QList<owl::library::home::HomeItem> media(int count, Aspect aspect) {
+  QList<owl::library::home::HomeItem> items;
   for (int n = 0; n < count; ++n) {
-    HomeItem item;
+    owl::library::home::HomeItem item;
     item.source = QUrl::fromLocalFile(QStringLiteral("/s/%1.jpg").arg(n));
     item.aspect = aspect(n);
     items.append(item);
@@ -20,12 +20,16 @@ QList<HomeItem> media(int count, Aspect aspect) {
   return items;
 }
 
-QRectF rectOf(const MasonryLayout& layout, int row) {
+QRectF rectOf(const owl::presentation::ui::MasonryLayout& layout, int row) {
   const QModelIndex at = layout.index(row);
-  return {layout.data(at, MasonryLayout::kTileXRole).toReal(),
-          layout.data(at, MasonryLayout::kTileYRole).toReal(),
-          layout.data(at, MasonryLayout::kTileWidthRole).toReal(),
-          layout.data(at, MasonryLayout::kTileHeightRole).toReal()};
+  return {layout.data(at, owl::presentation::ui::MasonryLayout::kTileXRole)
+              .toReal(),
+          layout.data(at, owl::presentation::ui::MasonryLayout::kTileYRole)
+              .toReal(),
+          layout.data(at, owl::presentation::ui::MasonryLayout::kTileWidthRole)
+              .toReal(),
+          layout.data(at, owl::presentation::ui::MasonryLayout::kTileHeightRole)
+              .toReal()};
 }
 
 }  // namespace
@@ -36,19 +40,19 @@ class TestMasonryLayout : public QObject {
  private slots:
   // As many columns of the least width as fit, one at least.
   void columnsByWidth() {
-    QCOMPARE(MasonryLayout::columnsFor(292, 140, 6), 2);
-    QCOMPARE(MasonryLayout::columnsFor(286, 140, 6), 2);
-    QCOMPARE(MasonryLayout::columnsFor(285, 140, 6), 1);
-    QCOMPARE(MasonryLayout::columnsFor(740, 140, 6), 5);
-    QCOMPARE(MasonryLayout::columnsFor(50, 140, 6), 1);
+    QCOMPARE(owl::presentation::ui::MasonryLayout::columnsFor(292, 140, 6), 2);
+    QCOMPARE(owl::presentation::ui::MasonryLayout::columnsFor(286, 140, 6), 2);
+    QCOMPARE(owl::presentation::ui::MasonryLayout::columnsFor(285, 140, 6), 1);
+    QCOMPARE(owl::presentation::ui::MasonryLayout::columnsFor(740, 140, 6), 5);
+    QCOMPARE(owl::presentation::ui::MasonryLayout::columnsFor(50, 140, 6), 1);
   }
 
   // Each picture whole at its shape, the next in the shortest column.
   void shortestColumnFirst() {
-    HomeStream stream;
+    owl::library::home::HomeStream stream;
     // A tall one, then two wide ones: both go beside it, under each other.
     stream.setItems(media(3, [](int n) { return n == 0 ? 0.5 : 2.0; }));
-    MasonryLayout layout;
+    owl::presentation::ui::MasonryLayout layout;
     layout.setWidth(206);  // Two columns of 100, 6 between.
     layout.setMinColumnWidth(100);
     layout.setViewportHeight(1000);
@@ -63,9 +67,9 @@ class TestMasonryLayout : public QObject {
 
   // A page more is placed after the rest: what showed doesn't move.
   void aPageMoreMovesNothing() {
-    HomeStream stream;
+    owl::library::home::HomeStream stream;
     stream.setItems(media(40, [](int) { return 1.0; }));
-    MasonryLayout layout;
+    owl::presentation::ui::MasonryLayout layout;
     layout.setWidth(206);
     layout.setViewportHeight(100000);
     layout.setStream(&stream);
@@ -79,10 +83,11 @@ class TestMasonryLayout : public QObject {
 
   // Only the tiles near the viewport are rows: a screen either side.
   void onlyNearTheViewport() {
-    HomeStream stream;
-    QList<HomeItem> items = media(24, [](int) { return 1.0; });
+    owl::library::home::HomeStream stream;
+    QList<owl::library::home::HomeItem> items =
+        media(24, [](int) { return 1.0; });
     stream.setItems(items);
-    MasonryLayout layout;
+    owl::presentation::ui::MasonryLayout layout;
     layout.setWidth(100);  // One column of 100: tile n at y = 106 n.
     layout.setViewportHeight(212);
     layout.setStream(&stream);

@@ -2,6 +2,8 @@
 
 > **Para agentes:** SUB-SKILL OBRIGATÓRIA: use superpowers:subagent-driven-development (recomendado) ou superpowers:executing-plans para implementar este plano tarefa por tarefa. Os passos usam caixas (`- [ ]`) para acompanhar.
 
+> **Desde 2026-12-03 (0.0.11):** o `AppBase` e o `QtObj` não existem mais (decisão do usuário de 2026-12-01). Onde este documento os cita, leia `QObject`; as classes de C++ puro não têm base.
+
 **Objetivo:** um programa C++23 que lê `src/` pelo Clang 22, grava os símbolos num SQLite (por uma interface `Store`), se atualiza só com o que mudou, alimenta o `owlview-docs` (com `doc_map` e `doc_callers` novos) e gera as partes factuais do `class-diagram.md` e do `file-index.md`.
 
 **Arquitetura:** `codeindex/` é um projeto CMake próprio. N threads leitoras (cada uma com um `ClangTool` por unidade) produzem lotes de registros, e um escritor único grava cada lote numa transação do `SqliteStore` (sqlgen). O `docmcp` lê o banco com o `sqlite3` do Python, monta o mesmo `model.Index` de hoje e só cai no Doxygen quando não há banco. Um script uv com pandas faz as tabelas legíveis.

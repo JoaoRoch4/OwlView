@@ -69,11 +69,13 @@ nuvem). Essas decisões são do usuário.
 O `.mcp.json` da raiz registra o servidor como `owlview-build`
 (`uv run --quiet --script buildmcp/server.py`, a partir da raiz). As
 dependências (`mcp` 2.x, `pyyaml`) vêm do cabeçalho PEP 723 do `server.py`,
-fixadas no `server.py.lock` (`uv lock --script buildmcp/server.py` para
-atualizar). Responde ao `initialize` em uns 10 s no proot, abaixo dos 30 s
+fixadas no `server.py.lock` (`uv lock --script buildmcp/server.py --upgrade`
+para atualizar). Ele roda no Python 3.15 do uv (`requires-python >=3.15`,
+desde 2026-12-03), nunca no 3.14 do sistema, e valida as opções do
+`buildApk.py` com esse mesmo Python. Responde ao `initialize` em uns 10 s no proot, abaixo dos 30 s
 do Claude Code.
 
-- Testes das partes puras: `python3 -m unittest discover -s buildmcp/tests -t .`
+- Testes das partes puras: `uv run --python 3.15 --with pyyaml --with 'mcp>=2.3,<3' python -m unittest discover -s buildmcp/tests -t .`
 - O servidor de verdade pelo stdio: `uv run --script buildmcp/tests/smoke.py`
   (`--network` também chama as ferramentas do `gh`).
 - Pyright strict: o `pyrightconfig.json` da raiz lista `buildmcp` no

@@ -19,36 +19,37 @@ class TestAppVersion : public QObject {
                QStringLiteral("/../VERSION"));
     QVERIFY(file.open(QIODevice::ReadOnly | QIODevice::Text));
     const QString written = QString::fromLatin1(file.readLine()).trimmed();
-    QCOMPARE(appversion::version(), written);
-    QVERIFY(appversion::code(written) > 0);
+    QCOMPARE(owl::core::appversion::version(), written);
+    QVERIFY(owl::core::appversion::code(written) > 0);
   }
 
   void theCodeGrowsWithTheVersion() {
-    QCOMPARE(appversion::code(QStringLiteral("0.0.90")), 90);
-    QCOMPARE(appversion::code(QStringLiteral("0.0.91")), 91);
-    QCOMPARE(appversion::code(QStringLiteral("0.1.0")), 1000);
-    QCOMPARE(appversion::code(QStringLiteral("1.2.3")), 1002003);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.0.90")), 90);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.0.91")), 91);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.1.0")), 1000);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("1.2.3")), 1002003);
     // Each step up is a larger code, past the installed 1.0's 1.
-    QVERIFY(appversion::code(QStringLiteral("0.0.90")) > 1);
-    QVERIFY(appversion::code(QStringLiteral("0.0.999")) <
-            appversion::code(QStringLiteral("0.1.0")));
-    QVERIFY(appversion::code(QStringLiteral("0.999.999")) <
-            appversion::code(QStringLiteral("1.0.0")));
+    QVERIFY(owl::core::appversion::code(QStringLiteral("0.0.90")) > 1);
+    QVERIFY(owl::core::appversion::code(QStringLiteral("0.0.999")) <
+            owl::core::appversion::code(QStringLiteral("0.1.0")));
+    QVERIFY(owl::core::appversion::code(QStringLiteral("0.999.999")) <
+            owl::core::appversion::code(QStringLiteral("1.0.0")));
   }
 
   void notAVersionHasNoCode() {
-    QCOMPARE(appversion::code(QString()), -1);
-    QCOMPARE(appversion::code(QStringLiteral("1.0")), -1);
-    QCOMPARE(appversion::code(QStringLiteral("1.0.0.0")), -1);
-    QCOMPARE(appversion::code(QStringLiteral("0.0.x")), -1);
-    QCOMPARE(appversion::code(QStringLiteral("0.0.+1")), -1);
-    QCOMPARE(appversion::code(QStringLiteral("0.0.1000")), -1);
-    QCOMPARE(appversion::code(QStringLiteral("0.1000.0")), -1);
+    QCOMPARE(owl::core::appversion::code(QString()), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("1.0")), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("1.0.0.0")), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.0.x")), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.0.+1")), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.0.1000")), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.1000.0")), -1);
   }
 
   // The info card: an App section with the version.
   void theInfoCardShowsIt() {
-    const InfoSection app = appversion::section(QStringLiteral("0.0.90"));
+    const owl::presentation::ui::InfoSection app =
+        owl::core::appversion::section(QStringLiteral("0.0.90"));
     QCOMPARE(app.title, QStringLiteral("App"));
     QCOMPARE(app.rows.size(), qsizetype{1});
     QCOMPARE(app.rows.at(0).label, QStringLiteral("Version"));

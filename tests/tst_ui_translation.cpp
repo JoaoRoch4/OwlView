@@ -48,9 +48,10 @@ QQuickItem* optionIn(QQuickItem* item, const QString& name) {
 
 // The section loaded, its texts switched by the app's translator.
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton, which the section reads.
+  owl::core::Preferences prefs{
+      nullptr};  // The app's singleton, which the section reads.
   UiHarness ui;
-  AppTranslator translator{prefs, *ui.view().engine()};
+  owl::presentation::ui::AppTranslator translator{prefs, *ui.view().engine()};
 
   bool open() { return ui.loadInline(kSection, {}) != nullptr; }
 
@@ -94,22 +95,27 @@ class TestUiTranslation : public QObject {
 
   // The catalog is built in and translates, plurals included.
   void theCatalogTranslates() {
-    QVERIFY(AppTranslator::catalogOf(QStringLiteral("en")).isEmpty());
+    QVERIFY(
+        owl::presentation::ui::AppTranslator::catalogOf(QStringLiteral("en"))
+            .isEmpty());
     QTranslator translator;
-    QVERIFY(translator.load(AppTranslator::catalogOf(QStringLiteral("pt_BR"))));
+    QVERIFY(translator.load(owl::presentation::ui::AppTranslator::catalogOf(
+        QStringLiteral("pt_BR"))));
     QCOMPARE(translator.language(), QStringLiteral("pt_BR"));
     QCOMPARE(translator.translate("SettingsPanel", "Settings"),
              QStringLiteral("Configurações"));
-    QCOMPARE(translator.translate("FileInfo", "%n item(s)", nullptr, 1),
+    QCOMPARE(translator.translate("owl::storage::FileInfo", "%n item(s)",
+                                  nullptr, 1),
              QStringLiteral("%n item"));
-    QCOMPARE(translator.translate("FileInfo", "%n item(s)", nullptr, 3),
+    QCOMPARE(translator.translate("owl::storage::FileInfo", "%n item(s)",
+                                  nullptr, 3),
              QStringLiteral("%n itens"));
   }
 
   // The language saved before is the one at start, before any QML.
   void theSavedLanguageComesAtStart() {
     {
-      Preferences prefs(nullptr);
+      owl::core::Preferences prefs(nullptr);
       prefs.setLanguage(QStringLiteral("pt_BR"));
     }
     Scene scene;
@@ -148,8 +154,10 @@ class TestUiTranslation : public QObject {
     QVERIFY(scene.open());
     QVERIFY(scene.pick(QStringLiteral("Padrão do sistema")));
     QTRY_COMPARE(scene.prefs.language(), QStringLiteral("system"));
-    QCOMPARE(scene.translator.language(),
-             applocale::resolve(QStringLiteral("system"), applocale::device()));
+    QCOMPARE(
+        scene.translator.language(),
+        owl::android::app::applocale::resolve(
+            QStringLiteral("system"), owl::android::app::applocale::device()));
   }
 
   // A change made elsewhere (Android's "App languages", adopted when the app
@@ -168,8 +176,8 @@ class TestUiTranslation : public QObject {
   void thePermissionsSwitchToo() {
     Scene scene;
     scene.prefs.setLanguage(QStringLiteral("en"));
-    AppAccess access;
-    QSignalSpy changed(&access, &AppAccess::itemsChanged);
+    owl::android::app::AppAccess access;
+    QSignalSpy changed(&access, &owl::android::app::AppAccess::itemsChanged);
     QCOMPARE(access.items().first().title,
              QStringLiteral("Videos, music and pictures"));
     scene.prefs.setLanguage(QStringLiteral("pt_BR"));

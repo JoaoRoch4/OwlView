@@ -53,8 +53,17 @@ OUTPUT = ROOT / "buildApk-termux"
 # newer than the sources, so only a tested build may take its place.
 STAGED = ROOT / "buildApk-termux.new"
 PREFIX = "/data/data/com.termux/files/usr"
+# The Python the environment is made of, in Termux: the 3.15 built there
+# (2026-12-01; the user, 2026-12-03: "usa o python do uv que só python"), not
+# the system's 3.14 ($PREFIX/bin/python3). The executable links it.
+TERMUX_PYTHON = "/data/data/com.termux/files/home/python-3.15/bin/python3.15"
 # On the Linux PC (no Termux under it, no `native`): its own names.
 LINUX = not Path(PREFIX).is_dir() and shutil.which("native") is None
+# In native Termux rather than the container: Android has no
+# /etc/os-release, Fedora has. Not by sys.prefix: uv's Python in the
+# container gives its real path, the rootfs under PREFIX (2026-12-03), and
+# TERMUX_PYTHON lives outside it.
+NATIVE = not LINUX and not Path("/etc/os-release").exists()
 if LINUX:
     VENV = PACKAGE / ".venv-linux"
     STAMP = VENV / ".requirements-installed"
@@ -163,13 +172,33 @@ def venv_python() -> str:
     return str(VENV / "bin" / "python3")
 
 
+def base_python() -> str:
+    """The Python the environment is made of: this one on the PC,
+    TERMUX_PYTHON in Termux."""
+    return sys.executable if LINUX else TERMUX_PYTHON
+
+
+def of_another_python() -> bool:
+    """Whether the environment was made of another Python than
+    base_python() (pyvenv.cfg's home): the 3.14's, before 2026-12-03."""
+    config = VENV / "pyvenv.cfg"
+    if not config.exists():
+        return True
+    homes = [line.partition("=")[2].strip()
+             for line in config.read_text().splitlines()
+             if line.partition("=")[0].strip() == "home"]
+    return homes != [str(Path(base_python()).parent)]
+
+
 def environment(clean: bool) -> None:
-    """buildapk/.venv with requirements-elf.txt, anew when that changed."""
-    if clean and VENV.exists():
+    """buildapk/.venv with requirements-elf.txt, anew when that changed or
+    the Python did. Its own pip, not uv's: uv takes Termux's 3.15 for
+    Android, while the wheels it builds say linux_aarch64, and refuses them
+    (nuitka, 2026-12-03)."""
+    if VENV.exists() and (clean or of_another_python()):
         shutil.rmtree(VENV)
     if not VENV.exists():
-        run([sys.executable if LINUX else f"{PREFIX}/bin/python3", "-m",
-             "venv", str(VENV)])
+        run([base_python(), "-m", "venv", "--prompt", "owl-elf", str(VENV)])
     if STAMP.exists() and STAMP.stat().st_mtime >= REQUIREMENTS.stat().st_mtime:
         print("(the environment is up to date with requirements-elf.txt)")
         return
@@ -197,8 +226,9 @@ def nuitka_environment() -> dict[str, str]:
     ldd = bin_dir / "ldd"
     ldd.write_text(LDD)
     ldd.chmod(0o755)
-    version = f"python{sys.version_info[0]}.{sys.version_info[1]}"
-    site_packages = VENV / "lib" / version / "site-packages"
+    # The environment's, not this Python's version (2026-12-03: started by
+    # another Python, it wrote into a site-packages that wasn't there).
+    site_packages = next((VENV / "lib").glob("python3.*/site-packages"))
     (site_packages / "_buildapk_absent_tools.py").write_text(ABSENT_TOOLS)
     (site_packages / "_buildapk_absent_tools.pth").write_text(
         "import _buildapk_absent_tools\n")
@@ -267,13 +297,13 @@ def main() -> int:
                         help="don't run the executable afterwards")
     args = parser.parse_args()
     os.chdir(ROOT)
-    if not LINUX and not sys.prefix.startswith(PREFIX):
+    if not LINUX and not NATIVE:
         if shutil.which("native") is None:
             print("build_elf: `native` is not on PATH (see ~/native-run)",
                   file=sys.stderr)
             return 1
         sys.stdout.flush()
-        os.execvp("native", ["native", f"{PREFIX}/bin/python3",
+        os.execvp("native", ["native", TERMUX_PYTHON,
                              "buildapk/build_elf.py", *sys.argv[1:]])
     if not LINUX:
         os.environ["PATH"] = f"{PREFIX}/bin:/system/bin:{os.environ['PATH']}"

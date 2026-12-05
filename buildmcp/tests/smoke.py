@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.15"
 # dependencies = ["mcp>=2.3,<3"]
 # ///
 """Smoke test of the real server over stdio: it starts, lists its tools

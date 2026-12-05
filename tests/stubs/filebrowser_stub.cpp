@@ -8,6 +8,10 @@
 
 #include "filebrowser.h"
 
+namespace owl::storage {
+
 QString FileBrowser::storagePath() {
   return QStandardPaths::writableLocation(QStandardPaths::TempLocation);
 }
+
+}  // namespace owl::storage

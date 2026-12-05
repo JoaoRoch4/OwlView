@@ -20,7 +20,7 @@ from collections.abc import Callable
 from pathlib import Path
 from unittest import mock
 
-from buildapk import cloud, cmakebuild, runner, stop
+from buildapk import cloud, cmakebuild, front, runner, stop
 from buildapk.boost import KEEP_PREFIXES
 from buildapk.checks import Job, Sources, ToolRunner, check_jobs, cpp
 from buildapk.checks.astdump import AstDump
@@ -34,7 +34,7 @@ from buildapk.targets import (
     CLOUD_RELDEBUG, PC_APK, PC_APK_DEBUG, PC_APK_MAX, TERMUX, artifact,
     expand, for_here,
 )
-from buildapk.variant import Variant
+from buildapk.variant import APP_PACKAGE, CLASS_PACKAGE, Variant
 
 
 class Where:
@@ -111,6 +111,22 @@ class WatchTest(unittest.TestCase):
         self.assertEqual(shown.count("JOBS\n"), 1)
 
 
+class FrontCloudTest(unittest.TestCase):
+    def test_natively_the_front_builds_in_the_cloud_too(self) -> None:
+        # 2026-12-03: Termux has gh and the token (GH_TOKEN) since
+        # 2026-11-25; -Ag started in Termux skipped the cloud and the worker
+        # stopped with "no cloud build … run it from the container".
+        args = argparse.Namespace(cloud=True, termux=False, no_install=True,
+                                  unfreeze=False, check_only=False, port=None)
+        for natively in (True, False):
+            with mock.patch.object(front, "PyrightCheck"), \
+                    mock.patch.object(front, "running_natively",
+                                      lambda natively=natively: natively), \
+                    mock.patch.object(front.CloudBuild, "build") as build:
+                front.Front(args, [CLOUD]).prepare()
+            build.assert_called_once_with([CLOUD])
+
+
 class SourcesTest(unittest.TestCase):
     def test_a_database_through_another_path_to_the_project(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -133,6 +149,50 @@ class SourcesTest(unittest.TestCase):
                 os.chdir(cwd)
             self.assertEqual([Path(p).name for p in sources.entries], ["a.cpp"])
             self.assertEqual([Path(p).name for p in sources.headers], ["a.h"])
+
+    @staticmethod
+    def tools(folder: str, compiler: str) -> list[str]:
+        """The tools the jobs of a build made by `compiler` run, with a
+        Termux home that holds llvm-22 only."""
+        project = Path(folder, "project")
+        (project / "src").mkdir(parents=True)
+        (project / "src/a.cpp").write_text("")
+        build = project / "build"
+        (build / "CMakeFiles/4.3.0").mkdir(parents=True)
+        (build / "CMakeFiles/4.3.0/CMakeCXXCompiler.cmake").write_text(
+            'set(CMAKE_CXX_COMPILER "/ndk/bin/clang++")\n'
+            f'set(CMAKE_CXX_COMPILER_VERSION "{compiler}")\n')
+        (build / "compile_commands.json").write_text(json.dumps([{
+            "directory": str(build), "file": "../src/a.cpp",
+            "command": "clang++ -c ../src/a.cpp -o a.o"}]))
+        home = Path(folder, "home")
+        (home / "llvm-22/bin").mkdir(parents=True)
+        cwd = os.getcwd()
+        os.chdir(project)
+        try:
+            with mock.patch("buildapk.checks.sources.TERMUX_HOME", str(home)):
+                sources = Sources(Path("build"))
+        finally:
+            os.chdir(cwd)
+        jobs = sources.jobs(True, ["ast"])
+        return sorted({job.command[0] for job in jobs
+                       if job.kind in ("clangd", "clang-tidy", "clang-check",
+                                       "ast")})
+
+    def test_the_tools_of_the_llvm_that_made_the_build(self) -> None:
+        # The android presets compile with clang 22 (~/llvm-22) since
+        # 2026-11-29, whose PCH Termux's clang-check 21 can't read.
+        with tempfile.TemporaryDirectory() as folder:
+            bin_dir = Path(folder, "home/llvm-22/bin")
+            self.assertEqual(self.tools(folder, "22.1.8"),
+                             [str(bin_dir / "clang-check"),
+                              str(bin_dir / "clang-tidy"),
+                              str(bin_dir / "clangd")])
+
+    def test_the_path_s_tools_without_that_llvm_beside_termux(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(self.tools(folder, "21.1.8"),
+                             ["clang-check", "clang-tidy", "clangd"])
 
 
 class DetachTest(unittest.TestCase):
@@ -195,13 +255,13 @@ class VariantTest(unittest.TestCase):
         self.assertEqual(APK_DEBUG.variant.package,
                          "com.rocha.owlview.debug")
         # The class keeps its own package (the Gradle namespace) in every
-        # APK: OwlView changed the installed id only.
+        # APK: the debuggable ones add their suffix to the installed id only.
         self.assertEqual(APK_MAX.variant.activity,
                          "com.rocha.owlview/"
-                         "com.example.qtmediaplayer.PlayerActivity")
+                         "com.rocha.owlview.PlayerActivity")
         self.assertEqual(APK_DEBUG.variant.activity,
                          "com.rocha.owlview.debug/"
-                         "com.example.qtmediaplayer.PlayerActivity")
+                         "com.rocha.owlview.PlayerActivity")
         self.assertTrue(APK.variant.keystore.endswith("release.keystore"))
         self.assertTrue(APK_DEBUG.variant.keystore.endswith("debug.keystore"))
         self.assertNotEqual(APK.signed_apk.name, APK_DEBUG.signed_apk.name)
@@ -382,11 +442,16 @@ class AllTest(unittest.TestCase):
         self.assertIn("qtmediaplayer.properties", cmake)
         self.assertIn('flavour.getProperty("debugSuffix", ".debug")', gradle)
         # The installed id, never the classes' namespace (QT_ANDROID_PACKAGE_
-        # NAME), which the JNI names and the manifest's classes follow.
-        self.assertIn('flavour.getProperty("appId", "com.rocha.owlview")',
-                      gradle)
-        self.assertIn('QT_ANDROID_PACKAGE_NAME "com.example.qtmediaplayer"',
-                      cmake)
+        # NAME), which the JNI names and the manifest's classes follow. Both
+        # are macros of src/core/addresses.h since 2026-12-03 (every address
+        # a macro), read there by the configure: the id is OWL_APP_ID, which
+        # has to be the step's APP_PACKAGE, and the namespace OWL_JAVA_PACKAGE,
+        # its CLASS_PACKAGE.
+        self.assertIn('applicationId = addresses["OWL_APP_ID"]', gradle)
+        self.assertIn('QT_ANDROID_PACKAGE_NAME "${OWL_JAVA_PACKAGE}"', cmake)
+        addresses = (root / "src/core/addresses.h").read_text()
+        self.assertIn(f'#define OWL_APP_ID "{APP_PACKAGE}"', addresses)
+        self.assertIn(f'#define OWL_JAVA_PACKAGE "{CLASS_PACKAGE}"', addresses)
 
     def test_the_java_step_reads_the_kotlin_gradle_file(self) -> None:
         """The step java lists the Maven libraries of build.gradle.kts, whose
@@ -506,6 +571,25 @@ class CheckJobsTest(unittest.TestCase):
             finally:
                 os.chdir(cwd)
             self.assertEqual(list(state), ["ast:src/a.cpp"])
+
+
+class NativelyTest(unittest.TestCase):
+    def test_the_containers_uv_python_is_not_termux(self) -> None:
+        # 2026-12-03: uv's Python in the container gives its real path as
+        # sys.prefix, the rootfs under Termux's PREFIX; buildApk and
+        # build_elf.py took the container for native Termux.
+        rootfs = (f"{common.PREFIX}/var/lib/proot-distro/containers/fedora/"
+                  "rootfs/home/joao/.local/share/uv/python/cpython-3.15")
+        with mock.patch.object(sys, "prefix", rootfs), \
+                mock.patch.object(common, "android", lambda: False):
+            self.assertFalse(common.running_natively())
+
+    def test_termux_python_anywhere_is_native(self) -> None:
+        # Termux's own 3.15 lives in ~/python-3.15, not under PREFIX.
+        with mock.patch.object(sys, "prefix",
+                               f"{common.TERMUX_HOME}/python-3.15"), \
+                mock.patch.object(common, "android", lambda: True):
+            self.assertTrue(common.running_natively())
 
 
 class WorkerCommandTest(unittest.TestCase):

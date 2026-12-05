@@ -35,7 +35,7 @@ class TestViewTops : public QObject {
     const QUrl movies = QUrl::fromLocalFile("/s/Movies");
     const QUrl music = QUrl::fromLocalFile("/s/Music");
     {
-      ViewTops tops(name);
+      owl::storage::ViewTops tops(name);
       QVERIFY(tops.top(movies).isEmpty());
       tops.keep(movies, QUrl::fromLocalFile("/s/Movies/b.mp4"));
       tops.keep(music, QUrl::fromLocalFile("/s/Music/x.mp3"));
@@ -44,7 +44,7 @@ class TestViewTops : public QObject {
       tops.keep(music, QUrl());
       QVERIFY(tops.top(music).isEmpty());
     }  // Written as it goes (StateFile flushes at the end).
-    ViewTops again(name);
+    owl::storage::ViewTops again(name);
     QCOMPARE(again.top(movies), QUrl::fromLocalFile("/s/Movies/b.mp4"));
     QVERIFY(again.top(music).isEmpty());
   }
@@ -53,18 +53,18 @@ class TestViewTops : public QObject {
   void oldestFolderGoes() {
     const QString name = QStringLiteral("tops-cap.json");
     QFile::remove(pathOf(name));
-    ViewTops tops(name);
+    owl::storage::ViewTops tops(name);
     qint64 now = 1000;
     tops.setClock([&now] { return now; });
-    for (int n = 0; n <= ViewTops::kMaxFolders; ++n) {
+    for (int n = 0; n <= owl::storage::ViewTops::kMaxFolders; ++n) {
       ++now;
       tops.keep(QUrl::fromLocalFile(QString("/s/%1").arg(n)),
                 QUrl::fromLocalFile(QString("/s/%1/a.mp4").arg(n)));
     }
     QVERIFY(tops.top(QUrl::fromLocalFile("/s/0")).isEmpty());
     QVERIFY(!tops.top(QUrl::fromLocalFile("/s/1")).isEmpty());
-    QVERIFY(!tops.top(QUrl::fromLocalFile(
-                          QString("/s/%1").arg(ViewTops::kMaxFolders)))
+    QVERIFY(!tops.top(QUrl::fromLocalFile(QString("/s/%1").arg(
+                          owl::storage::ViewTops::kMaxFolders)))
                  .isEmpty());
   }
 
@@ -77,7 +77,7 @@ class TestViewTops : public QObject {
       QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
       file.write("not json");
     }
-    ViewTops tops(name);
+    owl::storage::ViewTops tops(name);
     QVERIFY(QFile::exists(pathOf(name + ".bad")));
   }
 };

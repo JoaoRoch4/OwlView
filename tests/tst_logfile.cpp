@@ -35,23 +35,24 @@ class TestLogFile : public QObject {
     QMessageLogContext context;
     context.category = "media";
     const QDateTime when(QDate(2026, 11, 28), QTime(10, 5, 7, 42));
-    QCOMPARE(
-        logfile::format(QtWarningMsg, context, QStringLiteral("odd"), when),
-        QStringLiteral("10:05:07.042 [WARN] media: odd"));
-    QCOMPARE(
-        logfile::format(QtCriticalMsg, context, QStringLiteral("a\nb"), when),
-        QStringLiteral("10:05:07.042 [ERROR] media: a\\nb"));
+    QCOMPARE(owl::core::logfile::format(QtWarningMsg, context,
+                                        QStringLiteral("odd"), when),
+             QStringLiteral("10:05:07.042 [WARN] media: odd"));
+    QCOMPARE(owl::core::logfile::format(QtCriticalMsg, context,
+                                        QStringLiteral("a\nb"), when),
+             QStringLiteral("10:05:07.042 [ERROR] media: a\\nb"));
     context.category = "default";
-    QCOMPARE(logfile::format(QtInfoMsg, context, QStringLiteral("hi"), when),
+    QCOMPARE(owl::core::logfile::format(QtInfoMsg, context,
+                                        QStringLiteral("hi"), when),
              QStringLiteral("10:05:07.042 [INFO] hi"));
-    QCOMPARE(logfile::severity(QtDebugMsg), QStringLiteral("DEBUG"));
-    QCOMPARE(logfile::severity(QtFatalMsg), QStringLiteral("FATAL"));
+    QCOMPARE(owl::core::logfile::severity(QtDebugMsg), QStringLiteral("DEBUG"));
+    QCOMPARE(owl::core::logfile::severity(QtFatalMsg), QStringLiteral("FATAL"));
   }
 
   // The run's file name: its date and time, sorting by age.
   void aRunsFileIsNamedByItsStart() {
     const QDateTime when(QDate(2026, 11, 28), QTime(10, 5, 7));
-    QCOMPARE(logfile::fileName(when),
+    QCOMPARE(owl::core::logfile::fileName(when),
              QStringLiteral("app-20261128-100507.log"));
   }
 
@@ -67,7 +68,7 @@ class TestLogFile : public QObject {
     QFile other(folder + QStringLiteral("/notes.txt"));
     QVERIFY(other.open(QIODevice::WriteOnly));
     other.close();
-    logfile::prune(folder, 3);
+    owl::core::logfile::prune(folder, 3);
     const QStringList left = QDir(folder).entryList(QDir::Files, QDir::Name);
     QCOMPARE(left, (QStringList{QStringLiteral("app-20261113-090000.log"),
                                 QStringLiteral("app-20261114-090000.log"),
@@ -83,8 +84,8 @@ class TestLogFile : public QObject {
     QCoreApplication::setApplicationName(QStringLiteral("Tested App"));
     QCoreApplication::setApplicationVersion(QStringLiteral("0.0.42"));
     const QString folder = dir_.filePath(QStringLiteral("logs"));
-    QVERIFY(logfile::install(folder, 5));
-    const QString path = logfile::path();
+    QVERIFY(owl::core::logfile::install(folder, 5));
+    const QString path = owl::core::logfile::path();
     QVERIFY(path.startsWith(folder));
     QVERIFY(QFileInfo(path).fileName().startsWith(QStringLiteral("app-")));
     qInfo("started");
@@ -94,7 +95,7 @@ class TestLogFile : public QObject {
     other->start();
     QVERIFY(other->wait(5000));
     delete other;
-    logfile::flush();
+    owl::core::logfile::flush();
     const QStringList lines = linesOf(path);
     QVERIFY2(lines.size() >= 4, qPrintable(lines.join(QLatin1Char('|'))));
     const auto has = [&lines](const QString& part) {
@@ -112,8 +113,9 @@ class TestLogFile : public QObject {
     QVERIFY2(lines.constFirst().contains(QStringLiteral("Tested App 0.0.42")),
              qPrintable(lines.constFirst()));
     // A second install changes nothing.
-    QVERIFY(!logfile::install(dir_.filePath(QStringLiteral("other")), 5));
-    QCOMPARE(logfile::path(), path);
+    QVERIFY(!owl::core::logfile::install(dir_.filePath(QStringLiteral("other")),
+                                         5));
+    QCOMPARE(owl::core::logfile::path(), path);
   }
 };
 

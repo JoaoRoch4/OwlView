@@ -18,20 +18,20 @@ Main.qml (só a janela) → UiMain.qml (o hub: o único MediaPlayer + VideoOutpu
   └─ DebugBridge                            rotas /debug/*, só no app de debug
 ```
 
-## As raízes das classes
+## A árvore das classes
 
-Toda classe do app desce de uma de duas raízes (desde a 0.0.93): `AppBase`, C++ puro e vazia, e `QtObj`, que é um `QObject` e um `AppBase`. Uma classe com sinais, propriedades ou QML herda `QtObj`; uma de C++ puro herda `AppBase`. Ficam de fora as que já têm outra base do Qt (`QAbstractListModel`, `QImageIOHandler`…), as `struct` e o motor de conversão (`src/reduce/`).
+O app não tem raiz própria desde a 0.0.11 (decisão do usuário de 2026-12-01: saíram o `AppBase` e o `QtObj`, as raízes da 0.0.93). Uma classe com sinais, propriedades ou QML herda direto do `QObject` ou de outra base do Qt (`QAbstractListModel`, `QImageIOHandler`…); uma de C++ puro não tem base.
 
 ```
-AppBase
-├─ QtObj (também um QObject)
-│  ├─ Draw
-│  │  ├─ DrawWindows   o vidro das janelas, menus, gavetas, barras
-│  │  ├─ DrawText      os 36 estilos de texto (BodyText, ClockText…)
-│  │  └─ Lamp          a luz e as sombras
-│  ├─ Animations       tempos e curvas de cada movimento
-│  └─ Tabs, Info, PlayerSession, Preferences, ThumbService…
-└─ Render, StaticValues, TextValues, MediaDb, FrameGrabber…   (C++ puro)
+QObject
+├─ Draw
+│  ├─ DrawWindows   o vidro das janelas, menus, gavetas, barras
+│  ├─ DrawText      os 36 estilos de texto (BodyText, ClockText…)
+│  └─ Lamp          a luz e as sombras
+├─ Animations       tempos e curvas de cada movimento
+└─ Tabs, Info, PlayerSession, Preferences, ThumbService…
+
+Render, StaticValues, TextValues, MediaDb, FrameGrabber…   (C++ puro, sem base)
 ```
 
 O diagrama inteiro, por área, está em `docs/class-diagram.md` (o GitHub o desenha), que também é a página inicial da documentação do Doxygen (`./buildApk.py --doc`).
@@ -79,11 +79,11 @@ Segurar uma miniatura toca o vídeo nela (`ScenePreview`), e deslizar o dedo o m
 
 ## Lado Android
 
-O Java fica em `android/src/com/example/qtmediaplayer/` (todo arquivo novo ali é Kotlin, `.kt`; os `.java` ficam até alguém pedir a conversão): `PlayerActivity`, os foreground services (`PlaybackService`, `DownloadService`, `ReduceService`, `BridgeService`), `TreePicker` e `HeifDecoder`. O C++ chega lá pelo `QJniObject`, ou pelo `src/jnicall.h` quando a exceção Java importa. Os formatos de imagem além dos do Qt (`qavif`, `qjxl`, `qraw`, `qheif`) são plugins estáticos.
+O lado Android fica em `android/src/com/rocha/owlview/` (`com/example/qtmediaplayer` até 2026-12-03), todo em Kotlin desde o OwlView 0.0.1: `PlayerActivity`, os foreground services (`PlaybackService`, `DownloadService`, `ReduceService`, `BridgeService`), `TreePicker` e `HeifDecoder`. O C++ chega lá pelo `QJniObject`, ou pelo `src/android/jnicall.h` quando a exceção Java importa. Os formatos de imagem além dos do Qt (`qavif`, `qjxl`, `qraw`, `qheif`) são plugins estáticos.
 
 ## Problemas conhecidos
 
 - **Vulkan não:** os quadros do MediaCodec só chegam ao scene graph como textura GL `ExternalOES`.
 - **Acessibilidade do Qt desligada:** a ponte travava a thread principal e causava ANRs na rotação. Liga com `--a11y` no extra `devArgs`.
-- O Qt para Android não tem ICU: a ordem natural de nomes é o `naturalCompare()` (`src/naturalorder.h`).
+- O Qt para Android não tem ICU: a ordem natural de nomes é o `naturalCompare()` (`src/core/naturalorder.h`).
 - Se o MediaCodec não está disponível, o FFmpeg decodifica na CPU sem avisar (o cartão Informações mostra "Software (FFmpeg)").

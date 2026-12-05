@@ -42,11 +42,13 @@ class TestGifXmp : public QObject {
 
  private slots:
   void roundTrip() {
-    const QByteArray tagged = gifWithXmp(fixture("sample.gif"), kPacket);
+    const QByteArray tagged =
+        owl::library::post::gifWithXmp(fixture("sample.gif"), kPacket);
     QVERIFY(!tagged.isEmpty());
     QVERIFY(tagged.endsWith(char(0x3B)));
-    QCOMPARE(gifXmp(tagged), std::optional<QByteArray>(kPacket));
-    QVERIFY(!gifXmp(fixture("sample.gif")).has_value());
+    QCOMPARE(owl::library::post::gifXmp(tagged),
+             std::optional<QByteArray>(kPacket));
+    QVERIFY(!owl::library::post::gifXmp(fixture("sample.gif")).has_value());
   }
 
   // The frames a GIF reader sees are the same, two of them.
@@ -54,21 +56,23 @@ class TestGifXmp : public QObject {
     const QByteArray gif = fixture("sample.gif");
     const QList<QImage> before = framesOf(gif);
     QCOMPARE(before.size(), 2);
-    QCOMPARE(framesOf(gifWithXmp(gif, kPacket)), before);
+    QCOMPARE(framesOf(owl::library::post::gifWithXmp(gif, kPacket)), before);
   }
 
   // Written twice, one extension, the second packet.
   void replacesAnOldPacket() {
     const QByteArray second = QByteArray(kPacket).replace("w\"?>", "r\"?>");
-    const QByteArray twice =
-        gifWithXmp(gifWithXmp(fixture("sample.gif"), kPacket), second);
+    const QByteArray twice = owl::library::post::gifWithXmp(
+        owl::library::post::gifWithXmp(fixture("sample.gif"), kPacket), second);
     QCOMPARE(twice.count("XMP DataXMP"), qsizetype{1});
-    QCOMPARE(gifXmp(twice), std::optional<QByteArray>(second));
+    QCOMPARE(owl::library::post::gifXmp(twice),
+             std::optional<QByteArray>(second));
   }
 
   void notAGif() {
-    QVERIFY(gifWithXmp(fixture("sample.png"), kPacket).isEmpty());
-    QVERIFY(gifWithXmp("GIF89a", kPacket).isEmpty());
+    QVERIFY(owl::library::post::gifWithXmp(fixture("sample.png"), kPacket)
+                .isEmpty());
+    QVERIFY(owl::library::post::gifWithXmp("GIF89a", kPacket).isEmpty());
   }
 };
 

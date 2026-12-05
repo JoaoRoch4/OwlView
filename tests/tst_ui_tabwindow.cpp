@@ -54,7 +54,8 @@ const QByteArray kScene =
     "}\n";
 
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton (the glass, the theme).
+  owl::core::Preferences prefs{
+      nullptr};  // The app's singleton (the glass, the theme).
   UiHarness ui;
   QQuickItem* window = nullptr;
 
@@ -62,7 +63,9 @@ struct Scene {
     window = ui.loadInline(kScene, {});
     return window != nullptr;
   }
-  Tabs* tabs() const { return window->property("tabs").value<Tabs*>(); }
+  owl::presentation::ui::Tabs* tabs() const {
+    return window->property("tabs").value<owl::presentation::ui::Tabs*>();
+  }
   QQuickItem* tab(const char* key) const {
     return ui.find(QStringLiteral("tab-") + QLatin1String(key));
   }
@@ -116,9 +119,12 @@ class TestUiTabWindow : public QObject {
     QTRY_COMPARE(scene.tabs()->current(), QStringLiteral("files"));
     QVERIFY(!scene.page("playback")->isVisible());
     // The ink and the glow come over as TabAnim says (Animations).
-    QTRY_COMPARE(titleColor(files), Colors::of(Colors::SecondaryColor));
+    QTRY_COMPARE(titleColor(files),
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::SecondaryColor));
     QTRY_COMPARE(titleColor(scene.tab("playback")),
-                 Colors::of(Colors::SecondaryTextColor));
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::SecondaryTextColor));
     QTRY_VERIFY(
         UiHarness::inside(files, QStringLiteral("tabGlow"))->isVisible());
     QTRY_VERIFY(
@@ -201,8 +207,10 @@ class TestUiTabWindow : public QObject {
   void lightReadsInTheInk() {
     Scene scene;
     QVERIFY(scene.open());
-    scene.prefs.setTheme(Preferences::Light);
-    QTRY_COMPARE(titleColor(scene.tab("playback")), Colors::of(Colors::Navy));
+    scene.prefs.setTheme(owl::core::Preferences::Light);
+    QTRY_COMPARE(titleColor(scene.tab("playback")),
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::Navy));
     scene.ui.shot(QStringLiteral("light"));
   }
 };

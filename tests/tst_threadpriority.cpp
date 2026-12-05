@@ -31,7 +31,7 @@ class TestThreadPriority : public QObject {
     int lowered = -100;
     int started = -100;
     std::thread worker([&] {
-      lowerThisThread();
+      owl::core::lowerThisThread();
       lowered = niceHere();
       std::thread child([&] { started = niceHere(); });
       child.join();

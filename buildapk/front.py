@@ -23,8 +23,8 @@ from .targets import PREVIEW_LOG, TERMUX_LOG, Target
 
 
 class Front:
-    """The parts that need this terminal (the adb port prompt) or the
-    container (pyright, gh for --cloud), then the worker, in native Termux
+    """The parts that need this terminal (the adb port prompt, gh for
+    --cloud) or the container (pyright), then the worker, in native Termux
     and a session of its own, writing only to the run's log, which this
     terminal follows (tail -F) until the worker ends. Ctrl+C stops the run;
     a second one, or --background, leaves it going."""
@@ -85,11 +85,12 @@ class Front:
 
     def prepare(self) -> None:
         """What must happen here before the worker: pyright (the
-        container's), the cloud's build (gh), and adb (its port prompt
-        needs this terminal)."""
+        container's), the cloud's build (gh, on either side: Termux has its
+        own since 2026-11-25), and adb (its port prompt needs this
+        terminal)."""
         args = self.args
         PyrightCheck(args).run()
-        if args.cloud and not running_natively():
+        if args.cloud:
             CloudBuild.build(self.targets)
         if not (args.termux or args.no_install or args.unfreeze or
                 args.check_only):

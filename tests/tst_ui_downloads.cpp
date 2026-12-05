@@ -2,32 +2,36 @@
 
 #include <QClipboard>
 #include <QColor>
+#include <QDesktopServices>
 #include <QDir>
 #include <QGuiApplication>
 #include <QQuickItem>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QUrl>
 #include <QVariant>
 
 #include "colors.h"
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
+#include "posttags.h"
 #include "preferences.h"
 #include "uiharness.h"
 
 namespace {
 
-int statusAt(const DownloadManager& downloads, int row) {
-  return downloads.data(downloads.index(row), DownloadManager::kStatusRole)
+int statusAt(const owl::jobs::DownloadManager& downloads, int row) {
+  return downloads
+      .data(downloads.index(row), owl::jobs::DownloadManager::kStatusRole)
       .toInt();
 }
 
 // A download cancelled at once, shown in the Downloads tab.
 struct Scene {
   // The app's singleton, which the tab's QML reads (main()'s in the app).
-  Preferences prefs{nullptr};
-  DownloadManager downloads;
+  owl::core::Preferences prefs{nullptr};
+  owl::jobs::DownloadManager downloads;
   UiHarness ui;  // After the list: its items go first.
 
   bool open() {
@@ -50,13 +54,13 @@ struct Scene {
 // Downloads running, held by the fake yt-dlp, shown in the Downloads tab.
 struct LiveScene {
   FakeYtDlp ytdlp;  // First: it outlives the runs.
-  Preferences prefs{nullptr};
+  owl::core::Preferences prefs{nullptr};
   QTemporaryDir dir;
-  DownloadManager downloads;
+  owl::jobs::DownloadManager downloads;
   UiHarness ui;
 
   bool open(int count) {
-    downloads.setFolder(DownloadManager::Videos, dir.path());
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
     for (int i = 0; i < count; ++i) {
       if (!downloads.download(QStringLiteral("https://x.test/v%1").arg(i))) {
         return false;
@@ -71,7 +75,8 @@ struct LiveScene {
         [this, count] {
           int running = 0;
           for (int row = 0; row < count; ++row) {
-            if (statusAt(downloads, row) == DownloadManager::Running) ++running;
+            if (statusAt(downloads, row) == owl::jobs::DownloadManager::Running)
+              ++running;
           }
           return running == count;
         },
@@ -84,12 +89,31 @@ struct LiveScene {
   }
 };
 
+// An image board's post, as the script sends it: its page and its tags.
+owl::library::post::PostInfo boardPost() {
+  owl::library::post::PostInfo info;
+  info.site = QStringLiteral("rule34");
+  info.id = QStringLiteral("1");
+  info.post = QUrl(
+      QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
+  info.tags = {{QString(), QStringLiteral("landscape")}};
+  return info;
+}
+
 }  // namespace
 
 // The Downloads tab's ↺ and menu (the user's request of 2026-11-16) as the
 // finger uses them.
 class TestUiDownloads : public QObject {
   Q_OBJECT
+
+ public slots:
+  // QDesktopServices' handler for https while a test asks for it: what the
+  // browser would have opened.
+  void openUrl(const QUrl& url) { opened_ = url; }
+
+ private:
+  QUrl opened_;
 
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
@@ -113,7 +137,8 @@ class TestUiDownloads : public QObject {
     scene.ui.tap(retry);
     // Taken up again: no longer cancelled. Without yt-dlp (the cloud's host)
     // the new run fails at once, so Failed counts too.
-    QTRY_VERIFY(statusAt(scene.downloads, 0) != DownloadManager::Cancelled);
+    QTRY_VERIFY(statusAt(scene.downloads, 0) !=
+                owl::jobs::DownloadManager::Cancelled);
     scene.downloads.cancel(0);
   }
 
@@ -152,16 +177,20 @@ class TestUiDownloads : public QObject {
     Scene scene;
     QVERIFY(scene.open());
     QTRY_VERIFY(scene.entry());
-    scene.prefs.setTheme(Preferences::Light);
+    scene.prefs.setTheme(owl::core::Preferences::Light);
     QQuickItem* title =
         UiHarness::inside(scene.entry(), QStringLiteral("dlTitle"));
     QQuickItem* detail =
         UiHarness::inside(scene.entry(), QStringLiteral("dlDetail"));
     QVERIFY(title && detail);
     QTRY_COMPARE(title->property("color").value<QColor>(),
-                 Colors::pair(Colors::SecondaryColor).dark);
+                 owl::presentation::style::Colors::pair(
+                     owl::presentation::style::Colors::SecondaryColor)
+                     .dark);
     QCOMPARE(detail->property("color").value<QColor>(),
-             Colors::pair(Colors::DimTextColor).dark);
+             owl::presentation::style::Colors::pair(
+                 owl::presentation::style::Colors::DimTextColor)
+                 .dark);
     scene.ui.shot(QStringLiteral("lightBar"));
   }
 
@@ -172,7 +201,7 @@ class TestUiDownloads : public QObject {
     QTRY_VERIFY(scene.in(0, "dlPause") && scene.in(0, "dlPause")->isVisible());
     scene.ui.tap(scene.in(0, "dlPause"));
     QTRY_COMPARE(statusAt(scene.downloads, 0),
-                 static_cast<int>(DownloadManager::Paused));
+                 static_cast<int>(owl::jobs::DownloadManager::Paused));
     QTRY_VERIFY(scene.in(0, "dlResume")->isVisible());
     QVERIFY(!scene.in(0, "dlPause")->isVisible());
     scene.ui.shot(QStringLiteral("paused"));
@@ -186,9 +215,9 @@ class TestUiDownloads : public QObject {
     QTRY_VERIFY(scene.in(0, "dlResume") &&
                 scene.in(0, "dlResume")->isVisible());
     scene.ui.tap(scene.in(0, "dlResume"));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(scene.downloads, 0),
-                              static_cast<int>(DownloadManager::Running),
-                              15000);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(scene.downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Running), 15000);
   }
 
   // The header's Pause all, then Resume all.
@@ -220,15 +249,80 @@ class TestUiDownloads : public QObject {
     QVERIFY(!scene.ui.find(QStringLiteral("menuResume"))->isVisible());
     scene.ui.tap(scene.ui.find(QStringLiteral("menuPause")));
     QTRY_COMPARE(statusAt(scene.downloads, 0),
-                 static_cast<int>(DownloadManager::Paused));
+                 static_cast<int>(owl::jobs::DownloadManager::Paused));
     QTest::qWait(500);  // The menu gone.
     scene.ui.hold(scene.ui.find(QStringLiteral("dl0")));
     QTRY_VERIFY(scene.ui.find(QStringLiteral("menuResume"))->isVisible());
     QVERIFY(scene.ui.find(QStringLiteral("menuRemove"))->isVisible());
     scene.ui.tap(scene.ui.find(QStringLiteral("menuResume")));
-    QTRY_COMPARE_WITH_TIMEOUT(statusAt(scene.downloads, 0),
-                              static_cast<int>(DownloadManager::Running),
-                              15000);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(scene.downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Running), 15000);
+  }
+
+  // Held: a post's download offers its page; a tap opens it in the browser.
+  void theMenuOpensThePostPage() {
+    owl::core::Preferences prefs{nullptr};
+    owl::jobs::DownloadManager downloads;
+    UiHarness ui;
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            boardPost()) > 0);
+    downloads.cancel(0);
+    QQuickItem* view = ui.load(
+        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadsView"),
+        {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
+    QVERIFY(view);
+    view->setHeight(ui.view().height());
+    QTRY_VERIFY(ui.find(QStringLiteral("dl0")));
+    QDesktopServices::setUrlHandler(QStringLiteral("https"), this, "openUrl");
+    opened_.clear();
+    ui.hold(ui.find(QStringLiteral("dl0")));
+    QTRY_VERIFY(ui.find(QStringLiteral("menuPost")) &&
+                ui.find(QStringLiteral("menuPost"))->isVisible());
+    // It has its post: nothing to fill in.
+    QVERIFY(!ui.find(QStringLiteral("menuFillTags"))->isVisible());
+    ui.shot(QStringLiteral("postMenu"));
+    ui.tap(ui.find(QStringLiteral("menuPost")));
+    QTRY_COMPARE(opened_, boardPost().post);
+    QDesktopServices::unsetUrlHandler(QStringLiteral("https"));
+  }
+
+  // Held: an old download titled `<site> <id>` offers Fill in tags (and no
+  // post page); a tap brings its post (gallery-dl, the tests' stand-in).
+  void theMenuFillsInTags() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    qputenv("MEDIAPLAYER_GALLERYDL",
+            QByteArray(TESTS_DATA_DIR "/gallerydl/fake-gallery-dl.py"));
+    qputenv("FAKE_MODE", "ok");
+    owl::core::Preferences prefs{nullptr};
+    QTemporaryDir dir;
+    owl::jobs::DownloadManager downloads;
+    UiHarness ui;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v")), QUrl(),
+                            QStringLiteral("rule34 1"), false) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), 15000);
+    QQuickItem* view = ui.load(
+        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadsView"),
+        {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
+    QVERIFY(view);
+    view->setHeight(ui.view().height());
+    QTRY_VERIFY(ui.find(QStringLiteral("dl0")));
+    ui.hold(ui.find(QStringLiteral("dl0")));
+    QTRY_VERIFY(ui.find(QStringLiteral("menuFillTags")) &&
+                ui.find(QStringLiteral("menuFillTags"))->isVisible());
+    QVERIFY(!ui.find(QStringLiteral("menuPost"))->isVisible());
+    ui.shot(QStringLiteral("fillMenu"));
+    ui.tap(ui.find(QStringLiteral("menuFillTags")));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        downloads.postAt(0),
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"),
+        15000);
+    QVERIFY(!downloads.canFillTags(0));
   }
 
   // ✕ on one paused cancels it.
@@ -240,7 +334,7 @@ class TestUiDownloads : public QObject {
                 scene.in(0, "dlRemove")->isVisible());
     scene.ui.tap(scene.in(0, "dlRemove"));
     QTRY_COMPARE(statusAt(scene.downloads, 0),
-                 static_cast<int>(DownloadManager::Cancelled));
+                 static_cast<int>(owl::jobs::DownloadManager::Cancelled));
   }
 };
 

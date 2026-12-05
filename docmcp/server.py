@@ -305,9 +305,9 @@ async def doc_file(path: str,
 @mcp.tool(annotations=READ)
 async def doc_hierarchy(name: str, depth: int = 2,
                         ctx: Context | None = None) -> dict[str, object]:
-    """A class's bases up to the roots (QObject, AppBase…) and its derived
-    classes depth levels down, from the index (the class diagram in
-    docs/class-diagram.md is drawn by hand and may lag)."""
+    """A class's bases up to the roots (QObject, QAbstractListModel…) and
+    its derived classes depth levels down, from the index (the class
+    diagram in docs/class-diagram.md is drawn by hand and may lag)."""
     loaded = await index(ctx)
     found = loaded.index
     if not found.find(name):

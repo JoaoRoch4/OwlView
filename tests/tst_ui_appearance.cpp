@@ -31,7 +31,7 @@ class TestUiAppearance : public QObject {
   }
 
   void theSwitchesFlipThePreferences() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("AppearanceSettings"), {}));
@@ -52,7 +52,7 @@ class TestUiAppearance : public QObject {
   // Full screen for the whole app (the user's request, 2026-11-25): on by
   // default, a switch here, not on the player.
   void theFullScreenSwitchIsTheWholeApps() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("AppearanceSettings"), {}));
@@ -69,7 +69,7 @@ class TestUiAppearance : public QObject {
   // The glass off: the blur's switch is off and out of reach, and the blur
   // preference itself is kept for when the glass comes back.
   void noGlassNoBlur() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("AppearanceSettings"), {}));
@@ -93,7 +93,7 @@ class TestUiAppearance : public QObject {
   // The slider sets how much shows through every glass panel: dragged to
   // the right, more; to the left, less.
   void theSliderSetsTheTransparency() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("AppearanceSettings"), {}));
@@ -111,7 +111,7 @@ class TestUiAppearance : public QObject {
   // The theme, as three choices (the user's request of 2026-11-23: "cria um
   // modo claro"): a tap picks one, and the palette follows.
   void theThemeIsATap() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("AppearanceSettings"), {}));
@@ -121,10 +121,10 @@ class TestUiAppearance : public QObject {
     QVERIFY(light);
     QVERIFY(dark);
     QVERIFY(system);
-    QCOMPARE(prefs.theme(), Preferences::Dark);
+    QCOMPARE(prefs.theme(), owl::core::Preferences::Dark);
     QVERIFY(dark->property("chosen").toBool());
     ui.tap(light);
-    QTRY_COMPARE(prefs.theme(), Preferences::Light);
+    QTRY_COMPARE(prefs.theme(), owl::core::Preferences::Light);
     QTRY_VERIFY(light->property("chosen").toBool());
     QVERIFY(!dark->property("chosen").toBool());
     // An unchosen theme is framed in ash-500, the palette's borders.
@@ -133,7 +133,8 @@ class TestUiAppearance : public QObject {
     auto* border = frame->property("border").value<QObject*>();
     QVERIFY(border);
     QTRY_COMPARE(border->property("color").value<QColor>(),
-                 Colors::of(Colors::Ash500));
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::Ash500));
     // The slider isn't over the video: its handle is the theme's ink (navy),
     // not the player's white.
     QQuickItem* slider = ui.find(QStringLiteral("glassSlider"));
@@ -142,17 +143,18 @@ class TestUiAppearance : public QObject {
     auto* handle = slider->property("handle").value<QQuickItem*>();
     QVERIFY(handle);
     QTRY_COMPARE(handle->property("color").value<QColor>(),
-                 Colors::of(Colors::Navy));
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::Navy));
     ui.shot(QStringLiteral("light"));
     ui.tap(system);
-    QTRY_COMPARE(prefs.theme(), Preferences::System);
+    QTRY_COMPARE(prefs.theme(), owl::core::Preferences::System);
     ui.tap(dark);
-    QTRY_COMPARE(prefs.theme(), Preferences::Dark);
+    QTRY_COMPARE(prefs.theme(), owl::core::Preferences::Dark);
   }
 
   // No glass, nothing to see through: the slider is out of reach.
   void noGlassNoSlider() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
                     QStringLiteral("AppearanceSettings"), {}));

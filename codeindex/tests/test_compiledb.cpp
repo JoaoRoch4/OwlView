@@ -129,7 +129,7 @@ TEST_CASE("a cpp with no entry is reported", "[compiledb]") {
   touch(root / "src/thumbservice.cpp", now - std::chrono::hours(2));
   touch(root / "src/newthing.cpp", now - std::chrono::hours(2));
   touch(root / "src/newthing.h", now - std::chrono::hours(2));
-  const auto db = root / "build/clangd/compile_commands.json";
+  const auto db = root / "build/build-no-op/clangd/compile_commands.json";
   touch(db, now - std::chrono::hours(1));
   const auto units = codeindex::loadUnits(fixture(), root);
 
@@ -146,7 +146,7 @@ TEST_CASE("an older database is reported", "[compiledb]") {
   touch(root / "src/thumbservice.cpp", now - std::chrono::hours(2));
   touch(root / "src/reduce/render.cpp", now - std::chrono::hours(2));
   touch(root / "src/thumbservice.h", now);
-  const auto db = root / "build/clangd/compile_commands.json";
+  const auto db = root / "build/build-no-op/clangd/compile_commands.json";
   touch(db, now - std::chrono::hours(1));
   const auto units = codeindex::loadUnits(fixture(), root);
 
@@ -160,12 +160,15 @@ TEST_CASE("an older database is reported", "[compiledb]") {
 TEST_CASE("the freshest build folder is the default", "[compiledb]") {
   const auto root = freshDir("freshest");
   const auto now = fs::file_time_type::clock::now();
-  touch(root / "build/clangd/compile_commands.json",
+  touch(root / "build/build-no-op/clangd/compile_commands.json",
         now - std::chrono::hours(3));
-  touch(root / "build-debug/clangd/compile_commands.json", now);
-  touch(root / "build-max/other.txt", now + std::chrono::hours(1));
-  touch(root / "notbuild/clangd/compile_commands.json",
+  touch(root / "build/build-debug/clangd/compile_commands.json", now);
+  touch(root / "build/build-max/other.txt", now + std::chrono::hours(1));
+  touch(root / "build/notbuild/clangd/compile_commands.json",
         now + std::chrono::hours(1));
-  REQUIRE(codeindex::freshestBuild(root) == root / "build-debug");
+  // The old layout's, beside build/: no longer looked at.
+  touch(root / "build-old/clangd/compile_commands.json",
+        now + std::chrono::hours(2));
+  REQUIRE(codeindex::freshestBuild(root) == root / "build/build-debug");
   REQUIRE(codeindex::freshestBuild(freshDir("nobuild")).empty());
 }

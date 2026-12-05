@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef ADDRESSES_H
+#define ADDRESSES_H
+
+/**
+ * @file
+ * Every address the app names, in one place (the user's request of
+ * 2026-12-03, "remova completamente todos os endereços hardcoded por
+ * macros"): the local servers' host and ports, the web's hosts and links,
+ * the file system's paths, the resources built in, and the Android names
+ * (the app's id, the Kotlin classes' package, the intent extra, the share
+ * categories, the document providers, other apps). The code names these
+ * macros, never the text itself; a new address goes here first.
+ *
+ * Macros and not constants, as the user asked and because string literals
+ * join at compile time: OWL_JNI_CLASS("ReduceService") is one literal, which
+ * JNI, QStringLiteral and a constexpr char array all take. And because
+ * CMake reads this same file (cmake/addresses.cmake): it hands the values
+ * the Kotlin and the manifest need to Gradle, which makes BuildConfig fields
+ * and manifest placeholders of them (android/build.gradle.kts), so the C++,
+ * the Kotlin and the manifest share one source. CMake reads a definition
+ * that is one line, `#define OWL_<NAME> "text"` or `#define OWL_<NAME> 123`;
+ * one made of other macros is for the C++ alone.
+ *
+ * Left out, as names rather than addresses: Android's and Java's own API
+ * (android/net/Uri, android.intent.action.VIEW, the content scheme and its
+ * tree and document segments, MIME types), the app's own file names inside
+ * its folders (positions.json, thumbs/v4), and the tests' data.
+ */
+
+/** @name The local servers */
+/** @{ */
+
+/** The host both local servers listen on: only the phone reaches them. */
+#define OWL_BRIDGE_HOST "127.0.0.1"
+// NOLINTBEGIN(modernize-macro-to-enum): stringified below, which an enum
+// can't be; and CMake reads them.
+/**
+ * Image Board Helper's server (ScriptBridge): the userscript's contract
+ * (types/qtmediaplayer.d.ts there, src/ts/contract.d.ts here).
+ */
+#define OWL_BRIDGE_PORT 8745
+/** The debug app's debug bridge (DebugBridge), apart from the release app's. */
+#define OWL_DEBUG_BRIDGE_PORT 8746
+// NOLINTEND(modernize-macro-to-enum)
+
+/**
+ * x's expansion as a string literal: OWL_STRINGIFY(OWL_BRIDGE_PORT) is the
+ * port as text.
+ */
+#define OWL_STRINGIFY(x) OWL_STRINGIFY_TEXT(x)
+/** OWL_STRINGIFY's second step: the first one expands x. */
+#define OWL_STRINGIFY_TEXT(x) #x
+
+/** The script's server as host:port, as the user reads it. */
+#define OWL_BRIDGE_ADDRESS OWL_BRIDGE_HOST ":" OWL_STRINGIFY(OWL_BRIDGE_PORT)
+/** The debug bridge as host:port. */
+#define OWL_DEBUG_BRIDGE_ADDRESS \
+  OWL_BRIDGE_HOST ":" OWL_STRINGIFY(OWL_DEBUG_BRIDGE_PORT)
+
+/** @} */
+
+/** @name The resources built into the app */
+/** @{ */
+
+/**
+ * The script server's protocol: tsc's output of src/ts/bridge.mts, built in
+ * by CMakeLists.txt under the prefix /ts.
+ */
+#define OWL_BRIDGE_PROTOCOL ":/ts/bridge.mjs"
+/**
+ * A language's translations, built in by CMakeLists.txt from
+ * `i18n/qtmediaplayer_<language>.ts`; %1 is the language.
+ */
+#define OWL_TRANSLATION_CATALOG ":/i18n/qtmediaplayer_%1.qm"
+/** ThumbService's image provider, as main.cpp adds it to the engine. */
+#define OWL_THUMB_PROVIDER "thumb"
+/** A thumbnail's URL up to its source: `image://thumb/`. */
+#define OWL_THUMB_URL "image://" OWL_THUMB_PROVIDER "/"
+
+/** @} */
+
+/** @name Android's names */
+/** @{ */
+
+/**
+ * The installed app's id, Gradle's applicationId (android/build.gradle.kts):
+ * OwlView since 0.0.1 (2026-11-28; com.example.qtmediaplayer before, the
+ * legacy branch's). The debuggable APKs add their suffix to it, .debug or
+ * .reldebug (CMakeLists.txt). maestro reads it here too, for the package it
+ * installs and opens (the user's request of 2026-12-03, "faz o maestro ler
+ * os pacotes do addresses.h").
+ */
+#define OWL_APP_ID "com.rocha.owlview"
+/**
+ * The Kotlin classes' package (android/src): Gradle's namespace
+ * (QT_ANDROID_PACKAGE_NAME in CMakeLists.txt) and the manifest's classes,
+ * which `am start -n` names. The same text as OWL_APP_ID since 2026-12-03
+ * (com.example.qtmediaplayer until then, the demo's), but not the same
+ * thing: the debuggable APKs add their suffix to the id, never to this.
+ */
+#define OWL_JAVA_PACKAGE "com.rocha.owlview"
+/**
+ * OWL_JAVA_PACKAGE as JNI names it, with slashes; a static_assert below
+ * keeps the two the same.
+ */
+#define OWL_JNI_PACKAGE "com/rocha/owlview"
+/**
+ * One of the app's Kotlin classes as JNI names it:
+ * OWL_JNI_CLASS("AppAccess").
+ */
+#define OWL_JNI_CLASS(name) OWL_JNI_PACKAGE "/" name
+/**
+ * One of the app's Kotlin classes by its Java name, as an Intent's
+ * setClassName takes it: OWL_JAVA_CLASS("TreePicker").
+ */
+#define OWL_JAVA_CLASS(name) OWL_JAVA_PACKAGE "." name
+/**
+ * The extra a link opened from Image Board Helper says what to do with
+ * ("download", "reduce"; PlayerActivity.EXTRA_MODE). The old package's
+ * name, and not made of OWL_JAVA_PACKAGE: it is the script's contract
+ * (root CLAUDE.md), which stays when the package changes.
+ */
+#define OWL_EXTRA_MODE "com.example.qtmediaplayer.extra.MODE"
+/**
+ * The share sheet's "Play video" category (PlayerActivity's dynamic
+ * shortcut). android/res/xml/shortcuts.xml names it too, a resource that
+ * no placeholder reaches: cmake/addresses.cmake checks that it does.
+ */
+#define OWL_CATEGORY_SHARE_PLAY "com.rocha.owlview.category.SHARE_PLAY"
+/** The share sheet's "Download video" category, the same way. */
+#define OWL_CATEGORY_SHARE_DOWNLOAD "com.rocha.owlview.category.SHARE_DOWNLOAD"
+/**
+ * Android's external storage documents provider (the Files app's): the
+ * phone's storage as trees and documents.
+ */
+#define OWL_STORAGE_AUTHORITY "com.android.externalstorage.documents"
+/**
+ * Its document ids for the phone's own storage start with this, as in
+ * "primary:Movies"; an SD card's start with the card's volume id.
+ */
+#define OWL_STORAGE_PRIMARY "primary:"
+/**
+ * Termux's documents provider (the file browser's Termux place), named in
+ * the manifest's queries too; its document ids are absolute paths.
+ */
+#define OWL_TERMUX_AUTHORITY "com.termux.documents"
+/** Termux's home, the root of its provider. */
+#define OWL_TERMUX_HOME "/data/data/com.termux/files/home"
+/** Shizuku's app (AppAccess.kt), opened when its service isn't running. */
+#define OWL_SHIZUKU_PACKAGE "moe.shizuku.privileged.api"
+/**
+ * What a path holds when it is in an app's own folder of the shared storage,
+ * where the log goes (LogFile).
+ */
+#define OWL_ANDROID_APP_DATA "/Android/data/"
+/**
+ * The shared storage's folder downloaded videos go to until the user picks
+ * one, as Android's own apps keep them; below the storage's root.
+ */
+#define OWL_MOVIES_FOLDER "/Movies"
+/** The shared storage's folder for downloaded pictures, the same way. */
+#define OWL_PICTURES_FOLDER "/Pictures"
+/**
+ * The shared storage's folder of the conversions to 1080p (ReduceManager's
+ * own folder), below the storage's root.
+ */
+#define OWL_REDUCED_FOLDER "Movies/Reduzidos"
+
+/** @} */
+
+/** @name The file system */
+/** @{ */
+
+/** The process's memory, in pages (MemoryCare). */
+#define OWL_PROC_STATM "/proc/self/statm"
+/** The process's status, a figure per line (DebugBridge). */
+#define OWL_PROC_STATUS "/proc/self/status"
+/** libcurl's CA certificates on Android: the updatable ones, Conscrypt's. */
+#define OWL_CA_FOLDER_CONSCRYPT "/apex/com.android.conscrypt/cacerts"
+/** libcurl's CA certificates on an Android without Conscrypt's. */
+#define OWL_CA_FOLDER_SYSTEM "/system/etc/security/cacerts"
+/**
+ * A CA bundle below a Unix prefix: Termux's (libcurl, off Android) and
+ * youtubedl-android's Python (GalleryDl.kt).
+ */
+#define OWL_PREFIX_CA_BUNDLE "/etc/tls/cert.pem"
+/** The libraries below a Unix prefix (GalleryDl.kt's Python). */
+#define OWL_PREFIX_LIBRARIES "/lib"
+/** libcurl's CA bundle on Fedora. */
+#define OWL_CA_BUNDLE_FEDORA "/etc/pki/tls/certs/ca-bundle.crt"
+/** libcurl's CA bundle on Debian and Ubuntu. */
+#define OWL_CA_BUNDLE_DEBIAN "/etc/ssl/certs/ca-certificates.crt"
+/**
+ * youtubedl-android's Python, which it unpacks in the app's no-backup
+ * folder; gallery-dl runs on it too (GalleryDl.kt).
+ */
+#define OWL_PYTHON_HOME "youtubedl-android/packages/python/usr"
+
+/** @} */
+
+/** @name The web */
+/** @{ */
+
+/**
+ * The app's own XMP namespace (TagFile), for what dc: has no field for. A
+ * name, never fetched; the files already tagged carry it, so it stays.
+ */
+#define OWL_XMP_NAMESPACE "https://qtmediaplayer.local/ns/1.0/"
+/**
+ * YouTube's site, with its subdomains (yt-dlp's attempts; the manifest's
+ * filter of YouTube links).
+ */
+#define OWL_YOUTUBE_HOST "youtube.com"
+/** YouTube's short links. */
+#define OWL_YOUTUBE_SHORT_HOST "youtu.be"
+/** YouTube Music, which the manifest's filter names on its own. */
+#define OWL_YOUTUBE_MUSIC_HOST "music." OWL_YOUTUBE_HOST
+/**
+ * The boards Image Board Helper names by site in a title such as
+ * `rule34 <post>`: rule34's host.
+ */
+#define OWL_RULE34_HOST "rule34.xxx"
+/** Gelbooru's host. */
+#define OWL_GELBOORU_HOST "gelbooru.com"
+/** Safebooru's host. */
+#define OWL_SAFEBOORU_HOST "safebooru.org"
+/** A board post's page (Gelbooru 0.2's): %1 is the host, %2 the post's id. */
+#define OWL_BOARD_POST_URL "https://%1/index.php?page=post&s=view&id=%2"
+
+/** @} */
+
+#ifdef __cplusplus
+#include <cstddef>
+#include <string_view>
+
+// The checks of the macros above, at compile time.
+namespace owl::core::addresses {
+
+/**
+ * Whether slashed is dotted with each '.' a '/' (a package and its JNI
+ * form).
+ */
+consteval bool sameJavaPackage(std::string_view dotted,
+                               std::string_view slashed) {
+  if (dotted.size() != slashed.size()) return false;
+  for (std::size_t i = 0; i < dotted.size(); ++i) {
+    if ((dotted[i] == '.' ? '/' : dotted[i]) != slashed[i]) return false;
+  }
+  return true;
+}
+
+static_assert(sameJavaPackage(OWL_JAVA_PACKAGE, OWL_JNI_PACKAGE),
+              "OWL_JNI_PACKAGE is OWL_JAVA_PACKAGE with slashes");
+
+}  // namespace owl::core::addresses
+#endif
+
+#endif  // ADDRESSES_H

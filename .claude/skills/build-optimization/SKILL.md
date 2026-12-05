@@ -21,7 +21,7 @@ lever, measure again.
 | The cloud | `gh run view <id> --log`; the job's annotations name a timeout or `No space left on device` |
 
 Slowest blocks of the last build, from the container:
-`awk 'NR>1 && $4 ~ /Unity/ {print ($2-$1)/1000, $4}' build-max/.ninja_log | sort -rn | head`
+`awk 'NR>1 && $4 ~ /Unity/ {print ($2-$1)/1000, $4}' build/build-max/.ninja_log | sort -rn | head`
 
 ## The levers (what each one is, where it lives)
 

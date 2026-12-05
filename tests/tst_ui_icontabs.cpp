@@ -41,7 +41,7 @@ const QByteArray kScene =
     "}\n";
 
 struct Scene {
-  Preferences prefs{nullptr};  // The app's singleton (the theme).
+  owl::core::Preferences prefs{nullptr};  // The app's singleton (the theme).
   UiHarness ui;
   QQuickItem* header = nullptr;
 
@@ -49,7 +49,9 @@ struct Scene {
     header = ui.loadInline(kScene, {});
     return header != nullptr;
   }
-  FileTabs* tabs() const { return header->property("tabs").value<FileTabs*>(); }
+  owl::presentation::ui::FileTabs* tabs() const {
+    return header->property("tabs").value<owl::presentation::ui::FileTabs*>();
+  }
   QQuickItem* tab(const char* key) const {
     return ui.find(QStringLiteral("tab-") + QLatin1String(key));
   }
@@ -92,9 +94,11 @@ class TestUiIconTabs : public QObject {
     QVERIFY(scene.tab("downloads")->property("active").toBool());
     QVERIFY(!scene.tab("files")->property("active").toBool());
     QCOMPARE(tintOf(scene.tab("downloads")),
-             Colors::of(Colors::SecondaryColor));
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::SecondaryColor));
     QCOMPARE(tintOf(scene.tab("files")),
-             Colors::of(Colors::SecondaryTextColor));
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::SecondaryTextColor));
     scene.ui.shot(QStringLiteral("downloads"));
   }
 
@@ -102,7 +106,8 @@ class TestUiIconTabs : public QObject {
   void theOpenTabTappedIsReselected() {
     Scene scene;
     QVERIFY(scene.open());
-    QSignalSpy reselected(scene.tabs(), &Tabs::reselected);
+    QSignalSpy reselected(scene.tabs(),
+                          &owl::presentation::ui::Tabs::reselected);
     scene.ui.tap(scene.tab("files"));
     QTRY_COMPARE(reselected.count(), 1);
     QCOMPARE(reselected.at(0).at(0).toString(), QStringLiteral("files"));
@@ -118,7 +123,8 @@ class TestUiIconTabs : public QObject {
     QTRY_VERIFY(scene.count("downloads") &&
                 scene.count("downloads")->isVisible());
     QCOMPARE(scene.count("downloads")->property("color").value<QColor>(),
-             Colors::of(Colors::BadgeColor));
+             owl::presentation::style::Colors::of(
+                 owl::presentation::style::Colors::BadgeColor));
     QVERIFY(!scene.count("files")->isVisible());
     scene.ui.shot(QStringLiteral("count"));
     scene.tabs()->setDownloadCount(0);
@@ -138,8 +144,10 @@ class TestUiIconTabs : public QObject {
   void lightIsTheInk() {
     Scene scene;
     QVERIFY(scene.open());
-    scene.prefs.setTheme(Preferences::Light);
-    QTRY_COMPARE(tintOf(scene.tab("files")), Colors::of(Colors::Navy));
+    scene.prefs.setTheme(owl::core::Preferences::Light);
+    QTRY_COMPARE(tintOf(scene.tab("files")),
+                 owl::presentation::style::Colors::of(
+                     owl::presentation::style::Colors::Navy));
   }
 };
 

@@ -20,7 +20,7 @@ class TestUiTopCorner : public QObject {
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
   void eachButtonSaysWhatItIs() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QQuickItem* corner =
         ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("TopCorner"), {});

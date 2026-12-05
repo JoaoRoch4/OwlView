@@ -5,7 +5,7 @@
 
 #include "mediakind.h"
 
-Q_DECLARE_METATYPE(MediaKind)
+Q_DECLARE_METATYPE(owl::media::formats::MediaKind)
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
 // class (the link fails on its vtable).
@@ -31,24 +31,31 @@ class TestMediaKind : public QObject {
 
   void audioFormatsAreAudio() {
     QFETCH(QString, name);
-    QCOMPARE(mediaKindOf(name), MediaKind::kAudio);
+    QCOMPARE(owl::media::formats::mediaKindOf(name),
+             owl::media::formats::MediaKind::kAudio);
   }
 
   void videosAndOthers_data() {
     QTest::addColumn<QString>("name");
-    QTest::addColumn<MediaKind>("kind");
-    QTest::newRow("mp4") << QStringLiteral("a.mp4") << MediaKind::kVideo;
-    QTest::newRow("mkv") << QStringLiteral("a.mkv") << MediaKind::kVideo;
-    QTest::newRow("webm") << QStringLiteral("a.webm") << MediaKind::kVideo;
-    QTest::newRow("png") << QStringLiteral("a.png") << MediaKind::kImage;
-    QTest::newRow("txt") << QStringLiteral("a.txt") << MediaKind::kNone;
-    QTest::newRow("cue") << QStringLiteral("a.cue") << MediaKind::kNone;
+    QTest::addColumn<owl::media::formats::MediaKind>("kind");
+    QTest::newRow("mp4") << QStringLiteral("a.mp4")
+                         << owl::media::formats::MediaKind::kVideo;
+    QTest::newRow("mkv") << QStringLiteral("a.mkv")
+                         << owl::media::formats::MediaKind::kVideo;
+    QTest::newRow("webm") << QStringLiteral("a.webm")
+                          << owl::media::formats::MediaKind::kVideo;
+    QTest::newRow("png") << QStringLiteral("a.png")
+                         << owl::media::formats::MediaKind::kImage;
+    QTest::newRow("txt") << QStringLiteral("a.txt")
+                         << owl::media::formats::MediaKind::kNone;
+    QTest::newRow("cue") << QStringLiteral("a.cue")
+                         << owl::media::formats::MediaKind::kNone;
   }
 
   void videosAndOthers() {
     QFETCH(QString, name);
-    QFETCH(MediaKind, kind);
-    QCOMPARE(mediaKindOf(name), kind);
+    QFETCH(owl::media::formats::MediaKind, kind);
+    QCOMPARE(owl::media::formats::mediaKindOf(name), kind);
   }
 
   // The answers are kept by extension (2026-10-25): asked again, in another
@@ -56,13 +63,19 @@ class TestMediaKind : public QObject {
   // extension of the file.
   void keptByExtension() {
     for (int round = 0; round < 2; ++round) {
-      QCOMPARE(mediaKindOf(QStringLiteral("a.mp4")), MediaKind::kVideo);
-      QCOMPARE(mediaKindOf(QStringLiteral("/x/B.MP4")), MediaKind::kVideo);
-      QCOMPARE(mediaKindOf(QStringLiteral("c.Flac")), MediaKind::kAudio);
-      QCOMPARE(mediaKindOf(QStringLiteral("/movies.mp4/clip")),
-               MediaKind::kNone);
-      QCOMPARE(mediaKindOf(QStringLiteral("noextension")), MediaKind::kNone);
-      QCOMPARE(mediaKindOf(QStringLiteral("d.txt")), MediaKind::kNone);
+      QCOMPARE(owl::media::formats::mediaKindOf(QStringLiteral("a.mp4")),
+               owl::media::formats::MediaKind::kVideo);
+      QCOMPARE(owl::media::formats::mediaKindOf(QStringLiteral("/x/B.MP4")),
+               owl::media::formats::MediaKind::kVideo);
+      QCOMPARE(owl::media::formats::mediaKindOf(QStringLiteral("c.Flac")),
+               owl::media::formats::MediaKind::kAudio);
+      QCOMPARE(
+          owl::media::formats::mediaKindOf(QStringLiteral("/movies.mp4/clip")),
+          owl::media::formats::MediaKind::kNone);
+      QCOMPARE(owl::media::formats::mediaKindOf(QStringLiteral("noextension")),
+               owl::media::formats::MediaKind::kNone);
+      QCOMPARE(owl::media::formats::mediaKindOf(QStringLiteral("d.txt")),
+               owl::media::formats::MediaKind::kNone);
     }
   }
 };

@@ -10,7 +10,8 @@ namespace {
 const QString kRoot = QStringLiteral("/storage/emulated/0");
 
 QString pathOf(const QString& tree_uri) {
-  return treeUriPath(tree_uri, kRoot).value_or(QStringLiteral("<none>"));
+  return owl::storage::treeUriPath(tree_uri, kRoot)
+      .value_or(QStringLiteral("<none>"));
 }
 
 }  // namespace

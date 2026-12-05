@@ -21,7 +21,7 @@ class TestUiRestartButton : public QObject {
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
   void offeredTappedAndGone() {
-    Preferences prefs(nullptr);
+    owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QQuickItem* button = ui.load(QStringLiteral("MediaPlayer"),
                                  QStringLiteral("RestartButton"), {});

@@ -36,10 +36,10 @@ Nas abas Downloads e Conversões da gaveta de arquivos, o cabeçalho fica sempre
 
 ## Janelas: uma árvore de classes até `Draw`
 
-Desde 2026-11-23 (pedido do usuário: "sem mais cada janela uma classe isolada", "faz cada coisa ter uma classe … virtual até chegar na classe Draw", "as limitações do qml joga pra c++"), nenhuma janela escolhe o próprio visual. O que ela parece vem de uma classe C++ (`src/draw.h`, `src/drawwindows.h`), e o QML só desenha:
+Desde 2026-11-23 (pedido do usuário: "sem mais cada janela uma classe isolada", "faz cada coisa ter uma classe … virtual até chegar na classe Draw", "as limitações do qml joga pra c++"), nenhuma janela escolhe o próprio visual. O que ela parece vem de uma classe C++ (`src/presentation/style/draw.h`, `src/presentation/style/drawwindows.h`), e o QML só desenha:
 
 ```
-QtObj                    (QObject + AppBase: a raiz de toda classe Qt do app; docs/class-diagram.md)
+QObject                  (docs/class-diagram.md)
 └── Draw                 (abstrata: raio, tom, sombra)
     └── DrawWindows      (abstrata: o vidro, igual para todas: transparência do slider, desfoque, alcance, saturação)
         ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos, ErrorPopup, SettingsInfo
@@ -58,10 +58,10 @@ QtObj                    (QObject + AppBase: a raiz de toda classe Qt do app; do
 
 ## Textos: `DrawText`, filha de `Draw`
 
-Desde 2026-11-29 (pedidos do usuário: "crie uma classe text filha de draw contendo vários métodos de formatação como bold, italic, font, size, color, opacity, shadow, transparency, sublinhado, marcado, hyperlink e outras", "no qml só passa a variável que vem de uma classe de armazenamento de texto constexpr", "cria uma versão claro", "ou só redesenha o text"), o estilo de um texto vem de uma árvore C++ (`src/drawtext.h`) e os números dela de uma classe só de `constexpr` (`src/textvalues.h`):
+Desde 2026-11-29 (pedidos do usuário: "crie uma classe text filha de draw contendo vários métodos de formatação como bold, italic, font, size, color, opacity, shadow, transparency, sublinhado, marcado, hyperlink e outras", "no qml só passa a variável que vem de uma classe de armazenamento de texto constexpr", "cria uma versão claro", "ou só redesenha o text"), o estilo de um texto vem de uma árvore C++ (`src/presentation/style/drawtext.h`) e os números dela de uma classe só de `constexpr` (`src/presentation/style/textvalues.h`):
 
 ```
-QtObj
+QObject
 └── Draw
     └── DrawText           (abstrata: fonte, cor, estados, transparência, opacidade, sombra, sublinhado, tachado, marca-texto, cor dos links)
         ├── DisplayText          22 médio      o título da Home
@@ -117,10 +117,10 @@ QtObj
 
 ## Movimento: a classe `Animations`
 
-Desde 2026-11-24 (pedido do usuário: "cria a classe animations", "deixa as animações mais para o lado do cpp e o qml só reproduz", "porque quando você digita um valor fixo no qml fica super difícil achar depois"), nenhum número de movimento fica escrito no QML. Os números moram numa árvore de classes C++ (`src/animations.h`), como a do `Draw`: a duração e a curva de entrada e de saída, quanto tempo a coisa fica antes de sair sozinha (`waitDuration`), quanto gira (`turn`) e quantas vezes repete (`loops`). O QML só reproduz: as animações do Qt (`NumberAnimation`, `ColorAnimation`, `Behavior`) continuam tocando no ritmo da tela, mas cada valor vem da classe.
+Desde 2026-11-24 (pedido do usuário: "cria a classe animations", "deixa as animações mais para o lado do cpp e o qml só reproduz", "porque quando você digita um valor fixo no qml fica super difícil achar depois"), nenhum número de movimento fica escrito no QML. Os números moram numa árvore de classes C++ (`src/presentation/style/animations.h`), como a do `Draw`: a duração e a curva de entrada e de saída, quanto tempo a coisa fica antes de sair sozinha (`waitDuration`), quanto gira (`turn`) e quantas vezes repete (`loops`). O QML só reproduz: as animações do Qt (`NumberAnimation`, `ColorAnimation`, `Behavior`) continuam tocando no ritmo da tela, mas cada valor vem da classe.
 
 ```
-QtObj
+QObject
 └── Animations            (abstrata: tempos e curvas; linear por padrão)
     ├── SlideAnim             (abstrata: entra desacelerando, sai acelerando)
     │   ├── WindowSlideAnim   250 ms             → as gavetas (PlaylistInfo, FileBrowserPanel)
@@ -155,7 +155,7 @@ QtObj
 
 ## Cores: a classe `Colors` e o modo claro
 
-Desde 2026-11-23 (pedidos do usuário: "cria a classe colors que já armazena a paleta do app e do estilo vkashes", "cria um modo claro", "coloca menos cores, só as listadas na paleta do vkashes", "põe as cores dentro de um enum", "troca o white de fundo por clearglass", "e cria o darkglass com a mesma lógica"), toda cor do app é uma das 37 do enum `Colors::Color` (`src/colors.{h,cpp}`), transcritas da prancheta "Paleta" de https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn: a rampa ash (9), os tons Vulkan (8), os dois vidros (`ClearGlass`, `DarkGlass`) e os 18 papéis do app. Uma tabela guarda a metade escura e a clara de cada uma; `Colors::of(Colors::X)` dá a do tema em uso.
+Desde 2026-11-23 (pedidos do usuário: "cria a classe colors que já armazena a paleta do app e do estilo vkashes", "cria um modo claro", "coloca menos cores, só as listadas na paleta do vkashes", "põe as cores dentro de um enum", "troca o white de fundo por clearglass", "e cria o darkglass com a mesma lógica"), toda cor do app é uma das 37 do enum `Colors::Color` (`src/presentation/style/colors.{h,cpp}`), transcritas da prancheta "Paleta" de https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn: a rampa ash (9), os tons Vulkan (8), os dois vidros (`ClearGlass`, `DarkGlass`) e os 18 papéis do app. Uma tabela guarda a metade escura e a clara de cada uma; `Colors::of(Colors::X)` dá a do tema em uso.
 
 - **O tema** é `Preferences::theme` (Escuro, Claro, Como o sistema; Configurações → Aparência → Tema). `Colors::lightTheme()` o lê a cada consulta, então o C++ (a árvore `Draw`) e o QML veem sempre o mesmo.
 - **O QML lê** `Colors.<papel>` (o singleton) ou `Config.<papel>`, que só repassa nomes da paleta; `Config.activeTheme` segue o tema (o `Material.theme` e os ícones `_Dark.svg`). Nenhuma cor nova no QML: um toque é `currentLineColor`/`pressedColor`, uma borda `ash500`, um nome esmaecido `secondaryTextColor`.
@@ -167,7 +167,7 @@ Desde 2026-11-23 (pedidos do usuário: "cria a classe colors que já armazena a 
 
 ## Abas: a classe-mãe `Tabs`
 
-Desde 2026-11-24 (pedido do usuário: "faz a janela própria de configurações com abas e cria a classe mãe tabs para todas as abas"; desenho nas pranchetas "Configurações" e "Barra de abas universal" de https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn), o estado de toda barra de abas é de uma classe C++, `Tabs` (`src/tabs.{h,cpp}`): `current` (a chave da aba aberta), `currentIndex`, `entries` (`tabEntry`: chave, título em `tr()`, ícone, contagem), `first` (para onde o Voltar volta) e `tap(key)`, que abre outra aba ou, na aba já aberta, emite `reselected` (a lista volta ao topo). Nenhuma barra guarda a própria aba. Um tipo só diz as suas abas (`entriesNow()`) e chama `refresh()` quando elas mudam; numa troca de idioma (`QEvent::LanguageChange`), os títulos são refeitos.
+Desde 2026-11-24 (pedido do usuário: "faz a janela própria de configurações com abas e cria a classe mãe tabs para todas as abas"; desenho nas pranchetas "Configurações" e "Barra de abas universal" de https://claude.ai/artifact/DNCjt3whAMbhijz7EWqdQn), o estado de toda barra de abas é de uma classe C++, `Tabs` (`src/presentation/ui/tabs.{h,cpp}`): `current` (a chave da aba aberta), `currentIndex`, `entries` (`tabEntry`: chave, título em `tr()`, ícone, contagem), `first` (para onde o Voltar volta) e `tap(key)`, que abre outra aba ou, na aba já aberta, emite `reselected` (a lista volta ao topo). Nenhuma barra guarda a própria aba. Um tipo só diz as suas abas (`entriesNow()`) e chama `refresh()` quando elas mudam; numa troca de idioma (`QEvent::LanguageChange`), os títulos são refeitos.
 
 - **`SettingsTabs`:** as oito seções das configurações; `conversions: false` (sem MediaCodec) tira Conversões, e se ela estava aberta, a primeira abre.
 - **`TabWindow.qml`:** uma janela própria que ocupa a tela (`DrawScreen`), com cabeçalho (← e título), a barra `TextTabs` e a página da aba aberta, que rola. As páginas são filhas dela, cada uma `visible` enquanto a aba dela está aberta; outra aba, ou um toque na aberta, começa do topo. O ← emite `backTapped`, que o `UiMain` liga ao Voltar. O `SettingsPanel` é uma `TabWindow`, e o `BackStack` guarda a aba dele e a reabre.

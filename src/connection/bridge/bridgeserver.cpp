@@ -1,0 +1,361 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#include "bridgeserver.h"
+
+#include <QByteArray>
+#include <QDateTime>
+#include <QGuiApplication>
+#include <QHostAddress>
+#include <QJSEngine>
+#include <QPointer>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <algorithm>
+
+#include "addresses.h"
+#include "notifications.h"
+#include "preferences.h"
+
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#endif
+
+namespace owl::connection::bridge {
+
+namespace {
+
+/**
+ * A connection gets this long for its request and the reply, however far it
+ * got (Image Board Helper gives up after 1.5 s).
+ */
+constexpr int kConnectionMs = 5000;
+/** Connections open at once; more are closed as they come. */
+constexpr int kMaxConnections = 8;
+/** The notification changes at most this often. */
+constexpr qint64 kNotifyMs = 1000;
+/** tsc's output of src/ts/bridge.mts, in the resources (CMakeLists.txt). */
+constexpr char kProtocol[] = OWL_BRIDGE_PROTOCOL;
+
+#ifdef Q_OS_ANDROID
+
+/** android/src/com/rocha/owlview/BridgeService.kt. */
+constexpr char kService[] = OWL_JNI_CLASS("BridgeService");
+
+QJniObject androidContext() {
+  return QJniObject(QNativeInterface::QAndroidApplication::context().object());
+}
+
+#endif
+
+/**
+ * The reply when the protocol itself fails (a bug in it, never the app's):
+ * still JSON with ok, still no CORS.
+ */
+QByteArray protocolFailure() {
+  const QByteArray body =
+      R"({"ok":false,"error":"the server's protocol failed"})";
+  return "HTTP/1.1 500 Internal Server Error\r\n"
+         "Content-Type: application/json\r\n"
+         "Content-Length: " +
+         QByteArray::number(body.size()) +
+         "\r\nCache-Control: no-store\r\n"
+         "X-Content-Type-Options: nosniff\r\n"
+         "Connection: close\r\n\r\n" +
+         body;
+}
+
+}  // namespace
+
+namespace {
+
+/** The debug bridge's port and token; off while the token is empty. */
+struct DebugOverride {
+  quint16 port = 0;
+  QString token;
+};
+
+DebugOverride& debugOverrideState() {
+  static DebugOverride state;
+  return state;
+}
+
+}  // namespace
+
+void BridgeServer::setDebugOverride(quint16 port, const QString& token) {
+  DebugOverride& state = debugOverrideState();
+  state.port = port;
+  state.token = token.size() >= kMinDebugToken ? token : QString();
+}
+
+bool BridgeServer::debugOverride() {
+  return !debugOverrideState().token.isEmpty();
+}
+
+BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
+    : QObject(parent), app_(app), wanted_port_(port) {
+  setStatus(debugOverride() ? tr("Debug bridge")
+                            : tr("Waiting for the script"));
+  notify_timer_.setSingleShot(true);
+  connect(&notify_timer_, &QTimer::timeout, this,
+          &BridgeServer::pushNotification);
+  if (const owl::core::Preferences* prefs =
+          owl::core::Preferences::instance()) {
+    connect(prefs, &owl::core::Preferences::scriptBridgeChanged, this,
+            &BridgeServer::update);
+  }
+  if (qGuiApp) {
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState state) {
+              if (state == Qt::ApplicationActive) update();
+            });
+  }
+  // Once the app's objects are all made.
+  QTimer::singleShot(0, this, &BridgeServer::update);
+}
+
+BridgeServer::~BridgeServer() {
+  // The sockets, and the parsers they hold, before the engine goes.
+  delete server_;
+  server_ = nullptr;
+}
+
+int BridgeServer::port() const {
+  if (server_) return server_->serverPort();
+  return debugOverride() ? debugOverrideState().port : wanted_port_;
+}
+
+void BridgeServer::update() {
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+  const bool wanted = debugOverride() || (prefs && prefs->scriptBridge());
+  if (wanted && !server_) listen();
+  if (!wanted && server_) close();
+  if (!wanted) setError(QString());
+  updateService();
+}
+
+bool BridgeServer::loadProtocol() {
+  if (engine_) return !protocol_.isError();
+  engine_ = std::make_unique<QJSEngine>();
+  protocol_ = engine_->importModule(QString::fromLatin1(kProtocol));
+  if (protocol_.isError()) {
+    qWarning("bridge: the protocol didn't load: %s",
+             qPrintable(protocol_.toString()));
+    return false;
+  }
+  if (app_) {
+    // C++'s to delete: the engine must never collect it.
+    QJSEngine::setObjectOwnership(app_, QJSEngine::CppOwnership);
+    app_value_ = engine_->newQObject(app_);
+  } else {
+    app_value_ = QJSValue(QJSValue::NullValue);
+  }
+  return true;
+}
+
+void BridgeServer::listen() {
+  if (!loadProtocol()) {
+    setError(tr("The server's protocol didn't load (%1).")
+                 .arg(protocol_.toString()));
+    return;
+  }
+  server_ = new QTcpServer(this);
+  connect(server_, &QTcpServer::newConnection, this, &BridgeServer::accept);
+  // The loopback only: nothing on the network reaches it.
+  const quint16 port =
+      debugOverride() ? debugOverrideState().port : wanted_port_;
+  if (!server_->listen(QHostAddress(QStringLiteral(OWL_BRIDGE_HOST)), port)) {
+    const QString why = server_->errorString();
+    qWarning("bridge: can't listen on %s:%d: %s", OWL_BRIDGE_HOST, port,
+             qPrintable(why));
+    delete server_;
+    server_ = nullptr;
+    setError(tr("Port %1 is taken (%2).").arg(port).arg(why));
+    return;
+  }
+  qInfo("bridge: listening on %s:%d", OWL_BRIDGE_HOST, server_->serverPort());
+  setError(QString());
+  emit stateChanged();
+}
+
+void BridgeServer::close() {
+  // Requests under way get no answer. Deleted now, not later: their parsers
+  // are the engine's values, and this may go (with the engine) before a
+  // deferred delete would come. Never called from a socket's own signal.
+  delete server_;
+  server_ = nullptr;
+  connections_ = 0;
+  notify_timer_.stop();
+  qInfo("bridge: stopped");
+  emit stateChanged();
+}
+
+void BridgeServer::accept() {
+  while (QTcpSocket* socket = server_->nextPendingConnection()) {
+    if (connections_ >= kMaxConnections) {
+      socket->abort();
+      socket->deleteLater();
+      continue;
+    }
+    serve(socket);
+  }
+}
+
+QJSValue BridgeServer::call(const QString& name,
+                            const QJSValueList& args) const {
+  return protocol_.property(name).call(args);
+}
+
+void BridgeServer::serve(QTcpSocket* socket) {
+  ++connections_;
+  QPointer<QTcpServer> server = server_;
+  connect(socket, &QObject::destroyed, this, [this, server] {
+    // A socket of a server stopped since doesn't count any more.
+    if (server && server == server_) --connections_;
+  });
+  connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
+  // However far it got: a client that sends nothing, or never reads.
+  QTimer::singleShot(kConnectionMs, socket, [socket] {
+    socket->abort();
+    socket->deleteLater();
+  });
+  const QJSValue parser = call(QStringLiteral("newParser"), {});
+  connect(socket, &QTcpSocket::readyRead, socket, [this, socket, parser] {
+    const QByteArray bytes = socket->readAll();
+    // Answered already: one request per connection.
+    if (parser.property(QStringLiteral("state")).toString() !=
+        QLatin1String("incomplete")) {
+      return;
+    }
+    // The bytes as Latin-1, one character each (bridge.mts).
+    const QString state =
+        call(QStringLiteral("feed"), {parser, QString::fromLatin1(bytes)})
+            .toString();
+    if (state == QLatin1String("incomplete")) return;
+    const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+    const QString token = debugOverride() ? debugOverrideState().token
+                          : prefs         ? prefs->bridgeToken()
+                                          : QString();
+    const bool ready = app_ && app_->ready();
+    const QJSValue answer = call(
+        QStringLiteral("respond"),
+        {parser, token, ready ? app_value_ : QJSValue(QJSValue::NullValue)});
+    if (answer.isError()) {
+      qWarning("bridge: the protocol failed: %s",
+               qPrintable(answer.toString()));
+      socket->write(protocolFailure());
+      contact(QStringLiteral("error"));
+    } else {
+      // None for the debug routes (bridge.mts says why).
+      const QString log = answer.property(QStringLiteral("log")).toString();
+      if (!log.isEmpty()) qInfo("bridge: %s", qPrintable(log));
+      // ASCII from the protocol (its replies escape past it).
+      socket->write(
+          answer.property(QStringLiteral("http")).toString().toLatin1());
+      contact(answer.property(QStringLiteral("event")).toString());
+    }
+    socket->disconnectFromHost();
+  });
+}
+
+void BridgeServer::contact(const QString& event) {
+  event_ = event;
+  contact_ms_ = QDateTime::currentMSecsSinceEpoch();
+  QString text;
+  if (event_ == QLatin1String("status")) {
+    text = tr("Status checked");
+  } else if (event_ == QLatin1String("queued")) {
+    text = tr("Download received");
+  } else if (event_ == QLatin1String("progress")) {
+    text = tr("Progress checked");
+  } else if (event_ == QLatin1String("unauthorized")) {
+    text = tr("Wrong token refused");
+  } else if (event_ == QLatin1String("notFound")) {
+    text = tr("Unknown download or route");
+  } else if (event_ == QLatin1String("badRequest")) {
+    text = tr("Bad request refused");
+  } else {
+    text = tr("A request failed");
+  }
+  const int under_way = app_ ? app_->underWay() : 0;
+  // Spelled out: the app has no translations yet, and tr()'s %n would read
+  // "2 download(s)".
+  if (under_way == 1) {
+    text += QStringLiteral(" · ") + tr("1 download under way");
+  } else if (under_way > 1) {
+    text += QStringLiteral(" · ") + tr("%1 downloads under way").arg(under_way);
+  }
+  setStatus(text);
+  // The newest text when it fires.
+  if (notify_timer_.isActive()) return;
+  const qint64 since = last_push_.isValid() ? last_push_.elapsed() : kNotifyMs;
+  notify_timer_.start(static_cast<int>(std::max<qint64>(0, kNotifyMs - since)));
+}
+
+void BridgeServer::setStatus(const QString& text) {
+  if (text == status_) return;
+  status_ = text;
+  emit statusChanged();
+}
+
+void BridgeServer::pushNotification() {
+  last_push_.start();
+  // Stopped meanwhile: the notification went with the service.
+  if (!server_ || !service_on_) return;
+#ifdef Q_OS_ANDROID
+  const QJniObject title =
+      QJniObject::fromString(tr("Image Board Helper server"));
+  const QJniObject text = QJniObject::fromString(status_);
+  QJniObject::callStaticMethod<void>(
+      kService, "update",
+      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J)V",
+      androidContext().object(), title.object<jstring>(),
+      text.object<jstring>(), static_cast<jlong>(contact_ms_));
+#endif
+}
+
+void BridgeServer::updateService() {
+#ifdef Q_OS_ANDROID
+  if (!server_) {
+    if (service_on_) {
+      QJniObject::callStaticMethod<void>(kService, "stop",
+                                         "(Landroid/content/Context;)V",
+                                         androidContext().object());
+      service_on_ = false;
+    }
+    return;
+  }
+  // Android refuses a foreground service started from the background: the
+  // next time the app is on screen (update()). Started again each time,
+  // which only posts its notification again (with the text as it is now),
+  // in case Android stopped it.
+  if (qGuiApp->applicationState() != Qt::ApplicationActive) return;
+  // Its notification needs POST_NOTIFICATIONS (Android 13+).
+  owl::android::notify::askForNotifications();
+  const QJniObject title =
+      QJniObject::fromString(tr("Image Board Helper server"));
+  const QJniObject text = QJniObject::fromString(status_);
+  const jboolean started = QJniObject::callStaticMethod<jboolean>(
+      kService, "start",
+      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J)Z",
+      androidContext().object(), title.object<jstring>(),
+      text.object<jstring>(), static_cast<jlong>(contact_ms_));
+  service_on_ = started != JNI_FALSE;
+  if (!service_on_) {
+    qWarning(
+        "bridge: Android refused the service; the port answers only "
+        "while the app runs in front");
+  }
+#else
+  service_on_ = server_ != nullptr;  // No service elsewhere.
+#endif
+}
+
+void BridgeServer::setError(const QString& error) {
+  if (error == error_) return;
+  error_ = error;
+  emit stateChanged();
+}
+
+}  // namespace owl::connection::bridge
+
+#include "moc_bridgeserver.cpp"  // IWYU pragma: keep

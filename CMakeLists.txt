@@ -6,6 +6,20 @@ project(MediaPlayer LANGUAGES CXX)
 # VERSION, which qt_add_qml_module would take for its modules' versions.
 include(cmake/appversion.cmake)
 
+# The source folders of src/, each an include directory by its whole path
+# (cmake/sourcedirs.cmake; the configure stops if two headers share a name).
+include(cmake/sourcedirs.cmake)
+owl_source_dirs(OWL_SOURCE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+# The app's addresses: src/core/addresses.h's macros, read here too
+# (cmake/addresses.cmake) for the Kotlin classes' package and, on Android,
+# what Gradle hands the Kotlin and the manifest (qtmediaplayer.properties).
+include(cmake/addresses.cmake)
+
+# Clang's thread-safety analysis as errors (OWL_THREAD_SAFETY_FLAGS,
+# cmake/threadsafety.cmake; the annotations: src/core/threadsafety.h).
+include(cmake/threadsafety.cmake)
+
 # C++23, the user's standard for their projects (unset, clang used gnu++17).
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -86,211 +100,212 @@ qt_standard_project_setup(REQUIRES 6.8)
 
 qt_add_executable(MediaPlayerApp
     src/main.cpp
-    src/devoptions.h
-    src/devoptions.cpp
-    src/bridgeserver.h
-    src/bridgeserver.cpp
-    src/downloadmanager.h
-    src/downloadmanager.cpp
-    src/clipboard.h
-    src/clipboard.cpp
-    src/enumor.h
-    src/documents.h
-    src/documents.cpp
-    src/fileactions.h
-    src/fileactions.cpp
-    src/filebrowser.h
-    src/filebrowser.cpp
-    src/framegrabber.h
-    src/framegrabber.cpp
-    src/haptics.h
-    src/haptics.cpp
-    src/keyboard.h
-    src/keyboard.cpp
-    src/curlcerts.h
-    src/curlcerts.cpp
-    src/folderpicker.h
-    src/folderpicker.cpp
-    src/filefetch.h
-    src/filefetch.cpp
-    src/imagefetch.h
-    src/imagefetch.cpp
-    src/jnicall.h
-    src/justify.h
-    src/justify.cpp
-    src/systemgestures.h
-    src/systemgestures.cpp
-    src/hittest.h
-    src/hittest.cpp
-    src/colors.h
-    src/colors.cpp
-    src/draw.h
-    src/draw.cpp
-    src/drawwindows.h
-    src/drawwindows.cpp
-    src/drawtext.h
-    src/drawtext.cpp
-    src/textvalues.h
-    src/lamp.h
-    src/lamp.cpp
-    src/render.h
-    src/render.cpp
-    src/staticvalues.h
-    src/tabs.h
-    src/tabs.cpp
-    src/animations.h
-    src/animations.cpp
-    src/linkresolver.h
-    src/linkresolver.cpp
-    src/mediaindex.h
-    src/mediaindex.cpp
-    src/homefeed.h
-    src/homefeed.cpp
-    src/homeitems.h
-    src/homestream.h
-    src/homestream.cpp
-    src/masonrylayout.h
-    src/masonrylayout.cpp
-    src/naturalorder.h
-    src/naturalorder.cpp
-    src/posttags.h
-    src/posttags.cpp
-    src/tagfile.h
-    src/tagfile.cpp
-    src/gifxmp.h
-    src/gifxmp.cpp
-    src/gallerydl.h
-    src/gallerydl.cpp
-    src/boardlogins.h
-    src/boardlogins.cpp
-    src/postimport.h
-    src/postimport.cpp
-    src/preferences.h
-    src/preferences.cpp
-    src/applocale.h
-    src/applocale.cpp
-    src/apptranslator.h
-    src/apptranslator.cpp
-    src/imageinfo.h
-    src/imageinfo.cpp
-    src/inforows.h
-    src/historylist.h
-    src/historylist.cpp
-    src/foldermedia.h
-    src/foldermedia.cpp
-    src/mediaentry.h
-    src/mediaentry.cpp
-    src/medialist.h
-    src/medialists.h
-    src/medialists.cpp
-    src/medialist.cpp
-    src/m3ufile.h
-    src/m3ufile.cpp
-    src/mediainfo.h
-    src/mediainfo.cpp
-    src/info.h
-    src/info.cpp
-    src/fileinfo.h
-    src/fileinfo.cpp
-    src/mediakind.h
-    src/mediakind.cpp
-    src/medianotification.h
-    src/medianotification.cpp
-    src/memorycare.h
-    src/memorycare.cpp
-    src/onlinelist.h
-    src/onlinelist.cpp
-    src/openwith.h
-    src/openwith.cpp
-    src/playersession.h
-    src/playersession.cpp
-    src/playlistmodel.h
-    src/playlistmodel.cpp
-    src/playqueue.h
-    src/playqueue.cpp
-    src/playlistdata.h
-    src/playlistlibrary.h
-    src/playlistlibrary.cpp
-    src/positionbook.h
-    src/positionbook.cpp
-    src/playlistsearch.h
-    src/playlistsearch.cpp
-    src/entryorder.h
-    src/entryorder.cpp
-    src/mediadb.h
-    src/mediadb.cpp
-    src/notifications.h
-    src/notifications.cpp
-    src/reducemanager.h
-    src/reducemanager.cpp
-    src/snapshotqueue.h
-    src/snapshotqueue.cpp
-    src/scenepreview.h
-    src/seendata.h
-    src/seedlists.h
-    src/seedlists.cpp
-    src/scenepreview.cpp
-    src/scriptbridge.h
-    src/scriptbridge.cpp
-    src/debugbridge.h
-    src/debugbridge.cpp
-    src/seekpreview.h
-    src/seekpreview.cpp
-    src/statefile.h
-    src/statefile.cpp
-    src/thumbnailer.h
-    src/thumbnailer.cpp
-    src/thumbservice.h
-    src/thumbservice.cpp
-    src/thumbpages.h
-    src/thumbpages.cpp
-    src/threadpriority.h
-    src/timetext.h
-    src/timetext.cpp
-    src/tilelayout.h
-    src/tilelayout.cpp
-    src/viewtops.h
-    src/viewtops.cpp
-    src/ytdlp.h
-    src/ytdlp.cpp
-    src/ytdlpattempts.h
-    src/ytdlpattempts.cpp
-    src/treepath.h
-    src/treepath.cpp
-    src/linkname.h
-    src/linkname.cpp
-    src/linkprompt.h
-    src/linkprompt.cpp
-    src/linkkinds.h
-    src/linkkinds.cpp
-    src/appaccess.h
-    src/appaccess.cpp
-    src/backstack.h
-    src/backstack.cpp
-    src/framepacing.h
-    src/framepacing.cpp
-    src/videoaspect.h
-    src/videoaspect.cpp
-    src/immersive.h
-    src/immersive.cpp
-    src/logfile.h
-    src/logfile.cpp
-    src/appversion.h
-    src/appversion.cpp
-    src/appbase.h
-    src/qtobj.h
-    src/qtobj.cpp
-    src/screenrate.h
-    src/screenrate.cpp
-    src/framehint.h
-    src/framehint.cpp
-    src/previewrub.h
-    src/previewrub.cpp
-    src/devicelist.h
-    src/devicelist.cpp
+    src/core/devoptions.h
+    src/core/devoptions.cpp
+    src/connection/bridge/bridgeserver.h
+    src/connection/bridge/bridgeserver.cpp
+    src/jobs/downloadmanager.h
+    src/jobs/downloadmanager.cpp
+    src/presentation/ui/clipboard.h
+    src/presentation/ui/clipboard.cpp
+    src/core/enumor.h
+    src/storage/documents.h
+    src/storage/documents.cpp
+    src/storage/fileactions.h
+    src/storage/fileactions.cpp
+    src/storage/filebrowser.h
+    src/storage/filebrowser.cpp
+    src/media/thumbs/framegrabber.h
+    src/media/thumbs/framegrabber.cpp
+    src/android/screen/haptics.h
+    src/android/screen/haptics.cpp
+    src/presentation/ui/keyboard.h
+    src/presentation/ui/keyboard.cpp
+    src/connection/web/curlcerts.h
+    src/connection/web/curlcerts.cpp
+    src/storage/folderpicker.h
+    src/storage/folderpicker.cpp
+    src/connection/web/filefetch.h
+    src/connection/web/filefetch.cpp
+    src/connection/web/imagefetch.h
+    src/connection/web/imagefetch.cpp
+    src/android/jnicall.h
+    src/presentation/ui/justify.h
+    src/presentation/ui/justify.cpp
+    src/android/screen/systemgestures.h
+    src/android/screen/systemgestures.cpp
+    src/presentation/ui/hittest.h
+    src/presentation/ui/hittest.cpp
+    src/presentation/style/colors.h
+    src/presentation/style/colors.cpp
+    src/presentation/style/draw.h
+    src/presentation/style/draw.cpp
+    src/presentation/style/drawwindows.h
+    src/presentation/style/drawwindows.cpp
+    src/presentation/style/drawtext.h
+    src/presentation/style/drawtext.cpp
+    src/presentation/style/textvalues.h
+    src/presentation/style/lamp.h
+    src/presentation/style/lamp.cpp
+    src/presentation/style/render.h
+    src/presentation/style/render.cpp
+    src/presentation/style/staticvalues.h
+    src/presentation/ui/tabs.h
+    src/presentation/ui/tabs.cpp
+    src/presentation/style/animations.h
+    src/presentation/style/animations.cpp
+    src/connection/link/linkresolver.h
+    src/connection/link/linkresolver.cpp
+    src/library/database/mediaindex.h
+    src/library/database/mediaindex.cpp
+    src/library/home/homefeed.h
+    src/library/home/homefeed.cpp
+    src/library/home/homeitems.h
+    src/library/home/homestream.h
+    src/library/home/homestream.cpp
+    src/presentation/ui/masonrylayout.h
+    src/presentation/ui/masonrylayout.cpp
+    src/core/naturalorder.h
+    src/core/naturalorder.cpp
+    src/library/post/posttags.h
+    src/library/post/posttags.cpp
+    src/library/post/tagfile.h
+    src/library/post/tagfile.cpp
+    src/library/post/gifxmp.h
+    src/library/post/gifxmp.cpp
+    src/connection/gallery/gallerydl.h
+    src/connection/gallery/gallerydl.cpp
+    src/connection/gallery/boardlogins.h
+    src/connection/gallery/boardlogins.cpp
+    src/library/post/postimport.h
+    src/library/post/postimport.cpp
+    src/core/preferences.h
+    src/core/preferences.cpp
+    src/android/app/applocale.h
+    src/android/app/applocale.cpp
+    src/presentation/ui/apptranslator.h
+    src/presentation/ui/apptranslator.cpp
+    src/media/playback/imageinfo.h
+    src/media/playback/imageinfo.cpp
+    src/presentation/ui/inforows.h
+    src/library/historylist.h
+    src/library/historylist.cpp
+    src/storage/foldermedia.h
+    src/storage/foldermedia.cpp
+    src/library/database/mediaentry.h
+    src/library/database/mediaentry.cpp
+    src/library/medialist.h
+    src/library/medialists.h
+    src/library/medialists.cpp
+    src/library/medialist.cpp
+    src/library/playlist/m3ufile.h
+    src/library/playlist/m3ufile.cpp
+    src/media/playback/mediainfo.h
+    src/media/playback/mediainfo.cpp
+    src/presentation/ui/info.h
+    src/presentation/ui/info.cpp
+    src/storage/fileinfo.h
+    src/storage/fileinfo.cpp
+    src/media/formats/mediakind.h
+    src/media/formats/mediakind.cpp
+    src/android/notify/medianotification.h
+    src/android/notify/medianotification.cpp
+    src/presentation/ui/memorycare.h
+    src/presentation/ui/memorycare.cpp
+    src/library/onlinelist.h
+    src/library/onlinelist.cpp
+    src/android/app/openwith.h
+    src/android/app/openwith.cpp
+    src/media/playback/playersession.h
+    src/media/playback/playersession.cpp
+    src/library/playlist/playlistmodel.h
+    src/library/playlist/playlistmodel.cpp
+    src/library/playlist/playqueue.h
+    src/library/playlist/playqueue.cpp
+    src/library/playlist/playlistdata.h
+    src/library/playlist/playlistlibrary.h
+    src/library/playlist/playlistlibrary.cpp
+    src/library/home/positionbook.h
+    src/library/home/positionbook.cpp
+    src/library/playlist/playlistsearch.h
+    src/library/playlist/playlistsearch.cpp
+    src/library/entryorder.h
+    src/library/entryorder.cpp
+    src/library/database/mediadb.h
+    src/library/database/mediadb.cpp
+    src/android/notify/notifications.h
+    src/android/notify/notifications.cpp
+    src/jobs/reducemanager.h
+    src/jobs/reducemanager.cpp
+    src/library/playlist/snapshotqueue.h
+    src/library/playlist/snapshotqueue.cpp
+    src/media/thumbs/scenepreview.h
+    src/library/seendata.h
+    src/library/seedlists.h
+    src/library/seedlists.cpp
+    src/media/thumbs/scenepreview.cpp
+    src/connection/bridge/scriptbridge.h
+    src/connection/bridge/scriptbridge.cpp
+    src/connection/bridge/debugbridge.h
+    src/connection/bridge/debugbridge.cpp
+    src/media/thumbs/seekpreview.h
+    src/media/thumbs/seekpreview.cpp
+    src/core/statefile.h
+    src/core/statefile.cpp
+    src/media/thumbs/thumbnailer.h
+    src/media/thumbs/thumbnailer.cpp
+    src/media/thumbs/thumbservice.h
+    src/media/thumbs/thumbservice.cpp
+    src/media/thumbs/thumbpages.h
+    src/media/thumbs/thumbpages.cpp
+    src/core/threadpriority.h
+    src/presentation/ui/timetext.h
+    src/presentation/ui/timetext.cpp
+    src/presentation/ui/tilelayout.h
+    src/presentation/ui/tilelayout.cpp
+    src/storage/viewtops.h
+    src/storage/viewtops.cpp
+    src/connection/web/ytdlp.h
+    src/connection/web/ytdlp.cpp
+    src/connection/web/ytdlpattempts.h
+    src/connection/web/ytdlpattempts.cpp
+    src/storage/treepath.h
+    src/storage/treepath.cpp
+    src/connection/link/linkname.h
+    src/connection/link/linkname.cpp
+    src/connection/link/linkprompt.h
+    src/connection/link/linkprompt.cpp
+    src/connection/link/linkkinds.h
+    src/connection/link/linkkinds.cpp
+    src/android/app/appaccess.h
+    src/android/app/appaccess.cpp
+    src/presentation/ui/backstack.h
+    src/presentation/ui/backstack.cpp
+    src/media/playback/framepacing.h
+    src/media/playback/framepacing.cpp
+    src/media/playback/videoaspect.h
+    src/media/playback/videoaspect.cpp
+    src/android/screen/immersive.h
+    src/android/screen/immersive.cpp
+    src/core/logfile.h
+    src/core/logfile.cpp
+    src/core/appversion.h
+    src/core/appversion.cpp
+    src/core/addresses.h
+    src/core/owl.h
+    src/core/threadsafety.h
+    src/media/playback/screenrate.h
+    src/media/playback/screenrate.cpp
+    src/android/screen/framehint.h
+    src/android/screen/framehint.cpp
+    src/media/thumbs/previewrub.h
+    src/media/thumbs/previewrub.cpp
+    src/library/database/devicelist.h
+    src/library/database/devicelist.cpp
 )
-# The generated QML type registrations include the headers by name.
-target_include_directories(MediaPlayerApp PRIVATE src)
+# The generated QML type registrations include the headers by name, as the
+# sources do: every folder of src/ (OWL_SOURCE_DIRS, cmake/sourcedirs.cmake).
+target_include_directories(MediaPlayerApp PRIVATE ${OWL_SOURCE_DIRS})
 # Parsed once instead of in every source: the Qt, standard and reflect-cpp
 # headers that two or more of the app's sources include, counting the
 # project headers they pull in (each file took 70-120 s to compile on the
@@ -469,13 +484,16 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     target_compile_options(MediaPlayerApp PRIVATE
         "SHELL:-Xclang -fno-pch-timestamp")
 endif()
+target_compile_options(MediaPlayerApp PRIVATE ${OWL_THREAD_SAFETY_FLAGS})
 
 # Its own app on the phone, apart from Qt's demo (org.qtproject.example.MediaPlayerApp).
 # QT_ANDROID_PACKAGE_NAME is the classes' package, Gradle's namespace (R and
-# the JNI names the C++ calls); the installed app is com.rocha.owlview since
-# 0.0.1 (2026-11-28), the applicationId of android/build.gradle.kts.
+# the JNI names the C++ calls), OWL_JAVA_PACKAGE of src/core/addresses.h; the
+# installed app is OWL_APP_ID (com.rocha.owlview since 0.0.1, 2026-11-28),
+# which android/build.gradle.kts takes from qtmediaplayer.properties as its
+# applicationId.
 set_target_properties(MediaPlayerApp PROPERTIES
-    QT_ANDROID_PACKAGE_NAME "com.example.qtmediaplayer"
+    QT_ANDROID_PACKAGE_NAME "${OWL_JAVA_PACKAGE}"
     # The manifest's labels come from android/build.gradle.kts's appLabel
     # (the debuggable APK is "OwlView (debug)"); this one only names it to Qt.
     QT_ANDROID_APP_NAME "OwlView"
@@ -518,9 +536,32 @@ if(ANDROID)
         set(debug_res "res-debug")
     endif()
     # debugRes: the folder whose launcher icon overrides the app's (all red
-    # for .debug, green for .reldebug).
+    # for .debug, green for .reldebug). Then every address of
+    # src/core/addresses.h by its macro's name (cmake/addresses.cmake), which
+    # Gradle makes BuildConfig fields and manifest placeholders of.
+    set(address_lines "")
+    foreach(name IN LISTS OWL_ADDRESS_NAMES)
+        string(APPEND address_lines "${name}=${${name}}\n")
+    endforeach()
     file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/android-build/qtmediaplayer.properties
-        CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\ndebugRes=${debug_res}\n")
+        CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\ndebugRes=${debug_res}\n${address_lines}"
+        @ONLY)
+    # androiddeployqt copies android/ into android-build/ and never deletes
+    # there: a Kotlin file moved or removed from android/src stays in the
+    # copy and Gradle still compiles it. On 2026-12-03 the classes went from
+    # com.example.qtmediaplayer to com.rocha.owlview, and the old copies,
+    # with R and BuildConfig no longer in their package, stopped the build.
+    # Everything in android-build/src comes from android/src (androiddeployqt
+    # writes there only what it makes again on every run).
+    set(built_sources "${CMAKE_BINARY_DIR}/android-build/src")
+    file(GLOB_RECURSE built_kotlin RELATIVE "${built_sources}"
+        "${built_sources}/*.kt" "${built_sources}/*.java")
+    foreach(source IN LISTS built_kotlin)
+        if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/android/src/${source}")
+            message(STATUS "android-build/src/${source}: gone from android/src, removed")
+            file(REMOVE "${built_sources}/${source}")
+        endif()
+    endforeach()
 endif()
 
 qt_add_qml_module(MediaPlayerApp
@@ -612,7 +653,7 @@ add_subdirectory(MediaPlayer)
 option(MEDIAPLAYER_DEBUG_BRIDGE "Answer /debug/* on the app's server" OFF)
 if(MEDIAPLAYER_DEBUG_BRIDGE)
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    target_sources(MediaPlayerApp PRIVATE src/debuglog.h src/debuglog.cpp)
+    target_sources(MediaPlayerApp PRIVATE src/core/debuglog.h src/core/debuglog.cpp)
     target_compile_definitions(MediaPlayerApp PRIVATE MEDIAPLAYER_DEBUG_BRIDGE)
     target_link_libraries(MediaPlayerApp PRIVATE Qt6::Test)
     # In the PCH with the rest (only the debug app links Qt Test).
@@ -656,9 +697,9 @@ qt_add_plugin(qavif STATIC
     PLUGIN_TYPE imageformats
 )
 target_sources(qavif PRIVATE
-    src/avifhandler.h
-    src/avifhandler.cpp
-    src/avif.json
+    src/media/formats/avifhandler.h
+    src/media/formats/avifhandler.cpp
+    src/media/formats/avif.json
 )
 target_link_libraries(qavif PRIVATE Qt6::Gui avif)
 
@@ -669,9 +710,9 @@ qt_add_plugin(qjxl STATIC
     PLUGIN_TYPE imageformats
 )
 target_sources(qjxl PRIVATE
-    src/jxlhandler.h
-    src/jxlhandler.cpp
-    src/jxl.json
+    src/media/formats/jxlhandler.h
+    src/media/formats/jxlhandler.cpp
+    src/media/formats/jxl.json
 )
 target_include_directories(qjxl PRIVATE ${JXL_STATIC_INCLUDE_DIRS})
 target_compile_options(qjxl PRIVATE ${JXL_STATIC_CFLAGS_OTHER})
@@ -685,9 +726,9 @@ qt_add_plugin(qraw STATIC
     PLUGIN_TYPE imageformats
 )
 target_sources(qraw PRIVATE
-    src/rawhandler.h
-    src/rawhandler.cpp
-    src/raw.json
+    src/media/formats/rawhandler.h
+    src/media/formats/rawhandler.cpp
+    src/media/formats/raw.json
 )
 # The thread-safe build: thumbnails decode on two threads.
 target_link_libraries(qraw PRIVATE Qt6::Gui libraw::raw_r)
@@ -699,11 +740,14 @@ if(ANDROID)
         PLUGIN_TYPE imageformats
     )
     target_sources(qheif PRIVATE
-        src/heifhandler.h
-        src/heifhandler.cpp
-        src/heif.json
+        src/media/formats/heifhandler.h
+        src/media/formats/heifhandler.cpp
+        src/media/formats/heif.json
     )
     target_link_libraries(qheif PRIVATE Qt6::Gui Qt6::Core)
+    # The Kotlin class it calls is named in src/core/addresses.h.
+    target_include_directories(qheif PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/src/core)
     target_link_libraries(MediaPlayerApp PRIVATE qheif)
 endif()
 
@@ -763,7 +807,7 @@ if(ANDROID)
     target_link_libraries(vreduce_core PUBLIC vreduce_plan mediandk)
     target_link_libraries(MediaPlayerApp PRIVATE vreduce_core)
     # FrameGrabber's frames past the hardware decoder, by this FFmpeg.
-    target_sources(MediaPlayerApp PRIVATE src/softframes.h src/softframes.cpp)
+    target_sources(MediaPlayerApp PRIVATE src/media/thumbs/softframes.h src/media/thumbs/softframes.cpp)
     # The NDK's APerformanceHint (FrameHint).
     target_link_libraries(MediaPlayerApp PRIVATE android)
     # Their headers in the app's PCH with the rest: FFmpeg's through a

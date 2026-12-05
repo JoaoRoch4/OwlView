@@ -13,6 +13,7 @@ import re
 import shlex
 import time
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from .repo import LOGS, ROOT, BuildError, on_phone, run
 
@@ -326,11 +327,23 @@ def cast_num(value: object) -> float:
     return float(value) if isinstance(value, (int, float)) else 0.0
 
 
+def build_path(build_dir: str) -> Path:
+    """A build dir by its name (build-max, build-no-op) or its path
+    (build/build-max): every one is in build/ since 2026-12-03, and the
+    everyday one, build/ before, is build/build-no-op."""
+    name = build_dir.strip("/")
+    if name == "build":
+        name = "build-no-op"
+    if not name.startswith("build/"):
+        name = f"build/{name}"
+    return ROOT / name
+
+
 def ninja_hits(build_dir: str, top: int = 8) -> dict[str, object]:
     """The last build in `<build_dir>/.ninja_log`: its compiles under 3 s
     (ccache hits, as the build-optimization skill measures), and the top
     slowest of the others."""
-    path = ROOT / build_dir / ".ninja_log"
+    path = build_path(build_dir) / ".ninja_log"
     if not path.exists():
         raise BuildError(f"no {path}: that build dir hasn't been built here")
     entries: list[tuple[int, int, str]] = []

@@ -11,10 +11,11 @@ from pathlib import Path
 
 from .boost import Boost
 from .checks import CheckOptions, Lint
+from .cleanup import BuildCleanup
 from .cmakebuild import CMakeBuild
 from .common import JDK, PREFIX, TERMUX_HOME, Failure, on_pc, step
 from .freememory import FreeMemory
-from .gradle import INFO_GRADLE, VERBOSE_GRADLE, Gradle
+from .gradle import GRADLE_HOME, INFO_GRADLE, VERBOSE_GRADLE, Gradle
 from .phone import ALERTS, Adb, Battery, Phone, Rish
 from .runlog import RunLog
 from .signing import Signer
@@ -107,7 +108,12 @@ class Worker:
         self.pid_file.write_text(f"{os.getpid()}\n")
         start = time.monotonic()
         try:
-            self.steps()
+            try:
+                self.steps()
+            finally:
+                self.stop_daemons()
+            # Only once it all went well: a failure's leftovers are its logs.
+            self.clean_up()
         except Failure as failure:
             print(f"\nbuildApk: {failure}", file=sys.stderr)
             return 1
@@ -115,7 +121,6 @@ class Worker:
             print("\nbuildApk: interrupted", file=sys.stderr)
             return 130
         finally:
-            self.stop_daemons()
             self.pid_file.unlink(missing_ok=True)
         began = Stamped.start_of(self.run_log)
         ended = time.time()
@@ -137,6 +142,18 @@ class Worker:
         Gradle(gradle).stop()
         Gradle.stop_kotlin()
 
+    def clean_up(self) -> None:
+        """The build's leftovers removed (BuildCleanup), after the daemons
+        stopped (their logs closed). Nothing for a cloud run, --unfreeze or
+        --check-only, which build nothing here."""
+        args = self.args
+        if args.cloud or args.unfreeze or args.check_only:
+            return
+        roots = {root for each in self.targets
+                 if (root := each.vcpkg_root()) is not None}
+        with step("cleanup"):
+            BuildCleanup(sorted(roots), GRADLE_HOME).run()
+
     def steps(self) -> None:
         """What the arguments ask, in order."""
         args, target = self.args, self.target
@@ -144,13 +161,14 @@ class Worker:
             Boost.restore_leftover(Phone.shell())
             return
         if args.cloud:
-            # Built and downloaded on the container's side (CloudBuild).
+            # Built and downloaded by the front (CloudBuild).
             for each in self.targets:
                 wanted = (each.build_dir / "MediaPlayerApp" if each.is_termux
                           else each.unsigned_apk)
                 if not wanted.exists():
-                    raise Failure(f"no cloud build ({wanted}): run it from "
-                                  "the container, where gh is")
+                    raise Failure(f"no cloud build ({wanted}): the front "
+                                  "downloads it (./buildApk.py -g, not the "
+                                  "worker alone)")
             if args.termux:
                 self.open_termux()
             else:

@@ -8,8 +8,8 @@ One-page summary so an agent can orient fast. Sources of truth, in order:
 ## What this is
 
 Android media player in Qt Quick (Qt 6.12, Qt Multimedia with FFmpeg backend),
-app OwlView, `com.rocha.owlview` (since 0.0.1; the classes stay in
-`com.example.qtmediaplayer`, the old app's id), repo `JoaoRoch4/OwlView`
+app OwlView, `com.rocha.owlview` (since 0.0.1; the classes too since
+0.0.11, `com.example.qtmediaplayer` before), repo `JoaoRoch4/OwlView`
 (`qtmobilemedia` until 2026-11-29). minSdk 36,
 NDK r30, OpenGL ES only (never Vulkan). Dark Material theme (`#121212`, no pure
 black, highlight `#9E9E9E`). UI strings in English, translated to pt_BR in
@@ -31,7 +31,7 @@ Main.qml (hub, the only MediaPlayer + VideoOutput, bar, drawers, home)
   ├─ DownloadManager (yt-dlp) / ReduceManager (+ src/reduce)  downloads, 1080p conversion
   ├─ ScriptBridge + BridgeServer (+ src/ts)  HTTP 127.0.0.1:8745 for the userscript
   └─ DebugBridge                          /debug/* routes, debug build only
-Kotlin (android/src/com/example/qtmediaplayer): PlayerActivity, Playback/Download/
+Kotlin (android/src/com/rocha/owlview): PlayerActivity, Playback/Download/
 Reduce/BridgeService, TreePicker, HeifDecoder…; C++ calls it via QJniObject or
 jnicall.h (what it calls is @JvmStatic or const val in a companion object).
 ```
@@ -43,12 +43,18 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
 - QML strongly typed: `Q_GADGET` + `QML_VALUE_TYPE`, every `Q_PROPERTY` `FINAL`,
   no `var`, every function annotated; qmllint must stay at 0 warnings.
 - Never write to disk or fsync on the GUI thread (use `StateFile`).
-- Every class has a root (since 0.0.93): a class with Qt's object model
-  inherits `QtObj` (`src/qtobj.h`, a `QObject` and an `AppBase`), plain C++
-  inherits `AppBase` (`src/appbase.h`, empty). Not for classes with another
-  Qt base (`QAbstractListModel`, `QImageIOHandler`…), structs or `src/reduce/`.
+- No address written in the code (since 0.0.9): hosts, ports, URLs, absolute
+  paths, resources, the Kotlin package, extras, providers and other apps'
+  packages are the `OWL_*` macros of `src/core/addresses.h`; CMake reads it
+  (`cmake/addresses.cmake`) and Gradle hands it to the Kotlin
+  (`BuildConfig.OWL_*`) and the manifest (`${OWL_*}`).
+- No root of the app's own (since 0.0.11, the user's decision of 2026-12-01;
+  0.0.93's `AppBase` and `QtObj` are gone): a class with Qt's object model
+  inherits `QObject` (or another Qt base) directly, plain C++ has no base.
   The tree: `docs/class-diagram.md`.
-- C++: Google style, no `reinterpret_cast` (`std::bit_cast`), a `src/<name>.cpp`
+- `src/` in folders by role (`src/CLAUDE.md`); includes stay flat, so header
+  names are unique (`cmake/sourcedirs.cmake` stops the configure otherwise).
+- C++: Google style, no `reinterpret_cast` (`std::bit_cast`), a `<name>.cpp`
   whose header has `Q_OBJECT` ends with `#include "moc_<name>.cpp"  // IWYU pragma: keep`,
   PCH never holds a project header. Every source is in a unity block, packed
   at configure time by `cmake/unity_blocks.py` (`cmake/unity.cmake`): edit
@@ -68,7 +74,7 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
 ./buildApk.py                 # build, sign, install, open (--usage lists all options)
 ./buildApk.py -C              # build + checks (pyright, qmllint, clangd, clang-tidy)
 native sh -c 'cmake --preset android && cmake --build --preset android -j 3'
-clangd --check=src/<file>.cpp --check-locations=false      # must print no diagnostic
+clangd --check=src/<folder>/<file>.cpp --check-locations=false  # must print no diagnostic
 python3 -m unittest discover -s buildapk/tests -t .        # buildapk tests
 # tests/: cmake --preset termux && cmake --build --preset termux && ctest --preset termux
 ```
@@ -79,16 +85,16 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 
 | Need | Look at |
 | --- | --- |
-| Playback, resume, orientation | `src/playersession.*`, `src/positionbook.*` |
-| Playlists and other lists | `src/playlistlibrary.*`, `src/playlistmodel.*`, `src/medialists.*` |
-| Saved state | `src/statefile.*` |
-| Thumbnails | `src/thumbservice.*`, `src/thumbqueue.*` |
-| Home screen | `src/homefeed.*`, `src/homestream.*`, `MediaPlayer/Home*.qml` |
-| Downloads / conversion | `src/downloadmanager.*`, `src/reducemanager.*`, `src/reduce/` |
-| Userscript server | `src/bridgeserver.*`, `src/scriptbridge.*`, `src/ts/bridge.mts` |
-| Debug bridge | `src/debugbridge.*`, `src/ts/debug.mts` |
+| Playback, resume, orientation | `src/media/playback/playersession.*`, `src/library/home/positionbook.*` |
+| Playlists and other lists | `src/library/playlist/playlistlibrary.*`, `src/library/playlist/playlistmodel.*`, `src/library/medialists.*` |
+| Saved state | `src/core/statefile.*` |
+| Thumbnails | `src/media/thumbs/thumbservice.*`, `src/media/thumbs/thumbqueue.*` |
+| Home screen | `src/library/home/homefeed.*`, `src/library/home/homestream.*`, `MediaPlayer/Home*.qml` |
+| Downloads / conversion | `src/jobs/downloadmanager.*`, `src/jobs/reducemanager.*`, `src/reduce/` |
+| Userscript server | `src/connection/bridge/bridgeserver.*`, `src/connection/bridge/scriptbridge.*`, `src/ts/bridge.mts`, `docs/image-board-helper.md` |
+| Debug bridge | `src/connection/bridge/debugbridge.*`, `src/ts/debug.mts` |
 | Class tree (roots, `Draw`, `DrawText`, lists…) | `docs/class-diagram.md` (also the Doxygen front page, `./buildApk.py --doc`) |
-| Look of windows and texts | `src/draw*.h`, `src/textvalues.h`, `docs/design.md` |
+| Look of windows and texts | `src/presentation/style/draw*.h`, `src/presentation/style/textvalues.h`, `docs/design.md` |
 | Theme | `Config/Config.qml` |
 | Build script | `buildapk/` (`buildApk.py` is a launcher) |
 | CI | `.github/workflows/` |
@@ -97,7 +103,13 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 ## Project tooling
 
 - Skills (`.claude/skills/`): `brainstorming` (before any new feature),
+  `cloud-builds` (anything about the Actions runs), `cloud-tests` (a red or
+  new test in the cloud), `build-optimization` (a slow build or a cache miss),
   `pc-build` (build/sign/install from the PC).
 - Plugins (`.claude/settings.json`): design, frontend-design, superpowers,
   feature-dev, code-modernization, clangd-lsp, qt-development-skills.
-- MCP (`.mcp.json`): Sequential Thinking, Playwright, clion.
+- MCP (`.mcp.json`): `owlview-build` (`buildmcp/`: local build, ccache, cloud
+  runs, dispatch, push), `owlview-docs` (`docmcp/`: `doc_search`/`doc_symbol`
+  before `grep`), Sequential Thinking, Playwright, clion.
+- Separate C++ project, outside the app build: `codeindex/` (in progress: a
+  Clang-built SQLite index of `src/`).

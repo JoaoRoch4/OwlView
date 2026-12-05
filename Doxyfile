@@ -10,12 +10,13 @@ OUTPUT_DIRECTORY       = $(DOC_OUT)
 # The class diagram (docs/class-diagram.md) is the front page: Termux's
 # Doxygen 1.18 draws its Mermaid blocks in the browser; Fedora's 1.16 has no
 # Mermaid (it shows them as code and warns about the MERMAID_ tag). Named by
-# itself, so no other Markdown (src/CLAUDE.md) becomes a page.
-INPUT                  = src docs/class-diagram.md
+# itself, so no other Markdown (src/CLAUDE.md) becomes a page. docs/api holds
+# the .dox pages: namespaces.dox documents owl:: and its categories.
+INPUT                  = src docs/class-diagram.md docs/api
 USE_MDFILE_AS_MAINPAGE = docs/class-diagram.md
 MERMAID_JS_URL         = https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs
 RECURSIVE              = YES
-FILE_PATTERNS          = *.h *.hpp *.cpp
+FILE_PATTERNS          = *.h *.hpp *.cpp *.dox
 EXTRACT_ALL            = YES
 EXTRACT_STATIC         = YES
 EXTRACT_ANON_NSPACES   = YES
@@ -24,9 +25,9 @@ SOURCE_BROWSER         = YES
 GENERATE_LATEX         = NO
 HAVE_DOT               = YES
 DOT_NUM_THREADS        = 3
-# Every class descends from QtObj or AppBase (0.0.93), so QtObj's and Draw's
-# inheritance graphs and the graphical hierarchy have well over the default
-# 50 nodes, past which Doxygen leaves a graph out. SVG, zoomable, because a
+# Draw's inheritance graph (every kind of text and window) and the graphical
+# hierarchy have well over the default 50 nodes, past which Doxygen leaves a
+# graph out. SVG, zoomable, because a
 # picture of 150 classes is too wide for a PNG.
 DOT_GRAPH_MAX_NODES    = 200
 DOT_IMAGE_FORMAT       = svg
@@ -42,7 +43,12 @@ PREDEFINED             = Q_OBJECT= Q_GADGET= QML_ELEMENT= QML_SINGLETON= \
                          "QML_VALUE_TYPE(x)=" "QML_UNCREATABLE(x)=" \
                          "QML_NAMED_ELEMENT(x)=" \
                          "Q_ENUM(x)=" Q_INVOKABLE= Q_SIGNALS=signals \
-                         signals=public slots= Q_OS_ANDROID
+                         signals=public slots= Q_OS_ANDROID \
+                         "OWL_CAPABILITY(x)=" OWL_SCOPED_CAPABILITY= \
+                         "OWL_GUARDED_BY(x)=" "OWL_PT_GUARDED_BY(x)=" \
+                         "OWL_REQUIRES(...)=" "OWL_EXCLUDES(...)=" \
+                         "OWL_ACQUIRE(...)=" "OWL_RELEASE(...)=" \
+                         OWL_NO_THREAD_SAFETY_ANALYSIS=
 # The class diagram, interactive (docs/diagram/class-diagram.js, 2026-11-28):
 # the page, its script and the diagram copied beside the pages, opened as
 # <build>/doc/html/class-diagram.html; it finds each class's page through the

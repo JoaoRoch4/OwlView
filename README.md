@@ -1,71 +1,72 @@
-# Media Player
+# OwlView
 
-Player de vídeo, música e imagens para Android, feito em **Qt Quick** (Qt 6.12) com **Qt Multimedia** sobre o FFmpeg e a decodificação por hardware do MediaCodec. Começou como o [demo de media player do Qt](https://doc.qt.io/qt-6/qtdoc-demos-mediaplayer-example.html) (qtdoc v6.12.0) e virou um app completo: tela inicial com a mídia do aparelho, playlists, histórico, downloads de links, conversão de vídeos pesados para 1080p e um servidor local para o userscript [Image Board Helper](docs/wiki/Image-Board-Helper.md).
+[Português](README.pt-BR.md) · **English**
 
-OwlView · `com.rocha.owlview` · Android 16+ (minSdk 36) · arm64-v8a · tema escuro Material · interface em inglês e português do Brasil.
+A video, music and image player for Android, built with **Qt Quick** (Qt 6.12) and **Qt Multimedia** on top of FFmpeg and MediaCodec hardware decoding. It started as the [Qt media player demo](https://doc.qt.io/qt-6/qtdoc-demos-mediaplayer-example.html) (qtdoc v6.12.0) and grew into a full app: a home screen with the device's media, playlists, history, link downloads, conversion of heavy videos to 1080p, and a local server for the [Image Board Helper](docs/wiki/Image-Board-Helper.md) userscript.
 
-## Recursos
+OwlView · `com.rocha.owlview` · Android 16+ (minSdk 36) · arm64-v8a · Material dark theme · UI in English and Brazilian Portuguese.
 
-- **Tela inicial** com as mídias do armazenamento (Para você, Pastas, Playlists), em Masonry, linha dupla, uma coluna ou lista; ordenação por nome, data, tamanho, tipo ou embaralhada; busca em toda a mídia. Um trilho lateral leva às seções e se esconde sozinho.
-- **Playlists**: várias, em abas, com o **Histórico** (o que tocou), o **Online** (os links vistos) e o **Dispositivo**. Arrastar para reordenar, renomear, apagar, importar e exportar M3U.
-- **Prévia ao segurar** uma miniatura: o vídeo toca nela, e deslizar o dedo o move até as pontas; o vídeo aberto em seguida começa ali, com um botão para voltar.
-- **Reprodução** que lembra onde parou em cada arquivo, reabre a fila pausada, gira a tela pelo formato do vídeo, tem zoom com pinça e gestos no vídeo (dois toques nas laterais pulam, segurar acelera para 2×, arrastar de lado busca, deslizar troca de arquivo) e prévia da cena ao arrastar a barra.
-- **Imagens** (inclusive AVIF, JPEG XL, HEIF e RAW) mostradas no lugar do vídeo; imagens longas (tiras de webtoon) na largura da tela, roladas para baixo.
-- **Links**: abrir uma URL, receber links de outros apps e baixar vídeos pelo yt-dlp (youtubedl-android), em segundo plano.
-- **Conversão para 1080p**: vídeos acima do que o decodificador de hardware toca liso são convertidos para H.264 1080p pelo MediaCodec, perguntando antes ou sozinhos.
-- **Image Board Helper**: links `intent://` e um servidor HTTP em `127.0.0.1:8745` (token, opcional, desligado por padrão) para o userscript mandar vídeos de boorus direto para o app.
-- **Aparência**: tudo em camadas, com o conteúdo na tela inteira e barras, cabeçalhos e o trilho flutuando por cima, em vidro e com sombra; barra de controles fixa ou flutuante; nenhum preto puro.
-- **Voltar** do Android que volta pelo caminho feito: reabre a gaveta ou o painel anterior e só sai do app pela tela inicial.
+## Features
 
-## Compilar
+- **Home screen** with the storage's media (For you, Folders, Playlists), as Masonry, double row, single column or list; sorted by name, date, size, type or shuffled; search across all media. A side rail jumps to the sections and hides itself.
+- **Playlists**: several, in tabs, with **History** (what played), **Online** (links seen) and **Device**. Drag to reorder, rename, delete, import and export M3U.
+- **Hold preview** on a thumbnail: the video plays right in it, and sliding a finger scrubs it end to end; the video opened next starts there, with a button to go back.
+- **Playback** that remembers where each file stopped, reopens the queue paused, rotates the screen to the video's shape, has pinch zoom and video gestures (double tap the sides to skip, hold for 2×, drag sideways to seek, swipe to change file) and a scene preview while dragging the seek bar.
+- **Images** (including AVIF, JPEG XL, HEIF and RAW) shown in place of the video; long images (webtoon strips) fit the screen width and scroll down.
+- **Links**: open a URL, receive links from other apps and download videos with yt-dlp (youtubedl-android) in the background.
+- **1080p conversion**: videos beyond what the hardware decoder plays smoothly are converted to H.264 1080p through MediaCodec, asking first or automatically.
+- **Image Board Helper**: `intent://` links and an HTTP server at `127.0.0.1:8745` (token, optional, off by default) so the userscript can send booru videos straight to the app.
+- **Look**: everything is layered, with content full screen and bars, headers and the rail floating above it in glass and shadow; fixed or floating control bar; no pure black.
+- **Back** that follows the path taken: reopens the previous drawer or panel and only leaves the app from the home screen.
 
-O build roda **no próprio celular**, no Termux nativo (Qt 6.12 do Termux, NDK r30, vcpkg), ou num PC Fedora, ou na nuvem (GitHub Actions). O caminho de sempre:
+## Building
+
+The build runs **on the phone itself**, in native Termux (Termux's Qt 6.12, NDK r30, vcpkg), on a Fedora PC, or in the cloud (GitHub Actions). The usual path:
 
 ```sh
-./buildApk.py              # compila, assina, instala pelo adb e abre
-./buildApk.py -C           # e roda as verificações (pyright, qmllint, clangd, clang-tidy)
-./buildApk.py -g           # o GitHub Actions compila; o celular só assina e instala
-./buildApk.py -t           # versão Linux para o Termux:X11 (build-termux/), aberta por ./run-termux.sh
-./buildApk.py --usage      # todas as opções, com exemplos
+./buildApk.py              # build, sign, install with adb and open
+./buildApk.py -C           # and run the checks (pyright, qmllint, clangd, clang-tidy)
+./buildApk.py -g           # GitHub Actions builds; the phone only signs and installs
+./buildApk.py -t           # Linux build for Termux:X11 (build/build-termux/), opened by ./run-termux.sh
+./buildApk.py --usage      # every option, with examples
 ```
 
-Detalhes (presets, vcpkg, FFmpeg próprio, chaves, blocos unity, PC e Android Studio): [wiki: Compilando](docs/wiki/Compilando.md).
+Details (presets, vcpkg, own FFmpeg, keys, unity blocks, PC and Android Studio): [wiki: Compilando](docs/wiki/Compilando.md) (in Portuguese).
 
 ## Codespaces
 
-Este repositório inclui `.devcontainer/devcontainer.json` para abrir um Codespace com ferramentas básicas de desenvolvimento.
+This repository includes `.devcontainer/devcontainer.json` to open a Codespace with basic development tools.
 
-- As configurações de editor usam caminhos relativos ao workspace (`${workspaceFolder}`).
-- A instalação de ferramentas roda em `.devcontainer/install-tools.sh` via `postCreateCommand`.
+- Editor settings use workspace-relative paths (`${workspaceFolder}`).
+- Tools are installed by `.devcontainer/install-tools.sh` through `postCreateCommand`.
 
-Depois de criar o Codespace, aguarde o `postCreateCommand` terminar para ter os pacotes e extensões prontos.
+After creating the Codespace, wait for `postCreateCommand` to finish so the packages and extensions are ready.
 
-## Testes
+## Tests
 
-Um executável Qt Test por `tests/tst_<nome>.cpp`, inclusive testes **pela tela**, que carregam o QML de verdade e tocam, seguram e arrastam como o usuário. Rodam na nuvem a cada push que mexe em `src/` ou `tests/` (workflow `Tests`). O protocolo em TypeScript tem os seus testes em `src/ts` (`npm test`). Veja [wiki: Testes](docs/wiki/Testes.md).
+One Qt Test executable per `tests/tst_<name>.cpp`, including **screen** tests that load the real QML and tap, hold and drag like the user. They run in the cloud on every push that touches `src/` or `tests/` (the `Tests` workflow). The TypeScript protocol has its own tests in `src/ts` (`npm test`). See [wiki: Testes](docs/wiki/Testes.md) (in Portuguese).
 
-## Estrutura
+## Layout
 
-| Pasta | O que tem |
+| Folder | What it holds |
 | --- | --- |
-| `src/` | O C++: sessão de reprodução, listas, miniaturas, downloads, conversões, servidores |
-| `src/ts/` | O protocolo do servidor do Image Board Helper e da ponte de debug, em TypeScript |
-| `MediaPlayer/`, `MediaControls/`, `Config/` | Os módulos QML: janela e telas, barra de reprodução, tema |
-| `android/` | Manifesto, Gradle e o Java/Kotlin (activity, foreground services) |
-| `ports/`, `triplets/` | Overlays do vcpkg (o FFmpeg próprio com mbedTLS) |
-| `buildapk/` | O script de build (`buildApk.py` é só o lançador) |
-| `tests/` | Os testes Qt Test |
-| `docs/` | Wiki, specs, planos e handoffs de design |
+| `src/` | The C++: playback session, lists, thumbnails, downloads, conversions, servers |
+| `src/ts/` | The Image Board Helper server's and the debug bridge's protocol, in TypeScript |
+| `MediaPlayer/`, `MediaControls/`, `Config/` | The QML modules: window and screens, playback bar, theme |
+| `android/` | Manifest, Gradle and the Java/Kotlin side (activity, foreground services) |
+| `ports/`, `triplets/` | vcpkg overlays (the own FFmpeg with mbedTLS) |
+| `buildapk/` | The build script (`buildApk.py` is only the launcher) |
+| `tests/` | The Qt Test tests |
+| `docs/` | Wiki, specs, plans and design handoffs |
 
-A arquitetura em uma página: [wiki: Arquitetura](docs/wiki/Arquitetura.md). Índice de todos os arquivos: [`docs/file-index.md`](docs/file-index.md).
+The architecture on one page: [wiki: Arquitetura](docs/wiki/Arquitetura.md) (in Portuguese). Index of every file: [`docs/file-index.md`](docs/file-index.md).
 
-## Licença
+## License
 
-BSD-3-Clause (o código do demo do Qt e o deste projeto), com estas exceções:
+BSD-3-Clause (the Qt demo's code and this project's), with these exceptions:
 
-- `src/reduce/` (o motor do VideoReducer) é MIT.
-- O FFmpeg compilado pelo projeto é LGPL-2.1-or-later.
-- A LibRaw é linkada estaticamente sob `LGPL-2.1-only OR CDDL-1.0`: quem distribuir o APK precisa entregar junto as fontes e os objetos dela, ou seguir a CDDL.
-- O ícone do launcher usa o logo do Qt, uma marca registrada: confira as diretrizes de uso do Qt antes de publicar.
+- `src/reduce/` (the VideoReducer engine) is MIT.
+- The FFmpeg built by the project is LGPL-2.1-or-later.
+- LibRaw is statically linked under `LGPL-2.1-only OR CDDL-1.0`: whoever distributes the APK must ship its sources and objects along, or follow the CDDL.
 
-Os textos das licenças estão em [`LICENSES/`](LICENSES).
+The license texts are in [`LICENSES/`](LICENSES).

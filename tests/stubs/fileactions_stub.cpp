@@ -4,8 +4,11 @@
 
 #include <QFileInfo>
 
-QList<FileAction> FileActions::actionsFor(const QUrl& /*url*/, int /*list_row*/,
-                                          MediaList* /*list*/) const {
+namespace owl::storage {
+
+QList<FileAction> FileActions::actionsFor(
+    const QUrl& /*url*/, int /*list_row*/,
+    owl::library::MediaList* /*list*/) const {
   return {FileAction{.key = QStringLiteral("info"),
                      .text = QStringLiteral("Info"),
                      .icon = {},
@@ -19,6 +22,9 @@ QString FileActions::fileName(const QUrl& url) const {
 }
 
 void FileActions::run(const QString& key, const QUrl& url, int /*list_row*/,
-                      const QString& /*name*/, MediaList* /*list*/) {
+                      const QString& /*name*/,
+                      owl::library::MediaList* /*list*/) {
   ran.append(key + QLatin1Char(' ') + url.toString());
 }
+
+}  // namespace owl::storage

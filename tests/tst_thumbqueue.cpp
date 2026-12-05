@@ -9,7 +9,7 @@
 namespace {
 
 // Everything left, in the order the decoding thread takes it.
-QStringList drain(ThumbQueue& queue) {
+QStringList drain(owl::media::thumbs::ThumbQueue& queue) {
   QStringList keys;
   while (!queue.empty()) keys.append(queue.take());
   return keys;
@@ -27,7 +27,7 @@ class TestThumbQueue : public QObject {
   // A list asks top to bottom, the frames below the screen last: made in
   // that order, the top first (newest first made the farthest first).
   void requestsGoInTheOrderTheyCame() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     for (const char* key : {"a", "b", "c", "d"}) {
       queue.add(QString::fromLatin1(key));
     }
@@ -36,7 +36,7 @@ class TestThumbQueue : public QObject {
 
   // A frame on screen goes ahead of every frame waiting off it.
   void aRaisedKeyGoesFirst() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     queue.add(QStringLiteral("a"));
     queue.add(QStringLiteral("b"));
     queue.add(QStringLiteral("c"));
@@ -47,7 +47,7 @@ class TestThumbQueue : public QObject {
   // A list's frames come on screen top to bottom: raised ones go in that
   // order, all ahead of the rest (newest first made the bottom one first).
   void raisesGoInTheOrderTheyCame() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     for (const char* key : {"a", "b", "c", "d", "e"}) {
       queue.add(QString::fromLatin1(key));
     }
@@ -61,7 +61,7 @@ class TestThumbQueue : public QObject {
   // Requests that reach the service bottom first (QML's reader thread takes
   // its newest job first) are made top first once their frames are raised.
   void raisesOrderABackwardsBurst() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     for (const char* key : {"d", "c", "b", "a"}) {
       queue.add(QString::fromLatin1(key));
     }
@@ -74,7 +74,7 @@ class TestThumbQueue : public QObject {
   // A frame scrolled off screen (still in the list's buffer) goes back
   // behind the ones on screen, as an ordinary request.
   void aLoweredKeyGoesBehindTheRaised() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     for (const char* key : {"a", "b", "c"}) {
       queue.add(QString::fromLatin1(key));
     }
@@ -86,7 +86,7 @@ class TestThumbQueue : public QObject {
 
   // Lowered before its request came: the early raise is forgotten.
   void aLowerForgetsAnEarlyRaise() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     queue.add(QStringLiteral("a"));
     queue.raise(QStringLiteral("b"));
     queue.lower(QStringLiteral("b"));
@@ -97,7 +97,7 @@ class TestThumbQueue : public QObject {
   // QML's reader thread hands the request over after the frame said it is
   // on screen: the raise waits for it.
   void aRaiseBeforeItsRequestCounts() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     queue.add(QStringLiteral("a"));
     queue.raise(QStringLiteral("c"));
     queue.raise(QStringLiteral("b"));
@@ -117,7 +117,7 @@ class TestThumbQueue : public QObject {
   // before QML's reader thread hands the requests over, newest first. The
   // raises' order wins.
   void earlyRaisesKeepTheirOrderOverABackwardsBurst() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     for (const char* key : {"a", "b", "c", "d"}) {
       queue.raise(QString::fromLatin1(key));
     }
@@ -130,7 +130,7 @@ class TestThumbQueue : public QObject {
   // Raised early, one of them lowered (it left the screen) before its
   // request came: the others keep their order.
   void anEarlyRaiseLoweredLeavesTheOthers() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     for (const char* key : {"a", "b", "c"}) {
       queue.raise(QString::fromLatin1(key));
     }
@@ -143,7 +143,7 @@ class TestThumbQueue : public QObject {
 
   // A second request for a key keeps its place.
   void aKeyIsQueuedOnce() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     queue.add(QStringLiteral("a"));
     queue.add(QStringLiteral("b"));
     queue.add(QStringLiteral("a"));
@@ -152,7 +152,7 @@ class TestThumbQueue : public QObject {
 
   // Scrolled away before its turn (QQuickImageResponse::cancel).
   void aRemovedKeyIsNotMade() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     queue.add(QStringLiteral("a"));
     queue.add(QStringLiteral("b"));
     queue.raise(QStringLiteral("b"));
@@ -164,16 +164,17 @@ class TestThumbQueue : public QObject {
   // Raises whose request never comes (the page was on the disk: a reader
   // thread served it) don't pile up: only the newest are kept.
   void earlyRaisesAreBounded() {
-    ThumbQueue queue;
+    owl::media::thumbs::ThumbQueue queue;
     queue.raise(QStringLiteral("old"));
-    for (int i = 0; i < ThumbQueue::kMaxEarly; ++i) {
+    for (int i = 0; i < owl::media::thumbs::ThumbQueue::kMaxEarly; ++i) {
       queue.raise(QString::number(i));
     }
     queue.add(QStringLiteral("x"));
     queue.add(QStringLiteral("old"));
-    queue.add(QString::number(ThumbQueue::kMaxEarly - 1));
+    queue.add(QString::number(owl::media::thumbs::ThumbQueue::kMaxEarly - 1));
     QCOMPARE(drain(queue),
-             QStringList({QString::number(ThumbQueue::kMaxEarly - 1),
+             QStringList({QString::number(
+                              owl::media::thumbs::ThumbQueue::kMaxEarly - 1),
                           QStringLiteral("x"), QStringLiteral("old")}));
   }
 };

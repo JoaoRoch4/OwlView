@@ -9,7 +9,7 @@ namespace {
 
 // A rub over a 300 px card, the video at t0 of duration (ms), the finger
 // down at x 100.
-void startAt(PreviewRub& rub, qint64 t0, qint64 duration) {
+void startAt(owl::media::thumbs::PreviewRub& rub, qint64 t0, qint64 duration) {
   rub.setSpan(300);
   rub.setDuration(duration);
   rub.setPosition(t0);
@@ -31,9 +31,9 @@ class TestPreviewRub : public QObject {
  private slots:
   // A resting finger trembles: within 8 px nothing moves.
   void aTrembleIsNoRub() {
-    PreviewRub rub;
+    owl::media::thumbs::PreviewRub rub;
     startAt(rub, 10'000, 60'000);
-    QSignalSpy begun(&rub, &PreviewRub::begun);
+    QSignalSpy begun(&rub, &owl::media::thumbs::PreviewRub::begun);
     rub.move(106);
     rub.move(94);
     QCOMPARE(begun.count(), 0);
@@ -44,10 +44,10 @@ class TestPreviewRub : public QObject {
   // half the way to the left edge, half of what came before. The video
   // waits paused (begun).
   void theEdgesAreTheEnds() {
-    PreviewRub rub;
+    owl::media::thumbs::PreviewRub rub;
     startAt(rub, 10'000, 60'000);
-    QSignalSpy begun(&rub, &PreviewRub::begun);
-    QSignalSpy seek(&rub, &PreviewRub::seekRequested);
+    QSignalSpy begun(&rub, &owl::media::thumbs::PreviewRub::begun);
+    QSignalSpy seek(&rub, &owl::media::thumbs::PreviewRub::seekRequested);
     rub.move(110);  // Past the tremble: the rub starts here.
     rub.move(205);  // Half of the 190 px: half of the 50 s left.
     QCOMPARE(begun.count(), 1);
@@ -66,7 +66,7 @@ class TestPreviewRub : public QObject {
   // The same slide on a ten times longer video goes ten times further: no
   // cap on the span any more (it was 2 min).
   void theSensitivityFollowsTheDuration() {
-    PreviewRub rub;
+    owl::media::thumbs::PreviewRub rub;
     startAt(rub, 0, 600'000);
     rub.move(110);
     rub.move(205);
@@ -75,7 +75,7 @@ class TestPreviewRub : public QObject {
 
   // Never before the start, nor at the very end.
   void theTargetStaysInTheVideo() {
-    PreviewRub rub;
+    owl::media::thumbs::PreviewRub rub;
     startAt(rub, 5'000, 60'000);
     rub.move(90);
     rub.move(-500);
@@ -86,9 +86,9 @@ class TestPreviewRub : public QObject {
 
   // Seeks don't pile up: at most one per interval, the newest target last.
   void seeksAreThrottled() {
-    PreviewRub rub;
+    owl::media::thumbs::PreviewRub rub;
     startAt(rub, 0, 60'000);
-    QSignalSpy seek(&rub, &PreviewRub::seekRequested);
+    QSignalSpy seek(&rub, &owl::media::thumbs::PreviewRub::seekRequested);
     rub.move(110);
     for (int x = 111; x <= 160; ++x) rub.move(x);
     QCOMPARE(seek.count(), 1);
@@ -99,16 +99,16 @@ class TestPreviewRub : public QObject {
   // The finger rests: the exact frame, and the video plays on from there;
   // the next slide starts from that place.
   void aRestPlaysOnFromTheTarget() {
-    PreviewRub rub;
+    owl::media::thumbs::PreviewRub rub;
     startAt(rub, 0, 60'000);
-    QSignalSpy rested(&rub, &PreviewRub::rested);
+    QSignalSpy rested(&rub, &owl::media::thumbs::PreviewRub::rested);
     rub.move(110);
     rub.move(205);  // Half the way to the end: 30 s.
     QTRY_COMPARE(rested.count(), 1);
     QCOMPARE(rested.first().first().toLongLong(), qint64{30'000});
     QVERIFY(!rub.active());
     rub.setPosition(31'000);  // It played on a second.
-    QSignalSpy begun(&rub, &PreviewRub::begun);
+    QSignalSpy begun(&rub, &owl::media::thumbs::PreviewRub::begun);
     rub.move(210);  // A tremble from where it rested.
     QCOMPARE(begun.count(), 0);
     rub.move(220);  // The next slide starts here: 80 px to the end.
@@ -119,10 +119,10 @@ class TestPreviewRub : public QObject {
 
   // Lifted mid-rub: the exact target, no rest after.
   void aLiftMidRubKeepsTheTarget() {
-    PreviewRub rub;
+    owl::media::thumbs::PreviewRub rub;
     startAt(rub, 0, 60'000);
-    QSignalSpy lifted(&rub, &PreviewRub::lifted);
-    QSignalSpy rested(&rub, &PreviewRub::rested);
+    QSignalSpy lifted(&rub, &owl::media::thumbs::PreviewRub::lifted);
+    QSignalSpy rested(&rub, &owl::media::thumbs::PreviewRub::rested);
     rub.move(110);
     rub.move(205);
     rub.lift();
@@ -135,9 +135,9 @@ class TestPreviewRub : public QObject {
 
   // Nothing to move before the video says how long it is.
   void noDurationNoRub() {
-    PreviewRub rub;
+    owl::media::thumbs::PreviewRub rub;
     startAt(rub, 0, 0);
-    QSignalSpy begun(&rub, &PreviewRub::begun);
+    QSignalSpy begun(&rub, &owl::media::thumbs::PreviewRub::begun);
     rub.move(200);
     QCOMPARE(begun.count(), 0);
   }
