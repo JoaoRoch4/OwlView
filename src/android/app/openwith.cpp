@@ -350,24 +350,44 @@ bool OpenWith::startAsks() {
 #endif
 }
 
-QStringList OpenWith::startPost() {
 #ifdef Q_OS_ANDROID
+namespace {
+
+/** The start intent's extra name, if it asks for a download; else empty. */
+QString startExtra(const char* name) {
   const QJniObject intent = startIntent();
-  if (startViewMode(intent).isEmpty()) return {};
-  QStringList post;
-  for (const char* name :
-       {OWL_EXTRA_POST_URL, OWL_EXTRA_POST_SITE, OWL_EXTRA_POST_ID}) {
-    post.append(
-        intent
-            .callObjectMethod("getStringExtra",
-                              "(Ljava/lang/String;)Ljava/lang/String;",
-                              QJniObject::fromString(QString::fromLatin1(name))
-                                  .object<jstring>())
-            .toString());
-  }
-  return post;
+  if (startViewMode(intent).isEmpty()) return QString();
+  return intent
+      .callObjectMethod(
+          "getStringExtra", "(Ljava/lang/String;)Ljava/lang/String;",
+          QJniObject::fromString(QString::fromLatin1(name)).object<jstring>())
+      .toString();
+}
+
+}  // namespace
+#endif
+
+QString OpenWith::startPostUrl() {
+#ifdef Q_OS_ANDROID
+  return startExtra(OWL_EXTRA_POST_URL);
 #else
-  return {};
+  return QString();
+#endif
+}
+
+QString OpenWith::startPostSite() {
+#ifdef Q_OS_ANDROID
+  return startExtra(OWL_EXTRA_POST_SITE);
+#else
+  return QString();
+#endif
+}
+
+QString OpenWith::startPostId() {
+#ifdef Q_OS_ANDROID
+  return startExtra(OWL_EXTRA_POST_ID);
+#else
+  return QString();
 #endif
 }
 

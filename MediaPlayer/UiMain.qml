@@ -1226,9 +1226,8 @@ BackScope {
         // Started by the share sheet's "Download video".
         const shared = OpenWith.startDownload()
         if (shared !== "") {
-            const post = OpenWith.startPost()
-            root.downloadShared(shared, OpenWith.startReduce(), post.length === 3 ? post[0] : "",
-                                post.length === 3 ? post[1] : "", post.length === 3 ? post[2] : "")
+            root.downloadShared(shared, OpenWith.startReduce(), OpenWith.startPostUrl(),
+                                OpenWith.startPostSite(), OpenWith.startPostId())
         }
         // Started from the system's App info for the app's settings.
         if (OpenWith.startSettings()) {

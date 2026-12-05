@@ -6,7 +6,6 @@
 #include <qqmlregistration.h>
 
 #include <QObject>
-#include <QStringList>
 #include <QUrl>
 
 namespace owl::android::app {
@@ -50,11 +49,16 @@ class OpenWith : public QObject {
    */
   Q_INVOKABLE static bool startReduce();
   /**
-   * That download's post, from the intent's POST_URL, POST_SITE and
-   * POST_ID extras: [url, site, id], each empty if missing; an empty list
-   * when the app wasn't started to download a link.
+   * That download's post, from the intent's POST_URL extra; empty if
+   * missing or when the app wasn't started to download a link. Three
+   * strings and not a list: the QML compiler can't look into a list a
+   * singleton's call returns.
    */
-  Q_INVOKABLE static QStringList startPost();
+  Q_INVOKABLE static QString startPostUrl();
+  /** The same, its POST_SITE extra (the site's host). */
+  Q_INVOKABLE static QString startPostSite();
+  /** The same, its POST_ID extra. */
+  Q_INVOKABLE static QString startPostId();
   /**
    * Whether the app was started for its settings ("Additional settings in
    * the app" in the system's App info: APPLICATION_PREFERENCES).
