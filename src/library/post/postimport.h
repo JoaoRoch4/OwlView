@@ -10,6 +10,7 @@
 
 #include "gallerydl.h"
 #include "posttags.h"
+#include "tagfile.h"
 
 namespace owl::library::database {
 class MediaDb;
@@ -40,21 +41,26 @@ struct Import {
  * (videos, GIFs, audio) or pictureFolder under a name no file there has,
  * and the post kept in db. On a worker thread.
  * writeTags false: the tags go to db only, the file untouched (a file
- * downloaded again after a damaged write).
+ * downloaded again after a damaged write). how: in place for a file just
+ * downloaded (it can come again: no whole copy of a video), kSafe for one
+ * the user kept (DownloadManager::fillTags()), which a failed write leaves
+ * as it was, so it is never downloaded again.
  */
 Import importPost(const QStringList& files, const PostInfo& info,
                   const QString& videoFolder, const QString& pictureFolder,
                   owl::library::database::MediaDb* db, bool move = true,
-                  bool writeTags = true);
+                  bool writeTags = true, TagWrite how = TagWrite::kInPlace);
 
 /**
  * What gallery-dl brought (the fallback): each file's .json beside it read
- * for its info, imported as above, then the run's folder removed.
+ * for its info, imported as above (writeTags too), then the run's folder
+ * removed.
  */
 Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
                         const QUrl& post, const QString& videoFolder,
                         const QString& pictureFolder,
-                        owl::library::database::MediaDb* db);
+                        owl::library::database::MediaDb* db,
+                        bool writeTags = true);
 
 }  // namespace owl::library::post
 

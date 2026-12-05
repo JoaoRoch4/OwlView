@@ -30,9 +30,12 @@
 #include "filebrowser.h"
 #include "filefetch.h"
 #include "folderpicker.h"
+#include "gallerydl.h"
 #include "linkname.h"
+#include "mediadb.h"
 #include "mediakind.h"
 #include "notifications.h"
+#include "postimport.h"
 #include "threadpriority.h"
 #include "treepath.h"
 #include "ytdlp.h"
@@ -59,6 +62,18 @@ struct SavedDownload {
   std::string referer; /**< Sent as Referer (queue(): Image Board Helper). */
   bool named = false;  /**< The title was given, and stays. */
   std::string work;    /**< Its work folder's key (the part downloaded). */
+  /**
+   * An image board's post (Entry::post): its page, empty without one, and
+   * what the script said of it, the tags as "ns:name" (PostTag::text()).
+   * Flat: reflect-cpp can't read a struct without linkage as a field.
+   */
+  std::string post;
+  std::string post_site;
+  std::string post_id;
+  std::string post_source;
+  std::string post_file;
+  std::string post_md5;
+  std::vector<std::string> post_tags;
 };
 
 /**
@@ -71,6 +86,17 @@ constexpr qint64 kPostIntervalMs = 500;
 
 /** A run's, unique among the runs of the app (each run a number of its own). */
 QString processId(int run) { return QStringLiteral("download-%1").arg(run); }
+
+/** A post's tags as downloads.json keeps them, "ns:name". */
+std::vector<std::string> tagTexts(
+    const QList<owl::library::post::PostTag>& tags) {
+  std::vector<std::string> texts;
+  texts.reserve(static_cast<size_t>(tags.size()));
+  for (const owl::library::post::PostTag& tag : tags) {
+    texts.push_back(tag.text().toStdString());
+  }
+  return texts;
+}
 
 /** A new work folder's key. */
 QString newWork() { return QUuid::createUuid().toString(QUuid::Id128); }
@@ -198,8 +224,11 @@ DownloadManager::DownloadManager(QObject* parent)
   load();
   // Nice 10, and yt-dlp's process and threads, which it starts, with them.
   for (int i = 0; i < kMaxRunning; ++i) {
-    QThread* thread = QThread::create([this] {
+    QThread* thread = QThread::create([this, first = i == 0] {
       owl::core::lowerThisThread();
+      // Before any job: a gallery-dl run of this start must not lose its
+      // folder to the clean-up.
+      if (first) dropGalleryLeftovers();
       run();
     });
     thread->start();
@@ -220,9 +249,7 @@ DownloadManager::~DownloadManager() {
     paused_.unite(running);
   }
   // Or closing the app would wait for the downloads to end.
-  for (const int id : std::as_const(running)) {
-    owl::connection::web::ytdlp::cancel(processId(id));
-  }
+  for (const int id : std::as_const(running)) stopProcess(id);
   wake_.wakeAll();
   for (QThread* thread : std::as_const(threads_)) {
     thread->wait();
@@ -401,7 +428,7 @@ void DownloadManager::pause(int row) {
     running = running_.contains(entry.run);
     if (running) paused_.insert(entry.run);
   }
-  if (running) owl::connection::web::ytdlp::cancel(processId(entry.run));
+  if (running) stopProcess(entry.run);
   entry.status = Paused;
   entry.detail = tr("Paused");
   emit dataChanged(index(row), index(row));
@@ -450,6 +477,26 @@ void DownloadManager::dropWork(const QString& work) {
       [path = workPathOf(work)] { QDir(path).removeRecursively(); });
 }
 
+QString DownloadManager::galleryPathOf(const QString& work) {
+  return workRoot() + QStringLiteral("/gallerydl/") + work;
+}
+
+void DownloadManager::dropGalleryLeftovers() {
+  QDir(workRoot() + QStringLiteral("/gallerydl")).removeRecursively();
+  {
+    const QMutexLocker lock(&mutex_);
+    leftovers_gone_ = true;
+  }
+  wake_.wakeAll();
+}
+
+void DownloadManager::stopProcess(int run) {
+  // A run is in one of them at a time; killing a process id that isn't
+  // running does nothing.
+  owl::connection::web::ytdlp::cancel(processId(run));
+  owl::connection::gallery::gallerydl::cancel(processId(run));
+}
+
 bool DownloadManager::download(const QString& text) {
   return queue(QUrl(text.trimmed(), QUrl::StrictMode), QUrl(), QString(),
                false) > 0;
@@ -462,6 +509,12 @@ bool DownloadManager::downloadAndReduce(const QString& text) {
 
 int DownloadManager::queue(const QUrl& link, const QUrl& referer,
                            const QString& title, bool reduce) {
+  return queue(link, referer, title, reduce, {});
+}
+
+int DownloadManager::queue(const QUrl& link, const QUrl& referer,
+                           const QString& title, bool reduce,
+                           const owl::library::post::PostInfo& post) {
   if (!isWebLink(link)) return 0;
   Entry entry;
   entry.page = link;
@@ -469,20 +522,64 @@ int DownloadManager::queue(const QUrl& link, const QUrl& referer,
   if (isWebLink(referer)) entry.referer = referer;
   entry.named = !title.isEmpty();
   entry.title = entry.named ? title : link.toDisplayString();
+  entry.post = post;
+  // The script sent the site and the id but not the page: a Gelbooru 0.2
+  // board's.
+  if (entry.post.post.isEmpty() && !post.site.isEmpty() && !post.id.isEmpty()) {
+    entry.post.post = owl::library::post::postUrlFor(post.site, post.id);
+  }
   return add(std::move(entry));
 }
 
-int DownloadManager::queue(const QUrl& link, const QUrl& referer,
-                           const QString& title, bool reduce,
-                           const owl::library::post::PostInfo&) {
-  return queue(link, referer, title, reduce);
+QString DownloadManager::postAt(int row) const {
+  if (row < 0 || row >= entries_.size()) return {};
+  return entries_.at(row).post.post.toString();
 }
 
-QString DownloadManager::postAt(int) const { return {}; }
+bool DownloadManager::canFillTags(int row) const {
+  if (row < 0 || row >= entries_.size()) return false;
+  const Entry& entry = entries_.at(row);
+  if (entry.status != Done || entry.file.isEmpty() ||
+      !entry.post.post.isEmpty() || entry.filling) {
+    return false;
+  }
+  // Whether MediaDb has its file is asked off the GUI thread, by fillPost():
+  // here only what the entry knows.
+  const std::optional<owl::library::post::BoardTitle> board =
+      owl::library::post::boardTitle(entry.title);
+  return board &&
+         !owl::library::post::postUrlFor(board->site, board->id).isEmpty();
+}
 
-bool DownloadManager::canFillTags(int) const { return false; }
-
-void DownloadManager::fillTags(int) {}
+void DownloadManager::fillTags(int row) {
+  if (!canFillTags(row)) return;
+  Entry& entry = entries_[row];
+  const std::optional<owl::library::post::BoardTitle> board =
+      owl::library::post::boardTitle(entry.title);
+  owl::library::post::PostInfo info;
+  info.site = board->site;
+  info.id = board->id;
+  info.post = owl::library::post::postUrlFor(board->site, board->id);
+  entry.filling = true;
+  // A run of its own: what an older one reports isn't this one's.
+  entry.run = next_run_++;
+  entry.detail = tr("Filling in tags…");
+  emit dataChanged(index(row), index(row));
+  {
+    const QMutexLocker lock(&mutex_);
+    queue_.append({.id = entry.id,
+                   .engine = entry.engine,
+                   .run = entry.run,
+                   .work = entry.work,
+                   .page = entry.page,
+                   .quality = entry.quality,
+                   .referer = entry.referer,
+                   .post = info,
+                   .fill = true,
+                   .file = entry.file.toLocalFile()});
+  }
+  wake_.wakeAll();
+}
 
 DownloadManager::Engine DownloadManager::engineOf(const QUrl& page) {
   const QString name = owl::connection::link::linkFileName(page);
@@ -528,7 +625,8 @@ void DownloadManager::enqueue(const Entry& entry) {
                    .work = entry.work,
                    .page = entry.page,
                    .quality = entry.quality,
-                   .referer = entry.referer});
+                   .referer = entry.referer,
+                   .post = entry.post});
   }
   // All: one whose work is busy leaves it for another.
   wake_.wakeAll();
@@ -550,8 +648,7 @@ void DownloadManager::cancel(int row) {
     if (running) cancelled_.insert(entry.run);
   }
   if (running) {
-    owl::connection::web::ytdlp::cancel(
-        processId(entry.run));  // Its thread drops the work.
+    stopProcess(entry.run);  // Its thread drops the work.
   } else {
     dropWork(entry.work);
   }
@@ -627,6 +724,11 @@ void DownloadManager::run() {
       // paused run to end).
       for (;;) {
         if (quit_) return;
+        // Until the first thread has removed gallery-dl's leftovers.
+        if (!leftovers_gone_) {
+          wake_.wait(&mutex_);
+          continue;
+        }
         const auto free = std::find_if(
             queue_.begin(), queue_.end(), [this](const Job& queued) {
               return !busy_works_.contains(queued.work);
@@ -641,7 +743,9 @@ void DownloadManager::run() {
       running_.insert(job.run);
       busy_works_.insert(job.work);
     }
-    Outcome outcome = job.engine == Engine::kCurl ? fetchCurl(job) : fetch(job);
+    Outcome outcome = job.fill                   ? fillPost(job)
+                      : !job.post.post.isEmpty() ? fetchPost(job)
+                                                 : fetchFile(job);
     {
       const QMutexLocker lock(&mutex_);
       running_.remove(job.run);
@@ -653,9 +757,206 @@ void DownloadManager::run() {
     if (outcome.cancelled) QDir(workPathOf(job.work)).removeRecursively();
     wake_.wakeAll();  // A job of the same work may go now.
     QMetaObject::invokeMethod(
-        this, [this, job, outcome] { finish(job, outcome); },
+        this,
+        [this, job, outcome] {
+          if (job.fill) {
+            finishFill(job, outcome);
+          } else {
+            finish(job, outcome);
+          }
+        },
         Qt::QueuedConnection);
   }
+}
+
+DownloadManager::Outcome DownloadManager::fetchFile(const Job& job) {
+  return job.engine == Engine::kCurl ? fetchCurl(job) : fetch(job);
+}
+
+bool DownloadManager::stopped(const Job& job) const {
+  const QMutexLocker lock(&mutex_);
+  return cancelled_.contains(job.run) || paused_.contains(job.run);
+}
+
+QString DownloadManager::tagsNote(const QString& file, int tags, bool in_file) {
+  if (!in_file) return tr("Tags in the app only");
+  return tr("Done · %1")
+             .arg(QLocale().formattedDataSize(QFileInfo(file).size())) +
+         QStringLiteral(" · ") + tr("%n tag(s)", nullptr, tags);
+}
+
+DownloadManager::Outcome DownloadManager::fetchPost(const Job& job) {
+  using owl::library::database::MediaDb;
+  namespace board = owl::library::post;
+  Outcome outcome;
+  // Asked here, off the GUI thread: the database is a file.
+  MediaDb* const db = MediaDb::instance();
+  if (db) {
+    if (const std::optional<MediaDb::KeptPost> kept =
+            db->postByUrl(job.post.post)) {
+      outcome.file = kept->path;
+      outcome.note = tr("Already downloaded");
+      outcome.already = true;
+      return outcome;
+    }
+  }
+  if (job.post.tags.isEmpty()) {
+    // An older script, or a page without its tags: gallery-dl brings both.
+    Outcome gallery = fetchGallery(job);
+    if (gallery.error.isEmpty() || stopped(job)) return gallery;
+    qInfo("gallery-dl: %s; the file without its tags",
+          qPrintable(gallery.error.left(200)));
+    // Today's way, by the file's own link (the design: losing the download
+    // because of the tags would be a failure).
+    outcome = fetchFile(job);
+    if (outcome.error.isEmpty()) outcome.note = tr("No tags");
+    return outcome;
+  }
+  outcome = fetchFile(job);
+  if (!outcome.error.isEmpty()) return outcome;
+  // yt-dlp and libcurl have put it in its folder already: tagged in place.
+  const board::Import imported =
+      board::importPost({outcome.file}, job.post, {}, {}, db, /*move=*/false);
+  if (imported.files.isEmpty()) {
+    qInfo("post import: %s", qPrintable(imported.error));
+    outcome.note = tr("No tags");
+    return outcome;
+  }
+  const board::ImportedFile& file = imported.files.front();
+  if (!file.redownload) {
+    outcome.note = tagsNote(file.path, file.tags, file.inFile);
+    return outcome;
+  }
+  // The write may have damaged it: downloaded again (the user's call,
+  // 2026-11-25), the tags then in the database only.
+  qInfo("post import: writing the tags failed on %s; downloaded again",
+        qPrintable(file.path));
+  QFile::remove(file.path);
+  if (stopped(job)) return outcome;
+  post(job, [](Entry& entry) {
+    entry.progress = -1;
+    entry.detail = tr("Downloading again…");
+  });
+  Outcome again = fetchFile(job);
+  if (!again.error.isEmpty()) return again;
+  board::importPost({again.file}, job.post, {}, {}, db, /*move=*/false,
+                    /*writeTags=*/false);
+  again.note = tr("Tags in the app only");
+  return again;
+}
+
+DownloadManager::Outcome DownloadManager::fetchGallery(const Job& job) {
+  namespace board = owl::library::post;
+  namespace gallery = owl::connection::gallery::gallerydl;
+  Outcome outcome;
+  post(job, [](Entry& entry) {
+    entry.status = Running;
+    entry.progress = -1;  // gallery-dl says no percent.
+    entry.detail = tr("Fetching the post…");
+  });
+  // Read now, as fetch() does: a folder chosen while it waited counts.
+  const Destination videos = destinationOf(Videos);
+  const Destination pictures = destinationOf(Pictures);
+  for (const Destination& folder : {videos, pictures}) {
+    if (!folder.chosen) QDir().mkpath(folder.path);
+  }
+  const QString dir = galleryPathOf(job.work);
+  owl::library::database::MediaDb* const db =
+      owl::library::database::MediaDb::instance();
+  // Twice at most: again, untagged, when a write may have damaged a file.
+  for (const bool write : {true, false}) {
+    QDir(dir).removeRecursively();  // An earlier run's.
+    const gallery::Run run =
+        gallery::run(job.post.post, dir, false, processId(job.run));
+    if (!run.error.isEmpty() || run.files.isEmpty()) {
+      QDir(dir).removeRecursively();
+      outcome.error =
+          run.error.isEmpty() ? tr("gallery-dl brought no file.") : run.error;
+      return outcome;
+    }
+    // Moved into the folders, the run's folder gone.
+    const board::Import imported = board::importGalleryRun(
+        run, job.post.post, videos.path, pictures.path, db, write);
+    if (imported.files.isEmpty()) {
+      outcome.error = imported.error;
+      return outcome;
+    }
+    const bool damaged = std::ranges::any_of(
+        imported.files,
+        [](const board::ImportedFile& file) { return file.redownload; });
+    if (write && damaged) {
+      qInfo("post import: writing the tags failed; downloaded again");
+      // All of the post's files: imported again, they'd come twice.
+      for (const board::ImportedFile& file : imported.files) {
+        QFile::remove(file.path);
+      }
+      if (stopped(job)) {
+        outcome.error = tr("Stopped.");
+        return outcome;
+      }
+      post(job, [](Entry& entry) { entry.detail = tr("Downloading again…"); });
+      continue;
+    }
+    const board::ImportedFile& first = imported.files.front();
+    outcome.file = first.path;
+    outcome.note = tagsNote(first.path, first.tags, write && first.inFile);
+    return outcome;
+  }
+  return outcome;
+}
+
+DownloadManager::Outcome DownloadManager::fillPost(const Job& job) {
+  using owl::library::database::MediaDb;
+  namespace board = owl::library::post;
+  namespace gallery = owl::connection::gallery::gallerydl;
+  Outcome outcome;
+  outcome.file = job.file;
+  MediaDb* const db = MediaDb::instance();
+  // Kept by another way (the file browser's import, a later download): its
+  // post, without gallery-dl.
+  if (db) {
+    if (const std::optional<MediaDb::KeptPost> kept =
+            db->postOfFile(job.file)) {
+      outcome.post = kept->info;
+      outcome.note =
+          tagsNote(job.file, static_cast<int>(kept->info.tags.size()), false);
+      return outcome;
+    }
+  }
+  const QString dir = galleryPathOf(job.work);
+  QDir(dir).removeRecursively();
+  const gallery::Run run = gallery::run(
+      job.post.post, dir, /*metadataOnly=*/true, processId(job.run));
+  std::optional<board::PostInfo> info;
+  if (run.error.isEmpty()) {
+    QFile json(run.metadata);
+    if (!run.metadata.isEmpty() && json.open(QIODevice::ReadOnly)) {
+      info = board::postInfoFromJson(json.readAll(), job.post.post);
+    }
+  }
+  // The .json was a temporary cache.
+  QDir(dir).removeRecursively();
+  if (!run.error.isEmpty()) {
+    outcome.error = run.error;
+    return outcome;
+  }
+  if (!info) {
+    outcome.error = tr("gallery-dl brought no tags.");
+    return outcome;
+  }
+  // The user's file, kept for long: a write that fails puts it back as it
+  // was (kSafe), never downloaded again.
+  const board::Import imported =
+      board::importPost({job.file}, *info, {}, {}, db, /*move=*/false,
+                        /*writeTags=*/true, board::TagWrite::kSafe);
+  if (imported.files.isEmpty()) {
+    outcome.error = imported.error;
+    return outcome;
+  }
+  const board::ImportedFile& file = imported.files.front();
+  outcome.post = *info;
+  outcome.note = tagsNote(file.path, file.tags, file.inFile);
+  return outcome;
 }
 
 DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
@@ -932,8 +1233,11 @@ void DownloadManager::finish(const Job& job, const Outcome& outcome) {
   const int row = rowOf(job.id);
   Entry* entry = row < 0 ? nullptr : &entries_[row];
   if (outcome.cancelled || !entry || entry->status == Cancelled) {
-    // Cancelled after yt-dlp had ended: the user doesn't want the file.
-    if (!outcome.file.isEmpty()) QFile::remove(outcome.file);
+    // Cancelled after yt-dlp had ended: the user doesn't want the file. One
+    // the database had was there before: it stays.
+    if (!outcome.file.isEmpty() && !outcome.already) {
+      QFile::remove(outcome.file);
+    }
     return;
   }
   // An older run (paused, then resumed): the new one reports.
@@ -947,9 +1251,11 @@ void DownloadManager::finish(const Job& job, const Outcome& outcome) {
     emit linkNamed(entry->page, entry->title);
     entry->file = QUrl::fromLocalFile(outcome.file);
     entry->progress = 1;
-    entry->detail =
-        tr("Done · %1")
-            .arg(QLocale().formattedDataSize(QFileInfo(outcome.file).size()));
+    entry->detail = !outcome.note.isEmpty()
+                        ? outcome.note
+                        : tr("Done · %1")
+                              .arg(QLocale().formattedDataSize(
+                                  QFileInfo(outcome.file).size()));
     if (owl::media::thumbs::ThumbService* thumbs =
             owl::media::thumbs::ThumbService::instance()) {
       thumbs->want({entry->file});
@@ -963,7 +1269,31 @@ void DownloadManager::finish(const Job& job, const Outcome& outcome) {
   save();
   emit countsChanged();
   updateService();
-  if (entry->status == Done) emit saved(entry->file, entry->reduce);
+  // One the app had already was offered (or converted) then.
+  if (entry->status == Done && !outcome.already) {
+    emit saved(entry->file, entry->reduce);
+  }
+}
+
+void DownloadManager::finishFill(const Job& job, const Outcome& outcome) {
+  const int row = rowOf(job.id);
+  if (row < 0) return;  // Taken off the list meanwhile.
+  Entry& entry = entries_[row];
+  if (entry.run != job.run) return;
+  entry.filling = false;
+  if (outcome.cancelled || outcome.paused) {
+    // Closing the app: as it was, to be asked again.
+    entry.detail = tr("Done · %1")
+                       .arg(QLocale().formattedDataSize(
+                           QFileInfo(entry.file.toLocalFile()).size()));
+  } else if (!outcome.error.isEmpty()) {
+    entry.detail = tr("Couldn't fill in the tags: %1").arg(outcome.error);
+  } else {
+    entry.post = outcome.post.value_or(job.post);
+    entry.detail = outcome.note;
+  }
+  emit dataChanged(index(row), index(row));
+  save();
 }
 
 int DownloadManager::rowOf(int id) const {
@@ -1023,7 +1353,16 @@ void DownloadManager::load() {
            .reduce = entry.reduce,
            .referer = entry.referer.toString(QUrl::FullyEncoded).toStdString(),
            .named = entry.named,
-           .work = entry.work.toStdString()});
+           .work = entry.work.toStdString(),
+           .post = entry.post.post.toString(QUrl::FullyEncoded).toStdString(),
+           .post_site = entry.post.site.toStdString(),
+           .post_id = entry.post.id.toStdString(),
+           .post_source =
+               entry.post.source.toString(QUrl::FullyEncoded).toStdString(),
+           .post_file =
+               entry.post.file.toString(QUrl::FullyEncoded).toStdString(),
+           .post_md5 = entry.post.md5.toStdString(),
+           .post_tags = tagTexts(entry.post.tags)});
     }
     return owl::core::StateFile::Serializer([state = std::move(state)] {
       return QByteArray::fromStdString(rfl::json::write(state));
@@ -1040,6 +1379,16 @@ void DownloadManager::load() {
     entry.reduce = item.reduce;
     entry.referer = QUrl(QString::fromStdString(item.referer));
     entry.named = item.named;
+    entry.post.post = QUrl(QString::fromStdString(item.post));
+    entry.post.site = QString::fromStdString(item.post_site);
+    entry.post.id = QString::fromStdString(item.post_id);
+    entry.post.source = QUrl(QString::fromStdString(item.post_source));
+    entry.post.file = QUrl(QString::fromStdString(item.post_file));
+    entry.post.md5 = QString::fromStdString(item.post_md5);
+    for (const std::string& tag : item.post_tags) {
+      entry.post.tags.append(
+          owl::library::post::postTagFromText(QString::fromStdString(tag)));
+    }
     entry.run = next_run_++;
     entry.engine = engineOf(entry.page);
     // One saved before 2026-11-18 had no work of its own.

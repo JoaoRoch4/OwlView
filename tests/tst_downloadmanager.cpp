@@ -114,15 +114,6 @@ void useFakeGalleryDl(const char* mode) {
 
 }  // namespace
 
-// The download of an image board's post (2026-11-25) was written test
-// first, red, against empty stubs (postAt() is empty, canFillTags() false:
-// 66a070d, c9e456e, 1971feb), and isn't built yet (TODO.md). Its tests are
-// skipped until it is, so a red that is only "not yet" stops hiding new
-// failures and the run saves its caches (2026-11-28); the bodies stay as
-// the feature's specification.
-constexpr char kPostPending[] =
-    "the download of a post isn't built yet (TODO.md)";
-
 class TestDownloadManager : public QObject {
   Q_OBJECT
 
@@ -686,11 +677,8 @@ class TestDownloadManager : public QObject {
 
   // --- An image board's post (the script's trigger, 2026-11-25) ---
 
-  // The posts' tests are skipped for now: kPostPending.
-
   // With its tags: downloaded as any link (yt-dlp here), then imported.
   void aPostWithTagsIsImported() {
-    QSKIP(kPostPending);
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;
@@ -722,7 +710,6 @@ class TestDownloadManager : public QObject {
 
   // Without tags (an old script): gallery-dl brings the file and its tags.
   void aPostWithoutTagsGoesThroughGalleryDl() {
-    QSKIP(kPostPending);
     FakeYtDlp ytdlp;
     ytdlp.release();
     useFakeGalleryDl("ok");
@@ -747,7 +734,6 @@ class TestDownloadManager : public QObject {
 
   // gallery-dl failing, the download still happens, today's way, untagged.
   void galleryDlFailureFallsBack() {
-    QSKIP(kPostPending);
     FakeYtDlp ytdlp;
     ytdlp.release();
     useFakeGalleryDl("fail");
@@ -770,7 +756,6 @@ class TestDownloadManager : public QObject {
 
   // A post the app already has: nothing downloaded again.
   void aPostAlreadyDownloadedIsNotFetched() {
-    QSKIP(kPostPending);
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;
@@ -791,7 +776,6 @@ class TestDownloadManager : public QObject {
 
   // What a gallery-dl run killed with the app left goes at the next start.
   void galleryDlLeftoversGoAtStart() {
-    QSKIP(kPostPending);
     QString leftover;
     {
       owl::jobs::DownloadManager downloads;
@@ -809,7 +793,6 @@ class TestDownloadManager : public QObject {
 
   // A download done before the posts' tags: filled in from its title's id.
   void fillTagsForAnOldDownload() {
-    QSKIP(kPostPending);
     FakeYtDlp ytdlp;
     ytdlp.release();
     useFakeGalleryDl("ok");
@@ -837,7 +820,6 @@ class TestDownloadManager : public QObject {
 
   // The post comes back with the list.
   void aPostSurvivesARestart() {
-    QSKIP(kPostPending);
     FakeYtDlp ytdlp;
     ytdlp.release();
     QTemporaryDir dir;

@@ -70,7 +70,8 @@ bool moveFile(const QString& from, const QString& to) {
 
 Import importPost(const QStringList& files, const PostInfo& info,
                   const QString& videoFolder, const QString& pictureFolder,
-                  owl::library::database::MediaDb* db, bool move, bool write) {
+                  owl::library::database::MediaDb* db, bool move, bool write,
+                  TagWrite how) {
   Import result;
   for (const QString& file : files) {
     if (!QFileInfo::exists(file)) {
@@ -90,12 +91,13 @@ Import importPost(const QStringList& files, const PostInfo& info,
         continue;
       }
     }
-    // Written where it stays (a .xmp beside an AVIF goes with it), in place:
-    // just downloaded, it can come again, so no whole copy of a video.
-    const bool in_file = write && writeTags(path, info, TagWrite::kInPlace);
-    // A failed write on a format that takes tags may have damaged it.
+    // Written where it stays (a .xmp beside an AVIF goes with it).
+    const bool in_file = write && writeTags(path, info, how);
+    // A failed write in place on a format that takes tags may have damaged
+    // it (a safe one put the file back as it was).
     const TagFormat format = tagFormatOf(path);
-    const bool redownload = write && !in_file && format != TagFormat::kNone &&
+    const bool redownload = write && how == TagWrite::kInPlace && !in_file &&
+                            format != TagFormat::kNone &&
                             format != TagFormat::kXmpSidecar;
     if (db) {
       db->putPost(
@@ -110,7 +112,7 @@ Import importPost(const QStringList& files, const PostInfo& info,
 Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
                         const QUrl& post, const QString& videoFolder,
                         const QString& pictureFolder,
-                        owl::library::database::MediaDb* db) {
+                        owl::library::database::MediaDb* db, bool write) {
   Import result;
   for (const QString& file : run.files) {
     // Each file's own .json, else the run's one.
@@ -124,7 +126,7 @@ Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
       continue;
     }
     const Import one =
-        importPost({file}, *info, videoFolder, pictureFolder, db);
+        importPost({file}, *info, videoFolder, pictureFolder, db, true, write);
     result.files.append(one.files);
     if (!one.error.isEmpty()) result.error = one.error;
   }
