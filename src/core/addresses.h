@@ -124,6 +124,14 @@
  */
 #define OWL_EXTRA_MODE "com.example.qtmediaplayer.extra.MODE"
 /**
+ * The post a download from Image Board Helper is (with OWL_EXTRA_MODE
+ * download or reduce): its page, its site's host and its id. The old
+ * package's names, as OWL_EXTRA_MODE: the script's contract.
+ */
+#define OWL_EXTRA_POST_URL "com.example.qtmediaplayer.extra.POST_URL"
+#define OWL_EXTRA_POST_SITE "com.example.qtmediaplayer.extra.POST_SITE"
+#define OWL_EXTRA_POST_ID "com.example.qtmediaplayer.extra.POST_ID"
+/**
  * The share sheet's "Play video" category (PlayerActivity's dynamic
  * shortcut). android/res/xml/shortcuts.xml names it too, a resource that
  * no placeholder reaches: cmake/addresses.cmake checks that it does.

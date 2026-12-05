@@ -6,6 +6,7 @@
 #include <qqmlregistration.h>
 
 #include <QObject>
+#include <QStringList>
 #include <QUrl>
 
 namespace owl::android::app {
@@ -49,6 +50,12 @@ class OpenWith : public QObject {
    */
   Q_INVOKABLE static bool startReduce();
   /**
+   * That download's post, from the intent's POST_URL, POST_SITE and
+   * POST_ID extras: [url, site, id], each empty if missing; an empty list
+   * when the app wasn't started to download a link.
+   */
+  Q_INVOKABLE static QStringList startPost();
+  /**
    * Whether the app was started for its settings ("Additional settings in
    * the app" in the system's App info: APPLICATION_PREFERENCES).
    */
@@ -87,9 +94,12 @@ class OpenWith : public QObject {
   /**
    * A link shared to "Download video", or opened with EXTRA_MODE, while the
    * app runs; empty if the shared text held none. reduce: convert it to 1080p
-   * once saved, if past the hardware decoder.
+   * once saved, if past the hardware decoder. postUrl, postSite and postId:
+   * the image board's post the intent said it is (empty without).
    */
-  void downloadRequested(const QString& link, bool reduce);
+  void downloadRequested(const QString& link, bool reduce,
+                         const QString& postUrl, const QString& postSite,
+                         const QString& postId);
   /** The system's App info asked for the app's settings while it runs. */
   void settingsAsked();
 };

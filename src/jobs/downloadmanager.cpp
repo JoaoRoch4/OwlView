@@ -508,6 +508,28 @@ bool DownloadManager::downloadAndReduce(const QString& text) {
                true) > 0;
 }
 
+bool DownloadManager::downloadPost(const QString& text, bool reduce,
+                                   const QString& postUrl, const QString& site,
+                                   const QString& id) {
+  const QUrl link(text.trimmed(), QUrl::StrictMode);
+  if (site.trimmed().isEmpty() || id.trimmed().isEmpty()) {
+    return queue(link, QUrl(), QString(), reduce) > 0;
+  }
+  owl::library::post::PostInfo post;
+  // gallery-dl's category, as the server's post: rule34.xxx is rule34.
+  QString name = site.trimmed().toLower();
+  if (name.startsWith(u"www.")) name.remove(0, 4);
+  post.site = name.section(QLatin1Char('.'), 0, 0);
+  post.id = id.trimmed();
+  const QUrl page(postUrl.trimmed(), QUrl::StrictMode);
+  // Else made from the host (postUrlFor knows every board by it).
+  post.post =
+      isWebLink(page) ? page : owl::library::post::postUrlFor(name, post.id);
+  // The title the script gives it, which boardTitle() reads back.
+  return queue(link, QUrl(), post.site + QLatin1Char(' ') + post.id, reduce,
+               post) > 0;
+}
+
 int DownloadManager::queue(const QUrl& link, const QUrl& referer,
                            const QString& title, bool reduce) {
   return queue(link, referer, title, reduce, {});

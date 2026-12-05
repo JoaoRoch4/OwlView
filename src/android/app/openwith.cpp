@@ -122,7 +122,8 @@ void onShared(JNIEnv* env, jclass, jstring text, jboolean download) {
       [link, download] {
         if (!instance) return;
         if (download) {
-          emit instance->downloadRequested(link, false);
+          emit instance->downloadRequested(link, false, QString(), QString(),
+                                           QString());
         } else if (!link.isEmpty()) {
           // "Play video": the share sheet already said which.
           emit instance->opened(QUrl(link), QString(), false);
@@ -131,18 +132,32 @@ void onShared(JNIEnv* env, jclass, jstring text, jboolean download) {
       Qt::QueuedConnection);
 }
 
-/**
- * Java's PlayerActivity.fetch(String, boolean): a link opened with
- * EXTRA_MODE, to download, on Android's main thread.
- */
-void onFetch(JNIEnv* env, jclass, jstring link, jboolean reduce) {
-  const char* chars = env->GetStringUTFChars(link, nullptr);
+/** A Java string as text; empty for null. */
+QString textOf(JNIEnv* env, jstring string) {
+  if (!string) return QString();
+  const char* chars = env->GetStringUTFChars(string, nullptr);
   const QString text = QString::fromUtf8(chars);
-  env->ReleaseStringUTFChars(link, chars);
+  env->ReleaseStringUTFChars(string, chars);
+  return text;
+}
+
+/**
+ * Java's PlayerActivity.fetch(String, boolean, String, String, String): a
+ * link opened with EXTRA_MODE, to download, with its post's extras (empty
+ * without), on Android's main thread.
+ */
+void onFetch(JNIEnv* env, jclass, jstring link, jboolean reduce,
+             jstring postUrl, jstring postSite, jstring postId) {
+  const QString text = textOf(env, link);
+  const QString url = textOf(env, postUrl);
+  const QString site = textOf(env, postSite);
+  const QString id = textOf(env, postId);
   QMetaObject::invokeMethod(
       qApp,
-      [text, reduce] {
-        if (instance) emit instance->downloadRequested(text, reduce);
+      [text, reduce, url, site, id] {
+        if (instance) {
+          emit instance->downloadRequested(text, reduce, url, site, id);
+        }
       },
       Qt::QueuedConnection);
 }
@@ -226,7 +241,10 @@ OpenWith::OpenWith(QObject* parent) : QObject(parent) {
         kActivity,
         {{"opened", "(Ljava/lang/String;Ljava/lang/String;Z)V", opened},
          {"shared", "(Ljava/lang/String;Z)V", shared},
-         {"fetch", "(Ljava/lang/String;Z)V", fetch},
+         {"fetch",
+          "(Ljava/lang/String;ZLjava/lang/String;Ljava/lang/String;Ljava/"
+          "lang/String;)V",
+          fetch},
          {"settingsAsked", "()V", settings}});
   }();
   Q_UNUSED(registered)
@@ -329,6 +347,27 @@ bool OpenWith::startAsks() {
   return owl::connection::link::linkprompt::asks(url, from_script);
 #else
   return false;
+#endif
+}
+
+QStringList OpenWith::startPost() {
+#ifdef Q_OS_ANDROID
+  const QJniObject intent = startIntent();
+  if (startViewMode(intent).isEmpty()) return {};
+  QStringList post;
+  for (const char* name :
+       {OWL_EXTRA_POST_URL, OWL_EXTRA_POST_SITE, OWL_EXTRA_POST_ID}) {
+    post.append(
+        intent
+            .callObjectMethod("getStringExtra",
+                              "(Ljava/lang/String;)Ljava/lang/String;",
+                              QJniObject::fromString(QString::fromLatin1(name))
+                                  .object<jstring>())
+            .toString());
+  }
+  return post;
+#else
+  return {};
 #endif
 }
 

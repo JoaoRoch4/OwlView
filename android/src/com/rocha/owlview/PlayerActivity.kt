@@ -33,6 +33,13 @@ class PlayerActivity : QtActivity() {
         // src/core/addresses.h.
         const val EXTRA_MODE = BuildConfig.OWL_EXTRA_MODE
 
+        // With EXTRA_MODE download or reduce, the image board's post the
+        // file is: its page, its site's host and its id (OWL_EXTRA_POST_* of
+        // src/core/addresses.h). The app keeps its tags with the file.
+        const val EXTRA_POST_URL = BuildConfig.OWL_EXTRA_POST_URL
+        const val EXTRA_POST_SITE = BuildConfig.OWL_EXTRA_POST_SITE
+        const val EXTRA_POST_ID = BuildConfig.OWL_EXTRA_POST_ID
+
         // The text another app shared (a link, often after a title); null
         // if none.
         @JvmStatic
@@ -74,7 +81,7 @@ class PlayerActivity : QtActivity() {
         private external fun shared(text: String?, download: Boolean)
 
         @JvmStatic
-        private external fun fetch(link: String?, reduce: Boolean)
+        private external fun fetch(link: String?, reduce: Boolean, postUrl: String, postSite: String, postId: String)
 
         @JvmStatic
         private external fun settingsAsked()
@@ -180,7 +187,13 @@ class PlayerActivity : QtActivity() {
                         // plays without asking to watch or download it.
                         opened(data.toString(), titleOf(intent), intent.hasExtra(EXTRA_MODE))
                     } else {
-                        fetch(data.toString(), mode == "reduce")
+                        fetch(
+                            data.toString(),
+                            mode == "reduce",
+                            intent.getStringExtra(EXTRA_POST_URL) ?: "",
+                            intent.getStringExtra(EXTRA_POST_SITE) ?: "",
+                            intent.getStringExtra(EXTRA_POST_ID) ?: "",
+                        )
                     }
                 }
                 intent.action == Intent.ACTION_SEND -> shared(sharedText(intent), isShareDownload(intent))

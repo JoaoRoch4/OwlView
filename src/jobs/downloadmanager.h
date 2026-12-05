@@ -150,6 +150,16 @@ class DownloadManager : public QAbstractListModel {
    * the hardware decoder (Image Board Helper's ⚡ 1080p).
    */
   Q_INVOKABLE bool downloadAndReduce(const QString& text);
+  /**
+   * download() or downloadAndReduce() for a link opened from Image Board
+   * Helper with its post (the intent's POST_URL, POST_SITE and POST_ID
+   * extras): the post's page (made from site and id if it isn't a web
+   * link), its site (the host, rule34.xxx) and its id. Without site or id
+   * there is no post. False if text isn't an http(s) link.
+   */
+  Q_INVOKABLE bool downloadPost(const QString& text, bool reduce,
+                                const QString& postUrl, const QString& site,
+                                const QString& id);
 
   /**
    * Image Board Helper's server (ScriptBridge): link, downloaded with referer
