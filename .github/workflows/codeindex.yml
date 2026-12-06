@@ -2,8 +2,8 @@ name: codeindex
 
 # codeindex/ (the code index: the app's C++ read by Clang's LibTooling into
 # SQLite) built and tested in the cloud, the user's word of 2026-11-30 ("na
-# nuvem", while the phone built the app): clang 22 and its libraries from
-# apt.llvm.org, as the phone's ~/llvm-22; vcpkg at the phone's commit; the
+# nuvem", while the phone built the app): clang 23 and its libraries from
+# apt.llvm.org, as the phone's ~/llvm-23; vcpkg at the phone's commit; the
 # Catch2 tests and tests/test_index.py (on uv's Python 3.15) through ctest, 4
 # jobs (the repository is public: 4 vCPUs). On the phone: cd codeindex &&
 # cmake --preset termux && cmake --build --preset termux && ctest --preset
@@ -54,8 +54,8 @@ jobs:
           uv sync --script "$script"
           uvx pyright --pythonpath "$(uv python find --script "$script")" "$script"
 
-      - name: LLVM's apt repository (clang 22)
-        run: .github/llvm-apt.sh 22
+      - name: LLVM's apt repository (clang 23)
+        run: .github/llvm-apt.sh 23
 
       - name: Ubuntu packages' cache
         id: apt-cache
@@ -80,7 +80,7 @@ jobs:
 
       # <print> needs libstdc++ 14: the GCC whose library clang picked.
       - name: The compiler and its C++ library
-        run: clang++-22 -v -x c++ -fsyntax-only /dev/null 2>&1 | grep -E 'clang version|Selected GCC'
+        run: clang++-23 -v -x c++ -fsyntax-only /dev/null 2>&1 | grep -E 'clang version|Selected GCC'
 
       - name: ccache's settings
         run: |
@@ -97,8 +97,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-codeindex-x64-linux-clang22-${{ github.run_id }}
-          restore-keys: ccache-codeindex-x64-linux-clang22-
+          key: ccache-codeindex-x64-linux-clang23-${{ github.run_id }}
+          restore-keys: ccache-codeindex-x64-linux-clang23-
 
       # At the phone's commit (.github/vcpkg-commit), which is also
       # codeindex/vcpkg.json's builtin-baseline.
@@ -117,8 +117,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-codeindex-x64-linux-clang22-newest
-          restore-keys: vcpkg-codeindex-x64-linux-clang22-
+          key: vcpkg-codeindex-x64-linux-clang23-newest
+          restore-keys: vcpkg-codeindex-x64-linux-clang23-
 
       - name: Configure
         id: configure
@@ -140,7 +140,7 @@ jobs:
             grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
           done
           du -sh vcpkg-archives
-          echo "key=vcpkg-codeindex-x64-linux-clang22-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "key=vcpkg-codeindex-x64-linux-clang23-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       - name: Save vcpkg's binary cache
         if: ${{ !cancelled() && steps.abi.outputs.key != '' }}
@@ -149,11 +149,11 @@ jobs:
           path: vcpkg-archives
           key: ${{ steps.abi.outputs.key }}
 
-      - name: Prune the old vcpkg-codeindex-x64-linux-clang22-*
+      - name: Prune the old vcpkg-codeindex-x64-linux-clang23-*
         if: ${{ !cancelled() && steps.abi.outputs.key != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh vcpkg-codeindex-x64-linux-clang22- "${{ steps.abi.outputs.key }}"
+        run: .github/prune-caches.sh vcpkg-codeindex-x64-linux-clang23- "${{ steps.abi.outputs.key }}"
 
       - name: Build
         id: build
@@ -170,13 +170,13 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-codeindex-x64-linux-clang22-${{ github.run_id }}
+          key: ccache-codeindex-x64-linux-clang23-${{ github.run_id }}
 
-      - name: Prune the old ccache-codeindex-x64-linux-clang22-*
+      - name: Prune the old ccache-codeindex-x64-linux-clang23-*
         if: ${{ !cancelled() && steps.configure.outcome == 'success' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh ccache-codeindex-x64-linux-clang22- "ccache-codeindex-x64-linux-clang22-${{ github.run_id }}"
+        run: .github/prune-caches.sh ccache-codeindex-x64-linux-clang23- "ccache-codeindex-x64-linux-clang23-${{ github.run_id }}"
 
       - name: Tests
         timeout-minutes: 10

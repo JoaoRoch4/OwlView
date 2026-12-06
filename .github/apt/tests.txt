@@ -1,7 +1,7 @@
 # tests.yml's Ubuntu packages (.github/apt-install.sh).
 ninja-build ccache
 # The phone's compiler, from apt.llvm.org (.github/llvm-apt.sh adds it).
-clang-22 lld-22
+clang-23 lld-23
 # What jurplel/install-qt-action installs for Qt 6 (its install-deps,
 # switched off so the files stay in the cache): the libraries the desktop
 # Qt and its tools load, and the headers its CMake packages look for.

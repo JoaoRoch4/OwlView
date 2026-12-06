@@ -16,7 +16,7 @@
 # - every other tool the LLVM has (ld.lld, llvm-ar, llvm-strip…) becomes a
 #   link to its: lld 21 cannot read clang 22's bitcode, which ThinLTO links.
 #
-#   .github/ndk-llvm.sh <ndk dir> <llvm prefix, e.g. /usr/lib/llvm-22>
+#   .github/ndk-llvm.sh <ndk dir> <llvm prefix, e.g. /usr/lib/llvm-23>
 set -euo pipefail
 
 ndk=$1

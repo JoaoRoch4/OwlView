@@ -34,7 +34,7 @@ jobs:
       QT_VERSION: '6.12.1'
       NDK_VERSION: '30.0.16248370'
       # The NDK's clang, as build-apk.yml's (.github/ndk-llvm.sh).
-      LLVM_MAJOR: '22'
+      LLVM_MAJOR: '23'
       # Only read: build-apk.yml saves the archives.
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,read'
       VCPKG_DISABLE_METRICS: '1'
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@v7
 
       # NASM: the ports' assembly (Go left with BoringSSL, 2026-11-25).
-      # clang 22 for the NDK, as build-apk.yml's.
+      # clang 23 for the NDK, as build-apk.yml's.
       - name: Ninja, NASM and clang ${{ env.LLVM_MAJOR }}
         run: |
           .github/llvm-apt.sh "$LLVM_MAJOR" --no-env
@@ -106,13 +106,13 @@ jobs:
             -DMEDIAPLAYER_UNITY=OFF
           cmake --build build/build-ci --target autogen
 
-      # From PyPI at the version nearest the phone's (the phone's ~/llvm-22, 22.1.8),
+      # From PyPI at the version nearest the phone's (the phone's ~/llvm-23, 23.1.7),
       # without the PCH, which only the NDK's clang loads.
       - name: clang-tidy
         continue-on-error: true
         run: |
           python3 -m venv "$RUNNER_TEMP/tidy"
-          "$RUNNER_TEMP/tidy/bin/pip" install --quiet clang-tidy==22.1.8
+          "$RUNNER_TEMP/tidy/bin/pip" install --quiet clang-tidy==23.1.6
           python3 cmake/tidy.py all build/build-ci/compile_commands.json . --no-pch \
             --jobs 4 --clang-tidy "$RUNNER_TEMP/tidy/bin/clang-tidy"
 

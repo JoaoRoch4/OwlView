@@ -4,7 +4,7 @@
 # LLVM's own apt repository (apt.llvm.org) for the runner's Ubuntu, so a
 # workflow can install clang <version> (the user's request of 2026-11-20:
 # the cloud's Linux builds on the phone's compiler instead of the runner's
-# GCC; clang 22 since 2026-11-29, the phone's ~/llvm-22). Only the source and
+# GCC; clang 22 since 2026-11-29, 23 since 2026-12-05, the phone's ~/llvm-23). Only the source and
 # its key: the packages come from the workflow's list (.github/apt-install.sh),
 # which runs apt-get update itself when its cache misses. Then CC and CXX for
 # the rest of the job, unless --no-env (build-apk.yml: its clang is the NDK's,

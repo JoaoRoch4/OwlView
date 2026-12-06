@@ -60,9 +60,10 @@ jobs:
       QT_VERSION: '6.12.1'
       NDK_VERSION: '30.0.16248370'
       # The NDK's compiler since 2026-11-29 (the user's request: the phone's
-      # LLVM 22 in the cloud too), .github/ndk-llvm.sh. The caches' keys name
+      # LLVM 22 in the cloud too; LLVM 23 since 2026-12-05, "23 na nuvem tbm"),
+      # .github/ndk-llvm.sh. The caches' keys name
       # it, so none built with another clang is restored.
-      LLVM_MAJOR: '22'
+      LLVM_MAJOR: '23'
       # The release build (the user's choice, 2026-10-18), or with the input
       # variant a debuggable app (2026-11-20, the user's request).
       PRESET: ${{ inputs.variant == 'debug' && 'android-ci-debug' || inputs.variant == 'relDbg' && 'android-ci-relwithdebinfo' || 'android-ci-max' }}
@@ -181,7 +182,7 @@ jobs:
           "$sdk" "platforms;android-37.1" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
-      # r30's clang is 21; the phone's LLVM 22 takes its place.
+      # r30's clang is 21; the phone's LLVM 23 takes its place.
       - name: clang ${{ env.LLVM_MAJOR }} in the NDK
         run: .github/ndk-llvm.sh "$ANDROID_NDK_HOME" "/usr/lib/llvm-$LLVM_MAJOR"
 
