@@ -2,6 +2,8 @@
 
 Pendências do player, na ordem em que vão ser feitas. Marque `[x]` ao concluir e anote a data. Atualizado em 2026-11-23: o que já foi feito e conferido foi para o `done.md`; o que está pronto e falta conferir no celular fica em "Testar no celular".
 
+Desde 2026-12-05 o build é o maestro (`native maestro B -<letras>`, com as mesmas letras): onde um item cita o `./buildApk.py` ou o `buildapk/`, leia o maestro. O Python foi para `~/projects/archive/Legacy/`, sem manutenção.
+
 ## Agora
 
 - [ ] **A documentação em Javadoc, o resto** (pedido do usuário de 2026-11-29: "transcreva toda a documentação no código em javadoc /\*\* e … um resumo e descrição e exemplo", "um arquivo auxiliar para não poluir o código", "deixa o kt e qml pra depois foca no cpp", "por enquanto só converte em javadoc o que já está pronto"). Feito (2026-11-29): os comentários de documentação do C++ de `src/` viraram Javadoc (`/** */` acima de uma declaração, `/**< */` ao lado de um membro; os de dentro das funções continuam `//`), e o `Doxyfile` os lê (`JAVADOC_AUTOBRIEF`, o `Q_PROPERTY` documentado), com zero avisos no Doxygen 1.18. O `tests/` ficou de fora (o usuário: "ignora testes"). Falta:
@@ -49,7 +51,6 @@ Pedido do usuário de 2026-11-28, da tarefa mais rápida à mais difícil:
   - **Quente contra quente**, o Gradle do OwlView ficou +10 s no debug (73 → 83 s) e +27 s no relDbg (76 → 103 s): uma amostra de cada, dentro da variação dos runners; parte deve ser o `compileDebugKotlin` com os nove arquivos que iam pelo `javac`.
 - [ ] **Os 12 avisos do `android/build.gradle.kts`** (o Build APK `46195011384`): os dez `val … : String by project` (linhas 38–47; o delegate é obsoleto desde o Gradle 9.6: `project.property(name)` ou `findProperty`) e o `compileSdkVersion(String)` da linha 101, que sai no AGP 10 ("replaced by the compileSdk block": conferir a API desse bloco no AGP 9.4 antes; o valor vem do androiddeployqt como `android-37.1`). Um build da nuvem confirma.
 - [ ] **O Gradle do `-x` local levou 7 min 36 s** (2026-11-28, o primeiro build do OwlView no celular, `logs/buildApk-android-max-20261128-185738.log`; antes do Kotlin, de 1 a 3 min): 2 min 7 s entre o "Starting a Gradle Daemon" e os avisos do `build.gradle.kts` (o script Kotlin compilado pela primeira vez, agora no cache `~/.gradle/caches/9.8.1/kotlin-dsl` do Termux) e uns 3 min no `mergeExtDexRelease` (a `kotlin-stdlib`, uma dependência nova, dexada a frio). O próximo `-x` local mostra se foi só a primeira vez; se não, medir pela skill `build-optimization`.
-- [ ] **O `upip` no Termux com pacotes compilados** (2026-12-03): o uv toma o Python 3.15 do Termux (`~/python-3.15`, `sys.platform` `linux`, mas `sys.getandroidapilevel()` 36) por Android e recusa as rodas `linux_aarch64` que esse mesmo Python compila (o Nuitka). O pip do próprio venv aceita: no Termux, o `upip` deveria chamar `python -m pip` do venv no lugar do `uv pip`, como o `buildapk/build_elf.py` já faz.
 
 ## Em aberto (decisões do usuário)
 
@@ -120,7 +121,6 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 ## Depois
 
-- [ ] **Um `buildApk-proot`** (pedido do usuário, 2026-12-03, "no futuro"): o `buildApk` compilado também para o container Fedora (glibc aarch64, Nuitka no Python 3.15 do uv), ao lado do `buildApk-termux` (o worker, nativo) e do `buildApk-linux` (o PC), para o front rodar compilado no proot. Hoje o `buildapk/build_elf.py` só conhece dois lados (`LINUX` e o Termux nativo, que ele alcança pelo `native`), e o `common.elf()` escolhe entre os dois: falta o terceiro, com o teste do arquivo `.new` antes de pô-lo no lugar e a regra de ser mais novo que os fontes. Com ele, **o `buildApk.py` só chama o executável certo** (o usuário, no mesmo dia): o da máquina em que roda (`buildApk-termux`, `buildApk-proot` ou `buildApk-linux`), recompilado antes pelo `build_elf.py` quando estiver mais velho que os fontes, em vez de rodar o pacote em Python.
 
 - [ ] **Um APK sem o Gradle: menos ferramentas** (o usuário, 2026-11-25: "menos inferno de tools"; depois das tags): tirar do build o Gradle, o AGP e o Maven. O `androiddeployqt` só prepara a pasta do projeto (sem o Gradle) e um script do projeto monta o APK com as ferramentas do SDK que o Termux já tem: `kotlinc`/`javac` → `d8` → `aapt2` (recursos e manifesto) → as `.so` e os assets → `zipalign` → `apksigner`. As dependências (`youtubedl-android` library e ffmpeg, `shizuku` api e provider, `androidx.core`, a `kotlin-stdlib`) como `.aar`/`.jar` baixados uma vez e versionados.
   - **Ganha:** some o daemon do Gradle (uns 450 MB, partida lenta, e uma causa do lmkd matar o Termux), os downloads do Maven e o ciclo de subir AGP, Gradle e JDK juntos.

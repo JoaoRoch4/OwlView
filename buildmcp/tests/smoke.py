@@ -19,8 +19,8 @@ from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPECTED = {"phone_status", "local_build", "local_build_status",
-            "local_build_stop", "ccache_check", "build_timings", "cloud_runs",
+EXPECTED = {"phone_status", "local_build_status", "ccache_check",
+            "build_timings", "cloud_runs",
             "cloud_run", "cloud_dispatch", "cloud_wait", "cloud_caches",
             "push_check", "diagnose", "notify"}
 
@@ -54,12 +54,6 @@ async def main(network: bool) -> int:
                 "diagnose", {"text": "##[error]No space left on device"})
             print("diagnose:", text_of(found)[:200])
             if "Free disk space" not in text_of(found):
-                return 1
-            refused = await session.call_tool("local_build",
-                                              {"flags": "xl"})
-            print("local_build xl refused:", refused.is_error,
-                  text_of(refused)[:120])
-            if not refused.is_error or "follow a log" not in text_of(refused):
                 return 1
             calls = ["local_build_status", "phone_status"]
             if network:

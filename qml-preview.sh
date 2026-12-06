@@ -1,6 +1,6 @@
 #!/bin/sh
 # Live QML preview: runs the preview build (build/build-termux-preview/, preset
-# termux-preview: ./buildApk.py --preview) under Qt's qmlpreview on
+# termux-preview: maestro B -p) under Qt's qmlpreview on
 # Termux:X11. qmlpreview starts the app with QML debugging, watches the .qml
 # files and swaps each one saved into the running app: layout, colors, texts
 # and animations change at once, with the real C++ types. C++ changes still
@@ -18,7 +18,7 @@ export PATH=$P/bin:/system/bin TMPDIR=$P/tmp
 unset LD_LIBRARY_PATH
 APP=build/build-termux-preview/MediaPlayerApp
 if [ ! -x "$APP" ]; then
-  echo "qml-preview: no $APP; build it with ./buildApk.py --preview" >&2
+  echo "qml-preview: no $APP; build it with maestro B -p" >&2
   exit 1
 fi
 # Termux:X11, unless PREVIEW_DISPLAY names another X server (a test Xvfb).

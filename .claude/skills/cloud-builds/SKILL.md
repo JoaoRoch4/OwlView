@@ -1,6 +1,6 @@
 ---
 name: cloud-builds
-description: "Use for anything about QtMediaPlayer's GitHub Actions: dispatching or watching Build APK (release, debug, relDbg), Tests, X11, tidy or Warm caches; installing a cloud APK with ./buildApk.py -g or -Ag; a run that failed, timed out, ran out of disk or was cancelled; the Actions caches; pushing to main while a run is going; auditing the cloud's runs."
+description: "Use for anything about QtMediaPlayer's GitHub Actions: dispatching or watching Build APK (release, debug, relDbg), Tests, X11, tidy or Warm caches; installing a cloud APK with native maestro B -g or -Ag; a run that failed, timed out, ran out of disk or was cancelled; the Actions caches; pushing to main while a run is going; auditing the cloud's runs."
 ---
 
 # Builds in the cloud
@@ -42,7 +42,7 @@ workflows or `src/` restarts Build APK, Tests and X11.
 
 ## Installing a cloud APK
 
-`./buildApk.py -g` (release) or `-Ag` (all three) downloads, signs with
+`native maestro B -g` (release) or `-Ag` (all three; the maestro, since 2026-12-05 in place of `./buildApk.py`, now in `~/projects/archive/Legacy/`) downloads, signs with
 the release or debug key and installs over adb. It refuses a red run even
 when the APK artifact exists: a failure after the upload (qmllint, disk)
 still needs a green rerun. Chain it after the poll above, and notify.
@@ -56,7 +56,7 @@ still needs a green rerun. Chain it after the poll above, and notify.
 | `cancelled` with no error and no timeout annotation | a newer run of the same group | expected; check what replaced it |
 | vcpkg rebuilds every port in a later step (`A suitable version of cmake was not found`, `Restored 0 package(s)`) | a configure without the preset lost `VCPKG_FORCE_SYSTEM_BINARIES`, vcpkg fetched its own cmake, every ABI hash changed | the job's `env:` sets it (Build APK); X11 and Tests should too if they ever reconfigure |
 | A cold run cancelled by a push saves nothing (its vcpkg ports are lost) | the save steps run only when not cancelled | don't push while a cold run builds vcpkg; `warm-caches.yml` after clearing |
-| `./buildApk.py -g`: "no adb and no Shizuku to install with" | the wireless-debugging port changed | `native --adb` (or the port the user gives: `-P <port>`), then `-g` again |
+| `maestro B -g`: "no adb and no Shizuku to install with" | the wireless-debugging port changed | `native --adb` (or the port the user gives: `-P <port>`), then `-g` again |
 | `[0/1] Re-running CMake...` in a later step | a CMake-watched file changed after the build | the `-ci` presets keep `MEDIAPLAYER_UNITY_REPLAN OFF` |
 | qmllint red, APK uploaded | a QML finding (`gh run view <id> --log \| grep "to fix"`) | fix the QML; `-g` refuses the run until then |
 | `startup_failure`, every run of a kind failing at once | the account (minutes, spending limit, billing) | ask the user to look at the run's page |

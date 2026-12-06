@@ -6,9 +6,11 @@
 `uv run --script buildmcp/server.py` from the repository's root; the
 project's `.mcp.json` does it.
 
-Every tool drives what the project already has (./buildApk.py, gh, adb,
-native) and reads its rules from the build skills, the workflow files and
-buildApk's own parser at run time."""
+Every tool drives what the project already has (gh, adb, native) and
+reads its rules from the build skills and the workflow files at run time.
+Local builds are the maestro's (`native maestro B -<letters>`): this server
+only reads their logs (buildApk.py went to `~/projects/archive/Legacy/` on
+2026-12-05)."""
 
 from __future__ import annotations
 
@@ -27,16 +29,18 @@ from buildmcp import (ccache, cloud, knowledge, localbuild,  # noqa: E402
 from buildmcp.repo import BuildError  # noqa: E402
 
 INSTRUCTIONS = """\
-OwlView's builds: the phone (Termux, through ./buildApk.py), the PC, and
+OwlView's builds: the phone (Termux, through `native maestro B
+-<letters>`, run by Bash; local_build_status reads its log), the PC, and
 GitHub Actions. The rules these tools enforce or remind you of:
 - Tests run in the cloud, never on the phone (slow, it heats up).
 - One heavy local job at a time; nothing heavy when the phone is hot
-  (phone_status); -M (closing the user's apps) only after asking the user.
+  (phone_status); maestro's -M (closing the user's apps) only after
+  asking the user.
 - Before pushing to main: push_check. If a Build APK someone waits for is
   running, commit and push after it ends: a push cancels its group.
 - Wait for runs with cloud_wait; for long waits run its background_command
   with Bash run_in_background (polls the status, never `gh run watch`).
-- A red run is never installed (./buildApk.py -g refuses it).
+- A red run is never installed (maestro's -g refuses it).
 - Never delete caches, uninstall the app, or sign a release with the debug
   key: those are the user's calls.
 - The skills cloud-builds, cloud-tests, build-optimization and pc-build
@@ -64,42 +68,11 @@ def phone_status() -> dict[str, object]:
     return phone.state().as_dict() | {"local_runs": localbuild.live_runs()}
 
 
-@mcp.tool(annotations=SPEND)
-def local_build(flags: str, port: int | None = None,
-                confirm_free_memory: bool = False,
-                ignore_heat: bool = False) -> dict[str, object]:
-    """Start ./buildApk.py in the background and return its log.
-
-    flags: buildApk's letters without the dash, e.g. "" (the APK), "x"
-    (ThinLTO -O3), "xC" (checked first), "D" (debuggable), "A" (all three),
-    "g" (the cloud's APK: download, sign, install), "Ag", "tg", "xn"
-    (no install), "xk" (checks only). Its own parser validates them; -l,
-    -T, -p, -B, -K are refused here. port: the wireless-debugging port
-    (-P). Refuses while another run is alive, when the phone is hot or low
-    on memory (unless ignore_heat, only on the user's word), and -M unless
-    confirm_free_memory after asking the user. Saves a ccache baseline so
-    ccache_check shows this build's own hits afterwards."""
-    try:
-        return localbuild.start(flags, port, confirm_free_memory,
-                                ignore_heat)
-    except BuildError as error:
-        raise ToolError(guarded(error)) from error
-
-
 @mcp.tool(annotations=LOCAL_READ)
 def local_build_status(lines: int = 40) -> dict[str, object]:
-    """The newest ./buildApk.py run: whether its worker is alive, and the
+    """The newest maestro build: whether its worker is alive, and the
     last lines of its log (logs/buildApk-<preset>-<date>.log)."""
     return localbuild.status(lines)
-
-
-@mcp.tool(annotations=ToolAnnotations(read_only_hint=False,
-                                      destructive_hint=True,
-                                      open_world_hint=False))
-def local_build_stop() -> str:
-    """Stop the newest running ./buildApk.py (-K): its process group gets
-    SIGTERM and the boost is undone."""
-    return localbuild.stop()
 
 
 @mcp.tool(annotations=LOCAL_READ)

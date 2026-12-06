@@ -17,7 +17,7 @@ lever, measure again.
 | Which targets cost the time | `<build>/.ninja_log` (ms start, ms end, mtime, path): sum per path; an entry under 3 s is a ccache hit |
 | Did ccache hit | `ccache --show-stats` (the cloud's build step prints it); a block that hit takes under 3 s |
 | Why a step re-ran CMake | ninja prints `[0/1] Re-running CMake...`: something in `CMAKE_CONFIGURE_DEPENDS` changed (a stamp, a preset, `cmake/unity_blocks.py`) |
-| Gradle / androiddeployqt | `logs/gradle-<preset>-<date>.log`, the `gradle and java` step of `./buildApk.py`; androiddeployqt spends ~29 s reading 87 libs' dependencies, ~18 s copying (only after `-c`) |
+| Gradle / androiddeployqt | `logs/gradle-<preset>-<date>.log`, the `gradle and java` step of the maestro (`native maestro B`); androiddeployqt spends ~29 s reading 87 libs' dependencies, ~18 s copying (only after `-c`) |
 | The cloud | `gh run view <id> --log`; the job's annotations name a timeout or `No space left on device` |
 
 Slowest blocks of the last build, from the container:

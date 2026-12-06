@@ -2,8 +2,6 @@
   "typeCheckingMode": "strict",
   "pythonVersion": "3.12",
   "include": [
-    "buildApk.py",
-    "buildapk",
     "buildmcp",
     "docmcp",
     "cmake",

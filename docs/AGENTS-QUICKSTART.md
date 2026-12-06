@@ -1,7 +1,7 @@
 # Agent quickstart
 
 One-page summary so an agent can orient fast. Sources of truth, in order:
-`CLAUDE.md` (rules, commands) → nested `src/`, `tests/`, `buildapk/`,
+`CLAUDE.md` (rules, commands) → nested `src/`, `tests/`,
 `ports/CLAUDE.md` → `done.md` (history) → `TODO.md` (pending, Portuguese).
 `docs/file-index.md` lists every tracked file by folder.
 
@@ -65,17 +65,18 @@ jnicall.h (what it calls is @JvmStatic or const val in a companion object).
   cloud (`gh workflow run tests.yml --ref main`).
 - No OpenSSL in the APK (mbedTLS). Only a port's own files go in `ports/<port>/`.
 - Release key only for signing; never uninstall the app on a signature mismatch.
-- After changing `buildApk.py` or `buildapk/`: `python3 buildapk/build_elf.py`.
+- The build is the maestro (`~/projects/maestro-build`, its own `CLAUDE.md`); agents call
+  `native maestro` with the whole line, never bare (no stdin: the menu and prompts hang).
+  `buildApk.py`/`buildapk/` went to `~/projects/archive/Legacy/` on 2026-12-05.
 - New or changed text: regenerate and translate `i18n/qtmediaplayer_pt_BR.ts`.
 
 ## Commands
 
 ```sh
-./buildApk.py                 # build, sign, install, open (--usage lists all options)
-./buildApk.py -C              # build + checks (pyright, qmllint, clangd, clang-tidy)
+native maestro B -B           # build, sign, install, open (native maestro help lists all options)
+native maestro B -C -B        # build + checks (qmllint, clangd, clang-tidy)
 native sh -c 'cmake --preset android && cmake --build --preset android -j 3'
 clangd --check=src/<folder>/<file>.cpp --check-locations=false  # must print no diagnostic
-python3 -m unittest discover -s buildapk/tests -t .        # buildapk tests
 # tests/: cmake --preset termux && cmake --build --preset termux && ctest --preset termux
 ```
 
@@ -93,10 +94,10 @@ On the Fedora PC use the `pc-*` presets (skill `pc-build`).
 | Downloads / conversion | `src/jobs/downloadmanager.*`, `src/jobs/reducemanager.*`, `src/reduce/` |
 | Userscript server | `src/connection/bridge/bridgeserver.*`, `src/connection/bridge/scriptbridge.*`, `src/ts/bridge.mts`, `docs/image-board-helper.md` |
 | Debug bridge | `src/connection/bridge/debugbridge.*`, `src/ts/debug.mts` |
-| Class tree (roots, `Draw`, `DrawText`, lists…) | `docs/class-diagram.md` (also the Doxygen front page, `./buildApk.py --doc`) |
+| Class tree (roots, `Draw`, `DrawText`, lists…) | `docs/class-diagram.md` (also the Doxygen front page, `native maestro B -d`) |
 | Look of windows and texts | `src/presentation/style/draw*.h`, `src/presentation/style/textvalues.h`, `docs/design.md` |
 | Theme | `Config/Config.qml` |
-| Build script | `buildapk/` (`buildApk.py` is a launcher) |
+| Build tool | the maestro, `~/projects/maestro-build` (`JoaoRoch4/maestro-build`) |
 | CI | `.github/workflows/` |
 | Design history | `docs/superpowers/specs/`, `docs/superpowers/plans/`, `docs/handoff/` |
 

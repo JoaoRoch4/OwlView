@@ -70,9 +70,6 @@ CLion/IDE settings (only the shared ones; .gitignore keeps the rest local).
 - `.idea/codeStyles/Project.xml`
 - `.idea/codeStyles/codeStyleConfig.xml`
 - `.idea/editor.xml`
-- `.idea/runConfigurations/buildApk.xml`
-- `.idea/runConfigurations/build_elf.xml`
-- `.idea/runConfigurations/buildapk_tests.xml`
 - `.idea/vcs.xml`
 
 ## .vscode/
@@ -338,67 +335,8 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/YtDlpLines.kt`
 - `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
 
-## buildapk/
-Python package behind buildApk.py (one class per file, pyright strict).
-
-- `buildapk/CLAUDE.md`
-- `buildapk/__init__.py`
-- `buildapk/apkoutput.py`
-- `buildapk/boost.py`
-- `buildapk/build_elf.py`
-- `buildapk/build_exe.py`
-- `buildapk/checks/__init__.py`
-- `buildapk/checks/astdump.py`
-- `buildapk/checks/cpp.py`
-- `buildapk/checks/job.py`
-- `buildapk/checks/lint.py`
-- `buildapk/checks/options.py`
-- `buildapk/checks/pyright.py`
-- `buildapk/checks/qmllint.py`
-- `buildapk/checks/sources.py`
-- `buildapk/checks/tools.py`
-- `buildapk/cleanup.py`
-- `buildapk/cli.py`
-- `buildapk/cloud.py`
-- `buildapk/cmakebuild.py`
-- `buildapk/common.py`
-- `buildapk/freememory.py`
-- `buildapk/front.py`
-- `buildapk/gradle.py`
-- `buildapk/layout.py`
-- `buildapk/linecolor.py`
-- `buildapk/phone/__init__.py`
-- `buildapk/phone/adb.py`
-- `buildapk/phone/alerts.py`
-- `buildapk/phone/battery.py`
-- `buildapk/phone/device.py`
-- `buildapk/phone/rish.py`
-- `buildapk/readyapk.py`
-- `buildapk/requirements-elf.txt`
-- `buildapk/runlog.py`
-- `buildapk/runner.py`
-- `buildapk/signing.py`
-- `buildapk/stamped.py`
-- `buildapk/stop.py`
-- `buildapk/targets.py`
-- `buildapk/tee.py`
-- `buildapk/tests/__init__.py`
-- `buildapk/tests/test_boost.py`
-- `buildapk/tests/test_buildapk.py`
-- `buildapk/tests/test_clangd_database.py`
-- `buildapk/tests/test_cleanup.py`
-- `buildapk/tests/test_format.py`
-- `buildapk/tests/test_freememory.py`
-- `buildapk/tests/test_layout.py`
-- `buildapk/tests/test_linecolor.py`
-- `buildapk/tests/test_stamped.py`
-- `buildapk/tests/test_unity_blocks.py`
-- `buildapk/variant.py`
-- `buildapk/worker.py`
-- `buildapk/x11.py`
-
 ## buildmcp/
-The build MCP server (owlview-build in .mcp.json): build skills and buildApk.py as tools.
+The build MCP server (owlview-build in .mcp.json): the build skills as tools; local builds are the maestro's.
 
 - `buildmcp/README.md`
 - `buildmcp/__init__.py`
@@ -415,7 +353,6 @@ The build MCP server (owlview-build in .mcp.json): build skills and buildApk.py 
 - `buildmcp/tests/test_ccache.py`
 - `buildmcp/tests/test_cloud.py`
 - `buildmcp/tests/test_knowledge.py`
-- `buildmcp/tests/test_localbuild.py`
 - `buildmcp/tests/test_workflows.py`
 - `buildmcp/workflows.py`
 
@@ -1080,8 +1017,6 @@ vcpkg triplets (arm64-android36).
 - `TODO.md`
 - `VERSION`
 - `build.gradle.kts`
-- `buildApk.py`
-- `deploy.sh`
 - `done.md`
 - `gradle.properties`
 - `gradlew`

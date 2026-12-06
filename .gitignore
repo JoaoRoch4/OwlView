@@ -6,10 +6,10 @@ build/
 .claude/settings.local.json
 vcpkg_installed/
 # Every build dir is in build/ (2026-12-03); the old layout's build-*/ beside
-# it, until buildApk.py moves them in (buildapk/layout.py).
+# it, until the maestro moves them in.
 /build-*/
 /.build-moving/
-# buildApk.py's copy of every APK it signs (buildapk/readyapk.py).
+# The maestro's copy of every APK it signs.
 /ready-apk/
 .buildApk-boost.json
 __pycache__/
@@ -20,21 +20,10 @@ android/.classpath
 android/.settings/
 .recall/
 
-# buildApk.py: each run's whole output, and -v's Maven tree.
+# The maestro: each run's whole output, and -v's Maven tree.
 /logs/
 
-# buildapk/build_elf.py: the compiled buildApk (native Termux only) and its
-# environment.
-/buildApk-termux
-/buildApk-termux.new
-/buildapk/.venv/
-# The Linux PC's (build_elf.py) and Windows' (build_exe.py).
-/buildApk-linux
-/buildApk-linux.new
-/buildApk.exe
-/buildApk.new.exe
-/buildapk/.venv-linux/
-/buildApk-legacy.py
+# buildApk.py and buildapk/ went to ~/projects/archive/Legacy/ (2026-12-05).
 
 # Android Studio and CLion (the root's settings.gradle.kts): only codeStyles,
 # editor.xml, vcs.xml and runConfigurations/ are shared; the rest of .idea/ is

@@ -86,3 +86,17 @@ O que já foi concluído do `AutorTodo.md`, recortado de lá ao terminar (marcad
   *(2026-12-05: na branch `claude/project-thread-61g10y`, ainda fora do `main`; ainda não conferido no celular.)* Toda pasta de build fica em `build/`: `build/build-no-op` é a do dia a dia (presets `android` e `pc-android`), e as outras são `build/build-max`, `build/build-debug`, `build/build-relwithdebinfo`, os `build/build-termux*`, os `build/build-cloud*` do `--cloud` e o `build/build-tests`; na nuvem, `build/build-ci` e `build/build-linux-ci` (os workflows, os caches `builddir-*`, os artifacts, o qmllint e o tidy). O primeiro `./buildApk.py` move as pastas do layout antigo para dentro de `build/`, com a `unitybuild/` e o cache do ThinLTO, e cada uma reconfigura no build seguinte (`buildapk/layout.py`). O `.clangd`, o `gradle.properties` do Android Studio, o `run-termux.sh`, o `qml-preview.sh`, o buildmcp e o codeindex seguem o caminho novo. Teste: `buildapk/tests/test_layout.py`.
 - [✓] uma pasta ready-apk para os APKs assinados
   *(2026-12-05: na mesma branch; ainda não conferido no celular.)* Todo APK que o `buildApk.py` assina (local e `--cloud`; o app, o `.debug` e o `.reldebug`) é copiado para `ready-apk/<pacote>-<versão>.apk`, ignorada pelo git (`buildapk/readyapk.py`). A versão é a do `VERSION`; num APK da nuvem, a do commit que ela compilou. Nada apaga os antigos.
+
+## Agora
+
+- [✓] Gerar memória sobre o maestro e deprecar o `buildApk.py`.
+  *(2026-12-05.)* O `buildApk.py`, o pacote `buildapk/`, o `deploy.sh` e o ELF `buildApk-termux` saíram do OwlView para `~/projects/archive/Legacy/` (o usuário: "Coloca na pasta Legacy. Dentro de archive"), congelados. O build agora é o maestro, com as mesmas letras. Os agentes o chamam com `native maestro B -<letras>`, sempre com a linha inteira, porque o `native` não repassa o que se digita e o menu travaria. Para isso funcionar, o `~/.profile` do Termux põe o `~/.local/bin` dele no fim do PATH dos jobs nativos. O `CLAUDE.md` do OwlView, o do maestro (que agora é a referência), o do hub, as skills e o `TODO.md` dizem isso. O MCP `owlview-build` perdeu o `local_build` e o `local_build_stop`, que chamavam o `./buildApk.py`; o `local_build_status` lê os logs do maestro, que têm os mesmos nomes. A parte "aprimorar o maestro" continua no `AutorTodo.md`.
+
+## Continuar
+
+- [✓] build em C++, e aposentar o .py quando estiver pronto
+  *(2026-12-05: o port é o maestro, `JoaoRoch4/maestro-build`, todo em C++ desde 2026-12-05; o `.py` foi para `~/projects/archive/Legacy/`, como no item acima.)*
+
+## Pedidos de 2026-12-03, feitos no chat (o resto)
+
+- [✓] `buildApk-proot`: deprecado (o usuário, 2026-12-05: "o maestro supostamente faz"). Saiu também do `TODO.md`, com o `upip` no Termux.

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Opens the Termux build (build/build-termux/MediaPlayerApp, ./buildApk.py --termux;
-# MEDIAPLAYER_BUILD names another folder, as buildApk.py does for -tx's
+# Opens the Termux build (build/build-termux/MediaPlayerApp, maestro B -t;
+# MEDIAPLAYER_BUILD names another folder, as the maestro does for -tx's
 # build/build-termux-max)
 # on Termux:X11, alone, without a desktop: x11.sh, next to this script, brings
 # up the X server, a D-Bus session and Openbox (which maximizes the window) when
@@ -18,7 +18,7 @@ export PATH=$P/bin:/system/bin TMPDIR=$P/tmp
 unset LD_LIBRARY_PATH
 build=${MEDIAPLAYER_BUILD:-build/build-termux}
 if [ ! -x "$build/MediaPlayerApp" ]; then
-  echo "run-termux: no $build/MediaPlayerApp; build it with ./buildApk.py --termux" >&2
+  echo "run-termux: no $build/MediaPlayerApp; build it with maestro B -t" >&2
   exit 1
 fi
 sh x11.sh || exit 1
