@@ -21,9 +21,14 @@ Flickable {
     property string title
     property string emptyText
     property Component lead: null
-    // The columns' least width: the IBH's feed fits as many as it can; the
-    // One column view gives the whole width.
+    // The columns' least width: the IBH's feed fits as many as it can.
     property real minColumnWidth: 140
+    // Exactly this many columns, whole pictures (HomeFeed.masonryColumns:
+    // One column 1, Two columns 2); 0: as many as fit.
+    property int fixedColumns: 0
+    // With fixedColumns, the tallest a picture gets: the list's height
+    // less the top line's room, so each shows whole (MasonryLayout).
+    property real fitHeight: 0
 
     // The scenes a held video's picture shows (Main.qml's ScenePreview).
     property ScenePreview preview: null
@@ -82,6 +87,8 @@ Flickable {
         stream: root.stream
         width: root.width - 32
         minColumnWidth: root.minColumnWidth
+        fixedColumns: root.fixedColumns
+        fitHeight: root.fitHeight
         gap: 6
         viewportY: root.contentY - top.height
         viewportHeight: root.height
@@ -132,6 +139,8 @@ Flickable {
 
             delegate: HomeMasonryTile {
                 id: tile
+
+                objectName: "masonryTile"
 
                 required property real tileX
                 required property real tileY

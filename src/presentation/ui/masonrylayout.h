@@ -12,6 +12,7 @@
 #include <QMetaObject>
 #include <QPointer>
 #include <QRectF>
+#include <QSizeF>
 #include <vector>
 
 #include "homestream.h"
@@ -39,6 +40,23 @@ class MasonryLayout : public QAbstractListModel {
   Q_PROPERTY(qreal minColumnWidth READ minColumnWidth WRITE setMinColumnWidth
                  NOTIFY layoutChanged FINAL)
   Q_PROPERTY(qreal gap READ gap WRITE setGap NOTIFY layoutChanged FINAL)
+  /**
+   * Exactly this many columns, on any screen (HomeFeed::masonryColumns: 1
+   * for One column, 2 for Two columns); 0, as many of minColumnWidth as
+   * the width holds (Masonry). With a count, every picture is whole: no
+   * crop of a very tall one, and fitHeight keeps it on the screen.
+   */
+  Q_PROPERTY(int fixedColumns READ fixedColumns WRITE setFixedColumns NOTIFY
+                 layoutChanged FINAL)
+  /**
+   * With fixedColumns, the tallest a tile gets: the height the list shows
+   * (the view's, less what floats over its top), so each picture is seen
+   * whole (the user's request, 2026-12-05: in one column "ela não está
+   * aparecendo inteira"). A taller one is narrowed to its shape and
+   * centred in its column. 0: no limit.
+   */
+  Q_PROPERTY(qreal fitHeight READ fitHeight WRITE setFitHeight NOTIFY
+                 layoutChanged FINAL)
   Q_PROPERTY(qreal viewportY READ viewportY WRITE setViewportY NOTIFY
                  viewportChanged FINAL)
   Q_PROPERTY(qreal viewportHeight READ viewportHeight WRITE setViewportHeight
@@ -73,6 +91,10 @@ class MasonryLayout : public QAbstractListModel {
   void setMinColumnWidth(qreal width);
   qreal gap() const { return gap_; }
   void setGap(qreal gap);
+  int fixedColumns() const { return fixed_columns_; }
+  void setFixedColumns(int count);
+  qreal fitHeight() const { return fit_height_; }
+  void setFitHeight(qreal height);
   qreal viewportY() const { return viewport_y_; }
   void setViewportY(qreal y);
   qreal viewportHeight() const { return viewport_height_; }
@@ -86,12 +108,23 @@ class MasonryLayout : public QAbstractListModel {
    */
   static int columnsFor(qreal width, qreal min_width, qreal gap);
 
+  /**
+   * A tile's size in a column column_width wide, for a picture of aspect
+   * (width / height): the column's width at the picture's shape. whole
+   * (fixedColumns): never cropped, and no taller than fit_height when it
+   * is above 0 (narrower then); else at most three columns tall (cropped).
+   */
+  static QSizeF tileSize(qreal column_width, double aspect, bool whole,
+                         qreal fit_height);
+
  signals:
   void streamChanged();
   void layoutChanged();
   void viewportChanged();
 
  private:
+  /** A column's width, columns_ of them across width_ with gap_ between. */
+  qreal columnWidth() const;
   /** Every entry placed again (another width, shapes learnt, a reset). */
   void relayout();
   /** The entries from first on placed after those before them (a page more). */
@@ -107,6 +140,8 @@ class MasonryLayout : public QAbstractListModel {
   qreal width_ = 0;
   qreal min_column_width_ = 140;
   qreal gap_ = 6;
+  int fixed_columns_ = 0;
+  qreal fit_height_ = 0;
   qreal viewport_y_ = 0;
   qreal viewport_height_ = 0;
   qreal content_height_ = 0;

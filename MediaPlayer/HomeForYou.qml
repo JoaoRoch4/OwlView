@@ -67,9 +67,9 @@ HomeMediaView {
                 // 2026-10-25: "masonry 1 coluna no for you"), as All media.
                 Loader {
                     width: parent.width
-                    sourceComponent: root.feed.view === TileLayout.List ? recommendedLines
-                                   : root.feed.view === TileLayout.Double ? recommendedTiles
-                                                                          : recommendedMasonry
+                    sourceComponent: root.feed.shownView === TileLayout.List ? recommendedLines
+                                   : root.feed.masonry ? recommendedMasonry
+                                                       : recommendedTiles
                 }
             }
 
@@ -87,7 +87,7 @@ HomeMediaView {
         }
     }
 
-    // Masonry and One column: whole pictures, laid out by MasonryLayout
+    // Masonry, One column and Two columns: whole pictures, laid out by MasonryLayout
     // (its few tiles all near the top, so all on screen).
     Component {
         id: recommendedMasonry
@@ -102,8 +102,11 @@ HomeMediaView {
 
                 stream: root.feed.recommendedStream
                 width: masonry.width
-                // One column: wider than any screen, so one column fits.
-                minColumnWidth: root.feed.view === TileLayout.Single ? 100000 : 140
+                // One column 1, Two columns 2 (whole, at most fitHeight
+                // tall), Masonry as many of 140 as fit.
+                minColumnWidth: 140
+                fixedColumns: root.feed.masonryColumns
+                fitHeight: root.fitHeight
                 gap: 6
                 viewportY: 0
                 viewportHeight: 100000  // All of it.

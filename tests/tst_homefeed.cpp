@@ -427,6 +427,36 @@ class TestHomeFeed : public QObject {
              owl::presentation::ui::TileLayout::Single);
   }
 
+  // Two columns only upright (the user's request, 2026-12-05): the cycle
+  // skips it on its side, where a Two kept shows as Masonry; One column is
+  // 1 column, Two columns 2, Masonry 0 (as many as fit).
+  void twoColumnsOnlyUpright() {
+    using owl::presentation::ui::TileLayout;
+    owl::library::home::HomeFeed feed;
+    feed.setView(TileLayout::Single);
+    QVERIFY(feed.upright());
+    QVERIFY(feed.masonry());
+    QCOMPARE(feed.masonryColumns(), 1);
+    feed.nextView();
+    QCOMPARE(feed.view(), TileLayout::Two);
+    QCOMPARE(feed.masonryColumns(), 2);
+    QSignalSpy shown(&feed, &owl::library::home::HomeFeed::shownViewChanged);
+    feed.setUpright(false);
+    QCOMPARE(shown.count(), 1);
+    QCOMPARE(feed.view(), TileLayout::Two);  // Kept for upright again.
+    QCOMPARE(feed.shownView(), TileLayout::Masonry);
+    QCOMPARE(feed.masonryColumns(), 0);
+    feed.nextView();  // From what shows: Masonry, then One column.
+    QCOMPARE(feed.view(), TileLayout::Single);
+    feed.nextView();  // On its side, no Two columns.
+    QCOMPARE(feed.view(), TileLayout::Double);
+    QVERIFY(!feed.masonry());
+    QCOMPARE(feed.masonryColumns(), 0);
+    feed.setUpright(true);
+    feed.setView(TileLayout::Two);
+    QCOMPARE(owl::library::home::HomeFeed().view(), TileLayout::Two);
+  }
+
   // The masonry's titles (the "i"): off at first, kept once on.
   void namesAreOffAndKept() {
     owl::library::home::HomeFeed feed;

@@ -83,9 +83,10 @@ class TileLayout : public QAbstractListModel {
    * The values are what QSettings keeps: until 2026-10-24 they were Large 0,
    * Medium 1, Small 2 and List 3, so 2 is left out and read as Double.
    * Single (2026-10-25): the home screen's one column of whole pictures;
-   * the drawers never ask for it, and setMode() takes it for Double.
+   * Two (2026-12-05): its two columns of them, offered only upright. The
+   * drawers never ask for either, and setMode() takes them for Double.
    */
-  enum ViewMode { Masonry = 0, Double = 1, List = 3, Single = 4 };
+  enum ViewMode { Masonry = 0, Double = 1, List = 3, Single = 4, Two = 5 };
   Q_ENUM(ViewMode)
   /** A row of frames, one item's line (List), or a folder's header. */
   enum RowKind { Tiles, Line, Header };

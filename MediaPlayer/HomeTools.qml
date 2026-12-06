@@ -50,7 +50,7 @@ RowLayout {
 
         objectName: "viewButton"
         visible: root.listTools
-        source: viewMenu.iconFor(root.feed.view)
+        source: viewMenu.iconFor(root.feed.shownView)
         Accessible.name: qsTr("View")
         onClicked: root.feed.nextView()
         onPressAndHold: {
@@ -70,8 +70,7 @@ RowLayout {
     // while on; only where the tiles have none of their own.
     CircleButton {
         objectName: "namesButton"
-        visible: root.listTools && (root.feed.view === TileLayout.Masonry
-                                    || root.feed.view === TileLayout.Single)
+        visible: root.listTools && root.feed.masonry
         source: ControlImages.iconSource("Info_Icon")
         active: root.feed.names
         Accessible.name: root.feed.names ? qsTr("Hide the titles") : qsTr("Show the titles")

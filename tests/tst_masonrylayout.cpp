@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QRectF>
 #include <QSignalSpy>
+#include <QSizeF>
 #include <QTest>
 
 #include "masonrylayout.h"
@@ -63,6 +65,66 @@ class TestMasonryLayout : public QObject {
     QCOMPARE(rectOf(layout, 1), QRectF(106, 0, 100, 50));
     QCOMPARE(rectOf(layout, 2), QRectF(106, 56, 100, 50));
     QCOMPARE(layout.contentHeight(), 200.0);
+  }
+
+  // One column and Two columns (2026-12-05): exactly that many on any
+  // width, never by the least width; 0 is Masonry's as many as fit.
+  void fixedColumnCount() {
+    owl::library::home::HomeStream stream;
+    stream.setItems(media(4, [](int) { return 1.0; }));
+    owl::presentation::ui::MasonryLayout layout;
+    layout.setViewportHeight(100000);
+    layout.setStream(&stream);
+    layout.setFixedColumns(1);
+    for (const qreal width : {300.0, 740.0, 1400.0}) {
+      layout.setWidth(width);
+      QCOMPARE(layout.columns(), 1);
+      QCOMPARE(rectOf(layout, 0).width(), width);
+    }
+    layout.setFixedColumns(2);
+    for (const qreal width : {206.0, 740.0}) {
+      layout.setWidth(width);
+      QCOMPARE(layout.columns(), 2);
+      QCOMPARE(rectOf(layout, 0).width(), (width - 6) / 2);
+      QCOMPARE(rectOf(layout, 1).x(), (width - 6) / 2 + 6);
+    }
+    layout.setFixedColumns(0);
+    layout.setWidth(740);
+    QCOMPARE(layout.columns(), 5);
+  }
+
+  // With a count every picture is whole: a strip isn't cropped, and one
+  // taller than fitHeight is that tall, narrower, in its column's middle
+  // (the user's request, 2026-12-05: one column "não está aparecendo
+  // inteira"). Masonry still crops a strip at three columns.
+  void wholePicturesFitTheScreen() {
+    owl::library::home::HomeStream stream;
+    // A strip (1:5), an upright video (9:16), a wide one (2:1).
+    stream.setItems(media(3, [](int n) {
+      return n == 0 ? 0.2 : n == 1 ? 9.0 / 16.0 : 2.0;
+    }));
+    owl::presentation::ui::MasonryLayout layout;
+    layout.setWidth(300);
+    layout.setViewportHeight(100000);
+    layout.setStream(&stream);
+    QCOMPARE(layout.columns(), 2);  // Masonry: two of 140 in 300.
+    QCOMPARE(rectOf(layout, 0).height(), 147.0 * 3);
+    layout.setFixedColumns(1);
+    QCOMPARE(rectOf(layout, 0), QRectF(0, 0, 300, 1500));
+    layout.setFitHeight(400);
+    QCOMPARE(rectOf(layout, 0), QRectF(110, 0, 80, 400));
+    QCOMPARE(rectOf(layout, 1), QRectF(37.5, 406, 225, 400));
+    QCOMPARE(rectOf(layout, 2), QRectF(0, 812, 300, 150));
+    QCOMPARE(layout.contentHeight(), 962.0);
+  }
+
+  // A tile's size alone: an unknown shape is a video's usual.
+  void tileSizes() {
+    using owl::presentation::ui::MasonryLayout;
+    QCOMPARE(MasonryLayout::tileSize(160, 0, true, 0), QSizeF(160, 90));
+    QCOMPARE(MasonryLayout::tileSize(100, 0.1, false, 0), QSizeF(100, 300));
+    QCOMPARE(MasonryLayout::tileSize(100, 0.1, true, 0), QSizeF(100, 1000));
+    QCOMPARE(MasonryLayout::tileSize(100, 0.1, true, 500), QSizeF(50, 500));
   }
 
   // A page more is placed after the rest: what showed doesn't move.

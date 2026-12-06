@@ -11,8 +11,9 @@ namespace owl::presentation::ui {
 namespace {
 
 /**
- * A very tall picture (a comic strip) keeps a tile this many columns tall at
- * most, cropped: whole, one strip would fill screens.
+ * In Masonry, a very tall picture (a comic strip) keeps a tile this many
+ * columns tall at most, cropped: whole, one strip would fill screens. One
+ * column and Two columns show it whole, no taller than fitHeight.
  */
 constexpr qreal kMaxTallness = 3;
 
@@ -58,6 +59,21 @@ int MasonryLayout::columnsFor(qreal width, qreal min_width, qreal gap) {
       1, static_cast<int>(std::floor((width + gap) / (min_width + gap))));
 }
 
+QSizeF MasonryLayout::tileSize(qreal column_width, double aspect, bool whole,
+                               qreal fit_height) {
+  if (aspect <= 0) aspect = kDefaultAspect;
+  const qreal height = column_width / aspect;
+  if (!whole) {
+    // Masonry: a strip is cropped, whole it would fill screens.
+    return {column_width, std::min(height, column_width * kMaxTallness)};
+  }
+  if (fit_height > 0 && height > fit_height) {
+    // Taller than the list shows: as tall as it, narrower, at its shape.
+    return {fit_height * aspect, fit_height};
+  }
+  return {column_width, height};
+}
+
 void MasonryLayout::setStream(owl::library::home::HomeStream* stream) {
   if (stream == stream_) return;
   for (const QMetaObject::Connection& connection :
@@ -83,16 +99,14 @@ void MasonryLayout::setStream(owl::library::home::HomeStream* stream) {
                   // only the tiles showing it.
                   const int first = top_left.row();
                   const int last = bottom_right.row();
-                  const qreal column_width =
-                      rects_.empty() ? 0 : rects_.front().width();
+                  const qreal column_width = columnWidth();
                   for (int row = first; row <= last; ++row) {
                     if (static_cast<size_t>(row) >= rects_.size()) break;
-                    const owl::library::home::HomeItem item = itemAt(row);
-                    const qreal aspect =
-                        item.aspect > 0 ? item.aspect : kDefaultAspect;
-                    const qreal height = std::min(column_width / aspect,
-                                                  column_width * kMaxTallness);
-                    if (std::abs(height - rects_[row].height()) > 0.5) {
+                    const QSizeF size =
+                        tileSize(column_width, itemAt(row).aspect,
+                                 fixed_columns_ > 0, fit_height_);
+                    if (std::abs(size.height() - rects_[row].height()) > 0.5 ||
+                        std::abs(size.width() - rects_[row].width()) > 0.5) {
                       relayout();
                       return;
                     }
@@ -128,6 +142,20 @@ void MasonryLayout::setGap(qreal gap) {
   relayout();
 }
 
+void MasonryLayout::setFixedColumns(int count) {
+  count = std::max(0, count);
+  if (count == fixed_columns_) return;
+  fixed_columns_ = count;
+  relayout();
+}
+
+void MasonryLayout::setFitHeight(qreal height) {
+  height = std::max<qreal>(0, height);
+  if (qFuzzyCompare(height + 1, fit_height_ + 1)) return;
+  fit_height_ = height;
+  relayout();
+}
+
 void MasonryLayout::setViewportY(qreal y) {
   if (qFuzzyCompare(y, viewport_y_)) return;
   viewport_y_ = y;
@@ -150,8 +178,13 @@ owl::library::home::HomeItem MasonryLayout::itemAt(int source_row) const {
       .value<owl::library::home::HomeItem>();
 }
 
+qreal MasonryLayout::columnWidth() const {
+  return (width_ - gap_ * (columns_ - 1)) / columns_;
+}
+
 void MasonryLayout::relayout() {
-  columns_ = columnsFor(width_, min_column_width_, gap_);
+  columns_ = fixed_columns_ > 0 ? fixed_columns_
+                                : columnsFor(width_, min_column_width_, gap_);
   rects_.clear();
   bottoms_.assign(static_cast<size_t>(columns_), 0);
   content_height_ = 0;
@@ -166,20 +199,20 @@ void MasonryLayout::place(int first) {
     emit layoutChanged();
     return;
   }
-  const qreal column_width = (width_ - gap_ * (columns_ - 1)) / columns_;
+  const qreal column_width = columnWidth();
   rects_.resize(static_cast<size_t>(first));
   for (int row = first; row < count; ++row) {
-    const owl::library::home::HomeItem item = itemAt(row);
-    const qreal aspect = item.aspect > 0 ? item.aspect : kDefaultAspect;
-    const qreal height =
-        std::min(column_width / aspect, column_width * kMaxTallness);
+    const QSizeF size = tileSize(column_width, itemAt(row).aspect,
+                                 fixed_columns_ > 0, fit_height_);
     // The shortest column, the leftmost of equals.
     const auto shortest = std::ranges::min_element(bottoms_);
     const auto column = static_cast<int>(shortest - bottoms_.begin());
     const qreal y = *shortest;
-    rects_.emplace_back(column * (column_width + gap_), y, column_width,
-                        height);
-    *shortest = y + height + gap_;
+    // A narrowed picture (fitHeight) in the middle of its column.
+    const qreal x =
+        column * (column_width + gap_) + (column_width - size.width()) / 2;
+    rects_.emplace_back(QPointF(x, y), size);
+    *shortest = y + size.height() + gap_;
   }
   content_height_ =
       std::max<qreal>(0, *std::ranges::max_element(bottoms_) - gap_);

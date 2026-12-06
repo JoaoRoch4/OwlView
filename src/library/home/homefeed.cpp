@@ -100,9 +100,45 @@ void HomeFeed::sortBy(HomeFeed::SortKey key, bool ascending) {
 
 void HomeFeed::setView(owl::presentation::ui::TileLayout::ViewMode view) {
   if (view == view_) return;
+  const owl::presentation::ui::TileLayout::ViewMode shown = shownView();
   view_ = view;
   settings_.setValue("view", static_cast<int>(view_));
   emit viewChanged();
+  if (shownView() != shown) emit shownViewChanged();
+}
+
+void HomeFeed::setUpright(bool upright) {
+  if (upright == upright_) return;
+  const owl::presentation::ui::TileLayout::ViewMode shown = shownView();
+  upright_ = upright;
+  emit uprightChanged();
+  if (shownView() != shown) emit shownViewChanged();
+}
+
+owl::presentation::ui::TileLayout::ViewMode HomeFeed::shownView() const {
+  // Two columns on a screen on its side would be two huge pictures: the
+  // masonry's as many as fit instead, Two kept for upright again.
+  return view_ == owl::presentation::ui::TileLayout::Two && !upright_
+             ? owl::presentation::ui::TileLayout::Masonry
+             : view_;
+}
+
+bool HomeFeed::masonry() const {
+  const owl::presentation::ui::TileLayout::ViewMode shown = shownView();
+  return shown == owl::presentation::ui::TileLayout::Masonry ||
+         shown == owl::presentation::ui::TileLayout::Single ||
+         shown == owl::presentation::ui::TileLayout::Two;
+}
+
+int HomeFeed::masonryColumns() const {
+  switch (shownView()) {
+    case owl::presentation::ui::TileLayout::Single:
+      return 1;
+    case owl::presentation::ui::TileLayout::Two:
+      return 2;
+    default:
+      return 0;  // As many as the width holds.
+  }
 }
 
 void HomeFeed::setNames(bool names) {
@@ -113,13 +149,25 @@ void HomeFeed::setNames(bool names) {
 }
 
 void HomeFeed::nextView() {
-  setView(view_ == owl::presentation::ui::TileLayout::Masonry
-              ? owl::presentation::ui::TileLayout::Single
-          : view_ == owl::presentation::ui::TileLayout::Single
-              ? owl::presentation::ui::TileLayout::Double
-          : view_ == owl::presentation::ui::TileLayout::Double
-              ? owl::presentation::ui::TileLayout::List
-              : owl::presentation::ui::TileLayout::Masonry);
+  using owl::presentation::ui::TileLayout;
+  switch (shownView()) {
+    case TileLayout::Masonry:
+      setView(TileLayout::Single);
+      break;
+    case TileLayout::Single:
+      // Two columns only upright (2026-12-05).
+      setView(upright_ ? TileLayout::Two : TileLayout::Double);
+      break;
+    case TileLayout::Two:
+      setView(TileLayout::Double);
+      break;
+    case TileLayout::Double:
+      setView(TileLayout::List);
+      break;
+    case TileLayout::List:
+      setView(TileLayout::Masonry);
+      break;
+  }
 }
 
 QList<HomeItem> HomeFeed::sorted(QList<Sortable> files) const {

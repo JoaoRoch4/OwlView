@@ -6,7 +6,8 @@ import QtQuick
 import io.qt.filenameprovider
 
 // A home screen list of media in the view HomeFeed says: the Image Board
-// Helper's masonry (HomeMasonry) for Masonry, tiles in columns (HomeGrid)
+// Helper's masonry (HomeMasonry) for Masonry, One column and Two columns,
+// tiles in columns (HomeGrid)
 // for Double row, lines for List. The same stream, top line and lead in
 // each; switching view starts it again at the top.
 Item {
@@ -25,6 +26,9 @@ Item {
     property ScenePreview preview: null
     // Room kept free at the top: Home's top line floats over it (2026-11-20).
     property real topInset: 0
+    // The tallest a whole picture gets in One column and Two columns
+    // (HomeScreen.fitHeight: the screen's own height, on any phone).
+    property real fitHeight: 0
     // Each change: back to the top (HomeGrid, HomeMasonry).
     property int toTopCount: 0
 
@@ -40,8 +44,7 @@ Item {
 
     Loader {
         anchors.fill: parent
-        sourceComponent: root.feed.view === TileLayout.Masonry
-                         || root.feed.view === TileLayout.Single ? masonry : grid
+        sourceComponent: root.feed.masonry ? masonry : grid
     }
 
     Component {
@@ -53,8 +56,9 @@ Item {
             title: root.title
             emptyText: root.emptyText
             lead: root.lead
-            // One column: wider than any screen, so one column fits.
-            minColumnWidth: root.feed.view === TileLayout.Single ? 100000 : 140
+            // One column 1, Two columns 2, Masonry as many as fit.
+            fixedColumns: root.feed.masonryColumns
+            fitHeight: root.fitHeight
             preview: root.preview
             topInset: root.topInset
             toTopCount: root.toTopCount
@@ -71,8 +75,8 @@ Item {
         HomeGrid {
             feed: root.feed
             stream: root.stream
-            columns: root.feed.view === TileLayout.List ? root.lineColumns : root.columns
-            lines: root.feed.view === TileLayout.List
+            columns: root.feed.shownView === TileLayout.List ? root.lineColumns : root.columns
+            lines: root.feed.shownView === TileLayout.List
             title: root.title
             emptyText: root.emptyText
             lead: root.lead

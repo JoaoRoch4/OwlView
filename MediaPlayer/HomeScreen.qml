@@ -58,7 +58,15 @@ Rectangle {
     readonly property int lineColumns: root.landscape ? 2 : 1
     // What the top line keeps of the list's top while it shows: the list
     // runs under it (2026-11-20).
-    readonly property real listTop: 56 * topHide.shown
+    readonly property real listTop: root.topLineRoom * topHide.shown
+    // The top line's room at its fullest.
+    readonly property real topLineRoom: 56
+    // The tallest a whole picture gets in One column and Two columns: what
+    // the list shows under the top line, from this screen's own height, so
+    // it fits on any phone (the user's request, 2026-12-05: "tem que
+    // encaixar em todos os aparelhos"). Fixed while the top line slides, so
+    // the masonry doesn't lay out again at each step.
+    readonly property real fitHeight: Math.max(0, content.height - root.topLineRoom - 16)
     // Each change brings the list on show back to its top: a tap on the
     // rail's tab already on show (the user's request, 2026-11-20).
     property int toTopCount: 0
@@ -215,6 +223,13 @@ Rectangle {
     // The light's glow on the ground, under everything (the Vulkanic
     // Ashes' light, 2026-11-20; from the lamp's corner, the top right,
     // since 2026-11-28).
+    // The feed learns how the screen stands: Two columns only upright.
+    Binding {
+        target: root.feed
+        property: "upright"
+        value: !root.landscape
+    }
+
     GroundLight {
         anchors.fill: parent
     }
@@ -419,6 +434,7 @@ Rectangle {
         HomeForYou {
             feed: root.feed
             topInset: root.listTop
+            fitHeight: root.fitHeight
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
             onScrolled: (y) => topHide.follow(y)
@@ -456,6 +472,7 @@ Rectangle {
         HomeMediaView {
             feed: root.feed
             topInset: root.listTop
+            fitHeight: root.fitHeight
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
             onScrolled: (y) => topHide.follow(y)
@@ -476,6 +493,7 @@ Rectangle {
         HomeMediaView {
             feed: root.feed
             topInset: root.listTop
+            fitHeight: root.fitHeight
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
             onScrolled: (y) => topHide.follow(y)

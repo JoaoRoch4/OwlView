@@ -1,15 +1,21 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QByteArray>
+#include <QLatin1String>
+#include <QList>
 #include <QQuickItem>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
 #include <QTest>
+#include <QUrl>
 #include <QVariant>
+#include <algorithm>
 
 #include "homefeed.h"
+#include "homeitems.h"
+#include "homestream.h"
 #include "preferences.h"
 #include "tilelayout.h"
 #include "uiharness.h"
@@ -43,6 +49,69 @@ const QByteArray kScene =
     "                 source: \"file:///m/clip.mp4\" })\n"
     "    }\n"
     "}\n";
+
+// The home screen's masonry in the view the feed says, in a phone's
+// height: One column and Two columns lay out whole pictures that fit under
+// the top line's room (HomeScreen.fitHeight).
+const QByteArray kMasonryScene =
+    "import QtQuick\n"
+    "import MediaPlayer\n"
+    "import io.qt.filenameprovider\n"
+    "HomeMasonry {\n"
+    "    width: 360\n"
+    "    height: 802\n"
+    "    fixedColumns: feed.masonryColumns\n"
+    "    fitHeight: height - 72\n"
+    "}\n";
+
+// count media of the shape aspect, for a masonry.
+QList<owl::library::home::HomeItem> media(int count, double aspect) {
+  QList<owl::library::home::HomeItem> items;
+  for (int n = 0; n < count; ++n) {
+    owl::library::home::HomeItem item;
+    item.source = QUrl::fromLocalFile(QStringLiteral("/m/%1.mp4").arg(n));
+    item.name = QStringLiteral("%1.mp4").arg(n);
+    item.aspect = aspect;
+    items.append(item);
+  }
+  return items;
+}
+
+struct MasonryScene {
+  owl::core::Preferences prefs{nullptr};
+  owl::library::home::HomeFeed feed;
+  owl::library::home::HomeStream stream;
+  UiHarness ui;
+  QQuickItem* root = nullptr;
+
+  bool open() {
+    root = ui.loadInline(
+        kMasonryScene,
+        {{QStringLiteral("feed"), QVariant::fromValue(&feed)},
+         {QStringLiteral("stream"), QVariant::fromValue(&stream)}});
+    return root != nullptr;
+  }
+  // The tiles on show, left to right then top to bottom.
+  QList<QQuickItem*> tiles() const {
+    QList<QQuickItem*> found;
+    collect(root, found);
+    std::ranges::sort(found, [](const QQuickItem* a, const QQuickItem* b) {
+      return a->y() != b->y() ? a->y() < b->y() : a->x() < b->x();
+    });
+    return found;
+  }
+  // The visible masonry tiles under item, in the item tree.
+  static void collect(QQuickItem* item, QList<QQuickItem*>& found) {
+    const QList<QQuickItem*> children = item->childItems();
+    for (QQuickItem* child : children) {
+      if (child->objectName() == QLatin1String("masonryTile") &&
+          child->isVisible()) {
+        found.append(child);
+      }
+      collect(child, found);
+    }
+  }
+};
 
 struct Scene {
   owl::core::Preferences prefs{
@@ -131,6 +200,68 @@ class TestUiHomeTitles : public QObject {
     scene.ui.hold(view);
     QTRY_VERIFY(menu->property("opened").toBool());
     QVERIFY(scene.tools()->property("menuOpen").toBool());
+  }
+
+  // Two columns in the hold's menu only upright (the user's request,
+  // 2026-12-05); a tap on it shows two columns.
+  void twoColumnsOnlyUprightInTheMenu() {
+    Scene scene;
+    scene.feed.setView(owl::presentation::ui::TileLayout::Masonry);
+    QVERIFY(scene.open());
+    QQuickItem* view = scene.ui.find(QStringLiteral("viewButton"));
+    QVERIFY(view);
+    QObject* menu = scene.root->findChild<QObject*>(QStringLiteral("viewMenu"));
+    QVERIFY(menu);
+    scene.ui.hold(view);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QQuickItem* two = scene.ui.find(QStringLiteral("twoColumnsItem"));
+    QVERIFY(two);
+    QTRY_VERIFY(two->isVisible());
+    scene.ui.shot(QStringLiteral("two-columns-menu"));
+    scene.ui.tap(two);
+    QTRY_COMPARE(scene.feed.view(), owl::presentation::ui::TileLayout::Two);
+    QTRY_VERIFY(!menu->property("opened").toBool());
+    scene.feed.setUpright(false);
+    scene.ui.hold(view);
+    QTRY_VERIFY(menu->property("opened").toBool());
+    QVERIFY(!two->isVisible());
+    QCOMPARE(two->height(), 0.0);
+  }
+
+  // One column: a tall video whole on the screen, narrowed to fit under
+  // the top line, on any width; Two columns: two across, Masonry's
+  // minimum width or not (the user's request, 2026-12-05: "uma coluna
+  // mostra uma e o duas colunas mostra duas", "em todos os aparelhos").
+  void oneAndTwoColumnsShowWholePictures() {
+    MasonryScene scene;
+    scene.stream.setItems(media(4, 9.0 / 16.0));
+    scene.feed.setView(owl::presentation::ui::TileLayout::Single);
+    QVERIFY(scene.open());
+    const qreal fit = scene.root->height() - 72;
+    for (const qreal width : {360.0, 540.0, 800.0}) {
+      scene.root->setWidth(width);
+      QTRY_VERIFY(!scene.tiles().isEmpty());
+      QTRY_COMPARE(scene.tiles().constFirst()->height(),
+                   std::min(fit, (width - 32) * 16.0 / 9.0));
+      const QList<QQuickItem*> tiles = scene.tiles();
+      QQuickItem* first = tiles.constFirst();
+      QCOMPARE(first->width(), first->height() * 9.0 / 16.0);
+      // Alone in its row, in the middle of the column.
+      QVERIFY(tiles.size() < 2 || tiles.at(1)->y() > first->y());
+      QCOMPARE(first->x() + first->width() / 2, (width - 32) / 2);
+    }
+    scene.ui.shot(QStringLiteral("one-column"));
+    scene.feed.setView(owl::presentation::ui::TileLayout::Two);
+    for (const qreal width : {360.0, 540.0, 800.0}) {
+      scene.root->setWidth(width);
+      QTRY_VERIFY(scene.tiles().size() >= 2);
+      const QList<QQuickItem*> tiles = scene.tiles();
+      QCOMPARE(tiles.at(0)->y(), tiles.at(1)->y());  // Side by side.
+      QVERIFY(tiles.at(1)->x() > tiles.at(0)->x() + tiles.at(0)->width());
+      QVERIFY(tiles.at(0)->height() <= fit);
+      QVERIFY(tiles.size() < 3 || tiles.at(2)->y() > tiles.at(0)->y());
+    }
+    scene.ui.shot(QStringLiteral("two-columns"));
   }
 
   // "Add this folder" only in an open folder, where a tap asks for it.

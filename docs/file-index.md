@@ -255,6 +255,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/aspect-ratio.svg`
 - `MediaPlayer/icons/check.svg`
 - `MediaPlayer/icons/chevron-down.svg`
+- `MediaPlayer/icons/columns-2.svg`
 - `MediaPlayer/icons/copy.svg`
 - `MediaPlayer/icons/cut.svg`
 - `MediaPlayer/icons/download.svg`

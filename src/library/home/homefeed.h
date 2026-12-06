@@ -79,6 +79,29 @@ class HomeFeed : public QObject {
   Q_PROPERTY(owl::presentation::ui::TileLayout::ViewMode view READ view WRITE
                  setView NOTIFY viewChanged FINAL)
   /**
+   * The screen stands upright (portrait), as the home screen says: Two
+   * columns is offered only then (the user's request, 2026-12-05: "o modo de
+   * duas colunas apenas se estiver em modo vertical").
+   */
+  Q_PROPERTY(
+      bool upright READ upright WRITE setUpright NOTIFY uprightChanged FINAL)
+  /**
+   * The view laid out: view, but Two on its side shows as Masonry (its
+   * choice kept for the next time upright).
+   */
+  Q_PROPERTY(owl::presentation::ui::TileLayout::ViewMode shownView READ
+                 shownView NOTIFY shownViewChanged FINAL)
+  /** The shown view puts whole pictures in columns (Masonry, Single, Two). */
+  Q_PROPERTY(bool masonry READ masonry NOTIFY shownViewChanged FINAL)
+  /**
+   * The masonry's columns, the same on every screen (the user, 2026-12-05:
+   * "uma coluna mostra uma e o duas colunas mostra duas", "tem que encaixar
+   * em todos os aparelhos"): 1 for Single, 2 for Two, and 0 for Masonry, as
+   * many as the width holds (MasonryLayout::fixedColumns).
+   */
+  Q_PROPERTY(
+      int masonryColumns READ masonryColumns NOTIFY shownViewChanged FINAL)
+  /**
    * The masonry's tiles (Masonry and One column) named over their picture,
    * by the "i" beside the view button (the user's request, 2026-11-18:
    * Recommended's tiles had no title); off by default, as the Image Board
@@ -134,6 +157,11 @@ class HomeFeed : public QObject {
   bool ascending() const { return ascending_; }
   owl::presentation::ui::TileLayout::ViewMode view() const { return view_; }
   void setView(owl::presentation::ui::TileLayout::ViewMode view);
+  bool upright() const { return upright_; }
+  void setUpright(bool upright);
+  owl::presentation::ui::TileLayout::ViewMode shownView() const;
+  bool masonry() const;
+  int masonryColumns() const;
   bool names() const { return names_; }
   void setNames(bool names);
   HomeStream* allMedia() const { return all_media_; }
@@ -161,8 +189,8 @@ class HomeFeed : public QObject {
   Q_INVOKABLE void sortBy(owl::library::home::HomeFeed::SortKey key,
                           bool ascending);
   /**
-   * Masonry, Single, Double, List, then Masonry again (a tap on the view
-   * button).
+   * Masonry, Single, Two (upright only), Double, List, then Masonry again
+   * (a tap on the view button).
    */
   Q_INVOKABLE void nextView();
 
@@ -216,6 +244,8 @@ class HomeFeed : public QObject {
    */
   void sortChanged();
   void viewChanged();
+  void uprightChanged();
+  void shownViewChanged();
   void namesChanged();
 
  private:
@@ -274,6 +304,7 @@ class HomeFeed : public QObject {
   quint32 scramble_seed_ = 0;
   owl::presentation::ui::TileLayout::ViewMode view_ =
       owl::presentation::ui::TileLayout::Double;
+  bool upright_ = true; /**< A phone's usual, until the screen says. */
   bool names_ = false;
 
   QList<owl::library::database::IndexedMedia>

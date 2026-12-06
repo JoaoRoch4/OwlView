@@ -255,7 +255,7 @@
 <context>
     <name>DownloadsView</name>
     <message>
-        <location filename="../MediaPlayer/DownloadsView.qml" line="+88"/>
+        <location filename="../MediaPlayer/DownloadsView.qml" line="+95"/>
         <source>Videos in %1, pictures in %2 · up to %3 at a time.</source>
         <translation>Vídeos em %1, fotos em %2 · até %3 de cada vez.</translation>
     </message>
@@ -290,7 +290,7 @@
         <translation>Adicionar a uma playlist…</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+21"/>
         <source>Copy link</source>
         <translation>Copiar link</translation>
     </message>
@@ -355,10 +355,12 @@
         <translation>Áudio</translation>
     </message>
     <message>
+        <location line="-565"/>
         <source>Open post page</source>
         <translation>Abrir página do post</translation>
     </message>
     <message>
+        <location line="+7"/>
         <source>Fill in tags</source>
         <translation>Preencher tags</translation>
     </message>
@@ -501,7 +503,7 @@
 <context>
     <name>HomeFolders</name>
     <message>
-        <location filename="../MediaPlayer/HomeFolders.qml" line="+88"/>
+        <location filename="../MediaPlayer/HomeFolders.qml" line="+87"/>
         <source>1 folder</source>
         <translation>1 pasta</translation>
     </message>
@@ -635,7 +637,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../MediaPlayer/HomeScreen.qml" line="+83"/>
+        <location filename="../MediaPlayer/HomeScreen.qml" line="+91"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -645,7 +647,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+206"/>
+        <location line="+213"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -675,8 +677,8 @@
         <translation>Buscar</translation>
     </message>
     <message>
-        <location line="+137"/>
-        <location line="+21"/>
+        <location line="+139"/>
+        <location line="+22"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -752,7 +754,7 @@
         <translation>Visualização</translation>
     </message>
     <message>
-        <location line="+23"/>
+        <location line="+22"/>
         <source>Hide the titles</source>
         <translation>Ocultar os títulos</translation>
     </message>
@@ -770,7 +772,7 @@
 <context>
     <name>HomeViewMenu</name>
     <message>
-        <location filename="../MediaPlayer/HomeViewMenu.qml" line="+25"/>
+        <location filename="../MediaPlayer/HomeViewMenu.qml" line="+27"/>
         <source>Masonry</source>
         <translation>Mosaico</translation>
     </message>
@@ -780,7 +782,12 @@
         <translation>Uma coluna</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+9"/>
+        <source>Two columns</source>
+        <translation>Duas colunas</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <source>Double row</source>
         <translation>Fileira dupla</translation>
     </message>
@@ -1446,7 +1453,7 @@
         <translation>Reduzindo para 1080p — veja em Conversões</translation>
     </message>
     <message>
-        <location line="+66"/>
+        <location line="+69"/>
         <source>Downloading %1 to convert it to 1080p</source>
         <translation>Baixando %1 para convertê-lo para 1080p</translation>
     </message>
@@ -1626,7 +1633,7 @@
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+170"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+197"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -1636,26 +1643,26 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+227"/>
+        <location line="+228"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
     <message>
         <location line="+13"/>
-        <location line="+82"/>
+        <location line="+182"/>
         <location line="+88"/>
-        <location line="+463"/>
+        <location line="+715"/>
         <location line="+56"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-548"/>
+        <location line="-800"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location line="+105"/>
+        <location line="+309"/>
         <location line="+164"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
@@ -1698,17 +1705,20 @@
         <translation>%1 de %2</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="-279"/>
+        <location line="+298"/>
         <source>Stopped.</source>
         <translation>Parado.</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="-409"/>
+        <location line="+473"/>
+        <location line="+30"/>
         <source>Done · %1</source>
         <translation>Concluído · %1</translation>
     </message>
     <message>
-        <location line="+143"/>
+        <location line="+157"/>
         <source>Downloading %1 links</source>
         <translation>Baixando %1 links</translation>
     </message>
@@ -1723,42 +1733,55 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
+        <location line="-882"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
     <message>
+        <location line="+216"/>
+        <location line="+62"/>
         <source>Tags in the app only</source>
         <translation>Tags só no app</translation>
     </message>
     <message>
+        <location line="-46"/>
         <source>Already downloaded</source>
         <translation>Já baixado</translation>
     </message>
     <message>
+        <location line="+14"/>
+        <location line="+10"/>
         <source>No tags</source>
         <translation>Sem tags</translation>
     </message>
     <message>
+        <location line="+16"/>
+        <location line="+59"/>
         <source>Downloading again…</source>
         <translation>Baixando de novo…</translation>
     </message>
     <message>
+        <location line="-42"/>
         <source>Fetching the post…</source>
         <translation>Buscando o post…</translation>
     </message>
     <message>
+        <location line="+19"/>
         <source>gallery-dl brought no file.</source>
         <translation>O gallery-dl não trouxe nenhum arquivo.</translation>
     </message>
     <message>
+        <location line="+70"/>
         <source>gallery-dl brought no tags.</source>
         <translation>O gallery-dl não trouxe nenhuma tag.</translation>
     </message>
     <message>
+        <location line="+346"/>
         <source>Couldn&apos;t fill in the tags: %1</source>
         <translation>Não deu para preencher as tags: %1</translation>
     </message>
     <message numerus="yes">
+        <location line="-505"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -1901,7 +1924,7 @@
 <context>
     <name>owl::library::home::HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+228"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+276"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
