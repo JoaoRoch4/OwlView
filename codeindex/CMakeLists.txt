@@ -3,8 +3,8 @@
 # codeindex: reads the app's C++ (src/) through Clang's LibTooling into a
 # database that agents query instead of grepping, and that writes the factual
 # parts of docs/. A CMake project of its own, built and tested in the cloud
-# (preset ci, .github/workflows/codeindex.yml: clang 22 from apt.llvm.org) and
-# natively on Termux (preset termux, the LLVM 22 of ~/llvm-22); the app's build
+# (preset ci, .github/workflows/codeindex.yml: clang 23 from apt.llvm.org) and
+# natively on Termux (preset termux, the LLVM 23 of ~/llvm-23); the app's build
 # never sees it.
 cmake_minimum_required(VERSION 3.28)
 project(codeindex VERSION 0.1.0 LANGUAGES C CXX)
@@ -14,12 +14,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# ClangConfig.cmake accepts only its exact version (22.1.8), so the major is
+# ClangConfig.cmake accepts only its exact version (23.1.x), so the major is
 # checked here instead of in find_package.
 find_package(Clang CONFIG REQUIRED)
-if(NOT LLVM_VERSION_MAJOR EQUAL 22)
-  message(FATAL_ERROR "codeindex needs Clang 22, found ${LLVM_PACKAGE_VERSION} "
-                      "(${Clang_DIR}); set Clang_DIR to LLVM 22's lib/cmake/clang")
+if(NOT LLVM_VERSION_MAJOR EQUAL 23)
+  message(FATAL_ERROR "codeindex needs Clang 23, found ${LLVM_PACKAGE_VERSION} "
+                      "(${Clang_DIR}); set Clang_DIR to LLVM 23's lib/cmake/clang")
 endif()
 find_package(reflectcpp CONFIG REQUIRED)
 find_package(sqlgen CONFIG REQUIRED)
@@ -45,12 +45,12 @@ add_library(codeindex_core STATIC
   src/version.cpp
 )
 # parser.cpp derives from Clang's classes: an LLVM built without RTTI has no
-# typeinfo for them (~/llvm-22 and apt.llvm.org's both have it).
+# typeinfo for them (~/llvm-23 and apt.llvm.org's both have it).
 if(NOT LLVM_ENABLE_RTTI)
   set_source_files_properties(src/parser.cpp PROPERTIES COMPILE_OPTIONS -fno-rtti)
 endif()
 target_include_directories(codeindex_core PUBLIC src)
-# ~/llvm-22 was packaged for $PREFIX: its LLVM_INCLUDE_DIRS and
+# ~/llvm-23 was packaged for $PREFIX: its LLVM_INCLUDE_DIRS and
 # CLANG_INCLUDE_DIRS name $PREFIX/include, which holds LLVM 21's headers (and
 # CMake drops it as an implicit directory). The libraries are found relative to
 # the package, so the headers are taken from beside them too.
@@ -66,14 +66,14 @@ target_link_libraries(codeindex_core PUBLIC
   Threads::Threads)
 
 # What only Termux needs (the termux preset sets it).
-option(CODEINDEX_TERMUX "Building natively on Termux, with ~/llvm-22" OFF)
+option(CODEINDEX_TERMUX "Building natively on Termux, with ~/llvm-23" OFF)
 
 # Termux's clang driver puts -rpath=$PREFIX/lib ahead of every flag of ours,
 # and $PREFIX/lib has LLVM 21's libLLVM.so and libclang-cpp.so under the same
 # unversioned names: a program linked as it comes loads them and fails
-# (cannot locate llvm::DisableABIBreakingChecks). As ~/llvm-22's own
+# (cannot locate llvm::DisableABIBreakingChecks). As ~/llvm-23's own
 # extract.sh does for its binaries, each program gets its RUNPATH rewritten
-# after the link with LLVM 22's lib/ first.
+# after the link with LLVM 23's lib/ first.
 # Elsewhere the libraries' versioned names keep them apart: nothing to do.
 if(CODEINDEX_TERMUX)
   find_program(CODEINDEX_PATCHELF patchelf REQUIRED)

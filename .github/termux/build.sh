@@ -64,10 +64,13 @@ mkdir -p "$cache/vcpkg-archives" "$CCACHE_DIR"
 
 cd "$source_dir"
 echo "==> configure ($preset)"
-# The presets compile with the phone's ~/llvm-22 (JoaoRoch4/termux-llvm), which
+# The presets compile with the phone's ~/llvm-23 (JoaoRoch4/termux-llvm), which
 # publishes no release this image could fetch: Termux's own clang here, given
-# on the command line, which wins over the preset's cache variables.
-cmake --preset "$preset" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+# on the command line, which wins over the preset's cache variables. No
+# auto-format either: the presets' CLANG_FORMAT is ~/llvm-23's, as the -ci
+# presets turn it off for another clang-format.
+cmake --preset "$preset" -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+  -DMEDIAPLAYER_AUTO_FORMAT=OFF
 echo "==> build ($preset)"
 ccache --zero-stats >/dev/null
 cmake --build --preset "$preset" -j "$(nproc)"

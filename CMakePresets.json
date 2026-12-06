@@ -34,6 +34,7 @@
                 "QT_ANDROID_SDK_BUILD_TOOLS_REVISION": "37.0.0",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache",
                 "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
+                "CLANG_FORMAT": "/data/data/com.termux/files/home/llvm-23/bin/clang-format",
                 "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only",
                 "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only"
             }
@@ -42,7 +43,7 @@
             "name": "termux",
             "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Android" },
             "displayName": "Termux:X11 (Linux)",
-            "description": "Termux's own Qt 6.12, built as Linux (CMake on Termux defaults to Android, which sends qt_add_executable down Qt's APK path), for Termux:X11 (run-termux.sh). vcpkg.json's libraries from Termux's ~/vcpkg, triplet arm64-termux. Qt Multimedia here is GStreamer, not FFmpeg. The app compiles with the LLVM 22 of Termux's ~/llvm-22 (JoaoRoch4/termux-llvm), the APK's compiler, and links with its lld (the ThinLTO of termux-max is 22's bitcode); vcpkg's libraries keep Termux's clang (triplets/termux-toolchain.cmake), so their ABI hashes don't change. The cloud's termux-docker has no LLVM 22: .github/termux/build.sh passes Termux's clang there. The triplet comes from triplets/, a byte-for-byte copy of Termux's ~/vcpkg-triplets since 2026-11-20 (the same ABI hashes), so the cloud's termux-docker builds the same (.github/workflows/build-termux.yml). Native Termux, or termux-docker.",
+            "description": "Termux's own Qt 6.12, built as Linux (CMake on Termux defaults to Android, which sends qt_add_executable down Qt's APK path), for Termux:X11 (run-termux.sh). vcpkg.json's libraries from Termux's ~/vcpkg, triplet arm64-termux. Qt Multimedia here is GStreamer, not FFmpeg. The app compiles with the LLVM 23 of Termux's ~/llvm-23 (JoaoRoch4/termux-llvm), the APK's compiler, and links with its lld (the ThinLTO of termux-max is 23's bitcode); vcpkg's libraries keep Termux's clang (triplets/termux-toolchain.cmake), so their ABI hashes don't change. The cloud's termux-docker has no LLVM 23: .github/termux/build.sh passes Termux's clang there. The triplet comes from triplets/, a byte-for-byte copy of Termux's ~/vcpkg-triplets since 2026-11-20 (the same ABI hashes), so the cloud's termux-docker builds the same (.github/workflows/build-termux.yml). Native Termux, or termux-docker.",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/build-termux",
             "environment": {
@@ -61,10 +62,11 @@
                 "VCPKG_TARGET_TRIPLET": "arm64-termux",
                 "VCPKG_HOST_TRIPLET": "arm64-termux",
                 "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
-                "CMAKE_C_COMPILER": "/data/data/com.termux/files/home/llvm-22/bin/clang",
-                "CMAKE_CXX_COMPILER": "/data/data/com.termux/files/home/llvm-22/bin/clang++",
+                "CMAKE_C_COMPILER": "/data/data/com.termux/files/home/llvm-23/bin/clang",
+                "CMAKE_CXX_COMPILER": "/data/data/com.termux/files/home/llvm-23/bin/clang++",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache",
-                "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
+                "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
+                "CLANG_FORMAT": "/data/data/com.termux/files/home/llvm-23/bin/clang-format"
             }
         },
         {

@@ -3,7 +3,7 @@
     "configurePresets": [
         {
             "name": "termux",
-            "displayName": "codeindex on Termux (native only), with the LLVM 22 of ~/llvm-22",
+            "displayName": "codeindex on Termux (native only), with the LLVM 23 of ~/llvm-23",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build-termux",
             "environment": {
@@ -11,15 +11,15 @@
             },
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
-                "CMAKE_CXX_COMPILER": "/data/data/com.termux/files/home/llvm-22/bin/clang++",
-                "CMAKE_C_COMPILER": "/data/data/com.termux/files/home/llvm-22/bin/clang",
+                "CMAKE_CXX_COMPILER": "/data/data/com.termux/files/home/llvm-23/bin/clang++",
+                "CMAKE_C_COMPILER": "/data/data/com.termux/files/home/llvm-23/bin/clang",
                 "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache",
                 "CMAKE_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/vcpkg/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_TARGET_TRIPLET": "arm64-termux",
                 "VCPKG_HOST_TRIPLET": "arm64-termux",
                 "VCPKG_OVERLAY_TRIPLETS": "/data/data/com.termux/files/home/vcpkg-triplets",
-                "Clang_DIR": "/data/data/com.termux/files/home/llvm-22/lib/cmake/clang",
+                "Clang_DIR": "/data/data/com.termux/files/home/llvm-23/lib/cmake/clang",
                 "CODEINDEX_TERMUX": "ON"
             }
         },
