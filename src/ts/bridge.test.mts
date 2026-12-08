@@ -42,8 +42,15 @@ class FakeApp implements BridgeApp {
   posts: Array<{ url: string; json: string }> = []
   nextId = 7
   states = new Map<number, BridgeDownloadState>()
+  // Each key the protocol handed over, and what the app answers.
+  keys: Array<{ site: string; key: string }> = []
+  keyOk = true
   version(): string {
     return '1.2.3'
+  }
+  setApiKey(site: string, key: string): boolean {
+    this.keys.push({ site, key })
+    return this.keyOk
   }
   queueDownload(url: string, referer: string, title: string, reduce: boolean, postUrl: string, postJson: string): number {
     this.orders.push({ url, referer, title, reduce })
@@ -474,6 +481,46 @@ describe('the routes', () => {
     ])
   })
 
+  // The site's API key rides in the post (only to the server): the app keeps
+  // it for the site, apart from what it downloads.
+  const KEY = '&api_key=abc&user_id=9'
+  const keyedPost = (apiKey: unknown): string =>
+    JSON.stringify({
+      url: 'https://x/y.jpg',
+      reduce: false,
+      post: { url: 'https://rule34.xxx/index.php?page=post&s=view&id=1', site: 'rule34.xxx', id: '1', apiKey },
+    })
+
+  test("a post's key reaches the app", () => {
+    const app = new FakeApp()
+    assert.equal(route(request('POST', '/v1/download', keyedPost(KEY)), TOKEN, app).status, 202)
+    assert.deepEqual(app.keys, [{ site: 'rule34.xxx', key: KEY }])
+    const posted = app.posts[0]?.json ?? ''
+    assert.ok(!posted.includes('apiKey') && !posted.includes('abc'), posted)
+  })
+
+  // A text the app refuses as a key is the app's call: the download goes on.
+  // A key that isn't text is a broken request.
+  test("a bad key doesn't stop the download", () => {
+    const app = new FakeApp()
+    app.keyOk = false
+    assert.equal(route(request('POST', '/v1/download', keyedPost('not a key')), TOKEN, app).status, 202)
+    assert.equal(app.orders.length, 1)
+    const reply = route(request('POST', '/v1/download', keyedPost(42)), TOKEN, app)
+    assert.equal(reply.status, 400)
+    assert.equal(json(reply).error, "post.apiKey isn't text")
+    assert.equal(app.orders.length, 1)
+  })
+
+  test('no key, no call', () => {
+    const app = new FakeApp()
+    for (const apiKey of [undefined, '', null]) {
+      assert.equal(route(request('POST', '/v1/download', keyedPost(apiKey)), TOKEN, app).status, 202)
+    }
+    assert.deepEqual(app.keys, [])
+    assert.equal(app.orders.length, 3)
+  })
+
   const badDownloads: Record<string, string> = {
     empty: '',
     'not JSON': 'url=https://x/y.mp4',
@@ -749,6 +796,17 @@ describe('respond', () => {
     const odd = answer(`GET /\x1b[2J${'a'.repeat(100)} HTTP/1.1\r\n\r\n`)
     assert.equal(odd.log, `GET /?[2J${'a'.repeat(59)}: 401`)
     assert.ok(!odd.log.includes(TOKEN))
+  })
+
+  // The site's key in a post: neither the log nor the reply repeats it.
+  test('the key never reaches the log', () => {
+    const body = JSON.stringify({
+      url: 'https://x/y.jpg',
+      post: { url: 'https://rule34.xxx/index.php?page=post&s=view&id=1', site: 'rule34.xxx', id: '1', apiKey: '&api_key=abc&user_id=9' },
+    })
+    const result = answer(wire(`POST /v1/download HTTP/1.1\r\nAuthorization: ${AUTH}\r\n`, body))
+    assert.equal(result.status, 202)
+    assert.ok(!result.log.includes('abc') && !result.http.includes('abc'), `${result.log} ${result.http}`)
   })
 
   // The debug routes are read in a loop (GET /debug/log?since=N): a line for

@@ -31,7 +31,7 @@ interface AppStatus {
 
 /** POST /v1/download's body. */
 interface AppDownloadRequest {
-  /** The file's http(s) link, the site's fast host included. */
+  /** The file's http(s) link, the site's fast host included: a video, an image or a GIF, always the original (never a sample). */
   url: string
   /** Sent as Referer while downloading (rule34's fast video host wants the site). */
   referer?: string
@@ -65,6 +65,13 @@ interface AppPost {
   rating?: string
   /** Where the post says the work came from, http(s). */
   source?: string
+  /**
+   * The user's API key for this site, as the script keeps it
+   * ("&api_key=…&user_id=…"), sent only for the site whose key it is
+   * (rule34.xxx) and only to the app's server (an intent never carries it).
+   * The app keeps it for site and gives it to gallery-dl; it is never logged.
+   */
+  apiKey?: string
 }
 
 /** A post's tags by kind; a kind the site lacks is empty. */

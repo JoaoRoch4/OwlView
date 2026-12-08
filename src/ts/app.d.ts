@@ -19,6 +19,11 @@ interface BridgeApp {
   /** The app's version name. */
   version(): string
   /**
+   * Keeps key for the board at site (its host); false, and the old key
+   * kept, when it isn't one.
+   */
+  setApiKey(site: string, key: string): boolean
+  /**
    * Queues a download: links already checked as http(s), referer and title
    * empty for none. postUrl is the image board's post the file is, and
    * postJson what gallery-dl would write of it (category, id, source, and

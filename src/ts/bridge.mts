@@ -367,6 +367,9 @@ function queue(body: string, app: BridgeApp): Reply {
   if (typeof post === 'string') return failure(400, post)
 
   const title = typeof titleField === 'string' ? cleanTitle(titleField) : ''
+  // The site's key first, for the download to use: one the app refuses
+  // leaves its old key, and the download goes on either way.
+  if (post.apiKey !== '') app.setApiKey(post.site, post.apiKey)
   const id = app.queueDownload(url, referer, title, reduce === true, post.url, post.json)
   if (!(id > 0)) return failure(500, "the download wasn't queued")
   const queued: AppDownloadQueued = { ok: true, id }
@@ -374,13 +377,16 @@ function queue(body: string, app: BridgeApp): Reply {
 }
 
 // A post for the app: its page, and the JSON gallery-dl would write of it
-// (what the app reads with postInfoFromJson); '' and '' for none.
+// (what the app reads with postInfoFromJson); '' and '' for none. Its site
+// and the user's key for it ride apart, never in the JSON: '' for none.
 interface QueuedPost {
   url: string
   json: string
+  site: string
+  apiKey: string
 }
 
-const NO_POST: QueuedPost = { url: '', json: '' }
+const NO_POST: QueuedPost = { url: '', json: '', site: '', apiKey: '' }
 
 // AppPostTags' kinds, each with gallery-dl's field for it.
 const TAG_KINDS: ReadonlyArray<readonly [keyof AppPostTags, string]> = [
@@ -410,6 +416,8 @@ function readPost(value: unknown): QueuedPost | string {
   if (rating !== undefined && rating !== null && typeof rating !== 'string') return "post.rating isn't text"
   const source = field(post, 'source')
   if (source !== undefined && source !== null && typeof source !== 'string') return "post.source isn't text"
+  const apiKey = field(post, 'apiKey')
+  if (apiKey !== undefined && apiKey !== null && typeof apiKey !== 'string') return "post.apiKey isn't text"
 
   // gallery-dl's category is the site's name: rule34.xxx is rule34.
   const json: { [field: string]: string } = { category: site.toLowerCase().replace(/^www\./, '').split('.')[0] ?? '', id }
@@ -432,7 +440,7 @@ function readPost(value: unknown): QueuedPost | string {
         .join(' ')
     }
   }
-  return { url, json: JSON.stringify(json) }
+  return { url, json: JSON.stringify(json), site, apiKey: typeof apiKey === 'string' ? apiKey : '' }
 }
 
 // A field the body itself has, never one of Object.prototype's.

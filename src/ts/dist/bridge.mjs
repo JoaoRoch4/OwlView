@@ -318,13 +318,17 @@ function queue(body, app) {
     if (typeof post === 'string')
         return failure(400, post);
     const title = typeof titleField === 'string' ? cleanTitle(titleField) : '';
+    // The site's key first, for the download to use: one the app refuses
+    // leaves its old key, and the download goes on either way.
+    if (post.apiKey !== '')
+        app.setApiKey(post.site, post.apiKey);
     const id = app.queueDownload(url, referer, title, reduce === true, post.url, post.json);
     if (!(id > 0))
         return failure(500, "the download wasn't queued");
     const queued = { ok: true, id };
     return jsonReply(202, queued, 'queued');
 }
-const NO_POST = { url: '', json: '' };
+const NO_POST = { url: '', json: '', site: '', apiKey: '' };
 // AppPostTags' kinds, each with gallery-dl's field for it.
 const TAG_KINDS = [
     ['artist', 'tags_artist'],
@@ -358,6 +362,9 @@ function readPost(value) {
     const source = field(post, 'source');
     if (source !== undefined && source !== null && typeof source !== 'string')
         return "post.source isn't text";
+    const apiKey = field(post, 'apiKey');
+    if (apiKey !== undefined && apiKey !== null && typeof apiKey !== 'string')
+        return "post.apiKey isn't text";
     // gallery-dl's category is the site's name: rule34.xxx is rule34.
     const json = { category: (_a = site.toLowerCase().replace(/^www\./, '').split('.')[0]) !== null && _a !== void 0 ? _a : '', id };
     const link = webLink(source);
@@ -382,7 +389,7 @@ function readPost(value) {
                 .join(' ');
         }
     }
-    return { url, json: JSON.stringify(json) };
+    return { url, json: JSON.stringify(json), site, apiKey: typeof apiKey === 'string' ? apiKey : '' };
 }
 // A field the body itself has, never one of Object.prototype's.
 function field(object, name) {

@@ -58,6 +58,7 @@ class FakeDebug implements DebugApp {
 function appWith(debug: DebugApp | null): BridgeApp {
   return {
     version: () => '1.0',
+    setApiKey: () => false,
     queueDownload: () => 0,
     downloadState: () => null,
     debug,
@@ -210,7 +211,7 @@ describe('debug routes', () => {
 
   test('the release app has no debug part: 404, as an unknown route', () => {
     for (const debug of [null, undefined]) {
-      const app: BridgeApp = { version: () => '1.0', queueDownload: () => 0, downloadState: () => null }
+      const app: BridgeApp = { version: () => '1.0', setApiKey: () => false, queueDownload: () => 0, downloadState: () => null }
       if (debug === null) app.debug = null
       const reply = route(request('GET', '/debug/state'), TOKEN, app)
       assert.equal(reply.status, 404)
