@@ -13,6 +13,7 @@
 #include <QPointer>
 #include <QSortFilterProxyModel>
 #include <QString>
+#include <QStringList>
 #include <QUrl>
 #include <QVariant>
 #include <optional>
@@ -50,6 +51,12 @@ class PlaylistSearch : public QSortFilterProxyModel {
                  orderChanged FINAL)
   /** Whether an order was chosen; else the list's own (newest first). */
   Q_PROPERTY(bool ordered READ ordered NOTIFY orderChanged FINAL)
+  /**
+   * The paths of the list's files the search looks among (read while there
+   * is a search): the bar's tag suggestions count among them.
+   */
+  Q_PROPERTY(
+      QStringList scopePaths READ scopePaths NOTIFY scopePathsChanged FINAL)
 
  public:
   enum Role { kListRowRole = Qt::UserRole + 100 };
@@ -63,6 +70,7 @@ class PlaylistSearch : public QSortFilterProxyModel {
   QString orderKey() const { return order_key_; }
   void setOrderKey(const QString& key);
   bool ordered() const { return sort_key_.has_value(); }
+  QStringList scopePaths() const { return scope_.paths(); }
 
   /** The order chosen for the list on show, kept; nothing without orderKey. */
   Q_INVOKABLE void sortBy(owl::library::MediaList::SortKey key, bool ascending);
@@ -81,6 +89,7 @@ class PlaylistSearch : public QSortFilterProxyModel {
   void listChanged();
   void textChanged();
   void orderChanged();
+  void scopePathsChanged();
 
  protected:
   bool filterAcceptsRow(int source_row,

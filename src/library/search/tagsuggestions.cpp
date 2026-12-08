@@ -86,6 +86,17 @@ void TagSuggestions::setScope(const QStringList& scope) {
   ++scope_generation_;
   scope_tags_.reset();
   emit scopeChanged();
+  askAgain();
+}
+
+void TagSuggestions::setScoped(bool scoped) {
+  if (scoped == scoped_) return;
+  scoped_ = scoped;
+  emit scopeChanged();
+  askAgain();
+}
+
+void TagSuggestions::askAgain() {
   if (typedWord(text_).word.size() >= kMinLetters) {
     ++generation_;
     pool_.clear();
@@ -102,6 +113,11 @@ void TagSuggestions::ask() {
   const owl::library::database::MediaDb* db =
       owl::library::database::MediaDb::instance();
   if (!db) return;
+  // A list with no media of its own has no tags to suggest.
+  if (scoped_ && scope_.isEmpty()) {
+    setHints({});
+    return;
+  }
   const QString word = typedWord(text_).word.toLower();
   pool_.start([this, db, word, scope = scope_, scope_tags = scope_tags_,
                generation = generation_,

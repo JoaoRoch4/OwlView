@@ -383,7 +383,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+391"/>
+        <location line="+413"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -637,7 +637,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../MediaPlayer/HomeScreen.qml" line="+91"/>
+        <location filename="../MediaPlayer/HomeScreen.qml" line="+94"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -647,17 +647,17 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+213"/>
+        <location line="+217"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+12"/>
         <source>Search all media</source>
         <translation>Buscar em todas as mídias</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+14"/>
         <source>For you</source>
         <translation>Para você</translation>
     </message>
@@ -672,13 +672,51 @@
         <translation>Pastas</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location line="+139"/>
         <location line="+27"/>
+        <source>Images</source>
+        <translation>Imagens</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Videos</source>
+        <translation>Vídeos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>GIFs</source>
+        <translation>GIFs</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Animated</source>
+        <translation>Animados</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>All</source>
+        <translation>Tudo</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+45"/>
+        <location line="+9"/>
+        <location line="+7"/>
+        <location line="+7"/>
+        <location line="+7"/>
+        <location line="+7"/>
+        <source>At least %n term(s)</source>
+        <translation>
+            <numerusform>Pelo menos %n termo</numerusform>
+            <numerusform>Pelo menos %n termos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+163"/>
+        <location line="+28"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -1497,7 +1535,7 @@
         <translation>Limpar</translation>
     </message>
     <message>
-        <location line="+185"/>
+        <location line="+207"/>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
@@ -1563,12 +1601,12 @@
         <translation>Inverter a ordem</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+63"/>
         <source>Search %1</source>
         <translation>Buscar em %1</translation>
     </message>
     <message>
-        <location line="-216"/>
+        <location line="-217"/>
         <source>Nothing to play yet</source>
         <translation>Nada para tocar ainda</translation>
     </message>
@@ -2978,7 +3016,7 @@
     <name>owl::storage::FileBrowser</name>
     <message>
         <location filename="../src/storage/filebrowser.cpp" line="+323"/>
-        <location line="+136"/>
+        <location line="+143"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
     </message>

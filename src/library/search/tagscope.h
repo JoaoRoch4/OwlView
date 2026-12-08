@@ -59,6 +59,8 @@ class TagScope : public QObject {
  signals:
   /** The tags of paths() came: the search is to be run again. */
   void tagsChanged();
+  /** paths() changed (the bar's suggestions count among them). */
+  void pathsChanged();
 
  private:
   using Tags = QHash<QString, QList<owl::library::post::PostTag>>;

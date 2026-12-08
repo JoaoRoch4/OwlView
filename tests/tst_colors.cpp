@@ -58,6 +58,21 @@ class TestColors : public QObject {
     QCOMPARE(colors.activeColor(), colors.vulkanDeep());
   }
 
+  // A tag's namespace chip: a Vulkan tone each, the same in both themes;
+  // a general tag (or any other) the badge's.
+  void tagColorsByNamespace() {
+    owl::core::Preferences prefs(nullptr);
+    const owl::presentation::style::Colors colors;
+    QCOMPARE(colors.tagColor(QStringLiteral("creator")), colors.vulkanViolet());
+    QCOMPARE(colors.tagColor(QStringLiteral("series")), colors.vulkanIndigo());
+    QCOMPARE(colors.tagColor(QStringLiteral("character")), colors.vulkanBlue());
+    QCOMPARE(colors.tagColor(QStringLiteral("meta")), colors.vulkanDeep());
+    QCOMPARE(colors.tagColor(QStringLiteral("rating")), colors.vulkanPlum());
+    QCOMPARE(colors.tagColor(QString()), colors.badgeColor());
+    prefs.setTheme(owl::core::Preferences::Light);
+    QCOMPARE(colors.tagColor(QStringLiteral("creator")), colors.vulkanViolet());
+  }
+
   // Light: the ramp inverted, navy ink, vulkan-mist for what is selected;
   // every colour says it changed.
   void lightInvertsTheRamp() {

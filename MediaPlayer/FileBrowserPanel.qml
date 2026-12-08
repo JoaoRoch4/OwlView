@@ -229,6 +229,28 @@ MediaDrawer {
         id: browser
     }
 
+    // The tags for the word being typed, under the header, as wide as the
+    // search, counted among the files listed (FileBrowser.scopePaths); a
+    // tap puts one in the search.
+    TagSuggestionList {
+        id: tagHints
+
+        x: (root.width - searchField.width) / 2
+        y: root.headerRoom
+        width: searchField.width
+        active: root.tab === "files" && root.searchOpen && searchField.activeFocus
+        backdrop: filesColumn
+        suggestions: TagSuggestions {
+            text: searchField.text
+            scoped: true
+            scope: browser.scopePaths
+        }
+        onPicked: (text) => {
+            searchField.text = text
+            searchField.cursorPosition = text.length
+        }
+    }
+
     // The menu a held row opens; "Show this folder alone" is the browser's.
     ItemActions {
         id: itemActions
@@ -691,6 +713,13 @@ MediaDrawer {
             visible: root.tab === "files" && root.searchOpen
             hint: qsTr("Search the files")
             onTextChanged: browser.search = text
+            // Esc closes the suggestions; with none, it goes on.
+            Keys.onEscapePressed: (event) => {
+                if (tagHints.shown)
+                    tagHints.dismiss()
+                else
+                    event.accepted = false
+            }
         }
     ]
 

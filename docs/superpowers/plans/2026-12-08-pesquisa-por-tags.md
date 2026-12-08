@@ -209,10 +209,10 @@ void sqliteHasFts5() { QVERIFY(sqlite3_compileoption_used("ENABLE_FTS5")); }
 - Produces: `TagSuggestionList { required property TagSuggestions suggestions; signal picked(text: string) }`, com `objectName`s `tagHint-<i>` para os testes; o `Timer` de 200 ms no QML (o ritmo é UI; a decisão é do C++). A linha de filtros da Home: tipo (`Tudo`, imagem, vídeo, gif, animado) e mínimo de termos (`objectName` `searchKind`, `searchMinTerms`).
 - O nome com o `_` como espaço, o namespace na cor do tipo (tokens novos do tema, nomes à escolha do construtor), a contagem à direita; arrastar a lista rola, não escolhe.
 
-- [ ] **Step 1: Os testes de tela**: digitar `blu`, ver `tagHint-0` com `blue eyes`, tocar, a barra vira `blue_eyes ` e o resultado aparece; um `-tag` tira um resultado; o cabeçalho do título antes do das tags; dentro de uma playlist, a contagem é a da lista.
-- [ ] **Step 2: A implementação; `lupdate`, traduzir, `lrelease`.**
-- [ ] **Step 3: Empurre, Tests e o lint do QML.**
-- [ ] **Step 4: Commit.**
+- [x] **Step 1: Os testes de tela**: digitar `blu`, ver `tagHint-0` com `blue eyes`, tocar, a barra vira `blue_eyes ` e o resultado aparece; um `-tag` tira um resultado; o cabeçalho do título antes do das tags; dentro de uma playlist, a contagem é a da lista.
+- [x] **Step 2: A implementação; `lupdate`, traduzir, `lrelease`.**
+- [x] **Step 3: Empurre, Tests e o lint do QML.**
+- [x] **Step 4: Commit.**
 
 ### Task 11: As pesquisas recentes e favoritas
 

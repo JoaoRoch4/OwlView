@@ -23,7 +23,9 @@ TagScope::~TagScope() {
 
 void TagScope::setPaths(const QStringList& paths) {
   if (paths == paths_ && (ready_ || generation_ > 0)) return;
+  const bool changed = paths != paths_;
   paths_ = paths;
+  if (changed) emit pathsChanged();
   const int generation = ++generation_;
   pool_.clear();
   // Read here, on the GUI thread, where main() made it.

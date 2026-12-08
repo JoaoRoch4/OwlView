@@ -97,6 +97,7 @@ qt_add_qml_module(MediaPlayer
         "SettingsPanel.qml"
         "IconTabs.qml"
         "TabWindow.qml"
+        "TagSuggestionList.qml"
         "TextTabs.qml"
         "SettingsToggle.qml"
         "ScriptBridgeSettings.qml"

@@ -448,6 +448,9 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp
         ${APP_SRC}/library/search/searchservice.h ${APP_SRC}/library/search/searchservice.cpp
         ${APP_SRC}/library/search/tagscope.h ${APP_SRC}/library/search/tagscope.cpp
+        # The search bars' tag suggestions (tst_ui_homesearch,
+        # tst_ui_playlistsearch).
+        ${APP_SRC}/library/search/tagsuggestions.h ${APP_SRC}/library/search/tagsuggestions.cpp
         ${APP_SRC}/library/home/homeitems.h
         ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
         ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
@@ -570,6 +573,10 @@ add_ui_test(scriptbridge)
 add_ui_test(hometitles)
 add_ui_test(homerail)
 add_ui_test(homeback)
+# The search by tags on screen: the Home's suggestions and filters, and a
+# playlist's (2026-12-08).
+add_ui_test(homesearch)
+add_ui_test(playlistsearch)
 add_ui_test(appearance)
 add_ui_test(infowindow)
 # The sections' numbers (stl::fileinfo::Section) name the window's items.

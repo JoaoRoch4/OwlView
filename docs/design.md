@@ -22,6 +22,7 @@ Regra do usuário, 2026-11-20: **"tudo em cima do outro, priorizando o espaço p
 | O trilho (mini e aberto) | `HomeRail.qml`, a sombra em `RailShade.qml` | nenhum: flutua sobre a grade, que não se refaz |
 | O cabeçalho da gaveta de arquivos (botões, lugares, busca) | `FileBrowserPanel.qml` (`headerBar`) | `headerRoom` → `topMargin` da lista |
 | O cabeçalho da gaveta da playlist (botões, abas, busca) | `PlaylistInfo.qml` (`headerBar`) | `headerRoom` → `topMargin` da lista |
+| As sugestões de tags sob uma barra de busca (Home, playlist, arquivos) | `TagSuggestionList.qml` (vidro de menu, `DrawMenu`) | nenhum: flutua sobre a lista enquanto a barra tem o foco |
 
 Nas abas Downloads e Conversões da gaveta de arquivos, o cabeçalho fica sempre à mostra, e a coluna começa abaixo dele.
 

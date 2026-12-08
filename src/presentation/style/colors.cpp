@@ -3,7 +3,10 @@
 #include "colors.h"
 
 #include <QGuiApplication>
+#include <QLatin1StringView>
+#include <QString>
 #include <QStyleHints>
+#include <algorithm>
 #include <array>
 
 #include "preferences.h"
@@ -119,6 +122,27 @@ const Colors::Pair& Colors::pair(Color color) { return kPalette.at(color); }
 QColor Colors::of(Color color) {
   const Pair& value = pair(color);
   return lightTheme() ? value.light : value.dark;
+}
+
+QColor Colors::tagColor(const QString& ns) const {
+  /** A namespace and its chip's tone. */
+  struct NamespaceTone {
+    QLatin1StringView ns;
+    Color tone;
+  };
+  // The namespaces SearchQuery reads; the Vulkan tones are fills, never
+  // text, and the same in both themes.
+  static constexpr auto kNamespaceTones = std::to_array<NamespaceTone>({
+      {QLatin1StringView("creator"), VulkanViolet},
+      {QLatin1StringView("series"), VulkanIndigo},
+      {QLatin1StringView("character"), VulkanBlue},
+      {QLatin1StringView("meta"), VulkanDeep},
+      {QLatin1StringView("rating"), VulkanPlum},
+  });
+  const auto* found = std::ranges::find_if(
+      kNamespaceTones,
+      [&ns](const NamespaceTone& tone) { return tone.ns == ns; });
+  return of(found != kNamespaceTones.end() ? found->tone : BadgeColor);
 }
 
 }  // namespace owl::presentation::style

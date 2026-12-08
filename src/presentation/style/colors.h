@@ -7,6 +7,7 @@
 
 #include <QColor>
 #include <QObject>
+#include <QString>
 #include <cstddef>
 
 namespace owl::presentation::style {
@@ -161,6 +162,14 @@ class Colors : public QObject {
   Q_INVOKABLE QColor dark(owl::presentation::style::Colors::Color color) const {
     return pair(color).dark;
   }
+
+  /**
+   * The fill of a tag's namespace chip (the search bar's suggestions): a
+   * Vulkan tone per namespace (creator, series, character, meta, rating),
+   * the same in both themes, under white text (TagText); BadgeColor for
+   * any other.
+   */
+  Q_INVOKABLE QColor tagColor(const QString& ns) const;
 
   bool isLight() const { return lightTheme(); }
 

@@ -59,8 +59,11 @@ Rectangle {
     // What the top line keeps of the list's top while it shows: the list
     // runs under it (2026-11-20).
     readonly property real listTop: root.topLineRoom * topHide.shown
-    // The top line's room at its fullest.
-    readonly property real topLineRoom: 56
+    // The top line's room at its fullest: the search's filters under its
+    // bar while searching.
+    readonly property real topLineRoom: root.searching ? 56 + root.filterRoom : 56
+    // The search's filter row (kind, least terms) and the gap under it.
+    readonly property real filterRoom: 42
     // The tallest a whole picture gets in One column and Two columns: what
     // the list shows under the top line, from this screen's own height, so
     // it fits on any phone (the user's request, 2026-12-05: "tem que
@@ -278,7 +281,7 @@ Rectangle {
             id: topLine
 
             width: parent.width
-            height: 56
+            height: root.topLineRoom
             y: -height * (1 - topHide.shown)
             visible: topHide.shown > 0
 
@@ -290,7 +293,11 @@ Rectangle {
             }
 
             RowLayout {
-                anchors.fill: parent
+                id: topRow
+
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 56
                 // Clear of the folded rail floating over its left end.
                 anchors.leftMargin: 16 + rail.restWidth
                 anchors.rightMargin: 4
@@ -309,12 +316,20 @@ Rectangle {
                 SearchBox {
                     id: field
 
+                    objectName: "homeSearchField"
                     visible: root.searching
                     Layout.fillWidth: true
                     Layout.rightMargin: 12
                     glyph: false
                     hint: qsTr("Search all media")
                     onTextChanged: searchTimer.restart()
+                    // Esc closes the suggestions first, then the search.
+                    Keys.onEscapePressed: (event) => {
+                        if (tagHints.shown)
+                            tagHints.dismiss()
+                        else
+                            root.closeSearch()
+                    }
                 }
 
                 Label {
@@ -339,6 +354,7 @@ Rectangle {
                 }
 
                 CircleButton {
+                    objectName: "homeSearchButton"
                     visible: !root.searching
                     source: "icons/search.svg"
                     Accessible.name: qsTr("Search")
@@ -346,10 +362,147 @@ Rectangle {
                 }
             }
 
+            // What the search keeps (HomeFeed.searchKind, minTerms), under
+            // the bar, from its left edge; the order stays the sort menu's.
+            Row {
+                x: topRow.x + field.x
+                y: 56
+                spacing: 8
+                visible: root.searching
+                opacity: topHide.shown
+
+                FilterChip {
+                    id: kindChip
+
+                    objectName: "searchKind"
+                    text: kindMenu.labelOf(root.feed.searchKind)
+                    set: root.feed.searchKind !== ""
+                    onClicked: kindMenu.popup(kindChip, 0, kindChip.height)
+
+                    SmoothMenu {
+                        id: kindMenu
+
+                        // The chip's word for a kind ("" every kind).
+                        function labelOf(kind: string): string {
+                            return kind === "image" ? qsTr("Images")
+                                 : kind === "video" ? qsTr("Videos")
+                                 : kind === "gif" ? qsTr("GIFs")
+                                 : kind === "animated" ? qsTr("Animated")
+                                 : qsTr("All")
+                        }
+
+                        MenuItem {
+                            objectName: "searchKind-all"
+                            text: kindMenu.labelOf("")
+                            checkable: true
+                            checked: root.feed.searchKind === ""
+                            onTriggered: root.feed.searchKind = ""
+                        }
+                        MenuItem {
+                            objectName: "searchKind-image"
+                            text: kindMenu.labelOf("image")
+                            checkable: true
+                            checked: root.feed.searchKind === "image"
+                            onTriggered: root.feed.searchKind = "image"
+                        }
+                        MenuItem {
+                            objectName: "searchKind-video"
+                            text: kindMenu.labelOf("video")
+                            checkable: true
+                            checked: root.feed.searchKind === "video"
+                            onTriggered: root.feed.searchKind = "video"
+                        }
+                        MenuItem {
+                            objectName: "searchKind-gif"
+                            text: kindMenu.labelOf("gif")
+                            checkable: true
+                            checked: root.feed.searchKind === "gif"
+                            onTriggered: root.feed.searchKind = "gif"
+                        }
+                        MenuItem {
+                            objectName: "searchKind-animated"
+                            text: kindMenu.labelOf("animated")
+                            checkable: true
+                            checked: root.feed.searchKind === "animated"
+                            onTriggered: root.feed.searchKind = "animated"
+                        }
+                    }
+                }
+
+                FilterChip {
+                    id: termsChip
+
+                    objectName: "searchMinTerms"
+                    text: qsTr("At least %n term(s)", "", root.feed.minTerms)
+                    set: root.feed.minTerms > 1
+                    onClicked: termsMenu.popup(termsChip, 0, termsChip.height)
+
+                    SmoothMenu {
+                        id: termsMenu
+
+                        MenuItem {
+                            objectName: "searchMinTerms-1"
+                            text: qsTr("At least %n term(s)", "", 1)
+                            checkable: true
+                            checked: root.feed.minTerms === 1
+                            onTriggered: root.feed.minTerms = 1
+                        }
+                        MenuItem {
+                            objectName: "searchMinTerms-2"
+                            text: qsTr("At least %n term(s)", "", 2)
+                            checkable: true
+                            checked: root.feed.minTerms === 2
+                            onTriggered: root.feed.minTerms = 2
+                        }
+                        MenuItem {
+                            objectName: "searchMinTerms-3"
+                            text: qsTr("At least %n term(s)", "", 3)
+                            checkable: true
+                            checked: root.feed.minTerms === 3
+                            onTriggered: root.feed.minTerms = 3
+                        }
+                        MenuItem {
+                            objectName: "searchMinTerms-4"
+                            text: qsTr("At least %n term(s)", "", 4)
+                            checkable: true
+                            checked: root.feed.minTerms === 4
+                            onTriggered: root.feed.minTerms = 4
+                        }
+                        MenuItem {
+                            objectName: "searchMinTerms-5"
+                            text: qsTr("At least %n term(s)", "", 5)
+                            checkable: true
+                            checked: root.feed.minTerms === 5
+                            onTriggered: root.feed.minTerms = 5
+                        }
+                    }
+                }
+            }
+
             BarShadow {
                 anchors.top: parent.bottom
                 width: parent.width
                 shown: topHide.shown
+            }
+        }
+
+        // The tags for the word being typed, under the top line, as wide as
+        // the bar; a tap puts one in the bar (TagSuggestions, the whole
+        // database's).
+        TagSuggestionList {
+            id: tagHints
+
+            x: topRow.x + field.x
+            y: topLine.y + topLine.height
+            width: field.width
+            active: root.searching && field.activeFocus
+            backdrop: listLoader
+            suggestions: TagSuggestions {
+                text: field.text
+            }
+            onPicked: (text) => {
+                field.text = text
+                field.cursorPosition = text.length
             }
         }
     }
@@ -491,6 +644,7 @@ Rectangle {
         id: searchGrid
 
         HomeMediaView {
+            objectName: "searchGrid"
             feed: root.feed
             topInset: root.listTop
             fitHeight: root.fitHeight
@@ -528,6 +682,39 @@ Rectangle {
             onListOpened: (tab) => root.listOpened(tab)
             onChosen: (row) => root.playlistChosen(row)
             onOpened: (row) => root.playlistOpened(row)
+        }
+    }
+
+    // A chip of the search's filter row: its value and a chevron, lit while
+    // it holds anything but the default (set); a tap opens its menu.
+    component FilterChip: AbstractButton {
+        id: chip
+
+        property bool set: false
+
+        height: 30
+        leftPadding: 10
+        rightPadding: 6
+        contentItem: Row {
+            spacing: 4
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: chip.text
+                color: ChipText.color
+                font: ChipText.font
+            }
+
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                source: "icons/chevron-down.svg"
+                size: 16
+            }
+        }
+        background: Rectangle {
+            radius: 4
+            color: chip.down ? Config.pressedColor
+                 : chip.set ? Config.activeColor : Config.fieldColor
         }
     }
 }

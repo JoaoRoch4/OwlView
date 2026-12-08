@@ -14,6 +14,7 @@
 #include <QSet>
 #include <QSettings>
 #include <QString>
+#include <QStringList>
 #include <QThreadPool>
 #include <QTimer>
 #include <QUrl>
@@ -98,6 +99,13 @@ class FileBrowser : public QAbstractListModel {
   Q_PROPERTY(
       QString search READ search WRITE setSearch NOTIFY searchChanged FINAL)
   /**
+   * The paths of the files listed (the folders opened inside included),
+   * read while there is a search: the bar's tag suggestions count among
+   * them.
+   */
+  Q_PROPERTY(
+      QStringList scopePaths READ scopePaths NOTIFY scopePathsChanged FINAL)
+  /**
    * Whether hidden files and folders (".name", what "Hide" makes) show;
    * kept for the next run.
    */
@@ -155,6 +163,7 @@ class FileBrowser : public QAbstractListModel {
   bool busy() const { return busy_; }
   QString search() const { return search_; }
   void setSearch(const QString& search);
+  QStringList scopePaths() const { return scope_.paths(); }
   bool showHidden() const { return show_hidden_; }
   void setShowHidden(bool show);
 
@@ -224,6 +233,7 @@ class FileBrowser : public QAbstractListModel {
   void hasAccessChanged();
   void busyChanged();
   void searchChanged();
+  void scopePathsChanged();
   void showHiddenChanged();
 
  private:

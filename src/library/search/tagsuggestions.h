@@ -60,6 +60,12 @@ class TagSuggestions : public QObject {
    */
   Q_PROPERTY(
       QStringList scope READ scope WRITE setScope NOTIFY scopeChanged FINAL)
+  /**
+   * Whether the bar searches a scope (a drawer's list) and not the whole
+   * database: an empty scope then suggests nothing (a list of links alone
+   * has no tags), where the Home's empty scope is every medium.
+   */
+  Q_PROPERTY(bool scoped READ scoped WRITE setScoped NOTIFY scopeChanged FINAL)
 
  public:
   /** The word needs this many letters before anything is suggested. */
@@ -79,6 +85,8 @@ class TagSuggestions : public QObject {
   QList<TagHint> hints() const { return hints_; }
   QStringList scope() const { return scope_; }
   void setScope(const QStringList& scope);
+  bool scoped() const { return scoped_; }
+  void setScoped(bool scoped);
 
   /**
    * The bar's new text with hints' index-th picked: the word being typed
@@ -95,6 +103,8 @@ class TagSuggestions : public QObject {
  private:
   /** Every tag of a scope's media, with its count there. */
   using ScopeTags = std::shared_ptr<const QList<TagHint>>;
+  /** The scope changed: the word typed asked again, after the delay. */
+  void askAgain();
   /** The word typed now asked of the database (the timer's end). */
   void ask();
   /** An answer, back on the GUI thread; an old one is dropped. */
@@ -104,6 +114,7 @@ class TagSuggestions : public QObject {
 
   QString text_;
   QStringList scope_;
+  bool scoped_ = false;
   QList<TagHint> hints_;
   QTimer delay_;
   QThreadPool pool_;

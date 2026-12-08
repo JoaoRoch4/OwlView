@@ -227,6 +227,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/SmoothMenu.qml`
 - `MediaPlayer/StatusNotice.qml`
 - `MediaPlayer/TabWindow.qml`
+- `MediaPlayer/TagSuggestionList.qml`
 - `MediaPlayer/TextTabs.qml`
 - `MediaPlayer/ThumbSettings.qml`
 - `MediaPlayer/TileView.qml`
@@ -1030,6 +1031,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_homeback.cpp`
 - `tests/tst_ui_homeplaylists.cpp`
 - `tests/tst_ui_homerail.cpp`
+- `tests/tst_ui_homesearch.cpp`
 - `tests/tst_ui_hometitles.cpp`
 - `tests/tst_ui_icons.cpp`
 - `tests/tst_ui_icontabs.cpp`
@@ -1039,6 +1041,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_lighttheme.cpp`
 - `tests/tst_ui_linkchoice.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
+- `tests/tst_ui_playlistsearch.cpp`
 - `tests/tst_ui_playlisttabs.cpp`
 - `tests/tst_ui_restartbutton.cpp`
 - `tests/tst_ui_returnbutton.cpp`

@@ -25,6 +25,8 @@ PlaylistSearch::PlaylistSearch(QObject* parent)
     : QSortFilterProxyModel(parent) {
   connect(&scope_, &owl::library::search::TagScope::tagsChanged, this,
           &PlaylistSearch::filterAgain);
+  connect(&scope_, &owl::library::search::TagScope::pathsChanged, this,
+          &PlaylistSearch::scopePathsChanged);
 }
 
 void PlaylistSearch::setList(owl::library::MediaList* list) {

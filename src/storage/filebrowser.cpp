@@ -353,6 +353,8 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
     by_tags_ = !search_.isEmpty() && scope_.wants(query_);
     if (!search_.isEmpty()) rebuild();
   });
+  connect(&scope_, &owl::library::search::TagScope::pathsChanged, this,
+          &FileBrowser::scopePathsChanged);
   watcher_.setObjectName(QStringLiteral("browser"));
   changed_timer_.setSingleShot(true);
   changed_timer_.setInterval(kChangeDelayMs);

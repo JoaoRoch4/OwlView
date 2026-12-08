@@ -88,6 +88,20 @@ class TestTagSuggestions : public QObject {
     QTRY_COMPARE(list.hints(), QList<TagHint>({{"blue_eyes", QString(), 1}}));
   }
 
+  // A drawer's list with no files of its own (links alone) suggests
+  // nothing, not the whole database's tags.
+  void scopedWithNoFilesSuggestsNothing() {
+    Fixture f;
+    f.tag("/m/a.jpg", {QStringLiteral("blonde")});
+    TagSuggestions list;
+    list.setScoped(true);
+    list.setText(QStringLiteral("bl"));
+    QTest::qWait(TagSuggestions::kDelayMs * 2);
+    QVERIFY(list.hints().isEmpty());
+    list.setScope({QStringLiteral("/m/a.jpg")});
+    QTRY_COMPARE(namesOf(list.hints()), QStringList({"blonde"}));
+  }
+
   // Typed fast: only the last word's tags ever show.
   void aStaleAnswerIsDropped() {
     Fixture f;

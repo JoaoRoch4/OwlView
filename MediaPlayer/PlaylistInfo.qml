@@ -199,6 +199,28 @@ MediaDrawer {
         onConfirmed: root.list.clear()
     }
 
+    // The tags for the word being typed, under the header, as wide as the
+    // search, counted among this list's files (PlaylistSearch.scopePaths);
+    // a tap puts one in the search.
+    TagSuggestionList {
+        id: tagHints
+
+        x: (root.width - searchField.width) / 2
+        y: root.headerRoom
+        width: searchField.width
+        active: root.searchOpen && searchField.activeFocus
+        backdrop: tiles
+        suggestions: TagSuggestions {
+            text: searchField.text
+            scoped: true
+            scope: search.scopePaths
+        }
+        onPicked: (text) => {
+            searchField.text = text
+            searchField.cursorPosition = text.length
+        }
+    }
+
     // The drawer's body (MediaDrawer's), under its floating header.
     body: [
         TileView {
@@ -561,8 +583,16 @@ MediaDrawer {
             id: searchField
 
             Layout.fillWidth: true
+            objectName: "drawerSearchField"
             visible: root.searchOpen
             hint: qsTr("Search %1").arg(root.list.title)
+            // Esc closes the suggestions; with none, it goes on.
+            Keys.onEscapePressed: (event) => {
+                if (tagHints.shown)
+                    tagHints.dismiss()
+                else
+                    event.accepted = false
+            }
         }
     ]
 }
