@@ -193,6 +193,12 @@ add_qt_test(fileinfomodel)
 target_link_libraries(tst_fileinfomodel PRIVATE owl-stl::fileinfo)
 add_qt_test(fileinfokind)
 target_link_libraries(tst_fileinfokind PRIVATE owl-stl::fileinfo)
+# The one tag reader (stl::fileinfo::readTags()) against the app's real
+# writeTags(): every format written, then read back the same.
+add_qt_test(fileinfotags ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
+    ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
+target_link_libraries(tst_fileinfotags PRIVATE owl-stl::fileinfo)
 # The info window's page: what the models show, worded (owl::media::info).
 add_qt_test(infopage ${APP_SRC}/media/info/infopage.h
     ${APP_SRC}/media/info/infowriter.h ${APP_SRC}/media/info/infowriter.cpp
