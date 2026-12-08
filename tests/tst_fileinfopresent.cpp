@@ -90,7 +90,7 @@ class TestFileInfoPresent : public QObject {
     QVERIFY(!presentFraction(0, 0).has_value());
     QVERIFY(!presentFraction(1, 0).has_value());
     QVERIFY(!presentFraction(-1, 1).has_value());
-    QCOMPARE(Fraction{.num = 16, .den = 9}, (Fraction{.num = 16, .den = 9}));
+    QCOMPARE((Fraction{.num = 16, .den = 9}), (Fraction{.num = 16, .den = 9}));
   }
 
   // The checks are constexpr: a table of rules can be checked at compile
