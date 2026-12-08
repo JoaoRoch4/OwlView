@@ -223,12 +223,16 @@ add_qt_test(drawtext ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentatio
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
 # Every tab bar's state, the settings' sections first (2026-11-24).
 add_qt_test(tabs ${APP_SRC}/presentation/ui/tabs.h ${APP_SRC}/presentation/ui/tabs.cpp)
+# Closing the app (the bridge notification's Close): off Android it quits
+# the event loop, as main()'s app.exec() sees it.
+add_qt_test(appexit ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp)
 add_qt_test(animations ${APP_SRC}/presentation/style/animations.h ${APP_SRC}/presentation/style/animations.cpp)
 # Image Board Helper's server: the transport with the real protocol
 # (src/ts/dist/bridge.mjs in Qt's V4), over a fake app, through real sockets.
 # The protocol's own cases are src/ts's (npm test).
 add_qt_test(scriptbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+    ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
 # The protocol at the app's own resource path (the root CMakeLists.txt).
@@ -240,6 +244,7 @@ qt_add_resources(tst_scriptbridge "bridge_protocol"
 # the real protocol in V4 (debug.mjs beside bridge.mjs), over a fake part.
 add_qt_test(debugbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+    ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
 qt_add_resources(tst_debugbridge "debug_protocol"
@@ -423,6 +428,7 @@ qt_add_qml_module(AppTypes
         # Image Board Helper's section (tst_ui_scriptbridge): the real server,
         # with the protocol below.
         ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+        ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
         # The debug bridge, built as in the debug app (tst_ui_debugbridge).
         ${APP_SRC}/connection/bridge/debugbridge.h ${APP_SRC}/connection/bridge/debugbridge.cpp
         ${APP_SRC}/core/debuglog.h ${APP_SRC}/core/debuglog.cpp

@@ -104,6 +104,8 @@ qt_add_executable(MediaPlayerApp
     src/core/devoptions.cpp
     src/connection/bridge/bridgeserver.h
     src/connection/bridge/bridgeserver.cpp
+    src/android/app/appexit.h
+    src/android/app/appexit.cpp
     src/jobs/downloadmanager.h
     src/jobs/downloadmanager.cpp
     src/presentation/ui/clipboard.h

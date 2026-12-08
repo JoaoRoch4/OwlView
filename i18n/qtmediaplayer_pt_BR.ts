@@ -1550,7 +1550,7 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+97"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+110"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
@@ -1560,7 +1560,7 @@
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+60"/>
+        <location line="+70"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
@@ -1570,7 +1570,7 @@
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+109"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>
@@ -1580,27 +1580,27 @@
         <translation>Download recebido</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Progress checked</source>
         <translation>Progresso consultado</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Wrong token refused</source>
         <translation>Token errado recusado</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Unknown download or route</source>
         <translation>Download ou rota desconhecidos</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="+2"/>
         <source>Bad request refused</source>
         <translation>Pedido inválido recusado</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+9"/>
         <source>A request failed</source>
         <translation>Um pedido falhou</translation>
     </message>
@@ -1615,10 +1615,24 @@
         <translation>%1 downloads em andamento</translation>
     </message>
     <message>
-        <location line="+21"/>
-        <location line="+29"/>
+        <location line="+20"/>
+        <source>Token %1</source>
+        <translation>Token %1</translation>
+    </message>
+    <message>
+        <location line="+26"/>
         <source>Image Board Helper server</source>
         <translation>Servidor do Image Board Helper</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Open the script</source>
+        <translation>Abrir o script</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Close the app</source>
+        <translation>Fechar o app</translation>
     </message>
 </context>
 <context>

@@ -13,6 +13,10 @@
 #include <QtGlobal>
 #include <memory>
 
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#endif
+
 #include "addresses.h"
 
 class QJSEngine;
@@ -82,7 +86,8 @@ class BridgeApp : public QObject {
  * connection gets a few seconds however far it got. On Android a foreground
  * service (BridgeService.kt) with an ongoing notification keeps the app alive
  * in the background, so the port answers while the user is in Firefox; the
- * notification says what the last request did and when.
+ * notification says what the last request did and when, and the token until
+ * a request gets past it, and its actions open Firefox and close the app.
  */
 class BridgeServer : public QObject {
   Q_OBJECT
@@ -135,6 +140,13 @@ class BridgeServer : public QObject {
   QString host() const { return QStringLiteral(OWL_BRIDGE_HOST); }
   int port() const;
   QString status() const { return status_; }
+  /**
+   * The notification's text: the status, and the token while no request
+   * since the server started got past it (the user, 2026-12-07: "o número
+   * do token caso não estiver conectado"): none yet, the last one refused,
+   * or a New token the script doesn't know. Never the debug bridge's token.
+   */
+  QString notificationText() const;
 
  signals:
   void stateChanged();
@@ -161,9 +173,21 @@ class BridgeServer : public QObject {
   /** A request answered: the notification follows, at most once a second. */
   void contact(const QString& event);
   void setStatus(const QString& text);
+  /** The notification again, with its newest text, at most once a second. */
+  void schedulePush();
   void pushNotification();
   void updateService();
   void setError(const QString& error);
+#ifdef Q_OS_ANDROID
+  /** What BridgeService.kt's start() and update() show, as Java strings. */
+  struct NotificationTexts {
+    QJniObject title;
+    QJniObject text;  /**< notificationText(). */
+    QJniObject open;  /**< The action that opens Firefox. */
+    QJniObject close; /**< The action that ends the app (AppExit.kt). */
+  };
+  NotificationTexts notificationTexts() const;
+#endif
 
   BridgeApp* app_;
   const quint16 wanted_port_;
@@ -180,7 +204,12 @@ class BridgeServer : public QObject {
   QString status_;
   QString event_;         /**< The last request's (bridge.mts's BridgeEvent). */
   qint64 contact_ms_ = 0; /**< When it came, since the epoch; 0 before any. */
-  QTimer notify_timer_;   /**< The next push, while one is due. */
+  /**
+   * A request since listen() got past the token, and none was refused
+   * after it: the notification stops showing the token.
+   */
+  bool authorized_ = false;
+  QTimer notify_timer_; /**< The next push, while one is due. */
   QElapsedTimer last_push_;
   bool service_on_ = false;
 };

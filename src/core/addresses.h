@@ -159,6 +159,12 @@
 /** Shizuku's app (AppAccess.kt), opened when its service isn't running. */
 #define OWL_SHIZUKU_PACKAGE "moe.shizuku.privileged.api"
 /**
+ * Firefox, where Image Board Helper's userscript runs: the server's
+ * notification opens it (BridgeService.kt), named in the manifest's queries
+ * too.
+ */
+#define OWL_FIREFOX_PACKAGE "org.mozilla.firefox"
+/**
  * What a path holds when it is in an app's own folder of the shared storage,
  * where the log goes (LogFile).
  */

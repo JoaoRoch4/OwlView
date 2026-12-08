@@ -319,6 +319,7 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/res/xml/shortcuts.xml`
 - `android/settings.gradle`
 - `android/src/com/rocha/owlview/AppAccess.kt`
+- `android/src/com/rocha/owlview/AppExit.kt`
 - `android/src/com/rocha/owlview/AppLocale.kt`
 - `android/src/com/rocha/owlview/BridgeService.kt`
 - `android/src/com/rocha/owlview/DownloadService.kt`
@@ -791,9 +792,10 @@ Android alone: the JNI calls; the app, the screen and the notifications in their
 - `jnicall` {h}
 
 ### src/android/app/
-The app on Android: its accesses, its language, Open with.
+The app on Android: its accesses, its language, Open with, closing it.
 
 - `appaccess` {cpp, h}
+- `appexit` {cpp, h}
 - `applocale` {cpp, h}
 - `openwith` {cpp, h}
 
@@ -882,6 +884,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/httpstub.h`
 - `tests/tst_animations.cpp`
 - `tests/tst_appaccess.cpp`
+- `tests/tst_appexit.cpp`
 - `tests/tst_appversion.cpp`
 - `tests/tst_backstack.cpp`
 - `tests/tst_boardlogins.cpp`

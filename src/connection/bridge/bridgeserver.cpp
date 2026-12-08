@@ -12,8 +12,10 @@
 #include <QTcpSocket>
 #include <algorithm>
 #include <array>
+#include <cstdint>
 
 #include "addresses.h"
+#include "appexit.h"
 #include "notifications.h"
 #include "preferences.h"
 
@@ -41,6 +43,17 @@ constexpr char kProtocol[] = OWL_BRIDGE_PROTOCOL;
 
 /** android/src/com/rocha/owlview/BridgeService.kt. */
 constexpr char kService[] = OWL_JNI_CLASS("BridgeService");
+/**
+ * Its update(): the context, the title, the text, the last contact and the
+ * two actions' labels.
+ */
+constexpr char kUpdate[] =
+    "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J"
+    "Ljava/lang/String;Ljava/lang/String;)V";
+/** Its start(): update()'s arguments; false when Android refused. */
+constexpr char kStart[] =
+    "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J"
+    "Ljava/lang/String;Ljava/lang/String;)Z";
 
 QJniObject androidContext() {
   return QJniObject(QNativeInterface::QAndroidApplication::context().object());
@@ -103,7 +116,15 @@ BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
           owl::core::Preferences::instance()) {
     connect(prefs, &owl::core::Preferences::scriptBridgeChanged, this,
             &BridgeServer::update);
+    // The script still has the old token: the notification shows the new
+    // one until a request gets past it.
+    connect(prefs, &owl::core::Preferences::bridgeTokenChanged, this, [this] {
+      authorized_ = false;
+      schedulePush();
+    });
   }
+  // The notification's Close (BridgeService.kt, AppExit.kt).
+  owl::android::app::registerAppExit();
   if (qGuiApp) {
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
             [this](Qt::ApplicationState state) {
@@ -154,6 +175,8 @@ bool BridgeServer::loadProtocol() {
 }
 
 void BridgeServer::listen() {
+  // A script that got past the token before must do it again.
+  authorized_ = false;
   if (!loadProtocol()) {
     setError(tr("The server's protocol didn't load (%1).")
                  .arg(protocol_.toString()));
@@ -261,28 +284,43 @@ void BridgeServer::serve(QTcpSocket* socket) {
 void BridgeServer::contact(const QString& event) {
   event_ = event;
   contact_ms_ = QDateTime::currentMSecsSinceEpoch();
-  // What the status says for each event of the protocol (src/ts): a table,
-  // not a ladder of ifs (the user, 2026-12-07: "procure por pilhas de if e
-  // substitua por variant com ponteiro de função ou lambda e array
-  // constexpr"). QT_TR_NOOP marks each text for lupdate in this class's
-  // context, and tr() translates it below.
+  // What the status says for each event of the protocol (src/ts), and what
+  // the event tells of the token: a table, not a ladder of ifs (the user,
+  // 2026-12-07: "procure por pilhas de if e substitua por variant com
+  // ponteiro de função ou lambda e array constexpr"). QT_TR_NOOP marks each
+  // text for lupdate in this class's context, and tr() translates it below.
+  // bridge.mts checks the token before the route, so a route's answer (a
+  // 404 too) got past it; a bad request may be refused before it.
+  enum class Token : std::uint8_t {
+    kPast,    /**< The token was right. */
+    kRefused, /**< A wrong token. */
+    kUnknown, /**< Refused before the token was read, or failed. */
+  };
   struct EventText {
     QLatin1StringView event;
     const char* text;
+    Token token;
   };
   static constexpr auto kEventTexts = std::to_array<EventText>({
-      {QLatin1StringView("status"), QT_TR_NOOP("Status checked")},
-      {QLatin1StringView("queued"), QT_TR_NOOP("Download received")},
-      {QLatin1StringView("progress"), QT_TR_NOOP("Progress checked")},
-      {QLatin1StringView("unauthorized"), QT_TR_NOOP("Wrong token refused")},
-      {QLatin1StringView("notFound"), QT_TR_NOOP("Unknown download or route")},
-      {QLatin1StringView("badRequest"), QT_TR_NOOP("Bad request refused")},
+      {QLatin1StringView("status"), QT_TR_NOOP("Status checked"), Token::kPast},
+      {QLatin1StringView("queued"), QT_TR_NOOP("Download received"),
+       Token::kPast},
+      {QLatin1StringView("progress"), QT_TR_NOOP("Progress checked"),
+       Token::kPast},
+      {QLatin1StringView("unauthorized"), QT_TR_NOOP("Wrong token refused"),
+       Token::kRefused},
+      {QLatin1StringView("notFound"), QT_TR_NOOP("Unknown download or route"),
+       Token::kPast},
+      {QLatin1StringView("badRequest"), QT_TR_NOOP("Bad request refused"),
+       Token::kUnknown},
   });
   const auto found = std::ranges::find_if(
       kEventTexts,
       [this](const EventText& row) { return event_ == row.event; });
-  QString text =
-      found == kEventTexts.end() ? tr("A request failed") : tr(found->text);
+  const bool known = found != kEventTexts.end();
+  const Token token = known ? found->token : Token::kUnknown;
+  if (token != Token::kUnknown) authorized_ = token == Token::kPast;
+  QString text = known ? tr(found->text) : tr("A request failed");
   const int under_way = app_ ? app_->underWay() : 0;
   // Spelled out: the app has no translations yet, and tr()'s %n would read
   // "2 download(s)".
@@ -292,10 +330,24 @@ void BridgeServer::contact(const QString& event) {
     text += QStringLiteral(" · ") + tr("%1 downloads under way").arg(under_way);
   }
   setStatus(text);
+  schedulePush();
+}
+
+void BridgeServer::schedulePush() {
   // The newest text when it fires.
   if (notify_timer_.isActive()) return;
   const qint64 since = last_push_.isValid() ? last_push_.elapsed() : kNotifyMs;
   notify_timer_.start(static_cast<int>(std::max<qint64>(0, kNotifyMs - since)));
+}
+
+QString BridgeServer::notificationText() const {
+  // The debug bridge's token is a secret of its own (CLAUDE.md, "A ponte de
+  // debug"): never shown.
+  if (authorized_ || debugOverride()) return status_;
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+  const QString token = prefs ? prefs->bridgeToken() : QString();
+  if (token.isEmpty()) return status_;
+  return status_ + QStringLiteral(" · ") + tr("Token %1").arg(token);
 }
 
 void BridgeServer::setStatus(const QString& text) {
@@ -309,16 +361,26 @@ void BridgeServer::pushNotification() {
   // Stopped meanwhile: the notification went with the service.
   if (!server_ || !service_on_) return;
 #ifdef Q_OS_ANDROID
-  const QJniObject title =
-      QJniObject::fromString(tr("Image Board Helper server"));
-  const QJniObject text = QJniObject::fromString(status_);
+  const NotificationTexts texts = notificationTexts();
   QJniObject::callStaticMethod<void>(
-      kService, "update",
-      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J)V",
-      androidContext().object(), title.object<jstring>(),
-      text.object<jstring>(), static_cast<jlong>(contact_ms_));
+      kService, "update", kUpdate, androidContext().object(),
+      texts.title.object<jstring>(), texts.text.object<jstring>(),
+      static_cast<jlong>(contact_ms_), texts.open.object<jstring>(),
+      texts.close.object<jstring>());
 #endif
 }
+
+#ifdef Q_OS_ANDROID
+BridgeServer::NotificationTexts BridgeServer::notificationTexts() const {
+  return {
+      .title = QJniObject::fromString(tr("Image Board Helper server")),
+      .text = QJniObject::fromString(notificationText()),
+      // Firefox, where the script runs (BridgeService.kt).
+      .open = QJniObject::fromString(tr("Open the script")),
+      .close = QJniObject::fromString(tr("Close the app")),
+  };
+}
+#endif
 
 void BridgeServer::updateService() {
 #ifdef Q_OS_ANDROID
@@ -338,14 +400,12 @@ void BridgeServer::updateService() {
   if (qGuiApp->applicationState() != Qt::ApplicationActive) return;
   // Its notification needs POST_NOTIFICATIONS (Android 13+).
   owl::android::notify::askForNotifications();
-  const QJniObject title =
-      QJniObject::fromString(tr("Image Board Helper server"));
-  const QJniObject text = QJniObject::fromString(status_);
+  const NotificationTexts texts = notificationTexts();
   const jboolean started = QJniObject::callStaticMethod<jboolean>(
-      kService, "start",
-      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;J)Z",
-      androidContext().object(), title.object<jstring>(),
-      text.object<jstring>(), static_cast<jlong>(contact_ms_));
+      kService, "start", kStart, androidContext().object(),
+      texts.title.object<jstring>(), texts.text.object<jstring>(),
+      static_cast<jlong>(contact_ms_), texts.open.object<jstring>(),
+      texts.close.object<jstring>());
   service_on_ = started != JNI_FALSE;
   if (!service_on_) {
     qWarning(

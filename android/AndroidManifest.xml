@@ -12,11 +12,13 @@
     android:versionName="-- %%INSERT_VERSION_NAME%% --">
     <!-- %%INSERT_PERMISSIONS -->
     <!-- %%INSERT_FEATURES -->
-    <!-- Termux's documents provider, for the file browser's "Termux" place
-         (src/storage/filebrowser.cpp): Android 11+ hides other apps unless
-         named. -->
+    <!-- Android 11+ hides other apps unless named: Termux's documents
+         provider, for the file browser's "Termux" place
+         (src/storage/filebrowser.cpp), and Firefox, which the Image Board
+         Helper server's notification opens (BridgeService.kt). -->
     <queries>
         <provider android:authorities="${OWL_TERMUX_AUTHORITY}" />
+        <package android:name="${OWL_FIREFOX_PACKAGE}" />
     </queries>
     <supports-screens
         android:anyDensity="true"

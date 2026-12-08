@@ -9,6 +9,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QObject>
+#include <QScopeGuard>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
@@ -277,6 +278,51 @@ class TestScriptBridge : public QObject {
         statusOf(ask(server.port(), get("/v1/status", prefs.bridgeToken()))),
         200);
     QVERIFY(app.orders.isEmpty());
+  }
+
+  // The notification shows the token until a request gets past it (the
+  // user, 2026-12-07: "o número do token caso não estiver conectado"), and
+  // again after a wrong one or a New token, which the script doesn't know.
+  void showsTheTokenUntilTheScriptConnects() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QString token = prefs.bridgeToken();
+    QVERIFY(!token.isEmpty());
+    QCOMPARE(server.notificationText(),
+             QStringLiteral("Waiting for the script · Token ") + token);
+    QCOMPARE(statusOf(ask(server.port(), get("/v1/status", token))), 200);
+    QTRY_COMPARE(server.notificationText(), QStringLiteral("Status checked"));
+    const QString wrong = QStringLiteral("wrongToken");
+    QCOMPARE(statusOf(ask(server.port(), get("/v1/status", wrong))), 401);
+    QTRY_COMPARE(server.notificationText(),
+                 QStringLiteral("Wrong token refused · Token ") + token);
+    // A 404 comes only past the token: connected again.
+    QCOMPARE(statusOf(ask(server.port(), get("/v1/nothing", token))), 404);
+    QTRY_COMPARE(server.notificationText(),
+                 QStringLiteral("Unknown download or route"));
+    prefs.newBridgeToken();
+    QTRY_COMPARE(server.notificationText(),
+                 QStringLiteral("Unknown download or route · Token ") +
+                     prefs.bridgeToken());
+  }
+
+  // The debug bridge's token is a secret of its own (CLAUDE.md, "A ponte
+  // de debug"): never in the notification.
+  void neverShowsTheDebugToken() {
+    owl::connection::bridge::BridgeServer::setDebugOverride(
+        0, QStringLiteral("0123456789abcdef"));
+    const auto reset = qScopeGuard([] {
+      owl::connection::bridge::BridgeServer::setDebugOverride(0, QString());
+    });
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    QCOMPARE(server.notificationText(), QStringLiteral("Debug bridge"));
   }
 
   // Managers not set yet: the protocol's 500, after the token.

@@ -23,13 +23,24 @@ import android.util.Log
 // kill the app (lmkd takes cached apps first) while the user is in Firefox
 // and the userscript calls 127.0.0.1:8745. On while the settings switch the
 // server on. The notification says what the last request did and when
-// (update()). No wake lock: the server only waits, and DownloadService and
-// ReduceService hold their own while they work.
+// (update()), and the token while the script hasn't got past it. Two actions
+// (the user, 2026-12-07): Firefox, where the script runs and its panel takes
+// the token, and Close, which ends the whole app (AppExit.kt). No wake lock:
+// the server only waits, and DownloadService and ReduceService hold their own
+// while they work.
 class BridgeService : Service() {
     companion object {
         private const val TAG = "BridgeService"
         private const val CHANNEL = "bridge"
         private const val NOTIFICATION = 4
+
+        // The Close action's intent, back to this service.
+        private const val CLOSE = "close"
+
+        // Each action's PendingIntent has a request code of its own, or the
+        // second would replace the first.
+        private const val REQUEST_FIREFOX = 1
+        private const val REQUEST_CLOSE = 2
 
         // Where the server listens (OWL_BRIDGE_HOST and OWL_BRIDGE_PORT of
         // src/core/addresses.h), the text until the app says what it did.
@@ -42,13 +53,23 @@ class BridgeService : Service() {
 
         // From the app on screen: Android refuses to start a foreground
         // service from the background. when: the last contact, in ms since
-        // the epoch (0 for none). False when it refused all the same.
+        // the epoch (0 for none). open and close: the actions' labels, in the
+        // app's language (the C++'s tr()). False when it refused all the same.
         @JvmStatic
-        fun start(context: Context, title: String?, text: String?, `when`: Long): Boolean {
+        fun start(
+            context: Context,
+            title: String?,
+            text: String?,
+            `when`: Long,
+            open: String?,
+            close: String?,
+        ): Boolean {
             val intent = Intent(context, BridgeService::class.java)
                 .putExtra("title", title)
                 .putExtra("text", text)
                 .putExtra("when", `when`)
+                .putExtra("open", open)
+                .putExtra("close", close)
             return try {
                 context.startForegroundService(intent)
                 true
@@ -64,12 +85,19 @@ class BridgeService : Service() {
         // the background (where a new start() would be refused): the same
         // id, so it replaces the old one. Nothing once the service is gone.
         @JvmStatic
-        fun update(context: Context, title: String?, text: String?, `when`: Long) {
+        fun update(
+            context: Context,
+            title: String?,
+            text: String?,
+            `when`: Long,
+            open: String?,
+            close: String?,
+        ) {
             val app = context.applicationContext
             Handler(Looper.getMainLooper()).post {
                 if (!shown) return@post
                 app.getSystemService(NotificationManager::class.java)
-                    ?.notify(NOTIFICATION, build(app, title, text, `when`))
+                    ?.notify(NOTIFICATION, build(app, title, text, `when`, open, close))
             }
         }
 
@@ -87,7 +115,14 @@ class BridgeService : Service() {
                 ""
             }
 
-        private fun build(context: Context, title: String?, text: String?, `when`: Long): Notification {
+        private fun build(
+            context: Context,
+            title: String?,
+            text: String?,
+            `when`: Long,
+            open: String?,
+            close: String?,
+        ): Notification {
             val manager = context.getSystemService(NotificationManager::class.java)
             if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
                 manager.createNotificationChannel(
@@ -105,6 +140,9 @@ class BridgeService : Service() {
                 .setSmallIcon(android.R.drawable.stat_sys_download_done)
                 .setContentTitle(title)
                 .setContentText(text)
+                // The whole text when pulled down: the token at the end
+                // doesn't fit in one line.
+                .setStyle(Notification.BigTextStyle().bigText(text))
                 .setContentIntent(tap)
                 .setCategory(Notification.CATEGORY_SERVICE)
                 .setOngoing(true)
@@ -115,18 +153,60 @@ class BridgeService : Service() {
             } else {
                 builder.setShowWhen(false)
             }
+            firefoxAction(context, open)?.let(builder::addAction)
+            if (close != null) {
+                // Back to this service (onStartCommand()), which is running
+                // while its notification shows.
+                val intent = Intent(context, BridgeService::class.java).setAction(CLOSE)
+                val pending = PendingIntent.getService(
+                    context,
+                    REQUEST_CLOSE,
+                    intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+                builder.addAction(Notification.Action.Builder(null, close, pending).build())
+            }
             return builder.build()
+        }
+
+        // Firefox, where the userscript runs (its panel takes the token), on
+        // the tab the user left: its launcher's intent, which brings its task
+        // back. An activity's PendingIntent, started by Android itself:
+        // Android 12 and later refuse an activity a service or a receiver
+        // starts from a notification. None without Firefox, or a label.
+        private fun firefoxAction(context: Context, label: String?): Notification.Action? {
+            if (label == null) return null
+            val intent = context.packageManager
+                .getLaunchIntentForPackage(BuildConfig.OWL_FIREFOX_PACKAGE)
+                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                ?: return null
+            val pending = PendingIntent.getActivity(
+                context,
+                REQUEST_FIREFOX,
+                intent,
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            return Notification.Action.Builder(null, label, pending).build()
         }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // The notification's Close, before startForeground(): in a process
+        // Android started for it alone (no Qt), the notification must not
+        // come back while the process ends.
+        if (intent?.action == CLOSE) {
+            AppExit.close(this)
+            return START_NOT_STICKY
+        }
         val title = intent?.getStringExtra("title")
         val text = intent?.getStringExtra("text")
         val `when` = intent?.getLongExtra("when", 0) ?: 0
+        val open = intent?.getStringExtra("open")
+        val close = intent?.getStringExtra("close")
         try {
             startForeground(
                 NOTIFICATION,
-                build(this, title ?: "Image Board Helper", text ?: ADDRESS, `when`),
+                build(this, title ?: "Image Board Helper", text ?: ADDRESS, `when`, open, close),
                 ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE,
             )
             shown = true
