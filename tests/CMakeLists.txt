@@ -383,8 +383,17 @@ add_qt_test(mediaindex
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
+    ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
+    ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
     ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
+# The import of the tags inside the files, with the app's reader: compiled
+# here, not in app_under_test, as only this test links owl-stl::fileinfo.
+target_sources(tst_mediaindex PRIVATE
+    ${APP_SRC}/library/database/embeddedtags.h
+    ${APP_SRC}/library/database/embeddedtags.cpp)
+target_link_libraries(tst_mediaindex PRIVATE owl-stl::fileinfo)
 # The app's database: the files' facts, the tags' tables.
 add_qt_test(mediadb ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp

@@ -57,6 +57,16 @@ class MediaDb {
     owl::library::post::PostInfo info;
   };
 
+  /**
+   * The tags read inside a file (MediaIndex's import), and its date
+   * modified (ms since 1970) when they were read.
+   */
+  struct FileTags {
+    QString path;
+    qint64 modified = 0;
+    QList<owl::library::post::PostTag> tags;
+  };
+
   /** A medium a search found, with all its tags. */
   struct Candidate {
     qint64 id = 0;
@@ -121,6 +131,12 @@ class MediaDb {
    */
   bool putFileTags(const QString& path, qint64 modified,
                    const QList<owl::library::post::PostTag>& tags);
+  /**
+   * putFileTags() for each of files, all in one transaction (the import's
+   * batch): if one fails, none is kept, and the next import reads them
+   * again.
+   */
+  bool putFileTags(const QList<FileTags>& files);
   /** The file's modified when its tags were read last; none if never. */
   std::optional<qint64> tagsReadAt(const QString& path) const;
 

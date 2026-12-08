@@ -167,6 +167,8 @@ qt_add_executable(MediaPlayerApp
     src/connection/link/linkresolver.cpp
     src/library/database/mediaindex.h
     src/library/database/mediaindex.cpp
+    src/library/database/embeddedtags.h
+    src/library/database/embeddedtags.cpp
     src/library/home/homefeed.h
     src/library/home/homefeed.cpp
     src/library/home/homeitems.h

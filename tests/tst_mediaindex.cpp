@@ -7,6 +7,8 @@
 #include <QFileDevice>
 #include <QFileInfo>
 #include <QList>
+#include <QMutex>
+#include <QMutexLocker>
 #include <QSignalSpy>
 #include <QString>
 #include <QStringList>
@@ -15,12 +17,17 @@
 #include <QThread>
 #include <QUrl>
 #include <algorithm>
+#include <atomic>
 #include <optional>
 
+#include "embeddedtags.h"
 #include "entryorder.h"
 #include "mediadb.h"
 #include "mediaindex.h"
 #include "mediakind.h"
+#include "posttags.h"
+#include "searchquery.h"
+#include "tagfile.h"
 
 namespace {
 
@@ -48,6 +55,43 @@ QStringList namesOf(const QList<owl::library::database::IndexedMedia>& media) {
     names.append(medium.name);
   return names;
 }
+
+/**
+ * A tag reader that counts: each path it is asked for, and one general tag,
+ * "seen", for each. At the leaveAt-th read it sends leave off the screen,
+ * as Android would in the middle of an import.
+ */
+struct Counting {
+  static inline QMutex mutex;
+  static inline QStringList read;
+  static inline std::atomic<owl::library::database::MediaIndex*> leave =
+      nullptr;
+  static inline int leaveAt = 0;
+
+  static void reset() {
+    const QMutexLocker lock(&mutex);
+    read.clear();
+    leave = nullptr;
+    leaveAt = 0;
+  }
+  static QStringList taken() {
+    const QMutexLocker lock(&mutex);
+    QStringList paths = read;
+    read.clear();
+    return paths;
+  }
+  static std::optional<QList<owl::library::post::PostTag>> reader(
+      const QString& path) {
+    const QMutexLocker lock(&mutex);
+    read.append(path);
+    if (owl::library::database::MediaIndex* index = leave;
+        index && read.size() == leaveAt) {
+      index->setForeground(false);
+    }
+    return QList<owl::library::post::PostTag>{
+        {QString(), QStringLiteral("seen")}};
+  }
+};
 
 }  // namespace
 
@@ -205,6 +249,133 @@ class TestMediaIndex : public QObject {
       owl::library::database::MediaIndex busy({dir.path()});
       busy.rescan();
     }
+  }
+
+  // The tags a download from the Image Board Helper keeps inside its file
+  // (writeTags()) reach the database after a walk, read by the one reader
+  // (owl-stl), so the search finds a file that came by any other way.
+  void importsEmbeddedTags() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString root = QFileInfo(dir.path()).absoluteFilePath();
+    const QString path = root + QStringLiteral("/a.png");
+    QVERIFY(
+        QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.png"), path));
+    QVERIFY(QFile(path).setPermissions(QFile::ReadOwner | QFile::WriteOwner));
+    owl::library::post::PostInfo info;
+    info.tags = {{QStringLiteral("creator"), QStringLiteral("fulano")},
+                 {QString(), QStringLiteral("blue_eyes")}};
+    QVERIFY(owl::library::post::writeTags(
+        path, info, owl::library::post::TagWrite::kInPlace));
+
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(
+        data.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaIndex index(
+        {dir.path()}, &owl::library::database::embeddedTags);
+    QSignalSpy read(&index, &owl::library::database::MediaIndex::tagsRead);
+    index.rescan();
+    QTRY_COMPARE(read.count(), 1);
+
+    const QList<owl::library::database::MediaDb::Candidate> found =
+        db.candidates(owl::library::search::SearchQuery::parse(
+                          QStringLiteral("blue_eyes")),
+                      QString(), 10);
+    QCOMPARE(found.size(), 1);
+    QCOMPARE(found.first().path, path);
+    const QList<owl::library::post::PostTag> tags =
+        db.tagsOf({path}).value(path);
+    QVERIFY(tags.contains(owl::library::post::PostTag{
+        QStringLiteral("creator"), QStringLiteral("fulano")}));
+    QVERIFY(tags.contains(
+        owl::library::post::PostTag{QString(), QStringLiteral("blue_eyes")}));
+    QCOMPARE(db.tagsReadAt(path),
+             std::optional<qint64>(
+                 QFileInfo(path).lastModified().toMSecsSinceEpoch()));
+  }
+
+  // A file read once is not read again until it changes (its date
+  // modified): a walk of thousands of files reads only the new ones.
+  void skipsUnchangedFiles() {
+    Counting::reset();
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString root = QFileInfo(dir.path()).absoluteFilePath();
+    const QDateTime today = now();
+    writeFile(dir.filePath(QStringLiteral("a.mp4")), today.addDays(-1));
+    writeFile(dir.filePath(QStringLiteral("b.png")), today.addDays(-2));
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(
+        data.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaIndex index({dir.path()}, &Counting::reader);
+    QSignalSpy read(&index, &owl::library::database::MediaIndex::tagsRead);
+
+    index.rescan();
+    QTRY_COMPARE(read.count(), 1);
+    QStringList taken = Counting::taken();
+    taken.sort();
+    QCOMPARE(taken, QStringList({root + QStringLiteral("/a.mp4"),
+                                 root + QStringLiteral("/b.png")}));
+
+    // Nothing changed: nothing read.
+    index.rescan();
+    QTRY_COMPARE(read.count(), 2);
+    QCOMPARE(Counting::taken(), QStringList());
+
+    // b.png changed: only it.
+    writeFile(dir.filePath(QStringLiteral("b.png")), today);
+    index.rescan();
+    QTRY_COMPARE(read.count(), 3);
+    QCOMPARE(Counting::taken(), QStringList({root + QStringLiteral("/b.png")}));
+  }
+
+  // The first import (thousands of files) stops when the app leaves the
+  // screen, between two batches of 50, each batch kept; back on the screen
+  // it goes on, reading only the files it hadn't read.
+  void importResumesWhereItStopped() {
+    Counting::reset();
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QDateTime today = now();
+    for (int file = 0; file < 120; ++file) {
+      writeFile(dir.filePath(QStringLiteral("v%1.mp4").arg(file)),
+                today.addSecs(-file));
+    }
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(
+        data.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaIndex index({dir.path()}, &Counting::reader);
+    QSignalSpy read(&index, &owl::library::database::MediaIndex::tagsRead);
+    {
+      const QMutexLocker lock(&Counting::mutex);
+      Counting::leave = &index;
+      Counting::leaveAt = 1;
+    }
+
+    index.rescan();
+    QTRY_COMPARE(read.count(), 1);
+    // Off the screen at the first file: that batch ends, no other begins.
+    const QStringList first = Counting::taken();
+    QCOMPARE(first.size(), 50);
+    for (const QString& path : first) QVERIFY(db.tagsReadAt(path).has_value());
+
+    // Back on the screen: the 70 left, none of the 50 again.
+    Counting::leave = nullptr;
+    index.setForeground(true);
+    QTRY_COMPARE(read.count(), 2);
+    const QStringList rest = Counting::taken();
+    QCOMPARE(rest.size(), 70);
+    for (const QString& path : rest) QVERIFY(!first.contains(path));
+
+    // And the next walk reads nothing.
+    index.rescan();
+    QTRY_COMPARE(read.count(), 3);
+    QCOMPARE(Counting::taken(), QStringList());
+    const QList<owl::library::database::MediaDb::Candidate> found =
+        db.candidates(
+            owl::library::search::SearchQuery::parse(QStringLiteral("seen")),
+            QString(), 500);
+    QCOMPARE(found.size(), 120);
   }
 
   void rootsAreTheStoragesMediaFolders() {

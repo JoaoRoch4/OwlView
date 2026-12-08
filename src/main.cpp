@@ -1,6 +1,8 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
+#include <stl/fileinfo/tags.h>
+
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
@@ -12,6 +14,7 @@
 #include "appversion.h"
 #include "devoptions.h"
 #include "drawtext.h"
+#include "embeddedtags.h"
 #include "filebrowser.h"
 #include "framehint.h"
 #include "immersive.h"
@@ -42,6 +45,10 @@ Q_IMPORT_PLUGIN(HeifPlugin)
 // An exception ends the app, as in any Qt app.
 // NOLINTNEXTLINE(bugprone-exception-escape)
 int main(int argc, char* argv[]) {
+  // Exiv2's XMP before any thread: its initialize() is not thread-safe, and
+  // the index's import, the info window and the downloads read XMP each on
+  // a thread of its own.
+  stl::fileinfo::setUpXmp();
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
   // The debug app's log in memory, from its first line (/debug/log).
   owl::debuglog::install();
@@ -91,10 +98,13 @@ int main(int argc, char* argv[]) {
   // The home screen's media (HomeFeed finds it), walked when it asks; made
   // before the engine, so it outlives the feed.
   // The app's database (media.db): what the walks find, for the drawer's
-  // sort. Made before the index, which writes into it, so it outlives it.
+  // sort and the search. Made before the index, which writes into it, so it
+  // outlives it. After each walk the index imports the tags inside the
+  // files (embeddedTags(), owl-stl's reader).
   owl::MediaDb media_db(owl::MediaDb::defaultPath());
   owl::MediaIndex media_index(
-      owl::MediaIndex::rootsIn(owl::FileBrowser::storagePath()));
+      owl::MediaIndex::rootsIn(owl::FileBrowser::storagePath()),
+      &owl::library::database::embeddedTags);
   // Every text as its TrueType curves, sharp at any size (DrawText): before
   // the QML makes its first one.
   owl::DrawText::drawEveryTextAsCurves();

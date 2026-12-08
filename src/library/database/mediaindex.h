@@ -13,8 +13,10 @@
 #include <QUrl>
 #include <QWaitCondition>
 #include <atomic>
+#include <optional>
 
 #include "mediakind.h"
+#include "posttags.h"
 
 namespace owl::library::database {
 
@@ -41,13 +43,33 @@ struct IndexedMedia {
  * folders and files (a leading dot), folder links (Termux's home and this
  * rootfs point at each other) and a folder named Android directly under a
  * root (apps' data) are left out.
+ *
+ * After each walk, on the same thread, it imports the tags kept inside the
+ * files (the Image Board Helper's downloads, those from before the search
+ * too, and any that came by the browser) into the MediaDb: only the files
+ * whose date modified differs from MediaDb::tagsReadAt() (all of them the
+ * first time), in batches of 50, each in one transaction. Between two
+ * batches it stops when the app leaves the screen, and goes on when it is
+ * back.
  */
 class MediaIndex : public QObject {
   Q_OBJECT
 
  public:
-  /** roots: the folders to walk; one that doesn't exist is found empty. */
-  explicit MediaIndex(QStringList roots, QObject* parent = nullptr);
+  /**
+   * The tags kept inside the file at path; none when it keeps none or can't
+   * be read. Called on the index's thread. The app's is embeddedTags().
+   */
+  using TagReader = std::optional<QList<owl::library::post::PostTag>> (*)(
+      const QString& path);
+
+  /**
+   * roots: the folders to walk; one that doesn't exist is found empty.
+   * read_tags: what reads the tags inside the files; without it nothing is
+   * imported.
+   */
+  explicit MediaIndex(QStringList roots, TagReader read_tags = nullptr,
+                      QObject* parent = nullptr);
   ~MediaIndex() override;
 
   /** The one made last (main()'s, for HomeFeed); null when none is alive. */
@@ -68,6 +90,13 @@ class MediaIndex : public QObject {
   QList<IndexedMedia> media() const;
   /** From rescan() until the walks asked are over and changed() said so. */
   bool scanning() const;
+  /**
+   * Whether the app is on the screen, which the import of the tags needs.
+   * Followed from QGuiApplication::applicationState() (only
+   * Qt::ApplicationActive is on the screen); any thread. Back on the screen,
+   * an import that stopped goes on.
+   */
+  void setForeground(bool foreground);
 
  signals:
   /**
@@ -75,9 +104,20 @@ class MediaIndex : public QObject {
    * index's own thread, not the walking one.
    */
   void changed();
+  /**
+   * An import of the tags inside the files is over, every file read or
+   * stopped off the screen; on the index's own thread. Never without a
+   * TagReader or a MediaDb.
+   */
+  void tagsRead();
 
  private:
   void run(); /**< The walking thread. */
+  /**
+   * One walk, kept in media_ and the MediaDb, and walked() asked for; false
+   * when stop_ cut it short.
+   */
+  bool walkOnce();
   /**
    * Every medium under the roots; stops early (the list unfinished) once
    * stop_ is set.
@@ -85,9 +125,17 @@ class MediaIndex : public QObject {
   QList<IndexedMedia> walk() const;
   /** On the index's thread, after a walk. */
   void walked();
+  /**
+   * Reads the tags inside media's files into the MediaDb, on the walking
+   * thread; true if it stopped off the screen with files left.
+   */
+  bool importTags(const QList<IndexedMedia>& media) const;
 
   const QStringList roots_;
+  const TagReader read_tags_;
   std::atomic<bool> stop_ = false; /**< Read at each entry while walking. */
+  /** setForeground(); read before each batch of the import. */
+  std::atomic<bool> foreground_ = true;
 
   QThread* thread_ = nullptr;
   mutable QMutex mutex_; /**< Guards what follows, shared with the thread. */
@@ -97,6 +145,8 @@ class MediaIndex : public QObject {
   bool walking_ = false;  /**< The thread is walking. */
   bool scanning_ = false; /**< scanning(). */
   bool quit_ = false;
+  bool import_left_ = false;  /**< An import stopped with files left. */
+  bool import_asked_ = false; /**< Go on with it, without a walk. */
 
   static std::atomic<MediaIndex*> instance_;
 };

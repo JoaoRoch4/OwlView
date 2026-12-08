@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QDirListing>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QMutexLocker>
 #include <QSet>
 #include <QTimeZone>
@@ -20,14 +21,25 @@ namespace {
 
 /** The folders looked into below a root (see the class comment). */
 constexpr int kMaxDepth = 3;
+/** The files whose tags one transaction keeps (the import's batch). */
+constexpr qsizetype kTagBatch = 50;
 
 }  // namespace
 
 std::atomic<MediaIndex*> MediaIndex::instance_{nullptr};
 
-MediaIndex::MediaIndex(QStringList roots, QObject* parent)
-    : QObject(parent), roots_(std::move(roots)) {
+MediaIndex::MediaIndex(QStringList roots, TagReader read_tags, QObject* parent)
+    : QObject(parent), roots_(std::move(roots)), read_tags_(read_tags) {
   instance_ = this;
+  // The import of the tags waits while the app is off the screen (it may
+  // read thousands of files: no heat nor battery spent behind another app).
+  // Not the state now: with no window shown yet it is inactive.
+  if (const auto* gui = qobject_cast<QGuiApplication*>(qApp)) {
+    connect(gui, &QGuiApplication::applicationStateChanged, this,
+            [this](Qt::ApplicationState state) {
+              setForeground(state == Qt::ApplicationActive);
+            });
+  }
   thread_ = QThread::create([this] {
     // Nice 10: QThread::LowPriority is ignored on Linux, and Idle would be
     // SCHED_IDLE, which a busy software decode could starve for good.
@@ -80,39 +92,94 @@ bool MediaIndex::scanning() const {
   return scanning_;
 }
 
+void MediaIndex::setForeground(bool foreground) {
+  // Before the lock: an import that stops off the screen reads it after
+  // keeping import_left_, so one of the two sees the other.
+  foreground_ = foreground;
+  if (!foreground) return;
+  const QMutexLocker lock(&mutex_);
+  if (!import_left_) return;
+  import_asked_ = true;
+  wake_.wakeOne();
+}
+
 void MediaIndex::run() {
   for (;;) {
+    bool walk_now = false;
     {
       QMutexLocker lock(&mutex_);
-      while (!quit_ && !pending_) wake_.wait(&mutex_);
+      while (!quit_ && !pending_ && !import_asked_) wake_.wait(&mutex_);
       if (quit_) return;
+      walk_now = pending_;
       pending_ = false;  // One asked from now on runs after this one.
-      walking_ = true;
+      import_asked_ = false;
+      walking_ = walk_now;
     }
-    QList<IndexedMedia> found = walk();
-    if (stop_) return;  // Unfinished: nobody reads it any more.
-    // What the files said, for the drawer's sort (MediaDb), from this
-    // thread.
-    if (MediaDb* db = MediaDb::instance()) {
-      QList<MediaDb::KeptFile> kept;
-      kept.reserve(found.size());
-      for (const IndexedMedia& medium : std::as_const(found)) {
-        owl::library::FileFacts facts;
-        facts.size = medium.size;
-        facts.modified = medium.modified.toMSecsSinceEpoch();
-        facts.folder = medium.folder;
-        kept.append({medium.source.toLocalFile(), facts, medium.name,
-                     MediaDb::kindOf(medium.name)});
-      }
-      db->putFiles(kept);
-    }
+    if (walk_now && !walkOnce()) return;
+    // The tags inside the files, after the walk said what it found: the
+    // home screen doesn't wait for them.
+    if (!read_tags_ || !MediaDb::instance()) continue;
+    const bool left = importTags(media());
+    if (stop_) return;
     {
       const QMutexLocker lock(&mutex_);
-      media_ = std::move(found);
-      walking_ = false;
+      import_left_ = left;
+      // Back on the screen while it was stopping: on with it.
+      if (left && foreground_) import_asked_ = true;
     }
-    QMetaObject::invokeMethod(this, [this] { walked(); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(
+        this, [this] { emit tagsRead(); }, Qt::QueuedConnection);
   }
+}
+
+bool MediaIndex::walkOnce() {
+  QList<IndexedMedia> found = walk();
+  if (stop_) return false;  // Unfinished: nobody reads it any more.
+  // What the files said, for the drawer's sort (MediaDb), from this
+  // thread.
+  if (MediaDb* db = MediaDb::instance()) {
+    QList<MediaDb::KeptFile> kept;
+    kept.reserve(found.size());
+    for (const IndexedMedia& medium : std::as_const(found)) {
+      owl::library::FileFacts facts;
+      facts.size = medium.size;
+      facts.modified = medium.modified.toMSecsSinceEpoch();
+      facts.folder = medium.folder;
+      kept.append({medium.source.toLocalFile(), facts, medium.name,
+                   MediaDb::kindOf(medium.name)});
+    }
+    db->putFiles(kept);
+  }
+  {
+    const QMutexLocker lock(&mutex_);
+    media_ = std::move(found);
+    walking_ = false;
+  }
+  QMetaObject::invokeMethod(this, [this] { walked(); }, Qt::QueuedConnection);
+  return true;
+}
+
+bool MediaIndex::importTags(const QList<IndexedMedia>& media) const {
+  MediaDb* db = MediaDb::instance();
+  QList<MediaDb::FileTags> batch;
+  batch.reserve(kTagBatch);
+  for (const IndexedMedia& medium : media) {
+    if (stop_) break;  // The app is closing: keep what was read.
+    const QString path = medium.source.toLocalFile();
+    const qint64 modified = medium.modified.toMSecsSinceEpoch();
+    if (db->tagsReadAt(path) == modified) continue;  // Read, not changed.
+    // Between two batches: off the screen, the rest waits.
+    if (batch.isEmpty() && !foreground_) return true;
+    batch.append(
+        {path, modified,
+         read_tags_(path).value_or(QList<owl::library::post::PostTag>())});
+    if (batch.size() == kTagBatch) {
+      db->putFileTags(batch);
+      batch.clear();
+    }
+  }
+  if (!batch.isEmpty()) db->putFileTags(batch);
+  return false;
 }
 
 QList<IndexedMedia> MediaIndex::walk() const {
