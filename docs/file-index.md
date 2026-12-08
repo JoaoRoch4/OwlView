@@ -35,6 +35,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 
 - `.github/apt-install.sh`
 - `.github/apt/build-apk.txt`
+- `.github/apt/claude-web.txt`
 - `.github/apt/codeindex.txt`
 - `.github/apt/tests.txt`
 - `.github/claude-web-setup.sh`

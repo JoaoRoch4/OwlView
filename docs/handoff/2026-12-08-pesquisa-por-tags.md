@@ -129,8 +129,11 @@ Valem as do `CLAUDE.md`, mais estas que pesaram aqui:
 Se o próximo Claude estiver numa sessão na web: o script de setup do ambiente era da conta anterior e não vai junto.
 
 - **Script de setup:** está no repositório, em `.github/claude-web-setup.sh` (fica: não apague com o handoff). Ele instala:
-  - o clang 23 do `apt.llvm.org` e o JDK 25;
-  - o X11 (Xvfb, xdotool, imagemagick) e os headers do SQLite;
+  - os pacotes do Ubuntu da lista `.github/apt/claude-web.txt`:
+    - o clang 23 do `apt.llvm.org` (com o clang-format e o clang-tidy) e o JDK 25;
+    - o X11 (Xvfb, xdotool, imagemagick, ffmpeg) e o OpenGL por software do Mesa (llvmpipe, OpenGL 4.5, conferido com o `glxinfo`);
+    - as bibliotecas do Qt de desktop que o tests.yml e o x11.yml instalam;
+    - os headers do SQLite;
   - o SDK e o NDK r30, o Qt 6.12.1 de Android com o de desktop, e o vcpkg no commit do celular.
   - Ele também escreve o `/opt/owlview/env.sh`.
 - **Proposta ao usuário:** num ambiente próprio, passe o script ao `create_environment`. O usuário aprova pela tela.

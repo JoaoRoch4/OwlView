@@ -1,7 +1,8 @@
 #!/bin/bash
 # OwlView: the Android APK's toolchain, as .github/workflows/build-apk.yml has it.
 # The setup script of a Claude Code on the web environment (paste it in the
-# environment's settings): the same toolchain, plus X11 for the app's screens.
+# environment's settings): the same toolchain, plus X11 and OpenGL (Mesa)
+# for the app's screens.
 # Build: . /opt/owlview/env.sh; GITHUB_ACTIONS=true cmake --preset android-ci-debug
 set -eu
 R=${OWLVIEW_PREFIX:-/opt}
@@ -9,20 +10,29 @@ O=$R/owlview
 NDK=30.0.16248370 QT=6.12.1 VCPKG=9a5dfef5d1a0438a7d24856a85bd60f309d355e9
 export DEBIAN_FRONTEND=noninteractive
 
-# clang 23 (the phone's LLVM, apt.llvm.org), JDK 25 for Gradle, ccache, nasm.
-if [ ! -x /usr/lib/llvm-23/bin/clang ] || [ ! -d /usr/lib/jvm/java-25-openjdk-amd64 ]; then
-  c=$(. /etc/os-release && echo "$VERSION_CODENAME")
+# The Ubuntu packages: clang 23 (the phone's LLVM, from apt.llvm.org), JDK 25
+# for Gradle, X11 with Mesa's software OpenGL for the app's screens, and what
+# tests.yml and x11.yml install. The list is the repository's own
+# (.github/apt/claude-web.txt), installed again only when it changes.
+c=$(. /etc/os-release && echo "$VERSION_CODENAME")
+if [ ! -f /etc/apt/sources.list.d/llvm-23.list ]; then
   curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key >/etc/apt/trusted.gpg.d/apt.llvm.org.asc
   echo "deb https://apt.llvm.org/$c/ llvm-toolchain-$c-23 main" >/etc/apt/sources.list.d/llvm-23.list
-  apt-get update -qq
-  apt-get install -y -qq --no-install-recommends clang-23 lld-23 llvm-23 ccache nasm ninja-build \
-    openjdk-25-jdk-headless unzip zip >/dev/null
+fi
+list=
+for d in OwlView qtmobilemedia "$(dirname "$0")/.."; do
+  [ -f "$d/.github/apt/claude-web.txt" ] && list=$d/.github/apt/claude-web.txt && break
+done
+if [ -n "$list" ]; then
+  if ! cmp -s "$list" /var/lib/owlview-apt.txt; then
+    apt-get update -qq
+    apt-get install -y -qq --no-install-recommends $(sed 's/#.*//' "$list" | xargs) >/dev/null
+    cp "$list" /var/lib/owlview-apt.txt
+  fi
+else
+  echo "no OwlView checkout here: the Ubuntu packages were not installed" >&2
 fi
 export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
-# X11 for the app's screens (Xvfb, xdotool, import), Qt Gui's and SQLite's headers.
-command -v Xvfb >/dev/null && command -v xdotool >/dev/null || { apt-get update -qq && apt-get install -y -qq \
-  --no-install-recommends xvfb xdotool imagemagick x11-utils libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 \
-  libxcb-xkb1 libxkbcommon-x11-0 libxcb-render-util0 libxcb-image0 libgl1-mesa-dri libgl-dev libegl-dev libxkbcommon-dev libsqlite3-dev >/dev/null; }
 # Android SDK: platform 37.1, build-tools 37.0.0, NDK r30.
 S=$R/android-sdk
 if [ ! -d "$S/ndk/$NDK" ] || [ ! -d "$S/build-tools/37.0.0" ]; then

@@ -1,0 +1,27 @@
+# The Ubuntu packages of a Claude on the web session (.github/claude-web-setup.sh):
+# what tests.yml and x11.yml install, plus what a session builds and looks with.
+# The build: ninja, ccache, NASM for vcpkg's libvpx and dav1d.
+ninja-build ccache nasm
+# The phone's compiler and its tools (clang-format-23, llvm-readelf), from
+# apt.llvm.org (the setup script adds it).
+clang-23 lld-23 llvm-23 clang-format-23 clang-tidy-23
+# The Android APK: JDK 25 for Gradle, and zip for the SDK's tools.
+openjdk-25-jdk-headless unzip zip
+# What jurplel/install-qt-action installs for Qt 6, as tests.txt and x11.txt:
+# the libraries the desktop Qt and its tools load, and the headers its CMake
+# packages look for.
+build-essential libgl1-mesa-dev libgstreamer-gl1.0-0 libpulse-dev
+libxcb-glx0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0
+libxcb-render-util0 libxcb-render0 libxcb-shape0 libxcb-shm0 libxcb-sync1
+libxcb-util1 libxcb-xfixes0 libxcb-xinerama0 libxcb1 libxkbcommon-dev
+libxkbcommon-x11-0 libxcb-xkb-dev libxcb-cursor0 libxcb-xkb1
+# OpenGL without a GPU: Mesa's software renderer (llvmpipe) for Qt Quick on
+# Xvfb, EGL and GL headers, and glxinfo to check it.
+libegl1 libegl-dev libgl-dev libgl1-mesa-dri mesa-utils
+# X11 for the app's screens (.github/x11/run.sh): the server, xdpyinfo to
+# wait for it, xdotool for taps, import for shots, ffmpeg to record.
+xvfb x11-utils xdotool imagemagick ffmpeg
+# The quick tests (tests/quick): SQLite's headers.
+libsqlite3-dev
+# Fonts for the tabs' emoji.
+fonts-noto-core fonts-noto-color-emoji
