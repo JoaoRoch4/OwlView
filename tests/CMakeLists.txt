@@ -175,6 +175,7 @@ add_qt_test(downloadmanager
     ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
     ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp
+    ${APP_SRC}/connection/gallery/boardlogins.h ${APP_SRC}/connection/gallery/boardlogins.cpp
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
     ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
@@ -452,6 +453,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
         ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
         ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp
+        ${APP_SRC}/connection/gallery/boardlogins.h ${APP_SRC}/connection/gallery/boardlogins.cpp
         ${APP_SRC}/connection/web/filefetch.h ${APP_SRC}/connection/web/filefetch.cpp
         ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp
         ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp

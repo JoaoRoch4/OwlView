@@ -8,6 +8,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFileInfoList>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -19,6 +23,7 @@
 #include <memory>
 #include <utility>
 
+#include "boardlogins.h"
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
 #include "filebrowser.h"
@@ -111,6 +116,46 @@ void useFakeGalleryDl(const char* mode) {
   qputenv("MEDIAPLAYER_GALLERYDL",
           QByteArray(TESTS_DATA_DIR "/gallerydl/fake-gallery-dl.py"));
   qputenv("FAKE_MODE", mode);
+}
+
+// A key as rule34's options page shows it (BoardLogins wants 32+ hex).
+const QString kKey = QStringLiteral("0123456789abcdef0123456789abcdef");
+
+/**
+ * A post without its tags downloaded through the fake gallery-dl, with
+ * rule34's key kept or not: what the fake recorded (FAKE_ARGS), {} if the
+ * download didn't end.
+ */
+QJsonObject galleryRunWithKey(bool keep) {
+  FakeYtDlp ytdlp;
+  ytdlp.release();
+  useFakeGalleryDl("ok");
+  QTemporaryDir dir;
+  const QString record = dir.filePath(QStringLiteral("args.json"));
+  qputenv("FAKE_ARGS", QFile::encodeName(record));
+  owl::connection::gallery::BoardLogins logins;
+  if (keep && !logins.setApiKey(QStringLiteral("rule34.xxx"),
+                                QStringLiteral("&api_key=") + kKey +
+                                    QStringLiteral("&user_id=9"))) {
+    qunsetenv("FAKE_ARGS");
+    return {};
+  }
+  owl::library::database::MediaDb db(dir.filePath(QStringLiteral("media.db")));
+  owl::jobs::DownloadManager downloads;
+  downloads.setFolder(owl::jobs::DownloadManager::Pictures,
+                      dir.filePath(QStringLiteral("P")));
+  QDir().mkpath(dir.filePath(QStringLiteral("P")));
+  downloads.queue(QUrl(QStringLiteral("https://x.test/a.jpg")), QUrl(),
+                  QStringLiteral("rule34 1"), false, boardPost(false));
+  const bool done = QTest::qWaitFor(
+      [&] {
+        return statusAt(downloads, 0) ==
+               static_cast<int>(owl::jobs::DownloadManager::Done);
+      },
+      kTimeoutMs);
+  qunsetenv("FAKE_ARGS");
+  if (!done) return {};
+  return QJsonDocument::fromJson(contents(record)).object();
 }
 
 }  // namespace
@@ -740,6 +785,31 @@ class TestDownloadManager : public QObject {
     QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(),
              dir.filePath(QStringLiteral("P")));
     QVERIFY(db.postOfFile(fileAt(downloads, 0)).has_value());
+  }
+
+  // The site's key (BoardLogins, as the script's bridge keeps it) reaches
+  // gallery-dl in its -c file, readable by its owner only, never on the
+  // command line.
+  void theKeyGoesInTheConfigFileOnly() {
+    const QJsonObject record = galleryRunWithKey(true);
+    const QJsonObject config = record.value("config").toObject();
+    const QString text = config.value("text").toString();
+    QVERIFY2(text.contains(QStringLiteral("\"api-key\":\"") + kKey +
+                           QStringLiteral("\"")),
+             qPrintable(text));
+    QVERIFY2(text.contains(QStringLiteral("\"user-id\":\"9\"")),
+             qPrintable(text));
+    QCOMPARE(config.value("mode").toInt(), 0600);
+    for (const QJsonValue& arg : record.value("argv").toArray()) {
+      QVERIFY2(!arg.toString().contains(kKey), qPrintable(arg.toString()));
+    }
+  }
+
+  // Without a key kept, gallery-dl gets no -c file.
+  void noKeyNoConfig() {
+    const QJsonObject record = galleryRunWithKey(false);
+    QVERIFY(!record.isEmpty());
+    QVERIFY(!record.contains(QStringLiteral("config")));
   }
 
   // gallery-dl failing, the download still happens, today's way, untagged.
