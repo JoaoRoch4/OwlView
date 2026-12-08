@@ -1,0 +1,100 @@
+#!/bin/bash
+# OwlView: the Android APK's toolchain, as .github/workflows/build-apk.yml has it.
+# Build: . /opt/owlview/env.sh; GITHUB_ACTIONS=true cmake --preset android-ci-debug
+set -eu
+R=${OWLVIEW_PREFIX:-/opt}
+O=$R/owlview
+NDK=30.0.16248370 QT=6.12.1 VCPKG=9a5dfef5d1a0438a7d24856a85bd60f309d355e9
+export DEBIAN_FRONTEND=noninteractive
+
+# clang 23 (the phone's LLVM, apt.llvm.org), JDK 25 for Gradle, ccache, nasm.
+if [ ! -x /usr/lib/llvm-23/bin/clang ] || [ ! -d /usr/lib/jvm/java-25-openjdk-amd64 ]; then
+  c=$(. /etc/os-release && echo "$VERSION_CODENAME")
+  curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key >/etc/apt/trusted.gpg.d/apt.llvm.org.asc
+  echo "deb https://apt.llvm.org/$c/ llvm-toolchain-$c-23 main" >/etc/apt/sources.list.d/llvm-23.list
+  apt-get update -qq
+  apt-get install -y -qq --no-install-recommends clang-23 lld-23 llvm-23 ccache nasm ninja-build \
+    openjdk-25-jdk-headless unzip zip >/dev/null
+fi
+export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
+# X11 for the app's screens (Xvfb, xdotool, import), Qt Gui's and SQLite's headers.
+command -v Xvfb >/dev/null && command -v xdotool >/dev/null || { apt-get update -qq && apt-get install -y -qq \
+  --no-install-recommends xvfb xdotool imagemagick x11-utils libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 libxcb-shape0 \
+  libxcb-xkb1 libxkbcommon-x11-0 libxcb-render-util0 libxcb-image0 libgl1-mesa-dri libgl-dev libegl-dev libxkbcommon-dev libsqlite3-dev >/dev/null; }
+# Android SDK: platform 37.1, build-tools 37.0.0, NDK r30.
+S=$R/android-sdk
+if [ ! -d "$S/ndk/$NDK" ] || [ ! -d "$S/build-tools/37.0.0" ]; then
+  mkdir -p "$S/cmdline-tools" && cd "$S/cmdline-tools"
+  curl -fsSLo clt.zip https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
+  rm -rf latest cmdline-tools && unzip -q clt.zip && mv cmdline-tools latest && rm clt.zip && cd - >/dev/null
+  yes | "$S/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+  "$S/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" \
+    "ndk;$NDK" platform-tools >/dev/null 2>&1
+  test -d "$S/ndk/$NDK"
+fi
+
+# Qt for Android with the desktop Qt as its host (androiddeployqt, qmlcachegen...).
+if [ ! -x "$R/Qt/$QT/gcc_64/bin/androiddeployqt" ]; then
+  python3 -m pip install -q --break-system-packages 'aqtinstall>=3.3' 2>/dev/null
+  aqt install-qt all_os android "$QT" android_arm64_v8a -O "$R/Qt" \
+    -m qtmultimedia qtimageformats qtshadertools --autodesktop 2>&1 | grep -E 'ERROR|WARN' || true
+  test -x "$R/Qt/$QT/gcc_64/bin/androiddeployqt"
+fi
+
+# vcpkg at the phone's commit (.github/vcpkg-commit).
+if [ "$(git -C "$R/vcpkg" rev-parse HEAD 2>/dev/null)" != "$VCPKG" ]; then
+  [ -d "$R/vcpkg/.git" ] || git clone -q --filter=blob:none https://github.com/microsoft/vcpkg "$R/vcpkg"
+  git -C "$R/vcpkg" checkout -q "$VCPKG"
+  "$R/vcpkg/bootstrap-vcpkg.sh" -disableMetrics >/dev/null
+fi
+
+# The proxy refuses GitHub's tarballs of other repositories but lets git
+# through: vcpkg gets them rebuilt by git archive (it checks the SHA-512).
+mkdir -p "$O"
+cat >"$O/vcpkg-fetch.sh" <<'EOF'
+#!/bin/sh
+# vcpkg's asset source (X_VCPKG_ASSET_SOURCES=x-script): <url> <sha512> <dst>.
+url=$1 sha=$2 dst=$3
+t=$(mktemp -d) && trap 'rm -rf "$t"' EXIT
+ok() { [ "$(sha512sum <"$1" | cut -d' ' -f1)" = "$sha" ] && mv "$1" "$dst"; }
+case $url in
+https://github.com/*/archive/*.tar.gz)
+  p=${url#https://github.com/}; repo=${p%%/archive/*}; ref=${p#*/archive/}; ref=${ref%.tar.gz}
+  git -C "$t" init -q && git -C "$t" fetch -q --depth 1 "https://github.com/$repo" "$ref" || exit 1
+  # The prefix is GitHub's own spelling of the name, whatever the URL's.
+  name=${repo#*/}; r=$(echo "$ref" | tr / -)
+  case $name in ffmpeg) names="FFmpeg" ;; *) names="$name" ;; esac
+  for n in $names; do for pre in "$n-$r" "$n-${r#v}" "$n-${r#V}"; do
+    git -C "$t" archive --format=tar --prefix="$pre/" FETCH_HEAD | gzip -cn >"$t/a" && ok "$t/a" && exit 0
+  done; done ;;
+https://github.com/*/commit/*.patch*)
+  p=${url#https://github.com/}; repo=${p%%/commit/*}; c=${p#*/commit/}; c=${c%%.patch*}
+  git -C "$t" init -q && git -C "$t" fetch -q --depth 2 "https://github.com/$repo" "$c" || exit 1
+  for o in --full-index ""; do
+    git -C "$t" format-patch -1 --stdout --no-signature $o "$c" >"$t/a" && ok "$t/a" && exit 0
+  done ;;
+*) curl -fsSL --retry 3 -o "$t/a" "$url" && ok "$t/a" && exit 0 ;;
+esac
+exit 1
+EOF
+chmod 755 "$O/vcpkg-fetch.sh"
+
+cat >"$O/env.sh" <<EOF
+# OwlView's Android build (the cloud environment's setup script wrote this).
+export ANDROID_HOME=$S ANDROID_SDK_ROOT=$S ANDROID_NDK_HOME=$S/ndk/$NDK
+export QT_ROOT_DIR=$R/Qt/$QT/android_arm64_v8a QT_HOST_PATH=$R/Qt/$QT/gcc_64
+export VCPKG_ROOT=$R/vcpkg VCPKG_DISABLE_METRICS=1 VCPKG_FORCE_SYSTEM_BINARIES=1
+export X_VCPKG_ASSET_SOURCES="x-script,$O/vcpkg-fetch.sh {url} {sha512} {dst}"
+export JAVA_HOME=$JAVA_HOME CCACHE_NOHASHDIR=1
+export CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime
+export PATH=$S/cmdline-tools/latest/bin:$S/platform-tools:\$PATH
+EOF
+grep -qF "$O/env.sh" ~/.bashrc || echo "[ -f $O/env.sh ] && . $O/env.sh" >>~/.bashrc
+
+# The NDK's clang 21 gives way to clang 23, with the repository's own script.
+for d in OwlView qtmobilemedia; do
+  if [ -x "$d/.github/ndk-llvm.sh" ]; then
+    "$d/.github/ndk-llvm.sh" "$S/ndk/$NDK" /usr/lib/llvm-23 >/dev/null && break
+  fi
+done
+echo "OwlView toolchain ready: . $O/env.sh"
