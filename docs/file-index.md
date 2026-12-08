@@ -768,6 +768,7 @@ The search by title and tags in media.db: the query, the points, the suggestions
 
 - `searchquery` {cpp, h}
 - `searchscore` {cpp, h}
+- `searchservice` {cpp, h}
 
 ### src/storage/
 The file system: the file browser, its actions and info, folders, Android's document trees, where lists stood.

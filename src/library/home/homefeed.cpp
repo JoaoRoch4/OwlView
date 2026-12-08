@@ -16,6 +16,8 @@
 #include "mediakind.h"
 #include "medialist.h"
 #include "naturalorder.h"
+#include "searchquery.h"
+#include "searchservice.h"
 #include "thumbservice.h"
 #include "timetext.h"
 
@@ -32,6 +34,19 @@ constexpr qsizetype kRecommendedCount = 8;
 constexpr int kNewDays = 7; /**< A folder is new with a file this recent. */
 constexpr qint64 kWalkEverySeconds = 30;
 constexpr qsizetype kSearchLimit = 500;
+
+/**
+ * Whether a medium named file_name is of kind, the search's filter ("" any;
+ * "animated" takes GIFs and videos too, as MediaDb::candidates() does).
+ */
+bool kindFits(const QString& kind, const QString& file_name) {
+  if (kind.isEmpty()) return true;
+  const QString its = owl::library::database::MediaDb::kindOf(file_name);
+  if (kind == QLatin1String("animated")) {
+    return its == QLatin1String("gif") || its == QLatin1String("video");
+  }
+  return its == kind;
+}
 
 /** Where a playlist entry is: its folder's name, a link's host. */
 QString placeOf(const QUrl& source) {
@@ -50,7 +65,10 @@ HomeFeed::HomeFeed(QObject* parent)
       folder_list_(new HomeStream(this)),
       folder_files_(new HomeStream(this)),
       search_results_(new HomeStream(this)),
-      recommended_stream_(new HomeStream(this)) {
+      recommended_stream_(new HomeStream(this)),
+      search_service_(new owl::library::search::SearchService(this)) {
+  connect(search_service_, &owl::library::search::SearchService::found, this,
+          &HomeFeed::databaseFound);
   // A page shown asks for its facts (the lengths and shapes of its tiles).
   for (HomeStream* stream : {all_media_, folder_files_, search_results_}) {
     connect(stream, &HomeStream::countChanged, this,
@@ -314,13 +332,105 @@ void HomeFeed::showFolder(const QUrl& folder) {
 void HomeFeed::searchFor(const QString& text) {
   search_text_ = text;
   searching_ = true;
-  search_results_->setItems(search(text));
+  found_.clear();
+  composeSearch();
+  askDatabase();
 }
 
 void HomeFeed::endSearch() {
   searching_ = false;
   search_text_.clear();
+  found_.clear();
+  search_service_->cancel();
   search_results_->setItems({});
+  title_matches_ = 0;
+  emit searchResultsChanged();
+}
+
+void HomeFeed::setSearchKind(const QString& kind) {
+  if (kind == search_kind_) return;
+  search_kind_ = kind;
+  emit searchKindChanged();
+  if (!searching_) return;
+  // The database's last answer was for another kind.
+  found_.clear();
+  composeSearch();
+  askDatabase();
+}
+
+void HomeFeed::setMinTerms(int count) {
+  count = std::max(count, 1);
+  if (count == min_terms_) return;
+  min_terms_ = count;
+  emit minTermsChanged();
+  if (!searching_) return;
+  found_.clear();
+  composeSearch();
+  askDatabase();
+}
+
+void HomeFeed::askDatabase() {
+  // Exclusions alone look for nothing: every medium stays (composeSearch).
+  if (!owl::library::search::SearchQuery::parse(search_text_).isSearch()) {
+    search_service_->cancel();
+    return;
+  }
+  search_service_->search(search_text_, search_kind_, min_terms_);
+}
+
+void HomeFeed::databaseFound(
+    const QList<owl::library::search::Scored>& results) {
+  if (!searching_) return;
+  found_ = results;
+  composeSearch();
+}
+
+void HomeFeed::composeSearch() {
+  const bool terms =
+      owl::library::search::SearchQuery::parse(search_text_).isSearch();
+  // found_ comes in groups of equals (the title's first, more points
+  // first): each group in the sort menu's order (sorted()).
+  QList<HomeItem> titled;
+  QList<HomeItem> tagged;
+  QSet<QString> seen;
+  for (qsizetype start = 0; start < found_.size();) {
+    const owl::library::search::Scored& first = found_.at(start);
+    QList<Sortable> equals;
+    qsizetype end = start;
+    for (; end < found_.size() && found_.at(end).byTitle == first.byTitle &&
+           found_.at(end).points == first.points;
+         ++end) {
+      const owl::library::database::MediaDb::Candidate& medium =
+          found_.at(end).candidate;
+      const QUrl source = QUrl::fromLocalFile(medium.path);
+      seen.insert(PositionBook::keyOf(source));
+      const QString name = medium.title.isEmpty()
+                               ? QFileInfo(medium.path).fileName()
+                               : medium.title;
+      equals.append({item(source, name, placeOf(source)),
+                     medium.modified > 0
+                         ? QDateTime::fromMSecsSinceEpoch(medium.modified)
+                         : QDateTime(),
+                     medium.size});
+    }
+    (first.byTitle ? titled : tagged).append(sorted(std::move(equals)));
+    start = end;
+  }
+  // The names (the playlists' too, which the database doesn't hold), as
+  // before it: the first group's, after what the database found.
+  for (HomeItem& named : search(terms ? search_text_ : QString())) {
+    if (seen.contains(PositionBook::keyOf(named.source))) continue;
+    if (!kindFits(search_kind_,
+                  owl::library::database::sources::nameOf(named.source))) {
+      continue;
+    }
+    titled.append(std::move(named));
+  }
+  // Without terms nothing was met by a title: no headers.
+  title_matches_ = terms ? static_cast<int>(titled.size()) : 0;
+  titled.append(tagged);
+  search_results_->setItems(titled);
+  emit searchResultsChanged();
 }
 
 QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders) {
@@ -334,7 +444,7 @@ QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders) {
   all_media_->setItems(sorted(std::move(all)));
   folder_list_->setFolders(folders);
   if (!open_folder_.isEmpty()) folder_files_->setItems(folder(open_folder_));
-  if (searching_) search_results_->setItems(search(search_text_));
+  if (searching_) composeSearch();
   QSet<QString> shown;
   for (const HomeStream* stream :
        {all_media_, folder_files_, search_results_}) {
@@ -425,6 +535,8 @@ void HomeFeed::indexChanged() {
   // The lists first: what reads them once the walk is over finds them done.
   rebuild();
   setScanning(index_ && index_->scanning());
+  // The walk may have brought the database media the search would find.
+  if (searching_) askDatabase();
 }
 
 void HomeFeed::rebuild(bool announce) {

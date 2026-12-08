@@ -678,12 +678,17 @@
     </message>
     <message>
         <location line="+139"/>
-        <location line="+22"/>
+        <location line="+27"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
     <message>
-        <location line="-1"/>
+        <location line="-4"/>
+        <source>%1 by title · %2 by tags</source>
+        <translation>%1 pelo título · %2 pelas tags</translation>
+    </message>
+    <message>
+        <location line="+3"/>
         <source>1 result</source>
         <translation>1 resultado</translation>
     </message>
@@ -2508,7 +2513,7 @@
 <context>
     <name>owl::library::home::HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+276"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+294"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -2544,7 +2549,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+220"/>
+        <location line="+314"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>

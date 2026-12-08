@@ -19,6 +19,7 @@
 #include <type_traits>
 
 #include "homefeed.h"
+#include "mediadb.h"
 #include "mediaindex.h"
 #include "medialists.h"
 #include "playlistlibrary.h"
@@ -47,6 +48,25 @@ auto pluck(const QList<T>& items, Field field) {
   QList<std::remove_cvref_t<std::invoke_result_t<Field, const T&>>> found;
   for (const T& item : items) found.append(std::invoke(field, item));
   return found;
+}
+
+// The names searchResults shows, in order.
+QStringList shownNames(const owl::library::home::HomeFeed& feed) {
+  const owl::library::home::HomeStream* stream = feed.searchResults();
+  QStringList found;
+  for (int row = 0; row < stream->rowCount({}); ++row) {
+    found.append(stream
+                     ->data(stream->index(row),
+                            owl::library::home::HomeStream::kItemRole)
+                     .value<owl::library::home::HomeItem>()
+                     .name);
+  }
+  return found;
+}
+
+// A general tag, as a post's.
+QList<owl::library::post::PostTag> tagged(const char* name) {
+  return {owl::library::post::PostTag{QString(), QLatin1String(name)}};
 }
 
 // A feed over a folder of media, its positions and its playlists, with
@@ -320,6 +340,99 @@ class TestHomeFeed : public QObject {
     // Blank, as the search opens: everything, each source once.
     QCOMPARE(f.feed.search(QStringLiteral("  ")).size(), 4);
     QVERIFY(f.feed.search(QStringLiteral("zzz")).isEmpty());
+  }
+
+  // The search through the database (2026-12-08): a medium found by a tag,
+  // which its name doesn't hold. The database is made before the feed, and
+  // goes after it (main()'s order).
+  void searchFindsByTag() {
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(data.path() +
+                                       QStringLiteral("/media.db"));
+    Fixture f;
+    writeFile(f.path("pic.png"), noon());
+    writeFile(f.path("other.png"), noon());
+    QVERIFY(f.walk());
+    QVERIFY(db.putFileTags(f.path("pic.png"), 1, tagged("blonde")));
+    f.feed.searchFor(QStringLiteral("blonde"));
+    QTRY_COMPARE(shownNames(f.feed), QStringList({QStringLiteral("pic.png")}));
+    QCOMPARE(f.feed.titleMatches(), 0);
+  }
+
+  // The title's group first (the user: "primeiro procura por título depois
+  // tags"), even when the tags' is newer.
+  void titleBeforeTags() {
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(data.path() +
+                                       QStringLiteral("/media.db"));
+    Fixture f;
+    writeFile(f.path("blonde_girl.mp4"), noon().addDays(-2));
+    writeFile(f.path("x.mp4"), noon());
+    QVERIFY(f.walk());
+    QVERIFY(db.putFileTags(f.path("x.mp4"), 1, tagged("blonde")));
+    f.feed.searchFor(QStringLiteral("blonde"));
+    QTRY_COMPARE(shownNames(f.feed),
+                 QStringList({QStringLiteral("blonde_girl.mp4"),
+                              QStringLiteral("x.mp4")}));
+    QCOMPARE(f.feed.titleMatches(), 1);
+  }
+
+  // Typed fast: only the last search's answer shows.
+  void staleSearchIsDropped() {
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(data.path() +
+                                       QStringLiteral("/media.db"));
+    Fixture f;
+    writeFile(f.path("a.png"), noon());
+    writeFile(f.path("b.png"), noon());
+    QVERIFY(f.walk());
+    QVERIFY(db.putFileTags(f.path("a.png"), 1, tagged("blonde")));
+    QVERIFY(db.putFileTags(f.path("b.png"), 1, tagged("red")));
+    f.feed.searchFor(QStringLiteral("blonde"));
+    f.feed.searchFor(QStringLiteral("red"));
+    QTRY_COMPARE(shownNames(f.feed), QStringList({QStringLiteral("b.png")}));
+    // Had the first answer come later, it would show now.
+    QTest::qWait(200);
+    QCOMPARE(shownNames(f.feed), QStringList({QStringLiteral("b.png")}));
+  }
+
+  // Exclusions alone look for nothing: every medium stays.
+  void onlyExclusionsKeepsTheFeed() {
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(data.path() +
+                                       QStringLiteral("/media.db"));
+    Fixture f;
+    writeFile(f.path("a.png"), noon());
+    writeFile(f.path("b.png"), noon().addDays(-1));
+    QVERIFY(f.walk());
+    QVERIFY(db.putFileTags(f.path("a.png"), 1, tagged("blonde")));
+    f.feed.searchFor(QStringLiteral("-blonde"));
+    QCOMPARE(shownNames(f.feed),
+             QStringList({QStringLiteral("a.png"), QStringLiteral("b.png")}));
+    QCOMPARE(f.feed.titleMatches(), 0);
+    QTest::qWait(200);
+    QCOMPARE(f.feed.searchResults()->total(), 2);
+  }
+
+  // Equals (the same group, the same terms met) in the sort menu's order,
+  // sorted again at once when it changes.
+  void sortMenuBreaksTies() {
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(data.path() +
+                                       QStringLiteral("/media.db"));
+    Fixture f;
+    writeFile(f.path("a.png"), noon());
+    writeFile(f.path("b.png"), noon().addDays(-1));
+    QVERIFY(f.walk());
+    QVERIFY(db.putFileTags(f.path("a.png"), 1, tagged("blonde")));
+    QVERIFY(db.putFileTags(f.path("b.png"), 1, tagged("blonde")));
+    f.feed.sortBy(owl::library::home::HomeFeed::ByName, false);
+    f.feed.searchFor(QStringLiteral("blonde"));
+    QTRY_COMPARE(shownNames(f.feed), QStringList({QStringLiteral("b.png"),
+                                                  QStringLiteral("a.png")}));
+    f.feed.sortBy(owl::library::home::HomeFeed::ByName, true);
+    QCOMPARE(shownNames(f.feed),
+             QStringList({QStringLiteral("a.png"), QStringLiteral("b.png")}));
   }
 
   // The drawers' sort menu, on the home screen (2026-10-25): a folder's

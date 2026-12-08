@@ -24,7 +24,12 @@
 #include "mediakind.h"
 #include "medialists.h"
 #include "positionbook.h"
+#include "searchscore.h"
 #include "tilelayout.h"
+
+namespace owl::library::search {
+class SearchService;
+}  // namespace owl::library::search
 
 namespace owl::library::home {
 
@@ -126,6 +131,24 @@ class HomeFeed : public QObject {
                  CONSTANT FINAL)
   Q_PROPERTY(owl::library::home::HomeStream* recommendedStream READ
                  recommendedStream CONSTANT FINAL)
+  /**
+   * How many of searchResults' first media a term met by the title (the
+   * first group; the rest only by their tags): the two headers.
+   */
+  Q_PROPERTY(
+      int titleMatches READ titleMatches NOTIFY searchResultsChanged FINAL)
+  /**
+   * The search's kind filter: "" any, "image", "video", "gif" or
+   * "animated" (GIFs and videos too), as MediaDb::kindOf() names them.
+   */
+  Q_PROPERTY(QString searchKind READ searchKind WRITE setSearchKind NOTIFY
+                 searchKindChanged FINAL)
+  /**
+   * The fewest of the search's terms a medium must meet (the Image Board
+   * Helper's minimum score, as a count of terms); 1 at least.
+   */
+  Q_PROPERTY(
+      int minTerms READ minTerms WRITE setMinTerms NOTIFY minTermsChanged FINAL)
 
  public:
   /**
@@ -169,6 +192,11 @@ class HomeFeed : public QObject {
   HomeStream* folderFiles() const { return folder_files_; }
   HomeStream* searchResults() const { return search_results_; }
   HomeStream* recommendedStream() const { return recommended_stream_; }
+  int titleMatches() const { return title_matches_; }
+  QString searchKind() const { return search_kind_; }
+  void setSearchKind(const QString& kind);
+  int minTerms() const { return min_terms_; }
+  void setMinTerms(int count);
 
   /**
    * folderFiles holds folder's files (a folders() url) from now on, kept in
@@ -176,8 +204,13 @@ class HomeFeed : public QObject {
    */
   Q_INVOKABLE void showFolder(const QUrl& folder);
   /**
-   * searchResults holds what search(text) finds, kept in order; endSearch()
-   * lets go of it.
+   * searchResults holds what text finds, kept in order; endSearch() lets
+   * go of it. At once what search(text) finds by the name; then, when the
+   * database answers (SearchService, away from the GUI thread), the media
+   * a term met by the title first, then those met by their tags alone,
+   * more terms met first and the sort menu between equals, the names
+   * search() finds and the database didn't at the end of the first group.
+   * Blank text, or exclusions alone, keeps every medium (search("")).
    */
   Q_INVOKABLE void searchFor(const QString& text);
   Q_INVOKABLE void endSearch();
@@ -247,6 +280,10 @@ class HomeFeed : public QObject {
   void uprightChanged();
   void shownViewChanged();
   void namesChanged();
+  /** searchResults changed, and titleMatches with it. */
+  void searchResultsChanged();
+  void searchKindChanged();
+  void minTermsChanged();
 
  private:
   /** The index walked: its media, by folder. */
@@ -289,6 +326,11 @@ class HomeFeed : public QObject {
   QSet<QString> updateStreams(const QList<HomeFolder>& folders);
   /** ThumbService asked for the facts of what a stream shows. */
   void wantShown(const HomeStream* stream) const;
+  /** searchResults from the database's last answer and search(). */
+  void composeSearch();
+  /** The search asked of the database again (SearchService). */
+  void askDatabase();
+  void databaseFound(const QList<owl::library::search::Scored>& results);
 
   QPointer<owl::library::MediaLists> lists_;
   QPointer<PositionBook> positions_;
@@ -325,6 +367,12 @@ class HomeFeed : public QObject {
   QUrl open_folder_;    /**< showFolder()'s; empty for none. */
   QString search_text_; /**< searchFor()'s. */
   bool searching_ = false;
+  owl::library::search::SearchService* search_service_;
+  /** The database's answer to search_text_; empty until it comes. */
+  QList<owl::library::search::Scored> found_;
+  int title_matches_ = 0;
+  QString search_kind_;
+  int min_terms_ = 1;
 };
 
 }  // namespace owl::library::home

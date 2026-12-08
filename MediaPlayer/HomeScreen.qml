@@ -500,8 +500,13 @@ Rectangle {
             stream: root.feed.searchResults
             columns: root.gridColumns
             lineColumns: root.lineColumns
-            title: root.feed.searchResults.total === 1
-                   ? qsTr("1 result") : qsTr("%1 results").arg(root.feed.searchResults.total)
+            // The two groups when both have media: the title's, then the tags'.
+            title: root.feed.titleMatches > 0
+                   && root.feed.titleMatches < root.feed.searchResults.total
+                   ? qsTr("%1 by title · %2 by tags").arg(root.feed.titleMatches)
+                         .arg(root.feed.searchResults.total - root.feed.titleMatches)
+                   : root.feed.searchResults.total === 1
+                     ? qsTr("1 result") : qsTr("%1 results").arg(root.feed.searchResults.total)
             emptyText: qsTr("Nothing matches")
             preview: root.preview
             onChosen: (source) => root.mediaChosen(source)
