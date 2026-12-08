@@ -170,6 +170,7 @@ add_qt_test(downloadmanager
 # Pictures come by libcurl, from a web server in the test (httpstub.h).
 target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/core/enumor.h)
+add_qt_test(hdelegate ${APP_SRC}/stl/hdelegate.h ${APP_SRC}/stl/htalk.h)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
