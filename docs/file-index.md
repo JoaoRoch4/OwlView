@@ -553,6 +553,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
 - `docs/superpowers/specs/2026-11-25-tags-do-imageboard-design.md`
 - `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md`
+- `docs/superpowers/specs/2026-12-08-pesquisa-por-tags-design.md`
 - `docs/thread-safety.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
