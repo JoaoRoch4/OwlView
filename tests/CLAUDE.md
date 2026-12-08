@@ -11,3 +11,7 @@ Carregado quando se trabalha dentro de `tests/`. Onde e como os testes rodam (na
   - **Tocar no item:** pelo ponto dele na cena (`item->mapToScene(...)`), com `QTest::mouseClick` na janela.
   - **Arrastar:** `mousePress`, vários `mouseMove` em passos que passem do limiar de arrasto, e `mouseRelease`. Um salto só não vira arrasto. Mover uma playlist ou um item é isso, e o teste confere a ordem nova no model.
   - **Esperar o tempo da UI:** com `QTRY_COMPARE`/`QTRY_VERIFY` ou um `QSignalSpy`, nunca um `qWait` fixo. Os gestos têm tempo próprio: o toque espera 300 ms por um segundo toque, segurar dá 2× em 400 ms, e as animações duram até 1 s.
+
+## Testes rápidos numa sessão na nuvem (`quick/`)
+
+O `tests/quick/` é um projeto CMake à parte (2026-12-08), com o Qt de desktop e o SQLite do sistema. Ele compila e roda os testes puros da pesquisa e o `tst_savedsearches`, e só compila os testes de tela dela. Serve para achar erro numa sessão do Claude na web antes de empurrar; os Tests do Actions continuam sendo a prova. O comando está no topo do `quick/CMakeLists.txt`, e o ambiente vem do `.github/claude-web-setup.sh`.

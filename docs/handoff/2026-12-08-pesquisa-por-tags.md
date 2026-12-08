@@ -136,15 +136,14 @@ Se o próximo Claude estiver numa sessão na web: o script de setup do ambiente 
 - **Proposta ao usuário:** num ambiente próprio, passe o script ao `create_environment`. O usuário aprova pela tela.
 - **O proxy da nuvem recusa os tarballs do GitHub:** o `vcpkg-fetch.sh` que o script escreve os refaz pelo `git archive`.
 
-**Conferir C++ sem esperar a nuvem:** a cópia `docs/handoff/2026-12-08-pesquisa-por-tags/conferencia-local.cmake` é um projeto CMake pequeno. Ele usa o Qt de desktop e o SQLite do sistema.
-- **O que ele compila:**
-  - os testes puros, com os fontes do app de que precisam;
-  - o `tst_savedsearches`, com a reflect-cpp clonada ao lado (`git clone https://github.com/getreflect/reflect-cpp rfl-src`), como biblioteca estática;
-  - um `chk` que só compila os testes de tela.
-- **Antes de usar:**
-  - os caminhos estão fixos em `/home/user/OwlView`: ajuste;
-  - ele precisa do `stub_posttags.cpp`, que está na mesma pasta.
-- Não substitui os Tests: é só para achar erro de compilação mais cedo.
+**Testes rápidos na sessão:** `tests/quick/` (fica no repositório: não apague com o handoff) é um projeto CMake à parte, com o Qt de desktop e o SQLite do sistema. O comando está no topo do `tests/quick/CMakeLists.txt`, e ele roda com o `ctest`.
+- **O que ele faz:**
+  - compila e roda os testes puros da pesquisa (`QUICK_TESTS`: `searchquery`, `searchscore`, `tagscope` e `tagsuggestions`);
+  - compila e roda o `tst_savedsearches`, com a reflect-cpp clonada (`-DRFL_DIR=…`);
+  - só compila os testes de tela da pesquisa (o alvo `chk`), que precisam do app inteiro para rodar.
+- Em 2026-12-08 os 5 passaram aqui, em 4 s.
+- **Para um teste novo:** ponha o nome em `QUICK_TESTS`. Se ele precisar de outros fontes do app, junte-os à lista `core`.
+- **Limite:** ele não substitui os Tests da nuvem, que rodam tudo. É só para achar erro mais cedo.
 
 ## Prompt para o próximo Claude
 

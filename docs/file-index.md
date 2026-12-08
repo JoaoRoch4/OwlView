@@ -536,8 +536,6 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-12-08-janela-de-info/Main.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/canvas.json`
 - `docs/handoff/2026-12-08-pesquisa-por-tags.md`
-- `docs/handoff/2026-12-08-pesquisa-por-tags/conferencia-local.cmake`
-- `docs/handoff/2026-12-08-pesquisa-por-tags/stub_posttags.cpp`
 - `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
 - `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
@@ -1077,6 +1075,11 @@ Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetche
 - `tests/data/media/h264_sdr.mp4`
 - `tests/data/media/make.sh`
 - `tests/data/media/tracks.mkv`
+
+## tests/quick/
+
+- `tests/quick/CMakeLists.txt`
+- `tests/quick/stub_posttags.cpp`
 
 ## tests/stubs/
 
