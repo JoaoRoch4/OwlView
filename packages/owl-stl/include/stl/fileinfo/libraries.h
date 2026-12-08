@@ -17,6 +17,13 @@ struct Libraries {
   bool ffmpeg = false; /**< The container, streams, codecs, colour, HDR. */
   bool taglib = false; /**< Audio and MP4 tags, covers, lyrics. */
   bool exiv2 = false;  /**< EXIF, IPTC and XMP: camera, GPS, rating, tags. */
+  /**
+   * Exiv2 reads BMFF files too: HEIF and HEIC (a phone's photos), AVIF,
+   * Canon's CR3 and JPEG XL in a box. Only with Exiv2 built with it
+   * (EXV_ENABLE_BMFF, vcpkg's feature bmff); without it they look like
+   * pictures without metadata.
+   */
+  bool heif = false;
 
   /** All three on, as the OwlView needs them. */
   constexpr bool all() const { return ffmpeg && taglib && exiv2; }

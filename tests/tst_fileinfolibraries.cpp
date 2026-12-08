@@ -28,6 +28,11 @@ class TestFileInfoLibraries : public QObject {
     QVERIFY(on.all());
   }
 
+  // HEIC, AVIF and CR3 are BMFF files: Exiv2 reads their camera, GPS and
+  // tags only built with them (the user, 2026-12-08: "adiciona o port",
+  // vcpkg's exiv2 feature bmff in vcpkg.json and tests/vcpkg.json).
+  void exiv2ReadsHeif() { QVERIFY(stl::fileinfo::enabledLibraries().heif); }
+
   // all() needs every one: a single library off is not "all".
   void allNeedsEveryOne() {
     QVERIFY(!(stl::fileinfo::Libraries{

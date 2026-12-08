@@ -26,4 +26,24 @@ function(owl_add_owl_stl binary_dir)
     if(NOT TARGET owl-stl::fileinfo)
         message(FATAL_ERROR "packages/owl-stl made no owl-stl::fileinfo")
     endif()
+    # HEIC, AVIF and CR3 are BMFF files, which Exiv2 reads only when built
+    # with it (vcpkg's exiv2 feature bmff; the user, 2026-12-08: "adiciona o
+    # port"): without it a phone's HEIC photo shows no camera, GPS or tags,
+    # the same silent gap as a library switched off. exv_conf.h says how the
+    # Exiv2 found was built.
+    get_target_property(exiv2_includes Exiv2::exiv2lib
+        INTERFACE_INCLUDE_DIRECTORIES)
+    find_file(owl_exv_conf exiv2/exv_conf.h PATHS ${exiv2_includes}
+        NO_DEFAULT_PATH NO_CACHE)
+    if(NOT owl_exv_conf)
+        message(WARNING "couldn't find Exiv2's exv_conf.h to check that it "
+            "reads BMFF files (HEIC, AVIF, CR3); tst_fileinfolibraries checks it")
+    else()
+        file(STRINGS ${owl_exv_conf} bmff REGEX "^#define EXV_ENABLE_BMFF")
+        if(NOT bmff)
+            message(FATAL_ERROR "Exiv2 (${owl_exv_conf}) was built without "
+                "BMFF: HEIC, AVIF and CR3 would show no metadata. Ask vcpkg for "
+                "exiv2's feature bmff (vcpkg.json, tests/vcpkg.json)")
+        endif()
+    endif()
 endfunction()

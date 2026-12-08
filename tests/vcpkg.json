@@ -11,6 +11,7 @@
       "name": "exiv2",
       "default-features": false,
       "features": [
+        "bmff",
         "png",
         "xmp"
       ]
