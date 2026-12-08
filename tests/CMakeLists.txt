@@ -106,6 +106,10 @@ add_qt_test(tagscope ${APP_SRC}/library/search/tagscope.h ${APP_SRC}/library/sea
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
     ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
+# The Home's recent and favourite searches (searches.json).
+add_qt_test(savedsearches ${APP_SRC}/library/search/savedsearches.h ${APP_SRC}/library/search/savedsearches.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
+    ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp)
 # The file browser, the real one (the other tests stub it): on the desktop it
 # lists with QDirListing. Compiled here, not in app_under_test, whose stub
 # (stubs/filebrowser_stub.cpp) the others take.
@@ -451,6 +455,8 @@ qt_add_qml_module(AppTypes
         # The search bars' tag suggestions (tst_ui_homesearch,
         # tst_ui_playlistsearch).
         ${APP_SRC}/library/search/tagsuggestions.h ${APP_SRC}/library/search/tagsuggestions.cpp
+        # The Home's recent and favourite searches (tst_ui_homesearch).
+        ${APP_SRC}/library/search/savedsearches.h ${APP_SRC}/library/search/savedsearches.cpp
         ${APP_SRC}/library/home/homeitems.h
         ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
         ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp

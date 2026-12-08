@@ -280,6 +280,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/shrink.svg`
 - `MediaPlayer/icons/smartphone.svg`
 - `MediaPlayer/icons/square.svg`
+- `MediaPlayer/icons/star.svg`
 - `MediaPlayer/icons/x.svg`
 
 ## android/
@@ -765,8 +766,9 @@ The Home screen's lists and the positions it resumes from.
 - `positionbook` {cpp, h}
 
 ### src/library/search/
-The search by title and tags in media.db: the query, the points, the suggestions.
+The search by title and tags in media.db: the query, the points, the suggestions, the recent and favourite searches.
 
+- `savedsearches` {cpp, h}
 - `searchquery` {cpp, h}
 - `searchscore` {cpp, h}
 - `searchservice` {cpp, h}
@@ -997,6 +999,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_posttags.cpp`
 - `tests/tst_preferences.cpp`
 - `tests/tst_previewrub.cpp`
+- `tests/tst_savedsearches.cpp`
 - `tests/tst_scriptbridge.cpp`
 - `tests/tst_scrubplace.cpp`
 - `tests/tst_searchquery.cpp`

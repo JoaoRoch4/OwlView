@@ -2,6 +2,7 @@
 
 pragma ComponentBehavior: Bound
 
+import QtQml.Models
 import QtQuick
 import QtQuick.Controls.Material
 import QtQuick.Effects
@@ -171,10 +172,40 @@ Rectangle {
     function closeSearch() {
         if (!root.searching)
             return
+        saved.ranCurrent()
         root.searching = false
         field.clear()
         Keyboard.hide()
         root.feed.endSearch()
+    }
+
+    // A saved search back in the bar, with its filters.
+    function runSaved(search: savedSearch) {
+        field.text = search.text
+        field.cursorPosition = search.text.length
+        root.feed.searchKind = search.kind
+        root.feed.minTerms = search.minTerms
+        saved.ranCurrent()
+    }
+
+    // A saved search as ⌄ lists it: its text, then the filters it keeps.
+    function describe(search: savedSearch): string {
+        let line = search.text
+        if (search.kind !== "")
+            line += (line === "" ? "" : " · ") + kindMenu.labelOf(search.kind)
+        if (search.minTerms > 1)
+            line += " · " + qsTr("At least %n term(s)", "", search.minTerms)
+        return line
+    }
+
+    // The recent searches and the favourites (searches.json), and the one
+    // the bar holds now.
+    SavedSearches {
+        id: saved
+
+        current.text: field.text
+        current.kind: root.feed.searchKind
+        current.minTerms: root.feed.minTerms
     }
 
     // The folder's files in HomeFeed.folderFiles while it is open.
@@ -319,10 +350,11 @@ Rectangle {
                     objectName: "homeSearchField"
                     visible: root.searching
                     Layout.fillWidth: true
-                    Layout.rightMargin: 12
                     glyph: false
                     hint: qsTr("Search all media")
                     onTextChanged: searchTimer.restart()
+                    // Enter keeps it among the recent ones.
+                    onAccepted: saved.ranCurrent()
                     // Esc closes the suggestions first, then the search.
                     Keys.onEscapePressed: (event) => {
                         if (tagHints.shown)
@@ -330,6 +362,19 @@ Rectangle {
                         else
                             root.closeSearch()
                     }
+                }
+
+                // ☆: the bar's search a favourite (lit), or no more one.
+                CircleButton {
+                    objectName: "searchFavorite"
+                    visible: root.searching
+                    enabled: saved.currentKeepable
+                    opacity: enabled ? 1 : 0.38
+                    source: "icons/star.svg"
+                    active: saved.currentFavorite
+                    Accessible.name: saved.currentFavorite ? qsTr("Remove from favorites")
+                                                           : qsTr("Add to favorites")
+                    onClicked: saved.toggleCurrent()
                 }
 
                 Label {
@@ -474,6 +519,38 @@ Rectangle {
                             checkable: true
                             checked: root.feed.minTerms === 5
                             onTriggered: root.feed.minTerms = 5
+                        }
+                    }
+                }
+
+                // ⌄: the favourites, then the recent searches; a tap runs
+                // one again.
+                FilterChip {
+                    id: savedChip
+
+                    objectName: "savedSearches"
+                    glyph: "icons/history.svg"
+                    visible: saved.listed.length > 0
+                    Accessible.name: qsTr("Saved searches")
+                    onClicked: savedMenu.popup(savedChip, 0, savedChip.height)
+
+                    SmoothMenu {
+                        id: savedMenu
+
+                        Instantiator {
+                            model: saved.listed
+                            delegate: MenuItem {
+                                required property int index
+                                required property savedSearch modelData
+
+                                objectName: "savedSearch-" + index
+                                text: root.describe(modelData)
+                                icon.source: saved.isFavorite(modelData) ? "icons/star.svg"
+                                                                         : "icons/history.svg"
+                                onTriggered: root.runSaved(modelData)
+                            }
+                            onObjectAdded: (index, object) => savedMenu.insertItem(index, object as MenuItem)
+                            onObjectRemoved: (index, object) => savedMenu.removeItem(object as MenuItem)
                         }
                     }
                 }
@@ -663,7 +740,11 @@ Rectangle {
                      ? qsTr("1 result") : qsTr("%1 results").arg(root.feed.searchResults.total)
             emptyText: qsTr("Nothing matches")
             preview: root.preview
-            onChosen: (source) => root.mediaChosen(source)
+            // What was searched to find it is kept among the recent ones.
+            onChosen: (source) => {
+                saved.ranCurrent()
+                root.mediaChosen(source)
+            }
             onHeld: (source, name, item, x, y) => itemActions.openFor(source, name, -1, item, x, y)
         }
     }
@@ -691,6 +772,8 @@ Rectangle {
         id: chip
 
         property bool set: false
+        // An icon before the value (a chip with no text shows only it).
+        property url glyph
 
         height: 30
         leftPadding: 10
@@ -698,8 +781,16 @@ Rectangle {
         contentItem: Row {
             spacing: 4
 
+            Icon {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: chip.glyph.toString() !== ""
+                source: chip.glyph
+                size: 18
+            }
+
             Label {
                 anchors.verticalCenter: parent.verticalCenter
+                visible: chip.text !== ""
                 text: chip.text
                 color: ChipText.color
                 font: ChipText.font

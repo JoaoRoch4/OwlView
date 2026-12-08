@@ -113,6 +113,18 @@ struct Scene {
   }
   QString text() const { return field()->property("text").toString(); }
 
+  // An item by objectName, while it shows.
+  QQuickItem* shownItem(const QString& name) const {
+    QQuickItem* item = ui.find(name);
+    return item && item->isVisible() ? item : nullptr;
+  }
+  QQuickItem* star() const { return ui.find(QStringLiteral("searchFavorite")); }
+  bool starLit() const { return star()->property("active").toBool(); }
+  // The saved search at index in ⌄'s menu, while it shows.
+  QQuickItem* savedRow(int index) const {
+    return shownItem(QStringLiteral("savedSearch-%1").arg(index));
+  }
+
   // The suggestion row at index, while it shows.
   QQuickItem* hint(int index) const {
     QQuickItem* row = ui.find(QStringLiteral("tagHint-%1").arg(index));
@@ -156,6 +168,11 @@ class TestUiHomeSearch : public QObject {
     QSettings settings;
     settings.clear();
     settings.sync();
+    // No searches kept from the test before (searches.json).
+    const QString state =
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    QDir(state).removeRecursively();
+    QDir().mkpath(state);
   }
 
   // "blu" typed: "blue eyes" is offered (the `_` as a space); a tap makes
@@ -261,6 +278,71 @@ class TestUiHomeSearch : public QObject {
     scene.ui.tap(scene.ui.find(QStringLiteral("searchMinTerms-2")));
     QTRY_COMPARE(scene.feed.minTerms(), 2);
     QTRY_COMPARE(scene.shown(), QStringList({QStringLiteral("a.png")}));
+  }
+
+  // ☆ keeps the bar's search; another search, then ⌄ and a tap on it, and
+  // the bar and the grid are back on it, ☆ lit.
+  void aStarredSearchComesBack() {
+    Scene scene;
+    QVERIFY(scene.add("a.png", {QStringLiteral("blue_eyes")}));
+    QVERIFY(scene.add("b.png", {QStringLiteral("blonde")}));
+    QVERIFY(scene.open());
+    QVERIFY(scene.star() && scene.star()->isVisible());
+    // An empty bar looks for nothing: ☆ can't keep it, and ⌄ has nothing.
+    QVERIFY(!scene.star()->isEnabled());
+    QVERIFY(!scene.shownItem(QStringLiteral("savedSearches")));
+
+    scene.field()->setProperty("text", QStringLiteral("blue_eyes"));
+    QTRY_VERIFY(scene.star()->isEnabled());
+    QVERIFY(!scene.starLit());
+    scene.ui.tap(scene.star());
+    QTRY_VERIFY(scene.starLit());
+    QTRY_VERIFY(scene.shownItem(QStringLiteral("savedSearches")));
+
+    scene.field()->setProperty("text", QStringLiteral("blonde"));
+    QTRY_COMPARE(scene.shown(), QStringList({QStringLiteral("b.png")}));
+    QTRY_VERIFY(!scene.starLit());
+
+    scene.ui.tap(scene.shownItem(QStringLiteral("savedSearches")));
+    QTRY_VERIFY(scene.savedRow(0));
+    QCOMPARE(scene.savedRow(0)->property("text").toString(),
+             QStringLiteral("blue_eyes"));
+    scene.ui.tap(scene.savedRow(0));
+    QTRY_COMPARE(scene.text(), QStringLiteral("blue_eyes"));
+    QTRY_COMPARE(scene.shown(), QStringList({QStringLiteral("a.png")}));
+    QTRY_VERIFY(scene.starLit());
+  }
+
+  // Enter keeps the search, with its filters, among the recent ones; a tap
+  // on it puts the filters back too, and ☆ again takes the favourite out.
+  void enterKeepsItWithItsFilters() {
+    Scene scene;
+    QVERIFY(scene.add("a.png", {QStringLiteral("blonde")}));
+    QVERIFY(scene.add("clip.mp4", {QStringLiteral("blonde")}));
+    QVERIFY(scene.open());
+    scene.feed.setSearchKind(QStringLiteral("video"));
+    scene.ui.type(QStringLiteral("blonde"));
+    QTest::keyClick(&scene.ui.view(), Qt::Key_Return);
+    QTRY_VERIFY(scene.shownItem(QStringLiteral("savedSearches")));
+
+    // Another search, every kind.
+    scene.feed.setSearchKind(QString());
+    scene.field()->setProperty("text", QString());
+    QTRY_COMPARE(scene.feed.searchKind(), QString());
+
+    scene.ui.tap(scene.shownItem(QStringLiteral("savedSearches")));
+    QTRY_VERIFY(scene.savedRow(0));
+    QCOMPARE(scene.savedRow(0)->property("text").toString(),
+             QStringLiteral("blonde · Videos"));
+    scene.ui.tap(scene.savedRow(0));
+    QTRY_COMPARE(scene.text(), QStringLiteral("blonde"));
+    QTRY_COMPARE(scene.feed.searchKind(), QStringLiteral("video"));
+    QTRY_COMPARE(scene.shown(), QStringList({QStringLiteral("clip.mp4")}));
+
+    scene.ui.tap(scene.star());
+    QTRY_VERIFY(scene.starLit());
+    scene.ui.tap(scene.star());
+    QTRY_VERIFY(!scene.starLit());
   }
 };
 

@@ -255,6 +255,8 @@ qt_add_executable(MediaPlayerApp
     src/library/search/tagscope.cpp
     src/library/search/tagsuggestions.h
     src/library/search/tagsuggestions.cpp
+    src/library/search/savedsearches.h
+    src/library/search/savedsearches.cpp
     src/android/notify/notifications.h
     src/android/notify/notifications.cpp
     src/jobs/reducemanager.h

@@ -159,6 +159,7 @@ qt_add_qml_module(MediaPlayer
         "icons/pause.svg"
         "icons/play.svg"
         "icons/history.svg"
+        "icons/star.svg"
         "icons/globe.svg"
         "icons/smartphone.svg"
         "icons/drag-handle.svg"

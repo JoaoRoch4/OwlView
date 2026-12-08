@@ -224,8 +224,8 @@ void sqliteHasFts5() { QVERIFY(sqlite3_compileoption_used("ENABLE_FTS5")); }
 **Interfaces:**
 - Produces: `struct SavedSearch { Q_GADGET QML_VALUE_TYPE(savedSearch) QString text; QString kind; int minTerms; }`; `class SavedSearches` (`QML_ELEMENT`): `recent` (até 15, a mais nova primeiro, sem repetir), `favorites`, `Q_INVOKABLE void ran(savedSearch)`, `Q_INVOKABLE void toggleFavorite(savedSearch)`, `Q_INVOKABLE bool isFavorite(savedSearch) const`. Uma pesquisa vazia (`!SearchQuery::isSearch()` e sem filtros) não é guardada.
 
-- [ ] **Step 1: Os testes**: `recentKeepsFifteen`; `sameSearchMovesUp`; `favoriteSurvivesRestart` (outro `SavedSearches` lê o mesmo arquivo); tela: ☆ marca, ⌄ mostra e um toque roda de novo.
-- [ ] **Step 2: A implementação. Step 3: Empurre, Tests. Step 4: Commit.**
+- [x] **Step 1: Os testes**: `recentKeepsFifteen`; `sameSearchMovesUp`; `favoriteSurvivesRestart` (outro `SavedSearches` lê o mesmo arquivo); tela: ☆ marca, ⌄ mostra e um toque roda de novo.
+- [x] **Step 2: A implementação. Step 3: Empurre, Tests. Step 4: Commit.** (0.0.69: o ☆ fica ao lado do campo, aceso numa favorita e apagado com a barra vazia; o ⌄ é um chip com o ícone do histórico no fim da linha dos filtros, só com alguma pesquisa guardada, com as favoritas e depois as recentes, cada uma com os filtros dela. A pesquisa entra nas recentes no Enter, ao escolher uma mídia do resultado e ao fechar a busca. O `SavedSearches` guarda também a pesquisa da barra, `current`, e diz se ela pode ser guardada e se é favorita, para o QML só mostrar.)
 
 ### Task 12: Todo download do IBH no banco
 

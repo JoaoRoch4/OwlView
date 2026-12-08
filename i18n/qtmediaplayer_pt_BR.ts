@@ -637,7 +637,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../MediaPlayer/HomeScreen.qml" line="+94"/>
+        <location filename="../MediaPlayer/HomeScreen.qml" line="+95"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -647,17 +647,27 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+217"/>
+        <location line="+247"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+11"/>
         <source>Search all media</source>
         <translation>Buscar em todas as mídias</translation>
     </message>
     <message>
-        <location line="+14"/>
+        <location line="+21"/>
+        <source>Remove from favorites</source>
+        <translation>Tirar dos favoritos</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Add to favorites</source>
+        <translation>Pôr nos favoritos</translation>
+    </message>
+    <message>
+        <location line="+7"/>
         <source>For you</source>
         <translation>Para você</translation>
     </message>
@@ -702,7 +712,8 @@
         <translation>Tudo</translation>
     </message>
     <message numerus="yes">
-        <location line="+45"/>
+        <location line="-239"/>
+        <location line="+284"/>
         <location line="+9"/>
         <location line="+7"/>
         <location line="+7"/>
@@ -715,7 +726,12 @@
         </translation>
     </message>
     <message>
-        <location line="+163"/>
+        <location line="+16"/>
+        <source>Saved searches</source>
+        <translation>Buscas salvas</translation>
+    </message>
+    <message>
+        <location line="+179"/>
         <location line="+28"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
