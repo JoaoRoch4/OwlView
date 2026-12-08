@@ -16,6 +16,7 @@
 
 #include "entryorder.h"
 #include "mediadb.h"
+#include "searchquery.h"
 
 namespace {
 
@@ -135,6 +136,30 @@ QList<qint64> numbersOf(const QString& path, const char* sql) {
   sqlite3_finalize(query);
   sqlite3_close(db);
   return numbers;
+}
+
+// A file a walk found at path, and the tags read inside it.
+void putMedium(owl::library::database::MediaDb& db, const QString& path,
+               const QStringList& tags) {
+  db.putFiles({{path, facts(1, 2, QStringLiteral("/m"))}});
+  QList<owl::library::post::PostTag> kept;
+  for (const QString& tag : tags) {
+    const qsizetype colon = tag.indexOf(QLatin1Char(':'));
+    kept.append({colon > 0 ? tag.left(colon) : QString(),
+                 colon > 0 ? tag.mid(colon + 1) : tag});
+  }
+  QVERIFY(db.putFileTags(path, 2, kept));
+}
+
+// The paths of what query finds, in the order found.
+QStringList found(const owl::library::database::MediaDb& db,
+                  const QString& query, const QString& kind = {}) {
+  QStringList paths;
+  for (const owl::library::database::MediaDb::Candidate& medium : db.candidates(
+           owl::library::search::SearchQuery::parse(query), kind, 500)) {
+    paths.append(medium.path);
+  }
+  return paths;
 }
 
 // The schema of version 2, as the app before the search made it.
@@ -509,6 +534,149 @@ class TestMediaDb : public QObject {
     QCOMPARE(db.tagsReadAt(file), std::optional<qint64>(40));
     db.putFiles({{file, facts(1, 40, QStringLiteral("/m"))}});
     QCOMPARE(db.tagsReadAt(file), std::optional<qint64>(40));
+  }
+
+  // A term finds by the title and by the tags; the title's first, and each
+  // medium once, with all its tags.
+  void candidatesByTitleAndTag() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    putMedium(db, QStringLiteral("/m/1.jpg"), {QStringLiteral("blonde")});
+    putMedium(db, QStringLiteral("/m/blonde_beach.jpg"),
+              {QStringLiteral("blonde"), QStringLiteral("smile")});
+    putMedium(db, QStringLiteral("/m/3.jpg"), {QStringLiteral("smile")});
+    QCOMPARE(found(db, QStringLiteral("blonde")),
+             QStringList({QStringLiteral("/m/blonde_beach.jpg"),
+                          QStringLiteral("/m/1.jpg")}));
+    const QList<owl::library::database::MediaDb::Candidate> both =
+        db.candidates(
+            owl::library::search::SearchQuery::parse(QStringLiteral("blonde")),
+            {}, 500);
+    QVERIFY(both.at(0).byTitle);
+    QVERIFY(!both.at(1).byTitle);
+    QCOMPARE(both.at(0).tags.size(), 2);
+    // A namespace's term only by a tag of it.
+    putMedium(db, QStringLiteral("/m/4.jpg"),
+              {QStringLiteral("creator:fulano")});
+    putMedium(db, QStringLiteral("/m/5.jpg"),
+              {QStringLiteral("series:fulano")});
+    QCOMPARE(found(db, QStringLiteral("creator:fulano")),
+             QStringList({QStringLiteral("/m/4.jpg")}));
+    QCOMPARE(found(db, QStringLiteral("fulano")).size(), 2);
+    // A prefix, and a file no walk found any more.
+    QCOMPARE(found(db, QStringLiteral("smi*")).size(), 2);
+    QVERIFY(found(db, QStringLiteral("blond")).size() == 1);  // Title only.
+  }
+
+  void excludedTagRemoves() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    putMedium(db, QStringLiteral("/m/1.jpg"),
+              {QStringLiteral("blonde"), QStringLiteral("short_hair")});
+    putMedium(db, QStringLiteral("/m/2.jpg"), {QStringLiteral("blonde")});
+    QCOMPARE(found(db, QStringLiteral("blonde -short_hair")),
+             QStringList({QStringLiteral("/m/2.jpg")}));
+    QCOMPARE(found(db, QStringLiteral("blonde -short*")),
+             QStringList({QStringLiteral("/m/2.jpg")}));
+  }
+
+  // A term of 2 letters, which the trigram doesn't index, still finds the
+  // title; LIKE's own letters are text.
+  void shortTermMatchesTitle() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    putMedium(db, QStringLiteral("/m/go_pro_clip.mp4"), {});
+    putMedium(db, QStringLiteral("/m/gxo.mp4"), {});
+    QCOMPARE(found(db, QStringLiteral("go")),
+             QStringList({QStringLiteral("/m/go_pro_clip.mp4")}));
+    QCOMPARE(found(db, QStringLiteral("o_")),
+             QStringList({QStringLiteral("/m/go_pro_clip.mp4")}));
+  }
+
+  // What the user types never reaches FTS5 as its operators.
+  void operatorsInTextAreLiteral() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    putMedium(db, QStringLiteral("/m/cats OR dogs.jpg"), {});
+    putMedium(db, QStringLiteral("/m/say \"hi\".jpg"), {});
+    putMedium(db, QStringLiteral("/m/a NEAR b.jpg"), {});
+    putMedium(db, QStringLiteral("/m/x*y (1).jpg"), {});
+    QCOMPARE(found(db, QStringLiteral("OR")),
+             QStringList({QStringLiteral("/m/cats OR dogs.jpg")}));
+    QCOMPARE(found(db, QStringLiteral("\"hi\"")),
+             QStringList({QStringLiteral("/m/say \"hi\".jpg")}));
+    QCOMPARE(found(db, QStringLiteral("NEAR")),
+             QStringList({QStringLiteral("/m/a NEAR b.jpg")}));
+    QCOMPARE(found(db, QStringLiteral("x*y")),
+             QStringList({QStringLiteral("/m/x*y (1).jpg")}));
+    QCOMPARE(found(db, QStringLiteral("(1)")),
+             QStringList({QStringLiteral("/m/x*y (1).jpg")}));
+    QVERIFY(found(db, QStringLiteral("AND")).isEmpty());
+    QCOMPARE(found(db, QStringLiteral("(")),
+             QStringList({QStringLiteral("/m/x*y (1).jpg")}));
+  }
+
+  void kindFilters() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    putMedium(db, QStringLiteral("/m/a.jpg"), {QStringLiteral("x")});
+    putMedium(db, QStringLiteral("/m/b.gif"), {QStringLiteral("x")});
+    putMedium(db, QStringLiteral("/m/c.mp4"), {QStringLiteral("x")});
+    QCOMPARE(found(db, QStringLiteral("x"), QStringLiteral("image")),
+             QStringList({QStringLiteral("/m/a.jpg")}));
+    QCOMPARE(found(db, QStringLiteral("x"), QStringLiteral("gif")),
+             QStringList({QStringLiteral("/m/b.gif")}));
+    QCOMPARE(found(db, QStringLiteral("x"), QStringLiteral("animated")).size(),
+             2);
+    QCOMPARE(found(db, QStringLiteral("x")).size(), 3);
+  }
+
+  // By the start of the name, the most used first, at most the limit.
+  void suggestionsByUses() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    putMedium(db, QStringLiteral("/m/1.jpg"),
+              {QStringLiteral("blue_eyes"), QStringLiteral("blue_sky"),
+               QStringLiteral("x_blue")});
+    putMedium(db, QStringLiteral("/m/2.jpg"),
+              {QStringLiteral("blue_eyes"), QStringLiteral("character:blu")});
+    for (int i = 0; i < 12; ++i) {
+      putMedium(db, QStringLiteral("/m/n%1.jpg").arg(i),
+                {QStringLiteral("blu_%1").arg(i)});
+    }
+    const QList<owl::library::database::MediaDb::TagUse> hints =
+        db.suggestions(QStringLiteral("Blu"), 10);
+    QCOMPARE(hints.size(), 10);
+    QCOMPARE(hints.at(0), (owl::library::database::MediaDb::TagUse{
+                              QStringLiteral("blue_eyes"), QString(), 2}));
+    QCOMPARE(db.suggestions(QStringLiteral("blue_"), 10).size(), 2);
+    QVERIFY(db.suggestions(QStringLiteral("\""), 10).isEmpty());
+  }
+
+  // The tags of many paths, in batches.
+  void tagsOfManyPaths() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    QStringList paths;
+    for (int i = 0; i < 1200; ++i) {
+      paths.append(QStringLiteral("/m/%1.jpg").arg(i));
+    }
+    putMedium(db, paths.first(), {QStringLiteral("first")});
+    putMedium(db, paths.at(700), {QStringLiteral("middle")});
+    putMedium(db, paths.last(), {QStringLiteral("last")});
+    const QHash<QString, QList<owl::library::post::PostTag>> tags =
+        db.tagsOf(paths);
+    QCOMPARE(tags.size(), 3);
+    QCOMPARE(tags.value(paths.last()),
+             QList<owl::library::post::PostTag>(
+                 {{QString(), QStringLiteral("last")}}));
   }
 
   void movePathFollowsTheFile() {

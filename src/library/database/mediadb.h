@@ -3,14 +3,17 @@
 #ifndef MEDIADB_H
 #define MEDIADB_H
 
+#include <QHash>
 #include <QList>
 #include <QMutex>
 #include <QString>
+#include <QStringList>
 #include <QUrl>
 #include <optional>
 
 #include "entryorder.h"
 #include "posttags.h"
+#include "searchquery.h"
 
 struct sqlite3;
 
@@ -51,6 +54,26 @@ class MediaDb {
     QString path;
     QString sha256;
     owl::library::post::PostInfo info;
+  };
+
+  /** A medium a search found, with all its tags. */
+  struct Candidate {
+    qint64 id = 0;
+    QString path;
+    QString title;
+    QString kind;
+    qint64 modified = 0; /**< The file's, ms since 1970. */
+    qint64 size = 0;
+    QList<owl::library::post::PostTag> tags;
+    bool byTitle = false; /**< A term met its title. */
+    bool operator==(const Candidate&) const = default;
+  };
+  /** A tag the suggestions offer, with how many media have it. */
+  struct TagUse {
+    QString name;
+    QString ns;
+    int uses = 0;
+    bool operator==(const TagUse&) const = default;
   };
 
   /**
@@ -99,6 +122,23 @@ class MediaDb {
                    const QList<owl::library::post::PostTag>& tags);
   /** The file's modified when its tags were read last; none if never. */
   std::optional<qint64> tagsReadAt(const QString& path) const;
+
+  /**
+   * The media query may find (search's SearchScore decides which and in
+   * what order): a term in the title (FTS5's trigram; LIKE for a term of
+   * fewer than 3 letters, which the trigram doesn't index) or one of the
+   * tags (by its whole name, or its start for a term with `*`), none with
+   * an excluded tag, only those whose file a walk found, of kind ("" all;
+   * "animated" takes video and gif too), the title's first, up to limit.
+   * The text typed is always one FTS5 string, never its operators.
+   */
+  QList<Candidate> candidates(const owl::library::search::SearchQuery& query,
+                              const QString& kind, int limit) const;
+  /** The tags whose name starts with prefix, the most used first. */
+  QList<TagUse> suggestions(const QString& prefix, int limit) const;
+  /** The tags of the media at paths (in batches), by path. */
+  QHash<QString, QList<owl::library::post::PostTag>> tagsOf(
+      const QStringList& paths) const;
   /** The post kept for the page post, or for the file at path. */
   std::optional<KeptPost> postByUrl(const QUrl& post) const;
   std::optional<KeptPost> postOfFile(const QString& path) const;

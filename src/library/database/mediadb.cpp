@@ -214,6 +214,56 @@ bool migrate(sqlite3* db) {
   return true;
 }
 
+/** text as one FTS5 string: in double quotes, its own doubled. */
+QString ftsString(const QString& text) {
+  QString quoted = text;
+  quoted.replace(QLatin1Char('"'), QLatin1String("\"\""));
+  return QLatin1Char('"') + quoted + QLatin1Char('"');
+}
+
+/** text for LIKE with a backslash ESCAPE: its %, _ and backslashes as such. */
+QString likeText(const QString& text) {
+  QString escaped;
+  for (const QChar letter : text) {
+    if (letter == u'%' || letter == u'_' || letter == u'\\') {
+      escaped += QLatin1Char('\\');
+    }
+    escaped += letter;
+  }
+  return escaped;
+}
+
+/** The fewest letters the trigram indexes. */
+constexpr qsizetype kTrigram = 3;
+/** The most values bound in one statement's IN (...). */
+constexpr qsizetype kBatch = 500;
+
+/**
+ * The SQL of the ids of the tags term names (its namespace too, when it
+ * has one), with its values in order.
+ */
+QString tagIdsOf(const owl::library::search::Term& term, QStringList* values) {
+  QString sql;
+  if (term.prefix) {
+    // FTS5 finds them by the index; LIKE keeps the names that start so (a
+    // name the tokenizer splits matches inside too).
+    sql = QStringLiteral(
+        "SELECT id FROM tags WHERE id IN (SELECT rowid FROM tag_name_fts"
+        " WHERE tag_name_fts MATCH ?) AND name LIKE ? ESCAPE '\\'");
+    values->append(QLatin1String("name : ") + ftsString(term.name) +
+                   QLatin1Char('*'));
+    values->append(likeText(term.name) + QLatin1Char('%'));
+  } else {
+    sql = QStringLiteral("SELECT id FROM tags WHERE name = ?");
+    values->append(term.name);
+  }
+  if (!term.ns.isEmpty()) {
+    sql += QLatin1String(" AND type = ?");
+    values->append(term.ns);
+  }
+  return sql;
+}
+
 constexpr char kPostUrl[] = "post";
 constexpr char kSourceUrl[] = "source";
 constexpr char kFileUrl[] = "file";
@@ -544,6 +594,159 @@ std::optional<qint64> MediaDb::tagsReadAt(const QString& path) const {
     return std::nullopt;
   }
   return sqlite3_column_int64(query.get(), 0);
+}
+
+QList<MediaDb::Candidate> MediaDb::candidates(
+    const owl::library::search::SearchQuery& query, const QString& kind,
+    int limit) const {
+  // The positive terms: each one, plain or `~`.
+  QList<owl::library::search::Term> terms = query.plain;
+  terms += query.anyOf;
+  if (terms.isEmpty() || limit <= 0) return {};
+  // Each way a medium is hit, with whether it was by its title.
+  QStringList hits;
+  QStringList values;
+  for (const owl::library::search::Term& term : std::as_const(terms)) {
+    if (term.ns.isEmpty()) {
+      if (term.name.size() >= kTrigram) {
+        hits.append(QStringLiteral(
+            "SELECT rowid, 1 FROM media_title_fts WHERE media_title_fts"
+            " MATCH ?"));
+        values.append(QLatin1String("title : ") + ftsString(term.name));
+      } else {
+        hits.append(QStringLiteral(
+            "SELECT id, 1 FROM media WHERE title LIKE ? ESCAPE '\\'"));
+        values.append(QLatin1Char('%') + likeText(term.name) +
+                      QLatin1Char('%'));
+      }
+    }
+    hits.append(
+        QLatin1String("SELECT media, 0 FROM media_tags WHERE tag IN (") +
+        tagIdsOf(term, &values) + QLatin1Char(')'));
+  }
+  QString sql = QLatin1String("WITH hit (id, title) AS (") +
+                hits.join(QLatin1String(" UNION ALL ")) +
+                QLatin1String(
+                    ") SELECT media.id, media.path, media.title, media.kind,"
+                    " files.modified, files.size, MAX(hit.title) FROM hit"
+                    " JOIN media ON media.id = hit.id"
+                    " JOIN files ON files.path = media.path WHERE 1");
+  if (kind == QLatin1String("animated")) {
+    sql += QLatin1String(" AND media.kind IN ('animated', 'gif', 'video')");
+  } else if (!kind.isEmpty()) {
+    sql += QLatin1String(" AND media.kind = ?");
+    values.append(kind);
+  }
+  for (const owl::library::search::Term& term : query.excluded) {
+    sql += QLatin1String(
+               " AND NOT EXISTS (SELECT 1 FROM media_tags WHERE"
+               " media_tags.media = media.id AND media_tags.tag IN (") +
+           tagIdsOf(term, &values) + QLatin1String("))");
+  }
+  sql += QLatin1String(
+      " GROUP BY media.id ORDER BY MAX(hit.title) DESC, media.id DESC"
+      " LIMIT ?");
+
+  QList<Candidate> found;
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return found;
+  Statement select(db_, sql.toUtf8().constData());
+  if (!select) {
+    qWarning("media.db: search: %s", sqlite3_errmsg(db_));
+    return found;
+  }
+  int column = 1;
+  for (const QString& value : std::as_const(values)) {
+    select.bind(column++, value);
+  }
+  select.bind(column, qint64{limit});
+  QHash<qint64, qsizetype> at;  // A medium's place in found, by its id.
+  while (sqlite3_step(select.get()) == SQLITE_ROW) {
+    Candidate medium;
+    medium.id = sqlite3_column_int64(select.get(), 0);
+    medium.path = select.text(1);
+    medium.title = select.text(2);
+    medium.kind = select.text(3);
+    medium.modified = sqlite3_column_int64(select.get(), 4);
+    medium.size = sqlite3_column_int64(select.get(), 5);
+    medium.byTitle = sqlite3_column_int(select.get(), 6) != 0;
+    at.insert(medium.id, found.size());
+    found.append(medium);
+  }
+  // Their tags, all of them: the points count those the query didn't hit.
+  const QList<qint64> ids = at.keys();
+  for (qsizetype from = 0; from < ids.size(); from += kBatch) {
+    const QList<qint64> batch = ids.mid(from, kBatch);
+    QString in = QStringLiteral("?");
+    in += QStringLiteral(", ?").repeated(batch.size() - 1);
+    const QByteArray tags_sql =
+        (QLatin1String("SELECT media_tags.media, tags.type, tags.name FROM"
+                       " media_tags JOIN tags ON tags.id = media_tags.tag"
+                       " WHERE media_tags.media IN (") +
+         in + QLatin1Char(')'))
+            .toUtf8();
+    Statement tags(db_, tags_sql.constData());
+    for (qsizetype i = 0; i < batch.size(); ++i) {
+      tags.bind(static_cast<int>(i + 1), batch.at(i));
+    }
+    while (tags && sqlite3_step(tags.get()) == SQLITE_ROW) {
+      found[at.value(sqlite3_column_int64(tags.get(), 0))].tags.append(
+          owl::library::post::PostTag{tags.text(1), tags.text(2)});
+    }
+  }
+  return found;
+}
+
+QList<MediaDb::TagUse> MediaDb::suggestions(const QString& prefix,
+                                            int limit) const {
+  QList<TagUse> found;
+  if (prefix.isEmpty() || limit <= 0) return found;
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return found;
+  Statement select(db_,
+                   "SELECT name, type, uses FROM tags WHERE id IN (SELECT"
+                   " rowid FROM tag_name_fts WHERE tag_name_fts MATCH ?)"
+                   " AND name LIKE ? ESCAPE '\\' AND uses > 0"
+                   " ORDER BY uses DESC, name LIMIT ?");
+  if (!select) return found;
+  const QString lower = prefix.toLower();
+  select.bind(1,
+              QLatin1String("name : ") + ftsString(lower) + QLatin1Char('*'));
+  select.bind(2, likeText(lower) + QLatin1Char('%'));
+  select.bind(3, qint64{limit});
+  while (sqlite3_step(select.get()) == SQLITE_ROW) {
+    found.append(TagUse{select.text(0), select.text(1),
+                        sqlite3_column_int(select.get(), 2)});
+  }
+  return found;
+}
+
+QHash<QString, QList<owl::library::post::PostTag>> MediaDb::tagsOf(
+    const QStringList& paths) const {
+  QHash<QString, QList<owl::library::post::PostTag>> found;
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return found;
+  for (qsizetype from = 0; from < paths.size(); from += kBatch) {
+    const QStringList batch = paths.mid(from, kBatch);
+    QString in = QStringLiteral("?");
+    in += QStringLiteral(", ?").repeated(batch.size() - 1);
+    const QByteArray sql =
+        (QLatin1String("SELECT media.path, tags.type, tags.name FROM media"
+                       " JOIN media_tags ON media_tags.media = media.id"
+                       " JOIN tags ON tags.id = media_tags.tag"
+                       " WHERE media.path IN (") +
+         in + QLatin1Char(')'))
+            .toUtf8();
+    Statement select(db_, sql.constData());
+    for (qsizetype i = 0; i < batch.size(); ++i) {
+      select.bind(static_cast<int>(i + 1), batch.at(i));
+    }
+    while (select && sqlite3_step(select.get()) == SQLITE_ROW) {
+      found[select.text(0)].append(
+          owl::library::post::PostTag{select.text(1), select.text(2)});
+    }
+  }
+  return found;
 }
 
 }  // namespace owl::library::database
