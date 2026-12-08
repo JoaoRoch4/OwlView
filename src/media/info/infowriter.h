@@ -6,6 +6,8 @@
 #include <stl/fileinfo/file.h>
 #include <stl/fileinfo/video/videoinfo.h>
 
+#include <QString>
+
 #include "infopage.h"
 
 namespace owl::media::info {
@@ -27,6 +29,14 @@ namespace owl::media::info {
 [[nodiscard]] InfoPage pageOf(const stl::fileinfo::FileInfoData& file,
                               const stl::fileinfo::MediaInfoData& media,
                               const stl::fileinfo::video::VideoInfoData& video);
+
+/**
+ * The page as text, for "Copy all": the header's lines (title, subtitle,
+ * facts, the chips joined by " · "), then each section's title, its rows as
+ * "label: value" and its tags on one line, a blank line between the blocks.
+ * Every section is there, closed ones too; an empty page is an empty text.
+ */
+[[nodiscard]] QString textOf(const InfoPage& page);
 
 }  // namespace owl::media::info
 

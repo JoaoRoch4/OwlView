@@ -191,6 +191,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/IconTabs.qml`
 - `MediaPlayer/IdleHide.qml`
 - `MediaPlayer/Images.qml`
+- `MediaPlayer/InfoWindow.qml`
 - `MediaPlayer/ItemActions.qml`
 - `MediaPlayer/LanguageSettings.qml`
 - `MediaPlayer/LinkChoice.qml`
@@ -1003,6 +1004,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_icons.cpp`
 - `tests/tst_ui_icontabs.cpp`
 - `tests/tst_ui_idlehide.cpp`
+- `tests/tst_ui_infowindow.cpp`
 - `tests/tst_ui_lighttheme.cpp`
 - `tests/tst_ui_linkchoice.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`

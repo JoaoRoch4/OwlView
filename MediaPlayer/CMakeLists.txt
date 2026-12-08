@@ -20,6 +20,7 @@ qt_add_qml_module(MediaPlayer
         "Main.qml"
         "Images.qml"
         "MetadataInfo.qml"
+        "InfoWindow.qml"
         "PlayerMenuBar.qml"
         "PlaylistInfo.qml"
         "PlaylistTabs.qml"

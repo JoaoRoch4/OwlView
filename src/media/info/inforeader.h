@@ -8,6 +8,7 @@
 #include <stl/fileinfo/video/videoinfo.h>
 
 #include <QObject>
+#include <QString>
 #include <QUrl>
 #include <optional>
 
@@ -59,6 +60,8 @@ class InfoReader : public QObject {
 
   /** Reads the source again: the file changed. */
   Q_INVOKABLE void refresh();
+  /** The page as text, for "Copy all" (textOf()). */
+  Q_INVOKABLE QString text() const;
 
  signals:
   void sourceChanged();

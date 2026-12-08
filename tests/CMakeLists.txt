@@ -464,6 +464,10 @@ qt_add_qml_module(AppTypes
         # The debug bridge, built as in the debug app (tst_ui_debugbridge).
         ${APP_SRC}/connection/bridge/debugbridge.h ${APP_SRC}/connection/bridge/debugbridge.cpp
         ${APP_SRC}/core/debuglog.h ${APP_SRC}/core/debuglog.cpp
+        # The one info window (tst_ui_infowindow): its reader, its page.
+        ${APP_SRC}/media/info/infopage.h
+        ${APP_SRC}/media/info/infowriter.h ${APP_SRC}/media/info/infowriter.cpp
+        ${APP_SRC}/media/info/inforeader.h ${APP_SRC}/media/info/inforeader.cpp
     DEPENDENCIES QtQuick
 )
 target_compile_definitions(AppTypes PRIVATE MEDIAPLAYER_DEBUG_BRIDGE)
@@ -477,6 +481,10 @@ target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
     reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
     TagLib::tag Exiv2::exiv2lib owl-stl::owl-stl)
+# The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_STL_* macros its
+# static_assert needs, only while AppTypes compiles: PRIVATE keeps them off
+# the screen tests' own sources, and the libraries still reach their link.
+target_link_libraries(AppTypes PRIVATE owl-stl::fileinfo)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.
@@ -510,6 +518,9 @@ add_ui_test(hometitles)
 add_ui_test(homerail)
 add_ui_test(homeback)
 add_ui_test(appearance)
+add_ui_test(infowindow)
+# The sections' numbers (stl::fileinfo::Section) name the window's items.
+target_link_libraries(tst_ui_infowindow PRIVATE owl-stl::fileinfo)
 add_ui_test(fullscreenfill)
 add_ui_test(lighttheme)
 add_ui_test(tabwindow)

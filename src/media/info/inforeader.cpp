@@ -160,6 +160,8 @@ void InfoReader::word() {
   emit pageChanged();
 }
 
+QString InfoReader::text() const { return textOf(page_); }
+
 void InfoReader::setBusy(bool busy) {
   if (busy == busy_) return;
   busy_ = busy;

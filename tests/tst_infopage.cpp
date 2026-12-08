@@ -317,6 +317,33 @@ class TestInfoPage : public QObject {
     QCOMPARE(page.chips, QStringList{QStringLiteral("MKV")});
     QVERIFY(nothingEmpty(page));
   }
+
+  /** "Copy all": the header's lines, then each section, closed too. */
+  void textHasEveryBlock() {
+    InfoPage page;
+    page.title = QStringLiteral("Trailer");
+    page.facts = QStringLiteral("02:31 · 3840 × 2160");
+    page.chips = {QStringLiteral("MKV"), QStringLiteral("HEVC")};
+    InfoPageSection video;
+    video.title = QStringLiteral("Video");
+    video.rows = {
+        {.label = QStringLiteral("Codec"), .value = QStringLiteral("HEVC")},
+        {.label = QStringLiteral("Frame rate"),
+         .value = QStringLiteral("23.976 fps")}};
+    InfoPageSection tags;
+    tags.title = QStringLiteral("Tags");
+    tags.chips = {QStringLiteral("cinema"), QStringLiteral("4k")};
+    page.sections = {video, tags};
+    QCOMPARE(owl::media::info::textOf(page),
+             QStringLiteral("Trailer\n02:31 · 3840 × 2160\nMKV · HEVC\n\n"
+                            "Video\nCodec: HEVC\nFrame rate: 23.976 fps\n\n"
+                            "Tags\ncinema, 4k"));
+  }
+
+  /** Nothing read: nothing to copy. */
+  void anEmptyPageIsNoText() {
+    QVERIFY(owl::media::info::textOf(InfoPage{}).isEmpty());
+  }
 };
 
 QTEST_GUILESS_MAIN(TestInfoPage)

@@ -90,6 +90,9 @@ class TestInfoReader : public QObject {
     QCOMPARE(titles.back(), QStringLiteral("File"));
     const InfoPageSection* file = sectionNamed(page, QStringLiteral("File"));
     QVERIFY(valueOf(*file, QStringLiteral("Path")).endsWith(u"h264_sdr.mp4"));
+    // "Copy all": the title first, the File section in it.
+    QVERIFY(reader.text().startsWith(QStringLiteral("Test pattern\n")));
+    QVERIFY(reader.text().contains(QStringLiteral("\n\nFile\n")));
   }
 
   // The MP3's PNG cover is no video: an audio, with its track.

@@ -877,4 +877,27 @@ InfoPage pageOf(const stl::fileinfo::FileInfoData& file,
   return Writer<video::VideoInfoWindowModel>(file, media, video).write();
 }
 
+QString textOf(const InfoPage& page) {
+  QStringList blocks;
+  QStringList head;
+  for (const QString& line : {page.title, page.subtitle, page.facts}) {
+    if (!line.isEmpty()) head.append(line);
+  }
+  if (!page.chips.isEmpty()) {
+    head.append(page.chips.join(QStringLiteral(" · ")));
+  }
+  if (!head.isEmpty()) blocks.append(head.join(QLatin1Char('\n')));
+  for (const InfoPageSection& section : page.sections) {
+    QStringList lines{section.title};
+    for (const owl::presentation::ui::InfoRow& row : section.rows) {
+      lines.append(row.label + QStringLiteral(": ") + row.value);
+    }
+    if (!section.chips.isEmpty()) {
+      lines.append(section.chips.join(QStringLiteral(", ")));
+    }
+    blocks.append(lines.join(QLatin1Char('\n')));
+  }
+  return blocks.join(QStringLiteral("\n\n"));
+}
+
 }  // namespace owl::media::info

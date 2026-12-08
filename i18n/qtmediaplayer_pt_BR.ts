@@ -1367,6 +1367,44 @@
     </message>
 </context>
 <context>
+    <name>InfoWindow</name>
+    <message>
+        <location filename="../MediaPlayer/InfoWindow.qml" line="+39"/>
+        <source>Copied: %1</source>
+        <translation>Copiado: %1</translation>
+    </message>
+    <message>
+        <location line="+37"/>
+        <source>Info</source>
+        <translation>Informações</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Copy all</source>
+        <translation>Copiar tudo</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Copied</source>
+        <translation>Copiado</translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <location line="+92"/>
+        <source>Reading the file…</source>
+        <translation>Lendo o arquivo…</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>Nothing to show</source>
+        <translation>Nada para mostrar</translation>
+    </message>
+</context>
+<context>
     <name>ItemActions</name>
     <message>
         <location filename="../MediaPlayer/ItemActions.qml" line="+150"/>
