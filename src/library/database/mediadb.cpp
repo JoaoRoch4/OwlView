@@ -622,6 +622,11 @@ void MediaDb::putFiles(const QList<KeptFile>& files) {
 
 bool MediaDb::putFileTags(const QString& path, qint64 modified,
                           const QList<owl::library::post::PostTag>& tags) {
+  return putFileTags({FileTags{path, modified, tags}});
+}
+
+bool MediaDb::putFileTags(const QList<FileTags>& files) {
+  if (files.isEmpty()) return true;
   const QMutexLocker lock(&mutex_);
   if (!db_) return false;
   sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr);
@@ -631,32 +636,34 @@ bool MediaDb::putFileTags(const QString& path, qint64 modified,
     sqlite3_reset(statement.get());
   };
   // The file's medium: its post's, or one of its own.
-  const QString name = QFileInfo(path).fileName();
   Statement medium(db_,
                    "INSERT INTO media (path, title, kind) VALUES (?, ?, ?)"
                    " ON CONFLICT (path) DO NOTHING");
-  medium.bind(1, path);
-  medium.bind(2, name);
-  medium.bind(3, kindOf(name));
-  run(medium);
   Statement tag(db_, "INSERT OR IGNORE INTO tags (name, type) VALUES (?, ?)");
   Statement link(db_,
                  "INSERT OR IGNORE INTO media_tags (media, tag) SELECT"
                  " media.id, tags.id FROM media, tags WHERE media.path = ?"
                  " AND tags.name = ? AND tags.type = ?");
-  for (const owl::library::post::PostTag& each : tags) {
-    tag.bind(1, each.name);
-    tag.bind(2, each.ns);
-    run(tag);
-    link.bind(1, path);
-    link.bind(2, each.name);
-    link.bind(3, each.ns);
-    run(link);
-  }
   Statement read(db_, "UPDATE files SET tags_read = ? WHERE path = ?");
-  read.bind(1, modified);
-  read.bind(2, path);
-  run(read);
+  for (const FileTags& file : files) {
+    const QString name = QFileInfo(file.path).fileName();
+    medium.bind(1, file.path);
+    medium.bind(2, name);
+    medium.bind(3, kindOf(name));
+    run(medium);
+    for (const owl::library::post::PostTag& each : file.tags) {
+      tag.bind(1, each.name);
+      tag.bind(2, each.ns);
+      run(tag);
+      link.bind(1, file.path);
+      link.bind(2, each.name);
+      link.bind(3, each.ns);
+      run(link);
+    }
+    read.bind(1, file.modified);
+    read.bind(2, file.path);
+    run(read);
+  }
   sqlite3_exec(db_, ok ? "COMMIT" : "ROLLBACK", nullptr, nullptr, nullptr);
   return ok;
 }

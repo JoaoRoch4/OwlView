@@ -121,6 +121,17 @@ class MediaDb {
    */
   bool putFileTags(const QString& path, qint64 modified,
                    const QList<owl::library::post::PostTag>& tags);
+  /** The tags read inside a file, for putFileTags() of a batch. */
+  struct FileTags {
+    QString path;
+    qint64 modified = 0; /**< The file's, ms since 1970. */
+    QList<owl::library::post::PostTag> tags;
+  };
+  /**
+   * putFileTags() of several files in one transaction (MediaIndex's
+   * batches of the tags inside the files).
+   */
+  bool putFileTags(const QList<FileTags>& files);
   /** The file's modified when its tags were read last; none if never. */
   std::optional<qint64> tagsReadAt(const QString& path) const;
 

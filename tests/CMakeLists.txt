@@ -384,7 +384,14 @@ add_qt_test(mediaindex
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
+    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
+    ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
+    ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp)
+# The tags inside the files (readFileTags(), the one reader): compiled here,
+# not in app_under_test, as the reader links owl-stl::fileinfo and FFmpeg.
+target_sources(tst_mediaindex PRIVATE ${APP_SRC}/library/database/filetags.h
+    ${APP_SRC}/library/database/filetags.cpp)
+target_link_libraries(tst_mediaindex PRIVATE owl-stl::fileinfo)
 # The app's database: the files' facts, the tags' tables.
 add_qt_test(mediadb ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp

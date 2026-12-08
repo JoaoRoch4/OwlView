@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QDirListing>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QMutexLocker>
 #include <QSet>
 #include <QTimeZone>
@@ -21,6 +22,11 @@ namespace {
 /** The folders looked into below a root (see the class comment). */
 constexpr int kMaxDepth = 3;
 
+/** Whether the app is on the screen in state: hidden or suspended isn't. */
+bool onScreenIn(Qt::ApplicationState state) {
+  return state != Qt::ApplicationHidden && state != Qt::ApplicationSuspended;
+}
+
 }  // namespace
 
 std::atomic<MediaIndex*> MediaIndex::instance_{nullptr};
@@ -28,6 +34,15 @@ std::atomic<MediaIndex*> MediaIndex::instance_{nullptr};
 MediaIndex::MediaIndex(QStringList roots, QObject* parent)
     : QObject(parent), roots_(std::move(roots)) {
   instance_ = this;
+  // The reading of the tags inside the files stops while the app is off
+  // the screen (the user's phone heats; the next walk goes on from there).
+  if (const auto* gui =
+          qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+    on_screen_ = onScreenIn(QGuiApplication::applicationState());
+    connect(
+        gui, &QGuiApplication::applicationStateChanged, this,
+        [this](Qt::ApplicationState state) { on_screen_ = onScreenIn(state); });
+  }
   thread_ = QThread::create([this] {
     // Nice 10: QThread::LowPriority is ignored on Linux, and Idle would be
     // SCHED_IDLE, which a busy software decode could starve for good.
@@ -80,6 +95,10 @@ bool MediaIndex::scanning() const {
   return scanning_;
 }
 
+void MediaIndex::setTagReader(TagReader reader) { tag_reader_ = reader; }
+
+void MediaIndex::setOnScreen(bool on) { on_screen_ = on; }
+
 void MediaIndex::run() {
   for (;;) {
     {
@@ -108,11 +127,42 @@ void MediaIndex::run() {
     }
     {
       const QMutexLocker lock(&mutex_);
-      media_ = std::move(found);
+      media_ = found;  // Shared, not copied: importTags() reads it too.
       walking_ = false;
     }
     QMetaObject::invokeMethod(this, [this] { walked(); }, Qt::QueuedConnection);
+    // After the Home has what the walk found: the tags take long the first
+    // time (every file), and nothing waits for them.
+    importTags(found);
   }
+}
+
+void MediaIndex::importTags(const QList<IndexedMedia>& found) {
+  const TagReader reader = tag_reader_;
+  MediaDb* const db = MediaDb::instance();
+  if (!reader || !db) return;
+  int read = 0;
+  QList<MediaDb::FileTags> batch;
+  batch.reserve(kTagBatch);
+  const auto keep = [this, db, &batch, &read] {
+    if (batch.isEmpty()) return;
+    db->putFileTags(batch);
+    read += static_cast<int>(batch.size());
+    emit tagsImported(static_cast<int>(batch.size()));
+    batch.clear();
+  };
+  for (const IndexedMedia& medium : found) {
+    // Between batches only: one stopped in the middle would be read again.
+    if (batch.isEmpty() && (stop_ || !on_screen_)) break;
+    const QString path = medium.source.toLocalFile();
+    const qint64 modified = medium.modified.toMSecsSinceEpoch();
+    // Read already, and unchanged since (files.tags_read).
+    if (db->tagsReadAt(path) == modified) continue;
+    batch.append({path, modified, reader(path)});
+    if (batch.size() >= kTagBatch) keep();
+  }
+  keep();
+  emit tagsPassEnded(read);
 }
 
 QList<IndexedMedia> MediaIndex::walk() const {

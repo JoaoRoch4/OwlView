@@ -15,6 +15,9 @@
  * main.cpp includes the headers that define them. A name main.cpp starts or
  * stops using comes in or out here too.
  */
+#include <QList>
+#include <QString>
+
 namespace owl {
 
 namespace core {
@@ -43,9 +46,14 @@ namespace storage {
 class FileBrowser;
 }  // namespace storage
 
+namespace library::post {
+struct PostTag;
+}  // namespace library::post
+
 namespace library::database {
 class MediaDb;
 class MediaIndex;
+QList<library::post::PostTag> readFileTags(const QString& path);
 }  // namespace library::database
 
 namespace presentation::style {
@@ -66,6 +74,7 @@ using android::screen::applyImmersive;
 using android::screen::FrameHint;
 using library::database::MediaDb;
 using library::database::MediaIndex;
+using library::database::readFileTags;
 using media::thumbs::ThumbProvider;
 using media::thumbs::ThumbService;
 using presentation::style::DrawText;

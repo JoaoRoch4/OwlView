@@ -15,6 +15,7 @@
 #include <atomic>
 
 #include "mediakind.h"
+#include "posttags.h"
 
 namespace owl::library::database {
 
@@ -69,12 +70,42 @@ class MediaIndex : public QObject {
   /** From rescan() until the walks asked are over and changed() said so. */
   bool scanning() const;
 
+  /** What reads the tags inside a file: readFileTags() in the app. */
+  using TagReader = QList<owl::library::post::PostTag> (*)(const QString&);
+  /**
+   * Reads the tags inside the files into MediaDb after each walk, with
+   * reader (main() hands readFileTags() over; none, nothing is read). The
+   * first walk reads every file, the later ones only those whose date
+   * modified changed (MediaDb::tagsReadAt()), in batches of kTagBatch, each
+   * batch one transaction.
+   */
+  void setTagReader(TagReader reader);
+  /**
+   * Whether the app is on the screen: off it, the reading of the tags stops
+   * between batches and the next walk goes on from there. The app's state
+   * sets it (hidden or suspended is off); a test may too.
+   */
+  void setOnScreen(bool on);
+
+  /** The files read in one batch of the tags inside them. */
+  static constexpr int kTagBatch = 50;
+
  signals:
   /**
    * A walk is over (media() holds what it found, even nothing); on the
    * index's own thread, not the walking one.
    */
   void changed();
+  /**
+   * A batch of the tags inside the files is in MediaDb: files read in it.
+   * On the walking thread (a test stops the reading from there).
+   */
+  void tagsImported(int files);
+  /**
+   * A walk's reading of the tags inside the files ended, done or stopped:
+   * files read in all. Only with a tag reader and a MediaDb.
+   */
+  void tagsPassEnded(int files);
 
  private:
   void run(); /**< The walking thread. */
@@ -85,9 +116,16 @@ class MediaIndex : public QObject {
   QList<IndexedMedia> walk() const;
   /** On the index's thread, after a walk. */
   void walked();
+  /**
+   * The walking thread, after a walk: the tags inside found's files whose
+   * date modified isn't the one they were read at, into MediaDb.
+   */
+  void importTags(const QList<IndexedMedia>& found);
 
   const QStringList roots_;
   std::atomic<bool> stop_ = false; /**< Read at each entry while walking. */
+  std::atomic<TagReader> tag_reader_ = nullptr;
+  std::atomic<bool> on_screen_ = true; /**< setOnScreen(), read by batch. */
 
   QThread* thread_ = nullptr;
   mutable QMutex mutex_; /**< Guards what follows, shared with the thread. */

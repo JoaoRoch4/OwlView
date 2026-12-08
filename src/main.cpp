@@ -1,6 +1,8 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
+#include <stl/fileinfo/tags.h>
+
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickWindow>
@@ -13,6 +15,7 @@
 #include "devoptions.h"
 #include "drawtext.h"
 #include "filebrowser.h"
+#include "filetags.h"
 #include "framehint.h"
 #include "immersive.h"
 #include "logfile.h"
@@ -42,6 +45,10 @@ Q_IMPORT_PLUGIN(HeifPlugin)
 // An exception ends the app, as in any Qt app.
 // NOLINTNEXTLINE(bugprone-exception-escape)
 int main(int argc, char* argv[]) {
+  // Exiv2's XMP set up before any thread: its initialize() isn't
+  // thread-safe, and the index's thread (the tags inside the files) and the
+  // downloads' (writeTags) both read XMP.
+  stl::fileinfo::setUpXmp();
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
   // The debug app's log in memory, from its first line (/debug/log).
   owl::debuglog::install();
@@ -95,6 +102,10 @@ int main(int argc, char* argv[]) {
   owl::MediaDb media_db(owl::MediaDb::defaultPath());
   owl::MediaIndex media_index(
       owl::MediaIndex::rootsIn(owl::FileBrowser::storagePath()));
+  // After each walk, the tags inside the files into the database, for the
+  // search (also those of the files downloaded before it, and of those that
+  // came another way, the Firefox's).
+  media_index.setTagReader(&owl::readFileTags);
   // Every text as its TrueType curves, sharp at any size (DrawText): before
   // the QML makes its first one.
   owl::DrawText::drawEveryTextAsCurves();

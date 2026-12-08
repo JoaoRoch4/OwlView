@@ -736,6 +736,7 @@ What the user keeps: the lists the drawer shows, the history, the online list; t
 What one medium is and where the app finds it: the entry, the database, the phone's index, the device's list.
 
 - `devicelist` {cpp, h}
+- `filetags` {cpp, h}
 - `mediadb` {cpp, h}
 - `mediaentry` {cpp, h}
 - `mediaindex` {cpp, h}
