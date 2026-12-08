@@ -24,6 +24,11 @@ add_library(owl-stl-fileinfo STATIC
     file.cpp
     fileinfowindowmodel.cpp
     video/videoinfowindowmodel.cpp
+    # The one tag reader (stl/fileinfo/tags.h), and a GIF's XMP extension,
+    # which no library reads; its TagLib and Exiv2 parts come below.
+    tags.cpp
+    image/gifxmp.h
+    image/gifxmp.cpp
 )
 
 # A command-line dump of what the readers find, to check them on real files
@@ -81,9 +86,15 @@ if(OWL_STL_TAGLIB)
         find_package(taglib CONFIG REQUIRED GLOBAL)
     endif()
     target_link_libraries(owl-stl-fileinfo PRIVATE TagLib::tag)
+    # The wrapper (taglib/, private): a file's properties, for the tags.
+    target_sources(owl-stl-fileinfo PRIVATE
+        taglib/properties.h
+        taglib/properties.cpp
+    )
 else()
     message(WARNING "owl-stl::fileinfo: OWL_STL_TAGLIB is OFF: audio and MP4 "
-        "tags, covers and lyrics never show, as if no file had them")
+        "tags, covers and lyrics never show, nor the tags an MP4 or a Matroska "
+        "keeps, as if no file had them")
 endif()
 
 if(OWL_STL_EXIV2)
@@ -91,6 +102,11 @@ if(OWL_STL_EXIV2)
         find_package(exiv2 CONFIG REQUIRED GLOBAL)
     endif()
     target_link_libraries(owl-stl-fileinfo PRIVATE Exiv2::exiv2lib)
+    # The wrapper (exiv2/, private): XMP inside a picture, or a packet.
+    target_sources(owl-stl-fileinfo PRIVATE
+        exiv2/xmp.h
+        exiv2/xmp.cpp
+    )
 else()
     message(WARNING "owl-stl::fileinfo: OWL_STL_EXIV2 is OFF: EXIF, IPTC and "
         "XMP (camera, GPS, rating, tags) never show, as if no file had them")

@@ -17,7 +17,7 @@
 # FFmpeg, TagLib and Exiv2, which a user of ::stl alone, as maestro-build,
 # must never pull in.
 cmake_minimum_required(VERSION 3.21)
-project(owl-stl VERSION 0.2.0 LANGUAGES CXX)
+project(owl-stl VERSION 0.3.0 LANGUAGES CXX)
 
 option(OWL_STL_FILEINFO
     "owl-stl::fileinfo: what a file holds, read by FFmpeg, TagLib and Exiv2" OFF)
