@@ -767,6 +767,7 @@ The Home screen's lists and the positions it resumes from.
 The search by title and tags in media.db: the query, the points, the suggestions.
 
 - `searchquery` {cpp, h}
+- `searchscore` {cpp, h}
 
 ### src/storage/
 The file system: the file browser, its actions and info, folders, Android's document trees, where lists stood.
@@ -994,6 +995,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_scriptbridge.cpp`
 - `tests/tst_scrubplace.cpp`
 - `tests/tst_searchquery.cpp`
+- `tests/tst_searchscore.cpp`
 - `tests/tst_seedlists.cpp`
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_tabs.cpp`

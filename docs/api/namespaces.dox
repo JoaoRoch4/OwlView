@@ -313,7 +313,8 @@
  * @namespace owl::library::search
  * The search by title and tags in media.db. In src/library/search/: the
  * bar's text read into terms, with the Image Board Helper's operators
- * (SearchQuery, Term, typedWord, replaceTypedWord).
+ * (SearchQuery, Term, typedWord, replaceTypedWord), and the points and the
+ * order of what media.db finds (pointsOf, ranked, Scored).
  */
 
 

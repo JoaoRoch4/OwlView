@@ -94,6 +94,9 @@ set(PLAYLIST_SOURCES
 
 # The search bar's text read into terms (the search by title and tags).
 add_qt_test(searchquery ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
+# The search's points (how many terms a medium meets) and its order.
+add_qt_test(searchscore ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
 add_qt_test(naturalorder ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
 # gallery-dl's metadata as Hydrus-style tags (the image boards' downloads).
 add_qt_test(posttags ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)

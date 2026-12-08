@@ -247,6 +247,8 @@ qt_add_executable(MediaPlayerApp
     src/library/database/mediadb.cpp
     src/library/search/searchquery.h
     src/library/search/searchquery.cpp
+    src/library/search/searchscore.h
+    src/library/search/searchscore.cpp
     src/android/notify/notifications.h
     src/android/notify/notifications.cpp
     src/jobs/reducemanager.h
