@@ -110,9 +110,29 @@ class BridgeServer : public QObject {
   Q_PROPERTY(QString status READ status NOTIFY statusChanged FINAL)
 
  public:
+  /**
+   * This app's port (CMakeLists.txt says which app it is): the userscript's
+   * OWL_BRIDGE_PORT in the release app; in the .debug and .reldebug apps one
+   * of their own, for the script's server and the debug bridge alike, so
+   * they never take the release app's port nor each other's. The userscript
+   * only reaches the release app.
+   */
+#if defined(OWL_RELDEBUG_APP)
+  static constexpr quint16 kPort = OWL_RELDEBUG_BRIDGE_PORT;
+#elif defined(OWL_DEBUG_APP)
+  static constexpr quint16 kPort = OWL_DEBUG_BRIDGE_PORT;
+#else
   static constexpr quint16 kPort = OWL_BRIDGE_PORT;
-  /** The debug app's (the debug bridge), apart from the release app's. */
+#endif
+  /**
+   * The debug bridge's: the app's own port in a debuggable app, apart from
+   * the release app's elsewhere (the Termux and desktop builds).
+   */
+#if defined(OWL_RELDEBUG_APP) || defined(OWL_DEBUG_APP)
+  static constexpr quint16 kDebugPort = kPort;
+#else
   static constexpr quint16 kDebugPort = OWL_DEBUG_BRIDGE_PORT;
+#endif
   /** A debug token shorter than this switches nothing on. */
   static constexpr int kMinDebugToken = 16;
 

@@ -62,11 +62,14 @@ DevOptions DevOptions::parse(const QStringList& arguments) {
   // (run-as), which no other app can write: the activity is exported, so a
   // token in the intent would let any app in.
   const QCommandLineOption debug_bridge_option(
-      "debug-bridge", QCoreApplication::translate(
-                          "main",
-                          "Answer /debug/* on %1, with the token in the app's "
-                          "debug-bridge.token.")
-                          .arg(QLatin1StringView(OWL_DEBUG_BRIDGE_ADDRESS)));
+      "debug-bridge",
+      QCoreApplication::translate(
+          "main",
+          "Answer /debug/* on %1, with the token in the app's "
+          "debug-bridge.token.")
+          .arg(QStringLiteral(OWL_BRIDGE_HOST ":") +
+               QString::number(
+                   owl::connection::bridge::BridgeServer::kDebugPort)));
   parser.addOption(debug_bridge_option);
 #endif
   parser.process(arguments);

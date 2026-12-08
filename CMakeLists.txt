@@ -543,6 +543,21 @@ if(ANDROID)
         set(debug_label "OwlView (debug)")
         set(debug_res "res-debug")
     endif()
+    # Each app's own server port (src/core/addresses.h, BridgeServer::kPort):
+    # the .debug and .reldebug apps never take the release app's, which the
+    # userscript calls, nor each other's (the user, 2026-12-08: a .reldebug
+    # with its server on left the release app's port taken). The C++ learns
+    # which app it is from OWL_DEBUG_APP or OWL_RELDEBUG_APP, the Kotlin from
+    # OWL_SERVER_PORT below.
+    if(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
+        target_compile_definitions(MediaPlayerApp PRIVATE OWL_RELDEBUG_APP)
+        set(OWL_SERVER_PORT ${OWL_RELDEBUG_BRIDGE_PORT})
+    elseif(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        target_compile_definitions(MediaPlayerApp PRIVATE OWL_DEBUG_APP)
+        set(OWL_SERVER_PORT ${OWL_DEBUG_BRIDGE_PORT})
+    else()
+        set(OWL_SERVER_PORT ${OWL_BRIDGE_PORT})
+    endif()
     # debugRes: the folder whose launcher icon overrides the app's (all red
     # for .debug, green for .reldebug). Then every address of
     # src/core/addresses.h by its macro's name (cmake/addresses.cmake), which
@@ -551,6 +566,7 @@ if(ANDROID)
     foreach(name IN LISTS OWL_ADDRESS_NAMES)
         string(APPEND address_lines "${name}=${${name}}\n")
     endforeach()
+    string(APPEND address_lines "OWL_SERVER_PORT=${OWL_SERVER_PORT}\n")
     file(CONFIGURE OUTPUT ${CMAKE_BINARY_DIR}/android-build/qtmediaplayer.properties
         CONTENT "debugSuffix=${debug_suffix}\ndebugLabel=${debug_label}\ndebugRes=${debug_res}\n${address_lines}"
         @ONLY)

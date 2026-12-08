@@ -42,9 +42,11 @@ class BridgeService : Service() {
         private const val REQUEST_FIREFOX = 1
         private const val REQUEST_CLOSE = 2
 
-        // Where the server listens (OWL_BRIDGE_HOST and OWL_BRIDGE_PORT of
-        // src/core/addresses.h), the text until the app says what it did.
-        private val ADDRESS = "${BuildConfig.OWL_BRIDGE_HOST}:${BuildConfig.OWL_BRIDGE_PORT}"
+        // Where the server listens (OWL_BRIDGE_HOST of src/core/addresses.h
+        // and this app's own port, OWL_SERVER_PORT, which CMakeLists.txt
+        // picks: the .debug and .reldebug apps have ports of their own),
+        // the text until the app says what it did.
+        private val ADDRESS = "${BuildConfig.OWL_BRIDGE_HOST}:${BuildConfig.OWL_SERVER_PORT}"
 
         // In the foreground with its notification. Read and written on the
         // main thread only (update() posts there), so a late update can't

@@ -41,8 +41,14 @@
  * (types/qtmediaplayer.d.ts there, src/ts/contract.d.ts here).
  */
 #define OWL_BRIDGE_PORT 8745
-/** The debug app's debug bridge (DebugBridge), apart from the release app's. */
+/**
+ * The .debug app's server (the script's and the debug bridge's), apart from
+ * the release app's: both apps run side by side without taking each
+ * other's port (the user, 2026-12-08).
+ */
 #define OWL_DEBUG_BRIDGE_PORT 8746
+/** The .reldebug app's server, apart from the other two. */
+#define OWL_RELDEBUG_BRIDGE_PORT 8747
 // NOLINTEND(modernize-macro-to-enum)
 
 /**
