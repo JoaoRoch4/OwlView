@@ -229,8 +229,9 @@
 /**
  * @namespace owl::media::info
  * The one info window, on owl-stl's stl::fileinfo. In src/media/info/: the
- * page the window lays out (InfoPage, InfoPageSection) and pageOf(), which
- * words what a window model shows in the app's language and locale.
+ * reader that reads a file off the GUI thread (InfoReader), the page the
+ * window lays out (InfoPage, InfoPageSection) and pageOf(), which words
+ * what a window model shows in the app's language and locale.
  */
 
 /**

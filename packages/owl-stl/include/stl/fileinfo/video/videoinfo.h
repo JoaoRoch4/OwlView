@@ -85,6 +85,11 @@ struct Program {
 struct Container {
   std::optional<std::string> name;     /**< matroska,webm; mov,mp4,m4a... */
   std::optional<std::string> longName; /**< Matroska / WebM. */
+  /**
+   * The ISO BMFF major brand (mov/mp4's major_brand): isom, qt, and for a
+   * picture in the same box, heic, mif1 or avif.
+   */
+  std::optional<std::string> brand;
   std::optional<std::chrono::microseconds> duration;
   std::optional<std::int64_t> bitRate;     /**< Bits per second, all streams. */
   std::optional<std::string> creationTime; /**< As written: ISO 8601. */

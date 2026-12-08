@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+// owl::media::info::InfoReader: a file's URL in, its info window's page
+// out, read off the GUI thread. The real files of tests/data/media: a
+// video, an MP3 with a cover, a text file and one that isn't there; a
+// newer source drops a late answer; the language change words it again.
+
+#include <QCoreApplication>
+#include <QEvent>
+#include <QFile>
+#include <QLocale>
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QTest>
+#include <QThreadPool>
+#include <QUrl>
+#include <memory>
+
+#include "infopage.h"
+#include "inforeader.h"
+
+using owl::media::info::InfoPage;
+using owl::media::info::InfoPageSection;
+using owl::media::info::InfoReader;
+
+namespace {
+
+/** A file of tests/data/media, as the window gets it. */
+QUrl media(const char* name) {
+  return QUrl::fromLocalFile(QStringLiteral(TESTS_DATA_DIR "/media/") +
+                             QLatin1String(name));
+}
+
+QStringList titlesOf(const InfoPage& page) {
+  QStringList titles;
+  for (const InfoPageSection& section : page.sections) {
+    titles.append(section.title);
+  }
+  return titles;
+}
+
+const InfoPageSection* sectionNamed(const InfoPage& page,
+                                    const QString& title) {
+  for (const InfoPageSection& section : page.sections) {
+    if (section.title == title) return &section;
+  }
+  return nullptr;
+}
+
+/** The value of the row labelled label in section, or an empty text. */
+QString valueOf(const InfoPageSection& section, const QString& label) {
+  for (const owl::presentation::ui::InfoRow& row : section.rows) {
+    if (row.label == label) return row.value;
+  }
+  return {};
+}
+
+/** The reader on source, once its worker answered. */
+bool readsTo(InfoReader& reader, const QUrl& source) {
+  reader.setSource(source);
+  return QTest::qWaitFor([&reader] { return !reader.busy(); }, 20000);
+}
+
+}  // namespace
+
+class TestInfoReader : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void initTestCase() {
+    QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+  }
+
+  // A video: its tags' title, Video, Tracks and File, and the kind.
+  void readsAVideo() {
+    InfoReader reader;
+    QSignalSpy busy(&reader, &InfoReader::busyChanged);
+    QVERIFY(readsTo(reader, media("h264_sdr.mp4")));
+    // It went busy and came back: the reading was off the GUI thread.
+    QCOMPARE(busy.count(), 2);
+    QCOMPARE(reader.kind(), InfoReader::Kind::Video);
+    const InfoPage page = reader.page();
+    QCOMPARE(page.title, QStringLiteral("Test pattern"));
+    QVERIFY(page.chips.contains(QStringLiteral("MP4")));
+    QVERIFY(page.chips.contains(QStringLiteral("H.264")));
+    const QStringList titles = titlesOf(page);
+    QVERIFY2(titles.contains(QStringLiteral("Video")),
+             qPrintable(titles.join(u',')));
+    QVERIFY(titles.contains(QStringLiteral("Tracks")));
+    QCOMPARE(titles.back(), QStringLiteral("File"));
+    const InfoPageSection* file = sectionNamed(page, QStringLiteral("File"));
+    QVERIFY(valueOf(*file, QStringLiteral("Path")).endsWith(u"h264_sdr.mp4"));
+  }
+
+  // The MP3's PNG cover is no video: an audio, with its track.
+  void readsAnAudioWithACover() {
+    InfoReader reader;
+    QVERIFY(readsTo(reader, media("cover.mp3")));
+    QCOMPARE(reader.kind(), InfoReader::Kind::Audio);
+    const InfoPage page = reader.page();
+    QCOMPARE(page.title, QStringLiteral("Tone"));
+    QVERIFY(!sectionNamed(page, QStringLiteral("Video")));
+    const InfoPageSection* tracks =
+        sectionNamed(page, QStringLiteral("Tracks"));
+    QVERIFY(tracks);
+    QVERIFY(!valueOf(*tracks, QStringLiteral("Audio 1")).isEmpty());
+  }
+
+  // Text is a plain file: its name and its File section, nothing of
+  // FFmpeg's guesses (its tty demuxer claims .txt).
+  void readsATextFile() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("notes.txt"));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    file.write("plain words\n");
+    file.close();
+    InfoReader reader;
+    QVERIFY(readsTo(reader, QUrl::fromLocalFile(path)));
+    QCOMPARE(reader.kind(), InfoReader::Kind::File);
+    QCOMPARE(reader.page().title, QStringLiteral("notes.txt"));
+    QCOMPARE(titlesOf(reader.page()), QStringList{QStringLiteral("File")});
+  }
+
+  // A file that isn't there: an empty page, not an error.
+  void aMissingFileIsEmpty() {
+    InfoReader reader;
+    QVERIFY(readsTo(reader, media("does-not-exist.mp4")));
+    QCOMPARE(reader.kind(), InfoReader::Kind::File);
+    QVERIFY(reader.page().sections.isEmpty());
+    QVERIFY(reader.page().title.isEmpty());
+  }
+
+  // No source: nothing read, nothing busy.
+  void noSourceIsEmpty() {
+    InfoReader reader;
+    QVERIFY(readsTo(reader, media("cover.mp3")));
+    reader.setSource(QUrl());
+    QVERIFY(!reader.busy());
+    QVERIFY(reader.page().sections.isEmpty());
+  }
+
+  // Two sources in a row: the page is the second's, the first's answer
+  // dropped though it may come later.
+  void aNewerSourceWins() {
+    InfoReader reader;
+    reader.setSource(media("tracks.mkv"));
+    QVERIFY(readsTo(reader, media("cover.mp3")));
+    // Let any late answer of the first arrive, then look again.
+    QCoreApplication::processEvents();
+    QTRY_VERIFY(!reader.busy());
+    QCOMPARE(reader.page().title, QStringLiteral("Tone"));
+    QCOMPARE(reader.kind(), InfoReader::Kind::Audio);
+  }
+
+  // The app's language changed: the page is worded again, not read again.
+  void aLanguageChangeWordsAgain() {
+    InfoReader reader;
+    QVERIFY(readsTo(reader, media("cover.mp3")));
+    QSignalSpy page(&reader, &InfoReader::pageChanged);
+    QSignalSpy busy(&reader, &InfoReader::busyChanged);
+    QEvent change(QEvent::LanguageChange);
+    QCoreApplication::sendEvent(QCoreApplication::instance(), &change);
+    QCOMPARE(page.count(), 1);
+    QCOMPARE(busy.count(), 0);
+    QCOMPARE(reader.page().title, QStringLiteral("Tone"));
+  }
+
+  // A reader deleted while its worker reads: the answer finds no one, and
+  // nothing waits for it.
+  void aReaderGoneDropsItsAnswer() {
+    auto reader = std::make_unique<InfoReader>();
+    reader->setSource(media("tracks.mkv"));
+    QVERIFY(reader->busy());
+    reader.reset();
+    // The worker's answer comes to the application object and is dropped.
+    QThreadPool::globalInstance()->waitForDone();
+    QCoreApplication::processEvents();
+  }
+};
+
+QTEST_GUILESS_MAIN(TestInfoReader)
+#include "tst_inforeader.moc"

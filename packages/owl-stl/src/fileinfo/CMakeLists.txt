@@ -20,6 +20,7 @@ cmake_minimum_required(VERSION 3.24)
 add_library(owl-stl-fileinfo STATIC
     libraries.cpp
     present.cpp
+    classify.cpp
     file.cpp
     fileinfowindowmodel.cpp
     video/videoinfowindowmodel.cpp

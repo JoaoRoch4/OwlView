@@ -578,6 +578,7 @@ The owl-stl package, namespace `::stl` (outside `owl::`, for other apps too): ow
 
 - `packages/owl-stl/CMakeLists.txt`
 - `packages/owl-stl/cmake/owl-stl-config.cmake.in`
+- `packages/owl-stl/include/stl/fileinfo/classify.h`
 - `packages/owl-stl/include/stl/fileinfo/field.h`
 - `packages/owl-stl/include/stl/fileinfo/file.h`
 - `packages/owl-stl/include/stl/fileinfo/fileinfowindowmodel.h`
@@ -590,6 +591,7 @@ The owl-stl package, namespace `::stl` (outside `owl::`, for other apps too): ow
 - `packages/owl-stl/include/stl/hdelegate.h`
 - `packages/owl-stl/include/stl/htalk.h`
 - `packages/owl-stl/src/fileinfo/CMakeLists.txt`
+- `packages/owl-stl/src/fileinfo/classify.cpp`
 - `packages/owl-stl/src/fileinfo/ffmpeg/avinput.cpp`
 - `packages/owl-stl/src/fileinfo/ffmpeg/avinput.h`
 - `packages/owl-stl/src/fileinfo/file.cpp`
@@ -664,9 +666,10 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `videoaspect` {cpp, h}
 
 ### src/media/info/
-The one info window on owl-stl's stl::fileinfo: the page it lays out (InfoPage) and pageOf(), which words what a window model shows.
+The one info window on owl-stl's stl::fileinfo: the reader (InfoReader, off the GUI thread), the page it lays out (InfoPage) and pageOf(), which words what a window model shows.
 
 - `infopage` {h}
+- `inforeader` {cpp, h}
 - `infowriter` {cpp, h}
 
 ### src/media/formats/
@@ -927,6 +930,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_drawtext.cpp`
 - `tests/tst_enumor.cpp`
 - `tests/tst_filefetch.cpp`
+- `tests/tst_fileinfokind.cpp`
 - `tests/tst_fileinfolibraries.cpp`
 - `tests/tst_fileinfomodel.cpp`
 - `tests/tst_fileinfopresent.cpp`
@@ -941,6 +945,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_homestream.cpp`
 - `tests/tst_imageinfo.cpp`
 - `tests/tst_infopage.cpp`
+- `tests/tst_inforeader.cpp`
 - `tests/tst_lamp.cpp`
 - `tests/tst_linkkinds.cpp`
 - `tests/tst_linkname.cpp`

@@ -213,6 +213,8 @@ qt_add_executable(MediaPlayerApp
     src/media/info/infopage.h
     src/media/info/infowriter.h
     src/media/info/infowriter.cpp
+    src/media/info/inforeader.h
+    src/media/info/inforeader.cpp
     src/presentation/ui/info.h
     src/presentation/ui/info.cpp
     src/storage/fileinfo.h

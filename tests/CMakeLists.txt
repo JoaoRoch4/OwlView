@@ -191,12 +191,20 @@ add_qt_test(fileinfovideo)
 target_link_libraries(tst_fileinfovideo PRIVATE owl-stl::fileinfo)
 add_qt_test(fileinfomodel)
 target_link_libraries(tst_fileinfomodel PRIVATE owl-stl::fileinfo)
+add_qt_test(fileinfokind)
+target_link_libraries(tst_fileinfokind PRIVATE owl-stl::fileinfo)
 # The info window's page: what the models show, worded (owl::media::info).
 add_qt_test(infopage ${APP_SRC}/media/info/infopage.h
     ${APP_SRC}/media/info/infowriter.h ${APP_SRC}/media/info/infowriter.cpp
     ${APP_SRC}/presentation/ui/inforows.h
     ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 target_link_libraries(tst_infopage PRIVATE owl-stl::fileinfo)
+# The reader is compiled here, not in app_under_test: it static_asserts the
+# OWL_STL_* macros, which only a target linking owl-stl::fileinfo gets.
+add_qt_test(inforeader)
+target_sources(tst_inforeader PRIVATE ${APP_SRC}/media/info/inforeader.h
+    ${APP_SRC}/media/info/inforeader.cpp)
+target_link_libraries(tst_inforeader PRIVATE owl-stl::fileinfo)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp

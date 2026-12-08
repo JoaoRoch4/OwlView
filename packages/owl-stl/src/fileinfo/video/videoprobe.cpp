@@ -70,6 +70,7 @@ Container containerOf(const AVFormatContext& context) {
   container.bitRate = presentPositive(context.bit_rate);
   container.creationTime = av::tag(context.metadata, "creation_time");
   container.timecode = av::tag(context.metadata, "timecode");
+  container.brand = av::tag(context.metadata, "major_brand");
 
   const std::span<AVChapter* const> chapters(context.chapters,
                                              context.nb_chapters);

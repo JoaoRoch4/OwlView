@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: BSD-3-Clause
+
+#ifndef INFOREADER_H
+#define INFOREADER_H
+
+#include <qqmlregistration.h>
+#include <stl/fileinfo/file.h>
+#include <stl/fileinfo/video/videoinfo.h>
+
+#include <QObject>
+#include <QUrl>
+#include <optional>
+
+#include "infopage.h"
+
+namespace owl::media::info {
+
+/**
+ * The one info window's reader: given a file's URL, it reads what the file
+ * holds off the GUI thread and gives the window its page. A worker of the
+ * global thread pool reads (owl-stl: the file system, FFmpeg's probe, the
+ * kind by the content); the GUI thread words it (pageOf()), and words it
+ * again when the app's language changes, without reading again. A newer
+ * source makes a late answer stale, and it is dropped; a reader gone before
+ * its answer drops it too, without waiting for the worker.
+ *
+ * The sources: a local file, and an http(s) link (FFmpeg only: its name
+ * and the link as its origin). A content:// document is not read yet: its
+ * page is empty (TODO.md).
+ */
+class InfoReader : public QObject {
+  Q_OBJECT
+  QML_ELEMENT
+  Q_PROPERTY(QUrl source READ source WRITE setSource NOTIFY sourceChanged FINAL)
+  Q_PROPERTY(owl::media::info::InfoPage page READ page NOTIFY pageChanged FINAL)
+  Q_PROPERTY(owl::media::info::InfoReader::Kind kind READ kind NOTIFY
+                 pageChanged FINAL)
+  Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
+
+ public:
+  /** What the file is, by its content (stl::fileinfo::classify()). */
+  enum class Kind {
+    File,  /**< Not media, or nothing read. */
+    Video, /**< A video stream. */
+    Audio, /**< Audio tracks alone, a cover or not. */
+    Image, /**< A picture, animated too. */
+  };
+  Q_ENUM(Kind)
+
+  explicit InfoReader(QObject* parent = nullptr);
+
+  QUrl source() const { return source_; }
+  /** A new source is read at once. */
+  void setSource(const QUrl& source);
+  InfoPage page() const { return page_; }
+  Kind kind() const { return kind_; }
+  /** A worker is reading the source. */
+  bool busy() const { return busy_; }
+
+  /** Reads the source again: the file changed. */
+  Q_INVOKABLE void refresh();
+
+ signals:
+  void sourceChanged();
+  void pageChanged();
+  void busyChanged();
+
+ protected:
+  /** The app's LanguageChange: the page in the new language. */
+  bool eventFilter(QObject* watched, QEvent* event) override;
+
+ private:
+  /** What a worker read of a source, before any word: owl-stl's data. */
+  struct Read {
+    stl::fileinfo::FileInfoData file;
+    /** FFmpeg's reading, kept only for a video or an audio. */
+    std::optional<stl::fileinfo::video::VideoInfoData> video;
+    stl::fileinfo::Kind kind = stl::fileinfo::Kind::kFile;
+  };
+
+  /** Reads source; on a worker, so it touches nothing of the reader's. */
+  static Read read(const QUrl& source);
+  /** The worker's answer, on the GUI thread, unless a newer one is due. */
+  void publish(int generation, Read read);
+  /** page_ and kind_ from read_, in the app's language. */
+  void word();
+  void setBusy(bool busy);
+
+  QUrl source_;
+  Read read_;
+  InfoPage page_;
+  Kind kind_ = Kind::File;
+  bool busy_ = false;
+  int generation_ = 0; /**< The latest read's; an older answer is stale. */
+};
+
+}  // namespace owl::media::info
+
+#endif  // INFOREADER_H
