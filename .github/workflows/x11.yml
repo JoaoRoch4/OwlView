@@ -54,24 +54,45 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # The .deb files' cache, as tests.yml's: keyed by the runner's image,
+      # which may bring newer ones.
+      - name: The runner's image
+        id: image
+        run: echo "id=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
       # clang 23, the phone's ~/llvm-23 (its NDK and presets move there from ~/llvm-22; .github/ndk-llvm.sh), instead of
       # the runner's GCC: its repository before the packages.
       - name: LLVM's apt repository (clang 23)
         run: .github/llvm-apt.sh 23
 
-      # The build's (clang 23 and lld; NASM: dav1d's x86 code), the X
-      # server, the tour's tools, the libraries Qt's xcb platform loads,
-      # Mesa's software OpenGL, and fonts for the tabs' emoji.
-      - name: Packages
+      - name: Ubuntu packages' cache
+        id: apt-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/apt-debs
+          key: apt-x11-${{ steps.image.outputs.id }}-${{ hashFiles('.github/apt/x11.txt', '.github/apt-install.sh', '.github/llvm-apt.sh') }}
+
+      # The build's, the X server, the tour's tools, the libraries Qt and its
+      # xcb platform load, Mesa's software OpenGL and the emoji's fonts
+      # (.github/apt/x11.txt). Downloaded every run until 2026-12-08, when
+      # the runner's first mirror (us-west-2.ec2.archive.ubuntu.com) stopped
+      # answering: apt waited its 30 s on it for each package before
+      # archive.ubuntu.com, and the step took 45 min three runs in a row
+      # (48082086565). Now from the cache, and on a miss 5 s per mirror.
+      - name: Ubuntu packages (.github/apt/x11.txt)
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends \
-            clang-23 lld-23 ninja-build ccache nasm \
-            xvfb xdotool imagemagick ffmpeg \
-            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
-            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 \
-            libxcb-xkb1 libxkbcommon-x11-0 libegl1 libgl1-mesa-dri \
-            fonts-noto-core fonts-noto-color-emoji
+          printf 'Acquire::http::Timeout "5";\nAcquire::https::Timeout "5";\n' |
+            sudo tee /etc/apt/apt.conf.d/99mirror-timeout >/dev/null
+          .github/apt-install.sh .github/apt/x11.txt "$RUNNER_TEMP/apt-debs"
+
+      # Saved right away, not by actions/cache's post step, which only runs
+      # when the whole job passes (tests.yml's, 2026-11-28).
+      - name: Save the Ubuntu packages' cache
+        if: ${{ !cancelled() && steps.apt-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/apt-debs
+          key: ${{ steps.apt-cache.outputs.cache-primary-key }}
 
       - name: ccache's settings
         run: |
@@ -103,6 +124,15 @@ jobs:
           key: builddir-x11-x64-linux-clang23-${{ github.run_id }}
           restore-keys: builddir-x11-x64-linux-clang23-
 
+      # aqtinstall's Python, as tests.yml's: install-qt-action's own setup
+      # takes the newest, with no wheels yet for py7zr's compressors.
+      - name: Python for aqtinstall
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: .github/workflows/x11.yml
+
       - name: Qt ${{ env.QT_VERSION }} for the desktop
         uses: jurplel/install-qt-action@v4
         with:
@@ -113,6 +143,9 @@ jobs:
           modules: 'qtmultimedia qtimageformats'
           aqtversion: '>=3.3'
           cache: true
+          # The packages come from apt-install.sh, the Python from above.
+          install-deps: false
+          setup-python: false
 
       # At the phone's commit, as build-apk.yml (each library's ABI hash
       # covers vcpkg's scripts).
