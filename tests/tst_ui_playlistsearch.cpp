@@ -129,7 +129,7 @@ class TestUiPlaylistSearch : public QObject {
     QCOMPARE(scene.field()->property("text").toString(),
              QStringLiteral("blue_eyes "));
     QTRY_VERIFY(!scene.shows(2));
-    QVERIFY(scene.shows(0));
+    QTRY_VERIFY(scene.shows(0));
     QVERIFY(scene.shows(1));
   }
 };
