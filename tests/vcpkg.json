@@ -22,7 +22,8 @@
         "openh264",
         "opus",
         "svt-av1",
-        "vpx"
+        "vpx",
+        "zlib"
       ]
     }
   ]
