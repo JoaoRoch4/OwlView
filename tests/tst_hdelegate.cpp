@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// stl::HDelegate and stl::HTalk (src/stl/hdelegate.h, htalk.h): every kind
-// of call, without the heap, and the signal's order, disconnects and
+// stl::HDelegate and stl::HTalk (owl-stl's stl/hdelegate.h, htalk.h): every
+// kind of call, without the heap, and the signal's order, disconnects and
 // capacity. Beside Qt's headers on purpose: Qt's emit, slots and signals
 // macros must not touch them.
+
+#include <stl/hdelegate.h>
+#include <stl/htalk.h>
 
 #include <QTest>
 #include <string>
 #include <type_traits>
 #include <utility>
 #include <vector>
-
-#include "hdelegate.h"
-#include "htalk.h"
 
 namespace {
 

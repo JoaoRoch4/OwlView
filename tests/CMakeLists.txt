@@ -31,6 +31,8 @@ find_package(taglib CONFIG REQUIRED)
 find_package(exiv2 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
+# The ::stl package (HDelegate, HTalk), from the tree as in the app.
+add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../packages/owl-stl owl-stl)
 # Its folders, each an include directory as in the app (cmake/sourcedirs.cmake).
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/sourcedirs.cmake)
 owl_source_dirs(OWL_SOURCE_DIRS ${APP_SRC})
@@ -59,7 +61,7 @@ function(add_qt_test name)
     target_link_libraries(tst_${name} PRIVATE
         app_under_test
         Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
-        reflectcpp::reflectcpp)
+        reflectcpp::reflectcpp owl-stl::owl-stl)
     add_test(NAME ${name} COMMAND tst_${name})
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -170,7 +172,7 @@ add_qt_test(downloadmanager
 # Pictures come by libcurl, from a web server in the test (httpstub.h).
 target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/core/enumor.h)
-add_qt_test(hdelegate ${APP_SRC}/stl/hdelegate.h ${APP_SRC}/stl/htalk.h)
+add_qt_test(hdelegate)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
@@ -326,7 +328,7 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
     ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib)
+    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl-stl::owl-stl)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
@@ -436,7 +438,7 @@ target_include_directories(AppTypes PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
     reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
-    TagLib::tag Exiv2::exiv2lib)
+    TagLib::tag Exiv2::exiv2lib owl-stl::owl-stl)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.

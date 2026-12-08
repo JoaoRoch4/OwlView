@@ -5,8 +5,8 @@
 // função C sem heap e ser uma biblioteca de signals e slots própria via
 // templates"; "elas ficam em ::stl::"). std::function may allocate what it
 // calls, which the projects' rules keep out. stl::HTalk (htalk.h) is the
-// signals and slots on it. maestro-build and the OwlView keep this file in
-// src/stl/, byte for byte the same: change both together.
+// signals and slots on it. Part of the owl-stl package (packages/owl-stl/ in
+// the OwlView repository), which maestro-build gets through vcpkg.
 
 #ifndef STL_HDELEGATE_H
 #define STL_HDELEGATE_H
