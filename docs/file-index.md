@@ -542,6 +542,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/plans/2026-11-25-tags-do-imageboard.md`
 - `docs/superpowers/plans/2026-11-30-indice-do-codigo-lista.md`
 - `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`
+- `docs/superpowers/plans/2026-12-08-pesquisa-por-tags.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
 - `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
