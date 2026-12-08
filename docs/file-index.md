@@ -365,6 +365,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/emit_ast.py`
 - `cmake/format.py`
 - `cmake/gallerydl_zip.py`
+- `cmake/owlstl.cmake`
 - `cmake/pch_ffmpeg.h`
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
@@ -572,6 +573,34 @@ Translations (pt_BR .ts).
 
 - `i18n/qtmediaplayer_pt_BR.ts`
 
+## packages/owl-stl/
+The owl-stl package, namespace `::stl` (outside `owl::`, for other apps too): owl-stl::owl-stl, header-only, HDelegate and HTalk (byte for byte maestro-build's); owl-stl::fileinfo, what a file holds through FFmpeg, TagLib and Exiv2 (OWL_STL_* switches, all on in OwlView) and the info window models.
+
+- `packages/owl-stl/CMakeLists.txt`
+- `packages/owl-stl/cmake/owl-stl-config.cmake.in`
+- `packages/owl-stl/include/stl/fileinfo/field.h`
+- `packages/owl-stl/include/stl/fileinfo/file.h`
+- `packages/owl-stl/include/stl/fileinfo/fileinfowindowmodel.h`
+- `packages/owl-stl/include/stl/fileinfo/libraries.h`
+- `packages/owl-stl/include/stl/fileinfo/mediainfowindowmodel.h`
+- `packages/owl-stl/include/stl/fileinfo/present.h`
+- `packages/owl-stl/include/stl/fileinfo/source.h`
+- `packages/owl-stl/include/stl/fileinfo/video/videoinfo.h`
+- `packages/owl-stl/include/stl/fileinfo/video/videoinfowindowmodel.h`
+- `packages/owl-stl/include/stl/hdelegate.h`
+- `packages/owl-stl/include/stl/htalk.h`
+- `packages/owl-stl/src/fileinfo/CMakeLists.txt`
+- `packages/owl-stl/src/fileinfo/ffmpeg/avinput.cpp`
+- `packages/owl-stl/src/fileinfo/ffmpeg/avinput.h`
+- `packages/owl-stl/src/fileinfo/file.cpp`
+- `packages/owl-stl/src/fileinfo/fileinfowindowmodel.cpp`
+- `packages/owl-stl/src/fileinfo/libraries.cpp`
+- `packages/owl-stl/src/fileinfo/present.cpp`
+- `packages/owl-stl/src/fileinfo/video/videoinfowindowmodel.cpp`
+- `packages/owl-stl/src/fileinfo/video/videonone.cpp`
+- `packages/owl-stl/src/fileinfo/video/videoprobe.cpp`
+- `packages/owl-stl/tools/fileinfo-dump.cpp`
+
 ## ports/
 vcpkg overlay ports (FFmpeg with mbedTLS); only port files may live here.
 
@@ -633,6 +662,12 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
 - `videoaspect` {cpp, h}
+
+### src/media/info/
+The one info window on owl-stl's stl::fileinfo: the page it lays out (InfoPage) and pageOf(), which words what a window model shows.
+
+- `infopage` {h}
+- `infowriter` {cpp, h}
 
 ### src/media/formats/
 The image format plugins (AVIF, JPEG XL, RAW, HEIF) and what a file is (MediaKind).
@@ -813,12 +848,6 @@ Android's notifications: the media notification and the others.
 - `medianotification` {cpp, h}
 - `notifications` {cpp, h}
 
-## src/stl/
-The `::stl` namespace, outside `owl::` (the user, 2026-12-07: "elas ficam em ::stl::"), byte for byte the same as maestro-build's src/stl/: HDelegate (a call kept without the heap) and HTalk (signals and slots on it).
-
-- `hdelegate` {h}
-- `htalk` {h}
-
 ## src/reduce/
 VideoReducer engine (MIT, snake_case): converts heavy videos to 1080p H.264 through MediaCodec.
 
@@ -897,16 +926,21 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_draw.cpp`
 - `tests/tst_drawtext.cpp`
 - `tests/tst_enumor.cpp`
-- `tests/tst_hdelegate.cpp`
 - `tests/tst_filefetch.cpp`
+- `tests/tst_fileinfolibraries.cpp`
+- `tests/tst_fileinfomodel.cpp`
+- `tests/tst_fileinfopresent.cpp`
+- `tests/tst_fileinfovideo.cpp`
 - `tests/tst_foldermedia.cpp`
 - `tests/tst_framepacing.cpp`
 - `tests/tst_gallerydl.cpp`
 - `tests/tst_gifxmp.cpp`
+- `tests/tst_hdelegate.cpp`
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`
 - `tests/tst_homestream.cpp`
 - `tests/tst_imageinfo.cpp`
+- `tests/tst_infopage.cpp`
 - `tests/tst_lamp.cpp`
 - `tests/tst_linkkinds.cpp`
 - `tests/tst_linkname.cpp`
@@ -984,6 +1018,16 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ytdlpattempts.cpp`
 - `tests/vcpkg-configuration.json`
 - `tests/vcpkg.json`
+
+## tests/data/media/
+Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetches FFmpeg's FATE samples, checked by SHA-256).
+
+- `tests/data/media/bare.mp4`
+- `tests/data/media/cover.mp3`
+- `tests/data/media/fate.cmake`
+- `tests/data/media/h264_sdr.mp4`
+- `tests/data/media/make.sh`
+- `tests/data/media/tracks.mkv`
 
 ## tests/stubs/
 

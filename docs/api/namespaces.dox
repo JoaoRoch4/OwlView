@@ -227,6 +227,13 @@
  */
 
 /**
+ * @namespace owl::media::info
+ * The one info window, on owl-stl's stl::fileinfo. In src/media/info/: the
+ * page the window lays out (InfoPage, InfoPageSection) and pageOf(), which
+ * words what a window model shows in the app's language and locale.
+ */
+
+/**
  * @namespace owl::media::playback::framepacing
  * The numbers the app hands Android about its frames: the work a frame may
  * take, for the performance hint session (FrameHint), and the screen's rate

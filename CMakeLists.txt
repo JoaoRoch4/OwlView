@@ -210,6 +210,9 @@ qt_add_executable(MediaPlayerApp
     src/library/playlist/m3ufile.cpp
     src/media/playback/mediainfo.h
     src/media/playback/mediainfo.cpp
+    src/media/info/infopage.h
+    src/media/info/infowriter.h
+    src/media/info/infowriter.cpp
     src/presentation/ui/info.h
     src/presentation/ui/info.cpp
     src/storage/fileinfo.h

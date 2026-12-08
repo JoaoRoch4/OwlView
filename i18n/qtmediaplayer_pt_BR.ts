@@ -798,6 +798,575 @@
     </message>
 </context>
 <context>
+    <name>InfoPage</name>
+    <message>
+        <location filename="../src/media/info/infowriter.cpp" line="+93"/>
+        <source>Title</source>
+        <translation>Título</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Subtitle</source>
+        <translation>Subtítulo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Type</source>
+        <translation>Tipo</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>File type</source>
+        <translation>Tipo de arquivo</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Extension</source>
+        <translation>Extensão</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Origin</source>
+        <translation>Origem</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Created</source>
+        <translation>Criado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Modified</source>
+        <translation>Modificado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Last opened</source>
+        <translation>Último acesso</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Size</source>
+        <translation>Tamanho</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Folder</source>
+        <translation>Pasta</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Path</source>
+        <translation>Caminho</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Hidden</source>
+        <translation>Oculto</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Copyright</source>
+        <translation>Direitos autorais</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Rating</source>
+        <translation>Avaliação</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Color label</source>
+        <translation>Etiqueta de cor</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Made with</source>
+        <translation>Feito com</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+164"/>
+        <source>Comment</source>
+        <translation>Comentário</translation>
+    </message>
+    <message>
+        <location line="-162"/>
+        <location line="+167"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message numerus="yes">
+        <location line="-166"/>
+        <source>%n tag(s)</source>
+        <translation>
+            <numerusform>%n tag</numerusform>
+            <numerusform>%n tags</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Format</source>
+        <translation>Formato</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Duration</source>
+        <translation>Duração</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <location line="+52"/>
+        <source>Bit rate</source>
+        <translation>Taxa de bits</translation>
+    </message>
+    <message>
+        <location line="-50"/>
+        <source>Recorded</source>
+        <translation>Gravado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Chapter %1</source>
+        <translation>Capítulo %1</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n chapter(s)</source>
+        <translation>
+            <numerusform>%n capítulo</numerusform>
+            <numerusform>%n capítulos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Attachment %1</source>
+        <translation>Anexo %1</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n attachment(s)</source>
+        <translation>
+            <numerusform>%n anexo</numerusform>
+            <numerusform>%n anexos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Program %1</source>
+        <translation>Programa %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Encrypted</source>
+        <translation>Criptografado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Timecode</source>
+        <translation>Código de tempo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Artist</source>
+        <translation>Artista</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Director</source>
+        <translation>Diretor</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Composer</source>
+        <translation>Compositor</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Album artist</source>
+        <translation>Artista do álbum</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Show</source>
+        <translation>Série</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Season</source>
+        <translation>Temporada</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Episode</source>
+        <translation>Episódio</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Network</source>
+        <translation>Emissora</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Synopsis</source>
+        <translation>Sinopse</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Genre</source>
+        <translation>Gênero</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Released</source>
+        <translation>Lançamento</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Cover</source>
+        <translation>Capa</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Codec</source>
+        <translation>Codec</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Codec tag</source>
+        <translation>Tag do codec</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Profile</source>
+        <translation>Perfil</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Level</source>
+        <translation>Nível</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Resolution</source>
+        <translation>Resolução</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Aspect ratio</source>
+        <translation>Proporção</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Frame rate</source>
+        <translation>Taxa de quadros</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Variable frame rate</source>
+        <translation>Taxa de quadros variável</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Frames</source>
+        <translation>Quadros</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Scan</source>
+        <translation>Varredura</translation>
+    </message>
+    <message>
+        <location line="+4"/>
+        <source>Rotation</source>
+        <translation>Rotação</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>3D</source>
+        <translation>3D</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>360°</source>
+        <translation>360°</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Pixel format</source>
+        <translation>Formato de pixel</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Bit depth</source>
+        <translation>Profundidade de bits</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Chroma subsampling</source>
+        <translation>Subamostragem de croma</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Chroma location</source>
+        <translation>Posição do croma</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Range</source>
+        <translation>Faixa</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Primaries</source>
+        <translation>Primárias</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Transfer</source>
+        <translation>Transferência</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Matrix</source>
+        <translation>Matriz</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>ICC profile</source>
+        <translation>Perfil ICC</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>HDR</source>
+        <translation>HDR</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Mastering</source>
+        <translation>Masterização</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>MaxCLL</source>
+        <translation>MaxCLL</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>MaxFALL</source>
+        <translation>MaxFALL</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Dolby Vision</source>
+        <translation>Dolby Vision</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Audio %1</source>
+        <translation>Áudio %1</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n audio</source>
+        <translation>
+            <numerusform>%n áudio</numerusform>
+            <numerusform>%n áudios</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Subtitle %1</source>
+        <translation>Legenda %1</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n subtitle(s)</source>
+        <translation>
+            <numerusform>%n legenda</numerusform>
+            <numerusform>%n legendas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Data %1</source>
+        <translation>Dados %1</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+1"/>
+        <source>%n data track(s)</source>
+        <translation>
+            <numerusform>%n faixa de dados</numerusform>
+            <numerusform>%n faixas de dados</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+35"/>
+        <source>Video</source>
+        <translation>Vídeo</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Color and HDR</source>
+        <translation>Cor e HDR</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Tracks</source>
+        <translation>Faixas</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Details</source>
+        <translation>Detalhes</translation>
+    </message>
+    <message>
+        <location line="+5"/>
+        <source>Container</source>
+        <translation>Contêiner</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>File</source>
+        <translation>Arquivo</translation>
+    </message>
+    <message>
+        <location line="+73"/>
+        <source>Linear</source>
+        <translation>Linear</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>BT.2020 constant</source>
+        <translation>BT.2020 constante</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>BT.2020 non-constant</source>
+        <translation>BT.2020 não constante</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>mono</source>
+        <translation>mono</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>stereo</source>
+        <translation>estéreo</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>Progressive</source>
+        <translation>Progressivo</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Interlaced, top field first</source>
+        <translation>Entrelaçado, campo superior primeiro</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Interlaced, bottom field first</source>
+        <translation>Entrelaçado, campo inferior primeiro</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Limited (TV)</source>
+        <translation>Limitada (TV)</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Full (PC)</source>
+        <translation>Completa (PC)</translation>
+    </message>
+    <message>
+        <location line="+18"/>
+        <source>default</source>
+        <translation>padrão</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>forced</source>
+        <translation>forçada</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>original</source>
+        <translation>original</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>dubbed</source>
+        <translation>dublada</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>commentary</source>
+        <translation>comentários</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>for the deaf</source>
+        <translation>para surdos</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>audio description</source>
+        <translation>audiodescrição</translation>
+    </message>
+    <message>
+        <location line="+30"/>
+        <source>%1 Mb/s</source>
+        <translation>%1 Mb/s</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 kb/s</source>
+        <translation>%1 kb/s</translation>
+    </message>
+    <message>
+        <location line="+86"/>
+        <source>%1–%2 nits</source>
+        <translation>%1–%2 nits</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Profile %1</source>
+        <translation>Perfil %1</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>level %1</source>
+        <translation>nível %1</translation>
+    </message>
+    <message>
+        <location line="+14"/>
+        <source>%1 kHz</source>
+        <translation>%1 kHz</translation>
+    </message>
+    <message>
+        <location line="+155"/>
+        <source>Yes</source>
+        <translation>Sim</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>%1 fps</source>
+        <translation>%1 fps</translation>
+    </message>
+    <message>
+        <location line="+69"/>
+        <source>%1 nits</source>
+        <translation>%1 nits</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>%1 bits</source>
+        <translation>%1 bits</translation>
+    </message>
+</context>
+<context>
     <name>ItemActions</name>
     <message>
         <location filename="../MediaPlayer/ItemActions.qml" line="+150"/>
