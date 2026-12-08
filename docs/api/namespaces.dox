@@ -341,3 +341,12 @@
  * clipboard, the times shown (TimeText), the memory given back
  * (MemoryCare) and the translation (AppTranslator).
  */
+
+/**
+ * @namespace stl
+ * Calls and signals without the heap, outside owl:: (the user, 2026-12-07:
+ * "elas ficam em ::stl::"). In src/stl/: HDelegate, a call kept in three
+ * words (a C function, a member on its object, a callable by reference),
+ * and HTalk, signals and slots on it with a fixed number of slots. Both
+ * files are byte for byte maestro-build's src/stl/: change both together.
+ */

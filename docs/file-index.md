@@ -811,6 +811,12 @@ Android's notifications: the media notification and the others.
 - `medianotification` {cpp, h}
 - `notifications` {cpp, h}
 
+## src/stl/
+The `::stl` namespace, outside `owl::` (the user, 2026-12-07: "elas ficam em ::stl::"), byte for byte the same as maestro-build's src/stl/: HDelegate (a call kept without the heap) and HTalk (signals and slots on it).
+
+- `hdelegate` {h}
+- `htalk` {h}
+
 ## src/reduce/
 VideoReducer engine (MIT, snake_case): converts heavy videos to 1080p H.264 through MediaCodec.
 
@@ -888,6 +894,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_draw.cpp`
 - `tests/tst_drawtext.cpp`
 - `tests/tst_enumor.cpp`
+- `tests/tst_hdelegate.cpp`
 - `tests/tst_filefetch.cpp`
 - `tests/tst_foldermedia.cpp`
 - `tests/tst_framepacing.cpp`
