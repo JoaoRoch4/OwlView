@@ -18,6 +18,7 @@ function(owl_source_dirs out src)
         ${src}/media/playback           # what plays: the session, aspect, frame pacing, info
         ${src}/media/formats            # the image format plugins, what a file is
         ${src}/media/thumbs             # thumbnails, previews, frames of a video
+        ${src}/media/info               # what a file holds: the probers and the one info window
         ${src}/library                  # what the user keeps: the lists, the history, the online list
         ${src}/library/database         # a medium: the entry, the database, the phone's index
         ${src}/library/playlist         # the playlists, the queue that plays, .m3u8
