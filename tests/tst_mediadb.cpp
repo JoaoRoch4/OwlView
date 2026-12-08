@@ -3,6 +3,9 @@
 #include <sqlite3.h>
 
 #include <QByteArray>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QLatin1String>
 #include <QList>
 #include <QString>
@@ -54,6 +57,12 @@ QStringList tablesOf(const QString& path, int* version) {
   sqlite3_finalize(query);
   sqlite3_close(db);
   return tables;
+}
+
+// A small file at path, as a download leaves one.
+bool writeFile(const QString& path) {
+  QFile file(path);
+  return file.open(QIODevice::WriteOnly) && file.write("data") == 4;
 }
 
 // A post as an image board's download keeps it.
@@ -683,11 +692,90 @@ class TestMediaDb : public QObject {
     QTemporaryDir dir;
     owl::library::database::MediaDb db(
         dir.filePath(QStringLiteral("media.db")));
-    QVERIFY(db.putPost(
-        keptPost(QStringLiteral("/m/a.mp4"), QStringLiteral("landscape"))));
-    db.movePath(QStringLiteral("/m/a.mp4"), QStringLiteral("/m/a 1080p.mp4"));
-    QVERIFY(db.postOfFile(QStringLiteral("/m/a 1080p.mp4")).has_value());
-    QVERIFY(!db.postOfFile(QStringLiteral("/m/a.mp4")).has_value());
+    const QString from = dir.filePath(QStringLiteral("a.webm"));
+    const QString to = dir.filePath(QStringLiteral("b/a.mp4"));
+    QVERIFY(writeFile(from));
+    QVERIFY(db.putPost(keptPost(from, QStringLiteral("landscape"))));
+    QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("b"))));
+    QVERIFY(QFile::rename(from, to));
+    db.movePath(from, to);
+    QVERIFY(db.postOfFile(to).has_value());
+    QVERIFY(!db.postOfFile(from).has_value());
+    // Found where it is now, under its new name, before any walk.
+    const QList<owl::library::database::MediaDb::Candidate> hits =
+        db.candidates(owl::library::search::SearchQuery::parse(
+                          QStringLiteral("landscape")),
+                      {}, 500);
+    QCOMPARE(hits.size(), 1);
+    QCOMPARE(hits.at(0).path, to);
+    QCOMPARE(hits.at(0).title, QStringLiteral("a.mp4"));
+    QCOMPARE(db.file(to)->folder, dir.filePath(QStringLiteral("b")));
+    QVERIFY(!db.file(from).has_value());
+  }
+
+  // A folder renamed: what it holds keeps its posts, by the new paths.
+  void movePathFollowsAFolder() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    const QString old_folder = dir.filePath(QStringLiteral("old"));
+    const QString new_folder = dir.filePath(QStringLiteral("new"));
+    QVERIFY(QDir().mkpath(old_folder + QStringLiteral("/in")));
+    const QString inside = old_folder + QStringLiteral("/in/a.jpg");
+    QVERIFY(writeFile(inside));
+    QVERIFY(db.putPost(keptPost(inside, QStringLiteral("landscape"))));
+    // A sibling whose name starts the same isn't inside it.
+    const QString sibling = dir.filePath(QStringLiteral("older.jpg"));
+    QVERIFY(writeFile(sibling));
+    db.putFiles(
+        {{sibling, owl::library::fileFacts(QUrl::fromLocalFile(sibling))}});
+    QVERIFY(QDir().rename(old_folder, new_folder));
+    db.movePath(old_folder, new_folder);
+    const QString moved = new_folder + QStringLiteral("/in/a.jpg");
+    QVERIFY(db.postOfFile(moved).has_value());
+    QCOMPARE(db.file(moved)->folder, new_folder + QStringLiteral("/in"));
+    QCOMPARE(found(db, QStringLiteral("landscape")), QStringList({moved}));
+    QVERIFY(db.file(sibling).has_value());
+    QCOMPARE(found(db, QStringLiteral("older")), QStringList({sibling}));
+  }
+
+  // A download's post is found at once, without waiting for a walk of its
+  // folder (which may never walk it: a folder the user chose).
+  void aPostIsSearchableAtOnce() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    const QString path = dir.filePath(QStringLiteral("clip.mp4"));
+    QVERIFY(writeFile(path));
+    QVERIFY(db.putPost(keptPost(path, QStringLiteral("landscape"))));
+    const QList<owl::library::database::MediaDb::Candidate> hits =
+        db.candidates(owl::library::search::SearchQuery::parse(
+                          QStringLiteral("landscape")),
+                      QStringLiteral("video"), 500);
+    QCOMPARE(hits.size(), 1);
+    QCOMPARE(hits.at(0).path, path);
+    QCOMPARE(hits.at(0).title, QStringLiteral("clip.mp4"));
+    QCOMPARE(hits.at(0).kind, QStringLiteral("video"));
+    QCOMPARE(hits.at(0).size, QFileInfo(path).size());
+    // Its tags inside the file are still to be read (tags_read stays empty).
+    QVERIFY(!db.tagsReadAt(path).has_value());
+  }
+
+  // moveLater() writes away from the caller (the GUI thread), in order.
+  void moveLaterFollowsInOrder() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    const QString a = dir.filePath(QStringLiteral("a.jpg"));
+    const QString b = dir.filePath(QStringLiteral("b.jpg"));
+    const QString c = dir.filePath(QStringLiteral("c.jpg"));
+    QVERIFY(writeFile(a));
+    QVERIFY(db.putPost(keptPost(a, QStringLiteral("landscape"))));
+    QVERIFY(QFile::rename(a, c));
+    db.moveLater(a, b);
+    db.moveLater(b, c);
+    QTRY_VERIFY(db.postOfFile(c).has_value());
+    QVERIFY(!db.postOfFile(b).has_value());
   }
 
   // The same post downloaded again: one medium, the second's tags.

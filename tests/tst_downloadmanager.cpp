@@ -12,6 +12,7 @@
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
@@ -25,6 +26,7 @@
 #include "httpstub.h"
 #include "mediadb.h"
 #include "posttags.h"
+#include "searchquery.h"
 #include "ytdlp.h"
 
 namespace {
@@ -105,6 +107,17 @@ owl::library::post::PostInfo boardPost(bool with_tags) {
                  {QStringLiteral("rating"), QStringLiteral("safe")}};
   }
   return info;
+}
+
+// The paths the search finds for query, as the Home's search asks.
+QStringList searchFinds(const owl::library::database::MediaDb& db,
+                        const QString& query) {
+  QStringList paths;
+  for (const owl::library::database::MediaDb::Candidate& medium : db.candidates(
+           owl::library::search::SearchQuery::parse(query), {}, 500)) {
+    paths.append(medium.path);
+  }
+  return paths;
 }
 
 void useFakeGalleryDl(const char* mode) {
@@ -852,6 +865,105 @@ class TestDownloadManager : public QObject {
         static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QVERIFY(ytdlp.starts().isEmpty());
     QVERIFY(db.postOfFile(fileAt(downloads, 0)).has_value());
+  }
+
+  // --- Every Image Board Helper download in the database (the search's
+  // task 12): each route ends with the post and its tags found by the
+  // search, at once, without a walk of the folder.
+
+  // The server's route (ScriptBridge): the post as the protocol writes it,
+  // gallery-dl's JSON with the tags by type (tst_scriptbridge's queuesAPost).
+  void aScriptPostIsSearchable() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos,
+                        dir.filePath(QStringLiteral("V")));
+    QDir().mkpath(dir.filePath(QStringLiteral("V")));
+    const QUrl page(
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=12"));
+    QVERIFY(downloads.queueScriptPost(
+                QUrl(QStringLiteral("https://x.test/a.mp4")),
+                QUrl(QStringLiteral("https://rule34.xxx/")), QString(), false,
+                page,
+                "{\"category\":\"rule34\",\"id\":\"12\",\"rating\":"
+                "\"Explicit\",\"tags_artist\":\"an_artist\",\"tags_general\":"
+                "\"blue_sky\"}") > 0);
+    QCOMPARE(downloads.postAt(0), page.toString());
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    const QString file = fileAt(downloads, 0);
+    QCOMPARE(searchFinds(db, QStringLiteral("blue_sky")), QStringList({file}));
+    QCOMPARE(searchFinds(db, QStringLiteral("creator:an_artist")),
+             QStringList({file}));
+    const QList<owl::library::database::MediaDb::Candidate> hit = db.candidates(
+        owl::library::search::SearchQuery::parse(QStringLiteral("blue_sky")),
+        QStringLiteral("video"), 500);
+    QCOMPARE(hit.size(), 1);
+    QCOMPARE(hit.at(0).title, QFileInfo(file).fileName());
+  }
+
+  // Without its page, the server's download is a plain one: no post.
+  void aScriptDownloadWithoutAPostIsPlain() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    owl::jobs::DownloadManager downloads;
+    QVERIFY(downloads.queueScriptPost(
+                QUrl(QStringLiteral("https://x.test/a.mp4")), QUrl(), QString(),
+                false, QUrl(), QByteArray()) > 0);
+    QVERIFY(downloads.postAt(0).isEmpty());
+    downloads.cancel(0);
+  }
+
+  // The intent's route (MODE=download with POST_URL, POST_SITE, POST_ID).
+  void anIntentPostIsSearchable() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    useFakeGalleryDl("ok");
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    QDir().mkpath(dir.filePath(QStringLiteral("P")));
+    QVERIFY(downloads.downloadPost(
+        QStringLiteral("https://x.test/a.jpg"), false,
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"),
+        QStringLiteral("rule34.xxx"), QStringLiteral("1")));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    QCOMPARE(searchFinds(db, QStringLiteral("landscape")),
+             QStringList({fileAt(downloads, 0)}));
+  }
+
+  // The reduce route (MODE=reduce): the same download, handed to the
+  // conversion once saved, and searchable as the others.
+  void aReducePostIsSearchable() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    useFakeGalleryDl("ok");
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    QDir().mkpath(dir.filePath(QStringLiteral("P")));
+    QSignalSpy saved(&downloads, &owl::jobs::DownloadManager::saved);
+    QVERIFY(downloads.downloadPost(
+        QStringLiteral("https://x.test/a.jpg"), true,
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"),
+        QStringLiteral("rule34.xxx"), QStringLiteral("1")));
+    QTRY_COMPARE_WITH_TIMEOUT(saved.count(), 1, kTimeoutMs);
+    QVERIFY(saved.at(0).at(1).toBool());
+    QCOMPARE(searchFinds(db, QStringLiteral("landscape")),
+             QStringList({fileAt(downloads, 0)}));
   }
 
   // A page that isn't a web link: made from the site and the id, as the

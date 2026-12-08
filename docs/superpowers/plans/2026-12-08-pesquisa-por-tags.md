@@ -236,8 +236,8 @@ void sqliteHasFts5() { QVERIFY(sqlite3_compileoption_used("ENABLE_FTS5")); }
 **Interfaces:**
 - Consumes: `MediaDb::putPost` com título e tipo (Tarefa 3), `MediaDb::candidates` (Tarefa 5).
 
-- [ ] **Step 1: Os testes, uma rota cada**: o intent (`MODE` = `download` com `POST_URL`/`POST_SITE`/`POST_ID`), o `reduce` e o `ScriptBridge` terminam com o post e as tags no banco e achável por `candidates()` (os downloads com o curl/yt-dlp de stub dos testes de hoje).
-- [ ] **Step 2: Corrigir o que faltar. Step 3: Empurre, Tests. Step 4: Commit.**
+- [x] **Step 1: Os testes, uma rota cada**: o intent (`MODE` = `download` com `POST_URL`/`POST_SITE`/`POST_ID`), o `reduce` e o `ScriptBridge` terminam com o post e as tags no banco e achável por `candidates()` (os downloads com o curl/yt-dlp de stub dos testes de hoje).
+- [x] **Step 2: Corrigir o que faltar. Step 3: Empurre, Tests. Step 4: Commit.** (0.0.70: as três rotas já gravavam o post, mas o `candidates()` só acha mídia com linha em `files`, e um download só a ganhava quando o índice percorria a pasta, nunca numa pasta escolhida pelo usuário; o `putPost` passou a gravá-la. O `movePath` não tinha quem o chamasse: a cópia 1080p que toma o lugar do original, um renomear ou um recortar deixavam o post no caminho velho. O `MediaLists::relocateAll` o chama agora pelo `MediaDb::moveLater` (uma thread do banco, em ordem), e ele move também uma pasta inteira, o título e a linha de `files`. O `ScriptBridge` lê o post pelo `DownloadManager::queueScriptPost`, o mesmo código que o teste usa.)
 
 ### Task 13: A importação das tags de dentro dos arquivos
 

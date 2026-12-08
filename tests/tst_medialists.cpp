@@ -8,10 +8,12 @@
 #include <QStandardPaths>
 #include <QString>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 
 #include "historylist.h"
+#include "mediadb.h"
 #include "medialists.h"
 #include "onlinelist.h"
 #include "playlistlibrary.h"
@@ -145,6 +147,35 @@ class TestMediaLists : public QObject {
     QCOMPARE(lists.history()->count(), 0);
     QCOMPARE(library.at(0)->count(), 0);
     QCOMPARE(queue.count(), 0);
+  }
+
+  // A move the lists follow reaches the database too (the 1080p copy that
+  // takes the original's place, a rename): the post's tags stay searchable
+  // at the new path.
+  void movesReachTheDatabase() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    const QString from = dir.filePath(QStringLiteral("a.webm"));
+    const QString to = dir.filePath(QStringLiteral("a.mp4"));
+    QFile file(from);
+    QVERIFY(file.open(QIODevice::WriteOnly) && file.write("data") == 4);
+    file.close();
+    owl::library::post::PostInfo info;
+    info.post = QUrl(
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
+    info.tags = {{QString(), QStringLiteral("landscape")}};
+    QVERIFY(db.putPost({from, QStringLiteral("ab"), info}));
+    QVERIFY(QFile::rename(from, to));
+    owl::library::playlist::PlaylistLibrary library;
+    owl::library::MediaLists lists;
+    complete(lists, &library);
+    lists.relocateAll(QUrl::fromLocalFile(from), QUrl::fromLocalFile(to));
+    QTRY_VERIFY(db.postOfFile(to).has_value());
+    QVERIFY(!db.postOfFile(from).has_value());
+    // A link isn't a file: nothing to move.
+    lists.relocateAll(QUrl(QStringLiteral("https://x.test/v")),
+                      QUrl(QStringLiteral("https://x.test/w")));
   }
 
   // Review focus 1: the update seeds the history and the online list from

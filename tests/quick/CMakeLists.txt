@@ -2,14 +2,14 @@
 # the desktop Qt and the system's SQLite instead of vcpkg. It finds compile
 # errors before the Tests workflow does; it never replaces it.
 #
-#   git clone --depth 1 https://github.com/getreflect/reflect-cpp /tmp/rfl-src
+#   git clone --depth 1 https://github.com/getml/reflect-cpp /tmp/rfl-src
 #   cmake -S tests/quick -B /tmp/quick -G Ninja -DCMAKE_CXX_COMPILER=clang++-23 \
 #     -DCMAKE_C_COMPILER=clang-23 -DCMAKE_PREFIX_PATH=/opt/Qt/6.12.1/gcc_64 \
 #     -DRFL_DIR=/tmp/rfl-src
 #   cmake --build /tmp/quick && QT_QPA_PLATFORM=offscreen ctest --test-dir /tmp/quick
 #
 # QUICK_TESTS picks the pure tests that need only the search core and the
-# media.db; the `chk` target only compiles the screen tests, which need the
+# media.db (tst_mediadb too, with the system's SQLite); the `chk` target only compiles the screen tests, which need the
 # whole app to run.
 cmake_minimum_required(VERSION 3.25)
 project(owlview_quick C CXX)
@@ -24,7 +24,7 @@ find_package(SQLite3 REQUIRED)
 set(ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../..)
 set(S ${ROOT}/src)
 set(T ${ROOT}/tests)
-set(QUICK_TESTS "searchquery;searchscore;tagscope;tagsuggestions"
+set(QUICK_TESTS "searchquery;searchscore;tagscope;tagsuggestions;mediadb"
     CACHE STRING "Pure tests built against the search core")
 set(RFL_DIR "" CACHE PATH "A reflect-cpp checkout, for tst_savedsearches")
 
