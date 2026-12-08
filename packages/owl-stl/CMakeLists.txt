@@ -4,14 +4,26 @@
 # C++, on <jni.h> alone). Nothing of Qt's: maestro-build, which has no Qt,
 # uses it too.
 #
-# The OwlView takes it from the tree (add_subdirectory, in the app and in
+# The OwlView takes it from the tree (cmake/owlstl.cmake, in the app and in
 # tests/); maestro-build through vcpkg, with the overlay port in its ports/
 # that downloads a commit of this repository and installs this folder
 # (find_package(owl-stl CONFIG REQUIRED), target owl-stl::owl-stl). The
 # version is the package's, apart from the app's VERSION: raise it when a
 # header changes, so vcpkg's binary cache knows the new one.
+#
+# owl-stl::fileinfo (src/fileinfo/, the user, 2026-12-08: "faz na owl-stl
+# para ser útil em outros apps no futuro, tipo o terminal e editor de texto e
+# IDE") is apart and off by default (OWL_STL_FILEINFO): it reads files with
+# FFmpeg, TagLib and Exiv2, which a user of ::stl alone, as maestro-build,
+# must never pull in.
 cmake_minimum_required(VERSION 3.21)
-project(owl-stl VERSION 0.1.0 LANGUAGES CXX)
+project(owl-stl VERSION 0.2.0 LANGUAGES CXX)
+
+option(OWL_STL_FILEINFO
+    "owl-stl::fileinfo: what a file holds, read by FFmpeg, TagLib and Exiv2" OFF)
+option(OWL_STL_FFMPEG "owl-stl::fileinfo reads with FFmpeg" ON)
+option(OWL_STL_TAGLIB "owl-stl::fileinfo reads with TagLib" ON)
+option(OWL_STL_EXIV2 "owl-stl::fileinfo reads with Exiv2" ON)
 
 add_library(owl-stl INTERFACE)
 add_library(owl-stl::owl-stl ALIAS owl-stl)
@@ -19,6 +31,10 @@ target_compile_features(owl-stl INTERFACE cxx_std_23)
 target_include_directories(owl-stl INTERFACE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>)
+
+if(OWL_STL_FILEINFO)
+    add_subdirectory(src/fileinfo)
+endif()
 
 # Installed only as a project of its own (vcpkg): inside the OwlView's build
 # it is a part of the tree.

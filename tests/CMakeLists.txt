@@ -31,8 +31,11 @@ find_package(taglib CONFIG REQUIRED)
 find_package(exiv2 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
-# The ::stl package (HDelegate, HTalk), from the tree as in the app.
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../packages/owl-stl owl-stl)
+# The ::stl package (HDelegate, HTalk) and its owl-stl::fileinfo, with
+# FFmpeg, TagLib and Exiv2 all on, from the tree as in the app
+# (cmake/owlstl.cmake stops the configure if one is off).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/owlstl.cmake)
+owl_add_owl_stl(owl-stl)
 # Its folders, each an include directory as in the app (cmake/sourcedirs.cmake).
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/sourcedirs.cmake)
 owl_source_dirs(OWL_SOURCE_DIRS ${APP_SRC})
@@ -173,6 +176,12 @@ add_qt_test(downloadmanager
 target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(hdelegate)
+# owl-stl::fileinfo only where a test reads files with it: it links FFmpeg
+# statically, which every test (and Qt Multimedia's own FFmpeg) can do without.
+add_qt_test(fileinfolibraries)
+target_link_libraries(tst_fileinfolibraries PRIVATE owl-stl::fileinfo)
+add_qt_test(fileinfopresent)
+target_link_libraries(tst_fileinfopresent PRIVATE owl-stl::fileinfo)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp

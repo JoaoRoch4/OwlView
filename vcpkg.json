@@ -33,6 +33,16 @@
       ],
       "platform": "android"
     },
+    {
+      "name": "ffmpeg",
+      "features": [
+        "openh264",
+        "opus",
+        "svt-av1",
+        "vpx"
+      ],
+      "platform": "!android"
+    },
     "fmt",
     {
       "name": "libavif",
