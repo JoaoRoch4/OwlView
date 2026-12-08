@@ -24,6 +24,7 @@ function(owl_source_dirs out src)
         ${src}/library/playlist         # the playlists, the queue that plays, .m3u8
         ${src}/library/post             # image boards' posts and their tags
         ${src}/library/home             # the Home's lists and the positions it resumes
+        ${src}/library/search           # the search by title and tags: the query, the points
         ${src}/storage                  # the file system: browser, actions, folders, Android's trees
         ${src}/jobs                     # long work in the background: downloads, conversions
         ${src}/connection/web           # the web: yt-dlp, libcurl fetches, certificates

@@ -92,6 +92,8 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/library/playlist/playqueue.h ${APP_SRC}/library/playlist/playqueue.cpp
     ${APP_SRC}/media/thumbs/thumbservice.h stubs/thumbservice_stub.cpp)
 
+# The search bar's text read into terms (the search by title and tags).
+add_qt_test(searchquery ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
 add_qt_test(naturalorder ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
 # gallery-dl's metadata as Hydrus-style tags (the image boards' downloads).
 add_qt_test(posttags ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)

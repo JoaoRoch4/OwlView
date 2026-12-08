@@ -310,6 +310,14 @@
 
 
 /**
+ * @namespace owl::library::search
+ * The search by title and tags in media.db. In src/library/search/: the
+ * bar's text read into terms, with the Image Board Helper's operators
+ * (SearchQuery, Term, typedWord, replaceTypedWord).
+ */
+
+
+/**
  * @namespace owl::library::home
  * The Home screen's lists. In src/library/home/: the feed and its paged
  * streams (HomeFeed, HomeStream, HomeItem, HomeFolder) and the positions it
