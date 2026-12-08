@@ -25,6 +25,7 @@ find_package(CURL CONFIG REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Network)
 # The app's database (MediaDb): what PlaylistSearch and MediaIndex use.
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
+include(${CMAKE_CURRENT_LIST_DIR}/../cmake/sqlitefts5.cmake)
 # The posts' tags inside videos (TagFile).
 find_package(taglib CONFIG REQUIRED)
 # ... and inside pictures, as XMP.

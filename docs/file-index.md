@@ -369,6 +369,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
 - `cmake/sourcedirs.cmake`
+- `cmake/sqlitefts5.cmake`
 - `cmake/threadsafety.cmake`
 - `cmake/tidy.py`
 - `cmake/unity.cmake`
