@@ -52,6 +52,15 @@ int pointsOf(const Candidate& candidate, const SearchQuery& query) {
          (std::ranges::any_of(query.anyOf, met) ? 1 : 0);
 }
 
+bool excludes(const Candidate& candidate, const SearchQuery& query) {
+  return std::ranges::any_of(query.excluded, [&candidate](const Term& term) {
+    return std::ranges::any_of(candidate.tags,
+                               [&term](const owl::library::post::PostTag& tag) {
+                                 return tagMeets(tag, term);
+                               });
+  });
+}
+
 QList<Scored> ranked(
     const QList<Candidate>& candidates, const SearchQuery& query, int minTerms,
     const std::function<bool(const Candidate&, const Candidate&)>& tiebreak) {

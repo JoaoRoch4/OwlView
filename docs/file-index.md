@@ -769,6 +769,7 @@ The search by title and tags in media.db: the query, the points, the suggestions
 - `searchquery` {cpp, h}
 - `searchscore` {cpp, h}
 - `searchservice` {cpp, h}
+- `tagscope` {cpp, h}
 - `tagsuggestions` {cpp, h}
 
 ### src/storage/
@@ -954,6 +955,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_draw.cpp`
 - `tests/tst_drawtext.cpp`
 - `tests/tst_enumor.cpp`
+- `tests/tst_filebrowser.cpp`
 - `tests/tst_filefetch.cpp`
 - `tests/tst_fileinfokind.cpp`
 - `tests/tst_fileinfolibraries.cpp`
@@ -1002,6 +1004,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_tabs.cpp`
 - `tests/tst_tagfile.cpp`
+- `tests/tst_tagscope.cpp`
 - `tests/tst_tagsuggestions.cpp`
 - `tests/tst_threadpriority.cpp`
 - `tests/tst_threadsafety.cpp`

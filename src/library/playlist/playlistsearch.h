@@ -8,6 +8,7 @@
 #include <QByteArray>
 #include <QHash>
 #include <QList>
+#include <QMetaObject>
 #include <QModelIndex>
 #include <QPointer>
 #include <QSortFilterProxyModel>
@@ -18,13 +19,18 @@
 
 #include "entryorder.h"
 #include "medialist.h"
+#include "searchquery.h"
+#include "tagscope.h"
 
 namespace owl::library::playlist {
 
 /**
  * A list as the drawer shows it (a playlist, the history, the online list,
  * the device's videos): the entries whose name (a link's title) holds the
- * search's text, in any case, in the list's order or, for a fixed list
+ * search's text, in any case, or, when the text has an operator or names a
+ * tag of the list's media (TagScope), those meeting all its terms by the
+ * name or their tags and none of its `-` tags; in the list's order or, for
+ * a fixed list
  * (orderKey), the order chosen in the sort menu, kept per list (the user's
  * request of 2026-11-18). Each row still knows its place in the list (role
  * listRow), which is what the drawer passes on for play, remove and move.
@@ -89,9 +95,23 @@ class PlaylistSearch : public QSortFilterProxyModel {
   void applyOrder();
   /** The order chosen, kept under orderKey (or removed). */
   void saveOrder() const;
+  /**
+   * The list changed: the scope's paths again, if a search needs them (else
+   * at the next search).
+   */
+  void listEdited();
+  /** The scope from the list's files, while there is a search. */
+  void updateScope();
+  /** The search by tags or by the name, and the rows filtered again. */
+  void filterAgain();
 
   QPointer<owl::library::MediaList> list_;
+  QList<QMetaObject::Connection> list_edits_; /**< listEdited()'s. */
   QString text_;
+  owl::library::search::SearchQuery query_; /**< text_, read. */
+  owl::library::search::TagScope scope_;    /**< The list's files' tags. */
+  bool scope_stale_ = true; /**< The list changed since the scope was read. */
+  bool by_tags_ = false;    /**< scope_.wants(query_): filterAcceptsRow's. */
   /**
    * What each file said when the order was picked (fileFacts), by source:
    * read once, not at every comparison. Emptied when an order is picked or

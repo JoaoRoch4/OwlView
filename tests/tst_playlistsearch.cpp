@@ -7,6 +7,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
@@ -28,6 +29,34 @@ QString nameAt(const owl::library::playlist::PlaylistSearch& search, int row) {
   return search.data(search.index(row, 0), owl::library::MediaList::kNameRole)
       .toString();
 }
+
+// Every name the search shows, in order.
+QStringList namesOf(const owl::library::playlist::PlaylistSearch& search) {
+  QStringList names;
+  for (int row = 0; row < search.rowCount(); ++row) {
+    names.append(nameAt(search, row));
+  }
+  return names;
+}
+
+// A database with blonde on /m/a.mp4 and red_hair on /m/b.mp4, and a list
+// of those two and /m/Blonde_c.mp4 (no tags), searched.
+struct Tagged {
+  QTemporaryDir dir;
+  owl::library::database::MediaDb db{dir.filePath(QStringLiteral("media.db"))};
+  owl::library::playlist::PlaylistModel list;
+  owl::library::playlist::PlaylistSearch search;
+
+  Tagged() {
+    QVERIFY(db.putFileTags(mediaUrl("a.mp4").toLocalFile(), 1,
+                           {{QString(), QStringLiteral("blonde")}}));
+    QVERIFY(db.putFileTags(mediaUrl("b.mp4").toLocalFile(), 1,
+                           {{QString(), QStringLiteral("red_hair")}}));
+    list.append(
+        {mediaUrl("a.mp4"), mediaUrl("b.mp4"), mediaUrl("Blonde_c.mp4")});
+    search.setList(&list);
+  }
+};
 
 }  // namespace
 
@@ -56,6 +85,37 @@ class TestPlaylistSearch : public QObject {
     QCOMPARE(search.roleNames().value(
                  owl::library::playlist::PlaylistSearch::kListRowRole),
              QByteArray("listRow"));
+  }
+
+  // The search by tags (2026-12-08): a tag of the list's media finds them,
+  // and the name still counts.
+  void playlistFiltersByTag() {
+    Tagged t;
+    t.search.setText(QStringLiteral("blonde"));
+    QTRY_COMPARE(
+        namesOf(t.search),
+        QStringList({QStringLiteral("a.mp4"), QStringLiteral("Blonde_c.mp4")}));
+  }
+
+  void playlistExcludes() {
+    Tagged t;
+    t.search.setText(QStringLiteral("-red_hair"));
+    QTRY_COMPARE(
+        namesOf(t.search),
+        QStringList({QStringLiteral("a.mp4"), QStringLiteral("Blonde_c.mp4")}));
+    // A filter narrows: every term met.
+    t.search.setText(QStringLiteral("blonde -red_hair c"));
+    QTRY_COMPARE(namesOf(t.search),
+                 QStringList({QStringLiteral("Blonde_c.mp4")}));
+  }
+
+  // No tag, no operator: the whole text in the name, as before.
+  void plainTextStaysByName() {
+    Tagged t;
+    t.list.append({mediaUrl("my video.mp4"), mediaUrl("video my.mp4")});
+    t.search.setText(QStringLiteral("my video"));
+    QTest::qWait(100);  // The tags come, and change nothing.
+    QCOMPARE(namesOf(t.search), QStringList({QStringLiteral("my video.mp4")}));
   }
 
   void aPlaylistIsAPlayQueue() {

@@ -348,6 +348,11 @@ FileBrowser::FileBrowser(QObject* parent) : QAbstractListModel(parent) {
   show_hidden_ = settings_.value("showHidden", false).toBool();
   has_access_ = mediaAccess();
 
+  // The listed files' tags came: the search by tags shows its files now.
+  connect(&scope_, &owl::library::search::TagScope::tagsChanged, this, [this] {
+    by_tags_ = !search_.isEmpty() && scope_.wants(query_);
+    if (!search_.isEmpty()) rebuild();
+  });
   watcher_.setObjectName(QStringLiteral("browser"));
   changed_timer_.setSingleShot(true);
   changed_timer_.setInterval(kChangeDelayMs);
@@ -507,8 +512,26 @@ void FileBrowser::setSearch(const QString& search) {
   const QString text = search.trimmed();
   if (text == search_) return;
   search_ = text;
+  query_ = owl::library::search::SearchQuery::parse(search_);
+  by_tags_ = !search_.isEmpty() && scope_.wants(query_);
   emit searchChanged();
+  updateScope();
   rebuild();
+}
+
+void FileBrowser::updateScope() {
+  if (search_.isEmpty()) return;
+  // Every local file listed, the folders opened inside included.
+  QStringList paths;
+  for (const QList<Node>& nodes : std::as_const(listings_)) {
+    for (const Node& node : nodes) {
+      if (!node.folder && node.url.isLocalFile()) {
+        paths.append(node.url.toLocalFile());
+      }
+    }
+  }
+  paths.sort();  // The same files, the same scope: not read again.
+  scope_.setPaths(paths);
 }
 
 void FileBrowser::setShowHidden(bool show) {
@@ -728,14 +751,19 @@ void FileBrowser::listed(const QUrl& folder, bool ok, const QList<Node>& nodes,
     thumbs->want(files);
   }
   listings_.insert(folder, nodes);
+  updateScope();
   rebuild();
   watch();
 }
 
 bool FileBrowser::shows(const Node& node) const {
   if (!show_hidden_ && node.name.startsWith(u'.')) return false;
-  return node.folder || search_.isEmpty() ||
-         node.name.contains(search_, Qt::CaseInsensitive);
+  if (node.folder || search_.isEmpty()) return true;
+  if (!by_tags_) return node.name.contains(search_, Qt::CaseInsensitive);
+  // A filter narrows: every term met (the `~` ones as one), none excluded.
+  return scope_.matches(
+      node.url.isLocalFile() ? node.url.toLocalFile() : QString(), node.name,
+      query_, query_.termCount());
 }
 
 bool FileBrowser::before(const Node& a, const Node& b) const {

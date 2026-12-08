@@ -111,6 +111,21 @@ class TestSearchScore : public QObject {
         order({medium(QStringLiteral("3.jpg"), {})}, QStringLiteral("x"), 0),
         QStringList());
   }
+
+  // A `-` term excludes by a tag (its namespace too), never by the title.
+  void excludesByTagsOnly() {
+    const MediaDb::Candidate tagged =
+        medium(QStringLiteral("short.jpg"),
+               {QStringLiteral("short_hair"), QStringLiteral("character:ann")});
+    QVERIFY(owl::library::search::excludes(
+        tagged, SearchQuery::parse(QStringLiteral("x -short_hair"))));
+    QVERIFY(owl::library::search::excludes(
+        tagged, SearchQuery::parse(QStringLiteral("-character:an*"))));
+    QVERIFY(!owl::library::search::excludes(
+        tagged, SearchQuery::parse(QStringLiteral("-short"))));
+    QVERIFY(!owl::library::search::excludes(
+        tagged, SearchQuery::parse(QStringLiteral("-creator:ann"))));
+  }
 };
 
 QTEST_GUILESS_MAIN(TestSearchScore)

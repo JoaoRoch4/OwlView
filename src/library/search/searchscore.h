@@ -29,6 +29,14 @@ int pointsOf(const owl::library::database::MediaDb::Candidate& candidate,
              const SearchQuery& query);
 
 /**
+ * Whether one of candidate's tags is one query excludes (a `-` term; a
+ * title is never excluded). The database leaves these out of its
+ * candidates; a list's search, which reads its tags in memory, asks here.
+ */
+bool excludes(const owl::library::database::MediaDb::Candidate& candidate,
+              const SearchQuery& query);
+
+/**
  * candidates in the search's order: those a term met by the title first,
  * then those met by tags alone; within each, more points first, and
  * tiebreak (the Home's sort menu: whether the first goes before the

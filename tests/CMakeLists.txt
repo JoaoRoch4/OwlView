@@ -97,6 +97,29 @@ add_qt_test(searchquery ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/libra
 # The search's points (how many terms a medium meets) and its order.
 add_qt_test(searchscore ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp
     ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
+# The tags of a list's media, for its search by tags (TagScope).
+add_qt_test(tagscope ${APP_SRC}/library/search/tagscope.h ${APP_SRC}/library/search/tagscope.cpp
+    ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
+    ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
+    ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
+    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
+# The file browser, the real one (the other tests stub it): on the desktop it
+# lists with QDirListing. Compiled here, not in app_under_test, whose stub
+# (stubs/filebrowser_stub.cpp) the others take.
+add_qt_test(filebrowser ${APP_SRC}/storage/viewtops.h ${APP_SRC}/storage/viewtops.cpp
+    ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
+    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
+    ${APP_SRC}/media/thumbs/thumbservice.h stubs/thumbservice_stub.cpp
+    ${APP_SRC}/library/search/tagscope.h ${APP_SRC}/library/search/tagscope.cpp
+    ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
+target_sources(tst_filebrowser PRIVATE
+    ${APP_SRC}/storage/filebrowser.h ${APP_SRC}/storage/filebrowser.cpp
+    ${APP_SRC}/storage/documents.h ${APP_SRC}/storage/documents.cpp)
 # The tags suggested as a word is typed (the database's, or a scope's).
 add_qt_test(tagsuggestions ${APP_SRC}/library/search/tagsuggestions.h ${APP_SRC}/library/search/tagsuggestions.cpp
     ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
@@ -324,7 +347,10 @@ add_qt_test(seedlists ${PLAYLIST_SOURCES} ${APP_SRC}/library/seendata.h
 add_qt_test(m3ufile ${PLAYLIST_SOURCES} ${APP_SRC}/library/playlist/m3ufile.h
     ${APP_SRC}/library/playlist/m3ufile.cpp)
 add_qt_test(playlistsearch ${PLAYLIST_SOURCES}
-    ${APP_SRC}/library/playlist/playlistsearch.h ${APP_SRC}/library/playlist/playlistsearch.cpp)
+    ${APP_SRC}/library/playlist/playlistsearch.h ${APP_SRC}/library/playlist/playlistsearch.cpp
+    ${APP_SRC}/library/search/tagscope.h ${APP_SRC}/library/search/tagscope.cpp
+    ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
 add_qt_test(viewtops ${APP_SRC}/storage/viewtops.h ${APP_SRC}/storage/viewtops.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp)
 add_qt_test(tilelayout
@@ -421,6 +447,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
         ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp
         ${APP_SRC}/library/search/searchservice.h ${APP_SRC}/library/search/searchservice.cpp
+        ${APP_SRC}/library/search/tagscope.h ${APP_SRC}/library/search/tagscope.cpp
         ${APP_SRC}/library/home/homeitems.h
         ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
         ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp

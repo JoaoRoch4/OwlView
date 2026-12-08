@@ -22,23 +22,63 @@ constexpr char kOrderGroup[] = "listOrder";
 }  // namespace
 
 PlaylistSearch::PlaylistSearch(QObject* parent)
-    : QSortFilterProxyModel(parent) {}
+    : QSortFilterProxyModel(parent) {
+  connect(&scope_, &owl::library::search::TagScope::tagsChanged, this,
+          &PlaylistSearch::filterAgain);
+}
 
 void PlaylistSearch::setList(owl::library::MediaList* list) {
   if (list == list_) return;
+  for (const QMetaObject::Connection& edit : std::as_const(list_edits_)) {
+    disconnect(edit);
+  }
+  list_edits_.clear();
   list_ = list;
   files_.clear();
   setSourceModel(list);
+  // What it holds changed: its files' tags are read again.
+  if (list_) {
+    list_edits_ = {connect(list_, &QAbstractItemModel::rowsInserted, this,
+                           &PlaylistSearch::listEdited),
+                   connect(list_, &QAbstractItemModel::rowsRemoved, this,
+                           &PlaylistSearch::listEdited),
+                   connect(list_, &QAbstractItemModel::modelReset, this,
+                           &PlaylistSearch::listEdited)};
+  }
+  listEdited();
   emit listChanged();
 }
 
 void PlaylistSearch::setText(const QString& text) {
   const QString trimmed = text.trimmed();
   if (trimmed == text_) return;
-  beginFilterChange();
   text_ = trimmed;
-  endFilterChange(QSortFilterProxyModel::Direction::Rows);
+  query_ = owl::library::search::SearchQuery::parse(text_);
+  // Before the filter changes: with no database the tags come at once.
+  updateScope();
+  filterAgain();
   emit textChanged();
+}
+
+void PlaylistSearch::listEdited() {
+  scope_stale_ = true;
+  updateScope();
+}
+
+void PlaylistSearch::updateScope() {
+  if (text_.isEmpty() || !scope_stale_ || !list_) return;
+  scope_stale_ = false;
+  QStringList paths;
+  for (const QUrl& source : list_->sources()) {
+    if (source.isLocalFile()) paths.append(source.toLocalFile());
+  }
+  scope_.setPaths(paths);
+}
+
+void PlaylistSearch::filterAgain() {
+  beginFilterChange();
+  by_tags_ = !text_.isEmpty() && scope_.wants(query_);
+  endFilterChange(QSortFilterProxyModel::Direction::Rows);
 }
 
 void PlaylistSearch::setOrderKey(const QString& key) {
@@ -170,10 +210,14 @@ QHash<int, QByteArray> PlaylistSearch::roleNames() const {
 bool PlaylistSearch::filterAcceptsRow(int source_row,
                                       const QModelIndex& source_parent) const {
   if (text_.isEmpty() || !list_) return true;
-  return list_->index(source_row, 0, source_parent)
-      .data(owl::library::MediaList::kNameRole)
-      .toString()
-      .contains(text_, Qt::CaseInsensitive);
+  const QModelIndex entry = list_->index(source_row, 0, source_parent);
+  const QString name =
+      entry.data(owl::library::MediaList::kNameRole).toString();
+  if (!by_tags_) return name.contains(text_, Qt::CaseInsensitive);
+  // A filter narrows: every term met (the `~` ones as one), none excluded.
+  const QUrl source = entry.data(owl::library::MediaList::kSourceRole).toUrl();
+  return scope_.matches(source.isLocalFile() ? source.toLocalFile() : QString(),
+                        name, query_, query_.termCount());
 }
 
 }  // namespace owl::library::playlist

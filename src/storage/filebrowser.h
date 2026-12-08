@@ -21,6 +21,8 @@
 
 #include "documents.h"
 #include "mediakind.h"
+#include "searchquery.h"
+#include "tagscope.h"
 #include "thumbservice.h"
 #include "viewtops.h"
 
@@ -87,8 +89,11 @@ class FileBrowser : public QAbstractListModel {
   /** The folder on show is being listed. */
   Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
   /**
-   * Only the files whose name holds this (any case); folders all stay, so
-   * the search goes on inside them.
+   * Only the files whose name holds this (any case), or, when it has an
+   * operator or names a tag of the files listed (TagScope), those meeting
+   * all its terms by the name or their tags and none of its `-` tags;
+   * folders all stay, so the search goes on inside them. A content:// tree
+   * has no tags: its files go by the name.
    */
   Q_PROPERTY(
       QString search READ search WRITE setSearch NOTIFY searchChanged FINAL)
@@ -233,6 +238,8 @@ class FileBrowser : public QAbstractListModel {
   void rebuild();
   void flatten(const QUrl& folder, int depth, QList<Node>& rows) const;
   bool shows(const Node& node) const;
+  /** The files listed, as the search's scope, while there is a search. */
+  void updateScope();
   bool before(const Node& a, const Node& b) const;
   void setFolder(const QUrl& folder);
   void setBusy(bool busy);
@@ -251,6 +258,9 @@ class FileBrowser : public QAbstractListModel {
   bool busy_ = false;
   bool termux_asked_ = false; /**< The picker is up for Termux's home. */
   QString search_;
+  owl::library::search::SearchQuery query_; /**< search_, read. */
+  owl::library::search::TagScope scope_;    /**< The listed files' tags. */
+  bool by_tags_ = false; /**< scope_.wants(query_): what shows() asks. */
   bool show_hidden_ = false;
   SortKey sort_ = ByName;
   bool ascending_ = true;
