@@ -60,6 +60,9 @@ class FakeDebug : public QObject {
 class FakeApp : public owl::connection::bridge::BridgeApp {
  public:
   QString version() const override { return QStringLiteral("1.2.3"); }
+  bool setApiKey(const QString& /*site*/, const QString& /*key*/) override {
+    return false;
+  }
   int queueDownload(const QString& /*url*/, const QString& /*referer*/,
                     const QString& /*title*/, bool /*reduce*/,
                     const QString& /*postUrl*/,

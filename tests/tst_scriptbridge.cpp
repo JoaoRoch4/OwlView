@@ -43,6 +43,10 @@ struct Order {
 class FakeApp : public owl::connection::bridge::BridgeApp {
  public:
   QString version() const override { return QStringLiteral("1.2.3"); }
+  bool setApiKey(const QString& site, const QString& key) override {
+    keys.append({site, key});
+    return true;
+  }
   int queueDownload(const QString& url, const QString& referer,
                     const QString& title, bool reduce, const QString& postUrl,
                     const QString& postJson) override {
@@ -63,6 +67,7 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
   int underWay() const override { return under_way; }
 
   QList<Order> orders;
+  QList<QPair<QString, QString>> keys; /**< Each setApiKey(site, key). */
   QString file = QStringLiteral("/storage/emulated/0/Download/a.mp4");
   bool is_ready = true;
   int under_way = 0;
@@ -233,6 +238,29 @@ class TestScriptBridge : public QObject {
     QCOMPARE(app.orders.size(), 2);
     QVERIFY(app.orders.last().postUrl.isEmpty());
     QVERIFY(app.orders.last().postJson.isEmpty());
+  }
+
+  // The site's key in the script's post reaches the app apart from the
+  // download, through the real protocol in V4.
+  void aPostsKeyReachesTheApp() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray body =
+        "{\"url\":\"https://api-cdn.rule34.xxx/images/1/a.jpg\",\"post\":{"
+        "\"url\":\"https://rule34.xxx/index.php?page=post&s=view&id=1\","
+        "\"site\":\"rule34.xxx\",\"id\":\"1\",\"apiKey\":\"&api_key=abc&user_"
+        "id=9\"}}";
+    QCOMPARE(statusOf(ask(server.port(), post(body, prefs.bridgeToken()))),
+             202);
+    const QList<QPair<QString, QString>> expected{
+        {QStringLiteral("rule34.xxx"),
+         QStringLiteral("&api_key=abc&user_id=9")}};
+    QCOMPARE(app.keys, expected);
+    QCOMPARE(app.orders.size(), 1);
+    QVERIFY(!app.orders.first().postJson.contains(QStringLiteral("abc")));
   }
 
   // What the app answers crosses as ASCII (JSON escapes), so the Latin-1 of
