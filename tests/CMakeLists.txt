@@ -97,6 +97,14 @@ add_qt_test(searchquery ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/libra
 # The search's points (how many terms a medium meets) and its order.
 add_qt_test(searchscore ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp
     ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
+# The tags suggested as a word is typed (the database's, or a scope's).
+add_qt_test(tagsuggestions ${APP_SRC}/library/search/tagsuggestions.h ${APP_SRC}/library/search/tagsuggestions.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
+    ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
+    ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
+    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(naturalorder ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
 # gallery-dl's metadata as Hydrus-style tags (the image boards' downloads).
 add_qt_test(posttags ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
