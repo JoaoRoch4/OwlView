@@ -30,6 +30,8 @@ on:
       - 'MediaControls/**'
       - 'Config/**'
       - 'src/**'
+      # The owl-stl package (packages/owl-stl), which the app links.
+      - 'packages/**'
 
 concurrency:
   group: x11-${{ github.ref }}

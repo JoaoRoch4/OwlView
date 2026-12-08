@@ -40,6 +40,8 @@ on:
       - 'triplets/**'
       - 'ports/**'
       - 'cmake/**'
+      # The owl-stl package (packages/owl-stl), which the app links.
+      - 'packages/**'
       - '.github/vcpkg-commit'
       - '.github/workflows/build-apk.yml'
 

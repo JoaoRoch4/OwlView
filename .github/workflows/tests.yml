@@ -13,6 +13,8 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
+      # The owl-stl package (packages/owl-stl), which tests link.
+      - 'packages/**'
       - 'MediaPlayer/**'
       - 'MediaControls/**'
       - 'Config/**'
