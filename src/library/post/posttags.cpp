@@ -5,6 +5,8 @@
 #include <QHash>
 #include <QRegularExpression>
 #include <QSet>
+#include <QStringView>
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <rfl/json.hpp>
@@ -60,15 +62,31 @@ QString text(const std::string& value) {
 
 QString ratingWord(const QString& rating) {
   const QString r = rating.toLower();
+  // How a board spells a rating, and the word the app keeps: a table, not a
+  // ladder of ifs (the user, 2026-12-07: "procure por pilhas de if e
+  // substitua por variant com ponteiro de função ou lambda e array
+  // constexpr").
+  struct Spelling {
+    QStringView spelling;
+    QStringView word;
+  };
   // The user's choice (2026-11-25): one word for what is safe. A Gelbooru
   // 0.2 board's letter s is "safe" there.
-  if (r == u"g" || r == u"s" || r == u"general" || r == u"safe") {
-    return QStringLiteral("safe");
-  }
-  if (r == u"sensitive") return QStringLiteral("sensitive");
-  if (r == u"q" || r == u"questionable") return QStringLiteral("questionable");
-  if (r == u"e" || r == u"explicit") return QStringLiteral("explicit");
-  return r;
+  static constexpr auto kSpellings = std::to_array<Spelling>({
+      {u"g", u"safe"},
+      {u"s", u"safe"},
+      {u"general", u"safe"},
+      {u"safe", u"safe"},
+      {u"sensitive", u"sensitive"},
+      {u"q", u"questionable"},
+      {u"questionable", u"questionable"},
+      {u"e", u"explicit"},
+      {u"explicit", u"explicit"},
+  });
+  const auto found = std::ranges::find_if(
+      kSpellings,
+      [&r](const Spelling& spelling) { return r == spelling.spelling; });
+  return found == kSpellings.end() ? r : found->word.toString();
 }
 
 }  // namespace

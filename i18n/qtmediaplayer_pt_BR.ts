@@ -1550,7 +1550,7 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+96"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+97"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
@@ -1570,42 +1570,42 @@
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
     <message>
-        <location line="+93"/>
+        <location line="+101"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Download received</source>
         <translation>Download recebido</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Progress checked</source>
         <translation>Progresso consultado</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Wrong token refused</source>
         <translation>Token errado recusado</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Unknown download or route</source>
         <translation>Download ou rota desconhecidos</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+1"/>
         <source>Bad request refused</source>
         <translation>Pedido inválido recusado</translation>
     </message>
     <message>
-        <location line="+2"/>
+        <location line="+6"/>
         <source>A request failed</source>
         <translation>Um pedido falhou</translation>
     </message>
     <message>
-        <location line="+6"/>
+        <location line="+5"/>
         <source>1 download under way</source>
         <translation>1 download em andamento</translation>
     </message>
@@ -2266,7 +2266,7 @@
 <context>
     <name>owl::storage::FileActions</name>
     <message>
-        <location filename="../src/storage/fileactions.cpp" line="+96"/>
+        <location filename="../src/storage/fileactions.cpp" line="+98"/>
         <location line="+2"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
@@ -2407,12 +2407,12 @@
         <translation>Apagar “%1” de vez? Não dá para desfazer.</translation>
     </message>
     <message>
-        <location line="+47"/>
+        <location line="+162"/>
         <source>This needs “All files access”: switch it on, then try again.</source>
         <translation>Isto precisa do “Acesso a todos os arquivos”: ligue-o e tente de novo.</translation>
     </message>
     <message>
-        <location line="+80"/>
+        <location line="+54"/>
         <source>“%1” can&apos;t be a name.</source>
         <translation>“%1” não pode ser um nome.</translation>
     </message>

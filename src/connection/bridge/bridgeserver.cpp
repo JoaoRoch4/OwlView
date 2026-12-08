@@ -11,6 +11,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <algorithm>
+#include <array>
 
 #include "addresses.h"
 #include "notifications.h"
@@ -260,22 +261,28 @@ void BridgeServer::serve(QTcpSocket* socket) {
 void BridgeServer::contact(const QString& event) {
   event_ = event;
   contact_ms_ = QDateTime::currentMSecsSinceEpoch();
-  QString text;
-  if (event_ == QLatin1String("status")) {
-    text = tr("Status checked");
-  } else if (event_ == QLatin1String("queued")) {
-    text = tr("Download received");
-  } else if (event_ == QLatin1String("progress")) {
-    text = tr("Progress checked");
-  } else if (event_ == QLatin1String("unauthorized")) {
-    text = tr("Wrong token refused");
-  } else if (event_ == QLatin1String("notFound")) {
-    text = tr("Unknown download or route");
-  } else if (event_ == QLatin1String("badRequest")) {
-    text = tr("Bad request refused");
-  } else {
-    text = tr("A request failed");
-  }
+  // What the status says for each event of the protocol (src/ts): a table,
+  // not a ladder of ifs (the user, 2026-12-07: "procure por pilhas de if e
+  // substitua por variant com ponteiro de função ou lambda e array
+  // constexpr"). QT_TR_NOOP marks each text for lupdate in this class's
+  // context, and tr() translates it below.
+  struct EventText {
+    QLatin1StringView event;
+    const char* text;
+  };
+  static constexpr auto kEventTexts = std::to_array<EventText>({
+      {QLatin1StringView("status"), QT_TR_NOOP("Status checked")},
+      {QLatin1StringView("queued"), QT_TR_NOOP("Download received")},
+      {QLatin1StringView("progress"), QT_TR_NOOP("Progress checked")},
+      {QLatin1StringView("unauthorized"), QT_TR_NOOP("Wrong token refused")},
+      {QLatin1StringView("notFound"), QT_TR_NOOP("Unknown download or route")},
+      {QLatin1StringView("badRequest"), QT_TR_NOOP("Bad request refused")},
+  });
+  const auto found = std::ranges::find_if(
+      kEventTexts,
+      [this](const EventText& row) { return event_ == row.event; });
+  QString text =
+      found == kEventTexts.end() ? tr("A request failed") : tr(found->text);
   const int under_way = app_ ? app_->underWay() : 0;
   // Spelled out: the app has no translations yet, and tr()'s %n would read
   // "2 download(s)".

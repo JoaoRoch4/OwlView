@@ -12,6 +12,8 @@
 #include <QMetaObject>
 #include <QMimeDatabase>
 #include <QMimeType>
+#include <algorithm>
+#include <array>
 
 #include "addresses.h"
 #include "documents.h"
@@ -444,80 +446,155 @@ QString FileActions::fileName(const QUrl& url) const {
 
 void FileActions::run(const QString& key, const QUrl& url, int playlist_row,
                       const QString& name, owl::library::MediaList* playlist) {
-  // What only a local file offers (actionsFor): for any other URL,
-  // toLocalFile() is "", which QDir takes for the current folder.
-  static const QStringList kLocalOnly{
-      QStringLiteral("rename"), QStringLiteral("hide"),
-      QStringLiteral("unhide"), QStringLiteral("files"),
-      QStringLiteral("trash"),  QStringLiteral("delete"),
-      QStringLiteral("reduce")};
-  static const QStringList kFilesOnly{
-      QStringLiteral("cut"), QStringLiteral("copy"), QStringLiteral("paste")};
+  // What run() hands a key's action.
+  struct Call {
+    FileActions& self;
+    const QString& key;
+    const QUrl& url;
+    int row;
+    const QString& name;
+    owl::library::MediaList* list;
+    bool tree;
+  };
+  // A key of the file menu (actionsFor), what it asks of the URL and what it
+  // does: a table, not a ladder of ifs (the user, 2026-12-07: "procure por
+  // pilhas de if e substitua por variant com ponteiro de função ou lambda e
+  // array constexpr. nao por std function que ocupa heap"). The lambdas
+  // capture nothing, so each is a plain function pointer, and as a local
+  // class of run() they reach FileActions' private members.
+  struct KeyAction {
+    QLatin1StringView key;
+    // Only a local file offers it (actionsFor): for any other URL,
+    // toLocalFile() is "", which QDir takes for the current folder.
+    bool local_only = false;
+    // A local file or a document tree's.
+    bool files_only = false;
+    // Writing over another app's files needs "All files access": the
+    // gallery's permissions only read. Asked when an action needs it (the
+    // user's request of 2026-11-16), not at start. The trash goes through
+    // Android's media index and asks the user itself.
+    bool all_files = false;
+    void (*act)(const Call& call) = nullptr;
+  };
+  static constexpr auto kInList = [](const Call& c) {
+    c.self.listAction(c.key, c.url, c.row, c.list);
+  };
+  static constexpr auto kActions = std::to_array<KeyAction>({
+      // "Play next" moves an entry within a queue; from the history or the
+      // online list it goes into the queue that plays (addNext).
+      {.key = QLatin1StringView("next"),
+       .act =
+           [](const Call& c) {
+             if (c.row >= 0 &&
+                 qobject_cast<owl::library::playlist::PlayQueue*>(c.list)) {
+               c.self.listAction(c.key, c.url, c.row, c.list);
+               return;
+             }
+             if (c.self.session_) c.self.session_->addNext(c.url);
+           }},
+      {.key = QLatin1StringView("top"), .act = kInList},
+      {.key = QLatin1StringView("bottom"), .act = kInList},
+      {.key = QLatin1StringView("remove"), .act = kInList},
+      {.key = QLatin1StringView("addTo"),
+       .act = [](const Call& c) { emit c.self.addToRequested(c.url); }},
+      {.key = QLatin1StringView("end"),
+       .act =
+           [](const Call& c) {
+             if (c.self.session_) c.self.session_->addPath(c.url);
+           }},
+      {.key = QLatin1StringView("cut"),
+       .files_only = true,
+       .act =
+           [](const Call& c) {
+             c.self.clipboard_ = {c.url};
+             c.self.cut_ = true;
+             emit c.self.clipboardChanged();
+           }},
+      {.key = QLatin1StringView("copy"),
+       .files_only = true,
+       .act =
+           [](const Call& c) {
+             c.self.clipboard_ = {c.url};
+             c.self.cut_ = false;
+             emit c.self.clipboardChanged();
+           }},
+      {.key = QLatin1StringView("paste"),
+       .files_only = true,
+       .all_files = true,
+       .act =
+           [](const Call& c) {
+             if (c.tree) {
+               c.self.paste(FileBrowser::isFolder(c.url)
+                                ? c.url
+                                : documents::parentOf(c.url));
+               return;
+             }
+             const QFileInfo held(c.url.toLocalFile());
+             c.self.paste(held.isDir()
+                              ? c.url
+                              : QUrl::fromLocalFile(held.absolutePath()));
+           }},
+      {.key = QLatin1StringView("download"),
+       .act =
+           [](const Call& c) {
+             if (c.self.downloads_) {
+               c.self.downloads_->download(c.url.toString(QUrl::FullyEncoded));
+             }
+           }},
+      {.key = QLatin1StringView("rename"),
+       .local_only = true,
+       .all_files = true,
+       .act = [](const Call& c) { c.self.rename(c.url, c.name); }},
+      {.key = QLatin1StringView("hide"),
+       .local_only = true,
+       .all_files = true,
+       .act =
+           [](const Call& c) {
+             c.self.rename(c.url, QLatin1Char('.') + c.self.fileName(c.url));
+           }},
+      {.key = QLatin1StringView("unhide"),
+       .local_only = true,
+       .all_files = true,
+       .act =
+           [](const Call& c) {
+             QString shown = c.self.fileName(c.url);
+             while (shown.startsWith(QLatin1Char('.'))) shown.remove(0, 1);
+             c.self.rename(c.url, shown);
+           }},
+      {.key = QLatin1StringView("files"),
+       .local_only = true,
+       .act = [](const Call& c) { c.self.openInFiles(c.url); }},
+      {.key = QLatin1StringView("trash"),
+       .local_only = true,
+       .act = [](const Call& c) { c.self.trash(c.url); }},
+      {.key = QLatin1StringView("reduce"),
+       .local_only = true,
+       .act = [](const Call& c) { emit c.self.reduceRequested(c.url); }},
+      {.key = QLatin1StringView("delete"),
+       .local_only = true,
+       .all_files = true,
+       .act = [](const Call& c) { c.self.deleteForGood(c.url); }},
+  });
+  const auto found = std::ranges::find_if(
+      kActions, [&key](const KeyAction& action) { return key == action.key; });
+  // "info" and "alone": the menu shows info(); the browser shows the folder.
+  if (found == kActions.end()) return;
   const bool tree = documents::treeDocumentOf(url).valid();
-  if (kLocalOnly.contains(key) && !isLocal(url)) return;
-  if (kFilesOnly.contains(key) && !isLocal(url) && !tree) return;
-  // Writing over another app's files needs "All files access": the gallery's
-  // permissions only read. Asked when an action needs it (the user's request
-  // of 2026-11-16), not at start. The trash goes through Android's media
-  // index and asks the user itself.
-  static const QStringList kNeedsAllFiles{
-      QStringLiteral("rename"), QStringLiteral("hide"),
-      QStringLiteral("unhide"), QStringLiteral("paste"),
-      QStringLiteral("delete")};
-  if (kNeedsAllFiles.contains(key) && !tree &&
-      !FileBrowser::hasAllFilesAccess()) {
+  if (found->local_only && !isLocal(url)) return;
+  if (found->files_only && !isLocal(url) && !tree) return;
+  if (found->all_files && !tree && !FileBrowser::hasAllFilesAccess()) {
     FileBrowser::openAllFilesAccess();
     emit failed(
         tr("This needs “All files access”: switch it on, then try again."));
     return;
   }
-  // "Play next" moves an entry within a queue; from the history or the
-  // online list it goes into the queue that plays (addNext).
-  const bool in_queue = qobject_cast<owl::library::playlist::PlayQueue*>(
-                            listOr(playlist)) != nullptr;
-  const bool row_action =
-      key == QLatin1String("top") || key == QLatin1String("bottom") ||
-      key == QLatin1String("remove") ||
-      (key == QLatin1String("next") && playlist_row >= 0 && in_queue);
-  if (row_action) {
-    listAction(key, url, playlist_row, listOr(playlist));
-  } else if (key == QLatin1String("next")) {
-    if (session_) session_->addNext(url);
-  } else if (key == QLatin1String("addTo")) {
-    emit addToRequested(url);
-  } else if (key == QLatin1String("end")) {
-    if (session_) session_->addPath(url);
-  } else if (key == QLatin1String("cut") || key == QLatin1String("copy")) {
-    clipboard_ = {url};
-    cut_ = key == QLatin1String("cut");
-    emit clipboardChanged();
-  } else if (key == QLatin1String("paste")) {
-    if (tree) {
-      paste(FileBrowser::isFolder(url) ? url : documents::parentOf(url));
-    } else {
-      const QFileInfo held(url.toLocalFile());
-      paste(held.isDir() ? url : QUrl::fromLocalFile(held.absolutePath()));
-    }
-  } else if (key == QLatin1String("download")) {
-    if (downloads_) downloads_->download(url.toString(QUrl::FullyEncoded));
-  } else if (key == QLatin1String("rename")) {
-    rename(url, name);
-  } else if (key == QLatin1String("hide")) {
-    rename(url, QLatin1Char('.') + fileName(url));
-  } else if (key == QLatin1String("unhide")) {
-    QString shown = fileName(url);
-    while (shown.startsWith(QLatin1Char('.'))) shown.remove(0, 1);
-    rename(url, shown);
-  } else if (key == QLatin1String("files")) {
-    openInFiles(url);
-  } else if (key == QLatin1String("trash")) {
-    trash(url);
-  } else if (key == QLatin1String("reduce")) {
-    emit reduceRequested(url);
-  } else if (key == QLatin1String("delete")) {
-    deleteForGood(url);
-  }
-  // "info" and "alone": the menu shows info(); the browser shows the folder.
+  found->act({.self = *this,
+              .key = key,
+              .url = url,
+              .row = playlist_row,
+              .name = name,
+              .list = listOr(playlist),
+              .tree = tree});
 }
 
 void FileActions::listAction(const QString& key, const QUrl& url, int row,
@@ -526,22 +603,36 @@ void FileActions::listAction(const QString& key, const QUrl& url, int row,
   // The list may have changed since the menu opened.
   if (playlist->source(row) != url) row = playlist->indexOf(url);
   if (row < 0) return;
-  if (key == QLatin1String("next")) {
-    const auto* queue =
-        qobject_cast<const owl::library::playlist::PlayQueue*>(playlist);
-    const int current = queue ? queue->currentIndex() : -1;
-    // Before the current entry, it lands where the current one was, which
-    // moves up one: right after it.
-    playlist->move(row, current < 0     ? 0
+  // What each key does to the entry (a table, as run()'s).
+  struct RowAction {
+    QLatin1StringView key;
+    void (*act)(owl::library::MediaList& list, int row);
+  };
+  static constexpr auto kRowActions = std::to_array<RowAction>({
+      {QLatin1StringView("next"),
+       [](owl::library::MediaList& list, int row) {
+         const auto* queue =
+             qobject_cast<const owl::library::playlist::PlayQueue*>(&list);
+         const int current = queue ? queue->currentIndex() : -1;
+         // Before the current entry, it lands where the current one was,
+         // which moves up one: right after it.
+         list.move(row, current < 0     ? 0
                         : row < current ? current
                                         : current + 1);
-  } else if (key == QLatin1String("top")) {
-    playlist->move(row, 0);
-  } else if (key == QLatin1String("bottom")) {
-    playlist->move(row, playlist->count() - 1);
-  } else if (key == QLatin1String("remove")) {
-    playlist->remove(row);
-  }
+       }},
+      {QLatin1StringView("top"),
+       [](owl::library::MediaList& list, int row) { list.move(row, 0); }},
+      {QLatin1StringView("bottom"),
+       [](owl::library::MediaList& list, int row) {
+         list.move(row, list.count() - 1);
+       }},
+      {QLatin1StringView("remove"),
+       [](owl::library::MediaList& list, int row) { list.remove(row); }},
+  });
+  const auto found = std::ranges::find_if(
+      kRowActions,
+      [&key](const RowAction& action) { return key == action.key; });
+  if (found != kRowActions.end()) found->act(*playlist, row);
 }
 
 void FileActions::rename(const QUrl& url, const QString& name) {

@@ -17,6 +17,7 @@
 #include <QUrl>
 #include <QVariant>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <functional>
 
@@ -346,74 +347,117 @@ QString DebugBridge::gesture(const QString& kind, double x1, double y1,
 }
 
 QString DebugBridge::command(const QString& name, const QString& args) {
-  const QJsonObject given = QJsonDocument::fromJson(args.toUtf8()).object();
-  const auto string = [&given](const char* key) {
-    return given.value(QLatin1String(key)).toString();
+  // What command() hands each command: the bridge, the command's JSON
+  // arguments and the answer when it was done.
+  struct Call {
+    DebugBridge& self;
+    const QJsonObject& given;
+    const QString& done;
+
+    QString string(const char* key) const {
+      return given.value(QLatin1String(key)).toString();
+    }
   };
+  // A command and what it does, answering done or an error: a table, not a
+  // ladder of ifs (the user, 2026-12-07: "procure por pilhas de if e
+  // substitua por variant com ponteiro de função ou lambda e array
+  // constexpr. nao por std function que ocupa heap"). The lambdas capture
+  // nothing, so each is a plain function pointer, and as a local class of
+  // command() they reach the bridge's private members.
+  struct NamedCommand {
+    QLatin1StringView name;
+    QString (*run)(const Call& call);
+  };
+  static constexpr auto kCommands = std::to_array<NamedCommand>({
+      {QLatin1StringView("home"),
+       [](const Call& c) {
+         emit c.self.homeRequested(c.string("tab"));
+         return c.done;
+       }},
+      {QLatin1StringView("drawer"),
+       [](const Call& c) {
+         emit c.self.drawerRequested(c.string("which"));
+         return c.done;
+       }},
+      {QLatin1StringView("showTab"),
+       [](const Call& c) {
+         if (!c.self.lists_ ||
+             !QMetaObject::invokeMethod(c.self.lists_, "showTab",
+                                        Q_ARG(QString, c.string("tab")))) {
+           return error(QStringLiteral("no lists to show a tab of"));
+         }
+         return c.done;
+       }},
+      {QLatin1StringView("scrollTo"),
+       [](const Call& c) {
+         if (!c.self.onScreen()) {
+           return error(QStringLiteral("the window isn't on screen"));
+         }
+         QQuickItem* list = itemNamed(c.self.window_, c.string("objectName"));
+         if (!list) {
+           return error(QStringLiteral("no list named ") +
+                        c.string("objectName"));
+         }
+         // ListView.Contain (4): the item comes fully into view.
+         constexpr int kContain = 4;
+         if (!QMetaObject::invokeMethod(
+                 list, "positionViewAtIndex",
+                 Q_ARG(int, c.given.value(QStringLiteral("index")).toInt()),
+                 Q_ARG(int, kContain))) {
+           return error(c.string("objectName") + QStringLiteral(" is no list"));
+         }
+         return c.done;
+       }},
+      {QLatin1StringView("play"),
+       [](const Call& c) {
+         const QUrl url(c.string("url"));
+         if (!url.isValid() || url.isEmpty()) {
+           return error(QStringLiteral("no url"));
+         }
+         if (!c.self.session_ ||
+             !QMetaObject::invokeMethod(c.self.session_, "playOutside",
+                                        Q_ARG(QUrl, url),
+                                        Q_ARG(QString, QString()))) {
+           return error(QStringLiteral("no session to play in"));
+         }
+         return c.done;
+       }},
+      {QLatin1StringView("redoThumbs"),
+       [](const Call& c) {
+         owl::media::thumbs::ThumbService* thumbs =
+             owl::media::thumbs::ThumbService::instance();
+         if (!thumbs) return error(QStringLiteral("no thumbnail service"));
+         thumbs->redoAll();
+         return c.done;
+       }},
+      {QLatin1StringView("setPreference"),
+       [](const Call& c) {
+         owl::core::Preferences* prefs = owl::core::Preferences::instance();
+         if (!prefs) return error(QStringLiteral("no preferences"));
+         const QString property = c.string("name");
+         const int index = prefs->metaObject()->indexOfProperty(
+             property.toLatin1().constData());
+         if (index < 0) {
+           return error(QStringLiteral("no preference ") + property);
+         }
+         const QMetaProperty meta = prefs->metaObject()->property(index);
+         QVariant value = c.given.value(QStringLiteral("value")).toVariant();
+         if (!meta.isWritable() || !value.convert(meta.metaType()) ||
+             !meta.write(prefs, value)) {
+           return error(QStringLiteral("can't set ") + property);
+         }
+         return c.done;
+       }},
+  });
+  const QJsonObject given = QJsonDocument::fromJson(args.toUtf8()).object();
   const QString done = text(QJsonObject{{QStringLiteral("done"), true}});
-  if (name == QLatin1String("home")) {
-    emit homeRequested(string("tab"));
-    return done;
+  const auto found = std::ranges::find_if(
+      kCommands,
+      [&name](const NamedCommand& command) { return name == command.name; });
+  if (found == kCommands.end()) {
+    return error(QStringLiteral("no command ") + name);
   }
-  if (name == QLatin1String("drawer")) {
-    emit drawerRequested(string("which"));
-    return done;
-  }
-  if (name == QLatin1String("showTab")) {
-    if (!lists_ || !QMetaObject::invokeMethod(lists_, "showTab",
-                                              Q_ARG(QString, string("tab")))) {
-      return error(QStringLiteral("no lists to show a tab of"));
-    }
-    return done;
-  }
-  if (name == QLatin1String("scrollTo")) {
-    if (!onScreen()) return error(QStringLiteral("the window isn't on screen"));
-    QQuickItem* list = itemNamed(window_, string("objectName"));
-    if (!list)
-      return error(QStringLiteral("no list named ") + string("objectName"));
-    // ListView.Contain (4): the item comes fully into view.
-    constexpr int kContain = 4;
-    if (!QMetaObject::invokeMethod(
-            list, "positionViewAtIndex",
-            Q_ARG(int, given.value(QStringLiteral("index")).toInt()),
-            Q_ARG(int, kContain))) {
-      return error(string("objectName") + QStringLiteral(" is no list"));
-    }
-    return done;
-  }
-  if (name == QLatin1String("play")) {
-    const QUrl url(string("url"));
-    if (!url.isValid() || url.isEmpty()) return error(QStringLiteral("no url"));
-    if (!session_ ||
-        !QMetaObject::invokeMethod(session_, "playOutside", Q_ARG(QUrl, url),
-                                   Q_ARG(QString, QString()))) {
-      return error(QStringLiteral("no session to play in"));
-    }
-    return done;
-  }
-  if (name == QLatin1String("redoThumbs")) {
-    owl::media::thumbs::ThumbService* thumbs =
-        owl::media::thumbs::ThumbService::instance();
-    if (!thumbs) return error(QStringLiteral("no thumbnail service"));
-    thumbs->redoAll();
-    return done;
-  }
-  if (name == QLatin1String("setPreference")) {
-    owl::core::Preferences* prefs = owl::core::Preferences::instance();
-    if (!prefs) return error(QStringLiteral("no preferences"));
-    const QString property = string("name");
-    const int index =
-        prefs->metaObject()->indexOfProperty(property.toLatin1().constData());
-    if (index < 0) return error(QStringLiteral("no preference ") + property);
-    const QMetaProperty meta = prefs->metaObject()->property(index);
-    QVariant value = given.value(QStringLiteral("value")).toVariant();
-    if (!meta.isWritable() || !value.convert(meta.metaType()) ||
-        !meta.write(prefs, value)) {
-      return error(QStringLiteral("can't set ") + property);
-    }
-    return done;
-  }
-  return error(QStringLiteral("no command ") + name);
+  return found->run({.self = *this, .given = given, .done = done});
 }
 
 #else  // The release app: the type, with no behaviour.
