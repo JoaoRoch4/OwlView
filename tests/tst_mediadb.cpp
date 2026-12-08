@@ -129,6 +129,10 @@ class TestMediaDb : public QObject {
   Q_OBJECT
 
  private slots:
+  // The SQLite built in has FTS5: the search's indexes (schema 3) need it
+  // (cmake/sqlitefts5.cmake checks the header; this, the library).
+  void sqliteHasFts5() { QVERIFY(sqlite3_compileoption_used("ENABLE_FTS5")); }
+
   void keepsWhatAFileSays() {
     QTemporaryDir dir;
     owl::library::database::MediaDb db(

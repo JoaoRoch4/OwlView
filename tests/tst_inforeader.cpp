@@ -133,6 +133,45 @@ class TestInfoReader : public QObject {
     QCOMPARE(reader.kind(), InfoReader::Kind::File);
     QVERIFY(reader.page().sections.isEmpty());
     QVERIFY(reader.page().title.isEmpty());
+    // The window says "Not found", not "Nothing to show".
+    QVERIFY(reader.missing());
+  }
+
+  // An Android document (content://), which nothing here opens yet: its
+  // name and its address, as the old Info showed.
+  void aDocumentShowsItsNameAndAddress() {
+    InfoReader reader;
+    const QUrl document(QStringLiteral(
+        "content://com.android.externalstorage.documents/document/"
+        "primary%3ADownload%2Fclip.mp4"));
+    QVERIFY(readsTo(reader, document));
+    QCOMPARE(reader.kind(), InfoReader::Kind::File);
+    QVERIFY(!reader.missing());
+    QVERIFY(!reader.page().title.isEmpty());
+    QVERIFY2(reader.text().contains(QStringLiteral("content://")),
+             qPrintable(reader.text()));
+  }
+
+  // How the player plays it (MediaInfo's): last, worded again without
+  // reading the file again; nothing of it on an empty page.
+  void extraSectionsComeLast() {
+    InfoReader reader;
+    QVERIFY(readsTo(reader, media("cover.mp3")));
+    QSignalSpy busy(&reader, &InfoReader::busyChanged);
+    reader.setExtra(
+        {{.title = QStringLiteral("Playback"),
+          .rows = {{.label = QStringLiteral("Audio decoder"),
+                    .value = QStringLiteral("Software (FFmpeg)")}}}});
+    QCOMPARE(busy.count(), 0);
+    const InfoPageSection& last = reader.page().sections.back();
+    QCOMPARE(last.title, QStringLiteral("Playback"));
+    QCOMPARE(last.peek, QStringLiteral("Software (FFmpeg)"));
+    QCOMPARE(valueOf(last, QStringLiteral("Audio decoder")),
+             QStringLiteral("Software (FFmpeg)"));
+    QVERIFY(reader.text().endsWith(
+        QStringLiteral("Playback\nAudio decoder: Software (FFmpeg)")));
+    reader.setSource(QUrl());
+    QVERIFY(reader.page().sections.isEmpty());
   }
 
   // No source: nothing read, nothing busy.

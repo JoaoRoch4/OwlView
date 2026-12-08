@@ -15,6 +15,7 @@
 #include <utility>
 
 #include "infowriter.h"
+#include "mediaentry.h"
 
 // In the OwlView every file is read with FFmpeg, TagLib and Exiv2 (the
 // user, 2026-12-08): one switched off would make its fields vanish, and a
@@ -50,13 +51,17 @@ bool isWebLink(const QUrl& url) {
          url.scheme() == QLatin1String("https");
 }
 
+/** Where the extra sections' numbers start: after stl::fileinfo's. */
+constexpr int kExtraSection = 100;
+
 /**
- * What a link says of itself, as the file system would of a file: its
- * name and extension from its path, and the link as where it came from.
+ * What a link or a document says of itself, as the file system would of a
+ * file: its name (sources::nameOf(), which reads a content:// document's
+ * path too) and extension, and its address as where it came from.
  */
 fi::FileInfoData linkFile(const QUrl& link) {
   fi::FileInfoData file;
-  const QString name = link.fileName();
+  const QString name = owl::library::database::sources::nameOf(link);
   if (!name.isEmpty()) file.name = name.toStdString();
   const QString extension = QFileInfo(name).suffix().toLower();
   if (!extension.isEmpty()) file.extension = extension.toStdString();
@@ -119,15 +124,20 @@ InfoReader::Read InfoReader::read(const QUrl& source) {
     // The path's bytes as the file system has them (UTF-8 on Android).
     location = QFile::encodeName(source.toLocalFile()).toStdString();
     std::optional<fi::FileInfoData> file = fi::readFile(location);
-    // A file that isn't there has nothing to show.
-    if (!file) return answer;
+    // A file that isn't there has nothing to show but that.
+    if (!file) {
+      answer.missing = true;
+      return answer;
+    }
     answer.file = std::move(*file);
   } else if (isWebLink(source)) {
     location = source.toString(QUrl::FullyEncoded).toStdString();
     answer.file = linkFile(source);
   } else {
     // A content:// document: neither std::filesystem nor FFmpeg opens it
-    // by its URI; it needs Android's file descriptor (TODO.md).
+    // by its URI; it needs Android's file descriptor (TODO.md). Its name
+    // and its address meanwhile.
+    answer.file = linkFile(source);
     return answer;
   }
   std::optional<fi::video::VideoInfoData> probed = fi::video::probe(location);
@@ -156,11 +166,32 @@ void InfoReader::word() {
   page_ = read_.video ? pageOf(read_.file, fi::video::mediaInfoOf(*read_.video),
                                *read_.video)
                       : pageOf(read_.file);
+  // Nothing read (no source, a file gone): no extra either.
+  if (!page_.sections.isEmpty()) {
+    for (qsizetype i = 0; i < extra_.size(); ++i) {
+      const owl::presentation::ui::InfoSection& extra = extra_.at(i);
+      if (extra.rows.isEmpty()) continue;
+      page_.sections.append({.section = kExtraSection + static_cast<int>(i),
+                             .title = extra.title,
+                             .peek = extra.rows.front().value,
+                             .open = false,
+                             .rows = extra.rows,
+                             .chips = {}});
+    }
+  }
   kind_ = readerKind(read_.kind);
   emit pageChanged();
 }
 
 QString InfoReader::text() const { return textOf(page_); }
+
+void InfoReader::setExtra(
+    const QList<owl::presentation::ui::InfoSection>& extra) {
+  if (extra == extra_) return;
+  extra_ = extra;
+  emit extraChanged();
+  word();
+}
 
 void InfoReader::setBusy(bool busy) {
   if (busy == busy_) return;

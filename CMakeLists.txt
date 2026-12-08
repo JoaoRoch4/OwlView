@@ -82,6 +82,7 @@ find_package(WebP CONFIG REQUIRED)
 # sort, room for the posts' tags. vcpkg's, static: a bare -lsqlite would
 # link the phone's private copy.
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/sqlitefts5.cmake)
 # AVIF pictures (Qt Image Formats has none): libavif with dav1d, in a static
 # image format plugin of the app's own (qavif below).
 find_package(libavif CONFIG REQUIRED)
@@ -217,8 +218,6 @@ qt_add_executable(MediaPlayerApp
     src/media/info/inforeader.cpp
     src/presentation/ui/info.h
     src/presentation/ui/info.cpp
-    src/storage/fileinfo.h
-    src/storage/fileinfo.cpp
     src/media/formats/mediakind.h
     src/media/formats/mediakind.cpp
     src/android/notify/medianotification.h

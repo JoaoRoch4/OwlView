@@ -154,7 +154,7 @@ BackScope {
     }
 
     function closeOverlays() {
-        settingsInfo.visible = false
+        infoWindow.close()
         settingsPanel.visible = false
         playlistInfo.open = false
         fileBrowser.open = false
@@ -239,8 +239,6 @@ BackScope {
             if (place.tab !== "")
                 settingsPanel.tabs.current = place.tab
             root.showOverlay(settingsPanel)
-        } else if (place.panel === "info") {
-            root.showOverlay(settingsInfo)
         }
     }
 
@@ -248,8 +246,7 @@ BackScope {
     // BackPlace names it) and its tab.
     readonly property string panelOpen: playlistInfo.open ? "playlist"
                                       : fileBrowser.open ? "files"
-                                      : settingsPanel.visible ? "settings"
-                                      : settingsInfo.visible ? "info" : ""
+                                      : settingsPanel.visible ? "settings" : ""
     readonly property string panelTab: playlistInfo.open ? lists.shownTab
                                      : fileBrowser.open ? fileBrowser.tab
                                      : settingsPanel.visible ? settingsPanel.tabs.current : ""
@@ -484,7 +481,8 @@ BackScope {
         source: mediaPlayer.source
     }
 
-    // What plays and how (C++), for the settings panel's info tab.
+    // How the player plays what is on show (C++), the info window's last
+    // sections.
     MediaInfo {
         id: mediaInfo
 
@@ -943,7 +941,7 @@ BackScope {
         }
     }
 
-    readonly property bool overlayOpen: settingsInfo.visible || settingsPanel.visible
+    readonly property bool overlayOpen: infoWindow.visible || settingsPanel.visible
                                         || playlistInfo.open || fileBrowser.open
     // The side bands kept from Android's back gesture (SystemGestures).
     function excludeEdges() {
@@ -1022,24 +1020,16 @@ BackScope {
         }
     }
 
-    SettingsInfo {
-        id: settingsInfo
+    // The one info window (InfoWindow, as every Info in the app) on what is
+    // on show: the picture, or what the player plays; how it plays last
+    // (MediaInfo). The renderer's details exist only once the window has
+    // drawn: read again as it opens.
+    InfoWindow {
+        id: infoWindow
 
-        backdrop: home.visible ? home : videoOutput
-        // At most the window's width less the margins: a phone is narrower
-        // than the popup's implicit 380.
-        width: Math.min(implicitWidth, parent.width - 10)
-        anchors.right: parent.right
-        anchors.top: parent.top
-        // Down to the controls (PlayerControls.top).
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: parent.height - controls.controlsTop
-        // Under the top corner's buttons, which open it (README §5–6).
-        anchors.topMargin: 56 + root.SafeArea.margins.top
-        anchors.rightMargin: 5
-
-        mediaInfo: mediaInfo
-        visible: false
+        source: session.image.toString() !== "" ? session.image : mediaPlayer.source
+        extra: mediaInfo.sections
+        onAboutToShow: mediaInfo.refresh()
     }
 
     // A window of its own over everything, Home, the player and its
@@ -1074,7 +1064,7 @@ BackScope {
     readonly property bool cornerOverDrawers: !root.compactControls
     readonly property real cornerOpacity: (playlistInfo.open || fileBrowser.open)
                                           ? (root.cornerOverDrawers ? 1 : 0)
-                                          : settingsInfo.visible || settingsPanel.visible
+                                          : infoWindow.visible || settingsPanel.visible
                                             ? 1 : controls.seeker.opacity
 
     TopCorner {
@@ -1085,10 +1075,17 @@ BackScope {
         opacity: root.cornerOpacity
         visible: opacity > 0
         settingsOn: settingsPanel.visible
-        infoOn: settingsInfo.visible
+        infoOn: infoWindow.visible
         onCloseTapped: root.closeVideo()
         onSettingsTapped: settingsPanel.visible ? root.closeOverlays() : root.showOverlay(settingsPanel)
-        onInfoTapped: settingsInfo.visible ? root.closeOverlays() : root.showOverlay(settingsInfo)
+        onInfoTapped: {
+            if (infoWindow.visible) {
+                infoWindow.close()
+            } else {
+                root.closeOverlays()
+                infoWindow.open()
+            }
+        }
     }
 
     // Messages over the player (a conversion queued), above the controls.

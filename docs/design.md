@@ -42,7 +42,7 @@ Desde 2026-11-23 (pedido do usuário: "sem mais cada janela uma classe isolada",
 QObject                  (docs/class-diagram.md)
 └── Draw                 (abstrata: raio, tom, sombra)
     └── DrawWindows      (abstrata: o vidro, igual para todas: transparência do slider, desfoque, alcance, saturação)
-        ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos, ErrorPopup, SettingsInfo
+        ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos (InfoWindow), ErrorPopup
         ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (todo menu, o ⋮ do ItemActions incluso)
         ├── DrawPanel    quadrado, luz do topo, brilho        → as gavetas (MediaDrawer)
         ├── DrawScreen   a tela inteira, sem sombra, brilho   → as janelas com abas (TabWindow: SettingsPanel)

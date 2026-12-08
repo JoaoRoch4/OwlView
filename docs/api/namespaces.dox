@@ -245,8 +245,8 @@
 /**
  * @namespace owl::storage
  * The file system. In src/storage/: the file browser (FileBrowser,
- * BrowserPlace), an item's actions and Info (FileActions, FileAction,
- * FileInfo), the media in a folder, Android's trees (documents,
+ * BrowserPlace), an item's actions (FileActions, FileAction), the media
+ * in a folder, Android's trees (documents,
  * treeUriPath, folderpicker) and where each list stopped (ViewTops).
  */
 

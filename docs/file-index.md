@@ -199,7 +199,6 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/MediaDrawer.qml`
 - `MediaPlayer/MediaLine.qml`
 - `MediaPlayer/MediaTile.qml`
-- `MediaPlayer/MetadataInfo.qml`
 - `MediaPlayer/NewBadge.qml`
 - `MediaPlayer/OutlinedField.qml`
 - `MediaPlayer/PinchZoom.qml`
@@ -221,7 +220,6 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/SearchBox.qml`
 - `MediaPlayer/SectionLabel.qml`
 - `MediaPlayer/SettingsChoice.qml`
-- `MediaPlayer/SettingsInfo.qml`
 - `MediaPlayer/SettingsPanel.qml`
 - `MediaPlayer/SettingsToggle.qml`
 - `MediaPlayer/ShadowCast.qml`
@@ -371,6 +369,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
 - `cmake/sourcedirs.cmake`
+- `cmake/sqlitefts5.cmake`
 - `cmake/threadsafety.cmake`
 - `cmake/tidy.py`
 - `cmake/unity.cmake`
@@ -544,6 +543,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/plans/2026-11-25-tags-do-imageboard.md`
 - `docs/superpowers/plans/2026-11-30-indice-do-codigo-lista.md`
 - `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`
+- `docs/superpowers/plans/2026-12-08-pesquisa-por-tags.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
 - `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
@@ -555,6 +555,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
 - `docs/superpowers/specs/2026-11-25-tags-do-imageboard-design.md`
 - `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md`
+- `docs/superpowers/specs/2026-12-08-pesquisa-por-tags-design.md`
 - `docs/superpowers/specs/2026-12-08-tags-design.md`
 - `docs/thread-safety.md`
 - `docs/transcricao-2026-11-14.md`
@@ -1020,6 +1021,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_icontabs.cpp`
 - `tests/tst_ui_idlehide.cpp`
 - `tests/tst_ui_infowindow.cpp`
+- `tests/tst_ui_itemmenu.cpp`
 - `tests/tst_ui_lighttheme.cpp`
 - `tests/tst_ui_linkchoice.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`

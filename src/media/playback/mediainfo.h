@@ -21,12 +21,12 @@
 namespace owl::media::playback {
 
 /**
- * What is playing and how, for the info tab, as sections of label/value
- * rows (InfoSection, InfoRow), already worded: the file, its
- * tags, the video and audio streams, which decoder is at work (hardware
- * MediaCodec, with the Android component's name, or FFmpeg in software, told
- * by the frames' format) and the renderer's graphics API; for a picture on
- * show, its file and picture (imageSections) instead. QML only shows it.
+ * How the player plays what is on show, for the info window's last
+ * sections (InfoReader::extra), already worded: which decoder is at work
+ * (hardware MediaCodec, with the Android component's name, or FFmpeg in
+ * software, told by the frames' format), the renderer's graphics API and
+ * the screen's rate, and the app's version; for a picture on show, its
+ * Picture section (imageSections). The file itself is the window's page.
  */
 class MediaInfo : public owl::presentation::ui::Info {
   Q_OBJECT
