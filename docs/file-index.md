@@ -369,6 +369,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
 - `cmake/sourcedirs.cmake`
+- `cmake/sqlitefts5.cmake`
 - `cmake/threadsafety.cmake`
 - `cmake/tidy.py`
 - `cmake/unity.cmake`
@@ -542,6 +543,7 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/plans/2026-11-25-tags-do-imageboard.md`
 - `docs/superpowers/plans/2026-11-30-indice-do-codigo-lista.md`
 - `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`
+- `docs/superpowers/plans/2026-12-08-pesquisa-por-tags.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
 - `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
@@ -553,6 +555,8 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
 - `docs/superpowers/specs/2026-11-25-tags-do-imageboard-design.md`
 - `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md`
+- `docs/superpowers/specs/2026-12-08-pesquisa-por-tags-design.md`
+- `docs/superpowers/specs/2026-12-08-tags-design.md`
 - `docs/thread-safety.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
@@ -579,7 +583,7 @@ Translations (pt_BR .ts).
 - `i18n/qtmediaplayer_pt_BR.ts`
 
 ## packages/owl-stl/
-The owl-stl package, namespace `::stl` (outside `owl::`, for other apps too): owl-stl::owl-stl, header-only, HDelegate and HTalk (byte for byte maestro-build's); owl-stl::fileinfo, what a file holds through FFmpeg, TagLib and Exiv2 (OWL_STL_* switches, all on in OwlView) and the info window models.
+The owl-stl package, namespace `::stl` (outside `owl::`, for other apps too): owl-stl::owl-stl, header-only, HDelegate and HTalk (byte for byte maestro-build's); owl-stl::fileinfo, what a file holds through FFmpeg, TagLib and Exiv2 (OWL_STL_* switches, all on in OwlView), the info window models, and the one tag reader (readTags(), what the app's writeTags() writes).
 
 - `packages/owl-stl/CMakeLists.txt`
 - `packages/owl-stl/cmake/owl-stl-config.cmake.in`
@@ -591,18 +595,26 @@ The owl-stl package, namespace `::stl` (outside `owl::`, for other apps too): ow
 - `packages/owl-stl/include/stl/fileinfo/mediainfowindowmodel.h`
 - `packages/owl-stl/include/stl/fileinfo/present.h`
 - `packages/owl-stl/include/stl/fileinfo/source.h`
+- `packages/owl-stl/include/stl/fileinfo/tags.h`
 - `packages/owl-stl/include/stl/fileinfo/video/videoinfo.h`
 - `packages/owl-stl/include/stl/fileinfo/video/videoinfowindowmodel.h`
 - `packages/owl-stl/include/stl/hdelegate.h`
 - `packages/owl-stl/include/stl/htalk.h`
 - `packages/owl-stl/src/fileinfo/CMakeLists.txt`
 - `packages/owl-stl/src/fileinfo/classify.cpp`
+- `packages/owl-stl/src/fileinfo/exiv2/xmp.cpp`
+- `packages/owl-stl/src/fileinfo/exiv2/xmp.h`
 - `packages/owl-stl/src/fileinfo/ffmpeg/avinput.cpp`
 - `packages/owl-stl/src/fileinfo/ffmpeg/avinput.h`
 - `packages/owl-stl/src/fileinfo/file.cpp`
 - `packages/owl-stl/src/fileinfo/fileinfowindowmodel.cpp`
+- `packages/owl-stl/src/fileinfo/image/gifxmp.cpp`
+- `packages/owl-stl/src/fileinfo/image/gifxmp.h`
 - `packages/owl-stl/src/fileinfo/libraries.cpp`
 - `packages/owl-stl/src/fileinfo/present.cpp`
+- `packages/owl-stl/src/fileinfo/taglib/properties.cpp`
+- `packages/owl-stl/src/fileinfo/taglib/properties.h`
+- `packages/owl-stl/src/fileinfo/tags.cpp`
 - `packages/owl-stl/src/fileinfo/video/videoinfowindowmodel.cpp`
 - `packages/owl-stl/src/fileinfo/video/videonone.cpp`
 - `packages/owl-stl/src/fileinfo/video/videoprobe.cpp`
@@ -939,6 +951,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_fileinfolibraries.cpp`
 - `tests/tst_fileinfomodel.cpp`
 - `tests/tst_fileinfopresent.cpp`
+- `tests/tst_fileinfotags.cpp`
 - `tests/tst_fileinfovideo.cpp`
 - `tests/tst_foldermedia.cpp`
 - `tests/tst_framepacing.cpp`

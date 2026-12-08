@@ -25,6 +25,7 @@ find_package(CURL CONFIG REQUIRED)
 find_package(Qt6 REQUIRED COMPONENTS Network)
 # The app's database (MediaDb): what PlaylistSearch and MediaIndex use.
 find_package(unofficial-sqlite3 CONFIG REQUIRED)
+include(${CMAKE_CURRENT_LIST_DIR}/../cmake/sqlitefts5.cmake)
 # The posts' tags inside videos (TagFile).
 find_package(taglib CONFIG REQUIRED)
 # ... and inside pictures, as XMP.
@@ -193,6 +194,12 @@ add_qt_test(fileinfomodel)
 target_link_libraries(tst_fileinfomodel PRIVATE owl-stl::fileinfo)
 add_qt_test(fileinfokind)
 target_link_libraries(tst_fileinfokind PRIVATE owl-stl::fileinfo)
+# The one tag reader (stl::fileinfo::readTags()) against the app's real
+# writeTags(): every format written, then read back the same.
+add_qt_test(fileinfotags ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
+    ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
+target_link_libraries(tst_fileinfotags PRIVATE owl-stl::fileinfo)
 # The info window's page: what the models show, worded (owl::media::info).
 add_qt_test(infopage ${APP_SRC}/media/info/infopage.h
     ${APP_SRC}/media/info/infowriter.h ${APP_SRC}/media/info/infowriter.cpp

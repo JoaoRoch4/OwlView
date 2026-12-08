@@ -6,7 +6,10 @@
       "default-features": false
     },
     "reflectcpp",
-    "sqlite3",
+    {
+      "name": "sqlite3",
+      "features": ["fts5"]
+    },
     {
       "name": "exiv2",
       "default-features": false,
