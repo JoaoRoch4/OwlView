@@ -45,6 +45,12 @@ class BridgeApp : public QObject {
   /** The app's version name. */
   Q_INVOKABLE virtual QString version() const = 0;
   /**
+   * Keeps key for the board at site (its host, "rule34.xxx"); false, and
+   * the old key kept, when it isn't one. Never logs key.
+   */
+  Q_INVOKABLE virtual bool setApiKey(const QString& site,
+                                     const QString& key) = 0;
+  /**
    * Queues a download of url (an http(s) link, checked), referer and title
    * empty for none. postUrl is the image board's post the file is and
    * postJson what gallery-dl would write of it, both empty for none. Its id

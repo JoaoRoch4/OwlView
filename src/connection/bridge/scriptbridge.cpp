@@ -10,6 +10,7 @@
 #include <QUrl>
 #include <optional>
 
+#include "boardlogins.h"
 #include "posttags.h"
 
 #ifdef Q_OS_ANDROID
@@ -98,6 +99,16 @@ class ManagerApp : public BridgeApp {
       : BridgeApp(bridge), bridge_(bridge), version_(appVersion()) {}
 
   QString version() const override { return version_; }
+
+  bool setApiKey(const QString& site, const QString& key) override {
+    owl::connection::gallery::BoardLogins* logins =
+        owl::connection::gallery::BoardLogins::instance();
+    const bool kept = logins && logins->setApiKey(site, key);
+    // The site only: the key never reaches the log.
+    qInfo("script bridge: %s key %s", qPrintable(site),
+          kept ? "saved" : "refused");
+    return kept;
+  }
 
   /** The debug part only in the debug app, with the debug bridge on. */
   QObject* debug() const override {

@@ -10,6 +10,7 @@
 #include "addresses.h"
 #include "apptranslator.h"
 #include "appversion.h"
+#include "boardlogins.h"
 #include "devoptions.h"
 #include "drawtext.h"
 #include "filebrowser.h"
@@ -93,6 +94,10 @@ int main(int argc, char* argv[]) {
   // The app's database (media.db): what the walks find, for the drawer's
   // sort. Made before the index, which writes into it, so it outlives it.
   owl::MediaDb media_db(owl::MediaDb::defaultPath());
+  // What the user gave the app for each image board (the script's rule34
+  // key): the bridge keeps it, the downloads' gallery-dl reads it
+  // (instance()); made before the engine, so it outlives both.
+  owl::BoardLogins board_logins;
   owl::MediaIndex media_index(
       owl::MediaIndex::rootsIn(owl::FileBrowser::storagePath()));
   // Every text as its TrueType curves, sharp at any size (DrawText): before

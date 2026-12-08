@@ -34,6 +34,9 @@ class FrameHint;
 void applyImmersive(bool on);
 }  // namespace android::screen
 
+namespace connection::gallery {
+class BoardLogins;
+}  // namespace connection::gallery
 namespace media::thumbs {
 class ThumbProvider;
 class ThumbService;
@@ -64,6 +67,7 @@ namespace logfile = core::logfile;
 using android::app::OpenWith;
 using android::screen::applyImmersive;
 using android::screen::FrameHint;
+using connection::gallery::BoardLogins;
 using library::database::MediaDb;
 using library::database::MediaIndex;
 using media::thumbs::ThumbProvider;
