@@ -37,6 +37,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/apt/build-apk.txt`
 - `.github/apt/codeindex.txt`
 - `.github/apt/tests.txt`
+- `.github/claude-web-setup.sh`
 - `.github/copilot-instructions.md`
 - `.github/copilot/settings.json`
 - `.github/llvm-apt.sh`
@@ -536,7 +537,6 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-12-08-janela-de-info/canvas.json`
 - `docs/handoff/2026-12-08-pesquisa-por-tags.md`
 - `docs/handoff/2026-12-08-pesquisa-por-tags/conferencia-local.cmake`
-- `docs/handoff/2026-12-08-pesquisa-por-tags/setup-nuvem.sh`
 - `docs/handoff/2026-12-08-pesquisa-por-tags/stub_posttags.cpp`
 - `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`

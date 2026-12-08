@@ -1,5 +1,7 @@
 #!/bin/bash
 # OwlView: the Android APK's toolchain, as .github/workflows/build-apk.yml has it.
+# The setup script of a Claude Code on the web environment (paste it in the
+# environment's settings): the same toolchain, plus X11 for the app's screens.
 # Build: . /opt/owlview/env.sh; GITHUB_ACTIONS=true cmake --preset android-ci-debug
 set -eu
 R=${OWLVIEW_PREFIX:-/opt}

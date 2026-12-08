@@ -128,7 +128,7 @@ Valem as do `CLAUDE.md`, mais estas que pesaram aqui:
 
 Se o próximo Claude estiver numa sessão na web: o script de setup do ambiente era da conta anterior e não vai junto.
 
-- **Script de setup:** a cópia é `docs/handoff/2026-12-08-pesquisa-por-tags/setup-nuvem.sh`. Ele instala:
+- **Script de setup:** está no repositório, em `.github/claude-web-setup.sh` (fica: não apague com o handoff). Ele instala:
   - o clang 23 do `apt.llvm.org` e o JDK 25;
   - o X11 (Xvfb, xdotool, imagemagick) e os headers do SQLite;
   - o SDK e o NDK r30, o Qt 6.12.1 de Android com o de desktop, e o vcpkg no commit do celular.
