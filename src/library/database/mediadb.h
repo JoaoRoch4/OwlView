@@ -23,7 +23,9 @@ namespace owl::library::database {
  * MediaIndex writes what its walks find, from its thread (the only writer:
  * main() makes the index after the database, so it is gone first). Room
  * for the posts' tags, tied to a medium's id, not its path (media, tags,
- * media_tags: the Image Board Helper's downloads, a later step). One
+ * media_tags: the Image Board Helper's downloads). Since schema 3, the
+ * search's indexes: media's title and kind, each tag's count of uses and
+ * FTS5 tables of the titles and the tags' names. One
  * connection behind a mutex, for any thread; nothing is written from the
  * GUI's (src/CLAUDE.md).
  */

@@ -10,6 +10,7 @@
 #include <QStandardPaths>
 #include <QUrlQuery>
 #include <QtLogging>
+#include <array>
 #include <utility>
 
 namespace owl::library::database {
@@ -114,6 +115,69 @@ class Statement {
   sqlite3_stmt* statement_ = nullptr;
 };
 
+/**
+ * Version 2 to 3 (2026-12-08, the search by title and tags,
+ * docs/superpowers/specs/2026-12-08-pesquisa-por-tags-design.md). media:
+ * the title the app shows (the file's name) and its kind (image, gif,
+ * animated, video, audio, for the search's filter). tags.uses: how many
+ * media have the tag, the suggestions' count, kept by triggers on
+ * media_tags (a cascade's delete fires them too) so no letter typed counts
+ * the whole table. files.tags_read: the file's modified when the tags
+ * inside it were read (null: never), so the import reads a file again only
+ * when it changed. Two FTS5 indexes, of external content, kept by
+ * triggers: media_title_fts, trigram, finds a piece of a title anywhere;
+ * tag_name_fts finds a tag by its name or a prefix of it (blu*), the ASCII
+ * punctuation the boards use in names (blue_eyes, dy.jpeg_(artist)) part
+ * of a term. Built from the rows there already, then rebuilt.
+ */
+constexpr char kSchema3[] =
+    "BEGIN;"
+    "ALTER TABLE media ADD COLUMN title TEXT;"
+    "ALTER TABLE media ADD COLUMN kind TEXT;"
+    "ALTER TABLE tags ADD COLUMN uses INTEGER NOT NULL DEFAULT 0;"
+    "ALTER TABLE files ADD COLUMN tags_read INTEGER;"
+    "CREATE TRIGGER tag_used AFTER INSERT ON media_tags BEGIN"
+    "  UPDATE tags SET uses = uses + 1 WHERE id = new.tag;"
+    " END;"
+    "CREATE TRIGGER tag_unused AFTER DELETE ON media_tags BEGIN"
+    "  UPDATE tags SET uses = uses - 1 WHERE id = old.tag;"
+    " END;"
+    "UPDATE tags SET uses ="
+    " (SELECT COUNT(*) FROM media_tags WHERE tag = tags.id);"
+    "CREATE VIRTUAL TABLE media_title_fts USING fts5(title,"
+    " content='media', content_rowid='id', tokenize='trigram');"
+    "CREATE TRIGGER media_title_added AFTER INSERT ON media BEGIN"
+    "  INSERT INTO media_title_fts (rowid, title) VALUES (new.id, new.title);"
+    " END;"
+    "CREATE TRIGGER media_title_gone AFTER DELETE ON media BEGIN"
+    "  INSERT INTO media_title_fts (media_title_fts, rowid, title)"
+    "  VALUES ('delete', old.id, old.title);"
+    " END;"
+    "CREATE TRIGGER media_title_changed AFTER UPDATE OF title ON media BEGIN"
+    "  INSERT INTO media_title_fts (media_title_fts, rowid, title)"
+    "  VALUES ('delete', old.id, old.title);"
+    "  INSERT INTO media_title_fts (rowid, title) VALUES (new.id, new.title);"
+    " END;"
+    "CREATE VIRTUAL TABLE tag_name_fts USING fts5(name,"
+    " content='tags', content_rowid='id',"
+    " tokenize=\"unicode61 tokenchars '_-.:()!?''&+/'\", prefix='2 3');"
+    "CREATE TRIGGER tag_name_added AFTER INSERT ON tags BEGIN"
+    "  INSERT INTO tag_name_fts (rowid, name) VALUES (new.id, new.name);"
+    " END;"
+    "CREATE TRIGGER tag_name_gone AFTER DELETE ON tags BEGIN"
+    "  INSERT INTO tag_name_fts (tag_name_fts, rowid, name)"
+    "  VALUES ('delete', old.id, old.name);"
+    " END;"
+    "CREATE TRIGGER tag_name_changed AFTER UPDATE OF name ON tags BEGIN"
+    "  INSERT INTO tag_name_fts (tag_name_fts, rowid, name)"
+    "  VALUES ('delete', old.id, old.name);"
+    "  INSERT INTO tag_name_fts (rowid, name) VALUES (new.id, new.name);"
+    " END;"
+    "INSERT INTO media_title_fts (media_title_fts) VALUES ('rebuild');"
+    "INSERT INTO tag_name_fts (tag_name_fts) VALUES ('rebuild');"
+    "PRAGMA user_version = 3;"
+    "COMMIT;";
+
 /** The schema's version, by PRAGMA user_version. */
 int versionOf(sqlite3* db) {
   Statement query(db, "PRAGMA user_version");
@@ -122,15 +186,28 @@ int versionOf(sqlite3* db) {
              : 0;
 }
 
-/** Brings db's schema to the latest version; false if it failed. */
+/** Each migration, by the version it brings the schema to, in order. */
+struct Migration {
+  int version;
+  const char* sql;
+};
+constexpr std::array kMigrations = {Migration{2, kSchema2},
+                                    Migration{3, kSchema3}};
+
+/**
+ * Brings db's schema to the latest version, one version at a time (each
+ * its own transaction); false if one failed.
+ */
 bool migrate(sqlite3* db) {
-  if (versionOf(db) >= 2) return true;
-  char* error = nullptr;
-  if (sqlite3_exec(db, kSchema2, nullptr, nullptr, &error) != SQLITE_OK) {
-    qWarning("media.db: version 2: %s", error);
-    sqlite3_free(error);
-    sqlite3_exec(db, "ROLLBACK", nullptr, nullptr, nullptr);
-    return false;
+  for (const Migration& step : kMigrations) {
+    if (versionOf(db) >= step.version) continue;
+    char* error = nullptr;
+    if (sqlite3_exec(db, step.sql, nullptr, nullptr, &error) != SQLITE_OK) {
+      qWarning("media.db: version %d: %s", step.version, error);
+      sqlite3_free(error);
+      sqlite3_exec(db, "ROLLBACK", nullptr, nullptr, nullptr);
+      return false;
+    }
   }
   return true;
 }

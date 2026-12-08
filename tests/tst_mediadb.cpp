@@ -121,6 +121,38 @@ QStringList columnsOf(const QString& path, const char* table) {
   return columns;
 }
 
+// The first column of each row sql gives on the database at path, as
+// numbers, read without MediaDb.
+QList<qint64> numbersOf(const QString& path, const char* sql) {
+  QList<qint64> numbers;
+  sqlite3* db = nullptr;
+  sqlite3_open(path.toUtf8().constData(), &db);
+  sqlite3_stmt* query = nullptr;
+  sqlite3_prepare_v2(db, sql, -1, &query, nullptr);
+  while (sqlite3_step(query) == SQLITE_ROW) {
+    numbers.append(sqlite3_column_int64(query, 0));
+  }
+  sqlite3_finalize(query);
+  sqlite3_close(db);
+  return numbers;
+}
+
+// The schema of version 2, as the app before the search made it.
+constexpr char kSchemaTwo[] =
+    "CREATE TABLE files (path TEXT PRIMARY KEY, folder TEXT NOT NULL,"
+    " size INTEGER NOT NULL, modified INTEGER NOT NULL) WITHOUT ROWID;"
+    "CREATE TABLE media (id INTEGER PRIMARY KEY, path TEXT UNIQUE,"
+    " origin TEXT UNIQUE, fingerprint TEXT, sha256 TEXT, md5 TEXT);"
+    "CREATE TABLE tags (id INTEGER PRIMARY KEY, name TEXT NOT NULL,"
+    " type TEXT NOT NULL DEFAULT '', UNIQUE (name, type));"
+    "CREATE TABLE media_tags (media INTEGER NOT NULL REFERENCES media (id)"
+    " ON DELETE CASCADE, tag INTEGER NOT NULL REFERENCES tags (id) ON DELETE"
+    " CASCADE, PRIMARY KEY (media, tag)) WITHOUT ROWID;"
+    "CREATE TABLE media_urls (media INTEGER NOT NULL REFERENCES media (id)"
+    " ON DELETE CASCADE, url TEXT NOT NULL, kind TEXT NOT NULL,"
+    " PRIMARY KEY (media, url)) WITHOUT ROWID;"
+    "PRAGMA user_version = 2;";
+
 }  // namespace
 
 // The app's database (media.db): what the files say, for the drawer's
@@ -199,10 +231,17 @@ class TestMediaDb : public QObject {
         columnsOf(path, "media"),
         QStringList({QStringLiteral("id"), QStringLiteral("path"),
                      QStringLiteral("origin"), QStringLiteral("fingerprint"),
-                     QStringLiteral("sha256"), QStringLiteral("md5")}));
+                     QStringLiteral("sha256"), QStringLiteral("md5"),
+                     QStringLiteral("title"), QStringLiteral("kind")}));
     QCOMPARE(columnsOf(path, "media_tags"),
              QStringList({QStringLiteral("media"), QStringLiteral("tag")}));
-    QCOMPARE(version, 2);
+    for (const char* table : {"media_title_fts", "tag_name_fts"}) {
+      QVERIFY2(tables.contains(QLatin1String(table)),
+               qPrintable(tables.join(u',')));
+    }
+    QVERIFY(columnsOf(path, "tags").contains(QStringLiteral("uses")));
+    QVERIFY(columnsOf(path, "files").contains(QStringLiteral("tags_read")));
+    QCOMPARE(version, 3);
   }
 
   // The walks write from their thread, the sort from others: none lost.
@@ -250,7 +289,7 @@ class TestMediaDb : public QObject {
     QVERIFY(!db.postOfFile(QStringLiteral("/m/other.jpg")));
   }
 
-  // A version 1 database (the app before the posts) opens as version 2,
+  // A version 1 database (the app before the posts) opens as the latest,
   // what it kept still there.
   void versionOneGrowsToTwo() {
     QTemporaryDir dir;
@@ -278,7 +317,111 @@ class TestMediaDb : public QObject {
     }
     int version = 0;
     QVERIFY(tablesOf(path, &version).contains(QStringLiteral("media_urls")));
-    QCOMPARE(version, 2);
+    QCOMPARE(version, 3);
+  }
+
+  // A version 2 database (the app before the search) opens as version 3:
+  // the post still there, and each of its tags counted once.
+  void schema2Migrates() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    execute(path, kSchemaTwo);
+    execute(path,
+            "INSERT INTO media (id, path, origin) VALUES"
+            " (1, '/m/a.jpg', 'https://rule34.xxx/?id=1');"
+            "INSERT INTO tags (id, name, type) VALUES (1, 'blonde', ''),"
+            " (2, 'fulano', 'creator');"
+            "INSERT INTO media_tags VALUES (1, 1), (1, 2);");
+    {
+      owl::library::database::MediaDb db(path);
+      QVERIFY(db.isOpen());
+      QVERIFY(db.postOfFile(QStringLiteral("/m/a.jpg")).has_value());
+    }
+    int version = 0;
+    tablesOf(path, &version);
+    QCOMPARE(version, 3);
+    QCOMPARE(numbersOf(path, "SELECT uses FROM tags ORDER BY id"),
+             QList<qint64>({1, 1}));
+    // The index was built from the tags already there.
+    QCOMPARE(numbersOf(path,
+                       "SELECT rowid FROM tag_name_fts WHERE tag_name_fts"
+                       " MATCH '\"blonde\"'"),
+             QList<qint64>({1}));
+  }
+
+  // tags.uses follows the links: a post adds one to each of its tags, and
+  // the medium gone takes it back.
+  void usesFollowsLinks() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    {
+      owl::library::database::MediaDb db(path);
+      QVERIFY(db.putPost(
+          keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("landscape"))));
+    }
+    QCOMPARE(numbersOf(path, "SELECT uses FROM tags WHERE name = 'landscape'"),
+             QList<qint64>({1}));
+    execute(path, "PRAGMA foreign_keys = ON; DELETE FROM media;");
+    QCOMPARE(numbersOf(path, "SELECT DISTINCT uses FROM tags"),
+             QList<qint64>({0}));
+  }
+
+  // A piece of a title, anywhere in it, finds the medium.
+  void titleFtsFindsAPiece() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    {
+      owl::library::database::MediaDb db(path);
+    }
+    execute(path,
+            "INSERT INTO media (id, path, title) VALUES"
+            " (7, '/m/f.jpg', 'fotos_praia_2024.jpg');");
+    QCOMPARE(numbersOf(path,
+                       "SELECT rowid FROM media_title_fts WHERE"
+                       " media_title_fts MATCH '\"praia\"'"),
+             QList<qint64>({7}));
+    execute(path, "UPDATE media SET title = 'campo.jpg' WHERE id = 7;");
+    QVERIFY(numbersOf(path,
+                      "SELECT rowid FROM media_title_fts WHERE"
+                      " media_title_fts MATCH '\"praia\"'")
+                .isEmpty());
+  }
+
+  // A tag by the start of its name, from the prefix index.
+  void tagFtsFindsByPrefix() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    {
+      owl::library::database::MediaDb db(path);
+    }
+    execute(path,
+            "INSERT INTO tags (id, name) VALUES (1, 'blue_eyes'),"
+            " (2, 'green_eyes');");
+    QCOMPARE(numbersOf(path,
+                       "SELECT rowid FROM tag_name_fts WHERE tag_name_fts"
+                       " MATCH 'name : \"blu\"*'"),
+             QList<qint64>({1}));
+  }
+
+  // A board's name with punctuation in it is one term, found whole, and
+  // none of its pieces alone finds it.
+  void tagWithPunctuationIsOneTerm() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    {
+      owl::library::database::MediaDb db(path);
+    }
+    execute(path,
+            "INSERT INTO tags (id, name, type) VALUES"
+            " (1, 'dy.jpeg_(gmmarady)_(artist)', 'creator');");
+    QCOMPARE(numbersOf(path,
+                       "SELECT rowid FROM tag_name_fts WHERE tag_name_fts"
+                       " MATCH '\"dy.jpeg_(gmmarady)_(artist)\"'"),
+             QList<qint64>({1}));
+    QVERIFY(numbersOf(path,
+                      "SELECT rowid FROM tag_name_fts WHERE tag_name_fts"
+                      " MATCH '\"gmmarady\"'")
+                .isEmpty());
   }
 
   void movePathFollowsTheFile() {
