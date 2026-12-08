@@ -257,21 +257,48 @@ function authorized(authorization: string, token: string): boolean {
  * route. app null: 500.
  */
 export function route(request: BridgeRequest, token: string, app: BridgeApp | null): Reply {
-  const get = request.method === 'GET'
-  const post = request.method === 'POST'
-  if (!get && !post) return wrongMethod('GET, POST')
+  const refused = guard(request, token)
+  if (refused !== null) return refused
+  if (app === null) return failure(500, "the app isn't ready")
+  // A call into the C++ side that throws is the app's failure, still a reply.
+  try {
+    return routeTo(request, request.method === 'GET', app)
+  } catch (error) {
+    return failure(500, `the app failed: ${String(error)}`)
+  }
+}
+
+// What every route checks first: a method other than GET and POST is
+// refused (a browser's preflight carries no token), then a missing or wrong
+// token. Null when the request got past both.
+function guard(request: BridgeRequest, token: string): Reply | null {
+  if (request.method !== 'GET' && request.method !== 'POST') return wrongMethod('GET, POST')
   if (!authorized(request.authorization, token)) {
     const reply = failure(401, 'missing or wrong token')
     reply.headers.push(['WWW-Authenticate', 'Bearer'])
     return reply
   }
-  if (app === null) return failure(500, "the app isn't ready")
-  // A call into the C++ side that throws is the app's failure, still a reply.
-  try {
-    return routeTo(request, get, app)
-  } catch (error) {
-    return failure(500, `the app failed: ${String(error)}`)
-  }
+  return null
+}
+
+/**
+ * Which of the app's two listeners a request came to: the script's
+ * (Image Board Helper's routes, /v1/*, with the token the settings show) or
+ * the debug bridge's (/debug/*, the debug app's, with the token of its own
+ * file).
+ */
+export type Surface = 'script' | 'debug'
+
+/**
+ * route(), on one of the listeners: each answers its own routes alone, and
+ * the other's are 404 there, after the method and the token. The script's
+ * token is in the notification, so it must never reach /debug/*.
+ */
+export function routeOn(request: BridgeRequest, token: string, app: BridgeApp | null, surface: Surface): Reply {
+  const debugPath = request.path.indexOf(DEBUG_PREFIX) === 0
+  if (debugPath === (surface === 'debug')) return route(request, token, app)
+  const refused = guard(request, token)
+  return refused !== null ? refused : failure(404, 'no such route')
 }
 
 function routeTo(request: BridgeRequest, get: boolean, app: BridgeApp): Reply {
@@ -502,11 +529,12 @@ export function toHttp(reply: Reply): string {
 /**
  * What the transport calls once feed() is past incomplete: the reply's bytes,
  * a line for the log (the method and the path, never the token nor the body)
- * and the event for the notification.
+ * and the event for the notification. surface is the listener the request
+ * came to (routeOn()).
  */
-export function respond(parser: Parser, token: string, app: BridgeApp | null): Answer {
+export function respond(parser: Parser, token: string, app: BridgeApp | null, surface: Surface): Answer {
   if (parser.state === 'complete') {
-    const reply = route(parser.request, token, app)
+    const reply = routeOn(parser.request, token, app, surface)
     // None for the debug routes, read in a loop (GET /debug/log?since=N): a
     // line each would fill the very log they read.
     if (parser.request.path.indexOf(DEBUG_PREFIX) === 0) {

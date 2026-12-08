@@ -41,8 +41,17 @@
  * (types/qtmediaplayer.d.ts there, src/ts/contract.d.ts here).
  */
 #define OWL_BRIDGE_PORT 8745
-/** The debug app's debug bridge (DebugBridge), apart from the release app's. */
+/**
+ * The debug bridge (DebugBridge, /debug/…) of the .debug app, and of the
+ * Termux and desktop builds: a listener of its own beside the script's,
+ * which stays on OWL_BRIDGE_PORT in every app (the user, 2026-12-08).
+ */
 #define OWL_DEBUG_BRIDGE_PORT 8746
+/**
+ * The .reldebug app's debug bridge, apart from the .debug app's: the two run
+ * side by side.
+ */
+#define OWL_RELDEBUG_BRIDGE_PORT 8747
 // NOLINTEND(modernize-macro-to-enum)
 
 /**
@@ -55,9 +64,6 @@
 
 /** The script's server as host:port, as the user reads it. */
 #define OWL_BRIDGE_ADDRESS OWL_BRIDGE_HOST ":" OWL_STRINGIFY(OWL_BRIDGE_PORT)
-/** The debug bridge as host:port. */
-#define OWL_DEBUG_BRIDGE_ADDRESS \
-  OWL_BRIDGE_HOST ":" OWL_STRINGIFY(OWL_DEBUG_BRIDGE_PORT)
 
 /** @} */
 

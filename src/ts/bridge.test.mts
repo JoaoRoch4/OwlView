@@ -14,11 +14,13 @@ import {
   MAX_TITLE,
   type BridgeRequest,
   type Reply,
+  type Surface,
   feed,
   newParser,
   refusal,
   respond,
   route,
+  routeOn,
   sameSecret,
   toHttp,
 } from './bridge.mts'
@@ -75,6 +77,20 @@ function wire(head: string, body = ''): string {
 // Text as the C++ side hands it over: its UTF-8 bytes, one character each.
 function bytes(text: string): string {
   return Buffer.from(text, 'utf8').toString('latin1')
+}
+
+// The managers' stand-in with a debug part, as the debug app hands it over:
+// its state answers, the rest isn't these tests'.
+function withDebug(): FakeApp & { debug: DebugApp } {
+  const debug: DebugApp = {
+    state: () => '{"memory":{"rssKb":1}}',
+    log: () => '{"lines":[],"last":0}',
+    tree: () => '{"items":[],"truncated":false}',
+    gesture: () => '{"endsInMs":0}',
+    find: () => '{"missing":true}',
+    command: () => '{"done":true}',
+  }
+  return Object.assign(new FakeApp(), { debug })
 }
 
 describe('the parser', () => {
@@ -694,10 +710,10 @@ describe('the bytes sent back', () => {
 // What the transport calls: the bytes to write back, the line for the log and
 // the event the notification shows.
 describe('respond', () => {
-  function answer(raw: string, token = TOKEN, app: BridgeApp | null = new FakeApp()) {
+  function answer(raw: string, token = TOKEN, app: BridgeApp | null = new FakeApp(), surface: Surface = 'script') {
     const parser = newParser()
     feed(parser, raw)
-    return respond(parser, token, app)
+    return respond(parser, token, app, surface)
   }
 
   test('each kind of reply has its event', () => {
@@ -739,8 +755,55 @@ describe('respond', () => {
   // each would fill the very log they read. Empty: the transport logs none.
   test('a debug route has no log line', () => {
     const auth = `Authorization: ${AUTH}\r\n`
-    assert.equal(answer(wire(`GET /debug/log?since=3 HTTP/1.1\r\n${auth}`)).log, '')
-    assert.equal(answer(wire(`POST /debug/tap HTTP/1.1\r\n${auth}`, '{"x":1,"y":1}')).log, '')
+    const app = withDebug()
+    assert.equal(answer(wire(`GET /debug/log?since=3 HTTP/1.1\r\n${auth}`), TOKEN, app, 'debug').log, '')
+    assert.equal(answer(wire(`POST /debug/tap HTTP/1.1\r\n${auth}`, '{"x":1,"y":1}'), TOKEN, app, 'debug').log, '')
     assert.equal(answer(wire(`GET /v1/status HTTP/1.1\r\n${auth}`)).log, 'GET /v1/status: 200')
+  })
+
+  // Each listener answers its own routes alone (routeOn()).
+  test('the surface picks the routes', () => {
+    const auth = `Authorization: ${AUTH}\r\n`
+    const app = withDebug()
+    assert.equal(answer(wire(`GET /debug/state HTTP/1.1\r\n${auth}`), TOKEN, app, 'debug').status, 200)
+    assert.equal(answer(wire(`GET /debug/state HTTP/1.1\r\n${auth}`), TOKEN, app, 'script').status, 404)
+    assert.equal(answer(wire(`GET /v1/status HTTP/1.1\r\n${auth}`), TOKEN, app, 'debug').status, 404)
+    assert.equal(answer(wire(`GET /v1/status HTTP/1.1\r\n${auth}`), TOKEN, app, 'script').status, 200)
+  })
+})
+
+// The app has two listeners (BridgeServer): the script's, whose token the
+// notification shows, and the debug bridge's. Each answers its own routes
+// alone, and the other's are 404 there, past the method and the token.
+describe('routeOn', () => {
+  test('the script listener never answers /debug/*', () => {
+    const app = withDebug()
+    assert.equal(routeOn(request('GET', '/debug/state'), TOKEN, app, 'script').status, 404)
+    assert.equal(routeOn(request('POST', '/debug/tap', '{"x":1,"y":1}'), TOKEN, app, 'script').status, 404)
+    assert.equal(routeOn(request('GET', '/v1/status'), TOKEN, app, 'script').status, 200)
+  })
+
+  test('the debug listener answers /debug/* alone', () => {
+    const app = withDebug()
+    assert.equal(routeOn(request('GET', '/debug/state'), TOKEN, app, 'debug').status, 200)
+    assert.equal(routeOn(request('GET', '/v1/status'), TOKEN, app, 'debug').status, 404)
+    assert.equal(routeOn(request('POST', '/v1/download', '{"url":"https://x/y.mp4"}'), TOKEN, app, 'debug').status, 404)
+    assert.equal(app.orders.length, 0)
+  })
+
+  // The other listener's routes give nothing away: the method and the
+  // token come first, as on any route.
+  test('the method and the token come first on either listener', () => {
+    const app = withDebug()
+    assert.equal(routeOn(request('GET', '/debug/state', '', 'Bearer nope'), TOKEN, app, 'script').status, 401)
+    assert.equal(routeOn(request('GET', '/v1/status', '', 'Bearer nope'), TOKEN, app, 'debug').status, 401)
+    assert.equal(routeOn(request('OPTIONS', '/debug/state'), TOKEN, app, 'script').status, 405)
+    assert.equal(routeOn(request('OPTIONS', '/v1/status'), TOKEN, app, 'debug').status, 405)
+  })
+
+  test('an empty token lets nothing in on either listener', () => {
+    const app = withDebug()
+    assert.equal(routeOn(request('GET', '/debug/state', '', 'Bearer '), '', app, 'debug').status, 401)
+    assert.equal(routeOn(request('GET', '/v1/status', '', 'Bearer '), '', app, 'script').status, 401)
   })
 })

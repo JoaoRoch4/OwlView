@@ -11,6 +11,7 @@
 #include <QString>
 #include <QTimer>
 #include <QtGlobal>
+#include <cstdint>
 #include <memory>
 
 #ifdef Q_OS_ANDROID
@@ -88,12 +89,20 @@ class BridgeApp : public QObject {
  * in the background, so the port answers while the user is in Firefox; the
  * notification says what the last request did and when, and the token until
  * a request gets past it, and its actions open Firefox and close the app.
+ *
+ * The debug app's debug bridge (/debug/…, DebugBridge) is a second listener
+ * of the same server, on a port and with a token of its own
+ * (setDebugOverride()), whatever the settings say of the script's (the user,
+ * 2026-12-08): the script's stays on kPort in every app. Each listener
+ * answers its own routes alone (bridge.mts's routeOn()), so the script's
+ * token, which the notification shows, never reaches /debug/…. The service
+ * runs while either listens.
  */
 class BridgeServer : public QObject {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("ScriptBridge makes it")
-  /** The port answers. */
+  /** The script's server answers (the debug listener is apart). */
   Q_PROPERTY(bool listening READ listening NOTIFY stateChanged FINAL)
   /**
    * Why it doesn't while switched on (the port taken, the protocol not
@@ -110,17 +119,27 @@ class BridgeServer : public QObject {
   Q_PROPERTY(QString status READ status NOTIFY statusChanged FINAL)
 
  public:
+  /** The script's server, the userscript's: the same in every app. */
   static constexpr quint16 kPort = OWL_BRIDGE_PORT;
-  /** The debug app's (the debug bridge), apart from the release app's. */
+  /**
+   * The debug bridge's, apart from the script's: the .reldebug app's apart
+   * from the .debug app's too (CMakeLists.txt says which app it is), so the
+   * three apps run side by side.
+   */
+#ifdef OWL_RELDEBUG_APP
+  static constexpr quint16 kDebugPort = OWL_RELDEBUG_BRIDGE_PORT;
+#else
   static constexpr quint16 kDebugPort = OWL_DEBUG_BRIDGE_PORT;
+#endif
   /** A debug token shorter than this switches nothing on. */
   static constexpr int kMinDebugToken = 16;
 
   /**
    * The debug bridge (main.cpp, before the QML; the tests): while set with
-   * a token of kMinDebugToken or more, every server listens on port (0: any
-   * free one) with that token, whatever the settings say. An empty or short
-   * token clears it.
+   * a token of kMinDebugToken or more, every server's debug listener answers
+   * /debug/… on port (0: any free one) with that token, whatever the
+   * settings say of the script's server, which keeps its own port and token.
+   * An empty or short token clears it.
    */
   static void setDebugOverride(quint16 port, const QString& token);
   static bool debugOverride();
@@ -138,7 +157,13 @@ class BridgeServer : public QObject {
   bool listening() const { return server_ != nullptr; }
   QString error() const { return error_; }
   QString host() const { return QStringLiteral(OWL_BRIDGE_HOST); }
+  /** The script's server's port (the settings show it). */
   int port() const;
+  /**
+   * The debug listener's port while it listens (the one it took for 0),
+   * else the one it would take.
+   */
+  int debugPort() const;
   QString status() const { return status_; }
   /**
    * The notification's text: the status, and the token while no request
@@ -164,10 +189,20 @@ class BridgeServer : public QObject {
    * can't be.
    */
   bool loadProtocol();
+  /** Which listener a request came to: bridge.mts's Surface. */
+  enum class Surface : std::uint8_t {
+    kScript, /**< The script's server: /v1/…, the settings' token. */
+    kDebug,  /**< The debug bridge: /debug/…, its own token. */
+  };
+
+  /** The script's server, on wanted_port_. */
   void listen();
   void close();
-  void accept();
-  void serve(QTcpSocket* socket);
+  /** The debug bridge's listener, on the override's port. */
+  void listenDebug();
+  void closeDebug();
+  void accept(Surface surface);
+  void serve(QTcpSocket* socket, Surface surface);
   /** The protocol's export name called with args. */
   QJSValue call(const QString& name, const QJSValueList& args) const;
   /** A request answered: the notification follows, at most once a second. */
@@ -198,8 +233,11 @@ class BridgeServer : public QObject {
   std::unique_ptr<QJSEngine> engine_;
   QJSValue protocol_;            /**< bridge.mjs's exports. */
   QJSValue app_value_;           /**< app_, as JavaScript sees it. */
-  QTcpServer* server_ = nullptr; /**< While listening. */
-  int connections_ = 0;          /**< Sockets open. */
+  QTcpServer* server_ = nullptr; /**< The script's, while it listens. */
+  int connections_ = 0;          /**< Its sockets open. */
+  /** The debug bridge's, while it listens. */
+  QTcpServer* debug_server_ = nullptr;
+  int debug_connections_ = 0; /**< Its sockets open. */
   QString error_;
   QString status_;
   QString event_;         /**< The last request's (bridge.mts's BridgeEvent). */

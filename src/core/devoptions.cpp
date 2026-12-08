@@ -12,7 +12,6 @@
 #endif
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
 #include <QFile>
-#include <QLatin1StringView>
 #include <QStandardPaths>
 
 #include "addresses.h"
@@ -60,13 +59,18 @@ DevOptions DevOptions::parse(const QStringList& arguments) {
   // The debug bridge (docs/superpowers/specs/2026-11-18-ponte-de-debug-
   // design.md): its token is the file adb wrote into the app's own folder
   // (run-as), which no other app can write: the activity is exported, so a
-  // token in the intent would let any app in.
+  // token in the intent would let any app in. A listener of its own, on
+  // this app's port (BridgeServer::kDebugPort: the .reldebug app's apart
+  // from the .debug app's), whatever the settings say of the script's.
   const QCommandLineOption debug_bridge_option(
-      "debug-bridge", QCoreApplication::translate(
-                          "main",
-                          "Answer /debug/* on %1, with the token in the app's "
-                          "debug-bridge.token.")
-                          .arg(QLatin1StringView(OWL_DEBUG_BRIDGE_ADDRESS)));
+      "debug-bridge",
+      QCoreApplication::translate(
+          "main",
+          "Answer /debug/* on %1, with the token in the app's "
+          "debug-bridge.token.")
+          .arg(QStringLiteral(OWL_BRIDGE_HOST ":") +
+               QString::number(
+                   owl::connection::bridge::BridgeServer::kDebugPort)));
   parser.addOption(debug_bridge_option);
 #endif
   parser.process(arguments);

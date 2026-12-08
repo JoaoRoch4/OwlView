@@ -538,6 +538,11 @@ if(ANDROID)
         set(debug_suffix ".reldebug")
         set(debug_label "OwlView (reldebug)")
         set(debug_res "res-reldbg")
+        # Its debug bridge listens apart from the .debug app's
+        # (BridgeServer::kDebugPort, OWL_RELDEBUG_BRIDGE_PORT), so the two
+        # run side by side; the script's server stays on OWL_BRIDGE_PORT in
+        # every app (the user, 2026-12-08).
+        target_compile_definitions(MediaPlayerApp PRIVATE OWL_RELDEBUG_APP)
     else()
         set(debug_suffix ".debug")
         set(debug_label "OwlView (debug)")
@@ -653,12 +658,13 @@ add_subdirectory(MediaControls)
 add_subdirectory(MediaPlayer)
 
 # The debug bridge (docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md):
-# /debug/* on the app's server, to read the app and drive it. On in the
-# debug app's presets and the Termux ones, off in the release app, where
+# /debug/* on a listener of its own beside the script's server
+# (BridgeServer), to read the app and drive it. On in the .debug and
+# .reldebug apps' presets and the Termux ones, off in the release app, where
 # DebugBridge has no behaviour. Its taps go through QTest's injection (an
 # event sent straight to the window never reaches a list's drag), so the
 # debug app links Qt Test.
-option(MEDIAPLAYER_DEBUG_BRIDGE "Answer /debug/* on the app's server" OFF)
+option(MEDIAPLAYER_DEBUG_BRIDGE "Answer /debug/* on a listener of its own" OFF)
 if(MEDIAPLAYER_DEBUG_BRIDGE)
     find_package(Qt6 REQUIRED COMPONENTS Test)
     target_sources(MediaPlayerApp PRIVATE src/core/debuglog.h src/core/debuglog.cpp)

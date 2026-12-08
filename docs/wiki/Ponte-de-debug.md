@@ -1,10 +1,10 @@
 # Ponte de debug
 
-O app de debug (`com.rocha.owlview.debug`, os presets com `MEDIAPLAYER_DEBUG_BRIDGE`, e o build do Termux:X11) tem rotas `/debug/*` no mesmo servidor do Image Board Helper, na porta **8746**. Elas servem para ler e conduzir o app sem tocar na tela. No app de release as rotas não existem (404).
+Os apps depuráveis (os presets com `MEDIAPLAYER_DEBUG_BRIDGE`) têm rotas `/debug/*` num listener próprio, à parte do servidor do Image Board Helper: o `.debug` (`com.rocha.owlview.debug`) na porta **8746**, o `.reldebug` (`com.rocha.owlview.reldebug`) na **8747**, e o build do Termux:X11 na 8746. Elas servem para ler e conduzir o app sem tocar na tela. O servidor do script continua na 8745 nos três apps, liga pela opção dele, e não responde `/debug/*` (404), nem a ponte responde `/v1/*` (desde 2026-12-08). No app de release a ponte não existe.
 
 ## Ligar
 
-O token vem só de um arquivo, nunca do intent: a activity é exportada, e um token no intent deixaria outro app entrar.
+O token vem só de um arquivo, nunca do intent: a activity é exportada, e um token no intent deixaria outro app entrar. A ponte liga com o `--debug-bridge`, esteja o servidor do script ligado ou não. No `.reldebug`, troque `.debug` por `.reldebug` nos dois comandos e use a porta 8747.
 
 ```sh
 adb shell run-as com.rocha.owlview.debug sh -c 'echo <token de 16+ caracteres> > files/debug-bridge.token'

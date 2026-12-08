@@ -310,10 +310,11 @@ class TestScriptBridge : public QObject {
   }
 
   // The debug bridge's token is a secret of its own (CLAUDE.md, "A ponte
-  // de debug"): never in the notification.
+  // de debug"): never in the notification. With the script's server on too
+  // (a listener apart, since 2026-12-08), the notification is the script's.
   void neverShowsTheDebugToken() {
-    owl::connection::bridge::BridgeServer::setDebugOverride(
-        0, QStringLiteral("0123456789abcdef"));
+    const QString debug_token = QStringLiteral("0123456789abcdef");
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, debug_token);
     const auto reset = qScopeGuard([] {
       owl::connection::bridge::BridgeServer::setDebugOverride(0, QString());
     });
@@ -322,6 +323,14 @@ class TestScriptBridge : public QObject {
     FakeApp app;
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
+    QTRY_VERIFY(server.debugPort() > 0);
+    QCOMPARE(server.notificationText(),
+             QStringLiteral("Waiting for the script · Token ") +
+                 prefs.bridgeToken());
+    QVERIFY(!server.notificationText().contains(debug_token));
+    // The script's switch off, the debug bridge alone: only its name.
+    prefs.setScriptBridge(false);
+    QTRY_VERIFY(!server.listening());
     QCOMPARE(server.notificationText(), QStringLiteral("Debug bridge"));
   }
 

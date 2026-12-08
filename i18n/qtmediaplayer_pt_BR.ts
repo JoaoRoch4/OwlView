@@ -1512,7 +1512,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/core/devoptions.cpp" line="+32"/>
+        <location filename="../src/core/devoptions.cpp" line="+31"/>
         <source>The URL(s) to open.</source>
         <translation>A(s) URL(s) a abrir.</translation>
     </message>
@@ -1542,7 +1542,7 @@
         <translation>Manter ligada a ponte de acessibilidade do Qt (Android), para o uiautomator.</translation>
     </message>
     <message>
-        <location line="+12"/>
+        <location line="+15"/>
         <source>Answer /debug/* on %1, with the token in the app&apos;s debug-bridge.token.</source>
         <translation>Responder a /debug/* em %1, com o token do debug-bridge.token do app.</translation>
     </message>
@@ -1550,17 +1550,17 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+110"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+401"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-291"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+82"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
@@ -1570,7 +1570,7 @@
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
     <message>
-        <location line="+109"/>
+        <location line="+153"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>
@@ -1615,7 +1615,7 @@
         <translation>%1 downloads em andamento</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+21"/>
         <source>Token %1</source>
         <translation>Token %1</translation>
     </message>

@@ -125,10 +125,11 @@ QJsonObject json(const QByteArray& reply) {
 
 }  // namespace
 
-// The debug bridge on the debug app's server (docs/superpowers/specs/
-// 2026-11-18-ponte-de-debug-design.md): switched on by the token adb
-// wrote, whatever the settings say, answering /debug/* through the real
-// protocol in Qt's V4, and /v1 still.
+// The debug bridge (docs/superpowers/specs/2026-11-18-ponte-de-debug-
+// design.md): a listener of its own beside the script's server (the user,
+// 2026-12-08), switched on by the token adb wrote whatever the settings say,
+// answering /debug/* alone through the real protocol in Qt's V4. The
+// script's server keeps its port and token, and never answers /debug/*.
 class TestDebugBridge : public QObject {
   Q_OBJECT
 
@@ -146,9 +147,10 @@ class TestDebugBridge : public QObject {
     owl::connection::bridge::BridgeServer::setDebugOverride(0, QString());
   }
 
-  // Image Board Helper's switch off, the debug override on: it listens,
-  // with the override's token.
-  void theOverrideSwitchesItOn() {
+  // Image Board Helper's switch off, the debug token set: the debug
+  // listener answers /debug/* with its token, the script's stays off, and
+  // the /v1 routes aren't the debug listener's.
+  void theDebugBridgeListensApart() {
     owl::core::Preferences prefs(nullptr);
     QVERIFY(!prefs.scriptBridge());
     owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
@@ -157,8 +159,9 @@ class TestDebugBridge : public QObject {
     FakeApp app;
     app.debug_part = &debug;
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
-    QTRY_VERIFY(server.listening());
-    const auto port = static_cast<quint16>(server.port());
+    QTRY_VERIFY(server.debugPort() > 0);
+    QVERIFY(!server.listening());
+    const auto port = static_cast<quint16>(server.debugPort());
     const QByteArray state = ask(port, get("/debug/state", kToken));
     QCOMPARE(statusOf(state), 200);
     QCOMPARE(json(state)
@@ -169,7 +172,54 @@ class TestDebugBridge : public QObject {
              42);
     QCOMPARE(statusOf(ask(port, get("/debug/state", QStringLiteral("nope")))),
              401);
-    QCOMPARE(statusOf(ask(port, get("/v1/status", kToken))), 200);
+    QCOMPARE(statusOf(ask(port, get("/v1/status", kToken))), 404);
+    // Only the debug bridge listens: the notification never shows its token.
+    QCOMPARE(server.notificationText(), QStringLiteral("Debug bridge"));
+  }
+
+  // Both at once, each on its own port with its own token and routes: the
+  // script's token, which the notification shows, never reaches /debug/*.
+  void bothListenersAtOnce() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    FakeDebug debug;
+    FakeApp app;
+    app.debug_part = &debug;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    QTRY_VERIFY(server.debugPort() > 0);
+    const auto script = static_cast<quint16>(server.port());
+    const auto bridge = static_cast<quint16>(server.debugPort());
+    QVERIFY(script != bridge);
+    const QString token = prefs.bridgeToken();
+    QCOMPARE(statusOf(ask(script, get("/v1/status", token))), 200);
+    QCOMPARE(statusOf(ask(script, get("/debug/state", token))), 404);
+    QCOMPARE(statusOf(ask(script, get("/debug/state", kToken))), 401);
+    QCOMPARE(statusOf(ask(bridge, get("/debug/state", kToken))), 200);
+    QCOMPARE(statusOf(ask(bridge, get("/debug/state", token))), 401);
+    QCOMPARE(statusOf(ask(bridge, get("/v1/status", kToken))), 404);
+    // The notification is the script's, its token and never the debug one.
+    QVERIFY(!server.notificationText().contains(kToken));
+  }
+
+  // The script's switch going off leaves the debug bridge on.
+  void theScriptSwitchLeavesTheDebugBridge() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    FakeDebug debug;
+    FakeApp app;
+    app.debug_part = &debug;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    QTRY_VERIFY(server.debugPort() > 0);
+    const auto bridge = static_cast<quint16>(server.debugPort());
+    prefs.setScriptBridge(false);
+    QTRY_VERIFY(!server.listening());
+    QCOMPARE(server.debugPort(), static_cast<int>(bridge));
+    QCOMPARE(statusOf(ask(bridge, get("/debug/state", kToken))), 200);
+    QCOMPARE(server.notificationText(), QStringLiteral("Debug bridge"));
   }
 
   // The query reaches the log, a command its name.
@@ -180,8 +230,8 @@ class TestDebugBridge : public QObject {
     FakeApp app;
     app.debug_part = &debug;
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
-    QTRY_VERIFY(server.listening());
-    const auto port = static_cast<quint16>(server.port());
+    QTRY_VERIFY(server.debugPort() > 0);
+    const auto port = static_cast<quint16>(server.debugPort());
     QCOMPARE(statusOf(ask(port, get("/debug/log?since=5", kToken))), 200);
     QCOMPARE(debug.asked_since, 5.0);
     QCOMPARE(statusOf(ask(port,
@@ -191,19 +241,22 @@ class TestDebugBridge : public QObject {
   }
 
   // The debug routes don't log each request: polling /debug/log would fill
-  // the log it reads with its own lines.
+  // the log it reads with its own lines. The script's requests still do.
   void debugRequestsAreNotLogged() {
     owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
     owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
     FakeDebug debug;
     FakeApp app;
     app.debug_part = &debug;
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
+    QTRY_VERIFY(server.debugPort() > 0);
     seen().clear();
     const QtMessageHandler before = qInstallMessageHandler(capture);
-    ask(static_cast<quint16>(server.port()), get("/debug/log", kToken));
-    ask(static_cast<quint16>(server.port()), get("/v1/status", kToken));
+    ask(static_cast<quint16>(server.debugPort()), get("/debug/log", kToken));
+    ask(static_cast<quint16>(server.port()),
+        get("/v1/status", prefs.bridgeToken()));
     qInstallMessageHandler(before);
     QVERIFY2(!seen().join(u'|').contains(QStringLiteral("/debug/")),
              qPrintable(seen().join(u'|')));
@@ -216,13 +269,13 @@ class TestDebugBridge : public QObject {
     owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
     FakeApp app;
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
-    QTRY_VERIFY(server.listening());
-    QCOMPARE(statusOf(ask(static_cast<quint16>(server.port()),
+    QTRY_VERIFY(server.debugPort() > 0);
+    QCOMPARE(statusOf(ask(static_cast<quint16>(server.debugPort()),
                           get("/debug/state", kToken))),
              404);
   }
 
-  // Without the override, the switch off: nothing listens.
+  // Without the debug token, the switch off: nothing listens.
   void noOverrideNoServer() {
     owl::core::Preferences prefs(nullptr);
     QVERIFY(!owl::connection::bridge::BridgeServer::debugOverride());
@@ -230,6 +283,7 @@ class TestDebugBridge : public QObject {
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTest::qWait(100);
     QVERIFY(!server.listening());
+    QCOMPARE(server.debugPort(), 0);
   }
 
   // A short token never switches it on.
