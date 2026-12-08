@@ -434,7 +434,6 @@ qt_add_qml_module(AppTypes
         # The paused video's menu (tst_ui_aspectmenu): ItemActions' info
         # panel, and the aspect it chooses.
         ${APP_SRC}/presentation/ui/info.h ${APP_SRC}/presentation/ui/info.cpp
-        ${APP_SRC}/storage/fileinfo.h ${APP_SRC}/storage/fileinfo.cpp
         ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media/playback/videoaspect.cpp
         ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media/playback/framepacing.cpp
         # The Downloads tab's (tst_ui_downloads): the real list, yt-dlp the
@@ -521,6 +520,7 @@ add_ui_test(appearance)
 add_ui_test(infowindow)
 # The sections' numbers (stl::fileinfo::Section) name the window's items.
 target_link_libraries(tst_ui_infowindow PRIVATE owl-stl::fileinfo)
+add_ui_test(itemmenu)
 add_ui_test(fullscreenfill)
 add_ui_test(lighttheme)
 add_ui_test(tabwindow)

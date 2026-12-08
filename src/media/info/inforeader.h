@@ -7,12 +7,14 @@
 #include <stl/fileinfo/file.h>
 #include <stl/fileinfo/video/videoinfo.h>
 
+#include <QList>
 #include <QObject>
 #include <QString>
 #include <QUrl>
 #include <optional>
 
 #include "infopage.h"
+#include "inforows.h"
 
 namespace owl::media::info {
 
@@ -27,7 +29,7 @@ namespace owl::media::info {
  *
  * The sources: a local file, and an http(s) link (FFmpeg only: its name
  * and the link as its origin). A content:// document is not read yet: its
- * page is empty (TODO.md).
+ * page has its name and its address only (TODO.md).
  */
 class InfoReader : public QObject {
   Q_OBJECT
@@ -37,6 +39,9 @@ class InfoReader : public QObject {
   Q_PROPERTY(owl::media::info::InfoReader::Kind kind READ kind NOTIFY
                  pageChanged FINAL)
   Q_PROPERTY(bool busy READ busy NOTIFY busyChanged FINAL)
+  Q_PROPERTY(bool missing READ missing NOTIFY pageChanged FINAL)
+  Q_PROPERTY(QList<owl::presentation::ui::InfoSection> extra READ extra WRITE
+                 setExtra NOTIFY extraChanged FINAL)
 
  public:
   /** What the file is, by its content (stl::fileinfo::classify()). */
@@ -57,6 +62,14 @@ class InfoReader : public QObject {
   Kind kind() const { return kind_; }
   /** A worker is reading the source. */
   bool busy() const { return busy_; }
+  /** The source is a local file that isn't there. */
+  bool missing() const { return read_.missing; }
+  /**
+   * Sections from outside the file, last on the page: how the player plays
+   * it (MediaInfo: the decoders, the rendering, the app's version).
+   */
+  QList<owl::presentation::ui::InfoSection> extra() const { return extra_; }
+  void setExtra(const QList<owl::presentation::ui::InfoSection>& extra);
 
   /** Reads the source again: the file changed. */
   Q_INVOKABLE void refresh();
@@ -67,6 +80,7 @@ class InfoReader : public QObject {
   void sourceChanged();
   void pageChanged();
   void busyChanged();
+  void extraChanged();
 
  protected:
   /** The app's LanguageChange: the page in the new language. */
@@ -79,6 +93,7 @@ class InfoReader : public QObject {
     /** FFmpeg's reading, kept only for a video or an audio. */
     std::optional<stl::fileinfo::video::VideoInfoData> video;
     stl::fileinfo::Kind kind = stl::fileinfo::Kind::kFile;
+    bool missing = false; /**< A local file that isn't there. */
   };
 
   /** Reads source; on a worker, so it touches nothing of the reader's. */
@@ -91,6 +106,7 @@ class InfoReader : public QObject {
 
   QUrl source_;
   Read read_;
+  QList<owl::presentation::ui::InfoSection> extra_;
   InfoPage page_;
   Kind kind_ = Kind::File;
   bool busy_ = false;

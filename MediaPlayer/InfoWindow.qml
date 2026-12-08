@@ -23,6 +23,9 @@ AppDialog {
     property list<int> flipped
     // The reader's source while the window is down: nothing to read.
     readonly property url nothing: ""
+    // Sections from outside the file, after its own: how the player plays
+    // it (MediaInfo's), when the player opens the window.
+    property list<infoSection> extra
 
     function flip(section: int) {
         const at = root.flipped.indexOf(section)
@@ -56,6 +59,7 @@ AppDialog {
         // Up from open() to the end of the closing: the page is there
         // while the window shows, and gone when it is down.
         source: root.visible ? root.source : root.nothing
+        extra: root.extra
     }
 
     ColumnLayout {
@@ -100,298 +104,309 @@ AppDialog {
             }
         }
 
-        // The header: the title, the main facts and the format chips.
-        ColumnLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: 20
-            Layout.rightMargin: 20
-            Layout.bottomMargin: 12
-            visible: reader.page.title !== ""
-            spacing: 4
-
-            Label {
-                objectName: "infoTitle"
-                Layout.fillWidth: true
-                text: reader.page.title
-                color: StrongNameText.color
-                font: StrongNameText.font
-                elide: Text.ElideRight
-            }
-
-            Label {
-                Layout.fillWidth: true
-                visible: reader.page.subtitle !== ""
-                text: reader.page.subtitle
-                color: SecondaryText.color
-                font: SecondaryText.font
-                elide: Text.ElideRight
-            }
-
-            Label {
-                Layout.fillWidth: true
-                visible: reader.page.facts !== ""
-                text: reader.page.facts
-                color: DetailText.color
-                font: DetailText.font
-                wrapMode: Text.Wrap
-            }
-
-            Flow {
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-                visible: reader.page.chips.length > 0
-                spacing: 6
-
-                Repeater {
-                    model: reader.page.chips
-
-                    // As the file browser's chips: 4 dp round, ChipText.
-                    Rectangle {
-                        id: chip
-
-                        required property string modelData
-
-                        implicitWidth: chipLabel.implicitWidth + 12
-                        implicitHeight: chipLabel.implicitHeight + 6
-                        radius: 4
-                        color: Config.fieldColor
-
-                        Label {
-                            id: chipLabel
-
-                            anchors.centerIn: parent
-                            text: chip.modelData
-                            color: ChipText.color
-                            font: ChipText.font
-                        }
-                    }
-                }
-            }
-        }
-
-        // Reading: FFmpeg's probe of a link waits up to its timeout.
-        RowLayout {
-            objectName: "infoBusy"
-            Layout.fillWidth: true
-            Layout.leftMargin: 20
-            Layout.rightMargin: 20
-            Layout.bottomMargin: 10
-            visible: reader.busy
-            spacing: 10
-
-            BusyIndicator {
-                Layout.preferredWidth: 28
-                Layout.preferredHeight: 28
-                running: reader.busy
-            }
-
-            Label {
-                Layout.fillWidth: true
-                text: qsTr("Reading the file…")
-                color: CaptionText.color
-                font: CaptionText.font
-                wrapMode: Text.Wrap
-            }
-        }
-
-        // Read, and nothing in it: a file that isn't there, a document the
-        // app can't open yet.
-        Label {
-            objectName: "infoEmpty"
-            Layout.fillWidth: true
-            Layout.margins: 20
-            visible: !reader.busy && reader.page.sections.length === 0
-            text: qsTr("Nothing to show")
-            color: HintText.color
-            font: HintText.font
-            wrapMode: Text.Wrap
-        }
-
+        // Everything under the bar scrolls up and down: the header, the
+        // reading and the sections (in landscape the window is short; the
+        // values wrap, so nothing goes sideways).
         Flickable {
             id: flick
 
             objectName: "infoScroll"
             Layout.fillWidth: true
             Layout.fillHeight: true
-            Layout.preferredHeight: sections.implicitHeight
-            visible: reader.page.sections.length > 0
-            contentHeight: sections.implicitHeight
+            Layout.preferredHeight: content.implicitHeight
+            contentHeight: content.implicitHeight
             flickableDirection: Flickable.VerticalFlick
             boundsBehavior: Flickable.DragAndOvershootBounds
             flickDeceleration: Config.flickDeceleration
             maximumFlickVelocity: Config.flickVelocity
             clip: true
+            ScrollIndicator.vertical: ScrollIndicator {}
 
-            Column {
-                id: sections
+            ColumnLayout {
+                id: content
 
                 width: flick.width
-                bottomPadding: 12
+                spacing: 0
 
-                Repeater {
-                    model: reader.page.sections
+                // The header: the title, the main facts and the format chips.
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 20
+                    Layout.rightMargin: 20
+                    Layout.bottomMargin: 12
+                    visible: reader.page.title !== ""
+                    spacing: 4
 
-                    Column {
-                        id: block
+                    Label {
+                        objectName: "infoTitle"
+                        Layout.fillWidth: true
+                        text: reader.page.title
+                        color: StrongNameText.color
+                        font: StrongNameText.font
+                        elide: Text.ElideRight
+                    }
 
-                        required property infoPageSection modelData
-                        readonly property bool open: block.modelData.open
-                                                     !== root.flipped.includes(block.modelData.section)
+                    Label {
+                        Layout.fillWidth: true
+                        visible: reader.page.subtitle !== ""
+                        text: reader.page.subtitle
+                        color: SecondaryText.color
+                        font: SecondaryText.font
+                        elide: Text.ElideRight
+                    }
 
-                        width: sections.width
+                    Label {
+                        Layout.fillWidth: true
+                        visible: reader.page.facts !== ""
+                        text: reader.page.facts
+                        color: DetailText.color
+                        font: DetailText.font
+                        wrapMode: Text.Wrap
+                    }
 
-                        Rectangle {
-                            width: block.width
-                            height: 1
-                            color: Config.currentLineColor
-                        }
+                    Flow {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        visible: reader.page.chips.length > 0
+                        spacing: 6
 
-                        // As a settings choice's header: the title, the
-                        // peek while closed, and the chevron.
-                        AbstractButton {
-                            id: head
+                        Repeater {
+                            model: reader.page.chips
 
-                            objectName: "infoSection-" + block.modelData.section
-                            width: block.width
-                            implicitHeight: 44
-                            leftPadding: 20
-                            rightPadding: 12
-                            Accessible.name: block.modelData.title
-                            onClicked: root.flip(block.modelData.section)
+                            // As the file browser's chips: 4 dp round, ChipText.
+                            Rectangle {
+                                id: chip
 
-                            background: Rectangle {
-                                color: head.down ? Config.currentLineColor : "transparent"
-                            }
+                                required property string modelData
 
-                            contentItem: RowLayout {
-                                spacing: 8
-
-                                SectionLabel {
-                                    text: block.modelData.title
-                                }
+                                implicitWidth: chipLabel.implicitWidth + 12
+                                implicitHeight: chipLabel.implicitHeight + 6
+                                radius: 4
+                                color: Config.fieldColor
 
                                 Label {
-                                    objectName: "infoPeek-" + block.modelData.section
-                                    Layout.fillWidth: true
-                                    text: block.open ? "" : block.modelData.peek
-                                    color: DetailText.color
-                                    font: DetailText.font
-                                    elide: Text.ElideRight
-                                    horizontalAlignment: Text.AlignRight
-                                }
+                                    id: chipLabel
 
-                                Icon {
-                                    size: 20
-                                    source: "icons/chevron-down.svg"
-                                    tint: Config.dimTextColor
-                                    rotation: block.open ? chevronTurn.anim.turn : 0
-
-                                    Behavior on rotation {
-                                        NumberAnimation {
-                                            id: chevronTurn
-
-                                            readonly property IconAnim anim: IconAnim {}
-
-                                            duration: chevronTurn.anim.duration
-                                        }
-                                    }
+                                    anchors.centerIn: parent
+                                    text: chip.modelData
+                                    color: ChipText.color
+                                    font: ChipText.font
                                 }
                             }
                         }
+                    }
+                }
+
+                // Reading: FFmpeg's probe of a link waits up to its timeout.
+                RowLayout {
+                    objectName: "infoBusy"
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 20
+                    Layout.rightMargin: 20
+                    Layout.bottomMargin: 10
+                    visible: reader.busy
+                    spacing: 10
+
+                    BusyIndicator {
+                        Layout.preferredWidth: 28
+                        Layout.preferredHeight: 28
+                        running: reader.busy
+                    }
+
+                    Label {
+                        Layout.fillWidth: true
+                        text: qsTr("Reading the file…")
+                        color: CaptionText.color
+                        font: CaptionText.font
+                        wrapMode: Text.Wrap
+                    }
+                }
+
+                // Read, and nothing in it: a file that isn't there, a document the
+                // app can't open yet.
+                Label {
+                    objectName: "infoEmpty"
+                    Layout.fillWidth: true
+                    Layout.margins: 20
+                    visible: !reader.busy && reader.page.sections.length === 0
+                    text: reader.missing ? qsTr("Not found") : qsTr("Nothing to show")
+                    color: HintText.color
+                    font: HintText.font
+                    wrapMode: Text.Wrap
+                }
+
+                Column {
+                    id: sections
+
+                    Layout.fillWidth: true
+                    visible: reader.page.sections.length > 0
+                    bottomPadding: 12
+
+                    Repeater {
+                        model: reader.page.sections
 
                         Column {
-                            width: block.width
-                            visible: block.open
+                            id: block
 
-                            Repeater {
-                                model: block.modelData.rows
+                            required property infoPageSection modelData
+                            readonly property bool open: block.modelData.open
+                                                         !== root.flipped.includes(block.modelData.section)
 
-                                // A tap copies the value.
-                                AbstractButton {
-                                    id: line
+                            width: sections.width
 
-                                    required property infoRow modelData
-                                    required property int index
+                            Rectangle {
+                                width: block.width
+                                height: 1
+                                color: Config.currentLineColor
+                            }
 
-                                    objectName: "infoRow-" + block.modelData.section + "-" + line.index
-                                    width: block.width
-                                    implicitHeight: Math.max(44, implicitContentHeight + topPadding
-                                                             + bottomPadding)
-                                    leftPadding: 20
-                                    rightPadding: 20
-                                    topPadding: 11
-                                    bottomPadding: 11
-                                    Accessible.name: line.modelData.label
-                                    onClicked: root.copy(line.modelData.value, line.modelData.label)
+                            // As a settings choice's header: the title, the
+                            // peek while closed, and the chevron.
+                            AbstractButton {
+                                id: head
 
-                                    background: Rectangle {
-                                        color: line.down ? Config.currentLineColor : "transparent"
+                                objectName: "infoSection-" + block.modelData.section
+                                width: block.width
+                                implicitHeight: 44
+                                leftPadding: 20
+                                rightPadding: 12
+                                Accessible.name: block.modelData.title
+                                onClicked: root.flip(block.modelData.section)
+
+                                background: Rectangle {
+                                    color: head.down ? Config.currentLineColor : "transparent"
+                                }
+
+                                contentItem: RowLayout {
+                                    spacing: 8
+
+                                    SectionLabel {
+                                        text: block.modelData.title
                                     }
 
-                                    contentItem: RowLayout {
-                                        spacing: 12
+                                    Label {
+                                        objectName: "infoPeek-" + block.modelData.section
+                                        Layout.fillWidth: true
+                                        text: block.open ? "" : block.modelData.peek
+                                        color: DetailText.color
+                                        font: DetailText.font
+                                        elide: Text.ElideRight
+                                        horizontalAlignment: Text.AlignRight
+                                    }
 
-                                        Label {
-                                            Layout.preferredWidth: line.availableWidth * 0.36
-                                            Layout.alignment: Qt.AlignBaseline
-                                            text: line.modelData.label
-                                            color: DetailText.color
-                                            font: DetailText.font
-                                            wrapMode: Text.Wrap
-                                        }
+                                    Icon {
+                                        size: 20
+                                        source: "icons/chevron-down.svg"
+                                        tint: Config.dimTextColor
+                                        rotation: block.open ? chevronTurn.anim.turn : 0
 
-                                        Label {
-                                            objectName: "infoValue-" + block.modelData.section
-                                                        + "-" + line.index
-                                            Layout.fillWidth: true
-                                            Layout.alignment: Qt.AlignBaseline
-                                            text: line.modelData.value
-                                            color: BodyText.color
-                                            font: BodyText.font
-                                            // Paths and codecs have long words.
-                                            wrapMode: Text.WrapAnywhere
+                                        Behavior on rotation {
+                                            NumberAnimation {
+                                                id: chevronTurn
+
+                                                readonly property IconAnim anim: IconAnim {}
+
+                                                duration: chevronTurn.anim.duration
+                                            }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        // The tags, each a chip; a tap copies it.
-                        Flow {
-                            x: 20
-                            width: block.width - 40
-                            visible: block.open && block.modelData.chips.length > 0
-                            topPadding: 2
-                            bottomPadding: 14
-                            spacing: 6
+                            Column {
+                                width: block.width
+                                visible: block.open
 
-                            Repeater {
-                                model: block.modelData.chips
+                                Repeater {
+                                    model: block.modelData.rows
 
-                                AbstractButton {
-                                    id: tag
+                                    // A tap copies the value.
+                                    AbstractButton {
+                                        id: line
 
-                                    required property string modelData
-                                    required property int index
+                                        required property infoRow modelData
+                                        required property int index
 
-                                    objectName: "infoTag-" + block.modelData.section + "-" + tag.index
-                                    implicitWidth: implicitContentWidth + leftPadding + rightPadding
-                                    implicitHeight: 32
-                                    leftPadding: 12
-                                    rightPadding: 12
-                                    Accessible.name: tag.modelData
-                                    onClicked: root.copy(tag.modelData, tag.modelData)
+                                        objectName: "infoRow-" + block.modelData.section + "-" + line.index
+                                        width: block.width
+                                        implicitHeight: Math.max(44, implicitContentHeight + topPadding
+                                                                 + bottomPadding)
+                                        leftPadding: 20
+                                        rightPadding: 20
+                                        topPadding: 11
+                                        bottomPadding: 11
+                                        Accessible.name: line.modelData.label
+                                        onClicked: root.copy(line.modelData.value, line.modelData.label)
 
-                                    background: Rectangle {
-                                        radius: 16
-                                        color: tag.down ? Config.pressedColor : Config.currentLineColor
+                                        background: Rectangle {
+                                            color: line.down ? Config.currentLineColor : "transparent"
+                                        }
+
+                                        contentItem: RowLayout {
+                                            spacing: 12
+
+                                            Label {
+                                                Layout.preferredWidth: line.availableWidth * 0.36
+                                                Layout.alignment: Qt.AlignBaseline
+                                                text: line.modelData.label
+                                                color: DetailText.color
+                                                font: DetailText.font
+                                                wrapMode: Text.Wrap
+                                            }
+
+                                            Label {
+                                                objectName: "infoValue-" + block.modelData.section
+                                                            + "-" + line.index
+                                                Layout.fillWidth: true
+                                                Layout.alignment: Qt.AlignBaseline
+                                                text: line.modelData.value
+                                                color: BodyText.color
+                                                font: BodyText.font
+                                                // Paths and codecs have long words.
+                                                wrapMode: Text.WrapAnywhere
+                                            }
+                                        }
                                     }
+                                }
+                            }
 
-                                    contentItem: Label {
-                                        text: tag.modelData
-                                        color: ChipText.color
-                                        font: ChipText.font
-                                        verticalAlignment: Text.AlignVCenter
+                            // The tags, each a chip; a tap copies it.
+                            Flow {
+                                x: 20
+                                width: block.width - 40
+                                visible: block.open && block.modelData.chips.length > 0
+                                topPadding: 2
+                                bottomPadding: 14
+                                spacing: 6
+
+                                Repeater {
+                                    model: block.modelData.chips
+
+                                    AbstractButton {
+                                        id: tag
+
+                                        required property string modelData
+                                        required property int index
+
+                                        objectName: "infoTag-" + block.modelData.section + "-" + tag.index
+                                        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+                                        implicitHeight: 32
+                                        leftPadding: 12
+                                        rightPadding: 12
+                                        Accessible.name: tag.modelData
+                                        onClicked: root.copy(tag.modelData, tag.modelData)
+
+                                        background: Rectangle {
+                                            radius: 16
+                                            color: tag.down ? Config.pressedColor : Config.currentLineColor
+                                        }
+
+                                        contentItem: Label {
+                                            text: tag.modelData
+                                            color: ChipText.color
+                                            font: ChipText.font
+                                            verticalAlignment: Text.AlignVCenter
+                                        }
                                     }
                                 }
                             }

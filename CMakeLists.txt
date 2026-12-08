@@ -217,8 +217,6 @@ qt_add_executable(MediaPlayerApp
     src/media/info/inforeader.cpp
     src/presentation/ui/info.h
     src/presentation/ui/info.cpp
-    src/storage/fileinfo.h
-    src/storage/fileinfo.cpp
     src/media/formats/mediakind.h
     src/media/formats/mediakind.cpp
     src/android/notify/medianotification.h

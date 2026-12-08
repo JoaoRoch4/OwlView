@@ -14,7 +14,8 @@ namespace owl::presentation::ui {
 /**
  * Where the app is, for Back (backPlace): the screen underneath (Home, on
  * one of its tabs, or the player) and the panel over it ("playlist",
- * "files", "settings", "info"; empty for none) with that panel's tab.
+ * "files", "settings"; empty for none) with that panel's tab. The info
+ * window is a popup, which Back closes by itself.
  */
 struct BackPlace {
   Q_GADGET

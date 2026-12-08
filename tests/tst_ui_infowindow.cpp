@@ -10,7 +10,9 @@
 #include <QClipboard>
 #include <QDir>
 #include <QGuiApplication>
+#include <QPointF>
 #include <QQuickItem>
+#include <QSize>
 #include <QStandardPaths>
 #include <QTest>
 #include <QUrl>
@@ -153,6 +155,22 @@ class TestUiInfoWindow : public QObject {
     QTRY_VERIFY_WITH_TIMEOUT(shows(ui, QStringLiteral("infoEmpty")), 20000);
     QVERIFY(!shows(ui, QStringLiteral("infoTitle")));
     QVERIFY(!ui.find(QStringLiteral("infoCopyAll"))->isEnabled());
+  }
+
+  // In landscape the window is short: it stays inside the screen, and what
+  // is under its bar scrolls up and down under the finger.
+  void scrollsInLandscape() {
+    UiHarness ui(QSize(802, 360));
+    QObject* window = openVideo(ui);
+    QVERIFY(window);
+    QQuickItem* scroll = ui.find(QStringLiteral("infoScroll"));
+    QVERIFY(scroll);
+    QVERIFY(window->property("height").toReal() <= 360 - 64);
+    QVERIFY2(scroll->property("contentHeight").toReal() > scroll->height(),
+             "the page fits: nothing to scroll");
+    ui.drag(scroll, QPointF(0, -150));
+    QTRY_VERIFY(scroll->property("contentY").toReal() > 0);
+    ui.shot(QStringLiteral("scrolled"));
   }
 
   // The ✕ closes the window.

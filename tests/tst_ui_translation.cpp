@@ -104,12 +104,10 @@ class TestUiTranslation : public QObject {
     QCOMPARE(translator.language(), QStringLiteral("pt_BR"));
     QCOMPARE(translator.translate("SettingsPanel", "Settings"),
              QStringLiteral("Configurações"));
-    QCOMPARE(translator.translate("owl::storage::FileInfo", "%n item(s)",
-                                  nullptr, 1),
-             QStringLiteral("%n item"));
-    QCOMPARE(translator.translate("owl::storage::FileInfo", "%n item(s)",
-                                  nullptr, 3),
-             QStringLiteral("%n itens"));
+    QCOMPARE(translator.translate("InfoPage", "%n chapter(s)", nullptr, 1),
+             QStringLiteral("%n capítulo"));
+    QCOMPARE(translator.translate("InfoPage", "%n chapter(s)", nullptr, 3),
+             QStringLiteral("%n capítulos"));
   }
 
   // The language saved before is the one at start, before any QML.

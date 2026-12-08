@@ -19,7 +19,6 @@ qt_add_qml_module(MediaPlayer
     QML_FILES
         "Main.qml"
         "Images.qml"
-        "MetadataInfo.qml"
         "InfoWindow.qml"
         "PlayerMenuBar.qml"
         "PlaylistInfo.qml"
@@ -27,7 +26,6 @@ qt_add_qml_module(MediaPlayer
         "PlaylistsDialog.qml"
         "StatusNotice.qml"
         "UrlPopup.qml"
-        "SettingsInfo.qml"
         "ErrorPopup.qml"
         "VideoGestures.qml"
         "FileBrowserPanel.qml"

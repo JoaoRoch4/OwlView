@@ -5,7 +5,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls.Material
 import Config
-import QtQuick.Layouts
 import io.qt.filenameprovider
 
 // The menu a held item opens, in the file browser and in the playlist: what
@@ -79,10 +78,7 @@ Item {
             rename.open()
             break
         case "info":
-            // Read off the GUI thread (FileInfo); shown at once, filled in.
-            fileInfo.durationMs = root.fileActions.durationOf(root.url)
-            fileInfo.url = root.url
-            fileInfo.refresh()
+            // Read off the GUI thread (InfoReader); shown at once, filled in.
             info.open()
             break
         default:
@@ -273,108 +269,11 @@ Item {
                                                   root.playlist)
     }
 
-    // The file manager's info panel (Info's subclass, C++).
-    FileInfo {
-        id: fileInfo
-    }
-
-    // What FileInfo says about the item: its file section's rows.
-    AppDialog {
+    // The one info window (InfoWindow, as every Info in the app) on the
+    // item held.
+    InfoWindow {
         id: info
 
-        readonly property list<infoRow> lines: fileInfo.sections.length > 0
-                                               ? fileInfo.sections[0].rows : []
-
-        ColumnLayout {
-            width: parent.width
-            spacing: 10
-
-            Label {
-                text: qsTr("Info")
-                color: HeadingText.color
-                font: HeadingText.font
-            }
-
-            // A tap on a line copies its value.
-            Repeater {
-                model: info.lines
-
-                ColumnLayout {
-                    id: infoLine
-
-                    required property infoRow modelData
-
-                    Layout.fillWidth: true
-                    spacing: 2
-
-                    TapHandler {
-                        onTapped: {
-                            Clipboard.setText(infoLine.modelData.value)
-                            copied.show()
-                        }
-                    }
-
-                    Label {
-                        text: infoLine.modelData.label
-                        color: CaptionText.color
-                        font: CaptionText.font
-                    }
-                    Label {
-                        Layout.fillWidth: true
-                        text: infoLine.modelData.value
-                        color: BodyText.color
-                        font: BodyText.font
-                        wrapMode: Text.WrapAnywhere
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                // "Copied", for a moment.
-                Label {
-                    id: copied
-
-                    function show() {
-                        copied.visible = true
-                        copiedTimer.restart()
-                    }
-
-                    Layout.fillWidth: true
-                    visible: false
-                    text: qsTr("Copied")
-                    color: SecondaryText.color
-                    font: SecondaryText.font
-
-                    Timer {
-                        id: copiedTimer
-
-                        // How long the note stays (FadeAnim: Animations).
-                        readonly property FadeAnim anim: FadeAnim {}
-
-                        interval: copiedTimer.anim.waitDuration
-                        onTriggered: copied.visible = false
-                    }
-                }
-                Item {
-                    Layout.fillWidth: !copied.visible
-                }
-
-                DialogButton {
-                    text: qsTr("Copy all")
-                    iconSource: "icons/copy.svg"
-                    onClicked: {
-                        Clipboard.setLines(info.lines)
-                        copied.show()
-                    }
-                }
-                DialogButton {
-                    text: qsTr("Close")
-                    onClicked: info.close()
-                }
-            }
-        }
+        source: root.url
     }
 }

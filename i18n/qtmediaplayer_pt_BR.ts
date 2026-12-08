@@ -1369,12 +1369,12 @@
 <context>
     <name>InfoWindow</name>
     <message>
-        <location filename="../MediaPlayer/InfoWindow.qml" line="+39"/>
+        <location filename="../MediaPlayer/InfoWindow.qml" line="+42"/>
         <source>Copied: %1</source>
         <translation>Copiado: %1</translation>
     </message>
     <message>
-        <location line="+37"/>
+        <location line="+38"/>
         <source>Info</source>
         <translation>Informações</translation>
     </message>
@@ -1394,7 +1394,7 @@
         <translation>Fechar</translation>
     </message>
     <message>
-        <location line="+92"/>
+        <location line="+116"/>
         <source>Reading the file…</source>
         <translation>Lendo o arquivo…</translation>
     </message>
@@ -1403,33 +1403,18 @@
         <source>Nothing to show</source>
         <translation>Nada para mostrar</translation>
     </message>
+    <message>
+        <location line="+0"/>
+        <source>Not found</source>
+        <translation>Não encontrado</translation>
+    </message>
 </context>
 <context>
     <name>ItemActions</name>
     <message>
-        <location filename="../MediaPlayer/ItemActions.qml" line="+150"/>
+        <location filename="../MediaPlayer/ItemActions.qml" line="+146"/>
         <source>Aspect ratio</source>
         <translation>Proporção</translation>
-    </message>
-    <message>
-        <location line="+143"/>
-        <source>Info</source>
-        <translation>Informações</translation>
-    </message>
-    <message>
-        <location line="+54"/>
-        <source>Copied</source>
-        <translation>Copiado</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>Copy all</source>
-        <translation>Copiar tudo</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <source>Close</source>
-        <translation>Fechar</translation>
     </message>
 </context>
 <context>
@@ -1466,25 +1451,6 @@
         <location line="+10"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
-    </message>
-</context>
-<context>
-    <name>MetadataInfo</name>
-    <message>
-        <location filename="../MediaPlayer/MetadataInfo.qml" line="+53"/>
-        <source>Copied</source>
-        <translation>Copiado</translation>
-    </message>
-    <message>
-        <location line="+27"/>
-        <location line="+14"/>
-        <source>Copy all</source>
-        <translation>Copiar tudo</translation>
-    </message>
-    <message>
-        <location line="+71"/>
-        <source>Nothing playing</source>
-        <translation>Nada tocando</translation>
     </message>
 </context>
 <context>
@@ -1798,14 +1764,6 @@
     </message>
 </context>
 <context>
-    <name>SettingsInfo</name>
-    <message>
-        <location filename="../MediaPlayer/SettingsInfo.qml" line="+49"/>
-        <source>Info</source>
-        <translation>Informações</translation>
-    </message>
-</context>
-<context>
     <name>SettingsPanel</name>
     <message>
         <location filename="../MediaPlayer/SettingsPanel.qml" line="+59"/>
@@ -2035,12 +1993,12 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../MediaPlayer/UiMain.qml" line="+346"/>
+        <location filename="../MediaPlayer/UiMain.qml" line="+343"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+432"/>
+        <location line="+433"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2625,100 +2583,18 @@
 <context>
     <name>owl::media::playback::MediaInfo</name>
     <message>
-        <location filename="../src/media/playback/mediainfo.cpp" line="+198"/>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Format</source>
-        <translation>Formato</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Duration</source>
-        <translation>Duração</translation>
-    </message>
-    <message>
-        <location line="+4"/>
-        <source>Source</source>
-        <translation>Origem</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Link (%1)</source>
-        <translation>Link (%1)</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Size</source>
-        <translation>Tamanho</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>File</source>
-        <translation>Arquivo</translation>
-    </message>
-    <message>
-        <location line="+16"/>
-        <source>Tags</source>
-        <translation>Tags</translation>
-    </message>
-    <message>
-        <location line="+8"/>
-        <location line="+49"/>
-        <source>Codec</source>
-        <translation>Codec</translation>
-    </message>
-    <message>
-        <location line="-44"/>
-        <source>Resolution</source>
-        <translation>Resolução</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Rotation</source>
-        <translation>Rotação</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Frame rate</source>
-        <translation>Taxa de quadros</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <location line="+33"/>
-        <source>Bit rate</source>
-        <translation>Taxa de bits</translation>
-    </message>
-    <message>
-        <location line="-29"/>
-        <source>HDR</source>
-        <translation>HDR</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Yes</source>
-        <translation>Sim</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>No</source>
-        <translation>Não</translation>
-    </message>
-    <message>
-        <location line="+3"/>
+        <location filename="../src/media/playback/mediainfo.cpp" line="+192"/>
         <source>Waiting for the first frame</source>
         <translation>Esperando o primeiro quadro</translation>
     </message>
     <message>
         <location line="+2"/>
-        <location line="+27"/>
+        <location line="+13"/>
         <source>Software (FFmpeg)</source>
         <translation>Software (FFmpeg)</translation>
     </message>
     <message>
-        <location line="-24"/>
+        <location line="-10"/>
         <source>Hardware (MediaCodec)</source>
         <translation>Hardware (MediaCodec)</translation>
     </message>
@@ -2728,25 +2604,24 @@
         <translation>Hardware (MediaCodec %1)</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <location line="+21"/>
-        <source>Decoder</source>
-        <translation>Decodificador</translation>
-    </message>
-    <message>
-        <location line="-19"/>
+        <location line="+4"/>
         <source>Frames</source>
         <translation>Quadros</translation>
     </message>
     <message>
-        <location line="+2"/>
-        <source>Video</source>
-        <translation>Vídeo</translation>
+        <location line="-2"/>
+        <source>Video decoder</source>
+        <translation>Decodificador de vídeo</translation>
     </message>
     <message>
-        <location line="+18"/>
-        <source>Audio</source>
-        <translation>Áudio</translation>
+        <location line="+7"/>
+        <source>Audio decoder</source>
+        <translation>Decodificador de áudio</translation>
+    </message>
+    <message>
+        <location line="+3"/>
+        <source>Playback</source>
+        <translation>Reprodução</translation>
     </message>
     <message>
         <location line="+8"/>
@@ -3111,96 +2986,6 @@
         <location line="+0"/>
         <source>%1 files</source>
         <translation>%1 arquivos</translation>
-    </message>
-</context>
-<context>
-    <name>owl::storage::FileInfo</name>
-    <message>
-        <location filename="../src/storage/fileinfo.cpp" line="+28"/>
-        <location line="+2"/>
-        <source>Storage</source>
-        <translation>Armazenamento</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <location line="+7"/>
-        <source>Name</source>
-        <translation>Nome</translation>
-    </message>
-    <message>
-        <location line="-5"/>
-        <source>Address</source>
-        <translation>Endereço</translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <location line="+13"/>
-        <source>Folder</source>
-        <translation>Pasta</translation>
-    </message>
-    <message>
-        <location line="-11"/>
-        <source>State</source>
-        <translation>Estado</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Not found</source>
-        <translation>Não encontrado</translation>
-    </message>
-    <message>
-        <location line="+11"/>
-        <location line="+5"/>
-        <source>Type</source>
-        <translation>Tipo</translation>
-    </message>
-    <message>
-        <location line="-4"/>
-        <source>Contents</source>
-        <translation>Conteúdo</translation>
-    </message>
-    <message numerus="yes">
-        <location line="+1"/>
-        <source>%n item(s)</source>
-        <translation>
-            <numerusform>%n item</numerusform>
-            <numerusform>%n itens</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location line="+6"/>
-        <source>Size</source>
-        <translation>Tamanho</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Duration</source>
-        <translation>Duração</translation>
-    </message>
-    <message>
-        <location line="+5"/>
-        <source>Modified</source>
-        <translation>Modificado</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>Hidden</source>
-        <translation>Oculto</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Yes</source>
-        <translation>Sim</translation>
-    </message>
-    <message>
-        <location line="+2"/>
-        <source>Path</source>
-        <translation>Caminho</translation>
-    </message>
-    <message>
-        <location line="+19"/>
-        <source>File</source>
-        <translation>Arquivo</translation>
     </message>
 </context>
 </TS>
