@@ -189,6 +189,8 @@ add_qt_test(fileinfopresent)
 target_link_libraries(tst_fileinfopresent PRIVATE owl-stl::fileinfo)
 add_qt_test(fileinfovideo)
 target_link_libraries(tst_fileinfovideo PRIVATE owl-stl::fileinfo)
+add_qt_test(fileinfomodel)
+target_link_libraries(tst_fileinfomodel PRIVATE owl-stl::fileinfo)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp

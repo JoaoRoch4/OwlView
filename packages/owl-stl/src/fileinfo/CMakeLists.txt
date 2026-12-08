@@ -20,6 +20,9 @@ cmake_minimum_required(VERSION 3.24)
 add_library(owl-stl-fileinfo STATIC
     libraries.cpp
     present.cpp
+    file.cpp
+    fileinfowindowmodel.cpp
+    video/videoinfowindowmodel.cpp
 )
 
 # A command-line dump of what the readers find, to check them on real files
