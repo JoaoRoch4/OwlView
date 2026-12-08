@@ -21,6 +21,13 @@ add_library(owl-stl-fileinfo STATIC
     libraries.cpp
     present.cpp
 )
+
+# A command-line dump of what the readers find, to check them on real files
+# (owl-fileinfo-dump <file>); only with OWL_STL_FILEINFO_TOOLS.
+if(OWL_STL_FILEINFO_TOOLS)
+    add_executable(owl-fileinfo-dump ../../tools/fileinfo-dump.cpp)
+    target_link_libraries(owl-fileinfo-dump PRIVATE owl-stl-fileinfo)
+endif()
 add_library(owl-stl::fileinfo ALIAS owl-stl-fileinfo)
 
 # The public headers are the package's (include/stl/fileinfo/).
@@ -52,7 +59,15 @@ if(OWL_STL_FFMPEG)
     pkg_check_modules(owl_stl_libav REQUIRED IMPORTED_TARGET GLOBAL
         libavformat>=60.16 libavcodec>=60.31 libavutil>=58.29)
     target_link_libraries(owl-stl-fileinfo PRIVATE PkgConfig::owl_stl_libav)
+    # The wrapper (ffmpeg/, private) and the readers that need FFmpeg.
+    target_sources(owl-stl-fileinfo PRIVATE
+        ffmpeg/avinput.h
+        ffmpeg/avinput.cpp
+        video/videoprobe.cpp
+    )
 else()
+    # Without FFmpeg the readers still link, and find nothing.
+    target_sources(owl-stl-fileinfo PRIVATE video/videonone.cpp)
     message(WARNING "owl-stl::fileinfo: OWL_STL_FFMPEG is OFF: the container, "
         "the streams, codecs, colour and HDR never show, as if no file had them")
 endif()

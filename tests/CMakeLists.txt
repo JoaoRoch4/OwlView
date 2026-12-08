@@ -47,6 +47,11 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/threadsafety.cmake)
 add_compile_options(${OWL_THREAD_SAFETY_FLAGS})
 # The tests' fixtures (tests/data/), read where they are.
 add_compile_definitions(TESTS_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+# Real HDR10, Dolby Vision, rotated and 360° videos from FFmpeg's FATE suite,
+# downloaded into the build folder (tests/data/media/fate.cmake).
+include(${CMAKE_CURRENT_SOURCE_DIR}/data/media/fate.cmake)
+owl_fetch_fate_samples(${CMAKE_BINARY_DIR}/fate)
+add_compile_definitions(TESTS_FATE_DIR="${CMAKE_BINARY_DIR}/fate")
 
 enable_testing()
 
@@ -182,6 +187,8 @@ add_qt_test(fileinfolibraries)
 target_link_libraries(tst_fileinfolibraries PRIVATE owl-stl::fileinfo)
 add_qt_test(fileinfopresent)
 target_link_libraries(tst_fileinfopresent PRIVATE owl-stl::fileinfo)
+add_qt_test(fileinfovideo)
+target_link_libraries(tst_fileinfovideo PRIVATE owl-stl::fileinfo)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp

@@ -24,6 +24,8 @@ option(OWL_STL_FILEINFO
 option(OWL_STL_FFMPEG "owl-stl::fileinfo reads with FFmpeg" ON)
 option(OWL_STL_TAGLIB "owl-stl::fileinfo reads with TagLib" ON)
 option(OWL_STL_EXIV2 "owl-stl::fileinfo reads with Exiv2" ON)
+option(OWL_STL_FILEINFO_TOOLS
+    "owl-stl::fileinfo's owl-fileinfo-dump, to check the readers on real files" OFF)
 
 add_library(owl-stl INTERFACE)
 add_library(owl-stl::owl-stl ALIAS owl-stl)
