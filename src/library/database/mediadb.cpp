@@ -13,6 +13,8 @@
 #include <array>
 #include <utility>
 
+#include "mediakind.h"
+
 namespace owl::library::database {
 
 namespace {
@@ -256,6 +258,22 @@ QString MediaDb::defaultPath() {
 
 bool MediaDb::isOpen() const { return db_ != nullptr; }
 
+QString MediaDb::kindOf(const QString& file_name) {
+  switch (owl::media::formats::mediaKindOf(file_name)) {
+    case owl::media::formats::MediaKind::kVideo:
+      return QStringLiteral("video");
+    case owl::media::formats::MediaKind::kAudio:
+      return QStringLiteral("audio");
+    case owl::media::formats::MediaKind::kImage:
+      return file_name.endsWith(QLatin1String(".gif"), Qt::CaseInsensitive)
+                 ? QStringLiteral("gif")
+                 : QStringLiteral("image");
+    case owl::media::formats::MediaKind::kNone:
+      break;
+  }
+  return {};
+}
+
 std::optional<owl::library::FileFacts> MediaDb::file(
     const QString& path) const {
   const QMutexLocker lock(&mutex_);
@@ -293,24 +311,47 @@ bool MediaDb::putPost(const KeptPost& post) {
     ok = ok && statement && sqlite3_step(statement.get()) == SQLITE_DONE;
     sqlite3_reset(statement.get());
   };
-  // Another medium at this path lost its file to this one.
+  // The medium a walk made for this file (no origin) becomes the post's,
+  // when the post has none yet.
+  Statement adopt(
+      db_,
+      "UPDATE media SET origin = ?2 WHERE path = ?1 AND origin IS"
+      " NULL AND NOT EXISTS (SELECT 1 FROM media WHERE origin = ?2)");
+  adopt.bind(1, post.path);
+  adopt.bind(2, origin);
+  run(adopt);
+  // Else it goes (the post's tags stand for it), and the tags inside the
+  // file are read again.
+  Statement walked(db_, "DELETE FROM media WHERE path = ? AND origin IS NULL");
+  walked.bind(1, post.path);
+  run(walked);
+  if (sqlite3_changes(db_) > 0) {
+    Statement unread(db_, "UPDATE files SET tags_read = NULL WHERE path = ?");
+    unread.bind(1, post.path);
+    run(unread);
+  }
+  // Another post at this path lost its file to this one.
   Statement free_path(db_,
                       "UPDATE media SET path = NULL WHERE path = ?"
                       " AND origin IS NOT ?");
   free_path.bind(1, post.path);
   free_path.bind(2, origin);
   run(free_path);
-  Statement upsert(db_,
-                   "INSERT INTO media (path, origin, sha256, md5)"
-                   " VALUES (?, ?, ?, ?) ON CONFLICT (origin) DO UPDATE SET"
-                   " path = excluded.path, sha256 = excluded.sha256,"
-                   " md5 = excluded.md5 RETURNING id");
+  Statement upsert(
+      db_,
+      "INSERT INTO media (path, origin, sha256, md5, title, kind)"
+      " VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (origin) DO UPDATE SET"
+      " path = excluded.path, sha256 = excluded.sha256, md5 = excluded.md5,"
+      " title = excluded.title, kind = excluded.kind RETURNING id");
   qint64 media = 0;
   if (ok && upsert) {
+    const QString name = QFileInfo(post.path).fileName();
     upsert.bind(1, post.path);
     upsert.bind(2, origin);
     upsert.bind(3, post.sha256);
     upsert.bind(4, post.info.md5);
+    upsert.bind(5, name);
+    upsert.bind(6, kindOf(name));
     if (sqlite3_step(upsert.get()) == SQLITE_ROW) {
       media = sqlite3_column_int64(upsert.get(), 0);
     }
@@ -358,7 +399,7 @@ std::optional<MediaDb::KeptPost> MediaDb::postWhere(
   if (!db_) return std::nullopt;
   const QByteArray sql =
       QByteArray("SELECT id, path, origin, sha256, md5 FROM media WHERE ") +
-      column + " = ?";
+      column + " = ? AND origin IS NOT NULL";
   Statement medium(db_, sql.constData());
   if (!medium) return std::nullopt;
   medium.bind(1, value);
@@ -403,6 +444,11 @@ std::optional<MediaDb::KeptPost> MediaDb::postOfFile(
 void MediaDb::movePath(const QString& from, const QString& to) {
   const QMutexLocker lock(&mutex_);
   if (!db_) return;
+  // A walk may have made a medium for the new file already: the moved one
+  // takes its place.
+  Statement walked(db_, "DELETE FROM media WHERE path = ? AND origin IS NULL");
+  walked.bind(1, to);
+  if (walked) sqlite3_step(walked.get());
   Statement move(db_, "UPDATE media SET path = ? WHERE path = ?");
   if (!move) return;
   move.bind(1, to);
@@ -415,19 +461,89 @@ void MediaDb::putFiles(const QList<KeptFile>& files) {
   const QMutexLocker lock(&mutex_);
   if (!db_) return;
   sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr);
+  // An upsert, not a replace: tags_read stays.
   Statement insert(db_,
-                   "INSERT OR REPLACE INTO files (path, folder, size, modified)"
-                   " VALUES (?, ?, ?, ?)");
+                   "INSERT INTO files (path, folder, size, modified)"
+                   " VALUES (?, ?, ?, ?) ON CONFLICT (path) DO UPDATE SET"
+                   " folder = excluded.folder, size = excluded.size,"
+                   " modified = excluded.modified");
+  // Rewritten only when it changed: each change rewrites the title's index.
+  Statement medium(db_,
+                   "INSERT INTO media (path, title, kind) VALUES (?, ?, ?)"
+                   " ON CONFLICT (path) DO UPDATE SET title = excluded.title,"
+                   " kind = excluded.kind WHERE title IS NOT excluded.title"
+                   " OR kind IS NOT excluded.kind");
   for (const KeptFile& file : files) {
-    if (!insert) break;
+    if (!insert || !medium) break;
     insert.bind(1, file.path);
     insert.bind(2, file.facts.folder);
     insert.bind(3, file.facts.size);
     insert.bind(4, file.facts.modified);
     sqlite3_step(insert.get());
     sqlite3_reset(insert.get());
+    const QString title =
+        file.title.isEmpty() ? QFileInfo(file.path).fileName() : file.title;
+    medium.bind(1, file.path);
+    medium.bind(2, title);
+    medium.bind(3, file.kind.isEmpty() ? kindOf(title) : file.kind);
+    sqlite3_step(medium.get());
+    sqlite3_reset(medium.get());
   }
   sqlite3_exec(db_, "COMMIT", nullptr, nullptr, nullptr);
+}
+
+bool MediaDb::putFileTags(const QString& path, qint64 modified,
+                          const QList<owl::library::post::PostTag>& tags) {
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return false;
+  sqlite3_exec(db_, "BEGIN", nullptr, nullptr, nullptr);
+  bool ok = true;
+  const auto run = [&ok](Statement& statement) {
+    ok = ok && statement && sqlite3_step(statement.get()) == SQLITE_DONE;
+    sqlite3_reset(statement.get());
+  };
+  // The file's medium: its post's, or one of its own.
+  const QString name = QFileInfo(path).fileName();
+  Statement medium(db_,
+                   "INSERT INTO media (path, title, kind) VALUES (?, ?, ?)"
+                   " ON CONFLICT (path) DO NOTHING");
+  medium.bind(1, path);
+  medium.bind(2, name);
+  medium.bind(3, kindOf(name));
+  run(medium);
+  Statement tag(db_, "INSERT OR IGNORE INTO tags (name, type) VALUES (?, ?)");
+  Statement link(db_,
+                 "INSERT OR IGNORE INTO media_tags (media, tag) SELECT"
+                 " media.id, tags.id FROM media, tags WHERE media.path = ?"
+                 " AND tags.name = ? AND tags.type = ?");
+  for (const owl::library::post::PostTag& each : tags) {
+    tag.bind(1, each.name);
+    tag.bind(2, each.ns);
+    run(tag);
+    link.bind(1, path);
+    link.bind(2, each.name);
+    link.bind(3, each.ns);
+    run(link);
+  }
+  Statement read(db_, "UPDATE files SET tags_read = ? WHERE path = ?");
+  read.bind(1, modified);
+  read.bind(2, path);
+  run(read);
+  sqlite3_exec(db_, ok ? "COMMIT" : "ROLLBACK", nullptr, nullptr, nullptr);
+  return ok;
+}
+
+std::optional<qint64> MediaDb::tagsReadAt(const QString& path) const {
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return std::nullopt;
+  Statement query(db_, "SELECT tags_read FROM files WHERE path = ?");
+  if (!query) return std::nullopt;
+  query.bind(1, path);
+  if (sqlite3_step(query.get()) != SQLITE_ROW ||
+      sqlite3_column_type(query.get(), 0) == SQLITE_NULL) {
+    return std::nullopt;
+  }
+  return sqlite3_column_int64(query.get(), 0);
 }
 
 }  // namespace owl::library::database

@@ -101,7 +101,8 @@ void MediaIndex::run() {
         facts.size = medium.size;
         facts.modified = medium.modified.toMSecsSinceEpoch();
         facts.folder = medium.folder;
-        kept.append({medium.source.toLocalFile(), facts});
+        kept.append({medium.source.toLocalFile(), facts, medium.name,
+                     MediaDb::kindOf(medium.name)});
       }
       db->putFiles(kept);
     }

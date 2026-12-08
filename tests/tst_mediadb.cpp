@@ -424,6 +424,93 @@ class TestMediaDb : public QObject {
                 .isEmpty());
   }
 
+  // A file a walk found is a medium the search finds by its name, and no
+  // post.
+  void walkedFilesAreSearchable() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    {
+      owl::library::database::MediaDb db(path);
+      db.putFiles({{QStringLiteral("/m/fotos_praia.gif"),
+                    facts(1, 2, QStringLiteral("/m"))}});
+      QVERIFY(!db.postOfFile(QStringLiteral("/m/fotos_praia.gif")));
+    }
+    QCOMPARE(numbersOf(path,
+                       "SELECT rowid FROM media_title_fts WHERE"
+                       " media_title_fts MATCH '\"praia\"'")
+                 .size(),
+             1);
+    QCOMPARE(numbersOf(path, "SELECT COUNT(*) FROM media WHERE kind = 'gif'"),
+             QList<qint64>({1}));
+  }
+
+  // A post downloaded where a walk had found the file already: one medium,
+  // its path kept, the post's tags on it.
+  void postKeepsTheWalkedPath() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    {
+      owl::library::database::MediaDb db(path);
+      db.putFiles(
+          {{QStringLiteral("/m/a.jpg"), facts(1, 2, QStringLiteral("/m"))}});
+      QVERIFY(db.putPost(
+          keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("landscape"))));
+      const std::optional<owl::library::database::MediaDb::KeptPost> kept =
+          db.postOfFile(QStringLiteral("/m/a.jpg"));
+      QVERIFY(kept.has_value());
+      QVERIFY(kept->info.tags.contains(
+          owl::library::post::PostTag{QString(), QStringLiteral("landscape")}));
+      // The walk again changes nothing of the post.
+      db.putFiles(
+          {{QStringLiteral("/m/a.jpg"), facts(1, 2, QStringLiteral("/m"))}});
+      QVERIFY(db.postOfFile(QStringLiteral("/m/a.jpg")).has_value());
+    }
+    QCOMPARE(numbersOf(path, "SELECT COUNT(*) FROM media"), QList<qint64>({1}));
+    QCOMPARE(numbersOf(path,
+                       "SELECT COUNT(*) FROM media WHERE path = '/m/a.jpg'"
+                       " AND title = 'a.jpg' AND kind = 'image'"),
+             QList<qint64>({1}));
+  }
+
+  // The tags inside a file join its post's, none twice.
+  void fileTagsJoinThePost() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    {
+      owl::library::database::MediaDb db(path);
+      db.putFiles(
+          {{QStringLiteral("/m/a.jpg"), facts(1, 2, QStringLiteral("/m"))}});
+      QVERIFY(db.putPost(
+          keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("blonde"))));
+      QVERIFY(db.putFileTags(QStringLiteral("/m/a.jpg"), 2,
+                             {{QString(), QStringLiteral("blonde")},
+                              {QString(), QStringLiteral("smile")}}));
+      const std::optional<owl::library::database::MediaDb::KeptPost> kept =
+          db.postOfFile(QStringLiteral("/m/a.jpg"));
+      QVERIFY(kept.has_value());
+      QCOMPARE(kept->info.tags.size(), 5);  // The post's four, and smile.
+    }
+    QCOMPARE(numbersOf(path, "SELECT uses FROM tags WHERE name = 'blonde'"),
+             QList<qint64>({1}));
+    QCOMPARE(numbersOf(path, "SELECT uses FROM tags WHERE name = 'smile'"),
+             QList<qint64>({1}));
+  }
+
+  // tagsReadAt() is the modified the tags were read at, and a walk again
+  // keeps it.
+  void tagsReadAtIsTheModified() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    const QString file = QStringLiteral("/m/b.mp4");
+    db.putFiles({{file, facts(1, 40, QStringLiteral("/m"))}});
+    QVERIFY(!db.tagsReadAt(file));
+    QVERIFY(db.putFileTags(file, 40, {{QString(), QStringLiteral("smile")}}));
+    QCOMPARE(db.tagsReadAt(file), std::optional<qint64>(40));
+    db.putFiles({{file, facts(1, 40, QStringLiteral("/m"))}});
+    QCOMPARE(db.tagsReadAt(file), std::optional<qint64>(40));
+  }
+
   void movePathFollowsTheFile() {
     QTemporaryDir dir;
     owl::library::database::MediaDb db(

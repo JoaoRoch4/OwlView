@@ -31,9 +31,16 @@ namespace owl::library::database {
  */
 class MediaDb {
  public:
+  /**
+   * A file a walk found. The title (the name the app shows) and the kind
+   * (kindOf()) go to the file's medium for the search; empty, they come
+   * from the path.
+   */
   struct KeptFile {
     QString path;
     owl::library::FileFacts facts;
+    QString title;
+    QString kind;
   };
   /**
    * A post an image board's download brought (schema 2, Hydrus-style): the
@@ -61,6 +68,12 @@ class MediaDb {
   static QString defaultPath();
 
   bool isOpen() const;
+  /**
+   * The kind the search filters by, from a file's name: "video", "audio",
+   * "gif", "image", or "" for none. ("animated", a WebP or APNG that moves,
+   * needs the file's content: the import of the tags inside the files.)
+   */
+  static QString kindOf(const QString& file_name);
   /** What was kept of the file at path; none if nothing was. */
   std::optional<owl::library::FileFacts> file(const QString& path) const;
   /**
@@ -72,16 +85,29 @@ class MediaDb {
   static owl::library::FileFacts factsOf(const QUrl& source);
   /**
    * Keeps post (one transaction): its medium by the post's page (the same
-   * post again replaces the first, tags included), its URLs and its tags.
-   * Never from the GUI thread.
+   * post again replaces the first, tags included), its URLs and its tags,
+   * and the file's name and kind for the search. A medium a walk made for
+   * the same file becomes the post's. Never from the GUI thread.
    */
   bool putPost(const KeptPost& post);
+  /**
+   * Keeps the tags read inside the file at path (one transaction), beside
+   * those its post gave, none twice, and modified (the file's, ms since
+   * 1970) as when they were read: tagsReadAt(). Never from the GUI thread.
+   */
+  bool putFileTags(const QString& path, qint64 modified,
+                   const QList<owl::library::post::PostTag>& tags);
+  /** The file's modified when its tags were read last; none if never. */
+  std::optional<qint64> tagsReadAt(const QString& path) const;
   /** The post kept for the page post, or for the file at path. */
   std::optional<KeptPost> postByUrl(const QUrl& post) const;
   std::optional<KeptPost> postOfFile(const QString& path) const;
   /** A kept medium's file moved from to to (the 1080p copy, a rename). */
   void movePath(const QString& from, const QString& to);
-  /** Keeps these files' facts, in place of what was kept (one transaction). */
+  /**
+   * Keeps these files' facts, in place of what was kept, and each file's
+   * medium with its title and kind (one transaction).
+   */
   void putFiles(const QList<KeptFile>& files);
 
  private:
