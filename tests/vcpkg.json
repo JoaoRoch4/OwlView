@@ -19,6 +19,8 @@
     {
       "name": "ffmpeg",
       "features": [
+        "ffmpeg",
+        "ffprobe",
         "openh264",
         "opus",
         "svt-av1",
