@@ -180,6 +180,8 @@ add_qt_test(hdelegate)
 # statically, which every test (and Qt Multimedia's own FFmpeg) can do without.
 add_qt_test(fileinfolibraries)
 target_link_libraries(tst_fileinfolibraries PRIVATE owl-stl::fileinfo)
+add_qt_test(fileinfopresent)
+target_link_libraries(tst_fileinfopresent PRIVATE owl-stl::fileinfo)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp

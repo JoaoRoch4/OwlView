@@ -19,6 +19,7 @@ cmake_minimum_required(VERSION 3.24)
 
 add_library(owl-stl-fileinfo STATIC
     libraries.cpp
+    present.cpp
 )
 add_library(owl-stl::fileinfo ALIAS owl-stl-fileinfo)
 
