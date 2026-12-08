@@ -177,6 +177,14 @@ class DownloadManager : public QAbstractListModel {
    */
   int queue(const QUrl& link, const QUrl& referer, const QString& title,
             bool reduce, const owl::library::post::PostInfo& post);
+  /**
+   * The server's post (ScriptBridge): page and the post as the protocol
+   * wrote it, gallery-dl's JSON (src/ts/bridge.mts), read as its .json is;
+   * without a page, a plain download. As queue().
+   */
+  int queueScriptPost(const QUrl& link, const QUrl& referer,
+                      const QString& title, bool reduce, const QUrl& page,
+                      const QByteArray& postJson);
   /** The post row downloads: its page; empty without a post. */
   Q_INVOKABLE QString postAt(int row) const;
   /**

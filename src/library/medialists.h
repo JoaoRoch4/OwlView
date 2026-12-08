@@ -121,7 +121,10 @@ class MediaLists : public owl::presentation::ui::Tabs, public QQmlParserStatus {
   /** What a link's page says it is, for the history and the online list. */
   Q_INVOKABLE void describe(const QUrl& source, const QString& title,
                             qint64 duration_ms, const QUrl& image);
-  /** A file or folder was renamed: every list follows it. */
+  /**
+   * A file or folder was renamed or moved: every list follows it, and the
+   * database (MediaDb::moveLater()).
+   */
   Q_INVOKABLE void relocateAll(const QUrl& from, const QUrl& to);
   /** A file or folder is gone: it leaves every list. */
   Q_INVOKABLE void removeAll(const QUrl& url);

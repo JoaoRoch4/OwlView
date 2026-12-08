@@ -8,6 +8,7 @@
 #include <QMutex>
 #include <QString>
 #include <QStringList>
+#include <QThreadPool>
 #include <QUrl>
 #include <optional>
 
@@ -120,6 +121,17 @@ class MediaDb {
    */
   bool putFileTags(const QString& path, qint64 modified,
                    const QList<owl::library::post::PostTag>& tags);
+  /** The tags read inside a file, for putFileTags() of a batch. */
+  struct FileTags {
+    QString path;
+    qint64 modified = 0; /**< The file's, ms since 1970. */
+    QList<owl::library::post::PostTag> tags;
+  };
+  /**
+   * putFileTags() of several files in one transaction (MediaIndex's
+   * batches of the tags inside the files).
+   */
+  bool putFileTags(const QList<FileTags>& files);
   /** The file's modified when its tags were read last; none if never. */
   std::optional<qint64> tagsReadAt(const QString& path) const;
 
@@ -142,8 +154,18 @@ class MediaDb {
   /** The post kept for the page post, or for the file at path. */
   std::optional<KeptPost> postByUrl(const QUrl& post) const;
   std::optional<KeptPost> postOfFile(const QString& path) const;
-  /** A kept medium's file moved from to to (the 1080p copy, a rename). */
+  /**
+   * A kept medium's file moved from to to (the 1080p copy, a rename, a cut
+   * and paste), or a folder, with what it holds: its media and its files'
+   * facts follow it, so the search finds them where they are. Writes: never
+   * from the GUI thread (moveLater()).
+   */
   void movePath(const QString& from, const QString& to);
+  /**
+   * movePath() on the database's own thread, in the order asked: for the
+   * GUI thread (MediaLists::relocateAll()).
+   */
+  void moveLater(const QString& from, const QString& to);
   /**
    * Keeps these files' facts, in place of what was kept, and each file's
    * medium with its title and kind (one transaction).
@@ -157,6 +179,7 @@ class MediaDb {
 
   sqlite3* db_ = nullptr;
   mutable QMutex mutex_;
+  QThreadPool writer_; /**< moveLater()'s one thread. */
 };
 
 }  // namespace owl::library::database

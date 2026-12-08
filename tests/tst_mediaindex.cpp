@@ -15,12 +15,17 @@
 #include <QThread>
 #include <QUrl>
 #include <algorithm>
+#include <atomic>
 #include <optional>
 
 #include "entryorder.h"
+#include "filetags.h"
 #include "mediadb.h"
 #include "mediaindex.h"
 #include "mediakind.h"
+#include "posttags.h"
+#include "searchquery.h"
+#include "tagfile.h"
 
 namespace {
 
@@ -47,6 +52,26 @@ QStringList namesOf(const QList<owl::library::database::IndexedMedia>& media) {
   for (const owl::library::database::IndexedMedia& medium : media)
     names.append(medium.name);
   return names;
+}
+
+// How many files countingReader() was asked to read.
+std::atomic<int> g_reads = 0;
+
+// A tag reader that counts what it reads: each file has the tag counted.
+QList<owl::library::post::PostTag> countingReader(const QString&) {
+  ++g_reads;
+  return {{QString(), QStringLiteral("counted")}};
+}
+
+// The paths the search finds for query.
+QStringList searchFinds(const owl::library::database::MediaDb& db,
+                        const QString& query) {
+  QStringList paths;
+  for (const owl::library::database::MediaDb::Candidate& medium : db.candidates(
+           owl::library::search::SearchQuery::parse(query), {}, 500)) {
+    paths.append(medium.path);
+  }
+  return paths;
 }
 
 }  // namespace
@@ -112,6 +137,116 @@ class TestMediaIndex : public QObject {
     QCOMPARE(kept->size, 1);
     QCOMPARE(kept->modified / 1000, today.toSecsSinceEpoch());
     QCOMPARE(kept->folder, QFileInfo(dir.path()).absoluteFilePath());
+  }
+
+  // --- The tags inside the files (the search's task 13) ---
+
+  // A picture writeTags() tagged (a download's): after a walk, its tags are
+  // in the database and the search finds it by them.
+  void importsEmbeddedTags() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("tagged.jpg"));
+    QVERIFY(
+        QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
+    QVERIFY(QFile(path).setPermissions(QFile::ReadOwner | QFile::WriteOwner));
+    owl::library::post::PostInfo info;
+    info.tags = {{QStringLiteral("creator"), QStringLiteral("fulano")},
+                 {QString(), QStringLiteral("blue_eyes")}};
+    QVERIFY(owl::library::post::writeTags(path, info));
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(
+        data.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaIndex index({dir.path()});
+    index.setTagReader(&owl::library::database::readFileTags);
+    QSignalSpy ended(&index,
+                     &owl::library::database::MediaIndex::tagsPassEnded);
+    index.rescan();
+    QTRY_COMPARE(ended.count(), 1);
+    QCOMPARE(ended.at(0).at(0).toInt(), 1);
+    const QString kept = QFileInfo(dir.path()).absoluteFilePath() +
+                         QStringLiteral("/tagged.jpg");
+    QCOMPARE(searchFinds(db, QStringLiteral("blue_eyes")), QStringList({kept}));
+    QCOMPARE(searchFinds(db, QStringLiteral("creator:fulano")),
+             QStringList({kept}));
+    QCOMPARE(db.tagsReadAt(kept),
+             std::optional<qint64>(
+                 QFileInfo(kept).lastModified().toMSecsSinceEpoch()));
+  }
+
+  // A file read once isn't read again until it changes.
+  void skipsUnchangedFiles() {
+    QTemporaryDir dir;
+    const QDateTime today = now();
+    for (const char* name : {"a.mp4", "b.jpg", "c.png"}) {
+      writeFile(dir.filePath(QLatin1String(name)), today.addSecs(-60));
+    }
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(
+        data.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaIndex index({dir.path()});
+    index.setTagReader(&countingReader);
+    g_reads = 0;
+    QSignalSpy ended(&index,
+                     &owl::library::database::MediaIndex::tagsPassEnded);
+    index.rescan();
+    QTRY_COMPARE(ended.count(), 1);
+    QCOMPARE(ended.at(0).at(0).toInt(), 3);
+    QCOMPARE(g_reads.load(), 3);
+    QCOMPARE(searchFinds(db, QStringLiteral("counted")).size(), 3);
+    index.rescan();
+    QTRY_COMPARE(ended.count(), 2);
+    QCOMPARE(ended.at(1).at(0).toInt(), 0);
+    QCOMPARE(g_reads.load(), 3);
+    // One changed: read again, alone.
+    writeFile(dir.filePath(QStringLiteral("b.jpg")), today);
+    index.rescan();
+    QTRY_COMPARE(ended.count(), 3);
+    QCOMPARE(ended.at(2).at(0).toInt(), 1);
+    QCOMPARE(g_reads.load(), 4);
+  }
+
+  // Review focus 5: the first reading stopped in the middle (the app left
+  // the screen) goes on at the next walk, without reading again what it
+  // read.
+  void importResumesWhereItStopped() {
+    QTemporaryDir dir;
+    const QDateTime today = now();
+    const int files = owl::library::database::MediaIndex::kTagBatch + 10;
+    for (int i = 0; i < files; ++i) {
+      writeFile(dir.filePath(QStringLiteral("%1.jpg").arg(i)),
+                today.addSecs(-i));
+    }
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(
+        data.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaIndex index({dir.path()});
+    index.setTagReader(&countingReader);
+    g_reads = 0;
+    // Off the screen as the first batch is kept: on the walking thread,
+    // between batches, as the app's state would.
+    const QMetaObject::Connection leave = connect(
+        &index, &owl::library::database::MediaIndex::tagsImported, &index,
+        [&index] { index.setOnScreen(false); }, Qt::DirectConnection);
+    QSignalSpy ended(&index,
+                     &owl::library::database::MediaIndex::tagsPassEnded);
+    index.rescan();
+    QTRY_COMPARE(ended.count(), 1);
+    QCOMPARE(ended.at(0).at(0).toInt(),
+             owl::library::database::MediaIndex::kTagBatch);
+    QCOMPARE(searchFinds(db, QStringLiteral("counted")).size(),
+             owl::library::database::MediaIndex::kTagBatch);
+    disconnect(leave);
+    // Off the screen still: the next walk reads nothing.
+    index.rescan();
+    QTRY_COMPARE(ended.count(), 2);
+    QCOMPARE(ended.at(1).at(0).toInt(), 0);
+    // Back on it: only the ten left.
+    index.setOnScreen(true);
+    index.rescan();
+    QTRY_COMPARE(ended.count(), 3);
+    QCOMPARE(ended.at(2).at(0).toInt(), 10);
+    QCOMPARE(g_reads.load(), files);
+    QCOMPARE(searchFinds(db, QStringLiteral("counted")).size(), files);
   }
 
   void skipsHiddenFoldersAndDepthPastThree() {

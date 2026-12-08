@@ -7,6 +7,7 @@
 #include <rfl/json.hpp>
 #include <utility>
 
+#include "mediadb.h"
 #include "mediaentry.h"
 #include "playlistdata.h"
 #include "playlistlibrary.h"
@@ -249,6 +250,15 @@ void MediaLists::describe(const QUrl& source, const QString& title,
 }
 
 void MediaLists::relocateAll(const QUrl& from, const QUrl& to) {
+  // The database's media and files' facts too, so a post's tags follow the
+  // file (the 1080p copy in the original's place, a rename): off this
+  // thread, in order.
+  if (from.isLocalFile() && to.isLocalFile()) {
+    if (owl::library::database::MediaDb* db =
+            owl::library::database::MediaDb::instance()) {
+      db->moveLater(from.toLocalFile(), to.toLocalFile());
+    }
+  }
   history_->relocate(from, to);
   online_->relocate(from, to);
   device_->relocate(from, to);

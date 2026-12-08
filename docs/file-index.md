@@ -536,7 +536,6 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-12-08-janela-de-info/Image.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/Main.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/canvas.json`
-- `docs/handoff/2026-12-08-pesquisa-por-tags.md`
 - `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
 - `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
@@ -737,6 +736,7 @@ What the user keeps: the lists the drawer shows, the history, the online list; t
 What one medium is and where the app finds it: the entry, the database, the phone's index, the device's list.
 
 - `devicelist` {cpp, h}
+- `filetags` {cpp, h}
 - `mediadb` {cpp, h}
 - `mediaentry` {cpp, h}
 - `mediaindex` {cpp, h}

@@ -555,6 +555,17 @@ int DownloadManager::queue(const QUrl& link, const QUrl& referer,
   return add(std::move(entry));
 }
 
+int DownloadManager::queueScriptPost(const QUrl& link, const QUrl& referer,
+                                     const QString& title, bool reduce,
+                                     const QUrl& page,
+                                     const QByteArray& postJson) {
+  const std::optional<owl::library::post::PostInfo> post =
+      page.isEmpty() ? std::nullopt
+                     : owl::library::post::postInfoFromJson(postJson, page);
+  return queue(link, referer, title, reduce,
+               post.value_or(owl::library::post::PostInfo{}));
+}
+
 QString DownloadManager::postAt(int row) const {
   if (row < 0 || row >= entries_.size()) return {};
   return entries_.at(row).post.post.toString();

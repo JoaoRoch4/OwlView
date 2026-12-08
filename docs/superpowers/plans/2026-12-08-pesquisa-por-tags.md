@@ -236,8 +236,8 @@ void sqliteHasFts5() { QVERIFY(sqlite3_compileoption_used("ENABLE_FTS5")); }
 **Interfaces:**
 - Consumes: `MediaDb::putPost` com título e tipo (Tarefa 3), `MediaDb::candidates` (Tarefa 5).
 
-- [ ] **Step 1: Os testes, uma rota cada**: o intent (`MODE` = `download` com `POST_URL`/`POST_SITE`/`POST_ID`), o `reduce` e o `ScriptBridge` terminam com o post e as tags no banco e achável por `candidates()` (os downloads com o curl/yt-dlp de stub dos testes de hoje).
-- [ ] **Step 2: Corrigir o que faltar. Step 3: Empurre, Tests. Step 4: Commit.**
+- [x] **Step 1: Os testes, uma rota cada**: o intent (`MODE` = `download` com `POST_URL`/`POST_SITE`/`POST_ID`), o `reduce` e o `ScriptBridge` terminam com o post e as tags no banco e achável por `candidates()` (os downloads com o curl/yt-dlp de stub dos testes de hoje).
+- [x] **Step 2: Corrigir o que faltar. Step 3: Empurre, Tests. Step 4: Commit.** (0.0.70: as três rotas já gravavam o post, mas o `candidates()` só acha mídia com linha em `files`, e um download só a ganhava quando o índice percorria a pasta, nunca numa pasta escolhida pelo usuário; o `putPost` passou a gravá-la. O `movePath` não tinha quem o chamasse: a cópia 1080p que toma o lugar do original, um renomear ou um recortar deixavam o post no caminho velho. O `MediaLists::relocateAll` o chama agora pelo `MediaDb::moveLater` (uma thread do banco, em ordem), e ele move também uma pasta inteira, o título e a linha de `files`. O `ScriptBridge` lê o post pelo `DownloadManager::queueScriptPost`, o mesmo código que o teste usa.)
 
 ### Task 13: A importação das tags de dentro dos arquivos
 
@@ -249,8 +249,8 @@ void sqliteHasFts5() { QVERIFY(sqlite3_compileoption_used("ENABLE_FTS5")); }
 - Consumes: `MediaDb::putFileTags`/`tagsReadAt` (Tarefa 3); o leitor único do owl-stl, já nesta branch (a `feat/tags`, juntada em 2026-12-08): `stl::fileinfo::readTags(std::string_view location) -> std::optional<stl::fileinfo::TagData>` (`packages/owl-stl/include/stl/fileinfo/tags.h`; o caminho em bytes, `QFile::encodeName`), cada `stl::fileinfo::Tag{ns, name}` vira um `PostTag` (`ns` → `tags.type`, `""` para as gerais; `name` → `tags.name`). E o `main()` chama `stl::fileinfo::setUpXmp()` antes de criar qualquer thread (o Exiv2 não inicializa o XMP de forma segura entre threads; o app e o owl-stl hoje o fazem cada um no seu `call_once`). O `tst_mediaindex` passa a linkar `owl-stl::fileinfo`.
 - Produces: depois de cada passada, na thread do índice, os arquivos cujo `modified` difere do `tagsReadAt()` (todos na primeira vez) lidos em lotes de 50, cada lote numa transação; para entre os lotes quando `stop_` ou o app sai da tela (`Qt::ApplicationState` diferente de ativo, lido por um `std::atomic<bool>` que a thread da GUI atualiza).
 
-- [ ] **Step 1: Os testes**: `importsEmbeddedTags` (um arquivo gravado pelo `writeTags` com `creator:fulano` e `blue_eyes`: depois da passada, `candidates("blue_eyes")` o acha); `skipsUnchangedFiles`; `importResumesWhereItStopped` (parar no meio: a passada seguinte lê só os que faltaram).
-- [ ] **Step 2: A implementação. Step 3: Empurre, Tests. Step 4: Commit.**
+- [x] **Step 1: Os testes**: `importsEmbeddedTags` (um arquivo gravado pelo `writeTags` com `creator:fulano` e `blue_eyes`: depois da passada, `candidates("blue_eyes")` o acha); `skipsUnchangedFiles`; `importResumesWhereItStopped` (parar no meio: a passada seguinte lê só os que faltaram).
+- [x] **Step 2: A implementação. Step 3: Empurre, Tests. Step 4: Commit.** (0.0.71: o leitor é o `readFileTags` de `src/library/database/filetags.{h,cpp}`, que o `main()` entrega ao índice pelo `MediaIndex::setTagReader`: assim só o app e o `tst_mediaindex` linkam o `owl-stl::fileinfo` e o FFmpeg dele, e os outros testes que usam o índice não leem nada. A leitura vem depois do `walked()`, para a Home não esperar por ela; cada lote de 50 é um `MediaDb::putFileTags` de lote, uma transação; o `setOnScreen` vem do `applicationStateChanged` (fora da tela é `Hidden` ou `Suspended`: o `Inactive` do Android ainda é a tela) e é lido antes de cada lote. Os sinais `tagsImported` (por lote) e `tagsPassEnded` (por passada) servem aos testes.)
 
 ### Fechamento
 
