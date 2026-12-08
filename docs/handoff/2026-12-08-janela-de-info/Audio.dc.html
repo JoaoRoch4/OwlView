@@ -1,0 +1,111 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--ash-50:#0e0e0e;--ash-100:#131313;--ash-200:#1a1a1a;--ash-300:#252525;--ash-400:#313131;--ash-500:#3e3e3e;--ash-600:#4a4a4a;--ash-800:#888888;--ash-900:#b3b3b3;--vulkan-navy:#1d2d46;--vulkan-deep:#2d3b6a;--vulkan-indigo:#384589;--vulkan-blue:#445785;--vulkan-plum:#47366d;--vulkan-violet:#5a4485;--vulkan-mist:#dde2f4;--navy:#09102b;--mainColor:#131313;--playerColor:#131313;--secondaryColor:#ffffff;--primaryColor:#ffffff;--onPrimaryColor:#131313;--primaryPressedColor:#d6d6d6;--playerActiveColor:#2d3b6a;--playerPressedColor:#ffffff1f;--playerTrackColor:#88888840;--playerHighlightColor:#888888;--onOverlayColor:#ffffff;--onOverlayDimColor:#bbbbbb;--choiceBorderColor:#ffffff5c;--badgeColor:#5a4485;--onBadgeColor:#ffffff;--highlightColor:#888888;--drawerColor:#141414f7;--infoPanelColor:#141414e6;--landscapeDrawerColor:#141414;--dialogColor:#1a1a1a;--railColor:#1a1a1a;--railGlassColor:#1a1a1ac7;--topBarGlassColor:#131313cc;--drawerGlassColor:#141414bd;--frameColor:#252525;--popupColor:#252525;--menuColor:#313131;--overlayColor:#020202d1;--toastColor:#020202e6;--fieldColor:#ffffff17;--activeColor:#2d3b6a;--pressedColor:#ffffff1f;--currentLineColor:#ffffff14;--hoverColor:#ffffff0f;--trackColor:#88888840;--progressTrackColor:#88888859;--toggleOnTrackColor:#384589;--toggleOnThumbColor:#ffffff;--toggleOffTrackColor:#ffffff1f;--toggleOffThumbColor:#888888;--dialogScrimColor:#020202b8;--drawerScrimColor:#020202a6;--dimTextColor:#bbbbbb;--infoLabelColor:#aaaaaa;--railLabelColor:#d0d0d0;--secondaryTextColor:#9a9a9a;--menuHeaderColor:#ffffff99;--errorColor:#ff8a80;--errorStrongColor:#ff6b6b;--onDangerColor:#ffffff;--dangerColor:#d32f2f;--dangerPressedColor:#b71c1c;--shadow-panel:0 10px 30px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4);--shadow-drawer:10px 0 32px rgba(0, 0, 0, 0.6), 3px 0 10px rgba(0, 0, 0, 0.45);--shadow-menu:0 12px 32px rgba(0, 0, 0, 0.6), 0 3px 10px rgba(0, 0, 0, 0.45);--shadow-dialog:0 16px 44px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.35);--shadow-toast:0 6px 20px rgba(0, 0, 0, 0.5);--shadow-rail:10px 0 18px #0e0e0e;--shadow-tile:4px 3px 10px #0e0e0e;--shadow-glass-edge:inset 1px 1px 0 rgba(255, 255, 255, 0.06);--space-2:2px;--space-4:4px;--space-6:6px;--space-8:8px;--space-12:12px;--space-16:16px;--space-20:20px;--space-24:24px;--radius-chip:3px;--radius-control:4px;--radius-track:5px;--radius-row:6px;--radius-toast:8px;--radius-volume:12px;--radius-panel:16px;--radius-rail:16px;--radius-copy:18px;--radius-pill:20px;--gradient-controls:linear-gradient(180deg, rgba(19, 19, 19, 0) 0%, rgba(19, 19, 19, 0.88) 38%, rgba(19, 19, 19, 0.97) 100%);--gradient-top:linear-gradient(180deg, rgba(19, 19, 19, 0.92) 0%, rgba(19, 19, 19, 0.6) 55%, rgba(19, 19, 19, 0) 100%);--gradient-tile:linear-gradient(180deg, rgba(2, 2, 2, 0) 0%, rgba(2, 2, 2, 0.72) 42%, rgba(2, 2, 2, 0.92) 100%);--gradient-scrim:linear-gradient(180deg, rgba(2, 2, 2, 0.62) 0%, rgba(2, 2, 2, 0.82) 100%);--gradient-scrim-light:linear-gradient(180deg, rgba(2, 2, 2, 0.38) 0%, rgba(2, 2, 2, 0.56) 100%);--gradient-edge:linear-gradient(90deg, #384589 0%, #5a4485 100%);--gradient-topBar:linear-gradient(180deg, #131313 0%, #131313 72%, rgba(19, 19, 19, 0) 100%);--gradient-topBar-light:linear-gradient(180deg, #ffffff 0%, #ffffff 72%, rgba(255, 255, 255, 0) 100%);--gradient-panel:linear-gradient(180deg, rgba(29, 45, 70, 0.97) 0%, rgba(20, 20, 20, 0.97) 160px, #0e0e0e 100%);--gradient-panel-light:linear-gradient(180deg, rgba(221, 226, 244, 0.97) 0%, rgba(255, 255, 255, 0.97) 160px);--gradient-dialog:linear-gradient(180deg, #1d2d46 0%, #1a1a1a 120px);--gradient-dialog-light:linear-gradient(180deg, #dde2f4 0%, #f5f5f7 120px);--gradient-fade-down:linear-gradient(180deg, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.82) 15%, rgba(0, 0, 0, 0.6) 32%, rgba(0, 0, 0, 0.38) 50%, rgba(0, 0, 0, 0.2) 68%, rgba(0, 0, 0, 0.07) 85%, rgba(0, 0, 0, 0) 100%);--gradient-glass-sheen:linear-gradient(135deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.03) 22%, rgba(255, 255, 255, 0.008) 45%, rgba(255, 255, 255, 0) 65%);--gradient-glass-grain:repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.022) 0px, rgba(255, 255, 255, 0.022) 1px, rgba(255, 255, 255, 0) 1px, rgba(255, 255, 255, 0) 4px);--gradient-light:radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.025) 35%, rgba(255, 255, 255, 0.008) 60%, rgba(255, 255, 255, 0) 80%);--touchTarget:44px;--menuRow:48px;--topBar:56px;--fieldHeight:40px;--headerButtonHeight:44px;--tabRow:40px;--chipRow:30px;--seekRow:40px;--transportRow:76px;--bottomBar:52px;--iconSize:20px;--menuWidth:280px;--dialogMaxWidth:460px;--phonePortraitWidth:360px;--phonePortraitHeight:760px;--phoneLandscapeWidth:800px;--phoneLandscapeHeight:360px;--tabletBreakpoint:600px;--tabletPortraitWidth:800px;--tabletPortraitHeight:1280px;--gridColsPhonePortrait:2;--gridColsPhoneLandscape:5;--gridColsTabletPortrait:4;--gridColsTabletLandscape:6;--railWidth:36px;--railOpenWidth:124px;--drawerPhoneWidth:90%;--drawerTabletWidth:400px;--cardTabletWidth:420px;--transportMaxWidth:480px;--headerClearLandscape:136px;--continueTilePhone:200px;--continueTileTablet:260px;--panelSlide:250ms;--easing-panel:cubic-bezier(0.215, 0.61, 0.355, 1);--easing-exit:cubic-bezier(0.55, 0, 1, 0.45);--railSlide:220ms;--railIdle:300ms;--controlsIdle:3000ms;--controlsFade:1000ms;--toggleFlip:150ms;--copiedHint:200ms;--toastMin:2600ms;--toastMax:3200ms;--scenePreviewHold:200ms;--disabledOpacity:0.45;--waitingOpacity:0.55;--placeholderIconOpacity:0.5;--glass-blur:blur(18px) saturate(140%);--font-sans:Roboto, "Noto Sans", system-ui, sans-serif;--text-emptyHero:400 24px/1.172 var(--font-sans);--text-homeTitle:500 22px/1.172 var(--font-sans);--text-panelTitle:400 18px/1.172 var(--font-sans);--text-dialogTitle:700 18px/1.172 var(--font-sans);--text-field:400 16px/1.172 var(--font-sans);--text-playlistTitle:700 16px/1.172 var(--font-sans);--text-body:400 15px/1.172 var(--font-sans);--text-button:500 15px/1.172 var(--font-sans);--text-name:400 14px/1.172 var(--font-sans);--text-sectionLabel:500 13px/1.172 var(--font-sans);--text-railLabel:500 13px/1.172 var(--font-sans);--text-seekTime:700 13px/1.172 var(--font-sans);--text-meta:400 13px/1.172 var(--font-sans);--text-caption:400 12px/1.35 var(--font-sans);--text-chip:500 12px/1.172 var(--font-sans);--text-count:700 11px/1.172 var(--font-sans);--text-badge:700 10px/1.172 var(--font-sans);}}</style>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Info de um áudio</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#bbbbbb}a:hover{color:#ffffff}
+.sec,.row{width:100%;min-height:44px;border:0;background:transparent;font-family:inherit;text-align:left;cursor:pointer}
+.sec{display:flex;align-items:center;gap:8px;padding:0 12px 0 20px;color:#9a9a9a}
+.row{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;align-items:baseline;padding:11px 20px}
+</style>
+</helmet>
+<div style="width: 360px; height: 760px; position: relative; overflow: hidden; background: #131313; font-family: Roboto, 'Noto Sans', system-ui, sans-serif; color: #ffffff">
+  <div style="position: absolute; inset: 0; background: rgba(2, 2, 2, 0.72)"></div>
+  <div style="position: absolute; left: 18px; top: 40px; width: 324px; height: 680px; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(29, 45, 70, 0.97) 0%, rgba(20, 20, 20, 0.97) 160px, #0e0e0e 100%); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.4), inset 1px 1px 0 rgba(255, 255, 255, 0.06)">
+    <div style="height: 56px; flex-shrink: 0; display: flex; align-items: center; padding: 0 4px 0 20px">
+      <h1 style="margin: 0; flex-grow: 1; font-size: 18px; font-weight: 400">Info</h1>
+      <button aria-label="Copiar tudo" style="width: 44px; height: 44px; border: 0; background: transparent; color: #ffffff; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+      </button>
+      <button aria-label="Fechar" style="width: 44px; height: 44px; border: 0; background: transparent; color: #ffffff; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>
+      </button>
+    </div>
+
+    <div style="padding: 0 20px 14px; display: flex; gap: 14px; align-items: center; flex-shrink: 0">
+      <div style="width: 72px; height: 72px; flex-shrink: 0; border-radius: 6px; background: #252525; display: flex; align-items: center; justify-content: center; color: #4a4a4a">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Capa do álbum"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+      </div>
+      <div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+        <div style="font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Luar de Agosto</div>
+        <div style="font-size: 13px; color: #bbbbbb; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Coral da Serra · Noites Claras</div>
+        <div style="font-size: 13px; color: #9a9a9a">5:12 · 320 kb/s · 12,4 MB</div>
+        <div style="display: flex; gap: 6px; margin-top: 3px">
+          <span style="font-size: 12px; font-weight: 500; padding: 3px 6px; border-radius: 3px; background: #313131">MP3</span>
+          <span style="font-size: 12px; font-weight: 500; padding: 3px 6px; border-radius: 3px; background: #313131">ID3v2.4</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="flex-grow: 1; overflow-y: auto; padding-bottom: 12px">
+      <section style="border-top: 1px solid rgba(255, 255, 255, 0.08)">
+        <button class="sec" aria-expanded="true">
+          <span style="font-size: 13px; font-weight: 500; letter-spacing: 0.78px; text-transform: uppercase; flex-grow: 1">Créditos</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate(180deg)"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+        <button class="row"><span style="font-size: 13px; color: #aaaaaa">Artista</span><span style="font-size: 14px; color: #ffffff; line-height: 1.35">Coral da Serra</span></button>
+        <button class="row"><span style="font-size: 13px; color: #aaaaaa">Compositor</span><span style="font-size: 14px; color: #ffffff; line-height: 1.35">Helena Prado</span></button>
+        <button class="row"><span style="font-size: 13px; color: #aaaaaa">Álbum</span><span style="font-size: 14px; color: #ffffff; line-height: 1.35">Noites Claras · faixa 3 de 12 · disco 1</span></button>
+        <button class="row"><span style="font-size: 13px; color: #aaaaaa">Data</span><span style="font-size: 14px; color: #ffffff; line-height: 1.35">2019 · original de 1987</span></button>
+        <button class="row"><span style="font-size: 13px; color: #aaaaaa">Gênero</span><span style="font-size: 14px; color: #ffffff; line-height: 1.35">MPB</span></button>
+      </section>
+
+      <section style="border-top: 1px solid rgba(255, 255, 255, 0.08)">
+        <button class="sec" aria-expanded="true">
+          <span style="font-size: 13px; font-weight: 500; letter-spacing: 0.78px; text-transform: uppercase; flex-grow: 1">Áudio</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: rotate(180deg)"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+        <button class="row"><span style="font-size: 13px; color: #aaaaaa">Codec</span><span style="font-size: 14px; color: #ffffff; line-height: 1.35">MP3 · MPEG-1 Layer III · com perda</span></button>
+        <button class="row"><span style="font-size: 13px; color: #aaaaaa">Amostragem</span><span style="font-size: 14px; color: #ffffff; line-height: 1.35">44,1 kHz · joint stereo</span></button>
+        <button class="row"><span style="font-size: 13px; color: #aaaaaa">Taxa</span><span style="font-size: 14px; color: #ffffff; line-height: 1.35">320 kb/s · constante</span></button>
+        <button class="row"><span style="font-size: 13px; color: #aaaaaa">Sem pausas</span><span style="font-size: 14px; color: #ffffff; line-height: 1.35">atraso de 576 amostras</span></button>
+      </section>
+
+      <section style="border-top: 1px solid rgba(255, 255, 255, 0.08)">
+        <button class="sec" aria-expanded="false">
+          <span style="font-size: 13px; font-weight: 500; letter-spacing: 0.78px; text-transform: uppercase; flex-shrink: 0">Letra</span>
+          <span style="flex-grow: 1; min-width: 0; font-size: 13px; color: #888888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right">sincronizada · 34 linhas</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+      </section>
+
+      <section style="border-top: 1px solid rgba(255, 255, 255, 0.08)">
+        <button class="sec" aria-expanded="false">
+          <span style="font-size: 13px; font-weight: 500; letter-spacing: 0.78px; text-transform: uppercase; flex-shrink: 0">Identificadores</span>
+          <span style="flex-grow: 1; min-width: 0; font-size: 13px; color: #888888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right">ISRC · MusicBrainz</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+      </section>
+
+      <section style="border-top: 1px solid rgba(255, 255, 255, 0.08)">
+        <button class="sec" aria-expanded="false">
+          <span style="font-size: 13px; font-weight: 500; letter-spacing: 0.78px; text-transform: uppercase; flex-shrink: 0">Arquivo</span>
+          <span style="flex-grow: 1; min-width: 0; font-size: 13px; color: #888888; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right">Music/Coral da Serra</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

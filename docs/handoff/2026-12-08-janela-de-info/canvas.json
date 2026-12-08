@@ -1,0 +1,51 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Vídeo · HDR, faixas e tags",
+      "is_interactive": true
+    },
+    {
+      "file": "Audio.dc.html",
+      "x": 440,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Áudio · MP3 com capa e letra"
+    },
+    {
+      "file": "Image.dc.html",
+      "x": 880,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Imagem · foto com EXIF e GPS"
+    },
+    {
+      "file": "File.dc.html",
+      "x": 1320,
+      "y": 0,
+      "w": 360,
+      "h": 760,
+      "title": "Arquivo comum · só o que o sistema sabe"
+    }
+  ],
+  "annotations": [
+    {
+      "id": "row1",
+      "x": 0,
+      "y": -260,
+      "w": 240,
+      "maxW": 1680,
+      "text": "Uma janela de Info para tudo · celular em pé",
+      "kind": "title1"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}

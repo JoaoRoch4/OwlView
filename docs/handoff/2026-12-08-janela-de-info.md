@@ -48,8 +48,13 @@ pergunte de novo; ele quer uma pergunta por vez).
 ## Fatia (c): o `InfoWindow.qml`
 
 O desenho é o protótipo que o usuário aprovou,
-https://claude.ai/artifact/CQDWL8gWTCvVU3NqL3CjoJ (pranchas `Main`, vídeo
-completo, e `File`, arquivo comum). O protótipo dá os papéis e a ordem; as
+https://claude.ai/artifact/CQDWL8gWTCvVU3NqL3CjoJ (privado da conta antiga).
+A cópia dele fica em `docs/handoff/2026-12-08-janela-de-info/` (exportada
+pelo usuário em 2026-12-08 às 11:30): `Main` (o vídeo completo), `File` (o
+arquivo comum), `Image` e `Audio` (as páginas de foto e de áudio, para os
+modelos que faltam) e o `canvas.json`. Para ver uma prancha, ela precisa do
+`_runtime/` da exportação (o React do canvas), que ficou de fora: leia o
+HTML. O protótipo dá os papéis e a ordem; as
 peças e os valores são os do projeto, nunca os hex do protótipo.
 
 ### A lista (o que cada papel usa, e o que decidiu)

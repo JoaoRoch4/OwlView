@@ -528,6 +528,11 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-11-20-handoff.md`
 - `docs/handoff/2026-11-20-transcricao.md`
 - `docs/handoff/2026-12-08-janela-de-info.md`
+- `docs/handoff/2026-12-08-janela-de-info/Audio.dc.html`
+- `docs/handoff/2026-12-08-janela-de-info/File.dc.html`
+- `docs/handoff/2026-12-08-janela-de-info/Image.dc.html`
+- `docs/handoff/2026-12-08-janela-de-info/Main.dc.html`
+- `docs/handoff/2026-12-08-janela-de-info/canvas.json`
 - `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
 - `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
