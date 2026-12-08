@@ -1,5 +1,7 @@
 # tests.yml's Ubuntu packages (.github/apt-install.sh).
-ninja-build ccache
+# nasm: vcpkg's libvpx (FFmpeg's VP8/VP9, owl-stl::fileinfo's FFmpeg) won't
+# build on x64 without it, as in build-apk.txt and x11.yml.
+ninja-build ccache nasm
 # The phone's compiler, from apt.llvm.org (.github/llvm-apt.sh adds it).
 clang-23 lld-23
 # What jurplel/install-qt-action installs for Qt 6 (its install-deps,
