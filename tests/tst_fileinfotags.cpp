@@ -61,7 +61,8 @@ bool writeFile(const QString& path, const QByteArray& bytes) {
  * tags a reader could get wrong: re:zero is a general tag though it has a
  * colon, none is a tag though owl-stl drops it as an "unknown" word
  * elsewhere, a comma and a backslash (Matroska's KEYWORDS escape them),
- * and a name beyond ASCII.
+ * a name beyond ASCII, and the boards' punctuation (the tag search needs
+ * dy.jpeg_(gmmarady)_(artist) intact; :3 is general, its colon first).
  */
 post::PostInfo aPost() {
   post::PostInfo info;
@@ -73,7 +74,11 @@ post::PostInfo aPost() {
   info.md5 = QStringLiteral("e1f777e9f979b6b26ee3513936a012b8");
   info.tags = {
       {QStringLiteral("creator"), QStringLiteral("some_artist")},
+      {QStringLiteral("creator"),
+       QStringLiteral("dy.jpeg_(gmmarady)_(artist)")},
       {QStringLiteral("character"), QStringLiteral("air_shakur_(umamusume)")},
+      {QString(), QStringLiteral(":3")},
+      {QString(), QStringLiteral("!?")},
       {QStringLiteral("series"), QStringLiteral("umamusume")},
       {QStringLiteral("meta"), QStringLiteral("sfw")},
       {QString(), QStringLiteral("landscape")},
@@ -200,7 +205,9 @@ class TestFileInfoTags : public QObject {
     for (const char* text :
          {"creator:some_artist", "series:umamusume", "character:a_b",
           "meta:sfw", "rating:safe", "re:zero", ":zero", "Creator:x",
-          "species:cat", "meta:", "none", "a:b:c", "creator:x:y", ""}) {
+          "species:cat", "meta:", "none", "a:b:c", "creator:x:y", "",
+          "creator:dy.jpeg_(gmmarady)_(artist)", "dy.jpeg_(gmmarady)_(artist)",
+          ":3", "!?"}) {
       const fi::Tag tag = fi::tagFromText(text);
       QCOMPARE(linesOf(std::vector<fi::Tag>{tag}),
                linesOf(QList<post::PostTag>{
@@ -209,6 +216,12 @@ class TestFileInfoTags : public QObject {
     }
     QCOMPARE(fi::tagFromText("re:zero").ns, std::string());
     QCOMPARE(fi::tagFromText("creator:some_artist").ns, std::string("creator"));
+    // The boards' punctuation stays in the name, byte for byte.
+    const fi::Tag punctuated =
+        fi::tagFromText("creator:dy.jpeg_(gmmarady)_(artist)");
+    QCOMPARE(punctuated.ns, std::string("creator"));
+    QCOMPARE(punctuated.name, std::string("dy.jpeg_(gmmarady)_(artist)"));
+    QCOMPARE(fi::tagFromText(":3").ns, std::string());
   }
 
   // The namespaces are the app's: each splits there too.
@@ -232,6 +245,9 @@ class TestFileInfoTags : public QObject {
     QCOMPARE(fi::tagsOfKeywords("trailing, "),
              (std::vector<std::string>{"trailing"}));
     QCOMPARE(fi::tagsOfKeywords(""), (std::vector<std::string>{}));
+    QCOMPARE(
+        fi::tagsOfKeywords("dy.jpeg_(gmmarady)_(artist), :3, !?"),
+        (std::vector<std::string>{"dy.jpeg_(gmmarady)_(artist)", ":3", "!?"}));
   }
 
   // Each extension keeps its tags where the app writes them.

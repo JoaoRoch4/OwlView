@@ -1,6 +1,6 @@
 # O sistema de tags: um leitor só, o modelo e o índice
 
-Data: 2026-12-08. Pedido do usuário: "abre um agente pra começar o sistema de tags", e no meio do trabalho: "usa um banco sqlite3". A razão, dita no mesmo dia: "as tags têm que estar funcionando sempre, porque no futuro vai ter pesquisa por tags, índice de tags e uma janela só para as tags". Esta é a primeira fatia: o levantamento, o modelo, o leitor único com os testes de ida e volta, e o esboço do índice. O índice em si não tem código ainda.
+Data: 2026-12-08. Pedido do usuário: "abre um agente pra começar o sistema de tags", e no meio do trabalho: "usa um banco sqlite3". A razão, dita no mesmo dia: "as tags têm que estar funcionando sempre, porque no futuro vai ter pesquisa por tags, índice de tags e uma janela só para as tags". Esta é a primeira fatia: o levantamento, o modelo, o leitor único com os testes de ida e volta, e o que a pesquisa por tags (`2026-12-08-pesquisa-por-tags-design.md`, aprovada no mesmo dia) recebe dele. O índice no banco é dela e não tem código ainda.
 
 ## O que existe hoje (levantamento)
 
@@ -44,7 +44,7 @@ Antes desta fatia só o FFmpeg tinha embrulho (`src/fileinfo/ffmpeg/avinput`); o
 
 - **Uma tag é um namespace e um nome** (`stl::fileinfo::Tag`, como o `PostTag` do app). O namespace é um de cinco, os do gallery-dl organizados no estilo do Hydrus (design de 2026-11-25): `creator` (o `tags_artist`), `series` (`tags_copyright`), `character`, `meta` (`tags_metadata`) e `rating` (`safe`, `sensitive`, `questionable`, `explicit`); vazio é uma tag geral.
 - **O texto** de uma tag é `ns:nome`, ou só o nome de uma tag geral. Na leitura, o texto só se divide quando começa com um dos cinco namespaces seguido de dois-pontos: `re:zero` é uma tag geral, e `Creator:x` também (os namespaces são escritos em minúsculas).
-- **Caixa e escrita:** o nome fica como o board o escreve (`blue_sky`, minúsculas, sublinhado no lugar do espaço), e nada é trocado na leitura. A comparação sem caixa, se o usuário quiser, é do índice, não do leitor (pergunta 4).
+- **Caixa e escrita:** o nome fica como o board o escreve (`blue_sky`, minúsculas, sublinhado no lugar do espaço), e nada é trocado na leitura. A comparação sem caixa é do índice, não do leitor: a pesquisa aprovada compara sem diferenciar maiúsculas.
 - **Separadores:** `:` entre o namespace e o nome no texto; `|` no `lr:hierarchicalSubject` do XMP (a árvore do digiKam e do Lightroom); `, ` no `KEYWORDS` do Matroska, com `\,` e `\\` dentro de um nome. Nos outros lugares, uma entrada por tag (a lista do `QTMP_TAGS`, o bag do `dc:subject`).
 - **Uma tag é o texto do usuário:** ao contrário dos campos da janela, o leitor não apara nem descarta nada como "desconhecido" (o `presentText()` do owl-stl jogaria fora uma tag chamada `none`). Só o `KEYWORDS` do Matroska apara os espaços em volta de cada nome, como o app faz.
 
@@ -93,45 +93,45 @@ O `src/media/info/` é de outra sessão agora; esta é a mudança que ela faz qu
 3. Em `InfoReader::word()`: copiar o `read_.file` e o `MediaInfoData` (do `mediaInfoOf()` para vídeo e áudio, vazio para o resto), chamar `fi::addTags(*read_.tags, file, media)` quando houver tags, e passar os dois ao `pageOf()`. Uma imagem precisa de uma página de mídia (hoje é `pageOf(file)`), senão as tags dela não aparecem.
 4. No `main()`, antes das threads: `stl::fileinfo::setUpXmp()`; e o `setUpExiv2()` do `tagfile.cpp` passa a chamar o mesmo, para haver uma inicialização só (problema 4).
 
-## O índice (esboço, sem código): SQLite3
+## O índice: SQLite3, no `media.db`
 
-O usuário pediu um banco SQLite3, e o app já tem um: o `media.db` do `MediaDb` (o SQLite3 do vcpkg, uma conexão atrás de um mutex, nunca escrito da thread da GUI), que já guarda as tags dos downloads em `tags` e `media_tags`. A proposta é o índice morar nele, numa versão 3 do schema que só acrescenta (como a 2 fez), com o leitor do owl-stl alimentando o banco.
+O usuário pediu um banco SQLite3, e o app já tem um: o `media.db` do `MediaDb` (o SQLite3 do vcpkg, uma conexão atrás de um mutex, nunca escrito da thread da GUI), que já guarda as tags dos downloads em `tags` e `media_tags`. **O plano do banco é o do design aprovado da pesquisa** (`2026-12-08-pesquisa-por-tags-design.md`, a parte 3 do design de 2026-11-25): o esquema 3 com `media.title` e `media.kind`, `tags.uses` mantido por gatilhos, as tabelas FTS5 `media_title_fts` e `tag_name_fts`, e o `tags_read` da importação. Este design não tem esquema próprio; o esboço que ele tinha (uma coluna `folded` e uma view de contagem) saiu, porque o FTS5 e o `uses` da pesquisa fazem o mesmo.
 
-**O schema 3 (esboço):**
+O que este design acrescenta ao índice, para as decisões que ainda faltam:
 
-```sql
--- O nome sem caixa, para a busca e o autocompletar por prefixo.
-ALTER TABLE tags ADD COLUMN folded TEXT;
-CREATE INDEX tags_by_folded ON tags (folded, type);
--- De onde veio cada ligação: 'post' (o download, como hoje),
--- 'file' (lida do arquivo pelo readTags()), 'user' (a janela de tags).
-ALTER TABLE media_tags ADD COLUMN origin TEXT NOT NULL DEFAULT 'post';
--- Quantos arquivos cada tag tem: o índice e a ordem do autocompletar.
-CREATE VIEW tag_counts AS
-  SELECT tag, COUNT(*) AS files FROM media_tags GROUP BY tag;
+- **De onde veio cada ligação** de `media_tags`: o download (`putPost()`), o arquivo (o leitor, na varredura) ou, no futuro, o usuário (a janela de tags). Serve para a pergunta 2 (a fonte da verdade): com a origem, uma tag tirada pelo usuário não volta na varredura seguinte. Não é necessária para a pesquisa.
+- **A fonte da verdade** proposta é o arquivo: as tags viajam com ele (para o PC, para outro app), e o banco é um índice que pode ser refeito lendo os arquivos de novo.
+
+## Para a pesquisa (`2026-12-08-pesquisa-por-tags-design.md`)
+
+A pesquisa importa para o `media.db`, nas varreduras do `MediaIndex`, as tags que já estão dentro dos arquivos (os downloads do Image Board Helper também), e só por este leitor.
+
+**1. A API do leitor e como ela chega ao banco.**
+
+```cpp
+#include <stl/fileinfo/tags.h>  // alvo owl-stl::fileinfo
+
+std::optional<stl::fileinfo::TagData> stl::fileinfo::readTags(
+    std::string_view location);
 ```
 
-**Como ele se enche:**
+- **A entrada** é o caminho local de um arquivo, com os bytes que o sistema de arquivos usa (UTF-8 no Android; do app, `QFile::encodeName(path).toStdString()`, como o `InfoReader` faz). Uma URL, um `content://` ou um caminho vazio dão `std::nullopt`. O lugar das tags sai da extensão (`tagFormatOf()`): a varredura pode pular, sem abrir, todo arquivo cujo formato é `TagFormat::kNone`.
+- **A saída** é `TagData::tags`, um `std::vector<Tag>` na ordem do arquivo, cada `Tag` com `ns` (o namespace: `creator`, `series`, `character`, `meta`, `rating`, ou vazio para uma tag geral) e `name` (o nome como o booru escreve, em UTF-8, byte por byte). Junto vêm `post`, `source`, `site`, `id` e `md5`. `std::nullopt` quer dizer "nada a importar": o arquivo não guarda nem tags nem post, ou não pôde ser lido.
+- **No banco**, como o `putPost()` já grava os downloads: `Tag::ns` vai para `tags.type` (`""` para uma tag geral) e `Tag::name` para `tags.name`. A tag `creator:fulano` de dentro do arquivo é a linha (`name = 'fulano'`, `type = 'creator'`); `blue_eyes` é (`'blue_eyes'`, `''`). O texto `ns:nome` só existe dentro dos arquivos; o banco nunca o guarda inteiro. O `post` vai para `media.origin` e para `media_urls` (`post`), o `source` para `media_urls` (`source`), o `md5` para `media.md5`, como no `putPost()`.
+- **O `readTags()` do app** (`src/library/post/tagfile.h`) não mudou nesta branch. O passo seguinte (tarefa 2) o faz um adaptador deste leitor, de `TagData` para o `PostInfo` que o `putPost()` já recebe; a importação pode chamar o adaptador e gravar pelo `putPost()`, ou chamar o `stl::fileinfo::readTags()` direto. Até a `feat/tags` chegar à `main`, a pesquisa usa o `readTags()` de hoje, que lê os mesmos lugares e dá as mesmas tags (o `tst_fileinfotags` confere isso nos oito formatos).
+- **Threads:** cada chamada é independente, mas a primeira inicialização do XMP do Exiv2 não é thread-safe, e a importação roda na thread do `MediaIndex` enquanto o `InfoReader` e os downloads usam o Exiv2 em outras. O `main()` chama `stl::fileinfo::setUpXmp()` antes de criar as threads (tarefa 3).
+- **O custo:** só metadados; o GIF é lido inteiro (problema 5), então a importação em lotes da pesquisa vale para ele também.
 
-1. Os downloads, pelo `putPost()`, como hoje (`origin = 'post'`).
-2. As varreduras: o `MediaIndex` já grava os fatos de cada arquivo em `files` (tamanho, data). Quando um arquivo de um formato com tags é novo ou mudou desde a última varredura, a mesma thread chama o `readTags()` e grava as tags (`origin = 'file'`). Um arquivo sem tags não grava nada.
-3. A janela de info, quando lê as tags de um arquivo, pode atualizar o índice dele de passagem (opcional).
+**2. O esquema.** Esta branch não muda o `media.db`: nenhum `user_version` é usado, e nada precisa ser renumerado. O esquema 3 é o da pesquisa.
 
-**O que ele responde:**
-
-- A pesquisa (E e NÃO): os `media` que têm todas as tags pedidas (`GROUP BY media HAVING COUNT(DISTINCT tag) = N`) menos os que têm alguma das proibidas (`EXCEPT`).
-- O índice de tags: cada namespace com as suas tags e a contagem (`tag_counts`), em ordem.
-- O autocompletar: o prefixo em `folded` (`folded >= 'abc' AND folded < 'abd'`, pelo índice B-tree). Uma busca no meio do nome pediria o FTS5 com `trigram`, que exige a feature `fts5` do `sqlite3` no vcpkg.
-- A identidade de um arquivo continua a do `media` (o caminho, o fingerprint e o SHA-256), então um arquivo movido fora do app é achado de novo pela varredura.
-
-**A fonte da verdade** proposta é o arquivo: as tags viajam com ele (para o PC, para outro app), e o banco é um índice que pode ser refeito lendo os arquivos de novo (pergunta 8).
+**3. Tags com pontuação.** O leitor guarda o nome byte por byte: não separa palavras, não apara, não descarta nada como "desconhecido". O namespace só sai de um texto que começa com um dos cinco namespaces seguidos de dois-pontos, então o resto do nome fica como está. O `tst_fileinfotags` grava e lê de volta, nos oito formatos, `creator:dy.jpeg_(gmmarady)_(artist)`, `:3` (uma tag geral: os dois-pontos estão no começo), `!?`, `re:zero`, `none`, uma vírgula com uma barra invertida e um nome fora do ASCII. Os dois limites conhecidos: no `KEYWORDS` do Matroska (só lido quando falta o `QTMP_TAGS`, e o app grava os dois) a vírgula e a barra invertida vão escapadas, e uma tag **geral** cujo nome começa com um dos cinco namespaces e dois-pontos volta com namespace (problema 1).
 
 ## Tarefas seguintes (no lugar do `TODO.md`, que é de outra sessão agora)
 
-1. Ligar o leitor ao `InfoReader` (a seção acima), com uma página de mídia para imagens.
+1. Ligar o leitor ao `InfoReader` (a seção "Ligar o leitor na janela de info"), com uma página de mídia para imagens.
 2. O `readTags()` do app como adaptador do owl-stl; o `tagFormatOf()` e o `postTagFromText()` únicos.
 3. Uma inicialização só do XMP do Exiv2 (`setUpXmp()` no `main()` e no `tagfile.cpp`).
-4. O índice no `media.db` (schema 3), depois da resposta à pergunta 1.
+4. A importação das tags de dentro dos arquivos para o `media.db`: é a última fase da pesquisa, com o esquema dela, e usa este leitor (a seção "Para a pesquisa").
 5. O comentário do schema do `MediaDb` com os namespaces de verdade (`creator`, `series`, `character`, `meta`, `rating`).
 6. O comentário de `stl/fileinfo/mediainfowindowmodel.h`: o sidecar é `<arquivo>.<ext>.xmp`.
 7. O `writeTags()` conferir as tags lidas de volta, não só o número delas.
@@ -139,11 +139,11 @@ CREATE VIEW tag_counts AS
 
 ## Perguntas para o usuário (da mais importante para a menos; uma por vez)
 
-1. **Onde fica o índice de tags, e quando ele entra?** No `media.db` que o app já tem (SQLite3, que já guarda as tags dos downloads nas tabelas `tags` e `media_tags`), ou num banco SQLite3 só para tags? E ele vem na próxima fatia, ou depois de a janela de info mostrar as tags? (A proposta: o `media.db`, schema 3, depois da janela.)
-2. **Refazer o `writeTags()` ou manter o formato de hoje?** Manter deixa legíveis os arquivos já baixados e é o que esta fatia fez. Refazer resolveria a ambiguidade do `ns:nome` (problema 1), por exemplo gravando também a árvore `ns|nome` no MP4 e no Matroska, como o XMP já tem. (A proposta: manter, e só acrescentar o que faltar, sem mudar o que já existe nos arquivos.)
+Onde fica o índice (o `media.db`, SQLite3) e se a busca ignora maiúsculas (ignora) já estão respondidos pelo design aprovado da pesquisa.
+
+1. **Refazer o `writeTags()` ou manter o formato de hoje?** Manter deixa legíveis os arquivos já baixados e é o que esta fatia fez. Refazer resolveria a ambiguidade do `ns:nome` (problema 1), por exemplo gravando também a árvore `ns|nome` no MP4 e no Matroska, como o XMP já tem. (A proposta: manter, e só acrescentar o que faltar, sem mudar o que já existe nos arquivos.)
+2. **A fonte da verdade:** o arquivo (o banco se refaz lendo os arquivos, e o que a varredura acha nele vale) ou o banco (uma tag tirada no app some do índice mesmo que o arquivo ainda a tenha)? Decide o que a importação da pesquisa faz quando o arquivo e o banco discordam.
 3. **Os namespaces:** a lista fechada de cinco de hoje, ou aberta no estilo do Hydrus, em que qualquer `palavra:` vira namespace (e `re:zero` passaria a ser o namespace `re`)?
-4. **Maiúsculas e minúsculas:** a pesquisa ignora a caixa (`Blue_Sky` acha `blue_sky`)? (A proposta: guardar como veio e ignorar a caixa só na busca.)
-5. **Tags do usuário:** a janela só de tags vai deixar acrescentar e tirar tags à mão? Se sim, elas vão para o arquivo (pelo `writeTags()`) e para o banco.
-6. **Tags de outros apps:** além do `dc:subject` (que o leitor já lê), ler também as Keywords do IPTC, o `lr:hierarchicalSubject`, e o sidecar `.xmp` de qualquer arquivo (um vídeo com o `.xmp` do digiKam ao lado)?
-7. **Áudio:** gravar e ler tags também em MP3, FLAC e OGG? Hoje nenhum formato de áudio recebe tags.
-8. **A fonte da verdade:** o arquivo (o banco se refaz lendo os arquivos) ou o banco (uma tag tirada no app some do índice mesmo que o arquivo ainda a tenha)?
+4. **Tags de outros apps:** além do `dc:subject` (que o leitor já lê), ler também as Keywords do IPTC, o `lr:hierarchicalSubject`, e o sidecar `.xmp` de qualquer arquivo (um vídeo com o `.xmp` do digiKam ao lado)? A importação da pesquisa levaria todas para o banco.
+5. **Tags do usuário:** a janela só de tags vai deixar acrescentar e tirar tags à mão? Se sim, elas vão para o arquivo (pelo `writeTags()`) e para o banco. (A pesquisa deixou "editar as tags de um arquivo pelo app" fora dela.)
+6. **Áudio:** gravar e ler tags também em MP3, FLAC e OGG? Hoje nenhum formato de áudio recebe tags.
