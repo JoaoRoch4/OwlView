@@ -246,7 +246,7 @@ void sqliteHasFts5() { QVERIFY(sqlite3_compileoption_used("ENABLE_FTS5")); }
 - Test: `tests/tst_mediaindex.cpp`
 
 **Interfaces:**
-- Consumes: `MediaDb::putFileTags`/`tagsReadAt` (Tarefa 3); o leitor: hoje `owl::library::post::readTags(const QString& path) -> std::optional<PostInfo>` (`src/library/post/tagfile.h`); quando o leitor da `feat/tags` estiver na `main`, ele no lugar (a nota "Para a pesquisa" do desenho dele diz a API).
+- Consumes: `MediaDb::putFileTags`/`tagsReadAt` (Tarefa 3); o leitor único do owl-stl, já nesta branch (a `feat/tags`, juntada em 2026-12-08): `stl::fileinfo::readTags(std::string_view location) -> std::optional<stl::fileinfo::TagData>` (`packages/owl-stl/include/stl/fileinfo/tags.h`; o caminho em bytes, `QFile::encodeName`), cada `stl::fileinfo::Tag{ns, name}` vira um `PostTag` (`ns` → `tags.type`, `""` para as gerais; `name` → `tags.name`). E o `main()` chama `stl::fileinfo::setUpXmp()` antes de criar qualquer thread (o Exiv2 não inicializa o XMP de forma segura entre threads; o app e o owl-stl hoje o fazem cada um no seu `call_once`). O `tst_mediaindex` passa a linkar `owl-stl::fileinfo`.
 - Produces: depois de cada passada, na thread do índice, os arquivos cujo `modified` difere do `tagsReadAt()` (todos na primeira vez) lidos em lotes de 50, cada lote numa transação; para entre os lotes quando `stop_` ou o app sai da tela (`Qt::ApplicationState` diferente de ativo, lido por um `std::atomic<bool>` que a thread da GUI atualiza).
 
 - [ ] **Step 1: Os testes**: `importsEmbeddedTags` (um arquivo gravado pelo `writeTags` com `creator:fulano` e `blue_eyes`: depois da passada, `candidates("blue_eyes")` o acha); `skipsUnchangedFiles`; `importResumesWhereItStopped` (parar no meio: a passada seguinte lê só os que faltaram).
