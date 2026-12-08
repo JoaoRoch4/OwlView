@@ -180,7 +180,11 @@ QString prepare(const StatusHandler& status) {
 #ifdef Q_OS_ANDROID
   QElapsedTimer clock;
   clock.start();
-  status(translate("Preparing yt-dlp (the first time takes a while)…"));
+  // status may be empty (gallery-dl's prepare({})): calling an empty
+  // std::function throws std::bad_function_call, which ended the app.
+  if (status) {
+    status(translate("Preparing yt-dlp (the first time takes a while)…"));
+  }
   useAppClassLoader();
   QString error = init();
   if (!error.isEmpty()) return error;
@@ -196,7 +200,7 @@ QString prepare(const StatusHandler& status) {
       QDate::currentDate()) {
     settings.setValue("linkresolver/updateTried2", QDate::currentDate());
     settings.sync();
-    status(translate("Updating yt-dlp…"));
+    if (status) status(translate("Updating yt-dlp…"));
     const QString update_error = update();
     qInfo("yt-dlp: update %s in %lld ms, version %s",
           update_error.isEmpty() ? "done" : qPrintable(update_error),

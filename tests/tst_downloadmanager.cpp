@@ -25,6 +25,7 @@
 #include "httpstub.h"
 #include "mediadb.h"
 #include "posttags.h"
+#include "ytdlp.h"
 
 namespace {
 
@@ -131,6 +132,15 @@ class TestDownloadManager : public QObject {
   }
 
   // The ↺ of a download cancelled (or failed): queued again, the same page.
+  // gallery-dl prepares yt-dlp's Python with no status to report
+  // (prepare({})): an empty handler must never be called. On Android that
+  // threw std::bad_function_call on a download thread and ended the app at
+  // every start while the job stayed queued (2026-12-08). The host has no
+  // Android branch to run; this keeps the contract.
+  void prepareTakesAnEmptyStatus() {
+    QVERIFY(owl::connection::web::ytdlp::prepare({}).isEmpty());
+  }
+
   void retryQueuesACancelledOneAgain() {
     owl::jobs::DownloadManager downloads;
     QVERIFY(downloads.download(QStringLiteral("https://x.test/v")));

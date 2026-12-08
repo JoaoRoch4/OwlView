@@ -1647,7 +1647,7 @@
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+197"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+198"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -1665,18 +1665,23 @@
         <location line="+13"/>
         <location line="+182"/>
         <location line="+88"/>
-        <location line="+715"/>
+        <location line="+727"/>
         <location line="+56"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-800"/>
+        <location line="-812"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location line="+309"/>
+        <location line="+101"/>
+        <source>The download failed inside the app: %1</source>
+        <translation>O download falhou dentro do app: %1</translation>
+    </message>
+    <message>
+        <location line="+220"/>
         <location line="+164"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
@@ -1747,12 +1752,12 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-882"/>
+        <location line="-894"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
     <message>
-        <location line="+216"/>
+        <location line="+228"/>
         <location line="+62"/>
         <source>Tags in the app only</source>
         <translation>Tags só no app</translation>

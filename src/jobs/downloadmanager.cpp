@@ -20,6 +20,7 @@
 #include <QVariantList>
 #include <QVariantMap>
 #include <algorithm>
+#include <exception>
 #include <ranges>
 #include <rfl/json.hpp>
 #include <string>
@@ -774,9 +775,21 @@ void DownloadManager::run() {
       running_.insert(job.run);
       busy_works_.insert(job.work);
     }
-    Outcome outcome = job.fill                   ? fillPost(job)
-                      : !job.post.post.isEmpty() ? fetchPost(job)
-                                                 : fetchFile(job);
+    Outcome outcome;
+    // A job that throws fails alone: the exception would leave this thread
+    // (QThread::create rethrows it) and end the app, and the job, still in
+    // downloads.json, would end it again at every start (2026-12-08: a
+    // gallery-dl run's empty std::function, std::bad_function_call).
+    try {
+      outcome = job.fill                   ? fillPost(job)
+                : !job.post.post.isEmpty() ? fetchPost(job)
+                                           : fetchFile(job);
+    } catch (const std::exception& error) {
+      qWarning("downloads: job %d threw %s", job.id, error.what());
+      outcome = Outcome{};
+      outcome.error = tr("The download failed inside the app: %1")
+                          .arg(QString::fromUtf8(error.what()));
+    }
     {
       const QMutexLocker lock(&mutex_);
       running_.remove(job.run);
