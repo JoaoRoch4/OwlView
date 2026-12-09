@@ -270,7 +270,9 @@
  * What a medium is and where the app finds it. In src/library/database/:
  * an entry and the questions every part of the app asks of a source
  * (sources), the database (MediaDb), the index of the phone's media folders
- * (MediaIndex, IndexedMedia) and the device's list (DeviceList).
+ * (MediaIndex, IndexedMedia), the tags written inside a file that the
+ * index brings into the database (readFileTags) and the device's list
+ * (DeviceList).
  */
 
 /**
@@ -313,8 +315,11 @@
  * @namespace owl::library::search
  * The search by title and tags in media.db. In src/library/search/: the
  * bar's text read into terms, with the Image Board Helper's operators
- * (SearchQuery, Term, typedWord, replaceTypedWord), and the points and the
- * order of what media.db finds (pointsOf, ranked, Scored).
+ * (SearchQuery, Term, typedWord, replaceTypedWord), the points and the
+ * order of what media.db finds (pointsOf, ranked, Scored), the search off
+ * the GUI thread (SearchService), the tag suggestions while typing
+ * (TagSuggestions), the tags of a list's or a folder's files (TagScope) and
+ * the recent and favourite searches (SavedSearches).
  */
 
 
@@ -331,7 +336,7 @@
  * What the user keeps. In src/library/: the drawer's lists (MediaList, the
  * history, HistoryList, and the online list, OnlineList), MediaLists, the
  * one that knows them all, and the order of a folder's files (fileFacts,
- * comesBefore). Its subcategories: database, playlist, post, home.
+ * comesBefore). Its subcategories: database, playlist, post, search, home.
  */
 
 

@@ -254,5 +254,5 @@ void sqliteHasFts5() { QVERIFY(sqlite3_compileoption_used("ENABLE_FTS5")); }
 
 ### Fechamento
 
-- [ ] `docs/file-index.md`, `docs/api/namespaces.dox` (`owl::library::search`), o `TODO.md` (o que ficou para depois: a janela de tags, o índice) e o `done.md`.
-- [ ] O Build APK completo na branch (o Android compila o FTS5 e tudo) e o X11 verdes antes de passar à `main`.
+- [x] `docs/file-index.md`, `docs/api/namespaces.dox` (`owl::library::search`), o `TODO.md` (o que ficou para depois: a janela de tags, o índice) e o `done.md`. (2026-12-09)
+- [x] O Build APK completo e o X11 verdes. (Na `main`, depois do merge do PR #29 (`45b9603`): Build APK 48177712052, 48181177402, 48181233326 e 48181267796, X11 48177712082 e 48182283417.)
