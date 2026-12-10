@@ -1813,6 +1813,36 @@
         <source>New token</source>
         <translation>Novo token</translation>
     </message>
+    <message>
+        <location line="+33"/>
+        <source>Tags of the files you have</source>
+        <translation>Tags dos arquivos que você tem</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Needs rule34&apos;s API key: the script sends it while this server is on and the site is open.</source>
+        <translation>Precisa da chave da API do rule34: o script a envia enquanto este servidor está ligado e o site está aberto.</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>%1 of %2 files checked · %3 tagged</source>
+        <translation>%1 de %2 arquivos conferidos · %3 com tags</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Each rule34 file without its tags&apos; kinds gets them from the site&apos;s API, by its post or its md5.</source>
+        <translation>Cada arquivo do rule34 sem os tipos das tags os recebe da API do site, pelo post ou pelo md5.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fetch tags</source>
+        <translation>Buscar tags</translation>
+    </message>
 </context>
 <context>
     <name>SearchBox</name>

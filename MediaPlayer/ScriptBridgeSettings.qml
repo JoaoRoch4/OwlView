@@ -8,7 +8,7 @@ import io.qt.filenameprovider
 // The settings' Image Board Helper section (SettingsPanel, under its title):
 // the userscript's server switched on and off, and while on, the token to
 // paste into the script, what the last request did, and a new token (the old
-// one stops working). The server is ScriptBridge's; tests/tst_ui_scriptbridge
+// one stops working); then the tags of the files already kept (TagScan). The server is ScriptBridge's; tests/tst_ui_scriptbridge
 // taps it by its objectNames.
 ColumnLayout {
     id: root
@@ -103,6 +103,51 @@ ColumnLayout {
             color: CaptionText.color
             font: CaptionText.font
             wrapMode: Text.Wrap
+        }
+    }
+
+    // The tags of the files already kept (TagScan): each rule34 file without
+    // its tags' kinds gets them from the site's API, with the key the script
+    // sends; into the file and the search's database.
+    ColumnLayout {
+        Layout.fillWidth: true
+        Layout.leftMargin: 4
+        Layout.rightMargin: 4
+        Layout.topMargin: 12
+        spacing: 4
+
+        Label {
+            Layout.fillWidth: true
+            text: qsTr("Tags of the files you have")
+            color: CaptionText.color
+            font: CaptionText.font
+        }
+
+        Label {
+            objectName: "tagScanStatus"
+            Layout.fillWidth: true
+            text: !TagScan.hasKey
+                  ? qsTr("Needs rule34's API key: the script sends it while this server is on and the site is open.")
+                  : TagScan.running || TagScan.total > 0
+                    ? qsTr("%1 of %2 files checked · %3 tagged").arg(TagScan.checked).arg(TagScan.total).arg(TagScan.tagged)
+                    : qsTr("Each rule34 file without its tags' kinds gets them from the site's API, by its post or its md5.")
+            textFormat: Text.PlainText
+            color: CaptionText.color
+            font: CaptionText.font
+            wrapMode: Text.Wrap
+        }
+
+        DialogButton {
+            objectName: "tagScanButton"
+            text: TagScan.running ? qsTr("Stop") : qsTr("Fetch tags")
+            kind: "primary"
+            enabled: TagScan.hasKey
+            onClicked: {
+                if (TagScan.running)
+                    TagScan.stop()
+                else
+                    TagScan.start()
+            }
         }
     }
 }

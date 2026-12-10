@@ -115,6 +115,8 @@ qt_add_executable(MediaPlayerApp
     src/android/app/appexit.cpp
     src/jobs/downloadmanager.h
     src/jobs/downloadmanager.cpp
+    src/jobs/tagscan.h
+    src/jobs/tagscan.cpp
     src/presentation/ui/clipboard.h
     src/presentation/ui/clipboard.cpp
     src/core/enumor.h

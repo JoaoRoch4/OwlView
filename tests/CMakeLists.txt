@@ -525,6 +525,8 @@ qt_add_qml_module(AppTypes
         # The Downloads tab's (tst_ui_downloads): the real list, yt-dlp the
         # host's own, the storage a temporary folder.
         ${APP_SRC}/jobs/downloadmanager.h ${APP_SRC}/jobs/downloadmanager.cpp
+        # The tags of the files kept, by rule34's API (tst_ui_scriptbridge).
+        ${APP_SRC}/jobs/tagscan.h ${APP_SRC}/jobs/tagscan.cpp
         # An image board's post (DownloadManager::fetchPost, fillTags): the
         # import, the tags into the file, gallery-dl.
         ${APP_SRC}/library/post/postimport.h ${APP_SRC}/library/post/postimport.cpp

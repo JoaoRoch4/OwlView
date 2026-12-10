@@ -14,6 +14,7 @@
 #include "colors.h"
 #include "preferences.h"
 #include "tabs.h"
+#include "tagscan.h"
 #include "uiharness.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
@@ -56,6 +57,9 @@ const QByteArray kScene =
 struct Scene {
   owl::core::Preferences prefs{
       nullptr};  // The app's singleton (the glass, the theme).
+  // The settings' Image Board Helper page reads it (the tags of the
+  // files kept).
+  owl::jobs::TagScan scan;
   UiHarness ui;
   QQuickItem* window = nullptr;
 

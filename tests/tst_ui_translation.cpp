@@ -15,6 +15,7 @@
 #include "applocale.h"
 #include "apptranslator.h"
 #include "preferences.h"
+#include "tagscan.h"
 #include "uiharness.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
@@ -50,6 +51,9 @@ QQuickItem* optionIn(QQuickItem* item, const QString& name) {
 struct Scene {
   owl::core::Preferences prefs{
       nullptr};  // The app's singleton, which the section reads.
+  // The settings' Image Board Helper page reads it (the tags of the
+  // files kept).
+  owl::jobs::TagScan scan;
   UiHarness ui;
   owl::presentation::ui::AppTranslator translator{prefs, *ui.view().engine()};
 

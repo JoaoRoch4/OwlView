@@ -25,6 +25,7 @@
 #include "openwith.h"
 #include "owl.h"
 #include "preferences.h"
+#include "tagscan.h"
 #include "thumbservice.h"
 
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
@@ -111,6 +112,17 @@ int main(int argc, char* argv[]) {
   // POST /v1/login: rule34's API key, for gallery-dl and the tags' API
   // (boards.json). Made before the downloads, which read it.
   owl::BoardLogins board_logins;
+  // The tags of the files already kept, by rule34's API (Settings → Image
+  // Board Helper): the files the index's last walk found.
+  owl::TagScan tag_scan;
+  tag_scan.setSource([&media_index] {
+    QStringList paths;
+    for (const auto& medium : media_index.media()) {
+      if (medium.source.isLocalFile())
+        paths.append(medium.source.toLocalFile());
+    }
+    return paths;
+  });
   // Every text as its TrueType curves, sharp at any size (DrawText): before
   // the QML makes its first one.
   owl::DrawText::drawEveryTextAsCurves();

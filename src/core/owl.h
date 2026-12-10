@@ -50,6 +50,10 @@ namespace connection::gallery {
 class BoardLogins;
 }  // namespace connection::gallery
 
+namespace jobs {
+class TagScan;
+}  // namespace jobs
+
 namespace library::post {
 struct PostTag;
 }  // namespace library::post
@@ -71,6 +75,7 @@ class AppTranslator;
 using connection::gallery::BoardLogins;
 using core::DevOptions;
 using core::Preferences;
+using jobs::TagScan;
 namespace appversion = core::appversion;
 namespace debuglog = core::debuglog;
 namespace logfile = core::logfile;

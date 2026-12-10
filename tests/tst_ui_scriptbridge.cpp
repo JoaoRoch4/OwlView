@@ -2,19 +2,33 @@
 
 #include <QByteArray>
 #include <QClipboard>
+#include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QHostAddress>
 #include <QJSValue>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QQuickItem>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 #include <QTcpSocket>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QVariant>
 
+#include "boardlogins.h"
 #include "bridgeserver.h"
+#include "httpstub.h"
+#include "mediadb.h"
+#include "posttags.h"
 #include "preferences.h"
+#include "tagapi.h"
+#include "tagfile.h"
+#include "tagscan.h"
 #include "uiharness.h"
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
@@ -64,6 +78,10 @@ struct Scene {
       nullptr};  // The app's singleton, which the section reads.
   FakeApp app;
   owl::connection::bridge::BridgeServer server{&app, nullptr, 0};
+  // The app's singletons the tags' block reads: the logins first, which the
+  // scan follows.
+  owl::connection::gallery::BoardLogins logins;
+  owl::jobs::TagScan scan;
   UiHarness ui;  // After the server: its items go first.
 
   bool open() {
@@ -118,6 +136,81 @@ class TestUiScriptBridge : public QObject {
     scene.ui.tap(toggle);
     QTRY_VERIFY(!scene.server.listening());
     QVERIFY(!scene.prefs.scriptBridge());
+  }
+
+  // Without rule34's API key the scan can't start, and says what it needs.
+  void theTagScanNeedsTheKey() {
+    Scene scene;
+    scene.logins.clearApiKey(QStringLiteral("rule34.xxx"));
+    QVERIFY(scene.open());
+    QQuickItem* button = scene.find("tagScanButton");
+    QVERIFY(button);
+    QVERIFY(!button->isEnabled());
+    QVERIFY(scene.find("tagScanStatus")
+                ->property("text")
+                .toString()
+                .contains(QStringLiteral("API key")));
+  }
+
+  // With the key the script sent, a tap looks each file kept up by rule34's
+  // API (here a server in the test), and the file and the database get the
+  // post's tags with their kinds; the block counts it.
+  void theTagScanTagsTheFilesKept() {
+    const QJsonObject apiPost{
+        {QStringLiteral("id"), 1},
+        {QStringLiteral("hash"),
+         QStringLiteral("e431232a1ac65c22ef3c7da9fa9cdb15")},
+        {QStringLiteral("tag_info"),
+         QJsonArray{QJsonObject{
+             {QStringLiteral("tag"), QStringLiteral("rouge_the_bat")},
+             {QStringLiteral("type"), QStringLiteral("character")}}}}};
+    HttpStub api;
+    api.serve(
+        QStringLiteral("/index.php"),
+        QJsonDocument(QJsonArray{apiPost}).toJson(QJsonDocument::Compact));
+    owl::connection::gallery::tagapi::setApiUrl(
+        api.url(QStringLiteral("/index.php")));
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    // gallery-dl's name: the post's id and md5.
+    const QString path = dir.filePath(
+        QStringLiteral("rule34_1_e431232a1ac65c22ef3c7da9fa9cdb15.jpg"));
+    QVERIFY(
+        QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
+    QFile(path).setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    {
+      Scene scene;
+      QVERIFY(scene.logins.setApiKey(
+          QStringLiteral("rule34.xxx"),
+          QStringLiteral("&api_key=") +
+              QStringLiteral("0123456789abcdef").repeated(8) +
+              QStringLiteral("&user_id=42")));
+      scene.scan.setSource([path] { return QStringList{path}; });
+      QVERIFY(scene.open());
+      QQuickItem* button = scene.find("tagScanButton");
+      QTRY_VERIFY(button->isEnabled());
+      scene.ui.tap(button);
+      QTRY_VERIFY_WITH_TIMEOUT(
+          !scene.scan.running() && scene.scan.checked() == 1, 20000);
+      QCOMPARE(scene.scan.tagged(), 1);
+      QTRY_VERIFY(scene.find("tagScanStatus")
+                      ->property("text")
+                      .toString()
+                      .contains(QStringLiteral("1 tagged")));
+      scene.ui.shot(QStringLiteral("tagscan"));
+      scene.logins.clearApiKey(QStringLiteral("rule34.xxx"));
+    }
+    owl::connection::gallery::tagapi::setApiUrl({});
+    const owl::library::post::PostTag rouge{QStringLiteral("character"),
+                                            QStringLiteral("rouge_the_bat")};
+    const auto kept = db.postOfFile(path);
+    QVERIFY(kept.has_value());
+    QVERIFY(kept->info.tags.contains(rouge));
+    const auto inFile = owl::library::post::readTags(path);
+    QVERIFY(inFile.has_value());
+    QVERIFY(inFile->tags.contains(rouge));
   }
 
   // Copy puts the token where the script's field takes it from.

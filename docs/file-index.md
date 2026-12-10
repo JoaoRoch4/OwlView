@@ -796,6 +796,7 @@ Long work in the background: DownloadManager, ReduceManager.
 
 - `downloadmanager` {cpp, h}
 - `reducemanager` {cpp, h}
+- `tagscan` {cpp, h}
 
 ### src/connection/web/
 The web: yt-dlp, libcurl fetches, certificates.
