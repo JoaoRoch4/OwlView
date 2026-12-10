@@ -1130,6 +1130,7 @@ vcpkg triplets (arm64-android36).
 - `qml-preview.sh`
 - `run-termux.sh`
 - `settings.gradle.kts`
+- `setup-fedora.py`
 - `skills-lock.json`
 - `transcricao-2026-10-25.md`
 - `vcpkg-configuration.json`
