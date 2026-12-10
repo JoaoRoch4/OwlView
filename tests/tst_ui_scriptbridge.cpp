@@ -81,7 +81,7 @@ struct Scene {
   // The app's singletons the tags' block reads: the logins first, which the
   // scan follows.
   owl::connection::gallery::BoardLogins logins;
-  owl::jobs::TagScan scan;
+  owl::jobs::TagScan scan{nullptr};
   UiHarness ui;  // After the server: its items go first.
 
   bool open() {

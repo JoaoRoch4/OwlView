@@ -182,6 +182,24 @@ constexpr char kSchema3[] =
     "PRAGMA user_version = 3;"
     "COMMIT;";
 
+/**
+ * Version 4 (the tags window, 2026-12-10): the tags' stamp, one row that
+ * the triggers move at each tag a medium gets or loses, so the tags' cache
+ * (tags.json) knows whether it is the database's.
+ */
+constexpr char kSchema4[] =
+    "BEGIN;"
+    "CREATE TABLE tag_stamp (n INTEGER NOT NULL);"
+    "INSERT INTO tag_stamp (n) VALUES (0);"
+    "CREATE TRIGGER tag_stamp_used AFTER INSERT ON media_tags BEGIN"
+    "  UPDATE tag_stamp SET n = n + 1;"
+    " END;"
+    "CREATE TRIGGER tag_stamp_unused AFTER DELETE ON media_tags BEGIN"
+    "  UPDATE tag_stamp SET n = n + 1;"
+    " END;"
+    "PRAGMA user_version = 4;"
+    "COMMIT;";
+
 /** The schema's version, by PRAGMA user_version. */
 int versionOf(sqlite3* db) {
   Statement query(db, "PRAGMA user_version");
@@ -195,8 +213,8 @@ struct Migration {
   int version;
   const char* sql;
 };
-constexpr std::array kMigrations = {Migration{2, kSchema2},
-                                    Migration{3, kSchema3}};
+constexpr std::array kMigrations = {
+    Migration{2, kSchema2}, Migration{3, kSchema3}, Migration{4, kSchema4}};
 
 /**
  * Brings db's schema to the latest version, one version at a time (each
@@ -464,6 +482,7 @@ bool MediaDb::putPost(const KeptPost& post) {
     run(url);
   }
   sqlite3_exec(db_, ok ? "COMMIT" : "ROLLBACK", nullptr, nullptr, nullptr);
+  if (ok && tags_changed_) tags_changed_();
   return ok;
 }
 
@@ -666,6 +685,7 @@ bool MediaDb::putFileTags(const QList<FileTags>& files) {
     run(read);
   }
   sqlite3_exec(db_, ok ? "COMMIT" : "ROLLBACK", nullptr, nullptr, nullptr);
+  if (ok && tags_changed_) tags_changed_();
   return ok;
 }
 
@@ -806,6 +826,39 @@ QList<MediaDb::TagUse> MediaDb::suggestions(const QString& prefix,
     found.append(sqlrow::rowAs<TagUse>(select.get()));
   }
   return found;
+}
+
+QList<TagEntry> MediaDb::allTags(qint64* stamp) const {
+  QList<TagEntry> found;
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return found;
+  if (stamp != nullptr) {
+    Statement read(db_, "SELECT n FROM tag_stamp");
+    *stamp = read && sqlite3_step(read.get()) == SQLITE_ROW
+                 ? sqlite3_column_int64(read.get(), 0)
+                 : 0;
+  }
+  Statement select(db_,
+                   "SELECT name, type AS ns, uses FROM tags WHERE uses > 0"
+                   " ORDER BY uses DESC, name");
+  if (!select) return found;
+  while (sqlite3_step(select.get()) == SQLITE_ROW) {
+    found.append(sqlrow::rowAs<TagEntry>(select.get()));
+  }
+  return found;
+}
+
+qint64 MediaDb::tagStamp() const {
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return 0;
+  Statement read(db_, "SELECT n FROM tag_stamp");
+  return read && sqlite3_step(read.get()) == SQLITE_ROW
+             ? sqlite3_column_int64(read.get(), 0)
+             : 0;
+}
+
+void MediaDb::setTagsChanged(std::function<void()> changed) {
+  tags_changed_ = std::move(changed);
 }
 
 QHash<QString, QList<owl::library::post::PostTag>> MediaDb::tagsOf(

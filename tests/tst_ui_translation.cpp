@@ -53,7 +53,7 @@ struct Scene {
       nullptr};  // The app's singleton, which the section reads.
   // The settings' Image Board Helper page reads it (the tags of the
   // files kept).
-  owl::jobs::TagScan scan;
+  owl::jobs::TagScan scan{nullptr};
   UiHarness ui;
   owl::presentation::ui::AppTranslator translator{prefs, *ui.view().engine()};
 

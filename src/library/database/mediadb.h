@@ -10,11 +10,13 @@
 #include <QStringList>
 #include <QThreadPool>
 #include <QUrl>
+#include <functional>
 #include <optional>
 
 #include "entryorder.h"
 #include "posttags.h"
 #include "searchquery.h"
+#include "tagentry.h"
 
 struct sqlite3;
 
@@ -70,12 +72,7 @@ class MediaDb {
     bool operator==(const Candidate&) const = default;
   };
   /** A tag the suggestions offer, with how many media have it. */
-  struct TagUse {
-    QString name;
-    QString ns;
-    int uses = 0;
-    bool operator==(const TagUse&) const = default;
-  };
+  using TagUse = TagEntry;
 
   /**
    * Opens path, made with its tables when new; isOpen() says whether it
@@ -146,6 +143,22 @@ class MediaDb {
    */
   QList<Candidate> candidates(const owl::library::search::SearchQuery& query,
                               const QString& kind, int limit) const;
+  /**
+   * Every tag some medium has (uses > 0), the most used first, then by
+   * name; stamp, when given, gets tagStamp() of the same read.
+   */
+  QList<TagEntry> allTags(qint64* stamp = nullptr) const;
+  /**
+   * The tags' stamp: one more at each tag a medium gets or loses (schema
+   * 4's triggers). The tags' cache keeps the one it was made from.
+   */
+  qint64 tagStamp() const;
+  /**
+   * Called after each write of tags (putPost(), putFileTags()), on the
+   * thread that wrote, the lock held: the tags' cache asks to be made
+   * again. Set once, before anything writes (main()).
+   */
+  void setTagsChanged(std::function<void()> changed);
   /** The tags whose name starts with prefix, the most used first. */
   QList<TagUse> suggestions(const QString& prefix, int limit) const;
   /** The tags of the media at paths (in batches), by path. */
@@ -180,6 +193,7 @@ class MediaDb {
   sqlite3* db_ = nullptr;
   mutable QMutex mutex_;
   QThreadPool writer_; /**< moveLater()'s one thread. */
+  std::function<void()> tags_changed_;
 };
 
 }  // namespace owl::library::database

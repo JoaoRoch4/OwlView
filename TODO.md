@@ -135,6 +135,7 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 ## Depois
 
+- [ ] **As structs paralelas pelo `Reflector<QString>`** (do desenho da janela de tags, 2026-12-09): o `src/core/qtreflect.h` deixa o reflect-cpp ler e escrever `QString` direto, e o `TagEntry` já é um tipo só (a linha do banco, o `tags.json`, a janela). O `StoredSearch` do `savedsearches.cpp` e as outras structs de `std::string` feitas só para o arquivo podem virar os próprios tipos do app.
 
 - [ ] **Uma biblioteca de teste que junte várias** (o usuário, 2026-12-08: "fazer uma biblioteca de teste juntando várias ctest gtest catch pytest boost"): uma camada só sobre o CTest, o GoogleTest, o Catch2, o pytest e o Boost.Test. Hoje os testes são Qt Test pelo CTest (`tests/`) e `node:test` no `src/ts`. A decidir com o usuário, uma pergunta por vez:
   - **O que ela é:** uma API própria de asserções e casos com os frameworks por baixo (escolhidos por opção, como as bibliotecas do owl-stl), ou um executor que roda e junta os resultados de todos num relatório só (o CTest já chama qualquer executável; o pytest e o Boost têm saída JUnit).

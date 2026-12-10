@@ -408,6 +408,21 @@ target_link_libraries(tst_mediaindex PRIVATE owl-stl::fileinfo)
 # The app's database: the files' facts, the tags' tables.
 # A query's row as a struct: SQLite answers, reflect-cpp builds it.
 add_qt_test(sqlrow ${APP_SRC}/library/database/sqlrow.h)
+# The tags window's list and the tags' cache (tags.json).
+set(TAG_CACHE_SOURCES
+    ${APP_SRC}/core/qtreflect.h
+    ${APP_SRC}/library/database/tagentry.h
+    ${APP_SRC}/library/database/tagcache.h ${APP_SRC}/library/database/tagcache.cpp
+    ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
+    ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
+    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
+    ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
+add_qt_test(tagcache ${TAG_CACHE_SOURCES})
+add_qt_test(tagbrowser ${TAG_CACHE_SOURCES}
+    ${APP_SRC}/library/search/tagbrowser.h ${APP_SRC}/library/search/tagbrowser.cpp
+    ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp)
 target_link_libraries(tst_sqlrow PRIVATE unofficial::sqlite3::sqlite3 reflectcpp::reflectcpp)
 add_qt_test(mediadb ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
@@ -527,6 +542,10 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/jobs/downloadmanager.h ${APP_SRC}/jobs/downloadmanager.cpp
         # The tags of the files kept, by rule34's API (tst_ui_scriptbridge).
         ${APP_SRC}/jobs/tagscan.h ${APP_SRC}/jobs/tagscan.cpp
+        # The tags window (tst_ui_homesearch): its list and the tags' cache.
+        ${APP_SRC}/library/search/tagbrowser.h ${APP_SRC}/library/search/tagbrowser.cpp
+        ${APP_SRC}/library/database/tagcache.h ${APP_SRC}/library/database/tagcache.cpp
+        ${APP_SRC}/library/database/tagentry.h ${APP_SRC}/core/qtreflect.h
         # An image board's post (DownloadManager::fetchPost, fillTags): the
         # import, the tags into the file, gallery-dl.
         ${APP_SRC}/library/post/postimport.h ${APP_SRC}/library/post/postimport.cpp

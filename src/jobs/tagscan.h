@@ -48,7 +48,11 @@ class TagScan : public QObject {
   /** The files a run looks at: main() hands the index's over. */
   using Source = std::function<QStringList()>;
 
-  explicit TagScan(QObject* parent = nullptr);
+  /**
+   * No default parent: a type QML can make with no argument is made by
+   * QML, which would then never call create() (main()'s, with the files).
+   */
+  explicit TagScan(QObject* parent);
   /** Stops a run and waits for the file under way. */
   ~TagScan() override;
   TagScan(const TagScan&) = delete;

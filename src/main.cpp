@@ -25,6 +25,7 @@
 #include "openwith.h"
 #include "owl.h"
 #include "preferences.h"
+#include "tagcache.h"
 #include "tagscan.h"
 #include "thumbservice.h"
 
@@ -108,13 +109,19 @@ int main(int argc, char* argv[]) {
   // search (also those of the files downloaded before it, and of those that
   // came another way, the Firefox's).
   media_index.setTagReader(&owl::readFileTags);
+  // tags.json, the tags window's first read: the database makes it again
+  // after each write of tags, and the index's tags' pass checks it.
+  owl::TagCache tag_cache(&media_db);
+  media_db.setTagsChanged([&tag_cache] { tag_cache.refresh(); });
+  QObject::connect(&media_index, &owl::MediaIndex::tagsPassEnded,
+                   [&tag_cache] { tag_cache.refreshIfStale(); });
   // What the user gave the app for each image board, the script's
   // POST /v1/login: rule34's API key, for gallery-dl and the tags' API
   // (boards.json). Made before the downloads, which read it.
   owl::BoardLogins board_logins;
   // The tags of the files already kept, by rule34's API (Settings → Image
   // Board Helper): the files the index's last walk found.
-  owl::TagScan tag_scan;
+  owl::TagScan tag_scan(nullptr);
   tag_scan.setSource([&media_index] {
     QStringList paths;
     for (const auto& medium : media_index.media()) {

@@ -599,6 +599,11 @@
         <translation>Buscar</translation>
     </message>
     <message>
+        <location line="+7"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
         <location line="+14"/>
         <source>Now playing</source>
         <translation>Tocando agora</translation>
@@ -647,7 +652,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+247"/>
+        <location line="+261"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -665,6 +670,11 @@
         <location line="+1"/>
         <source>Add to favorites</source>
         <translation>Pôr nos favoritos</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
     </message>
     <message>
         <location line="+7"/>
@@ -712,8 +722,8 @@
         <translation>Tudo</translation>
     </message>
     <message numerus="yes">
-        <location line="-239"/>
-        <location line="+284"/>
+        <location line="-248"/>
+        <location line="+293"/>
         <location line="+9"/>
         <location line="+7"/>
         <location line="+7"/>
@@ -731,7 +741,7 @@
         <translation>Buscas salvas</translation>
     </message>
     <message>
-        <location line="+179"/>
+        <location line="+190"/>
         <location line="+28"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
@@ -2036,6 +2046,102 @@
         <location filename="../MediaPlayer/TabWindow.qml" line="+92"/>
         <source>Back</source>
         <translation>Voltar</translation>
+    </message>
+</context>
+<context>
+    <name>TagWindow</name>
+    <message>
+        <location filename="../MediaPlayer/TagWindow.qml" line="+34"/>
+        <source>All</source>
+        <translation>Todas</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>General</source>
+        <translation>Geral</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Character</source>
+        <translation>Personagem</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Series</source>
+        <translation>Série</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Creator</source>
+        <translation>Criador</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Meta</source>
+        <translation>Meta</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Rating</source>
+        <translation>Classificação</translation>
+    </message>
+    <message>
+        <location line="+34"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Filter tags</source>
+        <translation>Filtrar tags</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+55"/>
+        <source>%n tag(s)</source>
+        <translation>
+            <numerusform>%n tag</numerusform>
+            <numerusform>%n tags</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>A–Z</source>
+        <translation>A–Z</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Most used</source>
+        <translation>Mais usadas</translation>
+    </message>
+    <message>
+        <location line="+112"/>
+        <source>No tags yet</source>
+        <translation>Nenhuma tag ainda</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>No tag with that name</source>
+        <translation>Nenhuma tag com esse nome</translation>
+    </message>
+    <message>
+        <location line="+10"/>
+        <source>Tags come with the Image Board Helper&apos;s downloads and from inside the files.</source>
+        <translation>As tags chegam com os downloads do Image Board Helper e de dentro dos arquivos.</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Tap a tag to search for it; again to exclude it</source>
+        <translation>Toque numa tag para buscá-la; de novo para excluí-la</translation>
+    </message>
+    <message>
+        <location line="+42"/>
+        <source>Search</source>
+        <translation>Buscar</translation>
     </message>
 </context>
 <context>

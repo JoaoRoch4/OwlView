@@ -54,6 +54,10 @@ namespace jobs {
 class TagScan;
 }  // namespace jobs
 
+namespace library::database {
+class TagCache;
+}  // namespace library::database
+
 namespace library::post {
 struct PostTag;
 }  // namespace library::post
@@ -76,6 +80,7 @@ using connection::gallery::BoardLogins;
 using core::DevOptions;
 using core::Preferences;
 using jobs::TagScan;
+using library::database::TagCache;
 namespace appversion = core::appversion;
 namespace debuglog = core::debuglog;
 namespace logfile = core::logfile;

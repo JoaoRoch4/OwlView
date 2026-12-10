@@ -179,6 +179,20 @@ Rectangle {
         root.feed.endSearch()
     }
 
+    // The tags window, from the bar's text (# while searching) or empty
+    // (the rail's Tags).
+    function openTags(barText: string): void {
+        tagWindow.openWith(barText)
+    }
+
+    // The tags window's Search: its query in the bar, the search open.
+    function searchTags(text: string): void {
+        if (!root.searching)
+            root.openSearch()
+        field.text = text
+        field.cursorPosition = text.length
+    }
+
     // A saved search back in the bar, with its filters.
     function runSaved(search: savedSearch) {
         field.text = search.text
@@ -375,6 +389,15 @@ Rectangle {
                     Accessible.name: saved.currentFavorite ? qsTr("Remove from favorites")
                                                            : qsTr("Add to favorites")
                     onClicked: saved.toggleCurrent()
+                }
+
+                // #: the tags window, with the bar's tags marked.
+                CircleButton {
+                    objectName: "searchTags"
+                    visible: root.searching
+                    source: "icons/tag.svg"
+                    Accessible.name: qsTr("Tags")
+                    onClicked: root.openTags(field.text)
                 }
 
                 Label {
@@ -611,6 +634,10 @@ Rectangle {
                 root.openSearch()
                 return
             }
+            if (key === "tags") {
+                root.openTags("")
+                return
+            }
             // The tabs go to Tabs (onReselected above); the rest opens
             // something.
             root.windowChosen(key)
@@ -624,6 +651,13 @@ Rectangle {
         rail: rail
         content: content
         blocked: root.preview !== null && root.preview.source.toString() !== ""
+    }
+
+    // Every tag of the library; Search puts its query in the bar.
+    TagWindow {
+        id: tagWindow
+
+        onSearchFor: (text) => root.searchTags(text)
     }
 
     // Over the content, as the file browser's.

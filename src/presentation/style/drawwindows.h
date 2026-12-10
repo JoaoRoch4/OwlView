@@ -125,6 +125,19 @@ class DrawDialog : public owl::presentation::style::DrawWindows {
 };
 
 /**
+ * The tags window (TagWindow.qml, the canvas "OwlView · Janela de Tags"):
+ * a dialog's glass, light and shadow, its corners of 16, in the canvas's
+ * shape (at most 324 dp wide and 680 high).
+ */
+class DrawTagWindow : public owl::presentation::style::DrawDialog {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using DrawDialog::DrawDialog;
+};
+
+/**
  * A menu (README §11: the item's menu, the sort and view menus): ash-400,
  * corners of 4, a shadow close under it.
  */

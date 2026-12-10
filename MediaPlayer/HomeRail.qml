@@ -243,6 +243,13 @@ Rectangle {
                 glyph: Qt.resolvedUrl("icons/search.svg")
             }
 
+            // The tags window, empty.
+            RailItem {
+                key: "tags"
+                label: qsTr("Tags")
+                glyph: Qt.resolvedUrl("icons/tag.svg")
+            }
+
             Rectangle {
                 x: 8
                 width: parent.width - 16

@@ -59,7 +59,7 @@ struct Scene {
       nullptr};  // The app's singleton (the glass, the theme).
   // The settings' Image Board Helper page reads it (the tags of the
   // files kept).
-  owl::jobs::TagScan scan;
+  owl::jobs::TagScan scan{nullptr};
   UiHarness ui;
   QQuickItem* window = nullptr;
 

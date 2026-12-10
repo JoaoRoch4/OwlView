@@ -230,6 +230,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/StatusNotice.qml`
 - `MediaPlayer/TabWindow.qml`
 - `MediaPlayer/TagSuggestionList.qml`
+- `MediaPlayer/TagWindow.qml`
 - `MediaPlayer/TextTabs.qml`
 - `MediaPlayer/ThumbSettings.qml`
 - `MediaPlayer/TileView.qml`
@@ -283,6 +284,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/icons/smartphone.svg`
 - `MediaPlayer/icons/square.svg`
 - `MediaPlayer/icons/star.svg`
+- `MediaPlayer/icons/tag.svg`
 - `MediaPlayer/icons/x.svg`
 
 ## android/
@@ -672,6 +674,7 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 - `naturalorder` {cpp, h}
 - `owl` {h}
 - `preferences` {cpp, h}
+- `qtreflect` {h}
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 - `threadsafety` {h}
@@ -741,6 +744,8 @@ What one medium is and where the app finds it: the entry, the database, the phon
 - `mediaentry` {cpp, h}
 - `mediaindex` {cpp, h}
 - `sqlrow` {h}
+- `tagcache` {cpp, h}
+- `tagentry` {h}
 
 ### src/library/playlist/
 The playlists and the queue that plays: each playlist, the library of them, the search, .m3u8 files.
@@ -776,6 +781,7 @@ The search by title and tags in media.db: the query, the points, the suggestions
 - `searchquery` {cpp, h}
 - `searchscore` {cpp, h}
 - `searchservice` {cpp, h}
+- `tagbrowser` {cpp, h}
 - `tagscope` {cpp, h}
 - `tagsuggestions` {cpp, h}
 
@@ -1015,6 +1021,8 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_sqlrow.cpp`
 - `tests/tst_tabs.cpp`
 - `tests/tst_tagapi.cpp`
+- `tests/tst_tagbrowser.cpp`
+- `tests/tst_tagcache.cpp`
 - `tests/tst_tagfile.cpp`
 - `tests/tst_tagscope.cpp`
 - `tests/tst_tagsuggestions.cpp`

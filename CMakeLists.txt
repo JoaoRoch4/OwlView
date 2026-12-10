@@ -251,9 +251,14 @@ qt_add_executable(MediaPlayerApp
     src/library/entryorder.cpp
     src/library/database/mediadb.h
     src/library/database/mediadb.cpp
+    src/library/database/tagentry.h
+    src/library/database/tagcache.h
+    src/library/database/tagcache.cpp
     src/library/database/sqlrow.h
     src/library/search/searchquery.h
     src/library/search/searchquery.cpp
+    src/library/search/tagbrowser.h
+    src/library/search/tagbrowser.cpp
     src/library/search/searchscore.h
     src/library/search/searchscore.cpp
     src/library/search/searchservice.h
@@ -283,6 +288,7 @@ qt_add_executable(MediaPlayerApp
     src/media/thumbs/seekpreview.cpp
     src/core/statefile.h
     src/core/statefile.cpp
+    src/core/qtreflect.h
     src/media/thumbs/thumbnailer.h
     src/media/thumbs/thumbnailer.cpp
     src/media/thumbs/thumbservice.h

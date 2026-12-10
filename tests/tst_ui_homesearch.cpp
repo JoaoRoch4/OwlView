@@ -202,6 +202,60 @@ class TestUiHomeSearch : public QObject {
              QStringList({QStringLiteral("a.png"), QStringLiteral("b.png")}));
   }
 
+  // #: the tags window opens with the bar's tags marked (blonde_hair
+  // included, short_hair excluded); a tap includes blue_eyes; Search puts
+  // the query in the bar, which finds its media, and the window closes.
+  void theTagWindowFromTheBar() {
+    Scene scene;
+    QVERIFY(scene.add("a.png", {QStringLiteral("blonde_hair"),
+                                QStringLiteral("short_hair")}));
+    QVERIFY(scene.add(
+        "b.png", {QStringLiteral("blonde_hair"), QStringLiteral("blue_eyes")}));
+    QVERIFY(scene.open());
+    scene.field()->setProperty("text",
+                               QStringLiteral("blonde_hair -short_hair"));
+    scene.ui.tap(scene.ui.find(QStringLiteral("searchTags")));
+    QTRY_VERIFY(scene.shownItem(QStringLiteral("tagRow-blue_eyes")));
+    QCOMPARE(scene.ui.find(QStringLiteral("tagRow-blonde_hair"))
+                 ->property("mark")
+                 .toInt(),
+             1);
+    QCOMPARE(scene.ui.find(QStringLiteral("tagRow-short_hair"))
+                 ->property("mark")
+                 .toInt(),
+             2);
+    scene.ui.shot(QStringLiteral("tagwindow"));
+    scene.ui.tap(scene.ui.find(QStringLiteral("tagRow-blue_eyes")));
+    QTRY_COMPARE(scene.ui.find(QStringLiteral("tagRow-blue_eyes"))
+                     ->property("mark")
+                     .toInt(),
+                 1);
+    scene.ui.tap(scene.ui.find(QStringLiteral("tagSearch")));
+    QTRY_COMPARE(scene.text(),
+                 QStringLiteral("blonde_hair blue_eyes -short_hair"));
+    QTRY_VERIFY(!scene.shownItem(QStringLiteral("tagList")));
+    QTRY_COMPARE(scene.shown(), QStringList{QStringLiteral("b.png")});
+  }
+
+  // The rail's Tags: the window empty, the filter narrowing the list; ✕
+  // closes it.
+  void theTagWindowFromTheRail() {
+    Scene scene;
+    QVERIFY(scene.add(
+        "a.png", {QStringLiteral("blonde_hair"), QStringLiteral("blue_eyes")}));
+    QVERIFY(scene.open());
+    scene.ui.tap(scene.ui.find(QStringLiteral("rail_tags")));
+    QTRY_VERIFY(scene.shownItem(QStringLiteral("tagRow-blue_eyes")));
+    QVERIFY(scene.shownItem(QStringLiteral("tagPickHint")));
+    QQuickItem* filter = scene.ui.find(QStringLiteral("tagFilter"));
+    filter->forceActiveFocus();
+    scene.ui.type(QStringLiteral("blue"));
+    QTRY_VERIFY(!scene.shownItem(QStringLiteral("tagRow-blonde_hair")));
+    QVERIFY(scene.shownItem(QStringLiteral("tagRow-blue_eyes")));
+    scene.ui.tap(scene.ui.find(QStringLiteral("tagWindowClose")));
+    QTRY_VERIFY(!scene.shownItem(QStringLiteral("tagList")));
+  }
+
   // Esc closes the suggestions, and the next letter brings them back.
   void escapeClosesTheHints() {
     Scene scene;
