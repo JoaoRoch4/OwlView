@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "addresses.h"
+#include "boardlogins.h"
 #include "enumor.h"
 #include "filebrowser.h"
 #include "filefetch.h"
@@ -38,6 +39,7 @@
 #include "mediakind.h"
 #include "notifications.h"
 #include "postimport.h"
+#include "tagapi.h"
 #include "threadpriority.h"
 #include "treepath.h"
 #include "ytdlp.h"
@@ -51,6 +53,25 @@
 namespace owl::jobs {
 
 namespace {
+
+/**
+ * What the user gave the app for site's board (BoardLogins): site is
+ * gallery-dl's category (rule34) or the script's host (rule34.xxx). None
+ * when the app keeps no logins.
+ */
+owl::connection::gallery::BoardLogin boardLoginFor(const QString& site) {
+  const owl::connection::gallery::BoardLogins* logins =
+      owl::connection::gallery::BoardLogins::instance();
+  if (logins == nullptr) return {};
+  return logins->loginFor(
+      site == QLatin1String("rule34") ? QStringLiteral(OWL_RULE34_HOST) : site);
+}
+
+/** Whether site is rule34's, whose API gives the tags' types (tagapi.h). */
+bool isRule34(const QString& site) {
+  return site == QLatin1String("rule34") ||
+         site == QLatin1String(OWL_RULE34_HOST);
+}
 
 /** downloads.json (reflect-cpp): the list, newest first. */
 struct SavedDownload {
@@ -922,7 +943,8 @@ DownloadManager::Outcome DownloadManager::fetchGallery(const Job& job) {
   for (const bool write : {true, false}) {
     QDir(dir).removeRecursively();  // An earlier run's.
     const gallery::Run run =
-        gallery::run(job.post.post, dir, false, processId(job.run));
+        gallery::run(job.post.post, dir, false, processId(job.run),
+                     boardLoginFor(job.post.site));
     if (!run.error.isEmpty() || run.files.isEmpty()) {
       QDir(dir).removeRecursively();
       outcome.error =
@@ -978,26 +1000,38 @@ DownloadManager::Outcome DownloadManager::fillPost(const Job& job) {
       return outcome;
     }
   }
-  const QString dir = galleryPathOf(job.work);
-  QDir(dir).removeRecursively();
-  const gallery::Run run = gallery::run(
-      job.post.post, dir, /*metadataOnly=*/true, processId(job.run));
+  const owl::connection::gallery::BoardLogin login =
+      boardLoginFor(job.post.site);
   std::optional<board::PostInfo> info;
-  if (run.error.isEmpty()) {
-    QFile json(run.metadata);
-    if (!run.metadata.isEmpty() && json.open(QIODevice::ReadOnly)) {
-      info = board::postInfoFromJson(json.readAll(), job.post.post);
-    }
-  }
-  // The .json was a temporary cache.
-  QDir(dir).removeRecursively();
-  if (!run.error.isEmpty()) {
-    outcome.error = run.error;
-    return outcome;
+  // rule34's API first, with the user's key: the tags with their types in
+  // one request, where gallery-dl reads the post's page, which Cloudflare
+  // challenges. gallery-dl when it can't.
+  if (isRule34(job.post.site) && !login.apiKey.isEmpty()) {
+    info =
+        owl::connection::gallery::tagapi::lookUp(job.post.id, {}, login).post;
+    if (info) info->post = job.post.post;
   }
   if (!info) {
-    outcome.error = tr("gallery-dl brought no tags.");
-    return outcome;
+    const QString dir = galleryPathOf(job.work);
+    QDir(dir).removeRecursively();
+    const gallery::Run run = gallery::run(
+        job.post.post, dir, /*metadataOnly=*/true, processId(job.run), login);
+    if (run.error.isEmpty()) {
+      QFile json(run.metadata);
+      if (!run.metadata.isEmpty() && json.open(QIODevice::ReadOnly)) {
+        info = board::postInfoFromJson(json.readAll(), job.post.post);
+      }
+    }
+    // The .json was a temporary cache.
+    QDir(dir).removeRecursively();
+    if (!run.error.isEmpty()) {
+      outcome.error = run.error;
+      return outcome;
+    }
+    if (!info) {
+      outcome.error = tr("gallery-dl brought no tags.");
+      return outcome;
+    }
   }
   // The user's file, kept for long: a write that fails puts it back as it
   // was (kSafe), never downloaded again.

@@ -188,6 +188,8 @@ qt_add_executable(MediaPlayerApp
     src/connection/gallery/gallerydl.cpp
     src/connection/gallery/boardlogins.h
     src/connection/gallery/boardlogins.cpp
+    src/connection/gallery/tagapi.h
+    src/connection/gallery/tagapi.cpp
     src/library/post/postimport.h
     src/library/post/postimport.cpp
     src/core/preferences.h

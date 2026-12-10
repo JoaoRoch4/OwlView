@@ -14,6 +14,7 @@
 #include <QJniObject>
 
 #include "addresses.h"
+#include "boardlogins.h"
 #endif
 
 namespace owl::connection::bridge {
@@ -116,6 +117,18 @@ class ManagerApp : public BridgeApp {
                                    QUrl(postUrl), postJson.toUtf8());
     if (id > 0) asked_.insert(id);
     return id;
+  }
+
+  int saveLogin(const QString& site, const QString& apiKey,
+                const QString& cookie) override {
+    owl::connection::gallery::BoardLogins* logins =
+        owl::connection::gallery::BoardLogins::instance();
+    if (!logins) return 0;
+    // Each setter keeps the old value for a text that isn't one.
+    int kept = 0;
+    if (!apiKey.isEmpty() && logins->setApiKey(site, apiKey)) kept |= 1;
+    if (!cookie.isEmpty() && logins->setCookie(site, cookie)) kept |= 2;
+    return kept;
   }
 
   QJSValue downloadState(int id) const override {

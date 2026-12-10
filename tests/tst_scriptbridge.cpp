@@ -13,6 +13,7 @@
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 #include <QTcpSocket>
 #include <QTest>
 
@@ -61,7 +62,14 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
   }
   bool ready() const override { return is_ready; }
   int underWay() const override { return under_way; }
+  // The key kept when there is one; never the cookie.
+  int saveLogin(const QString& site, const QString& apiKey,
+                const QString& cookie) override {
+    logins.append({site, apiKey, cookie});
+    return apiKey.isEmpty() ? 0 : 1;
+  }
 
+  QList<QStringList> logins;
   QList<Order> orders;
   QString file = QStringLiteral("/storage/emulated/0/Download/a.mp4");
   bool is_ready = true;
@@ -166,6 +174,34 @@ class TestScriptBridge : public QObject {
     QCOMPARE(body.value("version").toString(), QStringLiteral("1.2.3"));
     QCOMPARE(body.value("api").toInt(), 1);
     QTRY_COMPARE(server.status(), QStringLiteral("Status checked"));
+  }
+
+  // The script's board login (POST /v1/login) reaches the app, which says
+  // what it kept; the notification names it.
+  void keepsTheScriptsLogin() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray body =
+        "{\"site\":\"rule34.xxx\",\"apiKey\":\"&api_key=ab&user_id=1\","
+        "\"cookie\":\"r34_uid=1\"}";
+    const QByteArray reply =
+        ask(server.port(),
+            "POST /v1/login HTTP/1.1\r\nAuthorization: Bearer " +
+                prefs.bridgeToken().toLatin1() +
+                "\r\nContent-Type: application/json\r\nContent-Length: " +
+                QByteArray::number(body.size()) + "\r\n\r\n" + body);
+    QCOMPARE(statusOf(reply), 200);
+    QCOMPARE(json(reply).value("apiKey").toBool(), true);
+    QCOMPARE(json(reply).value("cookie").toBool(), false);
+    QCOMPARE(app.logins.size(), 1);
+    QCOMPARE(app.logins.front(),
+             (QStringList{QStringLiteral("rule34.xxx"),
+                          QStringLiteral("&api_key=ab&user_id=1"),
+                          QStringLiteral("r34_uid=1")}));
+    QTRY_COMPARE(server.status(), QStringLiteral("Board login received"));
   }
 
   // TCP hands the request over in pieces of any size; the body is UTF-8

@@ -248,6 +248,11 @@
 #define OWL_SAFEBOORU_HOST "safebooru.org"
 /** A board post's page (Gelbooru 0.2's): %1 is the host, %2 the post's id. */
 #define OWL_BOARD_POST_URL "https://%1/index.php?page=post&s=view&id=%2"
+/**
+ * rule34's API (Gelbooru 0.2's `dapi`), which gives a post's tags with
+ * their types (tagapi.h).
+ */
+#define OWL_RULE34_API_URL "https://api." OWL_RULE34_HOST "/index.php"
 
 /** @} */
 

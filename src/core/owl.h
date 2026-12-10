@@ -46,6 +46,10 @@ namespace storage {
 class FileBrowser;
 }  // namespace storage
 
+namespace connection::gallery {
+class BoardLogins;
+}  // namespace connection::gallery
+
 namespace library::post {
 struct PostTag;
 }  // namespace library::post
@@ -64,6 +68,7 @@ namespace presentation::ui {
 class AppTranslator;
 }  // namespace presentation::ui
 
+using connection::gallery::BoardLogins;
 using core::DevOptions;
 using core::Preferences;
 namespace appversion = core::appversion;

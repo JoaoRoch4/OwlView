@@ -37,7 +37,7 @@ export interface BridgeRequest {
 }
 
 /** What the server did, for the notification's text. */
-export type BridgeEvent = 'status' | 'queued' | 'progress' | 'unauthorized' | 'badRequest' | 'notFound' | 'error'
+export type BridgeEvent = 'status' | 'queued' | 'progress' | 'login' | 'unauthorized' | 'badRequest' | 'notFound' | 'error'
 
 export interface Reply {
   status: number
@@ -78,6 +78,7 @@ export interface Answer {
 
 const STATUS_PATH = '/v1/status'
 const DOWNLOAD_PATH = '/v1/download'
+const LOGIN_PATH = '/v1/login'
 const DOWNLOAD_PREFIX = '/v1/download/'
 const DEBUG_PREFIX = '/debug/'
 
@@ -312,6 +313,10 @@ function routeTo(request: BridgeRequest, get: boolean, app: BridgeApp): Reply {
     if (get) return wrongMethod('POST')
     return queue(request.body, app)
   }
+  if (path === LOGIN_PATH && app.saveLogin !== undefined) {
+    if (get) return wrongMethod('POST')
+    return saveLogin(request.body, app)
+  }
   if (path.indexOf(DOWNLOAD_PREFIX) === 0) {
     const id = downloadId(path.slice(DOWNLOAD_PREFIX.length))
     if (id <= 0) return failure(404, 'no such download')
@@ -371,6 +376,35 @@ function queue(body: string, app: BridgeApp): Reply {
   if (!(id > 0)) return failure(500, "the download wasn't queued")
   const queued: AppDownloadQueued = { ok: true, id }
   return jsonReply(202, queued, 'queued')
+}
+
+// The board login the script sends (the contract's AppLoginRequest), kept by
+// the app; its reply says which fields it kept.
+function saveLogin(body: string, app: BridgeApp): Reply {
+  const text = fromUtf8(body)
+  if (text === null) return failure(400, "the body isn't UTF-8")
+  let read: unknown
+  try {
+    read = JSON.parse(text)
+  } catch (error) {
+    return failure(400, `the body isn't JSON: ${String(error)}`)
+  }
+  if (typeof read !== 'object' || read === null || Array.isArray(read)) {
+    return failure(400, "the body isn't a login's JSON object")
+  }
+  const login = read as { [field: string]: unknown }
+  const site = field(login, 'site')
+  if (typeof site !== 'string' || !HOST.test(site)) return failure(400, "site isn't a host")
+  const apiKey = field(login, 'apiKey')
+  if (apiKey !== undefined && apiKey !== null && typeof apiKey !== 'string') return failure(400, "apiKey isn't text")
+  const cookie = field(login, 'cookie')
+  if (cookie !== undefined && cookie !== null && typeof cookie !== 'string') return failure(400, "cookie isn't text")
+  const saveLoginOf = app.saveLogin
+  if (saveLoginOf === undefined) return failure(404, 'no such route')
+  const kept = saveLoginOf.call(app, site, typeof apiKey === 'string' ? apiKey.trim() : '',
+    typeof cookie === 'string' ? cookie.trim() : '')
+  const saved: AppLoginSaved = { ok: true, apiKey: (kept & 1) !== 0, cookie: (kept & 2) !== 0 }
+  return jsonReply(200, saved, 'login')
 }
 
 // A post for the app: its page, and the JSON gallery-dl would write of it
@@ -503,7 +537,7 @@ function wrongMethod(allow: string): Reply {
 
 // The JSON as ASCII: past it, each UTF-16 unit as its escape (a pair stays a
 // pair), so the C++ side's Latin-1 loses nothing and the length is the size.
-function jsonReply(status: number, value: AppError | AppStatus | AppDownloadQueued | AppDownloadState | DebugReply, event: BridgeEvent): Reply {
+function jsonReply(status: number, value: AppError | AppStatus | AppDownloadQueued | AppDownloadState | AppLoginSaved | DebugReply, event: BridgeEvent): Reply {
   const body = JSON.stringify(value).replace(NON_ASCII, (c) => `\\u${`000${c.charCodeAt(0).toString(16)}`.slice(-4)}`)
   return { status, body, headers: [], event }
 }

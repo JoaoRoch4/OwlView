@@ -859,7 +859,7 @@
 <context>
     <name>InfoPage</name>
     <message>
-        <location filename="../src/media/info/infowriter.cpp" line="+93"/>
+        <location filename="../src/media/info/infowriter.cpp" line="+94"/>
         <source>Title</source>
         <translation>Título</translation>
     </message>
@@ -2174,12 +2174,12 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+401"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+403"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-291"/>
+        <location line="-293"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
@@ -2207,6 +2207,11 @@
         <location line="+2"/>
         <source>Progress checked</source>
         <translation>Progresso consultado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Board login received</source>
+        <translation>Login do site recebido</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -2271,7 +2276,7 @@
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+198"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+219"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -2287,15 +2292,15 @@
     </message>
     <message>
         <location line="+13"/>
-        <location line="+182"/>
+        <location line="+193"/>
         <location line="+88"/>
-        <location line="+727"/>
+        <location line="+740"/>
         <location line="+56"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-812"/>
+        <location line="-825"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -2305,7 +2310,7 @@
         <translation>O download falhou dentro do app: %1</translation>
     </message>
     <message>
-        <location line="+220"/>
+        <location line="+233"/>
         <location line="+164"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
@@ -2348,14 +2353,14 @@
         <translation>%1 de %2</translation>
     </message>
     <message>
-        <location line="-279"/>
-        <location line="+298"/>
+        <location line="-291"/>
+        <location line="+310"/>
         <source>Stopped.</source>
         <translation>Parado.</translation>
     </message>
     <message>
-        <location line="-409"/>
-        <location line="+473"/>
+        <location line="-422"/>
+        <location line="+486"/>
         <location line="+30"/>
         <source>Done · %1</source>
         <translation>Concluído · %1</translation>
@@ -2376,7 +2381,7 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-894"/>
+        <location line="-907"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
@@ -2399,32 +2404,32 @@
     </message>
     <message>
         <location line="+16"/>
-        <location line="+59"/>
+        <location line="+60"/>
         <source>Downloading again…</source>
         <translation>Baixando de novo…</translation>
     </message>
     <message>
-        <location line="-42"/>
+        <location line="-43"/>
         <source>Fetching the post…</source>
         <translation>Buscando o post…</translation>
     </message>
     <message>
-        <location line="+19"/>
+        <location line="+20"/>
         <source>gallery-dl brought no file.</source>
         <translation>O gallery-dl não trouxe nenhum arquivo.</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+81"/>
         <source>gallery-dl brought no tags.</source>
         <translation>O gallery-dl não trouxe nenhuma tag.</translation>
     </message>
     <message>
-        <location line="+346"/>
+        <location line="+347"/>
         <source>Couldn&apos;t fill in the tags: %1</source>
         <translation>Não deu para preencher as tags: %1</translation>
     </message>
     <message numerus="yes">
-        <location line="-505"/>
+        <location line="-518"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -2533,7 +2538,7 @@
 <context>
     <name>owl::library::MediaLists</name>
     <message>
-        <location filename="../src/library/medialists.cpp" line="+211"/>
+        <location filename="../src/library/medialists.cpp" line="+212"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>

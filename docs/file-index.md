@@ -819,6 +819,7 @@ gallery-dl and the image boards' logins.
 
 - `boardlogins` {cpp, h}
 - `gallerydl` {cpp, h}
+- `tagapi` {cpp, h}
 
 ### src/connection/bridge/
 The app's local server: the Image Board Helper's bridge and the debug bridge.
@@ -1012,6 +1013,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
 - `tests/tst_tabs.cpp`
+- `tests/tst_tagapi.cpp`
 - `tests/tst_tagfile.cpp`
 - `tests/tst_tagscope.cpp`
 - `tests/tst_tagsuggestions.cpp`

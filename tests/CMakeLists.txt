@@ -215,11 +215,20 @@ add_qt_test(downloadmanager
     ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
     ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp
+    ${APP_SRC}/connection/gallery/boardlogins.h ${APP_SRC}/connection/gallery/boardlogins.cpp
+    ${APP_SRC}/connection/gallery/tagapi.h ${APP_SRC}/connection/gallery/tagapi.cpp
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
     ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
 # Pictures come by libcurl, from a web server in the test (httpstub.h).
 target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
+# rule34's API for the tags' types, from a web server in the test.
+add_qt_test(tagapi ${APP_SRC}/connection/gallery/tagapi.h ${APP_SRC}/connection/gallery/tagapi.cpp
+    ${APP_SRC}/connection/gallery/gallerydl.h
+    ${APP_SRC}/connection/web/filefetch.h ${APP_SRC}/connection/web/filefetch.cpp
+    ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
+target_link_libraries(tst_tagapi PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(hdelegate)
 # owl-stl::fileinfo only where a test reads files with it: it links FFmpeg
@@ -522,6 +531,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
         ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
         ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp
+        ${APP_SRC}/connection/gallery/boardlogins.h ${APP_SRC}/connection/gallery/boardlogins.cpp
+        ${APP_SRC}/connection/gallery/tagapi.h ${APP_SRC}/connection/gallery/tagapi.cpp
         ${APP_SRC}/connection/web/filefetch.h ${APP_SRC}/connection/web/filefetch.cpp
         ${APP_SRC}/connection/web/curlcerts.h ${APP_SRC}/connection/web/curlcerts.cpp
         ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp

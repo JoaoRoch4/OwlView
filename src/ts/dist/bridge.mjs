@@ -22,6 +22,7 @@ export const MAX_BODY = 64 * 1024;
 export const MAX_TITLE = 200;
 const STATUS_PATH = '/v1/status';
 const DOWNLOAD_PATH = '/v1/download';
+const LOGIN_PATH = '/v1/login';
 const DOWNLOAD_PREFIX = '/v1/download/';
 const DEBUG_PREFIX = '/debug/';
 // A method or a header name (RFC 9110 §5.6.2).
@@ -255,6 +256,11 @@ function routeTo(request, get, app) {
             return wrongMethod('POST');
         return queue(request.body, app);
     }
+    if (path === LOGIN_PATH && app.saveLogin !== undefined) {
+        if (get)
+            return wrongMethod('POST');
+        return saveLogin(request.body, app);
+    }
     if (path.indexOf(DOWNLOAD_PREFIX) === 0) {
         const id = downloadId(path.slice(DOWNLOAD_PREFIX.length));
         if (id <= 0)
@@ -323,6 +329,39 @@ function queue(body, app) {
         return failure(500, "the download wasn't queued");
     const queued = { ok: true, id };
     return jsonReply(202, queued, 'queued');
+}
+// The board login the script sends (the contract's AppLoginRequest), kept by
+// the app; its reply says which fields it kept.
+function saveLogin(body, app) {
+    const text = fromUtf8(body);
+    if (text === null)
+        return failure(400, "the body isn't UTF-8");
+    let read;
+    try {
+        read = JSON.parse(text);
+    }
+    catch (error) {
+        return failure(400, `the body isn't JSON: ${String(error)}`);
+    }
+    if (typeof read !== 'object' || read === null || Array.isArray(read)) {
+        return failure(400, "the body isn't a login's JSON object");
+    }
+    const login = read;
+    const site = field(login, 'site');
+    if (typeof site !== 'string' || !HOST.test(site))
+        return failure(400, "site isn't a host");
+    const apiKey = field(login, 'apiKey');
+    if (apiKey !== undefined && apiKey !== null && typeof apiKey !== 'string')
+        return failure(400, "apiKey isn't text");
+    const cookie = field(login, 'cookie');
+    if (cookie !== undefined && cookie !== null && typeof cookie !== 'string')
+        return failure(400, "cookie isn't text");
+    const saveLoginOf = app.saveLogin;
+    if (saveLoginOf === undefined)
+        return failure(404, 'no such route');
+    const kept = saveLoginOf.call(app, site, typeof apiKey === 'string' ? apiKey.trim() : '', typeof cookie === 'string' ? cookie.trim() : '');
+    const saved = { ok: true, apiKey: (kept & 1) !== 0, cookie: (kept & 2) !== 0 };
+    return jsonReply(200, saved, 'login');
 }
 const NO_POST = { url: '', json: '' };
 // AppPostTags' kinds, each with gallery-dl's field for it.

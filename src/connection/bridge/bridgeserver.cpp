@@ -362,6 +362,8 @@ void BridgeServer::contact(const QString& event) {
        Token::kPast},
       {QLatin1StringView("progress"), QT_TR_NOOP("Progress checked"),
        Token::kPast},
+      {QLatin1StringView("login"), QT_TR_NOOP("Board login received"),
+       Token::kPast},
       {QLatin1StringView("unauthorized"), QT_TR_NOOP("Wrong token refused"),
        Token::kRefused},
       {QLatin1StringView("notFound"), QT_TR_NOOP("Unknown download or route"),

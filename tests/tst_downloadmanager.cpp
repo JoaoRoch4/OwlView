@@ -8,6 +8,9 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFileInfoList>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QSettings>
 #include <QSignalSpy>
 #include <QStandardPaths>
@@ -20,6 +23,7 @@
 #include <memory>
 #include <utility>
 
+#include "boardlogins.h"
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
 #include "filebrowser.h"
@@ -27,6 +31,7 @@
 #include "mediadb.h"
 #include "posttags.h"
 #include "searchquery.h"
+#include "tagapi.h"
 #include "ytdlp.h"
 
 namespace {
@@ -839,6 +844,59 @@ class TestDownloadManager : public QObject {
     QCOMPARE(
         downloads.postAt(0),
         QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=1"));
+  }
+
+  // With rule34's API key (the script's POST /v1/login), the tags come from
+  // the API with their types, never from gallery-dl (which fails here: the
+  // post's page it reads is behind Cloudflare's challenge).
+  void fillTagsByTheApi() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    useFakeGalleryDl("fail");
+    const QJsonObject apiPost{
+        {QStringLiteral("id"), 1},
+        {QStringLiteral("hash"),
+         QStringLiteral("e431232a1ac65c22ef3c7da9fa9cdb15")},
+        {QStringLiteral("tag_info"),
+         QJsonArray{
+             QJsonObject{
+                 {QStringLiteral("tag"), QStringLiteral("rouge_the_bat")},
+                 {QStringLiteral("type"), QStringLiteral("character")}},
+             QJsonObject{{QStringLiteral("tag"), QStringLiteral("solo")},
+                         {QStringLiteral("type"), QStringLiteral("tag")}}}}};
+    HttpStub api;
+    api.serve(
+        QStringLiteral("/index.php"),
+        QJsonDocument(QJsonArray{apiPost}).toJson(QJsonDocument::Compact));
+    owl::connection::gallery::tagapi::setApiUrl(
+        api.url(QStringLiteral("/index.php")));
+    owl::connection::gallery::BoardLogins logins;
+    QVERIFY(
+        logins.setApiKey(QStringLiteral("rule34.xxx"),
+                         QStringLiteral("&api_key=") +
+                             QStringLiteral("0123456789abcdef").repeated(8) +
+                             QStringLiteral("&user_id=42")));
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos,
+                        dir.filePath(QStringLiteral("V")));
+    QDir().mkpath(dir.filePath(QStringLiteral("V")));
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v")), QUrl(),
+                            QStringLiteral("rule34 1"), false) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    downloads.fillTags(0);
+    QTRY_VERIFY_WITH_TIMEOUT(db.postOfFile(fileAt(downloads, 0)).has_value(),
+                             kTimeoutMs);
+    const auto kept = db.postOfFile(fileAt(downloads, 0));
+    QVERIFY(kept->info.tags.contains(owl::library::post::PostTag{
+        QStringLiteral("character"), QStringLiteral("rouge_the_bat")}));
+    QVERIFY(api.targets().front().contains(QStringLiteral("fields=tag_info")));
+    logins.clearApiKey(QStringLiteral("rule34.xxx"));
+    owl::connection::gallery::tagapi::setApiUrl({});
   }
 
   // The intent's post (Image Board Helper's POST_URL, POST_SITE and

@@ -30,6 +30,12 @@ interface BridgeApp {
   /** null for an id the app doesn't know (or no longer lists). */
   downloadState(id: number): BridgeDownloadState | null
   /**
+   * Keeps a board's login for the app's own requests (BoardLogins): site is
+   * its host, apiKey and cookie '' to keep what the app has. What it kept:
+   * 1 the key, 2 the cookie, 3 both, 0 neither. Absent: /v1/login is 404.
+   */
+  saveLogin?(site: string, apiKey: string, cookie: string): number
+  /**
    * The debug app's DebugBridge (src/debugbridge.h); absent or null in the
    * release app, where /debug/* is 404.
    */

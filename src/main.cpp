@@ -12,6 +12,7 @@
 #include "addresses.h"
 #include "apptranslator.h"
 #include "appversion.h"
+#include "boardlogins.h"
 #include "devoptions.h"
 #include "drawtext.h"
 #include "filebrowser.h"
@@ -106,6 +107,10 @@ int main(int argc, char* argv[]) {
   // search (also those of the files downloaded before it, and of those that
   // came another way, the Firefox's).
   media_index.setTagReader(&owl::readFileTags);
+  // What the user gave the app for each image board, the script's
+  // POST /v1/login: rule34's API key, for gallery-dl and the tags' API
+  // (boards.json). Made before the downloads, which read it.
+  owl::BoardLogins board_logins;
   // Every text as its TrueType curves, sharp at any size (DrawText): before
   // the QML makes its first one.
   owl::DrawText::drawEveryTextAsCurves();

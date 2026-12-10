@@ -167,6 +167,13 @@
  */
 
 /**
+ * @namespace owl::connection::gallery::tagapi
+ * rule34's API for a post's tags with their types (fields=tag_info), with
+ * the user's API key: the way around the Cloudflare challenge of the post's
+ * page, which gallery-dl reads for the types. From a worker thread only.
+ */
+
+/**
  * @namespace owl::connection::gallery::gallerydl::config
  * gallery-dl's -c file, as reflect-cpp writes it: the API key and the
  * User-Agent. Named because reflect-cpp can't read a struct without linkage

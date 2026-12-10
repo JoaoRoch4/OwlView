@@ -60,6 +60,17 @@ class BridgeApp : public QObject {
    * the app doesn't know (or no longer lists).
    */
   Q_INVOKABLE virtual QJSValue downloadState(int id) const = 0;
+  /**
+   * Keeps a board's login for the app's own requests (POST /v1/login):
+   * site is its host, apiKey and cookie empty to keep what the app has.
+   * What it kept: 1 the key, 2 the cookie, 3 both, 0 neither (an app
+   * without logins keeps none).
+   */
+  Q_INVOKABLE virtual int saveLogin(const QString& /*site*/,
+                                    const QString& /*apiKey*/,
+                                    const QString& /*cookie*/) {
+    return 0;
+  }
 
   /**
    * Not the protocol's. Whether the calls above can be answered at all: the

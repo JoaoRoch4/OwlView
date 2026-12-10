@@ -53,6 +53,13 @@ class FakeApp implements BridgeApp {
   downloadState(id: number): BridgeDownloadState | null {
     return this.states.get(id) ?? null
   }
+  // Each login asked to keep; the key kept when it has an api_key, the
+  // cookie when it has a user_id (BoardLogins' checks, roughly).
+  logins: Array<{ site: string; apiKey: string; cookie: string }> = []
+  saveLogin(site: string, apiKey: string, cookie: string): number {
+    this.logins.push({ site, apiKey, cookie })
+    return (apiKey.includes('api_key=') ? 1 : 0) | (cookie.includes('user_id=') ? 2 : 0)
+  }
 }
 
 // A download as the app first lists it.
@@ -304,6 +311,30 @@ describe('the token', () => {
 })
 
 describe('the routes', () => {
+  // The script's board login: the app keeps it and says what it kept.
+  test('login keeps the board key and cookie', () => {
+    const app = new FakeApp()
+    const body = JSON.stringify({ site: 'rule34.xxx', apiKey: ' &api_key=ab&user_id=1 ', cookie: 'r34_uid=1' })
+    const reply = route(request('POST', '/v1/login', body), TOKEN, app)
+    assert.equal(reply.status, 200)
+    assert.equal(reply.event, 'login')
+    assert.deepEqual(json(reply), { ok: true, apiKey: true, cookie: false })
+    assert.deepEqual(app.logins, [{ site: 'rule34.xxx', apiKey: '&api_key=ab&user_id=1', cookie: 'r34_uid=1' }])
+  })
+
+  test('login leaves out what it lacks, refuses a bad body', () => {
+    const app = new FakeApp()
+    const only = route(request('POST', '/v1/login', JSON.stringify({ site: 'rule34.xxx' })), TOKEN, app)
+    assert.deepEqual(json(only), { ok: true, apiKey: false, cookie: false })
+    assert.deepEqual(app.logins, [{ site: 'rule34.xxx', apiKey: '', cookie: '' }])
+    assert.equal(route(request('POST', '/v1/login', JSON.stringify({ site: 'a b' })), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/login', JSON.stringify({ site: 'x.y', apiKey: 3 })), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/login', '[]'), TOKEN, app).status, 400)
+    assert.equal(route(request('GET', '/v1/login'), TOKEN, app).status, 405)
+    assert.equal(route(request('POST', '/v1/login', '{"site":"x.y"}', 'Bearer nope'), TOKEN, app).status, 401)
+    assert.equal(app.logins.length, 1)
+  })
+
   test('status says who answers', () => {
     const reply = route(request('GET', '/v1/status'), TOKEN, new FakeApp())
     assert.equal(reply.status, 200)

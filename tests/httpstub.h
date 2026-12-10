@@ -9,6 +9,7 @@
 #include <QList>
 #include <QObject>
 #include <QString>
+#include <QStringList>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTimer>
@@ -56,6 +57,8 @@ class HttpStub {
 
   // Each request's headers, their names in lower case, in arrival order.
   QList<QHash<QByteArray, QByteArray>> requests() const { return requests_; }
+  // Each request's path with its query, in arrival order.
+  QStringList targets() const { return targets_; }
 
  private:
   struct File {
@@ -100,7 +103,12 @@ class HttpStub {
     requests_.append(headers);
     const QString path =
         QString::fromLatin1(lines.value(0).trimmed().split(' ').value(1));
-    const auto file = files_.constFind(path);
+    targets_.append(path);
+    auto file = files_.constFind(path);
+    // A path served without a query answers it with any (an API's).
+    if (file == files_.cend()) {
+      file = files_.constFind(path.section(QLatin1Char('?'), 0, 0));
+    }
     if (file == files_.cend()) {
       send(socket, "404 Not Found", {}, {}, 0);
       return;
@@ -157,6 +165,7 @@ class HttpStub {
     timer->start(chunk_ms);
   }
 
+  QStringList targets_;
   QTcpServer server_;
   QHash<QString, File> files_;
   QList<QHash<QByteArray, QByteArray>> requests_;
