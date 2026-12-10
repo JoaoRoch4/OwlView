@@ -397,6 +397,9 @@ target_sources(tst_mediaindex PRIVATE ${APP_SRC}/library/database/filetags.h
     ${APP_SRC}/library/database/filetags.cpp)
 target_link_libraries(tst_mediaindex PRIVATE owl-stl::fileinfo)
 # The app's database: the files' facts, the tags' tables.
+# A query's row as a struct: SQLite answers, reflect-cpp builds it.
+add_qt_test(sqlrow ${APP_SRC}/library/database/sqlrow.h)
+target_link_libraries(tst_sqlrow PRIVATE unofficial::sqlite3::sqlite3 reflectcpp::reflectcpp)
 add_qt_test(mediadb ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp

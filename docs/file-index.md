@@ -740,6 +740,7 @@ What one medium is and where the app finds it: the entry, the database, the phon
 - `mediadb` {cpp, h}
 - `mediaentry` {cpp, h}
 - `mediaindex` {cpp, h}
+- `sqlrow` {h}
 
 ### src/library/playlist/
 The playlists and the queue that plays: each playlist, the library of them, the search, .m3u8 files.
@@ -1009,6 +1010,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_searchscore.cpp`
 - `tests/tst_seedlists.cpp`
 - `tests/tst_snapshotqueue.cpp`
+- `tests/tst_sqlrow.cpp`
 - `tests/tst_tabs.cpp`
 - `tests/tst_tagfile.cpp`
 - `tests/tst_tagscope.cpp`

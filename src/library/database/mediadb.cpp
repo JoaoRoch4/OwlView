@@ -15,6 +15,7 @@
 #include <utility>
 
 #include "mediakind.h"
+#include "sqlrow.h"
 
 namespace owl::library::database {
 
@@ -789,7 +790,7 @@ QList<MediaDb::TagUse> MediaDb::suggestions(const QString& prefix,
   const QMutexLocker lock(&mutex_);
   if (!db_) return found;
   Statement select(db_,
-                   "SELECT name, type, uses FROM tags WHERE id IN (SELECT"
+                   "SELECT name, type AS ns, uses FROM tags WHERE id IN (SELECT"
                    " rowid FROM tag_name_fts WHERE tag_name_fts MATCH ?)"
                    " AND name LIKE ? ESCAPE '\\' AND uses > 0"
                    " ORDER BY uses DESC, name LIMIT ?");
@@ -800,8 +801,9 @@ QList<MediaDb::TagUse> MediaDb::suggestions(const QString& prefix,
   select.bind(2, likeText(lower) + QLatin1Char('%'));
   select.bind(3, qint64{limit});
   while (sqlite3_step(select.get()) == SQLITE_ROW) {
-    found.append(TagUse{select.text(0), select.text(1),
-                        sqlite3_column_int(select.get(), 2)});
+    // The row's columns are TagUse's fields (type AS ns): reflect-cpp
+    // builds it, each column read by its field's type.
+    found.append(sqlrow::rowAs<TagUse>(select.get()));
   }
   return found;
 }
