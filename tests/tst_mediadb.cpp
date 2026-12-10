@@ -275,7 +275,10 @@ class TestMediaDb : public QObject {
     }
     QVERIFY(columnsOf(path, "tags").contains(QStringLiteral("uses")));
     QVERIFY(columnsOf(path, "files").contains(QStringLiteral("tags_read")));
-    QCOMPARE(version, 3);
+    // Schema 4: the tags' stamp, one row from 0.
+    QVERIFY(tables.contains(QStringLiteral("tag_stamp")));
+    QCOMPARE(numbersOf(path, "SELECT n FROM tag_stamp"), QList<qint64>({0}));
+    QCOMPARE(version, 4);
   }
 
   // The walks write from their thread, the sort from others: none lost.
@@ -351,10 +354,10 @@ class TestMediaDb : public QObject {
     }
     int version = 0;
     QVERIFY(tablesOf(path, &version).contains(QStringLiteral("media_urls")));
-    QCOMPARE(version, 3);
+    QCOMPARE(version, 4);
   }
 
-  // A version 2 database (the app before the search) opens as version 3:
+  // A version 2 database (the app before the search) opens as version 4:
   // the post still there, and each of its tags counted once.
   void schema2Migrates() {
     QTemporaryDir dir;
@@ -373,9 +376,12 @@ class TestMediaDb : public QObject {
     }
     int version = 0;
     tablesOf(path, &version);
-    QCOMPARE(version, 3);
+    QCOMPARE(version, 4);
     QCOMPARE(numbersOf(path, "SELECT uses FROM tags ORDER BY id"),
              QList<qint64>({1, 1}));
+    // The stamp starts after the tags already there (schema 4 over 3).
+    QCOMPARE(numbersOf(path, "SELECT COUNT(*) FROM tag_stamp"),
+             QList<qint64>({1}));
     // The index was built from the tags already there.
     QCOMPARE(numbersOf(path,
                        "SELECT rowid FROM tag_name_fts WHERE tag_name_fts"
