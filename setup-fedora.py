@@ -18,8 +18,14 @@ the script can run again at any time (after a dnf upgrade, a new project).
     ./setup-fedora.py --skip claude
 
 Run it as the user who works in the container (the projects go to that user's
-home); dnf runs through sudo when that user isn't root. Standard library only:
-a new container has Python 3 and nothing else.
+home); dnf runs through sudo when that user isn't root. Standard library only,
+but Fedora's container image comes without Python (dnf5 is C++), so a new
+container needs it first:
+
+    dnf install -y python3 && ./setup-fedora.py
+
+Tried on 2026-12-10 in a Fedora 44 rootfs (x86_64, chroot): every package
+installs; the maestro step only runs on aarch64, the phone's.
 """
 
 from __future__ import annotations
@@ -42,8 +48,8 @@ PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("the shell and everyday tools",
      ("git", "git-lfs", "gh", "zsh", "tmux", "jq", "ripgrep", "fd-find", "curl",
       "unzip", "zstd", "which", "procps-ng", "findutils", "diffutils")),
-    # Fedora's clang is the phone's major (23): clangd for the editor, the
-    # maestro's `fedora` preset, clang-format and clang-tidy for the C++.
+    # Fedora's clang (23 from Fedora 45 on, 22 in 44): clangd for the editor,
+    # the maestro's `fedora` preset, clang-format and clang-tidy for the C++.
     ("C++: the compiler, the build and clangd",
      ("clang", "clang-tools-extra", "llvm", "lld", "cmake", "ninja-build",
       "ccache", "sqlite", "sqlite-devel", "openssl-devel")),
@@ -107,7 +113,10 @@ class Context:
         print(f"  $ {shlex.join(command)}{where}", flush=True)
         if self.dry_run:
             return True
-        done = subprocess.run(command, cwd=cwd, check=False)
+        try:
+            done = subprocess.run(command, cwd=cwd, check=False)
+        except OSError as error:
+            raise StepFailed(f"`{command[0]}`: {error.strerror}") from error
         if check and done.returncode != 0:
             raise StepFailed(f"`{command[0]}` exited with {done.returncode}")
         return done.returncode == 0
@@ -250,6 +259,8 @@ def npm_done(ctx: Context) -> bool:
 def npm_run(ctx: Context) -> None:
     if shutil.which("npm") is None and not ctx.dry_run:
         raise StepFailed("no npm (the packages step installs Node 24)")
+    if repos_missing(ctx):
+        raise StepFailed("the repositories aren't all cloned (the repos step)")
     for folder in npm_pending(ctx):
         ctx.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=folder)
 
@@ -285,7 +296,8 @@ def claude_done(ctx: Context) -> bool:
 
 def claude_run(ctx: Context) -> None:
     # Claude Code's own installer (claude.ai/install.sh), into ~/.local/bin.
-    ctx.run(["bash", "-c", "curl -fsSL https://claude.ai/install.sh | bash"])
+    ctx.run(["bash", "-o", "pipefail", "-c",
+             "curl -fsSL https://claude.ai/install.sh | bash"])
 
 
 @dataclasses.dataclass(frozen=True)
