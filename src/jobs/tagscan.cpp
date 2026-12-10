@@ -2,7 +2,6 @@
 
 #include "tagscan.h"
 
-#include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
 #include <QJSEngine>
@@ -18,7 +17,6 @@
 #include "addresses.h"
 #include "boardlogins.h"
 #include "mediadb.h"
-#include "mediakind.h"
 #include "postimport.h"
 #include "posttags.h"
 #include "tagapi.h"
@@ -35,9 +33,6 @@ TagScan* g_instance = nullptr;
 
 /** Between two requests to the API: rule34 refuses bursts. */
 constexpr std::chrono::milliseconds kRequestGap{1000};
-/** The largest file whose own md5 is worked out (a picture's, a GIF's). */
-constexpr qint64 kHashLimit = qint64{64} * 1024 * 1024;
-
 /** What the scan knows of a file's post before asking the API. */
 struct PostKey {
   QString id;
@@ -58,26 +53,14 @@ bool isRule34(const QString& site) {
          site == QLatin1String(OWL_RULE34_HOST);
 }
 
-/** The md5 of the file at path, for a picture or a GIF small enough. */
-QString md5Of(const QString& path) {
-  const QFileInfo info(path);
-  if (info.size() > kHashLimit) return {};
-  const owl::media::formats::MediaKind kind =
-      owl::media::formats::mediaKindOf(info.fileName());
-  if (kind != owl::media::formats::MediaKind::kImage) return {};
-  QFile file(path);
-  if (!file.open(QIODevice::ReadOnly)) return {};
-  QCryptographicHash hash(QCryptographicHash::Md5);
-  if (!hash.addData(&file)) return {};
-  return QString::fromLatin1(hash.result().toHex());
-}
-
 /**
  * The post of the file at path, as far as it says: the .json gallery-dl
- * wrote beside it, the post it keeps inside, gallery-dl's name, an md5 in
- * the name, the file's own md5. Empty when none of them names one.
+ * wrote beside it, the post the database keeps for it, the post it keeps
+ * inside, gallery-dl's name, an md5 in the name. Never the file's own md5:
+ * the index also walks the camera's and the screenshots' folders, and the
+ * user's photos would go to the site one by one. Empty when none names one.
  */
-PostKey keyOf(const QString& path) {
+PostKey keyOf(const QString& path, const owl::library::database::MediaDb* db) {
   PostKey key;
   QFile json(path + QStringLiteral(".json"));
   if (json.open(QIODevice::ReadOnly)) {
@@ -90,6 +73,14 @@ PostKey keyOf(const QString& path) {
         info->post = board::postUrlFor(info->site, info->id);
         key.post = std::move(info);
       }
+      return key;
+    }
+  }
+  if (db != nullptr) {
+    if (const auto kept = db->postOfFile(path);
+        kept && isRule34(kept->info.site) && !kept->info.id.isEmpty()) {
+      key.id = kept->info.id;
+      key.md5 = kept->info.md5;
       return key;
     }
   }
@@ -115,9 +106,7 @@ PostKey keyOf(const QString& path) {
   if (const QRegularExpressionMatch match = kMd5.match(name);
       match.hasMatch()) {
     key.md5 = match.captured(1).toLower();
-    return key;
   }
-  key.md5 = md5Of(path);
   return key;
 }
 
@@ -190,7 +179,7 @@ void TagScan::start() {
       const bool has_types =
           db != nullptr && typed(db->tagsOf({path}).value(path));
       if (!has_types) {
-        PostKey key = keyOf(path);
+        PostKey key = keyOf(path, db);
         std::optional<board::PostInfo> post = std::move(key.post);
         if (!post && (!key.id.isEmpty() || !key.md5.isEmpty())) {
           if (asked && !waitGap(*stop)) break;

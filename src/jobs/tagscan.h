@@ -23,9 +23,10 @@ namespace owl::jobs {
  * each rule34 file without its tags' types is looked up by rule34's API
  * (tagapi.h), by its post's id or its md5, and the tags go into the file
  * and the database as a download's do (importPost(), kSafe). The id comes
- * from the .json gallery-dl wrote beside the file, the post the file keeps,
- * or gallery-dl's name (`rule34_<id>_<md5>`); the md5 from a name or, for a
- * picture, the file itself. One run at a time, on a thread of its own, a
+ * from the .json gallery-dl wrote beside the file, the post the database or
+ * the file keeps, or gallery-dl's name (`rule34_<id>_<md5>`); the md5 from
+ * a name. Never the file's own md5: the user's photos aren't the site's
+ * business. One run at a time, on a thread of its own, a
  * request a second at most. A file that has its tags' types is passed
  * over, so a run stopped goes on where it was.
  */
