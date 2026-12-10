@@ -26,6 +26,12 @@ namespace owl::media::info {
  * Container, Comment, Tags and File, each only when the video has one of its
  * fields.
  */
+/**
+ * The page of a file that is no video or audio (a picture, a GIF) and
+ * keeps tags: the header, the Tags section and the File section.
+ */
+[[nodiscard]] InfoPage pageOf(const stl::fileinfo::FileInfoData& file,
+                              const stl::fileinfo::MediaInfoData& media);
 [[nodiscard]] InfoPage pageOf(const stl::fileinfo::FileInfoData& file,
                               const stl::fileinfo::MediaInfoData& media,
                               const stl::fileinfo::video::VideoInfoData& video);

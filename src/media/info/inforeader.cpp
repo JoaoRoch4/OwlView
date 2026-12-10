@@ -3,6 +3,7 @@
 #include "inforeader.h"
 
 #include <stl/fileinfo/classify.h>
+#include <stl/fileinfo/tags.h>
 #include <stl/fileinfo/video/videoinfowindowmodel.h>
 
 #include <QCoreApplication>
@@ -130,6 +131,8 @@ InfoReader::Read InfoReader::read(const QUrl& source) {
       return answer;
     }
     answer.file = std::move(*file);
+    // The post's tags the download or the import wrote into it.
+    answer.tags = fi::readTags(location);
   } else if (isWebLink(source)) {
     location = source.toString(QUrl::FullyEncoded).toStdString();
     answer.file = linkFile(source);
@@ -160,12 +163,23 @@ void InfoReader::publish(int generation, Read read) {
  * Words what was read, in the app's language: a video's or an audio's
  * page from FFmpeg's reading and the tags it carries, any other a file's.
  * An audio goes through the video's model until it has its own: its page
- * has Tracks and Container, no Video.
+ * has Tracks and Container, no Video. The post's tags the file keeps are
+ * the Tags section of any of them (a picture's too), and the post's page
+ * where it came from; they go into copies, since a language change words
+ * the same reading again.
  */
 void InfoReader::word() {
-  page_ = read_.video ? pageOf(read_.file, fi::video::mediaInfoOf(*read_.video),
-                               *read_.video)
-                      : pageOf(read_.file);
+  fi::FileInfoData file = read_.file;
+  fi::MediaInfoData media =
+      read_.video ? fi::video::mediaInfoOf(*read_.video) : fi::MediaInfoData{};
+  if (read_.tags) fi::addTags(*read_.tags, file, media);
+  if (read_.video) {
+    page_ = pageOf(file, media, *read_.video);
+  } else if (!media.tags.empty()) {
+    page_ = pageOf(file, media);
+  } else {
+    page_ = pageOf(file);
+  }
   // Nothing read (no source, a file gone): no extra either.
   if (!page_.sections.isEmpty()) {
     for (qsizetype i = 0; i < extra_.size(); ++i) {

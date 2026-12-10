@@ -4,6 +4,7 @@
 
 #include <stl/fileinfo/field.h>
 #include <stl/fileinfo/fileinfowindowmodel.h>
+#include <stl/fileinfo/mediainfowindowmodel.h>
 #include <stl/fileinfo/video/videoinfowindowmodel.h>
 
 #include <QCoreApplication>
@@ -844,6 +845,24 @@ class PageWriter {
   std::string codec_; /**< The video's codec, raw: its level needs it. */
 };
 
+/**
+ * A file's page with the tags it keeps: MediaInfoWindowModel shows them
+ * only from a media model's Show(), and a picture has none yet. The
+ * header, the tags, the File section: kSections' order.
+ */
+class TaggedFileModel : public fi::MediaInfoWindowModel {
+ public:
+  using fi::MediaInfoWindowModel::MediaInfoWindowModel;
+
+  int Show() override {
+    resetShown();
+    ShowHeader();
+    ShowTagsSubMenuIfHave();
+    ShowFileSectionIfHave();
+    return shown();
+  }
+};
+
 /** A model whose UI hooks write a page. */
 template <typename Model>
 class Writer final : public Model {
@@ -869,6 +888,11 @@ class Writer final : public Model {
 
 InfoPage pageOf(const stl::fileinfo::FileInfoData& file) {
   return Writer<fi::FileInfoWindowModel>(file).write();
+}
+
+InfoPage pageOf(const stl::fileinfo::FileInfoData& file,
+                const stl::fileinfo::MediaInfoData& media) {
+  return Writer<TaggedFileModel>(file, media).write();
 }
 
 InfoPage pageOf(const stl::fileinfo::FileInfoData& file,

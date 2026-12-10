@@ -5,6 +5,7 @@
 
 #include <qqmlregistration.h>
 #include <stl/fileinfo/file.h>
+#include <stl/fileinfo/tags.h>
 #include <stl/fileinfo/video/videoinfo.h>
 
 #include <QList>
@@ -94,6 +95,8 @@ class InfoReader : public QObject {
     std::optional<stl::fileinfo::video::VideoInfoData> video;
     stl::fileinfo::Kind kind = stl::fileinfo::Kind::kFile;
     bool missing = false; /**< A local file that isn't there. */
+    /** The tags and the post a local file keeps (readTags()). */
+    std::optional<stl::fileinfo::TagData> tags;
   };
 
   /** Reads source; on a worker, so it touches nothing of the reader's. */

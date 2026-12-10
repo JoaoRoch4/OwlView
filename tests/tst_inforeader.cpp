@@ -5,6 +5,8 @@
 // video, an MP3 with a cover, a text file and one that isn't there; a
 // newer source drops a late answer; the language change words it again.
 
+#include <stl/fileinfo/tags.h>
+
 #include <QCoreApplication>
 #include <QEvent>
 #include <QFile>
@@ -18,6 +20,8 @@
 
 #include "infopage.h"
 #include "inforeader.h"
+#include "posttags.h"
+#include "tagfile.h"
 
 using owl::media::info::InfoPage;
 using owl::media::info::InfoPageSection;
@@ -55,6 +59,26 @@ QString valueOf(const InfoPageSection& section, const QString& label) {
   return {};
 }
 
+/**
+ * A copy of tests/data/tags/name in dir, with a rule34 post's tags
+ * written into it as a download writes them; empty when it fails.
+ */
+QString taggedCopy(const QString& name, const QTemporaryDir& dir) {
+  const QString path = dir.filePath(name);
+  if (!QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/") + name, path)) {
+    return {};
+  }
+  QFile(path).setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+  owl::library::post::PostInfo info;
+  info.site = QStringLiteral("rule34");
+  info.id = QStringLiteral("19445441");
+  info.post = QUrl(QStringLiteral(
+      "https://rule34.xxx/index.php?page=post&s=view&id=19445441"));
+  info.tags = {{QStringLiteral("creator"), QStringLiteral("some_artist")},
+               {QString(), QStringLiteral("solo")}};
+  return owl::library::post::writeTags(path, info) ? path : QString();
+}
+
 /** The reader on source, once its worker answered. */
 bool readsTo(InfoReader& reader, const QUrl& source) {
   reader.setSource(source);
@@ -69,6 +93,51 @@ class TestInfoReader : public QObject {
  private slots:
   void initTestCase() {
     QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+    // Exiv2's XMP once, before the workers read (as main() does).
+    stl::fileinfo::setUpXmp();
+  }
+
+  // A picture, a GIF and a video keeping a post's tags: a Tags section of
+  // chips, before File, and the post's page as where the file came from;
+  // worded again (a language change), each tag still once.
+  void showsTheTagsAFileKeeps_data() {
+    QTest::addColumn<QString>("fixture");
+    QTest::newRow("jpeg") << QStringLiteral("sample.jpg");
+    QTest::newRow("gif") << QStringLiteral("sample.gif");
+    QTest::newRow("mp4") << QStringLiteral("sample.mp4");
+  }
+  void showsTheTagsAFileKeeps() {
+    QFETCH(QString, fixture);
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = taggedCopy(fixture, dir);
+    QVERIFY(!path.isEmpty());
+    InfoReader reader;
+    QVERIFY(readsTo(reader, QUrl::fromLocalFile(path)));
+    const QStringList titles = titlesOf(reader.page());
+    const InfoPageSection* tags =
+        sectionNamed(reader.page(), QStringLiteral("Tags"));
+    QVERIFY2(tags, qPrintable(titles.join(u',')));
+    QVERIFY2(tags->chips.contains(QStringLiteral("creator:some_artist")),
+             qPrintable(tags->chips.join(u',')));
+    QVERIFY(tags->chips.contains(QStringLiteral("solo")));
+    QVERIFY(titles.indexOf(QStringLiteral("Tags")) <
+            titles.indexOf(QStringLiteral("File")));
+    QVERIFY(reader.text().contains(QStringLiteral("id=19445441")));
+    QEvent change(QEvent::LanguageChange);
+    QCoreApplication::sendEvent(QCoreApplication::instance(), &change);
+    QCOMPARE(sectionNamed(reader.page(), QStringLiteral("Tags"))
+                 ->chips.count(QStringLiteral("solo")),
+             1);
+  }
+
+  // A picture without tags: no Tags section, as before.
+  void anUntaggedPictureHasNoTags() {
+    InfoReader reader;
+    QVERIFY(readsTo(reader, QUrl::fromLocalFile(QStringLiteral(
+                                TESTS_DATA_DIR "/tags/sample.png"))));
+    QVERIFY(!sectionNamed(reader.page(), QStringLiteral("Tags")));
+    QVERIFY(sectionNamed(reader.page(), QStringLiteral("File")));
   }
 
   // A video: its tags' title, Video, Tracks and File, and the kind.

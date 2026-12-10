@@ -250,7 +250,11 @@ target_link_libraries(tst_infopage PRIVATE owl-stl::fileinfo)
 # OWL_STL_* macros, which only a target linking owl-stl::fileinfo gets.
 add_qt_test(inforeader)
 target_sources(tst_inforeader PRIVATE ${APP_SRC}/media/info/inforeader.h
-    ${APP_SRC}/media/info/inforeader.cpp)
+    ${APP_SRC}/media/info/inforeader.cpp
+    # A post's tags written into the files it reads (tagfile.h).
+    ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
+    ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
 target_link_libraries(tst_inforeader PRIVATE owl-stl::fileinfo)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp

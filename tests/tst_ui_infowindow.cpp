@@ -9,16 +9,20 @@
 
 #include <QClipboard>
 #include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QPointF>
 #include <QQuickItem>
 #include <QSize>
 #include <QStandardPaths>
+#include <QTemporaryDir>
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
 
+#include "posttags.h"
 #include "preferences.h"
+#include "tagfile.h"
 #include "uiharness.h"
 
 namespace {
@@ -94,6 +98,38 @@ class TestUiInfoWindow : public QObject {
     QVERIFY(shows(ui, named("infoSection", stl::fileinfo::Section::kVideo)));
     QVERIFY(shows(ui, named("infoSection", stl::fileinfo::Section::kFile)));
     QVERIFY(!shows(ui, QStringLiteral("infoEmpty")));
+  }
+
+  // Opened on a picture keeping a post's tags: the Tags section shows,
+  // open, each tag a chip with its text.
+  void showsThePicturesTags() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("sample.jpg"));
+    QVERIFY(
+        QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
+    QFile(path).setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    owl::library::post::PostInfo info;
+    info.site = QStringLiteral("rule34");
+    info.id = QStringLiteral("19445441");
+    info.tags = {{QStringLiteral("creator"), QStringLiteral("some_artist")},
+                 {QString(), QStringLiteral("solo")}};
+    QVERIFY(owl::library::post::writeTags(path, info));
+    UiHarness ui;
+    QVERIFY(openOn(ui, QUrl::fromLocalFile(path)));
+    const QString section = named("infoSection", stl::fileinfo::Section::kTags);
+    QVERIFY(
+        QTest::qWaitFor([&ui, &section] { return shows(ui, section); }, 20000));
+    ui.shot(QStringLiteral("tags"));
+    QStringList chips;
+    for (int i = 0; i < 2; ++i) {
+      const QString chip = named("infoTag", stl::fileinfo::Section::kTags, i);
+      QVERIFY2(shows(ui, chip), qPrintable(chip));
+      chips.append(ui.find(chip)->property("modelData").toString());
+    }
+    QVERIFY2(chips.contains(QStringLiteral("creator:some_artist")),
+             qPrintable(chips.join(u',')));
+    QVERIFY(chips.contains(QStringLiteral("solo")));
   }
 
   // A tap on a section's header closes it to its peek; another opens it.
