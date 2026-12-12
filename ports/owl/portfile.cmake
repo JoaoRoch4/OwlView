@@ -8,8 +8,8 @@
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO JoaoRoch4/owl-stl
-    REF ff5d0e9808183166c98b9d4ce985a743390958b8
-    SHA512 70ecf85f8ba5b41e44aa31a58e2f4cbd5fd43af48852f0a291bbada36b4c9f91709990dbfbd24625d38fe957afac015626ad42b82fa1b7ddd204eb7281a13a56
+    REF e0f77e0f8e89f4907566d649e08763f9a38b96fe
+    SHA512 96758bbfe1f8db00cf4d3af42d9cfe5ce98912518894642dd982ab856f065c2576f1bd6de5560ba69e645f9f44d36b399ae820712c9263c494f4796358e73b5f
     HEAD_REF main
 )
 
@@ -52,8 +52,9 @@ vcpkg_cmake_config_fixup(PACKAGE_NAME owl CONFIG_PATH share/owl)
 file(REMOVE_RECURSE
     "${CURRENT_PACKAGES_DIR}/debug/include"
     "${CURRENT_PACKAGES_DIR}/debug/share")
-if(NOT "fileinfo" IN_LIST FEATURES)
-    # Headers only: nothing for a debug build.
+if(NOT "fileinfo" IN_LIST FEATURES AND NOT "serial" IN_LIST FEATURES)
+    # Headers only: nothing for a debug build (fileinfo and serial's
+    # libowl.a are libraries).
     file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug")
 endif()
 
