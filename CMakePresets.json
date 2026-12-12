@@ -398,7 +398,7 @@
                 "rhs": "Linux"
             },
             "displayName": "Linux x64 desktop (a standard PC build)",
-            "description": "The app as a standard x64 Linux desktop program (the user, 2026-12-11: \"o linux vão ser x64 não arm\"), in a configuration of its own: the PC's desktop Qt ($env{QT_BASE}/gcc_64, as pc-base's host Qt), vcpkg's $env{VCPKG_ROOT} with the triplet x64-linux-app (x64-linux with the Debug libraries at -O1 -g), clang and lld (ThinLTO in linux-max and linux-maxxxl needs lld; clang is the compiler everywhere else too). Symbols as a PC build: a Release link strips them (CMakeLists.txt), Debug and RelWithDebInfo keep them. The debug bridge is in (MEDIAPLAYER_DEBUG_BRIDGE, as the termux presets). The cloud runs these through x11.yml's preset input, in Xvfb and on Wayland. Each in build/build-<preset>/. Not for the phone's proot, which is arm64.",
+            "description": "The app as a standard x64 Linux desktop program (the user, 2026-12-11: \"o linux vão ser x64 não arm\"), in a configuration of its own: the PC's desktop Qt ($env{QT_BASE}/gcc_64, as pc-base's host Qt), vcpkg's $env{VCPKG_ROOT} with the triplet x64-linux-app (x64-linux with the Debug libraries at -O1 -g), clang and lld (ThinLTO in linux-max and linux-maxxxl needs lld; clang is the compiler everywhere else too). Symbols as a PC build: a Release link strips them (CMakeLists.txt), Debug and RelWithDebInfo keep them. The debug bridge is in (MEDIAPLAYER_DEBUG_BRIDGE, as the termux presets). The cloud runs these through x11.yml's preset input, in Xvfb and on Wayland. Each in build/build-<preset>/. The phone's proot, which is arm64, has the proot presets instead.",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/build-${presetName}",
             "environment": {
@@ -473,6 +473,59 @@
                 "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,-z,pack-relative-relocs -Wl,--thinlto-cache-dir=${sourceDir}/build/build-${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
                 "MEDIAPLAYER_QML_FULL_OPT": "ON"
             }
+        },
+        {
+            "name": "proot-base",
+            "hidden": true,
+            "displayName": "The proot presets' common part",
+            "description": "What the proot presets change in the linux ones (the user, 2026-12-11: an arm64 Linux build for the phone's proot Fedora, where the x64 linux presets can't run): the triplet arm64-linux-app (arm64-linux with the Debug libraries at -O1 -g; arm64-linux the host), the official Qt 6.12.1 for arm64 in ~/Qt (aqtinstall, the projects' Qt; Fedora's own is 6.12.0), and Fedora's clang and lld by their paths (/usr/bin/clang, not the ccache link in front of it on PATH, as the presets launch ccache themselves). vcpkg is the container's $VCPKG_ROOT (~/.local/share/vcpkg). Everything else comes from the linux preset each one inherits: build/build-<preset>, the debug bridge, the symbols as a PC build. The proot traces every system call: these build slowly; the phone's builds are the termux presets.",
+            "cacheVariables": {
+                "VCPKG_TARGET_TRIPLET": "arm64-linux-app",
+                "VCPKG_HOST_TRIPLET": "arm64-linux",
+                "CMAKE_PREFIX_PATH": "$env{HOME}/Qt/6.12.1/gcc_arm64",
+                "CMAKE_C_COMPILER": "/usr/bin/clang",
+                "CMAKE_CXX_COMPILER": "/usr/bin/clang++"
+            }
+        },
+        {
+            "name": "proot",
+            "inherits": [
+                "proot-base",
+                "linux"
+            ],
+            "displayName": "Linux arm64 in the phone's proot Fedora"
+        },
+        {
+            "name": "proot-debug",
+            "inherits": [
+                "proot-base",
+                "linux-debug"
+            ],
+            "displayName": "Linux arm64 in the proot, Debug"
+        },
+        {
+            "name": "proot-reldbg",
+            "inherits": [
+                "proot-base",
+                "linux-reldbg"
+            ],
+            "displayName": "Linux arm64 in the proot, optimized with debug info"
+        },
+        {
+            "name": "proot-max",
+            "inherits": [
+                "proot-base",
+                "linux-max"
+            ],
+            "displayName": "Linux arm64 in the proot, maximum optimization"
+        },
+        {
+            "name": "proot-maxxxl",
+            "inherits": [
+                "proot-base",
+                "linux-maxxxl"
+            ],
+            "displayName": "Linux arm64 in the proot, speed only (maestro's flags, -O3 everywhere)"
         }
     ],
     "buildPresets": [
@@ -624,6 +677,26 @@
         {
             "name": "linux-maxxxl",
             "configurePreset": "linux-maxxxl"
+        },
+        {
+            "name": "proot",
+            "configurePreset": "proot"
+        },
+        {
+            "name": "proot-debug",
+            "configurePreset": "proot-debug"
+        },
+        {
+            "name": "proot-reldbg",
+            "configurePreset": "proot-reldbg"
+        },
+        {
+            "name": "proot-max",
+            "configurePreset": "proot-max"
+        },
+        {
+            "name": "proot-maxxxl",
+            "configurePreset": "proot-maxxxl"
         }
     ]
 }
