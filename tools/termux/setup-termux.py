@@ -25,8 +25,10 @@ back what lived only there:
 - a check of the signing keys, which it never creates: the release key is
   the user's copy (the PC's ~/.android), and without it the app can never
   be updated again;
-- the maestro, built natively from the container's clone (preset termux),
-  then the app itself (preset android), each only after what it needs.
+- the maestro, built natively from the container's clone: its tests first
+  (preset termux-tests, the proof its main asks for, logged in its
+  logs/native-proof.log), then the program (preset termux); then the app itself (preset android),
+  each only after what it needs.
 
 Each step checks whether it is done before doing anything, so the script
 can run again after a failure, and `--list` says what is missing. Nothing
@@ -620,8 +622,24 @@ def container_repo(ctx: Context, name: str) -> Path:
     return ctx.projects / name
 
 
-def maestro_done(_: Context) -> bool:
-    return (HOME / ".local" / "bin" / "maestro").exists()
+# Where the maestro step leaves its proof: the maestro commit whose tests
+# passed natively. The maestro's main takes a change only with that proof (its
+# CLAUDE.md, rule 7); a source updated since then is proved again.
+PROOF_FILE = "build-termux-tests/.native-proof"
+
+
+def source_commit(source: Path) -> str:
+    """The maestro clone's HEAD, or "" when git can't tell."""
+    done = subprocess.run(["git", "-C", str(source), "rev-parse", "HEAD"],
+                          capture_output=True, text=True, check=False)
+    return done.stdout.strip() if done.returncode == 0 else ""
+
+
+def maestro_done(ctx: Context) -> bool:
+    source = container_repo(ctx, "maestro-build")
+    proof = source / PROOF_FILE
+    return ((HOME / ".local" / "bin" / "maestro").exists() and proof.exists()
+            and proof.read_text().strip() == source_commit(source))
 
 
 def maestro_run(ctx: Context) -> None:
@@ -632,11 +650,24 @@ def maestro_run(ctx: Context) -> None:
         raise StepFailed("no LLVM yet (the llvm step)")
     if not vcpkg_done(ctx):
         raise StepFailed("vcpkg isn't ready (the vcpkg step)")
-    # The maestro's own rule: build and install chained, never an install
-    # after a failed build (its CLAUDE.md, rule 5). The first build compiles
-    # its vcpkg libraries: long.
-    ctx.run(["sh", "-c", "cmake --preset termux && cmake --build build-termux -j 3 "
-             "&& cmake --install build-termux"], cwd=source)
+    # The maestro's own chain (its CLAUDE.md, rule 5, as `maestro self test`):
+    # the tests in their folder, then the program and its install, never an
+    # install after a build or a test that failed. The first build compiles
+    # the vcpkg libraries: long. The log is the proof the user can read.
+    log = source / "logs" / "native-proof.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    chain = ("cmake --preset termux-tests && cmake --build build-termux-tests -j 3 "
+             "&& ctest --test-dir build-termux-tests -j 3 --no-tests=error "
+             "&& cmake --preset termux && cmake --build build-termux -j 3 "
+             "&& cmake --install build-termux")
+    # bash's pipefail: the chain's exit, not tee's, decides the step.
+    ctx.run(["bash", "-o", "pipefail", "-c", f"({chain}) 2>&1 | tee {shlex.quote(str(log))}"],
+            cwd=source)
+    if not ctx.dry_run:
+        proof = source / PROOF_FILE
+        proof.parent.mkdir(parents=True, exist_ok=True)
+        proof.write_text(source_commit(source) + "\n")
+        print(f"  the maestro's tests passed natively; log: {log}")
 
 
 def apk_files(ctx: Context) -> list[Path]:
@@ -687,7 +718,8 @@ STEPS: tuple[Step, ...] = (
     Step("androiddeployqt", "androiddeployqt from qtbase", deployqt_done, deployqt_run),
     Step("gradle", "Gradle's aapt2 (Termux's)", gradle_done, gradle_run),
     Step("keys", "the signing keys (checked, never made)", keys_done, keys_run),
-    Step("maestro", "the maestro, built natively (preset termux)", maestro_done, maestro_run),
+    Step("maestro", "the maestro: its tests, then the program, natively (presets "
+         "termux-tests and termux)", maestro_done, maestro_run),
     Step("app", "the app, built natively (preset android)", app_done, app_run),
 )
 
