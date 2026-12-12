@@ -14,7 +14,8 @@
 #   Termux's newer clang ("incompatible constant for this __builtin_neon
 #   function", 2026-10-18). The NDK's stay in include.ndk;
 # - every other tool the LLVM has (ld.lld, llvm-ar, llvm-strip…) becomes a
-#   link to its: lld 21 cannot read clang 22's bitcode, which ThinLTO links.
+#   link to its: lld 21 cannot read clang 22's bitcode, which ThinLTO links;
+# - its libc++.modules.json is set aside: no `import std` (below).
 #
 #   .github/ndk-llvm.sh <ndk dir> <llvm prefix, e.g. /usr/lib/llvm-23>
 set -euo pipefail
@@ -68,6 +69,21 @@ if [ -d "$res/include" ] && [ ! -L "$res/include" ]; then
   mv "$res/include" "$res/include.ndk"
 fi
 ln -sfn "$headers" "$res/include"
+
+# No `import std` with the NDK (the user, 2026-12-12: "tira o import std e
+# usa include normal"), as on the phone (termux-patch-ndk.sh). CMake 4.5 asks
+# clang for libc++.modules.json and, when it gets one, sets up the std module
+# even in C++ try_compile checks. The NDK's lib/libc++.modules.json is a link
+# into x86_64-unknown-linux-gnu/, whose relative paths CMake reads from lib/:
+# "Cannot find source file .../prebuilt/share/libc++/v1/std.compat.cppm"
+# stopped reflectcpp's configure on the phone (its find_package(bson) runs
+# FindThreads). The runner's CMake 3.31 doesn't do this yet; a newer one
+# won't either. Nothing here imports std: every build includes the headers.
+modules=$toolchain/lib/libc++.modules.json
+if [ -e "$modules" ] || [ -L "$modules" ]; then
+  mv -f "$modules" "$modules.ndk"
+  echo "set aside: $modules (no import std)"
+fi
 
 "$bin/clang++" --version | head -n 1
 "$bin/ld.lld" --version
