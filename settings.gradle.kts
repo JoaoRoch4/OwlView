@@ -15,7 +15,7 @@ plugins {
 // C++ isn't indexed here (Android Studio only does it through
 // externalNativeBuild): CLion or clangd.
 
-rootProject.name = "qtmobilemedia"
+rootProject.name = "owlview"
 
 val qtAndroidBuild = providers.gradleProperty("qtAndroidBuild")
     .getOrElse("build/build-no-op/android-build")
@@ -26,7 +26,7 @@ if (file("$qtAndroidBuild/build.gradle.kts").exists()) {
     includeBuild(qtAndroidBuild)
 } else {
     logger.warn(
-        "qtmobilemedia: no $qtAndroidBuild yet; configure and build its " +
+        "owlview: no $qtAndroidBuild yet; configure and build its " +
             "preset first (cmake --preset <preset> && cmake --build " +
             "--preset <preset>), then sync again."
     )

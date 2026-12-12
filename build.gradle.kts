@@ -5,7 +5,7 @@ layout.buildDirectory = file(".gradle/root-build")
 
 // The C++ and the generated Gradle project, through CMake: Android Studio's
 // run configuration runs it in "Before launch" (Run Gradle task
-// qtmobilemedia:qtBuild), so libs/ holds the current C++ before Android Studio
+// owlview:qtBuild), so libs/ holds the current C++ before Android Studio
 // builds and installs the debug APK. It runs Gradle once itself
 // (androiddeployqt's assembleDebug): expected. Needs the variables of
 // ~/.config/environment.d/qtmediaplayer.conf, which the graphical session

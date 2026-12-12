@@ -1,5 +1,5 @@
 {
-  "name": "qtmobilemedia-tests",
+  "name": "owlview-tests",
   "dependencies": [
     {
       "name": "curl",

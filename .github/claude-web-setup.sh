@@ -20,7 +20,7 @@ if [ ! -f /etc/apt/sources.list.d/llvm-23.list ]; then
   echo "deb https://apt.llvm.org/$c/ llvm-toolchain-$c-23 main" >/etc/apt/sources.list.d/llvm-23.list
 fi
 list=
-for d in OwlView qtmobilemedia "$(dirname "$0")/.."; do
+for d in OwlView "$(dirname "$0")/.."; do
   [ -f "$d/.github/apt/claude-web.txt" ] && list=$d/.github/apt/claude-web.txt && break
 done
 if [ -n "$list" ]; then
@@ -104,7 +104,7 @@ EOF
 grep -qF "$O/env.sh" ~/.bashrc || echo "[ -f $O/env.sh ] && . $O/env.sh" >>~/.bashrc
 
 # The NDK's clang 21 gives way to clang 23, with the repository's own script.
-for d in OwlView qtmobilemedia; do
+for d in OwlView; do
   if [ -x "$d/.github/ndk-llvm.sh" ]; then
     "$d/.github/ndk-llvm.sh" "$S/ndk/$NDK" /usr/lib/llvm-23 >/dev/null && break
   fi
