@@ -42,6 +42,23 @@
       "headers": {
         "IJ_MCP_LAUNCH_ORIGIN": "${IJ_MCP_LAUNCH_ORIGIN:-}"
       }
+    },
+    "maestro": {
+      "type": "stdio",
+      "command": "/data/data/com.termux/files/home/.local/bin/maestro",
+      "args": [
+        "mcp"
+      ]
+    },
+    "maestro-standalone": {
+      "type": "stdio",
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--script",
+        "../maestro-build/maestromcp/server.py"
+      ]
     }
   }
 }
