@@ -389,6 +389,90 @@
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache",
                 "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
             }
+        },
+        {
+            "name": "linux",
+            "condition": {
+                "type": "equals",
+                "lhs": "${hostSystemName}",
+                "rhs": "Linux"
+            },
+            "displayName": "Linux x64 desktop (a standard PC build)",
+            "description": "The app as a standard x64 Linux desktop program (the user, 2026-12-11: \"o linux vão ser x64 não arm\"), in a configuration of its own: the PC's desktop Qt ($env{QT_BASE}/gcc_64, as pc-base's host Qt), vcpkg's $env{VCPKG_ROOT} with the triplet x64-linux-app (x64-linux with the Debug libraries at -O1 -g), clang and lld (ThinLTO in linux-max and linux-maxxxl needs lld; clang is the compiler everywhere else too). Symbols as a PC build: a Release link strips them (CMakeLists.txt), Debug and RelWithDebInfo keep them. The debug bridge is in (MEDIAPLAYER_DEBUG_BRIDGE, as the termux presets). The cloud runs these through x11.yml's preset input, in Xvfb and on Wayland. Each in build/build-<preset>/. Not for the phone's proot, which is arm64.",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/build-${presetName}",
+            "environment": {
+                "VCPKG_FORCE_SYSTEM_BINARIES": "1",
+                "CCACHE_BASEDIR": "${sourceDir}",
+                "CCACHE_NOHASHDIR": "1",
+                "CCACHE_SLOPPINESS": "pch_defines,time_macros,include_file_mtime,include_file_ctime"
+            },
+            "cacheVariables": {
+                "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
+                "CMAKE_BUILD_TYPE": "Release",
+                "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_TARGET_TRIPLET": "x64-linux-app",
+                "VCPKG_HOST_TRIPLET": "x64-linux",
+                "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
+                "VCPKG_OVERLAY_PORTS": "${sourceDir}/ports",
+                "CMAKE_PREFIX_PATH": "$env{QT_BASE}/gcc_64",
+                "CMAKE_C_COMPILER": "clang",
+                "CMAKE_CXX_COMPILER": "clang++",
+                "CMAKE_LINKER_TYPE": "LLD",
+                "CMAKE_C_COMPILER_LAUNCHER": "ccache",
+                "CMAKE_CXX_COMPILER_LAUNCHER": "ccache",
+                "MEDIAPLAYER_AUTO_FORMAT": "OFF",
+                "MEDIAPLAYER_DEBUG_BRIDGE": "ON"
+            }
+        },
+        {
+            "name": "linux-debug",
+            "inherits": "linux",
+            "displayName": "Linux x64 desktop, Debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
+            }
+        },
+        {
+            "name": "linux-reldbg",
+            "inherits": "linux",
+            "displayName": "Linux x64 desktop, optimized with debug info",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+                "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",
+                "CMAKE_CXX_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer"
+            }
+        },
+        {
+            "name": "linux-max",
+            "inherits": "linux",
+            "displayName": "Linux x64 desktop, maximum optimization",
+            "description": "linux with termux-max's optimizations, for any x64 CPU (no -march or -mtune): ThinLTO, -O3, identical code folding and lld's -O2, the QML bindings compiled to C++ (MEDIAPLAYER_QML_AOT), ThinLTO's cache in the build dir.",
+            "cacheVariables": {
+                "CMAKE_INTERPROCEDURAL_OPTIMIZATION": "ON",
+                "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG",
+                "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-cache-dir=${sourceDir}/build/build-${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-cache-dir=${sourceDir}/build/build-${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-cache-dir=${sourceDir}/build/build-${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "MEDIAPLAYER_QML_AOT": "ON"
+            }
+        },
+        {
+            "name": "linux-maxxxl",
+            "inherits": "linux-max",
+            "displayName": "Linux x64 desktop, speed only (maestro's flags, -O3 everywhere)",
+            "description": "linux-max for speed only, size no concern, as termux-maxxxl: -O3 everywhere, the QML modules' AOT C++ included (MEDIAPLAYER_QML_FULL_OPT), -fno-plt, -fvisibility-inlines-hidden, lld's --lto-O3 and -z pack-relative-relocs (RELR: glibc 2.36 or newer); no lld -O2 and no identical code folding, which only save size.",
+            "cacheVariables": {
+                "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -fno-plt",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -fno-plt -fvisibility-inlines-hidden",
+                "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,-z,pack-relative-relocs -Wl,--thinlto-cache-dir=${sourceDir}/build/build-${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,-z,pack-relative-relocs -Wl,--thinlto-cache-dir=${sourceDir}/build/build-${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,-z,pack-relative-relocs -Wl,--thinlto-cache-dir=${sourceDir}/build/build-${presetName}/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "MEDIAPLAYER_QML_FULL_OPT": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -520,6 +604,26 @@
             "targets": [
                 "MediaPlayerApp"
             ]
+        },
+        {
+            "name": "linux",
+            "configurePreset": "linux"
+        },
+        {
+            "name": "linux-debug",
+            "configurePreset": "linux-debug"
+        },
+        {
+            "name": "linux-reldbg",
+            "configurePreset": "linux-reldbg"
+        },
+        {
+            "name": "linux-max",
+            "configurePreset": "linux-max"
+        },
+        {
+            "name": "linux-maxxxl",
+            "configurePreset": "linux-maxxxl"
         }
     ]
 }

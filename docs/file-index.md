@@ -61,6 +61,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/x11/tours/readme.setup.sh`
 - `.github/x11/tours/readme.sh`
 - `.github/x11/tours/topline.sh`
+- `.github/x11/wayland.sh`
 
 ## .idea/
 CLion/IDE settings (only the shared ones; .gitignore keeps the rest local).
@@ -1116,6 +1117,7 @@ vcpkg triplets (arm64-android36).
 - `triplets/arm64-android36.cmake`
 - `triplets/arm64-termux-app.cmake`
 - `triplets/arm64-termux.cmake`
+- `triplets/x64-linux-app.cmake`
 - `triplets/termux-toolchain.cmake`
 
 ## Repository root

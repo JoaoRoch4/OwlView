@@ -16,3 +16,6 @@ libxkbcommon-x11-0 libxcb-xkb-dev libxcb-cursor0 libxcb-xkb1
 libegl1 libgl1-mesa-dri
 # Fonts for the tabs' emoji.
 fonts-noto-core fonts-noto-color-emoji
+# Wayland (wayland.sh, 2026-12-11): sway with its headless backend, grim for
+# the pictures, and the client libraries Qt's wayland platform loads.
+sway grim libwayland-client0 libwayland-cursor0 libwayland-egl1

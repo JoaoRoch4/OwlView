@@ -16,12 +16,24 @@ name: X11
 # the app's QML or C++ (2026-11-20, the user's "atualize o build da nuvem
 # junto"): the only run that loads Main.qml whole, failing on the app's QML
 # errors at run time (run.sh).
+#
+# Since 2026-12-11 also any linux preset (-f preset=linux…, a standard x64
+# build each), and after the tour the same binary on Wayland (wayland.sh:
+# sway with no screen, the debug bridge's tree and state, GammaRay's probe).
 on:
   workflow_dispatch:
     inputs:
       tour:
         description: 'The tour (.github/x11/tours/<name>.sh)'
         default: 'basic'
+      # The linux presets (2026-12-11, the user: "aí você testa e roda no
+      # github pelo X 11 ou até pelo wayland"): a standard x64 build each,
+      # in build/build-<preset>, with caches of its own.
+      preset:
+        description: 'The CMake preset: linux-ci (the cloud''s own), or linux, linux-debug, linux-reldbg, linux-max, linux-maxxxl'
+        type: choice
+        options: [linux-ci, linux, linux-debug, linux-reldbg, linux-max, linux-maxxxl]
+        default: linux-ci
   push:
     paths:
       - '.github/workflows/x11.yml'
@@ -34,7 +46,7 @@ on:
       - 'packages/**'
 
 concurrency:
-  group: x11-${{ github.ref }}
+  group: x11-${{ github.ref }}-${{ inputs.preset || 'linux-ci' }}
   cancel-in-progress: true
 
 permissions:
@@ -51,6 +63,15 @@ jobs:
       QT_VERSION: '6.12.1'
       VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
+      PRESET: ${{ inputs.preset || 'linux-ci' }}
+      BUILD: build/build-${{ inputs.preset || 'linux-ci' }}
+      # In the caches' keys: empty for linux-ci, so its keys stay as they were.
+      KEYTAG: ${{ inputs.preset && inputs.preset != 'linux-ci' && format('{0}-', inputs.preset) || '' }}
+      # vcpkg's archives by triplet, not by preset: the linux presets share
+      # x64-linux-app's (one copy, not five against the 10 GB), and
+      # linux-ci's key stays as it was.
+      VCPKG_KEY: vcpkg-x11-${{ inputs.preset && inputs.preset != 'linux-ci' && 'x64-linux-app' || 'x64-linux' }}-clang23-
+      GAMMARAY_VERSION: 'v3.4.1'
     steps:
       - uses: actions/checkout@v7
 
@@ -84,6 +105,9 @@ jobs:
           printf 'Acquire::http::Timeout "5";\nAcquire::https::Timeout "5";\n' |
             sudo tee /etc/apt/apt.conf.d/99mirror-timeout >/dev/null
           .github/apt-install.sh .github/apt/x11.txt "$RUNNER_TEMP/apt-debs"
+          # clang and ld.lld are LLVM 23's for the linux presets, which name
+          # clang (linux-ci takes CC and CXX, llvm-apt.sh's).
+          echo /usr/lib/llvm-23/bin >> "$GITHUB_PATH"
 
       # Saved right away, not by actions/cache's post step, which only runs
       # when the whole job passes (tests.yml's, 2026-11-28).
@@ -109,8 +133,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-x11-x64-linux-clang23-${{ github.run_id }}
-          restore-keys: ccache-x11-x64-linux-clang23-
+          key: ccache-x11-${{ env.KEYTAG }}x64-linux-clang23-${{ github.run_id }}
+          restore-keys: ccache-x11-${{ env.KEYTAG }}x64-linux-clang23-
 
       # The unity blocks and their compile times (build/build-linux-ci/unitybuild,
       # 2026-11-23), so they stay put between runs and ccache hits them. A
@@ -120,9 +144,9 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: |
-            build/build-linux-ci/unitybuild
-          key: builddir-x11-x64-linux-clang23-${{ github.run_id }}
-          restore-keys: builddir-x11-x64-linux-clang23-
+            ${{ env.BUILD }}/unitybuild
+          key: builddir-x11-${{ env.KEYTAG }}x64-linux-clang23-${{ github.run_id }}
+          restore-keys: builddir-x11-${{ env.KEYTAG }}x64-linux-clang23-
 
       # aqtinstall's Python, as tests.yml's: install-qt-action's own setup
       # takes the newest, with no wheels yet for py7zr's compressors.
@@ -147,6 +171,45 @@ jobs:
           install-deps: false
           setup-python: false
 
+      # The linux presets find Qt as on the PC, in $QT_BASE/gcc_64.
+      - name: QT_BASE for the linux presets
+        run: echo "QT_BASE=$(dirname "$QT_ROOT_DIR")" >> "$GITHUB_ENV"
+
+      # GammaRay (the user, 2026-12-11: "no wayland você instala o
+      # gammaray"), built from source against this Qt, since no package is
+      # made for it, and kept in a cache of its own. Its failure doesn't fail
+      # the run: the Wayland step reports whether its probe got into the app.
+      - name: GammaRay's cache
+        id: gammaray-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ runner.temp }}/gammaray
+          key: gammaray-${{ env.GAMMARAY_VERSION }}-qt${{ env.QT_VERSION }}-clang23
+
+      - name: GammaRay ${{ env.GAMMARAY_VERSION }} for Qt ${{ env.QT_VERSION }}
+        id: gammaray-build
+        if: ${{ steps.gammaray-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        # Not through ccache: its objects would push the app's out of the 1 GB.
+        env:
+          CCACHE_DISABLE: '1'
+        run: |
+          git clone --quiet --depth 1 --branch "$GAMMARAY_VERSION" https://github.com/KDAB/GammaRay "$RUNNER_TEMP/gammaray-src"
+          cmake -S "$RUNNER_TEMP/gammaray-src" -B "$RUNNER_TEMP/gammaray-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DQT_VERSION_MAJOR=6 \
+            -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR" \
+            -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/gammaray" \
+            -DGAMMARAY_BUILD_DOCS=OFF -DBUILD_TESTING=OFF
+          cmake --build "$RUNNER_TEMP/gammaray-build" -j 4
+          cmake --install "$RUNNER_TEMP/gammaray-build"
+
+      - name: Save GammaRay's cache
+        if: ${{ steps.gammaray-build.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ runner.temp }}/gammaray
+          key: ${{ steps.gammaray-cache.outputs.cache-primary-key }}
+
       # At the phone's commit, as build-apk.yml (each library's ABI hash
       # covers vcpkg's scripts).
       - name: vcpkg
@@ -164,11 +227,13 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-x11-x64-linux-clang23-${{ github.run_id }}
-          restore-keys: vcpkg-x11-x64-linux-clang23-
+          key: ${{ env.VCPKG_KEY }}${{ github.run_id }}
+          restore-keys: ${{ env.VCPKG_KEY }}
 
-      - name: Configure (preset linux-ci)
-        run: cmake --preset linux-ci
+      # The debug bridge in every preset, for the Wayland step's /debug/*;
+      # no unity replan, as the -ci presets (a single build here).
+      - name: Configure (preset ${{ env.PRESET }})
+        run: cmake --preset "$PRESET" -DMEDIAPLAYER_DEBUG_BRIDGE=ON -DMEDIAPLAYER_UNITY_REPLAN=OFF
 
       # Right after the configure, which builds the libraries: kept even if
       # the app's build fails.
@@ -177,20 +242,21 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-x11-x64-linux-clang23-${{ github.run_id }}
+          key: ${{ env.VCPKG_KEY }}${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old vcpkg-x11-x64-linux-clang23-*
+      - name: Prune the old ${{ env.VCPKG_KEY }}*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh vcpkg-x11-x64-linux-clang23- "vcpkg-x11-x64-linux-clang23-${{ github.run_id }}"
+        run: .github/prune-caches.sh ${{ env.VCPKG_KEY }} "${{ env.VCPKG_KEY }}${{ github.run_id }}"
 
       - name: Build
+        id: build
         run: |
           ccache --zero-stats
-          cmake --build --preset linux-ci -j 4
+          cmake --build --preset "$PRESET" -j 4
           ccache --show-stats
 
       - name: Save ccache's cache
@@ -198,34 +264,45 @@ jobs:
         uses: actions/cache/save@v6
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-x11-x64-linux-clang23-${{ github.run_id }}
+          key: ccache-x11-${{ env.KEYTAG }}x64-linux-clang23-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old ccache-x11-x64-linux-clang23-*
+      - name: Prune the old ccache-x11-${{ env.KEYTAG }}x64-linux-clang23-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh ccache-x11-x64-linux-clang23- "ccache-x11-x64-linux-clang23-${{ github.run_id }}"
+        run: .github/prune-caches.sh ccache-x11-${{ env.KEYTAG }}x64-linux-clang23- "ccache-x11-${{ env.KEYTAG }}x64-linux-clang23-${{ github.run_id }}"
 
       - name: Save the build dir's caches
-        if: ${{ !cancelled() && hashFiles('build/build-linux-ci/unitybuild/blocks.tsv') != '' }}
+        if: ${{ !cancelled() && hashFiles(format('{0}/unitybuild/blocks.tsv', env.BUILD)) != '' }}
         uses: actions/cache/save@v6
         with:
           path: |
-            build/build-linux-ci/unitybuild
-          key: builddir-x11-x64-linux-clang23-${{ github.run_id }}
+            ${{ env.BUILD }}/unitybuild
+          key: builddir-x11-${{ env.KEYTAG }}x64-linux-clang23-${{ github.run_id }}
 
-      - name: Prune the old builddir-x11-x64-linux-clang23-*
-        if: ${{ !cancelled() && hashFiles('build/build-linux-ci/unitybuild/blocks.tsv') != '' }}
+      - name: Prune the old builddir-x11-${{ env.KEYTAG }}x64-linux-clang23-*
+        if: ${{ !cancelled() && hashFiles(format('{0}/unitybuild/blocks.tsv', env.BUILD)) != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh builddir-x11-x64-linux-clang23- "builddir-x11-x64-linux-clang23-${{ github.run_id }}"
+        run: .github/prune-caches.sh builddir-x11-${{ env.KEYTAG }}x64-linux-clang23- "builddir-x11-${{ env.KEYTAG }}x64-linux-clang23-${{ github.run_id }}"
 
       - name: Tour (${{ inputs.tour || 'basic' }})
         run: |
-          app=$(find build/build-linux-ci -maxdepth 2 -type f -name MediaPlayerApp -perm -u+x | head -1)
+          app=$(find "$BUILD" -maxdepth 2 -type f -name MediaPlayerApp -perm -u+x | head -1)
           .github/x11/run.sh "$app" "${{ inputs.tour || 'basic' }}" "$RUNNER_TEMP/x11-shots"
+
+      # The same binary on Wayland (sway with no screen): its QML checked as
+      # the tour's, its tree and state through the debug bridge, and
+      # GammaRay's probe injected into it when GammaRay built.
+      - name: Wayland
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          app=$(find "$BUILD" -maxdepth 2 -type f -name MediaPlayerApp -perm -u+x | head -1)
+          gammaray=""
+          [ -x "$RUNNER_TEMP/gammaray/bin/gammaray" ] && gammaray=$RUNNER_TEMP/gammaray/bin/gammaray
+          .github/x11/wayland.sh "$app" "$RUNNER_TEMP/x11-shots/wayland" "$gammaray"
 
       - name: The pictures and the app's log
         if: always()
