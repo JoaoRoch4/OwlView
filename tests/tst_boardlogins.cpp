@@ -17,7 +17,7 @@ const QString kKey = QStringLiteral("0123456789abcdef0123456789abcdef");
 
 QString boardsFile() {
   return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
-         QStringLiteral("/boards.json");
+         QStringLiteral("/boards.bin");
 }
 
 }  // namespace

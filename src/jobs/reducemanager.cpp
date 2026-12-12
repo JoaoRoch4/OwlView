@@ -32,6 +32,7 @@
 #include "notifications.h"
 #include "preferences.h"
 #include "reduce/probe.hpp"
+#include "statecodec.h"
 #include "threadpriority.h"
 #include "thumbservice.h"
 
@@ -752,12 +753,9 @@ void ReduceManager::load() {
   SavedReductions saved;
   if (file_.exists()) {
     // Fields a later version adds are no reason to lose the list.
-    auto read = rfl::json::read<SavedReductions, rfl::DefaultIfMissing>(
-        file_.load().toStdString());
+    auto read = owl::core::readState<SavedReductions>(file_);
     if (read) {
       saved = std::move(*read);
-    } else {
-      file_.setAside();
     }
   }
   // A copy on the GUI thread; the JSON is made on the writing thread.
@@ -778,9 +776,7 @@ void ReduceManager::load() {
     for (const QString& source : std::as_const(declined_)) {
       state.declined.push_back(source.toStdString());
     }
-    return owl::core::StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
+    return owl::core::writeState(std::move(state));
   });
   for (const auto& [source, copy] : saved.copies) {
     const QString path = QString::fromStdString(copy);

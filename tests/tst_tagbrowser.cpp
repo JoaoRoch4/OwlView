@@ -76,7 +76,7 @@ class TestTagBrowser : public QObject {
   void init() {
     QFile::remove(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
-        QStringLiteral("/tagwindow.json"));
+        QStringLiteral("/tagwindow.bin"));
   }
 
   // "blue eyes" finds blue_eyes: spaces as `_`, a part of the name.
@@ -236,7 +236,7 @@ class TestTagBrowser : public QObject {
         {owl::library::post::PostTag{{}, QStringLiteral("solo")},
          owl::library::post::PostTag{QStringLiteral("character"),
                                      QStringLiteral("rouge_the_bat")}}));
-    const QString cache_path = dir.filePath(QStringLiteral("tags.json"));
+    const QString cache_path = dir.filePath(QStringLiteral("tags.bin"));
     db::TagCache cache(&media, cache_path);
     cache.setDelay(std::chrono::milliseconds{0});
     {

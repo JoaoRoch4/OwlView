@@ -70,7 +70,7 @@ function(add_qt_test name)
     target_link_libraries(tst_${name} PRIVATE
         app_under_test
         Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
-        reflectcpp::reflectcpp owl::owl)
+        reflectcpp::reflectcpp owl::owl owl::serial)
     add_test(NAME ${name} COMMAND tst_${name})
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -233,7 +233,9 @@ add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(hdelegate)
 # owl::serial: the app's files in MessagePack, atomic writes, <file>.bad.
 add_qt_test(owlserial)
-target_link_libraries(tst_owlserial PRIVATE owl::serial)
+# The app's lists through owl::serial: <name>.bin, the old .json read once.
+add_qt_test(statefile ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
+    ${APP_SRC}/core/statecodec.h)
 # owl::fileinfo only where a test reads files with it: it links FFmpeg
 # statically, which every test (and Qt Multimedia's own FFmpeg) can do without.
 add_qt_test(fileinfolibraries)
@@ -417,7 +419,7 @@ target_link_libraries(tst_mediaindex PRIVATE owl::fileinfo)
 # The app's database: the files' facts, the tags' tables.
 # A query's row as a struct: SQLite answers, reflect-cpp builds it.
 add_qt_test(sqlrow ${APP_SRC}/library/database/sqlrow.h)
-# The tags window's list and the tags' cache (tags.json).
+# The tags window's list and the tags' cache (tags.bin).
 set(TAG_CACHE_SOURCES
     ${APP_SRC}/core/qtreflect.h
     ${APP_SRC}/library/database/tagentry.h
@@ -465,7 +467,8 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
     ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl)
+    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl
+    owl::serial)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
@@ -597,7 +600,7 @@ target_include_directories(AppTypes PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
     reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
-    TagLib::tag Exiv2::exiv2lib owl::owl)
+    TagLib::tag Exiv2::exiv2lib owl::owl owl::serial)
 # The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_* macros its
 # static_assert needs, only while AppTypes compiles: PRIVATE keeps them off
 # the screen tests' own sources, and the libraries still reach their link.

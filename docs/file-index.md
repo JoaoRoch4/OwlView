@@ -640,6 +640,7 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 - `owl` {h}
 - `preferences` {cpp, h}
 - `qtreflect` {h}
+- `statecodec` {h}
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 - `threadsafety` {h}
@@ -985,6 +986,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_seedlists.cpp`
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
+- `tests/tst_statefile.cpp`
 - `tests/tst_tabs.cpp`
 - `tests/tst_tagapi.cpp`
 - `tests/tst_tagbrowser.cpp`

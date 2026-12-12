@@ -297,6 +297,7 @@ qt_add_executable(MediaPlayerApp
     src/media/thumbs/seekpreview.cpp
     src/core/statefile.h
     src/core/statefile.cpp
+    src/core/statecodec.h
     src/core/qtreflect.h
     src/media/thumbs/thumbnailer.h
     src/media/thumbs/thumbnailer.cpp
@@ -448,6 +449,7 @@ target_precompile_headers(MediaPlayerApp PRIVATE
     <QWaitCondition>
     <qqmlregistration.h>
     <rfl/json.hpp>
+    <owl/serial/serial.h>
     "$<$<PLATFORM_ID:Android>:<QJniEnvironment$<ANGLE-R>>"
     "$<$<PLATFORM_ID:Android>:<QJniObject$<ANGLE-R>>"
     # What fewer sources include.
@@ -888,6 +890,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     TagLib::tag
     Exiv2::exiv2lib
     owl::fileinfo
+    owl::serial
     CURL::libcurl
     WebP::webp
     unofficial::sqlite3::sqlite3

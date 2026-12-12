@@ -92,7 +92,7 @@ class TestLinkKinds : public QObject {
              owl::connection::link::LinkKinds::Kind::kPage);
   }
 
-  // links.json in the app's cache: what was learnt comes back next run.
+  // links.bin in the app's cache: what was learnt comes back next run.
   void keptAcrossRuns() {
     const auto clock = [] { return qint64{2'000'000}; };
     {
@@ -103,7 +103,7 @@ class TestLinkKinds : public QObject {
     }
     QVERIFY(QFile::exists(
         QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
-        QStringLiteral("/links.json")));
+        QStringLiteral("/links.bin")));
     owl::connection::link::LinkKinds again;
     again.setClockForTesting(clock);
     QCOMPARE(again.kindOf(link("https://cdn.test/get/2")),

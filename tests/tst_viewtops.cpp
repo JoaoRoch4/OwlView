@@ -31,7 +31,7 @@ class TestViewTops : public QObject {
   // the next run.
   void keptPerFolderAndSaved() {
     const QString name = QStringLiteral("tops-saved.json");
-    QFile::remove(pathOf(name));
+    QFile::remove(pathOf(QStringLiteral("tops-saved.bin")));
     const QUrl movies = QUrl::fromLocalFile("/s/Movies");
     const QUrl music = QUrl::fromLocalFile("/s/Music");
     {
@@ -52,7 +52,7 @@ class TestViewTops : public QObject {
   // Past kMaxFolders the folder scrolled longest ago goes.
   void oldestFolderGoes() {
     const QString name = QStringLiteral("tops-cap.json");
-    QFile::remove(pathOf(name));
+    QFile::remove(pathOf(QStringLiteral("tops-cap.bin")));
     owl::storage::ViewTops tops(name);
     qint64 now = 1000;
     tops.setClock([&now] { return now; });
@@ -71,14 +71,15 @@ class TestViewTops : public QObject {
   // A file that can't be read is set aside, not taken as empty and lost.
   void unreadableFileIsSetAside() {
     const QString name = QStringLiteral("tops-bad.json");
-    QFile::remove(pathOf(name + ".bad"));
+    const QString bin = pathOf(QStringLiteral("tops-bad.bin"));
+    QFile::remove(bin + ".bad");
     {
-      QFile file(pathOf(name));
+      QFile file(bin);
       QVERIFY(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
-      file.write("not json");
+      file.write("not msgpack");
     }
     owl::storage::ViewTops tops(name);
-    QVERIFY(QFile::exists(pathOf(name + ".bad")));
+    QVERIFY(QFile::exists(bin + ".bad"));
   }
 };
 

@@ -8,6 +8,8 @@
 #include <string>
 #include <vector>
 
+#include "statecodec.h"
+
 namespace owl::connection::gallery {
 
 // boards.json (reflect-cpp): one entry per board. In a named namespace:
@@ -62,9 +64,7 @@ BoardLogins::BoardLogins(QObject* parent)
     const QMutexLocker lock(&mutex_);
     logins_.clear();
     if (state_.exists()) {
-      const auto read =
-          rfl::json::read<boards_json::SavedBoards, rfl::DefaultIfMissing>(
-              state_.load().toStdString());
+      const auto read = owl::core::readState<boards_json::SavedBoards>(state_);
       if (read) {
         for (const boards_json::SavedBoard& board : read->boards) {
           logins_.insert(QString::fromStdString(board.site),
@@ -73,8 +73,6 @@ BoardLogins::BoardLogins(QObject* parent)
                                     QString::fromStdString(board.cookie),
                                     QString::fromStdString(board.user_agent)});
         }
-      } else {
-        state_.setAside();
       }
     }
   }
@@ -89,9 +87,7 @@ BoardLogins::BoardLogins(QObject* parent)
              it->userAgent.toStdString()});
       }
     }
-    return owl::core::StateFile::Serializer([saved = std::move(saved)] {
-      return QByteArray::fromStdString(rfl::json::write(saved));
-    });
+    return owl::core::writeState(std::move(saved));
   });
   current = this;
 }

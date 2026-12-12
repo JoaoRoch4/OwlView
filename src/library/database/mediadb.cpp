@@ -185,7 +185,7 @@ constexpr char kSchema3[] =
 /**
  * Version 4 (the tags window, 2026-12-10): the tags' stamp, one row that
  * the triggers move at each tag a medium gets or loses, so the tags' cache
- * (tags.json) knows whether it is the database's.
+ * (tags.bin) knows whether it is the database's.
  */
 constexpr char kSchema4[] =
     "BEGIN;"

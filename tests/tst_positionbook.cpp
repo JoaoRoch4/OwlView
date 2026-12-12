@@ -83,33 +83,37 @@ class TestPositionBook : public QObject {
     QCOMPARE(book.resumable(1).at(0).at, 500);
   }
 
-  // Opened and closed with no change, the old file is on the disk anew.
+  // Opened and closed with no change, the old file's positions are on the
+  // disk anew, in positions.bin; the old positions.json stays as it was.
   void theOldFormatAloneIsRewritten() {
     const QString path = dataPath(QStringLiteral("positions.json"));
+    const QByteArray old = "{\"file:///m/a.mp4\":61000}";
     {
       QFile file(path);
       QVERIFY(file.open(QIODevice::WriteOnly));
-      file.write("{\"file:///m/a.mp4\":61000}");
+      file.write(old);
     }
     {
       const owl::library::home::PositionBook book;
     }
+    QVERIFY(QFile::exists(dataPath(QStringLiteral("positions.bin"))));
     QFile file(path);
     QVERIFY(file.open(QIODevice::ReadOnly));
-    const QByteArray json = file.readAll();
-    QVERIFY2(json.contains("\"ms\":61000"), json.constData());
+    QCOMPARE(file.readAll(), old);
+    const owl::library::home::PositionBook again;
+    QCOMPARE(again.at(key("a.mp4")), 61'000);
     QVERIFY(!QFile::exists(path + QStringLiteral(".bad")));
   }
 
   void unreadableFileIsSetAside() {
     {
-      QFile file(dataPath(QStringLiteral("positions.json")));
+      QFile file(dataPath(QStringLiteral("positions.bin")));
       QVERIFY(file.open(QIODevice::WriteOnly));
-      file.write("[not json");
+      file.write("[not msgpack");
     }
     const owl::library::home::PositionBook book;
     QCOMPARE(book.resumable(10).size(), 0);
-    QVERIFY(QFile::exists(dataPath(QStringLiteral("positions.json.bad"))));
+    QVERIFY(QFile::exists(dataPath(QStringLiteral("positions.bin.bad"))));
   }
 
   void resumableIsNewestFirst() {

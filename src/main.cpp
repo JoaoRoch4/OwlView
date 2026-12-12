@@ -109,7 +109,7 @@ int main(int argc, char* argv[]) {
   // search (also those of the files downloaded before it, and of those that
   // came another way, the Firefox's).
   media_index.setTagReader(&owl::readFileTags);
-  // tags.json, the tags window's first read: the database makes it again
+  // tags.bin, the tags window's first read: the database makes it again
   // after each write of tags, and the index's tags' pass checks it.
   owl::TagCache tag_cache(&media_db);
   media_db.setTagsChanged([&tag_cache] { tag_cache.refresh(); });

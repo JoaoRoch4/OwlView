@@ -39,6 +39,7 @@
 #include "mediaentry.h"
 #include "mediakind.h"
 #include "reduce/probe.hpp"
+#include "statecodec.h"
 #include "threadpriority.h"
 #include "thumbpages.h"
 #include "thumbprobe.h"
@@ -203,8 +204,7 @@ ThumbService::ThumbService(QObject* parent)
     // docs/otimizacoes-2026-10-25.md): it is read before the QML loads.
     QElapsedTimer clock;
     clock.start();
-    auto read = rfl::json::read<SavedFacts, rfl::DefaultIfMissing>(
-        facts_file_.load().toStdString());
+    auto read = owl::core::readState<SavedFacts>(facts_file_);
     if (read) {
       for (const auto& [key, saved] : *read) {
         const QString k = QString::fromStdString(key);
@@ -222,8 +222,6 @@ ThumbService::ThumbService(QObject* parent)
           remote_.insert(k, QString::fromStdString(*saved.image));
         }
       }
-    } else {
-      facts_file_.setAside();
     }
     qInfo("thumbs: facts.json read in %lld ms (%lld facts)", clock.elapsed(),
           static_cast<long long>(facts_.size()));
@@ -772,9 +770,7 @@ owl::core::StateFile::Serializer ThumbService::snapshotFacts() {
     }
     state.emplace(key.toStdString(), std::move(saved));
   }
-  return owl::core::StateFile::Serializer([state = std::move(state)] {
-    return QByteArray::fromStdString(rfl::json::write(state));
-  });
+  return owl::core::writeState(std::move(state));
 }
 
 void ThumbService::sweep() {

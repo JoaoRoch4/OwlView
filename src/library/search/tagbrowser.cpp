@@ -12,6 +12,7 @@
 #include "naturalorder.h"
 #include "qtreflect.h"
 #include "searchquery.h"
+#include "statecodec.h"
 #include "tagcache.h"
 
 namespace owl::library::search {
@@ -58,21 +59,17 @@ TagBrowser::TagBrowser(QObject* parent)
       state_(QStringLiteral("tagwindow.json")) {
   pool_.setMaxThreadCount(1);
   if (state_.exists()) {
-    const auto read = rfl::json::read<TagWindowState, rfl::DefaultIfMissing>(
-        state_.load().toStdString());
+    const auto read = owl::core::readState<TagWindowState>(state_);
     if (read) {
       by_name_ = read->byName;
       if (std::ranges::find(kSpaces, read->space) != kSpaces.end()) {
         space_ = read->space;
       }
-    } else {
-      state_.setAside();
     }
   }
   state_.setSnapshot([this] {
     const TagWindowState state{by_name_, space_};
-    return owl::core::StateFile::Serializer(
-        [state] { return QByteArray::fromStdString(rfl::json::write(state)); });
+    return owl::core::writeState(state);
   });
 }
 

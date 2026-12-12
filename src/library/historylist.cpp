@@ -10,6 +10,7 @@
 #include <utility>
 
 #include "mediakind.h"
+#include "statecodec.h"
 #include "thumbservice.h"
 
 namespace owl::library {
@@ -41,16 +42,13 @@ HistoryList::HistoryList(QObject* parent)
       state_(QStringLiteral("history.json")) {
   had_file_ = state_.exists();
   if (had_file_) {
-    auto read = rfl::json::read<SavedSeenList, rfl::DefaultIfMissing>(
-        state_.load().toStdString());
+    auto read = owl::core::readState<SavedSeenList>(state_);
     if (read) {
       for (const SavedSeen& item : read->entries) {
         if (entries_.size() >= kLimit) break;
         entries_.append(entryOf(item));
         seen_at_.append(item.seen_at);
       }
-    } else {
-      state_.setAside();
     }
   }
   // A copy on the GUI thread; the JSON is made on the writing thread.
@@ -60,9 +58,7 @@ HistoryList::HistoryList(QObject* parent)
     for (qsizetype row = 0; row < entries_.size(); ++row) {
       state.entries.push_back(savedOf(entries_.at(row), seen_at_.at(row)));
     }
-    return owl::core::StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
+    return owl::core::writeState(std::move(state));
   });
   if (owl::media::thumbs::ThumbService* thumbs =
           owl::media::thumbs::ThumbService::instance()) {

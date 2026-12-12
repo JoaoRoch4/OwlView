@@ -2,10 +2,11 @@
 
 #include "tagcache.h"
 
+#include <owl/serial/serial.h>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QSaveFile>
 #include <QStandardPaths>
 #include <QThread>
 #include <QtLogging>
@@ -39,7 +40,7 @@ TagCache* TagCache::instance() { return g_instance; }
 
 QString TagCache::defaultPath() {
   return QStandardPaths::writableLocation(QStandardPaths::CacheLocation) +
-         QStringLiteral("/tags.json");
+         QStringLiteral("/tags.bin");
 }
 
 void TagCache::setDelay(std::chrono::milliseconds delay) {
@@ -71,20 +72,37 @@ void TagCache::refreshIfStale() {
 void TagCache::wait() { pool_.waitForDone(); }
 
 std::optional<TagCacheFile> TagCache::read(const QString& path) {
-  QFile file(path);
-  if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
-  auto parsed = rfl::json::read<TagCacheFile>(file.readAll().toStdString());
+  std::optional<TagCacheFile> parsed;
+  static const QString kBin = QStringLiteral(".bin");
+  const QString json = path.endsWith(kBin)
+                           ? path.chopped(kBin.size()) + QStringLiteral(".json")
+                           : QString();
+  if (QFile::exists(path)) {
+    // An unreadable file is set aside as <path>.bad, and made again.
+    if (auto loaded = owl::serial::load<TagCacheFile>(
+            QFile::encodeName(path).toStdString())) {
+      parsed = std::move(*loaded);
+    }
+  } else if (!json.isEmpty()) {
+    // The tags.json of before 2026-12-12, until the first tags.bin.
+    QFile file(json);
+    if (file.open(QIODevice::ReadOnly)) {
+      if (auto old =
+              rfl::json::read<TagCacheFile>(file.readAll().toStdString())) {
+        parsed = std::move(*old);
+      }
+    }
+  }
   if (!parsed || parsed->version != kTagCacheVersion) return std::nullopt;
-  return std::move(*parsed);
+  return parsed;
 }
 
 bool TagCache::write(const QString& path, const TagCacheFile& file) {
   QDir().mkpath(QFileInfo(path).absolutePath());
-  QSaveFile out(path);
-  if (!out.open(QIODevice::WriteOnly)) return false;
-  const std::string text = rfl::json::write(file);
-  out.write(text.data(), static_cast<qint64>(text.size()));
-  return out.commit();
+  const auto saved =
+      owl::serial::save(QFile::encodeName(path).toStdString(), file);
+  if (!saved) qWarning("tags.bin: %s", saved.error().message.c_str());
+  return saved.has_value();
 }
 
 void TagCache::rebuild() {
@@ -95,7 +113,7 @@ void TagCache::rebuild() {
   if (write(path_, file)) {
     writes_.fetch_add(1);
   } else {
-    qWarning("tags.json: not written");
+    qWarning("tags.bin: not written");
   }
 }
 
