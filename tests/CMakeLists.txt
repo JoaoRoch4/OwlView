@@ -269,6 +269,12 @@ add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentati
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
+# The yt-dlp in the APK against the copy youtubedl-android unpacked for an
+# older build (ytdlp::dropStaleBundle; 0.0.79).
+add_qt_test(ytdlpbundle ${APP_SRC}/connection/web/ytdlp.h ${APP_SRC}/connection/web/ytdlp.cpp
+    ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
+    ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(linkname ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp)
 add_qt_test(appaccess ${APP_SRC}/android/app/appaccess.h ${APP_SRC}/android/app/appaccess.cpp)
 # Android's Back through the places the app went (BackStack).

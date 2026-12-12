@@ -380,6 +380,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/tidy.py`
 - `cmake/unity.cmake`
 - `cmake/unity_blocks.py`
+- `cmake/ytdlp_zipapp.py`
 
 ## codeindex/
 The code index (in progress): src/'s C++ read by Clang LibTooling 22 into SQLite, for owlview-docs to query; its own CMake project (preset termux).
@@ -1077,6 +1078,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_videoaspect.cpp`
 - `tests/tst_viewtops.cpp`
 - `tests/tst_ytdlpattempts.cpp`
+- `tests/tst_ytdlpbundle.cpp`
 - `tests/vcpkg-configuration.json`
 - `tests/vcpkg.json`
 

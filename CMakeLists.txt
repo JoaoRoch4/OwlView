@@ -922,6 +922,26 @@ if(ANDROID)
         VERBATIM)
     add_custom_target(gallerydl_zip ALL DEPENDS "${gallerydl_zip}")
     add_dependencies(MediaPlayerApp gallerydl_zip)
+
+    # yt-dlp from GitHub, built into the APK at every build (the user,
+    # 2026-12-12: "que seja o github como fonte e seja compilado durante a
+    # compilação do app, não pelo maven"): cmake/ytdlp_zipapp.py fetches the
+    # ref, builds the zipapp (yt-dlp-extra's files, bytecode at -OO, stored)
+    # into android-build/res/raw/ytdlp, which Gradle prefers to
+    # youtubedl-android's own; the app never updates it at run time
+    # (ytdlp.cpp). Every build, since the ref may have moved: with the same
+    # commit it only fetches; offline the last one stays.
+    set(MEDIAPLAYER_YTDLP_REF "master" CACHE STRING
+        "yt-dlp's ref on GitHub for the APK: a branch, a tag, a commit, or latest (the newest release)")
+    add_custom_target(ytdlp_zipapp ALL
+        COMMAND "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ytdlp_zipapp.py"
+            --ref "${MEDIAPLAYER_YTDLP_REF}"
+            --work "${CMAKE_BINARY_DIR}/ytdlp"
+            --out "${CMAKE_BINARY_DIR}/android-build/res/raw/ytdlp"
+        COMMENT "yt-dlp from GitHub (${MEDIAPLAYER_YTDLP_REF}) for the APK"
+        VERBATIM)
+    add_dependencies(MediaPlayerApp ytdlp_zipapp)
 endif()
 find_package(Git QUIET)
 find_program(CLANG_FORMAT clang-format)

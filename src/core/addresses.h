@@ -217,6 +217,11 @@
  * folder; gallery-dl runs on it too (GalleryDl.kt).
  */
 #define OWL_PYTHON_HOME "youtubedl-android/packages/python/usr"
+/**
+ * The yt-dlp youtubedl-android extracts there from the APK (`res/raw/ytdlp`,
+ * built by `cmake/ytdlp_zipapp.py`), only when it is missing (ytdlp.cpp).
+ */
+#define OWL_YTDLP_UNPACKED "youtubedl-android/yt-dlp/yt-dlp"
 
 /** @} */
 

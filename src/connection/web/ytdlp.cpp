@@ -3,8 +3,8 @@
 #include "ytdlp.h"
 
 #include <QCoreApplication>
-#include <QDate>
 #include <QElapsedTimer>
+#include <QFile>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QSettings>
@@ -109,26 +109,17 @@ QString init() {
   return error;
 }
 
-/** yt-dlp's latest stable release, from GitHub; the error, if any. */
-QString update() {
-  const QJniObject channel = QJniObject::getStaticObjectField(
-      "com/yausername/youtubedl_android/YoutubeDL$UpdateChannel", "_STABLE",
-      "Lcom/yausername/youtubedl_android/YoutubeDL$UpdateChannel$STABLE;");
-  QString error;
-  callThrowing(youtubeDL(), "updateYoutubeDL",
-               "(Landroid/content/Context;Lcom/yausername/youtubedl_android/"
-               "YoutubeDL$UpdateChannel;)Lcom/yausername/youtubedl_android/"
-               "YoutubeDL$UpdateStatus;",
-               error, context().object(), channel.object());
-  return error;
-}
-
-QString version() {
-  return youtubeDL()
-      .callObjectMethod("version",
-                        "(Landroid/content/Context;)Ljava/lang/String;",
-                        context().object())
-      .toString();
+/**
+ * The yt-dlp youtubedl-android extracted, in the app's no-backup folder
+ * (OWL_YTDLP_UNPACKED); empty without one.
+ */
+QString unpackedYtdlp() {
+  const QJniObject dir =
+      context().callObjectMethod("getNoBackupFilesDir", "()Ljava/io/File;");
+  if (!dir.isValid()) return {};
+  return dir.callObjectMethod("getAbsolutePath", "()Ljava/lang/String;")
+             .toString() +
+         u'/' + QLatin1StringView(OWL_YTDLP_UNPACKED);
 }
 
 /**
@@ -186,35 +177,33 @@ QString prepare(const StatusHandler& status) {
     status(translate("Preparing yt-dlp (the first time takes a while)…"));
   }
   useAppClassLoader();
+  // The APK's yt-dlp in place of the one extracted for an older build (the
+  // library only extracts a missing one). Its own settings object: this runs
+  // on a worker thread. No update from GitHub any more (the user,
+  // 2026-12-12: "desliga essa função"): the yt-dlp is the APK's.
+  QSettings settings;
+  if (dropStaleBundle(unpackedYtdlp(), QCoreApplication::applicationVersion(),
+                      settings)) {
+    qInfo("yt-dlp: the APK's replaces the one extracted for an older build");
+  }
   QString error = init();
   if (!error.isEmpty()) return error;
   qInfo("yt-dlp: prepared in %lld ms", clock.restart());
-  // Its own settings object: this runs on a worker thread. At most one try
-  // a day, whatever its result: the date used to be kept only when the
-  // update worked, so one that failed (no network, GitHub's rate limit) was
-  // tried again before every link and download of each new run.
-  // The key's "2": every try before useAppClassLoader() failed, so a run
-  // with it tries again at once instead of the day after.
-  QSettings settings;
-  if (settings.value("linkresolver/updateTried2").toDate() !=
-      QDate::currentDate()) {
-    settings.setValue("linkresolver/updateTried2", QDate::currentDate());
-    settings.sync();
-    if (status) status(translate("Updating yt-dlp…"));
-    const QString update_error = update();
-    qInfo("yt-dlp: update %s in %lld ms, version %s",
-          update_error.isEmpty() ? "done" : qPrintable(update_error),
-          clock.restart(), qPrintable(version()));
-    // A failed update leaves the old yt-dlp, still worth a try.
-    if (update_error.isEmpty()) {
-      settings.setValue("linkresolver/updated", QDate::currentDate());
-    }
-  }
 #else
   Q_UNUSED(status)  // Updating is its package manager's job.
 #endif
   prepared = true;
   return QString();
+}
+
+bool dropStaleBundle(const QString& unpacked, const QString& build,
+                     QSettings& settings) {
+  static const QString key = QStringLiteral("ytdlp/extractedFor");
+  if (settings.value(key).toString() == build) return false;
+  const bool dropped = !unpacked.isEmpty() && QFile::remove(unpacked);
+  settings.setValue(key, build);
+  settings.sync();
+  return dropped;
 }
 
 #ifdef Q_OS_ANDROID
