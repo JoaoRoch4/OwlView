@@ -1114,6 +1114,7 @@ Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetche
 vcpkg triplets (arm64-android36).
 
 - `triplets/arm64-android36.cmake`
+- `triplets/arm64-termux-app.cmake`
 - `triplets/arm64-termux.cmake`
 - `triplets/termux-toolchain.cmake`
 

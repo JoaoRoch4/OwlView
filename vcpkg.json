@@ -21,6 +21,17 @@
     },
     {
       "name": "ffmpeg",
+      "features": [
+        "openh264",
+        "opus",
+        "svt-av1",
+        "swresample",
+        "swscale",
+        "vpx"
+      ]
+    },
+    {
+      "name": "ffmpeg",
       "default-features": false,
       "features": [
         "avcodec",
@@ -94,22 +105,28 @@
         "simd"
       ]
     },
-    "reflectcpp",
+    {
+      "name": "reflectcpp",
+      "features": [
+        "bson",
+        "capnproto",
+        "cbor",
+        "cereal",
+        "flexbuffers",
+        "msgpack",
+        "toml",
+        "ubjson",
+        "xml",
+        "yaml",
+        "yas"
+      ]
+    },
     {
       "name": "sqlite3",
-      "features": ["fts5"]
-    },
-    "taglib",
-    {
-      "name": "ffmpeg",
       "features": [
-        "vpx",
-        "swscale",
-        "swresample",
-        "svt-av1",
-        "opus",
-        "openh264"
+        "fts5"
       ]
-    }
+    },
+    "taglib"
   ]
 }

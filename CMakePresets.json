@@ -43,7 +43,7 @@
             "name": "termux",
             "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Android" },
             "displayName": "Termux:X11 (Linux)",
-            "description": "Termux's own Qt 6.12, built as Linux (CMake on Termux defaults to Android, which sends qt_add_executable down Qt's APK path), for Termux:X11 (run-termux.sh). vcpkg.json's libraries from Termux's ~/vcpkg, triplet arm64-termux. Qt Multimedia here is GStreamer, not FFmpeg. The app compiles with the LLVM 23 of Termux's ~/llvm-23 (JoaoRoch4/termux-llvm), the APK's compiler, and links with its lld (the ThinLTO of termux-max is 23's bitcode); vcpkg's libraries keep Termux's clang (triplets/termux-toolchain.cmake), so their ABI hashes don't change. The triplet comes from triplets/, a byte-for-byte copy of Termux's ~/vcpkg-triplets since 2026-11-20 (the same ABI hashes). Native Termux only (the cloud's termux-docker build went on 2026-12-06).",
+            "description": "Termux's own Qt 6.12, built as Linux (CMake on Termux defaults to Android, which sends qt_add_executable down Qt's APK path), for Termux:X11 (run-termux.sh). vcpkg.json's libraries from Termux's ~/vcpkg, triplet arm64-termux-app (arm64-termux with the Debug libraries at -O1 -g; arm64-termux stays the host triplet). Qt Multimedia here is GStreamer, not FFmpeg. The app compiles with the LLVM 23 of Termux's ~/llvm-23 (JoaoRoch4/termux-llvm), the APK's compiler, and links with its lld (the ThinLTO of termux-max is 23's bitcode); vcpkg's libraries keep Termux's clang (triplets/termux-toolchain.cmake), so their ABI hashes don't change. The triplet comes from triplets/, a byte-for-byte copy of Termux's ~/vcpkg-triplets since 2026-11-20 (the same ABI hashes). Native Termux only (the cloud's termux-docker build went on 2026-12-06).",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/build-termux",
             "environment": {
@@ -59,7 +59,7 @@
                 "CMAKE_SYSTEM_PROCESSOR": "aarch64",
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_TOOLCHAIN_FILE": "/data/data/com.termux/files/home/vcpkg/scripts/buildsystems/vcpkg.cmake",
-                "VCPKG_TARGET_TRIPLET": "arm64-termux",
+                "VCPKG_TARGET_TRIPLET": "arm64-termux-app",
                 "VCPKG_HOST_TRIPLET": "arm64-termux",
                 "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
                 "CMAKE_C_COMPILER": "/data/data/com.termux/files/home/llvm-23/bin/clang",
@@ -82,6 +82,21 @@
                 "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-max/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
                 "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-max/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
                 "MEDIAPLAYER_QML_AOT": "ON"
+            }
+        },
+        {
+            "name": "android-maxxxl",
+            "inherits": "android-max",
+            "displayName": "Android arm64 APK, android-max speed only (maestro's flags, -O3 everywhere)",
+            "description": "android-max for speed only, size no concern (the user, 2026-12-11: \"deixa -O3 sem conservação de tamanho só velocidade\"), with the speed flags of maestro-build's CMakeLists.txt: -O3 everywhere, the QML modules' AOT C++ included (MEDIAPLAYER_QML_FULL_OPT: android-max builds them at -O1 without LTO, to save build time), -fno-plt (calls into Qt, libc++ and FFmpeg go through the GOT, skipping the PLT stub), -fvisibility-inlines-hidden (safe here: the QML modules are STATIC, so no inline function crosses a .so boundary) and lld's --lto-O3 (ThinLTO's backend at -O3; lld's default is 2). The flags that only save size are out: lld's -O2 (merged string tails) and identical code folding (--icf). RELR is already on (at android-36 the clang driver passes --pack-dyn-relocs=android+relr), and the NDK's toolchain file still adds -ffunction-sections, -fdata-sections and --gc-sections. No PGO: it would need an instrumented APK run on the phone. In build/build-maxxxl/, with its own ThinLTO cache. The slowest build there is.",
+            "binaryDir": "${sourceDir}/build/build-maxxxl",
+            "cacheVariables": {
+                "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only -fno-plt",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only -fno-plt -fvisibility-inlines-hidden",
+                "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-maxxxl/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-maxxxl/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-maxxxl/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "MEDIAPLAYER_QML_FULL_OPT": "ON"
             }
         },
         {
@@ -124,6 +139,21 @@
                 "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-termux-max/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
                 "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-termux-max/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
                 "MEDIAPLAYER_QML_AOT": "ON"
+            }
+        },
+        {
+            "name": "termux-maxxxl",
+            "inherits": "termux-max",
+            "displayName": "Termux:X11 (Linux), termux-max speed only (maestro's flags, -O3 everywhere)",
+            "description": "termux-max for speed only, size no concern (the user, 2026-12-11: \"deixa -O3 sem conservação de tamanho só velocidade\"), with the speed flags of maestro-build's CMakeLists.txt, which builds maestro for this same Termux: -O3 everywhere, the QML modules' AOT C++ included (MEDIAPLAYER_QML_FULL_OPT), -fno-plt, -fvisibility-inlines-hidden (the QML modules are STATIC), lld's --lto-O3 and -z pack-relative-relocs (RELR, less work for Bionic's linker at startup: Termux's clang targets an old API level and packs only Android's own relocations; Android 16 reads RELR, as the maestro built this way shows). The flags that only save size are out: lld's -O2, identical code folding (--icf), -ffunction-sections, -fdata-sections and --gc-sections. No PGO yet. In build/build-termux-maxxxl/, with its own ThinLTO cache.",
+            "binaryDir": "${sourceDir}/build/build-termux-maxxxl",
+            "cacheVariables": {
+                "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -fno-plt",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -fno-plt -fvisibility-inlines-hidden",
+                "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,-z,pack-relative-relocs -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-termux-maxxxl/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,-z,pack-relative-relocs -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-termux-maxxxl/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,-z,pack-relative-relocs -Wl,--thinlto-jobs=3 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-termux-maxxxl/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=2g:prune_after=336h",
+                "MEDIAPLAYER_QML_FULL_OPT": "ON"
             }
         },
         {
@@ -236,6 +266,20 @@
                 "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=4 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-ci/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=1g:prune_after=336h",
                 "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,-O2 -Wl,--icf=all -Wl,--thinlto-jobs=4 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-ci/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=1g:prune_after=336h",
                 "MEDIAPLAYER_QML_AOT": "ON"
+            }
+        },
+        {
+            "name": "android-ci-maxxxl",
+            "inherits": "android-ci-max",
+            "displayName": "Android arm64 APK in GitHub Actions, speed only (android-maxxxl's flags)",
+            "description": "android-ci-max with android-maxxxl's flags (the user, 2026-12-11: \"deixa -O3 sem conservação de tamanho só velocidade\"; \"faz build na nuvem\"): -O3 everywhere, the QML modules' AOT C++ included (MEDIAPLAYER_QML_FULL_OPT), -fno-plt, -fvisibility-inlines-hidden and lld's --lto-O3; no lld -O2 and no identical code folding, which only save size. ThinLTO with the runner's 4 jobs, as android-ci-max. build-apk.yml's variant maxxxl, artifact MediaPlayerApp-maxxxl (unsigned, Gradle's release type).",
+            "cacheVariables": {
+                "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only -fno-plt",
+                "CMAKE_CXX_FLAGS_RELEASE": "-O3 -DNDEBUG -mtune=cortex-a73 -gline-tables-only -fno-plt -fvisibility-inlines-hidden",
+                "CMAKE_EXE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,--thinlto-jobs=4 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-ci/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=1g:prune_after=336h",
+                "CMAKE_SHARED_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,--thinlto-jobs=4 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-ci/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=1g:prune_after=336h",
+                "CMAKE_MODULE_LINKER_FLAGS_RELEASE": "-Wl,--lto-O3 -Wl,--thinlto-jobs=4 -Wl,--thinlto-cache-dir=${sourceDir}/build/build-ci/thinlto-cache -Wl,--thinlto-cache-policy=cache_size_bytes=1g:prune_after=336h",
+                "MEDIAPLAYER_QML_FULL_OPT": "ON"
             }
         },
         {
@@ -381,8 +425,19 @@
             ]
         },
         {
+            "name": "android-maxxxl",
+            "configurePreset": "android-maxxxl",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
             "name": "termux-max",
             "configurePreset": "termux-max"
+        },
+        {
+            "name": "termux-maxxxl",
+            "configurePreset": "termux-maxxxl"
         },
         {
             "name": "termux-debug",
@@ -420,6 +475,13 @@
         {
             "name": "android-ci-max",
             "configurePreset": "android-ci-max",
+            "targets": [
+                "apk"
+            ]
+        },
+        {
+            "name": "android-ci-maxxxl",
+            "configurePreset": "android-ci-maxxxl",
             "targets": [
                 "apk"
             ]

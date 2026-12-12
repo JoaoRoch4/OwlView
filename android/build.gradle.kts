@@ -232,3 +232,18 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
         }
     }
 }
+
+// Native symbols (the user, 2026-12-11: "debug preserva, release estripa"):
+// - release: AGP's stripReleaseDebugSymbols runs llvm-strip on every .so of
+//   the APK (Qt's, FFmpeg's, the app's), on top of CMakeLists.txt's Release
+//   link, which already stripped the app; only the youtubedl-android
+//   *.zip.so above are kept, since they aren't ELF.
+// - debug (.debug and .reldebug, both Gradle's debug type): every .so keeps
+//   its symbols in the APK, so lldb, simpleperf and the tombstones see names
+//   and lines; vcpkg's Debug libraries bring theirs at -O1
+//   (triplets/arm64-android36.cmake).
+configure<com.android.build.api.variant.ApplicationAndroidComponentsExtension> {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.packaging.jniLibs.keepDebugSymbols.add("**/*.so")
+    }
+}

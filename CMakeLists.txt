@@ -54,6 +54,15 @@ if(MEDIAPLAYER_LINKER STREQUAL "mold" AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION
     endif()
 endif()
 
+# Symbols by hand (the user, 2026-12-11: "debug preserva, release estripa").
+# A Release link strips everything: the app's own -gline-tables-only and the
+# debug info vcpkg's static libraries bring in (the NDK compiles them with
+# -g). .dynsym stays, and JNI, Qt's loader and androiddeployqt need nothing
+# else. Debug and RelWithDebInfo keep their symbols, and Gradle keeps them in
+# those APKs (android/build.gradle.kts). Before every target, which take link
+# options when made.
+add_link_options("$<$<CONFIG:Release>:LINKER:--strip-all>")
+
 # Network: Image Board Helper's server (ScriptBridge, a QTcpServer).
 # LinguistTools: lrelease, for the translations (i18n/); a cross build finds
 # it in the host Qt (QT_HOST_PATH).
@@ -716,10 +725,15 @@ endif()
 # for the bindings took 70-120 s a file to compile on the phone (Main.qml
 # became 600 KB of C++). The presets *-max turn it back on.
 option(MEDIAPLAYER_QML_AOT "Compile QML bindings to C++ (slow to build)" OFF)
+# The *-maxxxl presets want speed only (the user, 2026-12-11: "deixa -O3 sem
+# conservação de tamanho só velocidade"): the QML modules' AOT C++ keeps the
+# preset's -O3 and ThinLTO, whatever the build costs.
+option(MEDIAPLAYER_QML_FULL_OPT
+    "With MEDIAPLAYER_QML_AOT: build the QML C++ at the preset's -O3 and LTO, not -O1 (slowest)" OFF)
 if(NOT MEDIAPLAYER_QML_AOT)
     set_target_properties(Config MediaControls MediaPlayer PROPERTIES
         QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
-else()
+elseif(NOT MEDIAPLAYER_QML_FULL_OPT)
     # The C++ qmlcachegen makes is mostly calls into Qt's QML runtime: -O3 and
     # ThinLTO bought little there and were half of the -max build (1685 of
     # 3479 s, 2026-10-25, docs/otimizacoes-2026-10-25.md, item 14). These
