@@ -10,11 +10,14 @@
 #include <QUrl>
 #include <optional>
 
+// saveLogin() keeps the boards' logins on every platform: the X11 build
+// broke on 2026-12-10 with this include inside the #ifdef below.
+#include "boardlogins.h"
+
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 
 #include "addresses.h"
-#include "boardlogins.h"
 #endif
 
 namespace owl::connection::bridge {
