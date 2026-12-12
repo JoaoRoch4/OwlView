@@ -107,6 +107,21 @@ shot() {
   else
     import -window root "$file"
   fi
+  shot_file=$file
+}
+# A tour's check: the band WxH+X+Y the same in two pictures (shot_file of
+# each), or the run fails once the tour ends, naming what. The same with
+# ImageMagick's fuzz: fewer than one pixel in a thousand differ (a still
+# picture gives none; the X's and the bar's icons, some 1500).
+mismatches=""
+expect_same() {
+  local differ pixels
+  differ=$(compare -metric AE -fuzz 15% "$1[$3]" "$2[$3]" null: 2>&1 || true)
+  pixels=$(echo "$3" | awk -Fx '{split($2, h, "+"); print $1 * h[1]}')
+  if ! awk -v d="${differ%% *}" -v p="$pixels" 'BEGIN { exit !(d + 0 < p / 1000) }'; then
+    echo "Tour check failed: $4 ($differ of $pixels pixels differ in $3)" >&2
+    mismatches="$mismatches $4;"
+  fi
 }
 # The pointer to x y, the button down and up (Wayland and X11 alike).
 point_move() {
@@ -186,6 +201,10 @@ errors=$({ grep -E 'qrc:/qt/qml/(MediaPlayer|MediaControls|Config)/[^ ]+\.qml:[0
 if [ -n "$errors" ]; then
   echo "The app's QML failed at run time:" >&2
   echo "$errors" >&2
+  exit 1
+fi
+if [ -n "$mismatches" ]; then
+  echo "The tour's checks failed:$mismatches" >&2
   exit 1
 fi
 echo "Tour $tour: $step pictures in $out"

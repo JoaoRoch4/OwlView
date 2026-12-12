@@ -10,6 +10,7 @@
 watch() {
   sleep 0.3
   shot "$1-0.3s"
+  first=$shot_file
   sleep 0.7
   shot "$1-1s"
   sleep 1
@@ -17,11 +18,18 @@ watch() {
   sleep 3
   shot "$1-5s"
 }
+# A picture just opened shows no controls: its top band (the i, the gear
+# and the X) and its bottom band (the bar) at 0.3 s as at 5 s.
+expect_bare() {
+  expect_same "$first" "$shot_file" 720x160+0+0 "$1: controls at the top"
+  expect_same "$first" "$shot_file" 720x170+0+1434 "$1: controls at the bottom"
+}
 
 sleep 8 # The index's first walk and the thumbnails.
 shot home
 tap 530 1070 0
 watch photo
+expect_bare photo
 tap 360 800 0 # A tap on the picture: the controls come.
 watch photo-tap
 key XF86Back
@@ -33,6 +41,7 @@ shot video
 key XF86Back
 tap 530 1070 0
 watch photo-after-video
+expect_bare photo-after-video
 key XF86Back
 
 # The Files drawer (the rail's outline folder).
