@@ -5,6 +5,9 @@ ninja-build ccache nasm
 clang-23 lld-23
 # The X server, the tour's tools (xdotool, import), ffmpeg.
 xvfb xdotool imagemagick ffmpeg
+# The Wayland screen (run.sh's SCREEN=wayland): sway, grim, xkbcli for
+# wlinput.py's keymap, and the libraries Qt's wayland platform loads.
+sway grim libxkbcommon-tools libwayland-egl1 libwayland-cursor0
 # What jurplel/install-qt-action installs for Qt 6 (its install-deps,
 # switched off so the files stay in the cache), and what Qt's xcb platform
 # and Mesa's software OpenGL load.
