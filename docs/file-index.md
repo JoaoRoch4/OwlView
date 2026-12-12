@@ -1079,6 +1079,14 @@ Small media files the fileinfo tests read (make.sh makes them; fate.cmake fetche
 - `tests/ui/uiharness.cpp`
 - `tests/ui/uiharness.h`
 
+## tools/termux/
+Setting up a new Termux from nothing (2026-12-12): `bootstrap.sh` (the first command, by `curl … | bash`) clones the OwlView and runs `setup-termux.py`, whose steps put back the packages, the Fedora container (through `setup-fedora.py`), `native` (the maestro's `native/`), the LLVM, vcpkg, the Android SDK and NDK (patched by `termux-patch-ndk.sh`), Qt for Android, `androiddeployqt` (built from qtbase by `androiddeployqt/CMakeLists.txt`), and build the maestro and the app.
+
+- `tools/termux/androiddeployqt/CMakeLists.txt`
+- `tools/termux/bootstrap.sh`
+- `tools/termux/setup-termux.py`
+- `tools/termux/termux-patch-ndk.sh`
+
 ## triplets/
 vcpkg triplets (arm64-android36).
 

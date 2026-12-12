@@ -76,8 +76,13 @@ PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
 
 GITHUB_OWNER = "JoaoRoch4"
 # The projects, cloned side by side: the maestro's .mcp.json reaches
-# ../OwlView, and the maestro builds the remembered OwlView.
-REPOSITORIES: tuple[str, ...] = ("OwlView", "maestro-build", "ImageBoardHelper")
+# ../OwlView, and the maestro builds the remembered OwlView. Since 2026-12-12
+# (the user, after formatting Termux: "clona todos esses repos") also the
+# stl (owl-stl), the LLVM builds (termux-llvm), the file exchange
+# (claude-storage, private: gh must be logged in) and Upper-Level-Vulkan.
+REPOSITORIES: tuple[str, ...] = ("OwlView", "maestro-build", "ImageBoardHelper",
+                                 "owl-stl", "termux-llvm", "claude-storage",
+                                 "Upper-Level-Vulkan")
 # The TypeScript packages that a project's tests and builds need installed.
 NPM_FOLDERS: tuple[tuple[str, str], ...] = (
     ("OwlView", "src/ts"),
