@@ -1,11 +1,13 @@
 # The app's version (the user's request of 2026-11-28: "inicia um controle de
 # versão do 0.0.90 ... a cada modificação sobe"): VERSION at the repository's
-# root, one "major.minor.patch" line, its patch raised with every change that
-# reaches the app. Included by the app's CMakeLists.txt and the tests' one:
-# sets MEDIAPLAYER_VERSION and MEDIAPLAYER_VERSION_CODE (Android's
-# versionCode, major × 1000000 + minor × 1000 + patch, so it always grows;
-# src/appversion.cpp's code() says the same), and writes appversion_value.h
-# into the current binary dir for src/appversion.cpp alone: a new version
+# root, one "major.minor.patch[-suffix]" line, its patch raised with every
+# change that reaches the app. Included by the app's CMakeLists.txt and the
+# tests' one: sets MEDIAPLAYER_VERSION (the whole line, suffix included: the
+# APK's versionName) and MEDIAPLAYER_VERSION_CODE (Android's versionCode,
+# major × 1000000 + minor × 1000 + patch, so it always grows;
+# src/core/appversion.cpp's code() says the same), and writes
+# appversion_value.h into the current binary dir for src/core/appversion.cpp
+# alone: a new version
 # recompiles that one file, not the whole app as a -D on the target would.
 set(_mediaplayer_root "${CMAKE_CURRENT_LIST_DIR}/..")
 file(STRINGS "${_mediaplayer_root}/VERSION" MEDIAPLAYER_VERSION LIMIT_COUNT 1)
@@ -28,4 +30,4 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_mediaplayer_r
 # Rewritten only when the version changed.
 configure_file("${CMAKE_CURRENT_LIST_DIR}/appversion_value.h.in"
     "${CMAKE_CURRENT_BINARY_DIR}/appversion_value.h" @ONLY)
-message(STATUS "Media Player ${MEDIAPLAYER_VERSION} (versionCode ${MEDIAPLAYER_VERSION_CODE})")
+message(STATUS "OwlView ${MEDIAPLAYER_VERSION} (versionCode ${MEDIAPLAYER_VERSION_CODE})")
