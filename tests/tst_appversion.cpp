@@ -34,6 +34,12 @@ class TestAppVersion : public QObject {
             owl::core::appversion::code(QStringLiteral("0.1.0")));
     QVERIFY(owl::core::appversion::code(QStringLiteral("0.999.999")) <
             owl::core::appversion::code(QStringLiteral("1.0.0")));
+    // A pre-release suffix (the user, 2026-12-12: "o owlview agora é
+    // 0.1.0b", written 0.1.0-beta) is a name only: the code is the numbers'.
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.1.0-beta")), 1000);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.1.1-beta")), 1001);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("1.2.3-rc.1")),
+             1002003);
   }
 
   void notAVersionHasNoCode() {
@@ -44,6 +50,10 @@ class TestAppVersion : public QObject {
     QCOMPARE(owl::core::appversion::code(QStringLiteral("0.0.+1")), -1);
     QCOMPARE(owl::core::appversion::code(QStringLiteral("0.0.1000")), -1);
     QCOMPARE(owl::core::appversion::code(QStringLiteral("0.1000.0")), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.1.0b")), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.1.0-")), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.1.0-be ta")), -1);
+    QCOMPARE(owl::core::appversion::code(QStringLiteral("0.x-beta")), -1);
   }
 
   // The info card: an App section with the version.

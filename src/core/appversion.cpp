@@ -13,7 +13,18 @@ namespace owl::core::appversion {
 QString version() { return QString::fromLatin1(kAppVersion); }
 
 int code(const QString& version) {
-  const QStringList parts = version.split(QLatin1Char('.'));
+  // A pre-release suffix (0.1.0-beta) names the version and counts for
+  // nothing: letters, digits and dots after one dash, never empty.
+  const qsizetype dash = version.indexOf(QLatin1Char('-'));
+  if (dash >= 0) {
+    const QStringView suffix = QStringView(version).mid(dash + 1);
+    if (suffix.isEmpty()) return -1;
+    for (const QChar c : suffix) {
+      if (!c.isLetterOrNumber() && c != QLatin1Char('.')) return -1;
+    }
+  }
+  const QStringList parts =
+      (dash >= 0 ? version.left(dash) : version).split(QLatin1Char('.'));
   if (parts.size() != 3) return -1;
   int numbers[3] = {};
   for (int i = 0; i < 3; ++i) {

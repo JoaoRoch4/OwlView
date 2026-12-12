@@ -10,8 +10,11 @@
 set(_mediaplayer_root "${CMAKE_CURRENT_LIST_DIR}/..")
 file(STRINGS "${_mediaplayer_root}/VERSION" MEDIAPLAYER_VERSION LIMIT_COUNT 1)
 string(STRIP "${MEDIAPLAYER_VERSION}" MEDIAPLAYER_VERSION)
-if(NOT MEDIAPLAYER_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)$")
-    message(FATAL_ERROR "VERSION: \"${MEDIAPLAYER_VERSION}\" is not major.minor.patch")
+# A pre-release suffix after a dash (0.1.0-beta, the user, 2026-12-12: "o
+# owlview agora é 0.1.0b") goes into the version's name only: versionCode is
+# the numbers', as src/core/appversion.cpp's code() reads them.
+if(NOT MEDIAPLAYER_VERSION MATCHES "^([0-9]+)\\.([0-9]+)\\.([0-9]+)(-[0-9A-Za-z.]+)?$")
+    message(FATAL_ERROR "VERSION: \"${MEDIAPLAYER_VERSION}\" is not major.minor.patch[-suffix]")
 endif()
 set(_major ${CMAKE_MATCH_1})
 set(_minor ${CMAKE_MATCH_2})
