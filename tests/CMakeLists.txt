@@ -33,10 +33,10 @@ find_package(exiv2 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
 # The ::stl package (HDelegate, HTalk) and its owl-stl::fileinfo, with
-# FFmpeg, TagLib and Exiv2 all on, from the tree as in the app
-# (cmake/owlstl.cmake stops the configure if one is off).
+# FFmpeg, TagLib and Exiv2 all on, from vcpkg as in the app (the overlay
+# port ../ports/owl-stl; cmake/owlstl.cmake stops the configure if one is off).
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/owlstl.cmake)
-owl_add_owl_stl(owl-stl)
+owl_add_owl_stl()
 # Its folders, each an include directory as in the app (cmake/sourcedirs.cmake).
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/sourcedirs.cmake)
 owl_source_dirs(OWL_SOURCE_DIRS ${APP_SRC})

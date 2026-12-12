@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "dependencies": [
     {
+      "name": "owl-stl",
+      "features": ["fileinfo"]
+    },
+    {
       "name": "curl",
       "default-features": false,
       "features": [

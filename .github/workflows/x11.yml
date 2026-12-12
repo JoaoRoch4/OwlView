@@ -30,8 +30,8 @@ on:
       - 'MediaControls/**'
       - 'Config/**'
       - 'src/**'
-      # The owl-stl package (packages/owl-stl), which the app links.
-      - 'packages/**'
+      # The owl-stl package's overlay port (ports/owl-stl), which the app links.
+      - 'ports/owl-stl/**'
 
 concurrency:
   group: x11-${{ github.ref }}

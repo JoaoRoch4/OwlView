@@ -62,6 +62,7 @@
                 "VCPKG_TARGET_TRIPLET": "arm64-termux-app",
                 "VCPKG_HOST_TRIPLET": "arm64-termux",
                 "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
+                "VCPKG_OVERLAY_PORTS": "${sourceDir}/ports/owl-stl",
                 "CMAKE_C_COMPILER": "/data/data/com.termux/files/home/llvm-23/bin/clang",
                 "CMAKE_CXX_COMPILER": "/data/data/com.termux/files/home/llvm-23/bin/clang++",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache",

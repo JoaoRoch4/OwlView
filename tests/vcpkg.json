@@ -2,6 +2,10 @@
   "name": "owlview-tests",
   "dependencies": [
     {
+      "name": "owl-stl",
+      "features": ["fileinfo"]
+    },
+    {
       "name": "curl",
       "default-features": false
     },

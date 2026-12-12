@@ -589,46 +589,8 @@ Translations (pt_BR .ts).
 
 - `i18n/qtmediaplayer_pt_BR.ts`
 
-## packages/owl-stl/
-The owl-stl package, namespace `::stl` (outside `owl::`, for other apps too): owl-stl::owl-stl, header-only, HDelegate and HTalk (byte for byte maestro-build's); owl-stl::fileinfo, what a file holds through FFmpeg, TagLib and Exiv2 (OWL_STL_* switches, all on in OwlView), the info window models, and the one tag reader (readTags(), what the app's writeTags() writes).
-
-- `packages/owl-stl/CMakeLists.txt`
-- `packages/owl-stl/cmake/owl-stl-config.cmake.in`
-- `packages/owl-stl/include/stl/fileinfo/classify.h`
-- `packages/owl-stl/include/stl/fileinfo/field.h`
-- `packages/owl-stl/include/stl/fileinfo/file.h`
-- `packages/owl-stl/include/stl/fileinfo/fileinfowindowmodel.h`
-- `packages/owl-stl/include/stl/fileinfo/libraries.h`
-- `packages/owl-stl/include/stl/fileinfo/mediainfowindowmodel.h`
-- `packages/owl-stl/include/stl/fileinfo/present.h`
-- `packages/owl-stl/include/stl/fileinfo/source.h`
-- `packages/owl-stl/include/stl/fileinfo/tags.h`
-- `packages/owl-stl/include/stl/fileinfo/video/videoinfo.h`
-- `packages/owl-stl/include/stl/fileinfo/video/videoinfowindowmodel.h`
-- `packages/owl-stl/include/stl/hdelegate.h`
-- `packages/owl-stl/include/stl/htalk.h`
-- `packages/owl-stl/src/fileinfo/CMakeLists.txt`
-- `packages/owl-stl/src/fileinfo/classify.cpp`
-- `packages/owl-stl/src/fileinfo/exiv2/xmp.cpp`
-- `packages/owl-stl/src/fileinfo/exiv2/xmp.h`
-- `packages/owl-stl/src/fileinfo/ffmpeg/avinput.cpp`
-- `packages/owl-stl/src/fileinfo/ffmpeg/avinput.h`
-- `packages/owl-stl/src/fileinfo/file.cpp`
-- `packages/owl-stl/src/fileinfo/fileinfowindowmodel.cpp`
-- `packages/owl-stl/src/fileinfo/image/gifxmp.cpp`
-- `packages/owl-stl/src/fileinfo/image/gifxmp.h`
-- `packages/owl-stl/src/fileinfo/libraries.cpp`
-- `packages/owl-stl/src/fileinfo/present.cpp`
-- `packages/owl-stl/src/fileinfo/taglib/properties.cpp`
-- `packages/owl-stl/src/fileinfo/taglib/properties.h`
-- `packages/owl-stl/src/fileinfo/tags.cpp`
-- `packages/owl-stl/src/fileinfo/video/videoinfowindowmodel.cpp`
-- `packages/owl-stl/src/fileinfo/video/videonone.cpp`
-- `packages/owl-stl/src/fileinfo/video/videoprobe.cpp`
-- `packages/owl-stl/tools/fileinfo-dump.cpp`
-
 ## ports/
-vcpkg overlay ports (FFmpeg with mbedTLS); only port files may live here.
+vcpkg overlay ports (FFmpeg with mbedTLS; owl-stl, the stl from its own repository, see the stl's CLAUDE.md); only port files may live here.
 
 - `ports/CLAUDE.md`
 - `ports/ffmpeg/0003-fix-windowsinclude.patch`
@@ -656,6 +618,8 @@ vcpkg overlay ports (FFmpeg with mbedTLS); only port files may live here.
 - `ports/libjxl/fix-pkgconfig.diff`
 - `ports/libjxl/portfile.cmake`
 - `ports/libjxl/vcpkg.json`
+- `ports/owl-stl/portfile.cmake`
+- `ports/owl-stl/vcpkg.json`
 
 ## src/
 C++ core, one .h/.cpp pair per class, in folders by role (each folder an include directory, cmake/sourcedirs.cmake; header names unique across them).
