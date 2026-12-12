@@ -1,7 +1,7 @@
 {
   "name": "owl",
-  "version": "0.5.1",
-  "description": "The owl library of the OwlView and the maestro: HDelegate, HTalk, owl::fileinfo and owl::term.",
+  "version": "0.6.0",
+  "description": "The owl library of the OwlView and the maestro: HDelegate, HTalk, owl::fileinfo, owl::serial and owl::term.",
   "homepage": "https://github.com/JoaoRoch4/owl-stl",
   "dependencies": [
     {
@@ -39,6 +39,18 @@
       "description": "owl::term-print: owl::term's terminal colors and lines, on termcolor",
       "dependencies": [
         "termcolor"
+      ]
+    },
+    "serial": {
+      "description": "owl::serial: structs to MessagePack and files, on reflect-cpp",
+      "dependencies": [
+        {
+          "name": "reflectcpp",
+          "default-features": false,
+          "features": [
+            "msgpack"
+          ]
+        }
       ]
     }
   }

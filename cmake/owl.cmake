@@ -2,7 +2,8 @@
 # 2026-12-12: "o pacote também é aqui agora"), from vcpkg through the overlay
 # port ports/owl with its feature fileinfo (vcpkg.json, tests/vcpkg.json),
 # for the app (CMakeLists.txt) and the tests (tests/CMakeLists.txt): owl::owl
-# (the ::owl headers) and owl::fileinfo (what the one info window reads).
+# (the ::owl headers), owl::fileinfo (what the one info window reads) and,
+# with the feature serial, owl::serial (the app's files in MessagePack).
 # Everything else about the library is in owl-stl's own CLAUDE.md.
 #
 # In the OwlView FFmpeg, TagLib and Exiv2 are all a must (the user,
@@ -16,6 +17,10 @@ function(owl_add_owl)
     if(NOT TARGET owl::fileinfo)
         message(FATAL_ERROR "vcpkg's owl came without owl::fileinfo: "
             "ask for owl's feature fileinfo (vcpkg.json, tests/vcpkg.json)")
+    endif()
+    if(NOT TARGET owl::serial)
+        message(FATAL_ERROR "vcpkg's owl came without owl::serial: "
+            "ask for owl's feature serial (vcpkg.json, tests/vcpkg.json)")
     endif()
     # The package's macros are always 0 or 1, and travel with the target.
     get_target_property(owl_defs owl::fileinfo

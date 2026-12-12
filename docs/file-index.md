@@ -968,6 +968,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_medialists.cpp`
 - `tests/tst_naturalorder.cpp`
 - `tests/tst_onlinelist.cpp`
+- `tests/tst_owlserial.cpp`
 - `tests/tst_playlistlibrary.cpp`
 - `tests/tst_playlistmodel.cpp`
 - `tests/tst_playlistsearch.cpp`

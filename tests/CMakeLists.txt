@@ -231,6 +231,9 @@ add_qt_test(tagapi ${APP_SRC}/connection/gallery/tagapi.h ${APP_SRC}/connection/
 target_link_libraries(tst_tagapi PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(hdelegate)
+# owl::serial: the app's files in MessagePack, atomic writes, <file>.bad.
+add_qt_test(owlserial)
+target_link_libraries(tst_owlserial PRIVATE owl::serial)
 # owl::fileinfo only where a test reads files with it: it links FFmpeg
 # statically, which every test (and Qt Multimedia's own FFmpeg) can do without.
 add_qt_test(fileinfolibraries)

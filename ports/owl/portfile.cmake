@@ -1,14 +1,15 @@
 # owl (JoaoRoch4/owl-stl), the owl package, from its own repository since
 # 2026-12-12 (the user: "o pacote também é aqui agora"): here for owl::owl
-# (HDelegate, HTalk) and owl::fileinfo, the one info window's reader. A new
+# (HDelegate, HTalk), owl::fileinfo, the one info window's reader, and
+# owl::serial, the app's files in MessagePack. A new
 # commit there reaches the app only through a new REF and SHA512 here, and
 # the same version in vcpkg.json: owl-stl's CLAUDE.md says how. The
 # maestro-build has the same port (its ports/owl, with the feature term).
 vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO JoaoRoch4/owl-stl
-    REF 52183216f29bcc5006e6a28c1d0ced573009dbcf
-    SHA512 5a00cc7e2d36cb3dd85f327f3546255cc17d835b60c6e4cdb4e337bf35ee5e152a01f1723335dde564e0c3d0e000b9cd217a28a686c02b89bb17a75de5237498
+    REF ff5d0e9808183166c98b9d4ce985a743390958b8
+    SHA512 70ecf85f8ba5b41e44aa31a58e2f4cbd5fd43af48852f0a291bbada36b4c9f91709990dbfbd24625d38fe957afac015626ad42b82fa1b7ddd204eb7281a13a56
     HEAD_REF main
 )
 
@@ -16,6 +17,7 @@ vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
     FEATURES
         fileinfo OWL_FILEINFO
         term OWL_TERM
+        serial OWL_SERIAL
 )
 
 # owl::fileinfo finds FFmpeg through pkg-config, with all three readers on.
@@ -41,6 +43,7 @@ vcpkg_cmake_configure(
         OWL_TAGLIB
         OWL_EXIV2
         OWL_TERM
+        OWL_SERIAL
         PKG_CONFIG_EXECUTABLE
 )
 vcpkg_cmake_install()
