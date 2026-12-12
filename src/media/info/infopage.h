@@ -34,7 +34,7 @@ struct InfoPageSection {
   Q_PROPERTY(QStringList chips MEMBER chips FINAL)
 
  public:
-  /** Which one: a stl::fileinfo::Section, the same for every file. */
+  /** Which one: a owl::fileinfo::Section, the same for every file. */
   int section = 0;
   QString title;
   /** The one line it shows closed: "HEVC · 4K", "2 audio · 1 subtitle". */

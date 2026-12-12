@@ -12,11 +12,11 @@ namespace owl::library::database {
 
 /**
  * The tags inside the file at path, as the one reader reads them
- * (stl::fileinfo::readTags(), owl-stl): what writeTags() put there, and
+ * (owl::fileinfo::readTags(), owl-stl): what writeTags() put there, and
  * what another app wrote in the same places. Empty when it keeps none or
  * can't be read. MediaIndex's tag reader (main() hands it over), apart
  * from the index so that only the app and the tests that read files link
- * owl-stl::fileinfo and its FFmpeg.
+ * owl::fileinfo and its FFmpeg.
  */
 QList<owl::library::post::PostTag> readFileTags(const QString& path);
 

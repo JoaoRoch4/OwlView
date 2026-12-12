@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// stl::fileinfo::readTags(), the one tag reader (owl-stl), against the
+// owl::fileinfo::readTags(), the one tag reader (owl-stl), against the
 // app's writeTags(): every format the app writes tags into is written by
 // the real writeTags() and read back by owl-stl, namespaced tags included,
 // exactly as the app's own readTags() reads it. Then what keeps the two in
@@ -8,8 +8,8 @@
 // keywords another app writes, the files with nothing to read, and the
 // tags into the info window (addTags()).
 
-#include <stl/fileinfo/file.h>
-#include <stl/fileinfo/tags.h>
+#include <owl/fileinfo/file.h>
+#include <owl/fileinfo/tags.h>
 
 #include <QByteArray>
 #include <QFile>
@@ -32,7 +32,7 @@
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
 // class (the link fails on its vtable).
 
-namespace fi = stl::fileinfo;
+namespace fi = owl::fileinfo;
 namespace post = owl::library::post;
 
 namespace {

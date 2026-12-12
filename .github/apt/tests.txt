@@ -1,5 +1,5 @@
 # tests.yml's Ubuntu packages (.github/apt-install.sh).
-# nasm: vcpkg's libvpx (FFmpeg's VP8/VP9, owl-stl::fileinfo's FFmpeg) won't
+# nasm: vcpkg's libvpx (FFmpeg's VP8/VP9, owl::fileinfo's FFmpeg) won't
 # build on x64 without it, as in build-apk.txt and x11.yml.
 ninja-build ccache nasm
 # The phone's compiler, from apt.llvm.org (.github/llvm-apt.sh adds it).

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// owl-stl::fileinfo's window models (FileInfoWindowModel,
+// owl::fileinfo's window models (FileInfoWindowModel,
 // MediaInfoWindowModel, video::VideoInfoWindowModel) through a UI that only
 // records what it is asked to draw: a field shows only when the file has
 // it, and a section opens only when one of its fields is there.
 
-#include <stl/fileinfo/fileinfowindowmodel.h>
-#include <stl/fileinfo/video/videoinfowindowmodel.h>
+#include <owl/fileinfo/fileinfowindowmodel.h>
+#include <owl/fileinfo/video/videoinfowindowmodel.h>
 
 #include <QTest>
 #include <algorithm>
@@ -14,8 +14,8 @@
 #include <utility>
 #include <vector>
 
-namespace fi = stl::fileinfo;
-namespace video = stl::fileinfo::video;
+namespace fi = owl::fileinfo;
+namespace video = owl::fileinfo::video;
 
 namespace {
 

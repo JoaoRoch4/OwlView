@@ -370,7 +370,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/emit_ast.py`
 - `cmake/format.py`
 - `cmake/gallerydl_zip.py`
-- `cmake/owlstl.cmake`
+- `cmake/owl.cmake`
 - `cmake/pch_ffmpeg.h`
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
@@ -618,8 +618,8 @@ vcpkg overlay ports (FFmpeg with mbedTLS; owl-stl, the stl from its own reposito
 - `ports/libjxl/fix-pkgconfig.diff`
 - `ports/libjxl/portfile.cmake`
 - `ports/libjxl/vcpkg.json`
-- `ports/owl-stl/portfile.cmake`
-- `ports/owl-stl/vcpkg.json`
+- `ports/owl/portfile.cmake`
+- `ports/owl/vcpkg.json`
 
 ## src/
 C++ core, one .h/.cpp pair per class, in folders by role (each folder an include directory, cmake/sourcedirs.cmake; header names unique across them).
@@ -655,7 +655,7 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `videoaspect` {cpp, h}
 
 ### src/media/info/
-The one info window on owl-stl's stl::fileinfo: the reader (InfoReader, off the GUI thread), the page it lays out (InfoPage) and pageOf(), which words what a window model shows.
+The one info window on owl-stl's owl::fileinfo: the reader (InfoReader, off the GUI thread), the page it lays out (InfoPage) and pageOf(), which words what a window model shows.
 
 - `infopage` {h}
 - `inforeader` {cpp, h}

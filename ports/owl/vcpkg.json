@@ -1,7 +1,7 @@
 {
-  "name": "owl-stl",
-  "version": "0.4.0",
-  "description": "The ::stl library of the OwlView and the maestro: HDelegate, HTalk and stl::fileinfo.",
+  "name": "owl",
+  "version": "0.5.1",
+  "description": "The owl library of the OwlView and the maestro: HDelegate, HTalk, owl::fileinfo and owl::term.",
   "homepage": "https://github.com/JoaoRoch4/owl-stl",
   "dependencies": [
     {
@@ -15,7 +15,7 @@
   ],
   "features": {
     "fileinfo": {
-      "description": "owl-stl::fileinfo: what a file holds, read by FFmpeg, TagLib and Exiv2",
+      "description": "owl::fileinfo: what a file holds, read by FFmpeg, TagLib and Exiv2",
       "dependencies": [
         {
           "name": "ffmpeg",
@@ -33,6 +33,12 @@
             "xmp"
           ]
         }
+      ]
+    },
+    "term": {
+      "description": "owl::term-print: owl::term's terminal colors and lines, on termcolor",
+      "dependencies": [
+        "termcolor"
       ]
     }
   }

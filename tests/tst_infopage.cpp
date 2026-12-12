@@ -5,8 +5,8 @@
 // has it, a section only with one of its fields, and the header, the peeks
 // and which sections start open are the prototype's.
 
-#include <stl/fileinfo/file.h>
-#include <stl/fileinfo/video/videoinfo.h>
+#include <owl/fileinfo/file.h>
+#include <owl/fileinfo/video/videoinfo.h>
 
 #include <QLocale>
 #include <QTest>
@@ -17,8 +17,8 @@
 #include "infopage.h"
 #include "infowriter.h"
 
-namespace fi = stl::fileinfo;
-namespace video = stl::fileinfo::video;
+namespace fi = owl::fileinfo;
+namespace video = owl::fileinfo::video;
 using owl::media::info::InfoPage;
 using owl::media::info::InfoPageSection;
 using owl::media::info::pageOf;

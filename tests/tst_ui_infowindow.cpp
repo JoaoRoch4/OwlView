@@ -5,7 +5,7 @@
 // GUI thread, a section closed to its peek and opened again, a row and the
 // whole page copied, an empty page, and closing.
 
-#include <stl/fileinfo/field.h>
+#include <owl/fileinfo/field.h>
 
 #include <QClipboard>
 #include <QDir>
@@ -49,7 +49,7 @@ bool shows(const UiHarness& ui, const QString& name) {
 }
 
 /** "<prefix>-<section>[-<index>]", the window's names for the tests. */
-QString named(const char* prefix, stl::fileinfo::Section section,
+QString named(const char* prefix, owl::fileinfo::Section section,
               int index = -1) {
   const QString name = QStringLiteral("%1-%2")
                            .arg(QLatin1String(prefix))
@@ -95,8 +95,8 @@ class TestUiInfoWindow : public QObject {
     ui.shot(QStringLiteral("video"));
     QCOMPARE(ui.find(QStringLiteral("infoTitle"))->property("text").toString(),
              QStringLiteral("Test pattern"));
-    QVERIFY(shows(ui, named("infoSection", stl::fileinfo::Section::kVideo)));
-    QVERIFY(shows(ui, named("infoSection", stl::fileinfo::Section::kFile)));
+    QVERIFY(shows(ui, named("infoSection", owl::fileinfo::Section::kVideo)));
+    QVERIFY(shows(ui, named("infoSection", owl::fileinfo::Section::kFile)));
     QVERIFY(!shows(ui, QStringLiteral("infoEmpty")));
   }
 
@@ -117,13 +117,13 @@ class TestUiInfoWindow : public QObject {
     QVERIFY(owl::library::post::writeTags(path, info));
     UiHarness ui;
     QVERIFY(openOn(ui, QUrl::fromLocalFile(path)));
-    const QString section = named("infoSection", stl::fileinfo::Section::kTags);
+    const QString section = named("infoSection", owl::fileinfo::Section::kTags);
     QVERIFY(
         QTest::qWaitFor([&ui, &section] { return shows(ui, section); }, 20000));
     ui.shot(QStringLiteral("tags"));
     QStringList chips;
     for (int i = 0; i < 2; ++i) {
-      const QString chip = named("infoTag", stl::fileinfo::Section::kTags, i);
+      const QString chip = named("infoTag", owl::fileinfo::Section::kTags, i);
       QVERIFY2(shows(ui, chip), qPrintable(chip));
       chips.append(ui.find(chip)->property("modelData").toString());
     }
@@ -136,9 +136,9 @@ class TestUiInfoWindow : public QObject {
   void aSectionClosesToItsPeek() {
     UiHarness ui;
     QVERIFY(openVideo(ui));
-    const QString header = named("infoSection", stl::fileinfo::Section::kVideo);
-    const QString row = named("infoRow", stl::fileinfo::Section::kVideo, 0);
-    const QString peek = named("infoPeek", stl::fileinfo::Section::kVideo);
+    const QString header = named("infoSection", owl::fileinfo::Section::kVideo);
+    const QString row = named("infoRow", owl::fileinfo::Section::kVideo, 0);
+    const QString peek = named("infoPeek", owl::fileinfo::Section::kVideo);
     const bool wasOpen = shows(ui, row);
     // Open, a section shows no peek; closed, its line.
     QCOMPARE(ui.find(peek)->property("text").toString().isEmpty(), wasOpen);
@@ -154,13 +154,13 @@ class TestUiInfoWindow : public QObject {
   void aTapCopiesARow() {
     UiHarness ui;
     QVERIFY(openVideo(ui));
-    const QString row = named("infoRow", stl::fileinfo::Section::kVideo, 0);
+    const QString row = named("infoRow", owl::fileinfo::Section::kVideo, 0);
     if (!shows(ui, row)) {
-      ui.tap(ui.find(named("infoSection", stl::fileinfo::Section::kVideo)));
+      ui.tap(ui.find(named("infoSection", owl::fileinfo::Section::kVideo)));
       QTRY_VERIFY(shows(ui, row));
     }
     const QString value =
-        ui.find(named("infoValue", stl::fileinfo::Section::kVideo, 0))
+        ui.find(named("infoValue", owl::fileinfo::Section::kVideo, 0))
             ->property("text")
             .toString();
     QVERIFY(!value.isEmpty());

@@ -2,7 +2,7 @@
   "name": "owlview-tests",
   "dependencies": [
     {
-      "name": "owl-stl",
+      "name": "owl",
       "features": ["fileinfo"]
     },
     {

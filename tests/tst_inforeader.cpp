@@ -5,7 +5,7 @@
 // video, an MP3 with a cover, a text file and one that isn't there; a
 // newer source drops a late answer; the language change words it again.
 
-#include <stl/fileinfo/tags.h>
+#include <owl/fileinfo/tags.h>
 
 #include <QCoreApplication>
 #include <QEvent>
@@ -94,7 +94,7 @@ class TestInfoReader : public QObject {
   void initTestCase() {
     QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
     // Exiv2's XMP once, before the workers read (as main() does).
-    stl::fileinfo::setUpXmp();
+    owl::fileinfo::setUpXmp();
   }
 
   // A picture, a GIF and a video keeping a post's tags: a Tags section of

@@ -1,31 +1,30 @@
-# owl_add_owl_stl(): the owl-stl package (JoaoRoch4/owl-stl, its home since
+# owl_add_owl(): the owl package (JoaoRoch4/owl-stl, its home since
 # 2026-12-12: "o pacote também é aqui agora"), from vcpkg through the overlay
-# port ports/owl-stl with its feature fileinfo (vcpkg.json, tests/vcpkg.json),
-# for the app (CMakeLists.txt) and the tests (tests/CMakeLists.txt):
-# owl-stl::owl-stl (the ::stl headers) and owl-stl::fileinfo (stl::fileinfo,
-# what the one info window reads). Everything else about the stl is in the
-# stl's own CLAUDE.md.
+# port ports/owl with its feature fileinfo (vcpkg.json, tests/vcpkg.json),
+# for the app (CMakeLists.txt) and the tests (tests/CMakeLists.txt): owl::owl
+# (the ::owl headers) and owl::fileinfo (what the one info window reads).
+# Everything else about the library is in owl-stl's own CLAUDE.md.
 #
 # In the OwlView FFmpeg, TagLib and Exiv2 are all a must (the user,
 # 2026-12-08: "no app owlview todas devem estar ligadas", "uma verificação e
 # aviso caso não estejam"): one switched off would make its fields vanish and
 # the file look like one without them, so the configure stops, saying which.
-# The C++ checks them again (static_assert on the OWL_STL_* macros, and
-# stl::fileinfo::enabledLibraries() in a test).
-function(owl_add_owl_stl)
-    find_package(owl-stl CONFIG REQUIRED)
-    if(NOT TARGET owl-stl::fileinfo)
-        message(FATAL_ERROR "vcpkg's owl-stl came without owl-stl::fileinfo: "
-            "ask for owl-stl's feature fileinfo (vcpkg.json, tests/vcpkg.json)")
+# The C++ checks them again (static_assert on the OWL_* macros, and
+# owl::fileinfo::enabledLibraries() in a test).
+function(owl_add_owl)
+    find_package(owl CONFIG REQUIRED)
+    if(NOT TARGET owl::fileinfo)
+        message(FATAL_ERROR "vcpkg's owl came without owl::fileinfo: "
+            "ask for owl's feature fileinfo (vcpkg.json, tests/vcpkg.json)")
     endif()
     # The package's macros are always 0 or 1, and travel with the target.
-    get_target_property(owl_stl_defs owl-stl::fileinfo
+    get_target_property(owl_defs owl::fileinfo
         INTERFACE_COMPILE_DEFINITIONS)
     foreach(lib IN ITEMS FFMPEG TAGLIB EXIV2)
-        if(NOT "OWL_STL_${lib}=1" IN_LIST owl_stl_defs)
-            message(FATAL_ERROR "owl-stl::fileinfo was built without "
-                "OWL_STL_${lib}, but the OwlView reads every file with FFmpeg, "
-                "TagLib and Exiv2: see ports/owl-stl/portfile.cmake")
+        if(NOT "OWL_${lib}=1" IN_LIST owl_defs)
+            message(FATAL_ERROR "owl::fileinfo was built without "
+                "OWL_${lib}, but the OwlView reads every file with FFmpeg, "
+                "TagLib and Exiv2: see ports/owl/portfile.cmake")
         endif()
     endforeach()
     # HEIC, AVIF and CR3 are BMFF files, which Exiv2 reads only when built

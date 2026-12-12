@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// stl::fileinfo::classify() and kindOf(): what a file is, by what it holds
+// owl::fileinfo::classify() and kindOf(): what a file is, by what it holds
 // (the prompt's Phase 2: by the content, not the extension). An MP3 with a
 // cover is audio, a GIF or a HEIC is a picture though FFmpeg sees a video
 // stream, and an MP4 stays a video though Exiv2's BMFF takes every file
 // with an ftyp box.
 
-#include <stl/fileinfo/classify.h>
-#include <stl/fileinfo/video/videoinfo.h>
+#include <owl/fileinfo/classify.h>
+#include <owl/fileinfo/video/videoinfo.h>
 
 #include <QFile>
 #include <QImage>
@@ -16,8 +16,8 @@
 #include <optional>
 #include <string>
 
-namespace fi = stl::fileinfo;
-namespace video = stl::fileinfo::video;
+namespace fi = owl::fileinfo;
+namespace video = owl::fileinfo::video;
 
 namespace {
 

@@ -235,7 +235,8 @@
 
 /**
  * @namespace owl::media::info
- * The one info window, on owl-stl's stl::fileinfo. In src/media/info/: the
+ * The one info window, on the owl library's owl::fileinfo. In
+ * src/media/info/: the
  * reader that reads a file off the GUI thread (InfoReader), the page the
  * window lays out (InfoPage, InfoPageSection) and pageOf(), which words
  * what a window model shows in the app's language and locale.
@@ -371,11 +372,3 @@
  * (MemoryCare) and the translation (AppTranslator).
  */
 
-/**
- * @namespace stl
- * Calls and signals without the heap, outside owl:: (the user, 2026-12-07:
- * "elas ficam em ::stl::"). In src/stl/: HDelegate, a call kept in three
- * words (a C function, a member on its object, a callable by reference),
- * and HTalk, signals and slots on it with a fixed number of slots. Both
- * files are byte for byte maestro-build's src/stl/: change both together.
- */

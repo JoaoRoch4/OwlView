@@ -1,5 +1,5 @@
 #!/bin/sh
-# Makes the small media files the owl-stl::fileinfo tests read
+# Makes the small media files the owl::fileinfo tests read
 # (tst_fileinfovideo), each one second of FFmpeg's test patterns, so the
 # readers meet files whose every field is known. Run from this folder with
 # any FFmpeg that has libopenh264, libopus, libmp3lame and aac (Fedora's

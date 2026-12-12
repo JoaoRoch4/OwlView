@@ -1,7 +1,7 @@
 // Copyright (C) 2021 The Qt Company Ltd.
 // SPDX-License-Identifier: LicenseRef-Qt-Commercial OR BSD-3-Clause
 
-#include <stl/fileinfo/tags.h>
+#include <owl/fileinfo/tags.h>
 
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
   // Exiv2's XMP set up before any thread: its initialize() isn't
   // thread-safe, and the index's thread (the tags inside the files) and the
   // downloads' (writeTags) both read XMP.
-  stl::fileinfo::setUpXmp();
+  owl::fileinfo::setUpXmp();
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
   // The debug app's log in memory, from its first line (/debug/log).
   owl::debuglog::install();

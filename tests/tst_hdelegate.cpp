@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// stl::HDelegate and stl::HTalk (owl-stl's stl/hdelegate.h, htalk.h): every
+// owl::HDelegate and owl::HTalk (owl-stl's stl/hdelegate.h, htalk.h): every
 // kind of call, without the heap, and the signal's order, disconnects and
 // capacity. Beside Qt's headers on purpose: Qt's emit, slots and signals
 // macros must not touch them.
 
-#include <stl/hdelegate.h>
-#include <stl/htalk.h>
+#include <owl/hdelegate.h>
+#include <owl/htalk.h>
 
 #include <QTest>
 #include <string>
@@ -34,13 +34,13 @@ struct Recorder {
   void second(int x) { calls.push_back(x * 100); }
 };
 
-using IntCall = stl::HDelegate<int(int)>;
-using VoidCall = stl::HDelegate<void(int)>;
+using IntCall = owl::HDelegate<int(int)>;
+using VoidCall = owl::HDelegate<void(int)>;
 
 // Three words, copied as bytes: nothing behind them on the heap.
 static_assert(sizeof(IntCall) <= 3 * sizeof(void*));
 static_assert(std::is_trivially_copyable_v<IntCall>);
-static_assert(std::is_trivially_copyable_v<stl::HDelegate<void(std::string)>>);
+static_assert(std::is_trivially_copyable_v<owl::HDelegate<void(std::string)>>);
 
 // What a constant expression can call: a function, named or at run time.
 static_assert(IntCall::of<&twice>()(4) == 8);
@@ -55,7 +55,7 @@ static_assert(IntCall::of<&twice>() != IntCall(&twice));
 
 // A signal works in a constant expression too, with named functions.
 constexpr int said() {
-  stl::HTalk<void(int&)> talk;
+  owl::HTalk<void(int&)> talk;
   if (!talk.connect<&addOne>() || !talk.connect<&addTen>()) return -1;
   int total = 0;
   talk.say(total);
@@ -91,7 +91,7 @@ class TestHDelegate : public QObject {
     add(3);
     QCOMPARE(counter.total, 5);
     const Counter& view = counter;
-    QCOMPARE(stl::HDelegate<int()>::bind<&Counter::get>(view)(), 5);
+    QCOMPARE(owl::HDelegate<int()>::bind<&Counter::get>(view)(), 5);
     Counter other;
     QVERIFY(add == VoidCall::bind<&Counter::add>(counter));
     QVERIFY(add != VoidCall::bind<&Counter::add>(other));
@@ -106,7 +106,7 @@ class TestHDelegate : public QObject {
     const IntCall negate = [](int x) { return -x; };
     QCOMPARE(negate(4), -4);
     // The return converts, and a void delegate drops it.
-    QCOMPARE(stl::HDelegate<long(int)>::of<&twice>()(3), 6L);
+    QCOMPARE(owl::HDelegate<long(int)>::of<&twice>()(3), 6L);
     VoidCall::of<&twice>()(3);
   }
 
@@ -114,14 +114,14 @@ class TestHDelegate : public QObject {
   void movesAnArgument() {
     std::string kept;
     auto take = [&kept](std::string text) { kept = std::move(text); };
-    stl::HDelegate<void(std::string)>::ref(take)(std::string(64, 'x'));
+    owl::HDelegate<void(std::string)>::ref(take)(std::string(64, 'x'));
     QCOMPARE(kept, std::string(64, 'x'));
   }
 
   // Slots in order, disconnected by what they call.
   void talksInOrder() {
     Recorder recorder;
-    stl::HTalk<void(int)> talk;
+    owl::HTalk<void(int)> talk;
     QVERIFY(talk.connect<&Recorder::first>(recorder));
     QVERIFY(talk.connect<&Recorder::second>(recorder));
     QCOMPARE(talk.size(), std::size_t{2});
@@ -139,12 +139,12 @@ class TestHDelegate : public QObject {
 
   // Full, it refuses; an empty slot is refused.
   void refusesWhenFull() {
-    stl::HTalk<void(int&), 2> talk;
+    owl::HTalk<void(int&), 2> talk;
     QCOMPARE(talk.capacity(), std::size_t{2});
     QVERIFY(talk.connect<&addOne>());
     QVERIFY(talk.connect<&addTen>());
     QVERIFY(!talk.connect<&addOne>());
-    QVERIFY(!stl::HTalk<void(int&)>().connect(stl::HDelegate<void(int&)>()));
+    QVERIFY(!owl::HTalk<void(int&)>().connect(owl::HDelegate<void(int&)>()));
     int total = 0;
     talk.say(total);
     QCOMPARE(total, 11);
@@ -154,7 +154,7 @@ class TestHDelegate : public QObject {
   // called (its object could be gone), and one connected meanwhile waits
   // for the next say().
   void disconnectsDuringSay() {
-    stl::HTalk<void(int)> talk;
+    owl::HTalk<void(int)> talk;
     Recorder recorder;
     auto drop = [&](int) {
       static_cast<void>(talk.disconnect<&Recorder::second>(recorder));
