@@ -14,21 +14,10 @@
 #include <utility>
 
 #include "playlistdata.h"
+#include "statecodec.h"
 #include "thumbservice.h"
 
 namespace owl::library::playlist {
-
-namespace {
-
-std::optional<SavedLibrary> readLibrary(const QByteArray& json) {
-  // Fields a later version adds are no reason to lose the lists.
-  auto read =
-      rfl::json::read<SavedLibrary, rfl::DefaultIfMissing>(json.toStdString());
-  if (!read) return std::nullopt;
-  return std::move(*read);
-}
-
-}  // namespace
 
 PlaylistLibrary::PlaylistLibrary(QObject* parent)
     : QAbstractListModel(parent), state_(QStringLiteral("playlists.json")) {
@@ -39,21 +28,16 @@ PlaylistLibrary::PlaylistLibrary(QObject* parent)
 
   // The single playlist of before 2026-10-24.
   owl::core::StateFile old(QStringLiteral("playlist.json"));
-  std::optional<SavedLibrary> saved;
-  if (state_.exists()) {
-    saved = readLibrary(state_.load());
-    if (!saved) state_.setAside();
-  }
+  // Fields a later version adds are no reason to lose the lists.
+  std::optional<SavedLibrary> saved =
+      owl::core::readState<SavedLibrary>(state_);
   bool migrated = false;
   if (!saved && old.exists()) {
-    auto read = rfl::json::read<SavedPlaylist, rfl::DefaultIfMissing>(
-        old.load().toStdString());
+    auto read = owl::core::readState<SavedPlaylist>(old);
     if (read) {
       saved.emplace();
       saved->playlists.push_back(std::move(*read));
       migrated = true;
-    } else {
-      old.setAside();
     }
   }
   if (!saved) saved.emplace();
@@ -72,11 +56,7 @@ PlaylistLibrary::PlaylistLibrary(QObject* parent)
   playing_ = saved->playing < 0 ? -1 : qBound(0, saved->playing, count() - 1);
 
   // A copy on the GUI thread; the JSON is made on the writing thread.
-  state_.setSnapshot([this] {
-    return owl::core::StateFile::Serializer([state = savedState()] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
-  });
+  state_.setSnapshot([this] { return owl::core::writeState(savedState()); });
 
   if (migrated) {
     state_.markDirty();
@@ -84,7 +64,7 @@ PlaylistLibrary::PlaylistLibrary(QObject* parent)
   }
   // The old file goes only once the new one reads back, so a migration cut
   // short (or a write that failed) is tried again at the next start.
-  if (old.exists() && readLibrary(state_.load())) {
+  if (old.legacy() && owl::core::readState<SavedLibrary>(state_)) {
     QFile::remove(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
         QStringLiteral("/playlist.json"));

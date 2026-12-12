@@ -15,6 +15,7 @@
 #include "positionbook.h"
 #include "seedlists.h"
 #include "snapshotqueue.h"
+#include "statecodec.h"
 
 namespace owl::library {
 
@@ -41,11 +42,8 @@ MediaLists::MediaLists(QObject* parent)
   connect(this, &MediaLists::shownChanged, this, &MediaLists::addTargetChanged);
   // The queue as it was when it last changed: the player's queue may be gone
   // by the last write (the app closing).
-  queue_state_->setSnapshot([this] {
-    return owl::core::StateFile::Serializer([state = pending_queue_] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
-  });
+  queue_state_->setSnapshot(
+      [this] { return owl::core::writeState(pending_queue_); });
   adopt(QSettings().value(kTabKey).toString());
   refresh();
 }
@@ -342,11 +340,10 @@ void MediaLists::noteQueue() {
 void MediaLists::restoreQueue() {
   owl::library::playlist::PlayQueue* queue = nullptr;
   if (queue_state_->exists()) {
-    auto read = rfl::json::read<owl::library::playlist::SavedQueue,
-                                rfl::DefaultIfMissing>(
-        queue_state_->load().toStdString());
+    auto read =
+        owl::core::readState<owl::library::playlist::SavedQueue>(*queue_state_);
     if (!read) {
-      queue_state_->setAside();
+      // Unreadable: readState() kept it aside.
     } else if (!read->playlist.empty()) {
       bool number = false;
       const int row = QString::fromStdString(read->playlist).toInt(&number);

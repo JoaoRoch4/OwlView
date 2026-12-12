@@ -3,8 +3,8 @@
 #ifndef INFOWRITER_H
 #define INFOWRITER_H
 
-#include <stl/fileinfo/file.h>
-#include <stl/fileinfo/video/videoinfo.h>
+#include <owl/fileinfo/file.h>
+#include <owl/fileinfo/video/videoinfo.h>
 
 #include <QString>
 
@@ -12,14 +12,14 @@
 
 namespace owl::media::info {
 
-// The Qt side of owl-stl::fileinfo's window models: what a model shows
-// (stl::fileinfo::FileInfoWindowModel and its subclasses decide which fields
+// The Qt side of owl::fileinfo's window models: what a model shows
+// (owl::fileinfo::FileInfoWindowModel and its subclasses decide which fields
 // and sections a file has) worded for the info window, in the app's
 // language, with the numbers in its locale. Pure data in, pure data out: no
 // file is read here (InfoReader reads them).
 
 /** The page of a file that is not media: the header and the File section. */
-[[nodiscard]] InfoPage pageOf(const stl::fileinfo::FileInfoData& file);
+[[nodiscard]] InfoPage pageOf(const owl::fileinfo::FileInfoData& file);
 
 /**
  * The page of a video: the header, Video, Color and HDR, Tracks, Details,
@@ -30,11 +30,11 @@ namespace owl::media::info {
  * The page of a file that is no video or audio (a picture, a GIF) and
  * keeps tags: the header, the Tags section and the File section.
  */
-[[nodiscard]] InfoPage pageOf(const stl::fileinfo::FileInfoData& file,
-                              const stl::fileinfo::MediaInfoData& media);
-[[nodiscard]] InfoPage pageOf(const stl::fileinfo::FileInfoData& file,
-                              const stl::fileinfo::MediaInfoData& media,
-                              const stl::fileinfo::video::VideoInfoData& video);
+[[nodiscard]] InfoPage pageOf(const owl::fileinfo::FileInfoData& file,
+                              const owl::fileinfo::MediaInfoData& media);
+[[nodiscard]] InfoPage pageOf(const owl::fileinfo::FileInfoData& file,
+                              const owl::fileinfo::MediaInfoData& media,
+                              const owl::fileinfo::video::VideoInfoData& video);
 
 /**
  * The page as text, for "Copy all": the header's lines (title, subtitle,

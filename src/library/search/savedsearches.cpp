@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "searchquery.h"
+#include "statecodec.h"
 
 namespace owl::library::search {
 
@@ -60,13 +61,10 @@ QList<SavedSearch> searchesOf(const std::vector<StoredSearch>& stored,
 SavedSearches::SavedSearches(QObject* parent)
     : QObject(parent), state_(QStringLiteral("searches.json")) {
   if (state_.exists()) {
-    auto read = rfl::json::read<StoredSearches, rfl::DefaultIfMissing>(
-        state_.load().toStdString());
+    auto read = owl::core::readState<StoredSearches>(state_);
     if (read) {
       recent_ = searchesOf(read->recent, kRecent);
       favorites_ = searchesOf(read->favorites, read->favorites.size());
-    } else {
-      state_.setAside();
     }
   }
   // A copy on the GUI thread; the JSON is made on the writing thread.
@@ -74,9 +72,7 @@ SavedSearches::SavedSearches(QObject* parent)
     StoredSearches state;
     state.recent = storedOf(recent_);
     state.favorites = storedOf(favorites_);
-    return owl::core::StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
+    return owl::core::writeState(std::move(state));
   });
 }
 

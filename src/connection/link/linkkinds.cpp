@@ -12,6 +12,7 @@
 
 #include "linkname.h"
 #include "mediakind.h"
+#include "statecodec.h"
 #include "ytdlpattempts.h"
 
 namespace owl::connection::link {
@@ -40,8 +41,7 @@ LinkKinds::LinkKinds(QObject* parent)
   // Read once, on the GUI thread; a file that can't be read is set aside (a
   // cache: nothing is lost but time).
   if (file_.exists()) {
-    const auto saved = rfl::json::read<SavedLinkKinds, rfl::DefaultIfMissing>(
-        file_.load().toStdString());
+    const auto saved = owl::core::readState<SavedLinkKinds>(file_);
     if (saved) {
       for (const auto& [key, value] : *saved) {
         const Kind kind = value.kind == kDirect      ? Kind::kDirect
@@ -51,8 +51,6 @@ LinkKinds::LinkKinds(QObject* parent)
           learnt_.insert(QString::fromStdString(key), {kind, value.at});
         }
       }
-    } else {
-      file_.setAside();
     }
   }
   // A copy on the GUI thread; the JSON is made on the writing thread.
@@ -64,9 +62,7 @@ LinkKinds::LinkKinds(QObject* parent)
           SavedLinkKind{it->kind == Kind::kDirect ? kDirect : kChallenge,
                         it->at});
     }
-    return owl::core::StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
+    return owl::core::writeState(std::move(state));
   });
 }
 

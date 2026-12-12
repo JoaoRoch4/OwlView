@@ -77,7 +77,7 @@ class TestPlaylistLibrary : public QObject {
     QCOMPARE(library.shownIndex(), 0);
     QCOMPARE(library.playingIndex(), 0);
     // The old file goes only once the new one is on the disk.
-    QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.json"))));
+    QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.bin"))));
     QVERIFY(!QFile::exists(dataPath(QStringLiteral("playlist.json"))));
   }
 
@@ -86,7 +86,7 @@ class TestPlaylistLibrary : public QObject {
       owl::library::playlist::PlaylistLibrary library;
       library.at(0)->append({mediaUrl("new.mp4")});
     }
-    // As if the migration died between writing playlists.json and removing
+    // As if the migration died between writing playlists.bin and removing
     // playlist.json.
     writeData(
         QStringLiteral("playlist.json"),
@@ -99,14 +99,14 @@ class TestPlaylistLibrary : public QObject {
   }
 
   void unreadableNewFileFallsBackToTheOldOne() {
-    writeData(QStringLiteral("playlists.json"), "{not json");
+    writeData(QStringLiteral("playlists.bin"), "{not msgpack");
     writeData(
         QStringLiteral("playlist.json"),
         "{\"current\":0,\"entries\":[{\"source\":\"file:///m/old.mp4\"}]}");
     owl::library::playlist::PlaylistLibrary library;
     QCOMPARE(library.at(0)->count(), 1);
     QCOMPARE(library.at(0)->source(0), mediaUrl("old.mp4"));
-    QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.json.bad"))));
+    QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.bin.bad"))));
   }
 
   void createNamesTheSmallestFreeNumber() {
@@ -219,9 +219,9 @@ class TestPlaylistLibrary : public QObject {
   }
 
   void unreadableFileIsSetAside() {
-    writeData(QStringLiteral("playlists.json"), "{not json");
+    writeData(QStringLiteral("playlists.bin"), "{not msgpack");
     owl::library::playlist::PlaylistLibrary library;
-    QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.json.bad"))));
+    QVERIFY(QFile::exists(dataPath(QStringLiteral("playlists.bin.bad"))));
     QCOMPARE(library.count(), 1);
     QCOMPARE(library.at(0)->title(), QStringLiteral("Playlist 1"));
     QCOMPARE(library.at(0)->count(), 0);

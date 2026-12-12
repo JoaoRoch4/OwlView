@@ -106,11 +106,11 @@ find_package(taglib CONFIG REQUIRED)
 # ... and inside JPEG, PNG, WebP and TIFF as XMP (Exiv2, GPL-2.0-or-later).
 find_package(exiv2 CONFIG REQUIRED)
 # What a file holds, for the one info window: the owl-stl package from vcpkg
-# (ports/owl-stl) and its owl-stl::fileinfo, with FFmpeg, TagLib and Exiv2
-# all on (cmake/owlstl.cmake stops the configure if one is off). After the
+# (ports/owl) and its owl::fileinfo, with FFmpeg, TagLib and Exiv2
+# all on (cmake/owl.cmake stops the configure if one is off). After the
 # two finds above: it reuses their TagLib::tag and Exiv2::exiv2lib.
-include(cmake/owlstl.cmake)
-owl_add_owl_stl()
+include(cmake/owl.cmake)
+owl_add_owl()
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -297,6 +297,7 @@ qt_add_executable(MediaPlayerApp
     src/media/thumbs/seekpreview.cpp
     src/core/statefile.h
     src/core/statefile.cpp
+    src/core/statecodec.h
     src/core/qtreflect.h
     src/media/thumbs/thumbnailer.h
     src/media/thumbs/thumbnailer.cpp
@@ -448,6 +449,7 @@ target_precompile_headers(MediaPlayerApp PRIVATE
     <QWaitCondition>
     <qqmlregistration.h>
     <rfl/json.hpp>
+    <owl/serial/serial.h>
     "$<$<PLATFORM_ID:Android>:<QJniEnvironment$<ANGLE-R>>"
     "$<$<PLATFORM_ID:Android>:<QJniObject$<ANGLE-R>>"
     # What fewer sources include.
@@ -887,7 +889,8 @@ target_link_libraries(MediaPlayerApp PRIVATE
     reflectcpp::reflectcpp
     TagLib::tag
     Exiv2::exiv2lib
-    owl-stl::fileinfo
+    owl::fileinfo
+    owl::serial
     CURL::libcurl
     WebP::webp
     unofficial::sqlite3::sqlite3

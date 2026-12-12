@@ -1,22 +1,22 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// stl::fileinfo's presence rules (owl-stl's stl/fileinfo/present.h): a
+// owl::fileinfo's presence rules (owl-stl's stl/fileinfo/present.h): a
 // field only shows when the file really has it, so every sentinel a
 // library uses for "unknown" turns into std::nullopt, while a real zero
 // (0 EV of exposure bias) stays a value.
 
-#include <stl/fileinfo/present.h>
+#include <owl/fileinfo/present.h>
 
 #include <QTest>
 #include <cstdint>
 #include <limits>
 #include <string>
 
-using stl::fileinfo::Fraction;
-using stl::fileinfo::isUnknownWord;
-using stl::fileinfo::presentFraction;
-using stl::fileinfo::presentPositive;
-using stl::fileinfo::presentText;
+using owl::fileinfo::Fraction;
+using owl::fileinfo::isUnknownWord;
+using owl::fileinfo::presentFraction;
+using owl::fileinfo::presentPositive;
+using owl::fileinfo::presentText;
 
 class TestFileInfoPresent : public QObject {
   Q_OBJECT

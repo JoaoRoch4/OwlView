@@ -14,6 +14,7 @@
 #include <utility>
 
 #include "mediaentry.h"
+#include "statecodec.h"
 
 namespace owl::library::home {
 
@@ -41,22 +42,21 @@ PositionBook::PositionBook(QObject* parent)
       file_(QStringLiteral("positions.json")) {
   bool migrated = false;
   if (file_.exists()) {
-    const std::string json = file_.load().toStdString();
-    const auto read =
-        rfl::json::read<SavedPositions, rfl::DefaultIfMissing>(json);
-    if (read) {
+    // The format of before is only ever in the old positions.json.
+    const QByteArray legacy = file_.legacy() ? file_.load() : QByteArray();
+    if (const auto read = owl::core::readState<SavedPositions>(file_)) {
       for (const auto& [source, saved] : *read) {
         positions_.insert(QString::fromStdString(source),
                           {saved.ms, saved.at, saved.duration_ms});
       }
-    } else if (const auto old = rfl::json::read<OldPositions>(json)) {
+    } else if (const auto old =
+                   rfl::json::read<OldPositions>(legacy.toStdString());
+               !legacy.isEmpty() && old) {
       // The format of before: kept, with no time, and written anew.
       for (const auto& [source, ms] : *old) {
         positions_.insert(QString::fromStdString(source), {ms, 0, 0});
       }
       file_.markDirty();
-    } else {
-      file_.setAside();
     }
   } else {
     // Until 2026-10-18 the positions were in QSettings: moved out of them
@@ -76,9 +76,7 @@ PositionBook::PositionBook(QObject* parent)
       state.emplace(it.key().toStdString(),
                     SavedPosition{it->ms, it->at, it->duration_ms});
     }
-    return owl::core::StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
+    return owl::core::writeState(std::move(state));
   });
   if (migrated) {
     file_.markDirty();

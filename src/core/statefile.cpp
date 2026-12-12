@@ -2,14 +2,17 @@
 
 #include "statefile.h"
 
+#include <owl/serial/serial.h>
+
 #include <QByteArray>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
-#include <QSaveFile>
 #include <QStandardPaths>
+#include <cstddef>
+#include <span>
 #include <utility>
 
 #include "threadpriority.h"
@@ -28,11 +31,27 @@ QString pathIn(QStandardPaths::StandardLocation location, const QString& name) {
   return path;
 }
 
+/** The `.bin` beside a `.json`: the same path with the other suffix. */
+QString binPath(const QString& json_path) {
+  static const QString kJson = QStringLiteral(".json");
+  return (json_path.endsWith(kJson) ? json_path.chopped(kJson.size())
+                                    : json_path) +
+         QStringLiteral(".bin");
+}
+
+QByteArray readAll(const QString& path) {
+  QFile file(path);
+  if (!file.open(QIODevice::ReadOnly)) return QByteArray();
+  return file.readAll();
+}
+
 }  // namespace
 
 StateFile::StateFile(const QString& name,
                      QStandardPaths::StandardLocation location, QObject* parent)
-    : QObject(parent), path_(pathIn(location, name)) {
+    : QObject(parent),
+      path_(binPath(pathIn(location, name))),
+      json_path_(pathIn(location, name)) {
   pool_.setMaxThreadCount(1);
   timer_.setSingleShot(true);
   timer_.setInterval(kWriteDelayMs);
@@ -48,12 +67,16 @@ StateFile::StateFile(const QString& name,
 // NOLINTNEXTLINE(bugprone-exception-escape)
 StateFile::~StateFile() { flushAndWait(); }
 
-bool StateFile::exists() const { return QFile::exists(path_); }
+bool StateFile::exists() const {
+  return QFile::exists(path_) || QFile::exists(json_path_);
+}
 
 QByteArray StateFile::load() const {
-  QFile file(path_);
-  if (!file.open(QIODevice::ReadOnly)) return QByteArray();
-  return file.readAll();
+  return readAll(legacy() ? json_path_ : path_);
+}
+
+bool StateFile::legacy() const {
+  return !QFile::exists(path_) && QFile::exists(json_path_);
 }
 
 void StateFile::setSnapshot(std::function<Serializer()> snapshot) {
@@ -96,20 +119,23 @@ void StateFile::write() {
     lowerThisThread();  // This file's own pool: only its writes run there.
     QElapsedTimer clock;
     clock.start();
-    const QByteArray json = serialize();
-    QSaveFile file(path);
+    const QByteArray bytes = serialize();
     // A private file is never readable by others, not even half written:
-    // the temporary one gets the permissions before anything goes in it.
-    if (!file.open(QIODevice::WriteOnly) ||
-        (owner_only &&
-         !file.setPermissions(QFile::ReadOwner | QFile::WriteOwner)) ||
-        file.write(json) != json.size() || !file.commit()) {
-      qWarning("state: couldn't write %s", qPrintable(path));
+    // writeFile() creates the temporary with the permissions.
+    const auto written = owl::serial::writeFile(
+        QFile::encodeName(path).toStdString(),
+        std::as_bytes(std::span(bytes.constData(),
+                                static_cast<std::size_t>(bytes.size()))),
+        owner_only ? owl::serial::Access::kOwnerOnly
+                   : owl::serial::Access::kShared);
+    if (!written) {
+      qWarning("state: couldn't write %s: %s", qPrintable(path),
+               written.error().message.c_str());
       return;
     }
     qInfo("state: %s, %lld KB (snapshot %lld ms, written %lld ms, off the GUI)",
           qPrintable(QDir(path).dirName()),
-          static_cast<qint64>(json.size() / 1024), snapshot_ms,
+          static_cast<qint64>(bytes.size() / 1024), snapshot_ms,
           clock.elapsed());
   });
 }

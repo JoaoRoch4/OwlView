@@ -2,10 +2,10 @@
 
 #include "infowriter.h"
 
-#include <stl/fileinfo/field.h>
-#include <stl/fileinfo/fileinfowindowmodel.h>
-#include <stl/fileinfo/mediainfowindowmodel.h>
-#include <stl/fileinfo/video/videoinfowindowmodel.h>
+#include <owl/fileinfo/field.h>
+#include <owl/fileinfo/fileinfowindowmodel.h>
+#include <owl/fileinfo/mediainfowindowmodel.h>
+#include <owl/fileinfo/video/videoinfowindowmodel.h>
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -28,8 +28,8 @@ namespace owl::media::info {
 
 namespace {
 
-namespace fi = stl::fileinfo;
-namespace video = stl::fileinfo::video;
+namespace fi = owl::fileinfo;
+namespace video = owl::fileinfo::video;
 
 /** The translation context of every text here. */
 constexpr char kContext[] = "InfoPage";
@@ -232,7 +232,7 @@ constexpr bool fieldsInOrder() {
   }
   return true;
 }
-// A field added to stl::fileinfo::Field needs its wording here.
+// A field added to owl::fileinfo::Field needs its wording here.
 static_assert(kFieldCount ==
               static_cast<std::size_t>(fi::Field::kDataTrack) + 1);
 static_assert(fieldsInOrder());
@@ -886,18 +886,18 @@ class Writer final : public Model {
 
 }  // namespace
 
-InfoPage pageOf(const stl::fileinfo::FileInfoData& file) {
+InfoPage pageOf(const owl::fileinfo::FileInfoData& file) {
   return Writer<fi::FileInfoWindowModel>(file).write();
 }
 
-InfoPage pageOf(const stl::fileinfo::FileInfoData& file,
-                const stl::fileinfo::MediaInfoData& media) {
+InfoPage pageOf(const owl::fileinfo::FileInfoData& file,
+                const owl::fileinfo::MediaInfoData& media) {
   return Writer<TaggedFileModel>(file, media).write();
 }
 
-InfoPage pageOf(const stl::fileinfo::FileInfoData& file,
-                const stl::fileinfo::MediaInfoData& media,
-                const stl::fileinfo::video::VideoInfoData& video) {
+InfoPage pageOf(const owl::fileinfo::FileInfoData& file,
+                const owl::fileinfo::MediaInfoData& media,
+                const owl::fileinfo::video::VideoInfoData& video) {
   return Writer<video::VideoInfoWindowModel>(file, media, video).write();
 }
 

@@ -3,10 +3,10 @@
 #ifndef INFOREADER_H
 #define INFOREADER_H
 
+#include <owl/fileinfo/file.h>
+#include <owl/fileinfo/tags.h>
+#include <owl/fileinfo/video/videoinfo.h>
 #include <qqmlregistration.h>
-#include <stl/fileinfo/file.h>
-#include <stl/fileinfo/tags.h>
-#include <stl/fileinfo/video/videoinfo.h>
 
 #include <QList>
 #include <QObject>
@@ -45,7 +45,7 @@ class InfoReader : public QObject {
                  setExtra NOTIFY extraChanged FINAL)
 
  public:
-  /** What the file is, by its content (stl::fileinfo::classify()). */
+  /** What the file is, by its content (owl::fileinfo::classify()). */
   enum class Kind {
     File,  /**< Not media, or nothing read. */
     Video, /**< A video stream. */
@@ -90,13 +90,13 @@ class InfoReader : public QObject {
  private:
   /** What a worker read of a source, before any word: owl-stl's data. */
   struct Read {
-    stl::fileinfo::FileInfoData file;
+    owl::fileinfo::FileInfoData file;
     /** FFmpeg's reading, kept only for a video or an audio. */
-    std::optional<stl::fileinfo::video::VideoInfoData> video;
-    stl::fileinfo::Kind kind = stl::fileinfo::Kind::kFile;
+    std::optional<owl::fileinfo::video::VideoInfoData> video;
+    owl::fileinfo::Kind kind = owl::fileinfo::Kind::kFile;
     bool missing = false; /**< A local file that isn't there. */
     /** The tags and the post a local file keeps (readTags()). */
-    std::optional<stl::fileinfo::TagData> tags;
+    std::optional<owl::fileinfo::TagData> tags;
   };
 
   /** Reads source; on a worker, so it touches nothing of the reader's. */

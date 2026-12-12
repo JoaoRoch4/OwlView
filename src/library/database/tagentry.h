@@ -14,8 +14,9 @@ namespace owl::library::database {
 /**
  * A tag of the library with how many media have it: a row of the tags
  * table (MediaDb::allTags(), the suggestions), a record of the tags' cache
- * (tags.json) and a tag the tags window lists. One struct the whole way:
- * reflect-cpp reads it from a query's row (sqlrow.h) and from the JSON.
+ * (tags.bin) and a tag the tags window lists. One struct the whole way:
+ * reflect-cpp reads it from a query's row (sqlrow.h) and from the cache in
+ * MessagePack.
  */
 struct TagEntry {
   QString name;
@@ -27,7 +28,7 @@ struct TagEntry {
 /** The tags' cache's format; a file of another is made again. */
 inline constexpr int kTagCacheVersion = 1;
 
-/** The tags' cache file (TagCache, tags.json), whole. */
+/** The tags' cache file (TagCache, tags.bin), whole. */
 struct TagCacheFile {
   int version = kTagCacheVersion;
   /** MediaDb::tagStamp() when it was made: the database it came from. */

@@ -2,8 +2,8 @@
   "name": "owlview-tests",
   "dependencies": [
     {
-      "name": "owl-stl",
-      "features": ["fileinfo"]
+      "name": "owl",
+      "features": ["fileinfo", "serial"]
     },
     {
       "name": "curl",

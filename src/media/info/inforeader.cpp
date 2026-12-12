@@ -2,9 +2,9 @@
 
 #include "inforeader.h"
 
-#include <stl/fileinfo/classify.h>
-#include <stl/fileinfo/tags.h>
-#include <stl/fileinfo/video/videoinfowindowmodel.h>
+#include <owl/fileinfo/classify.h>
+#include <owl/fileinfo/tags.h>
+#include <owl/fileinfo/video/videoinfowindowmodel.h>
 
 #include <QCoreApplication>
 #include <QEvent>
@@ -20,18 +20,18 @@
 
 // In the OwlView every file is read with FFmpeg, TagLib and Exiv2 (the
 // user, 2026-12-08): one switched off would make its fields vanish, and a
-// file would look like one without them. cmake/owlstl.cmake stops the
+// file would look like one without them. cmake/owl.cmake stops the
 // configure first; this stops a build that got here otherwise.
-static_assert(OWL_STL_FFMPEG && OWL_STL_TAGLIB && OWL_STL_EXIV2,
+static_assert(OWL_FFMPEG && OWL_TAGLIB && OWL_EXIV2,
               "the OwlView reads every file with FFmpeg, TagLib and Exiv2: "
-              "configure with OWL_STL_FFMPEG, OWL_STL_TAGLIB and OWL_STL_EXIV2 "
-              "ON (cmake/owlstl.cmake)");
+              "configure with OWL_FFMPEG, OWL_TAGLIB and OWL_EXIV2 "
+              "ON (cmake/owl.cmake)");
 
 namespace owl::media::info {
 
 namespace {
 
-namespace fi = stl::fileinfo;
+namespace fi = owl::fileinfo;
 
 constexpr InfoReader::Kind readerKind(fi::Kind kind) {
   switch (kind) {
@@ -52,7 +52,7 @@ bool isWebLink(const QUrl& url) {
          url.scheme() == QLatin1String("https");
 }
 
-/** Where the extra sections' numbers start: after stl::fileinfo's. */
+/** Where the extra sections' numbers start: after owl::fileinfo's. */
 constexpr int kExtraSection = 100;
 
 /**

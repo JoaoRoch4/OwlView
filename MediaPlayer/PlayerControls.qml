@@ -71,6 +71,20 @@ Item {
     function stopHiding(): void {
         hideControls.stop()
     }
+    // Hidden at once, as hide() ends but with no fade: a picture opening
+    // (the user, 2026-12-12: "Quando você abre uma foto, ainda aparecem os
+    // controles do player"), where hide()'s second of fading showed them.
+    function hideNow(): void {
+        showControls.stop()
+        hideControls.stop()
+        seekBar.showSeeker.stop()
+        seekBar.hideSeeker.stop()
+        playbackBar.opacity = 0
+        seekBar.opacity = 0
+        controlsSurface.opacity = 0
+        barShadow.opacity = 0
+        playbackBar.anchors.bottomMargin = -playbackBar.height - seekBar.height
+    }
     // The seek bar's own show and hide (UiMain's timing), through its id:
     // a lookup through the seeker alias can't compile to typed code.
     readonly property bool seekerShowing: seekBar.showSeeker.running

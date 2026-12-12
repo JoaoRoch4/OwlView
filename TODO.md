@@ -139,7 +139,7 @@ O APK do `build-max/` (2026-10-20, com tudo até `5f7930b`) foi feito no celular
 
 - [ ] **Uma biblioteca de teste que junte várias** (o usuário, 2026-12-08: "fazer uma biblioteca de teste juntando várias ctest gtest catch pytest boost"): uma camada só sobre o CTest, o GoogleTest, o Catch2, o pytest e o Boost.Test. Hoje os testes são Qt Test pelo CTest (`tests/`) e `node:test` no `src/ts`. A decidir com o usuário, uma pergunta por vez:
   - **O que ela é:** uma API própria de asserções e casos com os frameworks por baixo (escolhidos por opção, como as bibliotecas do owl-stl), ou um executor que roda e junta os resultados de todos num relatório só (o CTest já chama qualquer executável; o pytest e o Boost têm saída JUnit).
-  - **Onde mora:** um pacote como o `owl-stl` (`JoaoRoch4/owl-stl`, pelo port `ports/owl-stl`) (para os outros projetos: o maestro, os apps futuros), ou só em `tests/`.
+  - **Onde mora:** um pacote como o `owl-stl` (`JoaoRoch4/owl-stl`, pelo port `ports/owl`) (para os outros projetos: o maestro, os apps futuros), ou só em `tests/`.
   - **O que acontece com os testes de hoje** (o Qt Test e os de tela do `UiHarness`).
 
 - [ ] **Um APK sem o Gradle: menos ferramentas** (o usuário, 2026-11-25: "menos inferno de tools"; depois das tags): tirar do build o Gradle, o AGP e o Maven. O `androiddeployqt` só prepara a pasta do projeto (sem o Gradle) e um script do projeto monta o APK com as ferramentas do SDK que o Termux já tem: `kotlinc`/`javac` → `d8` → `aapt2` (recursos e manifesto) → as `.so` e os assets → `zipalign` → `apksigner`. As dependências (`youtubedl-android` library e ffmpeg, `shizuku` api e provider, `androidx.core`, a `kotlin-stdlib`) como `.aar`/`.jar` baixados uma vez e versionados.

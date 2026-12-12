@@ -13,8 +13,8 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
-      # The owl-stl package's overlay port (ports/owl-stl), which tests link.
-      - 'ports/owl-stl/**'
+      # The owl-stl package's overlay port (ports/owl), which tests link.
+      - 'ports/owl/**'
       - 'MediaPlayer/**'
       - 'MediaControls/**'
       - 'Config/**'

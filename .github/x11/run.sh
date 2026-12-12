@@ -7,9 +7,14 @@
 # swipes and keys by xdotool, the screen pictured at each step
 # (ImageMagick's import). The user's request of 2026-11-18: the screens as
 # the phone shows them, from GitHub Actions (.github/workflows/x11.yml);
-# runs on any Linux with those tools.
+# runs on any Linux with those tools. With SCREEN=wayland (the user,
+# 2026-12-12: "Testa no wayland") the same tour runs on Wayland instead:
+# sway on its headless backend at the same size, scale 2 (the app's own
+# Wayland platform, as on a KDE Plasma Wayland desktop), touched through
+# wlinput.py (a pointer and a keyboard held open: sway's headless seat has
+# none) and pictured by grim.
 #
-#   .github/x11/run.sh <app binary> <tour> <output folder>
+#   [SCREEN=wayland] .github/x11/run.sh <app binary> <tour> <output folder>
 #
 # The output folder gets NN-<step>.png for each shot and app.log; the run
 # fails when the app is gone before the tour ends (a crash).
@@ -35,60 +40,145 @@ if [ -x "$here/tours/$tour.setup.sh" ]; then
   "$here/tours/$tour.setup.sh" "$HOME"
 fi
 
-export DISPLAY=:99
-Xvfb :99 -screen 0 720x1604x24 -nolisten tcp &
-xvfb=$!
-for _ in $(seq 100); do
-  xdotool getdisplaygeometry >/dev/null 2>&1 && break
-  sleep 0.1
-done
+screen=${SCREEN:-x11}
+if [ "$screen" = wayland ]; then
+  # Sway alone, no bar nor borders, the output at the phone's pixels and
+  # scale 2 (the app's window then 360x802, as Qt's scale 2 gives on X11).
+  cat >"$XDG_RUNTIME_DIR/sway.conf" <<'CONF'
+output HEADLESS-1 resolution 720x1604 scale 2
+default_border none
+xwayland disable
+seat * hide_cursor 100
+CONF
+  WLR_BACKENDS=headless WLR_RENDERER=pixman WLR_LIBINPUT_NO_DEVICES=1 \
+    sway -c "$XDG_RUNTIME_DIR/sway.conf" >"$out/sway.log" 2>&1 &
+  compositor=$!
+  for _ in $(seq 100); do
+    ls "$XDG_RUNTIME_DIR"/wayland-* >/dev/null 2>&1 && break
+    sleep 0.1
+  done
+  WAYLAND_DISPLAY=$(basename "$(ls "$XDG_RUNTIME_DIR"/wayland-? | head -1)")
+  export WAYLAND_DISPLAY
+  xkbcli compile-keymap --layout us >"$XDG_RUNTIME_DIR/keymap.xkb"
+  mkfifo "$XDG_RUNTIME_DIR/input"
+  python3 -I "$here/wlinput.py" "$XDG_RUNTIME_DIR/keymap.xkb" \
+    <"$XDG_RUNTIME_DIR/input" >"$out/wlinput.log" 2>&1 &
+  input=$!
+  exec 3>"$XDG_RUNTIME_DIR/input"
+  export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1
+  "$app" --scratch >"$out/app.log" 2>&1 &
+  app_pid=$!
+  trap 'exec 3>&-; kill "$app_pid" "$input" "$compositor" 2>/dev/null || true' EXIT
+  # The app's window mapped: sway's tree holds a window of its pid.
+  for _ in $(seq 600); do
+    swaymsg -s "$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock)" -t get_tree 2>/dev/null \
+      | grep -q "\"pid\": $app_pid," && break
+    sleep 0.1
+  done
+else
+  export DISPLAY=:99
+  Xvfb :99 -screen 0 720x1604x24 -nolisten tcp &
+  xvfb=$!
+  for _ in $(seq 100); do
+    xdotool getdisplaygeometry >/dev/null 2>&1 && break
+    sleep 0.1
+  done
 
-# Mesa's software OpenGL: the runner has no GPU.
-export QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=2 LIBGL_ALWAYS_SOFTWARE=1
-"$app" --scratch -qwindowgeometry 360x802+0+0 >"$out/app.log" 2>&1 &
-app_pid=$!
-trap 'kill "$app_pid" "$xvfb" 2>/dev/null || true' EXIT
-timeout 60 xdotool search --sync --onlyvisible --pid "$app_pid" >/dev/null
+  # Mesa's software OpenGL: the runner has no GPU.
+  export QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=2 LIBGL_ALWAYS_SOFTWARE=1
+  "$app" --scratch -qwindowgeometry 360x802+0+0 >"$out/app.log" 2>&1 &
+  app_pid=$!
+  trap 'kill "$app_pid" "$xvfb" 2>/dev/null || true' EXIT
+  timeout 60 xdotool search --sync --onlyvisible --pid "$app_pid" >/dev/null
+fi
 sleep 3  # Its first frames.
 
 # What a tour calls. Coordinates are the screen's (720x1604), as on the
-# phone's screenshots.
+# phone's screenshots; on Wayland, wlinput.py's commands (each answered by
+# a line in its log once sent).
 step=0
 # The screen now, as NN-<name>.png.
 shot() {
   step=$((step + 1))
-  import -window root "$(printf '%s/%02d-%s.png' "$out" "$step" "$1")"
+  local file
+  file=$(printf '%s/%02d-%s.png' "$out" "$step" "$1")
+  if [ "$screen" = wayland ]; then
+    grim "$file"
+  else
+    import -window root "$file"
+  fi
+  shot_file=$file
+}
+# A tour's check: the band WxH+X+Y the same in two pictures (shot_file of
+# each), or the run fails once the tour ends, naming what. The same with
+# ImageMagick's fuzz: fewer than one pixel in a thousand differ (a still
+# picture gives none; the X's and the bar's icons, some 1500).
+mismatches=""
+expect_same() {
+  local differ pixels
+  differ=$(compare -metric AE -fuzz 15% "$1[$3]" "$2[$3]" null: 2>&1 || true)
+  pixels=$(echo "$3" | awk -Fx '{split($2, h, "+"); print $1 * h[1]}')
+  if ! awk -v d="${differ%% *}" -v p="$pixels" 'BEGIN { exit !(d + 0 < p / 1000) }'; then
+    echo "Tour check failed: $4 ($differ of $pixels pixels differ in $3)" >&2
+    mismatches="$mismatches $4;"
+  fi
+}
+# The pointer to x y, the button down and up (Wayland and X11 alike).
+point_move() {
+  if [ "$screen" = wayland ]; then echo "move $1 $2" >&3; else xdotool mousemove "$1" "$2"; fi
+}
+point_down() {
+  if [ "$screen" = wayland ]; then echo down >&3; else xdotool mousedown 1; fi
+}
+point_up() {
+  if [ "$screen" = wayland ]; then echo up >&3; else xdotool mouseup 1; fi
 }
 # A tap at x y, then a wait (seconds, 1 by default) for what it opens.
 tap() {
-  xdotool mousemove "$1" "$2" click 1
+  point_move "$1" "$2"
+  point_down
+  point_up
   sleep "${3:-1}"
 }
 # A hold at x y for some seconds (1 by default).
 hold() {
-  xdotool mousemove "$1" "$2" mousedown 1
+  point_move "$1" "$2"
+  point_down
   sleep "${3:-1}"
-  xdotool mouseup 1
+  point_up
   sleep 1
 }
 # A swipe from x1 y1 to x2 y2, in ten steps.
 swipe() {
-  xdotool mousemove "$1" "$2" mousedown 1
+  point_move "$1" "$2"
+  point_down
   for i in $(seq 10); do
-    xdotool mousemove "$(($1 + ($3 - $1) * i / 10))" "$(($2 + ($4 - $2) * i / 10))"
+    point_move "$(($1 + ($3 - $1) * i / 10))" "$(($2 + ($4 - $2) * i / 10))"
     sleep 0.03
   done
-  xdotool mouseup 1
+  point_up
   sleep 1
 }
-# Keys (XF86Back is Android's Back: Qt's Key_Back).
+# Keys by X11's names (XF86Back is Android's Back: Qt's Key_Back).
 key() {
-  xdotool key "$@"
+  local name
+  if [ "$screen" = wayland ]; then
+    for name in "$@"; do
+      [ "$name" = XF86Back ] && name=Back
+      echo "key $name" >&3
+    done
+  else
+    xdotool key "$@"
+  fi
   sleep 1
 }
 # Typed text.
 type_text() {
-  xdotool type --delay 50 "$1"
+  if [ "$screen" = wayland ]; then
+    echo "type $1" >&3
+  else
+    xdotool type --delay 50 "$1"
+  fi
   sleep 1
 }
 
@@ -111,6 +201,10 @@ errors=$({ grep -E 'qrc:/qt/qml/(MediaPlayer|MediaControls|Config)/[^ ]+\.qml:[0
 if [ -n "$errors" ]; then
   echo "The app's QML failed at run time:" >&2
   echo "$errors" >&2
+  exit 1
+fi
+if [ -n "$mismatches" ]; then
+  echo "The tour's checks failed:$mismatches" >&2
   exit 1
 fi
 echo "Tour $tour: $step pictures in $out"

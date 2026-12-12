@@ -22,6 +22,13 @@ on:
       tour:
         description: 'The tour (.github/x11/tours/<name>.sh)'
         default: 'basic'
+      # The same tour on Wayland (the user, 2026-12-12: "Testa no
+      # wayland"): sway's headless screen, run.sh's SCREEN=wayland.
+      screen:
+        description: 'The screen: x11 (Xvfb) or wayland (headless sway)'
+        type: choice
+        options: [x11, wayland]
+        default: 'x11'
   push:
     paths:
       - '.github/workflows/x11.yml'
@@ -30,8 +37,8 @@ on:
       - 'MediaControls/**'
       - 'Config/**'
       - 'src/**'
-      # The owl-stl package's overlay port (ports/owl-stl), which the app links.
-      - 'ports/owl-stl/**'
+      # The owl-stl package's overlay port (ports/owl), which the app links.
+      - 'ports/owl/**'
 
 concurrency:
   group: x11-${{ github.ref }}
@@ -222,7 +229,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh builddir-x11-x64-linux-clang23- "builddir-x11-x64-linux-clang23-${{ github.run_id }}"
 
-      - name: Tour (${{ inputs.tour || 'basic' }})
+      - name: Tour (${{ inputs.tour || 'basic' }}, ${{ inputs.screen || 'x11' }})
+        env:
+          SCREEN: ${{ inputs.screen || 'x11' }}
         run: |
           app=$(find build/build-linux-ci -maxdepth 2 -type f -name MediaPlayerApp -perm -u+x | head -1)
           .github/x11/run.sh "$app" "${{ inputs.tour || 'basic' }}" "$RUNNER_TEMP/x11-shots"

@@ -118,6 +118,20 @@ BackScope {
         }
     }
 
+    // Hides the controls with no fade (a picture shown), unless something
+    // open over the player holds them.
+    function hideControlsAtOnce(): void {
+        if (root.holdControls)
+            return
+        timer.stop()
+        if (root.controlsOverVideo) {
+            controls.hideNow()
+        } else {
+            controls.stopShowingSeeker()
+            controls.hideSeeker()
+        }
+    }
+
     // A single tap on the video, YouTube's way (the user's request of
     // 2026-11-15; it used to play or pause wherever it fell): it closes an
     // open overlay, or brings hidden controls back; with them up, a tap in
@@ -629,10 +643,11 @@ BackScope {
 
             function onImageChanged() {
                 videoOutput.zoom.reset()
-                // Picture mode: its controls start hidden (after the switch
-                // to controls over the picture has shown them).
+                // Picture mode: its controls start hidden, at once (after
+                // the switch to controls over the picture has shown them;
+                // hideControlsNow's fade showed them for a second).
                 if (root.showingImage)
-                    Qt.callLater(root.hideControlsNow)
+                    Qt.callLater(root.hideControlsAtOnce)
                 // A long picture goes full screen, to scroll it; leaving it
                 // for something else leaves the full screen it asked for.
                 if (session.imageLong && !videoOutput.fullScreen) {

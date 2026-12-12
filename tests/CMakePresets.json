@@ -17,7 +17,7 @@
                 "VCPKG_TARGET_TRIPLET": "arm64-termux",
                 "VCPKG_HOST_TRIPLET": "arm64-termux",
                 "VCPKG_OVERLAY_TRIPLETS": "/data/data/com.termux/files/home/vcpkg-triplets",
-                "VCPKG_OVERLAY_PORTS": "${sourceDir}/../ports/owl-stl",
+                "VCPKG_OVERLAY_PORTS": "${sourceDir}/../ports/owl",
                 "CMAKE_CXX_COMPILER": "/data/data/com.termux/files/home/llvm-23/bin/clang++",
                 "CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
             }
@@ -31,7 +31,7 @@
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_TARGET_TRIPLET": "x64-linux",
-                "VCPKG_OVERLAY_PORTS": "${sourceDir}/../ports/owl-stl",
+                "VCPKG_OVERLAY_PORTS": "${sourceDir}/../ports/owl",
                 "CMAKE_PREFIX_PATH": "$env{QT_HOST_PATH}",
                 "UI_GPU_PLATFORM": "xcb",
                 "CMAKE_C_COMPILER_LAUNCHER": "ccache",

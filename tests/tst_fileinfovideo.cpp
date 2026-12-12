@@ -1,19 +1,19 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-// stl::fileinfo::video::probe() on the files of tests/data/media (made by
+// owl::fileinfo::video::probe() on the files of tests/data/media (made by
 // its make.sh) and on FFmpeg's FATE samples (fate.cmake): every field
 // the file has comes back with its value, and
 // every field it does not have stays std::nullopt, so a window never
 // draws it.
 
-#include <stl/fileinfo/video/videoinfo.h>
+#include <owl/fileinfo/video/videoinfo.h>
 
 #include <QFile>
 #include <QTest>
 #include <chrono>
 #include <string>
 
-namespace video = stl::fileinfo::video;
+namespace video = owl::fileinfo::video;
 
 namespace {
 
@@ -56,7 +56,7 @@ class TestFileInfoVideo : public QObject {
     QCOMPARE(v.width.value_or(0), std::int64_t{96});
     QCOMPARE(v.height.value_or(0), std::int64_t{54});
     QVERIFY(v.displayAspect.has_value());
-    QCOMPARE(*v.displayAspect, (stl::fileinfo::Fraction{.num = 16, .den = 9}));
+    QCOMPARE(*v.displayAspect, (owl::fileinfo::Fraction{.num = 16, .den = 9}));
     QVERIFY(v.frameRate.has_value());
     QVERIFY(qAbs(v.frameRate->value() - 23.976) < 0.01);
     QCOMPARE(v.pixelFormat.value_or(""), std::string("yuv420p"));

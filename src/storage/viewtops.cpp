@@ -12,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+#include "statecodec.h"
+
 namespace owl::storage {
 
 namespace {
@@ -32,15 +34,12 @@ QString keyOf(const QUrl& folder) {
 ViewTops::ViewTops(const QString& name)
     : now_([] { return QDateTime::currentSecsSinceEpoch(); }), file_(name) {
   if (file_.exists()) {
-    const auto read = rfl::json::read<SavedTops, rfl::DefaultIfMissing>(
-        file_.load().toStdString());
+    const auto read = owl::core::readState<SavedTops>(file_);
     if (read) {
       for (const auto& [folder, saved] : *read) {
         tops_.insert(QString::fromStdString(folder),
                      {QUrl(QString::fromStdString(saved.item)), saved.at});
       }
-    } else {
-      file_.setAside();
     }
   }
   // A copy on the GUI thread; the JSON is made on the writing thread.
@@ -52,9 +51,7 @@ ViewTops::ViewTops(const QString& name)
           SavedTop{it->item.toString(QUrl::FullyEncoded).toStdString(),
                    it->at});
     }
-    return owl::core::StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
+    return owl::core::writeState(std::move(state));
   });
 }
 

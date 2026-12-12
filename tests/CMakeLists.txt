@@ -32,11 +32,11 @@ find_package(taglib CONFIG REQUIRED)
 find_package(exiv2 CONFIG REQUIRED)
 
 set(APP_SRC ${CMAKE_CURRENT_SOURCE_DIR}/../src)
-# The ::stl package (HDelegate, HTalk) and its owl-stl::fileinfo, with
+# The ::owl package (HDelegate, HTalk) and its owl::fileinfo, with
 # FFmpeg, TagLib and Exiv2 all on, from vcpkg as in the app (the overlay
-# port ../ports/owl-stl; cmake/owlstl.cmake stops the configure if one is off).
-include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/owlstl.cmake)
-owl_add_owl_stl()
+# port ../ports/owl; cmake/owl.cmake stops the configure if one is off).
+include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/owl.cmake)
+owl_add_owl()
 # Its folders, each an include directory as in the app (cmake/sourcedirs.cmake).
 include(${CMAKE_CURRENT_SOURCE_DIR}/../cmake/sourcedirs.cmake)
 owl_source_dirs(OWL_SOURCE_DIRS ${APP_SRC})
@@ -70,7 +70,7 @@ function(add_qt_test name)
     target_link_libraries(tst_${name} PRIVATE
         app_under_test
         Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
-        reflectcpp::reflectcpp owl-stl::owl-stl)
+        reflectcpp::reflectcpp owl::owl owl::serial)
     add_test(NAME ${name} COMMAND tst_${name})
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -231,32 +231,37 @@ add_qt_test(tagapi ${APP_SRC}/connection/gallery/tagapi.h ${APP_SRC}/connection/
 target_link_libraries(tst_tagapi PRIVATE CURL::libcurl Qt6::Network)
 add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(hdelegate)
-# owl-stl::fileinfo only where a test reads files with it: it links FFmpeg
+# owl::serial: the app's files in MessagePack, atomic writes, <file>.bad.
+add_qt_test(owlserial)
+# The app's lists through owl::serial: <name>.bin, the old .json read once.
+add_qt_test(statefile ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
+    ${APP_SRC}/core/statecodec.h)
+# owl::fileinfo only where a test reads files with it: it links FFmpeg
 # statically, which every test (and Qt Multimedia's own FFmpeg) can do without.
 add_qt_test(fileinfolibraries)
-target_link_libraries(tst_fileinfolibraries PRIVATE owl-stl::fileinfo)
+target_link_libraries(tst_fileinfolibraries PRIVATE owl::fileinfo)
 add_qt_test(fileinfopresent)
-target_link_libraries(tst_fileinfopresent PRIVATE owl-stl::fileinfo)
+target_link_libraries(tst_fileinfopresent PRIVATE owl::fileinfo)
 add_qt_test(fileinfovideo)
-target_link_libraries(tst_fileinfovideo PRIVATE owl-stl::fileinfo)
+target_link_libraries(tst_fileinfovideo PRIVATE owl::fileinfo)
 add_qt_test(fileinfomodel)
-target_link_libraries(tst_fileinfomodel PRIVATE owl-stl::fileinfo)
+target_link_libraries(tst_fileinfomodel PRIVATE owl::fileinfo)
 add_qt_test(fileinfokind)
-target_link_libraries(tst_fileinfokind PRIVATE owl-stl::fileinfo)
-# The one tag reader (stl::fileinfo::readTags()) against the app's real
+target_link_libraries(tst_fileinfokind PRIVATE owl::fileinfo)
+# The one tag reader (owl::fileinfo::readTags()) against the app's real
 # writeTags(): every format written, then read back the same.
 add_qt_test(fileinfotags ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
-target_link_libraries(tst_fileinfotags PRIVATE owl-stl::fileinfo)
+target_link_libraries(tst_fileinfotags PRIVATE owl::fileinfo)
 # The info window's page: what the models show, worded (owl::media::info).
 add_qt_test(infopage ${APP_SRC}/media/info/infopage.h
     ${APP_SRC}/media/info/infowriter.h ${APP_SRC}/media/info/infowriter.cpp
     ${APP_SRC}/presentation/ui/inforows.h
     ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
-target_link_libraries(tst_infopage PRIVATE owl-stl::fileinfo)
+target_link_libraries(tst_infopage PRIVATE owl::fileinfo)
 # The reader is compiled here, not in app_under_test: it static_asserts the
-# OWL_STL_* macros, which only a target linking owl-stl::fileinfo gets.
+# OWL_* macros, which only a target linking owl::fileinfo gets.
 add_qt_test(inforeader)
 target_sources(tst_inforeader PRIVATE ${APP_SRC}/media/info/inforeader.h
     ${APP_SRC}/media/info/inforeader.cpp
@@ -264,7 +269,7 @@ target_sources(tst_inforeader PRIVATE ${APP_SRC}/media/info/inforeader.h
     ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
-target_link_libraries(tst_inforeader PRIVATE owl-stl::fileinfo)
+target_link_libraries(tst_inforeader PRIVATE owl::fileinfo)
 add_qt_test(timetext ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp)
 add_qt_test(ytdlpattempts ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
@@ -407,14 +412,14 @@ add_qt_test(mediaindex
     ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp)
 # The tags inside the files (readFileTags(), the one reader): compiled here,
-# not in app_under_test, as the reader links owl-stl::fileinfo and FFmpeg.
+# not in app_under_test, as the reader links owl::fileinfo and FFmpeg.
 target_sources(tst_mediaindex PRIVATE ${APP_SRC}/library/database/filetags.h
     ${APP_SRC}/library/database/filetags.cpp)
-target_link_libraries(tst_mediaindex PRIVATE owl-stl::fileinfo)
+target_link_libraries(tst_mediaindex PRIVATE owl::fileinfo)
 # The app's database: the files' facts, the tags' tables.
 # A query's row as a struct: SQLite answers, reflect-cpp builds it.
 add_qt_test(sqlrow ${APP_SRC}/library/database/sqlrow.h)
-# The tags window's list and the tags' cache (tags.json).
+# The tags window's list and the tags' cache (tags.bin).
 set(TAG_CACHE_SOURCES
     ${APP_SRC}/core/qtreflect.h
     ${APP_SRC}/library/database/tagentry.h
@@ -462,7 +467,8 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
     ${CMAKE_CURRENT_BINARY_DIR})
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
-    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl-stl::owl-stl)
+    unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl
+    owl::serial)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
@@ -594,11 +600,11 @@ target_include_directories(AppTypes PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
     reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
-    TagLib::tag Exiv2::exiv2lib owl-stl::owl-stl)
-# The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_STL_* macros its
+    TagLib::tag Exiv2::exiv2lib owl::owl owl::serial)
+# The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_* macros its
 # static_assert needs, only while AppTypes compiles: PRIVATE keeps them off
 # the screen tests' own sources, and the libraries still reach their link.
-target_link_libraries(AppTypes PRIVATE owl-stl::fileinfo)
+target_link_libraries(AppTypes PRIVATE owl::fileinfo)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.
@@ -637,8 +643,8 @@ add_ui_test(homesearch)
 add_ui_test(playlistsearch)
 add_ui_test(appearance)
 add_ui_test(infowindow)
-# The sections' numbers (stl::fileinfo::Section) name the window's items.
-target_link_libraries(tst_ui_infowindow PRIVATE owl-stl::fileinfo)
+# The sections' numbers (owl::fileinfo::Section) name the window's items.
+target_link_libraries(tst_ui_infowindow PRIVATE owl::fileinfo)
 add_ui_test(itemmenu)
 add_ui_test(fullscreenfill)
 add_ui_test(lighttheme)

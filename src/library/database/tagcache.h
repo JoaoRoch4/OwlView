@@ -16,7 +16,7 @@ namespace owl::library::database {
 class MediaDb;
 
 /**
- * The tags' cache, `tags.json` in the app's cache (the user, 2026-12-09:
+ * The tags' cache, `tags.bin` in the app's cache (the user, 2026-12-09:
  * "o DB ele acaba sempre alimentando o JSON, que vai ser a fonte mais
  * rápida de consulta"): every tag with its uses, what the tags window reads
  * first. The database stays the truth: after each write of tags it asks
@@ -36,7 +36,7 @@ class TagCache {
 
   /** The one made last (main()'s); null when none is alive. */
   static TagCache* instance();
-  /** `tags.json` in QStandardPaths::CacheLocation. */
+  /** `tags.bin` in QStandardPaths::CacheLocation. */
   static QString defaultPath();
 
   const QString& path() const { return path_; }

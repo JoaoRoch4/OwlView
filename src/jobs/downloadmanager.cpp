@@ -39,6 +39,7 @@
 #include "mediakind.h"
 #include "notifications.h"
 #include "postimport.h"
+#include "statecodec.h"
 #include "tagapi.h"
 #include "threadpriority.h"
 #include "treepath.h"
@@ -1402,13 +1403,9 @@ void DownloadManager::load() {
   bool migrated = false;
   if (list_file_.exists()) {
     // Fields a later version adds are no reason to lose the list.
-    auto read =
-        rfl::json::read<std::vector<SavedDownload>, rfl::DefaultIfMissing>(
-            list_file_.load().toStdString());
+    auto read = owl::core::readState<std::vector<SavedDownload>>(list_file_);
     if (read) {
       list = std::move(*read);
-    } else {
-      list_file_.setAside();
     }
   } else {
     // Until 2026-10-18 the list was in QSettings: moved out of them below,
@@ -1453,9 +1450,7 @@ void DownloadManager::load() {
            .post_md5 = entry.post.md5.toStdString(),
            .post_tags = tagTexts(entry.post.tags)});
     }
-    return owl::core::StateFile::Serializer([state = std::move(state)] {
-      return QByteArray::fromStdString(rfl::json::write(state));
-    });
+    return owl::core::writeState(std::move(state));
   });
   for (const SavedDownload& item : list) {
     Entry entry;

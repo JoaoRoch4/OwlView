@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <owl/serial/serial.h>
+
 #include <QFile>
 #include <QList>
 #include <QString>
@@ -31,21 +33,22 @@ bool tagFile(db::MediaDb& media, const QTemporaryDir& dir, const char* name,
 
 }  // namespace
 
-// The tags' cache (tags.json): the database's stamp, the JSON through
+// The tags' cache (tags.bin): the database's stamp, the MessagePack through
 // reflect-cpp with QString, and the file made again only when late.
 class TestTagCache : public QObject {
   Q_OBJECT
 
  private slots:
   // A QString with accents, quotes and an emoji, and the records, there
-  // and back through the JSON.
-  void theRecordsGoThroughJson() {
+  // and back through the MessagePack.
+  void theRecordsGoThroughMessagePack() {
     const db::TagCacheFile file{db::kTagCacheVersion,
                                 7,
                                 {{QStringLiteral("ação_\"x\"_\U0001F600"),
                                   QStringLiteral("character"), 3},
                                  {QStringLiteral("solo"), {}, 1}}};
-    const auto back = rfl::json::read<db::TagCacheFile>(rfl::json::write(file));
+    const auto back =
+        owl::serial::fromBytes<db::TagCacheFile>(owl::serial::toBytes(file));
     QVERIFY(static_cast<bool>(back));
     QVERIFY(*back == file);
   }
@@ -80,7 +83,7 @@ class TestTagCache : public QObject {
   void writesInARowMakeTheFileOnce() {
     QTemporaryDir dir;
     db::MediaDb media(dir.filePath(QStringLiteral("media.db")));
-    const QString path = dir.filePath(QStringLiteral("cache/tags.json"));
+    const QString path = dir.filePath(QStringLiteral("cache/tags.bin"));
     db::TagCache cache(&media, path);
     cache.setDelay(std::chrono::milliseconds{500});
     media.setTagsChanged([&cache] { cache.refresh(); });
@@ -101,7 +104,7 @@ class TestTagCache : public QObject {
   void onlyALateFileIsMadeAgain() {
     QTemporaryDir dir;
     db::MediaDb media(dir.filePath(QStringLiteral("media.db")));
-    const QString path = dir.filePath(QStringLiteral("tags.json"));
+    const QString path = dir.filePath(QStringLiteral("tags.bin"));
     db::TagCache cache(&media, path);
     cache.setDelay(std::chrono::milliseconds{0});
     QVERIFY(

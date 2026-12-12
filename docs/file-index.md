@@ -370,7 +370,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/emit_ast.py`
 - `cmake/format.py`
 - `cmake/gallerydl_zip.py`
-- `cmake/owlstl.cmake`
+- `cmake/owl.cmake`
 - `cmake/pch_ffmpeg.h`
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
@@ -618,8 +618,8 @@ vcpkg overlay ports (FFmpeg with mbedTLS; owl-stl, the stl from its own reposito
 - `ports/libjxl/fix-pkgconfig.diff`
 - `ports/libjxl/portfile.cmake`
 - `ports/libjxl/vcpkg.json`
-- `ports/owl-stl/portfile.cmake`
-- `ports/owl-stl/vcpkg.json`
+- `ports/owl/portfile.cmake`
+- `ports/owl/vcpkg.json`
 
 ## src/
 C++ core, one .h/.cpp pair per class, in folders by role (each folder an include directory, cmake/sourcedirs.cmake; header names unique across them).
@@ -640,6 +640,7 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 - `owl` {h}
 - `preferences` {cpp, h}
 - `qtreflect` {h}
+- `statecodec` {h}
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 - `threadsafety` {h}
@@ -655,7 +656,7 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `videoaspect` {cpp, h}
 
 ### src/media/info/
-The one info window on owl-stl's stl::fileinfo: the reader (InfoReader, off the GUI thread), the page it lays out (InfoPage) and pageOf(), which words what a window model shows.
+The one info window on owl-stl's owl::fileinfo: the reader (InfoReader, off the GUI thread), the page it lays out (InfoPage) and pageOf(), which words what a window model shows.
 
 - `infopage` {h}
 - `inforeader` {cpp, h}
@@ -968,6 +969,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_medialists.cpp`
 - `tests/tst_naturalorder.cpp`
 - `tests/tst_onlinelist.cpp`
+- `tests/tst_owlserial.cpp`
 - `tests/tst_playlistlibrary.cpp`
 - `tests/tst_playlistmodel.cpp`
 - `tests/tst_playlistsearch.cpp`
@@ -984,6 +986,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_seedlists.cpp`
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
+- `tests/tst_statefile.cpp`
 - `tests/tst_tabs.cpp`
 - `tests/tst_tagapi.cpp`
 - `tests/tst_tagbrowser.cpp`
