@@ -34,6 +34,7 @@ import argparse
 import dataclasses
 import os
 import platform
+import re
 import shlex
 import shutil
 import subprocess
@@ -60,9 +61,12 @@ PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
       "qt6-qttools-devel", "qt6-qtlanguageserver")),
     # The docmcp's index without `native` (Doxygen's XML).
     ("the code's documentation", ("doxygen", "graphviz")),
-    # Node 24 as `node` and `npm` (src/ts of OwlView and of the maestro, the
-    # Image Board Helper); Fedora's plain `nodejs` is an older major.
-    ("Node 24", ("nodejs24", "nodejs24-bin", "nodejs24-npm-bin")),
+    # Node 26 as `node` and `npm` (src/ts of OwlView and of the maestro, the
+    # Image Board Helper; Node 24 until 2026-12-13, the user: "Bota o node
+    # 26"); Fedora's plain `nodejs` is an older major. A newer Node already
+    # installed counts (NODE_GROUP below): each nodejs<N>-bin provides `node`,
+    # and dnf refuses two of them together.
+    ("Node 26", ("nodejs26", "nodejs26-bin", "nodejs26-npm-bin")),
     # The MCP servers run on uv's Python (buildmcp asks for 3.15).
     ("Python for the MCP servers", ("python3", "uv")),
     # adb with mDNS (the Fedora server on port 5038 finds the wireless
@@ -73,6 +77,10 @@ PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
      ("xorg-x11-server-Xvfb", "xdotool", "ImageMagick", "mesa-dri-drivers",
       "glx-utils", "ffmpeg-free")),
 )
+
+# The group of PACKAGES that a newer Node already installed stands for.
+NODE_GROUP = "Node 26"
+NODE_MAJOR = 26
 
 GITHUB_OWNER = "JoaoRoch4"
 # The projects, cloned side by side: the maestro's .mcp.json reaches
@@ -157,10 +165,24 @@ def all_packages() -> list[str]:
 
 # ---------------------------------------------------------------- the steps
 
+def installed_node_major(listing: str | None) -> int | None:
+    """The newest Node major among `nodejs<N>-bin` packages in rpm's listing."""
+    majors = [int(found.group(1)) for line in (listing or "").splitlines()
+              if (found := re.fullmatch(r"nodejs(\d+)-bin", line.strip()))]
+    return max(majors, default=None)
+
+
+def node_satisfied() -> bool:
+    """Whether a Node of NODE_MAJOR or newer is already `node`."""
+    major = installed_node_major(quiet(["rpm", "-qa", "--qf", "%{NAME}\\n", "nodejs*-bin"]))
+    return major is not None and major >= NODE_MAJOR
+
+
 def packages_missing(_: Context) -> list[str]:
     """The packages rpm doesn't know as installed."""
+    skip = set(dict(PACKAGES)[NODE_GROUP]) if node_satisfied() else set()
     return [name for name in all_packages()
-            if quiet(["rpm", "-q", "--quiet", name]) is None]
+            if name not in skip and quiet(["rpm", "-q", "--quiet", name]) is None]
 
 
 def packages_done(ctx: Context) -> bool:
@@ -263,7 +285,7 @@ def npm_done(ctx: Context) -> bool:
 
 def npm_run(ctx: Context) -> None:
     if shutil.which("npm") is None and not ctx.dry_run:
-        raise StepFailed("no npm (the packages step installs Node 24)")
+        raise StepFailed("no npm (the packages step installs Node 26)")
     if repos_missing(ctx):
         raise StepFailed("the repositories aren't all cloned (the repos step)")
     for folder in npm_pending(ctx):
