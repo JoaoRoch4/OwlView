@@ -8,6 +8,8 @@ back what lived only there:
 
 - Termux's packages, `gh` logged in, the shells' tmux session `ibh` that
   `native` opens its windows in;
+- the repositories cloned in ~/projects of Termux itself (2026-12-13), as
+  the container has them;
 - the Fedora container in proot-distro, set up by setup-fedora.py (the
   repositories in ~/projects, the dnf packages, Claude Code), with `gh`'s
   login passed in;
@@ -312,6 +314,36 @@ def fedora_repos() -> tuple[str, ...]:
     text = (REPO / "setup-fedora.py").read_text()
     found = re.search(r"REPOSITORIES: tuple\[str, \.\.\.\] = \(([^)]*)\)", text)
     return tuple(re.findall(r'"([^"]+)"', found.group(1))) if found else ()
+
+
+# Termux's own clones (the user, 2026-12-13: "Clona os repos em uma pasta
+# projects dentro da raiz do termux"): the same repositories as the
+# container's, in ~/projects of native Termux.
+TERMUX_PROJECTS = HOME / "projects"
+
+
+def termux_repos_missing() -> list[str]:
+    return [name for name in fedora_repos()
+            if not (TERMUX_PROJECTS / name / ".git").exists()]
+
+
+def projects_done(_: Context) -> bool:
+    return bool(fedora_repos()) and not termux_repos_missing()
+
+
+def projects_run(ctx: Context) -> None:
+    if not fedora_repos():
+        raise StepFailed("no repository list in setup-fedora.py")
+    TERMUX_PROJECTS.mkdir(parents=True, exist_ok=True)
+    # gh clones the private ones (claude-storage) with the user's login.
+    logged_in = quiet(["gh", "auth", "status"]) is not None
+    failed = [name for name in termux_repos_missing() if not ctx.run(
+        ["gh", "repo", "clone", f"{GITHUB_OWNER}/{name}", name] if logged_in else
+        ["git", "clone", f"https://github.com/{GITHUB_OWNER}/{name}", name],
+        cwd=TERMUX_PROJECTS, check=False)]
+    if failed:
+        raise StepFailed(f"not cloned in {TERMUX_PROJECTS}: {', '.join(failed)}"
+                         + ("" if logged_in else " (gh isn't logged in: the github step)"))
 
 
 def fedora_done(ctx: Context) -> bool:
@@ -710,6 +742,7 @@ STEPS: tuple[Step, ...] = (
     Step("packages", "Termux's packages (pkg)", packages_done, packages_run),
     Step("shell", "~/.local/bin on the PATH, the tmux session `ibh`", shell_done, shell_run),
     Step("github", "gh logged in", github_done, github_run),
+    Step("projects", "the repositories in ~/projects of Termux", projects_done, projects_run),
     Step("container", "the Fedora container (proot-distro)", container_done, container_run),
     Step("fedora", "setup-fedora.py in the container (repositories, packages, maestro, "
          "Claude Code)", fedora_done, fedora_run),
