@@ -72,6 +72,7 @@ Tirado do `CLAUDE.md` em 2026-11-10, quando ele foi aparado de novo.
 
 - A pedido do usuário, a chave de release foi copiada do Termux para o PC (`~/.android/release.keystore` e `~/.android/release.pass`, modo 600, fora de qualquer repositório). O SHA-256 dos arquivos é o mesmo nos dois.
 - No mesmo dia, o app instalado no celular estava assinado com uma terceira chave (`~/keys/joao.jks`, SHA-256 `a54725fd…`). O usuário mandou desinstalar e instalar o APK assinado com a chave de release, que voltou a valer.
+- **2026-12-13: a chave de release passou a ser a do `joao.jks`.** O Termux do celular foi formatado, e a `release.keystore` (o app instalado tinha o certificado `3db0fda9…`) não estava em nenhum backup; o `joao.jks` (`a54725fd…`) era outra chave, e o console de desenvolvedor só guarda certificados. O usuário escolheu o `joao.jks` como a chave do OwlView daqui em diante e mandou reinstalar o app, sabendo que o `com.rocha.owlview` perdia as playlists, as posições e as configurações (o app não exporta nada, e o `adb backup` não alcança um app com o target SDK dele). Ela é copiada como `~/.android/release.keystore`, PKCS12 com o alias `release` que o maestro usa, e a senha vai em `release.pass`.
 
 ## O CLAUDE.md antigo (até 2026-11-10)
 

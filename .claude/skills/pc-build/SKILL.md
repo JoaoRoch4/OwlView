@@ -11,6 +11,6 @@ By hand: first `set -a; . ~/.config/environment.d/qtmediaplayer.conf; set +a` (t
 
 adb reaches the phone over Tailscale from anywhere: `adb connect 100.91.24.11:<port>`, the wireless-debugging port `adb mdns services` shows (it changes when wireless debugging restarts; never toggle it).
 
-Never sign with `~/keys/joao.jks` (the key's history: `done.md`, "A chave de release no PC").
+The release key is `~/keys/joao.jks`'s key since 2026-12-13 (SHA-256 `a54725fd…`), copied as `~/.android/release.keystore` (PKCS12, alias `release`, the password in `release.pass`); the key before it (`3db0fda9…`) was lost when the phone's Termux was formatted. Sign only with `~/.android/release.keystore` (the key's history: `done.md`, "A chave de release no PC").
 
 The rest of Phase A (`docs/superpowers/specs/2026-10-19-pc-workflow-design.md`, `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`) isn't done: no `buildPc.py`, no emulator presets.
