@@ -61,11 +61,12 @@ PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
       "qt6-qttools-devel", "qt6-qtlanguageserver")),
     # The docmcp's index without `native` (Doxygen's XML).
     ("the code's documentation", ("doxygen", "graphviz")),
-    # Node 24 as `node` and `npm` (src/ts of OwlView and of the maestro, the
-    # Image Board Helper); Fedora's plain `nodejs` is an older major. A newer
-    # Node already installed counts (NODE_GROUP below): nodejs24-bin and a
-    # nodejs26-bin both provide `node`, and dnf refuses the two together.
-    ("Node 24", ("nodejs24", "nodejs24-bin", "nodejs24-npm-bin")),
+    # Node 26 as `node` and `npm` (src/ts of OwlView and of the maestro, the
+    # Image Board Helper; Node 24 until 2026-12-13, the user: "Bota o node
+    # 26"); Fedora's plain `nodejs` is an older major. A newer Node already
+    # installed counts (NODE_GROUP below): each nodejs<N>-bin provides `node`,
+    # and dnf refuses two of them together.
+    ("Node 26", ("nodejs26", "nodejs26-bin", "nodejs26-npm-bin")),
     # The MCP servers run on uv's Python (buildmcp asks for 3.15).
     ("Python for the MCP servers", ("python3", "uv")),
     # adb with mDNS (the Fedora server on port 5038 finds the wireless
@@ -78,8 +79,8 @@ PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 # The group of PACKAGES that a newer Node already installed stands for.
-NODE_GROUP = "Node 24"
-NODE_MAJOR = 24
+NODE_GROUP = "Node 26"
+NODE_MAJOR = 26
 
 GITHUB_OWNER = "JoaoRoch4"
 # The projects, cloned side by side: the maestro's .mcp.json reaches
@@ -284,7 +285,7 @@ def npm_done(ctx: Context) -> bool:
 
 def npm_run(ctx: Context) -> None:
     if shutil.which("npm") is None and not ctx.dry_run:
-        raise StepFailed("no npm (the packages step installs Node 24)")
+        raise StepFailed("no npm (the packages step installs Node 26)")
     if repos_missing(ctx):
         raise StepFailed("the repositories aren't all cloned (the repos step)")
     for folder in npm_pending(ctx):
