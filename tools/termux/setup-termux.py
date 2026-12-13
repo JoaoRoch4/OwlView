@@ -201,11 +201,15 @@ def read_url(url: str) -> str:
 
 def host_qt_version() -> str | None:
     """The version of Termux's Qt, from its CMake package."""
-    config = PREFIX / "lib" / "cmake" / "Qt6Core" / "Qt6CoreConfigVersion.cmake"
-    if not config.exists():
-        return None
-    found = re.search(r'set\(PACKAGE_VERSION "([0-9.]+)"\)', config.read_text())
-    return found.group(1) if found else None
+    # Qt 6 writes the version in the Impl file, which the ConfigVersion file
+    # includes; the plain file is read too, for a Qt that writes it there.
+    folder = PREFIX / "lib" / "cmake" / "Qt6Core"
+    for name in ("Qt6CoreConfigVersionImpl.cmake", "Qt6CoreConfigVersion.cmake"):
+        config = folder / name
+        if config.exists() and (
+                found := re.search(r'set\(PACKAGE_VERSION "([0-9.]+)"\)', config.read_text())):
+            return found.group(1)
+    return None
 
 
 def preset_qt_version() -> str | None:
