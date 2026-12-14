@@ -86,10 +86,14 @@ class TestGalleryDl : public QObject {
     QCOMPARE(run.files, QStringList{dir.filePath(QStringLiteral("a.jpg"))});
     QCOMPARE(run.metadata, dir.filePath(QStringLiteral("a.jpg.json")));
     const std::vector<std::string> argv = recorded().argv;
-    for (const char* option : {"--write-metadata", "tags=true", "-D"}) {
+    for (const char* option : {"--write-metadata", "tags=false", "-D"}) {
       QVERIFY2(std::ranges::find(argv, std::string(option)) != argv.end(),
                option);
     }
+    // Never the post's page, which Cloudflare challenges (the user,
+    // 2026-12-14: "Com o tags true ele tenta acessar o site direto e o tags
+    // false ele usa a API").
+    QVERIFY(std::ranges::find(argv, std::string("tags=true")) == argv.end());
     QCOMPARE(argv.back(), kPost.toString(QUrl::FullyEncoded).toStdString());
   }
 

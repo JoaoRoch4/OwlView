@@ -37,8 +37,9 @@ struct Run {
 };
 
 /**
- * Downloads post into dir with its metadata (-o tags=true
- * --write-metadata), or only the metadata (metadataOnly), as process_id
+ * Downloads post into dir with its metadata (-o tags=false: the API, never
+ * the post's page; --write-metadata), or only the metadata (metadataOnly),
+ * as process_id
  * until it ends or cancel(process_id). login's secrets go in files inside
  * dir (600), gone when the run ends, never on the command line.
  */

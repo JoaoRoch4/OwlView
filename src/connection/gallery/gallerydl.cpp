@@ -85,7 +85,13 @@ QByteArray cookiesFile(const QString& header, const QString& host) {
 /** gallery-dl's arguments; login's secrets written beside them, in dir. */
 QStringList argumentsFor(const QUrl& post, const QString& dir,
                          bool metadataOnly, const BoardLogin& login) {
-  QStringList args{QStringLiteral("-o"), QStringLiteral("tags=true"),
+  // tags=false, gallery-dl's default, said here so it never turns true:
+  // true reads the post's page for each tag's type, which Cloudflare
+  // challenges; false keeps to rule34's API (the user, 2026-12-14: "Com o
+  // tags true ele tenta acessar o site direto e o tags false ele usa a
+  // API", "Eu levei uma tarde inteira para descobrir esse tags igual a
+  // falso"). The types come from the API (tagapi::lookUp()).
+  QStringList args{QStringLiteral("-o"), QStringLiteral("tags=false"),
                    QStringLiteral("--write-metadata"), QStringLiteral("-D"),
                    dir};
   if (metadataOnly) args << QStringLiteral("--no-download");

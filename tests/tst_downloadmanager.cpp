@@ -729,7 +729,12 @@ class TestDownloadManager : public QObject {
     QVERIFY(ytdlp.starts().isEmpty());
     QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(),
              dir.filePath(QStringLiteral("P")));
-    QVERIFY(db.postOfFile(fileAt(downloads, 0)).has_value());
+    // The script's tags, with their types, not the .json's (tags=false:
+    // none there).
+    const auto kept = db.postOfFile(fileAt(downloads, 0));
+    QVERIFY(kept.has_value());
+    QVERIFY(kept->info.tags.contains(owl::library::post::PostTag{
+        QStringLiteral("creator"), QStringLiteral("someone")}));
   }
 
   // gallery-dl failing, a post with its tags: downloaded as any link
@@ -787,6 +792,63 @@ class TestDownloadManager : public QObject {
     QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(),
              dir.filePath(QStringLiteral("P")));
     QVERIFY(db.postOfFile(fileAt(downloads, 0)).has_value());
+  }
+
+  // gallery-dl reads rule34's API, not the post's page (tags=false): its
+  // .json has the tags without their types. With the user's key they come
+  // from the API with them (fields=tag_info), in place of the .json's.
+  void galleryDownloadTypesTagsByTheApi() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    useFakeGalleryDl("ok");
+    const QJsonObject apiPost{
+        {QStringLiteral("id"), 1},
+        {QStringLiteral("hash"),
+         QStringLiteral("e431232a1ac65c22ef3c7da9fa9cdb15")},
+        {QStringLiteral("tag_info"),
+         QJsonArray{
+             QJsonObject{
+                 {QStringLiteral("tag"), QStringLiteral("rouge_the_bat")},
+                 {QStringLiteral("type"), QStringLiteral("character")}},
+             QJsonObject{{QStringLiteral("tag"), QStringLiteral("solo")},
+                         {QStringLiteral("type"), QStringLiteral("tag")}}}}};
+    HttpStub api;
+    api.serve(
+        QStringLiteral("/index.php"),
+        QJsonDocument(QJsonArray{apiPost}).toJson(QJsonDocument::Compact));
+    owl::connection::gallery::tagapi::setApiUrl(
+        api.url(QStringLiteral("/index.php")));
+    owl::connection::gallery::BoardLogins logins;
+    QVERIFY(
+        logins.setApiKey(QStringLiteral("rule34.xxx"),
+                         QStringLiteral("&api_key=") +
+                             QStringLiteral("0123456789abcdef").repeated(8) +
+                             QStringLiteral("&user_id=42")));
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    QDir().mkpath(dir.filePath(QStringLiteral("P")));
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/a.jpg")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            boardPost(false)) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    QVERIFY(ytdlp.starts().isEmpty());
+    const auto kept = db.postOfFile(fileAt(downloads, 0));
+    QVERIFY(kept.has_value());
+    QVERIFY(kept->info.tags.contains(owl::library::post::PostTag{
+        QStringLiteral("character"), QStringLiteral("rouge_the_bat")}));
+    QVERIFY(kept->info.tags.contains(
+        owl::library::post::PostTag{QString(), QStringLiteral("solo")}));
+    QVERIFY(!api.targets().isEmpty());
+    QVERIFY(api.targets().front().contains(QStringLiteral("fields=tag_info")));
+    QVERIFY(api.targets().front().contains(QStringLiteral("id=1")));
+    logins.clearApiKey(QStringLiteral("rule34.xxx"));
+    owl::connection::gallery::tagapi::setApiUrl({});
   }
 
   // gallery-dl failing, the download still happens, today's way, untagged.

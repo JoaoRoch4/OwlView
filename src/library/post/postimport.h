@@ -54,13 +54,15 @@ Import importPost(const QStringList& files, const PostInfo& info,
 /**
  * What gallery-dl brought (the fallback): each file's .json beside it read
  * for its info, imported as above (writeTags too), then the run's folder
- * removed.
+ * removed. typedTags, when not empty, stand in for the .json's tags: its
+ * tags come without their types (tags=false), the API's with them.
  */
 Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
                         const QUrl& post, const QString& videoFolder,
                         const QString& pictureFolder,
                         owl::library::database::MediaDb* db,
-                        bool writeTags = true);
+                        bool writeTags = true,
+                        const QList<PostTag>& typedTags = {});
 
 }  // namespace owl::library::post
 
