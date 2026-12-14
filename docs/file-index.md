@@ -203,6 +203,9 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/ItemActions.qml`
 - `MediaPlayer/LanguageSettings.qml`
 - `MediaPlayer/LinkChoice.qml`
+- `MediaPlayer/LogSettings.qml`
+- `MediaPlayer/LogView.qml`
+- `MediaPlayer/LogWindow.qml`
 - `MediaPlayer/Main.qml`
 - `MediaPlayer/MediaDrawer.qml`
 - `MediaPlayer/MediaLine.qml`
@@ -678,6 +681,7 @@ The app's log, on owl-stl's owl::external::qt::log, with no macros: AppLog (this
 - `applog` {cpp, h}
 - `applogcalls` {h}
 - `categories` {h}
+- `ringfeed` {h}
 
 ### src/core/commands/
 The app's commands (AppCommands): one table that the log window's box, the debug bridge and the agents run, with a reply in text or JSON.
@@ -852,6 +856,11 @@ How things look: Draw and its kinds, DrawText, the windows, light and shade, col
 - `staticvalues` {h}
 - `textvalues` {h}
 
+
+### src/presentation/logwindow/
+The log window's list (LogModel): the ring's lines in batches, filtered by level, text and category, the typed commands' history.
+
+- `logmodel` {cpp, h}
 ### src/presentation/ui/
 The screen's state: tabs, Back, layouts, hit tests, panels' info, the keyboard and clipboard, translation.
 
@@ -999,6 +1008,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_linkname.cpp`
 - `tests/tst_linkprompt.cpp`
 - `tests/tst_logfile.cpp`
+- `tests/tst_logmodel.cpp`
 - `tests/tst_m3ufile.cpp`
 - `tests/tst_masonrylayout.cpp`
 - `tests/tst_mediadb.cpp`
@@ -1069,6 +1079,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_itemmenu.cpp`
 - `tests/tst_ui_lighttheme.cpp`
 - `tests/tst_ui_linkchoice.cpp`
+- `tests/tst_ui_logwindow.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlistsearch.cpp`
 - `tests/tst_ui_playlisttabs.cpp`

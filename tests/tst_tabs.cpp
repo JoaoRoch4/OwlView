@@ -38,7 +38,7 @@ class TestTabs : public QObject {
                      QStringLiteral("downloads"), QStringLiteral("conversions"),
                      QStringLiteral("bridge"), QStringLiteral("language"),
                      QStringLiteral("appearance"),
-                     QStringLiteral("permissions")}));
+                     QStringLiteral("permissions"), QStringLiteral("log")}));
     QCOMPARE(tabs.current(), QStringLiteral("playback"));
     QCOMPARE(tabs.currentIndex(), 0);
     QCOMPARE(tabs.first(), QStringLiteral("playback"));

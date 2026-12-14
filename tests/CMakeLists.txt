@@ -688,6 +688,7 @@ add_ui_test(aspectmenu)
 # Every text drawn as a kind of DrawText, again on a theme change
 # (2026-11-29).
 add_ui_test(drawtext)
+add_ui_test(logwindow)
 # Without the import trace, so what the QML says shows (its lines took up
 # the test's warning budget, and the failure said nothing).
 set_tests_properties(ui_aspectmenu PROPERTIES

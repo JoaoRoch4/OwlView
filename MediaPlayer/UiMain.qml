@@ -1074,6 +1074,7 @@ BackScope {
         reducer: reduceManager
         access: appAccess
         bridge: scriptBridge.server
+        commands: appCommands
     }
 
     // Android's accesses, for the settings panel's Permissions section.

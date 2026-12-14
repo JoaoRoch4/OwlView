@@ -117,7 +117,7 @@
 <context>
     <name>AppVersion</name>
     <message>
-        <location filename="../src/core/appversion.cpp" line="+34"/>
+        <location filename="../src/core/appversion.cpp" line="+45"/>
         <source>App</source>
         <translation>Aplicativo</translation>
     </message>
@@ -1523,6 +1523,108 @@
     </message>
 </context>
 <context>
+    <name>LogSettings</name>
+    <message>
+        <location filename="../MediaPlayer/LogSettings.qml" line="+30"/>
+        <source>Log level</source>
+        <translation>Nível do log</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The least a line must matter to be kept, in this run&apos;s file and in the window.</source>
+        <translation>O mínimo que uma linha precisa importar para ser guardada, no arquivo desta execução e na janela.</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Debug</source>
+        <translation>Depuração</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Info</source>
+        <translation>Info</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Warning</source>
+        <translation>Aviso</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Error</source>
+        <translation>Erro</translation>
+    </message>
+    <message>
+        <location line="+15"/>
+        <source>Open the log</source>
+        <translation>Abrir o log</translation>
+    </message>
+</context>
+<context>
+    <name>LogView</name>
+    <message>
+        <location filename="../MediaPlayer/LogView.qml" line="+118"/>
+        <source>To the newest line</source>
+        <translation>Para a linha mais nova</translation>
+    </message>
+</context>
+<context>
+    <name>LogWindow</name>
+    <message>
+        <location filename="../MediaPlayer/LogWindow.qml" line="+24"/>
+        <source>Debug</source>
+        <translation>Depuração</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Info</source>
+        <translation>Info</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Warning</source>
+        <translation>Aviso</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Error</source>
+        <translation>Erro</translation>
+    </message>
+    <message>
+        <location line="+55"/>
+        <source>Log</source>
+        <translation>Log</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+8"/>
+        <source>%n line(s)</source>
+        <translation>
+            <numerusform>%n linha</numerusform>
+            <numerusform>%n linhas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <location line="+49"/>
+        <source>Filter lines</source>
+        <translation>Filtrar linhas</translation>
+    </message>
+    <message>
+        <location line="+77"/>
+        <source>Command (help lists them)</source>
+        <translation>Comando (help lista os comandos)</translation>
+    </message>
+    <message>
+        <location line="+11"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+</context>
+<context>
     <name>NewBadge</name>
     <message>
         <location filename="../MediaPlayer/NewBadge.qml" line="+19"/>
@@ -1865,7 +1967,7 @@
 <context>
     <name>SettingsPanel</name>
     <message>
-        <location filename="../MediaPlayer/SettingsPanel.qml" line="+59"/>
+        <location filename="../MediaPlayer/SettingsPanel.qml" line="+61"/>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
@@ -2188,12 +2290,12 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../MediaPlayer/UiMain.qml" line="+343"/>
+        <location filename="../MediaPlayer/UiMain.qml" line="+357"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+433"/>
+        <location line="+434"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2203,7 +2305,7 @@
         <translation>Adicionado a %1</translation>
     </message>
     <message>
-        <location line="+86"/>
+        <location line="+97"/>
         <source>Queued in Conversions</source>
         <translation>Na fila de Conversões</translation>
     </message>
@@ -2272,7 +2374,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/core/devoptions.cpp" line="+31"/>
+        <location filename="../src/core/devoptions.cpp" line="+32"/>
         <source>The URL(s) to open.</source>
         <translation>A(s) URL(s) a abrir.</translation>
     </message>
@@ -2302,7 +2404,7 @@
         <translation>Manter ligada a ponte de acessibilidade do Qt (Android), para o uiautomator.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+17"/>
         <source>Answer /debug/* on %1, with the token in the app&apos;s debug-bridge.token.</source>
         <translation>Responder a /debug/* em %1, com o token do debug-bridge.token do app.</translation>
     </message>
@@ -2310,27 +2412,27 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+403"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+435"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-293"/>
+        <location line="-310"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
     <message>
-        <location line="+82"/>
+        <location line="+83"/>
         <source>The server&apos;s protocol didn&apos;t load (%1).</source>
         <translation>O protocolo do servidor não carregou (%1).</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+16"/>
         <source>Port %1 is taken (%2).</source>
         <translation>A porta %1 está ocupada (%2).</translation>
     </message>
     <message>
-        <location line="+153"/>
+        <location line="+168"/>
         <source>Status checked</source>
         <translation>Status consultado</translation>
     </message>
@@ -2403,7 +2505,7 @@
 <context>
     <name>owl::connection::link::LinkResolver</name>
     <message>
-        <location filename="../src/connection/link/linkresolver.cpp" line="+82"/>
+        <location filename="../src/connection/link/linkresolver.cpp" line="+83"/>
         <location line="+32"/>
         <source>Resolving the link…</source>
         <translation>Resolvendo o link…</translation>
@@ -2412,7 +2514,7 @@
 <context>
     <name>owl::jobs::DownloadManager</name>
     <message>
-        <location filename="../src/jobs/downloadmanager.cpp" line="+219"/>
+        <location filename="../src/jobs/downloadmanager.cpp" line="+221"/>
         <source>%1% of %2</source>
         <translation>%1% de %2</translation>
     </message>
@@ -2422,44 +2524,44 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+228"/>
+        <location line="+229"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
     <message>
         <location line="+13"/>
-        <location line="+193"/>
+        <location line="+194"/>
         <location line="+88"/>
-        <location line="+740"/>
+        <location line="+744"/>
         <location line="+56"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-825"/>
+        <location line="-829"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location line="+101"/>
+        <location line="+103"/>
         <source>The download failed inside the app: %1</source>
         <translation>O download falhou dentro do app: %1</translation>
     </message>
     <message>
-        <location line="+233"/>
-        <location line="+164"/>
+        <location line="+239"/>
+        <location line="+166"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
     </message>
     <message>
-        <location line="-157"/>
-        <location line="+167"/>
+        <location line="-159"/>
+        <location line="+169"/>
         <location line="+64"/>
         <source>Can&apos;t write to %1.</source>
         <translation>Não dá para gravar em %1.</translation>
     </message>
     <message>
-        <location line="-177"/>
+        <location line="-179"/>
         <source>Joining video and audio…</source>
         <translation>Juntando vídeo e áudio…</translation>
     </message>
@@ -2474,7 +2576,7 @@
         <translation>Parte %1: %2</translation>
     </message>
     <message>
-        <location line="+62"/>
+        <location line="+64"/>
         <source>Trying again…</source>
         <translation>Tentando de novo…</translation>
     </message>
@@ -2489,20 +2591,20 @@
         <translation>%1 de %2</translation>
     </message>
     <message>
-        <location line="-291"/>
-        <location line="+310"/>
+        <location line="-293"/>
+        <location line="+312"/>
         <source>Stopped.</source>
         <translation>Parado.</translation>
     </message>
     <message>
-        <location line="-422"/>
-        <location line="+486"/>
+        <location line="-430"/>
+        <location line="+494"/>
         <location line="+30"/>
         <source>Done · %1</source>
         <translation>Concluído · %1</translation>
     </message>
     <message>
-        <location line="+157"/>
+        <location line="+151"/>
         <source>Downloading %1 links</source>
         <translation>Baixando %1 links</translation>
     </message>
@@ -2517,35 +2619,35 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-907"/>
+        <location line="-911"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
     <message>
-        <location line="+228"/>
-        <location line="+62"/>
+        <location line="+230"/>
+        <location line="+66"/>
         <source>Tags in the app only</source>
         <translation>Tags só no app</translation>
     </message>
     <message>
-        <location line="-46"/>
+        <location line="-50"/>
         <source>Already downloaded</source>
         <translation>Já baixado</translation>
     </message>
     <message>
-        <location line="+14"/>
-        <location line="+10"/>
+        <location line="+15"/>
+        <location line="+11"/>
         <source>No tags</source>
         <translation>Sem tags</translation>
     </message>
     <message>
-        <location line="+16"/>
-        <location line="+60"/>
+        <location line="+18"/>
+        <location line="+62"/>
         <source>Downloading again…</source>
         <translation>Baixando de novo…</translation>
     </message>
     <message>
-        <location line="-43"/>
+        <location line="-45"/>
         <source>Fetching the post…</source>
         <translation>Buscando o post…</translation>
     </message>
@@ -2555,17 +2657,17 @@
         <translation>O gallery-dl não trouxe nenhum arquivo.</translation>
     </message>
     <message>
-        <location line="+81"/>
+        <location line="+83"/>
         <source>gallery-dl brought no tags.</source>
         <translation>O gallery-dl não trouxe nenhuma tag.</translation>
     </message>
     <message>
-        <location line="+347"/>
+        <location line="+349"/>
         <source>Couldn&apos;t fill in the tags: %1</source>
         <translation>Não deu para preencher as tags: %1</translation>
     </message>
     <message numerus="yes">
-        <location line="-518"/>
+        <location line="-526"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
@@ -2576,7 +2678,7 @@
 <context>
     <name>owl::jobs::ReduceManager</name>
     <message>
-        <location filename="../src/jobs/reducemanager.cpp" line="+150"/>
+        <location filename="../src/jobs/reducemanager.cpp" line="+151"/>
         <source>%1 × %2, %3 fps → %4 × %5</source>
         <translation>%1 × %2, %3 fps → %4 × %5</translation>
     </message>
@@ -2602,13 +2704,13 @@
     </message>
     <message>
         <location line="+128"/>
-        <location line="+492"/>
+        <location line="+487"/>
         <location line="+30"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-482"/>
+        <location line="-477"/>
         <source>Cancelled</source>
         <translation>Cancelada</translation>
     </message>
@@ -2653,7 +2755,7 @@
         <translation>O Android recusou a lixeira: guardada ao lado do original</translation>
     </message>
     <message>
-        <location line="+100"/>
+        <location line="+95"/>
         <source>Reducing %1 videos</source>
         <translation>Reduzindo %1 vídeos</translation>
     </message>
@@ -2666,7 +2768,7 @@
 <context>
     <name>owl::library::HistoryList</name>
     <message>
-        <location filename="../src/library/historylist.cpp" line="+106"/>
+        <location filename="../src/library/historylist.cpp" line="+102"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -2674,7 +2776,7 @@
 <context>
     <name>owl::library::MediaLists</name>
     <message>
-        <location filename="../src/library/medialists.cpp" line="+212"/>
+        <location filename="../src/library/medialists.cpp" line="+210"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -2692,7 +2794,7 @@
 <context>
     <name>owl::library::OnlineList</name>
     <message>
-        <location filename="../src/library/onlinelist.cpp" line="+105"/>
+        <location filename="../src/library/onlinelist.cpp" line="+101"/>
         <source>Online</source>
         <translation>Online</translation>
     </message>
@@ -2708,7 +2810,7 @@
 <context>
     <name>owl::library::home::HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+294"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+303"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -2767,7 +2869,7 @@
 <context>
     <name>owl::library::playlist::PlaylistLibrary</name>
     <message>
-        <location filename="../src/library/playlist/playlistlibrary.cpp" line="+276"/>
+        <location filename="../src/library/playlist/playlistlibrary.cpp" line="+256"/>
         <source>Playlist %1</source>
         <translation>Playlist %1</translation>
     </message>
@@ -2888,7 +2990,7 @@
 <context>
     <name>owl::presentation::ui::FileTabs</name>
     <message>
-        <location filename="../src/presentation/ui/tabs.cpp" line="+133"/>
+        <location filename="../src/presentation/ui/tabs.cpp" line="+135"/>
         <source>Files</source>
         <translation>Arquivos</translation>
     </message>
@@ -2924,7 +3026,7 @@
 <context>
     <name>owl::presentation::ui::SettingsTabs</name>
     <message>
-        <location line="-78"/>
+        <location line="-80"/>
         <source>Playback</source>
         <translation>Reprodução</translation>
     </message>
@@ -2963,11 +3065,16 @@
         <source>Permissions</source>
         <translation>Permissões</translation>
     </message>
+    <message>
+        <location line="+2"/>
+        <source>Log</source>
+        <translation>Log</translation>
+    </message>
 </context>
 <context>
     <name>owl::storage::FileActions</name>
     <message>
-        <location filename="../src/storage/fileactions.cpp" line="+98"/>
+        <location filename="../src/storage/fileactions.cpp" line="+99"/>
         <location line="+2"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
@@ -2989,13 +3096,13 @@
     </message>
     <message>
         <location line="+18"/>
-        <location line="+77"/>
+        <location line="+82"/>
         <source>Couldn&apos;t move “%1”.</source>
         <translation>Não foi possível mover “%1”.</translation>
     </message>
     <message>
-        <location line="-54"/>
-        <location line="+54"/>
+        <location line="-59"/>
+        <location line="+59"/>
         <source>Couldn&apos;t copy “%1”.</source>
         <translation>Não foi possível copiar “%1”.</translation>
     </message>
@@ -3172,7 +3279,7 @@
 <context>
     <name>owl::storage::FileBrowser</name>
     <message>
-        <location filename="../src/storage/filebrowser.cpp" line="+323"/>
+        <location filename="../src/storage/filebrowser.cpp" line="+325"/>
         <location line="+143"/>
         <source>Storage</source>
         <translation>Armazenamento</translation>
