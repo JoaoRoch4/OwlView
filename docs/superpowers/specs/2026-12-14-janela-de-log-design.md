@@ -30,6 +30,7 @@ O log por baixo passa a ser o `owl::log` do owl-stl, que já muda de nível, lig
 - Gravar em disco ou esperar o disco na thread da tela (os ANRs de 2026-10-18).
 - A janela engasgar com milhares de linhas, ou o log ficar lento porque a janela está aberta.
 - O `logcat` perder linhas: o adb continua sendo o caminho dos agentes.
+- O log do app depender de macros (o `qDebug` e os irmãos, o `Q_LOGGING_CATEGORY`): o log é de templates, com o formato conferido na compilação e o nível mudável em tempo de execução, como o `owl::log` original.
 - O maestro, que não tem Qt, passar a precisar do Qt por causa do owl-stl.
 
 ## Restrições
@@ -40,27 +41,29 @@ O log por baixo passa a ser o `owl::log` do owl-stl, que já muda de nível, lig
 
 ## Abordagens
 
-- **A. A ponte no owl-stl, em `include/owl/external/qt/log/`, só headers.** Escolhida pelo usuário ("no owl-stl em include/owl/external/qt/log"). Fica ao lado do `owl::log` e qualquer app Qt a reaproveita; o vcpkg não precisa do Qt para instalar o owl. Custa uma versão nova do owl-stl e a troca do port no OwlView.
+- **A. O log do Qt no owl-stl, em `include/owl/external/qt/log/`, só headers.** Escolhida pelo usuário ("no owl-stl em include/owl/external/qt/log"), e depois refeita na forma do original ("com templates e nível dinâmico em tempo de execução, sem macros"): um `Logger` irmão do `owl::log` para o Qt, e não só uma ponte para os macros do Qt. Fica ao lado do `owl::log` e qualquer app Qt a reaproveita; o vcpkg não precisa do Qt para instalar o owl. Custa uma versão nova do owl-stl e a troca do port no OwlView.
 - **B. A ponte no OwlView, em `src/core/log/`.** Mais simples (o owl-stl não muda), mas só o OwlView a usaria.
 - **C. Uma biblioteca compilada `libowl-qt.a` no owl-stl.** Descartada: o vcpkg teria de achar o Qt do Android para compilá-la, e o Qt do app vem de fora do vcpkg.
 
 ## O desenho
 
-### 1. O `owl::log` (owl-stl, `include/owl/log/logger.h`)
+### 1. O `owl::log` (owl-stl, `include/owl/log/`)
 
-Duas mudanças pequenas, para uma linha que já vem pronta de outro sistema de log (o Qt) passar pelo `Logger`:
+O original continua como está para o maestro. Uma mudança, para o irmão do Qt reaproveitá-lo sem copiar: o `Format<Args...>` (o formato conferido na compilação com o `source_location`) sai do `logger.h` para um header próprio (`include/owl/log/format.h`), que o `logger.h` inclui; nada muda para quem usa. O `Level`, o `Build` e o `default_level` já estão no `level.h`.
 
-- `Record` ganha `std::string_view category`: de onde a linha veio, por nome (a categoria do Qt). Vazio nas linhas do próprio `owl::log`. Como o `message`, vale só enquanto o destino roda.
-- `Logger::forward(const Record& record) const`: passa um registro feito fora pelo mesmo caminho do `write()`: só se `wants(record.level)`, com o `colors` do logger, sob a trava, para o destino. Sem formatar nada e sem heap.
+A versão do owl-stl sobe para 0.8.0. O `src/log/headers.cpp` confere que o `logger.h` continua compilando como antes.
 
-A versão do owl-stl sobe para 0.8.0. O `src/log/headers.cpp` ganha as checagens dos dois.
+### 2. O `owl::log` para o Qt (owl-stl, `include/owl/external/qt/log/`, namespace `owl::external::qt::log`)
 
-### 2. A ponte para o Qt (owl-stl, `include/owl/external/qt/log/`, namespace `owl::external::qt::log`)
+O usuário (2026-12-14): "o log tem que ser igual o original, com templates e nível dinâmico em tempo de execução, sem macros", refeito "não exatamente do zero, mas para funcionar numa janela do QML". O app deixa de logar pelos macros do Qt (`qDebug`, `qInfo`, `qWarning`, `qCritical`, `qFatal`, que são macros) e passa a logar pela mesma forma do `owl::log`; a ponte do message handler fica só para o que o app não escreve (as mensagens do próprio Qt e o `console.*` do QML).
 
 Só headers, cada um com uma responsabilidade:
 
+- **`logger.h`:** o `Logger` do Qt, irmão do `owl::log::Logger` e com a mesma forma: o `Build` no construtor, `set_enabled`/`set_level` atômicos que valem na hora, `trace`/`debug`/`info`/`warning`/`error` como templates com o `owl::log::Format<Args...>` (o formato conferido quando o app compila, como o `std::format`, e o `std::source_location` da chamada), sem macro e sem estado global. O que muda: a mensagem vira `QString` (formatada no buffer da pilha, como o original, e convertida uma vez), e o registro (`Record` do Qt) leva a hora, o nível, a categoria, a mensagem e o lugar da chamada para os destinos. Ele reaproveita do original o `Level`, o `Build`, o `default_level` e o `Format`, sem copiá-los.
+- **`category.h`:** a categoria como objeto, não como macro (no lugar do `Q_LOGGING_CATEGORY`): um nome (`"owl.bridge.ibh"`) e um nível próprio, também atômico e mudável em tempo de execução (por padrão, o do `Logger`). `constinit`, declarada onde o código a usa.
+- **`format.h`:** os `std::formatter` dos tipos do Qt que o app passa ao log (`QString`, `QStringView`, `QByteArray`, `QUrl`, `QLatin1StringView`), para `info(kFiles, "abriu {}", url)` compilar e ser conferido.
 - **`level.h`:** `owl::log::Level levelOf(QtMsgType)` (`QtDebugMsg` → `kDebug`, `QtInfoMsg` → `kInfo`, `QtWarningMsg` → `kWarning`, `QtCriticalMsg` e `QtFatalMsg` → `kError`) e o nome da gravidade como o arquivo de log a escreve hoje (`DEBUG`, `INFO`, `WARN`, `ERROR`).
-- **`bridge.h`:** a classe `QtBridge`, que instala um message handler do Qt e entrega cada mensagem ao `Logger` pelo `forward()`, com a categoria do Qt (menos a `default`). O handler de antes (o do `logcat` no Android) continua recebendo **toda** linha, em qualquer nível. O Qt só aceita um ponteiro de função como handler, então a ponte guarda o `QtBridge` instalado num ponteiro estático: é o único estado global, imposto pela API do Qt, e o comentário diz isso. `install()` uma vez; o destrutor devolve o handler de antes.
+- **`bridge.h`:** a classe `QtBridge`, que instala um message handler do Qt e entrega cada mensagem do Qt e do QML, já formatada, ao `Logger` do Qt (por uma entrada que recebe a mensagem pronta, sem formatar de novo), com a categoria do Qt (menos a `default`). O handler de antes (o do `logcat` no Android) continua recebendo **toda** linha, em qualquer nível. O Qt só aceita um ponteiro de função como handler, então a ponte guarda o `QtBridge` instalado num ponteiro estático: é o único estado global, imposto pela API do Qt, e o comentário diz isso. `install()` uma vez; o destrutor devolve o handler de antes.
 - **`ring.h`:** a classe `Ring`: as últimas N linhas, numeradas a partir de 1 (`seq`), com a hora, o nível, a categoria e a mensagem como `QString`; `since(seq)` (as linhas depois de `seq`, das mais velhas para as mais novas) e `last()`. Vale entre threads (uma trava). Ela é um destino do `owl::log` e avisa quem quiser saber de uma linha nova por um `owl::HDelegate` (sem `QObject`: um header sem moc não pode ter `Q_OBJECT`).
 - **Um destino para vários** (o nome fica com o construtor): o `Logger` tem um destino só; este o reparte entre vários (`owl::HTalk`, ou um array de `owl::HDelegate`), na ordem.
 
@@ -73,6 +76,8 @@ Dois cuidados da ponte:
 
 ### 3. O log do app (OwlView)
 
+- **Os macros saem do código do app:** as 71 chamadas de `qDebug`, `qInfo`, `qWarning`, `qCritical` e `qFatal` em 18 arquivos de `src/` passam para o log do app, com a categoria de cada pasta (`owl.library`, `owl.media`, `owl.bridge.ibh`…, as constantes num header só, `src/core/log/categories.h`). A forma da chamada é a do original: `owl::core::log::info(kLibrary, "{} arquivos em {}", count, folder)`, templates que levam ao `Logger` do `AppLog`. O `qFatal` vira um `error` seguido do que o app já fazia depois dele. Uma checagem no configure (ou um teste) recusa um `qDebug`/`qInfo`/`qWarning`/`qCritical`/`qFatal` novo em `src/`, e a regra entra no `CLAUDE.md`.
+- **O QML** não tem nenhum `console.*` hoje; se tiver um dia, ele chega pela ponte.
 - **`AppLog`** (`src/core/log/`, namespace `owl::core::log`, criado no `main.cpp` antes do `QGuiApplication`, como o `debuglog::install()` é hoje): é dono do `owl::log::Logger(owl::log::kBuild)`, do `QtBridge`, do `Ring` (2000 linhas) e do destino que reparte. Os destinos, na ordem: o arquivo da execução e o `Ring`.
 - **O arquivo (`logfile`)** passa a ser um destino do `owl::log`: recebe o `Record` e escreve a mesma linha de hoje (`10:05:07.042 [WARN] categoria: mensagem`), ainda pela thread própria dele. O formato do arquivo não muda.
 - **O `debuglog` sai.** A rota `/debug/log` da ponte de debug lê o `Ring` do `AppLog`, com a mesma resposta de hoje (`seq`, `time`, `text`), e o `Ring` existe nos três apps.
@@ -124,7 +129,8 @@ Hoje um `BridgeServer` só tem os dois ouvintes (o do script na 8745 e, nos apps
 
 ### 9. Testes
 
-- **owl-stl:** `src/log/headers.cpp` com o `forward()` (respeita o nível e o desligado) e a `category`.
+- **owl-stl:** `src/log/headers.cpp` com o `format.h` separado (o `logger.h` compila como antes).
+- **OwlView, o log do Qt (`tst_owlqtlog`, as partes sem a ponte):** um `info(kCat, "{} de {}", QString, QUrl)` chega ao destino com a mensagem, o nível, a categoria e o lugar da chamada; um formato errado não compila (conferido por um `requires` no teste); `set_level` e o nível da categoria valem na hora, inclusive entre threads; desligado, nada chega.
 - **OwlView, a ponte (`tst_owlqtlog`):** um `qWarning` com categoria chega ao `Logger` com o nível e a categoria certos; abaixo do nível não chega ao destino, mas chega ao handler de antes; o `Ring` guarda as últimas N, numera em ordem e responde `since()`/`last()`; o destrutor devolve o handler de antes; um destino que dá um `qWarning` não trava e a linha dele chega ao handler de antes; uma fatal chama o aviso antes de voltar (num handler de teste que não aborta).
 - **OwlView, o modelo (`tst_logmodel`):** os filtros de gravidade e de texto; o `following`; um lote de mil linhas chega inteiro e em ordem.
 - **OwlView, os comandos (`tst_appcommands`):** a linha digitada vira nome e argumentos (aspas, `=` no valor, sem argumentos); nome desconhecido; `level`, `log off`/`log on`, `clear`, `filter`; os sete comandos movidos respondem como antes (o `tst_ui_debugbridge` também).
@@ -137,8 +143,8 @@ Hoje um `BridgeServer` só tem os dois ouvintes (o do script na 8745 e, nos apps
 
 ### 10. A ordem
 
-1. owl-stl: o `forward()`, a `category` e `include/owl/external/qt/log/` (0.8.0), com um PR próprio.
-2. OwlView: o port `owl` no commit novo (REF, SHA512, versão), o `AppLog`, o `logfile` como destino, o `debuglog` fora, a `/debug/log` no `Ring`.
+1. owl-stl: o `format.h` separado e `include/owl/external/qt/log/` (o `Logger` do Qt, a categoria, os formatters, a ponte e o `Ring`), 0.8.0, com um PR próprio.
+2. OwlView: o port `owl` no commit novo (REF, SHA512, versão), o `AppLog`, o `logfile` como destino, o `debuglog` fora, a `/debug/log` no `Ring`, as 71 chamadas dos macros trocadas pelo log do app e a checagem que recusa um macro novo.
 3. OwlView: a `AppCommands` com os comandos movidos e os do log.
 4. OwlView: o `LogModel`, a `DrawLogWindow`, a `LogWindow.qml` e a aba das Configurações.
 5. OwlView: o `AgentServer` separado do `BridgeServer`, com o protocolo dividido no `src/ts`, as categorias de log dos dois e a notificação.
