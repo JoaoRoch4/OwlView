@@ -1,5 +1,18 @@
 # A janela de log (2026-12-14)
 
+## Progresso
+
+Aprovado pelo usuário em 2026-12-14 ("Pode ir, pode começar"). O plano passo a passo é `docs/superpowers/plans/2026-12-14-janela-de-log.md`; quem continuar marca aqui cada parte concluída, com o commit e a execução da nuvem que a provaram.
+
+- [ ] 1. O log para o Qt no owl-stl (`include/owl/external/qt/log/`, 0.8.0)
+- [ ] 2. O log do app (o `AppLog`, os macros fora)
+- [ ] 3. Os comandos (`AppCommands`)
+- [ ] 4. A janela de log
+- [ ] 5. Os dois servidores separados (portas dinâmicas, notificações)
+- [ ] 6. Os agentes se conectarem sozinhos (`dumpsys`, `rish`, Shizuku, aprovação, `agent_server`)
+- [ ] 7. As janelas dos servidores
+- [ ] 8. O Image Board Helper (página em branco, pareamento, log do script)
+
 ## Intenção
 
 O usuário pediu (2026-12-14): "faça um janela de mostre o log do app seguindo a hierarquia", "Com uma caixa para digitar comandos", "Em todos com o log da stl que funciona em runtime mais portada pro qt em uma pasta separada", "no owl-stl em include/owl/external/qt/log".
