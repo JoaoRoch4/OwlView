@@ -129,6 +129,7 @@ Hoje um `BridgeServer` só tem os dois ouvintes (o do script na 8745 e, nos apps
   - Limites: um pedido pendente por vez em cada servidor, que vence em 2 minutos sem resposta; Bloquear recusa aquele nome por 10 minutos; mais de 5 pedidos por minuto são recusados sem notificação. Os pedidos e as respostas entram no log do servidor.
   - Os caminhos sem notificação continuam: os agentes pelo `dumpsys` (adb ou `rish`) e o script pelo código de uso único do botão "Abrir no Firefox". A notificação é para o resto (um agente sem adb nem `rish`, o script em outro navegador).
 - **A notificação** (`BridgeService`): o serviço em primeiro plano continua um só e roda enquanto um dos dois escuta; o texto diz quais estão ligados e os endereços.
+- **Desligar pela notificação** (o usuário, 2026-12-14: "eu não quero fechar o app, mas eu também não quero mais servidor ligado"): ao lado de "Abrir no Firefox" e "Fechar app", um terceiro botão, **Desligar servidor** (o Android mostra até três). Ele desliga os servidores ligados como a opção de cada um nas Configurações (desligado fica salvo, e na próxima abertura eles continuam desligados), o serviço para e a notificação some; o app continua aberto. Um botão só para os dois, porque não cabe um quarto; desligar só um é pela janela dele.
 
 ### 7. A janela de cada servidor (OwlView)
 
@@ -161,6 +162,7 @@ O usuário autorizou mudar o TypeScript do script ("Você pode modificar o TypeS
 - **OwlView, as janelas dos servidores (`tst_ui_serverwindows`):** ligar pela janela faz o servidor escutar e mostrar o endereço; o log da janela do IBH mostra um pedido feito a ele e não mostra um do servidor dos agentes.
 - **OwlView, o pareamento:** o código vale uma vez e por 60 segundos; errado, vencido ou repetido dá 401; a sexta tentativa errada no minuto é recusada; o `POST /v1/pair` certo devolve o token do IBH e nenhum outro dado.
 - **OwlView, a aprovação:** um pedido sem token fica pendente até Aprovar (devolve o token do cliente uma vez) ou Bloquear; vence em 2 minutos; um segundo pedido com um pendente é recusado; Bloquear recusa o nome por 10 minutos; o sexto pedido no minuto é recusado; um token revogado dá 401. A notificação em si é conferida no celular (`TODO.md`).
+- **OwlView, o botão Desligar servidor:** a ação desliga as opções dos dois servidores e eles param de escutar, com o app aberto (pelo mesmo caminho que o Kotlin chama, testado do lado do C++).
 - **OwlView, o aviso de ligar:** o receptor exige a permissão `DUMP` (conferido no manifesto gerado, no Build APK).
 - **ImageBoardHelper:** o pareamento pela página (o código vira token guardado e some do endereço); o `smoke` abre a página em branco (servida por um servidor de teste numa porta qualquer), o painel monta sem erro e o endereço é guardado; o envio do log manda só as linhas novas, em lotes de 50, sem o token; o `tsc` confere o contrato novo.
 - **OwlView, a descoberta:** o texto do `dumpsys` (montado em C++ e testado ali: os dois ligados, só um, nenhum; o token do IBH nunca aparece) e a ferramenta `agent_server` do `buildmcp`, com um adb falso, nos testes dele.
