@@ -52,8 +52,8 @@
 - `class Fanout { public: template<std::size_t N> explicit Fanout(std::array<Sink, N>); Sink sink(); };` (forma livre; o desenho deixa ao construtor)
 - `class QtBridge { public: QtBridge(Logger&, owl::HDelegate<void()> beforeFatal = {}); ~QtBridge(); };` (instala o handler; o de antes recebe toda linha; uma mensagem vinda de dentro de um destino vai só ao de antes)
 
-- [ ] **Passo 1:** separar o `Format` em `include/owl/log/format.h`; o `src/log/headers.cpp` inclui o `format.h` sozinho e o `logger.h` sozinho. Rodar `cmake --build` do owl-stl: compila sem aviso.
-- [ ] **Passo 2:** escrever `tests/tst_owlqtlog.cpp` no OwlView com estes casos (falham por faltar o header):
+- [x] **Passo 1:** separar o `Format` em `include/owl/log/format.h`; o `src/log/headers.cpp` inclui o `format.h` sozinho e o `logger.h` sozinho. Rodar `cmake --build` do owl-stl: compila sem aviso.
+- [x] **Passo 2:** escrever `tests/tst_owlqtlog.cpp` no OwlView com estes casos (falham por faltar o header):
   - `infoReachesTheSink`: `log.info(kCat, "{} de {}", QString("a"), QUrl("file:///b"))` → um `Record` com `message == "a de file:///b"`, `level == kInfo`, `category == "owl.test"`, `where.line()` da chamada.
   - `levelAndCategoryChangeAtRunTime`: abaixo do nível nada chega; `kCat.set_level(kDebug)` faz o `debug` dela chegar com o `Logger` em `info`; `set_enabled(false)` cala tudo; de outra thread também.
   - `badFormatDoesNotCompile`: um `requires` que confere que `log.info(kCat, "{}")` sem argumento não é chamável.
@@ -62,10 +62,12 @@
   - `fatalCallsBeforeFatal`: com um handler de antes que não aborta, um `QtFatalMsg` chama o `beforeFatal` antes de voltar.
   - `ringKeepsTheLastN`: capacidade 3, 5 linhas → `since(0)` devolve as seq 3, 4, 5 em ordem; `last() == 5`; o aviso é chamado a cada linha.
   - `destructorRestoresTheHandler`.
-- [ ] **Passo 3:** rodar `ctest -R owlqtlog` (na nuvem pelo Tests, ou local num build com o Qt de desktop): falha por faltar `owl/external/qt/log/logger.h`.
-- [ ] **Passo 4:** escrever os headers de `include/owl/external/qt/log/` com as interfaces acima. A mensagem é formatada no buffer da pilha (`owl::log::kMessageSize`, cortada como o original) e vira `QString::fromUtf8` uma vez. A ponte guarda o `QtBridge` num ponteiro estático (exigência da API do Qt, comentado) e marca por `thread_local` que está dentro de um destino.
-- [ ] **Passo 5:** rodar o teste: passa. Subir o owl-stl a 0.8.0, PR no owl-stl, e no OwlView apontar o port para o commit novo (REF, SHA512, versão), com o teste novo no `tests/CMakeLists.txt`.
-- [ ] **Passo 6:** commits nos dois repositórios; o Tests da nuvem verde na branch do OwlView.
+- [x] **Passo 3:** rodar `ctest -R owlqtlog` (na nuvem pelo Tests, ou local num build com o Qt de desktop): falha por faltar `owl/external/qt/log/logger.h`.
+- [x] **Passo 4:** escrever os headers de `include/owl/external/qt/log/` com as interfaces acima. A mensagem é formatada no buffer da pilha (`owl::log::kMessageSize`, cortada como o original) e vira `QString::fromUtf8` uma vez. A ponte guarda o `QtBridge` num ponteiro estático (exigência da API do Qt, comentado) e marca por `thread_local` que está dentro de um destino.
+- [x] **Passo 5:** rodar o teste: passa. Subir o owl-stl a 0.8.0, PR no owl-stl, e no OwlView apontar o port para o commit novo (REF, SHA512, versão), com o teste novo no `tests/CMakeLists.txt`.
+- [x] **Passo 6:** commits nos dois repositórios; o Tests da nuvem verde na branch do OwlView.
+
+**Feito:** owl-stl `8b7e6f6` (0.8.0, PR #4); OwlView `436377f`. Tests verde na `main` `f9c0d04` (49247016376).
 
 ### Tarefa 2: o log do app
 
@@ -75,11 +77,13 @@
 - Consome: a Tarefa 1 inteira.
 - Produz: `owl::core::log::AppLog& owl::core::log::app();` (o único, criado no `main`); `AppLog::logger()`, `AppLog::ring()`; as funções `owl::core::log::trace/debug/info/warning/error(const Category&, Format, args...)`; as constantes `kApp`, `kLibrary`, `kMedia`, `kStorage`, `kJobs`, `kConnection`, `kIbh` (`owl.bridge.ibh`), `kAgent` (`owl.bridge.agent`), `kIbhScript` (`owl.ibh.script`), uma por pasta de `src/` que loga, em `categories.h`; `Preferences::logLevel` (`QString`, `debug|info|warning|error`, padrão pelo `kBuild`).
 
-- [ ] **Passo 1:** `tests/tst_applog.cpp`: uma linha logada chega ao arquivo (`10:05:07.042 [WARN] owl.test: texto`, o formato de hoje) e ao `Ring`; mudar `Preferences::logLevel` muda o nível na hora; o `/debug/log` responde do `Ring` com `seq`, `time`, `text` como hoje. Rodar: falha.
-- [ ] **Passo 2:** o `AppLog` (dono do `Logger`, do `QtBridge`, do `Ring(2000)` e do `Fanout` com o arquivo e o `Ring`), criado no `main.cpp` no lugar do `debuglog::install()`; o `logfile` como destino, ainda com a thread dele; o `beforeFatal` é o `logfile::flush()`.
-- [ ] **Passo 3:** trocar as 71 chamadas dos macros pelos templates, com a categoria da pasta; o `qFatal` vira `error` seguido do que vinha depois. `grep -rn "qDebug\|qInfo\|qWarning\|qCritical\|qFatal\|Q_LOGGING_CATEGORY" src` não imprime nada.
-- [ ] **Passo 4:** a checagem no configure (`cmake/nologmacros.cmake`, chamada pelo `CMakeLists.txt`): para com o arquivo e a linha se achar um dos macros em `src/`. A regra no `CLAUDE.md`, em "Regras de código".
-- [ ] **Passo 5:** subir o `VERSION`; push; Tests, X11 e Build APK verdes.
+- [x] **Passo 1:** `tests/tst_applog.cpp`: uma linha logada chega ao arquivo (`10:05:07.042 [WARN] owl.test: texto`, o formato de hoje) e ao `Ring`; mudar `Preferences::logLevel` muda o nível na hora; o `/debug/log` responde do `Ring` com `seq`, `time`, `text` como hoje. Rodar: falha.
+- [x] **Passo 2:** o `AppLog` (dono do `Logger`, do `QtBridge`, do `Ring(2000)` e do `Fanout` com o arquivo e o `Ring`), criado no `main.cpp` no lugar do `debuglog::install()`; o `logfile` como destino, ainda com a thread dele; o `beforeFatal` é o `logfile::flush()`.
+- [x] **Passo 3:** trocar as 71 chamadas dos macros pelos templates, com a categoria da pasta; o `qFatal` vira `error` seguido do que vinha depois. `grep -rn "qDebug\|qInfo\|qWarning\|qCritical\|qFatal\|Q_LOGGING_CATEGORY" src` não imprime nada.
+- [x] **Passo 4:** a checagem no configure (`cmake/nologmacros.cmake`, chamada pelo `CMakeLists.txt`): para com o arquivo e a linha se achar um dos macros em `src/`. A regra no `CLAUDE.md`, em "Regras de código".
+- [x] **Passo 5:** subir o `VERSION`; push; Tests, X11 e Build APK verdes.
+
+**Feito:** OwlView `c141ccf`, com o build de release consertado no `1e751a1` (PR #42) e os testes no `4f5685c` (PR #51). `main` `f9c0d04`: Tests 49247016376, X11 49247016378, Build APK 49247016381.
 
 ### Tarefa 3: os comandos
 
@@ -87,9 +91,11 @@
 
 **Interfaces:** Produz `class AppCommands : public QObject` (`QML_ELEMENT`) com `Q_INVOKABLE QString run(const QString& line)` (a linha digitada) e `QString run(const QString& name, const QJsonObject& args)` (o que o servidor recebe), `QStringList names() const`, `QStringList complete(const QString& prefix) const`, e o sinal `void filterRequested(const QString&)` / `void clearRequested()` para a janela. Os sete comandos movidos respondem como antes.
 
-- [ ] **Passo 1:** `tests/tst_appcommands.cpp`: `showTab tab=files` vira `("showTab", {"tab":"files"})`; `play url="a b"` guarda o espaço; `a=b=c` vira `{"a":"b=c"}`; nome desconhecido responde "unknown command" e os parecidos; `level warning` muda `Preferences::logLevel`; `log off` desliga o `Logger` e `log on` liga; `clear` e `filter x` emitem os sinais; `help` lista todos. Rodar: falha.
-- [ ] **Passo 2:** a `AppCommands`, com a tabela de comandos como dado (`std::array` de nome, ajuda e ponteiro de função), os sete da ponte e os cinco do log; cada comando e a resposta entram no log (`> showTab tab=files`).
-- [ ] **Passo 3:** a `DebugBridge::command()` passa a chamá-la; `tst_appcommands` e `tst_ui_debugbridge` verdes; `VERSION`, push, nuvem verde.
+- [x] **Passo 1:** `tests/tst_appcommands.cpp`: `showTab tab=files` vira `("showTab", {"tab":"files"})`; `play url="a b"` guarda o espaço; `a=b=c` vira `{"a":"b=c"}`; nome desconhecido responde "unknown command" e os parecidos; `level warning` muda `Preferences::logLevel`; `log off` desliga o `Logger` e `log on` liga; `clear` e `filter x` emitem os sinais; `help` lista todos. Rodar: falha.
+- [x] **Passo 2:** a `AppCommands`, com a tabela de comandos como dado (`std::array` de nome, ajuda e ponteiro de função), os sete da ponte e os cinco do log; cada comando e a resposta entram no log (`> showTab tab=files`).
+- [x] **Passo 3:** a `DebugBridge::command()` passa a chamá-la; `tst_appcommands` e `tst_ui_debugbridge` verdes; `VERSION`, push, nuvem verde.
+
+**Feito:** OwlView `6631a9e`: X11 49248624589 e Tests 49248687893 verdes; na `main` desde o `fbdeea5` (Tests 49256783076, X11 49256782866, Build APK 49256782890).
 
 ### Tarefa 4: a janela de log
 
@@ -97,8 +103,8 @@
 
 **Interfaces:** Produz `class LogModel : public QAbstractListModel` (`QML_ELEMENT`): papéis `seq`, `time`, `level` (enum `LogModel::Level`), `category`, `message`; propriedades `minimumLevel`, `textFilter`, `categoryFilter` (para a Tarefa 7), `following`; `Q_INVOKABLE QString copyShown() const`; `Q_INVOKABLE QString run(const QString& line)` (passa à `AppCommands`). As linhas chegam em lotes por `QMetaObject::invokeMethod(…, Qt::QueuedConnection)`.
 
-- [ ] **Passo 1:** `tst_logmodel`: os filtros de gravidade, texto e categoria; `following`; um lote de 5000 linhas chega inteiro e em ordem, e a capacidade do `Ring` limita o modelo. Rodar: falha.
-- [ ] **Passo 2:** o `LogModel`. Rodar: passa.
+- [x] **Passo 1:** `tst_logmodel`: os filtros de gravidade, texto e categoria; `following`; um lote de 5000 linhas chega inteiro e em ordem, e a capacidade do `Ring` limita o modelo. Rodar: falha.
+- [x] **Passo 2:** o `LogModel`. Rodar: passa.
 - [ ] **Passo 3:** `tst_ui_logwindow`: abre pela aba Log das Configurações (um toque de verdade); tocar no chip Warning esconde as linhas Info; digitar `level warning` e Enter faz um `info` seguinte não aparecer na janela nem no arquivo; a seta para cima traz o último comando; Copiar põe as linhas mostradas na área de transferência. Rodar: falha.
 - [ ] **Passo 4:** a `DrawLogWindow`, a `LogView.qml`, a `LogWindow.qml` e a aba. Traduzir os textos (`lupdate`, `lrelease` com "0 unfinished"). Rodar: passa.
 - [ ] **Passo 5:** `VERSION`, push, nuvem verde (o `qmllint` sem achado).

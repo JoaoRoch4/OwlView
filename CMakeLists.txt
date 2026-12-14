@@ -344,6 +344,9 @@ qt_add_executable(MediaPlayerApp
     src/core/applog/categories.h
     src/core/commands/appcommands.h
     src/core/commands/appcommands.cpp
+    src/core/applog/ringfeed.h
+    src/presentation/logwindow/logmodel.h
+    src/presentation/logwindow/logmodel.cpp
     src/core/appversion.h
     src/core/appversion.cpp
     src/core/addresses.h
