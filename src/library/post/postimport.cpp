@@ -112,19 +112,21 @@ Import importPost(const QStringList& files, const PostInfo& info,
 Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
                         const QUrl& post, const QString& videoFolder,
                         const QString& pictureFolder,
-                        owl::library::database::MediaDb* db, bool write) {
+                        owl::library::database::MediaDb* db, bool write,
+                        const QList<PostTag>& typedTags) {
   Import result;
   for (const QString& file : run.files) {
     // Each file's own .json, else the run's one.
     const QString beside = file + QStringLiteral(".json");
     QFile json(QFileInfo::exists(beside) ? beside : run.metadata);
-    const std::optional<PostInfo> info =
+    std::optional<PostInfo> info =
         json.open(QIODevice::ReadOnly) ? postInfoFromJson(json.readAll(), post)
                                        : std::nullopt;
     if (!info) {
       result.error = QStringLiteral("no metadata for %1").arg(file);
       continue;
     }
+    if (!typedTags.isEmpty()) info->tags = typedTags;
     const Import one =
         importPost({file}, *info, videoFolder, pictureFolder, db, true, write);
     result.files.append(one.files);
