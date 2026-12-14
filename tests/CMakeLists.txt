@@ -233,6 +233,9 @@ add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(hdelegate)
 # owl::serial: the app's files in MessagePack, atomic writes, <file>.bad.
 add_qt_test(owlserial)
+# owl::external::qt::log: owl::log for Qt (templates, run-time level, no
+# macros), its categories, the Qt types in a format, the bridge and the ring.
+add_qt_test(owlqtlog)
 # The app's lists through owl::serial: <name>.bin, the old .json read once.
 add_qt_test(statefile ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
     ${APP_SRC}/core/statecodec.h)
