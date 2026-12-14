@@ -1,0 +1,168 @@
+# A janela de log (2026-12-14)
+
+## Intenção
+
+O usuário pediu (2026-12-14): "faça um janela de mostre o log do app seguindo a hierarquia", "Com uma caixa para digitar comandos", "Em todos com o log da stl que funciona em runtime mais portada pro qt em uma pasta separada", "no owl-stl em include/owl/external/qt/log".
+
+Hoje o app grava o log de cada execução num arquivo (`src/core/logfile`) e, só nos apps depuráveis, guarda as últimas 500 linhas na memória para a ponte de debug (`src/core/debuglog`). Nada mostra esse log dentro do app: para ver o que ele está fazendo é preciso o adb e o `logcat`. A janela traz o log para dentro do app, ao vivo, e a caixa de comandos deixa mexer no próprio log (o nível, ligar e desligar) e no app (os comandos da ponte de debug), sem adb.
+
+O log por baixo passa a ser o `owl::log` do owl-stl, que já muda de nível, liga e desliga e troca de destino com o programa rodando. Como ele não tem nada do Qt (o maestro também o usa), a ponte entre os dois fica numa pasta à parte do owl-stl, `include/owl/external/qt/log/`.
+
+## Objetivos
+
+- Uma janela de log nos três apps (o release, o `.debug` e o `.reldebug`), que segue a hierarquia das janelas: `DrawLogWindow` filha da `DrawDialog` no C++, `LogWindow.qml` filha do `AppDialog` no QML, como a janela de tags.
+- As linhas da execução atual, ao vivo: a hora, a gravidade, a categoria e a mensagem.
+- Uma caixa de comandos que muda o log de verdade enquanto o app roda (`level`, `log on|off`) e roda os comandos do app.
+- Todo `qDebug`/`qInfo`/`qWarning`/`qCritical` e `console.*` do QML passa pelo `owl::log`, que decide o nível e para onde a linha vai.
+- A ponte para o Qt reaproveitável por qualquer app Qt do usuário, no owl-stl.
+- **Dois servidores** (o usuário, 2026-12-14: "separa o server de debug do ibh na janela propria com endereço e server proprio para os agentes acessarem", "Ai o app vai ter dois servers"): o do Image Board Helper e o dos agentes, cada um com o seu objeto, o seu endereço, o seu token e a sua janela.
+- **A janela de cada servidor mostra o log dele** ("E log do ibh na janela dele no app").
+- **Uma página em branco no servidor do IBH**, para abrir o script e configurá-lo sem entrar num site da internet ("+ um host em branco só para abrir o ibh e configurar sem ter que entrar em um site com internet").
+
+## Não objetivos
+
+- Declarar categorias de log (`Q_LOGGING_CATEGORY`) pelo resto do código do app. Hoje não há nenhuma; só os dois servidores ganham a sua (seção 7). A janela mostra a categoria quando houver, e agrupar por elas fica para depois.
+- Ler na janela os logs das execuções anteriores. O botão de compartilhar entrega o arquivo da atual; os antigos continuam na pasta de sempre.
+- Mandar o log para fora do celular.
+
+## O que faria isto falhar mesmo funcionando
+
+- Gravar em disco ou esperar o disco na thread da tela (os ANRs de 2026-10-18).
+- A janela engasgar com milhares de linhas, ou o log ficar lento porque a janela está aberta.
+- O `logcat` perder linhas: o adb continua sendo o caminho dos agentes.
+- O maestro, que não tem Qt, passar a precisar do Qt por causa do owl-stl.
+
+## Restrições
+
+- **O owl-stl continua sem Qt no que ele mesmo compila.** A pasta `include/owl/external/qt/` é só de headers; o build do owl-stl nunca a compila nem procura o Qt, e o vcpkg a instala junto com o resto de `include/owl` (`install(DIRECTORY include/owl …)`). Quem a inclui já linka o Qt. Os testes dela ficam no OwlView, como os do `owl::serial` (`tst_owlserial`).
+- Regras do OwlView: QML só para mostrar e repassar toques (o modelo, os filtros e os comandos ficam em C++); tudo tipado para o QML (`Q_GADGET`/`QML_VALUE_TYPE`, `Q_PROPERTY` `FINAL`); nenhum disco na thread da tela; `owl::core::Mutex` com `OWL_GUARDED_BY` em dado partilhado; sem `std::function` nas tabelas (ponteiros de função, lambdas sem captura, `owl::HDelegate`); `qsTr` em todo texto, traduzido no `.ts`; estilo Material; a versão sobe no commit que muda o app.
+- Regras do owl-stl: sem macros, sem estado global no `owl::log` (o app é dono do `Logger`), sem heap no caminho de uma linha do `owl::log`.
+
+## Abordagens
+
+- **A. A ponte no owl-stl, em `include/owl/external/qt/log/`, só headers.** Escolhida pelo usuário ("no owl-stl em include/owl/external/qt/log"). Fica ao lado do `owl::log` e qualquer app Qt a reaproveita; o vcpkg não precisa do Qt para instalar o owl. Custa uma versão nova do owl-stl e a troca do port no OwlView.
+- **B. A ponte no OwlView, em `src/core/log/`.** Mais simples (o owl-stl não muda), mas só o OwlView a usaria.
+- **C. Uma biblioteca compilada `libowl-qt.a` no owl-stl.** Descartada: o vcpkg teria de achar o Qt do Android para compilá-la, e o Qt do app vem de fora do vcpkg.
+
+## O desenho
+
+### 1. O `owl::log` (owl-stl, `include/owl/log/logger.h`)
+
+Duas mudanças pequenas, para uma linha que já vem pronta de outro sistema de log (o Qt) passar pelo `Logger`:
+
+- `Record` ganha `std::string_view category`: de onde a linha veio, por nome (a categoria do Qt). Vazio nas linhas do próprio `owl::log`. Como o `message`, vale só enquanto o destino roda.
+- `Logger::forward(const Record& record) const`: passa um registro feito fora pelo mesmo caminho do `write()`: só se `wants(record.level)`, com o `colors` do logger, sob a trava, para o destino. Sem formatar nada e sem heap.
+
+A versão do owl-stl sobe para 0.8.0. O `src/log/headers.cpp` ganha as checagens dos dois.
+
+### 2. A ponte para o Qt (owl-stl, `include/owl/external/qt/log/`, namespace `owl::external::qt::log`)
+
+Só headers, cada um com uma responsabilidade:
+
+- **`level.h`:** `owl::log::Level levelOf(QtMsgType)` (`QtDebugMsg` → `kDebug`, `QtInfoMsg` → `kInfo`, `QtWarningMsg` → `kWarning`, `QtCriticalMsg` e `QtFatalMsg` → `kError`) e o nome da gravidade como o arquivo de log a escreve hoje (`DEBUG`, `INFO`, `WARN`, `ERROR`).
+- **`bridge.h`:** a classe `QtBridge`, que instala um message handler do Qt e entrega cada mensagem ao `Logger` pelo `forward()`, com a categoria do Qt (menos a `default`). O handler de antes (o do `logcat` no Android) continua recebendo **toda** linha, em qualquer nível. O Qt só aceita um ponteiro de função como handler, então a ponte guarda o `QtBridge` instalado num ponteiro estático: é o único estado global, imposto pela API do Qt, e o comentário diz isso. `install()` uma vez; o destrutor devolve o handler de antes.
+- **`ring.h`:** a classe `Ring`: as últimas N linhas, numeradas a partir de 1 (`seq`), com a hora, o nível, a categoria e a mensagem como `QString`; `since(seq)` (as linhas depois de `seq`, das mais velhas para as mais novas) e `last()`. Vale entre threads (uma trava). Ela é um destino do `owl::log` e avisa quem quiser saber de uma linha nova por um `owl::HDelegate` (sem `QObject`: um header sem moc não pode ter `Q_OBJECT`).
+- **Um destino para vários** (o nome fica com o construtor): o `Logger` tem um destino só; este o reparte entre vários (`owl::HTalk`, ou um array de `owl::HDelegate`), na ordem.
+
+Tudo isso também compila no maestro? Não precisa: o maestro nunca inclui `external/qt`.
+
+Dois cuidados da ponte:
+
+- **Uma linha escrita de dentro de um destino.** O `Logger` segura a trava enquanto chama o destino; se um destino der um `qWarning` (o arquivo que não abre), o handler o devolveria ao `Logger` e a thread travaria na própria trava. A ponte marca, por thread (`thread_local`), que está dentro de um destino, e uma mensagem que chega nesse meio-tempo vai só para o handler de antes (o `logcat`), sem passar pelo `Logger`. O teste cobre isso.
+- **A mensagem fatal.** Depois de um `QtFatalMsg` o Qt encerra o app. A ponte a entrega como `kError` e, antes de voltar, chama um aviso de "vai morrer" que o app preenche (no OwlView, o `logfile::flush()`), para a linha chegar ao arquivo.
+
+### 3. O log do app (OwlView)
+
+- **`AppLog`** (`src/core/log/`, namespace `owl::core::log`, criado no `main.cpp` antes do `QGuiApplication`, como o `debuglog::install()` é hoje): é dono do `owl::log::Logger(owl::log::kBuild)`, do `QtBridge`, do `Ring` (2000 linhas) e do destino que reparte. Os destinos, na ordem: o arquivo da execução e o `Ring`.
+- **O arquivo (`logfile`)** passa a ser um destino do `owl::log`: recebe o `Record` e escreve a mesma linha de hoje (`10:05:07.042 [WARN] categoria: mensagem`), ainda pela thread própria dele. O formato do arquivo não muda.
+- **O `debuglog` sai.** A rota `/debug/log` da ponte de debug lê o `Ring` do `AppLog`, com a mesma resposta de hoje (`seq`, `time`, `text`), e o `Ring` existe nos três apps.
+- **O nível** sai de `Preferences::logLevel` (salvo, `debug`, `info`, `warning` ou `error`; começa em `default_level(kBuild)`: `debug` no `.debug`, `info` no release e no `.reldebug`). O `AppLog` o aplica ao `Logger` quando abre e toda vez que ele muda. O `log off` desliga o `Logger` até o `log on` ou o fim da execução (não é salvo).
+
+### 4. Os comandos (OwlView)
+
+- **`AppCommands`** (`src/core/commands/` ou onde o construtor achar melhor): a tabela de comandos do app. Os sete da ponte de debug (`home`, `drawer`, `showTab`, `scrollTo`, `play`, `redoThumbs`, `setPreference`) saem do `kCommands` de `debugbridge.cpp` para ela, nos três apps; a `DebugBridge::command()` passa a chamá-la, e a resposta dela não muda (o `tst_ui_debugbridge` continua passando).
+- **Os do log:** `help` (lista os comandos), `clear` (limpa a janela, não o arquivo), `level <debug|info|warning|error>` (muda `Preferences::logLevel`), `log on|off`, `filter <texto>` (o filtro de texto da janela).
+- **A linha digitada:** `nome chave=valor chave2="dois termos"` vira o nome e os argumentos que o comando espera (os mesmos campos que a ponte recebe em JSON). Um nome desconhecido responde "comando desconhecido" e lista os parecidos.
+- **No log:** cada comando entra como uma linha (`> showTab tab=files`), e a resposta logo depois (ok, ou o erro).
+
+### 5. A janela (OwlView)
+
+- **`DrawLogWindow`**, filha da `DrawDialog` (`src/presentation/style/drawwindows.h`): o vidro, a luz e a sombra de um diálogo, cantos de 16, como a `DrawTagWindow`. Mais larga que a de tags, porque as linhas são longas: as medidas ficam com o construtor, dentro do que a tela do celular dá em pé e deitado.
+- **`LogWindow.qml`**, filha do `AppDialog`, com `draw: DrawLogWindow {}`. De cima para baixo:
+  - o título "Log" e quantas linhas mostra;
+  - os chips de gravidade (Debug, Info, Warning, Error): escolhem a menor gravidade **mostrada** (só a janela; o que o log grava é o `level`), como os chips da janela de tags;
+  - o filtro de texto;
+  - a lista das linhas (`ListView`, fonte monoespaçada, a linha quebra), com a etiqueta colorida da gravidade (Debug cinza `#9E9E9E`, Info na cor do texto, Warning âmbar, Error vermelho: as cores do app, nenhum preto puro). Ela rola sozinha enquanto está no fim e para quando o usuário sobe; um botão "↓" volta ao fim;
+  - a caixa de comandos: Enter roda; a seta para cima e para baixo percorre os comandos digitados nesta execução; uma lista de sugestões completa o nome do comando;
+  - Copiar (as linhas mostradas, para a área de transferência) e Compartilhar (o arquivo da execução, pelo compartilhar do Android).
+- **`LogModel`** (C++, `QML_ELEMENT`): um `QAbstractListModel` sobre o `Ring`, com os papéis tipados; o filtro de gravidade e o de texto; o `following` (se está no fim); `run(QString)` que passa a linha à `AppCommands`; `copyShown()`. As linhas novas chegam pelo aviso do `Ring`, levadas à thread da tela por uma chamada em fila (`QMetaObject::invokeMethod` com `Qt::QueuedConnection`), em lotes, para muitas linhas seguidas não travarem a lista.
+- **Onde abre:** uma aba nova "Log" nas Configurações (`SettingsPanel.qml`, `SettingsTabs`), com uma linha "Abrir o log" e a escolha do nível (`Preferences::logLevel`).
+- **Os textos** em inglês no código (`qsTr`), traduzidos no `i18n/qtmediaplayer_pt_BR.ts`.
+
+### 6. Os dois servidores (OwlView)
+
+Hoje um `BridgeServer` só tem os dois ouvintes (o do script na 8745 e, nos apps depuráveis, o de debug na 8746/8747), um `QJSEngine` só e um protocolo só (`src/ts/bridge.mts`, que separa as rotas pelo `routeOn()`); o de debug só liga pelo `--debug-bridge` com o token do arquivo. Eles se separam:
+
+- **O servidor do IBH** (`BridgeServer`/`ScriptBridge`, como hoje): só o contrato do script (`/v1/*`) na `OWL_BRIDGE_ADDRESS` (127.0.0.1:8745), nos três apps, ligado pela opção dele (`Preferences::scriptBridge`), com o token dele (`Preferences::bridgeToken`). Saem dele o `debugOverride`, o `routeOn()` e a superfície `debug` do `bridge.mts`. O contrato (`src/ts/contract.d.ts`) não muda.
+- **O servidor dos agentes** (novo, `AgentServer`, em `src/connection/agent/`): um `QTcpServer` e um `QJSEngine` próprios, com as rotas de hoje do `src/ts/debug.mts` (`/debug/state`, `log`, `tree`, `tap`, `hold`, `drag`, `command`), as mesmas respostas, para o `curl` dos agentes e o `owlview-docs` não mudarem. O que o `bridge.mts` e o `debug.mts` dividem (ler o HTTP, conferir o token sem vazar o tempo, montar a resposta) vai para um módulo comum do `src/ts` (o nome fica com o construtor), e o `dist/` é gerado e commitado como hoje.
+  - **Nos três apps**, desligado por padrão. Uma opção própria (`Preferences::agentServer`, salva) e um token próprio (`Preferences::agentToken`, 16+ caracteres, gerado quando a opção liga pela primeira vez e trocado por um botão). O `--debug-bridge` com o token do arquivo `files/debug-bridge.token` continua ligando-o na abertura (o caminho do adb e do maestro), sem mudar a opção salva.
+  - **O endereço** fica no `src/core/addresses.h`: o `.debug` continua na 8746 e o `.reldebug` na 8747; o release ganha a sua (`OWL_AGENT_PORT`, a 8748). Sempre `127.0.0.1`, nunca cabeçalhos CORS, como o do IBH.
+  - **Os comandos** que ele recebe (`/debug/command`) são os da `AppCommands`, os mesmos da caixa da janela de log.
+- **A notificação** (`BridgeService`): o serviço em primeiro plano continua um só e roda enquanto um dos dois escuta; o texto diz quais estão ligados e os endereços.
+
+### 7. A janela de cada servidor (OwlView)
+
+- **Uma janela por servidor**, filhas da `DrawDialog`/`AppDialog` como a de log: a do IBH e a dos agentes. No alto, a opção de ligar, o endereço, o estado (escutando, ou o erro, como `BridgeServer::error`) e o token com um botão de copiar; embaixo, o log daquele servidor.
+- **O log de cada servidor** é a mesma lista da janela de log, só com as linhas da categoria dele: o código dos servidores passa a escrever com uma categoria própria (`owl.bridge.ibh` e `owl.bridge.agent`, `Q_LOGGING_CATEGORY`), e cada pedido vira uma linha (o método, a rota, o resultado e se o token passou; nunca o token nem o corpo). A lista da janela de log vira um componente (`LogView.qml`) usado pelas três janelas, e o `LogModel` ganha um filtro de categoria.
+- **Onde abrem:** a do IBH pela aba do servidor nas Configurações, que hoje é o `ScriptBridgeSettings.qml` (ele vira a porta da janela); a dos agentes por uma aba nova "Agentes" nas Configurações. A janela de log mostra no alto os dois endereços com o estado de cada um; um toque abre a janela daquele servidor.
+
+### 8. A página em branco do IBH (OwlView e ImageBoardHelper)
+
+- **No app:** o servidor do IBH responde `GET /` (e só ele) com uma página HTML estática, sem token, sem nenhum dado do app e sem script: o título "OwlView" e uma linha dizendo que ali o Image Board Helper abre o painel. É a única rota sem token, e ela não lê nem muda nada. A janela do IBH ganha um botão "Abrir no Firefox", que abre `http://127.0.0.1:8745/` no Firefox (o mesmo pacote da notificação).
+- **No script (`JoaoRoch4/ImageBoardHelper`):** uma linha `@match http://127.0.0.1:8745/*` no `src/header.txt` e, nessa página, só o painel (sem feed, sem miniaturas, sem perfil de site), para configurar o script e o token do app. O `smoke` ganha o caso dessa página. Mudar o `@match` faz o Violentmonkey pedir confirmação ao atualizar.
+- O servidor do IBH precisa estar ligado para a página abrir; desligado, o Firefox mostra que não conectou.
+
+### 9. Testes
+
+- **owl-stl:** `src/log/headers.cpp` com o `forward()` (respeita o nível e o desligado) e a `category`.
+- **OwlView, a ponte (`tst_owlqtlog`):** um `qWarning` com categoria chega ao `Logger` com o nível e a categoria certos; abaixo do nível não chega ao destino, mas chega ao handler de antes; o `Ring` guarda as últimas N, numera em ordem e responde `since()`/`last()`; o destrutor devolve o handler de antes; um destino que dá um `qWarning` não trava e a linha dele chega ao handler de antes; uma fatal chama o aviso antes de voltar (num handler de teste que não aborta).
+- **OwlView, o modelo (`tst_logmodel`):** os filtros de gravidade e de texto; o `following`; um lote de mil linhas chega inteiro e em ordem.
+- **OwlView, os comandos (`tst_appcommands`):** a linha digitada vira nome e argumentos (aspas, `=` no valor, sem argumentos); nome desconhecido; `level`, `log off`/`log on`, `clear`, `filter`; os sete comandos movidos respondem como antes (o `tst_ui_debugbridge` também).
+- **OwlView, a tela (`tst_ui_logwindow`):** abre pelas Configurações; tocar no chip Warning esconde as linhas Info; digitar `level warning` e Enter faz um `qInfo` seguinte não aparecer na janela nem no arquivo; a seta para cima traz o último comando; Copiar põe as linhas mostradas na área de transferência.
+- Os testes rodam na nuvem (Tests), como o resto.
+
+- **OwlView, os servidores (`tst_agentserver` e os testes do `bridge.mts`/`debug.mts` no `npm test`):** o servidor dos agentes responde `/debug/state` com o token dele e recusa o do IBH; o do IBH responde 404 a `/debug/*` e recusa o token dos agentes; desligar um não derruba o outro; `GET /` do IBH devolve a página sem token e nenhuma outra rota aceita pedido sem token; cada pedido vira uma linha na categoria do servidor, sem o token.
+- **OwlView, as janelas dos servidores (`tst_ui_serverwindows`):** ligar pela janela faz o servidor escutar e mostrar o endereço; o log da janela do IBH mostra um pedido feito a ele e não mostra um do servidor dos agentes.
+- **ImageBoardHelper:** o `smoke` abre a página em branco (servida por um servidor de teste) e o painel monta sem erro.
+
+### 10. A ordem
+
+1. owl-stl: o `forward()`, a `category` e `include/owl/external/qt/log/` (0.8.0), com um PR próprio.
+2. OwlView: o port `owl` no commit novo (REF, SHA512, versão), o `AppLog`, o `logfile` como destino, o `debuglog` fora, a `/debug/log` no `Ring`.
+3. OwlView: a `AppCommands` com os comandos movidos e os do log.
+4. OwlView: o `LogModel`, a `DrawLogWindow`, a `LogWindow.qml` e a aba das Configurações.
+5. OwlView: o `AgentServer` separado do `BridgeServer`, com o protocolo dividido no `src/ts`, as categorias de log dos dois e a notificação.
+6. OwlView: o `LogView.qml`, as janelas dos dois servidores e as abas.
+7. OwlView e ImageBoardHelper: a página em branco e o `@match`, um PR em cada repositório.
+
+Cada passo do OwlView sobe a versão e passa nos Tests, no X11 e no Build APK da nuvem antes do seguinte.
+
+## Deixado ao construtor
+
+- As medidas da janela (largura, altura, o tamanho da fonte das linhas) dentro do celular em pé e deitado.
+- Onde exatamente ficam a `AppCommands` e o `LogModel` no `src/` (a regra das pastas por papel do `src/CLAUDE.md`).
+- O nome e a forma do destino que reparte (`HTalk` ou um array de `HDelegate`).
+- O tamanho dos lotes do `LogModel`.
+
+## Decisões minhas (para o usuário conferir)
+
+1. O `logcat` continua recebendo toda linha, em qualquer nível: o `level` vale para o arquivo, a janela e a ponte de debug, não para o adb.
+2. Os sete comandos da ponte de debug valem nos três apps, inclusive o `setPreference` e o `redoThumbs`, porque é o próprio usuário que os digita.
+3. O nível fica salvo nas Configurações (`Preferences::logLevel`); o `log off` não fica.
+4. Os chips da janela filtram só o que ela mostra; o `level` filtra o que o log grava.
+5. A janela abre por uma aba nova "Log" nas Configurações.
+6. O `Ring` guarda 2000 linhas.
+7. O servidor dos agentes existe nos três apps, desligado por padrão, como os comandos (o usuário pediu a janela e os comandos "em todos"). No release ele passa a poder tocar e arrastar na tela e ler a árvore dela; a guarda é a mesma do IBH (só `127.0.0.1`, o token de 16+ caracteres) e ele só liga pela opção ou pelo `--debug-bridge` com o arquivo.
+8. O release ganha a porta 8748; as do `.debug` e do `.reldebug` não mudam.
+9. As rotas dos agentes continuam em `/debug/*`, para os agentes e o `owlview-docs` não mudarem.
+10. A página em branco fica na raiz (`/`) do servidor do IBH, sem token e sem dados.
