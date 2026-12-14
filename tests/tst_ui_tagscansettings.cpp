@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <atomic>
+#include <chrono>
+
+#include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -11,6 +15,7 @@
 #include <QString>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 
 #include "boardlogins.h"
 #include "mediadb.h"
@@ -27,6 +32,23 @@ QList<owl::library::post::PostTag> fakeReader(const QString& path) {
     return {{QStringLiteral("character"), QStringLiteral("y")}};
   }
   return {};
+}
+
+/** Set by heldReader() once it holds a file; the test lets it go. */
+std::atomic_bool g_holding{false};
+std::atomic_bool g_release{false};
+
+/**
+ * fakeReader() that holds its file until the test lets it go (at most 10 s):
+ * the scan is still going at the test's second tap, however fast the walk.
+ */
+QList<owl::library::post::PostTag> heldReader(const QString& path) {
+  g_holding = true;
+  const QDeadlineTimer deadline(std::chrono::seconds(10));
+  while (!g_release && !deadline.hasExpired()) {
+    QThread::sleep(std::chrono::milliseconds(10));
+  }
+  return fakeReader(path);
 }
 
 void touch(const QString& path) {
@@ -96,26 +118,28 @@ class TestUiTagScanSettings : public QObject {
     QTRY_COMPARE(scene.textOf("tagFolderRow"), QStringLiteral("Whole storage"));
   }
 
-  // A tap starts the scan and the button says Stop; another stops it.
+  // A tap starts the scan and the button says Stop; another stops it
+  // before the second file.
   void buttonStartsAndStops() {
     Scene scene;
-    // Enough folders that the walk is still going at the second tap.
-    for (int i = 0; i < 2000; ++i) {
-      QVERIFY(QDir().mkpath(scene.tree + QStringLiteral("/many/%1/%2")
-                                             .arg(i % 40)
-                                             .arg(i)));
-    }
+    g_holding = false;
+    g_release = false;
+    scene.scan.setTagReader(&heldReader);
     QVERIFY(scene.open());
     QQuickItem* button = scene.find("deepScanButton");
     QVERIFY(button);
     QCOMPARE(scene.textOf("deepScanButton"), QStringLiteral("Fetch tags"));
     QSignalSpy ended(&scene.scan, &owl::jobs::TagScan::scanEnded);
     scene.ui.tap(button);
-    QVERIFY(scene.scan.running());
-    QTRY_COMPARE(scene.textOf("deepScanButton"), QStringLiteral("Stop"));
+    QTRY_VERIFY(g_holding.load());  // On the first file, b.jpg.
+    QCOMPARE(scene.textOf("deepScanButton"), QStringLiteral("Stop"));
     scene.ui.tap(button);
-    QVERIFY(ended.wait(1000));
+    g_release = true;
+    QTRY_COMPARE(ended.count(), 1);
     QTRY_COMPARE(scene.textOf("deepScanButton"), QStringLiteral("Fetch tags"));
+    // Stopped after b.jpg: a.mp4 was never checked.
+    QTRY_COMPARE(scene.textOf("deepScanStatus"),
+                 QStringLiteral("1 of 2 files · 0 tagged"));
   }
 
   // The status counts the folder's files, every level down.
