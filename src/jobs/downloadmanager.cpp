@@ -952,12 +952,25 @@ DownloadManager::Outcome DownloadManager::fetchGallery(const Job& job) {
   const QString dir = galleryPathOf(job.work);
   owl::library::database::MediaDb* const db =
       owl::library::database::MediaDb::instance();
+  const owl::connection::gallery::BoardLogin login =
+      boardLoginFor(job.post.site);
+  // gallery-dl's .json has the tags without their types (tags=false, its
+  // page challenged by Cloudflare): the script's, which have them, else
+  // rule34's API's, with the key.
+  QList<board::PostTag> typed = job.post.tags;
+  if (typed.isEmpty() && isRule34(job.post.site) && !login.apiKey.isEmpty() &&
+      !job.post.id.isEmpty()) {
+    if (const std::optional<board::PostInfo> found =
+            owl::connection::gallery::tagapi::lookUp(job.post.id, {}, login)
+                .post) {
+      typed = found->tags;
+    }
+  }
   // Twice at most: again, untagged, when a write may have damaged a file.
   for (const bool write : {true, false}) {
     QDir(dir).removeRecursively();  // An earlier run's.
-    const gallery::Run run =
-        gallery::run(job.post.post, dir, false, processId(job.run),
-                     boardLoginFor(job.post.site));
+    const gallery::Run run = gallery::run(job.post.post, dir, false,
+                                          processId(job.run), login);
     if (!run.error.isEmpty() || run.files.isEmpty()) {
       QDir(dir).removeRecursively();
       outcome.error =
@@ -966,7 +979,7 @@ DownloadManager::Outcome DownloadManager::fetchGallery(const Job& job) {
     }
     // Moved into the folders, the run's folder gone.
     const board::Import imported = board::importGalleryRun(
-        run, job.post.post, videos.path, pictures.path, db, write);
+        run, job.post.post, videos.path, pictures.path, db, write, typed);
     if (imported.files.isEmpty()) {
       outcome.error = imported.error;
       return outcome;
