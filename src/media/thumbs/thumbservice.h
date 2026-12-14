@@ -3,6 +3,7 @@
 #ifndef THUMBSERVICE_H
 #define THUMBSERVICE_H
 
+#include <owl/async/worker.h>
 #include <qqmlregistration.h>
 
 #include <QHash>
@@ -248,6 +249,11 @@ class ThumbService : public QObject {
   qint64 making_since_ = 0; /**< mutex_: since when (ms since 1970). */
   QTimer watch_timer_;
   QString watched_; /**< GUI thread: watch()'s last line. */
+  /**
+   * The disk work the GUI thread must not do (redoAll()'s removals).
+   * Last: destroyed first, it joins before what its tasks touch goes.
+   */
+  owl::async::Worker disk_;
 };
 
 /**

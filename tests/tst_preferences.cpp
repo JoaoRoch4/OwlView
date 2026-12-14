@@ -156,6 +156,19 @@ class TestPreferences : public QObject {
              3);
   }
 
+  // The settings are written on Preferences' own worker, not the GUI
+  // thread (the user, 2026-12-14: "passa ... as configurações pro
+  // Worker"); flushSettings() waits for them.
+  void aChangeReachesTheFileOffTheCallersThread() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setResume(false);
+    prefs.flushSettings();
+    QVERIFY(prefs.settingsWriterRan());
+    QSettings settings;
+    QCOMPARE(settings.value(QStringLiteral("prefs/resume"), true).toBool(),
+             false);
+  }
+
   void unknownSavedValuesReadAsTheDefaults() {
     {
       QSettings settings;

@@ -301,18 +301,11 @@ QUrl ThumbService::imageUrl(const QUrl& source) {
 }
 
 void ThumbService::redoAll() {
-  // On this thread, not a reader's: a page the decoding thread makes from
-  // now on is a new one, and stays. A few thousand files take a fraction
-  // of a second.
-  int gone = 0;
-  for (const QDirListing::DirEntry& entry :
-       QDirListing(pagesDir(), QDirListing::IteratorFlag::FilesOnly)) {
-    if ((isPageFile(entry.fileName()) ||
-         entry.fileName().endsWith(QStringLiteral(".part"))) &&
-        QFile::remove(entry.filePath())) {
-      ++gone;
-    }
-  }
+  // The removals go to the disk worker, not this (the GUI) thread (the
+  // user, 2026-12-14: "passa o redoThumbs ... pro Worker"). Only the pages
+  // from before now go: one the decoding thread makes from now on is a new
+  // one, and stays, however late the worker gets to it.
+  const QDateTime cutoff = QDateTime::currentDateTimeUtc();
   {
     const QMutexLocker lock(&mutex_);
     for (Facts& facts : facts_) {
@@ -322,8 +315,11 @@ void ThumbService::redoAll() {
   }
   ++generation_;
   facts_file_.markDirty();
-  owl::core::applog::info(owl::core::applog::kMedia,
-                          "thumbs: redo, {} pages removed", gone);
+  disk_.post([cutoff] {
+    const int gone = thumbpages::removeBefore(pagesDir(), cutoff);
+    owl::core::applog::info(owl::core::applog::kMedia,
+                            "thumbs: redo, {} pages removed", gone);
+  });
 }
 
 void ThumbLevel::redoAll() {

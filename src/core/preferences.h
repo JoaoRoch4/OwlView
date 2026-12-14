@@ -3,12 +3,14 @@
 #ifndef PREFERENCES_H
 #define PREFERENCES_H
 
+#include <owl/async/worker.h>
 #include <qqmlregistration.h>
 
 #include <QAnyStringView>
 #include <QObject>
 #include <QSettings>
 #include <QString>
+#include <QVariant>
 #include <type_traits>
 
 class QJSEngine;
@@ -256,6 +258,11 @@ class Preferences : public QObject {
   /** Whether seconds is one of the hold times the panel offers. */
   static bool isHoldChoice(double seconds);
 
+  /** Until every change made so far is on the disk. */
+  void flushSettings() { writer_.flush(); }
+  /** Whether the settings' writer thread has run (for the tests). */
+  [[nodiscard]] bool settingsWriterRan() const { return writer_.running(); }
+
  signals:
   void resumeChanged();
   void keepScreenOnChanged();
@@ -289,15 +296,25 @@ class Preferences : public QObject {
     if (field == value) return false;
     field = value;
     // As a number: QSettings would keep an enum as a serialized QVariant.
+    QVariant stored;
     if constexpr (std::is_enum_v<T>) {
-      settings_.setValue(key, static_cast<int>(value));
+      stored = static_cast<int>(value);
     } else {
-      settings_.setValue(key, value);
+      stored = QVariant::fromValue(value);
     }
+    // Written and synced on the writer, not the GUI thread (the user,
+    // 2026-12-14: "passa ... as configurações pro Worker"): a QSettings of
+    // its own there, in the order the changes came.
+    writer_.post([key = key.toString(), stored = std::move(stored)] {
+      QSettings settings;
+      settings.beginGroup(QStringLiteral("prefs"));
+      settings.setValue(key, stored);
+      settings.sync();
+    });
     return true;
   }
 
-  QSettings settings_;
+  QSettings settings_; /**< Read once, at the start; never written. */
   bool resume_ = true;
   bool keep_screen_on_ = true;
   double hold_seconds_ = 0.6;
@@ -317,6 +334,11 @@ class Preferences : public QObject {
   QString log_level_;
   bool script_bridge_ = false;
   QString bridge_token_;
+  /**
+   * Writes the changes (store()). Last: destroyed first, it writes what is
+   * queued and joins.
+   */
+  owl::async::Worker writer_;
 };
 
 // QML's singleton must be main()'s, through create() (the constructor above).

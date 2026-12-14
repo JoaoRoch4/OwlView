@@ -4,6 +4,7 @@
 #define THUMBPAGES_H
 
 #include <QByteArray>
+#include <QDateTime>
 #include <QString>
 
 /**
@@ -30,6 +31,13 @@ QString find(const QString& dir, const QString& key, int level,
  * never leaves half a page; the page in the other format stays.
  */
 bool write(const QString& path, const QByteArray& bytes);
+
+/**
+ * Removes the pages (`.bmp`, `.webp`) and cut writes (`.part`) in dir last
+ * changed before cutoff, and returns how many went. A page made after it,
+ * and any other file, stays. Disk work: never on the GUI thread.
+ */
+int removeBefore(const QString& dir, const QDateTime& cutoff);
 
 }  // namespace owl::media::thumbs::thumbpages
 

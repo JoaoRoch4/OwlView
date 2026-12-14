@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QByteArray>
+#include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
 #include <QTemporaryDir>
@@ -76,6 +77,37 @@ class TestThumbPages : public QObject {
              webp);
     QCOMPARE(owl::media::thumbs::thumbpages::find(dir.path(), key, 256, false),
              bmp);
+  }
+
+  // ThumbService::redoAll() on its disk worker (the user, 2026-12-14:
+  // "passa o redoThumbs ... pro Worker"): the pages and cut writes from
+  // before the redo go; a page made after it, and any other file, stay.
+  void onlyThePagesFromBeforeTheCutoffGo() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QDateTime cutoff = QDateTime::currentDateTimeUtc();
+    const QDateTime before = cutoff.addSecs(-60);
+    const QDateTime after = cutoff.addSecs(60);
+    const auto make = [&dir](const QString& name, const QDateTime& when) {
+      const QString path = dir.filePath(name);
+      QFile file(path);
+      QVERIFY(file.open(QIODevice::WriteOnly));
+      file.write("x");
+      file.flush();  // A write left in the buffer would set the time anew.
+      QVERIFY(file.setFileTime(when, QFileDevice::FileModificationTime));
+    };
+    make(QStringLiteral("old.bmp"), before);
+    make(QStringLiteral("old.webp"), before);
+    make(QStringLiteral("cut.webp.part"), before);
+    make(QStringLiteral("new.webp"), after);
+    make(QStringLiteral("facts.json"), before);
+    QCOMPARE(owl::media::thumbs::thumbpages::removeBefore(dir.path(), cutoff),
+             3);
+    QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("old.bmp"))));
+    QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("old.webp"))));
+    QVERIFY(!QFileInfo::exists(dir.filePath(QStringLiteral("cut.webp.part"))));
+    QVERIFY(QFileInfo::exists(dir.filePath(QStringLiteral("new.webp"))));
+    QVERIFY(QFileInfo::exists(dir.filePath(QStringLiteral("facts.json"))));
   }
 };
 

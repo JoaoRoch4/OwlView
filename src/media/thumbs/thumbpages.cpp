@@ -2,9 +2,11 @@
 
 #include "thumbpages.h"
 
+#include <QDirListing>
 #include <QFile>
 #include <QFileInfo>
 #include <QLatin1Char>
+#include <QTimeZone>
 
 namespace owl::media::thumbs::thumbpages {
 
@@ -35,6 +37,22 @@ bool write(const QString& path, const QByteArray& bytes) {
   file.close();
   QFile::remove(path);
   return QFile::rename(part, path);
+}
+
+int removeBefore(const QString& dir, const QDateTime& cutoff) {
+  int gone = 0;
+  for (const QDirListing::DirEntry& entry :
+       QDirListing(dir, QDirListing::IteratorFlag::FilesOnly)) {
+    const QString name = entry.fileName();
+    const bool page = name.endsWith(QStringLiteral(".bmp")) ||
+                      name.endsWith(QStringLiteral(".webp")) ||
+                      name.endsWith(QStringLiteral(".part"));
+    if (page && entry.lastModified(QTimeZone::UTC) < cutoff &&
+        QFile::remove(entry.filePath())) {
+      ++gone;
+    }
+  }
+  return gone;
 }
 
 }  // namespace owl::media::thumbs::thumbpages
