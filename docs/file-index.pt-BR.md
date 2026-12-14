@@ -775,6 +775,7 @@ Os posts dos image boards: as tags deles, importadas e guardadas dentro dos arqu
 
 - `gifxmp` {cpp, h}
 - `postimport` {cpp, h}
+- `postname` {cpp, h}
 - `posttags` {cpp, h}
 - `tagfile` {cpp, h}
 
@@ -1033,6 +1034,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_playlistsearch.cpp`
 - `tests/tst_positionbook.cpp`
 - `tests/tst_postimport.cpp`
+- `tests/tst_postname.cpp`
 - `tests/tst_posttags.cpp`
 - `tests/tst_preferences.cpp`
 - `tests/tst_previewrub.cpp`

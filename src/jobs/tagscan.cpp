@@ -6,7 +6,6 @@
 #include <QFileInfo>
 #include <QJSEngine>
 #include <QList>
-#include <QRegularExpression>
 #include <QString>
 #include <QtLogging>
 #include <algorithm>
@@ -19,6 +18,7 @@
 #include "boardlogins.h"
 #include "mediadb.h"
 #include "postimport.h"
+#include "postname.h"
 #include "posttags.h"
 #include "tagapi.h"
 #include "tagfile.h"
@@ -38,6 +38,8 @@ constexpr std::chrono::milliseconds kRequestGap{1000};
 struct PostKey {
   QString id;
   QString md5;
+  /** The id is only the name's digits: the post must be the file. */
+  bool weak = false;
   /** The .json beside it already had the types: no request. */
   std::optional<board::PostInfo> post;
 };
@@ -57,7 +59,8 @@ bool isRule34(const QString& site) {
 /**
  * The post of the file at path, as far as it says: the .json gallery-dl
  * wrote beside it, the post the database keeps for it, the post it keeps
- * inside, gallery-dl's name, an md5 in the name. Never the file's own md5:
+ * inside, then its name (postNamed(): an id or an md5 in it, the user's
+ * request of 2026-12-14). Never the file's own md5:
  * the index also walks the camera's and the screenshots' folders, and the
  * user's photos would go to the site one by one. Empty when none names one.
  */
@@ -91,23 +94,10 @@ PostKey keyOf(const QString& path, const owl::library::database::MediaDb* db) {
     key.md5 = kept->md5;
     return key;
   }
-  static const QRegularExpression kGalleryName(
-      QStringLiteral("^rule34_(\\d+)_([0-9a-f]{32})"),
-      QRegularExpression::CaseInsensitiveOption);
-  static const QRegularExpression kMd5(
-      QStringLiteral("(?:^|[^0-9a-f])([0-9a-f]{32})(?:[^0-9a-f]|$)"),
-      QRegularExpression::CaseInsensitiveOption);
-  const QString name = QFileInfo(path).fileName();
-  if (const QRegularExpressionMatch match = kGalleryName.match(name);
-      match.hasMatch()) {
-    key.id = match.captured(1);
-    key.md5 = match.captured(2).toLower();
-    return key;
-  }
-  if (const QRegularExpressionMatch match = kMd5.match(name);
-      match.hasMatch()) {
-    key.md5 = match.captured(1).toLower();
-  }
+  const board::NamedPost named = board::postNamed(QFileInfo(path).fileName());
+  key.id = named.id;
+  key.md5 = named.md5;
+  key.weak = named.weak;
   return key;
 }
 
@@ -189,6 +179,14 @@ void TagScan::start() {
           post = gallery::tagapi::lookUp(
                      key.id, key.id.isEmpty() ? key.md5 : QString(), login)
                      .post;
+          // A name of digits alone could be any app's: the post counts
+          // only when its md5 is the file's, worked out here.
+          if (post && key.weak && !board::isPostFile(path, post->md5)) {
+            owl::core::applog::debug(owl::core::applog::kJobs,
+                                     "tag scan: {} isn't post {}",
+                                     QFileInfo(path).fileName(), key.id);
+            post.reset();
+          }
         }
         if (post) {
           const board::Import imported =

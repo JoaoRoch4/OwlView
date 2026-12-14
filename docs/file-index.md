@@ -775,6 +775,7 @@ Image boards' posts: their tags, imported and kept inside the files.
 
 - `gifxmp` {cpp, h}
 - `postimport` {cpp, h}
+- `postname` {cpp, h}
 - `posttags` {cpp, h}
 - `tagfile` {cpp, h}
 
@@ -1033,6 +1034,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_playlistsearch.cpp`
 - `tests/tst_positionbook.cpp`
 - `tests/tst_postimport.cpp`
+- `tests/tst_postname.cpp`
 - `tests/tst_posttags.cpp`
 - `tests/tst_preferences.cpp`
 - `tests/tst_previewrub.cpp`
