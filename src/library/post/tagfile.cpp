@@ -13,8 +13,10 @@
 #include <QSaveFile>
 #include <array>
 #include <exiv2/exiv2.hpp>
+#include <filesystem>
 #include <mutex>
 #include <string>
+#include <system_error>
 
 #include "addresses.h"
 #include "applogcalls.h"
@@ -336,8 +338,15 @@ bool writeTags(const QString& path, const PostInfo& info, TagWrite how) {
     QFile::remove(copy);
     return false;
   }
-  if (!QFile::remove(path) || !QFile::rename(copy, path)) {
-    QFile::remove(copy);
+  // One step that replaces the original (rename(2) on POSIX, MoveFileEx with
+  // REPLACE_EXISTING on Windows): the file is the old one or the new one,
+  // never gone. QFile::rename won't overwrite, and a remove first would lose
+  // the user's file if the rename then failed.
+  std::error_code error;
+  std::filesystem::rename(std::filesystem::path(copy.toStdU16String()),
+                          std::filesystem::path(path.toStdU16String()), error);
+  if (error) {
+    QFile::remove(copy);  // The original is untouched.
     return false;
   }
   return true;
