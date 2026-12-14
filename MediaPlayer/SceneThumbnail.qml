@@ -66,29 +66,35 @@ Rectangle {
     // Helper only mounts a card's cover once it is seen (the user's request
     // of 2026-11-18; they were made from the bottom up).
     property bool raised: false
-    // Only a frame inside the window asks for its picture (the user,
-    // 2026-12-14: "carrega só as thumbs visiveis"): the frames a list keeps
-    // ready off screen (its cacheBuffer) ask for nothing, and one scrolled
-    // away before its picture came gives the request up (ThumbService then
-    // drops the work). A picture that came stays; MemoryCare frees memory.
+    // Only a frame inside the window or a screen from it, above or below,
+    // asks for its picture (the user, 2026-12-14: "carrega só as thumbs
+    // visiveis", then "Aumenta a quantidade de thumbs carregadas carregar de
+    // uma vez só atrapalha": a scroll finds them ready, not all coming at
+    // once). The frames a list keeps ready further (its cacheBuffer) ask for
+    // nothing, and one scrolled further before its picture came gives the
+    // request up (ThumbService then drops the work). The ones on screen go
+    // first (raised). A picture that came stays; MemoryCare frees memory.
     property bool onScreen: false
     // The picture came for this thumbnail: it stays off screen too.
     property bool kept: false
 
-    // Whether any of the frame is inside the window.
-    function insideWindow(): bool {
+    // Whether any of the frame is inside the window grown by margin
+    // windows each way (0: the window itself).
+    function insideWindow(margin: real): bool {
         const content = root.Window.contentItem
         if (content === null || !root.visible || root.width <= 0 || root.height <= 0)
             return false
         const corner = root.mapToItem(content, 0, 0)
-        return corner.x < content.width && corner.x + root.width > 0
-               && corner.y < content.height && corner.y + root.height > 0
+        const across = content.width * margin
+        const down = content.height * margin
+        return corner.x < content.width + across && corner.x + root.width > -across
+               && corner.y < content.height + down && corner.y + root.height > -down
     }
 
     // Tells ThumbService when the frame comes on screen or leaves it, and
     // asks for the picture only while it is on screen.
     function checkScreen(): void {
-        const inside = root.insideWindow()
+        const inside = root.insideWindow(0)
         const shown = picture.status === Image.Loading && inside
         if (shown !== root.raised) {
             root.raised = shown
@@ -98,7 +104,7 @@ Rectangle {
                 ThumbLevel.lower(root.thumbnail)
         }
         // Lowered first: a frame that left gives its request up after.
-        root.onScreen = inside
+        root.onScreen = root.insideWindow(1)
     }
 
     // A new thumbnail drops the old request; where the frame is, the timer

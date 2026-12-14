@@ -3,10 +3,12 @@
 import QtQuick
 import io.qt.filenameprovider
 
-// A thumbnail asked for only while it is inside the window (the user,
-// 2026-12-14: "carrega só as thumbs visiveis"), as SceneThumbnail's: the
-// lines a list keeps ready off screen (its cacheBuffer) ask for nothing,
-// and one scrolled away before its picture came gives the request up
+// A thumbnail asked for only while it is inside the window or a screen from
+// it, above or below (the user, 2026-12-14: "carrega só as thumbs
+// visiveis", then "Aumenta a quantidade de thumbs carregadas carregar de uma
+// vez só atrapalha"), as SceneThumbnail's: the lines a list keeps ready
+// further (its cacheBuffer) ask for nothing, and one scrolled further
+// before its picture came gives the request up
 // (ThumbService then drops the work). A picture that came stays;
 // MemoryCare frees memory. For the plain pictures (the home screen's list
 // lines, the downloads); a frame with scenes is a SceneThumbnail.
@@ -15,21 +17,22 @@ Image {
 
     // What to show; empty while there is none.
     required property url picture
-    // Inside the window, as the last look saw it.
+    // Inside the window or a screen from it, as the last look saw it.
     property bool onScreen: false
     // The picture came for this address: it stays off screen too.
     property bool kept: false
 
-    // Whether any of it is inside the window. Its parent's visibility, not
-    // its own: callers hide the picture until it is ready.
+    // Whether any of it is inside the window or a screen from it, each way.
+    // Its parent's visibility, not its own: callers hide the picture until
+    // it is ready.
     function insideWindow(): bool {
         const content = root.Window.contentItem
         if (content === null || root.parent === null || !root.parent.visible
                 || root.width <= 0 || root.height <= 0)
             return false
         const corner = root.mapToItem(content, 0, 0)
-        return corner.x < content.width && corner.x + root.width > 0
-               && corner.y < content.height && corner.y + root.height > 0
+        return corner.x < 2 * content.width && corner.x + root.width > -content.width
+               && corner.y < 2 * content.height && corner.y + root.height > -content.height
     }
 
     source: root.onScreen || root.kept ? root.picture : ""
