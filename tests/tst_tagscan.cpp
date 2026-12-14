@@ -97,6 +97,11 @@ class TestTagScan : public QObject {
     QSettings settings;
     settings.clear();
     settings.sync();
+    // The keys a test gave BoardLogins (its boards.bin, not QSettings):
+    // the next run would start with them.
+    QFile::remove(
+        QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
+        QStringLiteral("/boards.bin"));
   }
 
   // Every level down; the tags inside a file go to the database, and the

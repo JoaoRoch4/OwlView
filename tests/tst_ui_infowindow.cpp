@@ -226,8 +226,9 @@ class TestUiInfoWindow : public QObject {
     QQuickItem* scroll = ui.find(QStringLiteral("infoScroll"));
     QVERIFY(scroll);
     QVERIFY(window->property("height").toReal() <= 360 - 64);
-    QVERIFY2(scroll->property("contentHeight").toReal() > scroll->height(),
-             "the page fits: nothing to scroll");
+    // The sections are laid out a frame after the read: wait for them.
+    QTRY_VERIFY2(scroll->property("contentHeight").toReal() > scroll->height(),
+                 "the page fits: nothing to scroll");
     ui.drag(scroll, QPointF(0, -150));
     QTRY_VERIFY(scroll->property("contentY").toReal() > 0);
     ui.shot(QStringLiteral("scrolled"));
