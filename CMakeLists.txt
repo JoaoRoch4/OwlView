@@ -189,8 +189,6 @@ qt_add_executable(MediaPlayerApp
     src/library/home/homestream.cpp
     src/presentation/ui/masonrylayout.h
     src/presentation/ui/masonrylayout.cpp
-    src/core/naturalorder.h
-    src/core/naturalorder.cpp
     src/library/post/posttags.h
     src/library/post/posttags.cpp
     src/library/post/tagfile.h
@@ -896,6 +894,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Exiv2::exiv2lib
     owl::fileinfo
     owl::serial
+    owl::qt-core
     CURL::libcurl
     WebP::webp
     unofficial::sqlite3::sqlite3

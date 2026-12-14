@@ -16,7 +16,7 @@
 #include "mediaentry.h"
 #include "mediakind.h"
 #include "medialist.h"
-#include "naturalorder.h"
+#include "owl/external/qt/core/naturalorder.h"
 #include "searchquery.h"
 #include "searchservice.h"
 #include "thumbservice.h"
@@ -25,6 +25,8 @@
 namespace owl::library::home {
 
 namespace {
+
+namespace qcore = owl::external::qt::core;
 
 /** A rebuild this long or longer is logged (a quarter of a 60 Hz frame). */
 constexpr qint64 kSlowRebuildMs = 4;
@@ -218,14 +220,14 @@ QList<HomeItem> HomeFeed::sorted(QList<Sortable> files) const {
           if (order == 0) order = by(a.item.ext, b.item.ext);
           break;
         case ByName:
-          order = owl::core::naturalCompare(a.item.name, b.item.name);
+          order = qcore::naturalCompare(a.item.name, b.item.name);
           if (!ascending_) order = -order;
           break;
         case Scrambled:
           break;
       }
       if (order != 0) return order < 0;
-      return owl::core::naturalCompare(a.item.name, b.item.name) < 0;
+      return qcore::naturalCompare(a.item.name, b.item.name) < 0;
     };
     std::ranges::stable_sort(files, before);
   }
@@ -255,7 +257,7 @@ void HomeFeed::sortFolders(QList<HomeFolder>& folders) const {
                                                 : 0;
         }
         if (order == 0) {
-          order = owl::core::naturalCompare(a.name, b.name);  // ByName, ByType.
+          order = qcore::naturalCompare(a.name, b.name);  // ByName, ByType.
         }
         return ascending_ ? order < 0 : order > 0;
       });
@@ -602,11 +604,11 @@ void HomeFeed::rebuild(bool announce) {
     // By name, as episodes go: the ones after it first, then the rest.
     QList<int> by_name = *rows;
     std::ranges::sort(by_name, [&](int a, int b) {
-      return owl::core::naturalLess(media_.at(a).name, media_.at(b).name);
+      return qcore::naturalLess(media_.at(a).name, media_.at(b).name);
     });
     const QString name = file.fileName();
     for (const int row : std::as_const(by_name)) {
-      if (owl::core::naturalCompare(media_.at(row).name, name) > 0) {
+      if (qcore::naturalCompare(media_.at(row).name, name) > 0) {
         take(media_.at(row));
       }
     }

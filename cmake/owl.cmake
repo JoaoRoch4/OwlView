@@ -12,8 +12,16 @@
 # the file look like one without them, so the configure stops, saying which.
 # The C++ checks them again (static_assert on the OWL_* macros, and
 # owl::fileinfo::enabledLibraries() in a test).
+#
+# owl::qt-core (the user, 2026-12-14: "A owl-stl que ja existe", "Ja tem a
+# pasta external/qt"): owl's Qt part, which never comes through vcpkg (moc
+# must be this app's Qt), so it is built here from owl-stl's source, its
+# folder src/external/qt, at the very commit of ports/owl's REF: one commit
+# for both halves. To try an owl-stl change before it is pushed:
+#   -DFETCHCONTENT_SOURCE_DIR_OWLQT=$HOME/projects/owl-stl
 function(owl_add_owl)
     find_package(owl CONFIG REQUIRED)
+    owl_add_owl_qt()
     if(NOT TARGET owl::fileinfo)
         message(FATAL_ERROR "vcpkg's owl came without owl::fileinfo: "
             "ask for owl's feature fileinfo (vcpkg.json, tests/vcpkg.json)")
@@ -51,5 +59,31 @@ function(owl_add_owl)
                 "BMFF: HEIC, AVIF and CR3 would show no metadata. Ask vcpkg for "
                 "exiv2's feature bmff (vcpkg.json, tests/vcpkg.json)")
         endif()
+    endif()
+endfunction()
+
+# owl_add_owl_qt(): owl::qt-core from owl-stl's source (see above), called by
+# owl_add_owl() right after find_package(owl), whose version it checks.
+function(owl_add_owl_qt)
+    # The REF, read from the port itself: nothing to keep in step by hand.
+    file(STRINGS ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../ports/owl/portfile.cmake
+        owl_ref_line REGEX "^[ \t]*REF [0-9a-f]+")
+    string(REGEX MATCH "[0-9a-f]+$" owl_ref "${owl_ref_line}")
+    if(NOT owl_ref)
+        message(FATAL_ERROR "no REF in ports/owl/portfile.cmake")
+    endif()
+    include(FetchContent)
+    FetchContent_Declare(owlqt
+        GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
+        GIT_TAG ${owl_ref}
+        SOURCE_SUBDIR src/external/qt)
+    FetchContent_MakeAvailable(owlqt)
+    # Two copies of owl's headers are on the include path now (vcpkg's and
+    # this one): they must be the same release, or the ODR breaks quietly.
+    get_target_property(owl_qt_version owl::qt-core OWL_VERSION)
+    if(NOT owl_qt_version VERSION_EQUAL owl_VERSION)
+        message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but owl-stl's "
+            "src/external/qt is ${owl_qt_version}: ports/owl's REF and "
+            "vcpkg.json must name the same commit and version")
     endif()
 endfunction()

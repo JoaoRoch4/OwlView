@@ -17,7 +17,7 @@
 #include <utility>
 
 #include "addresses.h"
-#include "naturalorder.h"
+#include "owl/external/qt/core/naturalorder.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -28,6 +28,8 @@
 namespace owl::storage {
 
 namespace {
+
+namespace qcore = owl::external::qt::core;
 
 using documents::TreeDocument;
 using documents::treeDocumentOf;
@@ -783,8 +785,8 @@ bool FileBrowser::before(const Node& a, const Node& b) const {
         order = numbers(a.size, b.size);
         break;
       case ByType:
-        order = owl::core::naturalCompare(QFileInfo(a.name).suffix(),
-                                          QFileInfo(b.name).suffix());
+        order = qcore::naturalCompare(QFileInfo(a.name).suffix(),
+                                      QFileInfo(b.name).suffix());
         break;
       case Scrambled:
         return qHash(a.name, scramble_seed_) < qHash(b.name, scramble_seed_);
@@ -792,7 +794,7 @@ bool FileBrowser::before(const Node& a, const Node& b) const {
         break;
     }
   }
-  if (order == 0) order = owl::core::naturalCompare(a.name, b.name);
+  if (order == 0) order = qcore::naturalCompare(a.name, b.name);
   // Scrambled files apart, folders follow the name's direction.
   const bool ascending = sort_ == Scrambled || ascending_;
   return ascending ? order < 0 : order > 0;

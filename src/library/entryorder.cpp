@@ -6,9 +6,11 @@
 #include <QFileInfo>
 #include <QLatin1String>
 
-#include "naturalorder.h"
+#include "owl/external/qt/core/naturalorder.h"
 
 namespace owl::library {
+
+namespace qcore = owl::external::qt::core;
 
 FileFacts fileFacts(const QUrl& source) {
   FileFacts facts;
@@ -82,7 +84,7 @@ bool comesBefore(const OrderFacts& a, const OrderFacts& b,
       if (a.folder.isEmpty() != b.folder.isEmpty()) {
         return b.folder.isEmpty();  // Links last.
       }
-      order = owl::core::naturalCompare(a.folder, b.folder);
+      order = qcore::naturalCompare(a.folder, b.folder);
       if (!ascending) order = -order;
       break;
     case MediaList::ByName:
@@ -90,7 +92,7 @@ bool comesBefore(const OrderFacts& a, const OrderFacts& b,
   }
   if (order != 0) return order < 0;
   // Then by name, which is also ByName itself.
-  const int by_name = owl::core::naturalCompare(a.name, b.name);
+  const int by_name = qcore::naturalCompare(a.name, b.name);
   return key == MediaList::ByName && !ascending ? by_name > 0 : by_name < 0;
 }
 

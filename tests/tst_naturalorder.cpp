@@ -6,7 +6,9 @@
 #include <QTest>
 #include <algorithm>
 
-#include "naturalorder.h"
+#include "owl/external/qt/core/naturalorder.h"
+
+namespace qcore = owl::external::qt::core;
 
 // No raw string literals in this file: moc 6.12 then finds no Q_OBJECT
 // class (the link fails on its vtable).
@@ -15,42 +17,42 @@ class TestNaturalOrder : public QObject {
 
  private slots:
   void numbersCompareAsNumbers() {
-    QVERIFY(owl::core::naturalLess(u"ep2", u"ep10"));
-    QVERIFY(!owl::core::naturalLess(u"ep10", u"ep2"));
-    QVERIFY(owl::core::naturalLess(u"9", u"10"));
-    QVERIFY(owl::core::naturalLess(u"a2b", u"a2c"));
-    QVERIFY(owl::core::naturalLess(u"a2c", u"a10b"));
+    QVERIFY(qcore::naturalLess(u"ep2", u"ep10"));
+    QVERIFY(!qcore::naturalLess(u"ep10", u"ep2"));
+    QVERIFY(qcore::naturalLess(u"9", u"10"));
+    QVERIFY(qcore::naturalLess(u"a2b", u"a2c"));
+    QVERIFY(qcore::naturalLess(u"a2c", u"a10b"));
     // Longer than any integer type.
-    QVERIFY(owl::core::naturalLess(u"x99999999999999999999999",
-                                   u"x100000000000000000000000"));
+    QVERIFY(qcore::naturalLess(u"x99999999999999999999999",
+                               u"x100000000000000000000000"));
   }
 
   void caseDoesNotDecideUnlessAllElseIsEqual() {
-    QVERIFY(owl::core::naturalLess(u"apple", u"Banana"));
-    QVERIFY(owl::core::naturalLess(u"Ep2", u"ep10"));
-    QVERIFY(owl::core::naturalLess(u"Apple", u"apple"));
-    QVERIFY(!owl::core::naturalLess(u"apple", u"Apple"));
+    QVERIFY(qcore::naturalLess(u"apple", u"Banana"));
+    QVERIFY(qcore::naturalLess(u"Ep2", u"ep10"));
+    QVERIFY(qcore::naturalLess(u"Apple", u"apple"));
+    QVERIFY(!qcore::naturalLess(u"apple", u"Apple"));
     // Case only matters where nothing else differs.
-    QVERIFY(owl::core::naturalLess(u"apple1", u"Apple2"));
+    QVERIFY(qcore::naturalLess(u"apple1", u"Apple2"));
   }
 
   void leadingZerosOnlyBreakTies() {
-    QVERIFY(owl::core::naturalLess(u"file1", u"file01"));
-    QVERIFY(owl::core::naturalLess(u"file01", u"file2"));
-    QVERIFY(owl::core::naturalLess(u"x0", u"x00"));
-    QCOMPARE(owl::core::naturalCompare(u"x007", u"x007"), 0);
+    QVERIFY(qcore::naturalLess(u"file1", u"file01"));
+    QVERIFY(qcore::naturalLess(u"file01", u"file2"));
+    QVERIFY(qcore::naturalLess(u"x0", u"x00"));
+    QCOMPARE(qcore::naturalCompare(u"x007", u"x007"), 0);
   }
 
   void theShorterStartComesFirst() {
-    QVERIFY(owl::core::naturalLess(u"ep", u"ep1"));
-    QVERIFY(owl::core::naturalLess(u"ep1", u"ep1 part"));
-    QCOMPARE(owl::core::naturalCompare(u"", u""), 0);
-    QVERIFY(owl::core::naturalLess(u"", u"a"));
+    QVERIFY(qcore::naturalLess(u"ep", u"ep1"));
+    QVERIFY(qcore::naturalLess(u"ep1", u"ep1 part"));
+    QCOMPARE(qcore::naturalCompare(u"", u""), 0);
+    QVERIFY(qcore::naturalLess(u"", u"a"));
   }
 
   void sameTextIsEqual() {
-    QCOMPARE(owl::core::naturalCompare(u"Movie 3.mkv", u"Movie 3.mkv"), 0);
-    QVERIFY(owl::core::naturalCompare(u"Movie 3.mkv", u"movie 3.mkv") != 0);
+    QCOMPARE(qcore::naturalCompare(u"Movie 3.mkv", u"Movie 3.mkv"), 0);
+    QVERIFY(qcore::naturalCompare(u"Movie 3.mkv", u"movie 3.mkv") != 0);
   }
 
   void sortsAShowInOrder() {
@@ -59,7 +61,7 @@ class TestNaturalOrder : public QObject {
         QStringLiteral("Show S01E1.mkv"),  QStringLiteral("Show S02E01.mkv"),
         QStringLiteral("Extras"),          QStringLiteral("show s01e03.mkv")};
     std::ranges::sort(names, [](const QString& a, const QString& b) {
-      return owl::core::naturalLess(a, b);
+      return qcore::naturalLess(a, b);
     });
     QCOMPARE(names, QStringList({QStringLiteral("Extras"),
                                  QStringLiteral("Show S01E1.mkv"),
@@ -90,14 +92,14 @@ class TestNaturalOrder : public QObject {
       names.append(name);
     }
     for (const QString& a : names) {
-      QVERIFY(!owl::core::naturalLess(a, a));
+      QVERIFY(!qcore::naturalLess(a, a));
       for (const QString& b : names) {
-        QCOMPARE(owl::core::naturalCompare(a, b) < 0,
-                 owl::core::naturalCompare(b, a) > 0);
-        if (!owl::core::naturalLess(a, b)) continue;
+        QCOMPARE(qcore::naturalCompare(a, b) < 0,
+                 qcore::naturalCompare(b, a) > 0);
+        if (!qcore::naturalLess(a, b)) continue;
         for (const QString& c : names) {
-          if (owl::core::naturalLess(b, c))
-            QVERIFY2(owl::core::naturalLess(a, c),
+          if (qcore::naturalLess(b, c))
+            QVERIFY2(qcore::naturalLess(a, c),
                      qPrintable(a + u" " + b + u" " + c));
         }
       }
