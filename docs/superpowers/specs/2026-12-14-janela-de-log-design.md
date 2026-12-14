@@ -178,9 +178,10 @@ O usuário autorizou mudar o TypeScript do script ("Você pode modificar o TypeS
 2. OwlView: o port `owl` no commit novo (REF, SHA512, versão), o `AppLog`, o `logfile` como destino, o `debuglog` fora, a `/debug/log` no `Ring`, as 71 chamadas dos macros trocadas pelo log do app e a checagem que recusa um macro novo.
 3. OwlView: a `AppCommands` com os comandos movidos e os do log.
 4. OwlView: o `LogModel`, a `DrawLogWindow`, a `LogWindow.qml` e a aba das Configurações.
-5. OwlView: o `AgentServer` separado do `BridgeServer`, com o protocolo dividido no `src/ts`, as portas dinâmicas, as categorias de log dos dois e a notificação.
-6. OwlView: o `LogView.qml`, as janelas dos dois servidores e as abas.
-7. OwlView e ImageBoardHelper: a página em branco, o endereço guardado no script, o `POST /v1/log` e o contrato novo, um PR em cada repositório, mergeados juntos.
+5. OwlView: o `AgentServer` separado do `BridgeServer`, com o protocolo dividido no `src/ts`, as portas dinâmicas, as categorias de log dos dois e as duas notificações (o `AgentService` novo e o Desligar servidor em cada uma).
+6. OwlView: os caminhos dos agentes e a aprovação: o `dumpsys` dos dois serviços, o aviso de ligar (só o shell), o arquivo da porta pelo Shizuku do app, os pedidos de conexão com Aprovar e Bloquear e os tokens por cliente; no `buildmcp`, a ferramenta `agent_server`; no `CLAUDE.md`, a receita nova no lugar da ponte de debug.
+7. OwlView: o `LogView.qml`, as janelas dos dois servidores (com os clientes aprovados e o Revogar) e as abas.
+8. OwlView e ImageBoardHelper: a página em branco com a marca, o pareamento pelo código de uso único, o endereço guardado no script, o `POST /v1/log` e o contrato novo, um PR em cada repositório, mergeados juntos.
 
 Cada passo do OwlView sobe a versão e passa nos Tests, no X11 e no Build APK da nuvem antes do seguinte.
 
