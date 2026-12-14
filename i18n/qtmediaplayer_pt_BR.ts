@@ -642,7 +642,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../MediaPlayer/HomeScreen.qml" line="+95"/>
+        <location filename="../MediaPlayer/HomeScreen.qml" line="+101"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -657,12 +657,12 @@
         <translation>Voltar</translation>
     </message>
     <message>
-        <location line="+11"/>
+        <location line="+72"/>
         <source>Search all media</source>
         <translation>Buscar em todas as mídias</translation>
     </message>
     <message>
-        <location line="+21"/>
+        <location line="-46"/>
         <source>Remove from favorites</source>
         <translation>Tirar dos favoritos</translation>
     </message>
@@ -677,7 +677,7 @@
         <translation>Tags</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="-26"/>
         <source>For you</source>
         <translation>Para você</translation>
     </message>
@@ -692,12 +692,12 @@
         <translation>Pastas</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+42"/>
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
     <message>
-        <location line="+27"/>
+        <location line="+53"/>
         <source>Images</source>
         <translation>Imagens</translation>
     </message>
@@ -722,8 +722,8 @@
         <translation>Tudo</translation>
     </message>
     <message numerus="yes">
-        <location line="-248"/>
-        <location line="+293"/>
+        <location line="-257"/>
+        <location line="+302"/>
         <location line="+9"/>
         <location line="+7"/>
         <location line="+7"/>

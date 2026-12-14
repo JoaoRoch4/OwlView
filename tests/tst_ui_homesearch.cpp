@@ -9,6 +9,7 @@
 #include <QLatin1String>
 #include <QList>
 #include <QQuickItem>
+#include <QRectF>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
@@ -173,6 +174,31 @@ class TestUiHomeSearch : public QObject {
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     QDir(state).removeRecursively();
     QDir().mkpath(state);
+  }
+
+  // The field has a row of its own, under the buttons, nearly the screen's
+  // width, and the filters under it (the user's print of 2026-12-14: beside
+  // the buttons it was a sliver, "extremamente estreito").
+  void theFieldHasItsOwnRow() {
+    Scene scene;
+    QVERIFY(scene.add("a.png", {QStringLiteral("blonde")}));
+    QVERIFY(scene.open());
+    const auto rect = [](QQuickItem* item) {
+      return item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+    };
+    QQuickItem* kind = scene.shownItem(QStringLiteral("searchKind"));
+    QVERIFY(kind);
+    // Waited for: the row lays its buttons out on the next frame.
+    QTRY_VERIFY2(rect(scene.field()).top() >= rect(scene.star()).bottom(),
+                 "the field beside the buttons");
+    QVERIFY2(scene.field()->width() >= scene.home->width() * 0.7,
+             "the field narrow");
+    QVERIFY2(rect(kind).top() >= rect(scene.field()).bottom(),
+             "the filters over the field");
+    scene.ui.shot(QStringLiteral("searchbar"));
+    // Typing still goes to it.
+    scene.ui.type(QStringLiteral("blo"));
+    QTRY_COMPARE(scene.hintName(0), QStringLiteral("blonde"));
   }
 
   // "blu" typed: "blue eyes" is offered (the `_` as a space); a tap makes
