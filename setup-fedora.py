@@ -47,8 +47,9 @@ from pathlib import Path
 # mdapi.fedoraproject.org (rawhide) on 2026-12-10.
 PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("the shell and everyday tools",
-     ("git", "git-lfs", "gh", "zsh", "tmux", "jq", "ripgrep", "fd-find", "curl",
-      "unzip", "zstd", "which", "procps-ng", "findutils", "diffutils")),
+     ("git", "git-lfs", "gh", "zsh", "zsh-autosuggestions", "tmux", "jq", "ripgrep",
+      "fd-find", "curl", "unzip", "zstd", "which", "procps-ng", "findutils",
+      "diffutils")),
     # Fedora's clang (23 from Fedora 45 on, 22 in 44): clangd for the editor,
     # the maestro's `fedora` preset, clang-format and clang-tidy for the C++.
     ("C++: the compiler, the build and clangd",
