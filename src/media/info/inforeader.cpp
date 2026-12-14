@@ -12,11 +12,14 @@
 #include <QFileInfo>
 #include <QPointer>
 #include <QThreadPool>
+#include <algorithm>
 #include <string>
 #include <utility>
 
 #include "infowriter.h"
+#include "mediadb.h"
 #include "mediaentry.h"
+#include "posttags.h"
 
 // In the OwlView every file is read with FFmpeg, TagLib and Exiv2 (the
 // user, 2026-12-08): one switched off would make its fields vanish, and a
@@ -28,6 +31,39 @@ static_assert(OWL_FFMPEG && OWL_TAGLIB && OWL_EXIV2,
               "ON (cmake/owl.cmake)");
 
 namespace owl::media::info {
+
+namespace {
+
+/**
+ * The tags the app keeps for the file at path in its database (a folder's
+ * scan, a download; the user's request of 2026-12-14) after those inside
+ * it, each tag's text once; tags made when the file keeps none. Nothing
+ * without the database.
+ */
+void addKeptTags(std::optional<owl::fileinfo::TagData>& tags,
+                 const QString& path) {
+  const owl::library::database::MediaDb* const db =
+      owl::library::database::MediaDb::instance();
+  if (db == nullptr) return;
+  const QList<owl::library::post::PostTag> kept = db->tagsOf({path}).value(path);
+  if (kept.isEmpty()) return;
+  if (!tags) tags.emplace();
+  for (const owl::library::post::PostTag& one : kept) {
+    owl::fileinfo::Tag tag{.ns = one.ns.toStdString(),
+                           .name = one.name.toStdString()};
+    // By the text the window shows: "artist:a" inside a file is a general
+    // tag named so (only Hydrus' namespaces are read as such), the same
+    // chip as the database's (artist, a).
+    const std::string text = tag.text();
+    if (std::ranges::none_of(tags->tags, [&text](const owl::fileinfo::Tag& had) {
+          return had.text() == text;
+        })) {
+      tags->tags.push_back(std::move(tag));
+    }
+  }
+}
+
+}  // namespace
 
 namespace {
 
@@ -131,8 +167,10 @@ InfoReader::Read InfoReader::read(const QUrl& source) {
       return answer;
     }
     answer.file = std::move(*file);
-    // The post's tags the download or the import wrote into it.
+    // The post's tags the download or the import wrote into it, then
+    // those the app keeps for it.
     answer.tags = fi::readTags(location);
+    addKeptTags(answer.tags, source.toLocalFile());
   } else if (isWebLink(source)) {
     location = source.toString(QUrl::FullyEncoded).toStdString();
     answer.file = linkFile(source);
