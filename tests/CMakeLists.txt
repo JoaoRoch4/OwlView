@@ -576,6 +576,8 @@ qt_add_qml_module(AppTypes
         # An image board's post (DownloadManager::fetchPost, fillTags): the
         # import, the tags into the file, gallery-dl.
         ${APP_SRC}/library/post/postimport.h ${APP_SRC}/library/post/postimport.cpp
+        # The TagScan's last way to a file's post: its name.
+        ${APP_SRC}/library/post/postname.h ${APP_SRC}/library/post/postname.cpp
         ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
         ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
         ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp
