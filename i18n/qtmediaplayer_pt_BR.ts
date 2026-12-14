@@ -229,7 +229,7 @@
 <context>
     <name>ConfirmDialog</name>
     <message>
-        <location filename="../MediaPlayer/ConfirmDialog.qml" line="+39"/>
+        <location filename="../MediaPlayer/ConfirmDialog.qml" line="+41"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -2077,7 +2077,7 @@
         <translation>O vídeo segurado toca com som; senão, sem som.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+28"/>
         <source>Quality</source>
         <translation>Qualidade</translation>
     </message>
@@ -2148,6 +2148,66 @@
         <location filename="../MediaPlayer/TabWindow.qml" line="+92"/>
         <source>Back</source>
         <translation>Voltar</translation>
+    </message>
+</context>
+<context>
+    <name>TagScanSettings</name>
+    <message>
+        <location filename="../MediaPlayer/TagScanSettings.qml" line="+42"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Whole storage</source>
+        <translation>Todo o armazenamento</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+21"/>
+        <source>Folder</source>
+        <translation>Pasta</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Pick a folder in the phone&apos;s own storage.</source>
+        <translation>Escolha uma pasta no armazenamento do próprio celular.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>%1 of %2 files · %3 tagged</source>
+        <translation>%1 de %2 arquivos · %3 com tags</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Every file in the folder, every level down: the tags inside it, then rule34&apos;s API.</source>
+        <translation>Cada arquivo da pasta, em todos os níveis: as tags de dentro dele, depois a API do rule34.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>No rule34 key: only the tags inside the files</source>
+        <translation>Sem a chave do rule34: só as tags de dentro dos arquivos</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fetch tags</source>
+        <translation>Buscar tags</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <location line="+11"/>
+        <source>Redo all</source>
+        <translation>Refazer tudo</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Start over with a new database? The old one is kept as media.db.bak.</source>
+        <translation>Recomeçar com um banco novo? O antigo fica guardado como media.db.bak.</translation>
     </message>
 </context>
 <context>
@@ -2295,7 +2355,7 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+434"/>
+        <location line="+439"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>
@@ -2524,7 +2584,7 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+229"/>
+        <location line="+234"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>

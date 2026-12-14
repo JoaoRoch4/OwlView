@@ -724,6 +724,9 @@ add_ui_test(scrolltop)
 add_ui_test(idlehide)
 add_ui_test(backscope)
 add_ui_test(thumbsettings)
+# Settings → Files' tags: a folder every level down and Redo all
+# (2026-12-14).
+add_ui_test(tagscansettings)
 # The paused video's menu and its aspect submenu (2026-11-28).
 add_ui_test(aspectmenu)
 # Every text drawn as a kind of DrawText, again on a theme change

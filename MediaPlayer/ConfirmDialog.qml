@@ -7,7 +7,8 @@ import io.qt.filenameprovider
 
 // A yes/no (README §11, §17): the question, then Cancel and the action,
 // red when it can't be undone (danger), grey otherwise ("Clear the
-// playlist?").
+// playlist?"). Named, its buttons are too: <objectName>No and
+// <objectName>Yes, for the screen tests.
 AppDialog {
     id: root
 
@@ -36,11 +37,13 @@ AppDialog {
             spacing: 8
 
             DialogButton {
+                objectName: root.objectName !== "" ? root.objectName + "No" : ""
                 text: qsTr("Cancel")
                 onClicked: root.close()
             }
 
             DialogButton {
+                objectName: root.objectName !== "" ? root.objectName + "Yes" : ""
                 kind: root.danger ? "danger" : "primary"
                 text: root.confirmText
                 onClicked: {
