@@ -448,6 +448,10 @@ add_qt_test(mediaindex
 target_sources(tst_mediaindex PRIVATE ${APP_SRC}/library/database/filetags.h
     ${APP_SRC}/library/database/filetags.cpp)
 target_link_libraries(tst_mediaindex PRIVATE owl::fileinfo)
+# The tag scan's walk: every depth, no hidden folders, no links (2026-12-14).
+add_qt_test(tagwalk
+    ${APP_SRC}/jobs/tagwalk.h ${APP_SRC}/jobs/tagwalk.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 # The app's database: the files' facts, the tags' tables.
 # A query's row as a struct: SQLite answers, reflect-cpp builds it.
 add_qt_test(sqlrow ${APP_SRC}/library/database/sqlrow.h)
