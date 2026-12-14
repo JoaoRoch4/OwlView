@@ -200,7 +200,7 @@ Cada passo do OwlView sobe a versão e passa nos Tests, no X11 e no Build APK da
 5. A janela abre por uma aba nova "Log" nas Configurações.
 6. O `Ring` guarda 2000 linhas.
 7. O servidor dos agentes existe nos três apps, desligado por padrão, como os comandos (o usuário pediu a janela e os comandos "em todos"). No release ele passa a poder tocar e arrastar na tela e ler a árvore dela; a guarda é a mesma do IBH (só `127.0.0.1`, o token de 16+ caracteres) e ele só liga pela opção ou pelo `--debug-bridge` com o arquivo.
-8. Os agentes acham o endereço e o token do servidor dos agentes pelo `dumpsys` do `BridgeService` (só o adb o lê), nos três apps, e pela ferramenta `agent_server` do `owlview-build`. Uma consequência: um relatório de bug do Android (`adb bugreport`) traz o `dumpsys` dos serviços, então levaria esse token; ele só vale para `127.0.0.1` do próprio celular.
+8. Os agentes acham o endereço e o token do servidor dos agentes pelo `dumpsys` do `AgentService` (só o adb o lê), nos três apps, e pela ferramenta `agent_server` do `owlview-build`. Uma consequência: um relatório de bug do Android (`adb bugreport`) traz o `dumpsys` dos serviços, então levaria esse token; ele só vale para `127.0.0.1` do próprio celular.
 9. As rotas dos agentes continuam em `/debug/*`, para os agentes e o `owlview-docs` não mudarem.
 10. A página em branco fica na raiz (`/`) do servidor do IBH, sem token e sem dados, e é por ela que o script aprende a porta do app.
 11. O script manda ao app as linhas do log dele em lotes de até 50, só com o `appBridge` ligado.
