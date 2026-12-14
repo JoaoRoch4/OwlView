@@ -2562,13 +2562,13 @@
         <location line="+13"/>
         <location line="+194"/>
         <location line="+88"/>
-        <location line="+744"/>
+        <location line="+747"/>
         <location line="+56"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-829"/>
+        <location line="-832"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -2578,7 +2578,7 @@
         <translation>O download falhou dentro do app: %1</translation>
     </message>
     <message>
-        <location line="+239"/>
+        <location line="+242"/>
         <location line="+166"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
@@ -2627,8 +2627,8 @@
         <translation>Parado.</translation>
     </message>
     <message>
-        <location line="-430"/>
-        <location line="+494"/>
+        <location line="-433"/>
+        <location line="+497"/>
         <location line="+30"/>
         <source>Done · %1</source>
         <translation>Concluído · %1</translation>
@@ -2649,23 +2649,23 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-911"/>
+        <location line="-914"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
     <message>
         <location line="+230"/>
-        <location line="+66"/>
+        <location line="+69"/>
         <source>Tags in the app only</source>
         <translation>Tags só no app</translation>
     </message>
     <message>
-        <location line="-50"/>
+        <location line="-53"/>
         <source>Already downloaded</source>
         <translation>Já baixado</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+18"/>
         <location line="+11"/>
         <source>No tags</source>
         <translation>Sem tags</translation>
@@ -2697,7 +2697,7 @@
         <translation>Não deu para preencher as tags: %1</translation>
     </message>
     <message numerus="yes">
-        <location line="-526"/>
+        <location line="-529"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
