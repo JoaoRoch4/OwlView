@@ -324,7 +324,7 @@ async function start() {
     ? `${graph.size} classes, ${blocks.length} áreas; Doxygen em ${docBase} ` +
       `(${pages.size} páginas).`
     : `${graph.size} classes, ${blocks.length} áreas; sem a página do ` +
-      "Doxygen (rode ./buildApk.py --doc, ou passe ?doc=<pasta html>).";
+      "Doxygen (rode native maestro B -d, ou passe ?doc=<pasta html>).";
 
   const { default: mermaid } = await import(MERMAID_URL);
   const dark = matchMedia("(prefers-color-scheme: dark)").matches;

@@ -12,8 +12,8 @@
 /**
  * @namespace owl::core
  * The app's own utilities. In src/core/: the settings (Preferences), the
- * command line (DevOptions), saved lists (StateFile), natural order, the
- * threads' priority, the lock clang's thread-safety analysis knows (Mutex and
+ * command line (DevOptions), saved lists (StateFile), the log (applog,
+ * logfile), natural order, the threads' priority, the lock clang's thread-safety analysis knows (Mutex and
  * MutexLocker, src/core/threadsafety.h); and src/core/owl.h, the names
  * main.cpp uses.
  */
@@ -31,21 +31,27 @@
  */
 
 /**
- * @namespace owl::core::debuglog
- * The debug app's log in memory. The lines the debug bridge serves
- * (`/debug/log`), kept from the app's first line.
+ * @namespace owl::core::applog
+ * The app's log. In src/core/applog/: AppLog, owl-stl's
+ * owl::external::qt::log with this run's file (logfile) and the last lines
+ * in memory (the log window, `/debug/log`) as its sinks and Qt's own
+ * messages through its bridge; the categories, one per part of src/, each
+ * with a level that changes at run time; and the templates the code logs
+ * through (applogcalls.h), with no macros.
  */
 
 /**
  * @namespace owl::core::logfile
  * This run's log on disk. Each line with its severity, in the app's folder
- * of the shared storage on Android.
+ * of the shared storage on Android; the app's log (applog) writes to it
+ * through write(), off the calling thread.
  */
 
 /**
  * @namespace owl::media
  * What a medium is and how the app reads it. Its subcategories (the
- * formats, the playback, the pictures) hold every name; owl::media declares
+ * formats, the playback, the info window, the thumbnails and previews) hold
+ * every name; owl::media declares
  * none of its own.
  */
 
@@ -75,7 +81,8 @@
  * @namespace owl::android::app
  * The app on Android. In src/android/app/: the accesses it may hold
  * (AppAccess, the settings panel's list), "Open with" from other apps
- * (OpenWith) and the app's language as Android keeps it (applocale).
+ * (OpenWith), the app's language as Android keeps it (applocale) and
+ * closing the whole app (closeApp, registerAppExit).
  */
 
 /**
@@ -197,9 +204,11 @@
 
 /**
  * @namespace owl::jobs
- * Long work in the background, one at a time, with a foreground service. In
- * src/jobs/: the downloads by yt-dlp (DownloadManager) and the conversions
- * of the videos the phone doesn't play smoothly (ReduceManager).
+ * Long work in the background, one at a time. In src/jobs/: the downloads
+ * by yt-dlp (DownloadManager) and the conversions of the videos the phone
+ * doesn't play smoothly (ReduceManager), each with a foreground service,
+ * and the scan that brings rule34's tags, with their types, to the files
+ * already there (TagScan).
  */
 
 /**
@@ -279,8 +288,17 @@
  * an entry and the questions every part of the app asks of a source
  * (sources), the database (MediaDb), the index of the phone's media folders
  * (MediaIndex, IndexedMedia), the tags written inside a file that the
- * index brings into the database (readFileTags) and the device's list
- * (DeviceList).
+ * index brings into the database (readFileTags), the tags' cache the tags
+ * window reads first (TagCache, TagEntry), a query's row as a struct
+ * (sqlrow) and the device's list (DeviceList).
+ */
+
+/**
+ * @namespace owl::library::database::sqlrow
+ * A query's row as a struct: SQLite answers the query, as everywhere in
+ * MediaDb, and reflect-cpp builds the struct from the row, each column read
+ * by its field's type, chosen at compile time (columnsOf() writes the
+ * SELECT's list from the fields' names).
  */
 
 /**
@@ -326,8 +344,9 @@
  * (SearchQuery, Term, typedWord, replaceTypedWord), the points and the
  * order of what media.db finds (pointsOf, ranked, Scored), the search off
  * the GUI thread (SearchService), the tag suggestions while typing
- * (TagSuggestions), the tags of a list's or a folder's files (TagScope) and
- * the recent and favourite searches (SavedSearches).
+ * (TagSuggestions), the tags of a list's or a folder's files (TagScope),
+ * the tags window's list (TagBrowser) and the recent and favourite
+ * searches (SavedSearches).
  */
 
 
