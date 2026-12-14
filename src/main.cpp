@@ -29,9 +29,7 @@
 #include "tagscan.h"
 #include "thumbservice.h"
 
-#ifdef MEDIAPLAYER_DEBUG_BRIDGE
 #include "applog.h"
-#endif
 
 /** AVIF pictures (src/media/formats/avifhandler.h), a static image format
  * plugin. */

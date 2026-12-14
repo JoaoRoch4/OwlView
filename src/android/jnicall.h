@@ -12,6 +12,8 @@
 #include <QJniObject>
 #include <QString>
 
+#include "applogcalls.h"
+
 /**
  * @file
  * Java calls whose exception matters (yt-dlp's errors, a refused trash, no app
@@ -124,4 +126,4 @@ template <typename... Args>
 
 #endif  // Q_OS_ANDROID
 
-#endif  // JNICALL_H#include "applogcalls.h"
+#endif  // JNICALL_H
