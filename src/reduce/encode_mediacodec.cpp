@@ -115,21 +115,26 @@ std::expected<void, Error> Encoder::submit(const InputSlot& slot,
   return {};
 }
 
-std::expected<void, Error> Encoder::finish_input() {
-  for (;;) {
+std::expected<void, Error> Encoder::finish_input(const std::stop_token& st) {
+  // A free buffer only comes back while the drain thread empties the output:
+  // once it has stopped (cancel or failure), waiting here would never end.
+  while (!st.stop_requested()) {
     const ssize_t idx = AMediaCodec_dequeueInputBuffer(codec_.get(), wait_us);
     if (idx == AMEDIACODEC_INFO_TRY_AGAIN_LATER) continue;
     if (idx < 0) {
       return std::unexpected(
           encode_error("dequeueInputBuffer failed", static_cast<int>(idx)));
     }
+    // idx >= 0 here: a buffer's index, which the NDK takes as size_t.
     const media_status_t s = AMediaCodec_queueInputBuffer(
-        codec_.get(), idx, 0, 0, 0, AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
+        codec_.get(), static_cast<std::size_t>(idx), 0, 0, 0,
+        AMEDIACODEC_BUFFER_FLAG_END_OF_STREAM);
     if (s != AMEDIA_OK) {
       return std::unexpected(encode_error("queueing end of stream failed", s));
     }
     return {};
   }
+  return {};  // Stopped: the caller has already given up on the output.
 }
 
 std::expected<std::optional<EncodedPacket>, Error> Encoder::next(

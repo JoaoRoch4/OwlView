@@ -209,7 +209,7 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
       }
     }
     if (!tok.stop_requested()) {
-      if (auto r = enc->finish_input(); !r) failure.set(r.error());
+      if (auto r = enc->finish_input(tok); !r) failure.set(r.error());
     }
   });
 
