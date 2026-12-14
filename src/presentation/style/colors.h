@@ -68,6 +68,7 @@ class Colors : public QObject {
   Q_PROPERTY(QColor currentLineColor READ currentLineColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor pressedColor READ pressedColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor errorColor READ errorColor NOTIFY changed FINAL)
+  Q_PROPERTY(QColor warningColor READ warningColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor dialogScrimColor READ dialogScrimColor NOTIFY changed FINAL)
   Q_PROPERTY(QColor overlayColor READ overlayColor CONSTANT FINAL)
   Q_PROPERTY(QColor playerColor READ playerColor CONSTANT FINAL)
@@ -123,6 +124,7 @@ class Colors : public QObject {
     CurrentLineColor, /**< The current line; a pressed row, chip or hover. */
     PressedColor,     /**< A pressed button. */
     ErrorColor,       /**< Errors, as text. */
+    WarningColor,     /**< Warnings, as text (the log window's amber). */
     DialogScrimColor, /**< Behind a dialog: always dark, lighter in light. */
     OverlayColor,     /**< Over pictures: dark in both themes. */
     PlayerColor,      /**< The player: dark in both themes. */
@@ -207,6 +209,7 @@ class Colors : public QObject {
   QColor currentLineColor() const { return of(CurrentLineColor); }
   QColor pressedColor() const { return of(PressedColor); }
   QColor errorColor() const { return of(ErrorColor); }
+  QColor warningColor() const { return of(WarningColor); }
   QColor dialogScrimColor() const { return of(DialogScrimColor); }
   QColor overlayColor() const { return of(OverlayColor); }
   QColor playerColor() const { return of(PlayerColor); }

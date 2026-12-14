@@ -136,7 +136,7 @@ configure<com.android.build.api.dsl.ApplicationExtension> {
             aidl.only("$qtAndroidDir/src", javaSrc, "aidl")
             res.only("$qtAndroidDir/res", "res")
             resources.only("resources")
-            // gallery-dl's zip (cmake/gallerydl_zip.py).
+            // gallery-dl from GitHub (cmake/gallerydl_zipapp.py).
             assets.only("assets", "gallerydl-assets")
             jniLibs.only("libs")
         }

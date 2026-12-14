@@ -41,15 +41,15 @@ Item {
         clip: true
         opacity: tap.pressed ? 0.7 : 1
 
-        Image {
+        // Asked for only while the line is on screen.
+        OnScreenImage {
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(frame.width, frame.height * root.aspect)
             height: frame.height
-            source: root.item.thumbnail
+            picture: root.item.thumbnail
             sourceSize.width: ThumbLevel.forPixels(frame.width * Screen.devicePixelRatio)
             sourceSize.height: sourceSize.width
             fillMode: Image.PreserveAspectCrop
-            asynchronous: true
             visible: status === Image.Ready
         }
 

@@ -6,11 +6,12 @@
 
 #include <QAbstractListModel>
 #include <QByteArray>
-#include <QDateTime>
 #include <QHash>
 #include <QList>
 #include <QPointer>
 #include <QString>
+#include <QStringList>
+#include <QTimer>
 #include <atomic>
 
 #include "appcommands.h"
@@ -52,6 +53,12 @@ class LogModel : public QAbstractListModel {
                  setCommands NOTIFY commandsChanged FINAL)
 
  public:
+  /**
+   * The most lines kept while reading back (not following): the ring's
+   * size four times over, so a long read under a flood loses only the
+   * oldest.
+   */
+  static constexpr int kHeldLines = 8000;
   /** How much a line matters, as the window's chips show it. */
   enum Level { Debug, Info, Warning, Error };
   Q_ENUM(Level)
@@ -90,8 +97,17 @@ class LogModel : public QAbstractListModel {
   Q_INVOKABLE QString copyShown() const;
   /** Hides the lines that came so far (the `clear` command). */
   Q_INVOKABLE void clear();
-  /** The command box's line, run by the commands; their answer. */
+  /** copyShown() on the clipboard (the window's Copy). */
+  Q_INVOKABLE void copyToClipboard() const;
+  /**
+   * The command box's line, run by the commands, and kept for the arrows;
+   * their answer.
+   */
   Q_INVOKABLE QString run(const QString& line);
+  /** The command before the one shown (the up arrow); the first stays. */
+  Q_INVOKABLE QString previousCommand();
+  /** The command after the one shown (the down arrow); "" past the newest. */
+  Q_INVOKABLE QString nextCommand();
 
  signals:
   void minimumLevelChanged();
@@ -104,7 +120,7 @@ class LogModel : public QAbstractListModel {
  private:
   struct Line {
     qint64 seq = 0;
-    QDateTime time;
+    QString time; /**< HH:mm:ss.zzz, made once: a delegate asks often. */
     Level level = Info;
     QString category;
     QString message;
@@ -114,11 +130,15 @@ class LogModel : public QAbstractListModel {
   void linesCame();
   /** On the GUI thread: reads the ring's new lines. */
   void pull();
+  /** Drops the oldest lines past keep, and the rows they were. */
+  void trimTo(qsizetype keep);
   bool shows(const Line& line) const;
   void rebuild();
 
   owl::core::applog::RingFeed* feed_;
   std::atomic<bool> pending_{false};
+  /** One read per kPullMs at most: each insert lays out and draws again. */
+  QTimer pull_timer_;
   qint64 seen_ = 0;    /**< The newest line read from the ring. */
   qint64 cleared_ = 0; /**< clear(): lines up to it stay hidden. */
   QList<Line> lines_;  /**< The ring's, as many as it keeps. */
@@ -128,6 +148,8 @@ class LogModel : public QAbstractListModel {
   QString category_;
   bool following_ = true;
   QPointer<owl::core::commands::AppCommands> commands_;
+  QStringList history_;      /**< This run's commands, oldest first. */
+  qsizetype history_at_ = 0; /**< The one the arrows show; size() for none. */
 };
 
 }  // namespace owl::presentation::logwindow

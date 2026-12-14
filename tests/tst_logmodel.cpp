@@ -191,6 +191,85 @@ class TestLogModel : public QObject {
     QCOMPARE(model.rowCount(), 1);
   }
 
+  // The command box's arrows: up goes back through this run's commands,
+  // down forward, and past the newest comes an empty box.
+  void theArrowsWalkTheCommandsTyped() {
+    Source source;
+    LogModel model(&source.feed);
+    QCOMPARE(model.previousCommand(), QString());
+    model.run(QStringLiteral("help"));
+    model.run(QStringLiteral("level warning"));
+    model.run(QString());  // An empty line is not kept.
+    QCOMPARE(model.previousCommand(), QStringLiteral("level warning"));
+    QCOMPARE(model.previousCommand(), QStringLiteral("help"));
+    QCOMPARE(model.previousCommand(), QStringLiteral("help"));  // The first.
+    QCOMPARE(model.nextCommand(), QStringLiteral("level warning"));
+    QCOMPARE(model.nextCommand(), QString());
+    model.run(QStringLiteral("clear"));
+    QCOMPARE(model.previousCommand(), QStringLiteral("clear"));
+  }
+
+  // A burst of lines (one each turn of the event loop, as a flood comes)
+  // reaches the list in one insert, not one per line: each insert lays the
+  // list out and draws it again (perf, 2026-12-14: ~170 frames a second).
+  void aBurstComesInOneInsert() {
+    Source source;
+    LogModel model(&source.feed);
+    QSignalSpy inserted(&model, &QAbstractItemModel::rowsInserted);
+    for (int i = 0; i < 20; ++i) {
+      source.add(Level::kInfo, QStringLiteral("owl.app"),
+                 QStringLiteral("burst %1").arg(i));
+      QCoreApplication::processEvents();
+    }
+    QTRY_COMPARE(model.rowCount(), 20);
+    QVERIFY2(inserted.count() <= 2,
+             qPrintable(QString::number(inserted.count())));
+  }
+
+  // Reading back (not following), the rows above stay where they are: new
+  // lines go below, and the ring's oldest leave the list only once it
+  // follows again. Removing them moved the text under a still finger.
+  void whileReadingBackTheTopRowsStay() {
+    Source source;
+    for (int i = 0; i < 2000; ++i) {
+      source.add(Level::kInfo, QStringLiteral("owl.app"),
+                 QStringLiteral("line %1").arg(i));
+    }
+    LogModel model(&source.feed);
+    QCOMPARE(model.rowCount(), 2000);
+    model.setFollowing(false);
+    QSignalSpy removed(&model, &QAbstractItemModel::rowsRemoved);
+    for (int i = 2000; i < 2500; ++i) {
+      source.add(Level::kInfo, QStringLiteral("owl.app"),
+                 QStringLiteral("line %1").arg(i));
+    }
+    QTRY_COMPARE(model.rowCount(), 2500);
+    QCOMPARE(removed.count(), 0);
+    QCOMPARE(messageAt(model, 0), QStringLiteral("line 0"));
+    QCOMPARE(messageAt(model, 2499), QStringLiteral("line 2499"));
+    model.setFollowing(true);
+    QCOMPARE(model.rowCount(), 2000);
+    QCOMPARE(messageAt(model, 0), QStringLiteral("line 500"));
+  }
+
+  // Held lines stop at LogModel::kHeldLines: a long read back under a flood
+  // keeps the newest, the oldest going.
+  void heldLinesStopAtACap() {
+    Source source;
+    LogModel model(&source.feed);
+    model.setFollowing(false);
+    int next = 0;
+    while (next < LogModel::kHeldLines + 3000) {
+      for (int i = 0; i < 1000; ++i, ++next) {
+        source.add(Level::kInfo, QStringLiteral("owl.app"),
+                   QStringLiteral("line %1").arg(next));
+      }
+      const QString last = QStringLiteral("line %1").arg(next - 1);
+      QTRY_COMPARE(messageAt(model, model.rowCount() - 1), last);
+    }
+    QCOMPARE(model.rowCount(), LogModel::kHeldLines);
+  }
+
   void aGoneModelIsToldNothing() {
     Source source;
     auto model = std::make_unique<LogModel>(&source.feed);

@@ -203,11 +203,15 @@ Módulo QML: janela (o Main.qml como centro), gavetas, tela inicial, diálogos, 
 - `MediaPlayer/ItemActions.qml`
 - `MediaPlayer/LanguageSettings.qml`
 - `MediaPlayer/LinkChoice.qml`
+- `MediaPlayer/LogSettings.qml`
+- `MediaPlayer/LogView.qml`
+- `MediaPlayer/LogWindow.qml`
 - `MediaPlayer/Main.qml`
 - `MediaPlayer/MediaDrawer.qml`
 - `MediaPlayer/MediaLine.qml`
 - `MediaPlayer/MediaTile.qml`
 - `MediaPlayer/NewBadge.qml`
+- `MediaPlayer/OnScreenImage.qml`
 - `MediaPlayer/OutlinedField.qml`
 - `MediaPlayer/PinchZoom.qml`
 - `MediaPlayer/PlayerControls.qml`
@@ -375,7 +379,7 @@ Auxiliares do CMake (blocos unity, banco de dados do clangd, ...).
 - `cmake/clangd_database.py`
 - `cmake/emit_ast.py`
 - `cmake/format.py`
-- `cmake/gallerydl_zip.py`
+- `cmake/gallerydl_zipapp.py`
 - `cmake/nologmacros.cmake`
 - `cmake/owl.cmake`
 - `cmake/pch_ffmpeg.h`
@@ -663,6 +667,7 @@ Os utilitários próprios do app: todos os endereços (addresses.h), as configur
 - `devoptions` {cpp, h}
 - `enumor` {h}
 - `logfile` {cpp, h}
+- `memorydump` {cpp, h}
 - `owl` {h}
 - `preferences` {cpp, h}
 - `qtreflect` {h}
@@ -678,6 +683,7 @@ O log do app, sobre o owl::external::qt::log do owl-stl, sem macros: o AppLog (c
 - `applog` {cpp, h}
 - `applogcalls` {h}
 - `categories` {h}
+- `ringfeed` {h}
 
 ### src/core/commands/
 Os comandos do app (AppCommands): uma tabela só, que a caixa da janela de log, a ponte de debug e os agentes rodam, com a resposta em texto ou em JSON.
@@ -690,6 +696,7 @@ O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a tax
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
+- `playerrest` {cpp, h}
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
 - `videoaspect` {cpp, h}
@@ -853,6 +860,11 @@ A aparência das coisas: o Draw e as espécies dele, o DrawText, as janelas, luz
 - `staticvalues` {h}
 - `textvalues` {h}
 
+
+### src/presentation/logwindow/
+A lista da janela de log (LogModel): as linhas do ring em lotes, filtradas por nível, texto e categoria, o histórico dos comandos digitados.
+
+- `logmodel` {cpp, h}
 ### src/presentation/ui/
 O estado da tela: as abas, o Voltar, os layouts, os hit tests, a info dos painéis, o teclado e a área de transferência, a tradução.
 
@@ -987,6 +999,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_foldermedia.cpp`
 - `tests/tst_framepacing.cpp`
 - `tests/tst_gallerydl.cpp`
+- `tests/tst_gallerydl_zipapp.py`
 - `tests/tst_gifxmp.cpp`
 - `tests/tst_hdelegate.cpp`
 - `tests/tst_historylist.cpp`
@@ -1000,6 +1013,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_linkname.cpp`
 - `tests/tst_linkprompt.cpp`
 - `tests/tst_logfile.cpp`
+- `tests/tst_logmodel.cpp`
 - `tests/tst_m3ufile.cpp`
 - `tests/tst_masonrylayout.cpp`
 - `tests/tst_mediadb.cpp`
@@ -1007,11 +1021,14 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_mediaindex.cpp`
 - `tests/tst_mediakind.cpp`
 - `tests/tst_medialists.cpp`
+- `tests/tst_memorycare.cpp`
+- `tests/tst_memorydump.cpp`
 - `tests/tst_naturalorder.cpp`
 - `tests/tst_onlinelist.cpp`
 - `tests/tst_owlasync.cpp`
 - `tests/tst_owlqtlog.cpp`
 - `tests/tst_owlserial.cpp`
+- `tests/tst_playerrest.cpp`
 - `tests/tst_playlistlibrary.cpp`
 - `tests/tst_playlistmodel.cpp`
 - `tests/tst_playlistsearch.cpp`
@@ -1071,6 +1088,8 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_itemmenu.cpp`
 - `tests/tst_ui_lighttheme.cpp`
 - `tests/tst_ui_linkchoice.cpp`
+- `tests/tst_ui_logwindow.cpp`
+- `tests/tst_ui_onscreenimage.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlistsearch.cpp`
 - `tests/tst_ui_playlisttabs.cpp`
