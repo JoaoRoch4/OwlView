@@ -705,10 +705,39 @@ class TestDownloadManager : public QObject {
 
   // --- An image board's post (the script's trigger, 2026-11-25) ---
 
-  // With its tags: downloaded as any link (yt-dlp here), then imported.
+  // An image board's post goes through gallery-dl even with its tags (the
+  // user, 2026-12-14: "Faz o app baixar pelo gallery dl se for img board"):
+  // it reads the file's link from the site, where the script's guess can
+  // name an extension the server doesn't have (404).
+  void aPostWithTagsGoesThroughGalleryDl() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    useFakeGalleryDl("ok");
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    QDir().mkpath(dir.filePath(QStringLiteral("P")));
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            boardPost(true)) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    QVERIFY(ytdlp.starts().isEmpty());
+    QCOMPARE(QFileInfo(fileAt(downloads, 0)).absolutePath(),
+             dir.filePath(QStringLiteral("P")));
+    QVERIFY(db.postOfFile(fileAt(downloads, 0)).has_value());
+  }
+
+  // gallery-dl failing, a post with its tags: downloaded as any link
+  // (yt-dlp here), then imported with the script's tags.
   void aPostWithTagsIsImported() {
     FakeYtDlp ytdlp;
     ytdlp.release();
+    useFakeGalleryDl("fail");
     QTemporaryDir dir;
     owl::library::database::MediaDb db(
         dir.filePath(QStringLiteral("media.db")));
@@ -934,6 +963,9 @@ class TestDownloadManager : public QObject {
   void aScriptPostIsSearchable() {
     FakeYtDlp ytdlp;
     ytdlp.release();
+    // The file by its link, the tags the script's (gallery-dl, which would
+    // bring its own, fails here).
+    useFakeGalleryDl("fail");
     QTemporaryDir dir;
     owl::library::database::MediaDb db(
         dir.filePath(QStringLiteral("media.db")));
@@ -1059,6 +1091,7 @@ class TestDownloadManager : public QObject {
   void aPostSurvivesARestart() {
     FakeYtDlp ytdlp;
     ytdlp.release();
+    useFakeGalleryDl("fail");  // By the link: yt-dlp's record.
     QTemporaryDir dir;
     owl::library::database::MediaDb db(
         dir.filePath(QStringLiteral("media.db")));

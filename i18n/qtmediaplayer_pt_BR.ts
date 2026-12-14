@@ -1525,37 +1525,7 @@
 <context>
     <name>LogSettings</name>
     <message>
-        <location filename="../MediaPlayer/LogSettings.qml" line="+30"/>
-        <source>Log level</source>
-        <translation>Nível do log</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>The least a line must matter to be kept, in this run&apos;s file and in the window.</source>
-        <translation>O mínimo que uma linha precisa importar para ser guardada, no arquivo desta execução e na janela.</translation>
-    </message>
-    <message>
-        <location line="+1"/>
-        <source>Debug</source>
-        <translation>Depuração</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Info</source>
-        <translation>Info</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Warning</source>
-        <translation>Aviso</translation>
-    </message>
-    <message>
-        <location line="+0"/>
-        <source>Error</source>
-        <translation>Erro</translation>
-    </message>
-    <message>
-        <location line="+15"/>
+        <location filename="../MediaPlayer/LogSettings.qml" line="+25"/>
         <source>Open the log</source>
         <translation>Abrir o log</translation>
     </message>
@@ -1571,7 +1541,7 @@
 <context>
     <name>LogWindow</name>
     <message>
-        <location filename="../MediaPlayer/LogWindow.qml" line="+24"/>
+        <location filename="../MediaPlayer/LogWindow.qml" line="+27"/>
         <source>Debug</source>
         <translation>Depuração</translation>
     </message>
@@ -1591,7 +1561,7 @@
         <translation>Erro</translation>
     </message>
     <message>
-        <location line="+55"/>
+        <location line="+56"/>
         <source>Log</source>
         <translation>Log</translation>
     </message>
@@ -1609,7 +1579,7 @@
         <translation>Fechar</translation>
     </message>
     <message>
-        <location line="+49"/>
+        <location line="+39"/>
         <source>Filter lines</source>
         <translation>Filtrar linhas</translation>
     </message>

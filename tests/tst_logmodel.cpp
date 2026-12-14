@@ -100,7 +100,7 @@ class TestLogModel : public QObject {
     QCOMPARE(model.rowCount(), 2000);
   }
 
-  void theMinimumLevelHidesTheLower() {
+  void eachLevelShowsOnItsOwn() {
     Source source;
     source.add(Level::kDebug, QStringLiteral("owl.app"), QStringLiteral("d"));
     source.add(Level::kInfo, QStringLiteral("owl.app"), QStringLiteral("i"));
@@ -108,20 +108,61 @@ class TestLogModel : public QObject {
     source.add(Level::kError, QStringLiteral("owl.app"), QStringLiteral("e"));
     source.add(Level::kTrace, QStringLiteral("owl.app"), QStringLiteral("t"));
     LogModel model(&source.feed);
-    QCOMPARE(model.rowCount(), 5);  // A trace line shows as Debug.
-    QSignalSpy changed(&model, &LogModel::minimumLevelChanged);
-    model.setMinimumLevel(LogModel::Warning);
+    QCOMPARE(model.rowCount(), 5);          // A trace line shows as Debug.
+    QCOMPARE(model.shownLevels(), 0b1111);  // Every level shows at first.
+    // One tab, a box per level (the user, 2026-12-14: "Em vez de ser abas
+    // coloca uma só aba e chekbox pra verbosidade"): each level shows or
+    // hides on its own.
+    QSignalSpy changed(&model, &LogModel::shownLevelsChanged);
+    model.setLevelShown(LogModel::Info, false);
     QCOMPARE(changed.count(), 1);
+    QCOMPARE(model.rowCount(), 4);
+    QCOMPARE(messageAt(model, 0), QStringLiteral("d"));
+    QCOMPARE(messageAt(model, 1), QStringLiteral("w"));
+    model.setLevelShown(LogModel::Info, false);  // No change: no signal.
+    QCOMPARE(changed.count(), 1);
+    model.setLevelShown(LogModel::Debug, false);
     QCOMPARE(model.rowCount(), 2);
     QCOMPARE(messageAt(model, 0), QStringLiteral("w"));
     QCOMPARE(messageAt(model, 1), QStringLiteral("e"));
-    // A new Info line stays out while Warning is the minimum.
+    // A new Info line stays out while Info is unchecked.
     source.add(Level::kInfo, QStringLiteral("owl.app"), QStringLiteral("i2"));
     source.add(Level::kError, QStringLiteral("owl.app"), QStringLiteral("e2"));
     QTRY_COMPARE(model.rowCount(), 3);
     QCOMPARE(messageAt(model, 2), QStringLiteral("e2"));
-    model.setMinimumLevel(LogModel::Debug);
-    QCOMPARE(model.rowCount(), 7);
+    // Info back, Warning out: the levels need not be next to each other.
+    model.setLevelShown(LogModel::Info, true);
+    model.setLevelShown(LogModel::Warning, false);
+    QCOMPARE(model.shownLevels(), 0b1010);
+    QCOMPARE(model.rowCount(), 4);
+    QCOMPARE(messageAt(model, 0), QStringLiteral("i"));
+    QCOMPARE(messageAt(model, 1), QStringLiteral("e"));
+    QCOMPARE(messageAt(model, 2), QStringLiteral("i2"));
+  }
+
+  // The boxes are the log's verbosity too (the user, 2026-12-14: "tira
+  // aquela escolha nos configs deixa só no modal"): the window opens with
+  // the levels from the saved one checked, and the log keeps from the
+  // lowest checked; none checked is off.
+  void theBoxesAreTheLogsLevel() {
+    Source source;
+    LogModel model(&source.feed);
+    model.showFrom(QStringLiteral("warning"));
+    QCOMPARE(model.shownLevels(), 0b1100);
+    QCOMPARE(model.keptLevel(), QStringLiteral("warning"));
+    model.setLevelShown(LogModel::Debug, true);
+    QCOMPARE(model.keptLevel(), QStringLiteral("debug"));
+    model.showFrom(QStringLiteral("off"));
+    QCOMPARE(model.shownLevels(), 0);
+    QCOMPARE(model.keptLevel(), QStringLiteral("off"));
+    model.showFrom(QStringLiteral("loud"));  // Unknown: left as it was.
+    QCOMPARE(model.shownLevels(), 0);
+    model.showFrom(QStringLiteral("info"));
+    QCOMPARE(model.shownLevels(), 0b1110);
+    model.setLevelShown(LogModel::Info, false);
+    model.setLevelShown(LogModel::Warning, false);
+    model.setLevelShown(LogModel::Error, false);
+    QCOMPARE(model.keptLevel(), QStringLiteral("off"));
   }
 
   void theTextFilterMatchesMessageOrCategoryInAnyCase() {
@@ -169,7 +210,7 @@ class TestLogModel : public QObject {
     source.add(Level::kError, QStringLiteral("owl.jobs"),
                QStringLiteral("two"));
     LogModel model(&source.feed);
-    model.setMinimumLevel(LogModel::Error);
+    model.showFrom(QStringLiteral("error"));
     const QString copied = model.copyShown();
     QVERIFY(!copied.contains(QStringLiteral("one")));
     QVERIFY(copied.contains(QStringLiteral("owl.jobs")));
@@ -187,7 +228,7 @@ class TestLogModel : public QObject {
     source.add(Level::kInfo, QStringLiteral("owl.app"), QStringLiteral("new"));
     QTRY_COMPARE(model.rowCount(), 1);
     QCOMPARE(messageAt(model, 0), QStringLiteral("new"));
-    model.setMinimumLevel(LogModel::Info);  // A rebuild keeps them out.
+    model.setLevelShown(LogModel::Debug, false);  // A rebuild keeps them out.
     QCOMPARE(model.rowCount(), 1);
   }
 

@@ -121,8 +121,8 @@ class Preferences : public QObject {
                  languageChanged FINAL)
   /**
    * The least level the app's log writes: "debug", "info", "warning" or
-   * "error" (src/core/applog). Starts at the build's (debug in a Debug
-   * build, else info); changed at run time by the log window's `level`.
+   * "error" (src/core/applog), or "off" for no log at all. Starts at the
+   * build's (debug in a Debug build, else info); changed in Settings → Log.
    */
   Q_PROPERTY(QString logLevel READ logLevel WRITE setLogLevel NOTIFY
                  logLevelChanged FINAL)

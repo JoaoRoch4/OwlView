@@ -887,15 +887,18 @@ DownloadManager::Outcome DownloadManager::fetchPost(const Job& job) {
       return outcome;
     }
   }
+  // gallery-dl first, with the script's tags or without (the user,
+  // 2026-12-14: "Faz o app baixar pelo gallery dl se for img board"): it
+  // reads the file's link from the site, with its tags, where the script's
+  // link may name an extension the server doesn't have (a 404).
+  Outcome gallery = fetchGallery(job);
+  if (gallery.error.isEmpty() || stopped(job)) return gallery;
+  owl::core::applog::info(owl::core::applog::kJobs,
+                          "gallery-dl: {}; the file by its link",
+                          gallery.error.left(200));
+  // Then by the file's own link (the design: losing the download because of
+  // the tags would be a failure), with the script's tags if it sent them.
   if (job.post.tags.isEmpty()) {
-    // An older script, or a page without its tags: gallery-dl brings both.
-    Outcome gallery = fetchGallery(job);
-    if (gallery.error.isEmpty() || stopped(job)) return gallery;
-    owl::core::applog::info(owl::core::applog::kJobs,
-                            "gallery-dl: {}; the file without its tags",
-                            gallery.error.left(200));
-    // Today's way, by the file's own link (the design: losing the download
-    // because of the tags would be a failure).
     outcome = fetchFile(job);
     if (outcome.error.isEmpty()) outcome.note = tr("No tags");
     return outcome;

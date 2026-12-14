@@ -321,7 +321,8 @@ TabWindow {
         }
     }
 
-    // The log's level and its window (the log window's design, 2026-12-14).
+    // The log's window; its level is chosen there (the user, 2026-12-14:
+    // "tira aquela escolha nos configs deixa só no modal").
     ColumnLayout {
         objectName: "page-log"
         width: parent.width
@@ -331,9 +332,6 @@ TabWindow {
         LogSettings {
             Layout.fillWidth: true
             commands: root.commands
-            open: root.openChoice === "logLevel"
-            onToggled: root.toggle("logLevel")
-            onChosen: root.openChoice = ""
         }
     }
 }

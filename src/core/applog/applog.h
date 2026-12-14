@@ -45,13 +45,16 @@ class AppLog {
   /** Who reads the ring as lines come (the log windows' LogModel). */
   [[nodiscard]] RingFeed& feed() { return feed_; }
 
+  /** The level name that switches the log off (setLevelName). */
+  static constexpr const char* kOff = "off";
+
   /**
    * The level by its name ("debug", "info", "warning", "error", as
-   * Preferences::logLevel keeps it); an unknown name leaves it. Whether it
-   * was taken.
+   * Preferences::logLevel keeps it), which switches the log on; kOff
+   * switches it off; an unknown name leaves it. Whether it was taken.
    */
   bool setLevelName(const QString& name);
-  /** The level's name. */
+  /** The level's name, or kOff while the log is off. */
   [[nodiscard]] QString levelName() const;
 
   /**
