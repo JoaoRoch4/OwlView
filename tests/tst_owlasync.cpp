@@ -1,0 +1,233 @@
+// SPDX-License-Identifier: BSD-3-Clause
+// owl::async (owl-stl's include/owl/async) and its Qt side
+// (include/owl/external/qt/async): work that must not run on the GUI thread
+// (the user, 2026-12-14: "Ja cria o owl::async", after the review of what
+// blocks the main and UI threads). A Worker is one thread, started by the
+// first task, that runs its tasks in order; a Task holds what it calls
+// inline, never on the heap.
+#include <owl/async/task.h>
+#include <owl/async/worker.h>
+#include <owl/external/qt/async/async.h>
+#include <QList>
+#include <QObject>
+#include <QSignalSpy>
+#include <QTest>
+#include <QThread>
+#include <atomic>
+#include <memory>
+#include <thread>
+#include <utility>
+
+namespace {
+
+using owl::async::Posted;
+using owl::async::Task;
+using owl::async::Worker;
+
+/** Counts its copies alive, to see when a task frees what it holds. */
+struct Alive {
+  static inline std::atomic<int> count = 0;
+  Alive() { ++count; }
+  Alive(const Alive&) { ++count; }
+  Alive(Alive&&) noexcept { ++count; }
+  Alive& operator=(const Alive&) = default;
+  Alive& operator=(Alive&&) noexcept = default;
+  ~Alive() { --count; }
+};
+
+}  // namespace
+
+class TestOwlAsync : public QObject {
+  Q_OBJECT
+
+ private slots:
+  void aTaskCallsWhatItHolds() {
+    int calls = 0;
+    Task task([&calls] { ++calls; });
+    QVERIFY(static_cast<bool>(task));
+    task();
+    QCOMPARE(calls, 1);
+  }
+
+  void aTaskHoldsAMoveOnlyCapture() {
+    auto value = std::make_unique<int>(7);
+    int seen = 0;
+    Task task([value = std::move(value), &seen] { seen = *value; });
+    Task moved = std::move(task);
+    QVERIFY(!static_cast<bool>(task));
+    moved();
+    QCOMPARE(seen, 7);
+  }
+
+  void aTaskFreesItsCaptureWhenDestroyed() {
+    Alive::count = 0;
+    {
+      Task task([held = Alive()] { static_cast<void>(held); });
+      QCOMPARE(Alive::count.load(), 1);
+      Task other = std::move(task);
+      QCOMPARE(Alive::count.load(), 1);
+    }
+    QCOMPARE(Alive::count.load(), 0);
+  }
+
+  void noThreadUntilTheFirstTask() {
+    Worker worker;
+    QVERIFY(!worker.running());
+    worker.post([] {});
+    QVERIFY(worker.running());
+  }
+
+  void tasksRunInOrderOffTheCallersThread() {
+    Worker worker;
+    QList<int> order;
+    std::thread::id where;
+    for (int i = 0; i < 100; ++i) {
+      QCOMPARE(worker.post([&order, &where, i] {
+        order.append(i);
+        where = std::this_thread::get_id();
+      }),
+               Posted::kQueued);
+    }
+    worker.flush();
+    QCOMPARE(order.size(), 100);
+    for (int i = 0; i < 100; ++i) QCOMPARE(order.at(i), i);
+    QVERIFY(where != std::this_thread::get_id());
+  }
+
+  void flushWaitsForWhatIsQueued() {
+    Worker worker;
+    std::atomic<bool> done = false;
+    worker.post([&done] {
+      std::this_thread::sleep_for(std::chrono::milliseconds(50));
+      done = true;
+    });
+    worker.flush();
+    QVERIFY(done.load());
+  }
+
+  void flushOnTheWorkerReturnsAtOnce() {
+    Worker worker;
+    std::atomic<bool> after = false;
+    worker.post([&worker, &after] {
+      worker.flush();  // Would wait for itself.
+      after = true;
+    });
+    worker.flush();
+    QVERIFY(after.load());
+  }
+
+  void aTaskPostedFromATaskRuns() {
+    Worker worker;
+    std::atomic<int> calls = 0;
+    worker.post([&worker, &calls] {
+      ++calls;
+      worker.post([&calls] { ++calls; });
+    });
+    QTRY_COMPARE(calls.load(), 2);
+  }
+
+  void stopRunsWhatIsQueuedAndEndsTheThread() {
+    Worker worker;
+    std::atomic<int> calls = 0;
+    for (int i = 0; i < 10; ++i) {
+      worker.post([&calls] {
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        ++calls;
+      });
+    }
+    worker.stop();
+    QCOMPARE(calls.load(), 10);
+    QVERIFY(!worker.running());
+    worker.post([&calls] { ++calls; });
+    QVERIFY(worker.running());
+    worker.flush();
+    QCOMPARE(calls.load(), 11);
+  }
+
+  void stopFromATaskDoesNotWaitForItself() {
+    Worker worker;
+    std::atomic<bool> after = false;
+    worker.post([&worker, &after] {
+      worker.stop();  // Would join its own thread.
+      after = true;
+    });
+    QTRY_VERIFY(after.load());
+    worker.stop();
+    QVERIFY(!worker.running());
+  }
+
+  void afterCloseATaskRunsInPlace() {
+    Worker worker;
+    worker.close();
+    std::thread::id where;
+    QCOMPARE(worker.post([&where] { where = std::this_thread::get_id(); }),
+             Posted::kRanHere);
+    QCOMPARE(where, std::this_thread::get_id());
+    QVERIFY(!worker.running());
+  }
+
+  void theWorkerFreesATasksCaptureOnItsThread() {
+    Alive::count = 0;
+    Worker worker;
+    worker.post([held = Alive()] { static_cast<void>(held); });
+    worker.flush();
+    QCOMPARE(Alive::count.load(), 0);
+  }
+
+  void theResultArrivesOnTheContextsThread() {
+    Worker worker;
+    QObject context;
+    std::thread::id workedOn;
+    QThread* doneOn = nullptr;
+    int result = 0;
+    owl::external::qt::async::run(
+        worker, &context,
+        [&workedOn] {
+          workedOn = std::this_thread::get_id();
+          return 42;
+        },
+        [&result, &doneOn](int value) {
+          result = value;
+          doneOn = QThread::currentThread();
+        });
+    QTRY_COMPARE(result, 42);
+    QCOMPARE(doneOn, context.thread());
+    QVERIFY(workedOn != std::this_thread::get_id());
+  }
+
+  void aVoidWorkStillCallsDone() {
+    Worker worker;
+    QObject context;
+    bool done = false;
+    owl::external::qt::async::run(
+        worker, &context, [] {}, [&done] { done = true; });
+    QTRY_VERIFY(done);
+  }
+
+  void aMoveOnlyResultArrives() {
+    Worker worker;
+    QObject context;
+    int seen = 0;
+    owl::external::qt::async::run(
+        worker, &context, [] { return std::make_unique<int>(9); },
+        [&seen](std::unique_ptr<int> value) { seen = *value; });
+    QTRY_COMPARE(seen, 9);
+  }
+
+  void aDeletedContextGetsNothing() {
+    Worker worker;
+    bool done = false;
+    {
+      QObject context;
+      owl::external::qt::async::run(
+          worker, &context, [] { return 1; },
+          [&done](int) { done = true; });
+      worker.flush();  // The result is posted to the context, not yet run.
+    }
+    QTest::qWait(20);
+    QVERIFY(!done);
+  }
+};
+
+QTEST_GUILESS_MAIN(TestOwlAsync)
+#include "tst_owlasync.moc"

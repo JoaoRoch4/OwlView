@@ -236,6 +236,9 @@ add_qt_test(owlserial)
 # owl::external::qt::log: owl::log for Qt (templates, run-time level, no
 # macros), its categories, the Qt types in a format, the bridge and the ring.
 add_qt_test(owlqtlog)
+# owl::async: the Worker (one thread, started by the first task), the Task
+# that holds its capture inline, and run() back to a QObject's thread.
+add_qt_test(owlasync)
 # The app's lists through owl::serial: <name>.bin, the old .json read once.
 add_qt_test(statefile ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
     ${APP_SRC}/core/statecodec.h)
