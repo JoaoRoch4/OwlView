@@ -2,7 +2,7 @@
 
 [Português](class-diagram.md) · **English**
 
-The C++ classes of `src/` (2026-12-14, `main`, version 0.1.6-beta), in Mermaid: GitHub, VS Code and the Doxygen pages (`native maestro B -d`, the "Diagrama de classes" page) draw the blocks below, and `docs/diagram/class-diagram.html` makes them interactive. Inheritance (`<|--`) taken from the headers and the `.cpp` files; use (`-->`) taken from `src/CLAUDE.md` and the code. One block per area, so it fits on the screen. The QML types (`MediaPlayer/`, `MediaControls/`, `Config/`) are left out, except where one of them is the only one that uses a class. `src/reduce/` (the VideoReducer's MIT engine, `vreduce::`) is left out too.
+The C++ classes of `src/` (2026-12-14, `main`, version 0.1.7-beta), in Mermaid: GitHub, VS Code and the Doxygen pages (`native maestro B -d`, the "Diagrama de classes" page) draw the blocks below, and `docs/diagram/class-diagram.html` makes them interactive. Inheritance (`<|--`) taken from the headers and the `.cpp` files; use (`-->`) taken from `src/CLAUDE.md` and the code. One block per area, so it fits on the screen. The QML types (`MediaPlayer/`, `MediaControls/`, `Config/`) are left out, except where one of them is the only one that uses a class. `src/reduce/` (the VideoReducer's MIT engine, `vreduce::`) is left out too.
 
 ## The roots
 
