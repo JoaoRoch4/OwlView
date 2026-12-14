@@ -22,6 +22,7 @@
 #include "filebrowser.h"
 #include "folderpicker.h"
 #include "mediadb.h"
+#include "mediaindex.h"
 #include "postimport.h"
 #include "postname.h"
 #include "posttags.h"
@@ -336,8 +337,89 @@ void TagScan::launch(const QString& root, const QStringList& files) {
   emit changed();
 }
 
+void TagScan::setIndex(owl::library::database::MediaIndex* index) {
+  index_ = index;
+}
+
+void TagScan::redoAll() {
+  if (running_) {
+    // The scan under way ends first; finished() goes on with the redo.
+    redo_pending_ = true;
+    stop_->store(true);  // Not stop(): it drops a pending redo.
+    return;
+  }
+  resetDatabase();
+}
+
+void TagScan::resetDatabase() {
+  running_ = true;
+  total_ = 0;
+  checked_ = 0;
+  tagged_ = 0;
+  stop_ = std::make_shared<std::atomic_bool>(false);
+  owl::core::applog::info(owl::core::applog::kJobs, "tag scan: redo all");
+  // Never on the GUI thread: reset() closes and opens the file, and waits
+  // for the database's writer.
+  worker_.reset(QThread::create([] {
+    owl::library::database::MediaDb* const db =
+        owl::library::database::MediaDb::instance();
+    const bool kept = db != nullptr && db->reset();
+    owl::core::applog::info(
+        owl::core::applog::kJobs, "tag scan: redo all, {}",
+        kept ? "old database kept as media.db.bak"
+             : "the database was not made again");
+  }));
+  connect(worker_.get(), &QThread::finished, this, &TagScan::afterReset);
+  worker_->start(QThread::LowPriority);
+  emit changed();
+}
+
+void TagScan::afterReset() {
+  if (stop_->load()) {
+    endWithoutScan();
+    return;
+  }
+  if (index_ == nullptr) {
+    scanAfterRedo();
+    return;
+  }
+  // The index's next walk (its changed()) fills the new database's files;
+  // the folder's scan after it, once.
+  index_wait_ =
+      connect(index_, &owl::library::database::MediaIndex::changed, this,
+              &TagScan::scanAfterRedo, Qt::SingleShotConnection);
+  index_->rescan();
+}
+
+void TagScan::scanAfterRedo() {
+  index_wait_ = {};
+  if (stop_->load()) {
+    endWithoutScan();
+    return;
+  }
+  // scanFolder() starts only when nothing runs; running_ is set again in
+  // the same call, so the screen never sees it off.
+  running_ = false;
+  scanFolder();
+}
+
+void TagScan::endWithoutScan() {
+  running_ = false;
+  owl::core::applog::info(owl::core::applog::kJobs,
+                          "tag scan: redo all stopped before the scan");
+  emit changed();
+  emit scanEnded();
+}
+
 void TagScan::stop() {
+  redo_pending_ = false;
   if (stop_) stop_->store(true);
+  // Waiting for the index's walk: over now, not when the walk is.
+  if (index_wait_) {
+    disconnect(index_wait_);
+    index_wait_ = {};
+    endWithoutScan();
+  }
 }
 
 void TagScan::setTotal(int total) {
@@ -356,10 +438,17 @@ void TagScan::finished() {
   QMetaObject::invokeMethod(
       this,
       [this] {
-        running_ = false;
         owl::core::applog::info(owl::core::applog::kJobs,
                                 "tag scan: {} of {} checked, {} tagged",
                                 checked_, total_, tagged_);
+        if (redo_pending_) {
+          // redoAll() stopped this run: the redo goes on, one run to the
+          // screen and one scanEnded() at its end.
+          redo_pending_ = false;
+          resetDatabase();
+          return;
+        }
+        running_ = false;
         emit changed();
         emit scanEnded();
       },

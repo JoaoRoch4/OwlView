@@ -14,6 +14,7 @@
 
 #include "boardlogins.h"
 #include "mediadb.h"
+#include "mediaindex.h"
 #include "posttags.h"
 #include "searchquery.h"
 #include "tagscan.h"
@@ -73,6 +74,15 @@ QStringList foundBy(const owl::library::database::MediaDb& db,
     paths.append(QFileInfo(medium.path).fileName());
   }
   return paths;
+}
+
+/** The database's tags as "type:name". */
+QStringList tagNames(const owl::library::database::MediaDb& db) {
+  QStringList names;
+  for (const auto& entry : db.allTags()) {
+    names.append(entry.ns + QLatin1Char(':') + entry.name);
+  }
+  return names;
 }
 
 }  // namespace
@@ -158,6 +168,73 @@ class TestTagScan : public QObject {
     QVERIFY(ended.wait(5000));
     QCOMPARE(scene.scan.checked(), 1);
     QCOMPARE(scene.scan.tagged(), 0);
+  }
+
+  // "Redo all": a new database (the old one kept as media.db.bak), then the
+  // folder's scan into it. Without an index the scan starts at once.
+  void redoAllStartsOver() {
+    Scene scene;
+    const QString other = scene.dir.filePath(QStringLiteral("other.mp4"));
+    QVERIFY(scene.db.putFileTags(
+        other, 1, {{QStringLiteral("artist"), QStringLiteral("old")}}));
+    QVERIFY(tagNames(scene.db).contains(QStringLiteral("artist:old")));
+    scene.scan.setIndex(nullptr);
+    QSignalSpy ended(&scene.scan, &owl::jobs::TagScan::scanEnded);
+    scene.scan.redoAll();
+    QVERIFY(scene.scan.running());
+    QVERIFY(ended.wait(10000));
+    QCOMPARE(ended.count(), 1);
+    QVERIFY(!scene.scan.running());
+    const QStringList names = tagNames(scene.db);
+    QVERIFY(!names.contains(QStringLiteral("artist:old")));
+    QVERIFY(names.contains(QStringLiteral("character:y")));
+    QVERIFY(QFile::exists(scene.dir.filePath(QStringLiteral("media.db.bak"))));
+    QCOMPARE(scene.scan.checked(), 3);
+    QCOMPARE(scene.scan.tagged(), 1);
+  }
+
+  // With the index, its walk goes first, into the new database; the
+  // folder's scan after it.
+  void redoAllWaitsForTheIndex() {
+    Scene scene;
+    owl::library::database::MediaIndex index({scene.tree});
+    scene.scan.setIndex(&index);
+    QSignalSpy walked(&index, &owl::library::database::MediaIndex::changed);
+    QSignalSpy ended(&scene.scan, &owl::jobs::TagScan::scanEnded);
+    scene.scan.redoAll();
+    QVERIFY(ended.wait(10000));
+    QVERIFY(walked.count() >= 1);
+    QCOMPARE(scene.scan.total(), 3);
+    QVERIFY(tagNames(scene.db).contains(QStringLiteral("character:y")));
+  }
+
+  // Redo all while a scan goes: the scan stops first, and one scan ends.
+  void redoAllDuringAScan() {
+    Scene scene;
+    scene.scan.setIndex(nullptr);
+    QSignalSpy ended(&scene.scan, &owl::jobs::TagScan::scanEnded);
+    scene.scan.scanFolder();
+    scene.scan.redoAll();
+    QVERIFY(ended.wait(10000));
+    QTRY_VERIFY(!scene.scan.running());
+    QVERIFY(QFile::exists(scene.dir.filePath(QStringLiteral("media.db.bak"))));
+    QVERIFY(tagNames(scene.db).contains(QStringLiteral("character:y")));
+  }
+
+  // Stop between the new database and the scan: no scan, one end.
+  void stopDuringRedo() {
+    Scene scene;
+    owl::library::database::MediaIndex index({scene.tree});
+    scene.scan.setIndex(&index);
+    QSignalSpy ended(&scene.scan, &owl::jobs::TagScan::scanEnded);
+    scene.scan.redoAll();
+    scene.scan.stop();
+    QVERIFY(ended.wait(10000));
+    // No second end, and no scan after it.
+    QVERIFY(!ended.wait(300));
+    QCOMPARE(ended.count(), 1);
+    QVERIFY(!scene.scan.running());
+    QCOMPARE(scene.scan.checked(), 0);
   }
 
   // A folder off the phone's own storage (an SD card) is refused, and the

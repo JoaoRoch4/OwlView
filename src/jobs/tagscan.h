@@ -7,6 +7,7 @@
 
 #include <QList>
 #include <QObject>
+#include <QPointer>
 #include <QString>
 #include <QStringList>
 #include <QThread>
@@ -18,6 +19,10 @@
 
 class QJSEngine;
 class QQmlEngine;
+
+namespace owl::library::database {
+class MediaIndex;
+}  // namespace owl::library::database
 
 namespace owl::jobs {
 
@@ -83,6 +88,8 @@ class TagScan : public QObject {
   void setSource(Source source);
   /** Set once, before a run (main()): none reads no tags inside files. */
   void setTagReader(TagReader reader) { reader_ = reader; }
+  /** The index redoAll() walks again before its scan; none, no walk. */
+  void setIndex(owl::library::database::MediaIndex* index);
 
   bool running() const { return running_; }
   bool hasKey() const;
@@ -108,6 +115,13 @@ class TagScan : public QObject {
   /** Walks folder() every level down and looks its files up; nothing while
    * a run goes. Without the key, only the tags inside the files. */
   Q_INVOKABLE void scanFolder();
+  /**
+   * Starts over with a new database (the user's request of 2026-12-14:
+   * "refazer tudo com db novo"): stops a run, MediaDb::reset() on a worker
+   * (the old one kept as media.db.bak), the index's walk into the new one,
+   * then scanFolder(). running() the whole way; stop() ends it.
+   */
+  Q_INVOKABLE void redoAll();
   /** Ends the run after the file under way. */
   Q_INVOKABLE void stop();
 
@@ -126,10 +140,23 @@ class TagScan : public QObject {
   void report(int checked, int tagged);
   /** The worker ended. */
   void finished();
+  /** redoAll()'s new database, on a worker; then afterReset(). */
+  void resetDatabase();
+  /** Back on the GUI thread: the index's walk, or the scan at once. */
+  void afterReset();
+  /** The redo's scan, unless it was stopped meanwhile. */
+  void scanAfterRedo();
+  /** A run that ends with no scan (a redo stopped). */
+  void endWithoutScan();
 
   Source source_;
   TagReader reader_ = nullptr;
   QString folder_;
+  QPointer<owl::library::database::MediaIndex> index_;
+  /** redoAll() asked while a scan went: once it ends. */
+  bool redo_pending_ = false;
+  /** redoAll() waits for the index's walk: stop() cuts it. */
+  QMetaObject::Connection index_wait_;
   std::unique_ptr<QThread> worker_;
   std::shared_ptr<std::atomic_bool> stop_;
   bool running_ = false;

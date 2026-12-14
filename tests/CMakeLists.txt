@@ -457,6 +457,8 @@ add_qt_test(tagwalk
 # folder (stubs/filebrowser_stub.cpp).
 add_qt_test(tagscan
     ${APP_SRC}/jobs/tagscan.h ${APP_SRC}/jobs/tagscan.cpp
+    # "Redo all" asks the index for a walk into the new database.
+    ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
     ${APP_SRC}/library/post/postname.h ${APP_SRC}/library/post/postname.cpp
     ${APP_SRC}/connection/gallery/boardlogins.h ${APP_SRC}/connection/gallery/boardlogins.cpp
     ${APP_SRC}/connection/gallery/tagapi.h ${APP_SRC}/connection/gallery/tagapi.cpp
