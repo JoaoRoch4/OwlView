@@ -165,11 +165,24 @@ std::expected<Summary, Error> reduce(Job job, const PlanFn& on_plan,
 
   std::jthread scale_thread([&] {
     std::optional<Scaler> scaler;
+    int src_w = 0;
+    int src_h = 0;
+    int src_format = -1;  // AVPixelFormat as AVFrame keeps it (an int).
     std::optional<double> t0;
     std::int64_t last_pts = -1;
     while (auto f = frames.pop(tok)) {
       const AVFrame& frame = **f;
+      // The scaler is made for one source size and format: a stream that
+      // changes them mid-way (some do) needs a new one, or sws_scale reads
+      // past the smaller frame.
+      if (scaler && (frame.width != src_w || frame.height != src_h ||
+                     frame.format != src_format)) {
+        scaler.reset();
+      }
       if (!scaler) {
+        src_w = frame.width;
+        src_h = frame.height;
+        src_format = frame.format;
         auto s = Scaler::open(
             frame.width, frame.height, static_cast<AVPixelFormat>(frame.format),
             frame.color_range, frame.colorspace, plan.w, plan.h);
