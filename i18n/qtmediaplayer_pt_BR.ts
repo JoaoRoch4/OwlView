@@ -2562,13 +2562,13 @@
         <location line="+13"/>
         <location line="+194"/>
         <location line="+88"/>
-        <location line="+747"/>
+        <location line="+760"/>
         <location line="+56"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-832"/>
+        <location line="-845"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -2578,7 +2578,7 @@
         <translation>O download falhou dentro do app: %1</translation>
     </message>
     <message>
-        <location line="+242"/>
+        <location line="+255"/>
         <location line="+166"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
@@ -2627,8 +2627,8 @@
         <translation>Parado.</translation>
     </message>
     <message>
-        <location line="-433"/>
-        <location line="+497"/>
+        <location line="-446"/>
+        <location line="+510"/>
         <location line="+30"/>
         <source>Done · %1</source>
         <translation>Concluído · %1</translation>
@@ -2649,7 +2649,7 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-914"/>
+        <location line="-927"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
@@ -2672,17 +2672,17 @@
     </message>
     <message>
         <location line="+18"/>
-        <location line="+62"/>
+        <location line="+75"/>
         <source>Downloading again…</source>
         <translation>Baixando de novo…</translation>
     </message>
     <message>
-        <location line="-45"/>
+        <location line="-58"/>
         <source>Fetching the post…</source>
         <translation>Buscando o post…</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+33"/>
         <source>gallery-dl brought no file.</source>
         <translation>O gallery-dl não trouxe nenhum arquivo.</translation>
     </message>
@@ -2697,7 +2697,7 @@
         <translation>Não deu para preencher as tags: %1</translation>
     </message>
     <message numerus="yes">
-        <location line="-529"/>
+        <location line="-542"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>
