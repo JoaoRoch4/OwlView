@@ -666,6 +666,7 @@ Os utilitários próprios do app: todos os endereços (addresses.h), as configur
 - `owl` {h}
 - `preferences` {cpp, h}
 - `qtreflect` {h}
+- `settingswriter` {cpp, h}
 - `statecodec` {h}
 - `statefile` {cpp, h}
 - `threadpriority` {h}
@@ -677,6 +678,11 @@ O log do app, sobre o owl::external::qt::log do owl-stl, sem macros: o AppLog (c
 - `applog` {cpp, h}
 - `applogcalls` {h}
 - `categories` {h}
+
+### src/core/commands/
+Os comandos do app (AppCommands): uma tabela só, que a caixa da janela de log, a ponte de debug e os agentes rodam, com a resposta em texto ou em JSON.
+
+- `appcommands` {cpp, h}
 
 ### src/media/playback/
 O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a taxa da tela, as seções da aba de info.
@@ -956,6 +962,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_animations.cpp`
 - `tests/tst_appaccess.cpp`
 - `tests/tst_appexit.cpp`
+- `tests/tst_appcommands.cpp`
 - `tests/tst_applog.cpp`
 - `tests/tst_appversion.cpp`
 - `tests/tst_backstack.cpp`
@@ -1001,6 +1008,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_medialists.cpp`
 - `tests/tst_naturalorder.cpp`
 - `tests/tst_onlinelist.cpp`
+- `tests/tst_owlasync.cpp`
 - `tests/tst_owlqtlog.cpp`
 - `tests/tst_owlserial.cpp`
 - `tests/tst_playlistlibrary.cpp`
@@ -1014,6 +1022,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_savedsearches.cpp`
 - `tests/tst_scriptbridge.cpp`
 - `tests/tst_scrubplace.cpp`
+- `tests/tst_settingswriter.cpp`
 - `tests/tst_searchquery.cpp`
 - `tests/tst_searchscore.cpp`
 - `tests/tst_seedlists.cpp`
