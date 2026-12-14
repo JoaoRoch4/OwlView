@@ -11,6 +11,8 @@
 #include <QString>
 #include <optional>
 
+#include "ringfeed.h"
+
 /**
  * @file
  * The app's log (docs/superpowers/specs/2026-12-14-janela-de-log-design.md):
@@ -40,6 +42,8 @@ class AppLog {
 
   [[nodiscard]] qlog::Logger& logger() { return logger_; }
   [[nodiscard]] qlog::Ring& ring() { return ring_; }
+  /** Who reads the ring as lines come (the log windows' LogModel). */
+  [[nodiscard]] RingFeed& feed() { return feed_; }
 
   /**
    * The level by its name ("debug", "info", "warning", "error", as
@@ -76,6 +80,7 @@ class AppLog {
 
   qlog::Logger logger_;
   qlog::Ring ring_;
+  RingFeed feed_{ring_};
   qlog::Fanout<2> fanout_;
   /**
    * The log's own thread (the user, 2026-12-14: "Cria uma thread de log que

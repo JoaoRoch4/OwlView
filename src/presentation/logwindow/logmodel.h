@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: BSD-3-Clause
+#ifndef LOGMODEL_H
+#define LOGMODEL_H
+
+#include <qqmlregistration.h>
+
+#include <QAbstractListModel>
+#include <QByteArray>
+#include <QDateTime>
+#include <QHash>
+#include <QList>
+#include <QPointer>
+#include <QString>
+#include <atomic>
+
+#include "appcommands.h"
+
+namespace owl::core::applog {
+class RingFeed;
+}  // namespace owl::core::applog
+
+namespace owl::presentation::logwindow {
+
+/**
+ * The log window's lines (docs/superpowers/specs/2026-12-14-janela-de-log-
+ * design.md, §5): the ring's, from when the model was made on, filtered by
+ * how much they matter, by text and by category. New lines come from the
+ * log's thread as a notice and are read here, on the GUI thread, in a
+ * batch: a queued call per batch, not per line, so thousands of lines in a
+ * second don't stall the list.
+ */
+class LogModel : public QAbstractListModel {
+  Q_OBJECT
+  QML_ELEMENT
+  /** The least a shown line matters (only the window: the log keeps its own).
+   */
+  Q_PROPERTY(Level minimumLevel READ minimumLevel WRITE setMinimumLevel NOTIFY
+                 minimumLevelChanged FINAL)
+  /** Shown lines hold this in their message or category, in any case. */
+  Q_PROPERTY(QString textFilter READ textFilter WRITE setTextFilter NOTIFY
+                 textFilterChanged FINAL)
+  /** Only this category's lines (a server's window); "" for all. */
+  Q_PROPERTY(QString categoryFilter READ categoryFilter WRITE setCategoryFilter
+                 NOTIFY categoryFilterChanged FINAL)
+  /** Whether the list is at its end, and so follows new lines. */
+  Q_PROPERTY(bool following READ following WRITE setFollowing NOTIFY
+                 followingChanged FINAL)
+  /** The lines shown. */
+  Q_PROPERTY(int count READ rowCount NOTIFY countChanged FINAL)
+  /** What run() passes a line to; none answers "no commands". */
+  Q_PROPERTY(owl::core::commands::AppCommands* commands READ commands WRITE
+                 setCommands NOTIFY commandsChanged FINAL)
+
+ public:
+  /** How much a line matters, as the window's chips show it. */
+  enum Level { Debug, Info, Warning, Error };
+  Q_ENUM(Level)
+
+  enum Role {
+    SeqRole = Qt::UserRole + 1,
+    TimeRole,
+    LevelRole,
+    CategoryRole,
+    MessageRole,
+  };
+
+  /** The app's log (AppLog's ring). */
+  explicit LogModel(QObject* parent = nullptr);
+  /** Another ring's lines (the tests). */
+  explicit LogModel(owl::core::applog::RingFeed* feed,
+                    QObject* parent = nullptr);
+  ~LogModel() override;
+
+  int rowCount(const QModelIndex& parent = QModelIndex()) const override;
+  QVariant data(const QModelIndex& index, int role) const override;
+  QHash<int, QByteArray> roleNames() const override;
+
+  Level minimumLevel() const { return minimum_; }
+  void setMinimumLevel(Level level);
+  QString textFilter() const { return text_; }
+  void setTextFilter(const QString& text);
+  QString categoryFilter() const { return category_; }
+  void setCategoryFilter(const QString& category);
+  bool following() const { return following_; }
+  void setFollowing(bool following);
+  owl::core::commands::AppCommands* commands() const { return commands_; }
+  void setCommands(owl::core::commands::AppCommands* commands);
+
+  /** The lines shown, one per text line, for the clipboard. */
+  Q_INVOKABLE QString copyShown() const;
+  /** Hides the lines that came so far (the `clear` command). */
+  Q_INVOKABLE void clear();
+  /** The command box's line, run by the commands; their answer. */
+  Q_INVOKABLE QString run(const QString& line);
+
+ signals:
+  void minimumLevelChanged();
+  void textFilterChanged();
+  void categoryFilterChanged();
+  void followingChanged();
+  void countChanged();
+  void commandsChanged();
+
+ private:
+  struct Line {
+    qint64 seq = 0;
+    QDateTime time;
+    Level level = Info;
+    QString category;
+    QString message;
+  };
+
+  /** On the log's thread: one queued read per batch. */
+  void linesCame();
+  /** On the GUI thread: reads the ring's new lines. */
+  void pull();
+  bool shows(const Line& line) const;
+  void rebuild();
+
+  owl::core::applog::RingFeed* feed_;
+  std::atomic<bool> pending_{false};
+  qint64 seen_ = 0;    /**< The newest line read from the ring. */
+  qint64 cleared_ = 0; /**< clear(): lines up to it stay hidden. */
+  QList<Line> lines_;  /**< The ring's, as many as it keeps. */
+  QList<Line> shown_;  /**< The rows: lines_ that pass the filters. */
+  Level minimum_ = Debug;
+  QString text_;
+  QString category_;
+  bool following_ = true;
+  QPointer<owl::core::commands::AppCommands> commands_;
+};
+
+}  // namespace owl::presentation::logwindow
+
+#endif  // LOGMODEL_H
