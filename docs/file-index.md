@@ -551,6 +551,9 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/plans/2026-11-30-indice-do-codigo-lista.md`
 - `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`
 - `docs/superpowers/plans/2026-12-08-pesquisa-por-tags.md`
+- `docs/superpowers/plans/2026-12-12-jpeg-png-proprios.md`
+- `docs/superpowers/plans/2026-12-12-owl-port-e-serial.md`
+- `docs/superpowers/plans/2026-12-14-janela-de-log.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
 - `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
 - `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
@@ -564,6 +567,10 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md`
 - `docs/superpowers/specs/2026-12-08-pesquisa-por-tags-design.md`
 - `docs/superpowers/specs/2026-12-08-tags-design.md`
+- `docs/superpowers/specs/2026-12-09-janela-de-tags-design.md`
+- `docs/superpowers/specs/2026-12-12-jpeg-png-proprios-design.md`
+- `docs/superpowers/specs/2026-12-12-owl-metadados-e-serializacao-design.md`
+- `docs/superpowers/specs/2026-12-14-janela-de-log-design.md`
 - `docs/thread-safety.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
