@@ -379,7 +379,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/clangd_database.py`
 - `cmake/emit_ast.py`
 - `cmake/format.py`
-- `cmake/gallerydl_zip.py`
+- `cmake/gallerydl_zipapp.py`
 - `cmake/nologmacros.cmake`
 - `cmake/owl.cmake`
 - `cmake/pch_ffmpeg.h`
@@ -998,6 +998,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_foldermedia.cpp`
 - `tests/tst_framepacing.cpp`
 - `tests/tst_gallerydl.cpp`
+- `tests/tst_gallerydl_zipapp.py`
 - `tests/tst_gifxmp.cpp`
 - `tests/tst_hdelegate.cpp`
 - `tests/tst_historylist.cpp`

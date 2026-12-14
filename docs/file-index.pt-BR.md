@@ -379,7 +379,7 @@ Auxiliares do CMake (blocos unity, banco de dados do clangd, ...).
 - `cmake/clangd_database.py`
 - `cmake/emit_ast.py`
 - `cmake/format.py`
-- `cmake/gallerydl_zip.py`
+- `cmake/gallerydl_zipapp.py`
 - `cmake/nologmacros.cmake`
 - `cmake/owl.cmake`
 - `cmake/pch_ffmpeg.h`
@@ -998,6 +998,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_foldermedia.cpp`
 - `tests/tst_framepacing.cpp`
 - `tests/tst_gallerydl.cpp`
+- `tests/tst_gallerydl_zipapp.py`
 - `tests/tst_gifxmp.cpp`
 - `tests/tst_hdelegate.cpp`
 - `tests/tst_historylist.cpp`

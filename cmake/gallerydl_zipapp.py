@@ -1,0 +1,227 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: BSD-3-Clause
+"""gallery-dl from GitHub, built into the APK at every build, as yt-dlp is
+(cmake/ytdlp_zipapp.py).
+
+The user, 2026-12-14: "Baixe o repo do gallerydl e coloque um binario
+compilado no apk igual ytpdl". GalleryDl.kt puts the zip this writes on
+youtubedl-android's Python's PYTHONPATH and runs `-m gallery_dl`.
+
+Each run: fetch the ref (a branch, a tag, a commit, or "latest", the newest
+v* release tag) shallowly into <work>/src; when its commit or the pinned
+dependencies changed, build the zip:
+
+- the code: every *.py of the gallery_dl package (not the tests, not
+  setup.py);
+- its dependencies (requests and what requests needs), pinned in the
+  requirements file, as pure-Python wheels for Python 3.12 from PyPI;
+- speed over size, as yt-dlp's: bytecode at -OO beside the sources (legacy
+  name.pyc, unchecked hashes; only a Python of the same version reads it)
+  and the zip stored, not deflated.
+
+Offline, or when GitHub fails, the last build stays; with none, the
+gallery-dl pinned in the requirements comes from PyPI. Never fails the
+app's build.
+
+    gallerydl_zipapp.py --requirements <file> --work <dir> --out <zip>
+        [--ref master] [--repo <url or path>] [--optimize 2|1|0|none]
+        [--find-links <dir>]  (a folder of wheels in place of PyPI: tests)
+"""
+
+from __future__ import annotations
+
+import argparse
+import compileall
+import hashlib
+import os
+import py_compile
+import re
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+REPO = "https://github.com/mikf/gallery-dl"
+RELEASE_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
+FIXED_TIME = (2000, 1, 1, 1, 1, 0)
+PACKAGE = "gallery_dl"
+
+
+def say(text: str) -> None:
+    print(f"gallerydl_zipapp: {text}", flush=True)
+
+
+def git(*args: str, cwd: Path | None = None) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, check=True, text=True,
+                          capture_output=True, timeout=600).stdout.strip()
+
+
+def latest_release(repo: str) -> str:
+    tags = [line.rsplit("/", 1)[-1]
+            for line in git("ls-remote", "--tags", "--refs", repo).splitlines()]
+    tags = [t for t in tags if RELEASE_TAG.match(t)]
+    if not tags:
+        raise RuntimeError("no release tag")
+    return max(tags, key=lambda t: [int(p) for p in t[1:].split(".")])
+
+
+def fetch(repo: str, ref: str, src: Path) -> str:
+    """The ref checked out in src; its commit."""
+    if not (src / ".git").is_dir():
+        src.mkdir(parents=True, exist_ok=True)
+        git("init", "-q", cwd=src)
+    # The repository given now, whichever one the folder fetched before.
+    if "origin" in git("remote", cwd=src).split():
+        git("remote", "set-url", "origin", repo, cwd=src)
+    else:
+        git("remote", "add", "origin", repo, cwd=src)
+    git("fetch", "-q", "--depth", "1", "origin", ref, cwd=src)
+    git("checkout", "-q", "--detach", "--force", "FETCH_HEAD", cwd=src)
+    git("clean", "-q", "-f", "-d", "-x", cwd=src)
+    return git("rev-parse", "HEAD", cwd=src)
+
+
+def pins(requirements: Path) -> list[str]:
+    return [line.strip() for line in requirements.read_text().splitlines()
+            if line.strip() and not line.lstrip().startswith("#")]
+
+
+def wheel_name(pin: str) -> str:
+    return pin.split("==")[0].strip().lower().replace("-", "_")
+
+
+def download(wanted: list[str], cache: Path, find_links: Path | None) -> None:
+    """The pinned wheels into cache (pure Python, for 3.12)."""
+    if not wanted:
+        return
+    cache.mkdir(parents=True, exist_ok=True)
+    where = (["--no-index", "--find-links", str(find_links)]
+             if find_links else [])
+    subprocess.run(
+        [sys.executable, "-m", "pip", "download", "--quiet", "--no-deps",
+         "--disable-pip-version-check", "--only-binary=:all:",
+         "--platform", "any", "--python-version", "3.12",
+         "--implementation", "py", "--abi", "none", *where,
+         "-d", str(cache), *wanted],
+        check=True, capture_output=True, text=True, timeout=600)
+
+
+def unpack_wheels(wanted: list[str], cache: Path, into: Path) -> None:
+    """The wanted wheels' files into into, without their metadata folders."""
+    names = {wheel_name(pin) for pin in wanted}
+    versions = {wheel_name(pin): pin.split("==")[1].strip()
+                for pin in wanted if "==" in pin}
+    for wheel in sorted(cache.glob("*.whl")):
+        name, version = wheel.name.split("-")[:2]
+        name = name.lower()
+        if name not in names or versions.get(name, version) != version:
+            continue
+        with zipfile.ZipFile(wheel) as source:
+            for item in source.infolist():
+                # The metadata and console scripts are no use on PYTHONPATH.
+                if ".dist-info/" in item.filename or ".data/" in item.filename:
+                    continue
+                target = into / item.filename
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source.read(item))
+
+
+def stage_package(src: Path, into: Path) -> None:
+    """gallery_dl's sources, as the package installs them."""
+    package = src / PACKAGE
+    if not (package / "__init__.py").is_file():
+        raise RuntimeError(f"no {PACKAGE} package in the repository")
+    for file in sorted(package.rglob("*.py")):
+        target = into / file.relative_to(src)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(file, target)
+
+
+def write_zip(stage: Path, out: Path, optimize: int | None) -> int:
+    if optimize is not None:
+        compileall.compile_dir(
+            stage, quiet=1, legacy=True, optimize=optimize,
+            invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+    files = sorted(p for p in stage.rglob("*") if p.is_file())
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_suffix(".tmp")
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as zf:
+        for path in files:
+            info = zipfile.ZipInfo(path.relative_to(stage).as_posix(), FIXED_TIME)
+            info.external_attr = 0o644 << 16
+            zf.writestr(info, path.read_bytes())
+    os.replace(tmp, out)
+    return len(files)
+
+
+def version_of(stage: Path) -> str:
+    match = re.search(r"""__version__\s*=\s*["']([^"']+)["']""",
+                      (stage / PACKAGE / "version.py").read_text()
+                      if (stage / PACKAGE / "version.py").is_file() else "")
+    return match.group(1) if match else "?"
+
+
+def build(args: argparse.Namespace, deps: list[str], src: Path | None,
+          from_pypi: list[str]) -> int:
+    """The zip from src's package (or the pinned wheel) and the dependencies."""
+    stage = args.work / "stage"
+    shutil.rmtree(stage, ignore_errors=True)
+    stage.mkdir(parents=True)
+    cache = args.work / "wheels"
+    download(deps + from_pypi, cache, args.find_links)
+    unpack_wheels(deps + from_pypi, cache, stage)
+    if src is not None:
+        stage_package(src, stage)
+    optimize = None if args.optimize == "none" else int(args.optimize)
+    count = write_zip(stage, args.out, optimize)
+    say(f"gallery-dl {version_of(stage)}: {count} files, "
+        f"{args.out.stat().st_size // 1024} KiB -> {args.out}")
+    return count
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="gallery-dl from GitHub, built into the APK")
+    parser.add_argument("--ref", default="master")
+    parser.add_argument("--repo", default=REPO)
+    parser.add_argument("--requirements", type=Path, required=True)
+    parser.add_argument("--work", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--optimize", default="2")
+    parser.add_argument("--find-links", type=Path)
+    args = parser.parse_args()
+    all_pins = pins(args.requirements)
+    own = [p for p in all_pins if wheel_name(p) == PACKAGE]
+    deps = [p for p in all_pins if wheel_name(p) != PACKAGE]
+    built = args.work / "built"
+    try:
+        ref = latest_release(args.repo) if args.ref == "latest" else args.ref
+        commit = fetch(args.repo, ref, args.work / "src")
+    except (subprocess.SubprocessError, OSError, RuntimeError) as error:
+        detail = (getattr(error, "stderr", "") or str(error)).strip()[:200]
+        if args.out.is_file():
+            say(f"GitHub unreachable ({detail}): the last gallery-dl stays")
+            return 0
+        say(f"GitHub unreachable ({detail}): the pinned one from PyPI")
+        try:
+            build(args, deps, None, own)
+        except (subprocess.SubprocessError, OSError, RuntimeError) as late:
+            say(f"PyPI unreachable too ({late}): no gallery-dl in the APK")
+        return 0
+    key = commit + " " + hashlib.sha256("\n".join(deps).encode()).hexdigest()
+    if args.out.is_file() and built.is_file() and built.read_text().strip() == key:
+        say(f"{ref} ({commit[:9]}) already built")
+        return 0
+    try:
+        build(args, deps, args.work / "src", [])
+    except (subprocess.SubprocessError, OSError, RuntimeError) as error:
+        say(f"building gallery-dl failed ({error}): "
+            + ("the last one stays" if args.out.is_file() else "none in the APK"))
+        return 0
+    built.write_text(key + "\n")
+    say(f"from {ref} ({commit[:9]})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

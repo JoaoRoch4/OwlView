@@ -137,6 +137,16 @@ add_qt_test(tagfile ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/ta
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
 # gallery-dl in a process of its own (a stand-in script plays it).
 add_qt_test(gallerydl ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp)
+# The APK's gallery-dl zip from its repository (cmake/gallerydl_zipapp.py):
+# a local repository and a folder of wheels stand for GitHub and PyPI.
+find_package(Python3 COMPONENTS Interpreter)
+find_package(Git)
+if(Python3_Interpreter_FOUND AND Git_FOUND)
+    add_test(NAME gallerydl_zipapp
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_gallerydl_zipapp.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/gallerydl_zipapp.py)
+endif()
 # A link opened from another app: asked to watch or download (LinkChoice).
 add_qt_test(linkprompt ${APP_SRC}/connection/link/linkprompt.h ${APP_SRC}/connection/link/linkprompt.cpp)
 # rule34's API key and login cookie, kept private.
