@@ -9,7 +9,7 @@
 #include <utility>
 
 #include "mediadb.h"
-#include "naturalorder.h"
+#include "owl/external/qt/core/naturalorder.h"
 #include "qtreflect.h"
 #include "searchquery.h"
 #include "statecodec.h"
@@ -20,6 +20,7 @@ namespace owl::library::search {
 namespace {
 
 namespace db = owl::library::database;
+namespace qcore = owl::external::qt::core;
 
 /** The chips, in the design's order: all, general, then the namespaces. */
 constexpr std::array kSpaces = {
@@ -311,14 +312,14 @@ void TagBrowser::sortAll() {
   if (by_name_) {
     std::ranges::stable_sort(
         all_, [](const db::TagEntry& a, const db::TagEntry& b) {
-          const int names = owl::core::naturalCompare(a.name, b.name);
+          const int names = qcore::naturalCompare(a.name, b.name);
           return names != 0 ? names < 0 : a.ns < b.ns;
         });
   } else {
     std::ranges::stable_sort(
         all_, [](const db::TagEntry& a, const db::TagEntry& b) {
           if (a.uses != b.uses) return a.uses > b.uses;
-          const int names = owl::core::naturalCompare(a.name, b.name);
+          const int names = qcore::naturalCompare(a.name, b.name);
           return names != 0 ? names < 0 : a.ns < b.ns;
         });
   }

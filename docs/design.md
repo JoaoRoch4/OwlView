@@ -1,5 +1,7 @@
 # O design do app
 
+**Português** · [English](design.en.md)
+
 As regras visuais que valem em toda tela. Leia antes de mexer na UI. As cores, o tema escuro e os ícones estão nas "Convenções de UI" do `CLAUDE.md`; o visual (vidro, profundidade, luz do canto de cima à esquerda) vem dos handoffs Vulkanic Ashes do usuário.
 
 ## Tudo em camadas, cada aba com o espaço inteiro
@@ -44,7 +46,11 @@ QObject                  (docs/class-diagram.md)
 └── Draw                 (abstrata: raio, tom, sombra)
     └── DrawWindows      (abstrata: o vidro, igual para todas: transparência do slider, desfoque, alcance, saturação)
         ├── DrawDialog   raio 16, sombra funda, luz do topo   → AppDialog e filhos (InfoWindow), ErrorPopup
-        ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (todo menu, o ⋮ do ItemActions incluso)
+        │   └── DrawTagWindow  o vidro do diálogo, até 324×680 dp → TagWindow
+        ├── DrawMenu     raio 4, ash-400                      → SmoothMenu (o padrão: os menus de ordenar e de vista), TagSuggestionList
+        ├── DrawContextMenu  (abstrata: o vidro do DrawMenu, modal, sombra mais densa, as linhas do menu de um item segurado)
+        │   ├── DrawItemMenu   280 dp                         → o menu de um item segurado (ItemActions, PlaylistTabs, HomePlaylists, DownloadsView)
+        │   └── DrawVideoMenu  296 dp                         → o menu do vídeo pausado (o ItemActions do UiMain) e o AspectMenu
         ├── DrawPanel    quadrado, luz do topo, brilho        → as gavetas (MediaDrawer)
         ├── DrawScreen   a tela inteira, sem sombra, brilho   → as janelas com abas (TabWindow: SettingsPanel)
         └── DrawBar      quadrado                             → trilho, linha do topo da Home, cabeçalho das gavetas
@@ -143,9 +149,9 @@ QObject
     │                         swipe abaixo de 600, o selo por 700
     ├── RubAnim               segura 200 ms      → a prévia de uma miniatura (SceneThumbnail)
     └── PaceAnim              (abstrata: junta eventos rápidos num só; nada se move)
-    ├── SearchPaceAnim    150 ms             → a busca da Home, quando a digitação para
-    ├── ScrubPaceAnim     150 ms             → o arrasto no vídeo: um seek no máximo a cada
-    └── ThumbCheckPaceAnim 200 ms            → a miniatura carregando confere se está na tela
+        ├── SearchPaceAnim    150 ms             → a busca da Home, quando a digitação para
+        ├── ScrubPaceAnim     150 ms             → o arrasto no vídeo: um seek no máximo a cada
+        └── ThumbCheckPaceAnim 200 ms            → a miniatura carregando confere se está na tela
 ```
 
 - **Como o QML usa:** `readonly property XAnim anim: XAnim {}` dentro da animação ou do componente, e `duration: anim.duration`, `easing: anim.enterCurve`. Quando a direção importa, `anim.durationFor(entrando)` e `anim.curveFor(entrando)`: abrir, mostrar e chegar são "entrando".
@@ -184,7 +190,7 @@ Desde 2026-11-24 o ícone é próprio (o pedido do usuário: "um quadrado em per
 - **Vidro arranhado:** cada painel tem riscos finos (o pedido do usuário: "um pouquinho arranhada para parecer vidro mesmo"), a maioria na mesma direção, como de um pano passado, e alguns soltos. Eles clareiam do lado da luz. É o mesmo desenho virado de outro jeito em cada painel, com a força em `scratch` no script.
 - **Por que PNG:** o vidro precisa de desfoque, grão e riscos, que um vector drawable não tem. A camada da frente é um PNG por densidade (108 dp: de 108 a 432 px), gerado de `android/launcher/foreground.svg.in` pelo `android/launcher/make_icons.py` (rsvg-convert). O fundo é a cor `#131313`, a mesma em que o vidro foi desenhado: o fosco de cada painel é pintado nela, então as duas precisam ser iguais.
 - **Escala:** o launcher mostra só os 72 dp do meio e recorta num círculo de uns 66. O `SCALE` (0.78) deixa os cantos da pilha dentro desse círculo.
-- **Um ícone por pacote:** no `.debug` o quadrado da frente também é vermelho, todo ele; o `.relDbg` é o do app em verde. O ▶ e o formato são os mesmos nos três, para continuarem sendo o mesmo app. As cores ficam no `PACKAGES` do script, e os PNGs vão para `res-debug/` e `res-reldbg/`. Como os dois são o build type `debug` do Gradle, o CMake escreve qual pasta usar (`debugRes` no `qtmediaplayer.properties`).
+- **Um ícone por pacote:** no `.debug` o quadrado da frente também é vermelho, todo ele; o `.reldebug` (o `.relDbg` até o OwlView) é o do app em verde. O ▶ e o formato são os mesmos nos três, para continuarem sendo o mesmo app. As cores ficam no `PACKAGES` do script, e os PNGs vão para `res-debug/` e `res-reldbg/`. Como os dois são o build type `debug` do Gradle, o CMake escreve qual pasta usar (`debugRes` no `qtmediaplayer.properties`).
 - **Ícones temáticos (Android 13+):** a camada monocromática (`monochrome.svg.in`) é a silhueta: a frente cheia com o ▶ vazado e as bordas dos dois de trás. Ela é igual nos três pacotes, porque o launcher só usa o alfa e pinta com a cor do tema.
 - **Mudou uma cor ou um SVG:** rode `python3 android/launcher/make_icons.py` e faça o commit dos PNGs.
 

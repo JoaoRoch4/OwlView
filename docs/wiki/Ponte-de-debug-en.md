@@ -1,0 +1,36 @@
+# Debug bridge
+
+[Português](Ponte-de-debug.md) · **English**
+
+The debuggable apps (the presets with `MEDIAPLAYER_DEBUG_BRIDGE`) have `/debug/*` routes on a listener of their own, separate from the Image Board Helper server: `.debug` (`com.rocha.owlview.debug`) on port **8746**, `.reldebug` (`com.rocha.owlview.reldebug`) on **8747**, and the Termux:X11 build on 8746. They're for reading and driving the app without touching the screen. The script server stays on 8745 in all three apps, turns on through its own option, and doesn't answer `/debug/*` (404), nor does the bridge answer `/v1/*` (since 2026-12-08). In the release app the bridge doesn't exist.
+
+## Turning it on
+
+The token comes only from a file, never from the intent: the activity is exported, and a token in the intent would let another app in. The bridge turns on with `--debug-bridge`, whether the script server is on or not. For `.reldebug`, replace `.debug` with `.reldebug` in both commands and use port 8747.
+
+```sh
+adb shell run-as com.rocha.owlview.debug sh -c 'echo <token de 16+ caracteres> > files/debug-bridge.token'
+adb shell am start -S -n com.rocha.owlview.debug/com.rocha.owlview.PlayerActivity --es devArgs "--debug-bridge"
+```
+
+## Using it
+
+From the container or from Termux, which share the network with Android:
+
+```sh
+curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8746/debug/state
+```
+
+| Route | What it does |
+| --- | --- |
+| `GET /debug/state` | The app's state |
+| `GET /debug/log?since=N` | The log from line N on (out of the last 2000 that `AppLog` keeps) |
+| `GET /debug/tree` | The tree of visible items |
+| `POST /debug/tap` | Tap at `{x, y}` or on `{objectName}` |
+| `POST /debug/hold` | Hold |
+| `POST /debug/drag` | Drag `{x1, y1, x2, y2, ms}` |
+| `POST /debug/command` | `{name, args}`: `home`, `drawer`, `showTab`, `scrollTo`, `play`, `redoThumbs`, `setPreference` |
+
+With the app in the background, the state, the log and the commands respond; the tree and the taps return 409 until the window comes back.
+
+The code is in `src/ts/debug.mts`, `src/connection/bridge/debugbridge.{h,cpp}`; the log comes from `AppLog` (`src/core/applog/`).

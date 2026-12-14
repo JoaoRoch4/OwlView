@@ -1,0 +1,1163 @@
+# Índice de arquivos
+
+**Português** · [English](file-index.md)
+
+Gerado a partir do `git ls-files`. Regenere depois de adicionar ou remover arquivos.
+Este arquivo e o `docs/file-index.md` precisam ser regenerados juntos.
+Leia primeiro o `docs/AGENTS-QUICKSTART.md`.
+
+## .claude/
+Configurações do Claude Code e skills do projeto (brainstorming, build-optimization, cloud-builds, cloud-tests, pc-build).
+
+- `.claude/settings.json`
+- `.claude/skills/brainstorming/SKILL.md`
+- `.claude/skills/brainstorming/builder-check-prompt.md`
+- `.claude/skills/brainstorming/scripts/frame-template.html`
+- `.claude/skills/brainstorming/scripts/helper.js`
+- `.claude/skills/brainstorming/scripts/server.cjs`
+- `.claude/skills/brainstorming/scripts/start-server.sh`
+- `.claude/skills/brainstorming/scripts/stop-server.sh`
+- `.claude/skills/brainstorming/visual-companion.md`
+- `.claude/skills/build-optimization/SKILL.md`
+- `.claude/skills/cloud-builds/SKILL.md`
+- `.claude/skills/cloud-tests/SKILL.md`
+- `.claude/skills/pc-build/SKILL.md`
+
+## .codex/
+
+- `.codex/config.toml`
+
+## .devcontainer/
+O dev container do GitHub Codespaces (o prebuild dele foi desligado em 2026-11-23).
+
+- `.devcontainer/devcontainer.json`
+- `.devcontainer/install-tools.sh`
+
+## .github/
+Workflows (build-apk, tests, tidy, x11, claude), listas de pacotes do apt, scripts auxiliares de CI.
+
+- `.github/apt-install.sh`
+- `.github/apt/build-apk.txt`
+- `.github/apt/claude-web.txt`
+- `.github/apt/codeindex.txt`
+- `.github/apt/tests.txt`
+- `.github/apt/x11.txt`
+- `.github/claude-web-setup.sh`
+- `.github/copilot-instructions.md`
+- `.github/copilot/settings.json`
+- `.github/llvm-apt.sh`
+- `.github/ndk-llvm.sh`
+- `.github/prune-caches.sh`
+- `.github/vcpkg-commit`
+- `.github/vcpkg-downloads/README.md`
+- `.github/vcpkg-downloads/fmt-backport-4813.patch`
+- `.github/workflows/build-apk.yml`
+- `.github/workflows/claude-code-review.yml`
+- `.github/workflows/claude.yml`
+- `.github/workflows/codeindex.yml`
+- `.github/workflows/tests.yml`
+- `.github/workflows/tidy.yml`
+- `.github/workflows/warm-caches.yml`
+- `.github/workflows/x11.yml`
+- `.github/x11/media.sh`
+- `.github/x11/run.sh`
+- `.github/x11/tours/basic.sh`
+- `.github/x11/tours/photo.sh`
+- `.github/x11/tours/readme.setup.sh`
+- `.github/x11/tours/readme.sh`
+- `.github/x11/tours/topline.sh`
+- `.github/x11/wlinput.py`
+
+## .idea/
+Configurações do CLion/IDE (só as compartilhadas; o .gitignore mantém o resto local).
+
+- `.idea/.gitignore`
+- `.idea/codeStyles/Project.xml`
+- `.idea/codeStyles/codeStyleConfig.xml`
+- `.idea/editor.xml`
+- `.idea/vcs.xml`
+
+## .vscode/
+Configurações do VS Code.
+
+- `.vscode/QtMediaPlayer.code-profile`
+- `.vscode/extensions.json`
+- `.vscode/settings.json`
+- `.vscode/tasks.json`
+
+## Config/
+Módulo QML: singleton do tema (cores, tamanhos, nomes de ícones).
+
+- `Config/CMakeLists.txt`
+- `Config/Config.qml`
+
+## LICENSES/
+Textos das licenças.
+
+- `LICENSES/BSD-3-Clause.txt`
+- `LICENSES/ISC.txt`
+- `LICENSES/LGPL-2.1-only.txt`
+- `LICENSES/LGPL-2.1-or-later.txt`
+- `LICENSES/MIT.txt`
+
+## MediaControls/
+Módulo QML: barra de reprodução (posição, volume, velocidade, botões de transporte).
+
+- `MediaControls/AudioControl.qml`
+- `MediaControls/BarButton.qml`
+- `MediaControls/CMakeLists.txt`
+- `MediaControls/CenterTransport.qml`
+- `MediaControls/ControlImages.qml`
+- `MediaControls/CustomSlider.qml`
+- `MediaControls/PlaybackControl.qml`
+- `MediaControls/PlaybackRateControl.qml`
+- `MediaControls/PlaybackSeekControl.qml`
+- `MediaControls/icons/Add_file.svg`
+- `MediaControls/icons/Add_file_Dark.svg`
+- `MediaControls/icons/Add_folder.svg`
+- `MediaControls/icons/Add_folder_Dark.svg`
+- `MediaControls/icons/Error.svg`
+- `MediaControls/icons/FullScreen_Icon.svg`
+- `MediaControls/icons/FullScreen_Icon_Dark.svg`
+- `MediaControls/icons/Info_Icon.svg`
+- `MediaControls/icons/Info_Icon_Dark.svg`
+- `MediaControls/icons/Loop_Icon.svg`
+- `MediaControls/icons/Loop_Icon_Dark.svg`
+- `MediaControls/icons/Loop_Playlist.svg`
+- `MediaControls/icons/Menu_Icon.svg`
+- `MediaControls/icons/Menu_Icon_Dark.svg`
+- `MediaControls/icons/Mute_Icon.svg`
+- `MediaControls/icons/Mute_Icon_Dark.svg`
+- `MediaControls/icons/Next_Icon.svg`
+- `MediaControls/icons/Next_Icon_Dark.svg`
+- `MediaControls/icons/Play_Icon.svg`
+- `MediaControls/icons/Playlist_Active.svg`
+- `MediaControls/icons/Playlist_Icon.svg`
+- `MediaControls/icons/Playlist_Icon_Dark.svg`
+- `MediaControls/icons/Previous_Icon.svg`
+- `MediaControls/icons/Previous_Icon_Dark.svg`
+- `MediaControls/icons/Shuffle_Active.svg`
+- `MediaControls/icons/Shuffle_Icon.svg`
+- `MediaControls/icons/Shuffle_Icon_Dark.svg`
+- `MediaControls/icons/Single_Loop.svg`
+- `MediaControls/icons/Sort_Icon.svg`
+- `MediaControls/icons/Sort_Icon_Dark.svg`
+- `MediaControls/icons/Stop_Icon.svg`
+- `MediaControls/icons/Trash_Icon.svg`
+- `MediaControls/icons/Trash_Icon_Dark.svg`
+- `MediaControls/icons/Volume_Icon.svg`
+- `MediaControls/icons/Volume_Icon_Dark.svg`
+
+## MediaPlayer/
+Módulo QML: janela (o Main.qml como centro), gavetas, tela inicial, diálogos, painéis de configurações.
+
+- `MediaPlayer/AppDialog.qml`
+- `MediaPlayer/AppearanceSettings.qml`
+- `MediaPlayer/AspectMenu.qml`
+- `MediaPlayer/BackScope.qml`
+- `MediaPlayer/BarShadow.qml`
+- `MediaPlayer/CMakeLists.txt`
+- `MediaPlayer/CircleButton.qml`
+- `MediaPlayer/ComicView.qml`
+- `MediaPlayer/ConfirmDialog.qml`
+- `MediaPlayer/ControlsSurface.qml`
+- `MediaPlayer/DialogButton.qml`
+- `MediaPlayer/DownloadFolders.qml`
+- `MediaPlayer/DownloadsView.qml`
+- `MediaPlayer/DrawnText.qml`
+- `MediaPlayer/EasedShade.qml`
+- `MediaPlayer/EdgeDrag.qml`
+- `MediaPlayer/EdgePulls.qml`
+- `MediaPlayer/EqualizerBars.qml`
+- `MediaPlayer/ErrorPopup.qml`
+- `MediaPlayer/ExtBadge.qml`
+- `MediaPlayer/FileBrowserPanel.qml`
+- `MediaPlayer/FolderRow.qml`
+- `MediaPlayer/FullScreenFillChoice.qml`
+- `MediaPlayer/GlassSurface.qml`
+- `MediaPlayer/GroundLight.qml`
+- `MediaPlayer/HeaderButton.qml`
+- `MediaPlayer/HomeBrowseRow.qml`
+- `MediaPlayer/HomeFolders.qml`
+- `MediaPlayer/HomeForYou.qml`
+- `MediaPlayer/HomeGrid.qml`
+- `MediaPlayer/HomeLine.qml`
+- `MediaPlayer/HomeListBar.qml`
+- `MediaPlayer/HomeMasonry.qml`
+- `MediaPlayer/HomeMasonryTile.qml`
+- `MediaPlayer/HomeMediaView.qml`
+- `MediaPlayer/HomePlaylists.qml`
+- `MediaPlayer/HomeRail.qml`
+- `MediaPlayer/HomeRow.qml`
+- `MediaPlayer/HomeScreen.qml`
+- `MediaPlayer/HomeSortMenu.qml`
+- `MediaPlayer/HomeTile.qml`
+- `MediaPlayer/HomeTileMenu.qml`
+- `MediaPlayer/HomeTools.qml`
+- `MediaPlayer/HomeViewMenu.qml`
+- `MediaPlayer/Icon.qml`
+- `MediaPlayer/IconTabs.qml`
+- `MediaPlayer/IdleHide.qml`
+- `MediaPlayer/Images.qml`
+- `MediaPlayer/InfoWindow.qml`
+- `MediaPlayer/ItemActions.qml`
+- `MediaPlayer/LanguageSettings.qml`
+- `MediaPlayer/LinkChoice.qml`
+- `MediaPlayer/Main.qml`
+- `MediaPlayer/MediaDrawer.qml`
+- `MediaPlayer/MediaLine.qml`
+- `MediaPlayer/MediaTile.qml`
+- `MediaPlayer/NewBadge.qml`
+- `MediaPlayer/OutlinedField.qml`
+- `MediaPlayer/PinchZoom.qml`
+- `MediaPlayer/PlayerControls.qml`
+- `MediaPlayer/PlayerMenuBar.qml`
+- `MediaPlayer/PlaylistInfo.qml`
+- `MediaPlayer/PlaylistTabs.qml`
+- `MediaPlayer/PlaylistsDialog.qml`
+- `MediaPlayer/RailShade.qml`
+- `MediaPlayer/RailSwipe.qml`
+- `MediaPlayer/ReducePrompt.qml`
+- `MediaPlayer/ReductionsView.qml`
+- `MediaPlayer/RenameDialog.qml`
+- `MediaPlayer/RestartButton.qml`
+- `MediaPlayer/ReturnButton.qml`
+- `MediaPlayer/SceneThumbnail.qml`
+- `MediaPlayer/ScriptBridgeSettings.qml`
+- `MediaPlayer/ScrollTop.qml`
+- `MediaPlayer/SearchBox.qml`
+- `MediaPlayer/SectionLabel.qml`
+- `MediaPlayer/SettingsChoice.qml`
+- `MediaPlayer/SettingsPanel.qml`
+- `MediaPlayer/SettingsToggle.qml`
+- `MediaPlayer/ShadowCast.qml`
+- `MediaPlayer/SlidingPanel.qml`
+- `MediaPlayer/SmoothMenu.qml`
+- `MediaPlayer/StatusNotice.qml`
+- `MediaPlayer/TabWindow.qml`
+- `MediaPlayer/TagSuggestionList.qml`
+- `MediaPlayer/TagWindow.qml`
+- `MediaPlayer/TextTabs.qml`
+- `MediaPlayer/ThumbSettings.qml`
+- `MediaPlayer/TileView.qml`
+- `MediaPlayer/Toast.qml`
+- `MediaPlayer/TopCorner.qml`
+- `MediaPlayer/UiMain.qml`
+- `MediaPlayer/UrlPopup.qml`
+- `MediaPlayer/VectorPicture.qml`
+- `MediaPlayer/VideoGestures.qml`
+- `MediaPlayer/VideoStage.qml`
+- `MediaPlayer/ViewButton.qml`
+- `MediaPlayer/icons/Default_CoverArt.svg`
+- `MediaPlayer/icons/Movie_Icon.svg`
+- `MediaPlayer/icons/Movie_Icon_Dark.svg`
+- `MediaPlayer/icons/Music_Icon.svg`
+- `MediaPlayer/icons/Music_Icon_Dark.svg`
+- `MediaPlayer/icons/Shadow.png`
+- `MediaPlayer/icons/Shadow@2x.png`
+- `MediaPlayer/icons/archive.svg`
+- `MediaPlayer/icons/arrow-left.svg`
+- `MediaPlayer/icons/arrow-up.svg`
+- `MediaPlayer/icons/aspect-ratio.svg`
+- `MediaPlayer/icons/check.svg`
+- `MediaPlayer/icons/chevron-down.svg`
+- `MediaPlayer/icons/columns-2.svg`
+- `MediaPlayer/icons/copy.svg`
+- `MediaPlayer/icons/cut.svg`
+- `MediaPlayer/icons/download.svg`
+- `MediaPlayer/icons/drag-handle.svg`
+- `MediaPlayer/icons/folder_closed.svg`
+- `MediaPlayer/icons/folder_open.svg`
+- `MediaPlayer/icons/glass-grain.svg`
+- `MediaPlayer/icons/globe.svg`
+- `MediaPlayer/icons/grid-2x2.svg`
+- `MediaPlayer/icons/history.svg`
+- `MediaPlayer/icons/house.svg`
+- `MediaPlayer/icons/link.svg`
+- `MediaPlayer/icons/list.svg`
+- `MediaPlayer/icons/masonry.svg`
+- `MediaPlayer/icons/more_vert.svg`
+- `MediaPlayer/icons/paste.svg`
+- `MediaPlayer/icons/pause.svg`
+- `MediaPlayer/icons/play.svg`
+- `MediaPlayer/icons/play_back.svg`
+- `MediaPlayer/icons/playlist.svg`
+- `MediaPlayer/icons/plus.svg`
+- `MediaPlayer/icons/rotate-ccw.svg`
+- `MediaPlayer/icons/search.svg`
+- `MediaPlayer/icons/settings.svg`
+- `MediaPlayer/icons/shrink.svg`
+- `MediaPlayer/icons/smartphone.svg`
+- `MediaPlayer/icons/square.svg`
+- `MediaPlayer/icons/star.svg`
+- `MediaPlayer/icons/tag.svg`
+- `MediaPlayer/icons/x.svg`
+
+## android/
+Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, serviços em primeiro plano, seletores; pacote e app `com.rocha.owlview`) e o ícone do launcher (o `launcher/` renderiza os PNGs dele em `res*/`).
+
+- `android/AndroidManifest.xml`
+- `android/build.gradle.kts`
+- `android/gallerydl/requirements.txt`
+- `android/gradle.properties`
+- `android/gradle/wrapper/gradle-wrapper.properties`
+- `android/launcher/foreground.svg.in`
+- `android/launcher/make_icons.py`
+- `android/launcher/monochrome.svg.in`
+- `android/res-debug/drawable-hdpi/ic_launcher_foreground.png`
+- `android/res-debug/drawable-mdpi/ic_launcher_foreground.png`
+- `android/res-debug/drawable-xhdpi/ic_launcher_foreground.png`
+- `android/res-debug/drawable-xxhdpi/ic_launcher_foreground.png`
+- `android/res-debug/drawable-xxxhdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-hdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-mdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-xhdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-xxhdpi/ic_launcher_foreground.png`
+- `android/res-reldbg/drawable-xxxhdpi/ic_launcher_foreground.png`
+- `android/res/drawable-hdpi/ic_launcher_foreground.png`
+- `android/res/drawable-hdpi/ic_launcher_monochrome.png`
+- `android/res/drawable-mdpi/ic_launcher_foreground.png`
+- `android/res/drawable-mdpi/ic_launcher_monochrome.png`
+- `android/res/drawable-xhdpi/ic_launcher_foreground.png`
+- `android/res/drawable-xhdpi/ic_launcher_monochrome.png`
+- `android/res/drawable-xxhdpi/ic_launcher_foreground.png`
+- `android/res/drawable-xxhdpi/ic_launcher_monochrome.png`
+- `android/res/drawable-xxxhdpi/ic_launcher_foreground.png`
+- `android/res/drawable-xxxhdpi/ic_launcher_monochrome.png`
+- `android/res/mipmap-anydpi/ic_launcher.xml`
+- `android/res/values/ic_launcher_background.xml`
+- `android/res/xml/locales_config.xml`
+- `android/res/xml/shortcuts.xml`
+- `android/settings.gradle`
+- `android/src/com/rocha/owlview/AppAccess.kt`
+- `android/src/com/rocha/owlview/AppExit.kt`
+- `android/src/com/rocha/owlview/AppLocale.kt`
+- `android/src/com/rocha/owlview/BridgeService.kt`
+- `android/src/com/rocha/owlview/DownloadService.kt`
+- `android/src/com/rocha/owlview/FullScreen.kt`
+- `android/src/com/rocha/owlview/GalleryDl.kt`
+- `android/src/com/rocha/owlview/HeifDecoder.kt`
+- `android/src/com/rocha/owlview/PlaybackService.kt`
+- `android/src/com/rocha/owlview/PlayerActivity.kt`
+- `android/src/com/rocha/owlview/ReduceService.kt`
+- `android/src/com/rocha/owlview/RefreshRate.kt`
+- `android/src/com/rocha/owlview/TreePicker.kt`
+- `android/src/com/rocha/owlview/YtDlpLines.kt`
+- `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
+
+## buildmcp/
+O servidor MCP de build (owlview-build no .mcp.json): as skills de build como ferramentas; os builds locais ficam com o maestro.
+
+- `buildmcp/README.md`
+- `buildmcp/__init__.py`
+- `buildmcp/ccache.py`
+- `buildmcp/cloud.py`
+- `buildmcp/knowledge.py`
+- `buildmcp/localbuild.py`
+- `buildmcp/phone.py`
+- `buildmcp/repo.py`
+- `buildmcp/server.py`
+- `buildmcp/server.py.lock`
+- `buildmcp/tests/__init__.py`
+- `buildmcp/tests/smoke.py`
+- `buildmcp/tests/test_ccache.py`
+- `buildmcp/tests/test_cloud.py`
+- `buildmcp/tests/test_knowledge.py`
+- `buildmcp/tests/test_workflows.py`
+- `buildmcp/workflows.py`
+
+## cmake/
+Auxiliares do CMake (blocos unity, banco de dados do clangd, ...).
+
+- `cmake/addresses.cmake`
+- `cmake/appversion.cmake`
+- `cmake/appversion_value.h.in`
+- `cmake/clangd_database.py`
+- `cmake/emit_ast.py`
+- `cmake/format.py`
+- `cmake/gallerydl_zip.py`
+- `cmake/nologmacros.cmake`
+- `cmake/owl.cmake`
+- `cmake/pch_ffmpeg.h`
+- `cmake/pch_std.h`
+- `cmake/qmllint_check.py`
+- `cmake/sourcedirs.cmake`
+- `cmake/sqlitefts5.cmake`
+- `cmake/threadsafety.cmake`
+- `cmake/tidy.py`
+- `cmake/unity.cmake`
+- `cmake/unity_blocks.py`
+- `cmake/ytdlp_zipapp.py`
+
+## codeindex/
+O índice de código (em andamento): o C++ do src/ lido pelo Clang LibTooling 22 para um SQLite, para o owlview-docs consultar; é um projeto CMake próprio (preset termux).
+
+- `codeindex/.clangd`
+- `codeindex/CMakeLists.txt`
+- `codeindex/CMakePresets.json`
+- `codeindex/src/batch.h`
+- `codeindex/src/batchqueue.h`
+- `codeindex/src/compiledb.cpp`
+- `codeindex/src/compiledb.h`
+- `codeindex/src/hashing.cpp`
+- `codeindex/src/hashing.h`
+- `codeindex/src/indexer.cpp`
+- `codeindex/src/indexer.h`
+- `codeindex/src/main.cpp`
+- `codeindex/src/managedthread.cpp`
+- `codeindex/src/managedthread.h`
+- `codeindex/src/memorybudget.cpp`
+- `codeindex/src/memorybudget.h`
+- `codeindex/src/memorymanagement.cpp`
+- `codeindex/src/memorymanagement.h`
+- `codeindex/src/metatypes.cpp`
+- `codeindex/src/metatypes.h`
+- `codeindex/src/parser.cpp`
+- `codeindex/src/parser.h`
+- `codeindex/src/records.h`
+- `codeindex/src/signature.cpp`
+- `codeindex/src/signature.h`
+- `codeindex/src/sqlitestore.cpp`
+- `codeindex/src/sqlitestore.h`
+- `codeindex/src/store.h`
+- `codeindex/src/version.cpp`
+- `codeindex/src/version.h`
+- `codeindex/tests/fixtures/compile_commands.yaml`
+- `codeindex/tests/fixtures/metatypes.yaml`
+- `codeindex/tests/fixtures/project/src/a.cpp`
+- `codeindex/tests/fixtures/project/src/a.h`
+- `codeindex/tests/fixtures/project/src/b.cpp`
+- `codeindex/tests/fixtures/qt.h`
+- `codeindex/tests/fixtures/src/desklamp.h`
+- `codeindex/tests/fixtures/src/fwd.h`
+- `codeindex/tests/fixtures/src/fwduse.cpp`
+- `codeindex/tests/fixtures/src/home/homeitems.h`
+- `codeindex/tests/fixtures/src/lamp.cpp`
+- `codeindex/tests/fixtures/src/lamp.h`
+- `codeindex/tests/print_args.cpp`
+- `codeindex/tests/test_compiledb.cpp`
+- `codeindex/tests/test_index.py`
+- `codeindex/tests/test_metatypes.cpp`
+- `codeindex/tests/test_parser.cpp`
+- `codeindex/tests/test_smoke.cpp`
+- `codeindex/tests/test_sqlitestore.cpp`
+- `codeindex/tests/test_threads.cpp`
+- `codeindex/vcpkg.json`
+
+## docmcp/
+O servidor MCP de documentação do código (owlview-docs no .mcp.json): o C++ do src/ a partir do banco de dados do índice de código ou do XML do Doxygen (o backend.py escolhe), os módulos QML, o lint do Javadoc.
+
+- `docmcp/README.md`
+- `docmcp/__init__.py`
+- `docmcp/backend.py`
+- `docmcp/codeindex.py`
+- `docmcp/doxygen.py`
+- `docmcp/lint.py`
+- `docmcp/model.py`
+- `docmcp/qml.py`
+- `docmcp/repo.py`
+- `docmcp/server.py`
+- `docmcp/server.py.lock`
+- `docmcp/sqlindex.py`
+- `docmcp/tests/__init__.py`
+- `docmcp/tests/fixtures/index.sql`
+- `docmcp/tests/fixtures/qml/Dimmer.qml`
+- `docmcp/tests/fixtures/xml/classDesk.xml`
+- `docmcp/tests/fixtures/xml/classLamp.xml`
+- `docmcp/tests/smoke.py`
+- `docmcp/tests/test_backend.py`
+- `docmcp/tests/test_codeindex.py`
+- `docmcp/tests/test_lint.py`
+- `docmcp/tests/test_model.py`
+- `docmcp/tests/test_qml.py`
+- `docmcp/tests/test_sqlindex.py`
+
+## docs/
+Especificações de design, planos, handoffs, notas.
+
+- `docs/AGENTS-QUICKSTART.md`
+- `docs/AGENTS-QUICKSTART.pt-BR.md`
+- `docs/android-studio.md`
+- `docs/android-studio.pt-BR.md`
+- `docs/api/namespaces.dox`
+- `docs/class-diagram.en.md`
+- `docs/class-diagram.md`
+- `docs/design.en.md`
+- `docs/design.md`
+- `docs/diagram/class-diagram.html`
+- `docs/diagram/class-diagram.js`
+- `docs/diagram/class-diagram.test.mjs`
+- `docs/file-index.md`
+- `docs/file-index.pt-BR.md`
+- `docs/handoff/2026-10-20-handoff.md`
+- `docs/handoff/2026-10-20-prompt.md`
+- `docs/handoff/2026-10-23-todo/PROMPT.md`
+- `docs/handoff/2026-10-23-todo/QtMediaPlayer.dc.html`
+- `docs/handoff/2026-10-23-todo/README.md`
+- `docs/handoff/2026-10-23-todo/_ds/industry-074b2d75-2dad-478a-a827-23cf917b84e9/_ds_bundle.js`
+- `docs/handoff/2026-10-23-todo/_ds/industry-074b2d75-2dad-478a-a827-23cf917b84e9/styles.css`
+- `docs/handoff/2026-10-23-todo/android-frame.jsx`
+- `docs/handoff/2026-10-23-todo/icons/Add_file_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Add_folder_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Error.svg`
+- `docs/handoff/2026-10-23-todo/icons/FullScreen_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Info_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Loop_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Loop_Playlist.svg`
+- `docs/handoff/2026-10-23-todo/icons/Menu_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Movie_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Music_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Mute_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Next_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Play_Icon.svg`
+- `docs/handoff/2026-10-23-todo/icons/Playlist_Active.svg`
+- `docs/handoff/2026-10-23-todo/icons/Playlist_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Previous_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Rate_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Shadow.png`
+- `docs/handoff/2026-10-23-todo/icons/Shuffle_Active.svg`
+- `docs/handoff/2026-10-23-todo/icons/Shuffle_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Single_Loop.svg`
+- `docs/handoff/2026-10-23-todo/icons/Sort_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Stop_Icon.svg`
+- `docs/handoff/2026-10-23-todo/icons/Trash_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/Volume_Icon_Dark.svg`
+- `docs/handoff/2026-10-23-todo/icons/arrow-left.svg`
+- `docs/handoff/2026-10-23-todo/icons/arrow-up.svg`
+- `docs/handoff/2026-10-23-todo/icons/chevron-down.svg`
+- `docs/handoff/2026-10-23-todo/icons/copy.svg`
+- `docs/handoff/2026-10-23-todo/icons/cut.svg`
+- `docs/handoff/2026-10-23-todo/icons/download.svg`
+- `docs/handoff/2026-10-23-todo/icons/folder_closed.svg`
+- `docs/handoff/2026-10-23-todo/icons/folder_open.svg`
+- `docs/handoff/2026-10-23-todo/icons/grid-2x2.svg`
+- `docs/handoff/2026-10-23-todo/icons/grid-3x3.svg`
+- `docs/handoff/2026-10-23-todo/icons/house.svg`
+- `docs/handoff/2026-10-23-todo/icons/link.svg`
+- `docs/handoff/2026-10-23-todo/icons/list.svg`
+- `docs/handoff/2026-10-23-todo/icons/paste.svg`
+- `docs/handoff/2026-10-23-todo/icons/search.svg`
+- `docs/handoff/2026-10-23-todo/icons/settings.svg`
+- `docs/handoff/2026-10-23-todo/icons/shrink.svg`
+- `docs/handoff/2026-10-23-todo/icons/square.svg`
+- `docs/handoff/2026-10-23-todo/icons/x.svg`
+- `docs/handoff/2026-10-23-todo/support.js`
+- `docs/handoff/2026-11-18-servidor-do-script.md`
+- `docs/handoff/2026-11-20-handoff.md`
+- `docs/handoff/2026-11-20-transcricao.md`
+- `docs/handoff/2026-12-08-janela-de-info.md`
+- `docs/handoff/2026-12-08-janela-de-info/Audio.dc.html`
+- `docs/handoff/2026-12-08-janela-de-info/File.dc.html`
+- `docs/handoff/2026-12-08-janela-de-info/Image.dc.html`
+- `docs/handoff/2026-12-08-janela-de-info/Main.dc.html`
+- `docs/handoff/2026-12-08-janela-de-info/canvas.json`
+- `docs/image-board-helper.en.md`
+- `docs/image-board-helper.md`
+- `docs/otimizacoes-2026-10-25.md`
+- `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
+- `docs/superpowers/plans/2026-10-23-handoff-todo.md`
+- `docs/superpowers/plans/2026-11-15-historico-online-playlists.md`
+- `docs/superpowers/plans/2026-11-18-downloads-paralelos.md`
+- `docs/superpowers/plans/2026-11-18-ponte-de-debug.md`
+- `docs/superpowers/plans/2026-11-19-barra-da-home-escondida.md`
+- `docs/superpowers/plans/2026-11-25-tags-do-imageboard.md`
+- `docs/superpowers/plans/2026-11-30-indice-do-codigo-lista.md`
+- `docs/superpowers/plans/2026-11-30-indice-do-codigo.md`
+- `docs/superpowers/plans/2026-12-08-pesquisa-por-tags.md`
+- `docs/superpowers/plans/2026-12-12-jpeg-png-proprios.md`
+- `docs/superpowers/plans/2026-12-12-owl-port-e-serial.md`
+- `docs/superpowers/plans/2026-12-14-janela-de-log.md`
+- `docs/superpowers/specs/2026-10-19-pc-workflow-design.md`
+- `docs/superpowers/specs/2026-10-19-pc-workflow-questionario.md`
+- `docs/superpowers/specs/2026-11-15-historico-online-playlists-design.md`
+- `docs/superpowers/specs/2026-11-17-buildinteractive-design.md`
+- `docs/superpowers/specs/2026-11-17-fita-de-previa-design.md`
+- `docs/superpowers/specs/2026-11-18-downloads-paralelos-design.md`
+- `docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md`
+- `docs/superpowers/specs/2026-11-18-servidor-do-script-em-ts-design.md`
+- `docs/superpowers/specs/2026-11-19-barra-da-home-escondida-design.md`
+- `docs/superpowers/specs/2026-11-25-tags-do-imageboard-design.md`
+- `docs/superpowers/specs/2026-11-30-indice-do-codigo-design.md`
+- `docs/superpowers/specs/2026-12-08-pesquisa-por-tags-design.md`
+- `docs/superpowers/specs/2026-12-08-tags-design.md`
+- `docs/superpowers/specs/2026-12-09-janela-de-tags-design.md`
+- `docs/superpowers/specs/2026-12-12-jpeg-png-proprios-design.md`
+- `docs/superpowers/specs/2026-12-12-owl-metadados-e-serializacao-design.md`
+- `docs/superpowers/specs/2026-12-14-janela-de-log-design.md`
+- `docs/thread-safety.en.md`
+- `docs/thread-safety.md`
+- `docs/transcricao-2026-11-14.md`
+- `docs/transcricao-2026-11-17-18.md`
+- `docs/wiki/Arquitetura-en.md`
+- `docs/wiki/Arquitetura.md`
+- `docs/wiki/Compilando-en.md`
+- `docs/wiki/Compilando.md`
+- `docs/wiki/Home-en.md`
+- `docs/wiki/Home.md`
+- `docs/wiki/Image-Board-Helper-en.md`
+- `docs/wiki/Image-Board-Helper.md`
+- `docs/wiki/Ponte-de-debug-en.md`
+- `docs/wiki/Ponte-de-debug.md`
+- `docs/wiki/Regras-de-codigo-en.md`
+- `docs/wiki/Regras-de-codigo.md`
+- `docs/wiki/Testes-en.md`
+- `docs/wiki/Testes.md`
+- `docs/wiki/_Sidebar.md`
+- `docs/wiki/publish.sh`
+
+## gradle/
+Wrapper do Gradle.
+
+- `gradle/gradle-daemon-jvm.properties`
+- `gradle/wrapper/gradle-wrapper.jar`
+- `gradle/wrapper/gradle-wrapper.properties`
+
+## i18n/
+Traduções (.ts do pt_BR).
+
+- `i18n/qtmediaplayer_pt_BR.ts`
+
+## ports/
+Ports de overlay do vcpkg (FFmpeg com mbedTLS; owl-stl, a stl vinda do próprio repositório, veja o CLAUDE.md da stl); só arquivos de port podem ficar aqui.
+
+- `ports/CLAUDE.md`
+- `ports/ffmpeg/0003-fix-windowsinclude.patch`
+- `ports/ffmpeg/0004-dependencies.patch`
+- `ports/ffmpeg/0005-fix-nasm.patch`
+- `ports/ffmpeg/0007-fix-lib-naming.patch`
+- `ports/ffmpeg/0013-define-WINVER.patch`
+- `ports/ffmpeg/0024-fix-osx-host-c11.patch`
+- `ports/ffmpeg/0040-ffmpeg-add-av_stream_get_first_dts-for-chromium.patch`
+- `ports/ffmpeg/0045-use-prebuilt-bin2c.patch`
+- `ports/ffmpeg/0046-fix-msvc-detection.patch`
+- `ports/ffmpeg/0047-fix-msvc-utf8.patch`
+- `ports/ffmpeg/0049-fix-twolame-pkgconfig.patch`
+- `ports/ffmpeg/0050-fix-test-ld-absolute-lib-paths.patch`
+- `ports/ffmpeg/0051-fix-msvc-undef-flags.patch`
+- `ports/ffmpeg/0052-fix-disable-unstable-swscale-link.patch`
+- `ports/ffmpeg/FindFFMPEG.cmake.in`
+- `ports/ffmpeg/build.sh.in`
+- `ports/ffmpeg/portfile.cmake`
+- `ports/ffmpeg/usage`
+- `ports/ffmpeg/vcpkg-cmake-wrapper.cmake`
+- `ports/ffmpeg/vcpkg.json`
+- `ports/libjxl/fix-dependencies.patch`
+- `ports/libjxl/fix-jxl-static.diff`
+- `ports/libjxl/fix-pkgconfig.diff`
+- `ports/libjxl/portfile.cmake`
+- `ports/libjxl/vcpkg.json`
+- `ports/owl/portfile.cmake`
+- `ports/owl/vcpkg.json`
+
+## src/
+Núcleo em C++, um par .h/.cpp por classe, em pastas por função (cada pasta é um diretório de include, cmake/sourcedirs.cmake; os nomes dos headers são únicos entre elas).
+
+- `src/CLAUDE.md`
+- `src/main.cpp`
+
+### src/core/
+Os utilitários próprios do app: todos os endereços (addresses.h), as configurações (Preferences), o StateFile, o log, a versão, a linha de comando, a ordem natural, o lock que a análise de thread-safety do clang conhece (threadsafety.h); os nomes que o main.cpp usa (owl.h).
+
+- `addresses` {h}
+- `appversion` {cpp, h}
+- `devoptions` {cpp, h}
+- `enumor` {h}
+- `logfile` {cpp, h}
+- `owl` {h}
+- `preferences` {cpp, h}
+- `qtreflect` {h}
+- `statecodec` {h}
+- `statefile` {cpp, h}
+- `threadpriority` {h}
+- `threadsafety` {h}
+
+### src/core/applog/
+O log do app, sobre o owl::external::qt::log do owl-stl, sem macros: o AppLog (como sinks dele, o arquivo desta execução e o anel que a janela de log e o /debug/log leem; as mensagens do próprio Qt passam pela ponte), as categorias e os templates pelos quais o código grava o log (applogcalls.h).
+
+- `applog` {cpp, h}
+- `applogcalls` {h}
+- `categories` {h}
+
+### src/media/playback/
+O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a taxa da tela, as seções da aba de info.
+
+- `framepacing` {cpp, h}
+- `imageinfo` {cpp, h}
+- `mediainfo` {cpp, h}
+- `playersession` {cpp, h}
+- `screenrate` {cpp, h}
+- `videoaspect` {cpp, h}
+
+### src/media/info/
+A janela de info única, sobre o owl::fileinfo do owl-stl: o leitor (InfoReader, fora da thread da GUI), a página que ele monta (InfoPage) e o pageOf(), que redige o que um modelo de janela mostra.
+
+- `infopage` {h}
+- `inforeader` {cpp, h}
+- `infowriter` {cpp, h}
+
+### src/media/formats/
+Os plugins de formato de imagem (AVIF, JPEG XL, RAW, HEIF) e o que um arquivo é (MediaKind).
+
+- `avif` {json}
+- `avifhandler` {cpp, h}
+- `heif` {json}
+- `heifhandler` {cpp, h}
+- `jxl` {json}
+- `jxlhandler` {cpp, h}
+- `mediakind` {cpp, h}
+- `raw` {json}
+- `rawhandler` {cpp, h}
+
+### src/media/thumbs/
+Miniaturas e prévias: o ThumbService com a fila e as páginas dele, os quadros de um vídeo, as prévias de cena e de posição.
+
+- `framegrabber` {cpp, h}
+- `previewrub` {cpp, h}
+- `scenepreview` {cpp, h}
+- `scrubplace` {h}
+- `seekpreview` {cpp, h}
+- `softframes` {cpp, h}
+- `thumbnailer` {cpp, h}
+- `thumbpages` {cpp, h}
+- `thumbprobe` {h}
+- `thumbqueue` {h}
+- `thumbservice` {cpp, h}
+
+### src/library/
+O que o usuário guarda: as listas que a gaveta mostra, o histórico, a lista online; a mídia, as playlists, os posts e a Home nas subpastas.
+
+- `entryorder` {cpp, h}
+- `historylist` {cpp, h}
+- `medialist` {cpp, h}
+- `medialists` {cpp, h}
+- `onlinelist` {cpp, h}
+- `seedlists` {cpp, h}
+- `seendata` {h}
+
+### src/library/database/
+O que é uma mídia e onde o app a encontra: a entrada, o banco de dados, o índice do celular, a lista do aparelho.
+
+- `devicelist` {cpp, h}
+- `filetags` {cpp, h}
+- `mediadb` {cpp, h}
+- `mediaentry` {cpp, h}
+- `mediaindex` {cpp, h}
+- `sqlrow` {h}
+- `tagcache` {cpp, h}
+- `tagentry` {h}
+
+### src/library/playlist/
+As playlists e a fila que toca: cada playlist, a biblioteca delas, a busca, os arquivos .m3u8.
+
+- `m3ufile` {cpp, h}
+- `playlistdata` {h}
+- `playlistlibrary` {cpp, h}
+- `playlistmodel` {cpp, h}
+- `playlistsearch` {cpp, h}
+- `playqueue` {cpp, h}
+- `snapshotqueue` {cpp, h}
+
+### src/library/post/
+Os posts dos image boards: as tags deles, importadas e guardadas dentro dos arquivos.
+
+- `gifxmp` {cpp, h}
+- `postimport` {cpp, h}
+- `posttags` {cpp, h}
+- `tagfile` {cpp, h}
+
+### src/library/home/
+As listas da tela Home e as posições de onde ela retoma.
+
+- `homefeed` {cpp, h}
+- `homeitems` {h}
+- `homestream` {cpp, h}
+- `positionbook` {cpp, h}
+
+### src/library/search/
+A busca por título e tags no media.db: a consulta, os pontos, as sugestões, as buscas recentes e favoritas.
+
+- `savedsearches` {cpp, h}
+- `searchquery` {cpp, h}
+- `searchscore` {cpp, h}
+- `searchservice` {cpp, h}
+- `tagbrowser` {cpp, h}
+- `tagscope` {cpp, h}
+- `tagsuggestions` {cpp, h}
+
+### src/storage/
+O sistema de arquivos: o navegador de arquivos e as ações dele, as pastas, as árvores de documentos do Android, onde as listas estavam.
+
+- `documents` {cpp, h}
+- `fileactions` {cpp, h}
+- `filebrowser` {cpp, h}
+- `foldermedia` {cpp, h}
+- `folderpicker` {cpp, h}
+- `treepath` {cpp, h}
+- `viewtops` {cpp, h}
+
+### src/jobs/
+Trabalho longo em segundo plano: DownloadManager, ReduceManager.
+
+- `downloadmanager` {cpp, h}
+- `reducemanager` {cpp, h}
+- `tagscan` {cpp, h}
+
+### src/connection/web/
+A web: o yt-dlp, as requisições pelo libcurl, os certificados.
+
+- `curlcerts` {cpp, h}
+- `filefetch` {cpp, h}
+- `imagefetch` {cpp, h}
+- `ytdlp` {cpp, h}
+- `ytdlpattempts` {cpp, h}
+
+### src/connection/link/
+Links: o que é um link, o nome dele, o prompt, a resolução dele.
+
+- `linkkinds` {cpp, h}
+- `linkname` {cpp, h}
+- `linkprompt` {cpp, h}
+- `linkresolver` {cpp, h}
+
+### src/connection/gallery/
+O gallery-dl e os logins dos image boards.
+
+- `boardlogins` {cpp, h}
+- `gallerydl` {cpp, h}
+- `tagapi` {cpp, h}
+
+### src/connection/bridge/
+O servidor local do app: a ponte do Image Board Helper e a ponte de depuração.
+
+- `bridgeserver` {cpp, h}
+- `debugbridge` {cpp, h}
+- `scriptbridge` {cpp, h}
+
+### src/presentation/style/
+A aparência das coisas: o Draw e as espécies dele, o DrawText, as janelas, luz e sombra, cores, movimento.
+
+- `animations` {cpp, h}
+- `colors` {cpp, h}
+- `draw` {cpp, h}
+- `drawtext` {cpp, h}
+- `drawwindows` {cpp, h}
+- `lamp` {cpp, h}
+- `render` {cpp, h}
+- `staticvalues` {h}
+- `textvalues` {h}
+
+### src/presentation/ui/
+O estado da tela: as abas, o Voltar, os layouts, os hit tests, a info dos painéis, o teclado e a área de transferência, a tradução.
+
+- `apptranslator` {cpp, h}
+- `backstack` {cpp, h}
+- `clipboard` {cpp, h}
+- `hittest` {cpp, h}
+- `info` {cpp, h}
+- `inforows` {h}
+- `justify` {cpp, h}
+- `keyboard` {cpp, h}
+- `masonrylayout` {cpp, h}
+- `memorycare` {cpp, h}
+- `tabs` {cpp, h}
+- `tilelayout` {cpp, h}
+- `timetext` {cpp, h}
+
+### src/android/
+Só do Android: as chamadas JNI; o app, a tela e as notificações nas subpastas.
+
+- `jnicall` {h}
+
+### src/android/app/
+O app no Android: os acessos dele, o idioma dele, o Abrir com, o fechamento.
+
+- `appaccess` {cpp, h}
+- `appexit` {cpp, h}
+- `applocale` {cpp, h}
+- `openwith` {cpp, h}
+
+### src/android/screen/
+A tela e o toque: as dicas de taxa de quadros, o modo imersivo, os gestos do sistema, a resposta tátil.
+
+- `framehint` {cpp, h}
+- `haptics` {cpp, h}
+- `immersive` {cpp, h}
+- `systemgestures` {cpp, h}
+
+### src/android/notify/
+As notificações do Android: a notificação de mídia e as outras.
+
+- `medianotification` {cpp, h}
+- `notifications` {cpp, h}
+
+## src/reduce/
+Motor do VideoReducer (MIT, snake_case): converte vídeos pesados para 1080p H.264 pelo MediaCodec.
+
+- `src/reduce/audio.cpp`
+- `src/reduce/audio.hpp`
+- `src/reduce/av.cpp`
+- `src/reduce/av.hpp`
+- `src/reduce/decode.cpp`
+- `src/reduce/decode.hpp`
+- `src/reduce/encode_mediacodec.cpp`
+- `src/reduce/encode_mediacodec.hpp`
+- `src/reduce/input.cpp`
+- `src/reduce/input.hpp`
+- `src/reduce/mux.cpp`
+- `src/reduce/mux.hpp`
+- `src/reduce/pipeline.cpp`
+- `src/reduce/pipeline.hpp`
+- `src/reduce/policy.cpp`
+- `src/reduce/policy.hpp`
+- `src/reduce/probe.cpp`
+- `src/reduce/probe.hpp`
+- `src/reduce/progress.cpp`
+- `src/reduce/progress.hpp`
+- `src/reduce/queue.hpp`
+- `src/reduce/scale.cpp`
+- `src/reduce/scale.hpp`
+
+## src/ts/
+Protocolo em TypeScript para o servidor do Image Board Helper e a ponte de depuração; o dist/ fica versionado.
+
+- `src/ts/app.d.ts`
+- `src/ts/bridge.mts`
+- `src/ts/bridge.test.mts`
+- `src/ts/contract.d.ts`
+- `src/ts/debug.mts`
+- `src/ts/debug.test.mts`
+- `src/ts/dist/bridge.mjs`
+- `src/ts/dist/debug.mjs`
+- `src/ts/package-lock.json`
+- `src/ts/package.json`
+- `src/ts/tsconfig.build.json`
+- `src/ts/tsconfig.json`
+
+## tests/
+Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela pelo uiharness.
+
+- `tests/CLAUDE.md`
+- `tests/CMakeLists.txt`
+- `tests/CMakePresets.json`
+- `tests/data/gallerydl/fake-gallery-dl.py`
+- `tests/data/posttags/gelbooru.json`
+- `tests/data/posttags/rule34.json`
+- `tests/data/posttags/safebooru.json`
+- `tests/data/tags/sample.avif`
+- `tests/data/tags/sample.gif`
+- `tests/data/tags/sample.jpg`
+- `tests/data/tags/sample.mp4`
+- `tests/data/tags/sample.png`
+- `tests/data/tags/sample.tiff`
+- `tests/data/tags/sample.webm`
+- `tests/data/tags/sample.webp`
+- `tests/fakeytdlp.h`
+- `tests/httpstub.h`
+- `tests/tst_animations.cpp`
+- `tests/tst_appaccess.cpp`
+- `tests/tst_appexit.cpp`
+- `tests/tst_applog.cpp`
+- `tests/tst_appversion.cpp`
+- `tests/tst_backstack.cpp`
+- `tests/tst_boardlogins.cpp`
+- `tests/tst_colors.cpp`
+- `tests/tst_debugbridge.cpp`
+- `tests/tst_devicelist.cpp`
+- `tests/tst_devoptions.cpp`
+- `tests/tst_downloadmanager.cpp`
+- `tests/tst_draw.cpp`
+- `tests/tst_drawtext.cpp`
+- `tests/tst_enumor.cpp`
+- `tests/tst_filebrowser.cpp`
+- `tests/tst_filefetch.cpp`
+- `tests/tst_fileinfokind.cpp`
+- `tests/tst_fileinfolibraries.cpp`
+- `tests/tst_fileinfomodel.cpp`
+- `tests/tst_fileinfopresent.cpp`
+- `tests/tst_fileinfotags.cpp`
+- `tests/tst_fileinfovideo.cpp`
+- `tests/tst_foldermedia.cpp`
+- `tests/tst_framepacing.cpp`
+- `tests/tst_gallerydl.cpp`
+- `tests/tst_gifxmp.cpp`
+- `tests/tst_hdelegate.cpp`
+- `tests/tst_historylist.cpp`
+- `tests/tst_homefeed.cpp`
+- `tests/tst_homestream.cpp`
+- `tests/tst_imageinfo.cpp`
+- `tests/tst_infopage.cpp`
+- `tests/tst_inforeader.cpp`
+- `tests/tst_lamp.cpp`
+- `tests/tst_linkkinds.cpp`
+- `tests/tst_linkname.cpp`
+- `tests/tst_linkprompt.cpp`
+- `tests/tst_logfile.cpp`
+- `tests/tst_m3ufile.cpp`
+- `tests/tst_masonrylayout.cpp`
+- `tests/tst_mediadb.cpp`
+- `tests/tst_mediaentry.cpp`
+- `tests/tst_mediaindex.cpp`
+- `tests/tst_mediakind.cpp`
+- `tests/tst_medialists.cpp`
+- `tests/tst_naturalorder.cpp`
+- `tests/tst_onlinelist.cpp`
+- `tests/tst_owlqtlog.cpp`
+- `tests/tst_owlserial.cpp`
+- `tests/tst_playlistlibrary.cpp`
+- `tests/tst_playlistmodel.cpp`
+- `tests/tst_playlistsearch.cpp`
+- `tests/tst_positionbook.cpp`
+- `tests/tst_postimport.cpp`
+- `tests/tst_posttags.cpp`
+- `tests/tst_preferences.cpp`
+- `tests/tst_previewrub.cpp`
+- `tests/tst_savedsearches.cpp`
+- `tests/tst_scriptbridge.cpp`
+- `tests/tst_scrubplace.cpp`
+- `tests/tst_searchquery.cpp`
+- `tests/tst_searchscore.cpp`
+- `tests/tst_seedlists.cpp`
+- `tests/tst_snapshotqueue.cpp`
+- `tests/tst_sqlrow.cpp`
+- `tests/tst_statefile.cpp`
+- `tests/tst_tabs.cpp`
+- `tests/tst_tagapi.cpp`
+- `tests/tst_tagbrowser.cpp`
+- `tests/tst_tagcache.cpp`
+- `tests/tst_tagfile.cpp`
+- `tests/tst_tagscope.cpp`
+- `tests/tst_tagsuggestions.cpp`
+- `tests/tst_threadpriority.cpp`
+- `tests/tst_threadsafety.cpp`
+- `tests/tst_thumbpages.cpp`
+- `tests/tst_thumbprobe.cpp`
+- `tests/tst_thumbqueue.cpp`
+- `tests/tst_tilelayout.cpp`
+- `tests/tst_timetext.cpp`
+- `tests/tst_treepath.cpp`
+- `tests/tst_ui_appearance.cpp`
+- `tests/tst_ui_aspectmenu.cpp`
+- `tests/tst_ui_backscope.cpp`
+- `tests/tst_ui_centertransport.cpp`
+- `tests/tst_ui_controlssurface.cpp`
+- `tests/tst_ui_debugbridge.cpp`
+- `tests/tst_ui_downloadfolders.cpp`
+- `tests/tst_ui_downloads.cpp`
+- `tests/tst_ui_drawer.cpp`
+- `tests/tst_ui_drawtext.cpp`
+- `tests/tst_ui_edgepulls.cpp`
+- `tests/tst_ui_fullscreenfill.cpp`
+- `tests/tst_ui_glass.cpp`
+- `tests/tst_ui_homeback.cpp`
+- `tests/tst_ui_homeplaylists.cpp`
+- `tests/tst_ui_homerail.cpp`
+- `tests/tst_ui_homesearch.cpp`
+- `tests/tst_ui_hometitles.cpp`
+- `tests/tst_ui_icons.cpp`
+- `tests/tst_ui_icontabs.cpp`
+- `tests/tst_ui_idlehide.cpp`
+- `tests/tst_ui_infowindow.cpp`
+- `tests/tst_ui_itemmenu.cpp`
+- `tests/tst_ui_lighttheme.cpp`
+- `tests/tst_ui_linkchoice.cpp`
+- `tests/tst_ui_playlistsdialog.cpp`
+- `tests/tst_ui_playlistsearch.cpp`
+- `tests/tst_ui_playlisttabs.cpp`
+- `tests/tst_ui_restartbutton.cpp`
+- `tests/tst_ui_returnbutton.cpp`
+- `tests/tst_ui_scenethumbnail.cpp`
+- `tests/tst_ui_scriptbridge.cpp`
+- `tests/tst_ui_scrolltop.cpp`
+- `tests/tst_ui_searchbox.cpp`
+- `tests/tst_ui_statusnotice.cpp`
+- `tests/tst_ui_tabwindow.cpp`
+- `tests/tst_ui_thumbsettings.cpp`
+- `tests/tst_ui_toast.cpp`
+- `tests/tst_ui_topcorner.cpp`
+- `tests/tst_ui_translation.cpp`
+- `tests/tst_videoaspect.cpp`
+- `tests/tst_viewtops.cpp`
+- `tests/tst_ytdlpattempts.cpp`
+- `tests/tst_ytdlpbundle.cpp`
+- `tests/vcpkg-configuration.json`
+- `tests/vcpkg.json`
+
+## tests/data/media/
+Arquivos de mídia pequenos que os testes do fileinfo leem (o make.sh os cria; o fate.cmake baixa as amostras FATE do FFmpeg, conferidas por SHA-256).
+
+- `tests/data/media/bare.mp4`
+- `tests/data/media/cover.mp3`
+- `tests/data/media/fate.cmake`
+- `tests/data/media/h264_sdr.mp4`
+- `tests/data/media/make.sh`
+- `tests/data/media/tracks.mkv`
+
+## tests/quick/
+
+- `tests/quick/CMakeLists.txt`
+- `tests/quick/stub_posttags.cpp`
+
+## tests/stubs/
+
+- `tests/stubs/fileactions_stub.cpp`
+- `tests/stubs/fileactions_stub.h`
+- `tests/stubs/filebrowser_stub.cpp`
+- `tests/stubs/playersession_stub.h`
+- `tests/stubs/scenepreview_stub.h`
+- `tests/stubs/thumbservice_stub.cpp`
+- `tests/stubs/thumbservice_stub.h`
+
+## tests/ui/
+
+- `tests/ui/uiharness.cpp`
+- `tests/ui/uiharness.h`
+
+## tools/termux/
+Montar um Termux novo do zero (2026-12-12): o `bootstrap.sh` (o primeiro comando, por `curl … | bash`) clona o OwlView e roda o `setup-termux.py`, cujos passos repõem os pacotes, o contêiner Fedora (pelo `setup-fedora.py`), o `native` (o `native/` do maestro), o LLVM, o vcpkg, o SDK e o NDK do Android (com patch do `termux-patch-ndk.sh`), o Qt para Android, o `androiddeployqt` (compilado a partir do qtbase pelo `androiddeployqt/CMakeLists.txt`), e compilam o maestro e o app.
+
+- `tools/termux/androiddeployqt/CMakeLists.txt`
+- `tools/termux/bootstrap.sh`
+- `tools/termux/setup-termux.py`
+- `tools/termux/termux-patch-ndk.sh`
+
+## triplets/
+Triplets do vcpkg (arm64-android36).
+
+- `triplets/arm64-android36.cmake`
+- `triplets/arm64-termux-app.cmake`
+- `triplets/arm64-termux.cmake`
+- `triplets/termux-toolchain.cmake`
+
+## Raiz do repositório
+
+- `.clang-format`
+- `.clang-tidy`
+- `.clangd`
+- `.gitignore`
+- `.mcp.json`
+- `.qmllint.ini`
+- `AutorDone.md`
+- `AutorTodo.md`
+- `CLAUDE.md`
+- `CMakeLists.txt`
+- `CMakePresets.json`
+- `Doxyfile`
+- `README.md`
+- `README.pt-BR.md`
+- `TODO.md`
+- `VERSION`
+- `build.gradle.kts`
+- `done.md`
+- `gradle.properties`
+- `gradlew`
+- `gradlew.bat`
+- `pyrightconfig.json`
+- `qml-preview.sh`
+- `run-termux.sh`
+- `settings.gradle.kts`
+- `setup-fedora.py`
+- `skills-lock.json`
+- `transcricao-2026-10-25.md`
+- `vcpkg-configuration.json`
+- `vcpkg.json`
+- `x11.sh`

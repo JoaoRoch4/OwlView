@@ -1,11 +1,13 @@
-# Media Player: wiki
+# OwlView: wiki
 
-Player de mídia para Android em Qt Quick (Qt 6.12) e Qt Multimedia (FFmpeg + MediaCodec). App **OwlView**, `com.rocha.owlview` (desde a 0.0.1; antes `com.example.qtmediaplayer`), Android 16+ (minSdk 36), arm64-v8a.
+**Português** · [English](Home-en.md)
+
+Player de mídia para Android em Qt Quick (Qt 6.12) e Qt Multimedia (FFmpeg + MediaCodec). App **OwlView**, `com.rocha.owlview` (desde a 0.0.1; antes `com.example.qtmediaplayer`), Android 16+ (minSdk 36), arm64-v8a. O build é o maestro (`JoaoRoch4/maestro-build`), e a stl `owl` (`JoaoRoch4/owl-stl`) entra pelo port `ports/owl/` do vcpkg.
 
 ## Páginas
 
 - [Compilando](Compilando.md): no celular (Termux), no PC, na nuvem; presets, vcpkg, FFmpeg, assinatura.
-- [Arquitetura](Arquitetura.md): como o C++, o QML e o Java se dividem.
+- [Arquitetura](Arquitetura.md): como o C++, o QML e o Kotlin se dividem.
 - [Testes](Testes.md): Qt Test, testes pela tela, a nuvem.
 - [Image Board Helper](Image-Board-Helper.md): o userscript, os links `intent://` e o servidor local.
 - [Ponte de debug](Ponte-de-debug.md): conduzir o app de debug por HTTP.

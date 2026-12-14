@@ -1,6 +1,9 @@
 # File index
 
+[Português](file-index.pt-BR.md) · **English**
+
 Generated from `git ls-files`. Regenerate after adding or removing files.
+This file and `docs/file-index.pt-BR.md` must be regenerated together.
 Read `docs/AGENTS-QUICKSTART.md` first.
 
 ## .claude/
@@ -38,6 +41,7 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/apt/claude-web.txt`
 - `.github/apt/codeindex.txt`
 - `.github/apt/tests.txt`
+- `.github/apt/x11.txt`
 - `.github/claude-web-setup.sh`
 - `.github/copilot-instructions.md`
 - `.github/copilot/settings.json`
@@ -58,9 +62,11 @@ Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper sc
 - `.github/x11/media.sh`
 - `.github/x11/run.sh`
 - `.github/x11/tours/basic.sh`
+- `.github/x11/tours/photo.sh`
 - `.github/x11/tours/readme.setup.sh`
 - `.github/x11/tours/readme.sh`
 - `.github/x11/tours/topline.sh`
+- `.github/x11/wlinput.py`
 
 ## .idea/
 CLion/IDE settings (only the shared ones; .gitignore keeps the rest local).
@@ -370,6 +376,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/emit_ast.py`
 - `cmake/format.py`
 - `cmake/gallerydl_zip.py`
+- `cmake/nologmacros.cmake`
 - `cmake/owl.cmake`
 - `cmake/pch_ffmpeg.h`
 - `cmake/pch_std.h`
@@ -469,14 +476,19 @@ The code documentation MCP server (owlview-docs in .mcp.json): src/'s C++ from t
 Design specs, plans, handoffs, notes.
 
 - `docs/AGENTS-QUICKSTART.md`
+- `docs/AGENTS-QUICKSTART.pt-BR.md`
 - `docs/android-studio.md`
+- `docs/android-studio.pt-BR.md`
 - `docs/api/namespaces.dox`
+- `docs/class-diagram.en.md`
 - `docs/class-diagram.md`
+- `docs/design.en.md`
 - `docs/design.md`
 - `docs/diagram/class-diagram.html`
 - `docs/diagram/class-diagram.js`
 - `docs/diagram/class-diagram.test.mjs`
 - `docs/file-index.md`
+- `docs/file-index.pt-BR.md`
 - `docs/handoff/2026-10-20-handoff.md`
 - `docs/handoff/2026-10-20-prompt.md`
 - `docs/handoff/2026-10-23-todo/PROMPT.md`
@@ -539,6 +551,7 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-12-08-janela-de-info/Image.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/Main.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/canvas.json`
+- `docs/image-board-helper.en.md`
 - `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
 - `docs/superpowers/plans/2026-10-20-pc-workflow-fase-a.md`
@@ -571,15 +584,23 @@ Design specs, plans, handoffs, notes.
 - `docs/superpowers/specs/2026-12-12-jpeg-png-proprios-design.md`
 - `docs/superpowers/specs/2026-12-12-owl-metadados-e-serializacao-design.md`
 - `docs/superpowers/specs/2026-12-14-janela-de-log-design.md`
+- `docs/thread-safety.en.md`
 - `docs/thread-safety.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
+- `docs/wiki/Arquitetura-en.md`
 - `docs/wiki/Arquitetura.md`
+- `docs/wiki/Compilando-en.md`
 - `docs/wiki/Compilando.md`
+- `docs/wiki/Home-en.md`
 - `docs/wiki/Home.md`
+- `docs/wiki/Image-Board-Helper-en.md`
 - `docs/wiki/Image-Board-Helper.md`
+- `docs/wiki/Ponte-de-debug-en.md`
 - `docs/wiki/Ponte-de-debug.md`
+- `docs/wiki/Regras-de-codigo-en.md`
 - `docs/wiki/Regras-de-codigo.md`
+- `docs/wiki/Testes-en.md`
 - `docs/wiki/Testes.md`
 - `docs/wiki/_Sidebar.md`
 - `docs/wiki/publish.sh`
@@ -639,11 +660,9 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 
 - `addresses` {h}
 - `appversion` {cpp, h}
-- `debuglog` {cpp, h}
 - `devoptions` {cpp, h}
 - `enumor` {h}
 - `logfile` {cpp, h}
-- `naturalorder` {cpp, h}
 - `owl` {h}
 - `preferences` {cpp, h}
 - `qtreflect` {h}
@@ -651,6 +670,13 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 - `statefile` {cpp, h}
 - `threadpriority` {h}
 - `threadsafety` {h}
+
+### src/core/applog/
+The app's log, on owl-stl's owl::external::qt::log, with no macros: AppLog (this run's file and the ring the log window and /debug/log read as its sinks, Qt's own messages through the bridge), the categories, and the templates the code logs through (applogcalls.h).
+
+- `applog` {cpp, h}
+- `applogcalls` {h}
+- `categories` {h}
 
 ### src/media/playback/
 What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, the info tab's sections.
@@ -759,12 +785,11 @@ The search by title and tags in media.db: the query, the points, the suggestions
 - `tagsuggestions` {cpp, h}
 
 ### src/storage/
-The file system: the file browser, its actions and info, folders, Android's document trees, where lists stood.
+The file system: the file browser and its actions, folders, Android's document trees, where lists stood.
 
 - `documents` {cpp, h}
 - `fileactions` {cpp, h}
 - `filebrowser` {cpp, h}
-- `fileinfo` {cpp, h}
 - `foldermedia` {cpp, h}
 - `folderpicker` {cpp, h}
 - `treepath` {cpp, h}
@@ -931,12 +956,12 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_animations.cpp`
 - `tests/tst_appaccess.cpp`
 - `tests/tst_appexit.cpp`
+- `tests/tst_applog.cpp`
 - `tests/tst_appversion.cpp`
 - `tests/tst_backstack.cpp`
 - `tests/tst_boardlogins.cpp`
 - `tests/tst_colors.cpp`
 - `tests/tst_debugbridge.cpp`
-- `tests/tst_debuglog.cpp`
 - `tests/tst_devicelist.cpp`
 - `tests/tst_devoptions.cpp`
 - `tests/tst_downloadmanager.cpp`
@@ -976,6 +1001,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_medialists.cpp`
 - `tests/tst_naturalorder.cpp`
 - `tests/tst_onlinelist.cpp`
+- `tests/tst_owlqtlog.cpp`
 - `tests/tst_owlserial.cpp`
 - `tests/tst_playlistlibrary.cpp`
 - `tests/tst_playlistmodel.cpp`
@@ -1117,6 +1143,7 @@ vcpkg triplets (arm64-android36).
 - `CMakePresets.json`
 - `Doxyfile`
 - `README.md`
+- `README.pt-BR.md`
 - `TODO.md`
 - `VERSION`
 - `build.gradle.kts`

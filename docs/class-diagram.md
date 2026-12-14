@@ -1,6 +1,6 @@
 # Diagrama de classes
 
-As classes C++ de `src/` (2026-11-29, `main`, versão 0.0.6), em Mermaid: o GitHub, o VS Code e as páginas do Doxygen (`buildApk.py --doc`, a página "Diagrama de classes") desenham os blocos abaixo, e o `docs/diagram/class-diagram.html` os deixa interativos. Herança (`<|--`) tirada dos headers e dos `.cpp`; uso (`-->`) tirado de `src/CLAUDE.md` e do código. Um bloco por área, para caber na tela. Os tipos QML (`MediaPlayer/`, `MediaControls/`, `Config/`) ficam de fora, exceto onde um deles é o único que usa uma classe. O `src/reduce/` (o motor MIT do VideoReducer, `vreduce::`) também fica de fora.
+As classes C++ de `src/` (2026-12-14, `main`, versão 0.1.7-beta), em Mermaid: o GitHub, o VS Code e as páginas do Doxygen (`native maestro B -d`, a página "Diagrama de classes") desenham os blocos abaixo, e o `docs/diagram/class-diagram.html` os deixa interativos. Herança (`<|--`) tirada dos headers e dos `.cpp`; uso (`-->`) tirado de `src/CLAUDE.md` e do código. Um bloco por área, para caber na tela. Os tipos QML (`MediaPlayer/`, `MediaControls/`, `Config/`) ficam de fora, exceto onde um deles é o único que usa uma classe. O `src/reduce/` (o motor MIT do VideoReducer, `vreduce::`) também fica de fora.
 
 ## As raízes
 
@@ -26,6 +26,7 @@ classDiagram
     QObject <|-- Draw
     Draw <|-- DrawWindows
     DrawWindows <|-- DrawDialog
+    DrawDialog <|-- DrawTagWindow
     DrawWindows <|-- DrawMenu
     DrawWindows <|-- DrawContextMenu
     DrawContextMenu <|-- DrawItemMenu
@@ -217,13 +218,14 @@ classDiagram
         videoAspect, fullScreen
     }
     class StateFile {
-        JSON em thread própria (QSaveFile)
+        MessagePack (.bin, owl::serial) em thread própria
     }
     PlaylistLibrary "1" o-- "*" PlaylistModel
     MediaLists --> PlaylistLibrary
     MediaLists --> HistoryList
     MediaLists --> OnlineList
     MediaLists --> SnapshotQueue
+    MediaLists --> DeviceList
     MediaLists --> PositionBook
     PlayerSession --> PlayQueue : toca
     PlayerSession --> PositionBook
@@ -236,6 +238,7 @@ classDiagram
     SnapshotQueue ..> StateFile
     PositionBook ..> StateFile
     PlaylistSearch --> MediaList
+    PlaylistSearch --> TagScope : as tags da lista
     QAbstractListModel <|-- TileLayout
     TileLayout --> PlaylistSearch : layout das gavetas
     TileLayout --> FileBrowser
@@ -281,8 +284,15 @@ classDiagram
     QObject <|-- PreviewRub
     QObject <|-- MemoryCare
     QObject <|-- Info
-    Info <|-- FileInfo
     Info <|-- MediaInfo
+    QObject <|-- InfoReader
+    class InfoPage {
+        <<struct>>
+        as seções da janela de info
+    }
+    InfoReader ..> InfoPage : pageOf() (infowriter.h), sobre o owl::fileinfo
+    class InfoWindow_qml["InfoWindow.qml"]
+    InfoWindow_qml ..> InfoReader : a janela de info única
 ```
 
 ## Downloads, conversões e os servidores
@@ -301,6 +311,9 @@ classDiagram
     QObject <|-- OpenWith
     QObject <|-- FileActions
     QObject <|-- BoardLogins
+    QObject <|-- TagScan
+    TagScan ..> BoardLogins : a chave da API do rule34
+    TagScan ..> MediaDb : as tags dos arquivos que já existem
     class FileReader_reducemanager["FileReader (reducemanager.cpp)"]
     class vreduce_Reader["vreduce::Reader"]
     vreduce_Reader <|-- FileReader_reducemanager
@@ -318,7 +331,35 @@ classDiagram
     OpenWith ..> linkprompt
     DownloadManager ..> ReduceManager : reduceIfHeavy()
     ReduceManager ..> ThumbService : mede o vídeo
-    FileActions --> FileInfo : o painel Info
+```
+
+## A busca e as tags
+
+```mermaid
+classDiagram
+    direction TB
+    class MediaDb {
+        media.db (SQLite), um mutex
+        instance()
+    }
+    class TagCache {
+        tags.bin, refeito de MediaDb::allTags()
+    }
+    QObject <|-- SearchService
+    QObject <|-- TagSuggestions
+    QObject <|-- TagScope
+    QObject <|-- SavedSearches
+    QAbstractListModel <|-- TagBrowser
+    SearchService ..> MediaDb : candidates(), numa thread própria
+    TagSuggestions ..> MediaDb
+    TagScope ..> MediaDb
+    TagCache --> MediaDb
+    TagBrowser ..> TagCache : primeiro o cache
+    TagBrowser ..> MediaDb
+    TagBrowser ..> StateFile : tagwindow
+    SavedSearches ..> StateFile
+    HomeFeed --> SearchService : a busca da tela inicial
+    MediaIndex --> MediaDb
 ```
 
 ## Preferências, tela e plataforma
@@ -378,9 +419,18 @@ classDiagram
         install(folder, keep) bool
         path() QString
         flush()
-        format(type, context, message) QString
+        format(record) QString
+        write(record)
     }
-    logfile ..> QThread : grava numa thread própria
+    class std_thread["std::thread"]
+    logfile ..> std_thread : grava numa thread própria
+    class AppLog {
+        <<singleton>>
+        logger(), ring()
+        setLevelName(name) bool
+    }
+    AppLog ..> logfile : o sink do arquivo (write)
+    Preferences ..> AppLog : logLevel (main.cpp)
 ```
 
 ## Animações e formatos de imagem
@@ -424,4 +474,4 @@ classDiagram
     HeifPlugin ..> HeifHandler
 ```
 
-Sem nenhuma das duas raízes, de propósito: as subclasses de `QAbstractListModel` (`MediaList` e as listas, `PlaylistLibrary`, `TileLayout`, `TileRow`, `FileBrowser`, `HomeStream`, `MasonryLayout`, `DownloadManager`, `ReduceManager`), o `PlaylistSearch` (`QSortFilterProxyModel`), o `ThumbProvider` e o `ThumbResponse`, os handlers e plugins de imagem (`QImageIOHandler`/`QImageIOPlugin`), o `FileReader` do `reducemanager.cpp` (`vreduce::Reader`) e as `struct`. Namespaces de funções livres, sem classe: `applocale`, `appversion`, `folderpicker`, `linkprompt`, `logfile`, `thumbpages`.
+Com outra base que não o `QObject` direto, ou sem base: as subclasses de `QAbstractListModel` (`MediaList` e as listas, `PlaylistLibrary`, `TileLayout`, `TileRow`, `FileBrowser`, `HomeStream`, `MasonryLayout`, `TagBrowser`, `DownloadManager`, `ReduceManager`), o `PlaylistSearch` (`QSortFilterProxyModel`), o `ThumbProvider` e o `ThumbResponse`, os handlers e plugins de imagem (`QImageIOHandler`/`QImageIOPlugin`), o `FileReader` do `reducemanager.cpp` (`vreduce::Reader`), as classes de C++ puro (`AppLog`, `AppTranslator`, `MediaDb`, `TagCache`, `Render`, `TextValues`, `ViewTops`…) e as `struct`. Namespaces de funções livres, sem classe: `applocale`, `appversion`, `folderpicker`, `linkprompt`, `logfile`, `thumbpages`.
