@@ -60,9 +60,15 @@ Rectangle {
     // What the top line keeps of the list's top while it shows: the list
     // runs under it (2026-11-20).
     readonly property real listTop: root.topLineRoom * topHide.shown
-    // The top line's room at its fullest: the search's filters under its
-    // bar while searching.
-    readonly property real topLineRoom: root.searching ? 56 + root.filterRoom : 56
+    // The top line's room at its fullest: the search's field and its
+    // filters under its buttons while searching.
+    readonly property real topLineRoom: root.searching ? 56 + root.fieldRoom + root.filterRoom
+                                                       : 56
+    // The search's field, on a row of its own under the buttons, and the gap
+    // under it: beside them it got a sliver of the phone's width (the user's
+    // print of 2026-12-14: "o campo esta extremamente estreito coloque em
+    // uma coluna separada").
+    readonly property real fieldRoom: 48
     // The search's filter row (kind, least terms) and the gap under it.
     readonly property real filterRoom: 42
     // The tallest a whole picture gets in One column and Two columns: what
@@ -358,24 +364,18 @@ Rectangle {
                     onClicked: root.back()
                 }
 
-                SearchBox {
-                    id: field
-
-                    objectName: "homeSearchField"
-                    visible: root.searching
+                // The tab's title; while searching, empty (no room for a word
+                // beside the search's buttons), it only keeps them at the
+                // right end, the field on its row under them.
+                Label {
                     Layout.fillWidth: true
-                    glyph: false
-                    hint: qsTr("Search all media")
-                    onTextChanged: searchTimer.restart()
-                    // Enter keeps it among the recent ones.
-                    onAccepted: saved.ranCurrent()
-                    // Esc closes the suggestions first, then the search.
-                    Keys.onEscapePressed: (event) => {
-                        if (tagHints.shown)
-                            tagHints.dismiss()
-                        else
-                            root.closeSearch()
-                    }
+                    text: root.searching ? ""
+                        : root.tab === "foryou" ? qsTr("For you")
+                        : root.tab === "playlists" ? qsTr("Playlists")
+                        : root.inFolder ? root.folder.name : qsTr("Folders")
+                    color: DisplayText.color
+                    font: DisplayText.font
+                    elide: Text.ElideRight
                 }
 
                 // ☆: the bar's search a favourite (lit), or no more one.
@@ -400,17 +400,6 @@ Rectangle {
                     onClicked: root.openTags(field.text)
                 }
 
-                Label {
-                    visible: !root.searching
-                    Layout.fillWidth: true
-                    text: root.tab === "foryou" ? qsTr("For you")
-                        : root.tab === "playlists" ? qsTr("Playlists")
-                        : root.inFolder ? root.folder.name : qsTr("Folders")
-                    color: DisplayText.color
-                    font: DisplayText.font
-                    elide: Text.ElideRight
-                }
-
                 // The list's sort, view, titles and "Add this folder" (design B).
                 HomeTools {
                     id: tools
@@ -430,11 +419,37 @@ Rectangle {
                 }
             }
 
-            // What the search keeps (HomeFeed.searchKind, minTerms), under
-            // the bar, from its left edge; the order stays the sort menu's.
-            Row {
-                x: topRow.x + field.x
+            // The search's field, the whole width under the buttons, from
+            // the title's left edge.
+            SearchBox {
+                id: field
+
+                objectName: "homeSearchField"
+                visible: root.searching
+                anchors.left: topRow.left
+                anchors.right: parent.right
+                anchors.rightMargin: 16
                 y: 56
+                opacity: topHide.shown
+                glyph: false
+                hint: qsTr("Search all media")
+                onTextChanged: searchTimer.restart()
+                // Enter keeps it among the recent ones.
+                onAccepted: saved.ranCurrent()
+                // Esc closes the suggestions first, then the search.
+                Keys.onEscapePressed: (event) => {
+                    if (tagHints.shown)
+                        tagHints.dismiss()
+                    else
+                        root.closeSearch()
+                }
+            }
+
+            // What the search keeps (HomeFeed.searchKind, minTerms), under
+            // the field, from its left edge; the order stays the sort menu's.
+            Row {
+                x: field.x
+                y: 56 + root.fieldRoom
                 spacing: 8
                 visible: root.searching
                 opacity: topHide.shown
@@ -592,7 +607,7 @@ Rectangle {
         TagSuggestionList {
             id: tagHints
 
-            x: topRow.x + field.x
+            x: field.x
             y: topLine.y + topLine.height
             width: field.width
             active: root.searching && field.activeFocus
