@@ -239,6 +239,8 @@ add_qt_test(owlqtlog)
 # owl::async: the Worker (one thread, started by the first task), the Task
 # that holds its capture inline, and run() back to a QObject's thread.
 add_qt_test(owlasync)
+# The small settings (TileLayout, HomeFeed) written on owl::async's worker.
+add_qt_test(settingswriter ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp)
 # The app's lists through owl::serial: <name>.bin, the old .json read once.
 add_qt_test(statefile ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
     ${APP_SRC}/core/statecodec.h)
@@ -388,6 +390,7 @@ add_qt_test(viewtops ${APP_SRC}/storage/viewtops.h ${APP_SRC}/storage/viewtops.c
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp)
 add_qt_test(tilelayout
     ${APP_SRC}/presentation/ui/tilelayout.h ${APP_SRC}/presentation/ui/tilelayout.cpp
+    ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp
     ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp)
 set(LIBRARY_SOURCES ${PLAYLIST_SOURCES}
     ${APP_SRC}/library/playlist/playlistdata.h
@@ -459,6 +462,7 @@ add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
     ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp
     ${APP_SRC}/core/enumor.h
     ${APP_SRC}/presentation/ui/tilelayout.h ${APP_SRC}/presentation/ui/tilelayout.cpp
+    ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp
     ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp)
 
 # The library add_qt_test() gathered, each source once.
@@ -532,6 +536,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
         ${APP_SRC}/library/playlist/playlistsearch.h ${APP_SRC}/library/playlist/playlistsearch.cpp
         ${APP_SRC}/presentation/ui/tilelayout.h ${APP_SRC}/presentation/ui/tilelayout.cpp
+        ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp
         ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp
         ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp
         ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp

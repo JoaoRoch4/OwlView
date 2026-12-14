@@ -71,7 +71,8 @@ add_library(chk OBJECT
     ${T}/tst_ui_homesearch.cpp ${T}/tst_ui_playlistsearch.cpp
     ${T}/tst_playlistsearch.cpp ${T}/tst_filebrowser.cpp ${T}/tst_homefeed.cpp
     ${S}/library/playlist/playlistsearch.cpp ${S}/storage/filebrowser.cpp
-    ${S}/library/search/searchservice.cpp ${S}/library/home/homefeed.cpp)
+    ${S}/library/search/searchservice.cpp ${S}/library/home/homefeed.cpp
+    ${S}/core/settingswriter.cpp)
 target_include_directories(chk PRIVATE ${T}/ui ${T}/stubs ${qt_include}/QtQuickTest
                                        ${qt_include}/QtQml ${qt_include}/QtQuick ${dirs} ${T})
 target_link_libraries(chk PRIVATE Qt6::Core Qt6::Gui Qt6::Test Qt6::Concurrent Qt6::Quick Qt6::Qml

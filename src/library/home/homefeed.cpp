@@ -19,6 +19,7 @@
 #include "owl/external/qt/core/naturalorder.h"
 #include "searchquery.h"
 #include "searchservice.h"
+#include "settingswriter.h"
 #include "thumbservice.h"
 #include "timetext.h"
 
@@ -113,8 +114,12 @@ void HomeFeed::sortBy(HomeFeed::SortKey key, bool ascending) {
   if (key == sort_ && ascending == ascending_ && key != Scrambled) return;
   sort_ = key;
   ascending_ = ascending;
-  settings_.setValue("sort", static_cast<int>(sort_));
-  settings_.setValue("ascending", ascending_);
+  // On the settings writer, not here: QSettings would sync on this (the
+  // GUI) thread.
+  owl::core::SettingsWriter::write(QStringLiteral("home/sort"),
+                                   static_cast<int>(sort_));
+  owl::core::SettingsWriter::write(QStringLiteral("home/ascending"),
+                                   ascending_);
   emit sortChanged();
   rebuild(true);
 }
@@ -123,7 +128,8 @@ void HomeFeed::setView(owl::presentation::ui::TileLayout::ViewMode view) {
   if (view == view_) return;
   const owl::presentation::ui::TileLayout::ViewMode shown = shownView();
   view_ = view;
-  settings_.setValue("view", static_cast<int>(view_));
+  owl::core::SettingsWriter::write(QStringLiteral("home/view"),
+                                   static_cast<int>(view_));
   emit viewChanged();
   if (shownView() != shown) emit shownViewChanged();
 }
@@ -165,7 +171,7 @@ int HomeFeed::masonryColumns() const {
 void HomeFeed::setNames(bool names) {
   if (names == names_) return;
   names_ = names;
-  settings_.setValue("names", names_);
+  owl::core::SettingsWriter::write(QStringLiteral("home/names"), names_);
   emit namesChanged();
 }
 

@@ -190,7 +190,7 @@ class TileLayout : public QAbstractListModel {
   ViewMode mode_ = Masonry;
   bool active_ = true;
   QString settings_key_;
-  QSettings settings_;
+  QSettings settings_;  /**< Read only: SettingsWriter writes. */
   QTimer layout_timer_; /**< Many changes at once lay out once. */
   /** The first source row whose item moved since the last layout. */
   int dirty_from_ = 0;

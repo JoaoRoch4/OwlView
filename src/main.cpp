@@ -25,6 +25,7 @@
 #include "openwith.h"
 #include "owl.h"
 #include "preferences.h"
+#include "settingswriter.h"
 #include "tagcache.h"
 #include "tagscan.h"
 #include "thumbservice.h"
@@ -84,6 +85,9 @@ int main(int argc, char* argv[]) {
   // The settings panel's choices (Preferences): C++ reads them through
   // instance(), QML through the singleton, the same object.
   owl::Preferences preferences(nullptr);
+  // The small settings' writes (TileLayout's views, HomeFeed's order), off
+  // the GUI thread; made before the engine, gone after it.
+  owl::core::SettingsWriter settings_writer;
   // The log's level, as the settings keep it, now and when it changes.
   owl::applog::AppLog::instance().setLevelName(preferences.logLevel());
   QObject::connect(

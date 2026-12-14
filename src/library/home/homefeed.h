@@ -340,7 +340,7 @@ class HomeFeed : public QObject {
   QDateTime last_walk_; /**< When refresh() last asked for one. */
   bool scanning_ = false;
   bool active_ = false;
-  QSettings settings_;
+  QSettings settings_; /**< Read once: SettingsWriter writes. */
   SortKey sort_ = ByDate;
   bool ascending_ = false; /**< Newest first, as before the sort menu. */
   quint32 scramble_seed_ = 0;
