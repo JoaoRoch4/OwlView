@@ -31,6 +31,13 @@
  */
 
 /**
+ * @namespace owl::core::memorydump
+ * The process's virtual memory as MessagePack: each region of the kernel's
+ * smaps, written by owl::serial into the app's memory folder after each
+ * MemoryCare release, the newest ten kept.
+ */
+
+/**
  * @namespace owl::core::applog
  * The app's log. In src/core/applog/: AppLog, owl-stl's
  * owl::external::qt::log with this run's file (logfile) and the last lines

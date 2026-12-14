@@ -207,6 +207,8 @@ qt_add_executable(MediaPlayerApp
     src/core/preferences.cpp
     src/core/settingswriter.h
     src/core/settingswriter.cpp
+    src/core/memorydump.h
+    src/core/memorydump.cpp
     src/android/app/applocale.h
     src/android/app/applocale.cpp
     src/presentation/ui/apptranslator.h

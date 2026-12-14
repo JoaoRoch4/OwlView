@@ -241,6 +241,11 @@ add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(hdelegate)
 # owl::serial: the app's files in MessagePack, atomic writes, <file>.bad.
 add_qt_test(owlserial)
+# The virtual memory's dump (/proc/self/smaps as MessagePack), and
+# MemoryCare, which takes one off the GUI thread after each release.
+add_qt_test(memorydump ${APP_SRC}/core/memorydump.h ${APP_SRC}/core/memorydump.cpp)
+add_qt_test(memorycare ${APP_SRC}/presentation/ui/memorycare.h ${APP_SRC}/presentation/ui/memorycare.cpp
+    ${APP_SRC}/core/memorydump.h ${APP_SRC}/core/memorydump.cpp)
 # owl::external::qt::log: owl::log for Qt (templates, run-time level, no
 # macros), its categories, the Qt types in a format, the bridge and the ring.
 add_qt_test(owlqtlog)
@@ -557,6 +562,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/presentation/ui/clipboard.h ${APP_SRC}/presentation/ui/clipboard.cpp
         ${APP_SRC}/presentation/ui/inforows.h
         ${APP_SRC}/presentation/ui/memorycare.h ${APP_SRC}/presentation/ui/memorycare.cpp
+        ${APP_SRC}/core/memorydump.h ${APP_SRC}/core/memorydump.cpp
         ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp
         stubs/fileactions_stub.h stubs/fileactions_stub.cpp
         # The paused video's menu (tst_ui_aspectmenu): ItemActions' info

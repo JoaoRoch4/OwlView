@@ -666,6 +666,7 @@ The app's own utilities: every address (addresses.h), settings (Preferences), St
 - `devoptions` {cpp, h}
 - `enumor` {h}
 - `logfile` {cpp, h}
+- `memorydump` {cpp, h}
 - `owl` {h}
 - `preferences` {cpp, h}
 - `qtreflect` {h}
@@ -1017,6 +1018,8 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_mediaindex.cpp`
 - `tests/tst_mediakind.cpp`
 - `tests/tst_medialists.cpp`
+- `tests/tst_memorycare.cpp`
+- `tests/tst_memorydump.cpp`
 - `tests/tst_naturalorder.cpp`
 - `tests/tst_onlinelist.cpp`
 - `tests/tst_owlasync.cpp`
