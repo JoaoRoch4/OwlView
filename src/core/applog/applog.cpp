@@ -45,10 +45,17 @@ AppLog::AppLog()
 }
 
 bool AppLog::setLevelName(const QString& name) {
+  // Off: no line is formatted nor kept, and the log's thread ends (the user,
+  // 2026-12-14: "Nao tem opção pra desligar o log que consome processador").
+  if (name == QLatin1StringView(kOff)) {
+    setEnabled(false);
+    return true;
+  }
   const std::optional<owl::log::Level> level =
       owl::log::level_from(name.toStdString());
   if (!level) return false;
   logger_.set_level(*level);
+  setEnabled(true);
   return true;
 }
 
@@ -58,6 +65,7 @@ void AppLog::setEnabled(bool on) {
 }
 
 QString AppLog::levelName() const {
+  if (!logger_.enabled()) return QString::fromLatin1(kOff);
   const std::string_view name = owl::log::name_of(logger_.level());
   return QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size()));
 }

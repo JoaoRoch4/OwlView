@@ -16,8 +16,10 @@ ColumnLayout {
     // The level's options, open under it (the panel keeps one open).
     property bool open: false
 
-    // Preferences.logLevel's names, in the options' order.
-    readonly property list<string> levels: ["debug", "info", "warning", "error"]
+    // Preferences.logLevel's names, in the options' order. "off" writes no
+    // line at all and ends the log's thread (the user, 2026-12-14: "Nao tem
+    // opção pra desligar o log que consome processador").
+    readonly property list<string> levels: ["off", "debug", "info", "warning", "error"]
 
     signal toggled()
     signal chosen()
@@ -28,8 +30,8 @@ ColumnLayout {
         objectName: "logLevelChoice"
         Layout.fillWidth: true
         label: qsTr("Log level")
-        subtitle: qsTr("The least a line must matter to be kept, in this run's file and in the window.")
-        options: [qsTr("Debug"), qsTr("Info"), qsTr("Warning"), qsTr("Error")]
+        subtitle: qsTr("The least a line must matter to be kept, in this run's file and in the window. Off keeps none and spends no processor on it.")
+        options: [qsTr("Off"), qsTr("Debug"), qsTr("Info"), qsTr("Warning"), qsTr("Error")]
         current: Math.max(0, root.levels.indexOf(Preferences.logLevel))
         open: root.open
         onToggled: root.toggled()

@@ -30,12 +30,14 @@ struct Scene {
   owl::core::Preferences prefs{nullptr};  // The app's singleton.
   owl::core::commands::AppCommands commands;
   UiHarness ui;  // Last: its items go first.
+  QQuickItem* settings = nullptr;  // LogSettings, once open() made it.
 
   bool open() {
-    return ui.load(QStringLiteral("MediaPlayer"),
+    settings = ui.load(QStringLiteral("MediaPlayer"),
                    QStringLiteral("LogSettings"),
                    {{QStringLiteral("commands"),
-                     QVariant::fromValue(&commands)}}) != nullptr;
+                     QVariant::fromValue(&commands)}});
+    return settings != nullptr;
   }
 
   QQuickItem* find(const char* name) const {
@@ -93,6 +95,21 @@ class TestUiLogWindow : public QObject {
     QVERIFY(scene.find("logLevelChoice"));
     QVERIFY(scene.openWindow());
     scene.ui.shot(QStringLiteral("open"));
+  }
+
+  // Settings → Log → Log level → Off: the preference is off (main.cpp hands
+  // it to AppLog::setLevelName, which tst_applog proves switches the log
+  // off; the user, 2026-12-14: "Nao tem opção pra desligar o log que
+  // consome processador").
+  void theLevelChoiceSwitchesTheLogOff() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.settings->setProperty("open", true);
+    QQuickItem* off = nullptr;
+    QTRY_VERIFY((off = scene.find("logLevelChoice-0")) != nullptr);
+    QTRY_VERIFY(off->isVisible() && off->height() > 0);
+    scene.ui.tap(off);
+    QTRY_COMPARE(scene.prefs.logLevel(), QStringLiteral("off"));
   }
 
   void theWarningChipHidesTheInfoLines() {

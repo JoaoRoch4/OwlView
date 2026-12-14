@@ -1525,14 +1525,14 @@
 <context>
     <name>LogSettings</name>
     <message>
-        <location filename="../MediaPlayer/LogSettings.qml" line="+30"/>
+        <location filename="../MediaPlayer/LogSettings.qml" line="+32"/>
         <source>Log level</source>
         <translation>Nível do log</translation>
     </message>
     <message>
         <location line="+1"/>
-        <source>The least a line must matter to be kept, in this run&apos;s file and in the window.</source>
-        <translation>O mínimo que uma linha precisa importar para ser guardada, no arquivo desta execução e na janela.</translation>
+        <source>The least a line must matter to be kept, in this run&apos;s file and in the window. Off keeps none and spends no processor on it.</source>
+        <translation>O mínimo que uma linha precisa importar para ficar, no arquivo desta execução e na janela. Desligado não guarda nenhuma e não gasta processador com o log.</translation>
     </message>
     <message>
         <location line="+1"/>
@@ -1553,6 +1553,11 @@
         <location line="+0"/>
         <source>Error</source>
         <translation>Erro</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Off</source>
+        <translation>Desligado</translation>
     </message>
     <message>
         <location line="+15"/>
@@ -2295,7 +2300,7 @@
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+434"/>
+        <location line="+439"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>

@@ -169,6 +169,18 @@ class TestPreferences : public QObject {
              false);
   }
 
+  // The log can be off, and stays off at the next start (the user,
+  // 2026-12-14: "Nao tem opção pra desligar o log que consome processador").
+  void theLogCanBeOff() {
+    {
+      owl::core::Preferences prefs(nullptr);
+      prefs.setLogLevel(QStringLiteral("off"));
+      QCOMPARE(prefs.logLevel(), QStringLiteral("off"));
+    }
+    const owl::core::Preferences prefs(nullptr);
+    QCOMPARE(prefs.logLevel(), QStringLiteral("off"));
+  }
+
   void unknownSavedValuesReadAsTheDefaults() {
     {
       QSettings settings;
