@@ -195,6 +195,8 @@ add_qt_test(lamp ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/st
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+# When the player lets go of a paused video and loads it back (PlayerRest).
+add_qt_test(playerrest ${APP_SRC}/media/playback/playerrest.h ${APP_SRC}/media/playback/playerrest.cpp)
 add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media/playback/videoaspect.cpp
     ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media/playback/framepacing.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp

@@ -247,6 +247,8 @@ qt_add_executable(MediaPlayerApp
     src/android/app/openwith.cpp
     src/media/playback/playersession.h
     src/media/playback/playersession.cpp
+    src/media/playback/playerrest.h
+    src/media/playback/playerrest.cpp
     src/library/playlist/playlistmodel.h
     src/library/playlist/playlistmodel.cpp
     src/library/playlist/playqueue.h

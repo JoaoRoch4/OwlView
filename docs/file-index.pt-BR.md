@@ -694,6 +694,7 @@ O que toca: o PlayerSession, a proporção do vídeo, o ritmo dos quadros, a tax
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
+- `playerrest` {cpp, h}
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
 - `videoaspect` {cpp, h}
@@ -1021,6 +1022,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_owlasync.cpp`
 - `tests/tst_owlqtlog.cpp`
 - `tests/tst_owlserial.cpp`
+- `tests/tst_playerrest.cpp`
 - `tests/tst_playlistlibrary.cpp`
 - `tests/tst_playlistmodel.cpp`
 - `tests/tst_playlistsearch.cpp`

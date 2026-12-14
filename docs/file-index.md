@@ -694,6 +694,7 @@ What plays: PlayerSession, the video's aspect, frame pacing, the screen's rate, 
 - `framepacing` {cpp, h}
 - `imageinfo` {cpp, h}
 - `mediainfo` {cpp, h}
+- `playerrest` {cpp, h}
 - `playersession` {cpp, h}
 - `screenrate` {cpp, h}
 - `videoaspect` {cpp, h}
@@ -1021,6 +1022,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_owlasync.cpp`
 - `tests/tst_owlqtlog.cpp`
 - `tests/tst_owlserial.cpp`
+- `tests/tst_playerrest.cpp`
 - `tests/tst_playlistlibrary.cpp`
 - `tests/tst_playlistmodel.cpp`
 - `tests/tst_playlistsearch.cpp`

@@ -419,10 +419,15 @@ BackScope {
         links: lists.online
         addTarget: lists.addTarget
         fullScreen: videoOutput.fullScreen
+        // Under the Home a while, or the app away: a paused video or picture
+        // is let go of, and loaded back on its return (PlayerRest).
+        shown: !home.visible
 
         reducer: reduceManager
 
         onWideVideoOpened: root.setFullScreen(true)
+        // What Qt and the heap still hold for it goes back too.
+        onRested: MemoryCare.release(root.window)
         // An empty playlist chosen to play: shown, to be filled.
         onEmptyQueueChosen: root.showPlaylist()
         onPlayed: (source, title) => lists.record(source, title)

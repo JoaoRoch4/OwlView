@@ -78,6 +78,14 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
           [this](const QUrl& page, const QString& message) {
             if (keyOf(page) == key_) emit linkFailed(message);
           });
+  connect(&rest_, &PlayerRest::restNow, this, &PlayerSession::rest);
+  connect(&rest_, &PlayerRest::wakeNow, this, [this] { wake(false); });
+  // Active or Inactive (the notification shade): still on the screen.
+  connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
+          [this](Qt::ApplicationState state) {
+            rest_.setForeground(state == Qt::ApplicationActive ||
+                                state == Qt::ApplicationInactive);
+          });
   save_timer_.setInterval(kSaveIntervalMs);
   connect(&save_timer_, &QTimer::timeout, this, &PlayerSession::notePosition);
   // Android may kill the app at any time once it leaves the screen.
@@ -107,7 +115,13 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   connect(&notification_,
           &owl::android::notify::MediaNotification::playRequested, this,
           [this] {
-            if (player_) player_->play();
+            // At rest (let go of in the background): loaded back, to play.
+            if (rest_.rested()) {
+              rest_.woke();
+              wake(true);
+            } else if (player_) {
+              player_->play();
+            }
           });
   connect(&notification_,
           &owl::android::notify::MediaNotification::pauseRequested, this,
@@ -164,6 +178,7 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                 &PlayerSession::applyResume),
         connect(player_, &QMediaPlayer::playbackStateChanged, this,
                 [this](QMediaPlayer::PlaybackState state) {
+                  rest_.setPlaying(state == QMediaPlayer::PlayingState);
                   updateKeepScreenOn();
                   updateNotification();
                   if (state == QMediaPlayer::PlayingState) {
@@ -185,6 +200,8 @@ void PlayerSession::setPlayer(QMediaPlayer* player) {
                 &PlayerSession::updateNotification),
         connect(player_, &QMediaPlayer::sourceChanged, this,
                 &PlayerSession::updateNotification),
+        connect(player_, &QMediaPlayer::hasVideoChanged, this,
+                &PlayerSession::updateHolding),
         connect(player_, &QMediaPlayer::durationChanged, this,
                 &PlayerSession::updateNotification),
         connect(player_, &QMediaPlayer::playbackRateChanged, this,
@@ -760,6 +777,42 @@ void PlayerSession::setImage(const QUrl& image) {
   }
   image_ = image;
   emit imageChanged();
+  updateHolding();
+}
+
+void PlayerSession::setShown(bool shown) {
+  if (shown == shown_) return;
+  shown_ = shown;
+  rest_.setShown(shown);
+  emit shownChanged();
+}
+
+void PlayerSession::updateHolding() {
+  // A video or a picture: audio alone holds little, and letting it go would
+  // take its notification (the lock screen's controls) away.
+  rest_.setHolding(!image_.isEmpty() || (player_ && player_->hasVideo()));
+}
+
+void PlayerSession::rest() {
+  if (!player_) return;
+  notePosition();
+  positions_.flush();
+  // As close(): the entry let go of before the stop, whose note would put 0
+  // in place of the position just kept. The queue keeps its current entry.
+  key_.clear();
+  loaded_key_.clear();
+  player_->stop();
+  unload();
+  owl::core::applog::info(owl::core::applog::kMedia,
+                          "player: at rest, its media let go of");
+  emit rested();
+}
+
+void PlayerSession::wake(bool play) {
+  if (!queue_ || queue_->currentIndex() < 0) return;
+  owl::core::applog::info(owl::core::applog::kMedia,
+                          "player: awake, its media loaded back");
+  load(queue_->source(queue_->currentIndex()), play);
 }
 
 bool PlayerSession::imageAnimated() const {
