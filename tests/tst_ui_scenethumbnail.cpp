@@ -12,6 +12,7 @@
 #include <QSize>
 #include <QStandardPaths>
 #include <QString>
+#include <QStringList>
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
@@ -89,6 +90,47 @@ class PendingProvider : public QQuickAsyncImageProvider {
     return new PendingResponse;
   }
 };
+
+// What the frames asked the provider for, and what they gave up: "ask
+// <frame>" and "drop <frame>", in order.
+QStringList& providerCalls() {
+  static QStringList calls;
+  return calls;
+}
+
+// A picture that never comes, telling providerCalls() its request and its
+// cancel.
+class CountedResponse : public QQuickImageResponse {
+ public:
+  explicit CountedResponse(QString frame) : frame_(std::move(frame)) {}
+  QQuickTextureFactory* textureFactory() const override { return nullptr; }
+  void cancel() override {
+    providerCalls().append(QStringLiteral("drop ") + frame_);
+    emit finished();
+  }
+
+ private:
+  QString frame_;
+};
+
+class CountedProvider : public QQuickAsyncImageProvider {
+ public:
+  QQuickImageResponse* requestImageResponse(const QString& id,
+                                            const QSize& /*size*/) override {
+    providerCalls().append(QStringLiteral("ask ") + id);
+    return new CountedResponse(id);
+  }
+};
+
+// The frames providerCalls() names after call ("ask" or "drop").
+QSet<int> providerFrames(const QString& call) {
+  QSet<int> frames;
+  for (const QString& line : std::as_const(providerCalls())) {
+    if (line.startsWith(call + u' '))
+      frames.insert(line.section(u' ', 1).toInt());
+  }
+  return frames;
+}
 
 // The frames each call names, in order: thumbScreenCalls() as indexes.
 QList<int> framesOf(const QString& call) {
@@ -275,6 +317,39 @@ class TestUiSceneThumbnail : public QObject {
       QVERIFY2(frame * kFrame < content_y + kScreen,
                qPrintable(QString::number(frame)));  // Never one off screen.
     }
+  }
+
+  // Only the frames on screen ask for their picture (the user, 2026-12-14:
+  // "carrega só as thumbs visiveis"): the screen of frames a list keeps
+  // ready below (cacheBuffer) asks for nothing, and a frame scrolled away
+  // before its picture came gives its request up.
+  void onlyFramesOnScreenAskForTheirPicture() {
+    providerCalls().clear();
+    UiHarness ui(QSize(360, kScreen));
+    ui.view().engine()->addImageProvider(QStringLiteral("pending"),
+                                         new CountedProvider);
+    QQuickItem* list = ui.loadInline(kList, {});
+    QVERIFY(list);
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb7")));  // The buffer is made.
+    QTRY_COMPARE(providerFrames(QStringLiteral("ask")), onScreen(0));
+    QTest::qWait(300);  // Time for a buffered frame to ask, if it would.
+    QCOMPARE(providerFrames(QStringLiteral("ask")), onScreen(0));
+
+    ui.press(ui.find(QStringLiteral("thumb2")));
+    ui.slide(QPointF(0, -230));
+    ui.keep(300);
+    ui.lift();
+    QTRY_VERIFY(!list->property("moving").toBool());
+    const qreal content_y = list->property("contentY").toReal();
+    QVERIFY2(content_y >= kFrame * 1.5, qPrintable(QString::number(content_y)));
+    QTRY_VERIFY(
+        providerFrames(QStringLiteral("ask")).contains(onScreen(content_y)));
+    for (const int frame : providerFrames(QStringLiteral("ask"))) {
+      QVERIFY2(frame * kFrame < content_y + kScreen,
+               qPrintable(QString::number(frame)));  // Never one off screen.
+    }
+    // Frame 0 left the screen still waiting: its request is given up.
+    QTRY_VERIFY(providerFrames(QStringLiteral("drop")).contains(0));
   }
 
   // Held and lifted without sliding: the preview starts and ends.

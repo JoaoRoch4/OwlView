@@ -74,6 +74,9 @@ constexpr std::array<Pair, Colors::kCount> palette() {
                                  QColor(9, 16, 43, 20)};
   p[Colors::PressedColor] = {QColor(255, 255, 255, 31), QColor(9, 16, 43, 31)};
   p[Colors::ErrorColor] = {QColor(0xff, 0x8a, 0x80), QColor(0xc6, 0x28, 0x28)};
+  // Amber (Material's amber A100 on dark, a deep amber on light).
+  p[Colors::WarningColor] = {QColor(0xff, 0xd1, 0x80),
+                             QColor(0xb2, 0x6a, 0x00)};
   p[Colors::DialogScrimColor] = {QColor(2, 2, 2, 184), QColor(2, 2, 2, 122)};
   p[Colors::OverlayColor] = both(QColor(2, 2, 2, 209));
   p[Colors::PlayerColor] = both(p[Colors::Ash100].dark);

@@ -137,6 +137,16 @@ add_qt_test(tagfile ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/ta
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
 # gallery-dl in a process of its own (a stand-in script plays it).
 add_qt_test(gallerydl ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/connection/gallery/gallerydl.cpp)
+# The APK's gallery-dl zip from its repository (cmake/gallerydl_zipapp.py):
+# a local repository and a folder of wheels stand for GitHub and PyPI.
+find_package(Python3 COMPONENTS Interpreter)
+find_package(Git)
+if(Python3_Interpreter_FOUND AND Git_FOUND)
+    add_test(NAME gallerydl_zipapp
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_gallerydl_zipapp.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/gallerydl_zipapp.py)
+endif()
 # A link opened from another app: asked to watch or download (LinkChoice).
 add_qt_test(linkprompt ${APP_SRC}/connection/link/linkprompt.h ${APP_SRC}/connection/link/linkprompt.cpp)
 # rule34's API key and login cookie, kept private.
@@ -195,6 +205,8 @@ add_qt_test(lamp ${APP_SRC}/presentation/style/draw.h ${APP_SRC}/presentation/st
     ${APP_SRC}/presentation/style/colors.h ${APP_SRC}/presentation/style/colors.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/app/applocale.h ${APP_SRC}/android/app/applocale.cpp)
+# When the player lets go of a paused video and loads it back (PlayerRest).
+add_qt_test(playerrest ${APP_SRC}/media/playback/playerrest.h ${APP_SRC}/media/playback/playerrest.cpp)
 add_qt_test(videoaspect ${APP_SRC}/media/playback/videoaspect.h ${APP_SRC}/media/playback/videoaspect.cpp
     ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media/playback/framepacing.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
@@ -239,6 +251,11 @@ add_qt_test(enumor ${APP_SRC}/core/enumor.h)
 add_qt_test(hdelegate)
 # owl::serial: the app's files in MessagePack, atomic writes, <file>.bad.
 add_qt_test(owlserial)
+# The virtual memory's dump (/proc/self/smaps as MessagePack), and
+# MemoryCare, which takes one off the GUI thread after each release.
+add_qt_test(memorydump ${APP_SRC}/core/memorydump.h ${APP_SRC}/core/memorydump.cpp)
+add_qt_test(memorycare ${APP_SRC}/presentation/ui/memorycare.h ${APP_SRC}/presentation/ui/memorycare.cpp
+    ${APP_SRC}/core/memorydump.h ${APP_SRC}/core/memorydump.cpp)
 # owl::external::qt::log: owl::log for Qt (templates, run-time level, no
 # macros), its categories, the Qt types in a format, the bridge and the ring.
 add_qt_test(owlqtlog)
@@ -555,6 +572,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/presentation/ui/clipboard.h ${APP_SRC}/presentation/ui/clipboard.cpp
         ${APP_SRC}/presentation/ui/inforows.h
         ${APP_SRC}/presentation/ui/memorycare.h ${APP_SRC}/presentation/ui/memorycare.cpp
+        ${APP_SRC}/core/memorydump.h ${APP_SRC}/core/memorydump.cpp
         ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thumbs/previewrub.cpp
         stubs/fileactions_stub.h stubs/fileactions_stub.cpp
         # The paused video's menu (tst_ui_aspectmenu): ItemActions' info
@@ -688,6 +706,8 @@ add_ui_test(aspectmenu)
 # Every text drawn as a kind of DrawText, again on a theme change
 # (2026-11-29).
 add_ui_test(drawtext)
+add_ui_test(logwindow)
+add_ui_test(onscreenimage)
 # Without the import trace, so what the QML says shows (its lines took up
 # the test's warning budget, and the failure said nothing).
 set_tests_properties(ui_aspectmenu PROPERTIES

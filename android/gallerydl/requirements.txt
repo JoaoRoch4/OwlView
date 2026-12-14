@@ -1,5 +1,8 @@
-# gallery-dl and what it needs, pure Python, pinned (the app's gallerydl.zip,
-# made by cmake/gallerydl_zip.py on youtubedl-android's Python 3.12).
+# What gallery-dl needs, pure Python, pinned for the app's gallerydl.zip
+# (cmake/gallerydl_zipapp.py, for youtubedl-android's Python 3.12).
+# gallery-dl itself comes from GitHub at every build
+# (MEDIAPLAYER_GALLERYDL_REF); the pin below is only taken when GitHub
+# cannot be reached and no zip was built before.
 gallery-dl==1.32.21
 requests==2.34.2
 urllib3==2.8.0

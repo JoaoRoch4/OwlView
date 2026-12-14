@@ -21,6 +21,7 @@
 #include "linkresolver.h"
 #include "medialist.h"
 #include "medianotification.h"
+#include "playerrest.h"
 #include "playlistmodel.h"
 #include "playqueue.h"
 #include "positionbook.h"
@@ -90,6 +91,11 @@ class PlayerSession : public QObject {
       bool shuffle READ shuffle WRITE setShuffle NOTIFY shuffleChanged FINAL)
   Q_PROPERTY(bool fullScreen READ fullScreen WRITE setFullScreen NOTIFY
                  fullScreenChanged FINAL)
+  /**
+   * The player is on screen (no Home over it): covered a moment, or the app
+   * in the background, a paused video or picture is let go of (PlayerRest).
+   */
+  Q_PROPERTY(bool shown READ shown WRITE setShown NOTIFY shownChanged FINAL)
   Q_PROPERTY(bool videoWide READ videoWide NOTIFY videoShapeChanged FINAL)
   /**
    * The last video or picture shown was taller than wide; it holds while the
@@ -178,6 +184,8 @@ class PlayerSession : public QObject {
   void setShuffle(bool shuffle);
   bool fullScreen() const { return full_screen_; }
   void setFullScreen(bool full_screen);
+  bool shown() const { return shown_; }
+  void setShown(bool shown);
   bool videoWide() const { return shape_ == Shape::kWide; }
   bool videoTall() const { return tall_; }
   QUrl image() const { return image_; }
@@ -307,6 +315,12 @@ class PlayerSession : public QObject {
   void addTargetChanged();
   void shuffleChanged();
   void fullScreenChanged();
+  void shownChanged();
+  /**
+   * The media was let go of (PlayerRest): the window's memory can go back
+   * now (MemoryCare).
+   */
+  void rested();
   void videoShapeChanged();
   void imageChanged();
   void statusChanged();
@@ -377,6 +391,12 @@ class PlayerSession : public QObject {
   void queueGone();
   /** Lets go of what was loaded: nothing on show. */
   void unload();
+  /** PlayerRest::restNow: the place noted, the player emptied. */
+  void rest();
+  /** PlayerRest::wakeNow, or a play at rest: the entry loaded back. */
+  void wake(bool play);
+  /** Tells PlayerRest whether a video or a picture is loaded. */
+  void updateHolding();
   void load(const QUrl& source, bool play, bool chosen = false);
   void showImage(const QUrl& source);
   /** Opens url (the media itself, or a page's stream) for the entry key_. */
@@ -422,6 +442,9 @@ class PlayerSession : public QObject {
   QTimer save_timer_;
   QThreadPool folder_pool_; /**< Lists folders, off the UI thread. */
   owl::library::home::PositionBook positions_;
+  /** When the media is let go of, and when it is loaded back. */
+  PlayerRest rest_;
+  bool shown_ = true;
   QString key_;        /**< The loaded source, as in positions_. */
   QString loaded_key_; /**< The entry on the player (a page's is its stream). */
   owl::connection::link::LinkResolver resolver_;

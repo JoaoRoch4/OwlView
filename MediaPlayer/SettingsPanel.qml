@@ -28,6 +28,8 @@ TabWindow {
     required property ReduceManager reducer
     // The userscript's server (ScriptBridge's).
     required property BridgeServer bridge
+    // The app's commands, which the log window's box runs (UiMain's).
+    required property AppCommands commands
     // The choice whose options show ("" for none).
     property string openChoice
 
@@ -310,6 +312,22 @@ TabWindow {
                 on: modelData.granted
                 onFlipped: root.access.request(modelData.key)
             }
+        }
+    }
+
+    // The log's level and its window (the log window's design, 2026-12-14).
+    ColumnLayout {
+        objectName: "page-log"
+        width: parent.width
+        visible: root.tabs.current === "log"
+        spacing: 2
+
+        LogSettings {
+            Layout.fillWidth: true
+            commands: root.commands
+            open: root.openChoice === "logLevel"
+            onToggled: root.toggle("logLevel")
+            onChosen: root.openChoice = ""
         }
     }
 }

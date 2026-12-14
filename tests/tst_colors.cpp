@@ -36,8 +36,8 @@ class TestColors : public QObject {
   void thePaletteIsTheEnum() {
     const QMetaEnum colors =
         QMetaEnum::fromType<owl::presentation::style::Colors::Color>();
-    QCOMPARE(colors.keyCount(), 38);
-    QCOMPARE(static_cast<int>(owl::presentation::style::Colors::kCount), 38);
+    QCOMPARE(colors.keyCount(), 39);
+    QCOMPARE(static_cast<int>(owl::presentation::style::Colors::kCount), 39);
     for (int i = 0; i < colors.keyCount(); ++i) {
       const auto color =
           static_cast<owl::presentation::style::Colors::Color>(colors.value(i));
