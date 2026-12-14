@@ -579,6 +579,11 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
         ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp
         ${APP_SRC}/core/threadpriority.h
+        # The app's log: the code above logs through it (applogcalls.h), and
+        # the screen tests link AppTypes, not app_under_test.
+        ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp
+        ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h
+        ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp
         stubs/filebrowser_stub.cpp
         stubs/scenepreview_stub.h
         stubs/playersession_stub.h
