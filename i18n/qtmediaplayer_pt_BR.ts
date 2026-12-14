@@ -2832,7 +2832,7 @@
 <context>
     <name>owl::library::database::DeviceList</name>
     <message>
-        <location filename="../src/library/database/devicelist.cpp" line="+76"/>
+        <location filename="../src/library/database/devicelist.cpp" line="+77"/>
         <source>Device</source>
         <translation>Dispositivo</translation>
     </message>
@@ -2840,7 +2840,7 @@
 <context>
     <name>owl::library::home::HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+303"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+304"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -2876,7 +2876,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+314"/>
+        <location line="+330"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>
