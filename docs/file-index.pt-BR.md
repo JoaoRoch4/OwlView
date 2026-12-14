@@ -663,7 +663,6 @@ Os utilitários próprios do app: todos os endereços (addresses.h), as configur
 - `devoptions` {cpp, h}
 - `enumor` {h}
 - `logfile` {cpp, h}
-- `naturalorder` {cpp, h}
 - `owl` {h}
 - `preferences` {cpp, h}
 - `qtreflect` {h}

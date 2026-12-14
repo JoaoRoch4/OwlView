@@ -89,5 +89,5 @@ The Android side lives in `android/src/com/rocha/owlview/` (`com/example/qtmedia
 
 - **No Vulkan:** MediaCodec frames only reach the scene graph as a GL `ExternalOES` texture.
 - **Qt accessibility turned off:** the bridge froze the main thread and caused ANRs on rotation. Turn it on with `--a11y` in the `devArgs` extra.
-- Qt for Android has no ICU: the natural order of names is `naturalCompare()` (`src/core/naturalorder.h`).
+- Qt for Android has no ICU: the natural order of names is `naturalCompare()` (`owl/external/qt/core/naturalorder.h`, from owl-stl).
 - If MediaCodec isn't available, FFmpeg decodes on the CPU without warning (the Info card shows "Software (FFmpeg)").
