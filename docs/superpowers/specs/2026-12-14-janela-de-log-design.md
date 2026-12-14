@@ -108,11 +108,13 @@ Dois cuidados da ponte:
 
 Hoje um `BridgeServer` só tem os dois ouvintes (o do script na 8745 e, nos apps depuráveis, o de debug na 8746/8747), um `QJSEngine` só e um protocolo só (`src/ts/bridge.mts`, que separa as rotas pelo `routeOn()`); o de debug só liga pelo `--debug-bridge` com o token do arquivo. Eles se separam:
 
-- **O servidor do IBH** (`BridgeServer`/`ScriptBridge`, como hoje): só o contrato do script (`/v1/*`) na `OWL_BRIDGE_ADDRESS` (127.0.0.1:8745), nos três apps, ligado pela opção dele (`Preferences::scriptBridge`), com o token dele (`Preferences::bridgeToken`). Saem dele o `debugOverride`, o `routeOn()` e a superfície `debug` do `bridge.mts`. O contrato (`src/ts/contract.d.ts`) não muda.
+- **O servidor do IBH** (`BridgeServer`/`ScriptBridge`, como hoje): só o contrato do script (`/v1/*`), em `127.0.0.1` numa porta dinâmica (abaixo), nos três apps, ligado pela opção dele (`Preferences::scriptBridge`), com o token dele (`Preferences::bridgeToken`). Saem dele o `debugOverride`, o `routeOn()` e a superfície `debug` do `bridge.mts`. O contrato (`src/ts/contract.d.ts`) não muda.
 - **O servidor dos agentes** (novo, `AgentServer`, em `src/connection/agent/`): um `QTcpServer` e um `QJSEngine` próprios, com as rotas de hoje do `src/ts/debug.mts` (`/debug/state`, `log`, `tree`, `tap`, `hold`, `drag`, `command`), as mesmas respostas, para o `curl` dos agentes e o `owlview-docs` não mudarem. O que o `bridge.mts` e o `debug.mts` dividem (ler o HTTP, conferir o token sem vazar o tempo, montar a resposta) vai para um módulo comum do `src/ts` (o nome fica com o construtor), e o `dist/` é gerado e commitado como hoje.
   - **Nos três apps**, desligado por padrão. Uma opção própria (`Preferences::agentServer`, salva) e um token próprio (`Preferences::agentToken`, 16+ caracteres, gerado quando a opção liga pela primeira vez e trocado por um botão). O `--debug-bridge` com o token do arquivo `files/debug-bridge.token` continua ligando-o na abertura (o caminho do adb e do maestro), sem mudar a opção salva.
-  - **O endereço** fica no `src/core/addresses.h`: o `.debug` continua na 8746 e o `.reldebug` na 8747; o release ganha a sua (`OWL_AGENT_PORT`, a 8748). Sempre `127.0.0.1`, nunca cabeçalhos CORS, como o do IBH.
+  - Sempre `127.0.0.1` numa porta dinâmica (abaixo), nunca cabeçalhos CORS, como o do IBH.
   - **Os comandos** que ele recebe (`/debug/command`) são os da `AppCommands`, os mesmos da caixa da janela de log.
+- **Portas dinâmicas** (o usuário, 2026-12-14: "deixa as portas dinâmicas logo… o app verifica alguma porta disponível para cada servidor e salva aquela porta. E quando ele ligar de novo, ele verifica se a porta ainda está disponível. Se não tiver, ele gera outra"): cada servidor guarda a sua porta nas Configurações (`Preferences::bridgePort` e `Preferences::agentPort`). Ao ligar, ele tenta escutar na porta salva; se não houver uma salva, ou ela estiver ocupada, escuta na porta 0 (o sistema escolhe uma livre), salva a que recebeu e a usa daí em diante. As portas fixas saem do `addresses.h` (`OWL_BRIDGE_PORT`, `OWL_DEBUG_BRIDGE_PORT`, `OWL_RELDEBUG_BRIDGE_PORT` e o `OWL_BRIDGE_ADDRESS`); fica o `OWL_BRIDGE_HOST`. Os dois servidores nunca ficam na mesma porta (cada um escuta antes de salvar).
+- **Como se descobre a porta:** a janela do servidor e a notificação a mostram; ao escutar, o servidor escreve uma linha no log, que chega ao `logcat` (`agent server on 127.0.0.1:<porta>`); e, nos apps depuráveis, o servidor dos agentes grava a porta em `files/agent-server.port`, que o adb lê pelo `run-as`, para o maestro e os agentes acharem o app sem olhar a tela. O `CLAUDE.md` e os documentos que citam a 8746/8747 passam a mandar ler a porta assim.
 - **A notificação** (`BridgeService`): o serviço em primeiro plano continua um só e roda enquanto um dos dois escuta; o texto diz quais estão ligados e os endereços.
 
 ### 7. A janela de cada servidor (OwlView)
@@ -121,10 +123,14 @@ Hoje um `BridgeServer` só tem os dois ouvintes (o do script na 8745 e, nos apps
 - **O log de cada servidor** é a mesma lista da janela de log, só com as linhas da categoria dele: o código dos servidores passa a escrever com uma categoria própria (`owl.bridge.ibh` e `owl.bridge.agent`, `Q_LOGGING_CATEGORY`), e cada pedido vira uma linha (o método, a rota, o resultado e se o token passou; nunca o token nem o corpo). A lista da janela de log vira um componente (`LogView.qml`) usado pelas três janelas, e o `LogModel` ganha um filtro de categoria.
 - **Onde abrem:** a do IBH pela aba do servidor nas Configurações, que hoje é o `ScriptBridgeSettings.qml` (ele vira a porta da janela); a dos agentes por uma aba nova "Agentes" nas Configurações. A janela de log mostra no alto os dois endereços com o estado de cada um; um toque abre a janela daquele servidor.
 
-### 8. A página em branco do IBH (OwlView e ImageBoardHelper)
+### 8. O Image Board Helper (OwlView e `JoaoRoch4/ImageBoardHelper`)
 
-- **No app:** o servidor do IBH responde `GET /` (e só ele) com uma página HTML estática, sem token, sem nenhum dado do app e sem script: o título "OwlView" e uma linha dizendo que ali o Image Board Helper abre o painel. É a única rota sem token, e ela não lê nem muda nada. A janela do IBH ganha um botão "Abrir no Firefox", que abre `http://127.0.0.1:8745/` no Firefox (o mesmo pacote da notificação).
-- **No script (`JoaoRoch4/ImageBoardHelper`):** uma linha `@match http://127.0.0.1:8745/*` no `src/header.txt` e, nessa página, só o painel (sem feed, sem miniaturas, sem perfil de site), para configurar o script e o token do app. O `smoke` ganha o caso dessa página. Mudar o `@match` faz o Violentmonkey pedir confirmação ao atualizar.
+O usuário autorizou mudar o TypeScript do script ("Você pode modificar o TypeScript do ibh"). As mudanças do contrato (`types/qtmediaplayer.d.ts` do script, copiado byte a byte em `src/ts/contract.d.ts` do app) vão nos dois repositórios juntos.
+
+- **A página em branco:** o servidor do IBH responde `GET /` (e só ele) com uma página HTML estática, sem token, sem nenhum dado do app e sem script: o título "OwlView" e uma linha dizendo que ali o Image Board Helper abre o painel. Ela leva uma marca (`<meta name="owlview" content="ibh">`), porque o `@include` do script pega qualquer servidor do próprio celular: sem a marca, o script não faz nada na página. É a única rota sem token, e ela não lê nem muda nada. A janela do IBH ganha um botão "Abrir no Firefox", que abre a página no endereço atual (o mesmo Firefox da notificação).
+- **O script nessa página:** um `@include` para `http://127.0.0.1:*/` no `src/header.txt` (qualquer porta, porque ela é dinâmica) e, nessa página, só o painel (sem feed, sem miniaturas, sem perfil de site), para configurar o script e o token do app. Mudar o cabeçalho faz o Violentmonkey pedir confirmação ao atualizar.
+- **A porta do app no script:** o `APP_SERVER` fixo (`http://127.0.0.1:8745`, `src/post/app.ts`) sai. O script guarda o endereço do app no armazenamento GM (como o token): quando ele roda na página em branco, a porta é a da própria página, e ele a guarda sozinho; o painel também tem o campo, para mudá-la à mão. Se a porta mudar (o app gerou outra), abrir a página de novo pelo botão do app a corrige. Sem endereço guardado, o ⬇ App e o ⚡ 1080p vão pelo intent, como hoje quando o servidor não responde.
+- **O log do script no app:** com o `appBridge` ligado e o app respondendo, o script manda as linhas novas do log dele (as mesmas do "Copiar log", que já são escritas para colar em issues) por uma rota nova do contrato, `POST /v1/log` (`{lines: [{time, level, text}]}`, até 50 por pedido, só as que ainda não mandou, com o token). O app as escreve no log dele na categoria `owl.ibh.script`, e a janela do IBH as mostra junto com os pedidos do servidor. O script nunca manda o token, o cookie nem a chave da API (o log já não os tem; o teste confere).
 - O servidor do IBH precisa estar ligado para a página abrir; desligado, o Firefox mostra que não conectou.
 
 ### 9. Testes
@@ -139,7 +145,8 @@ Hoje um `BridgeServer` só tem os dois ouvintes (o do script na 8745 e, nos apps
 
 - **OwlView, os servidores (`tst_agentserver` e os testes do `bridge.mts`/`debug.mts` no `npm test`):** o servidor dos agentes responde `/debug/state` com o token dele e recusa o do IBH; o do IBH responde 404 a `/debug/*` e recusa o token dos agentes; desligar um não derruba o outro; `GET /` do IBH devolve a página sem token e nenhuma outra rota aceita pedido sem token; cada pedido vira uma linha na categoria do servidor, sem o token.
 - **OwlView, as janelas dos servidores (`tst_ui_serverwindows`):** ligar pela janela faz o servidor escutar e mostrar o endereço; o log da janela do IBH mostra um pedido feito a ele e não mostra um do servidor dos agentes.
-- **ImageBoardHelper:** o `smoke` abre a página em branco (servida por um servidor de teste) e o painel monta sem erro.
+- **ImageBoardHelper:** o `smoke` abre a página em branco (servida por um servidor de teste numa porta qualquer), o painel monta sem erro e o endereço é guardado; o envio do log manda só as linhas novas, em lotes de 50, sem o token; o `tsc` confere o contrato novo.
+- **OwlView, as portas:** com a porta salva livre, o servidor volta nela; ocupada (um `QTcpServer` de teste nela), escuta em outra e salva a nova; os dois servidores nunca ficam na mesma.
 
 ### 10. A ordem
 
@@ -147,9 +154,9 @@ Hoje um `BridgeServer` só tem os dois ouvintes (o do script na 8745 e, nos apps
 2. OwlView: o port `owl` no commit novo (REF, SHA512, versão), o `AppLog`, o `logfile` como destino, o `debuglog` fora, a `/debug/log` no `Ring`, as 71 chamadas dos macros trocadas pelo log do app e a checagem que recusa um macro novo.
 3. OwlView: a `AppCommands` com os comandos movidos e os do log.
 4. OwlView: o `LogModel`, a `DrawLogWindow`, a `LogWindow.qml` e a aba das Configurações.
-5. OwlView: o `AgentServer` separado do `BridgeServer`, com o protocolo dividido no `src/ts`, as categorias de log dos dois e a notificação.
+5. OwlView: o `AgentServer` separado do `BridgeServer`, com o protocolo dividido no `src/ts`, as portas dinâmicas, as categorias de log dos dois e a notificação.
 6. OwlView: o `LogView.qml`, as janelas dos dois servidores e as abas.
-7. OwlView e ImageBoardHelper: a página em branco e o `@match`, um PR em cada repositório.
+7. OwlView e ImageBoardHelper: a página em branco, o endereço guardado no script, o `POST /v1/log` e o contrato novo, um PR em cada repositório, mergeados juntos.
 
 Cada passo do OwlView sobe a versão e passa nos Tests, no X11 e no Build APK da nuvem antes do seguinte.
 
@@ -169,6 +176,7 @@ Cada passo do OwlView sobe a versão e passa nos Tests, no X11 e no Build APK da
 5. A janela abre por uma aba nova "Log" nas Configurações.
 6. O `Ring` guarda 2000 linhas.
 7. O servidor dos agentes existe nos três apps, desligado por padrão, como os comandos (o usuário pediu a janela e os comandos "em todos"). No release ele passa a poder tocar e arrastar na tela e ler a árvore dela; a guarda é a mesma do IBH (só `127.0.0.1`, o token de 16+ caracteres) e ele só liga pela opção ou pelo `--debug-bridge` com o arquivo.
-8. O release ganha a porta 8748; as do `.debug` e do `.reldebug` não mudam.
+8. Nos apps depuráveis, o servidor dos agentes grava a porta em `files/agent-server.port`, para o adb achá-la; no release, o adb a acha pela linha do `logcat`.
 9. As rotas dos agentes continuam em `/debug/*`, para os agentes e o `owlview-docs` não mudarem.
-10. A página em branco fica na raiz (`/`) do servidor do IBH, sem token e sem dados.
+10. A página em branco fica na raiz (`/`) do servidor do IBH, sem token e sem dados, e é por ela que o script aprende a porta do app.
+11. O script manda ao app as linhas do log dele em lotes de até 50, só com o `appBridge` ligado.
