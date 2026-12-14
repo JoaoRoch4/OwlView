@@ -3,6 +3,7 @@
 #include "devicelist.h"
 
 #include <QSet>
+#include <algorithm>
 #include <utility>
 
 #include "mediaindex.h"
@@ -128,13 +129,24 @@ void DeviceList::removeAt(const QUrl& url) {
 
 void DeviceList::indexChanged() {
   // The index lists newest first already.
-  QList<sources::Entry> videos;
+  QList<QUrl> found;
   if (index_) {
     for (const IndexedMedia& medium : index_->media()) {
       if (medium.kind == owl::media::formats::MediaKind::kVideo) {
-        videos.append(sources::entryFor(medium.source));
+        found.append(medium.source);
       }
     }
+  }
+  // The same videos (every return to the Home walks the folders): the rows
+  // stay, and factsChanged keeps their lengths. A reset made every row again
+  // on the GUI thread and threw the drawer's list back to its top.
+  if (std::ranges::equal(found, entries_, {}, {}, &sources::Entry::source)) {
+    return;
+  }
+  QList<sources::Entry> videos;
+  videos.reserve(found.size());
+  for (const QUrl& source : std::as_const(found)) {
+    videos.append(sources::entryFor(source));
   }
   beginResetModel();
   entries_ = std::move(videos);

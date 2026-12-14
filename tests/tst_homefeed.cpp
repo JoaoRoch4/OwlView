@@ -25,6 +25,8 @@
 #include "playlistlibrary.h"
 #include "playlistmodel.h"
 #include "positionbook.h"
+#include "thumbservice.h"
+#include "stubs/thumbservice_stub.h"
 
 namespace {
 
@@ -122,6 +124,7 @@ class TestHomeFeed : public QObject {
         .removeRecursively();
     QDir().mkpath(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
+    owl::media::thumbs::thumbFacts().clear();
   }
 
   void subtitlesSayTodayYesterdayOrTheDate() {
@@ -617,6 +620,83 @@ class TestHomeFeed : public QObject {
     bare.refresh();
     QVERIFY(bare.recentlyAdded().isEmpty());
     QVERIFY(bare.search(QStringLiteral("a")).isEmpty());
+  }
+
+  // A length learnt for a tile changes that row in place: the other rows
+  // are not made again. Each fact used to remake the whole of All media on
+  // the GUI thread, which stalled the list on the phone while the
+  // thumbnails came in (the user, 2026-12-14: "os engasgos que o app da").
+  void factsChangeTheirRowsInPlace() {
+    owl::media::thumbs::ThumbService thumbs;
+    Fixture f;
+    // More than the short lists hold (Recently added and Recommended,
+    // made again each time: 28 tiles), so only All media made again
+    // reaches it.
+    constexpr int kFiles = 120;
+    for (int i = 0; i < kFiles; ++i) {
+      writeFile(f.path(QByteArray::number(i).append(".mp4").constData()),
+                noon().addSecs(-i));
+    }
+    QVERIFY(f.walk());
+    owl::library::home::HomeStream* all = f.feed.allMedia();
+    QCOMPARE(all->total(), kFiles);
+    const auto at = [all](int row) {
+      return all
+          ->data(all->index(row), owl::library::home::HomeStream::kItemRole)
+          .value<owl::library::home::HomeItem>();
+    };
+    // The newest, on screen, and one past the first page, not shown yet.
+    const QUrl shown = f.url("0.mp4");
+    const QUrl later = f.url("30.mp4");
+    owl::media::thumbs::ThumbService::Facts facts;
+    facts.aspect = 1.5;
+    facts.duration_ms = 65'000;
+    owl::media::thumbs::thumbFacts().insert(shown.toString(), facts);
+    owl::media::thumbs::thumbFacts().insert(later.toString(), facts);
+    owl::media::thumbs::thumbFactsCalls() = 0;
+    QSignalSpy reset(all, &QAbstractItemModel::modelReset);
+    QSignalSpy changed(all, &QAbstractItemModel::dataChanged);
+    emit thumbs.factsChanged({shown, later});
+    QCOMPARE(at(0).source, shown);
+    QCOMPARE(at(0).duration_ms, 65'000);
+    QCOMPARE(at(0).aspect, 1.5);
+    QCOMPARE(at(0).chip, QStringLiteral("01:05"));
+    QCOMPARE(reset.count(), 0);
+    QCOMPARE(changed.count(), 1);  // Row 30 is not shown: no word for it.
+    QVERIFY2(owl::media::thumbs::thumbFactsCalls() < kFiles,
+             qPrintable(QStringLiteral("%1 tiles made again")
+                            .arg(owl::media::thumbs::thumbFactsCalls())));
+    all->more();
+    QCOMPARE(at(30).source, later);
+    QCOMPARE(at(30).chip, QStringLiteral("01:05"));
+  }
+
+  // Back at the Home, the lists are made again and the folders walked; a
+  // walk that finds the same files leaves All media as it is (the lists
+  // and the walk each remade it, twice a stall on every return).
+  void aWalkThatFindsTheSameFilesKeepsAllMedia() {
+    owl::media::thumbs::ThumbService thumbs;
+    Fixture f;
+    // More than the short lists hold (Recently added and Recommended,
+    // made again each time: 28 tiles), so only All media made again
+    // reaches it.
+    constexpr int kFiles = 120;
+    for (int i = 0; i < kFiles; ++i) {
+      writeFile(f.path(QByteArray::number(i).append(".mp4").constData()),
+                noon().addSecs(-i));
+    }
+    QVERIFY(f.walk());
+    owl::media::thumbs::thumbFactsCalls() = 0;
+    f.feed.setNowForTesting(noon().addSecs(30));
+    QVERIFY(f.walk());
+    QVERIFY2(owl::media::thumbs::thumbFactsCalls() < kFiles,
+             qPrintable(QStringLiteral("%1 tiles made again")
+                            .arg(owl::media::thumbs::thumbFactsCalls())));
+    // A new file still reaches it.
+    writeFile(f.path("new.mp4"), noon().addSecs(10));
+    f.feed.setNowForTesting(noon().addSecs(60));
+    QVERIFY(f.walk());
+    QCOMPARE(f.feed.allMedia()->total(), kFiles + 1);
   }
 
   // No "All files access" yet: the walk finds nothing, and the one after

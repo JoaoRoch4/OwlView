@@ -71,6 +71,18 @@ void HomeStream::setFolders(const QList<HomeFolder>& folders) {
   replace(folders_, folders);
 }
 
+void HomeStream::updateItems(const QSet<QUrl>& sources,
+                             HomeItem (*change)(const HomeItem&)) {
+  if (sources.isEmpty()) return;
+  for (int row = 0; row < items_.size(); ++row) {
+    if (!sources.contains(items_.at(row).source)) continue;
+    HomeItem next = change(items_.at(row));
+    if (next == items_.at(row)) continue;
+    items_[row] = std::move(next);
+    if (row < shown_) emit dataChanged(index(row), index(row));
+  }
+}
+
 QList<QUrl> HomeStream::shownSources() const {
   QList<QUrl> sources;
   sources.reserve(shown_);

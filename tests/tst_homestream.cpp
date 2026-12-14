@@ -73,6 +73,43 @@ class TestHomeStream : public QObject {
   }
 
   // Another order: back to one page, from the top.
+  // Facts learnt for a few sources: their rows made again in place, shown
+  // or not, and a word only for those shown.
+  void updateItemsChangesOnlyTheirRows() {
+    owl::library::home::HomeStream stream;
+    const QList<owl::library::home::HomeItem> items = media(50);
+    stream.setItems(items);
+    QSignalSpy reset(&stream, &QAbstractItemModel::modelReset);
+    QSignalSpy changed(&stream, &QAbstractItemModel::dataChanged);
+    stream.updateItems({items.at(3).source, items.at(40).source},
+                       [](const owl::library::home::HomeItem& entry) {
+                         owl::library::home::HomeItem next = entry;
+                         next.chip = QStringLiteral("01:05");
+                         return next;
+                       });
+    QCOMPARE(reset.count(), 0);
+    QCOMPARE(changed.count(), 1);  // Row 40 is past the first page.
+    QCOMPARE(changed.first().at(0).toModelIndex().row(), 3);
+    const auto chip = [&stream](int row) {
+      return stream.data(stream.index(row),
+                         owl::library::home::HomeStream::kItemRole)
+          .value<owl::library::home::HomeItem>()
+          .chip;
+    };
+    QCOMPARE(chip(3), QStringLiteral("01:05"));
+    QCOMPARE(chip(4), items.at(4).chip);
+    stream.more();
+    QCOMPARE(chip(40), QStringLiteral("01:05"));
+    // The same again: nothing changed, no word.
+    stream.updateItems({items.at(3).source},
+                       [](const owl::library::home::HomeItem& entry) {
+                         owl::library::home::HomeItem next = entry;
+                         next.chip = QStringLiteral("01:05");
+                         return next;
+                       });
+    QCOMPARE(changed.count(), 1);
+  }
+
   void anotherOrderStartsAgain() {
     owl::library::home::HomeStream stream;
     QList<owl::library::home::HomeItem> items = media(50);

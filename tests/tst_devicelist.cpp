@@ -7,6 +7,7 @@
 #include <QFile>
 #include <QFileDevice>
 #include <QFileInfo>
+#include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -90,6 +91,25 @@ class TestDeviceList : public QObject {
     writeFile(f.path("b.mp4"), day(2));
     f.walk();
     QTRY_COMPARE(list.count(), 2);
+    QCOMPARE(list.source(0), f.url("b.mp4"));
+  }
+
+  // Every return to the Home walks the folders: the same videos keep their
+  // rows (a reset made every row again on the GUI thread, and the drawer's
+  // list lost its place).
+  void aWalkThatFindsTheSameVideosKeepsTheRows() {
+    Fixture f;
+    writeFile(f.path("a.mp4"), day(1));
+    writeFile(f.path("b.mp4"), day(2));
+    f.walk();
+    owl::library::database::DeviceList list;
+    list.setIndex(&f.index);
+    QSignalSpy walked(&f.index, &owl::library::database::MediaIndex::changed);
+    QSignalSpy reset(&list, &QAbstractItemModel::modelReset);
+    f.walk();
+    QTRY_COMPARE(walked.count(), 1);
+    QCOMPARE(reset.count(), 0);
+    QCOMPARE(list.count(), 2);
     QCOMPARE(list.source(0), f.url("b.mp4"));
   }
 

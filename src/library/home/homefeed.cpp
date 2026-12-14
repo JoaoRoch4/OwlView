@@ -121,6 +121,7 @@ void HomeFeed::sortBy(HomeFeed::SortKey key, bool ascending) {
   owl::core::SettingsWriter::write(QStringLiteral("home/ascending"),
                                    ascending_);
   emit sortChanged();
+  all_stale_ = true;
   rebuild(true);
 }
 
@@ -442,18 +443,28 @@ void HomeFeed::composeSearch() {
   emit searchResultsChanged();
 }
 
-QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders) {
-  // For you's endless list: every medium indexed, its folder below.
-  QList<Sortable> all;
-  all.reserve(media_.size());
-  for (const owl::library::database::IndexedMedia& medium : media_) {
-    all.append({item(medium, QFileInfo(medium.folder).fileName()),
-                medium.modified, medium.size});
+QSet<QString> HomeFeed::updateStreams(const QList<HomeFolder>& folders,
+                                      Streams streams) {
+  if (streams == Streams::kRemake) {
+    // For you's endless list: every medium indexed, its folder below. Only
+    // with new media or a new order: it is the costly one.
+    if (all_stale_) {
+      QList<Sortable> all;
+      all.reserve(media_.size());
+      for (const owl::library::database::IndexedMedia& medium : media_) {
+        all.append({item(medium, QFileInfo(medium.folder).fileName()),
+                    medium.modified, medium.size});
+      }
+      all_media_->setItems(sorted(std::move(all)));
+      all_stale_ = false;
+    }
+    // Made each time: the open folder's dates ("Today") move with the day.
+    if (!open_folder_.isEmpty()) {
+      folder_files_->setItems(folder(open_folder_));
+    }
+    if (searching_) composeSearch();
   }
-  all_media_->setItems(sorted(std::move(all)));
   folder_list_->setFolders(folders);
-  if (!open_folder_.isEmpty()) folder_files_->setItems(folder(open_folder_));
-  if (searching_) composeSearch();
   QSet<QString> shown;
   for (const HomeStream* stream :
        {all_media_, folder_files_, search_results_}) {
@@ -532,14 +543,20 @@ void HomeFeed::rescan() {
 }
 
 void HomeFeed::indexChanged() {
-  media_ =
+  QList<owl::library::database::IndexedMedia> media =
       index_ ? index_->media() : QList<owl::library::database::IndexedMedia>();
-  by_folder_.clear();
-  folder_order_.clear();
-  for (int row = 0; row < media_.size(); ++row) {
-    QList<int>& rows = by_folder_[media_.at(row).folder];
-    if (rows.isEmpty()) folder_order_.append(media_.at(row).folder);
-    rows.append(row);
+  // Every walk tells, the one refresh() asks on each return to the Home
+  // too: the same files leave All media as it is.
+  if (media != media_) {
+    media_ = std::move(media);
+    all_stale_ = true;
+    by_folder_.clear();
+    folder_order_.clear();
+    for (int row = 0; row < media_.size(); ++row) {
+      QList<int>& rows = by_folder_[media_.at(row).folder];
+      if (rows.isEmpty()) folder_order_.append(media_.at(row).folder);
+      rows.append(row);
+    }
   }
   // The lists first: what reads them once the walk is over finds them done.
   rebuild();
@@ -548,7 +565,7 @@ void HomeFeed::indexChanged() {
   if (searching_) askDatabase();
 }
 
-void HomeFeed::rebuild(bool announce) {
+void HomeFeed::rebuild(bool announce, Streams streams) {
   // Timed on the phone before moving it off the GUI thread (item 43 of
   // docs/otimizacoes-2026-10-25.md): logged when it costs a quarter frame.
   QElapsedTimer timer;  // Not "clock": that is the static member below.
@@ -651,15 +668,17 @@ void HomeFeed::rebuild(bool announce) {
   }
   sortFolders(folders);
 
+  // The streams follow the lists (their own rows only change in place when
+  // the entries and their order stay).
+  listed.unite(updateStreams(folders, streams));
+  // With the streams: All media made again was most of the cost, and the
+  // log stopped before it.
   if (const qint64 ms = timer.elapsed(); ms >= kSlowRebuildMs) {
     owl::core::applog::info(owl::core::applog::kLibrary,
                             "homefeed: rebuilt in {} ms ({} files, {} folders)",
                             ms, static_cast<long long>(media_.size()),
                             static_cast<long long>(folders.size()));
   }
-  // The streams follow the lists (their own rows only change in place when
-  // the entries and their order stay).
-  listed.unite(updateStreams(folders));
   recommended_stream_->setItems(recommended);
   listed_ = listed;
   if (owl::media::thumbs::ThumbService* thumbs =
@@ -684,10 +703,21 @@ void HomeFeed::rebuild(bool announce) {
 }
 
 void HomeFeed::factsChanged(const QList<QUrl>& sources) {
+  if (sources.isEmpty()) return;
+  // Their rows, in place, shown or not: the streams hold every file, and
+  // making them all again for each batch of facts held the GUI thread while
+  // the thumbnails came in (the user, 2026-12-14: "os engasgos que o app
+  // da").
+  const QSet<QUrl> learnt(sources.cbegin(), sources.cend());
+  for (HomeStream* stream :
+       {all_media_, folder_files_, search_results_, recommended_stream_}) {
+    stream->updateItems(learnt, &HomeFeed::withFacts);
+  }
   const bool shown = std::ranges::any_of(sources, [this](const QUrl& source) {
     return listed_.contains(PositionBook::keyOf(source));
   });
-  if (shown) rebuild();
+  // The short lists (their chips): at most a few dozen tiles.
+  if (shown) rebuild(false, Streams::kKeep);
 }
 
 void HomeFeed::setScanning(bool scanning) {
@@ -716,13 +746,22 @@ HomeItem HomeFeed::item(const QUrl& source, const QString& name,
   return entry;
 }
 
-HomeItem HomeFeed::item(const owl::library::database::IndexedMedia& medium,
-                        const QString& subtitle) const {
+HomeItem HomeFeed::withFacts(const HomeItem& entry) {
   owl::media::thumbs::ThumbService::Facts facts;
   if (const owl::media::thumbs::ThumbService* thumbs =
           owl::media::thumbs::ThumbService::instance()) {
-    facts = thumbs->facts(medium.source);
+    facts = thumbs->facts(entry.source);
   }
+  HomeItem next = entry;
+  next.aspect = facts.aspect;
+  next.duration_ms = facts.duration_ms;
+  next.chip =
+      facts.duration_ms > 0 ? clock(facts.duration_ms) : next.ext.toUpper();
+  return next;
+}
+
+HomeItem HomeFeed::item(const owl::library::database::IndexedMedia& medium,
+                        const QString& subtitle) const {
   const bool link = medium.kind == owl::media::formats::MediaKind::kNone;
   const QString ext =
       link ? QString() : QFileInfo(medium.name).suffix().toLower();
@@ -731,12 +770,9 @@ HomeItem HomeFeed::item(const owl::library::database::IndexedMedia& medium,
   entry.name = medium.name;
   entry.subtitle = subtitle;
   entry.thumbnail = owl::media::thumbs::ThumbService::imageUrl(medium.source);
-  entry.aspect = facts.aspect;
-  entry.duration_ms = facts.duration_ms;
   entry.kind = owl::media::formats::itemKindOf(medium.kind);
   entry.ext = ext;
-  entry.chip = facts.duration_ms > 0 ? clock(facts.duration_ms) : ext.toUpper();
-  return entry;
+  return withFacts(entry);
 }
 
 }  // namespace owl::library::home

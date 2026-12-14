@@ -27,6 +27,9 @@ struct IndexedMedia {
   QDateTime modified;
   qint64 size = 0; /**< Bytes. */
   owl::media::formats::MediaKind kind = owl::media::formats::MediaKind::kNone;
+
+  /** A walk that found the same files changes nothing (HomeFeed). */
+  friend bool operator==(const IndexedMedia&, const IndexedMedia&) = default;
 };
 
 /**

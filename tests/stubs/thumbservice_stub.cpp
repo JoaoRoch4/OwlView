@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The tests' ThumbService: the real one (src/thumbservice.cpp) decodes
 // through Android's MediaMetadataRetriever, libwebp and libcurl. This one
-// knows no facts and makes no pictures; instance() is null unless a test
-// creates one.
+// knows only the facts a test gives it (thumbFacts()) and makes no
+// pictures; instance() is null unless a test creates one.
 
 #include "thumbservice_stub.h"
 
@@ -32,9 +32,19 @@ QUrl ThumbService::imageUrl(const QUrl& source) {
           QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals)));
 }
 
+QHash<QString, ThumbService::Facts>& thumbFacts() {
+  static QHash<QString, ThumbService::Facts> facts;
+  return facts;
+}
+
+int& thumbFactsCalls() {
+  static int calls = 0;
+  return calls;
+}
+
 ThumbService::Facts ThumbService::facts(const QUrl& source) const {
-  const QMutexLocker lock(&mutex_);
-  return facts_.value(source.toString());
+  ++thumbFactsCalls();
+  return thumbFacts().value(source.toString());
 }
 
 QString ThumbService::picturePath(const QUrl& /*source*/) const { return {}; }

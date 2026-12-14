@@ -288,15 +288,23 @@ class HomeFeed : public QObject {
  private:
   /** The index walked: its media, by folder. */
   void indexChanged();
+  /** Whether rebuild() makes the streams again or leaves them. */
+  enum class Streams {
+    kRemake, /**< The open folder and the search; All media if stale. */
+    kKeep,   /**< As they are (only the short lists and the folders). */
+  };
   /**
    * Every list from what is known now; feedChanged if one changed, or
    * always with announce (a new order: folder() and search() answer anew).
    */
-  void rebuild(bool announce = false);
+  void rebuild(bool announce = false, Streams streams = Streams::kRemake);
   /**
-   * ThumbService learnt lengths or shapes: the lists again if they show one.
+   * ThumbService learnt lengths or shapes: their rows in the streams, in
+   * place; the short lists again if they show one.
    */
   void factsChanged(const QList<QUrl>& sources);
+  /** entry with the length and shape ThumbService knows now. */
+  static HomeItem withFacts(const HomeItem& entry);
   void setScanning(bool scanning);
   bool hasPosition(const QUrl& source) const;
   /**
@@ -323,7 +331,8 @@ class HomeFeed : public QObject {
    * The streams from what is known now; returns the sources they show (the
    * facts that would change them).
    */
-  QSet<QString> updateStreams(const QList<HomeFolder>& folders);
+  QSet<QString> updateStreams(const QList<HomeFolder>& folders,
+                              Streams streams);
   /** ThumbService asked for the facts of what a stream shows. */
   void wantShown(const HomeStream* stream) const;
   /** searchResults from the database's last answer and search(). */
@@ -354,6 +363,13 @@ class HomeFeed : public QObject {
   QHash<QString, QList<int>> by_folder_; /**< Rows of media_, newest first. */
   QStringList folder_order_;             /**< Newest file first. */
   QSet<QString> listed_; /**< The keys of what the lists show (facts). */
+  /**
+   * all_media_ to be made again: new media or a new order. A fact changes
+   * its rows in place, and a walk that found the same files leaves it: made
+   * on each, it held the GUI thread for a frame or more per thousand files
+   * on the phone.
+   */
+  bool all_stale_ = true;
 
   QList<HomeItem> continue_watching_;
   QList<HomeItem> recently_added_;

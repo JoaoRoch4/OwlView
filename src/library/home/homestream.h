@@ -9,6 +9,8 @@
 #include <QByteArray>
 #include <QHash>
 #include <QList>
+#include <QSet>
+#include <QUrl>
 
 #include "homeitems.h"
 
@@ -56,6 +58,14 @@ class HomeStream : public QAbstractListModel {
 
   /** The next page; nothing when all show. */
   Q_INVOKABLE void more();
+  /**
+   * The rows of sources made again with change, in place (shown or not);
+   * dataChanged for those shown. What a stream holds is the whole list, so
+   * a fact learnt for a few tiles must not make them all again (the user,
+   * 2026-12-14: "os engasgos que o app da").
+   */
+  void updateItems(const QSet<QUrl>& sources,
+                   HomeItem (*change)(const HomeItem&));
   /** The sources of the entries shown (media), or the folders' urls. */
   QList<QUrl> shownSources() const;
 
