@@ -1022,10 +1022,10 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_savedsearches.cpp`
 - `tests/tst_scriptbridge.cpp`
 - `tests/tst_scrubplace.cpp`
-- `tests/tst_settingswriter.cpp`
 - `tests/tst_searchquery.cpp`
 - `tests/tst_searchscore.cpp`
 - `tests/tst_seedlists.cpp`
+- `tests/tst_settingswriter.cpp`
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
 - `tests/tst_statefile.cpp`

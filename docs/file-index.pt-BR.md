@@ -1022,10 +1022,10 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_savedsearches.cpp`
 - `tests/tst_scriptbridge.cpp`
 - `tests/tst_scrubplace.cpp`
-- `tests/tst_settingswriter.cpp`
 - `tests/tst_searchquery.cpp`
 - `tests/tst_searchscore.cpp`
 - `tests/tst_seedlists.cpp`
+- `tests/tst_settingswriter.cpp`
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
 - `tests/tst_statefile.cpp`
