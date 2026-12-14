@@ -54,7 +54,6 @@
             },
             "cacheVariables": {
                 "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
-                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_SYSTEM_NAME": "Linux",
                 "CMAKE_SYSTEM_PROCESSOR": "aarch64",
                 "CMAKE_BUILD_TYPE": "Release",
@@ -107,7 +106,6 @@
             "description": "The android preset as a Debug build, in build/build-debug/: the C++ at -O0 with full debug info (no frame pointer omitted), and androiddeployqt then runs Gradle's assembleDebug, whose build type (android/build.gradle.kts) makes com.rocha.owlview.debug, \"OwlView (debug)\", debuggable, signed with the debug key and installed beside the app (buildApk.py --debuggable). Qt and vcpkg's libraries stay their release builds.",
             "binaryDir": "${sourceDir}/build/build-debug",
             "cacheVariables": {
-                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
                 "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
@@ -120,7 +118,6 @@
             "description": "The android preset as a RelWithDebInfo build, in build/build-relwithdebinfo/: the C++ at -O2 with full debug info (no frame pointer omitted), registered as the debuggable app as android-debug is (QT_ANDROID_DEPLOYMENT_TYPE DEBUG: androiddeployqt runs Gradle's assembleDebug, though Qt would deploy a RelWithDebInfo build as a release): com.rocha.owlview.reldebug, \"OwlView (reldebug)\", signed with the debug key, installed beside the app (buildApk.py --rel-with-deb-info, -X). Near the app's speed, with what a debugger or simpleperf needs.",
             "binaryDir": "${sourceDir}/build/build-relwithdebinfo",
             "cacheVariables": {
-                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "QT_ANDROID_DEPLOYMENT_TYPE": "DEBUG",
                 "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",
@@ -236,7 +233,6 @@
             "displayName": "Android arm64 APK, on GitHub Actions, debuggable",
             "description": "android-debug in the cloud (build-apk.yml run with variant debug): the C++ at -O0 with full debug info and the debug bridge, and Gradle's assembleDebug making com.rocha.owlview.debug, \"OwlView (debug)\", signed with the runner's own debug key (the artifact MediaPlayerApp-debug). In build/build-ci/ too.",
             "cacheVariables": {
-                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
                 "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
@@ -248,7 +244,6 @@
             "displayName": "Android arm64 APK, on GitHub Actions, optimized with debug info, debuggable",
             "description": "android-relwithdebinfo in the cloud (build-apk.yml run with variant relDbg): the C++ at -O2 with full debug info and the debug bridge, deployed as a debug APK, com.rocha.owlview.reldebug, \"OwlView (reldebug)\", signed with the runner's own debug key (the artifact MediaPlayerApp-relDbg). In build/build-ci/ too.",
             "cacheVariables": {
-                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "QT_ANDROID_DEPLOYMENT_TYPE": "DEBUG",
                 "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",
@@ -337,7 +332,6 @@
             "description": "android-debug on the PC, in build/build-debug/: com.rocha.owlview.debug, -O0 with full debug info, signed with the debug key.",
             "binaryDir": "${sourceDir}/build/build-debug",
             "cacheVariables": {
-                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "Debug",
                 "CMAKE_C_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer",
                 "CMAKE_CXX_FLAGS_DEBUG": "-O0 -g -fno-limit-debug-info -fno-omit-frame-pointer"
@@ -350,7 +344,6 @@
             "description": "android-relwithdebinfo on the PC, in build/build-relwithdebinfo/: com.rocha.owlview.reldebug, -O2 with full debug info, signed with the debug key.",
             "binaryDir": "${sourceDir}/build/build-relwithdebinfo",
             "cacheVariables": {
-                "MEDIAPLAYER_DEBUG_BRIDGE": "ON",
                 "CMAKE_BUILD_TYPE": "RelWithDebInfo",
                 "QT_ANDROID_DEPLOYMENT_TYPE": "DEBUG",
                 "CMAKE_C_FLAGS_RELWITHDEBINFO": "-O2 -g -DNDEBUG -fno-omit-frame-pointer",

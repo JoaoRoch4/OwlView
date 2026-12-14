@@ -139,6 +139,8 @@ class BridgeServer : public QObject {
    */
 #ifdef OWL_RELDEBUG_APP
   static constexpr quint16 kDebugPort = OWL_RELDEBUG_BRIDGE_PORT;
+#elif defined(OWL_RELEASE_APP)
+  static constexpr quint16 kDebugPort = OWL_RELEASE_BRIDGE_PORT;
 #else
   static constexpr quint16 kDebugPort = OWL_DEBUG_BRIDGE_PORT;
 #endif

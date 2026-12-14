@@ -2,7 +2,6 @@
 
 #include "debugbridge.h"
 
-#ifdef MEDIAPLAYER_DEBUG_BRIDGE
 #include <QElapsedTimer>
 #include <QFile>
 #include <QJsonArray>
@@ -25,7 +24,6 @@
 #include "applog.h"
 #include "preferences.h"
 #include "thumbservice.h"
-#endif
 
 namespace owl::connection::bridge {
 
@@ -74,8 +72,6 @@ void DebugBridge::setDrawer(const QString& drawer) {
   drawer_ = drawer;
   emit screenChanged();
 }
-
-#ifdef MEDIAPLAYER_DEBUG_BRIDGE
 
 namespace {
 
@@ -361,30 +357,6 @@ QString DebugBridge::command(const QString& name, const QString& args) {
   if (!commands_) return error(QStringLiteral("no commands"));
   return commands_->run(name, QJsonDocument::fromJson(args.toUtf8()).object());
 }
-
-#else  // The release app: the type, with no behaviour.
-
-bool DebugBridge::available() { return false; }
-bool DebugBridge::onScreen() const { return false; }
-QString DebugBridge::state() const { return QStringLiteral("{}"); }
-QString DebugBridge::log(double /*since*/) const {
-  return QStringLiteral("{}");
-}
-QString DebugBridge::tree() const { return QStringLiteral("{}"); }
-QString DebugBridge::find(const QString& /*objectName*/) const {
-  return QStringLiteral("{}");
-}
-void DebugBridge::send(int /*type*/, QPointF /*point*/, bool /*down*/) {}
-QString DebugBridge::gesture(const QString& /*kind*/, double /*x1*/,
-                             double /*y1*/, double /*x2*/, double /*y2*/,
-                             int /*ms*/) {
-  return QStringLiteral("{}");
-}
-QString DebugBridge::command(const QString& /*name*/, const QString& /*args*/) {
-  return QStringLiteral("{}");
-}
-
-#endif
 
 }  // namespace owl::connection::bridge
 

@@ -25,9 +25,9 @@ namespace owl::connection::bridge {
  * and binds what only it knows (the window, the session, the lists, what is
  * on screen); ScriptBridge hands it to the protocol.
  *
- * In the release app (no MEDIAPLAYER_DEBUG_BRIDGE) the type is the same, so
- * Main.qml stays typed, but debugbridge_off.cpp gives it no behaviour:
- * available() is false, every answer is "{}" and no signal fires.
+ * In every app since 2026-12-14 (the user: "Coloca o server de debug em
+ * todas as versões"): it answers only while --debug-bridge switched its
+ * listener on (DevOptions).
  */
 class DebugBridge : public QObject {
   Q_OBJECT

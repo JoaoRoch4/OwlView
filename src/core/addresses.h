@@ -52,6 +52,12 @@
  * side by side.
  */
 #define OWL_RELDEBUG_BRIDGE_PORT 8747
+/**
+ * The release app's debug bridge (the user, 2026-12-14: "Coloca o server de
+ * debug em todas as versões"): apart from the .debug and .reldebug apps', so
+ * the three run side by side.
+ */
+#define OWL_RELEASE_BRIDGE_PORT 8748
 // NOLINTEND(modernize-macro-to-enum)
 
 /**

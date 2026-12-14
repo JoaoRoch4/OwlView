@@ -595,7 +595,6 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/media/info/inforeader.h ${APP_SRC}/media/info/inforeader.cpp
     DEPENDENCIES QtQuick
 )
-target_compile_definitions(AppTypes PRIVATE MEDIAPLAYER_DEBUG_BRIDGE)
 qt_add_resources(AppTypes "bridge_protocol"
     PREFIX "/ts"
     BASE "${APP_SRC}/ts/dist"

@@ -30,7 +30,7 @@ struct DevOptions {
   bool sw_decode = false;
   /** Qt Quick's graphics API (QSG_RHI_BACKEND); empty: Qt's own. */
   QString rhi;
-  /** The debug bridge (`/debug/…`), in the debug app only. */
+  /** The debug bridge (`/debug/…`), in every app. */
   bool debug_bridge = false;
 
   /**
@@ -47,6 +47,11 @@ struct DevOptions {
    * app's name or folders.
    */
   void apply() const;
+  /**
+   * A debug bridge token the app draws when none was written: 24 letters
+   * and digits, without the ones mistaken for each other.
+   */
+  static QString drawToken();
 };
 
 }  // namespace owl::core

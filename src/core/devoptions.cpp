@@ -12,13 +12,12 @@
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #endif
-#ifdef MEDIAPLAYER_DEBUG_BRIDGE
 #include <QFile>
+#include <QRandomGenerator>
 #include <QStandardPaths>
 
 #include "addresses.h"
 #include "bridgeserver.h"
-#endif
 
 namespace owl::core {
 
@@ -57,13 +56,15 @@ DevOptions DevOptions::parse(const QStringList& arguments) {
                   "uiautomator."));
   parser.addOptions({rhi_option, sw_decode_option, scratch_option,
                      browse_option, a11y_option});
-#ifdef MEDIAPLAYER_DEBUG_BRIDGE
   // The debug bridge (docs/superpowers/specs/2026-11-18-ponte-de-debug-
-  // design.md): its token is the file adb wrote into the app's own folder
-  // (run-as), which no other app can write: the activity is exported, so a
-  // token in the intent would let any app in. A listener of its own, on
-  // this app's port (BridgeServer::kDebugPort: the .reldebug app's apart
-  // from the .debug app's), whatever the settings say of the script's.
+  // design.md), in every app since 2026-12-14 (the user: "Coloca o server
+  // de debug em todas as versões"): its token is the file adb wrote into the
+  // app's own folder (run-as, the debuggable apps), which no other app can
+  // write, or else one the app draws, which the shell reads by dumpsys
+  // (BridgeService.kt): the activity is exported, so a token in the intent
+  // would let any app in. A listener of its own, on this app's port
+  // (BridgeServer::kDebugPort: each app's apart), whatever the settings say
+  // of the script's.
   const QCommandLineOption debug_bridge_option(
       "debug-bridge",
       QCoreApplication::translate(
@@ -74,7 +75,6 @@ DevOptions DevOptions::parse(const QStringList& arguments) {
                QString::number(
                    owl::connection::bridge::BridgeServer::kDebugPort)));
   parser.addOption(debug_bridge_option);
-#endif
   parser.process(arguments);
 
   DevOptions options;
@@ -88,9 +88,7 @@ DevOptions DevOptions::parse(const QStringList& arguments) {
   if (parser.isSet(rhi_option)) {
     options.rhi = parser.value(rhi_option);
   }
-#ifdef MEDIAPLAYER_DEBUG_BRIDGE
   options.debug_bridge = parser.isSet(debug_bridge_option);
-#endif
   return options;
 }
 
@@ -124,16 +122,19 @@ void DevOptions::apply() const {
     // QSettings (PlaylistModel, PlayerSession) files are per application name.
     QCoreApplication::setApplicationName("MediaPlayer Scratch");
   }
-#ifdef MEDIAPLAYER_DEBUG_BRIDGE
   if (debug_bridge) {
     // files/ on Android ($XDG_DATA_HOME/Rocha/<name>/ elsewhere): after
     // --scratch, which renames the app.
     QFile file(
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) +
         QStringLiteral("/debug-bridge.token"));
-    const QString token = file.open(QIODevice::ReadOnly)
-                              ? QString::fromUtf8(file.readAll()).trimmed()
-                              : QString();
+    const QString written = file.open(QIODevice::ReadOnly)
+                                ? QString::fromUtf8(file.readAll()).trimmed()
+                                : QString();
+    // None written (the release app has no run-as): a token of the app's
+    // own, kept in memory only (nothing written on the GUI thread), new each
+    // run; the shell reads it by dumpsys.
+    const QString token = written.isEmpty() ? drawToken() : written;
     owl::connection::bridge::BridgeServer::setDebugOverride(
         owl::connection::bridge::BridgeServer::kDebugPort, token);
     if (owl::connection::bridge::BridgeServer::debugOverride()) {
@@ -148,7 +149,21 @@ void DevOptions::apply() const {
                           : "holds a token under 16 characters");
     }
   }
-#endif
+}
+
+QString DevOptions::drawToken() {
+  // Letters and digits, without the ones mistaken for each other (0 O 1 l
+  // I), as the script's token.
+  static constexpr char kAlphabet[] =
+      "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  constexpr int kLength = 24;
+  QString token;
+  token.reserve(kLength);
+  for (int i = 0; i < kLength; ++i) {
+    token.append(QLatin1Char(kAlphabet[QRandomGenerator::system()->bounded(
+        int(sizeof(kAlphabet) - 1))]));
+  }
+  return token;
 }
 
 }  // namespace owl::core

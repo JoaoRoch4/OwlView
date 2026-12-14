@@ -94,6 +94,20 @@ DebugOverride& debugOverrideState() {
   return state;
 }
 
+/**
+ * What dumpsys prints for agents (BridgeService.kt's dump()): the debug
+ * bridge's address and token, or nothing. Never in the app's log.
+ */
+void publishAgent(const QString& line) {
+#ifdef Q_OS_ANDROID
+  QJniObject::callStaticMethod<void>(
+      kService, "setAgent", "(Ljava/lang/String;)V",
+      QJniObject::fromString(line).object<jstring>());
+#else
+  static_cast<void>(line);
+#endif
+}
+
 }  // namespace
 
 void BridgeServer::setDebugOverride(quint16 port, const QString& token) {
@@ -254,6 +268,9 @@ void BridgeServer::listenDebug() {
   owl::core::applog::info(owl::core::applog::kBridge,
                           "bridge: debug bridge listening on {}:{}",
                           OWL_BRIDGE_HOST, debug_server_->serverPort());
+  publishAgent(QStringLiteral("agent " OWL_BRIDGE_HOST ":%1 token=%2")
+                   .arg(debug_server_->serverPort())
+                   .arg(debugOverrideState().token));
 }
 
 void BridgeServer::closeDebug() {
@@ -263,6 +280,7 @@ void BridgeServer::closeDebug() {
   debug_connections_ = 0;
   owl::core::applog::info(owl::core::applog::kBridge,
                           "bridge: debug bridge stopped");
+  publishAgent(QString());
 }
 
 void BridgeServer::accept(Surface surface) {

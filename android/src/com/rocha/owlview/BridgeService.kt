@@ -15,6 +15,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.util.Log
+import java.io.FileDescriptor
+import java.io.PrintWriter
 
 // Keeps Image Board Helper's server answering while the app is in the
 // background (src/bridgeserver.cpp calls the companion's @JvmStatic
@@ -50,6 +52,22 @@ class BridgeService : Service() {
         // main thread only (update() posts there), so a late update can't
         // post the notification again after the service went.
         private var shown = false
+
+        // What dumpsys prints while the debug bridge listens, set by the app
+        // (src/connection/bridge/bridgeserver.cpp): "agent <host>:<port>
+        // token=<token>", or empty. How agents find the app by themselves,
+        // in every app (the user, 2026-12-14: "deixa a porta visível para os
+        // agentes já se comunicarem sozinhos", "Coloca o server de debug em
+        // todas as versões"): only the shell (adb, rish) may run dumpsys,
+        // which needs the DUMP permission, so no other app reads the token.
+        // Volatile: dump() runs on a binder thread.
+        @Volatile
+        private var agentLine = ""
+
+        @JvmStatic
+        fun setAgent(line: String) {
+            agentLine = line
+        }
 
         // From the app on screen: Android refuses to start a foreground
         // service from the background. when: the last contact, in ms since
@@ -227,4 +245,10 @@ class BridgeService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    // adb shell dumpsys activity service <package>/com.rocha.owlview.BridgeService
+    override fun dump(fd: FileDescriptor?, writer: PrintWriter, args: Array<out String>?) {
+        val line = agentLine
+        if (line.isNotEmpty()) writer.println(line)
+    }
 }

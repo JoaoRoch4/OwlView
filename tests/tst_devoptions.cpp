@@ -8,6 +8,7 @@
 #include <QTest>
 #include <QUrl>
 
+#include "bridgeserver.h"
 #include "devoptions.h"
 
 // The command line main() reads before anything starts (DevOptions): the
@@ -55,6 +56,32 @@ class TestDevOptions : public QObject {
     QVERIFY(options.scratch);
     QVERIFY(options.sw_decode);
     QCOMPARE(options.rhi, QStringLiteral("vulkan"));
+  }
+
+  // --debug-bridge, in every app (the user, 2026-12-14: "Coloca o server
+  // de debug em todas as versões").
+  void theDebugBridgeInEveryApp() {
+    QVERIFY(owl::core::DevOptions::parse(
+                {QStringLiteral("app"), QStringLiteral("--debug-bridge")})
+                .debug_bridge);
+    QVERIFY(
+        !owl::core::DevOptions::parse({QStringLiteral("app")}).debug_bridge);
+  }
+
+  // With no token written (the release app has no run-as), the app draws
+  // one: long enough for the bridge, without the letters mistaken for each
+  // other, new each time.
+  void aDrawnToken() {
+    const QString first = owl::core::DevOptions::drawToken();
+    const QString second = owl::core::DevOptions::drawToken();
+    QCOMPARE(first.size(), 24);
+    QVERIFY(first.size() >=
+            owl::connection::bridge::BridgeServer::kMinDebugToken);
+    QVERIFY(first != second);
+    for (const QChar ch : first) {
+      QVERIFY2(ch.isLetterOrNumber() && !QStringLiteral("0O1lI").contains(ch),
+               qPrintable(first));
+    }
   }
 
   // Applied: --scratch keeps a separate saved session (another app name,

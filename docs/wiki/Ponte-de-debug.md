@@ -2,7 +2,7 @@
 
 **Português** · [English](Ponte-de-debug-en.md)
 
-Os apps depuráveis (os presets com `MEDIAPLAYER_DEBUG_BRIDGE`) têm rotas `/debug/*` num listener próprio, à parte do servidor do Image Board Helper: o `.debug` (`com.rocha.owlview.debug`) na porta **8746**, o `.reldebug` (`com.rocha.owlview.reldebug`) na **8747**, e o build do Termux:X11 na 8746. Elas servem para ler e conduzir o app sem tocar na tela. O servidor do script continua na 8745 nos três apps, liga pela opção dele, e não responde `/debug/*` (404), nem a ponte responde `/v1/*` (desde 2026-12-08). No app de release a ponte não existe.
+Os três apps (desde 2026-12-14; antes só os depuráveis) têm rotas `/debug/*` num listener próprio, à parte do servidor do Image Board Helper: o `.debug` (`com.rocha.owlview.debug`) na porta **8746**, o `.reldebug` (`com.rocha.owlview.reldebug`) na **8747**, o release (`com.rocha.owlview`) na **8748**, e o build do Termux:X11 na 8746. Elas servem para ler e conduzir o app sem tocar na tela, e ligam com o `--debug-bridge` no extra `devArgs`. O token: nos depuráveis, o arquivo que o `run-as` gravou; sem ele (o release), um que o app sorteia. O endereço e o token saem por `adb shell dumpsys activity service <pacote>/com.rocha.owlview.BridgeService` (`agent 127.0.0.1:<porta> token=<token>`), que só o shell roda. O servidor do script continua na 8745 nos três apps, liga pela opção dele, e não responde `/debug/*` (404), nem a ponte responde `/v1/*` (desde 2026-12-08).
 
 ## Ligar
 

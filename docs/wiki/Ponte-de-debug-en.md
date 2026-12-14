@@ -2,7 +2,7 @@
 
 [Português](Ponte-de-debug.md) · **English**
 
-The debuggable apps (the presets with `MEDIAPLAYER_DEBUG_BRIDGE`) have `/debug/*` routes on a listener of their own, separate from the Image Board Helper server: `.debug` (`com.rocha.owlview.debug`) on port **8746**, `.reldebug` (`com.rocha.owlview.reldebug`) on **8747**, and the Termux:X11 build on 8746. They're for reading and driving the app without touching the screen. The script server stays on 8745 in all three apps, turns on through its own option, and doesn't answer `/debug/*` (404), nor does the bridge answer `/v1/*` (since 2026-12-08). In the release app the bridge doesn't exist.
+All three apps (since 2026-12-14; before, only the debuggable ones) have `/debug/*` routes on a listener of their own, separate from the Image Board Helper server: `.debug` (`com.rocha.owlview.debug`) on port **8746**, `.reldebug` (`com.rocha.owlview.reldebug`) on **8747**, the release app (`com.rocha.owlview`) on **8748**, and the Termux:X11 build on 8746. They're for reading and driving the app without touching the screen, and come on with `--debug-bridge` in the `devArgs` extra. The token: in the debuggable apps, the file `run-as` wrote; without it (the release app), one the app draws. The address and token come out of `adb shell dumpsys activity service <package>/com.rocha.owlview.BridgeService` (`agent 127.0.0.1:<port> token=<token>`), which only the shell can run. The script server stays on 8745 in all three apps, turns on through its own option, and doesn't answer `/debug/*` (404), nor does the bridge answer `/v1/*` (since 2026-12-08).
 
 ## Turning it on
 

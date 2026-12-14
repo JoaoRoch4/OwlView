@@ -589,6 +589,13 @@ if(ANDROID)
         # run side by side; the script's server stays on OWL_BRIDGE_PORT in
         # every app (the user, 2026-12-08).
         target_compile_definitions(MediaPlayerApp PRIVATE OWL_RELDEBUG_APP)
+    elseif(CMAKE_BUILD_TYPE MATCHES "^(Release|MinSizeRel)$")
+        # The release app: its debug bridge on a port of its own
+        # (OWL_RELEASE_BRIDGE_PORT), apart from the debuggable apps'.
+        target_compile_definitions(MediaPlayerApp PRIVATE OWL_RELEASE_APP)
+        set(debug_suffix ".debug")
+        set(debug_label "OwlView (debug)")
+        set(debug_res "res-debug")
     else()
         set(debug_suffix ".debug")
         set(debug_label "OwlView (debug)")
@@ -697,6 +704,13 @@ if(ANDROID)
         qt_add_android_permission(MediaPlayerApp
             NAME android.permission.${permission})
     endforeach()
+    # DUMP (the user, 2026-12-14: "Pede a permissao de dump no manifesto"),
+    # for the debug bridge that agents find by dumpsys (BridgeService.kt).
+    # The app needs none to be dumped: the shell running dumpsys holds it.
+    # Android grants it to no app at install (signature|privileged|
+    # development): only adb's `pm grant <package> android.permission.DUMP`.
+    qt_add_android_permission(MediaPlayerApp
+        NAME android.permission.DUMP)
 endif()
 
 add_subdirectory(Config)
@@ -710,14 +724,15 @@ add_subdirectory(MediaPlayer)
 # DebugBridge has no behaviour. Its taps go through QTest's injection (an
 # event sent straight to the window never reaches a list's drag), so the
 # debug app links Qt Test.
-option(MEDIAPLAYER_DEBUG_BRIDGE "Answer /debug/* on a listener of its own" OFF)
-if(MEDIAPLAYER_DEBUG_BRIDGE)
-    find_package(Qt6 REQUIRED COMPONENTS Test)
-    target_compile_definitions(MediaPlayerApp PRIVATE MEDIAPLAYER_DEBUG_BRIDGE)
-    target_link_libraries(MediaPlayerApp PRIVATE Qt6::Test)
-    # In the PCH with the rest (only the debug app links Qt Test).
-    target_precompile_headers(MediaPlayerApp PRIVATE <QTest>)
-endif()
+# The debug bridge in every app since 2026-12-14 (the user: "Coloca o
+# server de debug em todas as versões"): off until --debug-bridge, with its
+# token where only the app and the shell reach it. Its taps go through
+# QTest's injection (an event sent straight to the window never reaches a
+# list's drag), so the app links Qt Test.
+find_package(Qt6 REQUIRED COMPONENTS Test)
+target_link_libraries(MediaPlayerApp PRIVATE Qt6::Test)
+# In the PCH with the rest.
+target_precompile_headers(MediaPlayerApp PRIVATE <QTest>)
 
 # The QML preview build (preset termux-preview, ./buildApk.py --preview): QML
 # debugging on, so qmlpreview can swap edited .qml files into the running
