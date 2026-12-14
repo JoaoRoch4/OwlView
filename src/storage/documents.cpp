@@ -126,7 +126,11 @@ bool copyFile(const QUrl& from, const QUrl& to) {
     const QByteArray chunk = in.read(kChunk);
     if (chunk.isEmpty() || out.write(chunk) != chunk.size()) return false;
   }
-  return in.error() == QFile::NoError;
+  // Writes are buffered: a full disk only shows when they reach the file.
+  // A cut deletes the source on true, so a short copy must say false.
+  if (in.error() != QFile::NoError || !out.flush()) return false;
+  out.close();  // close() flushes again and keeps its error in error().
+  return out.error() == QFile::NoError;
 }
 
 }  // namespace owl::storage::documents

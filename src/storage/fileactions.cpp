@@ -304,7 +304,12 @@ void FileActions::pasteAcross(const QList<QUrl>& sources, const QUrl& folder) {
               ? documents::create(folder, name)
               : QUrl::fromLocalFile(freeTarget(folder.toLocalFile(), name));
       if (target.isEmpty() || !documents::copyFile(source, target)) {
-        if (into_tree && !target.isEmpty()) documents::remove(target);
+        // The target was a free name made for this copy: only ours to drop.
+        if (into_tree && !target.isEmpty()) {
+          documents::remove(target);
+        } else if (!target.isEmpty()) {
+          QFile::remove(target.toLocalFile());
+        }
         failures.append(name);
         continue;
       }
