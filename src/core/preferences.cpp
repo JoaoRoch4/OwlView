@@ -26,7 +26,10 @@ namespace {
 
 /** The log levels the settings keep (src/core/applog). */
 bool isLogLevel(const QString& level) {
-  return level == QStringLiteral("debug") || level == QStringLiteral("info") ||
+  // "off": no log at all (the user, 2026-12-14: "Nao tem opção pra
+  // desligar o log que consome processador").
+  return level == QStringLiteral("off") || level == QStringLiteral("debug") ||
+         level == QStringLiteral("info") ||
          level == QStringLiteral("warning") || level == QStringLiteral("error");
 }
 

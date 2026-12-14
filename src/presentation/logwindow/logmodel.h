@@ -33,10 +33,13 @@ namespace owl::presentation::logwindow {
 class LogModel : public QAbstractListModel {
   Q_OBJECT
   QML_ELEMENT
-  /** The least a shown line matters (only the window: the log keeps its own).
+  /**
+   * The levels shown, a bit per Level (1 << Debug …); every one at first.
+   * Only the window: the log keeps its own level. One tab, a box per level
+   * (the user, 2026-12-14: "Em vez de ser abas coloca uma só aba e chekbox
+   * pra verbosidade").
    */
-  Q_PROPERTY(Level minimumLevel READ minimumLevel WRITE setMinimumLevel NOTIFY
-                 minimumLevelChanged FINAL)
+  Q_PROPERTY(int shownLevels READ shownLevels NOTIFY shownLevelsChanged FINAL)
   /** Shown lines hold this in their message or category, in any case. */
   Q_PROPERTY(QString textFilter READ textFilter WRITE setTextFilter NOTIFY
                  textFilterChanged FINAL)
@@ -82,8 +85,22 @@ class LogModel : public QAbstractListModel {
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
 
-  Level minimumLevel() const { return minimum_; }
-  void setMinimumLevel(Level level);
+  int shownLevels() const { return shown_levels_; }
+  /**
+   * Checks the levels from name up ("debug", "info", "warning", "error", as
+   * Preferences::logLevel keeps it); "off" checks none; an unknown name
+   * leaves them. The window opens this way from the saved level.
+   */
+  Q_INVOKABLE void showFrom(const QString& name);
+  /**
+   * The log's level the boxes make: the lowest checked level's name, or
+   * "off" with none checked (the user, 2026-12-14: "tira aquela escolha nos
+   * configs deixa só no modal").
+   */
+  Q_INVOKABLE QString keptLevel() const;
+  /** Shows or hides a level's lines, on its own. */
+  Q_INVOKABLE void setLevelShown(
+      owl::presentation::logwindow::LogModel::Level level, bool shown);
   QString textFilter() const { return text_; }
   void setTextFilter(const QString& text);
   QString categoryFilter() const { return category_; }
@@ -110,7 +127,7 @@ class LogModel : public QAbstractListModel {
   Q_INVOKABLE QString nextCommand();
 
  signals:
-  void minimumLevelChanged();
+  void shownLevelsChanged();
   void textFilterChanged();
   void categoryFilterChanged();
   void followingChanged();
@@ -143,7 +160,8 @@ class LogModel : public QAbstractListModel {
   qint64 cleared_ = 0; /**< clear(): lines up to it stay hidden. */
   QList<Line> lines_;  /**< The ring's, as many as it keeps. */
   QList<Line> shown_;  /**< The rows: lines_ that pass the filters. */
-  Level minimum_ = Debug;
+  int shown_levels_ =
+      (1 << Debug) | (1 << Info) | (1 << Warning) | (1 << Error);
   QString text_;
   QString category_;
   bool following_ = true;

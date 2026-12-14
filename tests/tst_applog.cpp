@@ -66,6 +66,23 @@ class TestAppLog : public QObject {
     QVERIFY(log.setLevelName(QStringLiteral("info")));
   }
 
+  // "off" switches the log off (the user, 2026-12-14: "Nao tem opção pra
+  // desligar o log que consome processador"): no line reaches the ring, the
+  // log's thread ends, and a level brings it back.
+  void offSwitchesTheLogOff() {
+    applog::AppLog& log = applog::AppLog::instance();
+    QVERIFY(log.setLevelName(QStringLiteral("off")));
+    QCOMPARE(log.levelName(), QStringLiteral("off"));
+    const qint64 before = log.ring().last();
+    applog::error(applog::kCore, "hidden");
+    QVERIFY(!log.threadRunning());
+    QCOMPARE(log.ring().last(), before);
+    QVERIFY(log.setLevelName(QStringLiteral("info")));
+    QCOMPARE(log.levelName(), QStringLiteral("info"));
+    applog::info(applog::kCore, "back");
+    QCOMPARE(lastTexts(1), QStringList{QStringLiteral("back")});
+  }
+
   void qtsOwnMessagesComeThrough() {
     applog::AppLog::instance();
     qWarning("from qt itself");
