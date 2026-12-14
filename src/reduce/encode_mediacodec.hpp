@@ -66,8 +66,8 @@ class Encoder {
   std::expected<std::optional<InputSlot>, Error> acquire(
       const std::stop_token& st);
   std::expected<void, Error> submit(const InputSlot& slot, std::int64_t pts_us);
-  /** Marks the end of the input. */
-  std::expected<void, Error> finish_input();
+  /** Marks the end of the input; returns early when stop is requested. */
+  std::expected<void, Error> finish_input(const std::stop_token& st);
 
   /**
    * The next encoded frame; nullopt after the end of stream, or on stop.
