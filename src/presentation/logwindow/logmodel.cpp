@@ -20,6 +20,16 @@ namespace owl::presentation::logwindow {
 
 namespace {
 
+/**
+ * The window's levels by their Preferences::logLevel names, in LogModel's
+ * Level order.
+ */
+constexpr std::array kPrefsNames{
+    QLatin1StringView("debug"), QLatin1StringView("info"),
+    QLatin1StringView("warning"), QLatin1StringView("error")};
+/** The name of no level at all: the log is off. */
+constexpr QLatin1StringView kOff(owl::core::applog::AppLog::kOff);
+
 /** owl::log's levels as the window's: a trace line shows as Debug. */
 constexpr std::array kLevels{
     LogModel::Debug,    // kTrace
@@ -103,11 +113,37 @@ QHash<int, QByteArray> LogModel::roleNames() const {
           {MessageRole, "message"}};
 }
 
-void LogModel::setMinimumLevel(Level level) {
-  if (level == minimum_) return;
-  minimum_ = level;
+void LogModel::showFrom(const QString& name) {
+  int levels = 0;
+  if (name != kOff) {
+    const auto* const from = std::ranges::find(kPrefsNames, name);
+    if (from == kPrefsNames.end()) return;
+    for (auto level = from; level != kPrefsNames.end(); ++level) {
+      levels |= 1 << (level - kPrefsNames.begin());
+    }
+  }
+  if (levels == shown_levels_) return;
+  shown_levels_ = levels;
   rebuild();
-  emit minimumLevelChanged();
+  emit shownLevelsChanged();
+}
+
+QString LogModel::keptLevel() const {
+  for (qsizetype level = 0; level < std::ssize(kPrefsNames); ++level) {
+    if ((shown_levels_ & (1 << level)) != 0) {
+      return QString(kPrefsNames.at(static_cast<std::size_t>(level)));
+    }
+  }
+  return QString(kOff);
+}
+
+void LogModel::setLevelShown(Level level, bool shown) {
+  const int bit = 1 << level;
+  const int levels = shown ? shown_levels_ | bit : shown_levels_ & ~bit;
+  if (levels == shown_levels_) return;
+  shown_levels_ = levels;
+  rebuild();
+  emit shownLevelsChanged();
 }
 
 void LogModel::setTextFilter(const QString& text) {
@@ -237,7 +273,7 @@ void LogModel::trimTo(qsizetype keep) {
 }
 
 bool LogModel::shows(const Line& line) const {
-  return line.seq > cleared_ && line.level >= minimum_ &&
+  return line.seq > cleared_ && (shown_levels_ & (1 << line.level)) != 0 &&
          (category_.isEmpty() || line.category == category_) &&
          (text_.isEmpty() ||
           line.message.contains(text_, Qt::CaseInsensitive) ||

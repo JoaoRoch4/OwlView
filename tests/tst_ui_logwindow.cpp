@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 // The log window (LogWindow.qml, docs/superpowers/specs/2026-12-14-janela-
 // de-log-design.md §5) as the finger uses it, from Settings → Log
-// (LogSettings.qml): opened with a tap, the Warning chip hiding the Info
-// lines, `level warning` typed and run keeping a later info line out of the
-// log, the up arrow bringing the last command back, and Copy putting the
-// shown lines on the clipboard.
+// (LogSettings.qml): opened with a tap, the level boxes (shown and kept,
+// none checked switching the log off), the Info box hiding the Info lines,
+// `level warning` typed and run keeping a later info line out of the log,
+// the up arrow bringing the last command back, and Copy putting the shown
+// lines on the clipboard.
 
 #include <QClipboard>
 #include <QGuiApplication>
@@ -14,6 +15,7 @@
 #include <QString>
 #include <QTest>
 #include <QVariant>
+#include <array>
 
 #include "appcommands.h"
 #include "applog.h"
@@ -30,14 +32,11 @@ struct Scene {
   owl::core::Preferences prefs{nullptr};  // The app's singleton.
   owl::core::commands::AppCommands commands;
   UiHarness ui;  // Last: its items go first.
-  QQuickItem* settings = nullptr;  // LogSettings, once open() made it.
 
   bool open() {
-    settings = ui.load(QStringLiteral("MediaPlayer"),
-                   QStringLiteral("LogSettings"),
+    return ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("LogSettings"),
                    {{QStringLiteral("commands"),
-                     QVariant::fromValue(&commands)}});
-    return settings != nullptr;
+                     QVariant::fromValue(&commands)}}) != nullptr;
   }
 
   QQuickItem* find(const char* name) const {
@@ -92,40 +91,59 @@ class TestUiLogWindow : public QObject {
   void itOpensFromTheLogTab() {
     Scene scene;
     QVERIFY(scene.open());
-    QVERIFY(scene.find("logLevelChoice"));
+    // The level is chosen in the window only (the user, 2026-12-14: "tira
+    // aquela escolha nos configs deixa só no modal").
+    QVERIFY(!scene.find("logLevelChoice"));
     QVERIFY(scene.openWindow());
     scene.ui.shot(QStringLiteral("open"));
   }
 
-  // Settings → Log → Log level → Off: the preference is off (main.cpp hands
-  // it to AppLog::setLevelName, which tst_applog proves switches the log
-  // off; the user, 2026-12-14: "Nao tem opção pra desligar o log que
-  // consome processador").
-  void theLevelChoiceSwitchesTheLogOff() {
+  // The window's boxes are the log's level: they open from the saved one,
+  // and unchecking them all switches the log off (main.cpp hands
+  // Preferences.logLevel to AppLog::setLevelName, which tst_applog proves
+  // takes "off"; the user, 2026-12-14: "Nao tem opção pra desligar o log
+  // que consome processador", "Em vez de ser abas coloca uma só aba e
+  // chekbox pra verbosidade").
+  void uncheckingEveryLevelSwitchesTheLogOff() {
     Scene scene;
+    scene.prefs.setLogLevel(QStringLiteral("warning"));
     QVERIFY(scene.open());
-    scene.settings->setProperty("open", true);
-    QQuickItem* off = nullptr;
-    QTRY_VERIFY((off = scene.find("logLevelChoice-0")) != nullptr);
-    QTRY_VERIFY(off->isVisible() && off->height() > 0);
-    scene.ui.tap(off);
+    QVERIFY(scene.openWindow());
+    const std::array<const char*, 4> names{"logShow-Debug", "logShow-Info",
+                                           "logShow-Warning", "logShow-Error"};
+    QVERIFY(!scene.find(names[0])->property("checked").toBool());
+    QVERIFY(!scene.find(names[1])->property("checked").toBool());
+    QVERIFY(scene.find(names[2])->property("checked").toBool());
+    QVERIFY(scene.find(names[3])->property("checked").toBool());
+    scene.ui.tap(scene.find(names[1]));
+    QTRY_COMPARE(scene.prefs.logLevel(), QStringLiteral("info"));
+    scene.ui.tap(scene.find(names[1]));
+    QTRY_COMPARE(scene.prefs.logLevel(), QStringLiteral("warning"));
+    scene.ui.tap(scene.find(names[2]));
+    QTRY_COMPARE(scene.prefs.logLevel(), QStringLiteral("error"));
+    scene.ui.tap(scene.find(names[3]));
     QTRY_COMPARE(scene.prefs.logLevel(), QStringLiteral("off"));
+    scene.ui.shot(QStringLiteral("off"));
   }
 
-  void theWarningChipHidesTheInfoLines() {
+  void uncheckingInfoHidesTheInfoLines() {
     Scene scene;
     QVERIFY(scene.open());
     QVERIFY(scene.openWindow());
-    applog::info(applog::kApp, "chip test: an info line");
-    applog::warning(applog::kApp, "chip test: a warning line");
+    applog::info(applog::kApp, "box test: an info line");
+    applog::warning(applog::kApp, "box test: a warning line");
     applog::AppLog::instance().flush();
     QTRY_VERIFY(scene.shown() >= 2);
-    QQuickItem* chip = scene.find("logLevel-Warning");
-    QVERIFY(chip);
-    scene.ui.tap(chip);
+    // One tab, a box per level (the user, 2026-12-14: "Em vez de ser abas
+    // coloca uma só aba e chekbox pra verbosidade"): Info unchecked.
+    QQuickItem* info = scene.find("logShow-Info");
+    QVERIFY(info);
+    QVERIFY(info->property("checked").toBool());
+    scene.ui.tap(info);
+    QTRY_VERIFY(!info->property("checked").toBool());
     QQuickItem* filter = scene.find("logFilter");
     QVERIFY(filter);
-    filter->setProperty("text", QStringLiteral("chip test"));
+    filter->setProperty("text", QStringLiteral("box test"));
     QTRY_COMPARE(scene.shown(), 1);
     scene.ui.shot(QStringLiteral("warnings"));
   }
@@ -179,7 +197,7 @@ class TestUiLogWindow : public QObject {
     QVERIFY(filter);
     filter->setProperty("text", QStringLiteral("copy test"));
     QTRY_COMPARE(scene.shown(), 2);
-    scene.ui.tap(scene.find("logLevel-Warning"));
+    scene.ui.tap(scene.find("logShow-Info"));
     QTRY_COMPARE(scene.shown(), 1);
     QGuiApplication::clipboard()->clear();
     QQuickItem* copy = scene.find("logCopy");

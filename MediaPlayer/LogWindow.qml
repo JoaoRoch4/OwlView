@@ -9,9 +9,12 @@ import Config
 import io.qt.filenameprovider
 
 // The log window (docs/superpowers/specs/2026-12-14-janela-de-log-design.md
-// §5): the app's log as it runs. The chips pick the least a shown line
-// matters (only here: what the log keeps is the level in Settings), the
-// field filters by text, and the box runs the app's commands (AppCommands:
+// §5): the app's log as it runs, in one tab. A box per level is the log's
+// verbosity (the user, 2026-12-14: "Em vez de ser abas coloca uma só aba e
+// chekbox pra verbosidade", "tira aquela escolha nos configs deixa só no
+// modal"): the window shows the checked levels, the log keeps from the
+// lowest checked (Preferences.logLevel), and none checked switches it off.
+// The field filters by text, and the box runs the app's commands (AppCommands:
 // Enter runs, the arrows walk this run's commands, the chips above it
 // complete a name). Copy puts the shown lines on the clipboard. LogModel
 // (C++) holds the lines; this shows them and passes the taps on.
@@ -20,7 +23,7 @@ AppDialog {
 
     required property AppCommands commands
 
-    // The level chips' names, by LogModel.Level.
+    // The level boxes' names, by LogModel.Level.
     readonly property list<string> levelNames: [qsTr("Debug"), qsTr("Info"), qsTr("Warning"), qsTr("Error")]
 
     // Runs the box's line; the command and its answer come into the log.
@@ -49,6 +52,7 @@ AppDialog {
         id: logLines
 
         commands: root.commands
+        Component.onCompleted: logLines.showFrom(Preferences.logLevel)
     }
 
     Connections {
@@ -97,37 +101,27 @@ AppDialog {
             }
         }
 
-        // The least a shown line matters.
+        // The levels shown and kept: a box each.
         Row {
-            Layout.leftMargin: 16
-            Layout.rightMargin: 16
-            spacing: 6
+            Layout.leftMargin: 8
+            Layout.rightMargin: 8
+            spacing: 0
 
             Repeater {
                 model: 4
 
-                delegate: AbstractButton {
-                    id: chip
+                delegate: CheckBox {
+                    id: box
 
                     required property int index
 
-                    objectName: "logLevel-" + ["Debug", "Info", "Warning", "Error"][chip.index]
-                    height: 32
-                    leftPadding: 10
-                    rightPadding: 10
+                    objectName: "logShow-" + ["Debug", "Info", "Warning", "Error"][box.index]
                     focusPolicy: Qt.NoFocus
-                    text: root.levelNames[chip.index]
-                    onClicked: logLines.minimumLevel = chip.index
-                    contentItem: Label {
-                        text: chip.text
-                        color: ChipText.color
-                        font: ChipText.font
-                        verticalAlignment: Text.AlignVCenter
-                    }
-                    background: Rectangle {
-                        radius: 4
-                        color: chip.down ? Config.pressedColor
-                             : logLines.minimumLevel === chip.index ? Config.activeColor : Config.fieldColor
+                    text: root.levelNames[box.index]
+                    checked: (logLines.shownLevels & (1 << box.index)) !== 0
+                    onToggled: {
+                        logLines.setLevelShown(box.index, box.checked)
+                        Preferences.logLevel = logLines.keptLevel()
                     }
                 }
             }
