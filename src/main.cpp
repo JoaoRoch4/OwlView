@@ -108,16 +108,18 @@ int main(int argc, char* argv[]) {
   // The app's database (media.db): what the walks find, for the drawer's
   // sort. Made before the index, which writes into it, so it outlives it.
   owl::MediaDb media_db(owl::MediaDb::defaultPath());
+  // tags.bin, the tags window's first read: the database makes it again
+  // after each write of tags, and the index's tags' pass checks it. Made
+  // before the index: its worker writes tags until ~MediaIndex joins it, and
+  // each write calls this cache, which must still be alive then.
+  owl::TagCache tag_cache(&media_db);
+  media_db.setTagsChanged([&tag_cache] { tag_cache.refresh(); });
   owl::MediaIndex media_index(
       owl::MediaIndex::rootsIn(owl::FileBrowser::storagePath()));
   // After each walk, the tags inside the files into the database, for the
   // search (also those of the files downloaded before it, and of those that
   // came another way, the Firefox's).
   media_index.setTagReader(&owl::readFileTags);
-  // tags.bin, the tags window's first read: the database makes it again
-  // after each write of tags, and the index's tags' pass checks it.
-  owl::TagCache tag_cache(&media_db);
-  media_db.setTagsChanged([&tag_cache] { tag_cache.refresh(); });
   QObject::connect(&media_index, &owl::MediaIndex::tagsPassEnded,
                    [&tag_cache] { tag_cache.refreshIfStale(); });
   // What the user gave the app for each image board, the script's
