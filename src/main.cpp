@@ -131,8 +131,12 @@ int main(int argc, char* argv[]) {
   // (boards.json). Made before the downloads, which read it.
   owl::BoardLogins board_logins;
   // The tags of the files already kept, by rule34's API (Settings → Image
-  // Board Helper): the files the index's last walk found.
+  // Board Helper): the files the index's last walk found; or a folder's,
+  // every level down (Settings → Files). The tags inside a file first.
   owl::TagScan tag_scan(nullptr);
+  tag_scan.setTagReader(&owl::readFileTags);
+  // "Redo all" walks the index again into the new database first.
+  tag_scan.setIndex(&media_index);
   tag_scan.setSource([&media_index] {
     QStringList paths;
     for (const auto& medium : media_index.media()) {

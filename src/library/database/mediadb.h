@@ -90,6 +90,13 @@ class MediaDb {
 
   bool isOpen() const;
   /**
+   * Starts over with an empty database (Settings' "Redo all", 2026-12-14):
+   * closes this one, renames its file to `<path>.bak` (the backup before it
+   * goes), and opens a new one with the current schema. The old one is
+   * opened again if the rename fails (false). Never from the GUI thread.
+   */
+  bool reset();
+  /**
    * The kind the search filters by, from a file's name: "video", "audio",
    * "gif", "image", or "" for none. ("animated", a WebP or APNG that moves,
    * needs the file's content: the import of the tags inside the files.)
@@ -190,6 +197,7 @@ class MediaDb {
   std::optional<KeptPost> postWhere(const char* column,
                                     const QString& value) const;
 
+  QString path_; /**< The database's file, for reset(). */
   sqlite3* db_ = nullptr;
   mutable QMutex mutex_;
   QThreadPool writer_; /**< moveLater()'s one thread. */

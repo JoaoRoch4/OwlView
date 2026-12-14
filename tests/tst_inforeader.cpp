@@ -20,6 +20,7 @@
 
 #include "infopage.h"
 #include "inforeader.h"
+#include "mediadb.h"
 #include "posttags.h"
 #include "tagfile.h"
 
@@ -129,6 +130,53 @@ class TestInfoReader : public QObject {
     QCOMPARE(sectionNamed(reader.page(), QStringLiteral("Tags"))
                  ->chips.count(QStringLiteral("solo")),
              1);
+  }
+
+  // The tags the app keeps in its database (a folder's scan, a download)
+  // join those inside the file, after them, each pair once.
+  void mergesDatabaseTags() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    owl::library::database::MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    const QString path = dir.filePath(QStringLiteral("sample.jpg"));
+    QVERIFY(QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
+    QFile(path).setPermissions(QFile::ReadOwner | QFile::WriteOwner);
+    owl::library::post::PostInfo info;
+    info.site = QStringLiteral("rule34");
+    info.id = QStringLiteral("1");
+    info.tags = {{QStringLiteral("artist"), QStringLiteral("a")}};
+    QVERIFY(owl::library::post::writeTags(path, info));
+    QVERIFY(db.putFileTags(
+        path, 1,
+        {{QStringLiteral("artist"), QStringLiteral("a")},
+         {QStringLiteral("character"), QStringLiteral("b")}}));
+    InfoReader reader;
+    QVERIFY(readsTo(reader, QUrl::fromLocalFile(path)));
+    const InfoPageSection* tags =
+        sectionNamed(reader.page(), QStringLiteral("Tags"));
+    QVERIFY2(tags, qPrintable(titlesOf(reader.page()).join(u',')));
+    QCOMPARE(tags->chips.count(QStringLiteral("artist:a")), 1);
+    QVERIFY2(tags->chips.contains(QStringLiteral("character:b")),
+             qPrintable(tags->chips.join(u',')));
+    QVERIFY(tags->chips.indexOf(QStringLiteral("artist:a")) <
+            tags->chips.indexOf(QStringLiteral("character:b")));
+  }
+
+  // A file with no tags inside it shows the database's.
+  void showsDatabaseTagsAlone() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    owl::library::database::MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    const QString path = dir.filePath(QStringLiteral("sample.jpg"));
+    QVERIFY(QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
+    QVERIFY(db.putFileTags(
+        path, 1, {{QStringLiteral("character"), QStringLiteral("b")}}));
+    InfoReader reader;
+    QVERIFY(readsTo(reader, QUrl::fromLocalFile(path)));
+    const InfoPageSection* tags =
+        sectionNamed(reader.page(), QStringLiteral("Tags"));
+    QVERIFY2(tags, qPrintable(titlesOf(reader.page()).join(u',')));
+    QCOMPARE(tags->chips, QStringList({QStringLiteral("character:b")}));
   }
 
   // A picture without tags: no Tags section, as before.

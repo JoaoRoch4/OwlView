@@ -389,7 +389,12 @@ void DownloadManager::setFolder(FolderKind kind, const QString& path) {
 
 void DownloadManager::chooseFolder(DownloadManager::FolderKind kind) {
   emit folderChoiceAsked(kind);
-  owl::storage::folderpicker::pick(this, kind);
+  owl::storage::folderpicker::pick(
+      this, kind, [](QObject* target, int purpose, const QString& tree) {
+        static_cast<void>(static_cast<DownloadManager*>(target)
+                              ->setFolderFromTree(
+                                  static_cast<FolderKind>(purpose), tree));
+      });
 }
 
 bool DownloadManager::setFolderFromTree(FolderKind kind,

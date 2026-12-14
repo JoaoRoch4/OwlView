@@ -188,6 +188,12 @@ TabWindow {
         ThumbSettings {
             Layout.fillWidth: true
         }
+
+        // The tags of a folder every level down, and Redo all
+        // (2026-12-14).
+        TagScanSettings {
+            Layout.fillWidth: true
+        }
     }
 
     ColumnLayout {

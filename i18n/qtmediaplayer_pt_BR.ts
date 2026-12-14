@@ -229,7 +229,7 @@
 <context>
     <name>ConfirmDialog</name>
     <message>
-        <location filename="../MediaPlayer/ConfirmDialog.qml" line="+39"/>
+        <location filename="../MediaPlayer/ConfirmDialog.qml" line="+41"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -2047,7 +2047,7 @@
         <translation>O vídeo segurado toca com som; senão, sem som.</translation>
     </message>
     <message>
-        <location line="+22"/>
+        <location line="+28"/>
         <source>Quality</source>
         <translation>Qualidade</translation>
     </message>
@@ -2118,6 +2118,66 @@
         <location filename="../MediaPlayer/TabWindow.qml" line="+92"/>
         <source>Back</source>
         <translation>Voltar</translation>
+    </message>
+</context>
+<context>
+    <name>TagScanSettings</name>
+    <message>
+        <location filename="../MediaPlayer/TagScanSettings.qml" line="+42"/>
+        <source>Tags</source>
+        <translation>Tags</translation>
+    </message>
+    <message>
+        <location line="+16"/>
+        <source>Whole storage</source>
+        <translation>Todo o armazenamento</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <location line="+21"/>
+        <source>Folder</source>
+        <translation>Pasta</translation>
+    </message>
+    <message>
+        <location line="+29"/>
+        <source>Pick a folder in the phone&apos;s own storage.</source>
+        <translation>Escolha uma pasta no armazenamento do próprio celular.</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>%1 of %2 files · %3 tagged</source>
+        <translation>%1 de %2 arquivos · %3 com tags</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Every file in the folder, every level down: the tags inside it, then rule34&apos;s API.</source>
+        <translation>Cada arquivo da pasta, em todos os níveis: as tags de dentro dele, depois a API do rule34.</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>No rule34 key: only the tags inside the files</source>
+        <translation>Sem a chave do rule34: só as tags de dentro dos arquivos</translation>
+    </message>
+    <message>
+        <location line="+13"/>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Fetch tags</source>
+        <translation>Buscar tags</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <location line="+11"/>
+        <source>Redo all</source>
+        <translation>Refazer tudo</translation>
+    </message>
+    <message>
+        <location line="-1"/>
+        <source>Start over with a new database? The old one is kept as media.db.bak.</source>
+        <translation>Recomeçar com um banco novo? O antigo fica guardado como media.db.bak.</translation>
     </message>
 </context>
 <context>
@@ -2494,7 +2554,7 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+229"/>
+        <location line="+234"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
@@ -2502,13 +2562,13 @@
         <location line="+13"/>
         <location line="+194"/>
         <location line="+88"/>
-        <location line="+744"/>
+        <location line="+760"/>
         <location line="+56"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-829"/>
+        <location line="-845"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
@@ -2518,7 +2578,7 @@
         <translation>O download falhou dentro do app: %1</translation>
     </message>
     <message>
-        <location line="+239"/>
+        <location line="+255"/>
         <location line="+166"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
@@ -2567,8 +2627,8 @@
         <translation>Parado.</translation>
     </message>
     <message>
-        <location line="-430"/>
-        <location line="+494"/>
+        <location line="-446"/>
+        <location line="+510"/>
         <location line="+30"/>
         <source>Done · %1</source>
         <translation>Concluído · %1</translation>
@@ -2589,40 +2649,40 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-911"/>
+        <location line="-927"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
     <message>
         <location line="+230"/>
-        <location line="+66"/>
+        <location line="+69"/>
         <source>Tags in the app only</source>
         <translation>Tags só no app</translation>
     </message>
     <message>
-        <location line="-50"/>
+        <location line="-53"/>
         <source>Already downloaded</source>
         <translation>Já baixado</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+18"/>
         <location line="+11"/>
         <source>No tags</source>
         <translation>Sem tags</translation>
     </message>
     <message>
         <location line="+18"/>
-        <location line="+62"/>
+        <location line="+75"/>
         <source>Downloading again…</source>
         <translation>Baixando de novo…</translation>
     </message>
     <message>
-        <location line="-45"/>
+        <location line="-58"/>
         <source>Fetching the post…</source>
         <translation>Buscando o post…</translation>
     </message>
     <message>
-        <location line="+20"/>
+        <location line="+33"/>
         <source>gallery-dl brought no file.</source>
         <translation>O gallery-dl não trouxe nenhum arquivo.</translation>
     </message>
@@ -2637,7 +2697,7 @@
         <translation>Não deu para preencher as tags: %1</translation>
     </message>
     <message numerus="yes">
-        <location line="-526"/>
+        <location line="-542"/>
         <source>%n tag(s)</source>
         <translation>
             <numerusform>%n tag</numerusform>

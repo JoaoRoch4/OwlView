@@ -448,6 +448,24 @@ add_qt_test(mediaindex
 target_sources(tst_mediaindex PRIVATE ${APP_SRC}/library/database/filetags.h
     ${APP_SRC}/library/database/filetags.cpp)
 target_link_libraries(tst_mediaindex PRIVATE owl::fileinfo)
+# The tag scan's walk: every depth, no hidden folders, no links (2026-12-14).
+add_qt_test(tagwalk
+    ${APP_SRC}/jobs/tagwalk.h ${APP_SRC}/jobs/tagwalk.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
+# The tag scan (2026-12-14): a folder every level down, the tags inside the
+# files first, without rule34's key no request; the storage a temporary
+# folder (stubs/filebrowser_stub.cpp).
+add_qt_test(tagscan
+    ${APP_SRC}/jobs/tagscan.h ${APP_SRC}/jobs/tagscan.cpp
+    # "Redo all" asks the index for a walk into the new database.
+    ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
+    ${APP_SRC}/library/post/postname.h ${APP_SRC}/library/post/postname.cpp
+    ${APP_SRC}/connection/gallery/boardlogins.h ${APP_SRC}/connection/gallery/boardlogins.cpp
+    ${APP_SRC}/connection/gallery/tagapi.h ${APP_SRC}/connection/gallery/tagapi.cpp
+    ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp
+    ${APP_SRC}/storage/folderpicker.h ${APP_SRC}/storage/folderpicker.cpp
+    stubs/filebrowser_stub.cpp)
+target_link_libraries(tst_tagscan PRIVATE CURL::libcurl Qt6::Network)
 # The app's database: the files' facts, the tags' tables.
 # A query's row as a struct: SQLite answers, reflect-cpp builds it.
 add_qt_test(sqlrow ${APP_SRC}/library/database/sqlrow.h)
@@ -587,6 +605,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/jobs/downloadmanager.h ${APP_SRC}/jobs/downloadmanager.cpp
         # The tags of the files kept, by rule34's API (tst_ui_scriptbridge).
         ${APP_SRC}/jobs/tagscan.h ${APP_SRC}/jobs/tagscan.cpp
+        ${APP_SRC}/jobs/tagwalk.h ${APP_SRC}/jobs/tagwalk.cpp
         # The tags window (tst_ui_homesearch): its list and the tags' cache.
         ${APP_SRC}/library/search/tagbrowser.h ${APP_SRC}/library/search/tagbrowser.cpp
         ${APP_SRC}/library/database/tagcache.h ${APP_SRC}/library/database/tagcache.cpp
@@ -705,6 +724,9 @@ add_ui_test(scrolltop)
 add_ui_test(idlehide)
 add_ui_test(backscope)
 add_ui_test(thumbsettings)
+# Settings → Files' tags: a folder every level down and Redo all
+# (2026-12-14).
+add_ui_test(tagscansettings)
 # The paused video's menu and its aspect submenu (2026-11-28).
 add_ui_test(aspectmenu)
 # Every text drawn as a kind of DrawText, again on a theme change

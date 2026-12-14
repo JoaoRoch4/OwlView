@@ -5,6 +5,7 @@
 #include <sqlite3.h>
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 #include <QMutexLocker>
 #include <QStandardPaths>
@@ -291,12 +292,11 @@ constexpr char kPostUrl[] = "post";
 constexpr char kSourceUrl[] = "source";
 constexpr char kFileUrl[] = "file";
 
-}  // namespace
-
-MediaDb::MediaDb(const QString& path) {
-  // One writer: the moves go in the order they were asked.
-  writer_.setMaxThreadCount(1);
-  QDir().mkpath(QFileInfo(path).absolutePath());
+/**
+ * The database at path, with the current schema; null when it can't be
+ * opened or migrated (said in the log).
+ */
+sqlite3* openAt(const QString& path) {
   sqlite3* db = nullptr;
   // FULLMUTEX: SQLite's own lock too, behind ours.
   if (sqlite3_open_v2(
@@ -306,17 +306,30 @@ MediaDb::MediaDb(const QString& path) {
     owl::core::applog::warning(owl::core::applog::kLibrary, "media.db: {}",
                                sqlite3_errmsg(db));
     sqlite3_close(db);
-  } else if (char* error = nullptr;
-             sqlite3_exec(db, kSchema, nullptr, nullptr, &error) != SQLITE_OK) {
+    return nullptr;
+  }
+  if (char* error = nullptr;
+      sqlite3_exec(db, kSchema, nullptr, nullptr, &error) != SQLITE_OK) {
     owl::core::applog::warning(owl::core::applog::kLibrary, "media.db: {}",
                                error);
     sqlite3_free(error);
     sqlite3_close(db);
-  } else if (!migrate(db)) {
-    sqlite3_close(db);
-  } else {
-    db_ = db;
+    return nullptr;
   }
+  if (!migrate(db)) {
+    sqlite3_close(db);
+    return nullptr;
+  }
+  return db;
+}
+
+}  // namespace
+
+MediaDb::MediaDb(const QString& path) : path_(path) {
+  // One writer: the moves go in the order they were asked.
+  writer_.setMaxThreadCount(1);
+  QDir().mkpath(QFileInfo(path).absolutePath());
+  db_ = openAt(path);
   current = this;
 }
 
@@ -335,7 +348,30 @@ QString MediaDb::defaultPath() {
          QLatin1String("/media.db");
 }
 
-bool MediaDb::isOpen() const { return db_ != nullptr; }
+bool MediaDb::isOpen() const {
+  const QMutexLocker lock(&mutex_);
+  return db_ != nullptr;
+}
+
+bool MediaDb::reset() {
+  // A move queued before still goes to the old database.
+  writer_.waitForDone();
+  const QMutexLocker lock(&mutex_);
+  // Closing the last connection checkpoints its WAL into the file.
+  sqlite3_close(db_);
+  db_ = nullptr;
+  const QString backup = path_ + QLatin1String(".bak");
+  QFile::remove(backup);
+  const bool renamed = QFile::rename(path_, backup);
+  db_ = openAt(path_);
+  owl::core::applog::info(owl::core::applog::kLibrary, "media.db: reset, {}",
+                          renamed ? "old one kept as media.db.bak"
+                                  : "rename failed, old one opened again");
+  // The tags' cache is made again from the new one (the lock held, as after
+  // every write of tags).
+  if (tags_changed_) tags_changed_();
+  return renamed && db_ != nullptr;
+}
 
 QString MediaDb::kindOf(const QString& file_name) {
   switch (owl::media::formats::mediaKindOf(file_name)) {

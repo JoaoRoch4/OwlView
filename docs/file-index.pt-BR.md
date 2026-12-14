@@ -241,6 +241,7 @@ Módulo QML: janela (o Main.qml como centro), gavetas, tela inicial, diálogos, 
 - `MediaPlayer/TabWindow.qml`
 - `MediaPlayer/TagSuggestionList.qml`
 - `MediaPlayer/TagWindow.qml`
+- `MediaPlayer/TagScanSettings.qml`
 - `MediaPlayer/TextTabs.qml`
 - `MediaPlayer/ThumbSettings.qml`
 - `MediaPlayer/TileView.qml`
@@ -815,6 +816,7 @@ Trabalho longo em segundo plano: DownloadManager, ReduceManager.
 - `downloadmanager` {cpp, h}
 - `reducemanager` {cpp, h}
 - `tagscan` {cpp, h}
+- `tagwalk` {cpp, h}
 
 ### src/connection/web/
 A web: o yt-dlp, as requisições pelo libcurl, os certificados.
@@ -1053,8 +1055,10 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_tagbrowser.cpp`
 - `tests/tst_tagcache.cpp`
 - `tests/tst_tagfile.cpp`
+- `tests/tst_tagscan.cpp`
 - `tests/tst_tagscope.cpp`
 - `tests/tst_tagsuggestions.cpp`
+- `tests/tst_tagwalk.cpp`
 - `tests/tst_threadpriority.cpp`
 - `tests/tst_threadsafety.cpp`
 - `tests/tst_thumbpages.cpp`
@@ -1101,6 +1105,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_searchbox.cpp`
 - `tests/tst_ui_statusnotice.cpp`
 - `tests/tst_ui_tabwindow.cpp`
+- `tests/tst_ui_tagscansettings.cpp`
 - `tests/tst_ui_thumbsettings.cpp`
 - `tests/tst_ui_toast.cpp`
 - `tests/tst_ui_topcorner.cpp`

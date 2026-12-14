@@ -551,6 +551,32 @@ class TestMediaDb : public QObject {
     QCOMPARE(db.tagsReadAt(file), std::optional<qint64>(40));
   }
 
+  // Settings' "Redo all" (2026-12-14, "refazer tudo com db novo"): an
+  // empty database in place, which takes writes, and the old one kept
+  // beside it as media.db.bak.
+  void resetStartsEmptyAndKeepsBackup() {
+    QTemporaryDir dir;
+    const QString path = dir.filePath(QStringLiteral("media.db"));
+    owl::library::database::MediaDb db(path);
+    const QString file = QStringLiteral("/m/c.mp4");
+    db.putFiles({{file, facts(1, 40, QStringLiteral("/m"))}});
+    QVERIFY(db.putFileTags(file, 40, {{QStringLiteral("artist"),
+                                       QStringLiteral("x")}}));
+    QCOMPARE(db.allTags().size(), 1);
+    QVERIFY(db.reset());
+    QVERIFY(db.isOpen());
+    QVERIFY(db.allTags().isEmpty());
+    QVERIFY(QFile::exists(path + QStringLiteral(".bak")));
+    db.putFiles({{file, facts(1, 40, QStringLiteral("/m"))}});
+    QVERIFY(db.putFileTags(file, 40, {{QStringLiteral("character"),
+                                       QStringLiteral("y")}}));
+    QCOMPARE(db.allTags().size(), 1);
+    QCOMPARE(db.allTags().first().name, QStringLiteral("y"));
+    // A second reset replaces the backup: one copy only.
+    QVERIFY(db.reset());
+    QVERIFY(db.allTags().isEmpty());
+  }
+
   // A term finds by the title and by the tags; the title's first, and each
   // medium once, with all its tags.
   void candidatesByTitleAndTag() {

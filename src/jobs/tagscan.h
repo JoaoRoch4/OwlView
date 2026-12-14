@@ -5,15 +5,24 @@
 
 #include <qqmlregistration.h>
 
+#include <QList>
 #include <QObject>
+#include <QPointer>
+#include <QString>
 #include <QStringList>
 #include <QThread>
 #include <atomic>
 #include <functional>
 #include <memory>
 
+#include "posttags.h"
+
 class QJSEngine;
 class QQmlEngine;
+
+namespace owl::library::database {
+class MediaIndex;
+}  // namespace owl::library::database
 
 namespace owl::jobs {
 
@@ -31,6 +40,12 @@ namespace owl::jobs {
  * business. One run at a time, on a thread of its own, a
  * request a second at most. A file that has its tags' types is passed
  * over, so a run stopped goes on where it was.
+ *
+ * Two kinds of run (2026-12-14): start() takes the index's files (Image
+ * Board Helper's section); scanFolder() walks a folder of the user's, or
+ * the whole storage, every level down (tagwalk.h; Settings → Files), and
+ * keeps the files it finds for the search. Both read the tags inside a file
+ * first (setTagReader()), and ask the API only with the key.
  */
 class TagScan : public QObject {
   Q_OBJECT
@@ -45,10 +60,16 @@ class TagScan : public QObject {
   Q_PROPERTY(int checked READ checked NOTIFY changed FINAL)
   /** The files that got their tags. */
   Q_PROPERTY(int tagged READ tagged NOTIFY changed FINAL)
+  /** scanFolder()'s folder; "" for the whole storage. */
+  Q_PROPERTY(QString folder READ folder NOTIFY changed FINAL)
+  /** The folder's name; "" for the whole storage (QML words that). */
+  Q_PROPERTY(QString folderName READ folderName NOTIFY changed FINAL)
 
  public:
   /** The files a run looks at: main() hands the index's over. */
   using Source = std::function<QStringList()>;
+  /** The tags inside the file at path (readFileTags(); a test's own). */
+  using TagReader = QList<owl::library::post::PostTag> (*)(const QString& path);
 
   /**
    * No default parent: a type QML can make with no argument is made by
@@ -65,28 +86,77 @@ class TagScan : public QObject {
   static TagScan* create(QQmlEngine* engine, QJSEngine* script_engine);
 
   void setSource(Source source);
+  /** Set once, before a run (main()): none reads no tags inside files. */
+  void setTagReader(TagReader reader) { reader_ = reader; }
+  /** The index redoAll() walks again before its scan; none, no walk. */
+  void setIndex(owl::library::database::MediaIndex* index);
 
   bool running() const { return running_; }
   bool hasKey() const;
   int total() const { return total_; }
   int checked() const { return checked_; }
   int tagged() const { return tagged_; }
+  QString folder() const { return folder_; }
+  QString folderName() const;
+
+  /** Keeps path as scanFolder()'s folder ("" the whole storage). */
+  void setFolder(const QString& path);
+  /**
+   * The folder from the picker's tree URI; one off the phone's own storage
+   * (an SD card, another app's provider) is refused: folderRefused().
+   */
+  bool setFolderFromTree(const QString& tree_uri);
+  /** Android's folder picker (folderpicker.h); its answer comes back to
+   * setFolderFromTree(). */
+  Q_INVOKABLE void chooseFolder();
 
   /** Looks the source's files up; nothing while a run goes or without a key. */
   Q_INVOKABLE void start();
+  /** Walks folder() every level down and looks its files up; nothing while
+   * a run goes. Without the key, only the tags inside the files. */
+  Q_INVOKABLE void scanFolder();
+  /**
+   * Starts over with a new database (the user's request of 2026-12-14:
+   * "refazer tudo com db novo"): stops a run, MediaDb::reset() on a worker
+   * (the old one kept as media.db.bak), the index's walk into the new one,
+   * then scanFolder(). running() the whole way; stop() ends it.
+   */
+  Q_INVOKABLE void redoAll();
   /** Ends the run after the file under way. */
   Q_INVOKABLE void stop();
 
  signals:
   void changed();
+  /** The picker gave a folder off the phone's storage. */
+  void folderRefused();
+  /** A run is over (stopped or done), after the last changed(). */
+  void scanEnded();
 
  private:
   /** A worker's report, on the GUI thread. */
+  /** Runs over files, or over what root holds when root isn't empty. */
+  void launch(const QString& root, const QStringList& files);
+  void setTotal(int total);
   void report(int checked, int tagged);
   /** The worker ended. */
   void finished();
+  /** redoAll()'s new database, on a worker; then afterReset(). */
+  void resetDatabase();
+  /** Back on the GUI thread: the index's walk, or the scan at once. */
+  void afterReset();
+  /** The redo's scan, unless it was stopped meanwhile. */
+  void scanAfterRedo();
+  /** A run that ends with no scan (a redo stopped). */
+  void endWithoutScan();
 
   Source source_;
+  TagReader reader_ = nullptr;
+  QString folder_;
+  QPointer<owl::library::database::MediaIndex> index_;
+  /** redoAll() asked while a scan went: once it ends. */
+  bool redo_pending_ = false;
+  /** redoAll() waits for the index's walk: stop() cuts it. */
+  QMetaObject::Connection index_wait_;
   std::unique_ptr<QThread> worker_;
   std::shared_ptr<std::atomic_bool> stop_;
   bool running_ = false;

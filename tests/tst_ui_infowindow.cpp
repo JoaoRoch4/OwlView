@@ -20,6 +20,7 @@
 #include <QUrl>
 #include <QVariant>
 
+#include "mediadb.h"
 #include "posttags.h"
 #include "preferences.h"
 #include "tagfile.h"
@@ -132,6 +133,29 @@ class TestUiInfoWindow : public QObject {
     QVERIFY(chips.contains(QStringLiteral("solo")));
   }
 
+  // A picture with no tags inside it, with tags in the app's database
+  // (a folder's scan): the Tags section shows the database's chip.
+  void showsTheDatabasesTags() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    owl::library::database::MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    const QString path = dir.filePath(QStringLiteral("sample.jpg"));
+    QVERIFY(
+        QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
+    QVERIFY(db.putFileTags(
+        path, 1, {{QStringLiteral("character"), QStringLiteral("b")}}));
+    UiHarness ui;
+    QVERIFY(openOn(ui, QUrl::fromLocalFile(path)));
+    const QString section = named("infoSection", owl::fileinfo::Section::kTags);
+    QVERIFY(
+        QTest::qWaitFor([&ui, &section] { return shows(ui, section); }, 20000));
+    ui.shot(QStringLiteral("database-tags"));
+    const QString chip = named("infoTag", owl::fileinfo::Section::kTags, 0);
+    QVERIFY2(shows(ui, chip), qPrintable(chip));
+    QCOMPARE(ui.find(chip)->property("modelData").toString(),
+             QStringLiteral("character:b"));
+  }
+
   // A tap on a section's header closes it to its peek; another opens it.
   void aSectionClosesToItsPeek() {
     UiHarness ui;
@@ -202,8 +226,9 @@ class TestUiInfoWindow : public QObject {
     QQuickItem* scroll = ui.find(QStringLiteral("infoScroll"));
     QVERIFY(scroll);
     QVERIFY(window->property("height").toReal() <= 360 - 64);
-    QVERIFY2(scroll->property("contentHeight").toReal() > scroll->height(),
-             "the page fits: nothing to scroll");
+    // The sections are laid out a frame after the read: wait for them.
+    QTRY_VERIFY2(scroll->property("contentHeight").toReal() > scroll->height(),
+                 "the page fits: nothing to scroll");
     ui.drag(scroll, QPointF(0, -150));
     QTRY_VERIFY(scroll->property("contentY").toReal() > 0);
     ui.shot(QStringLiteral("scrolled"));
