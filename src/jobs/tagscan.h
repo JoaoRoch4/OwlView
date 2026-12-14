@@ -24,8 +24,10 @@ namespace owl::jobs {
  * (tagapi.h), by its post's id or its md5, and the tags go into the file
  * and the database as a download's do (importPost(), kSafe). The id comes
  * from the .json gallery-dl wrote beside the file, the post the database or
- * the file keeps, or gallery-dl's name (`rule34_<id>_<md5>`); the md5 from
- * a name. Never the file's own md5: the user's photos aren't the site's
+ * the file keeps, or the file's name (postname.h: gallery-dl's
+ * `rule34_<id>_<md5>`, the script's `rule34_<id>`, an md5 in it; a name of
+ * digits alone counts only when the post's md5 is the file's, worked out
+ * here). Never the file's own md5 sent: the user's photos aren't the site's
  * business. One run at a time, on a thread of its own, a
  * request a second at most. A file that has its tags' types is passed
  * over, so a run stopped goes on where it was.

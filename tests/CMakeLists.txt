@@ -131,6 +131,8 @@ add_qt_test(tagsuggestions ${APP_SRC}/library/search/tagsuggestions.h ${APP_SRC}
 add_qt_test(naturalorder)
 # gallery-dl's metadata as Hydrus-style tags (the image boards' downloads).
 add_qt_test(posttags ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
+# A file's rule34 post by its name (the tag scan's last way): id and md5.
+add_qt_test(postname ${APP_SRC}/library/post/postname.h ${APP_SRC}/library/post/postname.cpp)
 # The posts' tags inside the files, each format its own way.
 add_qt_test(tagfile ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp

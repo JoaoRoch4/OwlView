@@ -189,6 +189,8 @@ qt_add_executable(MediaPlayerApp
     src/library/home/homestream.cpp
     src/presentation/ui/masonrylayout.h
     src/presentation/ui/masonrylayout.cpp
+    src/library/post/postname.h
+    src/library/post/postname.cpp
     src/library/post/posttags.h
     src/library/post/posttags.cpp
     src/library/post/tagfile.h
