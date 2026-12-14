@@ -94,6 +94,8 @@ QList<TabEntry> SettingsTabs::entriesNow() const {
       {.key = QStringLiteral("appearance"), .title = tr("Appearance")});
   entries.append(
       {.key = QStringLiteral("permissions"), .title = tr("Permissions")});
+  // The log window and the log's level (2026-12-14, the log window's design).
+  entries.append({.key = QStringLiteral("log"), .title = tr("Log")});
   return entries;
 }
 

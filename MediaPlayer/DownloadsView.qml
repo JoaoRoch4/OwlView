@@ -435,7 +435,8 @@ ColumnLayout {
                                                                    : Config.frameColor
             }
 
-            Image {
+            // Asked for only while the tile is on screen.
+            OnScreenImage {
                 id: picture
 
                 readonly property real shape: tile.aspect > 0 ? tile.aspect : 16 / 9
@@ -448,11 +449,10 @@ ColumnLayout {
                                  : tile.width
                 height: tile.height
                 anchors.horizontalCenter: parent.horizontalCenter
-                source: tile.thumbnail
+                picture: tile.thumbnail
                 sourceSize.width: level
                 sourceSize.height: level
                 fillMode: Image.PreserveAspectCrop
-                asynchronous: true
                 visible: status === Image.Ready
             }
 

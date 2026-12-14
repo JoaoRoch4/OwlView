@@ -203,6 +203,8 @@
 #define OWL_PROC_STATM "/proc/self/statm"
 /** The process's status, a figure per line (DebugBridge). */
 #define OWL_PROC_STATUS "/proc/self/status"
+/** The process's mappings, a block per region (MemoryCare's dump). */
+#define OWL_PROC_SMAPS "/proc/self/smaps"
 /** libcurl's CA certificates on Android: the updatable ones, Conscrypt's. */
 #define OWL_CA_FOLDER_CONSCRYPT "/apex/com.android.conscrypt/cacerts"
 /** libcurl's CA certificates on an Android without Conscrypt's. */

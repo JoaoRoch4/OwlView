@@ -49,6 +49,7 @@ QtObject {
     // A pressed button.
     readonly property color pressedColor : Colors.pressedColor
     readonly property color errorColor : Colors.errorColor
+    readonly property color warningColor : Colors.warningColor
     // Hairlines and borders (ash-500).
     readonly property color ash500 : Colors.ash500
     // The dark scrim behind a dialog (#020202, never a light one).

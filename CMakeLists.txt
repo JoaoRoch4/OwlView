@@ -207,6 +207,8 @@ qt_add_executable(MediaPlayerApp
     src/core/preferences.cpp
     src/core/settingswriter.h
     src/core/settingswriter.cpp
+    src/core/memorydump.h
+    src/core/memorydump.cpp
     src/android/app/applocale.h
     src/android/app/applocale.cpp
     src/presentation/ui/apptranslator.h
@@ -247,6 +249,8 @@ qt_add_executable(MediaPlayerApp
     src/android/app/openwith.cpp
     src/media/playback/playersession.h
     src/media/playback/playersession.cpp
+    src/media/playback/playerrest.h
+    src/media/playback/playerrest.cpp
     src/library/playlist/playlistmodel.h
     src/library/playlist/playlistmodel.cpp
     src/library/playlist/playqueue.h
@@ -930,26 +934,30 @@ target_link_libraries(MediaPlayerApp PRIVATE
 set(MEDIAPLAYER_CXX_TARGETS
     MediaPlayerApp qavif qjxl qraw qheif vreduce_plan vreduce_core)
 find_package(Python3 COMPONENTS Interpreter QUIET)
-# gallery-dl for the image boards' posts (GalleryDl.kt): gallery-dl and
-# requests as pure-Python wheels, pinned in android/gallerydl/requirements.txt,
-# in one zip among the APK's assets (android-build/gallerydl-assets, which
-# build.gradle reads), made again only when the pins change.
+# gallery-dl for the image boards' posts (GalleryDl.kt), from GitHub and
+# built into the APK at every build, as yt-dlp below (the user, 2026-12-14:
+# "Baixe o repo do gallerydl e coloque um binario compilado no apk igual
+# ytpdl"): cmake/gallerydl_zipapp.py fetches the ref, and puts the
+# gallery_dl package (bytecode at -OO, stored) with its dependencies
+# (requests and what it needs, pinned in android/gallerydl/requirements.txt,
+# from PyPI) in one zip among the APK's assets (android-build/gallerydl-
+# assets, which build.gradle reads). The same commit and pins: only a fetch.
+# Offline the last zip stays; with none, the gallery-dl pinned there.
 if(ANDROID)
     if(NOT Python3_Interpreter_FOUND)
         message(FATAL_ERROR "gallery-dl's zip needs Python 3 and pip")
     endif()
-    set(gallerydl_zip
-        "${CMAKE_BINARY_DIR}/android-build/gallerydl-assets/gallerydl.zip")
-    add_custom_command(OUTPUT "${gallerydl_zip}"
+    set(MEDIAPLAYER_GALLERYDL_REF "master" CACHE STRING
+        "gallery-dl's ref on GitHub for the APK: a branch, a tag, a commit, or latest (the newest release)")
+    add_custom_target(gallerydl_zip ALL
         COMMAND "${Python3_EXECUTABLE}"
-            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gallerydl_zip.py"
-            "${CMAKE_CURRENT_SOURCE_DIR}/android/gallerydl/requirements.txt"
-            "${gallerydl_zip}" "${CMAKE_BINARY_DIR}/gallerydl-wheels"
-        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/android/gallerydl/requirements.txt"
-            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gallerydl_zip.py"
-        COMMENT "gallery-dl's zip for the APK"
+            "${CMAKE_CURRENT_SOURCE_DIR}/cmake/gallerydl_zipapp.py"
+            --ref "${MEDIAPLAYER_GALLERYDL_REF}"
+            --requirements "${CMAKE_CURRENT_SOURCE_DIR}/android/gallerydl/requirements.txt"
+            --work "${CMAKE_BINARY_DIR}/gallerydl"
+            --out "${CMAKE_BINARY_DIR}/android-build/gallerydl-assets/gallerydl.zip"
+        COMMENT "gallery-dl from GitHub (${MEDIAPLAYER_GALLERYDL_REF}) for the APK"
         VERBATIM)
-    add_custom_target(gallerydl_zip ALL DEPENDS "${gallerydl_zip}")
     add_dependencies(MediaPlayerApp gallerydl_zip)
 
     # yt-dlp from GitHub, built into the APK at every build (the user,

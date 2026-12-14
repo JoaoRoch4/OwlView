@@ -138,6 +138,19 @@ class DrawTagWindow : public owl::presentation::style::DrawDialog {
 };
 
 /**
+ * The log window (LogWindow.qml, docs/superpowers/specs/2026-12-14-janela-
+ * de-log-design.md §5): a dialog's glass, light and shadow, its corners of
+ * 16; wider than the tags window, for the log's long lines.
+ */
+class DrawLogWindow : public owl::presentation::style::DrawDialog {
+  Q_OBJECT
+  QML_ELEMENT
+
+ public:
+  using DrawDialog::DrawDialog;
+};
+
+/**
  * A menu (README §11: the item's menu, the sort and view menus): ash-400,
  * corners of 4, a shadow close under it.
  */

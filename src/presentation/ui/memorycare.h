@@ -3,12 +3,15 @@
 #ifndef MEMORYCARE_H
 #define MEMORYCARE_H
 
+#include <owl/async/worker.h>
 #include <qqmlregistration.h>
 
 #include <QObject>
 #include <QPointer>
 #include <QQuickWindow>
 #include <QTimer>
+#include <atomic>
+#include <thread>
 
 namespace owl::presentation::ui {
 
@@ -24,6 +27,13 @@ namespace owl::presentation::ui {
  * opening it again right away costs nothing. The resident memory before and
  * after goes to the log. The same, at once, when the app goes to the
  * background.
+ *
+ * Only what Qt wants on the GUI thread runs there (the scene graph, the
+ * QML heap, the pixmap cache); the heap's pages, the resident figures and
+ * the virtual memory's dump (memorydump: `/proc/self/smaps` as MessagePack
+ * in dumpFolder(), the newest 10) go on its owl::async::Worker (the user,
+ * 2026-12-14: "Da pra otimizar esse memory care com a stl", "criar um dump
+ * de memoria virtual em bin com o reflect").
  */
 class MemoryCare : public QObject {
   Q_OBJECT
@@ -40,12 +50,26 @@ class MemoryCare : public QObject {
   Q_INVOKABLE void watch(QQuickWindow* window) { window_ = window; }
   /** A drawer of window closed: memory given back in a moment. */
   Q_INVOKABLE void release(QQuickWindow* window);
+  /** Where the dumps go: `memory/` in the app's local data. */
+  static QString dumpFolder();
+  /** Tests: waits for what the worker has to do. */
+  void flush() { heap_.flush(); }
+  /** Tests: how many releases the worker finished. */
+  int releases() const { return releases_.load(); }
+  /** Tests: the last release's heap and dump ran off the GUI thread. */
+  bool releasedOffTheGuiThread() const { return off_gui_.load(); }
 
  private:
-  void releaseNow();
+  /** reason: a literal (`closed`, `background`), named in the log and dump. */
+  void releaseNow(const char* reason);
 
   QPointer<QQuickWindow> window_;
   QTimer timer_;
+  const std::thread::id gui_thread_ = std::this_thread::get_id();
+  std::atomic<int> releases_{0};
+  std::atomic<bool> off_gui_{false};
+  /** The heap's pages and the dump; last, so it joins before the rest goes. */
+  owl::async::Worker heap_;
 };
 
 }  // namespace owl::presentation::ui

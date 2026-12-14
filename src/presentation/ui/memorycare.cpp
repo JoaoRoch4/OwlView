@@ -13,9 +13,12 @@
 #include <QList>
 #include <QPixmapCache>
 #include <QQmlEngine>
+#include <QStandardPaths>
+#include <string>
 
 #include "addresses.h"
 #include "applogcalls.h"
+#include "memorydump.h"
 
 namespace owl::presentation::ui {
 
@@ -57,7 +60,7 @@ void purgeHeap() {
 MemoryCare::MemoryCare(QObject* parent) : QObject(parent) {
   timer_.setSingleShot(true);
   timer_.setInterval(kDelayMs);
-  connect(&timer_, &QTimer::timeout, this, &MemoryCare::releaseNow);
+  connect(&timer_, &QTimer::timeout, this, [this] { releaseNow("closed"); });
   // In the background too, at once: ColorOS kills the background apps that
   // hold the most (exit-info's "o-kill", 443 MB resident, 2026-10-18).
   connect(qGuiApp, &QGuiApplication::applicationStateChanged, this,
@@ -67,7 +70,7 @@ MemoryCare::MemoryCare(QObject* parent) : QObject(parent) {
               return;
             }
             timer_.stop();
-            releaseNow();
+            releaseNow("background");
           });
 }
 
@@ -76,19 +79,44 @@ void MemoryCare::release(QQuickWindow* window) {
   timer_.start();
 }
 
-void MemoryCare::releaseNow() {
+QString MemoryCare::dumpFolder() {
+  return QStandardPaths::writableLocation(
+             QStandardPaths::AppLocalDataLocation) +
+         QStringLiteral("/memory");
+}
+
+void MemoryCare::releaseNow(const char* reason) {
   QElapsedTimer clock;
   clock.start();
-  const qint64 before = residentMb();
+  // What Qt wants on its own thread.
   if (window_) {
     window_->releaseResources();
     if (QQmlEngine* engine = qmlEngine(window_)) engine->collectGarbage();
   }
   QPixmapCache::clear();
-  purgeHeap();
-  owl::core::applog::info(owl::core::applog::kUi,
-                          "memory: released, resident {} MB -> {} MB ({} ms)",
-                          before, residentMb(), clock.elapsed());
+  const qint64 gui_ms = clock.elapsed();
+  // The rest off it: purging an arena and reading smaps take milliseconds.
+  heap_.post([this, folder = dumpFolder(), reason, gui_ms] {
+    QElapsedTimer heap_clock;
+    heap_clock.start();
+    const qint64 before = residentMb();
+    purgeHeap();
+    const qint64 after = residentMb();
+    const auto dump = owl::core::memorydump::take(reason);
+    const QString file = owl::core::memorydump::save(folder, dump);
+    std::string most;
+    for (const auto& [path, kb] : owl::core::memorydump::topByRss(dump, 3)) {
+      most += (most.empty() ? "" : ", ") + path + " " +
+              std::to_string(kb / 1024) + " MB";
+    }
+    off_gui_ = std::this_thread::get_id() != gui_thread_;
+    owl::core::applog::info(
+        owl::core::applog::kUi,
+        "memory: released ({}), resident {} MB -> {} MB (GUI {} ms, heap "
+        "{} ms); most: {}; dump {}",
+        reason, before, after, gui_ms, heap_clock.elapsed(), most, file);
+    releases_.fetch_add(1);
+  });
 }
 
 }  // namespace owl::presentation::ui
