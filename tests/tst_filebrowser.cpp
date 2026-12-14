@@ -9,6 +9,7 @@
 #include <QTest>
 #include <QUrl>
 
+#include "documents.h"
 #include "filebrowser.h"
 #include "mediadb.h"
 
@@ -34,6 +35,43 @@ class TestFileBrowser : public QObject {
 
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
+
+  // A plain copy, byte for byte (documents::copyFile, the paste between a
+  // tree and the storage).
+  void copyFileCopies() {
+    QTemporaryDir dir;
+    const QString from = dir.filePath(QStringLiteral("small.txt"));
+    const QByteArray bytes("a few bytes");
+    {
+      QFile file(from);
+      QVERIFY(file.open(QIODevice::WriteOnly));
+      QCOMPARE(file.write(bytes), bytes.size());
+    }
+    const QString to = dir.filePath(QStringLiteral("copy.txt"));
+    QVERIFY(owl::storage::documents::copyFile(QUrl::fromLocalFile(from),
+                                              QUrl::fromLocalFile(to)));
+    QFile copy(to);
+    QVERIFY(copy.open(QIODevice::ReadOnly));
+    QCOMPARE(copy.readAll(), bytes);
+  }
+
+  // A copy is true only once its bytes reached the file: a cut deletes the
+  // source on true. /dev/full fails every write, like a full disk, and a
+  // small file stays in QFile's buffer until the flush, so before the fix
+  // the copy said true.
+  void copyFileFailsOnAFullDisk() {
+    const QString full = QStringLiteral("/dev/full");
+    if (!QFile::exists(full)) QSKIP("This system has no /dev/full.");
+    QTemporaryDir dir;
+    const QString from = dir.filePath(QStringLiteral("small.txt"));
+    {
+      QFile file(from);
+      QVERIFY(file.open(QIODevice::WriteOnly));
+      QVERIFY(file.write("a few bytes") > 0);
+    }
+    QVERIFY(!owl::storage::documents::copyFile(QUrl::fromLocalFile(from),
+                                               QUrl::fromLocalFile(full)));
+  }
 
   // The search by tags (2026-12-08): a tag of the folder's files finds
   // them, the name still counts, and plain text stays by the name.
