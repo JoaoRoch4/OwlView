@@ -101,9 +101,13 @@ Rectangle {
         root.onScreen = inside
     }
 
+    // A new thumbnail drops the old request; where the frame is, the timer
+    // looks. Not here: a list sets the thumbnail while it makes the frame,
+    // before it puts it in its place (still at the top of the list, so a
+    // frame of the screen kept ready below would ask too).
     onThumbnailChanged: {
         root.kept = false
-        root.checkScreen()
+        root.onScreen = false
     }
 
     color: Config.frameColor

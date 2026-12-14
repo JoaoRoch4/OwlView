@@ -38,13 +38,18 @@ Image {
         if (status === Image.Ready)
             root.kept = true
     }
+    // A new address drops the old request; where the line is, the timer
+    // looks. Not here: a list sets the address while it makes the line,
+    // before it puts it in its place (still at the top of the list, so a
+    // line of the screen kept ready below would ask too).
     onPictureChanged: {
         root.kept = false
-        root.onScreen = root.insideWindow()
+        root.onScreen = false
     }
 
     // Until the picture comes: a scroll moves no line by itself, so it
-    // looks where it is every ThumbCheckPaceAnim's wait.
+    // looks where it is every ThumbCheckPaceAnim's wait, and at once when it
+    // starts (by then the list has put the line in its place).
     Timer {
         id: look
 
