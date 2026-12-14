@@ -128,6 +128,8 @@ qt_add_executable(MediaPlayerApp
     src/jobs/downloadmanager.cpp
     src/jobs/tagscan.h
     src/jobs/tagscan.cpp
+    src/jobs/tagwalk.h
+    src/jobs/tagwalk.cpp
     src/presentation/ui/clipboard.h
     src/presentation/ui/clipboard.cpp
     src/core/enumor.h

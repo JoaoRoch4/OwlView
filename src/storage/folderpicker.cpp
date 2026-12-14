@@ -24,8 +24,9 @@ namespace {
 /** android/src/com/rocha/owlview/TreePicker.kt. */
 constexpr char kPicker[] = OWL_JNI_CLASS("TreePicker");
 
-/** The one waiting for the picker's answer. */
-QPointer<owl::jobs::DownloadManager> waiting;
+/** The one waiting for the picker's answer, and what to call. */
+QPointer<QObject> waiting;
+Picked waiting_picked = nullptr;
 
 /** TreePicker.picked(int, String), on Android's main thread. */
 void onPicked(JNIEnv* /*env*/, jclass /*picker*/, jint purpose, jstring uri) {
@@ -33,11 +34,7 @@ void onPicked(JNIEnv* /*env*/, jclass /*picker*/, jint purpose, jstring uri) {
   QMetaObject::invokeMethod(
       QCoreApplication::instance(),
       [purpose, tree] {
-        if (waiting) {
-          waiting->setFolderFromTree(
-              static_cast<owl::jobs::DownloadManager::FolderKind>(purpose),
-              tree);
-        }
+        if (waiting && waiting_picked) waiting_picked(waiting, purpose, tree);
       },
       Qt::QueuedConnection);
 }
@@ -45,19 +42,19 @@ void onPicked(JNIEnv* /*env*/, jclass /*picker*/, jint purpose, jstring uri) {
 }  // namespace
 #endif
 
-void pick(owl::jobs::DownloadManager* target,
-          owl::jobs::DownloadManager::FolderKind kind) {
+void pick(QObject* target, int purpose, Picked picked) {
 #ifdef Q_OS_ANDROID
   static const bool registered = [] {
     QJniEnvironment env;
     // JNI's void*.
-    auto* const picked = std::bit_cast<void*>(&onPicked);
+    auto* const native = std::bit_cast<void*>(&onPicked);
     return env.registerNativeMethods(
-        kPicker, {{"picked", "(ILjava/lang/String;)V", picked}});
+        kPicker, {{"picked", "(ILjava/lang/String;)V", native}});
   }();
   Q_UNUSED(registered)
   waiting = target;
-  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([kind] {
+  waiting_picked = picked;
+  QNativeInterface::QAndroidApplication::runOnAndroidMainThread([purpose] {
     QJniEnvironment env;
     const QJniObject activity(
         QNativeInterface::QAndroidApplication::context().object());
@@ -71,14 +68,15 @@ void pick(owl::jobs::DownloadManager* target,
     intent.callObjectMethod(
         "putExtra", "(Ljava/lang/String;I)Landroid/content/Intent;",
         QJniObject::fromString(QStringLiteral("purpose")).object<jstring>(),
-        static_cast<jint>(kind));
+        static_cast<jint>(purpose));
     activity.callMethod<void>("startActivity", "(Landroid/content/Intent;)V",
                               intent.object());
     env.checkAndClearExceptions();
   });
 #else
   Q_UNUSED(target)
-  Q_UNUSED(kind)
+  Q_UNUSED(purpose)
+  Q_UNUSED(picked)
 #endif
 }
 

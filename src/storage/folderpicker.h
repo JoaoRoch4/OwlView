@@ -3,20 +3,30 @@
 #ifndef FOLDERPICKER_H
 #define FOLDERPICKER_H
 
-#include "downloadmanager.h"
+#include <QObject>
+#include <QString>
 
 /**
  * @file
- * Android's folder picker for the downloads' folders (Settings' rows):
- * TreePicker.kt with a purpose, the kind, which hands the tree URI picked
- * straight back (no grant kept: the downloads write by path). It reaches
- * target->setFolderFromTree() on the GUI thread, if target is still there.
- * Nothing off Android.
+ * Android's folder picker for Settings' folders (the downloads' folders,
+ * the tag scan's): TreePicker.kt with a purpose, which hands the tree URI
+ * picked straight back (no grant kept: they all work by path). picked runs
+ * on the GUI thread with target, if target is still there. Nothing off
+ * Android.
  */
 namespace owl::storage::folderpicker {
 
-void pick(owl::jobs::DownloadManager* target,
-          owl::jobs::DownloadManager::FolderKind kind);
+/** What gets the tree URI picked: target, the purpose asked, the URI. */
+using Picked = void (*)(QObject* target, int purpose, const QString& tree);
+
+/**
+ * The purposes: the downloads' DownloadManager::FolderKind (0 and 1), then
+ * the tag scan's folder.
+ */
+inline constexpr int kTagScanFolder = 2;
+
+/** Opens the picker; one waits at a time (a new pick replaces it). */
+void pick(QObject* target, int purpose, Picked picked);
 
 }  // namespace owl::storage::folderpicker
 

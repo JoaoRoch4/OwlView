@@ -20,10 +20,10 @@ class TreePicker : Activity() {
         // The folder to open the picker at, as a document URI.
         const val EXTRA_INITIAL = "initial"
 
-        // A downloads' folder (DownloadManager::FolderKind,
-        // src/folderpicker.cpp): the URI picked goes straight back to
-        // picked(), and no grant is kept (the downloads write by path). -1,
-        // absent: Termux's place, as before.
+        // A Settings' folder (src/storage/folderpicker.h: a downloads'
+        // folder, DownloadManager::FolderKind, or the tag scan's): the URI
+        // picked goes straight back to picked(), and no grant is kept (they
+        // work by path). -1, absent: Termux's place, as before.
         const val EXTRA_PURPOSE = "purpose"
 
         private const val PICK = 1
