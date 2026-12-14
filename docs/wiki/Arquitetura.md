@@ -1,5 +1,7 @@
 # Arquitetura
 
+**Português** · [English](Arquitetura-en.md)
+
 **A regra:** o QML é só interface e entrada e saída. Tudo que decide alguma coisa (o que toca em seguida, salvar e restaurar, posições, orientação, miniaturas, ordenação, layout) fica em C++, exposto ao QML como models, propriedades, invokables e sinais. A exceção é o protocolo do servidor do Image Board Helper, escrito em TypeScript (`src/ts/`) e rodado num `QJSEngine` próprio.
 
 ```
@@ -9,13 +11,14 @@ Main.qml (só a janela) → UiMain.qml (o hub: o único MediaPlayer + VideoOutpu
   ├─ MediaLists                             liga as listas entre si
   ├─ PlayerSession ← PlayQueue              toca uma fila; retomada pelo PositionBook,
   │                                         links pelo LinkResolver (yt-dlp), orientação
-  ├─ StateFile                              todo JSON salvo, gravado fora da thread da GUI
+  ├─ StateFile                              todo estado salvo (MessagePack), gravado fora da thread da GUI
   ├─ ThumbService                           miniaturas WebP, image://thumb/<base64url>
   ├─ TileLayout / HomeFeed / HomeStream / MasonryLayout   layouts das listas
   ├─ MediaIndex / FileBrowser               varredura do armazenamento, listagem de pastas
   ├─ DownloadManager / ReduceManager        downloads (yt-dlp), conversão para 1080p
   ├─ ScriptBridge + BridgeServer (+ src/ts) HTTP 127.0.0.1:8745 para o userscript
-  └─ DebugBridge                            rotas /debug/*, só no app de debug
+  ├─ MediaDb / SearchService / TagBrowser   o banco SQLite (FTS5), a busca e as tags
+  └─ DebugBridge                            rotas /debug/*, só nos apps depuráveis
 ```
 
 ## A árvore das classes
@@ -34,7 +37,7 @@ QObject
 Render, StaticValues, TextValues, MediaDb, FrameGrabber…   (C++ puro, sem base)
 ```
 
-O diagrama inteiro, por área, está em `docs/class-diagram.md` (o GitHub o desenha), que também é a página inicial da documentação do Doxygen (`./buildApk.py --doc`).
+O diagrama inteiro, por área, está em `docs/class-diagram.md` (o GitHub o desenha), que também é a página inicial da documentação do Doxygen (`native maestro B -d`).
 
 ## Módulos QML
 
@@ -50,16 +53,17 @@ Os tipos C++ ficam no módulo do executável, `io.qt.filenameprovider` (o nome h
 
 Cada lista tem seu código e seu arquivo:
 
-- `PlaylistLibrary` (`playlists.json`) guarda as playlists; cada uma é um `PlaylistModel` com as entradas, o item atual, a ordem do aleatório e a repetição.
-- `HistoryList` (`history.json`): o que tocou, o mais novo em cima.
-- `OnlineList` (`online.json`): os links vistos.
-- `SnapshotQueue` (`queue.json`): uma cópia congelada da lista de onde se tocou.
+- `PlaylistLibrary` (`playlists.bin`) guarda as playlists; cada uma é um `PlaylistModel` com as entradas, o item atual, a ordem do aleatório e a repetição.
+- `HistoryList` (`history.bin`): o que tocou, o mais novo em cima.
+- `OnlineList` (`online.bin`): os links vistos.
+- `SnapshotQueue` (`queue.bin`): uma cópia congelada da lista de onde se tocou.
+- `DeviceList`: as mídias do aparelho, na aba Dispositivo.
 
 Elas só compartilham as interfaces `MediaList` (o que a gaveta mostra) e `PlayQueue` (o que o player toca). O `MediaLists` é o único que conhece todas: registra o que tocou, leva renomeações e remoções a todas e guarda a fila.
 
 ## Reprodução
 
-O `PlayerSession` toca uma fila no `MediaPlayer`: carrega e retoma (o seek só depois de `LoadedMedia`, porque o backend FFmpeg do Qt 6.12 descarta seeks anteriores), mostra imagens no lugar do vídeo, resolve links pelo yt-dlp, gira a tela pelo formato do vídeo, mantém a tela ligada, pergunta pelos vídeos pesados e alimenta a notificação de mídia. As posições ficam no `PositionBook` (`positions.json`).
+O `PlayerSession` toca uma fila no `MediaPlayer`: carrega e retoma (o seek só depois de `LoadedMedia`, porque o backend FFmpeg do Qt 6.12 descarta seeks anteriores), mostra imagens no lugar do vídeo, resolve links pelo yt-dlp, gira a tela pelo formato do vídeo, mantém a tela ligada, pergunta pelos vídeos pesados e alimenta a notificação de mídia. As posições ficam no `PositionBook` (`positions.bin`).
 
 ## O botão Voltar
 
@@ -69,17 +73,17 @@ O que o Voltar faz é o `BackStack` (C++): o `UiMain` informa cada lugar a que c
 
 ## Persistência
 
-Toda lista salva passa pelo `StateFile`: uma marca de alterado, um snapshot na thread da GUI e a gravação do JSON (reflect-cpp + `QSaveFile`) numa thread própria. **Nunca se grava em disco nem se faz `fsync` na thread da GUI**: isso causou ANRs. Um arquivo ilegível é guardado como `<nome>.bad`. O `QSettings` guarda só as preferências pequenas.
+Toda lista salva passa pelo `StateFile`: uma marca de alterado, um snapshot na thread da GUI e a gravação numa thread própria. Desde 2026-12-12 o arquivo é `<nome>.bin`, em MessagePack pelo `owl::serial` (da stl `owl`, `ports/owl/`), gravado inteiro ou nada; o `<nome>.json` antigo é lido uma vez, enquanto não existe o `.bin`, e fica onde estava. **Nunca se grava em disco nem se faz `fsync` na thread da GUI**: isso causou ANRs. Um arquivo ilegível é guardado como `<nome>.bad`. O `QSettings` guarda só as preferências pequenas.
 
 ## Miniaturas
 
-O `ThumbService` gera WebP a 640, 256 e 128 px em `thumbs/v4/` e guarda os fatos (formato, duração, fps) em `thumbs/v3/facts.json`. O QML as pede como `image://thumb/<base64url>` por um provider assíncrono; uma thread decodifica, as da tela primeiro, de cima para baixo, e cancela o que saiu dela.
+O `ThumbService` gera WebP a 640, 256 e 128 px em `thumbs/v4/` e guarda os fatos (formato, duração, fps) em `thumbs/v3/facts.bin`. O QML as pede como `image://thumb/<base64url>` por um provider assíncrono; uma thread decodifica, as da tela primeiro, de cima para baixo, e cancela o que saiu dela.
 
 Segurar uma miniatura toca o vídeo nela (`ScenePreview`), e deslizar o dedo o move: do ponto onde o deslize começa, a borda direita é o fim do vídeo e a esquerda o começo (`PreviewRub`). Onde o dedo solta fica guardado: a miniatura volta dali da próxima vez que for segurada, e o vídeo aberto logo depois começa ali, com um botão para voltar à posição salva (`ScrubPlace`).
 
 ## Lado Android
 
-O lado Android fica em `android/src/com/rocha/owlview/` (`com/example/qtmediaplayer` até 2026-12-03), todo em Kotlin desde o OwlView 0.0.1: `PlayerActivity`, os foreground services (`PlaybackService`, `DownloadService`, `ReduceService`, `BridgeService`), `TreePicker` e `HeifDecoder`. O C++ chega lá pelo `QJniObject`, ou pelo `src/android/jnicall.h` quando a exceção Java importa. Os formatos de imagem além dos do Qt (`qavif`, `qjxl`, `qraw`, `qheif`) são plugins estáticos.
+O lado Android fica em `android/src/com/rocha/owlview/` (`com/example/qtmediaplayer` até 2026-12-03), todo em Kotlin desde o OwlView 0.0.1: `PlayerActivity`, os foreground services (`PlaybackService`, `DownloadService`, `ReduceService`, `BridgeService`), `TreePicker`, `HeifDecoder`, o `GalleryDl` e o `YtDlpLines` (os downloads pelo gallery-dl e pelo yt-dlp) e utilitários pequenos (`AppAccess`, `AppExit`, `AppLocale`, `FullScreen`, `RefreshRate`). O C++ chega lá pelo `QJniObject`, ou pelo `src/android/jnicall.h` quando a exceção Java importa. Os formatos de imagem além dos do Qt (`qavif`, `qjxl`, `qraw`, `qheif`) são plugins estáticos.
 
 ## Problemas conhecidos
 
