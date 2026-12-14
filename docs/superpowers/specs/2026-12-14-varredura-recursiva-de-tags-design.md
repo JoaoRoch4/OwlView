@@ -1,5 +1,7 @@
 # Varredura recursiva de tags e as tags do banco na Info (desenho curto)
 
+Aprovado pelo usuário em 2026-12-14 ("ok, ok e adicione …"), com o botão "Refazer tudo".
+
 2026-12-14, thread "Build the tags window". Pedido do usuário: "ver as tags do video em si tambem" ("pode ser dentro da info"), "adiciona uma analise recursiva das tags ja existentes" (todas as subpastas, sem o limite do índice), "B e pode ficar nas configuracoes na aba arquivos", "vc tambem vai precisar do ibh para achar os posts online".
 
 ## Para quê
@@ -38,20 +40,29 @@ A janela de tags (`TagWindow.qml`, desenho de 2026-12-09) e a pesquisa por tags 
 - uma linha com a pasta ("Todo o armazenamento" ou o nome da pasta) que abre o seletor;
 - o botão Buscar tags / Parar, sempre habilitado (as tags de dentro dos arquivos não pedem chave);
 - o progresso: "%1 de %2 arquivos · %3 com tags", e, sem a chave, "Sem a chave do rule34: só as tags de dentro dos arquivos".
-O bloco de hoje na aba do Image Board Helper sai de lá, para não haver dois botões.
+O "Buscar tags" de hoje, na aba do Image Board Helper, fica onde está (o usuário, 2026-12-14: "deixa o botao onde ja esta"), com a fonte de hoje (os arquivos do índice).
+
+**Refazer tudo com um banco novo** (o usuário, 2026-12-14: "adicione um botao para refazer tudo com db novo"): um segundo botão na mesma seção, "Refazer tudo", com uma confirmação. Ele:
+1. para a varredura e o índice se estiverem rodando;
+2. fecha o `media.db`, renomeia-o para `media.db.bak` (substitui o `.bak` anterior; uma cópia só) e abre um banco novo, vazio, com o esquema atual (`MediaDb::reset()`, sob a trava, fora da thread da interface);
+3. pede uma caminhada nova do índice e, quando ela acaba, roda a varredura recursiva da pasta escolhida.
+O `.bak` é o caminho de volta se algo der errado: o banco guarda também os posts dos downloads do ⬇ App, que só voltam pelas tags de dentro dos arquivos ou pela busca online. O cache da janela de tags (`tags.json`) é refeito pelo carimbo do banco novo.
 
 **A Info.** O `InfoReader::read` (que já roda fora da thread da interface) junta às tags de `fi::readTags` as de `MediaDb::tagsOf({path})`, sem repetir o par (tipo, nome); as de dentro do arquivo vêm primeiro.
 
 **Testes** (regra do projeto: pela tela também):
 - `tst_tagscan`: uma árvore em pasta temporária com 5 níveis, uma pasta oculta e um link simbólico; confere quais arquivos a caminhada acha, que as tags de dentro entram sem rede, que sem chave nenhum pedido sai, e que Parar para.
 - uma prova pela tela em Configurações → Arquivos: o botão, o progresso e a troca para Parar.
+- `tst_mediadb`: `reset()` deixa um banco vazio que aceita escrita e o antigo em `media.db.bak`.
+- uma prova pela tela do "Refazer tudo": a confirmação, e que Cancelar não muda nada.
 - `tst_inforeader` (ou o que lê a Info): um arquivo com tags no banco e outras dentro dele mostra as duas, sem repetir.
 
 ## Decisões minhas (para o usuário conferir)
 
-- O botão sai da aba do Image Board Helper e vai só para Arquivos.
 - O padrão é "Todo o armazenamento" até o usuário escolher uma pasta.
-- Arquivo que o post online não achou não é lembrado: a próxima varredura pergunta de novo (com 1 s por arquivo, uma pasta de 6.000 arquivos sem post leva ~1 h e 40 min). Se isso incomodar, um "não achado" com prazo vem depois.
+- Arquivo que o post online não achou não é lembrado: a próxima varredura pergunta de novo (aprovado pelo usuário, "ok").
+- Sem a chave, a varredura só lê as tags de dentro dos arquivos (aprovado, "ok").
+- "Refazer tudo" guarda o banco antigo como `media.db.bak` em vez de apagá-lo.
 
 ## Para o construtor conferir
 
