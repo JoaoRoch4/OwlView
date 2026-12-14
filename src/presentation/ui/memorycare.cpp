@@ -15,6 +15,7 @@
 #include <QQmlEngine>
 
 #include "addresses.h"
+#include "applogcalls.h"
 
 namespace owl::presentation::ui {
 
@@ -85,8 +86,9 @@ void MemoryCare::releaseNow() {
   }
   QPixmapCache::clear();
   purgeHeap();
-  qInfo("memory: released, resident %lld MB -> %lld MB (%lld ms)", before,
-        residentMb(), clock.elapsed());
+  owl::core::applog::info(owl::core::applog::kUi,
+                          "memory: released, resident {} MB -> {} MB ({} ms)",
+                          before, residentMb(), clock.elapsed());
 }
 
 }  // namespace owl::presentation::ui

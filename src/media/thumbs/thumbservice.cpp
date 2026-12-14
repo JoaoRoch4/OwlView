@@ -33,6 +33,7 @@
 #include <vector>
 
 #include "addresses.h"
+#include "applogcalls.h"
 #include "framegrabber.h"
 #include "imagefetch.h"
 #include "linkresolver.h"
@@ -223,8 +224,10 @@ ThumbService::ThumbService(QObject* parent)
         }
       }
     }
-    qInfo("thumbs: facts.json read in %lld ms (%lld facts)", clock.elapsed(),
-          static_cast<long long>(facts_.size()));
+    owl::core::applog::info(owl::core::applog::kMedia,
+                            "thumbs: facts.json read in {} ms ({} facts)",
+                            clock.elapsed(),
+                            static_cast<long long>(facts_.size()));
   }
   // Runs only while this lives: facts_file_, declared after the members
   // snapshotFacts() reads, goes first. A method rather than the lambda's
@@ -319,7 +322,8 @@ void ThumbService::redoAll() {
   }
   ++generation_;
   facts_file_.markDirty();
-  qInfo("thumbs: redo, %d pages removed", gone);
+  owl::core::applog::info(owl::core::applog::kMedia,
+                          "thumbs: redo, {} pages removed", gone);
 }
 
 void ThumbLevel::redoAll() {
@@ -419,14 +423,16 @@ void ThumbService::forget(const QUrl& source) {
 void ThumbService::borrowDecoder() {
   const QMutexLocker lock(&mutex_);
   ++borrowed_;
-  qInfo("thumbs: decoder lent (%d)", borrowed_);
+  owl::core::applog::info(owl::core::applog::kMedia,
+                          "thumbs: decoder lent ({})", borrowed_);
 }
 
 void ThumbService::returnDecoder() {
   {
     const QMutexLocker lock(&mutex_);
     if (borrowed_ > 0) --borrowed_;
-    qInfo("thumbs: decoder back (%d lent)", borrowed_);
+    owl::core::applog::info(owl::core::applog::kMedia,
+                            "thumbs: decoder back ({} lent)", borrowed_);
   }
   wake_.wakeAll();
 }
@@ -547,9 +553,9 @@ void ThumbService::run() {
       // A slow one holds every picture on screen back (2026-11-18: probes
       // of 40 s each): where it was, never the whole address.
       if (took.elapsed() > 2000) {
-        qInfo("thumbs: probe of %s://%s took %lld ms",
-              qUtf8Printable(probe.scheme()), qUtf8Printable(probe.host()),
-              took.elapsed());
+        owl::core::applog::info(owl::core::applog::kMedia,
+                                "thumbs: probe of {}://{} took {} ms",
+                                probe.scheme(), probe.host(), took.elapsed());
       }
       const QMutexLocker lock(&mutex_);
       making_.clear();
@@ -562,9 +568,9 @@ void ThumbService::run() {
     const QImage top = !top_page.isEmpty() ? readPage(top_page)
                                            : make(job->source, job->key, false);
     if (took.elapsed() > 2000) {
-      qInfo("thumbs: picture of %s://%s took %lld ms",
-            qUtf8Printable(job->source.scheme()),
-            qUtf8Printable(job->source.host()), took.elapsed());
+      owl::core::applog::info(
+          owl::core::applog::kMedia, "thumbs: picture of {}://{} took {} ms",
+          job->source.scheme(), job->source.host(), took.elapsed());
     }
     QList<ThumbResponse*> waiting;
     {
@@ -615,8 +621,8 @@ void ThumbService::watch() {
   }
   if (state == watched_) return;
   watched_ = state;
-  qInfo("thumbs: %s",
-        qUtf8Printable(state.isEmpty() ? QStringLiteral("all done") : state));
+  owl::core::applog::info(owl::core::applog::kMedia, "thumbs: {}",
+                          state.isEmpty() ? QStringLiteral("all done") : state);
 }
 
 QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
@@ -822,10 +828,10 @@ void ThumbService::sweep() {
       }
     }
   }
-  qInfo(
-      "thumbs: %d old thumbnails removed, %d pages past the budget, %lld MB "
-      "of pages",
-      old, gone, total >> 20);
+  owl::core::applog::info(owl::core::applog::kMedia,
+                          "thumbs: {} old thumbnails removed, {} pages past "
+                          "the budget, {} MB of pages",
+                          old, gone, total >> 20);
 }
 
 QQuickTextureFactory* ThumbResponse::textureFactory() const {

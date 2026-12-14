@@ -13,6 +13,7 @@
 #include <rfl/json.hpp>
 #include <utility>
 
+#include "applogcalls.h"
 #include "mediadb.h"
 #include "qtreflect.h"
 
@@ -101,7 +102,9 @@ bool TagCache::write(const QString& path, const TagCacheFile& file) {
   QDir().mkpath(QFileInfo(path).absolutePath());
   const auto saved =
       owl::serial::save(QFile::encodeName(path).toStdString(), file);
-  if (!saved) qWarning("tags.bin: %s", saved.error().message.c_str());
+  if (!saved)
+    owl::core::applog::warning(owl::core::applog::kLibrary, "tags.bin: {}",
+                               saved.error().message.c_str());
   return saved.has_value();
 }
 
@@ -113,7 +116,8 @@ void TagCache::rebuild() {
   if (write(path_, file)) {
     writes_.fetch_add(1);
   } else {
-    qWarning("tags.bin: not written");
+    owl::core::applog::warning(owl::core::applog::kLibrary,
+                               "tags.bin: not written");
   }
 }
 

@@ -12,7 +12,6 @@
 #include <QTextStream>
 #include <atomic>
 #include <condition_variable>
-#include <cstring>
 #include <deque>
 #include <memory>
 #include <mutex>
@@ -111,18 +110,6 @@ std::atomic<bool> installed{false};
 /** Lives until the program ends; its destructor writes the rest. */
 std::unique_ptr<Writer> writer;
 std::atomic<Writer*> live{nullptr};
-QtMessageHandler earlier = nullptr;
-
-void handler(QtMsgType type, const QMessageLogContext& context,
-             const QString& message) {
-  if (Writer* to = live.load()) {
-    to->add(format(type, context, message, QDateTime::currentDateTime()));
-    // The earlier handler aborts on a fatal message: on disk first.
-    if (type == QtFatalMsg) to->flush();
-  }
-  if (earlier != nullptr) earlier(type, context, message);
-}
-
 /** Stops the writer at exit, after the last line it can still take. */
 struct Closer {
   ~Closer() {
@@ -133,34 +120,37 @@ struct Closer {
 
 }  // namespace
 
-QString severity(QtMsgType type) {
-  switch (type) {
-    case QtDebugMsg:
+QString severity(owl::log::Level level) {
+  switch (level) {
+    case owl::log::Level::kTrace:
+      return QStringLiteral("TRACE");
+    case owl::log::Level::kDebug:
       return QStringLiteral("DEBUG");
-    case QtInfoMsg:
+    case owl::log::Level::kInfo:
       return QStringLiteral("INFO");
-    case QtWarningMsg:
+    case owl::log::Level::kWarning:
       return QStringLiteral("WARN");
-    case QtCriticalMsg:
+    case owl::log::Level::kError:
       return QStringLiteral("ERROR");
-    case QtFatalMsg:
-      return QStringLiteral("FATAL");
   }
   return QStringLiteral("?");
 }
 
-QString format(QtMsgType type, const QMessageLogContext& context,
-               const QString& message, const QDateTime& when) {
-  QString line = when.toString(QStringLiteral("HH:mm:ss.zzz")) +
-                 QStringLiteral(" [") + severity(type) + QStringLiteral("] ");
-  if (context.category != nullptr &&
-      std::strcmp(context.category, "default") != 0) {
-    line += QLatin1String(context.category) + QStringLiteral(": ");
+QString format(const owl::external::qt::log::Record& record) {
+  QString line = record.time.toString(QStringLiteral("HH:mm:ss.zzz")) +
+                 QStringLiteral(" [") + severity(record.level) +
+                 QStringLiteral("] ");
+  if (!record.category.isEmpty()) {
+    line += record.category + QStringLiteral(": ");
   }
-  QString text = message;
+  QString text = record.message;
   text.replace(QLatin1Char('\n'), QStringLiteral("\\n"));
   line += text;
   return line;
+}
+
+void write(const owl::external::qt::log::Record& record) {
+  if (Writer* to = live.load()) to->add(format(record));
 }
 
 QString fileName(const QDateTime& start) {
@@ -190,8 +180,6 @@ bool install(const QString& folder, int keep) {
   }
   static Closer closer;
   // The run's first line, before any other can come.
-  QMessageLogContext context;
-  context.category = "log";
   // With the app's name and version (main.cpp sets them first), so a log
   // says which build wrote it.
   // The name the user sees: the display name, which falls back to the
@@ -200,12 +188,14 @@ bool install(const QString& folder, int keep) {
   const QString version = QCoreApplication::applicationVersion();
   const QString app =
       version.isEmpty() ? name : QStringLiteral("%1 %2").arg(name, version);
-  writer->add(
-      format(QtInfoMsg, context,
-             QStringLiteral("%1, this run's log, %2").arg(app, writer->path()),
-             start));
+  writer->add(format(owl::external::qt::log::Record{
+      .level = owl::log::Level::kInfo,
+      .message =
+          QStringLiteral("%1, this run's log, %2").arg(app, writer->path()),
+      .category = QStringLiteral("owl.log"),
+      .where = {},
+      .time = start}));
   live.store(writer.get());
-  earlier = qInstallMessageHandler(handler);
   return true;
 }
 

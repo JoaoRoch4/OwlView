@@ -11,6 +11,7 @@
 #include <rfl/json.hpp>
 #include <string>
 
+#include "applogcalls.h"
 #include "mediaentry.h"
 #include "mediakind.h"
 #include "ytdlp.h"
@@ -128,8 +129,10 @@ void LinkResolver::resolve(const QUrl& page) {
           !owl::connection::web::ytdlp::worthRetrying(run.error)) {
         break;
       }
-      qInfo("yt-dlp: %s; again, with YouTube's challenge solved",
-            qPrintable(run.error.left(200)));
+      owl::core::applog::info(
+          owl::core::applog::kWeb,
+          "yt-dlp: {}; again, with YouTube's challenge solved",
+          run.error.left(200));
     }
     if (!run.error.isEmpty()) {
       fail(run.error);
@@ -160,9 +163,11 @@ void LinkResolver::resolve(const QUrl& page) {
     const bool learnt_challenge = i > 0 && attempts[i].solves_challenge;
     const bool direct = info->direct.value_or(false) &&
                         info->extractor.value_or("") == "generic";
-    qInfo("yt-dlp: resolved in %lld ms: format %s (%s) on %s", clock.elapsed(),
-          info->format_id.value_or("?").c_str(),
-          info->protocol.value_or("?").c_str(), qPrintable(stream.url.host()));
+    owl::core::applog::info(
+        owl::core::applog::kWeb,
+        "yt-dlp: resolved in {} ms: format {} ({}) on {}", clock.elapsed(),
+        info->format_id.value_or("?").c_str(),
+        info->protocol.value_or("?").c_str(), stream.url.host());
     QMetaObject::invokeMethod(
         this,
         [this, stream, generation, learnt_challenge, direct] {

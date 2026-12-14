@@ -2,6 +2,8 @@
 
 #include "preferences.h"
 
+#include <owl/log/level.h>
+
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QJSEngine>
@@ -21,6 +23,19 @@
 namespace owl::core {
 
 namespace {
+
+/** The log levels the settings keep (src/core/applog). */
+bool isLogLevel(const QString& level) {
+  return level == QStringLiteral("debug") || level == QStringLiteral("info") ||
+         level == QStringLiteral("warning") || level == QStringLiteral("error");
+}
+
+/** The build's level: debug in a Debug build, else info (owl::log). */
+QString defaultLogLevel() {
+  const std::string_view name =
+      owl::log::name_of(owl::log::default_level(owl::log::kBuild));
+  return QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size()));
+}
 
 /** The panel's hold times (README §5). */
 constexpr std::array kHoldChoices{0.4, 0.6, 1.0};
@@ -93,6 +108,8 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   language_ = language == kEnglish || language == kPortuguese
                   ? language
                   : QString(kSystem);
+  log_level_ = settings_.value("logLevel", defaultLogLevel()).toString();
+  if (!isLogLevel(log_level_)) log_level_ = defaultLogLevel();
   // Android's "App languages" (the system's App info) wins: it may have been
   // changed there while the app was closed, or while it was in the
   // background.
@@ -234,6 +251,11 @@ void Preferences::setLanguage(const QString& language) {
                                 : QString());
     emit languageChanged();
   }
+}
+
+void Preferences::setLogLevel(const QString& level) {
+  if (!isLogLevel(level)) return;
+  if (store(log_level_, level, "logLevel")) emit logLevelChanged();
 }
 
 void Preferences::adoptAppLocale() {

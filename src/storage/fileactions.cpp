@@ -16,6 +16,7 @@
 #include <array>
 
 #include "addresses.h"
+#include "applogcalls.h"
 #include "documents.h"
 #include "filebrowser.h"
 #include "mediaentry.h"
@@ -690,18 +691,18 @@ bool FileActions::trashQuietly(const QString& path) {
       error, item.object(), values.object(), static_cast<jstring>(nullptr),
       static_cast<jobjectArray>(nullptr));
   const bool trashed = error.isEmpty() && rows > 0;
-  qInfo("trash: %s %s", qPrintable(path),
-        trashed ? "trashed"
-                : qPrintable(QStringLiteral("refused (%1)")
-                                 .arg(error.isEmpty() ? QStringLiteral("no row")
-                                                      : error)));
+  owl::core::applog::info(
+      owl::core::applog::kStorage, "trash: {} {}", path,
+      trashed ? QStringLiteral("trashed")
+              : QStringLiteral("refused (%1)")
+                    .arg(error.isEmpty() ? QStringLiteral("no row") : error));
   return trashed;
 #else
   QString in_trash;
   const bool trashed = QFile::moveToTrash(path, &in_trash);
   // Not trusted alone: on Termux it once said nothing and left the file.
-  qInfo("trash: %s -> %s (%s)", qPrintable(path), qPrintable(in_trash),
-        trashed ? "moved" : "refused");
+  owl::core::applog::info(owl::core::applog::kStorage, "trash: {} -> {} ({})",
+                          path, in_trash, trashed ? "moved" : "refused");
   return trashed && !QFileInfo::exists(path);
 #endif
 }

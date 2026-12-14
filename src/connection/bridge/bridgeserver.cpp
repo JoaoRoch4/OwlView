@@ -16,6 +16,7 @@
 
 #include "addresses.h"
 #include "appexit.h"
+#include "applogcalls.h"
 #include "notifications.h"
 #include "preferences.h"
 
@@ -171,8 +172,9 @@ bool BridgeServer::loadProtocol() {
   engine_ = std::make_unique<QJSEngine>();
   protocol_ = engine_->importModule(QString::fromLatin1(kProtocol));
   if (protocol_.isError()) {
-    qWarning("bridge: the protocol didn't load: %s",
-             qPrintable(protocol_.toString()));
+    owl::core::applog::warning(owl::core::applog::kBridge,
+                               "bridge: the protocol didn't load: {}",
+                               protocol_.toString());
     return false;
   }
   if (app_) {
@@ -200,14 +202,17 @@ void BridgeServer::listen() {
   const quint16 port = wanted_port_;
   if (!server_->listen(QHostAddress(QStringLiteral(OWL_BRIDGE_HOST)), port)) {
     const QString why = server_->errorString();
-    qWarning("bridge: can't listen on %s:%d: %s", OWL_BRIDGE_HOST, port,
-             qPrintable(why));
+    owl::core::applog::warning(owl::core::applog::kBridge,
+                               "bridge: can't listen on {}:{}: {}",
+                               OWL_BRIDGE_HOST, port, why);
     delete server_;
     server_ = nullptr;
     setError(tr("Port %1 is taken (%2).").arg(port).arg(why));
     return;
   }
-  qInfo("bridge: listening on %s:%d", OWL_BRIDGE_HOST, server_->serverPort());
+  owl::core::applog::info(owl::core::applog::kBridge,
+                          "bridge: listening on {}:{}", OWL_BRIDGE_HOST,
+                          server_->serverPort());
   setError(QString());
   emit stateChanged();
 }
@@ -220,14 +225,16 @@ void BridgeServer::close() {
   server_ = nullptr;
   connections_ = 0;
   notify_timer_.stop();
-  qInfo("bridge: stopped");
+  owl::core::applog::info(owl::core::applog::kBridge, "bridge: stopped");
   emit stateChanged();
 }
 
 void BridgeServer::listenDebug() {
   // listen() says in the settings why the protocol didn't load.
   if (!loadProtocol()) {
-    qWarning("bridge: no debug bridge: the protocol didn't load");
+    owl::core::applog::warning(
+        owl::core::applog::kBridge,
+        "bridge: no debug bridge: the protocol didn't load");
     return;
   }
   debug_server_ = new QTcpServer(this);
@@ -236,14 +243,17 @@ void BridgeServer::listenDebug() {
   const quint16 port = debugOverrideState().port;
   if (!debug_server_->listen(QHostAddress(QStringLiteral(OWL_BRIDGE_HOST)),
                              port)) {
-    qWarning("bridge: the debug bridge can't listen on %s:%d: %s",
-             OWL_BRIDGE_HOST, port, qPrintable(debug_server_->errorString()));
+    owl::core::applog::warning(
+        owl::core::applog::kBridge,
+        "bridge: the debug bridge can't listen on {}:{}: {}", OWL_BRIDGE_HOST,
+        port, debug_server_->errorString());
     delete debug_server_;
     debug_server_ = nullptr;
     return;
   }
-  qInfo("bridge: debug bridge listening on %s:%d", OWL_BRIDGE_HOST,
-        debug_server_->serverPort());
+  owl::core::applog::info(owl::core::applog::kBridge,
+                          "bridge: debug bridge listening on {}:{}",
+                          OWL_BRIDGE_HOST, debug_server_->serverPort());
 }
 
 void BridgeServer::closeDebug() {
@@ -251,7 +261,8 @@ void BridgeServer::closeDebug() {
   delete debug_server_;
   debug_server_ = nullptr;
   debug_connections_ = 0;
-  qInfo("bridge: debug bridge stopped");
+  owl::core::applog::info(owl::core::applog::kBridge,
+                          "bridge: debug bridge stopped");
 }
 
 void BridgeServer::accept(Surface surface) {
@@ -317,14 +328,17 @@ void BridgeServer::serve(QTcpSocket* socket, Surface surface) {
             {parser, token, ready ? app_value_ : QJSValue(QJSValue::NullValue),
              script ? QStringLiteral("script") : QStringLiteral("debug")});
         if (answer.isError()) {
-          qWarning("bridge: the protocol failed: %s",
-                   qPrintable(answer.toString()));
+          owl::core::applog::warning(owl::core::applog::kBridge,
+                                     "bridge: the protocol failed: {}",
+                                     answer.toString());
           socket->write(protocolFailure());
           if (script) contact(QStringLiteral("error"));
         } else {
           // None for the debug routes (bridge.mts says why).
           const QString log = answer.property(QStringLiteral("log")).toString();
-          if (!log.isEmpty()) qInfo("bridge: %s", qPrintable(log));
+          if (!log.isEmpty())
+            owl::core::applog::info(owl::core::applog::kBridge, "bridge: {}",
+                                    log);
           // ASCII from the protocol (its replies escape past it).
           socket->write(
               answer.property(QStringLiteral("http")).toString().toLatin1());
@@ -468,9 +482,9 @@ void BridgeServer::updateService() {
       texts.close.object<jstring>());
   service_on_ = started != JNI_FALSE;
   if (!service_on_) {
-    qWarning(
-        "bridge: Android refused the service; the port answers only "
-        "while the app runs in front");
+    owl::core::applog::warning(owl::core::applog::kBridge,
+                               "bridge: Android refused the service; the port "
+                               "answers only while the app runs in front");
   }
 #else
   // No service elsewhere.

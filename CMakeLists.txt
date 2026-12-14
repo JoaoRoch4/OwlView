@@ -9,6 +9,8 @@ include(cmake/appversion.cmake)
 # The source folders of src/, each an include directory by its whole path
 # (cmake/sourcedirs.cmake; the configure stops if two headers share a name).
 include(cmake/sourcedirs.cmake)
+include(cmake/nologmacros.cmake)
+owl_refuse_log_macros("${CMAKE_SOURCE_DIR}/src")
 owl_source_dirs(OWL_SOURCE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
 # The app's addresses: src/core/addresses.h's macros, read here too
@@ -336,6 +338,10 @@ qt_add_executable(MediaPlayerApp
     src/android/screen/immersive.cpp
     src/core/logfile.h
     src/core/logfile.cpp
+    src/core/applog/applog.h
+    src/core/applog/applog.cpp
+    src/core/applog/applogcalls.h
+    src/core/applog/categories.h
     src/core/appversion.h
     src/core/appversion.cpp
     src/core/addresses.h
@@ -707,7 +713,6 @@ add_subdirectory(MediaPlayer)
 option(MEDIAPLAYER_DEBUG_BRIDGE "Answer /debug/* on a listener of its own" OFF)
 if(MEDIAPLAYER_DEBUG_BRIDGE)
     find_package(Qt6 REQUIRED COMPONENTS Test)
-    target_sources(MediaPlayerApp PRIVATE src/core/debuglog.h src/core/debuglog.cpp)
     target_compile_definitions(MediaPlayerApp PRIVATE MEDIAPLAYER_DEBUG_BRIDGE)
     target_link_libraries(MediaPlayerApp PRIVATE Qt6::Test)
     # In the PCH with the rest (only the debug app links Qt Test).

@@ -7,6 +7,8 @@
 #include <QCoreApplication>
 #include <QDir>
 
+#include "applogcalls.h"
+
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
 #endif
@@ -135,12 +137,15 @@ void DevOptions::apply() const {
     owl::connection::bridge::BridgeServer::setDebugOverride(
         owl::connection::bridge::BridgeServer::kDebugPort, token);
     if (owl::connection::bridge::BridgeServer::debugOverride()) {
-      qInfo("bridge: debug bridge on %s:%d", OWL_BRIDGE_HOST,
-            owl::connection::bridge::BridgeServer::kDebugPort);
+      owl::core::applog::info(
+          owl::core::applog::kCore, "bridge: debug bridge on {}:{}",
+          OWL_BRIDGE_HOST, owl::connection::bridge::BridgeServer::kDebugPort);
     } else {
-      qWarning("bridge: debug bridge off: %s %s", qPrintable(file.fileName()),
-               token.isEmpty() ? "is missing or empty"
-                               : "holds a token under 16 characters");
+      owl::core::applog::warning(
+          owl::core::applog::kCore, "bridge: debug bridge off: {} {}",
+          file.fileName(),
+          token.isEmpty() ? "is missing or empty"
+                          : "holds a token under 16 characters");
     }
   }
 #endif

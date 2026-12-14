@@ -10,6 +10,8 @@
 #include <QSettings>
 #include <bit>
 
+#include "applogcalls.h"
+
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
@@ -184,11 +186,14 @@ QString prepare(const StatusHandler& status) {
   QSettings settings;
   if (dropStaleBundle(unpackedYtdlp(), QCoreApplication::applicationVersion(),
                       settings)) {
-    qInfo("yt-dlp: the APK's replaces the one extracted for an older build");
+    owl::core::applog::info(
+        owl::core::applog::kWeb,
+        "yt-dlp: the APK's replaces the one extracted for an older build");
   }
   QString error = init();
   if (!error.isEmpty()) return error;
-  qInfo("yt-dlp: prepared in %lld ms", clock.restart());
+  owl::core::applog::info(owl::core::applog::kWeb, "yt-dlp: prepared in {} ms",
+                          clock.restart());
 #else
   Q_UNUSED(status)  // Updating is its package manager's job.
 #endif
@@ -229,7 +234,9 @@ Run run(const QUrl& url, const QStringList& options, const QString& process_id,
       // The handler's address goes to Java as a jlong.
       callback = QJniObject(kLines, "(J)V", std::bit_cast<jlong>(&lines));
     } else {
-      qWarning("yt-dlp: no progress, YtDlpLines' native method not registered");
+      owl::core::applog::warning(
+          owl::core::applog::kWeb,
+          "yt-dlp: no progress, YtDlpLines' native method not registered");
     }
   }
   Run result;

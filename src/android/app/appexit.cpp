@@ -5,6 +5,8 @@
 #include <QCoreApplication>
 #include <QtGlobal>
 
+#include "applogcalls.h"
+
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
@@ -71,7 +73,7 @@ void closeApp() {
     return true;
   }();
 #endif
-  qInfo("app: closing");
+  owl::core::applog::info(owl::core::applog::kAndroid, "app: closing");
   QCoreApplication::quit();
 }
 
@@ -84,9 +86,9 @@ void registerAppExit() {
     return env.registerNativeMethods(kAppExit, {{"quitApp", "()V", quit}});
   }();
   if (!registered) {
-    qWarning(
-        "app: AppExit.quitApp() not registered: Close ends the process "
-        "without saving");
+    owl::core::applog::warning(owl::core::applog::kAndroid,
+                               "app: AppExit.quitApp() not registered: Close "
+                               "ends the process without saving");
   }
 #endif
 }

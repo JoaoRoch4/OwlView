@@ -15,6 +15,7 @@
 #include <utility>
 
 #include "addresses.h"
+#include "applogcalls.h"
 #include "boardlogins.h"
 #include "mediadb.h"
 #include "postimport.h"
@@ -164,7 +165,8 @@ void TagScan::start() {
   checked_ = 0;
   tagged_ = 0;
   stop_ = std::make_shared<std::atomic_bool>(false);
-  qInfo("tag scan: %d files", total_);
+  owl::core::applog::info(owl::core::applog::kJobs, "tag scan: {} files",
+                          total_);
   // The worker reports to this object, on its thread; the destructor waits
   // for it, so this is alive while it runs.
   worker_.reset(QThread::create([this, files, login, stop = stop_] {
@@ -221,8 +223,9 @@ void TagScan::finished() {
       this,
       [this] {
         running_ = false;
-        qInfo("tag scan: %d of %d checked, %d tagged", checked_, total_,
-              tagged_);
+        owl::core::applog::info(owl::core::applog::kJobs,
+                                "tag scan: {} of {} checked, {} tagged",
+                                checked_, total_, tagged_);
         emit changed();
       },
       Qt::QueuedConnection);

@@ -17,6 +17,7 @@
 #include <string>
 
 #include "addresses.h"
+#include "applogcalls.h"
 #include "gifxmp.h"
 
 namespace owl::library::post {
@@ -175,7 +176,8 @@ bool writeXmpInPlace(const QString& path, const PostInfo& info) {
     image->writeMetadata();
     return true;
   } catch (const Exiv2::Error& error) {
-    qWarning("tags: %s: %s", qPrintable(path), error.what());
+    owl::core::applog::warning(owl::core::applog::kLibrary, "tags: {}: {}",
+                               path, error.what());
     return false;
   }
 }
