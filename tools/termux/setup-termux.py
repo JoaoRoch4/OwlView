@@ -64,6 +64,9 @@ HOME = Path.home()
 REPO = Path(__file__).resolve().parents[2]
 TOOLS = REPO / "tools" / "termux"
 GITHUB_OWNER = "JoaoRoch4"
+# The container's user (the user, 2026-12-14: "Cria o usuario joao sem
+# senha caso nao exista"); root until then.
+CONTAINER_USER = "joao"
 
 # Termux's packages, by what they are for. The names were checked in
 # termux-packages (packages/ and x11-packages/) on 2026-12-12.
@@ -356,8 +359,16 @@ def fedora_run(ctx: Context) -> None:
     if not container_done(ctx):
         raise StepFailed("no container yet (the container step)")
     if ctx.container_user != "root":
+        # The user, made when missing, with no password (the user, 2026-12-14:
+        # "Cria o usuario joao sem senha caso nao exista"), and sudo without
+        # one, which setup-fedora.py's dnf and npm steps run through.
         user = shlex.quote(ctx.container_user)
-        ctx.in_container(f"id {user} >/dev/null 2>&1 || useradd -m {user}", user="root")
+        sudoers = shlex.quote(f"/etc/sudoers.d/{ctx.container_user}")
+        ctx.in_container(
+            f"(id {user} >/dev/null 2>&1 || {{ useradd -m {user} && usermod -p '' {user}; }})"
+            " && (command -v sudo >/dev/null || dnf install -y sudo)"
+            f" && echo {shlex.quote(f'{ctx.container_user} ALL=(ALL) NOPASSWD: ALL')}"
+            f" > {sudoers} && chmod 440 {sudoers}", user="root")
     # setup-fedora.py from this checkout, copied into the container's /tmp.
     script = ctx.rootfs / "tmp" / "setup-fedora.py"
     print(f"  copy setup-fedora.py to {script}")
@@ -794,8 +805,9 @@ def main() -> int:
     parser.add_argument("--skip", help="every step but these, comma-separated")
     parser.add_argument("--dry-run", action="store_true", help="say what would run")
     parser.add_argument("--list", action="store_true", help="list the steps and which are done")
-    parser.add_argument("--container-user", default="root",
-                        help="the container's user (default root; made when missing)")
+    parser.add_argument("--container-user", default=CONTAINER_USER,
+                        help=f"the container's user (default {CONTAINER_USER}; made when "
+                             "missing, with no password and sudo)")
     parser.add_argument("--llvm-run", default=LLVM_RUN,
                         help=f"the termux-llvm run to take the LLVM from (default {LLVM_RUN})")
     args = parser.parse_args()
