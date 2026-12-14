@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <owl/external/qt/log/category.h>
+#include <owl/external/qt/log/logger.h>
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
@@ -32,23 +35,29 @@ class TestLogFile : public QObject {
   // A line says its severity, its category and the message, after the
   // time; a multi-line message stays one entry.
   void aLineSaysItsSeverity() {
-    QMessageLogContext context;
-    context.category = "media";
+    namespace qlog = owl::external::qt::log;
+    using owl::log::Level;
     const QDateTime when(QDate(2026, 11, 28), QTime(10, 5, 7, 42));
-    QCOMPARE(owl::core::logfile::format(QtWarningMsg, context,
-                                        QStringLiteral("odd"), when),
-             QStringLiteral("10:05:07.042 [WARN] media: odd"));
-    QCOMPARE(owl::core::logfile::format(QtCriticalMsg, context,
-                                        QStringLiteral("a\nb"), when),
+    const auto record = [&when](Level level, const char* category,
+                                const char* text) {
+      return qlog::Record{.level = level,
+                          .message = QString::fromUtf8(text),
+                          .category = QString::fromUtf8(category),
+                          .where = {},
+                          .time = when};
+    };
+    QCOMPARE(
+        owl::core::logfile::format(record(Level::kWarning, "media", "odd")),
+        QStringLiteral("10:05:07.042 [WARN] media: odd"));
+    QCOMPARE(owl::core::logfile::format(record(Level::kError, "media", "a\nb")),
              QStringLiteral("10:05:07.042 [ERROR] media: a\\nb"));
-    context.category = "default";
-    QCOMPARE(owl::core::logfile::format(QtInfoMsg, context,
-                                        QStringLiteral("hi"), when),
+    QCOMPARE(owl::core::logfile::format(record(Level::kInfo, "", "hi")),
              QStringLiteral("10:05:07.042 [INFO] hi"));
-    QCOMPARE(owl::core::logfile::severity(QtDebugMsg), QStringLiteral("DEBUG"));
-    QCOMPARE(owl::core::logfile::severity(QtFatalMsg), QStringLiteral("FATAL"));
+    QCOMPARE(owl::core::logfile::severity(Level::kDebug),
+             QStringLiteral("DEBUG"));
+    QCOMPARE(owl::core::logfile::severity(Level::kTrace),
+             QStringLiteral("TRACE"));
   }
-
   // The run's file name: its date and time, sorting by age.
   void aRunsFileIsNamedByItsStart() {
     const QDateTime when(QDate(2026, 11, 28), QTime(10, 5, 7));
@@ -88,10 +97,16 @@ class TestLogFile : public QObject {
     const QString path = owl::core::logfile::path();
     QVERIFY(path.startsWith(folder));
     QVERIFY(QFileInfo(path).fileName().startsWith(QStringLiteral("app-")));
-    qInfo("started");
-    qWarning("careful");
-    qCritical("broken");
-    QThread* other = QThread::create([] { qWarning("from another thread"); });
+    // The file is a sink of the log (src/core/log/applog.h).
+    namespace qlog = owl::external::qt::log;
+    static constinit qlog::Category kTest("owl.test");
+    static const qlog::Logger log(owl::log::Build::kRelease,
+                                  qlog::Sink::of<&owl::core::logfile::write>());
+    log.info(kTest, "started");
+    log.warning(kTest, "careful");
+    log.error(kTest, "broken");
+    QThread* other =
+        QThread::create([] { log.warning(kTest, "from another thread"); });
     other->start();
     QVERIFY(other->wait(5000));
     delete other;
@@ -104,12 +119,12 @@ class TestLogFile : public QObject {
       }
       return false;
     };
-    QVERIFY(has(QStringLiteral("[INFO] started")));
-    QVERIFY(has(QStringLiteral("[WARN] careful")));
-    QVERIFY(has(QStringLiteral("[ERROR] broken")));
-    QVERIFY(has(QStringLiteral("[WARN] from another thread")));
+    QVERIFY(has(QStringLiteral("[INFO] owl.test: started")));
+    QVERIFY(has(QStringLiteral("[WARN] owl.test: careful")));
+    QVERIFY(has(QStringLiteral("[ERROR] owl.test: broken")));
+    QVERIFY(has(QStringLiteral("[WARN] owl.test: from another thread")));
     // The file begins with the run's header: the app, its version.
-    QVERIFY(lines.constFirst().contains(QStringLiteral("[INFO] log:")));
+    QVERIFY(lines.constFirst().contains(QStringLiteral("[INFO] owl.log:")));
     QVERIFY2(lines.constFirst().contains(QStringLiteral("Tested App 0.0.42")),
              qPrintable(lines.constFirst()));
     // A second install changes nothing.

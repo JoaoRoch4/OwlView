@@ -24,7 +24,7 @@ namespace core {
 struct DevOptions;
 class Preferences;
 namespace appversion {}
-namespace debuglog {}
+namespace applog {}
 namespace logfile {}
 }  // namespace core
 
@@ -82,7 +82,7 @@ using core::Preferences;
 using jobs::TagScan;
 using library::database::TagCache;
 namespace appversion = core::appversion;
-namespace debuglog = core::debuglog;
+namespace applog = core::applog;
 namespace logfile = core::logfile;
 using android::app::OpenWith;
 using android::screen::applyImmersive;

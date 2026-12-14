@@ -15,6 +15,7 @@ function(owl_source_dirs out src)
     set(dirs
         ${src}                          # main.cpp
         ${src}/core                     # the app's own utilities, settings, log, version
+        ${src}/core/applog              # the app's log: owl-stl's Qt log, its file and ring
         ${src}/media/playback           # what plays: the session, aspect, frame pacing, info
         ${src}/media/formats            # the image format plugins, what a file is
         ${src}/media/thumbs             # thumbnails, previews, frames of a video

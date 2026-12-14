@@ -22,7 +22,7 @@
 #include <functional>
 
 #include "addresses.h"
-#include "debuglog.h"
+#include "applog.h"
 #include "preferences.h"
 #include "thumbservice.h"
 #endif
@@ -210,16 +210,19 @@ QString DebugBridge::state() const {
 
 QString DebugBridge::log(double since) const {
   QJsonArray lines;
-  for (const owl::core::debuglog::Line& line :
-       owl::core::debuglog::since(static_cast<qint64>(since))) {
+  // The app's log in memory (src/core/applog), as before: the time and the
+  // message.
+  owl::core::applog::AppLog& app_log = owl::core::applog::AppLog::instance();
+  for (const auto& line : app_log.ring().since(static_cast<qint64>(since))) {
     lines.append(
         QJsonObject{{QStringLiteral("seq"), static_cast<double>(line.seq)},
-                    {QStringLiteral("time"), line.time},
-                    {QStringLiteral("text"), line.text}});
+                    {QStringLiteral("time"),
+                     line.record.time.toString(QStringLiteral("HH:mm:ss.zzz"))},
+                    {QStringLiteral("text"), line.record.message}});
   }
-  return text(QJsonObject{{QStringLiteral("lines"), lines},
-                          {QStringLiteral("last"),
-                           static_cast<double>(owl::core::debuglog::last())}});
+  return text(QJsonObject{
+      {QStringLiteral("lines"), lines},
+      {QStringLiteral("last"), static_cast<double>(app_log.ring().last())}});
 }
 
 QString DebugBridge::tree() const {

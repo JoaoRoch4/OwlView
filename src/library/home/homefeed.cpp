@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <random>
 
+#include "applogcalls.h"
 #include "enumor.h"
 #include "mediaentry.h"
 #include "mediakind.h"
@@ -643,9 +644,10 @@ void HomeFeed::rebuild(bool announce) {
   sortFolders(folders);
 
   if (const qint64 ms = timer.elapsed(); ms >= kSlowRebuildMs) {
-    qInfo("homefeed: rebuilt in %lld ms (%lld files, %lld folders)", ms,
-          static_cast<long long>(media_.size()),
-          static_cast<long long>(folders.size()));
+    owl::core::applog::info(owl::core::applog::kLibrary,
+                            "homefeed: rebuilt in {} ms ({} files, {} folders)",
+                            ms, static_cast<long long>(media_.size()),
+                            static_cast<long long>(folders.size()));
   }
   // The streams follow the lists (their own rows only change in place when
   // the entries and their order stay).

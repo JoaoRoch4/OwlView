@@ -118,6 +118,13 @@ class Preferences : public QObject {
   Q_PROPERTY(QString language READ language WRITE setLanguage NOTIFY
                  languageChanged FINAL)
   /**
+   * The least level the app's log writes: "debug", "info", "warning" or
+   * "error" (src/core/applog). Starts at the build's (debug in a Debug
+   * build, else info); changed at run time by the log window's `level`.
+   */
+  Q_PROPERTY(QString logLevel READ logLevel WRITE setLogLevel NOTIFY
+                 logLevelChanged FINAL)
+  /**
    * Image Board Helper's server (ScriptBridge, OWL_BRIDGE_ADDRESS): off by
    * default; switched on, it makes the token if there is none yet.
    */
@@ -228,6 +235,8 @@ class Preferences : public QObject {
   }
   QString language() const { return language_; }
   void setLanguage(const QString& language);
+  QString logLevel() const { return log_level_; }
+  void setLogLevel(const QString& level);
   bool scriptBridge() const { return script_bridge_; }
   void setScriptBridge(bool on);
   QString bridgeToken() const { return bridge_token_; }
@@ -264,6 +273,7 @@ class Preferences : public QObject {
   void controlsStyleChanged();
   void compressThumbsChanged();
   void languageChanged();
+  void logLevelChanged();
   void scriptBridgeChanged();
   void bridgeTokenChanged();
 
@@ -304,6 +314,7 @@ class Preferences : public QObject {
   ControlsStyle controls_style_ = Bar;
   bool compress_thumbs_ = true;
   QString language_;
+  QString log_level_;
   bool script_bridge_ = false;
   QString bridge_token_;
 };

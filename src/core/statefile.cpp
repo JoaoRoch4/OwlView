@@ -15,6 +15,7 @@
 #include <span>
 #include <utility>
 
+#include "applogcalls.h"
 #include "threadpriority.h"
 
 namespace owl::core {
@@ -101,8 +102,9 @@ void StateFile::setAside() {
   const QString aside = path_ + QStringLiteral(".bad");
   QFile::remove(aside);
   if (QFile::rename(path_, aside)) {
-    qWarning("state: %s was unreadable, kept as %s", qPrintable(path_),
-             qPrintable(aside));
+    owl::core::applog::warning(owl::core::applog::kCore,
+                               "state: {} was unreadable, kept as {}", path_,
+                               aside);
   }
 }
 
@@ -129,14 +131,16 @@ void StateFile::write() {
         owner_only ? owl::serial::Access::kOwnerOnly
                    : owl::serial::Access::kShared);
     if (!written) {
-      qWarning("state: couldn't write %s: %s", qPrintable(path),
-               written.error().message.c_str());
+      owl::core::applog::warning(owl::core::applog::kCore,
+                                 "state: couldn't write {}: {}", path,
+                                 written.error().message.c_str());
       return;
     }
-    qInfo("state: %s, %lld KB (snapshot %lld ms, written %lld ms, off the GUI)",
-          qPrintable(QDir(path).dirName()),
-          static_cast<qint64>(bytes.size() / 1024), snapshot_ms,
-          clock.elapsed());
+    owl::core::applog::info(
+        owl::core::applog::kCore,
+        "state: {}, {} KB (snapshot {} ms, written {} ms, off the GUI)",
+        QDir(path).dirName(), static_cast<qint64>(bytes.size() / 1024),
+        snapshot_ms, clock.elapsed());
   });
 }
 

@@ -11,6 +11,7 @@
 
 #include "addresses.h"
 #include "applocale.h"
+#include "applogcalls.h"
 #include "preferences.h"
 
 namespace owl::presentation::ui {
@@ -61,7 +62,8 @@ void AppTranslator::apply(const QString& language) {
         QCoreApplication::installTranslator(&translator_)) {
       language_ = language;
     } else {
-      qWarning() << "translation: couldn't load" << catalog;
+      owl::core::applog::warning(owl::core::applog::kUi,
+                                 "translation: couldn't load {}", catalog);
     }
   }
   // Every qsTr() binding again, in the new language.

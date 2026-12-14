@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "applogcalls.h"
 #include "curlcerts.h"
 
 namespace owl::connection::web::imagefetch {
@@ -57,8 +58,8 @@ QByteArray get(const QUrl& url, qint64 max_bytes) {
   curlcerts::use(curl);
   const CURLcode result = curl_easy_perform(curl);
   if (result != CURLE_OK) {
-    qWarning("imagefetch: %s: %s", address.constData(),
-             curl_easy_strerror(result));
+    owl::core::applog::warning(owl::core::applog::kWeb, "imagefetch: {}: {}",
+                               address.constData(), curl_easy_strerror(result));
     body.bytes.clear();
   }
   curl_easy_cleanup(curl);

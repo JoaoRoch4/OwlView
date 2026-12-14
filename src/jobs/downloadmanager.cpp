@@ -28,6 +28,7 @@
 #include <vector>
 
 #include "addresses.h"
+#include "applogcalls.h"
 #include "boardlogins.h"
 #include "enumor.h"
 #include "filebrowser.h"
@@ -397,12 +398,13 @@ bool DownloadManager::setFolderFromTree(FolderKind kind,
       tree_uri, owl::storage::FileBrowser::storagePath());
   if (!path) {
     // What the picker gave, to see why (an SD card, a provider's shortcut).
-    qInfo("downloads: folder refused: %s", qPrintable(tree_uri));
+    owl::core::applog::info(owl::core::applog::kJobs,
+                            "downloads: folder refused: {}", tree_uri);
     emit folderRefused();
     return false;
   }
-  qInfo("downloads: %s folder: %s", kind == Videos ? "videos" : "pictures",
-        qPrintable(*path));
+  owl::core::applog::info(owl::core::applog::kJobs, "downloads: {} folder: {}",
+                          kind == Videos ? "videos" : "pictures", *path);
   setFolder(kind, *path);
   return true;
 }
@@ -597,7 +599,8 @@ void DownloadManager::openPost(int row) const {
   if (row < 0 || row >= entries_.size()) return;
   const QUrl page = entries_.at(row).post.post;
   if (page.isEmpty()) return;
-  qInfo("downloads: opening the post %s", qPrintable(page.toString()));
+  owl::core::applog::info(owl::core::applog::kJobs,
+                          "downloads: opening the post {}", page.toString());
   QDesktopServices::openUrl(page);
 }
 
@@ -818,7 +821,9 @@ void DownloadManager::run() {
                 : !job.post.post.isEmpty() ? fetchPost(job)
                                            : fetchFile(job);
     } catch (const std::exception& error) {
-      qWarning("downloads: job %d threw %s", job.id, error.what());
+      owl::core::applog::warning(owl::core::applog::kJobs,
+                                 "downloads: job {} threw {}", job.id,
+                                 error.what());
       outcome = Outcome{};
       outcome.error = tr("The download failed inside the app: %1")
                           .arg(QString::fromUtf8(error.what()));
@@ -881,8 +886,9 @@ DownloadManager::Outcome DownloadManager::fetchPost(const Job& job) {
     // An older script, or a page without its tags: gallery-dl brings both.
     Outcome gallery = fetchGallery(job);
     if (gallery.error.isEmpty() || stopped(job)) return gallery;
-    qInfo("gallery-dl: %s; the file without its tags",
-          qPrintable(gallery.error.left(200)));
+    owl::core::applog::info(owl::core::applog::kJobs,
+                            "gallery-dl: {}; the file without its tags",
+                            gallery.error.left(200));
     // Today's way, by the file's own link (the design: losing the download
     // because of the tags would be a failure).
     outcome = fetchFile(job);
@@ -895,7 +901,8 @@ DownloadManager::Outcome DownloadManager::fetchPost(const Job& job) {
   const board::Import imported =
       board::importPost({outcome.file}, job.post, {}, {}, db, /*move=*/false);
   if (imported.files.isEmpty()) {
-    qInfo("post import: %s", qPrintable(imported.error));
+    owl::core::applog::info(owl::core::applog::kJobs, "post import: {}",
+                            imported.error);
     outcome.note = tr("No tags");
     return outcome;
   }
@@ -906,8 +913,10 @@ DownloadManager::Outcome DownloadManager::fetchPost(const Job& job) {
   }
   // The write may have damaged it: downloaded again (the user's call,
   // 2026-11-25), the tags then in the database only.
-  qInfo("post import: writing the tags failed on %s; downloaded again",
-        qPrintable(file.path));
+  owl::core::applog::info(
+      owl::core::applog::kJobs,
+      "post import: writing the tags failed on {}; downloaded again",
+      file.path);
   QFile::remove(file.path);
   if (stopped(job)) return outcome;
   post(job, [](Entry& entry) {
@@ -963,7 +972,9 @@ DownloadManager::Outcome DownloadManager::fetchGallery(const Job& job) {
         imported.files,
         [](const board::ImportedFile& file) { return file.redownload; });
     if (write && damaged) {
-      qInfo("post import: writing the tags failed; downloaded again");
+      owl::core::applog::info(
+          owl::core::applog::kJobs,
+          "post import: writing the tags failed; downloaded again");
       // All of the post's files: imported again, they'd come twice.
       for (const board::ImportedFile& file : imported.files) {
         QFile::remove(file.path);
@@ -1187,8 +1198,10 @@ DownloadManager::Outcome DownloadManager::fetch(const Job& job) {
       const QMutexLocker lock(&mutex_);
       if (cancelled_.contains(job.run) || paused_.contains(job.run)) break;
     }
-    qInfo("yt-dlp: %s; again, with YouTube's challenge solved",
-          qPrintable(run.error.left(200)));
+    owl::core::applog::info(
+        owl::core::applog::kJobs,
+        "yt-dlp: {}; again, with YouTube's challenge solved",
+        run.error.left(200));
     QDir(work).removeRecursively();
     part = 0;
     posted_percent = -1;

@@ -30,7 +30,7 @@
 #include "thumbservice.h"
 
 #ifdef MEDIAPLAYER_DEBUG_BRIDGE
-#include "debuglog.h"
+#include "applog.h"
 #endif
 
 /** AVIF pictures (src/media/formats/avifhandler.h), a static image format
@@ -52,10 +52,10 @@ int main(int argc, char* argv[]) {
   // thread-safe, and the index's thread (the tags inside the files) and the
   // downloads' (writeTags) both read XMP.
   owl::fileinfo::setUpXmp();
-#ifdef MEDIAPLAYER_DEBUG_BRIDGE
-  // The debug app's log in memory, from its first line (/debug/log).
-  owl::debuglog::install();
-#endif
+  // The app's log (src/core/applog), from Qt's first message: its file
+  // joins it at logfile::install(), its last lines are the log window's and
+  // /debug/log's.
+  owl::applog::AppLog::instance();
   QGuiApplication app(argc, argv);
 
   // The names the settings and the data folders are kept under. The
@@ -86,6 +86,13 @@ int main(int argc, char* argv[]) {
   // The settings panel's choices (Preferences): C++ reads them through
   // instance(), QML through the singleton, the same object.
   owl::Preferences preferences(nullptr);
+  // The log's level, as the settings keep it, now and when it changes.
+  owl::applog::AppLog::instance().setLevelName(preferences.logLevel());
+  QObject::connect(
+      &preferences, &owl::Preferences::logLevelChanged, &preferences,
+      [&preferences] {
+        owl::applog::AppLog::instance().setLevelName(preferences.logLevel());
+      });
   // The whole app on the whole screen, as Settings → Appearance says.
   owl::applyImmersive(preferences.immersive());
   QObject::connect(

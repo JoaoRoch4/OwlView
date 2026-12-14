@@ -14,6 +14,7 @@
 #include <array>
 #include <utility>
 
+#include "applogcalls.h"
 #include "mediakind.h"
 #include "sqlrow.h"
 
@@ -225,7 +226,9 @@ bool migrate(sqlite3* db) {
     if (versionOf(db) >= step.version) continue;
     char* error = nullptr;
     if (sqlite3_exec(db, step.sql, nullptr, nullptr, &error) != SQLITE_OK) {
-      qWarning("media.db: version %d: %s", step.version, error);
+      owl::core::applog::warning(owl::core::applog::kLibrary,
+                                 "media.db: version {}: {}", step.version,
+                                 error);
       sqlite3_free(error);
       sqlite3_exec(db, "ROLLBACK", nullptr, nullptr, nullptr);
       return false;
@@ -300,11 +303,13 @@ MediaDb::MediaDb(const QString& path) {
           path.toUtf8().constData(), &db,
           SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_FULLMUTEX,
           nullptr) != SQLITE_OK) {
-    qWarning("media.db: %s", sqlite3_errmsg(db));
+    owl::core::applog::warning(owl::core::applog::kLibrary, "media.db: {}",
+                               sqlite3_errmsg(db));
     sqlite3_close(db);
   } else if (char* error = nullptr;
              sqlite3_exec(db, kSchema, nullptr, nullptr, &error) != SQLITE_OK) {
-    qWarning("media.db: %s", error);
+    owl::core::applog::warning(owl::core::applog::kLibrary, "media.db: {}",
+                               error);
     sqlite3_free(error);
     sqlite3_close(db);
   } else if (!migrate(db)) {
@@ -553,7 +558,8 @@ void MediaDb::movePath(const QString& from, const QString& to) {
   const auto run = [this, &from, &to](const QByteArray& sql, const auto& more) {
     Statement statement(db_, sql.constData());
     if (!statement) {
-      qWarning("media.db: move: %s", sqlite3_errmsg(db_));
+      owl::core::applog::warning(owl::core::applog::kLibrary,
+                                 "media.db: move: {}", sqlite3_errmsg(db_));
       return;
     }
     statement.bind(1, from);
@@ -758,7 +764,8 @@ QList<MediaDb::Candidate> MediaDb::candidates(
   if (!db_) return found;
   Statement select(db_, sql.toUtf8().constData());
   if (!select) {
-    qWarning("media.db: search: %s", sqlite3_errmsg(db_));
+    owl::core::applog::warning(owl::core::applog::kLibrary,
+                               "media.db: search: {}", sqlite3_errmsg(db_));
     return found;
   }
   int column = 1;

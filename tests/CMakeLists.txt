@@ -166,8 +166,6 @@ add_qt_test(threadpriority ${APP_SRC}/core/threadpriority.h)
 add_qt_test(threadsafety ${APP_SRC}/core/threadsafety.h)
 add_qt_test(thumbqueue ${APP_SRC}/media/thumbs/thumbqueue.h)
 add_qt_test(scrubplace ${APP_SRC}/media/thumbs/scrubplace.h)
-# The debug bridge's log in memory (debuglog.h).
-add_qt_test(debuglog ${APP_SRC}/core/debuglog.h ${APP_SRC}/core/debuglog.cpp)
 add_qt_test(thumbprobe ${APP_SRC}/media/thumbs/thumbprobe.h)
 add_qt_test(framepacing ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media/playback/framepacing.cpp)
 # How the video fills its frame, as the paused video's menu chooses
@@ -177,6 +175,10 @@ add_qt_test(framepacing ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media
 add_qt_test(thumbpages ${APP_SRC}/media/thumbs/thumbpages.h ${APP_SRC}/media/thumbs/thumbpages.cpp)
 # The app's log on disk, a file per run (2026-11-28).
 add_qt_test(logfile ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp)
+# The app's log (src/core/applog): owl-stl's Qt log, the file, the ring.
+# Every test links it through app_under_test: the app's code logs with it.
+add_qt_test(applog ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp
+    ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h)
 # The app's version (VERSION, through the app's own cmake/appversion.cmake:
 # appversion_value.h in this binary dir).
 add_qt_test(appversion ${APP_SRC}/presentation/ui/inforows.h ${APP_SRC}/core/appversion.h
@@ -586,7 +588,6 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
         # The debug bridge, built as in the debug app (tst_ui_debugbridge).
         ${APP_SRC}/connection/bridge/debugbridge.h ${APP_SRC}/connection/bridge/debugbridge.cpp
-        ${APP_SRC}/core/debuglog.h ${APP_SRC}/core/debuglog.cpp
         # The one info window (tst_ui_infowindow): its reader, its page.
         ${APP_SRC}/media/info/infopage.h
         ${APP_SRC}/media/info/infowriter.h ${APP_SRC}/media/info/infowriter.cpp

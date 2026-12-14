@@ -65,8 +65,9 @@ inline QString takeException(QJniEnvironment& env) {
   }
   env.checkAndClearExceptions();
   if (const QString causes = causesOf(env, exception); !causes.isEmpty()) {
-    qWarning("Java exception %s%s", qPrintable(exception.toString()),
-             qPrintable(causes));
+    owl::core::applog::warning(owl::core::applog::kAndroid,
+                               "Java exception {}{}", exception.toString(),
+                               causes);
   }
   return message.isEmpty() ? QStringLiteral("Java exception") : message;
 }
@@ -123,4 +124,4 @@ template <typename... Args>
 
 #endif  // Q_OS_ANDROID
 
-#endif  // JNICALL_H
+#endif  // JNICALL_H#include "applogcalls.h"
