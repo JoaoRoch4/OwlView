@@ -3,9 +3,10 @@
 # errors before the Tests workflow does; it never replaces it.
 #
 #   git clone --depth 1 https://github.com/getml/reflect-cpp /tmp/rfl-src
+#   git clone --depth 1 https://github.com/JoaoRoch4/owl-stl /tmp/owl-stl
 #   cmake -S tests/quick -B /tmp/quick -G Ninja -DCMAKE_CXX_COMPILER=clang++-23 \
 #     -DCMAKE_C_COMPILER=clang-23 -DCMAKE_PREFIX_PATH=/opt/Qt/6.12.1/gcc_64 \
-#     -DRFL_DIR=/tmp/rfl-src
+#     -DRFL_DIR=/tmp/rfl-src -DOWL_STL_DIR=/tmp/owl-stl
 #   cmake --build /tmp/quick && QT_QPA_PLATFORM=offscreen ctest --test-dir /tmp/quick
 #
 # QUICK_TESTS picks the pure tests that need only the search core and the
@@ -27,6 +28,12 @@ set(T ${ROOT}/tests)
 set(QUICK_TESTS "searchquery;searchscore;tagscope;tagsuggestions;mediadb"
     CACHE STRING "Pure tests built against the search core")
 set(RFL_DIR "" CACHE PATH "A reflect-cpp checkout, for tst_savedsearches")
+# owl-stl's Qt part (owl::qt-core: naturalCompare), from source as in the app.
+set(OWL_STL_DIR "" CACHE PATH "An owl-stl checkout, for owl::qt-core")
+if(NOT OWL_STL_DIR)
+  message(FATAL_ERROR "-DOWL_STL_DIR=<an owl-stl checkout> (see the top)")
+endif()
+add_subdirectory(${OWL_STL_DIR}/src/external/qt owl-qt)
 
 # The app's includes are flat: every folder of src/ is an include directory.
 file(GLOB_RECURSE headers ${S}/*.h)
@@ -48,7 +55,6 @@ set(core
     ${CMAKE_CURRENT_SOURCE_DIR}/stub_posttags.cpp
     ${S}/library/database/mediadb.cpp
     ${S}/library/entryorder.cpp
-    ${S}/core/naturalorder.cpp
     ${S}/media/formats/mediakind.cpp
     ${S}/library/medialist.cpp)
 
@@ -56,7 +62,7 @@ foreach(t ${QUICK_TESTS})
   add_executable(tst_${t} ${T}/tst_${t}.cpp ${core})
   target_include_directories(tst_${t} PRIVATE ${qt_include}/QtQml ${dirs} ${T})
   target_link_libraries(tst_${t} PRIVATE Qt6::Core Qt6::Gui Qt6::Test
-                                         Qt6::Concurrent SQLite::SQLite3)
+                                         Qt6::Concurrent SQLite::SQLite3 owl::qt-core)
   add_test(NAME ${t} COMMAND tst_${t})
 endforeach()
 
@@ -68,7 +74,8 @@ add_library(chk OBJECT
     ${S}/library/search/searchservice.cpp ${S}/library/home/homefeed.cpp)
 target_include_directories(chk PRIVATE ${T}/ui ${T}/stubs ${qt_include}/QtQuickTest
                                        ${qt_include}/QtQml ${qt_include}/QtQuick ${dirs} ${T})
-target_link_libraries(chk PRIVATE Qt6::Core Qt6::Gui Qt6::Test Qt6::Concurrent Qt6::Quick Qt6::Qml)
+target_link_libraries(chk PRIVATE Qt6::Core Qt6::Gui Qt6::Test Qt6::Concurrent Qt6::Quick Qt6::Qml
+                          owl::qt-core)
 
 # SavedSearches reads and writes through the StateFile, which needs the real
 # reflect-cpp (the app's comes from vcpkg).

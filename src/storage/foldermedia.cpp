@@ -8,7 +8,7 @@
 #include <utility>
 
 #include "mediakind.h"
-#include "naturalorder.h"
+#include "owl/external/qt/core/naturalorder.h"
 
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
@@ -19,6 +19,8 @@
 namespace owl::storage {
 
 namespace {
+
+namespace qcore = owl::external::qt::core;
 
 #ifdef Q_OS_ANDROID
 /**
@@ -129,7 +131,7 @@ QList<QUrl> mediaInFolder(const QUrl& folder) {
     }
   }
   std::ranges::sort(found, [](const auto& a, const auto& b) {
-    return owl::core::naturalLess(a.first, b.first);
+    return qcore::naturalLess(a.first, b.first);
   });
   QList<QUrl> sources;
   sources.reserve(found.size());

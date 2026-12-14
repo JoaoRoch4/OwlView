@@ -70,7 +70,7 @@ function(add_qt_test name)
     target_link_libraries(tst_${name} PRIVATE
         app_under_test
         Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
-        reflectcpp::reflectcpp owl::owl owl::serial)
+        reflectcpp::reflectcpp owl::owl owl::serial owl::qt-core)
     add_test(NAME ${name} COMMAND tst_${name})
     set_tests_properties(${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
@@ -86,7 +86,6 @@ set(PLAYLIST_SOURCES
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/library/database/mediaentry.h ${APP_SRC}/library/database/mediaentry.cpp
     ${APP_SRC}/library/medialist.h ${APP_SRC}/library/medialist.cpp
     ${APP_SRC}/library/playlist/playqueue.h ${APP_SRC}/library/playlist/playqueue.cpp
@@ -104,7 +103,6 @@ add_qt_test(tagscope ${APP_SRC}/library/search/tagscope.h ${APP_SRC}/library/sea
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 # The Home's recent and favourite searches (searches.json).
 add_qt_test(savedsearches ${APP_SRC}/library/search/savedsearches.h ${APP_SRC}/library/search/savedsearches.cpp
@@ -115,7 +113,6 @@ add_qt_test(savedsearches ${APP_SRC}/library/search/savedsearches.h ${APP_SRC}/l
 # (stubs/filebrowser_stub.cpp) the others take.
 add_qt_test(filebrowser ${APP_SRC}/storage/viewtops.h ${APP_SRC}/storage/viewtops.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
     ${APP_SRC}/media/thumbs/thumbservice.h stubs/thumbservice_stub.cpp
     ${APP_SRC}/library/search/tagscope.h ${APP_SRC}/library/search/tagscope.cpp
@@ -130,9 +127,8 @@ add_qt_test(tagsuggestions ${APP_SRC}/library/search/tagsuggestions.h ${APP_SRC}
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
-add_qt_test(naturalorder ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
+add_qt_test(naturalorder)
 # gallery-dl's metadata as Hydrus-style tags (the image boards' downloads).
 add_qt_test(posttags ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp)
 # The posts' tags inside the files, each format its own way.
@@ -153,7 +149,6 @@ add_qt_test(postimport ${APP_SRC}/library/post/postimport.h ${APP_SRC}/library/p
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
@@ -220,8 +215,7 @@ add_qt_test(downloadmanager
     ${APP_SRC}/connection/gallery/boardlogins.h ${APP_SRC}/connection/gallery/boardlogins.cpp
     ${APP_SRC}/connection/gallery/tagapi.h ${APP_SRC}/connection/gallery/tagapi.cpp
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
-    ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
+    ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp)
 # Pictures come by libcurl, from a web server in the test (httpstub.h).
 target_link_libraries(tst_downloadmanager PRIVATE CURL::libcurl Qt6::Network)
 # rule34's API for the tags' types, from a web server in the test.
@@ -361,8 +355,7 @@ qt_add_resources(tst_debugbridge "debug_protocol"
     FILES "${APP_SRC}/ts/dist/bridge.mjs" "${APP_SRC}/ts/dist/debug.mjs")
 add_qt_test(foldermedia
     ${APP_SRC}/storage/foldermedia.h ${APP_SRC}/storage/foldermedia.cpp
-    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp)
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(imageinfo ${PLAYLIST_SOURCES} ${APP_SRC}/presentation/ui/inforows.h
     ${APP_SRC}/media/playback/imageinfo.h ${APP_SRC}/media/playback/imageinfo.cpp)
 add_qt_test(playlistmodel ${PLAYLIST_SOURCES})
@@ -413,7 +406,6 @@ add_qt_test(mediaindex
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/library/post/tagfile.h ${APP_SRC}/library/post/tagfile.cpp
     ${APP_SRC}/library/post/gifxmp.h ${APP_SRC}/library/post/gifxmp.cpp)
 # The tags inside the files (readFileTags(), the one reader): compiled here,
@@ -432,7 +424,6 @@ set(TAG_CACHE_SOURCES
     ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp
     ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
 add_qt_test(tagcache ${TAG_CACHE_SOURCES})
@@ -443,7 +434,6 @@ target_link_libraries(tst_sqlrow PRIVATE unofficial::sqlite3::sqlite3 reflectcpp
 add_qt_test(mediadb ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
-    ${APP_SRC}/core/naturalorder.h ${APP_SRC}/core/naturalorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
     ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp

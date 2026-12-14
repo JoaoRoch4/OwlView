@@ -85,5 +85,5 @@ O lado Android fica em `android/src/com/rocha/owlview/` (`com/example/qtmediapla
 
 - **Vulkan não:** os quadros do MediaCodec só chegam ao scene graph como textura GL `ExternalOES`.
 - **Acessibilidade do Qt desligada:** a ponte travava a thread principal e causava ANRs na rotação. Liga com `--a11y` no extra `devArgs`.
-- O Qt para Android não tem ICU: a ordem natural de nomes é o `naturalCompare()` (`src/core/naturalorder.h`).
+- O Qt para Android não tem ICU: a ordem natural de nomes é o `naturalCompare()` (`owl/external/qt/core/naturalorder.h`, da owl-stl).
 - Se o MediaCodec não está disponível, o FFmpeg decodifica na CPU sem avisar (o cartão Informações mostra "Software (FFmpeg)").
