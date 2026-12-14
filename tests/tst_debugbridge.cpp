@@ -14,6 +14,7 @@
 #include <QTcpSocket>
 #include <QTest>
 
+#include "applog.h"
 #include "bridgeserver.h"
 #include "preferences.h"
 
@@ -108,14 +109,14 @@ QByteArray post(const QByteArray& path, const QByteArray& body) {
 
 int statusOf(const QByteArray& reply) { return reply.mid(9, 3).toInt(); }
 
-QStringList& seen() {
-  static QStringList lines;
-  return lines;
-}
-
-void capture(QtMsgType /*type*/, const QMessageLogContext& /*context*/,
-             const QString& text) {
-  seen().append(text);
+// The app's log lines after the one numbered seq (the ring /debug/log
+// reads): the bridge logs through AppLog, not Qt's message handler.
+QStringList loggedSince(qint64 seq) {
+  QStringList texts;
+  for (const auto& line :
+       owl::core::applog::AppLog::instance().ring().since(seq))
+    texts.append(line.record.message);
+  return texts;
 }
 
 QJsonObject json(const QByteArray& reply) {
@@ -252,15 +253,13 @@ class TestDebugBridge : public QObject {
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     QTRY_VERIFY(server.debugPort() > 0);
-    seen().clear();
-    const QtMessageHandler before = qInstallMessageHandler(capture);
+    const qint64 before = owl::core::applog::AppLog::instance().ring().last();
     ask(static_cast<quint16>(server.debugPort()), get("/debug/log", kToken));
     ask(static_cast<quint16>(server.port()),
         get("/v1/status", prefs.bridgeToken()));
-    qInstallMessageHandler(before);
-    QVERIFY2(!seen().join(u'|').contains(QStringLiteral("/debug/")),
-             qPrintable(seen().join(u'|')));
-    QVERIFY(seen().join(u'|').contains(QStringLiteral("/v1/status")));
+    const QString logged = loggedSince(before).join(u'|');
+    QVERIFY2(!logged.contains(QStringLiteral("/debug/")), qPrintable(logged));
+    QVERIFY2(logged.contains(QStringLiteral("/v1/status")), qPrintable(logged));
   }
 
   // No debug part (the release app): 404.
