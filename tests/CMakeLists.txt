@@ -463,7 +463,7 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
     unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl
-    owl::serial)
+    owl::serial owl::qt-core)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
@@ -594,7 +594,7 @@ target_include_directories(AppTypes PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(AppTypes PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick Qt6::Test
     reflectcpp::reflectcpp unofficial::sqlite3::sqlite3 CURL::libcurl
-    TagLib::tag Exiv2::exiv2lib owl::owl owl::serial)
+    TagLib::tag Exiv2::exiv2lib owl::owl owl::serial owl::qt-core)
 # The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_* macros its
 # static_assert needs, only while AppTypes compiles: PRIVATE keeps them off
 # the screen tests' own sources, and the libraries still reach their link.
