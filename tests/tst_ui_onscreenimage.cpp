@@ -21,8 +21,9 @@
 // their thumbnails.
 namespace {
 
-// A list of 40 dp lines down a 400 dp screen, two more screens of them made
-// ready below it (cacheBuffer), each picture never coming.
+// A list of 100 lines of 40 dp down a 400 dp screen (long enough that the
+// test's pushes never reach its end), two more screens of them made ready
+// below it (cacheBuffer), each picture never coming.
 const QByteArray kList =
     "import QtQuick\n"
     "import MediaPlayer\n"
@@ -31,7 +32,7 @@ const QByteArray kList =
     "    width: 360\n"
     "    height: 400\n"
     "    cacheBuffer: height * 2\n"
-    "    model: 40\n"
+    "    model: 100\n"
     "    delegate: Item {\n"
     "        required property int index\n"
     "        objectName: \"line\" + index\n"
@@ -45,6 +46,7 @@ const QByteArray kList =
     "    }\n"
     "}\n";
 
+constexpr int kLines = 100;  // The model's.
 constexpr int kLine = 40;
 constexpr int kScreen = 400;
 
@@ -87,7 +89,8 @@ QSet<int> linesOf(const QString& call) {
 // The lines on screen or within a screen of it, above or below.
 QSet<int> nearScreen(qreal content_y) {
   QSet<int> lines;
-  for (int line = 0; line * kLine < content_y + 2 * kScreen; ++line) {
+  for (int line = 0; line < kLines && line * kLine < content_y + 2 * kScreen;
+       ++line) {
     if ((line + 1) * kLine > content_y - kScreen) lines.insert(line);
   }
   return lines;
@@ -128,6 +131,9 @@ class TestUiOnScreenImage : public QObject {
     }
     const qreal content_y = list->property("contentY").toReal();
     QVERIFY2(content_y > kLine + kScreen,
+             qPrintable(QString::number(content_y)));
+    // Short of the end: lines further than a screen below exist to not ask.
+    QVERIFY2(content_y + 2 * kScreen < kLines * kLine,
              qPrintable(QString::number(content_y)));
     QTRY_VERIFY(linesOf(QStringLiteral("ask")).contains(nearScreen(content_y)));
     for (const int line : linesOf(QStringLiteral("ask"))) {
