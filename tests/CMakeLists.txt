@@ -697,6 +697,7 @@ add_ui_test(aspectmenu)
 # (2026-11-29).
 add_ui_test(drawtext)
 add_ui_test(logwindow)
+add_ui_test(onscreenimage)
 # Without the import trace, so what the QML says shows (its lines took up
 # the test's warning budget, and the failure said nothing).
 set_tests_properties(ui_aspectmenu PROPERTIES

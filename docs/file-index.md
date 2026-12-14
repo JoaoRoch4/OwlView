@@ -211,6 +211,7 @@ QML module: window (Main.qml hub), drawers, home screen, dialogs, settings panel
 - `MediaPlayer/MediaLine.qml`
 - `MediaPlayer/MediaTile.qml`
 - `MediaPlayer/NewBadge.qml`
+- `MediaPlayer/OnScreenImage.qml`
 - `MediaPlayer/OutlinedField.qml`
 - `MediaPlayer/PinchZoom.qml`
 - `MediaPlayer/PlayerControls.qml`
@@ -1085,6 +1086,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_lighttheme.cpp`
 - `tests/tst_ui_linkchoice.cpp`
 - `tests/tst_ui_logwindow.cpp`
+- `tests/tst_ui_onscreenimage.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlistsearch.cpp`
 - `tests/tst_ui_playlisttabs.cpp`

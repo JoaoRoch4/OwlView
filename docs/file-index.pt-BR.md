@@ -211,6 +211,7 @@ Módulo QML: janela (o Main.qml como centro), gavetas, tela inicial, diálogos, 
 - `MediaPlayer/MediaLine.qml`
 - `MediaPlayer/MediaTile.qml`
 - `MediaPlayer/NewBadge.qml`
+- `MediaPlayer/OnScreenImage.qml`
 - `MediaPlayer/OutlinedField.qml`
 - `MediaPlayer/PinchZoom.qml`
 - `MediaPlayer/PlayerControls.qml`
@@ -1085,6 +1086,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_lighttheme.cpp`
 - `tests/tst_ui_linkchoice.cpp`
 - `tests/tst_ui_logwindow.cpp`
+- `tests/tst_ui_onscreenimage.cpp`
 - `tests/tst_ui_playlistsdialog.cpp`
 - `tests/tst_ui_playlistsearch.cpp`
 - `tests/tst_ui_playlisttabs.cpp`

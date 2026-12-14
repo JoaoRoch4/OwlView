@@ -66,6 +66,14 @@ Rectangle {
     // Helper only mounts a card's cover once it is seen (the user's request
     // of 2026-11-18; they were made from the bottom up).
     property bool raised: false
+    // Only a frame inside the window asks for its picture (the user,
+    // 2026-12-14: "carrega só as thumbs visiveis"): the frames a list keeps
+    // ready off screen (its cacheBuffer) ask for nothing, and one scrolled
+    // away before its picture came gives the request up (ThumbService then
+    // drops the work). A picture that came stays; MemoryCare frees memory.
+    property bool onScreen: false
+    // The picture came for this thumbnail: it stays off screen too.
+    property bool kept: false
 
     // Whether any of the frame is inside the window.
     function insideWindow(): bool {
@@ -77,16 +85,25 @@ Rectangle {
                && corner.y < content.height && corner.y + root.height > 0
     }
 
-    // Tells ThumbService when the frame comes on screen or leaves it.
+    // Tells ThumbService when the frame comes on screen or leaves it, and
+    // asks for the picture only while it is on screen.
     function checkScreen(): void {
-        const shown = picture.status === Image.Loading && root.insideWindow()
-        if (shown === root.raised)
-            return
-        root.raised = shown
-        if (shown)
-            ThumbLevel.raise(root.thumbnail)
-        else
-            ThumbLevel.lower(root.thumbnail)
+        const inside = root.insideWindow()
+        const shown = picture.status === Image.Loading && inside
+        if (shown !== root.raised) {
+            root.raised = shown
+            if (shown)
+                ThumbLevel.raise(root.thumbnail)
+            else
+                ThumbLevel.lower(root.thumbnail)
+        }
+        // Lowered first: a frame that left gives its request up after.
+        root.onScreen = inside
+    }
+
+    onThumbnailChanged: {
+        root.kept = false
+        root.checkScreen()
     }
 
     color: Config.frameColor
@@ -96,7 +113,7 @@ Rectangle {
         id: picture
 
         anchors.fill: parent
-        source: root.thumbnail
+        source: root.onScreen || root.kept ? root.thumbnail : ""
         sourceSize.width: root.level
         sourceSize.height: root.level
         fillMode: root.fillMode
@@ -106,11 +123,14 @@ Rectangle {
         onStatusChanged: {
             if (status !== Image.Loading)
                 root.raised = false
+            if (status === Image.Ready)
+                root.kept = true
         }
     }
 
-    // Only while the picture loads: a scroll moves no frame by itself, so the
-    // frame looks where it is every ThumbCheckPaceAnim's wait.
+    // Until the picture comes: a scroll moves no frame by itself, so the
+    // frame looks where it is every ThumbCheckPaceAnim's wait (to ask for
+    // its picture once on screen, or to give the request up once off it).
     Timer {
         id: screenCheck
 
@@ -119,7 +139,7 @@ Rectangle {
         interval: screenCheck.anim.waitDuration
         repeat: true
         triggeredOnStart: true
-        running: picture.status === Image.Loading
+        running: !root.kept && root.thumbnail.toString() !== ""
         onTriggered: root.checkScreen()
     }
 
