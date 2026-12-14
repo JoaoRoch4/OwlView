@@ -40,7 +40,10 @@ bool install(const QString& folder, int keep = 10);
 QString defaultFolder();
 /** This run's file; empty before install(). */
 QString path();
-/** Waits until every line logged so far is in the file. */
+/**
+ * Kept for callers: the file is unbuffered, so a written line is with the
+ * system already; AppLog::flush() waits for the log's thread.
+ */
 void flush();
 
 /** "TRACE", "DEBUG", "INFO", "WARN", "ERROR". */

@@ -100,14 +100,19 @@ class TestAppCommands : public QObject {
         app.run(QStringLiteral("level")).contains(QStringLiteral("warning")));
   }
 
-  // `log off` switches the Logger off, `log on` on.
+  // `log off` switches the Logger off and ends the log's thread, `log on`
+  // switches it on; the next line starts the thread again.
   void logOffAndOn() {
-    auto& logger = owl::core::applog::AppLog::instance().logger();
+    auto& log = owl::core::applog::AppLog::instance();
+    // At info, the reply to `log on` is a line, which starts the thread.
+    QVERIFY(log.setLevelName(QStringLiteral("info")));
     commands::AppCommands app;
     app.run(QStringLiteral("log off"));
-    QVERIFY(!logger.enabled());
+    QVERIFY(!log.logger().enabled());
+    QVERIFY(!log.threadRunning());
     app.run(QStringLiteral("log on"));
-    QVERIFY(logger.enabled());
+    QVERIFY(log.logger().enabled());
+    QVERIFY(log.threadRunning());
     QVERIFY(app.run(QStringLiteral("log maybe"))
                 .startsWith(QStringLiteral("error")));
   }
@@ -161,6 +166,7 @@ class TestAppCommands : public QObject {
     commands::AppCommands app;
     const qint64 before = log.ring().last();
     app.run(QStringLiteral("filter abc"));
+    log.flush();
     bool seen = false;
     for (const auto& line : log.ring().since(before)) {
       if (line.record.message == QStringLiteral("> filter abc")) seen = true;

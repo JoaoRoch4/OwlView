@@ -20,6 +20,8 @@ namespace applog = owl::core::applog;
 
 QStringList lastTexts(qsizetype count) {
   QStringList texts;
+  // The lines go through the log's own thread first.
+  applog::AppLog::instance().flush();
   const auto lines = applog::AppLog::instance().ring().since(0);
   for (qsizetype i = qMax<qsizetype>(0, lines.size() - count); i < lines.size();
        ++i) {
@@ -55,6 +57,7 @@ class TestAppLog : public QObject {
     QCOMPARE(log.levelName(), QStringLiteral("warning"));
     const qint64 before = log.ring().last();
     applog::info(applog::kCore, "hidden");
+    log.flush();
     QCOMPARE(log.ring().last(), before);
     applog::warning(applog::kCore, "shown");
     QCOMPARE(lastTexts(1), QStringList{QStringLiteral("shown")});

@@ -14,7 +14,15 @@ namespace owl::core::applog {
 namespace {
 
 /** Before a fatal message ends the app: every line on disk first. */
-void flushBeforeFatal() { owl::core::logfile::flush(); }
+void flushBeforeFatal() { AppLog::instance().flush(); }
+
+/** At the program's end: the log's thread delivers the rest, for good. */
+struct Closer {
+  Closer() = default;
+  Closer(const Closer&) = delete;
+  Closer& operator=(const Closer&) = delete;
+  ~Closer() { AppLog::instance().close(); }
+};
 
 }  // namespace
 
@@ -22,6 +30,7 @@ AppLog& AppLog::instance() {
   // Made on first use and never destroyed: lines logged while static
   // objects are torn down still find it.
   static AppLog* const log = new AppLog();  // NOLINT: lives to the end
+  static const Closer closer;
   return *log;
 }
 
@@ -30,8 +39,9 @@ AppLog::AppLog()
       ring_(kRingLines),
       fanout_(std::array<qlog::Sink, 2>{
           qlog::Sink::of<&owl::core::logfile::write>(), ring_.sink()}),
+      thread_(fanout_.sink()),
       bridge_(logger_, HDelegate<void()>::of<&flushBeforeFatal>()) {
-  logger_.set_sink(fanout_.sink());
+  logger_.set_sink(thread_.sink());
 }
 
 bool AppLog::setLevelName(const QString& name) {
@@ -40,6 +50,11 @@ bool AppLog::setLevelName(const QString& name) {
   if (!level) return false;
   logger_.set_level(*level);
   return true;
+}
+
+void AppLog::setEnabled(bool on) {
+  logger_.set_enabled(on);
+  if (!on) thread_.stop();
 }
 
 QString AppLog::levelName() const {

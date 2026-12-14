@@ -5,6 +5,7 @@
 #include <owl/external/qt/log/bridge.h>
 #include <owl/external/qt/log/fanout.h>
 #include <owl/external/qt/log/logger.h>
+#include <owl/external/qt/log/logthread.h>
 #include <owl/external/qt/log/ring.h>
 
 #include <QString>
@@ -49,6 +50,26 @@ class AppLog {
   /** The level's name. */
   [[nodiscard]] QString levelName() const;
 
+  /**
+   * Switches the log on or off (the command box's `log on|off`): off, the
+   * log's thread delivers what it has and ends; the next line after on
+   * starts it again.
+   */
+  void setEnabled(bool on);
+  /** Whether the log's thread runs: only after a line, while the log is on. */
+  [[nodiscard]] bool threadRunning() const { return thread_.running(); }
+  /**
+   * Until every line logged so far is in the file and the ring (tests, the
+   * end of a fatal message). Waits for the log's thread: never on the GUI
+   * thread in the app's normal run.
+   */
+  void flush() { thread_.flush(); }
+  /**
+   * The program's end: the log's thread delivers the rest and stays off; a
+   * line after it is written on the thread that logged it.
+   */
+  void close() { thread_.close(); }
+
  private:
   AppLog();
   ~AppLog() = default;
@@ -56,6 +77,12 @@ class AppLog {
   qlog::Logger logger_;
   qlog::Ring ring_;
   qlog::Fanout<2> fanout_;
+  /**
+   * The log's own thread (the user, 2026-12-14: "Cria uma thread de log que
+   * so e chamado quando o log for ligado"): a line logged only joins its
+   * queue, and the thread hands it to the file and the ring.
+   */
+  qlog::LogThread thread_;
   qlog::QtBridge bridge_;
 };
 

@@ -12,6 +12,7 @@
 #include <owl/external/qt/log/fanout.h>
 #include <owl/external/qt/log/format.h>
 #include <owl/external/qt/log/logger.h>
+#include <owl/external/qt/log/logthread.h>
 #include <owl/external/qt/log/ring.h>
 
 #include <QByteArray>
@@ -21,6 +22,7 @@
 #include <QUrl>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <thread>
 #include <utility>
 
@@ -39,6 +41,13 @@ struct Keeper {
   qlog::Sink sink() { return qlog::Sink::bind<&Keeper::keep>(*this); }
 };
 
+/** A sink that keeps the thread each record came on. */
+struct ThreadKeeper {
+  QList<std::thread::id> threads;
+  void keep(const qlog::Record&) { threads.append(std::this_thread::get_id()); }
+  qlog::Sink sink() { return qlog::Sink::bind<&ThreadKeeper::keep>(*this); }
+};
+
 /** What reached the handler installed before the bridge. */
 struct Earlier {
   QList<std::pair<QtMsgType, QString>> lines;
@@ -53,6 +62,29 @@ void earlierHandler(QtMsgType type, const QMessageLogContext&,
 
 /** A sink that logs from inside itself, as a file that fails to open. */
 void warnInside(const qlog::Record&) { qWarning("inside the sink"); }
+
+/**
+ * A sink two threads must be inside at once: each waits there (up to two
+ * seconds) for the other. Held under the Logger's lock, the second could
+ * never come in.
+ */
+struct Meeting {
+  std::atomic<int> arrived{0};
+  std::atomic<int> inside{0};
+  std::atomic<int> most{0};
+  void meet(const qlog::Record&) {
+    ++arrived;
+    const int now = ++inside;
+    int seen = most.load();
+    while (now > seen && !most.compare_exchange_weak(seen, now)) {
+    }
+    for (int i = 0; i < 2000 && arrived.load() < 2; ++i) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    --inside;
+  }
+  qlog::Sink sink() { return qlog::Sink::bind<&Meeting::meet>(*this); }
+};
 
 int beforeFatalCalls = 0;
 void countBeforeFatal() { ++beforeFatalCalls; }
@@ -246,6 +278,76 @@ class TestOwlQtLog : public QObject {
     QCOMPARE(lines.at(2).record.message, QString("line 5"));
     QCOMPARE(ring.since(4).size(), 1);
     QCOMPARE(told.load(), 5);
+  }
+
+  // Two threads log at once: the sink is called outside the Logger's lock
+  // (the user, 2026-12-14: "Revisa se nada esta bloqueando a main theread e
+  // a de ui"), so one thread's line never waits for another's to be
+  // written.
+  void oneThreadNeverWaitsForAnothersSink() {
+    Meeting meeting;
+    qlog::Logger log(owl::log::Build::kRelease, meeting.sink());
+    std::thread first([&log] { log.info(kCat, "first"); });
+    std::thread second([&log] { log.info(kCat, "second"); });
+    first.join();
+    second.join();
+    QCOMPARE(meeting.most.load(), 2);
+  }
+
+  // The log's own thread (the user, 2026-12-14: "Cria uma thread de log que
+  // so e chamado quando o log for ligado"): none until a line comes, the
+  // line delivered there, not on the thread that logged; stop() ends it and
+  // the next line starts it again.
+  void theLogThreadStartsWithTheFirstLine() {
+    ThreadKeeper keeper;
+    qlog::LogThread thread(keeper.sink());
+    qlog::Logger log(owl::log::Build::kRelease, thread.sink());
+    QVERIFY(!thread.running());
+    log.info(kCat, "one");
+    QVERIFY(thread.running());
+    thread.flush();
+    QCOMPARE(keeper.threads.size(), 1);
+    QVERIFY(keeper.threads.at(0) != std::this_thread::get_id());
+    thread.stop();
+    QVERIFY(!thread.running());
+    log.info(kCat, "two");
+    QVERIFY(thread.running());
+    thread.flush();
+    QCOMPARE(keeper.threads.size(), 2);
+  }
+
+  // With the log off, no line comes, so no thread starts.
+  void noThreadWhileTheLogIsOff() {
+    ThreadKeeper keeper;
+    qlog::LogThread thread(keeper.sink());
+    qlog::Logger log(owl::log::Build::kRelease, thread.sink());
+    log.set_enabled(false);
+    for (int i = 0; i < 10; ++i) log.info(kCat, "off {}", i);
+    QVERIFY(!thread.running());
+    QVERIFY(keeper.threads.isEmpty());
+  }
+
+  // Every line queued before stop() is delivered by it.
+  void stopDeliversWhatIsQueued() {
+    ThreadKeeper keeper;
+    qlog::LogThread thread(keeper.sink());
+    qlog::Logger log(owl::log::Build::kRelease, thread.sink());
+    for (int i = 0; i < 1000; ++i) log.info(kCat, "line {}", i);
+    thread.stop();
+    QCOMPARE(keeper.threads.size(), 1000);
+  }
+
+  // Closed for good (the program's end): a line is delivered on the thread
+  // that logged it, and no thread starts.
+  void afterCloseALineIsDeliveredInPlace() {
+    ThreadKeeper keeper;
+    qlog::LogThread thread(keeper.sink());
+    qlog::Logger log(owl::log::Build::kRelease, thread.sink());
+    thread.close();
+    log.info(kCat, "late");
+    QVERIFY(!thread.running());
+    QCOMPARE(keeper.threads.size(), 1);
+    QCOMPARE(keeper.threads.at(0), std::this_thread::get_id());
   }
 };
 

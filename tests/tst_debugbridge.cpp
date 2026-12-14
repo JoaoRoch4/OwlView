@@ -113,6 +113,8 @@ int statusOf(const QByteArray& reply) { return reply.mid(9, 3).toInt(); }
 // reads): the bridge logs through AppLog, not Qt's message handler.
 QStringList loggedSince(qint64 seq) {
   QStringList texts;
+  // The lines go through the log's own thread first.
+  owl::core::applog::AppLog::instance().flush();
   for (const auto& line :
        owl::core::applog::AppLog::instance().ring().since(seq))
     texts.append(line.record.message);
