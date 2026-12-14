@@ -11,6 +11,8 @@
 #include <QQuickWindow>
 #include <QString>
 
+#include "appcommands.h"
+
 namespace owl::connection::bridge {
 
 /**
@@ -42,6 +44,9 @@ class DebugBridge : public QObject {
   Q_PROPERTY(QObject* mediaLists READ mediaLists WRITE setMediaLists NOTIFY
                  mediaListsChanged FINAL)
   /** What is on screen, as Main.qml knows it. */
+  /** The app's commands, which command() runs. */
+  Q_PROPERTY(owl::core::commands::AppCommands* commands READ commands WRITE
+                 setCommands NOTIFY commandsChanged FINAL)
   Q_PROPERTY(bool homeShown READ homeShown WRITE setHomeShown NOTIFY
                  screenChanged FINAL)
   Q_PROPERTY(
@@ -65,6 +70,8 @@ class DebugBridge : public QObject {
   void setPlayerSession(QObject* session);
   QObject* mediaLists() const { return lists_; }
   void setMediaLists(QObject* lists);
+  owl::core::commands::AppCommands* commands() const { return commands_; }
+  void setCommands(owl::core::commands::AppCommands* commands);
   bool homeShown() const { return home_shown_; }
   void setHomeShown(bool shown);
   QString homeTab() const { return home_tab_; }
@@ -93,8 +100,8 @@ class DebugBridge : public QObject {
    */
   Q_INVOKABLE QString find(const QString& objectName) const;
   /**
-   * One of home, drawer, showTab, scrollTo, play, redoThumbs, setPreference,
-   * its args a JSON object's text: {done: true}, or {error}.
+   * A command of the app's (AppCommands: help lists them), its args a JSON
+   * object's text: {done: true} (with text), or {error}.
    */
   Q_INVOKABLE QString command(const QString& name, const QString& args);
 
@@ -108,16 +115,7 @@ class DebugBridge : public QObject {
   void playerSessionChanged();
   void mediaListsChanged();
   void screenChanged();
-  /**
-   * Main.qml shows the home screen on tab ("foryou", "folders",
-   * "playlists").
-   */
-  void homeRequested(const QString& tab);
-  /**
-   * Main.qml opens a drawer ("playlist", "browser", "settings"), or closes
-   * them ("").
-   */
-  void drawerRequested(const QString& which);
+  void commandsChanged();
 
  private:
   bool onScreen() const;
@@ -126,6 +124,7 @@ class DebugBridge : public QObject {
   QPointer<QQuickWindow> window_;
   QPointer<QObject> session_;
   QPointer<QObject> lists_;
+  QPointer<owl::core::commands::AppCommands> commands_;
   bool home_shown_ = false;
   QString home_tab_;
   QString drawer_;

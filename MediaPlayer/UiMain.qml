@@ -837,20 +837,14 @@ BackScope {
         debug: debugBridge
     }
 
-    // The debug bridge (/debug/* on the debug app's server, src/debugbridge.h):
-    // what is on screen, as only this file knows it, and the navigation it
-    // asks for. In the release app it does nothing and never signals.
-    DebugBridge {
-        id: debugBridge
+    // The app's commands (C++): the log window's command box and the debug
+    // bridge run them; home and drawer come back here as signals.
+    AppCommands {
+        id: appCommands
 
         window: root.window
         playerSession: session
         mediaLists: lists
-        homeShown: home.visible
-        homeTab: home.tab
-        drawer: playlistInfo.open ? "playlist"
-              : fileBrowser.open ? "browser"
-              : settingsPanel.visible ? "settings" : ""
         onHomeRequested: (tab) => {
             if (tab !== "")
                 home.show(tab)
@@ -866,6 +860,23 @@ BackScope {
             else
                 root.closeOverlays()
         }
+    }
+
+    // The debug bridge (/debug/* on the debug app's server, src/debugbridge.h):
+    // what is on screen, as only this file knows it; its commands are the
+    // app's. In the release app it does nothing.
+    DebugBridge {
+        id: debugBridge
+
+        window: root.window
+        playerSession: session
+        mediaLists: lists
+        commands: appCommands
+        homeShown: home.visible
+        homeTab: home.tab
+        drawer: playlistInfo.open ? "playlist"
+              : fileBrowser.open ? "browser"
+              : settingsPanel.visible ? "settings" : ""
     }
 
     ReducePrompt {

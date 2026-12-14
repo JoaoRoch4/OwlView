@@ -10,8 +10,8 @@
 export const MIN_GESTURE_MS = 50;
 export const MAX_GESTURE_MS = 5000;
 export const HOLD_MS = 800;
-/** The commands DebugBridge answers; any other name is refused here. */
-export const COMMANDS = ['home', 'drawer', 'showTab', 'scrollTo', 'play', 'redoThumbs', 'setPreference'];
+/** The app's commands (AppCommands, src/core/commands); any other name is refused here. */
+export const COMMANDS = ['home', 'drawer', 'showTab', 'scrollTo', 'play', 'redoThumbs', 'setPreference', 'help', 'clear', 'level', 'log', 'filter'];
 const HIDDEN = "the window isn't on screen";
 const SINCE = /^since=([0-9]{1,15})$/;
 /**

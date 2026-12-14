@@ -11,6 +11,7 @@
 #include <QString>
 #include <QTest>
 
+#include "appcommands.h"
 #include "debugbridge.h"
 #include "uiharness.h"
 
@@ -66,12 +67,15 @@ QJsonObject itemNamed(const QJsonObject& tree, const QString& name) {
 
 struct Scene {
   UiHarness ui;
+  owl::core::commands::AppCommands commands;
   owl::connection::bridge::DebugBridge bridge;
   QQuickItem* root = nullptr;
 
   bool open() {
     root = ui.loadInline(kScene, {});
     bridge.setWindow(&ui.view());
+    commands.setWindow(&ui.view());
+    bridge.setCommands(&commands);
     return root != nullptr;
   }
   QQuickItem* list() const { return ui.find(QStringLiteral("list")); }
@@ -195,7 +199,8 @@ class TestUiDebugBridge : public QObject {
         2000);
   }
 
-  // scrollTo shows the 40th row; home and drawer go to Main.qml as signals.
+  // scrollTo shows the 40th row; home and drawer go to Main.qml as the
+  // app's commands' signals.
   void commands() {
     Scene scene;
     QVERIFY(scene.open());
@@ -205,10 +210,10 @@ class TestUiDebugBridge : public QObject {
     QVERIFY2(done.value(QStringLiteral("done")).toBool(),
              qPrintable(QJsonDocument(done).toJson()));
     QTRY_VERIFY(scene.list()->property("contentY").toReal() >= 40 * 60 - 702);
-    QSignalSpy home(&scene.bridge,
-                    &owl::connection::bridge::DebugBridge::homeRequested);
-    QSignalSpy drawer(&scene.bridge,
-                      &owl::connection::bridge::DebugBridge::drawerRequested);
+    QSignalSpy home(&scene.commands,
+                    &owl::core::commands::AppCommands::homeRequested);
+    QSignalSpy drawer(&scene.commands,
+                      &owl::core::commands::AppCommands::drawerRequested);
     scene.bridge.command(QStringLiteral("home"),
                          QStringLiteral("{\"tab\":\"folders\"}"));
     scene.bridge.command(QStringLiteral("drawer"),

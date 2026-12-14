@@ -174,6 +174,10 @@ add_qt_test(logfile ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp)
 # Every test links it through app_under_test: the app's code logs with it.
 add_qt_test(applog ${APP_SRC}/core/applog/applog.h ${APP_SRC}/core/applog/applog.cpp
     ${APP_SRC}/core/applog/applogcalls.h ${APP_SRC}/core/applog/categories.h)
+# The app's commands (src/core/commands): the log window's box and the
+# agents' server call one table.
+add_qt_test(appcommands ${APP_SRC}/core/commands/appcommands.h ${APP_SRC}/core/commands/appcommands.cpp
+    ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp)
 # The app's version (VERSION, through the app's own cmake/appversion.cmake:
 # appversion_value.h in this binary dir).
 add_qt_test(appversion ${APP_SRC}/presentation/ui/inforows.h ${APP_SRC}/core/appversion.h
@@ -583,6 +587,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
         # The debug bridge, built as in the debug app (tst_ui_debugbridge).
         ${APP_SRC}/connection/bridge/debugbridge.h ${APP_SRC}/connection/bridge/debugbridge.cpp
+        # The app's commands, which the debug bridge's command() calls.
+        ${APP_SRC}/core/commands/appcommands.h ${APP_SRC}/core/commands/appcommands.cpp
         # The one info window (tst_ui_infowindow): its reader, its page.
         ${APP_SRC}/media/info/infopage.h
         ${APP_SRC}/media/info/infowriter.h ${APP_SRC}/media/info/infowriter.cpp
