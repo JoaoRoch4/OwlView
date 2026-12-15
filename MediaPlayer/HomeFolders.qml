@@ -64,7 +64,8 @@ ListView {
     clip: true  // Scrolled, its rows stay under the home screen's top bar.
     topMargin: 4 + root.topInset
     bottomMargin: 24
-    cacheBuffer: height
+    // Made that far, so the pictures load ahead (SceneThumbnail).
+    cacheBuffer: height * Config.thumbScreensAhead
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity

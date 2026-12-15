@@ -73,8 +73,8 @@ const QByteArray kList =
     "    }\n"
     "}\n";
 
-// kList with two screens of frames made ready below (cacheBuffer): more
-// than the screen ahead the frames ask for.
+// kList, longer, with kAhead + 1 screens of frames made ready below
+// (cacheBuffer): more than the screens ahead the frames ask for.
 const QByteArray kFarList =
     "import QtQuick\n"
     "import MediaPlayer\n"
@@ -82,8 +82,8 @@ const QByteArray kFarList =
     "    objectName: \"list\"\n"
     "    width: 360\n"
     "    height: 400\n"
-    "    cacheBuffer: height * 2\n"
-    "    model: 30\n"
+    "    cacheBuffer: height * 4\n"
+    "    model: 80\n"
     "    delegate: SceneThumbnail {\n"
     "        required property int index\n"
     "        objectName: \"thumb\" + index\n"
@@ -96,6 +96,8 @@ const QByteArray kFarList =
 
 constexpr int kFrame = 100;   // kList's frame height.
 constexpr int kScreen = 400;  // And the list's.
+// Screens each way that ask for their pictures (Config.thumbScreensAhead).
+constexpr int kAhead = 3;
 
 // A picture that never comes (ThumbService's decoding thread, busy).
 class PendingResponse : public QQuickImageResponse {
@@ -189,11 +191,15 @@ QSet<int> onScreen(qreal content_y) {
   return frames;
 }
 
-// The frames that are on screen or within a screen of it, above or below.
+// The frames that are on screen or within kAhead screens of it, above or
+// below.
 QSet<int> nearScreen(qreal content_y) {
   QSet<int> frames;
-  for (int frame = 0; frame * kFrame < content_y + 2 * kScreen; ++frame) {
-    if ((frame + 1) * kFrame > content_y - kScreen) frames.insert(frame);
+  for (int frame = 0; frame * kFrame < content_y + (kAhead + 1) * kScreen;
+       ++frame) {
+    if ((frame + 1) * kFrame > content_y - kAhead * kScreen) {
+      frames.insert(frame);
+    }
   }
   return frames;
 }
@@ -349,7 +355,9 @@ class TestUiSceneThumbnail : public QObject {
     }
   }
 
-  // The frames on screen and a screen ahead of it, above and below, ask
+  // The frames on screen and kAhead screens ahead of it, above and below
+  // (three since 2026-12-15, the user: "O preload de thumbs ainda ta
+  // pequeno fazendo o app carregar thumbs o tempo todo"), ask
   // for their picture: a scroll finds them ready instead of all coming at
   // once (the user, 2026-12-14: "carrega só as thumbs visiveis", then
   // "Aumenta a quantidade de thumbs carregadas carregar de uma vez só
@@ -363,14 +371,15 @@ class TestUiSceneThumbnail : public QObject {
                                          new CountedProvider);
     QQuickItem* list = ui.loadInline(kFarList, {});
     QVERIFY(list);
-    QTRY_VERIFY(ui.find(QStringLiteral("thumb11")));  // The buffer is made.
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb19")));  // The buffer is made.
     QTRY_COMPARE(providerFrames(QStringLiteral("ask")), nearScreen(0));
     QTest::qWait(300);  // Time for a further frame to ask, if it would.
     QCOMPARE(providerFrames(QStringLiteral("ask")), nearScreen(0));
 
-    // Three pushes of about two frames each, each resting before it lifts
-    // so the list doesn't fling on.
-    for (int push = 0; push < 3; ++push) {
+    // Pushes of about two frames each, each resting before it lifts so the
+    // list doesn't fling on, until frame 0 is more than kAhead screens
+    // above.
+    for (int push = 0; push < 8; ++push) {
       QQuickItem* const under = ui.find(
           QStringLiteral("thumb") +
           QString::number(
@@ -384,15 +393,15 @@ class TestUiSceneThumbnail : public QObject {
       QTRY_VERIFY(!list->property("moving").toBool());
     }
     const qreal content_y = list->property("contentY").toReal();
-    QVERIFY2(content_y > kFrame + kScreen,
+    QVERIFY2(content_y > kFrame + kAhead * kScreen,
              qPrintable(QString::number(content_y)));
     QTRY_VERIFY(
         providerFrames(QStringLiteral("ask")).contains(nearScreen(content_y)));
     for (const int frame : providerFrames(QStringLiteral("ask"))) {
-      QVERIFY2(frame * kFrame < content_y + 2 * kScreen,
+      QVERIFY2(frame * kFrame < content_y + (kAhead + 1) * kScreen,
                qPrintable(QString::number(frame)));  // Never one further.
     }
-    // Frame 0 went more than a screen above still waiting: given up.
+    // Frame 0 went more than kAhead screens above still waiting: given up.
     QTRY_VERIFY(providerFrames(QStringLiteral("drop")).contains(0));
   }
 

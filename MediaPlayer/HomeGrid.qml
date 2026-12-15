@@ -78,8 +78,9 @@ GridView {
     bottomMargin: 24
     cellWidth: Math.floor((width - 20) / columns)
     cellHeight: root.lines ? 56 : Config.homeTileHeight(tileWidth, 13) + 16
-    // A screen ahead: the next page's tiles are made before they show.
-    cacheBuffer: height
+    // Config.thumbScreensAhead screens ahead: their tiles are made, and
+    // their pictures load, before they show.
+    cacheBuffer: height * Config.thumbScreensAhead
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity

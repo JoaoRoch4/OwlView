@@ -54,7 +54,8 @@ class ThumbResponse;
  * - Residency: QML asks for `image://thumb/<source>` at the size it shows
  *   (sourceSize, quantized to the levels): only what is on screen loads, at
  *   the level that fits. A page on the disk is read by two threads; a missing
- *   one is made on a single decoding thread, the frames on screen first, top
+ *   one is made on one of two decoding threads (the second only takes what
+ *   needs no video decoder: pictures and pages), the frames on screen first, top
  *   to bottom (raise(); ThumbQueue), and a request whose frame scrolled away
  *   is dropped before it starts (QQuickImageResponse::cancel).
  * - Decoders: one at a time, as the phone has few (the IBH keeps one for the
@@ -201,7 +202,19 @@ class ThumbService : public QObject {
     bool started = false;
   };
 
-  void run(); /**< The decoding thread. */
+  /**
+   * Which decoding thread: kAll makes anything, in order_'s order;
+   * kNoDecoder (the second one, the user, 2026-12-15: "seria bom inserir
+   * mais uma thread para servir as thumbs") only what needs no video
+   * decoder (pictures and pages), so the one decoder stays one.
+   */
+  enum class Lane { kAll, kNoDecoder };
+  static constexpr int kLanes = 2;
+  void run(Lane lane); /**< A decoding thread. */
+  /** mutex_: the next job lane may take, out of jobs_; null for none. */
+  std::shared_ptr<Job> takeJob(Lane lane);
+  /** mutex_: whether lane has anything to do now. */
+  bool hasWork(Lane lane) const;
   /**
    * Makes source's pages (or only learns its facts, probe); returns the 640
    * picture, null for none.
@@ -240,13 +253,15 @@ class ThumbService : public QObject {
   bool quit_ = false;
   std::atomic<bool> compress_{true}; /**< Read by the threads, unlocked. */
 
-  QThread* thread_ = nullptr;
+  std::array<QThread*, kLanes> threads_{}; /**< One per Lane. */
   QThreadPool readers_; /**< Pages already on the disk. */
   owl::core::StateFile facts_file_;
   QList<QUrl> changed_; /**< GUI thread: sources whose facts came. */
   QTimer changed_timer_;
-  QString making_;          /**< mutex_: the key being made ("" when none). */
-  qint64 making_since_ = 0; /**< mutex_: since when (ms since 1970). */
+  /** mutex_: the key each lane is making ("" when none). */
+  std::array<QString, kLanes> making_;
+  /** mutex_: since when (ms since 1970). */
+  std::array<qint64, kLanes> making_since_{};
   QTimer watch_timer_;
   QString watched_; /**< GUI thread: watch()'s last line. */
   /**

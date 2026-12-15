@@ -177,6 +177,42 @@ class TestThumbQueue : public QObject {
                               owl::media::thumbs::ThumbQueue::kMaxEarly - 1),
                           QStringLiteral("x"), QStringLiteral("old")}));
   }
+
+  // The second decoding thread makes only what needs no decoder: it takes
+  // the first such key in the queue's order, raised ones first, and leaves
+  // the others in their places.
+  void takeIfTakesTheFirstThatFits() {
+    owl::media::thumbs::ThumbQueue queue;
+    for (const char* key : {"v1", "i1", "v2", "i2"}) {
+      queue.add(QString::fromLatin1(key));
+    }
+    queue.raise(QStringLiteral("i2"));
+    const auto image = [](const QString& key) {
+      return key.startsWith(QLatin1Char('i'));
+    };
+    QCOMPARE(queue.takeIf(image), QStringLiteral("i2"));
+    QCOMPARE(queue.raisedCount(), 0);
+    QCOMPARE(queue.takeIf(image), QStringLiteral("i1"));
+    QCOMPARE(queue.takeIf(image), QString());
+    QCOMPARE(drain(queue), QStringList({"v1", "v2"}));
+  }
+
+  // One taken from among the raised ones keeps the others raised, ahead of
+  // the rest.
+  void takeIfKeepsTheOtherRaised() {
+    owl::media::thumbs::ThumbQueue queue;
+    for (const char* key : {"a", "b", "c", "d"}) {
+      queue.add(QString::fromLatin1(key));
+    }
+    queue.raise(QStringLiteral("c"));
+    queue.raise(QStringLiteral("d"));
+    QCOMPARE(queue.takeIf([](const QString& key) {
+      return key == QStringLiteral("d");
+    }),
+             QStringLiteral("d"));
+    QCOMPARE(queue.raisedCount(), 1);
+    QCOMPARE(drain(queue), QStringList({"c", "a", "b"}));
+  }
 };
 
 QTEST_MAIN(TestThumbQueue)
