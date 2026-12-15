@@ -41,3 +41,27 @@ at = png.index(b"IDAT") - 4
 open("blocks-exif6.png", "wb").write(png[:at] + chunk + png[at:])
 
 subprocess.run(["rm", "blocks.ppm"], check=True)
+
+# spin.gif, spin.webp, spin.avif: three 64 x 64 frames of 100 ms (Task 5).
+# The second is the first with a 32 x 32 green square in the top-left corner,
+# so GIF and WebP store it as that rectangle alone and a decoder has to lay
+# it over the first; the third is all blue.
+from PIL import Image  # noqa: E402
+
+RED, GREEN, BLUE = (220, 30, 30), (30, 200, 30), (30, 30, 220)
+first = Image.new("RGB", (64, 64), RED)
+second = first.copy()
+second.paste(GREEN, (0, 0, 32, 32))
+third = Image.new("RGB", (64, 64), BLUE)
+frames = [first, second, third]
+frames[0].save("spin.gif", save_all=True, append_images=frames[1:],
+               duration=100, loop=0, optimize=False)
+frames[0].save("spin.webp", save_all=True, append_images=frames[1:],
+               duration=100, loop=0, lossless=True, minimize_size=True)
+frames[0].save("spin.avif", save_all=True, append_images=frames[1:],
+               duration=100, loop=0, quality=100)
+# still.gif: one frame, a still picture; zero.gif: two frames with a 0 ms
+# delay, which a viewer shows at 100 ms as browsers do.
+first.save("still.gif")
+frames[0].save("zero.gif", save_all=True, append_images=[third], duration=0,
+               loop=0)

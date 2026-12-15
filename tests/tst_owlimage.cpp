@@ -12,11 +12,14 @@
 #include <QTemporaryDir>
 #include <QtTest>
 #include <algorithm>
+#include <chrono>
 #include <cstddef>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <span>
 
+#include "owl/image/animation.h"
 #include "owl/image/decoder.h"
 #include "owl/image/image.h"
 #include "owl/image/orientation.h"
@@ -112,6 +115,25 @@ QByteArray fixture(const char* name) {
 QImage fixtureBlocks() {
   return QImage(QStringLiteral(TESTS_DATA_DIR "/images/blocks.png"));
 }
+
+// The colour at (x, y) of an opaque frame, as r, g, b.
+QColor rgbAt(const image::Pixels& pixels, int x, int y) {
+  const std::byte* p = pixels.row(y) + static_cast<std::size_t>(x) * 4;
+  return QColor(std::to_integer<int>(p[0]), std::to_integer<int>(p[1]),
+                std::to_integer<int>(p[2]));
+}
+
+// Whether two colours are within slack of each other on every channel.
+bool near(const QColor& a, const QColor& b, int slack) {
+  return std::abs(a.red() - b.red()) <= slack &&
+         std::abs(a.green() - b.green()) <= slack &&
+         std::abs(a.blue() - b.blue()) <= slack;
+}
+
+// spin.*'s colours (tests/data/images/make.py).
+const QColor kRed(220, 30, 30);
+const QColor kGreen(30, 200, 30);
+const QColor kBlue(30, 30, 220);
 
 }  // namespace
 
@@ -469,6 +491,99 @@ class TestOwlImage : public QObject {
     QVERIFY(!decoder.has_value());
     QVERIFY(decoder.error().kind == image::ErrorKind::kUnsupported ||
             decoder.error().kind == image::ErrorKind::kCorrupt);
+  }
+  void spin_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<int>("slack");
+    QTest::addRow("gif") << "spin.gif" << 0;
+    QTest::addRow("webp") << "spin.webp" << 0;
+    QTest::addRow("avif") << "spin.avif" << 4;
+  }
+  // Three frames of 100 ms, the second laid over the first (GIF and WebP
+  // store only its green corner).
+  void spin() {
+    QFETCH(QString, name);
+    QFETCH(int, slack);
+    const QByteArray file = fixture(name.toLatin1().constData());
+    QVERIFY(image::animated(bytesOf(file)));
+    auto animation = image::openAnimation(bytesOf(file));
+    QVERIFY2(animation.has_value(),
+             animation.has_value() ? "" : animation.error().message.c_str());
+    QCOMPARE((*animation)->size(), (image::Size{64, 64}));
+    QCOMPARE((*animation)->frameCount(), 3);
+    QCOMPARE((*animation)->loops(), 0);
+    const QColor corner[] = {kRed, kGreen, kBlue};
+    const QColor middle[] = {kRed, kRed, kBlue};
+    for (int i = 0; i < 3; ++i) {
+      auto frame = (*animation)->next();
+      QVERIFY(frame.has_value());
+      QCOMPARE(frame->duration, std::chrono::milliseconds(100));
+      QCOMPARE(frame->pixels.size, (image::Size{64, 64}));
+      QVERIFY2(near(rgbAt(frame->pixels, 10, 10), corner[i], slack),
+               qPrintable(QStringLiteral("frame %1 corner").arg(i)));
+      QVERIFY2(near(rgbAt(frame->pixels, 50, 50), middle[i], slack),
+               qPrintable(QStringLiteral("frame %1 middle").arg(i)));
+    }
+  }
+
+  // After the last frame comes the first again; rewind() starts over.
+  void wrapsAround() {
+    auto animation = image::openAnimation(bytesOf(fixture("spin.gif")));
+    QVERIFY(animation.has_value());
+    for (int i = 0; i < 3; ++i) QVERIFY((*animation)->next().has_value());
+    auto again = (*animation)->next();
+    QVERIFY(again.has_value());
+    QCOMPARE(rgbAt(again->pixels, 10, 10), kRed);
+    QVERIFY((*animation)->next().has_value());
+    (*animation)->rewind();
+    auto first = (*animation)->next();
+    QVERIFY(first.has_value());
+    QCOMPARE(rgbAt(first->pixels, 10, 10), kRed);
+  }
+
+  // A still picture is no animation, a one-frame GIF included.
+  void stillIsNotAnimated() {
+    for (const char* name : {"blocks.png", "blocks.webp", "blocks.avif",
+                             "blocks.jxl", "still.gif"}) {
+      const QByteArray file = fixture(name);
+      QVERIFY2(!image::animated(bytesOf(file)), name);
+      auto animation = image::openAnimation(bytesOf(file));
+      QVERIFY2(!animation.has_value(), name);
+      QCOMPARE(animation.error().kind, image::ErrorKind::kUnsupported);
+    }
+  }
+
+  // A still GIF opens like any other picture.
+  void gifStill() {
+    auto decoder = image::open(bytesOf(fixture("still.gif")));
+    QVERIFY2(decoder.has_value(),
+             decoder.has_value() ? "" : decoder.error().message.c_str());
+    QCOMPARE((*decoder)->format(), std::string_view("gif"));
+    QCOMPARE((*decoder)->size(), (image::Size{64, 64}));
+    auto pixels = (*decoder)->read({16, 16, 32, 32}, {16, 16});
+    QVERIFY(pixels.has_value());
+    QCOMPARE(pixels->size, (image::Size{16, 16}));
+    QCOMPARE(rgbAt(*pixels, 8, 8), kRed);
+  }
+
+  // A GIF is known by its bytes, the animated one too (its first frame).
+  void gifBySniff() {
+    auto decoder = image::open(bytesOf(fixture("spin.gif")));
+    QVERIFY(decoder.has_value());
+    QCOMPARE((*decoder)->format(), std::string_view("gif"));
+    auto pixels = (*decoder)->read({0, 0, 64, 64}, {64, 64});
+    QVERIFY(pixels.has_value());
+    QCOMPARE(rgbAt(*pixels, 10, 10), kRed);
+  }
+
+  // A delay of 0 ms is shown at 100 ms, as browsers do.
+  void zeroDelay() {
+    auto animation = image::openAnimation(bytesOf(fixture("zero.gif")));
+    QVERIFY(animation.has_value());
+    QCOMPARE((*animation)->frameCount(), 2);
+    auto frame = (*animation)->next();
+    QVERIFY(frame.has_value());
+    QCOMPARE(frame->duration, std::chrono::milliseconds(100));
   }
 };
 
