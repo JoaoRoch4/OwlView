@@ -35,6 +35,7 @@
         "vpx",
         "zlib"
       ]
-    }
+    },
+    "libjpeg-turbo"
   ]
 }

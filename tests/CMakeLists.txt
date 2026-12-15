@@ -340,6 +340,9 @@ add_qt_test(tilegrid)
 target_link_libraries(tst_tilegrid PRIVATE owl::qt-image)
 add_qt_test(tiledecoder)
 target_link_libraries(tst_tiledecoder PRIVATE owl::qt-image)
+# owl::image: the decoders over each format's library, no Qt.
+add_qt_test(owlimage)
+target_link_libraries(tst_owlimage PRIVATE owl::image)
 add_qt_test(masonrylayout ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
     ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)

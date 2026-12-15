@@ -81,6 +81,7 @@
         "ssh"
       ]
     },
+    "libjpeg-turbo",
     {
       "name": "libjxl",
       "default-features": false
