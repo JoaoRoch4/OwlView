@@ -17,6 +17,7 @@
 #include <QUrl>
 #include <functional>
 #include <type_traits>
+#include <utility>
 
 #include "homefeed.h"
 #include "mediadb.h"
@@ -527,7 +528,7 @@ class TestHomeFeed : public QObject {
     QCOMPARE(f.feed.searchResults()->total(), 0);
   }
 
-  // The drawers' view button: Masonry, Double, List; kept.
+  // The view button: Masonry, Square, Double, List; kept.
   void viewCyclesAndIsKept() {
     owl::library::home::HomeFeed feed;
     QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Double);
@@ -536,41 +537,62 @@ class TestHomeFeed : public QObject {
     QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::List);
     feed.nextView();
     QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Masonry);
-    feed.nextView();  // One column of whole pictures (2026-10-25).
-    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Single);
+    feed.nextView();  // Equal cropped squares (2026-12-15).
+    QCOMPARE(feed.view(), owl::presentation::ui::TileLayout::Square);
     QCOMPARE(changed.count(), 3);
     QCOMPARE(owl::library::home::HomeFeed().view(),
-             owl::presentation::ui::TileLayout::Single);
+             owl::presentation::ui::TileLayout::Square);
   }
 
-  // Two columns only upright (the user's request, 2026-12-05): the cycle
-  // skips it on its side, where a Two kept shows as Masonry; One column is
-  // 1 column, Two columns 2, Masonry 0 (as many as fit).
-  void twoColumnsOnlyUpright() {
+  // One column (4) and Two columns (5) of before open as the masonry in one
+  // or two columns, kept so: a column count chosen later stays.
+  void oldViewsBecomeMasonryColumns() {
+    using owl::presentation::ui::TileLayout;
+    for (const auto& [saved, columns] :
+         {std::pair{4, 1}, std::pair{5, 2}}) {
+      QSettings().remove(QStringLiteral("home"));
+      QSettings().setValue(QStringLiteral("home/view"), saved);
+      owl::library::home::HomeFeed feed;
+      QCOMPARE(feed.view(), TileLayout::Masonry);
+      QCOMPARE(feed.columns(), columns);
+      QCOMPARE(feed.masonryColumns(), columns);
+      feed.setColumns(3);
+      QCOMPARE(owl::library::home::HomeFeed().columns(), 3);
+      QCOMPARE(owl::library::home::HomeFeed().view(), TileLayout::Masonry);
+    }
+    owl::library::home::HomeFeed feed;
+    feed.setView(TileLayout::Square);
+    feed.setView(TileLayout::Single);  // Asked as before: one column.
+    QCOMPARE(feed.view(), TileLayout::Masonry);
+    QCOMPARE(feed.columns(), 1);
+  }
+
+  // 2 to 4 columns only upright (the user's request, 2026-12-05): on its side
+  // they show as Auto, kept for upright again; one column stays one.
+  void columnsOnItsSide() {
     using owl::presentation::ui::TileLayout;
     owl::library::home::HomeFeed feed;
-    feed.setView(TileLayout::Single);
-    QVERIFY(feed.upright());
-    QVERIFY(feed.masonry());
-    QCOMPARE(feed.masonryColumns(), 1);
-    feed.nextView();
-    QCOMPARE(feed.view(), TileLayout::Two);
-    QCOMPARE(feed.masonryColumns(), 2);
-    QSignalSpy shown(&feed, &owl::library::home::HomeFeed::shownViewChanged);
+    feed.setView(TileLayout::Masonry);
+    QCOMPARE(feed.columns(), 0);
+    QSignalSpy shown(&feed,
+                     &owl::library::home::HomeFeed::masonryColumnsChanged);
+    feed.setColumns(3);
+    QCOMPARE(feed.masonryColumns(), 3);
     feed.setUpright(false);
-    QCOMPARE(shown.count(), 1);
-    QCOMPARE(feed.view(), TileLayout::Two);  // Kept for upright again.
-    QCOMPARE(feed.shownView(), TileLayout::Masonry);
-    QCOMPARE(feed.masonryColumns(), 0);
-    feed.nextView();  // From what shows: Masonry, then One column.
-    QCOMPARE(feed.view(), TileLayout::Single);
-    feed.nextView();  // On its side, no Two columns.
-    QCOMPARE(feed.view(), TileLayout::Double);
-    QVERIFY(!feed.masonry());
+    QCOMPARE(feed.columns(), 3);
     QCOMPARE(feed.masonryColumns(), 0);
     feed.setUpright(true);
-    feed.setView(TileLayout::Two);
-    QCOMPARE(owl::library::home::HomeFeed().view(), TileLayout::Two);
+    QCOMPARE(feed.masonryColumns(), 3);
+    QCOMPARE(shown.count(), 3);
+    feed.setColumns(1);
+    feed.setUpright(false);
+    QCOMPARE(feed.masonryColumns(), 1);
+    feed.setColumns(9);  // Not offered.
+    QCOMPARE(feed.columns(), 1);
+    feed.setView(TileLayout::Double);  // Columns only for the masonry.
+    QVERIFY(!feed.masonry());
+    QCOMPARE(feed.masonryColumns(), 0);
+    QCOMPARE(owl::library::home::HomeFeed().columns(), 1);
   }
 
   // The masonry's titles (the "i"): off at first, kept once on.

@@ -186,6 +186,8 @@ qt_add_executable(MediaPlayerApp
     src/library/database/filetags.cpp
     src/library/home/homefeed.h
     src/library/home/homefeed.cpp
+    src/library/home/homeviewmodes.h
+    src/library/home/homeviewmodes.cpp
     src/library/home/homeitems.h
     src/library/home/homestream.h
     src/library/home/homestream.cpp

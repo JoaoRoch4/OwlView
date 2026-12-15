@@ -508,6 +508,7 @@ add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
     ${APP_SRC}/library/database/devicelist.h ${APP_SRC}/library/database/devicelist.cpp
     ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
     ${APP_SRC}/library/home/homefeed.h ${APP_SRC}/library/home/homefeed.cpp
+    ${APP_SRC}/library/home/homeviewmodes.h ${APP_SRC}/library/home/homeviewmodes.cpp
     ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
     ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp
@@ -556,6 +557,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/seedlists.h ${APP_SRC}/library/seedlists.cpp
         # The home screen's (tst_ui_hometitles): the feed and its tiles.
         ${APP_SRC}/library/home/homefeed.h ${APP_SRC}/library/home/homefeed.cpp
+        ${APP_SRC}/library/home/homeviewmodes.h ${APP_SRC}/library/home/homeviewmodes.cpp
         # Its search (the database's, away from the GUI thread).
         ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp
         ${APP_SRC}/library/search/searchscore.h ${APP_SRC}/library/search/searchscore.cpp

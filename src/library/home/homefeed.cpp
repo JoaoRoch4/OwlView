@@ -2,6 +2,8 @@
 
 #include "homefeed.h"
 
+#include "homeviewmodes.h"
+
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -28,6 +30,9 @@ namespace owl::library::home {
 namespace {
 
 namespace qcore = owl::external::qt::core;
+
+/** The masonry's most columns chosen (HomeFeed::columns). */
+constexpr int kMaxColumns = 4;
 
 /** A rebuild this long or longer is logged (a quarter of a 60 Hz frame). */
 constexpr qint64 kSlowRebuildMs = 4;
@@ -81,10 +86,25 @@ HomeFeed::HomeFeed(QObject* parent)
   settings_.beginGroup("home");
   sort_ = owl::core::enumOr(settings_.value("sort", ByDate).toInt(), ByDate);
   ascending_ = settings_.value("ascending", false).toBool();
+  views_ = new HomeViewModes(this);
+  columns_ = std::clamp(settings_.value("columns", 0).toInt(), 0, kMaxColumns);
   view_ = owl::core::enumOr(
       settings_.value("view", owl::presentation::ui::TileLayout::Double)
           .toInt(),
       owl::presentation::ui::TileLayout::Double);
+  if (view_ == owl::presentation::ui::TileLayout::Single ||
+      view_ == owl::presentation::ui::TileLayout::Two) {
+    // One column and Two columns of before (2026-12-15): the masonry in one
+    // or two columns, kept so at once (a column count chosen later would
+    // otherwise meet the old view again at the next run).
+    const auto old = view_;
+    view_ = owl::presentation::ui::TileLayout::Masonry;
+    columns_ = old == owl::presentation::ui::TileLayout::Single ? 1 : 2;
+    owl::core::SettingsWriter::write(QStringLiteral("home/view"),
+                                     static_cast<int>(view_));
+    owl::core::SettingsWriter::write(QStringLiteral("home/columns"),
+                                     columns_);
+  }
   names_ = settings_.value("names", false).toBool();
   scramble_seed_ = QRandomGenerator::global()->generate();
   if (owl::media::thumbs::ThumbService* thumbs =
@@ -126,47 +146,47 @@ void HomeFeed::sortBy(HomeFeed::SortKey key, bool ascending) {
 }
 
 void HomeFeed::setView(owl::presentation::ui::TileLayout::ViewMode view) {
+  using owl::presentation::ui::TileLayout;
+  // One column and Two columns of before: the masonry's columns now.
+  if (view == TileLayout::Single || view == TileLayout::Two) {
+    setColumns(view == TileLayout::Single ? 1 : 2);
+    view = TileLayout::Masonry;
+  }
   if (view == view_) return;
-  const owl::presentation::ui::TileLayout::ViewMode shown = shownView();
+  const int shown = masonryColumns();
   view_ = view;
   owl::core::SettingsWriter::write(QStringLiteral("home/view"),
                                    static_cast<int>(view_));
   emit viewChanged();
-  if (shownView() != shown) emit shownViewChanged();
+  if (masonryColumns() != shown) emit masonryColumnsChanged();
+}
+
+void HomeFeed::setColumns(int columns) {
+  if (columns < 0 || columns > kMaxColumns || columns == columns_) return;
+  const int shown = masonryColumns();
+  columns_ = columns;
+  owl::core::SettingsWriter::write(QStringLiteral("home/columns"), columns_);
+  emit columnsChanged();
+  if (masonryColumns() != shown) emit masonryColumnsChanged();
 }
 
 void HomeFeed::setUpright(bool upright) {
   if (upright == upright_) return;
-  const owl::presentation::ui::TileLayout::ViewMode shown = shownView();
+  const int shown = masonryColumns();
   upright_ = upright;
   emit uprightChanged();
-  if (shownView() != shown) emit shownViewChanged();
-}
-
-owl::presentation::ui::TileLayout::ViewMode HomeFeed::shownView() const {
-  // Two columns on a screen on its side would be two huge pictures: the
-  // masonry's as many as fit instead, Two kept for upright again.
-  return view_ == owl::presentation::ui::TileLayout::Two && !upright_
-             ? owl::presentation::ui::TileLayout::Masonry
-             : view_;
+  if (masonryColumns() != shown) emit masonryColumnsChanged();
 }
 
 bool HomeFeed::masonry() const {
-  const owl::presentation::ui::TileLayout::ViewMode shown = shownView();
-  return shown == owl::presentation::ui::TileLayout::Masonry ||
-         shown == owl::presentation::ui::TileLayout::Single ||
-         shown == owl::presentation::ui::TileLayout::Two;
+  return view_ == owl::presentation::ui::TileLayout::Masonry;
 }
 
 int HomeFeed::masonryColumns() const {
-  switch (shownView()) {
-    case owl::presentation::ui::TileLayout::Single:
-      return 1;
-    case owl::presentation::ui::TileLayout::Two:
-      return 2;
-    default:
-      return 0;  // As many as the width holds.
-  }
+  if (!masonry()) return 0;
+  // Two to four columns on a screen on its side would be huge pictures: as
+  // many as fit instead, the choice kept for upright again. One stays one.
+  return columns_ > 1 && !upright_ ? 0 : columns_;
 }
 
 void HomeFeed::setNames(bool names) {
@@ -176,27 +196,7 @@ void HomeFeed::setNames(bool names) {
   emit namesChanged();
 }
 
-void HomeFeed::nextView() {
-  using owl::presentation::ui::TileLayout;
-  switch (shownView()) {
-    case TileLayout::Masonry:
-      setView(TileLayout::Single);
-      break;
-    case TileLayout::Single:
-      // Two columns only upright (2026-12-05).
-      setView(upright_ ? TileLayout::Two : TileLayout::Double);
-      break;
-    case TileLayout::Two:
-      setView(TileLayout::Double);
-      break;
-    case TileLayout::Double:
-      setView(TileLayout::List);
-      break;
-    case TileLayout::List:
-      setView(TileLayout::Masonry);
-      break;
-  }
-}
+void HomeFeed::nextView() { views_->next(); }
 
 QList<HomeItem> HomeFeed::sorted(QList<Sortable> files) const {
   if (sort_ == Scrambled) {

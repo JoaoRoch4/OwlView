@@ -5,6 +5,7 @@
 #include <QStandardPaths>
 #include <QTest>
 
+#include "homefeed.h"
 #include "tilelayout.h"
 #include "tileviewmodes.h"
 #include "viewmodes.h"
@@ -77,6 +78,31 @@ class TestViewModes : public QObject {
     QCOMPARE(layout.mode(), TileLayout::List);
     views->chooseColumns(2);  // A drawer has no columns.
     QCOMPARE(views->columns(), 0);
+  }
+
+  // The home screen's: the four, and the masonry's columns, Auto to 4.
+  void homeOffersColumns() {
+    owl::library::home::HomeFeed feed;
+    ViewModes* views = feed.views();
+    QVERIFY(views != nullptr);
+    QCOMPARE(modesOf(*views),
+             (QList<TileLayout::ViewMode>{TileLayout::Masonry,
+                                          TileLayout::Square,
+                                          TileLayout::Double,
+                                          TileLayout::List}));
+    QCOMPARE(views->columnChoices(), (QList<int>{0, 1, 2, 3, 4}));
+    QSignalSpy columns(views, &ViewModes::columnsChanged);
+    QSignalSpy mode(views, &ViewModes::modeChanged);
+    views->chooseColumns(2);
+    QCOMPARE(feed.columns(), 2);
+    QCOMPARE(views->columns(), 2);
+    QCOMPARE(columns.count(), 1);
+    views->chooseColumns(7);
+    QCOMPARE(feed.columns(), 2);
+    views->choose(TileLayout::Masonry);
+    QCOMPARE(feed.view(), TileLayout::Masonry);
+    QCOMPARE(mode.count(), 1);
+    QCOMPARE(views->icon(), ViewModes::iconOf(TileLayout::Masonry));
   }
 };
 
