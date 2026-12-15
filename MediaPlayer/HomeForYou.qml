@@ -128,6 +128,7 @@ HomeMediaView {
                     width: tileWidth
                     height: tileHeight
                     showName: root.feed.names
+                    bare: root.feed.bare
                     preview: root.preview
                     onTapped: root.chosen(tile.item.source)
                     onHeld: (x, y) => root.held(tile.item.source, tile.item.name, tile, x, y)
@@ -162,6 +163,7 @@ HomeMediaView {
                     width: (grid.width - grid.columnSpacing * (grid.columns - 1)) / grid.columns
                     item: modelData
                     square: grid.square
+                    bare: root.feed.bare
                     preview: root.preview
                     onTapped: root.chosen(modelData.source)
                     onHeld: (x, y) => root.held(gridTile.modelData.source, gridTile.modelData.name, gridTile, x, y)

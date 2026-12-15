@@ -167,6 +167,7 @@ Flickable {
                 width: tileWidth
                 height: tileHeight
                 showName: root.feed.names
+                bare: root.feed.bare
                 original: root.fixedColumns === 1
                 preview: root.preview
                 onTapped: root.chosen(tile.item.source)

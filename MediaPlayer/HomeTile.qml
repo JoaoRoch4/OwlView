@@ -22,6 +22,8 @@ Item {
     // The Square view (2026-12-15): the picture cropped to a square, no
     // name under it.
     property bool square: false
+    // Bare (HomeFeed.bare, the eye): only the picture, nothing over it.
+    property bool bare: false
 
     readonly property real aspect: item.aspect > 0 ? item.aspect : 16 / 9
 
@@ -38,7 +40,7 @@ Item {
 
     // A point of the tile in its ⋮'s corner.
     function inMenu(x: real, y: real): bool {
-        return x >= root.width - menu.touchSize && y <= menu.touchSize
+        return !root.bare && x >= root.width - menu.touchSize && y <= menu.touchSize
     }
 
     // A finger on the ⋮ never starts the preview.
@@ -98,7 +100,7 @@ Item {
             }
 
             NewBadge {
-                visible: root.item.isNew
+                visible: root.item.isNew && !root.bare
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.margins: 6
@@ -107,13 +109,15 @@ Item {
             HomeTileMenu {
                 id: menu
 
+                visible: !root.bare
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 6
             }
 
             Rectangle {
-                visible: root.item.chip !== ""
+                objectName: "tileChip"
+                visible: root.item.chip !== "" && !root.bare
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.rightMargin: 6
@@ -134,7 +138,7 @@ Item {
             }
 
             Rectangle {
-                visible: root.item.progress >= 0
+                visible: root.item.progress >= 0 && !root.bare
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom

@@ -106,6 +106,7 @@ HomeFeed::HomeFeed(QObject* parent)
                                      columns_);
   }
   names_ = settings_.value("names", false).toBool();
+  bare_ = settings_.value("bare", false).toBool();
   scramble_seed_ = QRandomGenerator::global()->generate();
   if (owl::media::thumbs::ThumbService* thumbs =
           owl::media::thumbs::ThumbService::instance()) {
@@ -194,6 +195,13 @@ void HomeFeed::setNames(bool names) {
   names_ = names;
   owl::core::SettingsWriter::write(QStringLiteral("home/names"), names_);
   emit namesChanged();
+}
+
+void HomeFeed::setBare(bool bare) {
+  if (bare == bare_) return;
+  bare_ = bare;
+  owl::core::SettingsWriter::write(QStringLiteral("home/bare"), bare_);
+  emit bareChanged();
 }
 
 void HomeFeed::nextView() { views_->next(); }

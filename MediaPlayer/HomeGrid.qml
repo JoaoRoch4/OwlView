@@ -150,6 +150,7 @@ GridView {
                 item: cell.item
                 nameSize: 13
                 square: root.square
+                bare: root.feed.bare
                 preview: root.preview
                 onTapped: root.chosen(cell.item.source)
                 onHeld: (x, y) => root.held(cell.item.source, cell.item.name, gridTile, x, y)

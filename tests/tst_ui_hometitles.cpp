@@ -45,6 +45,7 @@ const QByteArray kScene =
     "        width: 170\n"
     "        height: 240\n"
     "        showName: column.feed.names\n"
+    "        bare: column.feed.bare\n"
     "        item: ({ name: \"clip.mp4\", chip: \"01:12\",\n"
     "                 source: \"file:///m/clip.mp4\" })\n"
     "    }\n"
@@ -273,6 +274,31 @@ class TestUiHomeTitles : public QObject {
       QVERIFY(tiles.size() < 3 || tiles.at(2)->y() > tiles.at(0)->y());
     }
     scene.ui.shot(QStringLiteral("two-columns"));
+  }
+
+  // The eye (2026-12-15): a tap bares the tiles (no ⋮, no length, no name
+  // over the picture), another brings it all back.
+  void theEyeBaresTheTiles() {
+    Scene scene;
+    scene.feed.setView(owl::presentation::ui::TileLayout::Masonry);
+    scene.feed.setNames(true);
+    QVERIFY(scene.open());
+    QQuickItem* eye = scene.ui.find(QStringLiteral("bareButton"));
+    QQuickItem* chip = scene.ui.find(QStringLiteral("tileChip"));
+    QVERIFY(eye);
+    QVERIFY(chip);
+    QVERIFY(eye->isVisible());
+    QTRY_VERIFY(chip->isVisible());
+    QTRY_VERIFY(scene.name()->isVisible());
+    scene.ui.tap(eye);
+    QTRY_VERIFY(scene.feed.bare());
+    QTRY_VERIFY(!chip->isVisible());
+    QVERIFY(!scene.name()->isVisible());
+    QVERIFY(eye->property("active").toBool());
+    scene.ui.shot(QStringLiteral("bare"));
+    scene.ui.tap(eye);
+    QTRY_VERIFY(!scene.feed.bare());
+    QTRY_VERIFY(chip->isVisible());
   }
 
   // "Add this folder" only in an open folder, where a tap asks for it.

@@ -595,6 +595,20 @@ class TestHomeFeed : public QObject {
     QCOMPARE(owl::library::home::HomeFeed().columns(), 1);
   }
 
+  // The eye (2026-12-15, the user: "um botão de olho que oculta os
+  // controles e coisas na thumbs"): off at first, kept once on.
+  void bareIsOffAndKept() {
+    owl::library::home::HomeFeed feed;
+    QVERIFY(!feed.bare());
+    QSignalSpy changed(&feed, &owl::library::home::HomeFeed::bareChanged);
+    feed.setBare(true);
+    feed.setBare(true);
+    QCOMPARE(changed.count(), 1);
+    QVERIFY(owl::library::home::HomeFeed().bare());
+    feed.setBare(false);
+    QVERIFY(!owl::library::home::HomeFeed().bare());
+  }
+
   // The masonry's titles (the "i"): off at first, kept once on.
   void namesAreOffAndKept() {
     owl::library::home::HomeFeed feed;

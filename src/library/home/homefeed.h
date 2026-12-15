@@ -120,6 +120,13 @@ class HomeFeed : public QObject {
    */
   Q_PROPERTY(bool names READ names WRITE setNames NOTIFY namesChanged FINAL)
   /**
+   * The tiles bare, by the eye beside the "i" (the user, 2026-12-15: "um
+   * botão de olho que oculta os controles e coisas na thumbs"): only the
+   * pictures, without the ⋮, the length, NEW, the progress line and the
+   * name over them; off by default; kept.
+   */
+  Q_PROPERTY(bool bare READ bare WRITE setBare NOTIFY bareChanged FINAL)
+  /**
    * The lists that grow as they are scrolled (HomeStream, 2026-10-25, the
    * user's "scroll infinito"), each in the order asked: For you's every
    * medium (allMedia), the folders (folderList), the files of the folder
@@ -195,6 +202,8 @@ class HomeFeed : public QObject {
   owl::presentation::ui::ViewModes* views() const { return views_; }
   bool names() const { return names_; }
   void setNames(bool names);
+  bool bare() const { return bare_; }
+  void setBare(bool bare);
   HomeStream* allMedia() const { return all_media_; }
   HomeStream* folderList() const { return folder_list_; }
   HomeStream* folderFiles() const { return folder_files_; }
@@ -289,6 +298,7 @@ class HomeFeed : public QObject {
   void uprightChanged();
   void masonryColumnsChanged();
   void namesChanged();
+  void bareChanged();
   /** searchResults changed, and titleMatches with it. */
   void searchResultsChanged();
   void searchKindChanged();
@@ -368,6 +378,7 @@ class HomeFeed : public QObject {
   bool upright_ = true; /**< A phone's usual, until the screen says. */
   owl::presentation::ui::ViewModes* views_ = nullptr; /**< Its child. */
   bool names_ = false;
+  bool bare_ = false;
 
   QList<owl::library::database::IndexedMedia>
       media_;                            /**< The index's, newest first. */
