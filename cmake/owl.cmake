@@ -80,10 +80,15 @@ function(owl_add_owl_qt)
     FetchContent_MakeAvailable(owlqt)
     # Two copies of owl's headers are on the include path now (vcpkg's and
     # this one): they must be the same release, or the ODR breaks quietly.
-    get_target_property(owl_qt_version owl::qt-core OWL_VERSION)
-    if(NOT owl_qt_version VERSION_EQUAL owl_VERSION)
-        message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but owl-stl's "
-            "src/external/qt is ${owl_qt_version}: ports/owl's REF and "
-            "vcpkg.json must name the same commit and version")
-    endif()
+    # owl::qt-image (the image viewer, the user, 2026-12-15: "coloca ele na
+    # STL e só chama pelo código do app") comes from the same folder.
+    foreach(owl_qt_target IN ITEMS owl::qt-core owl::qt-image)
+        get_target_property(owl_qt_version ${owl_qt_target} OWL_VERSION)
+        if(NOT owl_qt_version VERSION_EQUAL owl_VERSION)
+            message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but "
+                "owl-stl's src/external/qt (${owl_qt_target}) is "
+                "${owl_qt_version}: ports/owl's REF and vcpkg.json must name "
+                "the same commit and version")
+        endif()
+    endforeach()
 endfunction()
