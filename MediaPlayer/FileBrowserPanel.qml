@@ -433,7 +433,6 @@ MediaDrawer {
 
                     width: tileWidth
                     feed: layout.feed && layout.mode === TileLayout.Masonry
-                    titled: layout.mode !== TileLayout.Square
                     label: name
                     countText: count
                     opened: expanded
