@@ -366,6 +366,29 @@
     </message>
 </context>
 <context>
+    <name>FeedNav</name>
+    <message>
+        <location filename="../MediaPlayer/FeedNav.qml" line="+40"/>
+        <source>To the top</source>
+        <translation>Para o topo</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Previous post</source>
+        <translation>Post anterior</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>Next post</source>
+        <translation>Próximo post</translation>
+    </message>
+    <message>
+        <location line="+6"/>
+        <source>To the end</source>
+        <translation>Para o fim</translation>
+    </message>
+</context>
+<context>
     <name>FileBrowserPanel</name>
     <message>
         <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+122"/>
@@ -383,7 +406,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+413"/>
+        <location line="+415"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -438,7 +461,7 @@
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="-410"/>
+        <location line="-412"/>
         <source>To show your videos, music and pictures, the app needs permission to read them.</source>
         <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
     </message>
@@ -448,7 +471,7 @@
         <translation>Permitir acesso</translation>
     </message>
     <message>
-        <location line="+138"/>
+        <location line="+140"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -503,7 +526,7 @@
 <context>
     <name>HomeFolders</name>
     <message>
-        <location filename="../MediaPlayer/HomeFolders.qml" line="+87"/>
+        <location filename="../MediaPlayer/HomeFolders.qml" line="+88"/>
         <source>1 folder</source>
         <translation>1 pasta</translation>
     </message>
@@ -833,37 +856,19 @@
         <translation>Mostrar os títulos</translation>
     </message>
     <message>
+        <location line="+11"/>
+        <source>Show the controls</source>
+        <translation>Mostrar os controles</translation>
+    </message>
+    <message>
+        <location line="+0"/>
+        <source>Hide the controls</source>
+        <translation>Ocultar os controles</translation>
+    </message>
+    <message>
         <location line="+9"/>
         <source>Add this folder</source>
         <translation>Adicionar esta pasta</translation>
-    </message>
-</context>
-<context>
-    <name>HomeViewMenu</name>
-    <message>
-        <location filename="../MediaPlayer/HomeViewMenu.qml" line="+27"/>
-        <source>Masonry</source>
-        <translation>Mosaico</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>One column</source>
-        <translation>Uma coluna</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Two columns</source>
-        <translation>Duas colunas</translation>
-    </message>
-    <message>
-        <location line="+9"/>
-        <source>Double row</source>
-        <translation>Fileira dupla</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>List</source>
-        <translation>Lista</translation>
     </message>
 </context>
 <context>
@@ -1633,7 +1638,7 @@
         <translation>Limpar</translation>
     </message>
     <message>
-        <location line="+207"/>
+        <location line="+208"/>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
@@ -2384,21 +2389,16 @@
     </message>
 </context>
 <context>
-    <name>ViewButton</name>
+    <name>ViewMenu</name>
     <message>
-        <location filename="../MediaPlayer/ViewButton.qml" line="+32"/>
-        <source>Masonry</source>
-        <translation>Mosaico</translation>
+        <location filename="../MediaPlayer/ViewMenu.qml" line="+52"/>
+        <source>Columns</source>
+        <translation>Colunas</translation>
     </message>
     <message>
-        <location line="+7"/>
-        <source>Double row</source>
-        <translation>Fileira dupla</translation>
-    </message>
-    <message>
-        <location line="+7"/>
-        <source>List</source>
-        <translation>Lista</translation>
+        <location line="+17"/>
+        <source>Auto</source>
+        <translation>Auto</translation>
     </message>
 </context>
 <context>
@@ -2840,7 +2840,7 @@
 <context>
     <name>owl::library::home::HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+304"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+312"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -3099,6 +3099,29 @@
         <location line="+2"/>
         <source>Log</source>
         <translation>Log</translation>
+    </message>
+</context>
+<context>
+    <name>owl::presentation::ui::ViewModes</name>
+    <message>
+        <location filename="../src/presentation/ui/viewmodes.cpp" line="+20"/>
+        <source>Masonry</source>
+        <translation>Mosaico</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Square</source>
+        <translation>Quadrado</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Double row</source>
+        <translation>Fileira dupla</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>List</source>
+        <translation>Lista</translation>
     </message>
 </context>
 <context>
