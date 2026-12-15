@@ -338,6 +338,8 @@ add_qt_test(treepath ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.c
 # owl's.
 add_qt_test(tilegrid)
 target_link_libraries(tst_tilegrid PRIVATE owl::qt-image)
+add_qt_test(tiledecoder)
+target_link_libraries(tst_tiledecoder PRIVATE owl::qt-image)
 add_qt_test(masonrylayout ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
     ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
