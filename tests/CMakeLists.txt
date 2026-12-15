@@ -264,6 +264,9 @@ add_qt_test(owlqtlog)
 # owl::async: the Worker (one thread, started by the first task), the Task
 # that holds its capture inline, and run() back to a QObject's thread.
 add_qt_test(owlasync)
+# owl::thread: sptr (a shared pointer any thread reads or swaps) and signal
+# (an HTalk whose slots run on a chosen worker's thread).
+add_qt_test(owlthread)
 # The small settings (TileLayout, HomeFeed) written on owl::async's worker.
 add_qt_test(settingswriter ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp)
 # The app's lists through owl::serial: <name>.bin, the old .json read once.
