@@ -21,8 +21,15 @@ Image {
     required property url picture
     // Inside the window or the screens ahead of it, as the last look saw it.
     property bool onScreen: false
-    // The picture came for this address: it stays off screen too.
+    // The picture came for this address: it stays off screen too, while
+    // keep.
     property bool kept: false
+    // Off: a picture that came is let go again once it is further than
+    // screensAhead screens (the one-column feed's originals, 2026-12-15:
+    // whole files, too big to hold).
+    property bool keep: true
+    // How many screens from the window still count as on screen.
+    property real screensAhead: Config.thumbScreensAhead
 
     // Whether any of it is inside the window or Config.thumbScreensAhead
     // screens from it, each way.
@@ -34,13 +41,13 @@ Image {
                 || root.width <= 0 || root.height <= 0)
             return false
         const corner = root.mapToItem(content, 0, 0)
-        const across = content.width * Config.thumbScreensAhead
-        const down = content.height * Config.thumbScreensAhead
+        const across = content.width * root.screensAhead
+        const down = content.height * root.screensAhead
         return corner.x < content.width + across && corner.x + root.width > -across
                && corner.y < content.height + down && corner.y + root.height > -down
     }
 
-    source: root.onScreen || root.kept ? root.picture : ""
+    source: root.onScreen || (root.kept && root.keep) ? root.picture : ""
     asynchronous: true
     onStatusChanged: {
         if (status === Image.Ready)
@@ -66,7 +73,7 @@ Image {
         interval: look.anim.waitDuration
         repeat: true
         triggeredOnStart: true
-        running: !root.kept && root.picture.toString() !== ""
+        running: (!root.kept || !root.keep) && root.picture.toString() !== ""
         onTriggered: root.onScreen = root.insideWindow()
     }
 }

@@ -23,8 +23,9 @@ Flickable {
     property Component lead: null
     // The columns' least width: the IBH's feed fits as many as it can.
     property real minColumnWidth: 140
-    // Exactly this many columns, whole pictures (HomeFeed.masonryColumns:
-    // One column 1, Two columns 2); 0: as many as fit.
+    // Exactly this many columns, whole pictures (HomeFeed.masonryColumns,
+    // the count chosen in the view menu); 0: as many as fit. One column
+    // shows images at full resolution, and the feed's buttons (FeedNav).
     property int fixedColumns: 0
     // With fixedColumns, the tallest a picture gets: the list's height
     // less the top line's room, so each shows whole (MasonryLayout).
@@ -61,6 +62,20 @@ Flickable {
     signal chosen(url source)
     // Held: the item menu, for source (named name), at (x, y) of item.
     signal held(url source, string name, Item item, real x, real y)
+
+    // The view's top edge (under the floating top line) moved to the start
+    // of the next (1) or previous (-1) post, at once: smooth past a long
+    // comic would take ages (the Image Board Helper's jumpPost).
+    function jump(direction: int): void {
+        const start = layout.postStart(root.contentY + root.topInset - top.height, direction)
+        if (start >= 0)
+            root.contentY = Math.min(top.height + start - root.topInset, root.lastY())
+    }
+
+    // The furthest the content scrolls.
+    function lastY(): real {
+        return Math.max(-root.topInset, root.contentHeight - root.height)
+    }
 
     // The next page once a screen or less is left below, and at once while
     // the pages shown don't fill the view.
@@ -152,10 +167,28 @@ Flickable {
                 width: tileWidth
                 height: tileHeight
                 showName: root.feed.names
+                original: root.fixedColumns === 1
                 preview: root.preview
                 onTapped: root.chosen(tile.item.source)
                 onHeld: (x, y) => root.held(tile.item.source, tile.item.name, tile, x, y)
             }
         }
+    }
+
+    // Over the list, not in it: the Flickable's own child, beside its
+    // content (which the glass blurs).
+    FeedNav {
+        objectName: "feedNav"
+        parent: root
+        visible: root.fixedColumns === 1 && root.stream.total > 0
+        anchors.right: parent.right
+        anchors.rightMargin: 8
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 24
+        backdrop: root.contentItem
+        onToTop: root.contentY = -root.topInset
+        onPrevious: root.jump(-1)
+        onNext: root.jump(1)
+        onToEnd: root.contentY = root.lastY()
     }
 }

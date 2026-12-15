@@ -711,6 +711,7 @@ add_ui_test(downloadfolders)
 add_ui_test(scriptbridge)
 add_ui_test(hometitles)
 add_ui_test(viewmenu)
+add_ui_test(feednav)
 add_ui_test(homerail)
 add_ui_test(homeback)
 # The search by tags on screen: the Home's suggestions and filters, and a

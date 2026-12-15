@@ -19,6 +19,10 @@ Item {
     readonly property ShadowTile cast: ShadowTile {}
     required property homeItem item
     property bool showName: false
+    // The one-column feed (the user, 2026-12-15: "uma coluna tem que ser a
+    // imagem original"): an image shows its file at full resolution over
+    // the thumbnail once it came; a video keeps its thumbnail.
+    property bool original: false
 
     signal tapped()
     // The item menu (as in the drawers): a tap on the ⋮, or a hold on a tile
@@ -76,6 +80,22 @@ Item {
             level: picture.levelFor(Math.max(root.width, root.height))
             preview: root.preview
             previewEnabled: root.previewable && !root.pressOnMenu
+        }
+
+        // Let go a screen away: whole files are many times a thumbnail.
+        OnScreenImage {
+            id: full
+
+            objectName: "originalPicture"
+            anchors.fill: parent
+            visible: full.status === Image.Ready
+            picture: root.original && root.item.kind === ItemKind.Image ? root.item.source : ""
+            keep: false
+            screensAhead: 1
+            fillMode: Image.PreserveAspectFit
+            autoTransform: true
+            smooth: true
+            mipmap: true
         }
 
         NewBadge {
