@@ -179,6 +179,135 @@
                 <data android:host="${OWL_YOUTUBE_SHORT_HOST}" />
             </intent-filter>
 
+            <!-- Other sites' video pages, played through yt-dlp like a
+                 YouTube link (2026-12-15, the user's request: "o app abre
+                 muito mais do que só o YouTube"). They show in Android's
+                 "Open by default" to be turned on. One filter a site, so
+                 each host only takes its own video paths (Android crosses
+                 every host of a filter with every path): a profile or a
+                 feed stays in the browser. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_X_HOST}" />
+                <data android:host="www.${OWL_X_HOST}" />
+                <data android:host="mobile.${OWL_X_HOST}" />
+                <data android:host="${OWL_TWITTER_HOST}" />
+                <data android:host="www.${OWL_TWITTER_HOST}" />
+                <data android:host="mobile.${OWL_TWITTER_HOST}" />
+                <data android:pathAdvancedPattern="/[^/]+/status/[0-9]+.*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_INSTAGRAM_HOST}" />
+                <data android:host="www.${OWL_INSTAGRAM_HOST}" />
+                <data android:pathPrefix="/p/" />
+                <data android:pathPrefix="/reel/" />
+                <data android:pathPrefix="/reels/" />
+                <data android:pathPrefix="/tv/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_TIKTOK_HOST}" />
+                <data android:host="www.${OWL_TIKTOK_HOST}" />
+                <data android:host="m.${OWL_TIKTOK_HOST}" />
+                <data android:pathAdvancedPattern="/@[^/]+/video/[0-9]+.*" />
+                <data android:pathPrefix="/t/" />
+            </intent-filter>
+            <!-- TikTok's short links: every path is one video. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="vm.${OWL_TIKTOK_HOST}" />
+                <data android:host="vt.${OWL_TIKTOK_HOST}" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_REDDIT_HOST}" />
+                <data android:host="www.${OWL_REDDIT_HOST}" />
+                <data android:host="old.${OWL_REDDIT_HOST}" />
+                <data android:host="new.${OWL_REDDIT_HOST}" />
+                <data android:host="m.${OWL_REDDIT_HOST}" />
+                <data android:pathAdvancedPattern="/r/[^/]+/comments/.*" />
+                <data android:pathAdvancedPattern="/r/[^/]+/s/.*" />
+            </intent-filter>
+            <!-- Reddit's video host and the short links: every path is one
+                 video. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_REDDIT_VIDEO_HOST}" />
+                <data android:host="${OWL_DAILYMOTION_SHORT_HOST}" />
+                <data android:host="${OWL_BILIBILI_SHORT_HOST}" />
+                <data android:host="clips.${OWL_TWITCH_HOST}" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_VIMEO_HOST}" />
+                <data android:host="www.${OWL_VIMEO_HOST}" />
+                <data android:host="player.${OWL_VIMEO_HOST}" />
+                <data android:pathAdvancedPattern="/[0-9]+.*" />
+                <data android:pathAdvancedPattern="/video/[0-9]+.*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_DAILYMOTION_HOST}" />
+                <data android:host="www.${OWL_DAILYMOTION_HOST}" />
+                <data android:pathPrefix="/video/" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_TWITCH_HOST}" />
+                <data android:host="www.${OWL_TWITCH_HOST}" />
+                <data android:host="m.${OWL_TWITCH_HOST}" />
+                <data android:pathPrefix="/videos/" />
+                <data android:pathAdvancedPattern="/[^/]+/clip/.*" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="http" />
+                <data android:scheme="https" />
+                <data android:host="${OWL_BILIBILI_HOST}" />
+                <data android:host="www.${OWL_BILIBILI_HOST}" />
+                <data android:host="m.${OWL_BILIBILI_HOST}" />
+                <data android:pathPrefix="/video/" />
+            </intent-filter>
+
             <!-- Share targets (res/xml/shortcuts.xml): "Play video" and
                  "Download video" in the share sheet's first row, published
                  by PlayerActivity, instead of among every app that takes
