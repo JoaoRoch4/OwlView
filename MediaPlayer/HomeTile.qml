@@ -19,6 +19,9 @@ Item {
     required property homeItem item
     // 13 in the grids of a folder or of the search.
     property int nameSize: 14
+    // The Square view (2026-12-15): the picture cropped to a square, no
+    // name under it.
+    property bool square: false
 
     readonly property real aspect: item.aspect > 0 ? item.aspect : 16 / 9
 
@@ -52,7 +55,7 @@ Item {
         }
     }
 
-    implicitHeight: Config.homeTileHeight(width, nameSize)
+    implicitHeight: root.square ? width : Config.homeTileHeight(width, nameSize)
     Accessible.role: Accessible.Button
     Accessible.name: item.name
 
@@ -75,7 +78,7 @@ Item {
             id: frame
 
             width: parent.width
-            height: Math.round(width * 9 / 16)
+            height: root.square ? width : Math.round(width * 9 / 16)
             color: Config.frameColor
 
             // Pillarboxed when tall; held, a video previews its scenes (or
@@ -84,7 +87,7 @@ Item {
                 id: picture
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(frame.width, frame.height * root.aspect)
+                width: root.square ? frame.width : Math.min(frame.width, frame.height * root.aspect)
                 height: frame.height
                 color: "transparent"
                 source: root.item.source
@@ -151,6 +154,7 @@ Item {
             id: name
 
             objectName: "homeTileName"
+            visible: !root.square
             anchors.top: frame.bottom
             anchors.topMargin: 6
             width: parent.width
@@ -163,6 +167,7 @@ Item {
         }
 
         Label {
+            visible: !root.square
             anchors.top: name.bottom
             anchors.topMargin: 2
             width: parent.width

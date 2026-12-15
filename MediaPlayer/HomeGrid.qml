@@ -22,6 +22,8 @@ GridView {
     property int columns: 2
     // The List view: a line each (HomeLine), columns of them.
     property bool lines: false
+    // The Square view: square cells, the pictures cropped, no names.
+    property bool square: false
     property string title
     // Shown while there are none ("Nothing matches").
     property string emptyText
@@ -77,7 +79,9 @@ GridView {
     rightMargin: 4
     bottomMargin: 24
     cellWidth: Math.floor((width - 20) / columns)
-    cellHeight: root.lines ? 56 : Config.homeTileHeight(tileWidth, 13) + 16
+    cellHeight: root.lines ? 56
+              : root.square ? cellWidth
+                            : Config.homeTileHeight(tileWidth, 13) + 16
     // Config.thumbScreensAhead screens ahead: their tiles are made, and
     // their pictures load, before they show.
     cacheBuffer: height * Config.thumbScreensAhead
@@ -145,6 +149,7 @@ GridView {
                 width: root.tileWidth
                 item: cell.item
                 nameSize: 13
+                square: root.square
                 preview: root.preview
                 onTapped: root.chosen(cell.item.source)
                 onHeld: (x, y) => root.held(cell.item.source, cell.item.name, gridTile, x, y)

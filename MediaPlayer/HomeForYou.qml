@@ -67,7 +67,7 @@ HomeMediaView {
                 // 2026-10-25: "masonry 1 coluna no for you"), as All media.
                 Loader {
                     width: parent.width
-                    sourceComponent: root.feed.shownView === TileLayout.List ? recommendedLines
+                    sourceComponent: root.feed.view === TileLayout.List ? recommendedLines
                                    : root.feed.masonry ? recommendedMasonry
                                                        : recommendedTiles
                 }
@@ -136,16 +136,20 @@ HomeMediaView {
         }
     }
 
-    // Double row: 16:9 tiles with their names, 2 across (4 on its side).
+    // Double row: 16:9 tiles with their names, 2 across (4 on its side);
+    // Square: cropped squares, as many of 110 dp or more as fit.
     Component {
         id: recommendedTiles
 
         Grid {
             id: grid
 
-            columns: root.landscape ? 4 : 2
+            readonly property bool square: root.feed.view === TileLayout.Square
+
+            columns: grid.square ? Math.max(1, Math.floor((grid.width + 12) / 122))
+                                 : root.landscape ? 4 : 2
             columnSpacing: 12
-            rowSpacing: 16
+            rowSpacing: grid.square ? 12 : 16
 
             Repeater {
                 model: root.feed.recommended
@@ -157,6 +161,7 @@ HomeMediaView {
 
                     width: (grid.width - grid.columnSpacing * (grid.columns - 1)) / grid.columns
                     item: modelData
+                    square: grid.square
                     preview: root.preview
                     onTapped: root.chosen(modelData.source)
                     onHeld: (x, y) => root.held(gridTile.modelData.source, gridTile.modelData.name, gridTile, x, y)

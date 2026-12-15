@@ -10,7 +10,7 @@ import io.qt.filenameprovider
 // The list on show's options, in the home screen's top line (the user's
 // request, 2026-11-19, design B: they were the side rail's middle and the
 // lists' top lines). The order (HomeSortMenu), the view (a tap the next
-// one, a hold the four: HomeViewMenu), the masonry's titles (the "i") and,
+// one, a hold the four: ViewMenu), the masonry's titles (the "i") and,
 // in an open folder, "Add this folder"; each only where it applies, on
 // HomeFeed's, kept.
 RowLayout {
@@ -50,19 +50,19 @@ RowLayout {
 
         objectName: "viewButton"
         visible: root.listTools
-        source: viewMenu.iconFor(root.feed.shownView)
+        source: Qt.resolvedUrl(root.feed.views.icon)
         Accessible.name: qsTr("View")
-        onClicked: root.feed.nextView()
+        onClicked: root.feed.views.next()
         onPressAndHold: {
             Haptics.longPress()
             viewMenu.popup(viewButton, 0, viewButton.height)
         }
 
-        HomeViewMenu {
+        ViewMenu {
             id: viewMenu
 
             objectName: "viewMenu"
-            feed: root.feed
+            views: root.feed.views
         }
     }
 
