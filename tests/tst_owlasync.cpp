@@ -14,7 +14,9 @@
 #include <QTest>
 #include <QThread>
 #include <atomic>
+#include <chrono>
 #include <memory>
+#include <mutex>
 #include <thread>
 #include <utility>
 
@@ -75,6 +77,50 @@ class TestOwlAsync : public QObject {
     QVERIFY(!worker.running());
     worker.post([] {});
     QVERIFY(worker.running());
+  }
+
+  // A worker's thread ends by itself once it has served its queue and
+  // waited its linger with nothing to do (the user, 2026-12-15: "adiciona
+  // raii nas threads assim elas deletam depois de servir"); the next task
+  // starts another.
+  void anIdleWorkerEndsItsThread() {
+    Worker worker(std::chrono::milliseconds(20));
+    std::atomic<int> calls = 0;
+    worker.post([&calls] { ++calls; });
+    worker.flush();
+    QTRY_VERIFY(!worker.running());
+    QCOMPARE(worker.post([&calls] { ++calls; }), Posted::kQueued);
+    QVERIFY(worker.running());
+    worker.flush();
+    QCOMPARE(calls.load(), 2);
+  }
+
+  // Worker::kKeep: the thread stays until stop(), as before.
+  void aKeptWorkerKeepsItsThread() {
+    Worker worker(Worker::kKeep);
+    worker.post([] {});
+    worker.flush();
+    QTest::qWait(100);
+    QVERIFY(worker.running());
+  }
+
+  // Tasks posted while the idle thread ends are never lost: each runs once,
+  // in order.
+  void tasksPostedAsItEndsStillRun() {
+    Worker worker(std::chrono::milliseconds(0));
+    QList<int> order;
+    std::mutex order_mutex;
+    for (int i = 0; i < 2000; ++i) {
+      worker.post([&order, &order_mutex, i] {
+        const std::scoped_lock lock(order_mutex);
+        order.append(i);
+      });
+      if (i % 7 == 0) std::this_thread::yield();
+    }
+    worker.flush();
+    const std::scoped_lock lock(order_mutex);
+    QCOMPARE(order.size(), 2000);
+    for (int i = 0; i < 2000; ++i) QCOMPARE(order.at(i), i);
   }
 
   void tasksRunInOrderOffTheCallersThread() {
