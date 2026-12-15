@@ -43,13 +43,14 @@ class MasonryLayout : public QAbstractListModel {
   /**
    * Exactly this many columns, on any screen (HomeFeed::masonryColumns: 1
    * for One column, 2 for Two columns); 0, as many of minColumnWidth as
-   * the width holds (Masonry). With a count, every picture is whole: no
-   * crop of a very tall one, and fitHeight keeps it on the screen.
+   * the width holds (Masonry). Every picture is whole in every mode (since
+   * 2026-12-15, Masonry too): no crop of a very tall one, and fitHeight
+   * keeps it on the screen.
    */
   Q_PROPERTY(int fixedColumns READ fixedColumns WRITE setFixedColumns NOTIFY
                  layoutChanged FINAL)
   /**
-   * With fixedColumns, the tallest a tile gets: the height the list shows
+   * The tallest a tile gets, in every mode: the height the list shows
    * (the view's, less what floats over its top), so each picture is seen
    * whole (the user's request, 2026-12-05: in one column "ela não está
    * aparecendo inteira"). A taller one is narrowed to its shape and
@@ -110,11 +111,11 @@ class MasonryLayout : public QAbstractListModel {
 
   /**
    * A tile's size in a column column_width wide, for a picture of aspect
-   * (width / height): the column's width at the picture's shape. whole
-   * (fixedColumns): never cropped, and no taller than fit_height when it
-   * is above 0 (narrower then); else at most three columns tall (cropped).
+   * (width / height): the column's width at the picture's shape, never
+   * cropped (a comic too, in every mode since 2026-12-15), and no taller
+   * than fit_height when it is above 0 (narrower then).
    */
-  static QSizeF tileSize(qreal column_width, double aspect, bool whole,
+  static QSizeF tileSize(qreal column_width, double aspect,
                          qreal fit_height);
 
   /**

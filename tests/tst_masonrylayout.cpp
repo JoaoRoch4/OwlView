@@ -96,7 +96,7 @@ class TestMasonryLayout : public QObject {
   // With a count every picture is whole: a strip isn't cropped, and one
   // taller than fitHeight is that tall, narrower, in its column's middle
   // (the user's request, 2026-12-05: one column "não está aparecendo
-  // inteira"). Masonry still crops a strip at three columns.
+  // inteira"). Since 2026-12-15 Masonry keeps a strip whole too.
   void wholePicturesFitTheScreen() {
     owl::library::home::HomeStream stream;
     // A strip (1:5), an upright video (9:16), a wide one (2:1).
@@ -108,7 +108,12 @@ class TestMasonryLayout : public QObject {
     layout.setViewportHeight(100000);
     layout.setStream(&stream);
     QCOMPARE(layout.columns(), 2);  // Masonry: two of 140 in 300.
-    QCOMPARE(rectOf(layout, 0).height(), 147.0 * 3);
+    // Masonry keeps a comic whole too (2026-12-15, the user: "o quadrinho
+    // ainda aparece comprimido, ele nao aparece inteiro"): 147 wide, 735 tall.
+    QCOMPARE(rectOf(layout, 0).height(), 147.0 * 5);
+    layout.setFitHeight(400);
+    QCOMPARE(rectOf(layout, 0), QRectF(33.5, 0, 80, 400));
+    layout.setFitHeight(0);
     layout.setFixedColumns(1);
     QCOMPARE(rectOf(layout, 0), QRectF(0, 0, 300, 1500));
     layout.setFitHeight(400);
@@ -121,10 +126,9 @@ class TestMasonryLayout : public QObject {
   // A tile's size alone: an unknown shape is a video's usual.
   void tileSizes() {
     using owl::presentation::ui::MasonryLayout;
-    QCOMPARE(MasonryLayout::tileSize(160, 0, true, 0), QSizeF(160, 90));
-    QCOMPARE(MasonryLayout::tileSize(100, 0.1, false, 0), QSizeF(100, 300));
-    QCOMPARE(MasonryLayout::tileSize(100, 0.1, true, 0), QSizeF(100, 1000));
-    QCOMPARE(MasonryLayout::tileSize(100, 0.1, true, 500), QSizeF(50, 500));
+    QCOMPARE(MasonryLayout::tileSize(160, 0, 0), QSizeF(160, 90));
+    QCOMPARE(MasonryLayout::tileSize(100, 0.1, 0), QSizeF(100, 1000));
+    QCOMPARE(MasonryLayout::tileSize(100, 0.1, 500), QSizeF(50, 500));
   }
 
   // A page more is placed after the rest: what showed doesn't move.
