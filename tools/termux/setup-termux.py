@@ -7,7 +7,9 @@ native Termux (not in the proot), through tools/termux/bootstrap.sh, and puts
 back what lived only there:
 
 - Termux's packages, `gh` logged in, the shells' tmux session `ibh` that
-  `native` opens its windows in;
+  `native` opens its windows in (Termux's shells only: the container can
+  share this home), zsh as the login shell, with completion and
+  zsh-autosuggestions;
 - the repositories cloned in ~/projects of Termux itself (2026-12-13), as
   the container has them;
 - the Fedora container in proot-distro, set up by setup-fedora.py (the
@@ -72,7 +74,7 @@ CONTAINER_USER = "joao"
 # termux-packages (packages/ and x11-packages/) on 2026-12-12.
 PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("everyday tools", ("git", "gh", "python", "curl", "unzip", "7zip", "patchelf",
-                        "jq", "tmux", "zsh", "termux-api")),
+                        "jq", "tmux", "zsh", "zsh-completions", "termux-api")),
     ("the container", ("proot-distro",)),
     ("C++ builds", ("cmake", "ninja", "clang", "lld", "ccache")),
     ("the APK: Java, Gradle and Android's tools",
@@ -103,10 +105,53 @@ QT_MODULES = ("qtbase", "qtsvg", "qtdeclarative", "qttools", "qttranslations")
 QT_ADDONS = ("qtmultimedia", "qtshadertools", "qtimageformats")
 AAPT2_LINE = f"android.aapt2FromMavenOverride={PREFIX}/bin/aapt2"
 PROFILE_LINE = 'case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) PATH="$PATH:$HOME/.local/bin" ;; esac'
+# The tmux line of the first version, which ran in the container too: with
+# `proot-distro login --termux-home` the container's ~/.bashrc and ~/.zshrc
+# are these files, and each container shell started a tmux server of its own,
+# with an `ibh` that `native` never sees (2026-12-14). The shell step puts
+# the line below in its place.
+OLD_TMUX_LINE = ('if [ -z "$TMUX" ] && command -v tmux >/dev/null; then '
+                 "tmux has-session -t ibh 2>/dev/null || tmux new-session -d -s ibh; fi")
 TMUX_LINES = (
     "# The native tmux session that `native` opens its windows in (setup-termux.py).",
-    'if [ -z "$TMUX" ] && command -v tmux >/dev/null; then '
+    # Termux alone: it sets TERMUX_VERSION in its sessions and in `native`'s
+    # jobs, and the container doesn't, even sharing this home.
+    'if [ -n "$TERMUX_VERSION" ] && [ -z "$TMUX" ] && command -v tmux >/dev/null; then '
     "tmux has-session -t ibh 2>/dev/null || tmux new-session -d -s ibh; fi",
+)
+# zsh with completion on both sides (the user, 2026-12-14: "instala o zsh com
+# autocomplete em ambos os lados"): zsh's own (compinit, with Termux's
+# zsh-completions) and zsh-autosuggestions. Termux has no package of the
+# latter, so it is a clone at a release tag in this home, which the container
+# can share; there Fedora's package (setup-fedora.py) comes first.
+AUTOSUGGESTIONS_URL = "https://github.com/zsh-users/zsh-autosuggestions"
+AUTOSUGGESTIONS_TAG = "v0.7.1"
+# The tag's commit, checked after the clone: a tag can be moved, and every
+# zsh sources this code.
+AUTOSUGGESTIONS_COMMIT = "e52ee8ca55bcc56a17c828767a3f98f22a68d4eb"
+AUTOSUGGESTIONS = HOME / ".local" / "share" / "zsh" / "plugins" / "zsh-autosuggestions"
+# What ~/.zshrc gets. ~/.bashrc has the PATH and rish's variable, but zsh
+# reads neither it nor ~/.profile. Each side keeps its own history and
+# completion dump: they have different commands and completion functions.
+ZSH_LINES = (
+    "# zsh: completion and suggestions, in Termux and in the container (setup-termux.py).",
+    'typeset -U path && path=("$HOME/.local/bin" $path)',
+    "export RISH_APPLICATION_ID=com.termux",
+    "if [[ -o interactive ]]; then",
+    "  if [[ -n $TERMUX_VERSION ]]; then _side=termux; else _side=container; fi",
+    "  HISTFILE=~/.zsh_history_$_side HISTSIZE=50000 SAVEHIST=50000",
+    "  setopt hist_ignore_dups inc_append_history",
+    "  [[ -d ~/.cache/zsh ]] || mkdir -p ~/.cache/zsh",
+    "  autoload -Uz compinit && compinit -i -d ~/.cache/zsh/zcompdump-$_side-$ZSH_VERSION",
+    "  zstyle ':completion:*' menu select",
+    "  zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}'",
+    "  (( $+commands[fadb] )) && compdef fadb=adb",
+    "  for _f in /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh \\",
+    f"            ~/{AUTOSUGGESTIONS.relative_to(HOME)}/zsh-autosuggestions.zsh; do",
+    "    [[ -r $_f ]] && { source $_f; break; }",
+    "  done",
+    "  unset _f _side",
+    "fi",
 )
 CACHE = HOME / ".cache" / "owlview-setup"
 
@@ -264,22 +309,73 @@ def shell_files() -> list[Path]:
     return [HOME / ".bashrc", HOME / ".zshrc"]
 
 
-def append_once(path: Path, lines: Sequence[str], ctx: Context) -> None:
+def append_once(path: Path, lines: Sequence[str], ctx: Context,
+                key: str | None = None) -> None:
+    """Appends `lines` to `path` unless they are there (only `key`, when given)."""
     text = path.read_text(errors="replace") if path.exists() else ""
-    if all(line in text for line in lines):
+    if (key in text) if key else all(line in text for line in lines):
         return
-    print(f"  {path}: {lines[-1][:60]}…")
+    print(f"  {path}: {(key or lines[-1])[:60]}…")
     if not ctx.dry_run:
         with path.open("a") as out:
             out.write(("\n" if text and not text.endswith("\n") else "")
                       + "\n".join(lines) + "\n")
 
 
+def old_tmux_line_in(path: Path) -> bool:
+    """Whether `path` still has the first version's tmux line, on a line of its own.
+
+    Compared line by line: OLD_TMUX_LINE is not a part of the new line, but a
+    plain `in` on the whole text would still be looser than needed.
+    """
+    return path.exists() and any(line.strip() == OLD_TMUX_LINE for line in
+                                 path.read_text(errors="replace").splitlines())
+
+
+def swap_old_tmux_line(path: Path, ctx: Context) -> bool:
+    """Puts the Termux-only tmux line where the old one was; extra copies go.
+
+    Whether `path` had the old line (and so has the new one now).
+    """
+    if not old_tmux_line_in(path):
+        return False
+    print(f"  {path}: the tmux line, Termux's shells only")
+    if ctx.dry_run:
+        return True
+    lines = path.read_text(errors="replace").splitlines(keepends=True)
+    seen = any(line.strip() == TMUX_LINES[1] for line in lines)
+    kept: list[str] = []
+    for line in lines:
+        if line.strip() != OLD_TMUX_LINE:
+            kept.append(line)
+        elif not seen:
+            kept.append(TMUX_LINES[1] + "\n")
+            seen = True
+    path.write_text("".join(kept))
+    return True
+
+
+def zsh_is_login_shell() -> bool:
+    """Whether new Termux sessions open in zsh.
+
+    Termux's chsh links ~/.termux/shell to the shell's binary; with no link,
+    the app opens bash.
+    """
+    link = HOME / ".termux" / "shell"
+    return link.is_symlink() and Path(os.readlink(link)).name == "zsh"
+
+
 def shell_done(_: Context) -> bool:
-    profile = HOME / ".profile"
-    return (profile.exists() and PROFILE_LINE in profile.read_text(errors="replace")
-            and all(f.exists() and TMUX_LINES[1] in f.read_text(errors="replace")
-                    for f in shell_files()))
+    def has(path: Path, line: str) -> bool:
+        """Whether `path` exists and holds `line` somewhere."""
+        return path.exists() and line in path.read_text(errors="replace")
+
+    return (has(HOME / ".profile", PROFILE_LINE)
+            and all(has(f, TMUX_LINES[1]) and not old_tmux_line_in(f)
+                    for f in shell_files())
+            and has(HOME / ".zshrc", ZSH_LINES[0])
+            and (AUTOSUGGESTIONS / "zsh-autosuggestions.zsh").is_file()
+            and zsh_is_login_shell())
 
 
 def shell_run(ctx: Context) -> None:
@@ -288,9 +384,25 @@ def shell_run(ctx: Context) -> None:
     append_once(HOME / ".profile",
                 ("# ~/.local/bin (setup-termux.py): the maestro", PROFILE_LINE), ctx)
     for startup in shell_files():
-        append_once(startup, TMUX_LINES, ctx)
+        if not swap_old_tmux_line(startup, ctx):
+            append_once(startup, TMUX_LINES, ctx)
+    # Once written, the block is the user's: only its first line is looked for.
+    append_once(HOME / ".zshrc", ZSH_LINES, ctx, key=ZSH_LINES[0])
     if not ctx.dry_run:
         (HOME / ".local" / "bin").mkdir(parents=True, exist_ok=True)
+    if not (AUTOSUGGESTIONS / "zsh-autosuggestions.zsh").is_file():
+        if not ctx.dry_run:
+            AUTOSUGGESTIONS.parent.mkdir(parents=True, exist_ok=True)
+        ctx.run(["git", "clone", "--depth", "1", "--branch", AUTOSUGGESTIONS_TAG,
+                 AUTOSUGGESTIONS_URL, str(AUTOSUGGESTIONS)])
+        head = (quiet(["git", "-C", str(AUTOSUGGESTIONS), "rev-parse", "HEAD"]) or "").strip()
+        if not ctx.dry_run and head != AUTOSUGGESTIONS_COMMIT:
+            shutil.rmtree(AUTOSUGGESTIONS, ignore_errors=True)
+            raise StepFailed(f"zsh-autosuggestions {AUTOSUGGESTIONS_TAG} is commit {head or '?'},"
+                             f" not {AUTOSUGGESTIONS_COMMIT}: the clone was removed")
+    # Last, with the ~/.zshrc in place: new Termux sessions open in zsh.
+    if not zsh_is_login_shell():
+        ctx.run(["chsh", "-s", "zsh"])
 
 
 def github_done(_: Context) -> bool:
@@ -377,6 +489,11 @@ def fedora_run(ctx: Context) -> None:
         shutil.copy(REPO / "setup-fedora.py", script)
     ctx.in_container("command -v python3 >/dev/null || dnf install -y python3", user="root")
     ctx.in_container("python3 /tmp/setup-fedora.py --only packages", user="root")
+    if ctx.container_user != "root":
+        # zsh, which the packages just brought, as the user's login shell
+        # (the one `proot-distro login --user` opens).
+        ctx.in_container(f"usermod -s /usr/bin/zsh {shlex.quote(ctx.container_user)}",
+                         user="root")
     # gh's login from Termux, through stdin (never on a command line).
     token = (quiet(["gh", "auth", "token"]) or "").strip()
     if token:
@@ -751,7 +868,8 @@ class Step:
 
 STEPS: tuple[Step, ...] = (
     Step("packages", "Termux's packages (pkg)", packages_done, packages_run),
-    Step("shell", "~/.local/bin on the PATH, the tmux session `ibh`", shell_done, shell_run),
+    Step("shell", "~/.local/bin on the PATH, the tmux session `ibh` (Termux only), "
+         "zsh with completion as the login shell", shell_done, shell_run),
     Step("github", "gh logged in", github_done, github_run),
     Step("projects", "the repositories in ~/projects of Termux", projects_done, projects_run),
     Step("container", "the Fedora container (proot-distro)", container_done, container_run),
