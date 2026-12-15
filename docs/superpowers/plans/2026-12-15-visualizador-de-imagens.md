@@ -2,33 +2,36 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** um visualizador de imagens próprio, desenhado em blocos de textura na GPU, com rolagem suave de quadrinhos, que mora na owl-stl e que o OwlView chama no lugar das imagens dentro do player.
+**Goal:** um visualizador de imagens próprio, desenhado em blocos de textura na GPU, com rolagem suave de quadrinhos, decodificado pelas bibliotecas de cada formato (com SIMD) na owl-stl, e que o OwlView chama no lugar das imagens dentro do player.
 
-**Architecture:** a owl-stl ganha o alvo `owl::qt-image` e o módulo QML estático `Owl.Image` (`TileGrid` → `TileDecoder` → `TiledImage` → `ZoomView`/`StripView`), compilados pelo app a partir do código, como o `owl::qt-core`. O OwlView ganha o `ImageView` (a fila e a navegação), a tela `ImageViewer.qml` e tira do `PlayerSession` e da tela do player tudo o que é imagem.
+**Architecture:** a owl-stl ganha o alvo `owl::image` (sem Qt: um `Decoder` por formato sobre a libjpeg-turbo, a libpng, a libwebp, a libavif, a libjxl, a giflib e a LibRaw), compilado pelo app a partir do código, como o `owl::vk`. O OwlView ganha, em `src/media/images/`, o `TileGrid` → `TileDecoder` → `TiledImage`/`AnimatedPicture` → `ZoomView`/`StripView`, o `ImageView` (a fila e a navegação) e a tela `ImageViewer.qml`, e tira do `PlayerSession` e da tela do player tudo o que é imagem. Nenhum decodificador do Qt.
 
-**Tech Stack:** C++23, Qt 6.12.1 (Core, Gui, Quick, scene graph), `owl::async::Worker`, Qt Test pela tela (`tests/ui/uiharness`).
+**Tech Stack:** C++23, as bibliotecas de imagem do vcpkg (com SIMD), Qt 6.12.1 (Core, Gui, Quick, scene graph) só no app, `owl::async::Worker`, Qt Test pela tela (`tests/ui/uiharness`).
 
 **Spec:** `docs/superpowers/specs/2026-12-15-visualizador-de-imagens-design.md`
+
+**Mudança de rumo (2026-12-15, no meio da Task 3):** o usuário: "O código que depende de QT e QML você pode colocar dentro do app mesmo. Mas, por exemplo, o código que depende de lib png, lib jpeg, libxml, você deixa na STL", "não usa os decodificadores do Qt, usa os externos com SIMD de compilação"; e escolheu decodificadores próprios na stl. As Tasks 1 e 2 (feitas: o `TileGrid` e o `TileDecoder` sobre o `QImageReader`, no `owl::qt-image` da stl) vão para o app na Task 6, e o `TileDecoder` passa a usar o `owl::image`.
 
 ## Global Constraints
 
 - Dois repositórios: a owl-stl (`/home/user/owl-stl`, `JoaoRoch4/owl-stl`) e o OwlView (este worktree, branch `claude/image-viewer-1797373148`). Os testes da stl moram no OwlView (`tests/`).
-- A stl: namespace `owl::external::qt::image`; headers em `include/owl/external/qt/image/`, fontes em `src/external/qt/image/`; guards `OWL_EXTERNAL_QT_IMAGE_<NOME>_H`; `// SPDX-License-Identifier: BSD-3-Clause`; Javadoc; inglês; nada do app (nem `PlayQueue`, nem `Config`, nem `FileActions`).
-- O `owl::qt-image` nunca vem pelo vcpkg: o app o pega por `FetchContent` (`SOURCE_SUBDIR src/external/qt`), no commit do `REF` do `ports/owl`. Enquanto não há `REF` novo, compile o app e os testes com `-DFETCHCONTENT_SOURCE_DIR_OWLQT=/home/user/owl-stl`.
-- Blocos de **512 × 512** (`kTileSize`); cada nível tem a metade do anterior; o nível 0 é o pixel real.
-- Rolagem: `Config.flickDeceleration` (700) e `Config.flickVelocity` (6000), passados pelo app; antecipação de **2 telas à frente, 1 atrás**.
+- A stl, `owl::image`: **sem Qt**; namespace `owl::image`; headers em `include/owl/image/`, fontes em `src/image/`; guards `OWL_IMAGE_<NOME>_H`; `// SPDX-License-Identifier: BSD-3-Clause`; Javadoc; inglês; erros por `std::expected<…, owl::image::Error>`, sem exceção; nenhum `std::function`.
+- O `owl::image` vem pelo código: o app o pega por `FetchContent` (`owlimage`, `SOURCE_SUBDIR src/image`), no commit do `REF` do `ports/owl`; as bibliotecas, dos manifestos do vcpkg do app (`vcpkg.json` e `tests/vcpkg.json`): entram a `libjpeg-turbo`, a `libpng` e a `giflib` (a libwebp ganha a feature `anim`); a libavif (`dav1d`), a libjxl e a LibRaw já estão. Enquanto não há `REF` novo, compile com `-DFETCHCONTENT_SOURCE_DIR_OWLIMAGE=/home/user/owl-stl`.
+- O que é Qt e QML fica no app, em `src/media/images/` (`owl::media::images`, pasta nova: `cmake/sourcedirs.cmake`, `docs/api/namespaces.dox`), no módulo QML do app (`io.qt.filenameprovider`) e no `MediaPlayer/`.
+- Blocos de **512 × 512** (`kTileSize`); cada nível tem a metade do anterior; o nível 0 é o pixel real. Os pixels do `owl::image` são RGBA8 pré-multiplicados.
+- Rolagem: `Config.flickDeceleration` (700) e `Config.flickVelocity` (6000); antecipação de **2 telas à frente, 1 atrás**.
 - Nada é decodificado na thread da GUI; nada grava em disco na thread da GUI.
-- O app: QML só para UI (decisões em C++), QML fortemente tipado, `Q_PROPERTY` `FINAL`, estilo Material, nenhum preto puro, ícones brancos pelo `Icon.qml` (invertidos no tema claro), log pelo `owl::core::applog`, endereços só em `src/core/addresses.h`, nenhum `reinterpret_cast`, mutex `owl::core::Mutex` com `OWL_GUARDED_BY`.
-- Todo commit que muda o app sobe o patch do `VERSION` (hoje `0.1.34-beta`). Uma mudança de header da stl sobe a versão dela (hoje `0.14.0` → `0.15.0`).
-- Testes: `cd tests && . /opt/owlview/env.sh && cmake --preset ci -DCMAKE_C_COMPILER=clang-23 -DCMAKE_CXX_COMPILER=clang++-23 -DFETCHCONTENT_SOURCE_DIR_OWLQT=/home/user/owl-stl`; build em `build/build-tests`; rodar com `QT_QPA_PLATFORM=offscreen build/build-tests/tst_<nome>`. Nenhum raw string literal num `tst_*.cpp`.
+- O app: QML só para UI (decisões em C++), QML fortemente tipado, `Q_PROPERTY` `FINAL`, estilo Material, nenhum preto puro, ícones brancos pelo `Icon.qml` (invertidos no tema claro), log pelo `owl::core::applog`, endereços só em `src/core/addresses.h`, nenhum `reinterpret_cast` (`std::bit_cast`), mutex `owl::core::Mutex` com `OWL_GUARDED_BY`.
+- Todo commit que muda o app sobe o patch do `VERSION`. Uma mudança de header da stl sobe a versão dela (`0.14.0` → `0.15.0` na Task 9).
+- Testes: `cd tests && . /opt/owlview/env.sh && cmake --preset ci -DCMAKE_C_COMPILER=clang-23 -DCMAKE_CXX_COMPILER=clang++-23 -DFETCHCONTENT_SOURCE_DIR_OWLQT=/home/user/owl-stl -DFETCHCONTENT_SOURCE_DIR_OWLIMAGE=/home/user/owl-stl`; build em `build/build-tests`; rodar com `QT_QPA_PLATFORM=offscreen build/build-tests/tst_<nome>`. Nenhum raw string literal num `tst_*.cpp`. As imagens de teste que o Qt não escreve (AVIF, JXL, as animadas) são arquivos pequenos em `tests/data/images/`, feitos pelo `ffmpeg` (o comando de cada uma no `tests/data/images/README.md`).
 
 ## Review Focus
 
-1. **Uma imagem enorme num formato sem leitura por região** (um PNG de 12 000 × 12 000): a memória fica no teto; o zoom só fica mais nítido até o nível que cabe nele, e o app não morre. → teste `finestLevelUnderTheCap` (Task 2).
-2. **Um arquivo de imagem corrompido ou ilegível:** o visualizador mostra que não abriu, sem tela branca muda nem queda, e o deslizar continua indo para a próxima. → `corruptFileFails` (Task 2), `errorStatus` (Task 3), `aBrokenImageStillSwipes` (Task 8).
-3. **Apagar a imagem aberta** (o 🗑 da barra): o visualizador vai para a próxima imagem, ou fecha se não sobrar nenhuma. → `deletingMovesOn` (Task 6).
-4. **Uma fila sem outra imagem** (uma imagem só, ou só vídeos em volta): deslizar não trava nem entra em laço; um vídeo ao lado abre o player. → `aloneDoesNotLoop`, `loopQueueDoesNotSpin` (Task 6).
-5. **Girar o celular ou mudar o tamanho da janela com zoom:** os blocos são recalculados, o zoom continua dentro dos limites e nada fica em branco. → `resizeKeepsCover` (Task 3).
+1. **Uma imagem enorme:** um PNG de 12 000 × 12 000 é lido em faixas (nunca inteiro); um AVIF ou JXL enorme fica no teto de 128 MB por nível; o app não morre. → `pngBandsBounded` (Task 4), `finestLevelUnderTheCap` (Task 6).
+2. **Um arquivo de imagem corrompido ou ilegível** (bytes ao acaso, um JPEG cortado no meio): erro, sem queda nem tela branca muda; o deslizar continua. → `corruptFails`, `truncatedJpeg` (Task 3), `errorStatus` (Task 7), `aBrokenImageStillSwipes` (Task 12).
+3. **Apagar a imagem aberta:** o visualizador vai para a próxima imagem, ou fecha se não sobrar nenhuma. → `deletingMovesOn` (Task 10).
+4. **Uma fila sem outra imagem:** deslizar não trava nem entra em laço; um vídeo ao lado abre o player. → `aloneDoesNotLoop`, `loopQueueDoesNotSpin` (Task 10).
+5. **Girar o celular ou mudar o tamanho da janela com zoom:** os blocos são recalculados e nada fica em branco. → `resizeKeepsCover` (Task 7).
 
 ---
 
@@ -86,78 +89,136 @@
 - [ ] **Step 4: Run** — Expected: 7 testes passam.
 - [ ] **Step 5: Commit** (stl e app).
 
-### Task 3: `TiledImage` e o módulo `Owl.Image` (stl)
+### Task 3: `owl::image`: o núcleo e o JPEG (stl)
 
 **Files:**
-- Create: `/home/user/owl-stl/include/owl/external/qt/image/tiledimage.h`, `/home/user/owl-stl/src/external/qt/image/tiledimage.cpp`
-- Modify: `/home/user/owl-stl/src/external/qt/CMakeLists.txt` (`qt_add_qml_module(owl-qt-image URI Owl.Image VERSION 1.0 STATIC …)`, `Qt6::Quick`; o plugin `owl-qt-imageplugin`)
-- Modify: `cmake/owl.cmake`, `CMakeLists.txt` (o app linka `owl::qt-image` e `owl-qt-imageplugin`, como os `*plugin` dos módulos dele), `src/main.cpp` (`Q_IMPORT_QML_PLUGIN(Owl_ImagePlugin)`), `tests/CMakeLists.txt` (o `add_ui_test` linka os dois)
-- Test: `tests/tst_ui_tiledimage.cpp`
+- Create: `/home/user/owl-stl/include/owl/image/{image.h,decoder.h,orientation.h,scale.h}`, `/home/user/owl-stl/src/image/{CMakeLists.txt,orientation.cpp,scale.cpp,open.cpp,jpeg.cpp}`
+- Modify: `vcpkg.json` e `tests/vcpkg.json` (`libjpeg-turbo`, `libpng`, `giflib`; `libwebp` + `anim`), `cmake/owl.cmake` (`owl_add_owl_image()`: o `FetchContent` `owlimage`, a mesma checagem de versão), `tests/CMakeLists.txt`
+- Test: `tests/tst_owlimage.cpp`
 
 **Interfaces:**
-- Consumes: `TileGrid`, `TileDecoder`, `TileImage`.
-- Produces: `class TiledImage : public QQuickItem` (`QML_ELEMENT`, em `Owl.Image`):
-  - `Q_PROPERTY(QUrl source …)`, `Q_PROPERTY(QSize imageSize READ … NOTIFY imageSizeChanged)`, `enum class Status { Null, Loading, Ready, Error }` (`Q_ENUM`) com `Q_PROPERTY(Status status …)`, `Q_PROPERTY(QString errorString …)`.
-  - `Q_PROPERTY(qreal zoom …)` (pixels lógicos mostrados por pixel da imagem; o item não muda o próprio tamanho: quem o usa põe `width: imageSize.width * zoom`).
-  - `Q_PROPERTY(QRectF viewport …)` (a parte do item que está na tela, em coordenadas do item), `Q_PROPERTY(QPointF scrollDirection …)`, `Q_PROPERTY(qreal screensAhead … = 2)`, `Q_PROPERTY(int uploadsPerFrame … = 4)`, `Q_PROPERTY(qint64 textureBudget … = 64 MiB)`.
-  - Leitura para testes e a ponte de debug: `Q_PROPERTY(int sharpTiles READ … NOTIFY tilesChanged)` (blocos da tela no nível certo), `coarseTiles` (cobertos por um nível mais grosso), `missingTiles` (cobertos por nada; parado e pronto, sempre 0).
-  - `Q_INVOKABLE void release();` (solta as texturas; voltam ao ser vistas de novo).
-  - O nível `coarsest()` é pedido primeiro e fica sempre (é o que cobre a tela enquanto o nítido chega). No `updatePaintNode`, no máximo `uploadsPerFrame` texturas novas por quadro; o resto espera o quadro seguinte (`update()`). Acima do `textureBudget`, sai o bloco mais longe do `viewport`.
-  - `devicePixelRatio` da janela entra no zoom ao escolher o nível.
+- Produces (`owl::image`):
+  - `struct Size { int width = 0; int height = 0; }`, `struct Rect { int x, y, width, height; }` (com `operator==` padrão).
+  - `enum class Orientation : std::uint8_t` com os valores do EXIF (`kNormal = 1` … `kRotate270 = 8`); `Size shown(Size stored, Orientation)`; `Rect stored(Rect shown, Orientation, Size stored)`; `Pixels turned(Pixels, Orientation)`; `Orientation exifOrientation(std::span<const std::byte> tiff)` (`kNormal` sem a tag).
+  - `struct Pixels { Size size; std::size_t stride = 0; std::unique_ptr<std::byte[]> data; }` — RGBA8 pré-multiplicado.
+  - `Pixels downscale(const Pixels&, Size)` — média de área (a caixa de cada pixel de saída).
+  - `enum class ErrorKind { kUnknownFormat, kCorrupt, kUnsupported }`, `struct Error { ErrorKind kind; std::string message; }`.
+  - `class Decoder` (virtual): `size()` (o guardado), `orientation()`, `regions()` (lê uma região sem o quadro inteiro), `format()`, `std::expected<Pixels, Error> read(Rect stored, Size out)` (a região do quadro guardado, reduzida a `out`, ainda não virada).
+  - `std::expected<std::unique_ptr<Decoder>, Error> open(std::span<const std::byte> file)` — pelo conteúdo; os bytes são de quem chama e vivem mais que o `Decoder`.
+  - `JpegDecoder` (em `jpeg.cpp`): libjpeg-turbo, `JCS_EXT_RGBA`, a escala do IDCT (o maior `1/8 … 8/8` que não fica abaixo de `out`), `jpeg_crop_scanline` e `jpeg_skip_scanlines`, depois `downscale`; a orientação pelo APP1 `Exif`; erros pelo `setjmp` do `error_exit` (nada sai do `read` por exceção).
 
-- [ ] **Step 1: Write the failing test** `tst_ui_tiledimage` (`import Owl.Image`, `TiledImage { width: imageSize.width * zoom; height: imageSize.height * zoom }` numa janela 360×802):
-  - `readySharp`: PNG 1600×1200, `zoom: 0.225` (cabe na largura), `viewport` = o item inteiro → `QTRY_COMPARE(status, Ready)`, `QTRY_COMPARE(missingTiles, 0)`, `QTRY_COMPARE(coarseTiles, 0)`.
-  - `zoomInIsSharpAgain`: depois, `zoom: 1`, `viewport {0,0,360,802}` → `missingTiles == 0` no primeiro quadro e `QTRY_COMPARE(coarseTiles, 0)`.
-  - `uploadsPerFrameCap`: `uploadsPerFrame: 1` → depois de um quadro (`QTRY` no `frameSwapped`), `sharpTiles <= 1`; com o tempo chega a todos.
-  - `releaseAndBack`: `release()` → `sharpTiles == 0`; um `update` do `viewport` traz de volta (`QTRY_COMPARE(coarseTiles, 0)`).
-  - `resizeKeepsCover` (Review Focus 5): com `zoom: 1`, a janela vai para 802×360 e o `viewport` muda junto → `missingTiles == 0` em todo quadro, até `coarseTiles == 0`.
-  - `errorStatus` (Review Focus 2): arquivo corrompido → `QTRY_COMPARE(status, Error)`, `errorString` não vazio.
-- [ ] **Step 2: Run** — Expected: falha (`module "Owl.Image" is not installed`).
-- [ ] **Step 3: Implement** o `TiledImage` (um `QSGNode` por bloco com `QSGSimpleTextureNode` e `window()->createTextureFromImage`; a textura apagada na thread de render) e o módulo; no app, o plugin linkado e importado.
-- [ ] **Step 4: Run** — Expected: 6 passam; `tst_ui_viewmenu` e `tst_ui_feednav` continuam passando (o import novo não quebra a cena).
-- [ ] **Step 5: Commit** (stl e app).
+- [ ] **Step 1: Write the failing test** `tst_owlimage` (JPEGs feitos pelo `QImageWriter` do teste, qualidade 100, a imagem de blocos coloridos):
+  - `opensJpeg`: 1600×1200 → `size() == {1600,1200}`, `format() == "jpeg"`, `regions()`.
+  - `orientationFromExif` (data: as oito orientações escritas pelo `QImageWriter::setTransformation`) → `orientation()` igual, `shown()` certo.
+  - `regionMatchesWhole` (data: `{0,0,512,512}`, `{1024,512,512,512}`, `{1536,1024,64,176}`): `read(r, r.size)` igual ao recorte do `QImage` lido inteiro, pixel a pixel (folga 2).
+  - `scaledRegion`: `read({0,0,1024,1024}, {512,512})` igual à redução do recorte (folga 6).
+  - `turnedRoundTrip` (data: as oito): `turned(read(stored(r)))` igual ao recorte de `shown` do `QImageReader` com `autoTransform` (folga 8).
+  - `downscaleAverages`: 4×4 de dois tons → 2×2 com a média exata.
+  - `corruptFails` (Review Focus 2): 100 bytes ao acaso → `kUnknownFormat`; um cabeçalho JPEG seguido de lixo → `kCorrupt`.
+  - `truncatedJpeg` (Review Focus 2): um JPEG de 1600×1200 cortado na metade → `open` dá certo e o `read` da metade de baixo dá `kCorrupt` ou pixels, nunca queda.
+- [ ] **Step 2: Run** — Expected: não compila.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** — Expected: todos passam; a stl sozinha compila com `-DOWL_IMAGE=ON` e os avisos dela sem achado.
+- [ ] **Step 5: Commit** (stl e app; o app sobe o patch).
 
-### Task 4: `ZoomView` e `StripView` (stl, QML)
+### Task 4: PNG, WebP, AVIF, JPEG XL e RAW (stl)
 
 **Files:**
-- Create: `/home/user/owl-stl/src/external/qt/image/ZoomView.qml`, `/home/user/owl-stl/src/external/qt/image/StripView.qml` (no `QML_FILES` do `Owl.Image`)
-- Test: `tests/tst_ui_zoomview.cpp`, `tests/tst_ui_stripview.cpp`
+- Create: `/home/user/owl-stl/src/image/{png.cpp,webp.cpp,avif.cpp,jxl.cpp,raw.cpp}`; `tests/data/images/` (`blocks.avif`, `blocks.jxl`, os RAW não: a LibRaw lê só o que tem câmera, testado pelo `open` de um DNG pequeno feito pelo teste, se a LibRaw o aceitar, senão só o `kUnsupported`) e `tests/data/images/README.md`
+- Test: `tests/tst_owlimage.cpp`
 
 **Interfaces:**
-- Consumes: `TiledImage` (Task 3).
-- Produces:
-  - `ZoomView` (um `Flickable` com um `TiledImage`): `required property url source`; `property color background`; `property real flickDeceleration`, `maximumFlickVelocity`; `readonly property real fitZoom` (a imagem inteira na tela; uma tira longa (`altura > 3 × largura`) encaixa na largura); `property real zoom`; `readonly property real pixelZoom` (1 pixel da imagem = 1 pixel da tela, `1 / Screen.devicePixelRatio`); limites `fitZoom … 2 × pixelZoom`; `readonly property alias status` do `TiledImage`; sinais `tapped(point position)`, `swipedNext()`, `swipedPrevious()`. Toque duplo alterna `fitZoom` ↔ `pixelZoom` em volta do ponto tocado; a pinça (`PinchHandler`) muda o `zoom` em volta do centro; com zoom acima do encaixe, um dedo arrasta, e o deslizar para o lado só vira `swiped*` com a borda já alcançada. O `viewport` e o `scrollDirection` do `TiledImage` vêm do `contentX/Y` e do `verticalVelocity/horizontalVelocity`.
-  - `StripView` (um `ListView` vertical): `required property QAbstractItemModel pages`, com os papéis `source` (url) e `imageSize` (size); cada delegate é um `TiledImage` na largura (`zoom: width / imageSize.width`), altura pela proporção, sem espaço entre eles; `cacheBuffer` = 2 telas; o `viewport` de cada delegate é a interseção dele com a tela; `scrollDirection` pelo `verticalVelocity`; `readonly property int page` (a página no topo); `property color background`, `flickDeceleration`, `maximumFlickVelocity`; sinais `tapped(point position)`, `swipedNext()`, `swipedPrevious()` (deslizar para o lado).
+- `PngDecoder`: libpng progressiva por linha (`png_read_row`), RGBA8 (`png_set_expand`, `png_set_gray_to_rgb`, `png_set_strip_16`, `png_set_add_alpha`), pré-multiplicado; `regions()` verdadeiro: lê só até a última linha pedida, reduz enquanto lê (as linhas de entrada somadas na linha de saída) e guarda onde parou; um pedido abaixo segue dali, um acima recomeça. Entrelaçado (Adam7): o quadro inteiro do nível, `regions()` falso. A orientação pelo chunk `eXIf`.
+- `WebpDecoder`: `WebPDecode` com `use_cropping` e `use_scaling`, `MODE_rgbA` (pré-multiplicado); a orientação pelo chunk `EXIF` (`WebPDemux`).
+- `AvifDecoder` (libavif, dav1d), `JxlDecoder` (libjxl, `JXL_TYPE_UINT8`, 4 canais, `JxlDecoderSetKeepOrientation(true)` e a orientação do `JxlBasicInfo`), `RawDecoder` (LibRaw: `half_size` quando `out` cabe na metade): `regions()` falso; o `read` decodifica o quadro inteiro (o `TileDecoder` guarda um nível) e corta.
 
-- [ ] **Step 1: Write the failing tests**
-  - `tst_ui_zoomview`: `startsFit` (`zoom == fitZoom` e a imagem inteira visível); `doubleTapPixelZoom` (`QTest` toque duplo no centro → `QTRY_COMPARE(zoom, pixelZoom)`; outro → `fitZoom`); `pinchZooms` (dois pontos por `QTest::touchEvent` num `QPointingDevice` de tela de toque, afastando → `zoom > fitZoom`); `swipeAtFit` (arrastar 200 px para a esquerda → `swipedNext` 1 vez); `swipeWhileZoomedPans` (com `pixelZoom`, arrastar no meio → `contentX` muda e `swipedNext` 0 vezes); `tapSignals` (um toque → `tapped` 1 vez, depois do tempo do toque duplo); `longStripFitsWidth` (720×30000 → `zoom * 720 == width`).
-  - `tst_ui_stripview` (rolagem suave): 3 páginas PNG 720×2000 num modelo de teste (`QStandardItemModel` com os dois papéis): `stacksAtWidth` (cada delegate tem a largura da vista e altura 2000 × largura/720); `scrollNeverBlank` (`mousePress` e 40 `mouseMove` de 20 px para cima, depois um flick; a cada passo, em todo delegate visível, `missingTiles == 0`); `pageFollows` (depois de rolar até o fim, `page == 2`); `sidewaysSwipe` (arrastar 200 px para a esquerda → `swipedNext`).
-- [ ] **Step 2: Run** — Expected: falha (`ZoomView is not a type`).
-- [ ] **Step 3: Implement** os dois QML (Material só no app; aqui só `QtQuick`), tipados (nada de `var`, funções anotadas).
-- [ ] **Step 4: Run** — Expected: 7 + 4 passam.
+- [ ] **Step 1: Write the failing tests:** `pngRegion` (o mesmo de `regionMatchesWhole` em PNG), `pngScaled`, `pngAlphaPremultiplied` (um pixel (255,0,0,128) vira (128,0,0,128)), `pngBandsBounded` (Review Focus 1: um PNG de 8000 × 8000 lido em faixas de 512 linhas, o pico de memória do decodificador (um contador dele, `peakBytes()`) abaixo de 8000 × 4 × 1100), `pngInterlaced`, `webpRegionScaled`, `avifWhole`, `jxlWhole` (os de `tests/data/images/`, comparados com um PNG irmão da mesma imagem, folga do formato), `formatsBySniff` (cada um pelo conteúdo, com a extensão trocada).
+- [ ] **Step 2: Run** — Expected: falham.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** — Expected: todos passam.
 - [ ] **Step 5: Commit** (stl e app).
 
-### Task 5: A stl publicada e o app no `REF` novo
+### Task 5: Animações (stl)
 
 **Files:**
-- Modify: `/home/user/owl-stl/CMakeLists.txt` e `/home/user/owl-stl/vcpkg.json` (versão `0.15.0`), `/home/user/owl-stl/CLAUDE.md` (o `owl::qt-image` na lista de alvos: o que é, o pedido do usuário com a data, onde estão os testes)
-- Modify: `ports/owl/portfile.cmake` (`REF` = o commit da stl, `SHA512` de `https://github.com/JoaoRoch4/owl-stl/archive/<REF>.tar.gz`), `ports/owl/vcpkg.json` (`0.15.0`)
+- Create: `/home/user/owl-stl/include/owl/image/animation.h`, `/home/user/owl-stl/src/image/{animation.cpp,gif.cpp}` (o WebP e o AVIF animados nos arquivos deles); `tests/data/images/{spin.gif,spin.webp,spin.avif}` (3 quadros 64×64, 100 ms cada; o comando no README)
+- Test: `tests/tst_owlimage.cpp`
 
-- [ ] **Step 1:** commit e push da stl no branch da sessão (`claude/exciting-cannon-gdelux`; se o PR anterior já entrou na `main` dela, o branch recomeça da `main` como manda a regra do git) e PR em rascunho.
-- [ ] **Step 2:** o `REF`, o `SHA512` (`curl -sL …/archive/<REF>.tar.gz | sha512sum`) e a versão no app.
-- [ ] **Step 3: Run** um configure dos testes **sem** `FETCHCONTENT_SOURCE_DIR_OWLQT` (busca do GitHub) e `tst_tilegrid`, `tst_tiledecoder`, `tst_ui_tiledimage`, `tst_ui_zoomview`, `tst_ui_stripview` — Expected: todos passam.
+**Interfaces:**
+- `struct Frame { Pixels pixels; std::chrono::milliseconds duration; }`; `class Animation` (virtual): `size()`, `frameCount()`, `loops()` (0 = sempre), `std::expected<Frame, Error> next()` (o seguinte, voltando ao primeiro no fim), `rewind()`.
+- `std::expected<std::unique_ptr<Animation>, Error> openAnimation(std::span<const std::byte>)`: GIF (giflib `DGifSlurp`, o descarte e a transparência de cada quadro compostos num quadro inteiro), WebP (`WebPAnimDecoder`), AVIF (`avifDecoderNextImage`). Uma imagem parada dá `kUnsupported`; um GIF de um quadro também (é parado). Duração 0 ou abaixo de 20 ms vale 100 ms (o que os navegadores fazem).
+- `bool animated(std::span<const std::byte>)`: mais de um quadro, sem decodificar os pixels.
+
+- [ ] **Step 1: Write the failing tests:** `gifFrames` (3 quadros, 100 ms, as cores de cada um), `webpFrames`, `avifFrames`, `stillIsNotAnimated`, `wrapsAround` (o quarto `next()` é o primeiro).
+- [ ] **Step 2: Run** — Expected: falham.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** — Expected: todos passam.
+- [ ] **Step 5: Commit** (stl e app).
+
+### Task 6: `TileGrid` e `TileDecoder` no app, sobre o `owl::image`
+
+**Files:**
+- Move: `/home/user/owl-stl/{include/owl/external/qt/image,src/external/qt/image}/{tilegrid,tiledecoder}.*` → `src/media/images/{tilegrid,tiledecoder}.{h,cpp}` (namespace `owl::media::images`); sai o `owl::qt-image` da stl e do `cmake/owl.cmake`
+- Create: `src/media/images/heifsource.{h,cpp}` (Android: o `HeifDecoder` atrás da interface `owl::image::Decoder`; fora do Android não existe)
+- Modify: `CMakeLists.txt`, `cmake/sourcedirs.cmake`, `docs/api/namespaces.dox`, `tests/CMakeLists.txt`, `tests/tst_tilegrid.cpp`, `tests/tst_tiledecoder.cpp`
+
+**Interfaces:**
+- `TileDecoder` (mesma interface da Task 2): o arquivo mapeado (`QFile::map`, ou lido inteiro se o motor de arquivos não mapeia) e o `owl::image::Decoder` vivem juntos na fonte do worker; o bloco é `read(stored(área), tamanho no nível)` + `turned`, entregue num `QImage` `Format_RGBA8888_Premultiplied` que fica com os bytes (a função de limpeza do `QImage` solta os `Pixels`, sem cópia). `finestLevel()` = 0 quando `regions()`, senão o teto. Um `open()` de arquivo que não é imagem → `failed`.
+
+- [ ] **Step 1:** os testes da Task 1 e 2 passam a compilar o código do app (`add_qt_test(tilegrid src/media/images/tilegrid.*)`, idem o decoder) — Expected antes da mudança: não compilam (os headers mudaram de lugar).
+- [ ] **Step 2:** mover e trocar o `QImageReader` pelo `owl::image`.
+- [ ] **Step 3: Run** `tst_tilegrid`, `tst_tiledecoder` — Expected: passam (os 15 de antes, o `regionTileOfTurnedJpeg` agora pelo libjpeg-turbo).
+- [ ] **Step 4: Commit** (stl: sai o `owl::qt-image`; app: sobe o patch).
+
+### Task 7: `TiledImage` (app)
+
+**Files:**
+- Create: `src/media/images/tiledimage.{h,cpp}` (`QML_ELEMENT` no módulo do app); no `AppTypes` dos testes
+- Test: `tests/tst_ui_tiledimage.cpp` (`add_ui_test(tiledimage)`; a cena importa `io.qt.filenameprovider`)
+
+**Interfaces:** as da antiga Task 3 (`source`, `imageSize`, `status`, `errorString`, `zoom`, `viewport`, `scrollDirection`, `screensAhead`, `uploadsPerFrame`, `textureBudget`, `sharpTiles`, `coarseTiles`, `missingTiles`, `textureCount`, `release()`), no namespace `owl::media::images`.
+
+- [ ] **Step 1: Write the failing test:** `readySharp`, `zoomInIsSharpAgain`, `uploadsPerFrameCap`, `releaseAndBack`, `resizeKeepsCover` (Review Focus 5), `errorStatus` (Review Focus 2).
+- [ ] **Step 2: Run** — Expected: falha (`TiledImage is not a type`).
+- [ ] **Step 3: Implement** (um `QSGSimpleTextureNode` por bloco, um nó por nível, o mais grosso por baixo; a textura apagada na thread de render; no máximo `uploadsPerFrame` texturas novas por quadro).
+- [ ] **Step 4: Run** — Expected: 6 passam; `tst_ui_viewmenu` e `tst_ui_feednav` continuam passando.
+- [ ] **Step 5: Commit** (sobe o patch).
+
+### Task 8: `ZoomView`, `StripView` e `AnimatedPicture` (app)
+
+**Files:**
+- Create: `MediaPlayer/ZoomView.qml`, `MediaPlayer/StripView.qml`, `src/media/images/animatedpicture.{h,cpp}` (`QQuickItem`: os quadros do `owl::image::Animation` num worker, um à frente, cada um uma textura; `source`, `paused`, `status`, `imageSize`)
+- Test: `tests/tst_ui_zoomview.cpp`, `tests/tst_ui_stripview.cpp`, `tests/tst_ui_animatedpicture.cpp`
+
+**Interfaces:** `ZoomView` e `StripView` como na antiga Task 4 (agora no módulo `MediaPlayer`, com Material); `AnimatedPicture` toca os quadros no ritmo de cada `duration` (um `QTimer` na GUI, o próximo quadro já decodificado), `paused` para.
+
+- [ ] **Step 1: Write the failing tests:** os 7 do `tst_ui_zoomview` e os 4 do `tst_ui_stripview` da antiga Task 4; `tst_ui_animatedpicture`: `plays` (o `spin.gif` passa pelos 3 quadros: a cor no centro muda, `QTRY`), `pauses` (`paused: true` → a cor fica).
+- [ ] **Step 2: Run** — Expected: falham.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** — Expected: todos passam.
+- [ ] **Step 5: Commit** (sobe o patch).
+
+### Task 9: A stl publicada e o app no `REF` novo
+
+**Files:**
+- Modify: `/home/user/owl-stl/CMakeLists.txt` e `/home/user/owl-stl/vcpkg.json` (versão `0.15.0`), `/home/user/owl-stl/CLAUDE.md` (o `owl::image` na lista de alvos: o que é, os pedidos do usuário com a data, as bibliotecas e o SIMD, onde estão os testes)
+- Modify: `ports/owl/portfile.cmake` (`REF`, `SHA512`), `ports/owl/vcpkg.json` (`0.15.0`)
+
+- [ ] **Step 1:** commit e push da stl no branch da sessão e PR em rascunho.
+- [ ] **Step 2:** o `REF`, o `SHA512` e a versão no app.
+- [ ] **Step 3: Run** um configure dos testes sem os `FETCHCONTENT_SOURCE_DIR_*` e os testes das Tasks 3–8 — Expected: passam.
 - [ ] **Step 4: Commit** no app.
 
-### Task 6: `ImageView` e `ImagePages` (app)
+### Task 10: `ImageView` e `ImagePages` (app)
 
 **Files:**
-- Create: `src/media/images/imageview.{h,cpp}`, `src/media/images/imagepages.{h,cpp}` (pasta nova: `cmake/sourcedirs.cmake`, `CMakeLists.txt`, `docs/api/namespaces.dox` com `owl::media::images`)
+- Create: `src/media/images/imageview.{h,cpp}`, `src/media/images/imagepages.{h,cpp}`
 - Test: `tests/tst_imageview.cpp`; `tests/CMakeLists.txt` (`add_qt_test(imageview …)` e os dois no `AppTypes`)
 
 **Interfaces:**
-- Consumes: `owl::library::playlist::PlayQueue` (a ordem pelo `nextIndex`/`previousIndex`), `owl::media::formats::mediaKindOf`, `isAnimatedImage`, `isVectorImage`, `owl::library::database::sources::nameOf`, `owl::core::SettingsWriter::write`.
+- Consumes: `owl::library::playlist::PlayQueue` (a ordem pelo `nextIndex`/`previousIndex`), `owl::media::formats::mediaKindOf`, `isVectorImage`, `owl::image::animated` e `owl::image::open` (o tamanho e a orientação), `owl::library::database::sources::nameOf`, `owl::core::SettingsWriter::write`.
 - Produces:
-  - `class ImagePages : public QAbstractListModel` (papéis `source` e `imageSize`): as imagens paradas e não animadas da fila, na ordem dela, com o tamanho lido (com EXIF) num `owl::async::Worker`; `Q_INVOKABLE int rowOf(const QUrl& source) const;`.
+  - `class ImagePages : public QAbstractListModel` (papéis `source` e `imageSize`): as imagens paradas e não animadas da fila, na ordem dela, com o tamanho lido (com a orientação) pelo `owl::image` num `owl::async::Worker`; `Q_INVOKABLE int rowOf(const QUrl& source) const;`.
   - `class ImageView : public QObject` (`QML_ELEMENT`): `enum class Kind { Still, Animated, Vector, Long }` (`Q_ENUM`; `Long` = parada com altura > 3 × largura); propriedades `source`, `kind`, `size`, `index` (entre as imagens), `count` (imagens da fila), `open`, `continuous` (gravada em `viewer/continuous`), `pages` (`ImagePages*`, `CONSTANT`); `Q_INVOKABLE void show(owl::library::playlist::PlayQueue* queue, int row);` `next()`, `previous()`, `close()`, `removed(const QUrl& source)`; sinais `videoWanted(owl::library::playlist::PlayQueue* queue, int row)`, `closed()`.
   - **Navegação** (Ruling sobre o spec, que diz "pulam" e "um vídeo no caminho abre o player"): `next()` vai à entrada seguinte da fila; se ela é imagem, mostra; se é vídeo ou áudio, emite `videoWanted(queue, row)`; sem seguinte, não faz nada. `index`/`count` contam só imagens ("3 / 48"). Ao andar, `queue->setCurrentIndex(row)` (como tocar faz hoje). Nunca mais de `count()` passos (uma fila em repetição não gira para sempre).
   - O tipo e o tamanho de `show()` são lidos fora da thread da GUI; até chegarem, `kind` é `Still` e `size` vazio.
@@ -177,7 +238,7 @@
 - [ ] **Step 4: Run** — Expected: 9 passam.
 - [ ] **Step 5: Commit** (sobe o patch).
 
-### Task 7: Imagens de links (app)
+### Task 11: Imagens de links (app)
 
 **Files:**
 - Modify: `src/media/images/imageview.{h,cpp}` (um link `http(s)` é baixado para `<cache>/viewer/<hash>.<ext>` antes de mostrar, pelo `owl::connection::web::filefetch::fetch` num `owl::async::Worker`; `source` passa a ser o arquivo do cache; `Q_PROPERTY(bool fetching …)`, `Q_PROPERTY(QString errorString …)` (vazio quando abriu; o texto do erro de busca ou de leitura) e `Q_PROPERTY(QUrl placeholder …)` (a miniatura da entrada, o papel `kThumbnailRole` da fila); o caminho da pasta pelo `QStandardPaths::CacheLocation`, os 50 mais novos)
@@ -189,7 +250,7 @@
 - [ ] **Step 4: Run** — Expected: os 11 do `tst_imageview` passam.
 - [ ] **Step 5: Commit** (sobe o patch).
 
-### Task 8: A tela `ImageViewer.qml` (app)
+### Task 12: A tela `ImageViewer.qml` (app)
 
 **Files:**
 - Create: `MediaPlayer/ImageViewer.qml`; ícones `MediaPlayer/icons/continuous.svg` (Lucide `rows-3`, ISC, traço branco), se faltar algum da barra
@@ -197,9 +258,9 @@
 - Test: `tests/tst_ui_imageviewer.cpp` (`add_ui_test(imageviewer)`)
 
 **Interfaces:**
-- Consumes: `ImageView` (Task 6/7), `ZoomView`, `StripView` (Task 4), `FileActions` e a `InfoWindow` do app.
+- Consumes: `ImageView` (Task 10/11), `ZoomView`, `StripView`, `AnimatedPicture` (Task 8), `FileActions` e a `InfoWindow` do app.
 - Produces: `ImageViewer` (`required property ImageView view`; sinais `infoWanted(url source)`, `shareWanted(url source)`, `deleteWanted(url source)`), objectNames `viewerBar`, `viewerBack`, `viewerInfo`, `viewerShare`, `viewerDelete`, `viewerContinuous`, `viewerCount`, `zoomView`, `stripView`, `animatedPicture`, `vectorPicture`.
-- O que mostra: `Still` → `ZoomView`; `Long` ou `continuous` → `StripView` com `view.pages` (posicionado na página de `view.source`); `Animated` → `AnimatedImage` (um toque no terço do meio pausa/continua, fora dele mostra a barra); `Vector` → o `VectorPicture` do app. A barra de vidro some 3 s depois de aparecer; um toque a traz. O fundo é a cor de fundo do tema (`Config`), nunca preto puro. `swipedNext/Previous` → `view.next()/previous()`. O "3 / 48" é `view.index + 1` / `view.count`. Um erro (`status === Error` ou `errorString`) mostra uma linha de texto "Couldn't open this image" no meio, e o deslizar continua.
+- O que mostra: `Still` → `ZoomView`; `Long` ou `continuous` → `StripView` com `view.pages` (posicionado na página de `view.source`); `Animated` → `AnimatedPicture` (um toque no terço do meio pausa/continua, fora dele mostra a barra); `Vector` → o `VectorPicture` do app. A barra de vidro some 3 s depois de aparecer; um toque a traz. O fundo é a cor de fundo do tema (`Config`), nunca preto puro. `swipedNext/Previous` → `view.next()/previous()`. O "3 / 48" é `view.index + 1` / `view.count`. Um erro (`status === Error` ou `errorString`) mostra uma linha de texto "Couldn't open this image" no meio, e o deslizar continua.
 
 - [ ] **Step 1: Write the failing test** `tst_ui_imageviewer` (o `ImageView` de verdade com uma `SnapshotQueue` de 3 PNGs, um GIF e um MP4):
   - `noPlayerControls`: nenhum item com objectName `seekBar`, `playButton`, `controlsSurface` na cena.
@@ -216,11 +277,11 @@
 - [ ] **Step 4: Run** — Expected: 9 passam.
 - [ ] **Step 5: Commit** (sobe o patch).
 
-### Task 9: O app usa o visualizador e o player esquece as imagens
+### Task 13: O app usa o visualizador e o player esquece as imagens
 
 **Files:**
 - Modify: `src/media/playback/playersession.{h,cpp}` (saem `image`, `imageAnimated`, `imageVector`, `imageSize`, `imageLong`, `showImage`, `setImage`, `imageChanged` e o que o `PlayerRest` e o `Shape` faziam por imagem; o `load()` de uma imagem solta o player (`stop`, `setSource({})`, o descanso) e emite `imageWanted(owl::library::playlist::PlayQueue* queue, int row)`), `src/media/playback/mediainfo.cpp`, `src/presentation/ui/backstack.h` (o `BackPlace` ganha `bool viewer`)
-- Modify: `MediaPlayer/UiMain.qml` (o `ImageView` e o `ImageViewer` como camada acima da Home; `session.imageWanted` → `imageView.show`; `imageView.videoWanted` → `session.playFrom(queue, row)`; o Voltar e o `BackStack`; o app em segundo plano → `release()` dos blocos e o `MemoryCare`; sai todo `showingImage`), `MediaPlayer/PlayerControls.qml`, `MediaPlayer/VideoStage.qml` (saem o `showingImage`, os `Image`, o `AnimatedImage`, o `VectorPicture` e o `ComicView`), `MediaPlayer/CMakeLists.txt` (sai o `ComicView.qml`)
+- Modify: `MediaPlayer/UiMain.qml` (o `ImageView` e o `ImageViewer` como camada acima da Home; `session.imageWanted` → `imageView.show`; `imageView.videoWanted` → `session.playFrom(queue, row)`; o Voltar e o `BackStack`; o app em segundo plano → `release()` dos blocos e o `MemoryCare`; sai todo `showingImage`), `MediaPlayer/PlayerControls.qml`, `MediaPlayer/VideoStage.qml` (saem o `showingImage`, os `Image`, o `AnimatedImage` e o `ComicView`; o `VectorPicture` vai para o `ImageViewer`), `MediaPlayer/CMakeLists.txt` (sai o `ComicView.qml`)
 - Delete: `MediaPlayer/ComicView.qml`
 - Modify: `.github/x11/tours/photo.sh` (abre a `photo.png` e confere a tela do visualizador sem a barra do player)
 - Test: `tests/tst_backstack.cpp` (o lugar `viewer`), `tests/tst_ui_controlssurface.cpp` e os outros que citavam `showingImage` (ajustados), X11
@@ -231,7 +292,7 @@
 - [ ] **Step 4: Run** `tst_backstack`, todos os `tst_ui_*`, o app offscreen 15 s (`QT_QPA_PLATFORM=offscreen timeout 15 build/build-linux-ci/MediaPlayerApp --scratch`, nenhuma linha `unavailable`, `non-existent`, `ReferenceError`, `TypeError`) e o `all_qmllint` (nenhum achado fora do "can be shadowed" local) — Expected: tudo passa.
 - [ ] **Step 5: Commit** (sobe o patch), push, o PR em rascunho e os Tests, o Build APK e o X11 na nuvem.
 
-### Task 10: Versão, tradução, documentos, perf
+### Task 14: Versão, tradução, documentos, perf
 
 **Files:**
 - Modify: `VERSION`, `i18n/qtmediaplayer_pt_BR.ts`, `src/CLAUDE.md` (o visualizador: onde mora, o `ImageView`, o player sem imagens), `TODO.md` ("Testar no celular": o visualizador, a rolagem de um capítulo e de uma tira longa medida pela ponte de debug, o `uploadsPerFrame` e o `textureBudget` ajustados no celular; o ASTC depois), `docs/file-index.md`, `docs/file-index.pt-BR.md`

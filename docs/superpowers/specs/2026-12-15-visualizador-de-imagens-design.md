@@ -36,13 +36,11 @@ O usuário, 2026-12-15:
 
 ### Onde mora: a owl-stl e o app
 
-"coloca ele na STL e só chama pelo código do app":
-- **Na owl-stl** (`JoaoRoch4/owl-stl`), a parte reaproveitável: o alvo **`owl::qt-image`** em `src/external/qt/image/` (headers em `include/owl/external/qt/image/`, namespace `owl::external::qt::image`), ao lado do `owl::qt-core`, e o módulo QML estático **`Owl.Image`**. Como o `owl::qt-core`, nunca vem pelo vcpkg: o app o compila pelo código (`FetchContent`, `SOURCE_SUBDIR src/external/qt`), no commit do `REF` do `ports/owl`, porque o moc e o `qmlcachegen` têm de ser o Qt do app. Lá ficam:
-  - o `TileGrid` (a conta dos níveis e blocos, C++ puro), o `TileDecoder` e o `TiledImage` (o item da GPU), abaixo;
-  - em QML, o `ZoomView` (um `TiledImage` com pinça, toque duplo, arrasto e os sinais de deslizar para o lado e de toque) e o `StripView` (a leitura contínua: imagens empilhadas na largura, rolagem suave).
-  - Nada do app: nem a `PlayQueue`, nem o tema do app, nem o `FileActions`. A cor de fundo e o ritmo da rolagem são propriedades que o app passa.
-- **No OwlView**, só o que é do app: o `ImageView` (a fila, o próximo/anterior, o vídeo no caminho), a tela `ImageViewer.qml` (a barra com Info, compartilhar, apagar, o ≣ e o contador; GIF e SVG), a ligação com o player e a limpeza dele.
-- **Os testes** de `owl::qt-image` moram no OwlView, como os de toda a stl (`tests/`, rodados na nuvem dele).
+"coloca ele na STL e só chama pelo código do app", e depois, no mesmo dia: "O código que depende de QT e QML você pode colocar dentro do app mesmo. Mas, por exemplo, o código que depende de lib png, lib jpeg, libxml, você deixa na STL", "não usa os decodificadores do Qt, usa os externos com SIMD de compilação". A divisão:
+- **Na owl-stl** (`JoaoRoch4/owl-stl`), o alvo **`owl::image`** em `src/image/` (headers em `include/owl/image/`, namespace `owl::image`), **sem Qt**: os decodificadores de cada formato sobre a biblioteca dele, compilada com SIMD pelo vcpkg do app (libjpeg-turbo com `WITH_SIMD`, a libpng com NEON no arm64, a libwebp com a feature `simd`, a libavif pelo dav1d, a libjxl pelo Highway, a giflib, a LibRaw). Ler a região de um quadro já reduzido, a orientação EXIF, a redução de escala por média de área, e as animações (GIF, WebP e AVIF animados) quadro a quadro. Como o `owl::vk`, o app o pega pelo código (`FetchContent`, `SOURCE_SUBDIR src/image`, no commit do `REF` do `ports/owl`), e as bibliotecas vêm dos manifestos do vcpkg do app.
+- **No OwlView**, tudo o que é Qt e QML, em `src/media/images/` (`owl::media::images`): o `TileGrid` (a conta dos níveis e blocos), o `TileDecoder` (a thread que pede blocos ao `owl::image` e os entrega como `QImage`), o `TiledImage` (o item da GPU), o `AnimatedPicture` (os quadros de uma animação como texturas), o `ImageView` (a fila, o próximo/anterior, o vídeo no caminho), e em QML o `ZoomView`, o `StripView` e a tela `ImageViewer.qml`, a ligação com o player e a limpeza dele.
+- **Nenhum decodificador do Qt:** nem `QImageReader`, nem `AnimatedImage`. O HEIC continua pelo decodificador do próprio Android (o `HeifDecoder` de hoje, com hardware), atrás da mesma interface do `owl::image` (um `Decoder` do app). *(Decisão do Claude: a libheif pediria a libde265, uma dependência a mais sem SIMD no arm64.)* O SVG continua no `VectorPicture` de hoje: é desenho vetorial, não decodificação. *(Decisão do Claude.)*
+- **Os testes** do `owl::image` moram no OwlView, como os de toda a stl (`tests/`, rodados na nuvem dele).
 - **Uma mudança na stl só chega ao app com um commit nele:** o `REF`, o `SHA512` e a versão do `ports/owl` (o `CLAUDE.md` da stl diz como).
 
 ### O que o usuário vê
@@ -61,7 +59,7 @@ O usuário, 2026-12-15:
 - **Uma tela própria** (`ImageViewer.qml`), acima da Home e do player, em tela cheia, no fundo escuro do tema (nada de preto puro).
 - **A barra** (vidro, por cima, como as outras camadas): voltar, o nome, Info (a `InfoWindow` de hoje), compartilhar, apagar (pelo `FileActions`, com a confirmação de hoje) e o botão da leitura contínua (≣). Some sozinha depois de 3 s e volta com um toque. **Não há controle de player nenhum.**
 - **Zoom:** pinça e toque duplo (encaixar na tela ↔ pixel real), de 1× até o pixel real e um pouco além; com zoom, um dedo arrasta a imagem, e o deslizar para o lado só troca de imagem quando a borda chegou.
-- **GIF, WebP e AVIF animados:** a animação do Qt (`AnimatedImage`), fora do mosaico; um toque pausa ou continua (resolve o item do `TODO.md`), um toque fora do centro mostra a barra.
+- **GIF, WebP e AVIF animados:** os quadros do `owl::image` (giflib, o `WebPAnimDecoder`, a libavif), desenhados como texturas pelo `AnimatedPicture`, fora do mosaico; um toque pausa ou continua (resolve o item do `TODO.md`), um toque fora do centro mostra a barra.
 - **SVG:** o `VectorPicture` de hoje, fora do mosaico.
 - **O Voltar** fecha o visualizador e volta para onde ele foi aberto (um lugar novo no `BackStack`).
 - **A orientação:** a de agora; o visualizador não gira o celular sozinho.
@@ -93,19 +91,24 @@ O usuário, 2026-12-15:
 
 ### O mosaico na GPU
 
-**`owl::external::qt::image::TiledImage`** (um `QQuickItem` C++, `QML_ELEMENT` do módulo `Owl.Image`, na owl-stl):
+**`owl::media::images::TiledImage`** (um `QQuickItem` C++, `QML_ELEMENT` do módulo do app):
 - **Níveis:** o nível 0 é o pixel real; cada nível tem a metade do anterior, até caber na tela. O nível desenhado é o menor que não fica abaixo dos pixels da tela no zoom atual.
 - **Blocos de 512 × 512** (`kTileSize`), cada um uma textura (`QSGTexture`) num `QSGSimpleTextureNode` (ou um nó de geometria própria, se medir melhor), debaixo de um `QSGTransformNode` que leva o zoom e a rolagem.
 - **Só o que está perto da tela vira textura;** os blocos que saem da faixa de antecipação são soltos (a textura apagada na thread de render).
 - **A rotação EXIF** é aplicada na leitura.
 - **O formato do bloco é trocável:** a decodificação entrega um `TileImage` (hoje um `QImage` RGBA/RGB, amanhã os bytes ASTC 4×4 com o tamanho), e só a criação da textura sabe qual é. O ASTC entra depois sem mexer no resto.
 
-**`owl::external::qt::image::TileDecoder`** (a decodificação, fora da thread da GUI, na owl-stl):
-- Numa thread própria (um `owl::async::Worker`, da própria stl), com fila por prioridade: os blocos na tela primeiro, os à frente depois; um pedido que saiu da faixa é cancelado.
-- **Leitura por região quando o formato deixa** (`QImageReader` com `setClipRect`/`setScaledClipRect`, que o JPEG do Qt aceita); senão, o nível é decodificado uma vez já reduzido (`setScaledSize`) e cortado em blocos.
-- **Na RAM, no máximo um nível inteiro de cada vez** por imagem, e só se couber num teto (128 MB por padrão). Numa imagem enorme sem leitura por região (um PNG gigante), o nível mais fino é o que cabe nesse teto: o zoom deixa de ganhar nitidez ali. *(Decisão do plano: o `QImageReader` não lê um PNG em faixas.)*
-- Os formatos são os do app (os plugins `qavif`, `qjxl`, `qraw`, `qheif` incluídos): o que o `QImageReader` lê, também por `content://` no Android (o motor de arquivos do Qt).
-- **Uma imagem de um link** (o Online, o Image Board Helper): baixada antes para o cache do app (uma thread, como as miniaturas) e lida de lá; enquanto chega, a miniatura dela, se houver, ocupa o lugar. *(Decisão do Claude: o `QImageReader` não lê `http`.)*
+**`owl::image`** (a decodificação, na owl-stl, sem Qt):
+- `open(bytes)` reconhece o formato pelo conteúdo e devolve um `Decoder`: o tamanho guardado, a orientação EXIF e `read(região, tamanho)`, que devolve os pixels RGBA8 pré-multiplicados de uma região do quadro guardado, já reduzidos. Os bytes do arquivo são de quem chama (o app mapeia o arquivo, também um `content://`).
+- **JPEG** (libjpeg-turbo): só a região, pelo `jpeg_crop_scanline` e o `jpeg_skip_scanlines`, e a redução no IDCT (1/2, 1/4, 1/8), terminada por média de área.
+- **PNG** (libpng): linha a linha, reduzindo enquanto lê; uma faixa de blocos de cada vez, e o decodificador segue de onde parou quando a próxima faixa está abaixo. Um PNG enorme nunca fica inteiro na memória.
+- **WebP** (libwebp): o recorte e a escala do próprio `WebPDecode`.
+- **AVIF, JPEG XL e RAW** (libavif, libjxl, LibRaw): o quadro inteiro, uma vez por nível, cortado em blocos; aí vale o teto de 128 MB por nível (o nível mais fino é o que cabe).
+- **Animações:** `openAnimation(bytes)` dá os quadros e a duração de cada um (GIF pela giflib, WebP pelo `WebPAnimDecoder`, AVIF pela libavif).
+- **A orientação EXIF** vem de cada formato: o APP1 do JPEG, o chunk `eXIf` do PNG, o `EXIF` do WebP, o `irot`/`imir` do AVIF, a do cabeçalho do JPEG XL.
+
+**`owl::media::images::TileDecoder`** (no app): numa thread própria (um `owl::async::Worker`), um bloco por vez, os da tela primeiro; um `open()` começa uma geração, e nada de uma geração velha é emitido. Pede ao `owl::image` a região do bloco no tamanho do nível e entrega um `QImage` que usa os mesmos bytes (sem cópia).
+- **Uma imagem de um link** (o Online, o Image Board Helper): baixada antes para o cache do app (uma thread, como as miniaturas) e lida de lá; enquanto chega, a miniatura dela, se houver, ocupa o lugar. *(Decisão do Claude: o `owl::image` lê bytes, não `http`.)*
 
 ### O C++: `owl::media::images::ImageView`
 
@@ -113,7 +116,7 @@ O estado do visualizador, para o QML só mostrar (`QObject`, `QML_ELEMENT`, no a
 - **Propriedades** (`FINAL`, tipadas): `source`, `kind` (`Still`, `Animated`, `Vector`, `Long`), `size` (com o EXIF), `index` e `count` (as imagens da fila, para o "3 / 48"), `open`, `continuous`, e o modelo da leitura contínua (as imagens da fila com o tamanho de cada uma, para o empilhamento saber as alturas sem decodificar).
 - **Invokables:** `show(queue, row)`, `next()`, `previous()`, `close()`, `setContinuous(bool)`.
 - **Sinais:** `videoWanted(source)` (um vídeo no caminho: o `UiMain` o entrega ao `PlayerSession`), `closed()`.
-- Lê o tipo e o tamanho com o `QImageReader` fora da thread da GUI (o que o `showImage` faz hoje na thread da GUI).
+- Lê o tipo (animada pelo `openAnimation`) e o tamanho (com a orientação) pelo `owl::image` fora da thread da GUI (o que o `showImage` faz hoje na thread da GUI).
 
 ### O que sai do player
 
