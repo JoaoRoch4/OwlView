@@ -9,6 +9,7 @@ O usuário, 2026-12-15:
 - "Vai pelo mosaico de texturas com o ASTC depois"
 - Uma playlist tocando que chega numa imagem: "Liberar a memoria e abrir o imageview"
 - "E ele tem que ter um scroll bem suave para ler quadrinhos também."
+- "E como esse visualizador de imagem é próprio, coloca ele na STL e só chama pelo código do app."
 
 **Para quê:** ver imagens sem a cara de player (nada de barra de tempo nem play por cima de uma foto), com zoom nítido até o pixel real, e ler quadrinhos rolando liso.
 
@@ -33,6 +34,17 @@ O usuário, 2026-12-15:
 
 ## O desenho
 
+### Onde mora: a owl-stl e o app
+
+"coloca ele na STL e só chama pelo código do app":
+- **Na owl-stl** (`JoaoRoch4/owl-stl`), a parte reaproveitável: o alvo **`owl::qt-image`** em `src/external/qt/image/` (headers em `include/owl/external/qt/image/`, namespace `owl::external::qt::image`), ao lado do `owl::qt-core`, e o módulo QML estático **`Owl.Image`**. Como o `owl::qt-core`, nunca vem pelo vcpkg: o app o compila pelo código (`FetchContent`, `SOURCE_SUBDIR src/external/qt`), no commit do `REF` do `ports/owl`, porque o moc e o `qmlcachegen` têm de ser o Qt do app. Lá ficam:
+  - o `TileGrid` (a conta dos níveis e blocos, C++ puro), o `TileDecoder` e o `TiledImage` (o item da GPU), abaixo;
+  - em QML, o `ZoomView` (um `TiledImage` com pinça, toque duplo, arrasto e os sinais de deslizar para o lado e de toque) e o `StripView` (a leitura contínua: imagens empilhadas na largura, rolagem suave).
+  - Nada do app: nem a `PlayQueue`, nem o tema do app, nem o `FileActions`. A cor de fundo e o ritmo da rolagem são propriedades que o app passa.
+- **No OwlView**, só o que é do app: o `ImageView` (a fila, o próximo/anterior, o vídeo no caminho), a tela `ImageViewer.qml` (a barra com Info, compartilhar, apagar, o ≣ e o contador; GIF e SVG), a ligação com o player e a limpeza dele.
+- **Os testes** de `owl::qt-image` moram no OwlView, como os de toda a stl (`tests/`, rodados na nuvem dele).
+- **Uma mudança na stl só chega ao app com um commit nele:** o `REF`, o `SHA512` e a versão do `ports/owl` (o `CLAUDE.md` da stl diz como).
+
 ### O que o usuário vê
 
 ```
@@ -56,7 +68,7 @@ O usuário, 2026-12-15:
 
 ### Navegação
 
-- **Entre as imagens da lista de onde ela veio:** a mesma `PlayQueue` que o player usaria (a playlist, a pasta do navegador, a cópia congelada da lista). O próximo e o anterior pulam os vídeos e áudios.
+- **Entre as imagens da lista de onde ela veio:** a mesma `PlayQueue` que o player usaria (a playlist, a pasta do navegador, a cópia congelada da lista). O contador ("3 / 48") conta só as imagens; o próximo e o anterior andam pela fila, e um vídeo ou áudio no caminho abre o player (abaixo).
 - **Um vídeo no caminho:** deslizar até depois da última imagem antes de um vídeo abre esse vídeo no player normal, na posição guardada dele. *(Proposta do Claude, sem objeção: uma lista mista continua andando nos dois sentidos.)*
 - **Uma playlist tocando que chega numa imagem** ("Liberar a memoria e abrir o imageview"): o player solta o vídeo (para, solta a fonte e pede ao `MemoryCare`, como no descanso) e o visualizador abre naquela imagem. Fechar o visualizador volta para o player, parado no fim do vídeo anterior.
 - **O Histórico** continua recebendo a imagem vista (o `played` de hoje).
@@ -81,23 +93,23 @@ O usuário, 2026-12-15:
 
 ### O mosaico na GPU
 
-**`owl::media::images::TiledImage`** (um `QQuickItem` C++, `QML_ELEMENT`, em `src/media/images/`, pasta nova):
+**`owl::external::qt::image::TiledImage`** (um `QQuickItem` C++, `QML_ELEMENT` do módulo `Owl.Image`, na owl-stl):
 - **Níveis:** o nível 0 é o pixel real; cada nível tem a metade do anterior, até caber na tela. O nível desenhado é o menor que não fica abaixo dos pixels da tela no zoom atual.
 - **Blocos de 512 × 512** (`kTileSize`), cada um uma textura (`QSGTexture`) num `QSGSimpleTextureNode` (ou um nó de geometria própria, se medir melhor), debaixo de um `QSGTransformNode` que leva o zoom e a rolagem.
 - **Só o que está perto da tela vira textura;** os blocos que saem da faixa de antecipação são soltos (a textura apagada na thread de render).
 - **A rotação EXIF** é aplicada na leitura.
 - **O formato do bloco é trocável:** a decodificação entrega um `TileImage` (hoje um `QImage` RGBA/RGB, amanhã os bytes ASTC 4×4 com o tamanho), e só a criação da textura sabe qual é. O ASTC entra depois sem mexer no resto.
 
-**`owl::media::images::TileDecoder`** (a decodificação, fora da thread da GUI):
-- Numa thread própria (um `owl::async::Worker`), com fila por prioridade: os blocos na tela primeiro, os à frente depois; um pedido que saiu da faixa é cancelado.
+**`owl::external::qt::image::TileDecoder`** (a decodificação, fora da thread da GUI, na owl-stl):
+- Numa thread própria (um `owl::async::Worker`, da própria stl), com fila por prioridade: os blocos na tela primeiro, os à frente depois; um pedido que saiu da faixa é cancelado.
 - **Leitura por região quando o formato deixa** (`QImageReader` com `setClipRect`/`setScaledClipRect`, que o JPEG do Qt aceita); senão, o nível é decodificado uma vez já reduzido (`setScaledSize`) e cortado em blocos.
-- **Na RAM, no máximo um nível inteiro de cada vez** por imagem; o nível 0 de uma imagem enorme sem leitura por região vai por faixas.
+- **Na RAM, no máximo um nível inteiro de cada vez** por imagem, e só se couber num teto (128 MB por padrão). Numa imagem enorme sem leitura por região (um PNG gigante), o nível mais fino é o que cabe nesse teto: o zoom deixa de ganhar nitidez ali. *(Decisão do plano: o `QImageReader` não lê um PNG em faixas.)*
 - Os formatos são os do app (os plugins `qavif`, `qjxl`, `qraw`, `qheif` incluídos): o que o `QImageReader` lê, também por `content://` no Android (o motor de arquivos do Qt).
 - **Uma imagem de um link** (o Online, o Image Board Helper): baixada antes para o cache do app (uma thread, como as miniaturas) e lida de lá; enquanto chega, a miniatura dela, se houver, ocupa o lugar. *(Decisão do Claude: o `QImageReader` não lê `http`.)*
 
 ### O C++: `owl::media::images::ImageView`
 
-O estado do visualizador, para o QML só mostrar (`QObject`, `QML_ELEMENT`, em `src/media/images/`):
+O estado do visualizador, para o QML só mostrar (`QObject`, `QML_ELEMENT`, no app, em `src/media/images/`, pasta nova; namespace `owl::media::images`):
 - **Propriedades** (`FINAL`, tipadas): `source`, `kind` (`Still`, `Animated`, `Vector`, `Long`), `size` (com o EXIF), `index` e `count` (as imagens da fila, para o "3 / 48"), `open`, `continuous`, e o modelo da leitura contínua (as imagens da fila com o tamanho de cada uma, para o empilhamento saber as alturas sem decodificar).
 - **Invokables:** `show(queue, row)`, `next()`, `previous()`, `close()`, `setContinuous(bool)`.
 - **Sinais:** `videoWanted(source)` (um vídeo no caminho: o `UiMain` o entrega ao `PlayerSession`), `closed()`.
