@@ -155,6 +155,23 @@
 - [ ] **Step 4: Run** — Expected: todos passam.
 - [ ] **Step 5: Commit** (stl e app).
 
+### Task 5b: SVG parado pela lunasvg (stl)
+
+**Files:**
+- Create: `/home/user/owl-stl/src/image/svg.cpp`; `tests/data/images/quads.svg` (100×100, quatro quadrados de 50 nas cores do `blocks`, um gradiente linear no de baixo à direita) e `tests/data/images/spin.svg` (um `<animateTransform>`), escritos à mão
+- Modify: `/home/user/owl-stl/src/image/{formats.h,open.cpp,CMakeLists.txt}` (`find_package(lunasvg CONFIG)`, `lunasvg::lunasvg`), `/home/user/owl-stl/include/owl/image/decoder.h`, `vcpkg.json` e `tests/vcpkg.json` (`lunasvg`)
+- Test: `tests/tst_owlimage.cpp`
+
+**Interfaces:**
+- `open()` reconhece o SVG pelo conteúdo (`isSvg`: depois do BOM, da declaração XML, de comentários e do DOCTYPE, a raiz é `<svg`); o `Decoder` dele tem `format() == "svg"`, `regions() == true`, `size()` do `width`/`height` do documento (sem eles, o `viewBox`; sem nenhum, `kCorrupt`), e o `read(region, out)` desenha só a região, numa escala `out / region` (a matriz da lunasvg: escala e translação), em RGBA pré-multiplicado (a lunasvg desenha em ARGB32 pré-multiplicado).
+- `bool svgAnimated(std::span<const std::byte>)` em `decoder.h`: o SVG tem `<animate`, `<animateTransform`, `<animateColor`, `<animateMotion`, `<set` ou um `@keyframes` (sem desenhar nada). O app manda esse para o `VectorPicture`.
+
+- [ ] **Step 1: Write the failing tests:** `svgWhole` (o `quads.svg` em 100×100: as quatro cores no meio de cada quadrado, ±1), `svgRegionSharp` (a região 40..60 × 40..60 lida em 200×200: a borda entre dois quadrados cai entre as colunas 99 e 100, sem cinza no meio), `svgGradient` (a cor muda ao longo do quadrado do gradiente), `svgAnimated` (verdadeiro no `spin.svg`, falso no `quads.svg` e num PNG), `svgBySniff` (com `<?xml …?>` e um comentário antes da raiz).
+- [ ] **Step 2: Run** — Expected: falham.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4: Run** — Expected: todos passam.
+- [ ] **Step 5: Commit** (stl e app, com o `REF` novo).
+
 ### Task 6: `TileGrid` e `TileDecoder` no app, sobre o `owl::image`
 
 **Files:**
@@ -216,10 +233,10 @@
 - Test: `tests/tst_imageview.cpp`; `tests/CMakeLists.txt` (`add_qt_test(imageview …)` e os dois no `AppTypes`)
 
 **Interfaces:**
-- Consumes: `owl::library::playlist::PlayQueue` (a ordem pelo `nextIndex`/`previousIndex`), `owl::media::formats::mediaKindOf`, `isVectorImage`, `owl::image::animated` e `owl::image::open` (o tamanho e a orientação), `owl::library::database::sources::nameOf`, `owl::core::SettingsWriter::write`.
+- Consumes: `owl::library::playlist::PlayQueue` (a ordem pelo `nextIndex`/`previousIndex`), `owl::media::formats::mediaKindOf`, `isVectorImage`, `owl::image::svgAnimated`, `owl::image::animated` e `owl::image::open` (o tamanho e a orientação), `owl::library::database::sources::nameOf`, `owl::core::SettingsWriter::write`.
 - Produces:
   - `class ImagePages : public QAbstractListModel` (papéis `source` e `imageSize`): as imagens paradas e não animadas da fila, na ordem dela, com o tamanho lido (com a orientação) pelo `owl::image` num `owl::async::Worker`; `Q_INVOKABLE int rowOf(const QUrl& source) const;`.
-  - `class ImageView : public QObject` (`QML_ELEMENT`): `enum class Kind { Still, Animated, Vector, Long }` (`Q_ENUM`; `Long` = parada com altura > 3 × largura); propriedades `source`, `kind`, `size`, `index` (entre as imagens), `count` (imagens da fila), `open`, `continuous` (gravada em `viewer/continuous`), `pages` (`ImagePages*`, `CONSTANT`); `Q_INVOKABLE void show(owl::library::playlist::PlayQueue* queue, int row);` `next()`, `previous()`, `close()`, `removed(const QUrl& source)`; sinais `videoWanted(owl::library::playlist::PlayQueue* queue, int row)`, `closed()`.
+  - `class ImageView : public QObject` (`QML_ELEMENT`): `enum class Kind { Still, Animated, Vector, Long }` (`Q_ENUM`; `Long` = parada com altura > 3 × largura; `Vector` = só o SVG animado, `owl::image::svgAnimated`; o SVG parado é `Still` ou `Long`); propriedades `source`, `kind`, `size`, `index` (entre as imagens), `count` (imagens da fila), `open`, `continuous` (gravada em `viewer/continuous`), `pages` (`ImagePages*`, `CONSTANT`); `Q_INVOKABLE void show(owl::library::playlist::PlayQueue* queue, int row);` `next()`, `previous()`, `close()`, `removed(const QUrl& source)`; sinais `videoWanted(owl::library::playlist::PlayQueue* queue, int row)`, `closed()`.
   - **Navegação** (Ruling sobre o spec, que diz "pulam" e "um vídeo no caminho abre o player"): `next()` vai à entrada seguinte da fila; se ela é imagem, mostra; se é vídeo ou áudio, emite `videoWanted(queue, row)`; sem seguinte, não faz nada. `index`/`count` contam só imagens ("3 / 48"). Ao andar, `queue->setCurrentIndex(row)` (como tocar faz hoje). Nunca mais de `count()` passos (uma fila em repetição não gira para sempre).
   - O tipo e o tamanho de `show()` são lidos fora da thread da GUI; até chegarem, `kind` é `Still` e `size` vazio.
 
@@ -227,7 +244,7 @@
   - `showSetsState`: `show(q, 0)` → `source == a.png`, `index == 0`, `count == 4`, `open`.
   - `nextAndPrevious`: `next()` → `b.jpg`, `index == 1`; `previous()` → `a.png`.
   - `videoInThePath`: de `b.jpg`, `next()` → `videoWanted(q, 2)` 1 vez, `source` continua `b.jpg`.
-  - `kinds`: `d.gif` animado → `Animated`; `e.svg` → `Vector`; PNG 720×3000 → `Long`.
+  - `kinds`: `d.gif` animado → `Animated`; `e.svg` com um `<animateTransform>` → `Vector`; um `f.svg` parado → `Still`; PNG 720×3000 → `Long`.
   - `aloneDoesNotLoop` (Review Focus 4): fila só com `a.png`, `next()` → nada muda, nenhum sinal.
   - `loopQueueDoesNotSpin` (Review Focus 4): fila `a.png, c.mp4` com `setLoop(true)`: `next()` duas vezes termina (um `videoWanted`, sem travar).
   - `deletingMovesOn` (Review Focus 3): em `b.jpg`, `removed(b.jpg)` → vai para a próxima imagem (`source == d.gif`); com uma só imagem, `removed` → `closed` e `open == false`.
@@ -260,7 +277,7 @@
 **Interfaces:**
 - Consumes: `ImageView` (Task 10/11), `ZoomView`, `StripView`, `AnimatedPicture` (Task 8), `FileActions` e a `InfoWindow` do app.
 - Produces: `ImageViewer` (`required property ImageView view`; sinais `infoWanted(url source)`, `shareWanted(url source)`, `deleteWanted(url source)`), objectNames `viewerBar`, `viewerBack`, `viewerInfo`, `viewerShare`, `viewerDelete`, `viewerContinuous`, `viewerCount`, `zoomView`, `stripView`, `animatedPicture`, `vectorPicture`.
-- O que mostra: `Still` → `ZoomView`; `Long` ou `continuous` → `StripView` com `view.pages` (posicionado na página de `view.source`); `Animated` → `AnimatedPicture` (um toque no terço do meio pausa/continua, fora dele mostra a barra); `Vector` → o `VectorPicture` do app. A barra de vidro some 3 s depois de aparecer; um toque a traz. O fundo é a cor de fundo do tema (`Config`), nunca preto puro. `swipedNext/Previous` → `view.next()/previous()`. O "3 / 48" é `view.index + 1` / `view.count`. Um erro (`status === Error` ou `errorString`) mostra uma linha de texto "Couldn't open this image" no meio, e o deslizar continua.
+- O que mostra: `Still` → `ZoomView`; `Long` ou `continuous` → `StripView` com `view.pages` (posicionado na página de `view.source`); `Animated` → `AnimatedPicture` (um toque no terço do meio pausa/continua, fora dele mostra a barra); `Vector` (um SVG animado) → o `VectorPicture` do app; um SVG parado vai pelo `ZoomView` como as outras. A barra de vidro some 3 s depois de aparecer; um toque a traz. O fundo é a cor de fundo do tema (`Config`), nunca preto puro. `swipedNext/Previous` → `view.next()/previous()`. O "3 / 48" é `view.index + 1` / `view.count`. Um erro (`status === Error` ou `errorString`) mostra uma linha de texto "Couldn't open this image" no meio, e o deslizar continua.
 
 - [ ] **Step 1: Write the failing test** `tst_ui_imageviewer` (o `ImageView` de verdade com uma `SnapshotQueue` de 3 PNGs, um GIF e um MP4):
   - `noPlayerControls`: nenhum item com objectName `seekBar`, `playButton`, `controlsSurface` na cena.
