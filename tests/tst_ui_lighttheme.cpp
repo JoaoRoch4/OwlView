@@ -69,6 +69,11 @@ const QByteArray kIcons =
     "        source: \"icons/search.svg\"\n"
     "    }\n"
     "    TopCorner {}\n"
+    "    CircleButton {\n"
+    "        objectName: \"eye\"\n"
+    "        source: \"icons/eye.svg\"\n"
+    "    }\n"
+    "    FeedNav {}\n"
     "}\n";
 
 QColor tintOf(const QQuickItem* item) {
@@ -162,15 +167,23 @@ class TestUiLightTheme : public QObject {
     QQuickItem* header = ui.find(QStringLiteral("header"));
     QQuickItem* circle = ui.find(QStringLiteral("circle"));
     QQuickItem* corner = ui.find(QStringLiteral("cornerSettings"));
-    QVERIFY(header && circle && corner);
+    // The eye and the one-column feed's buttons (2026-12-15, the user:
+    // "Não esquece de inverter a cor no tema claro").
+    QQuickItem* eye = ui.find(QStringLiteral("eye"));
+    QQuickItem* nav = ui.find(QStringLiteral("navNext"));
+    QVERIFY(header && circle && corner && eye && nav);
     QCOMPARE(tintOf(header).alpha(), 0);
     QCOMPARE(tintOf(circle).alpha(), 0);
+    QCOMPARE(tintOf(eye).alpha(), 0);
+    QCOMPARE(tintOf(nav).alpha(), 0);
     prefs.setTheme(owl::core::Preferences::Light);
     const QColor ink = owl::presentation::style::Colors::of(
         owl::presentation::style::Colors::Navy);
     QCOMPARE(ink, QColor(0x09, 0x10, 0x2b));
     QTRY_COMPARE(tintOf(header), ink);
     QTRY_COMPARE(tintOf(circle), ink);
+    QTRY_COMPARE(tintOf(eye), ink);
+    QTRY_COMPARE(tintOf(nav), ink);
     QCOMPARE(tintOf(corner).alpha(), 0);
     ui.shot(QStringLiteral("icons"));
   }

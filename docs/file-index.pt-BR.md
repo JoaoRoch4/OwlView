@@ -171,6 +171,7 @@ Módulo QML: janela (o Main.qml como centro), gavetas, tela inicial, diálogos, 
 - `MediaPlayer/EqualizerBars.qml`
 - `MediaPlayer/ErrorPopup.qml`
 - `MediaPlayer/ExtBadge.qml`
+- `MediaPlayer/FeedNav.qml`
 - `MediaPlayer/FileBrowserPanel.qml`
 - `MediaPlayer/FolderRow.qml`
 - `MediaPlayer/FullScreenFillChoice.qml`
@@ -194,7 +195,6 @@ Módulo QML: janela (o Main.qml como centro), gavetas, tela inicial, diálogos, 
 - `MediaPlayer/HomeTile.qml`
 - `MediaPlayer/HomeTileMenu.qml`
 - `MediaPlayer/HomeTools.qml`
-- `MediaPlayer/HomeViewMenu.qml`
 - `MediaPlayer/Icon.qml`
 - `MediaPlayer/IconTabs.qml`
 - `MediaPlayer/IdleHide.qml`
@@ -253,6 +253,7 @@ Módulo QML: janela (o Main.qml como centro), gavetas, tela inicial, diálogos, 
 - `MediaPlayer/VideoGestures.qml`
 - `MediaPlayer/VideoStage.qml`
 - `MediaPlayer/ViewButton.qml`
+- `MediaPlayer/ViewMenu.qml`
 - `MediaPlayer/icons/Default_CoverArt.svg`
 - `MediaPlayer/icons/Movie_Icon.svg`
 - `MediaPlayer/icons/Movie_Icon_Dark.svg`
@@ -262,20 +263,26 @@ Módulo QML: janela (o Main.qml como centro), gavetas, tela inicial, diálogos, 
 - `MediaPlayer/icons/Shadow@2x.png`
 - `MediaPlayer/icons/archive.svg`
 - `MediaPlayer/icons/arrow-left.svg`
+- `MediaPlayer/icons/arrow-down-to-line.svg`
 - `MediaPlayer/icons/arrow-up.svg`
+- `MediaPlayer/icons/arrow-up-to-line.svg`
 - `MediaPlayer/icons/aspect-ratio.svg`
 - `MediaPlayer/icons/check.svg`
 - `MediaPlayer/icons/chevron-down.svg`
+- `MediaPlayer/icons/chevron-up.svg`
 - `MediaPlayer/icons/columns-2.svg`
 - `MediaPlayer/icons/copy.svg`
 - `MediaPlayer/icons/cut.svg`
 - `MediaPlayer/icons/download.svg`
 - `MediaPlayer/icons/drag-handle.svg`
+- `MediaPlayer/icons/eye-off.svg`
+- `MediaPlayer/icons/eye.svg`
 - `MediaPlayer/icons/folder_closed.svg`
 - `MediaPlayer/icons/folder_open.svg`
 - `MediaPlayer/icons/glass-grain.svg`
 - `MediaPlayer/icons/globe.svg`
 - `MediaPlayer/icons/grid-2x2.svg`
+- `MediaPlayer/icons/grid-3x3.svg`
 - `MediaPlayer/icons/history.svg`
 - `MediaPlayer/icons/house.svg`
 - `MediaPlayer/icons/link.svg`
@@ -786,6 +793,7 @@ As listas da tela Home e as posições de onde ela retoma.
 - `homefeed` {cpp, h}
 - `homeitems` {h}
 - `homestream` {cpp, h}
+- `homeviewmodes` {cpp, h}
 - `positionbook` {cpp, h}
 
 ### src/library/search/
@@ -882,7 +890,9 @@ O estado da tela: as abas, o Voltar, os layouts, os hit tests, a info dos painé
 - `memorycare` {cpp, h}
 - `tabs` {cpp, h}
 - `tilelayout` {cpp, h}
+- `tileviewmodes` {cpp, h}
 - `timetext` {cpp, h}
+- `viewmodes` {cpp, h}
 
 ### src/android/
 Só do Android: as chamadas JNI; o app, a tela e as notificações nas subpastas.
@@ -1078,6 +1088,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_drawer.cpp`
 - `tests/tst_ui_drawtext.cpp`
 - `tests/tst_ui_edgepulls.cpp`
+- `tests/tst_ui_feednav.cpp`
 - `tests/tst_ui_fullscreenfill.cpp`
 - `tests/tst_ui_glass.cpp`
 - `tests/tst_ui_homeback.cpp`
@@ -1110,7 +1121,9 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_toast.cpp`
 - `tests/tst_ui_topcorner.cpp`
 - `tests/tst_ui_translation.cpp`
+- `tests/tst_ui_viewmenu.cpp`
 - `tests/tst_videoaspect.cpp`
+- `tests/tst_viewmodes.cpp`
 - `tests/tst_viewtops.cpp`
 - `tests/tst_ytdlpattempts.cpp`
 - `tests/tst_ytdlpbundle.cpp`

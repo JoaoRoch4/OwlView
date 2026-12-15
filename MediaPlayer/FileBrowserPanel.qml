@@ -369,6 +369,7 @@ MediaDrawer {
                     width: tileWidth
                     height: tileHeight
                     feed: layout.feed && layout.mode === TileLayout.Masonry
+                    titled: layout.mode !== TileLayout.Square
                     mediaSource: url
                     thumbnailUrl: thumbnail
                     shape: aspect

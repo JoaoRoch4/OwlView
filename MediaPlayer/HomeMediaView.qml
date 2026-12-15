@@ -56,7 +56,7 @@ Item {
             title: root.title
             emptyText: root.emptyText
             lead: root.lead
-            // One column 1, Two columns 2, Masonry as many as fit.
+            // The column count chosen, or as many as fit (Auto).
             fixedColumns: root.feed.masonryColumns
             fitHeight: root.fitHeight
             preview: root.preview
@@ -75,8 +75,12 @@ Item {
         HomeGrid {
             feed: root.feed
             stream: root.stream
-            columns: root.feed.shownView === TileLayout.List ? root.lineColumns : root.columns
-            lines: root.feed.shownView === TileLayout.List
+            // Square: as many of 110 dp or more as fit (12 dp between).
+            columns: root.feed.view === TileLayout.List ? root.lineColumns
+                   : root.feed.view === TileLayout.Square ? Math.max(1, Math.floor((root.width - 20) / 122))
+                                                          : root.columns
+            lines: root.feed.view === TileLayout.List
+            square: root.feed.view === TileLayout.Square
             title: root.title
             emptyText: root.emptyText
             lead: root.lead

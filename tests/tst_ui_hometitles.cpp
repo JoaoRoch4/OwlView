@@ -45,6 +45,7 @@ const QByteArray kScene =
     "        width: 170\n"
     "        height: 240\n"
     "        showName: column.feed.names\n"
+    "        bare: column.feed.bare\n"
     "        item: ({ name: \"clip.mp4\", chip: \"01:12\",\n"
     "                 source: \"file:///m/clip.mp4\" })\n"
     "    }\n"
@@ -181,6 +182,8 @@ class TestUiHomeTitles : public QObject {
     QTRY_VERIFY(!button->isVisible());
     scene.feed.setView(owl::presentation::ui::TileLayout::List);
     QTRY_VERIFY(!button->isVisible());
+    scene.feed.setView(owl::presentation::ui::TileLayout::Square);
+    QTRY_VERIFY(!button->isVisible());
   }
 
   // In the top line since design B (2026-11-19): a tap the next view, a
@@ -202,9 +205,10 @@ class TestUiHomeTitles : public QObject {
     QVERIFY(scene.tools()->property("menuOpen").toBool());
   }
 
-  // Two columns in the hold's menu only upright (the user's request,
-  // 2026-12-05); a tap on it shows two columns.
-  void twoColumnsOnlyUprightInTheMenu() {
+  // The view menu (ViewMenu, 2026-12-15): the four views, and with the
+  // masonry its column count, Auto to 4; a tap on Square shows the squares
+  // and takes the count away.
+  void theMenuPicksViewsAndColumns() {
     Scene scene;
     scene.feed.setView(owl::presentation::ui::TileLayout::Masonry);
     QVERIFY(scene.open());
@@ -214,18 +218,25 @@ class TestUiHomeTitles : public QObject {
     QVERIFY(menu);
     scene.ui.hold(view);
     QTRY_VERIFY(menu->property("opened").toBool());
-    QQuickItem* two = scene.ui.find(QStringLiteral("twoColumnsItem"));
-    QVERIFY(two);
-    QTRY_VERIFY(two->isVisible());
-    scene.ui.shot(QStringLiteral("two-columns-menu"));
+    QQuickItem* combo = scene.ui.find(QStringLiteral("columnsCombo"));
+    QVERIFY(combo);
+    QTRY_VERIFY(combo->isVisible());
+    QCOMPARE(combo->property("displayText").toString(), QStringLiteral("Auto"));
+    scene.ui.tap(combo);
+    QQuickItem* two = nullptr;
+    QTRY_VERIFY((two = scene.ui.find(QStringLiteral("columns_2"))) != nullptr &&
+                two->isVisible());
+    scene.ui.shot(QStringLiteral("columns-combo"));
     scene.ui.tap(two);
-    QTRY_COMPARE(scene.feed.view(), owl::presentation::ui::TileLayout::Two);
+    QTRY_COMPARE(scene.feed.columns(), 2);
+    QTRY_COMPARE(combo->property("displayText").toString(), QStringLiteral("2"));
+    QQuickItem* square = scene.ui.find(QStringLiteral("view_6"));
+    QVERIFY(square);
+    scene.ui.tap(square);
+    QTRY_COMPARE(scene.feed.view(), owl::presentation::ui::TileLayout::Square);
     QTRY_VERIFY(!menu->property("opened").toBool());
-    scene.feed.setUpright(false);
-    scene.ui.hold(view);
-    QTRY_VERIFY(menu->property("opened").toBool());
-    QVERIFY(!two->isVisible());
-    QCOMPARE(two->height(), 0.0);
+    QVERIFY(!combo->isVisible());
+    QCOMPARE(scene.feed.columns(), 2);  // Kept for the masonry.
   }
 
   // One column: a tall video whole on the screen, narrowed to fit under
@@ -235,7 +246,8 @@ class TestUiHomeTitles : public QObject {
   void oneAndTwoColumnsShowWholePictures() {
     MasonryScene scene;
     scene.stream.setItems(media(4, 9.0 / 16.0));
-    scene.feed.setView(owl::presentation::ui::TileLayout::Single);
+    scene.feed.setView(owl::presentation::ui::TileLayout::Masonry);
+    scene.feed.setColumns(1);
     QVERIFY(scene.open());
     const qreal fit = scene.root->height() - 72;
     for (const qreal width : {360.0, 540.0, 800.0}) {
@@ -251,7 +263,7 @@ class TestUiHomeTitles : public QObject {
       QCOMPARE(first->x() + first->width() / 2, (width - 32) / 2);
     }
     scene.ui.shot(QStringLiteral("one-column"));
-    scene.feed.setView(owl::presentation::ui::TileLayout::Two);
+    scene.feed.setColumns(2);
     for (const qreal width : {360.0, 540.0, 800.0}) {
       scene.root->setWidth(width);
       QTRY_VERIFY(scene.tiles().size() >= 2);
@@ -262,6 +274,31 @@ class TestUiHomeTitles : public QObject {
       QVERIFY(tiles.size() < 3 || tiles.at(2)->y() > tiles.at(0)->y());
     }
     scene.ui.shot(QStringLiteral("two-columns"));
+  }
+
+  // The eye (2026-12-15): a tap bares the tiles (no ⋮, no length, no name
+  // over the picture), another brings it all back.
+  void theEyeBaresTheTiles() {
+    Scene scene;
+    scene.feed.setView(owl::presentation::ui::TileLayout::Masonry);
+    scene.feed.setNames(true);
+    QVERIFY(scene.open());
+    QQuickItem* eye = scene.ui.find(QStringLiteral("bareButton"));
+    QQuickItem* chip = scene.ui.find(QStringLiteral("tileChip"));
+    QVERIFY(eye);
+    QVERIFY(chip);
+    QVERIFY(eye->isVisible());
+    QTRY_VERIFY(chip->isVisible());
+    QTRY_VERIFY(scene.name()->isVisible());
+    scene.ui.tap(eye);
+    QTRY_VERIFY(scene.feed.bare());
+    QTRY_VERIFY(!chip->isVisible());
+    QVERIFY(!scene.name()->isVisible());
+    QVERIFY(eye->property("active").toBool());
+    scene.ui.shot(QStringLiteral("bare"));
+    scene.ui.tap(eye);
+    QTRY_VERIFY(!scene.feed.bare());
+    QTRY_VERIFY(chip->isVisible());
   }
 
   // "Add this folder" only in an open folder, where a tap asks for it.

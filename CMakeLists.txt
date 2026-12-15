@@ -186,6 +186,8 @@ qt_add_executable(MediaPlayerApp
     src/library/database/filetags.cpp
     src/library/home/homefeed.h
     src/library/home/homefeed.cpp
+    src/library/home/homeviewmodes.h
+    src/library/home/homeviewmodes.cpp
     src/library/home/homeitems.h
     src/library/home/homestream.h
     src/library/home/homestream.cpp
@@ -320,6 +322,10 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/timetext.cpp
     src/presentation/ui/tilelayout.h
     src/presentation/ui/tilelayout.cpp
+    src/presentation/ui/tileviewmodes.h
+    src/presentation/ui/tileviewmodes.cpp
+    src/presentation/ui/viewmodes.h
+    src/presentation/ui/viewmodes.cpp
     src/storage/viewtops.h
     src/storage/viewtops.cpp
     src/connection/web/ytdlp.h

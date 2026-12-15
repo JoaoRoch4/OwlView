@@ -19,6 +19,9 @@ Item {
     id: root
 
     property bool feed: false
+    // Its name on the bar (off in the Square view: equal cropped squares,
+    // no title, 2026-12-15); the button and the playing bars stay.
+    property bool titled: true
     property url mediaSource
     property url thumbnailUrl
     property real shape: 0
@@ -148,6 +151,7 @@ Item {
     }
 
     Rectangle {
+        visible: root.titled || root.current || root.actionIcon !== ""
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
@@ -169,6 +173,7 @@ Item {
         // On the overlay, dark in both themes: the dark half's dim text.
         Label {
             objectName: "tileLabel"
+            visible: root.titled
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.leftMargin: root.feed ? 32 : root.current ? 8 + bars.width + 6 : 8

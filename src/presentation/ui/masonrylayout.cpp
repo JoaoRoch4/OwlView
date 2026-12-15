@@ -74,6 +74,19 @@ QSizeF MasonryLayout::tileSize(qreal column_width, double aspect, bool whole,
   return {column_width, height};
 }
 
+qreal MasonryLayout::postStart(qreal y, int direction) const {
+  // One pixel of slack: the view stops a hair off a tile's top.
+  qreal best = -1;
+  for (const QRectF& rect : rects_) {
+    const qreal top = rect.top();
+    if (direction > 0 ? top > y + 1 && (best < 0 || top < best)
+                      : top < y - 1 && top > best) {
+      best = top;
+    }
+  }
+  return best;
+}
+
 void MasonryLayout::setStream(owl::library::home::HomeStream* stream) {
   if (stream == stream_) return;
   for (const QMetaObject::Connection& connection :

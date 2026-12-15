@@ -19,6 +19,11 @@ Item {
     required property homeItem item
     // 13 in the grids of a folder or of the search.
     property int nameSize: 14
+    // The Square view (2026-12-15): the picture cropped to a square, no
+    // name under it.
+    property bool square: false
+    // Bare (HomeFeed.bare, the eye): only the picture, nothing over it.
+    property bool bare: false
 
     readonly property real aspect: item.aspect > 0 ? item.aspect : 16 / 9
 
@@ -35,7 +40,7 @@ Item {
 
     // A point of the tile in its ⋮'s corner.
     function inMenu(x: real, y: real): bool {
-        return x >= root.width - menu.touchSize && y <= menu.touchSize
+        return !root.bare && x >= root.width - menu.touchSize && y <= menu.touchSize
     }
 
     // A finger on the ⋮ never starts the preview.
@@ -52,7 +57,7 @@ Item {
         }
     }
 
-    implicitHeight: Config.homeTileHeight(width, nameSize)
+    implicitHeight: root.square ? width : Config.homeTileHeight(width, nameSize)
     Accessible.role: Accessible.Button
     Accessible.name: item.name
 
@@ -75,7 +80,7 @@ Item {
             id: frame
 
             width: parent.width
-            height: Math.round(width * 9 / 16)
+            height: root.square ? width : Math.round(width * 9 / 16)
             color: Config.frameColor
 
             // Pillarboxed when tall; held, a video previews its scenes (or
@@ -84,7 +89,7 @@ Item {
                 id: picture
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(frame.width, frame.height * root.aspect)
+                width: root.square ? frame.width : Math.min(frame.width, frame.height * root.aspect)
                 height: frame.height
                 color: "transparent"
                 source: root.item.source
@@ -95,7 +100,7 @@ Item {
             }
 
             NewBadge {
-                visible: root.item.isNew
+                visible: root.item.isNew && !root.bare
                 anchors.left: parent.left
                 anchors.top: parent.top
                 anchors.margins: 6
@@ -104,13 +109,15 @@ Item {
             HomeTileMenu {
                 id: menu
 
+                visible: !root.bare
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 6
             }
 
             Rectangle {
-                visible: root.item.chip !== ""
+                objectName: "tileChip"
+                visible: root.item.chip !== "" && !root.bare
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.rightMargin: 6
@@ -131,7 +138,7 @@ Item {
             }
 
             Rectangle {
-                visible: root.item.progress >= 0
+                visible: root.item.progress >= 0 && !root.bare
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
@@ -151,6 +158,7 @@ Item {
             id: name
 
             objectName: "homeTileName"
+            visible: !root.square
             anchors.top: frame.bottom
             anchors.topMargin: 6
             width: parent.width
@@ -163,6 +171,7 @@ Item {
         }
 
         Label {
+            visible: !root.square
             anchors.top: name.bottom
             anchors.topMargin: 2
             width: parent.width

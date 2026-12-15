@@ -26,6 +26,7 @@
 #include "positionbook.h"
 #include "searchscore.h"
 #include "tilelayout.h"
+#include "viewmodes.h"
 
 namespace owl::library::search {
 class SearchService;
@@ -78,34 +79,39 @@ class HomeFeed : public QObject {
   Q_PROPERTY(SortKey sortKey READ sortKey NOTIFY sortChanged FINAL)
   Q_PROPERTY(bool ascending READ ascending NOTIFY sortChanged FINAL)
   /**
-   * How a folder's files and the search show, as the drawers' view button:
-   * Masonry one big tile across, Double two, List lines; kept.
+   * How the lists show (ViewMenu, as the drawers'): Masonry whole pictures
+   * in columns, Square equal cropped squares, Double two tiles a row, List
+   * lines; kept. The old One column and Two columns (Single, Two) are the
+   * masonry's columns since 2026-12-15: setView() takes them so.
    */
   Q_PROPERTY(owl::presentation::ui::TileLayout::ViewMode view READ view WRITE
                  setView NOTIFY viewChanged FINAL)
   /**
-   * The screen stands upright (portrait), as the home screen says: Two
-   * columns is offered only then (the user's request, 2026-12-05: "o modo de
-   * duas colunas apenas se estiver em modo vertical").
+   * The masonry's columns chosen (the user, 2026-12-15: "o mosaico põe um
+   * combo de quantas colunas vai aparecer"): 0 is Auto, as many as the width
+   * holds, or 1 to 4; kept.
+   */
+  Q_PROPERTY(int columns READ columns WRITE setColumns NOTIFY columnsChanged
+                 FINAL)
+  /**
+   * The screen stands upright (portrait), as the home screen says: 2 to 4
+   * columns only then (the user's request, 2026-12-05: "o modo de duas
+   * colunas apenas se estiver em modo vertical"); on its side they show as
+   * Auto, kept for upright again. One column stays one.
    */
   Q_PROPERTY(
       bool upright READ upright WRITE setUpright NOTIFY uprightChanged FINAL)
+  /** The view puts whole pictures in columns (Masonry). */
+  Q_PROPERTY(bool masonry READ masonry NOTIFY viewChanged FINAL)
   /**
-   * The view laid out: view, but Two on its side shows as Masonry (its
-   * choice kept for the next time upright).
+   * The masonry's columns laid out, the same on every screen (the user,
+   * 2026-12-05: "tem que encaixar em todos os aparelhos"): columns, but Auto
+   * (0) for 2 to 4 on its side (MasonryLayout::fixedColumns).
    */
-  Q_PROPERTY(owl::presentation::ui::TileLayout::ViewMode shownView READ
-                 shownView NOTIFY shownViewChanged FINAL)
-  /** The shown view puts whole pictures in columns (Masonry, Single, Two). */
-  Q_PROPERTY(bool masonry READ masonry NOTIFY shownViewChanged FINAL)
-  /**
-   * The masonry's columns, the same on every screen (the user, 2026-12-05:
-   * "uma coluna mostra uma e o duas colunas mostra duas", "tem que encaixar
-   * em todos os aparelhos"): 1 for Single, 2 for Two, and 0 for Masonry, as
-   * many as the width holds (MasonryLayout::fixedColumns).
-   */
-  Q_PROPERTY(
-      int masonryColumns READ masonryColumns NOTIFY shownViewChanged FINAL)
+  Q_PROPERTY(int masonryColumns READ masonryColumns NOTIFY
+                 masonryColumnsChanged FINAL)
+  /** The views it offers, for the view menu (ViewMenu.qml). */
+  Q_PROPERTY(owl::presentation::ui::ViewModes* views READ views CONSTANT FINAL)
   /**
    * The masonry's tiles (Masonry and One column) named over their picture,
    * by the "i" beside the view button (the user's request, 2026-11-18:
@@ -113,6 +119,13 @@ class HomeFeed : public QObject {
    * Helper's feed; kept.
    */
   Q_PROPERTY(bool names READ names WRITE setNames NOTIFY namesChanged FINAL)
+  /**
+   * The tiles bare, by the eye beside the "i" (the user, 2026-12-15: "um
+   * botão de olho que oculta os controles e coisas na thumbs"): only the
+   * pictures, without the ⋮, the length, NEW, the progress line and the
+   * name over them; off by default; kept.
+   */
+  Q_PROPERTY(bool bare READ bare WRITE setBare NOTIFY bareChanged FINAL)
   /**
    * The lists that grow as they are scrolled (HomeStream, 2026-10-25, the
    * user's "scroll infinito"), each in the order asked: For you's every
@@ -180,13 +193,17 @@ class HomeFeed : public QObject {
   bool ascending() const { return ascending_; }
   owl::presentation::ui::TileLayout::ViewMode view() const { return view_; }
   void setView(owl::presentation::ui::TileLayout::ViewMode view);
+  int columns() const { return columns_; }
+  void setColumns(int columns);
   bool upright() const { return upright_; }
   void setUpright(bool upright);
-  owl::presentation::ui::TileLayout::ViewMode shownView() const;
   bool masonry() const;
   int masonryColumns() const;
+  owl::presentation::ui::ViewModes* views() const { return views_; }
   bool names() const { return names_; }
   void setNames(bool names);
+  bool bare() const { return bare_; }
+  void setBare(bool bare);
   HomeStream* allMedia() const { return all_media_; }
   HomeStream* folderList() const { return folder_list_; }
   HomeStream* folderFiles() const { return folder_files_; }
@@ -222,8 +239,8 @@ class HomeFeed : public QObject {
   Q_INVOKABLE void sortBy(owl::library::home::HomeFeed::SortKey key,
                           bool ascending);
   /**
-   * Masonry, Single, Two (upright only), Double, List, then Masonry again
-   * (a tap on the view button).
+   * Masonry, Square, Double, List, then Masonry again (a tap on the view
+   * button; ViewModes::next).
    */
   Q_INVOKABLE void nextView();
 
@@ -277,9 +294,11 @@ class HomeFeed : public QObject {
    */
   void sortChanged();
   void viewChanged();
+  void columnsChanged();
   void uprightChanged();
-  void shownViewChanged();
+  void masonryColumnsChanged();
   void namesChanged();
+  void bareChanged();
   /** searchResults changed, and titleMatches with it. */
   void searchResultsChanged();
   void searchKindChanged();
@@ -355,8 +374,11 @@ class HomeFeed : public QObject {
   quint32 scramble_seed_ = 0;
   owl::presentation::ui::TileLayout::ViewMode view_ =
       owl::presentation::ui::TileLayout::Double;
+  int columns_ = 0;     /**< Auto. */
   bool upright_ = true; /**< A phone's usual, until the screen says. */
+  owl::presentation::ui::ViewModes* views_ = nullptr; /**< Its child. */
   bool names_ = false;
+  bool bare_ = false;
 
   QList<owl::library::database::IndexedMedia>
       media_;                            /**< The index's, newest first. */
