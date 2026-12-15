@@ -11,6 +11,7 @@
 #include <QRandomGenerator>
 #include <QTemporaryDir>
 #include <QtTest>
+#include <algorithm>
 #include <cstddef>
 #include <cstring>
 #include <memory>
@@ -100,6 +101,18 @@ std::span<const std::byte> bytesOf(const QByteArray& data) {
       std::span(data.constData(), static_cast<std::size_t>(data.size())));
 }
 
+// A file of tests/data/images/.
+QByteArray fixture(const char* name) {
+  QFile file(QStringLiteral(TESTS_DATA_DIR "/images/") +
+             QString::fromLatin1(name));
+  return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
+// The fixtures' picture as Qt reads the PNG: the reference for the others.
+QImage fixtureBlocks() {
+  return QImage(QStringLiteral(TESTS_DATA_DIR "/images/blocks.png"));
+}
+
 }  // namespace
 
 class TestOwlImage : public QObject {
@@ -124,6 +137,15 @@ class TestOwlImage : public QObject {
       file.write(bytes);
     }
     return bytes;
+  }
+
+  // Writes picture with Qt (the format by name's suffix); returns its bytes.
+  QByteArray written(const QImage& picture, const QString& name) {
+    const QString path = dir_.filePath(name);
+    QImageWriter writer(path);
+    if (!writer.write(picture)) qWarning() << writer.errorString();
+    QFile file(path);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
   }
 
   // How Qt shows the file at name, its EXIF orientation applied.
@@ -277,6 +299,176 @@ class TestOwlImage : public QObject {
     } else {
       QCOMPARE(pixels.error().kind, image::ErrorKind::kCorrupt);
     }
+  }
+  // PNG: the same regions as the JPEG, exact (PNG is lossless).
+  void pngRegion_data() { regionMatchesWhole_data(); }
+  void pngRegion() {
+    QFETCH(image::Rect, region);
+    const QImage picture = blocks({1600, 1200});
+    const QByteArray file = written(picture, "region.png");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    QCOMPARE((*decoder)->format(), std::string_view("png"));
+    QVERIFY((*decoder)->regions());
+    auto pixels = (*decoder)->read(region, region.size());
+    QVERIFY(pixels.has_value());
+    QCOMPARE(worst(toQImage(*pixels),
+                   picture.copy(region.x, region.y, region.width,
+                                region.height)),
+             0);
+  }
+
+  void pngScaled() {
+    const QImage picture = blocks({1600, 1200});
+    const QByteArray file = written(picture, "scaled.png");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    // Read below then above the first read: the second starts over.
+    for (const image::Rect r : {image::Rect{512, 512, 1024, 512},
+                                image::Rect{0, 0, 1024, 1024}}) {
+      auto pixels = (*decoder)->read(r, {r.width / 2, r.height / 2});
+      QVERIFY(pixels.has_value());
+      const QImage want = picture.copy(r.x, r.y, r.width, r.height)
+                              .scaled(r.width / 2, r.height / 2,
+                                      Qt::IgnoreAspectRatio,
+                                      Qt::SmoothTransformation);
+      QVERIFY(worst(toQImage(*pixels), want) <= 1);
+    }
+  }
+
+  void pngAlphaPremultiplied() {
+    QImage picture(4, 4, QImage::Format_ARGB32);
+    picture.fill(QColor(255, 0, 0, 128));
+    const QByteArray file = written(picture, "alpha.png");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    auto pixels = (*decoder)->read({0, 0, 4, 4}, {4, 4});
+    QVERIFY(pixels.has_value());
+    const std::byte* p = pixels->row(2) + 8;
+    QCOMPARE(std::to_integer<int>(p[0]), 128);
+    QCOMPARE(std::to_integer<int>(p[1]), 0);
+    QCOMPARE(std::to_integer<int>(p[2]), 0);
+    QCOMPARE(std::to_integer<int>(p[3]), 128);
+  }
+
+  // Review Focus 1: a huge PNG is read in bands, never whole.
+  void pngBandsBounded() {
+    constexpr int kSide = 8000;
+    QByteArray file;
+    {
+      QImage picture(kSide, kSide, QImage::Format_Grayscale8);
+      for (int y = 0; y < kSide; ++y) {
+        std::memset(picture.scanLine(y), (y / 512) * 15, kSide);
+      }
+      const QString path = dir_.filePath("huge.png");
+      QImageWriter writer(path);
+      writer.setCompression(1);
+      QVERIFY(writer.write(picture));
+      QFile saved(path);
+      QVERIFY(saved.open(QIODevice::ReadOnly));
+      file = saved.readAll();
+    }
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    QCOMPARE((*decoder)->size(), (image::Size{kSide, kSide}));
+    for (int top = 0; top < kSide; top += 512) {
+      const int height = std::min(512, kSide - top);
+      auto band = (*decoder)->read({0, top, kSide, height},
+                                   {kSide / 8, height / 8});
+      QVERIFY(band.has_value());
+      const int grey = (top / 512) * 15;
+      QCOMPARE(std::to_integer<int>(band->row(0)[0]), grey);
+    }
+    QVERIFY2((*decoder)->peakBytes() < std::size_t{kSide} * 4 * 1100,
+             qPrintable(QString::number((*decoder)->peakBytes())));
+  }
+
+  void pngInterlaced() {
+    const QByteArray file = fixture("blocks-interlaced.png");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    QVERIFY(!(*decoder)->regions());
+    const image::Rect r{100, 150, 300, 200};
+    auto pixels = (*decoder)->read(r, r.size());
+    QVERIFY(pixels.has_value());
+    QCOMPARE(worst(toQImage(*pixels),
+                   fixtureBlocks().copy(r.x, r.y, r.width, r.height)),
+             0);
+  }
+
+  void pngOrientation() {
+    const QByteArray file = fixture("blocks-exif6.png");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    QCOMPARE((*decoder)->orientation(), image::Orientation::kRotate90);
+  }
+
+  void webpRegionScaled() {
+    const QByteArray file = fixture("blocks.webp");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    QCOMPARE((*decoder)->size(), (image::Size{640, 480}));
+    const image::Rect r{160, 160, 320, 320};
+    auto pixels = (*decoder)->read(r, {160, 160});
+    QVERIFY(pixels.has_value());
+    const QImage want = fixtureBlocks()
+                            .copy(r.x, r.y, r.width, r.height)
+                            .scaled(160, 160, Qt::IgnoreAspectRatio,
+                                    Qt::SmoothTransformation);
+    const int most = worst(toQImage(*pixels), want);
+    QVERIFY2(most <= 4, qPrintable(QString::number(most)));
+  }
+
+  // The formats read whole: AVIF (lossy), JPEG XL (lossless).
+  void wholeFormats_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<QString>("format");
+    QTest::addColumn<int>("slack");
+    QTest::addRow("avif") << "blocks.avif" << "avif" << 12;
+    QTest::addRow("jxl") << "blocks.jxl" << "jxl" << 1;
+  }
+  void wholeFormats() {
+    QFETCH(QString, name);
+    QFETCH(QString, format);
+    QFETCH(int, slack);
+    const QByteArray file = fixture(name.toLatin1().constData());
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY2(decoder.has_value(),
+             decoder.has_value() ? "" : decoder.error().message.c_str());
+    QCOMPARE(QString::fromLatin1((*decoder)->format()), format);
+    QVERIFY(!(*decoder)->regions());
+    QCOMPARE((*decoder)->size(), (image::Size{640, 480}));
+    const image::Rect r{80, 80, 400, 300};
+    auto pixels = (*decoder)->read(r, r.size());
+    QVERIFY(pixels.has_value());
+    const int most = worst(toQImage(*pixels),
+                           fixtureBlocks().copy(r.x, r.y, r.width, r.height));
+    QVERIFY2(most <= slack, qPrintable(QString::number(most)));
+  }
+
+  // Each format is known by its bytes, whatever the file is called.
+  void formatsBySniff() {
+    const struct {
+      const char* name;
+      std::string_view format;
+    } kFiles[] = {{"blocks.png", "png"},
+                  {"blocks.webp", "webp"},
+                  {"blocks.avif", "avif"},
+                  {"blocks.jxl", "jxl"}};
+    for (const auto& f : kFiles) {
+      auto decoder = image::open(bytesOf(fixture(f.name)));
+      QVERIFY2(decoder.has_value(), f.name);
+      QCOMPARE((*decoder)->format(), f.format);
+    }
+  }
+
+  // A TIFF with no camera in it: LibRaw has nothing to read.
+  void tiffWithoutCamera() {
+    const char tiff[] = {'I', 'I', 42, 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    auto decoder = image::open(bytesOf(QByteArray(tiff, sizeof tiff)));
+    QVERIFY(!decoder.has_value());
+    QVERIFY(decoder.error().kind == image::ErrorKind::kUnsupported ||
+            decoder.error().kind == image::ErrorKind::kCorrupt);
   }
 };
 

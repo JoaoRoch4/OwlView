@@ -82,6 +82,7 @@
       ]
     },
     "libjpeg-turbo",
+    "libpng",
     {
       "name": "libjxl",
       "default-features": false
