@@ -164,6 +164,30 @@ class TestMasonryLayout : public QObject {
     stream.setItems(items);
     QCOMPARE(rectOf(layout, 0).y(), 206 + 6 * 106.0);
   }
+
+  // The feed's ‹ and › (the Image Board Helper's jumpPost): the next post
+  // starts below the edge, the previous above it, so inside a long post ‹
+  // goes to its own start, and at its start to the one before.
+  void postStartInsideAndAtStart() {
+    owl::library::home::HomeStream stream;
+    // One column of 100: heights 494, 694 and 300, 6 between, so the tops
+    // are 0, 500 and 1200.
+    stream.setItems(media(3, [](int n) {
+      return n == 0 ? 100.0 / 494 : n == 1 ? 100.0 / 694 : 100.0 / 300;
+    }));
+    owl::presentation::ui::MasonryLayout layout;
+    layout.setWidth(100);
+    layout.setFixedColumns(1);
+    layout.setViewportHeight(100000);
+    layout.setStream(&stream);
+    QCOMPARE(rectOf(layout, 2).y(), 1200.0);
+    QCOMPARE(layout.postStart(0, 1), 500.0);
+    QCOMPARE(layout.postStart(700, -1), 500.0);
+    QCOMPARE(layout.postStart(500, -1), 0.0);
+    QCOMPARE(layout.postStart(500.5, -1), 0.0);  // Just under its start.
+    QCOMPARE(layout.postStart(1200, 1), -1.0);
+    QCOMPARE(layout.postStart(0, -1), -1.0);
+  }
 };
 
 QTEST_MAIN(TestMasonryLayout)

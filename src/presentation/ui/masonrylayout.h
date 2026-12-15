@@ -117,6 +117,14 @@ class MasonryLayout : public QAbstractListModel {
   static QSizeF tileSize(qreal column_width, double aspect, bool whole,
                          qreal fit_height);
 
+  /**
+   * The start of the post after (direction 1) or before (-1) the edge y,
+   * as the Image Board Helper's feed buttons jump (jumpPost): the nearest
+   * tile top below y + 1, or above y - 1, so inside a long post the one
+   * before is its own start. -1 when there is none.
+   */
+  Q_INVOKABLE qreal postStart(qreal y, int direction) const;
+
  signals:
   void streamChanged();
   void layoutChanged();
