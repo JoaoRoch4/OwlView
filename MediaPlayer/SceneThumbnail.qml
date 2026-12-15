@@ -66,8 +66,9 @@ Rectangle {
     // Helper only mounts a card's cover once it is seen (the user's request
     // of 2026-11-18; they were made from the bottom up).
     property bool raised: false
-    // Only a frame inside the window or a screen from it, above or below,
-    // asks for its picture (the user, 2026-12-14: "carrega só as thumbs
+    // Only a frame inside the window or Config.thumbScreensAhead screens
+    // from it, above or below (three since 2026-12-15: "O preload de thumbs
+    // ainda ta pequeno"), asks for its picture (the user, 2026-12-14: "carrega só as thumbs
     // visiveis", then "Aumenta a quantidade de thumbs carregadas carregar de
     // uma vez só atrapalha": a scroll finds them ready, not all coming at
     // once). The frames a list keeps ready further (its cacheBuffer) ask for
@@ -104,7 +105,7 @@ Rectangle {
                 ThumbLevel.lower(root.thumbnail)
         }
         // Lowered first: a frame that left gives its request up after.
-        root.onScreen = root.insideWindow(1)
+        root.onScreen = root.insideWindow(Config.thumbScreensAhead)
     }
 
     // A new thumbnail drops the old request; where the frame is, the timer

@@ -87,6 +87,12 @@ QtObject {
     // give a little (DragAndOvershootBounds) instead of stopping dead.
     readonly property real flickDeceleration : 700
     readonly property real flickVelocity : 6000
+    // Screens above and below the window whose thumbnails load ahead
+    // (SceneThumbnail, OnScreenImage), and so the lists keep their
+    // delegates made that far (cacheBuffer): three since 2026-12-15 (the
+    // user: "O preload de thumbs ainda ta pequeno fazendo o app carregar
+    // thumbs o tempo todo"); one before.
+    readonly property int thumbScreensAhead : 3
 
     // A home screen tile's height for its width (HomeTile): the 16:9
     // picture, 6, its name's line (nameSize, CSS's normal line height), 2,

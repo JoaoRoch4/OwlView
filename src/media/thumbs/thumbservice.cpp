@@ -189,6 +189,18 @@ void keepPage(const QString& key, int level, const QImage& image, bool webp) {
   thumbpages::write(pagePath(key, level, webp), bytes);
 }
 
+/**
+ * Whether making source's picture opens a video decoder: not a picture, nor
+ * a page (its picture is a download). The second decoding thread takes
+ * only what doesn't.
+ */
+bool needsDecoder(const QUrl& source) {
+  if (owl::connection::link::LinkResolver::isPage(source)) return false;
+  return owl::media::formats::mediaKindOf(
+             owl::library::database::sources::nameOf(source)) !=
+         owl::media::formats::MediaKind::kImage;
+}
+
 }  // namespace
 
 std::atomic<ThumbService*> ThumbService::instance_{nullptr};
@@ -243,12 +255,19 @@ ThumbService::ThumbService(QObject* parent)
   // Nice 10 (QThread::LowPriority does nothing on Linux): the lists scroll
   // while it decodes. The readers stay as they are: they serve what is on
   // screen.
-  thread_ = QThread::create([this] {
-    owl::core::lowerThisThread();
-    run();
-  });
-  thread_->setObjectName(QStringLiteral("thumbs"));
-  thread_->start();
+  // A second thread for pictures and pages (2026-12-15): they need no video
+  // decoder, so a video being made no longer holds the pictures back.
+  constexpr std::array<std::pair<Lane, const char*>, kLanes> kThreads{
+      {{Lane::kAll, "thumbs"}, {Lane::kNoDecoder, "thumbs-2"}}};
+  for (std::size_t i = 0; i < kThreads.size(); ++i) {
+    const Lane lane = kThreads[i].first;
+    threads_[i] = QThread::create([this, lane] {
+      owl::core::lowerThisThread();
+      run(lane);
+    });
+    threads_[i]->setObjectName(QLatin1String(kThreads[i].second));
+    threads_[i]->start();
+  }
   watch_timer_.setInterval(5000);
   connect(&watch_timer_, &QTimer::timeout, this, &ThumbService::watch);
   watch_timer_.start();
@@ -265,8 +284,10 @@ ThumbService::~ThumbService() {
     quit_ = true;
   }
   wake_.wakeAll();
-  thread_->wait();
-  delete thread_;
+  for (QThread* thread : threads_) {
+    thread->wait();
+    delete thread;
+  }
   readers_.clear();
   readers_.waitForDone();
 }
@@ -481,7 +502,8 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
   job->waiting.append(response);
   jobs_.insert(key, std::move(job));
   order_.add(key);
-  wake_.wakeOne();
+  // Both: the one woken may be the lane that can't take it.
+  wake_.wakeAll();
   return response;
 }
 
@@ -521,26 +543,58 @@ void ThumbService::cancel(ThumbResponse* response) {
   if (dropped) response->finish(QImage(), QStringLiteral("cancelled"));
 }
 
-void ThumbService::run() {
+bool ThumbService::hasWork(Lane lane) const {
+  const auto free = [this](const QString& key) {
+    return std::ranges::none_of(making_,
+                                [&](const QString& made) { return made == key; });
+  };
+  if (lane == Lane::kNoDecoder) {
+    return std::ranges::any_of(jobs_, [&](const std::shared_ptr<Job>& job) {
+      return !needsDecoder(job->source) && free(job->key);
+    });
+  }
+  if (borrowed_ > 0) return false;
+  return !probes_.empty() ||
+         std::ranges::any_of(jobs_, [&](const std::shared_ptr<Job>& job) {
+           return free(job->key);
+         });
+}
+
+std::shared_ptr<ThumbService::Job> ThumbService::takeJob(Lane lane) {
+  // Never one the other lane is making: both would write its pages.
+  const QString key = order_.takeIf([&](const QString& candidate) {
+    if (std::ranges::any_of(making_, [&](const QString& made) {
+          return made == candidate;
+        })) {
+      return false;
+    }
+    if (lane == Lane::kAll) return true;
+    const auto job = jobs_.constFind(candidate);
+    return job != jobs_.cend() && !needsDecoder((*job)->source);
+  });
+  return key.isEmpty() ? nullptr : jobs_.take(key);
+}
+
+void ThumbService::run(Lane lane) {
+  const auto at = static_cast<std::size_t>(lane);
   for (;;) {
     std::shared_ptr<Job> job;
     QUrl probe;
     {
       QMutexLocker lock(&mutex_);
-      while (!quit_ && (borrowed_ > 0 || (jobs_.empty() && probes_.empty()))) {
-        wake_.wait(&mutex_);
-      }
+      while (!quit_ && !hasWork(lane)) wake_.wait(&mutex_);
       if (quit_) return;
-      if (!jobs_.empty()) {
-        job = jobs_.take(order_.take());
-        making_ = job ? job->key : QStringLiteral("(no job!)");
+      job = takeJob(lane);
+      if (job) {
+        making_[at] = job->key;
       } else {
+        // Only kAll learns facts: a probe may open a video.
         probe = probes_.front();
         probes_.pop_front();
         probing_.remove(keyOf(probe));
-        making_ = QStringLiteral("probe ") + keyOf(probe);
+        making_[at] = QStringLiteral("probe ") + keyOf(probe);
       }
-      making_since_ = now() * 1000;
+      making_since_[at] = now() * 1000;
     }
     if (!job) {
       QElapsedTimer took;
@@ -553,8 +607,10 @@ void ThumbService::run() {
                                 "thumbs: probe of {}://{} took {} ms",
                                 probe.scheme(), probe.host(), took.elapsed());
       }
-      const QMutexLocker lock(&mutex_);
-      making_.clear();
+      {
+        const QMutexLocker lock(&mutex_);
+        making_[at].clear();
+      }
       continue;
     }
     // Made by an earlier job meanwhile: read, not made again.
@@ -577,8 +633,12 @@ void ThumbService::run() {
       response->finish(fitted(top, response->level()),
                        top.isNull() ? QStringLiteral("no picture") : QString());
     }
-    const QMutexLocker lock(&mutex_);
-    making_.clear();
+    {
+      const QMutexLocker lock(&mutex_);
+      making_[at].clear();
+    }
+    // The other lane may have left this key's next request to it.
+    wake_.wakeAll();
   }
 }
 
@@ -590,8 +650,13 @@ ThumbService::QueueState ThumbService::queueState() const {
   state.probes = static_cast<int>(probes_.size());
   state.decoderLent = borrowed_;
   state.answersOpen = ThumbResponse::openCount();
-  state.making = making_;
-  state.makingForMs = making_.isEmpty() ? 0 : now() * 1000 - making_since_;
+  for (std::size_t i = 0; i < making_.size(); ++i) {
+    if (making_[i].isEmpty()) continue;
+    if (!state.making.isEmpty()) state.making += QStringLiteral(" + ");
+    state.making += making_[i];
+    state.makingForMs =
+        std::max(state.makingForMs, now() * 1000 - making_since_[i]);
+  }
   return state;
 }
 

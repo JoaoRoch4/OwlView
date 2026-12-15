@@ -21,9 +21,9 @@
 // their thumbnails.
 namespace {
 
-// A list of 100 lines of 40 dp down a 400 dp screen (long enough that the
-// test's pushes never reach its end), two more screens of them made ready
-// below it (cacheBuffer), each picture never coming.
+// A list of 200 lines of 40 dp down a 400 dp screen (long enough that the
+// test's pushes never reach its end), kAhead + 1 more screens of them made
+// ready below it (cacheBuffer), each picture never coming.
 const QByteArray kList =
     "import QtQuick\n"
     "import MediaPlayer\n"
@@ -31,8 +31,8 @@ const QByteArray kList =
     "    objectName: \"list\"\n"
     "    width: 360\n"
     "    height: 400\n"
-    "    cacheBuffer: height * 2\n"
-    "    model: 100\n"
+    "    cacheBuffer: height * 4\n"
+    "    model: 200\n"
     "    delegate: Item {\n"
     "        required property int index\n"
     "        objectName: \"line\" + index\n"
@@ -46,9 +46,11 @@ const QByteArray kList =
     "    }\n"
     "}\n";
 
-constexpr int kLines = 100;  // The model's.
+constexpr int kLines = 200;  // The model's.
 constexpr int kLine = 40;
 constexpr int kScreen = 400;
+// Screens each way that ask for their pictures (Config.thumbScreensAhead).
+constexpr int kAhead = 3;
 
 QStringList& calls() {
   static QStringList list;
@@ -86,12 +88,13 @@ QSet<int> linesOf(const QString& call) {
   return lines;
 }
 
-// The lines on screen or within a screen of it, above or below.
+// The lines on screen or within kAhead screens of it, above or below.
 QSet<int> nearScreen(qreal content_y) {
   QSet<int> lines;
-  for (int line = 0; line < kLines && line * kLine < content_y + 2 * kScreen;
+  for (int line = 0;
+       line < kLines && line * kLine < content_y + (kAhead + 1) * kScreen;
        ++line) {
-    if ((line + 1) * kLine > content_y - kScreen) lines.insert(line);
+    if ((line + 1) * kLine > content_y - kAhead * kScreen) lines.insert(line);
   }
   return lines;
 }
@@ -109,14 +112,14 @@ class TestUiOnScreenImage : public QObject {
                                          new CountedProvider);
     QQuickItem* list = ui.loadInline(kList, {});
     QVERIFY(list);
-    QTRY_VERIFY(ui.find(QStringLiteral("line25")));  // The buffer is made.
+    QTRY_VERIFY(ui.find(QStringLiteral("line45")));  // The buffer is made.
     QTRY_COMPARE(linesOf(QStringLiteral("ask")), nearScreen(0));
     QTest::qWait(300);  // Time for a further line to ask, if it would.
     QCOMPARE(linesOf(QStringLiteral("ask")), nearScreen(0));
 
-    // Three pushes, each resting before it lifts so the list doesn't
-    // fling on.
-    for (int push = 0; push < 3; ++push) {
+    // Pushes, each resting before it lifts so the list doesn't fling on,
+    // until line 0 is more than kAhead screens above.
+    for (int push = 0; push < 8; ++push) {
       QQuickItem* const under = ui.find(
           QStringLiteral("line") +
           QString::number(
@@ -130,17 +133,18 @@ class TestUiOnScreenImage : public QObject {
       QTRY_VERIFY(!list->property("moving").toBool());
     }
     const qreal content_y = list->property("contentY").toReal();
-    QVERIFY2(content_y > kLine + kScreen,
+    QVERIFY2(content_y > kLine + kAhead * kScreen,
              qPrintable(QString::number(content_y)));
-    // Short of the end: lines further than a screen below exist to not ask.
-    QVERIFY2(content_y + 2 * kScreen < kLines * kLine,
+    // Short of the end: lines further than kAhead screens below exist to
+    // not ask.
+    QVERIFY2(content_y + (kAhead + 1) * kScreen < kLines * kLine,
              qPrintable(QString::number(content_y)));
     QTRY_VERIFY(linesOf(QStringLiteral("ask")).contains(nearScreen(content_y)));
     for (const int line : linesOf(QStringLiteral("ask"))) {
-      QVERIFY2(line * kLine < content_y + 2 * kScreen,
+      QVERIFY2(line * kLine < content_y + (kAhead + 1) * kScreen,
                qPrintable(QString::number(line)));
     }
-    // Line 0 went more than a screen above still waiting: given up.
+    // Line 0 went more than kAhead screens above still waiting: given up.
     QTRY_VERIFY(linesOf(QStringLiteral("drop")).contains(0));
   }
 };

@@ -106,6 +106,24 @@ class ThumbQueue {
     return key;
   }
 
+  /**
+   * The first key, in take()'s order, that fits; empty when none does. The
+   * others keep their places (ThumbService's second decoding thread takes
+   * only what needs no decoder, 2026-12-15).
+   */
+  template <typename Fits>
+  QString takeIf(Fits&& fits) {
+    const auto at = std::ranges::find_if(order_, fits);
+    if (at == order_.end()) return {};
+    QString key = std::move(*at);
+    if (at - order_.begin() < raised_) {
+      --raised_;
+      raised_at_.remove(key);
+    }
+    order_.erase(at);
+    return key;
+  }
+
   bool contains(const QString& key) const {
     return std::ranges::find(order_, key) != order_.end();
   }

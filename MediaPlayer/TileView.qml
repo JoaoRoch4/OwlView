@@ -124,8 +124,9 @@ ListView {
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
-    // A few screens ahead: rows are cheap until their pictures load.
-    cacheBuffer: height
+    // Config.thumbScreensAhead screens ahead: rows are cheap until their
+    // pictures load, and those load that far ahead (SceneThumbnail).
+    cacheBuffer: height * Config.thumbScreensAhead
 
     delegate: Item {
         id: row

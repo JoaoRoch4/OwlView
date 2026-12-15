@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
+import Config
 import io.qt.filenameprovider
 
-// A thumbnail asked for only while it is inside the window or a screen from
-// it, above or below (the user, 2026-12-14: "carrega só as thumbs
+// A thumbnail asked for only while it is inside the window or
+// Config.thumbScreensAhead screens from it, above or below (three since
+// 2026-12-15: "O preload de thumbs ainda ta pequeno") (the user, 2026-12-14: "carrega só as thumbs
 // visiveis", then "Aumenta a quantidade de thumbs carregadas carregar de uma
 // vez só atrapalha"), as SceneThumbnail's: the lines a list keeps ready
 // further (its cacheBuffer) ask for nothing, and one scrolled further
@@ -17,12 +19,13 @@ Image {
 
     // What to show; empty while there is none.
     required property url picture
-    // Inside the window or a screen from it, as the last look saw it.
+    // Inside the window or the screens ahead of it, as the last look saw it.
     property bool onScreen: false
     // The picture came for this address: it stays off screen too.
     property bool kept: false
 
-    // Whether any of it is inside the window or a screen from it, each way.
+    // Whether any of it is inside the window or Config.thumbScreensAhead
+    // screens from it, each way.
     // Its parent's visibility, not its own: callers hide the picture until
     // it is ready.
     function insideWindow(): bool {
@@ -31,8 +34,10 @@ Image {
                 || root.width <= 0 || root.height <= 0)
             return false
         const corner = root.mapToItem(content, 0, 0)
-        return corner.x < 2 * content.width && corner.x + root.width > -content.width
-               && corner.y < 2 * content.height && corner.y + root.height > -content.height
+        const across = content.width * Config.thumbScreensAhead
+        const down = content.height * Config.thumbScreensAhead
+        return corner.x < content.width + across && corner.x + root.width > -across
+               && corner.y < content.height + down && corner.y + root.height > -down
     }
 
     source: root.onScreen || root.kept ? root.picture : ""
