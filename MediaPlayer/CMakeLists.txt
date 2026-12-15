@@ -152,6 +152,7 @@ qt_add_qml_module(MediaPlayer
         "icons/masonry.svg"
         "icons/glass-grain.svg"
         "icons/grid-2x2.svg"
+        "icons/grid-3x3.svg"
         "icons/list.svg"
         # The home screen's tab and the player's close button.
         "icons/house.svg"

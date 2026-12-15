@@ -20,6 +20,7 @@
 namespace owl::presentation::ui {
 
 class TileRow;
+class ViewModes;
 
 /**
  * A drawer's items (the playlist, the file browser, the downloads) as frames
@@ -32,8 +33,9 @@ class TileRow;
  * The view mode picks the layout (three since 2026-10-24, the user's choice:
  * two pictures side by side at most). Masonry: one frame per row across the
  * width (feed, portrait), or justified rows of rowHeight, two frames at most
- * (landscape). Double: justified rows of rowHeight × 0.62, two frames each.
- * List: one line per item. The source's "aspect" role (width / height) gives
+ * (landscape). Square (2026-12-15): rows of equal squares, as many as fit at
+ * 110 or more, the pictures cropped. Double: justified rows of rowHeight ×
+ * 0.62, two frames each. List: one line per item. The source's "aspect" role (width / height) gives
  * each frame its shape. A source with "isFolder" and "depth" roles (the file
  * browser) has its folders as header rows, indented by depth × indent (and
  * List's lines too); each run of files at one depth is laid out across the
@@ -64,6 +66,9 @@ class TileLayout : public QAbstractListModel {
   Q_PROPERTY(
       qreal indent READ indent WRITE setIndent NOTIFY layoutChanged FINAL)
   Q_PROPERTY(ViewMode mode READ mode WRITE setMode NOTIFY modeChanged FINAL)
+  /** The views it offers, for the view menu (ViewMenu.qml). */
+  Q_PROPERTY(owl::presentation::ui::ViewModes* views READ views CONSTANT FINAL)
+  Q_MOC_INCLUDE("viewmodes.h")
   /**
    * Off while its drawer is closed (2026-10-18): no rows at all, so the
    * closed drawers hold no delegates and no pictures, and a rotation or full
@@ -83,10 +88,19 @@ class TileLayout : public QAbstractListModel {
    * The values are what QSettings keeps: until 2026-10-24 they were Large 0,
    * Medium 1, Small 2 and List 3, so 2 is left out and read as Double.
    * Single (2026-10-25): the home screen's one column of whole pictures;
-   * Two (2026-12-05): its two columns of them, offered only upright. The
-   * drawers never ask for either, and setMode() takes them for Double.
+   * Two (2026-12-05): its two columns of them, offered only upright. Since
+   * 2026-12-15 both are the masonry's column choice and only read from what
+   * was kept: setMode() takes them for Double. Square (2026-12-15): rows of
+   * equal cropped squares.
    */
-  enum ViewMode { Masonry = 0, Double = 1, List = 3, Single = 4, Two = 5 };
+  enum ViewMode {
+    Masonry = 0,
+    Double = 1,
+    List = 3,
+    Single = 4,
+    Two = 5,
+    Square = 6
+  };
   Q_ENUM(ViewMode)
   /** A row of frames, one item's line (List), or a folder's header. */
   enum RowKind { Tiles, Line, Header };
@@ -126,10 +140,11 @@ class TileLayout : public QAbstractListModel {
   void setSettingsKey(const QString& key);
   bool active() const { return active_; }
   void setActive(bool active);
+  ViewModes* views() const;
 
   /**
-   * Masonry, Double, List, then Masonry again (a tap on a drawer's view
-   * button; holding it offers the three).
+   * Masonry, Square, Double, List, then Masonry again (a tap on a drawer's
+   * view button; holding it offers the four).
    */
   Q_INVOKABLE void nextMode();
   /** The row holding the source's item at source_row (to scroll to it); -1. */
@@ -191,6 +206,7 @@ class TileLayout : public QAbstractListModel {
   bool active_ = true;
   QString settings_key_;
   QSettings settings_;  /**< Read only: SettingsWriter writes. */
+  ViewModes* views_ = nullptr; /**< A TileViewModes, its child. */
   QTimer layout_timer_; /**< Many changes at once lay out once. */
   /** The first source row whose item moved since the last layout. */
   int dirty_from_ = 0;

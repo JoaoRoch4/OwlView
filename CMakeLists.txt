@@ -320,6 +320,10 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/timetext.cpp
     src/presentation/ui/tilelayout.h
     src/presentation/ui/tilelayout.cpp
+    src/presentation/ui/tileviewmodes.h
+    src/presentation/ui/tileviewmodes.cpp
+    src/presentation/ui/viewmodes.h
+    src/presentation/ui/viewmodes.cpp
     src/storage/viewtops.h
     src/storage/viewtops.cpp
     src/connection/web/ytdlp.h

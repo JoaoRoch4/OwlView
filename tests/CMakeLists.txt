@@ -416,6 +416,13 @@ add_qt_test(playlistsearch ${PLAYLIST_SOURCES}
     ${APP_SRC}/library/search/searchquery.h ${APP_SRC}/library/search/searchquery.cpp)
 add_qt_test(viewtops ${APP_SRC}/storage/viewtops.h ${APP_SRC}/storage/viewtops.cpp
     ${APP_SRC}/core/statefile.h ${APP_SRC}/core/statefile.cpp)
+set(TILE_LAYOUT_SOURCES
+    ${APP_SRC}/presentation/ui/tilelayout.h ${APP_SRC}/presentation/ui/tilelayout.cpp
+    ${APP_SRC}/presentation/ui/viewmodes.h ${APP_SRC}/presentation/ui/viewmodes.cpp
+    ${APP_SRC}/presentation/ui/tileviewmodes.h ${APP_SRC}/presentation/ui/tileviewmodes.cpp
+    ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp
+    ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp)
+add_qt_test(viewmodes ${TILE_LAYOUT_SOURCES})
 add_qt_test(tilelayout
     ${APP_SRC}/presentation/ui/tilelayout.h ${APP_SRC}/presentation/ui/tilelayout.cpp
     ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp
@@ -582,6 +589,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/library/database/mediaindex.h ${APP_SRC}/library/database/mediaindex.cpp
         ${APP_SRC}/library/playlist/playlistsearch.h ${APP_SRC}/library/playlist/playlistsearch.cpp
         ${APP_SRC}/presentation/ui/tilelayout.h ${APP_SRC}/presentation/ui/tilelayout.cpp
+        ${APP_SRC}/presentation/ui/viewmodes.h ${APP_SRC}/presentation/ui/viewmodes.cpp
+        ${APP_SRC}/presentation/ui/tileviewmodes.h ${APP_SRC}/presentation/ui/tileviewmodes.cpp
         ${APP_SRC}/core/settingswriter.h ${APP_SRC}/core/settingswriter.cpp
         ${APP_SRC}/presentation/ui/justify.h ${APP_SRC}/presentation/ui/justify.cpp
         ${APP_SRC}/presentation/ui/timetext.h ${APP_SRC}/presentation/ui/timetext.cpp

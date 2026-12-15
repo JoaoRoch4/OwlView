@@ -10,6 +10,7 @@
 
 #include "justify.h"
 #include "settingswriter.h"
+#include "tileviewmodes.h"
 
 namespace owl::presentation::ui {
 
@@ -17,8 +18,10 @@ namespace {
 
 /** Double's justified rows are this much of rowHeight. */
 constexpr double kDoubleScale = 0.62;
-/** No view shows more pictures side by side. */
+/** No view shows more pictures side by side, Square aside. */
 constexpr int kMaxPerRow = 2;
+/** Square's smallest side: as many squares as fit at this or more. */
+constexpr double kSquareMinSide = 110;
 
 /**
  * A mode kept by QSettings, of this version or the one before (Small, 2,
@@ -31,6 +34,8 @@ TileLayout::ViewMode modeOf(int saved) {
       return TileLayout::Double;
     case 3:
       return TileLayout::List;
+    case 6:
+      return TileLayout::Square;
     default:
       return TileLayout::Masonry;
   }
@@ -45,6 +50,7 @@ constexpr int kClean = std::numeric_limits<int>::max();
 }  // namespace
 
 TileLayout::TileLayout(QObject* parent) : QAbstractListModel(parent) {
+  views_ = new TileViewModes(this);
   settings_.beginGroup("views");
   layout_timer_.setSingleShot(true);
   layout_timer_.setInterval(kLayoutDelayMs);
@@ -203,9 +209,9 @@ void TileLayout::setActive(bool active) {
   emit activeChanged();
 }
 
-void TileLayout::nextMode() {
-  setMode(mode_ == Masonry ? Double : mode_ == Double ? List : Masonry);
-}
+ViewModes* TileLayout::views() const { return views_; }
+
+void TileLayout::nextMode() { views_->next(); }
 
 int TileLayout::rowOf(int source_row) const {
   const auto after = std::upper_bound(
@@ -286,7 +292,20 @@ std::vector<TileLayout::Spec> TileLayout::specs() const {
     int end = row;
     while (end < count && !folder(end) && depth(end) == level) ++end;
     const double width = width_;
-    if (feed_ && mode_ == Masonry) {
+    if (mode_ == Square) {
+      // Equal squares, as many across as fit at kSquareMinSide or more.
+      const int across = std::max(
+          1, static_cast<int>((width + gap_) / (kSquareMinSide + gap_)));
+      const int side = static_cast<int>((width - gap_ * (across - 1)) / across);
+      for (int first = row; first < end; first += across) {
+        Spec spec;
+        spec.first = first;
+        spec.height = side;
+        spec.widths.assign(static_cast<std::size_t>(std::min(across, end - first)),
+                           side);
+        specs.push_back(std::move(spec));
+      }
+    } else if (feed_ && mode_ == Masonry) {
       for (int item = row; item < end; ++item) {
         Spec spec;
         spec.first = item;

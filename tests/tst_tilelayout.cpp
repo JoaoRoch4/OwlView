@@ -170,9 +170,11 @@ class TestTileLayout : public QObject {
         static_cast<int>(owl::presentation::ui::TileLayout::Line));
   }
 
-  void nextModeCyclesTheThree() {
+  void nextModeCyclesTheFour() {
     owl::presentation::ui::TileLayout layout;
     QCOMPARE(layout.mode(), owl::presentation::ui::TileLayout::Masonry);
+    layout.nextMode();
+    QCOMPARE(layout.mode(), owl::presentation::ui::TileLayout::Square);
     layout.nextMode();
     QCOMPARE(layout.mode(), owl::presentation::ui::TileLayout::Double);
     layout.nextMode();
@@ -198,6 +200,39 @@ class TestTileLayout : public QObject {
       layout.setSettingsKey("test");
       QCOMPARE(layout.mode(), mode);
     }
+  }
+
+  // Square (2026-12-15, the user: "Quadrado é a grade nova recortada todos
+  // iguais"): rows of equal squares, as many as fit at 110 or more each.
+  void squareRows() {
+    owl::presentation::ui::TileLayout layout;
+    layout.setMode(owl::presentation::ui::TileLayout::Square);
+    layout.setModel(itemsOf(&layout, {1.78, 0.56, 1.0, 1.78, 0.56, 1.0, 2.0}));
+    layout.setWidth(360);
+    layout.setGap(4);
+    QTRY_COMPARE(layout.rowCount(QModelIndex()), 3);
+    QCOMPARE(itemsInRow(layout, 0), 3);
+    QCOMPARE(itemsInRow(layout, 1), 3);
+    QCOMPARE(itemsInRow(layout, 2), 1);
+    const int side = (360 - 2 * 4) / 3;
+    for (int row = 0; row < 3; ++row) {
+      QCOMPARE(firstTileWidth(layout, row), side);
+      QCOMPARE(layout
+                   .data(layout.index(row),
+                         owl::presentation::ui::TileLayout::kRowHeightRole)
+                   .toInt(),
+               side);
+    }
+  }
+
+  void squareIsKept() {
+    QSettings settings;
+    settings.beginGroup("views");
+    settings.setValue("test", 6);
+    settings.sync();
+    owl::presentation::ui::TileLayout layout;
+    layout.setSettingsKey("test");
+    QCOMPARE(layout.mode(), owl::presentation::ui::TileLayout::Square);
   }
 };
 
