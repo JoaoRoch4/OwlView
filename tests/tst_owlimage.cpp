@@ -123,6 +123,12 @@ QColor rgbAt(const image::Pixels& pixels, int x, int y) {
                 std::to_integer<int>(p[2]));
 }
 
+// The alpha of pixels at (x, y).
+int alphaAt(const image::Pixels& pixels, int x, int y) {
+  return std::to_integer<int>(
+      pixels.row(y)[static_cast<std::size_t>(x) * 4 + 3]);
+}
+
 // Whether two colours are within slack of each other on every channel.
 bool near(const QColor& a, const QColor& b, int slack) {
   return std::abs(a.red() - b.red()) <= slack &&
@@ -478,7 +484,8 @@ class TestOwlImage : public QObject {
                   {"blocks.avif", "avif"},
                   {"blocks.jxl", "jxl"}};
     for (const auto& f : kFiles) {
-      auto decoder = image::open(bytesOf(fixture(f.name)));
+      const QByteArray file = fixture(f.name);
+      auto decoder = image::open(bytesOf(file));
       QVERIFY2(decoder.has_value(), f.name);
       QCOMPARE((*decoder)->format(), f.format);
     }
@@ -528,7 +535,8 @@ class TestOwlImage : public QObject {
 
   // After the last frame comes the first again; rewind() starts over.
   void wrapsAround() {
-    auto animation = image::openAnimation(bytesOf(fixture("spin.gif")));
+    const QByteArray file = fixture("spin.gif");
+    auto animation = image::openAnimation(bytesOf(file));
     QVERIFY(animation.has_value());
     for (int i = 0; i < 3; ++i) QVERIFY((*animation)->next().has_value());
     auto again = (*animation)->next();
@@ -555,7 +563,8 @@ class TestOwlImage : public QObject {
 
   // A still GIF opens like any other picture.
   void gifStill() {
-    auto decoder = image::open(bytesOf(fixture("still.gif")));
+    const QByteArray file = fixture("still.gif");
+    auto decoder = image::open(bytesOf(file));
     QVERIFY2(decoder.has_value(),
              decoder.has_value() ? "" : decoder.error().message.c_str());
     QCOMPARE((*decoder)->format(), std::string_view("gif"));
@@ -568,7 +577,8 @@ class TestOwlImage : public QObject {
 
   // A GIF is known by its bytes, the animated one too (its first frame).
   void gifBySniff() {
-    auto decoder = image::open(bytesOf(fixture("spin.gif")));
+    const QByteArray file = fixture("spin.gif");
+    auto decoder = image::open(bytesOf(file));
     QVERIFY(decoder.has_value());
     QCOMPARE((*decoder)->format(), std::string_view("gif"));
     auto pixels = (*decoder)->read({0, 0, 64, 64}, {64, 64});
@@ -578,12 +588,101 @@ class TestOwlImage : public QObject {
 
   // A delay of 0 ms is shown at 100 ms, as browsers do.
   void zeroDelay() {
-    auto animation = image::openAnimation(bytesOf(fixture("zero.gif")));
+    const QByteArray file = fixture("zero.gif");
+    auto animation = image::openAnimation(bytesOf(file));
     QVERIFY(animation.has_value());
     QCOMPARE((*animation)->frameCount(), 2);
     auto frame = (*animation)->next();
     QVERIFY(frame.has_value());
     QCOMPARE(frame->duration, std::chrono::milliseconds(100));
+  }
+
+  // A frame whose disposal is "background" leaves its rectangle cleared to
+  // transparent (as browsers do); "previous" puts back what was under it.
+  // The third frame's transparent half shows what's below.
+  void gifDisposal_data() {
+    QTest::addColumn<QString>("name");
+    QTest::addColumn<bool>("cleared");
+    QTest::addRow("background") << "dispose-background.gif" << true;
+    QTest::addRow("previous") << "dispose-previous.gif" << false;
+  }
+  void gifDisposal() {
+    QFETCH(QString, name);
+    QFETCH(bool, cleared);
+    const QByteArray file = fixture(name.toLatin1().constData());
+    auto animation = image::openAnimation(bytesOf(file));
+    QVERIFY(animation.has_value());
+    QCOMPARE((*animation)->frameCount(), 3);
+    QVERIFY((*animation)->next().has_value());
+    auto second = (*animation)->next();
+    QVERIFY(second.has_value());
+    QCOMPARE(rgbAt(second->pixels, 10, 10), kGreen);
+    auto third = (*animation)->next();
+    QVERIFY(third.has_value());
+    if (cleared) {
+      QCOMPARE(alphaAt(third->pixels, 10, 10), 0);
+    } else {
+      QCOMPARE(rgbAt(third->pixels, 10, 10), kRed);
+    }
+    QCOMPARE(rgbAt(third->pixels, 40, 40), kRed);   // its transparent half
+    QCOMPARE(rgbAt(third->pixels, 50, 50), kBlue);  // its opaque half
+    QCOMPARE(rgbAt(third->pixels, 50, 10), kRed);
+    // Played again, the first frame is whole: nothing cleared is left.
+    auto again = (*animation)->next();
+    QVERIFY(again.has_value());
+    QCOMPARE(rgbAt(again->pixels, 10, 10), kRed);
+    QCOMPARE(alphaAt(again->pixels, 10, 10), 255);
+  }
+
+  // An interlaced GIF's rows come in four passes; each lands on its own row.
+  void gifInterlaced() {
+    const QByteArray file = fixture("interlaced.gif");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    auto pixels = (*decoder)->read({0, 0, 16, 16}, {16, 16});
+    QVERIFY2(pixels.has_value(),
+             pixels.has_value() ? "" : pixels.error().message.c_str());
+    for (int y = 0; y < 16; ++y) {
+      QVERIFY2(rgbAt(*pixels, 3, y) == (y < 8 ? kRed : kBlue),
+               qPrintable(QStringLiteral("row %1").arg(y)));
+    }
+  }
+
+  // A GIF cut short (a download that stopped) plays the frames that came
+  // whole, and its first frame shows, as browsers do.
+  void gifCutShort() {
+    const QByteArray file = fixture("dispose-background.gif");
+    const QByteArray cut = file.left(file.size() - 6);  // inside frame 3
+    QVERIFY(image::animated(bytesOf(cut)));
+    auto animation = image::openAnimation(bytesOf(cut));
+    QVERIFY2(animation.has_value(),
+             animation.has_value() ? "" : animation.error().message.c_str());
+    QCOMPARE((*animation)->frameCount(), 2);
+    const QColor corner[] = {kRed, kGreen, kRed};
+    for (const QColor& color : corner) {
+      auto frame = (*animation)->next();
+      QVERIFY(frame.has_value());
+      QCOMPARE(rgbAt(frame->pixels, 10, 10), color);
+    }
+    auto decoder = image::open(bytesOf(cut));
+    QVERIFY(decoder.has_value());
+    auto pixels = (*decoder)->read({0, 0, 64, 64}, {64, 64});
+    QVERIFY(pixels.has_value());
+    QCOMPARE(rgbAt(*pixels, 10, 10), kRed);
+  }
+
+  // Cut inside its first frame, a GIF shows the rows that came, the rest
+  // transparent; with one frame begun it's no animation.
+  void gifCutInFirstFrame() {
+    const QByteArray cut = fixture("dispose-background.gif").left(400);
+    QVERIFY(!image::animated(bytesOf(cut)));
+    auto decoder = image::open(bytesOf(cut));
+    QVERIFY(decoder.has_value());
+    auto pixels = (*decoder)->read({0, 0, 64, 64}, {64, 64});
+    QVERIFY2(pixels.has_value(),
+             pixels.has_value() ? "" : pixels.error().message.c_str());
+    QCOMPARE(rgbAt(*pixels, 10, 0), kRed);
+    QCOMPARE(alphaAt(*pixels, 10, 63), 0);
   }
 };
 

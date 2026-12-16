@@ -17,3 +17,7 @@ python3 make.py
 | `blocks.webp` | `ffmpeg … -c:v libwebp -lossless 1` |
 | `blocks.avif` | `ffmpeg … -c:v libaom-av1 -still-picture 1 -crf 4 -pix_fmt yuv444p` (lossy) |
 | `blocks.jxl` | `ffmpeg … -c:v libjxl -distance 0` (lossless) |
+| `spin.gif`, `spin.webp`, `spin.avif` | three 64 × 64 frames of 100 ms by Pillow (red; a green corner over it; blue) |
+| `still.gif`, `zero.gif` | one frame; two frames with a 0 ms delay |
+| `dispose-background.gif`, `dispose-previous.gif` | written byte by byte by `make.py`: a green square whose disposal clears it or puts back what was under it, then a blue square half transparent |
+| `interlaced.gif` | one interlaced 16 × 16 frame, top half red, bottom half blue |

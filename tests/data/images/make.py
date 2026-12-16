@@ -65,3 +65,76 @@ frames[0].save("spin.avif", save_all=True, append_images=frames[1:],
 first.save("still.gif")
 frames[0].save("zero.gif", save_all=True, append_images=[third], duration=0,
                loop=0)
+
+# The GIFs Pillow can't be told to write as they are, written byte by byte
+# (giflib's cases): every frame's rectangle, disposal and transparent colour
+# are exactly these. The palette is red, green, blue and a fourth colour the
+# frames use as transparent.
+PALETTE = bytes(RED + GREEN + BLUE + (0, 0, 0))
+
+
+def lzw(indexes):
+    # LZW with a 2-bit code size that never grows its table: a clear code
+    # before every two pixels keeps every code 3 bits wide.
+    bits, count = 0, 0
+    out = bytearray()
+
+    def put(code):
+        nonlocal bits, count
+        bits |= code << count
+        count += 3
+        while count >= 8:
+            out.append(bits & 0xFF)
+            bits >>= 8
+            count -= 8
+
+    for i, index in enumerate(indexes):
+        if i % 2 == 0:
+            put(4)  # clear
+        put(index)
+    put(5)  # end of information
+    if count:
+        out.append(bits & 0xFF)
+    blocks = bytearray([2])  # the minimum code size
+    for at in range(0, len(out), 255):
+        part = out[at:at + 255]
+        blocks += bytes([len(part)]) + part
+    return bytes(blocks + b"\0")
+
+
+def frame(left, top, width, height, pixel, disposal, transparent=None,
+          interlaced=False):
+    flags = disposal << 2 | (1 if transparent is not None else 0)
+    control = b"\x21\xF9\x04" + bytes([flags]) + struct.pack(
+        "<H", 10) + bytes([transparent or 0]) + b"\0"
+    rows = list(range(height))
+    if interlaced:  # the four passes: rows 0, 4, 2 and 1 apart
+        rows = [y for start, step in ((0, 8), (4, 8), (2, 4), (1, 2))
+                for y in range(start, height, step)]
+    data = [pixel(x, y) for y in rows for x in range(width)]
+    descriptor = b"\x2C" + struct.pack("<HHHH", left, top, width, height) + \
+        bytes([0x40 if interlaced else 0])
+    return control + descriptor + lzw(data)
+
+
+def gif(name, width, height, frames):
+    loop = b"\x21\xFF\x0BNETSCAPE2.0\x03\x01\x00\x00\x00"
+    screen = b"GIF89a" + struct.pack("<HH", width, height) + b"\xF1\0\0"
+    with open(name, "wb") as f:
+        f.write(screen + PALETTE + loop + b"".join(frames) + b"\x3B")
+
+
+# A red frame; a green 32-px square over its top-left corner that the next
+# frame first clears (disposal 2) or puts back as it was (disposal 3); a blue
+# square in the bottom-right corner whose left half is transparent.
+for name, disposal in (("dispose-background.gif", 2),
+                       ("dispose-previous.gif", 3)):
+    gif(name, 64, 64, [
+        frame(0, 0, 64, 64, lambda x, y: 0, 1),
+        frame(0, 0, 32, 32, lambda x, y: 1, disposal),
+        frame(32, 32, 32, 32, lambda x, y: 3 if x < 16 else 2, 1,
+              transparent=3),
+    ])
+# One frame stored interlaced: the top half red, the bottom half blue.
+gif("interlaced.gif", 16, 16,
+    [frame(0, 0, 16, 16, lambda x, y: 0 if y < 8 else 2, 0, interlaced=True)])
