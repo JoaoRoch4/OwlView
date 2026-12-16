@@ -20,6 +20,7 @@
 
 #include "entryorder.h"
 #include "medialist.h"
+#include "reorderable.h"
 #include "searchquery.h"
 #include "tagscope.h"
 
@@ -36,9 +37,11 @@ namespace owl::library::playlist {
  * request of 2026-11-18). Each row still knows its place in the list (role
  * listRow), which is what the drawer passes on for play, remove and move.
  */
-class PlaylistSearch : public QSortFilterProxyModel {
+class PlaylistSearch : public QSortFilterProxyModel,
+                       public owl::library::Reorderable {
   Q_OBJECT
   QML_ELEMENT
+  Q_INTERFACES(owl::library::Reorderable)
   Q_PROPERTY(owl::library::MediaList* list READ list WRITE setList NOTIFY
                  listChanged FINAL)
   Q_PROPERTY(QString text READ text WRITE setText NOTIFY textChanged FINAL)
@@ -84,6 +87,14 @@ class PlaylistSearch : public QSortFilterProxyModel {
 
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
+
+  /**
+   * The masonry's drag (Reorderable): a list whose order is the user's,
+   * with every entry on show (no search, no order chosen).
+   */
+  bool canReorder() const override;
+  /** Moves the entry shown at from to to, in the list itself. */
+  void move(int from, int to) override;
 
  signals:
   void listChanged();

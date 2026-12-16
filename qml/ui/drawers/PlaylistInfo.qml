@@ -83,9 +83,7 @@ MediaDrawer {
 
     // The entry playing, in the middle of the list.
     function showCurrent(): void {
-        const row = layout.rowOf(searchField.text === "" ? root.currentRow() : -1)
-        if (row >= 0)
-            tiles.positionViewAtIndex(row, ListView.Center)
+        tiles.centerSourceRow(searchField.text === "" ? root.currentRow() : -1)
     }
 
     // A drawer from the right edge, as the file browser is from the left:
@@ -280,6 +278,7 @@ MediaDrawer {
                 required property real aspect
                 required property string ext
                 required property bool isLink
+                required property int sourceRow
 
                 objectName: "tile" + tile.listRow
                 width: tileWidth
@@ -309,8 +308,21 @@ MediaDrawer {
                     else
                         root.addToPlaylistTapped(tile.source)
                 }
-                onHeld: (x, y) => itemActions.openFor(tile.source, tile.name, tile.listRow,
-                                                      tile, x, y)
+                // In the masonry a hold starts a drag (the masonry moves the
+                // entry); held still, the item menu, as elsewhere.
+                onHeld: (x, y) => {
+                    if (!tiles.hold(tile.sourceRow, tile, x, y))
+                        itemActions.openFor(tile.source, tile.name, tile.listRow, tile, x, y)
+                }
+
+                Connections {
+                    target: tiles
+                    enabled: tiles.heldItem === tile
+
+                    function onStillHeld(x: real, y: real) {
+                        itemActions.openFor(tile.source, tile.name, tile.listRow, tile, x, y)
+                    }
+                }
             }
 
             lineDelegate: MediaLine {

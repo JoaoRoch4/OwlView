@@ -229,6 +229,7 @@ qt_add_executable(MediaPlayerApp
     src/library/database/mediaentry.h
     src/library/database/mediaentry.cpp
     src/library/medialist.h
+    src/library/reorderable.h
     src/library/medialists.h
     src/library/medialists.cpp
     src/library/medialist.cpp

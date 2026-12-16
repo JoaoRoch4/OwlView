@@ -66,6 +66,13 @@ class TileLayout : public QAbstractListModel {
   Q_PROPERTY(
       qreal indent READ indent WRITE setIndent NOTIFY layoutChanged FINAL)
   Q_PROPERTY(ViewMode mode READ mode WRITE setMode NOTIFY modeChanged FINAL)
+  /**
+   * The masonry's column count (MasonryLayout::fixedColumns; 0, Auto: as
+   * many as fit), kept with the mode as `views/<key>Columns` (2026-12-16:
+   * the drawers show the Home's masonry).
+   */
+  Q_PROPERTY(
+      int columns READ columns WRITE setColumns NOTIFY columnsChanged FINAL)
   /** The views it offers, for the view menu (ViewMenu.qml). */
   Q_PROPERTY(owl::presentation::ui::ViewModes* views READ views CONSTANT FINAL)
   Q_MOC_INCLUDE("viewmodes.h")
@@ -134,6 +141,8 @@ class TileLayout : public QAbstractListModel {
   void setFeedMaxHeight(qreal height);
   qreal indent() const { return indent_; }
   void setIndent(qreal indent);
+  int columns() const { return columns_; }
+  void setColumns(int columns);
   ViewMode mode() const { return mode_; }
   void setMode(ViewMode mode);
   QString settingsKey() const { return settings_key_; }
@@ -170,6 +179,7 @@ class TileLayout : public QAbstractListModel {
   void modelChanged();
   void layoutChanged();
   void modeChanged();
+  void columnsChanged();
   void activeChanged();
   /** The rows were laid out again. */
   void laidOut();
@@ -203,6 +213,7 @@ class TileLayout : public QAbstractListModel {
   qreal feed_max_height_ = 375;
   qreal indent_ = 20;
   ViewMode mode_ = Masonry;
+  int columns_ = 0;
   bool active_ = true;
   QString settings_key_;
   QSettings settings_;  /**< Read only: SettingsWriter writes. */

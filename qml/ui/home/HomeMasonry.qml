@@ -111,7 +111,7 @@ Flickable {
     MasonryLayout {
         id: layout
 
-        stream: root.stream
+        model: root.stream
         width: root.width - 32
         minColumnWidth: root.minColumnWidth
         fixedColumns: root.fixedColumns

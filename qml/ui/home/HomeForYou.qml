@@ -100,7 +100,7 @@ HomeMediaView {
             MasonryLayout {
                 id: layout
 
-                stream: root.feed.recommendedStream
+                model: root.feed.recommendedStream
                 width: masonry.width
                 // One column 1, Two columns 2 (whole, at most fitHeight
                 // tall), Masonry as many of 140 as fit.

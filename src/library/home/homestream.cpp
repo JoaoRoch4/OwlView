@@ -27,6 +27,10 @@ QVariant HomeStream::data(const QModelIndex& index, int role) const {
   if (role == kItemRole && row < items_.size()) {
     return QVariant::fromValue(items_.at(row));
   }
+  // The shape alone, as a drawer's list has it: what MasonryLayout reads.
+  if (role == kAspectRole && row < items_.size()) {
+    return items_.at(row).aspect;
+  }
   if (role == kFolderRole && row < folders_.size()) {
     return QVariant::fromValue(folders_.at(row));
   }
@@ -34,7 +38,7 @@ QVariant HomeStream::data(const QModelIndex& index, int role) const {
 }
 
 QHash<int, QByteArray> HomeStream::roleNames() const {
-  return {{kItemRole, "item"}, {kFolderRole, "folder"}};
+  return {{kItemRole, "item"}, {kFolderRole, "folder"}, {kAspectRole, "aspect"}};
 }
 
 int HomeStream::total() const {
