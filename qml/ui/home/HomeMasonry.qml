@@ -178,7 +178,7 @@ Flickable {
                 height: tileHeight
                 showName: root.feed.names
                 bare: root.feed.bare
-                original: root.fixedColumns === 1
+                original: layout.columns === 1
                 preview: root.preview
                 onTapped: root.chosen(tile.item.source)
                 onHeld: (x, y) => root.held(tile.item.source, tile.item.name, tile, x, y)
@@ -191,7 +191,7 @@ Flickable {
     FeedNav {
         objectName: "feedNav"
         parent: root
-        visible: root.fixedColumns === 1 && root.stream.total > 0
+        visible: layout.columns === 1 && root.stream.total > 0
         anchors.right: parent.right
         anchors.rightMargin: 8
         anchors.bottom: parent.bottom
