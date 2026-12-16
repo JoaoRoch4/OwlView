@@ -156,7 +156,7 @@ interface AppPostsRequest {
   posts: AppQueuedPost[]
 }
 
-/** POST /v1/posts's reply: 202, a download id per post in the same order (for GET /v1/download/<id>), 0 for a post the app refused (malformed). */
+/** POST /v1/posts's reply: 202, a download id per post in the same order (for GET /v1/download/<id>). */
 interface AppPostsQueued {
   ok: true
   ids: number[]
