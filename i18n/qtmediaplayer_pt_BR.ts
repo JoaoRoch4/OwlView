@@ -204,6 +204,37 @@
     </message>
 </context>
 <context>
+    <name>BridgeLogWindow</name>
+    <message>
+        <location filename="../MediaPlayer/BridgeLogWindow.qml" line="+52"/>
+        <source>Userscript log</source>
+        <translation>Log do userscript</translation>
+    </message>
+    <message numerus="yes">
+        <location line="+8"/>
+        <source>%n line(s)</source>
+        <translation>
+            <numerusform>%n linha</numerusform>
+            <numerusform>%n linhas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location line="+8"/>
+        <source>Close</source>
+        <translation>Fechar</translation>
+    </message>
+    <message>
+        <location line="+12"/>
+        <source>Filter lines</source>
+        <translation>Filtrar linhas</translation>
+    </message>
+    <message>
+        <location line="+24"/>
+        <source>Copy</source>
+        <translation>Copiar</translation>
+    </message>
+</context>
+<context>
     <name>CenterTransport</name>
     <message>
         <location filename="../MediaControls/CenterTransport.qml" line="+57"/>
@@ -406,7 +437,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+415"/>
+        <location line="+414"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -461,7 +492,7 @@
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="-412"/>
+        <location line="-411"/>
         <source>To show your videos, music and pictures, the app needs permission to read them.</source>
         <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
     </message>
@@ -471,7 +502,7 @@
         <translation>Permitir acesso</translation>
     </message>
     <message>
-        <location line="+140"/>
+        <location line="+139"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -1866,7 +1897,7 @@
 <context>
     <name>ScriptBridgeSettings</name>
     <message>
-        <location filename="../MediaPlayer/ScriptBridgeSettings.qml" line="+23"/>
+        <location filename="../MediaPlayer/ScriptBridgeSettings.qml" line="+24"/>
         <source>Server for the userscript</source>
         <translation>Servidor para o userscript</translation>
     </message>
@@ -1881,7 +1912,12 @@
         <translation>Em %1:%2; uma notificação o mantém respondendo enquanto você está no navegador.</translation>
     </message>
     <message>
-        <location line="+15"/>
+        <location line="+13"/>
+        <source>Userscript log</source>
+        <translation>Log do userscript</translation>
+    </message>
+    <message>
+        <location line="+17"/>
         <source>Token (the script&apos;s “App token”)</source>
         <translation>Token (o “App token” do script)</translation>
     </message>
@@ -2442,12 +2478,12 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+435"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+437"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-310"/>
+        <location line="-312"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
@@ -2480,6 +2516,11 @@
         <location line="+2"/>
         <source>Board login received</source>
         <translation>Login do site recebido</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Script log received</source>
+        <translation>Log do script recebido</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -2554,31 +2595,31 @@
         <translation>faltam %1</translation>
     </message>
     <message>
-        <location line="+234"/>
+        <location line="+236"/>
         <source>Paused</source>
         <translation>Pausado</translation>
     </message>
     <message>
-        <location line="+13"/>
+        <location line="+15"/>
         <location line="+194"/>
-        <location line="+88"/>
-        <location line="+760"/>
+        <location line="+99"/>
+        <location line="+795"/>
         <location line="+56"/>
         <source>Waiting</source>
         <translation>Na fila</translation>
     </message>
     <message>
-        <location line="-845"/>
+        <location line="-882"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location line="+103"/>
+        <location line="+113"/>
         <source>The download failed inside the app: %1</source>
         <translation>O download falhou dentro do app: %1</translation>
     </message>
     <message>
-        <location line="+255"/>
+        <location line="+282"/>
         <location line="+166"/>
         <source>Starting…</source>
         <translation>Começando…</translation>
@@ -2649,12 +2690,12 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-927"/>
+        <location line="-973"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
     <message>
-        <location line="+230"/>
+        <location line="+276"/>
         <location line="+69"/>
         <source>Tags in the app only</source>
         <translation>Tags só no app</translation>

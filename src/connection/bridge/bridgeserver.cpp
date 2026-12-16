@@ -396,6 +396,8 @@ void BridgeServer::contact(const QString& event) {
        Token::kPast},
       {QLatin1StringView("login"), QT_TR_NOOP("Board login received"),
        Token::kPast},
+      {QLatin1StringView("log"), QT_TR_NOOP("Script log received"),
+       Token::kPast},
       {QLatin1StringView("unauthorized"), QT_TR_NOOP("Wrong token refused"),
        Token::kRefused},
       {QLatin1StringView("notFound"), QT_TR_NOOP("Unknown download or route"),
@@ -514,6 +516,41 @@ void BridgeServer::setError(const QString& error) {
   if (error == error_) return;
   error_ = error;
   emit stateChanged();
+}
+
+void BridgeApp::scriptLog(double time, const QString& level,
+                          const QString& text) const {
+  namespace applog = owl::core::applog;
+  const QString when =
+      QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(time))
+          .toLocalTime()
+          .toString(QStringLiteral("HH:mm:ss"));
+  // The protocol let through only these four.
+  struct Write {
+    QLatin1StringView level;
+    void (*write)(const QString&, const QString&);
+  };
+  static constexpr auto kWrites = std::to_array<Write>({
+      {QLatin1StringView("debug"),
+       [](const QString& at, const QString& words) {
+         applog::debug(applog::kIbhScript, "{} {}", at, words);
+       }},
+      {QLatin1StringView("info"),
+       [](const QString& at, const QString& words) {
+         applog::info(applog::kIbhScript, "{} {}", at, words);
+       }},
+      {QLatin1StringView("warn"),
+       [](const QString& at, const QString& words) {
+         applog::warning(applog::kIbhScript, "{} {}", at, words);
+       }},
+      {QLatin1StringView("error"),
+       [](const QString& at, const QString& words) {
+         applog::error(applog::kIbhScript, "{} {}", at, words);
+       }},
+  });
+  const auto found = std::ranges::find_if(
+      kWrites, [&level](const Write& row) { return level == row.level; });
+  if (found != kWrites.end()) found->write(when, text);
 }
 
 }  // namespace owl::connection::bridge

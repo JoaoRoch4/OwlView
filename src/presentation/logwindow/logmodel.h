@@ -43,7 +43,10 @@ class LogModel : public QAbstractListModel {
   /** Shown lines hold this in their message or category, in any case. */
   Q_PROPERTY(QString textFilter READ textFilter WRITE setTextFilter NOTIFY
                  textFilterChanged FINAL)
-  /** Only this category's lines (a server's window); "" for all. */
+  /**
+   * Only this category's lines and those under it (a server's window:
+   * "owl.bridge" takes in "owl.bridge.ibh.script"); "" for all.
+   */
   Q_PROPERTY(QString categoryFilter READ categoryFilter WRITE setCategoryFilter
                  NOTIFY categoryFilterChanged FINAL)
   /** Whether the list is at its end, and so follows new lines. */

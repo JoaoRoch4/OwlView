@@ -274,7 +274,11 @@ void LogModel::trimTo(qsizetype keep) {
 
 bool LogModel::shows(const Line& line) const {
   return line.seq > cleared_ && (shown_levels_ & (1 << line.level)) != 0 &&
-         (category_.isEmpty() || line.category == category_) &&
+         // The category or one under it ("owl.bridge" takes in
+         // "owl.bridge.ibh.script"), as Qt's logging rules read a name.
+         (category_.isEmpty() || line.category == category_ ||
+          (line.category.startsWith(category_) &&
+           line.category.at(category_.size()) == u'.')) &&
          (text_.isEmpty() ||
           line.message.contains(text_, Qt::CaseInsensitive) ||
           line.category.contains(text_, Qt::CaseInsensitive));

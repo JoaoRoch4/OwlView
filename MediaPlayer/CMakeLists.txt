@@ -77,6 +77,7 @@ qt_add_qml_module(MediaPlayer
         "LogSettings.qml"
         "LogView.qml"
         "LogWindow.qml"
+        "BridgeLogWindow.qml"
         "FullScreenFillChoice.qml"
         "EasedShade.qml"
         "BarShadow.qml"
