@@ -41,6 +41,20 @@ Rectangle {
     // A folder open: its files in HomeFeed.folderFiles (showFolder).
     property bool inFolder: false
     property bool searching: false
+    // The folder open, as Back's history names it (BackPlace.folder, its
+    // URL); empty for none.
+    readonly property string folderKey: root.inFolder ? root.folder.url.toString() : ""
+    readonly property string searchText: field.text
+    readonly property bool railExpanded: rail.expanded
+    // Where the list on show is, from its top (its scrolled(y)), for Back's
+    // history (BackStack): held at the place reopen() brings back until the
+    // list is there again.
+    property real scrollY: root.listTopY
+    // Any y above a list's top margin: its top (ScrollGoal clamps it).
+    readonly property real listTopY: -100000
+    // reopen()'s scroll, still to give the list once it is made.
+    property bool restoring: false
+    property real restoreY: 0
     // Something back() takes: the open rail, the search, a folder, a tab
     // other than For you.
     readonly property bool canGoBack: rail.expanded || root.searching || root.inFolder
@@ -81,6 +95,9 @@ Rectangle {
     // rail's tab already on show (the user's request, 2026-11-20).
     property int toTopCount: 0
 
+    // Home's own place changed (a tab, a folder, the search or its text):
+    // UiMain reports it to Back's history.
+    signal placeChanged()
     signal mediaChosen(url source)
     signal playlistChosen(int row)
     // A playlist's drawer asked for (its "open" on the rail).
@@ -104,7 +121,8 @@ Rectangle {
     }
 
     // "Show this folder alone" from a folder's menu: open in Folders.
-    function openFolderAt(url: url) {
+    // Whether the feed has it.
+    function openFolderAt(url: url): bool {
         const folders = root.feed.folders
         for (let i = 0; i < folders.length; ++i) {
             if (folders[i].url === url) {
@@ -112,9 +130,80 @@ Rectangle {
                 root.tabs.current = "folders"
                 root.folder = folders[i]
                 root.inFolder = true
-                return
+                return true
             }
         }
+        return false
+    }
+
+    // Home as Back's history left it (BackStack, the user's request of
+    // 2026-12-16: "ele tem que voltar para onde ele estava"): place's tab,
+    // folder and search, its list scrolled back to where it was. A folder
+    // gone from the feed leaves its tab on the folders.
+    function reopen(place: backPlace): void {
+        root.restoring = true
+        root.restoreY = place.scroll
+        root.scrollY = place.scroll
+        rail.expanded = false
+        const tab = place.home !== "" ? place.home : "foryou"
+        if (root.tab !== tab)
+            root.tabs.current = tab
+        if (place.folder === "" || (root.folderKey !== place.folder
+                                    && !root.openFolderAt(place.folder)))
+            root.inFolder = false
+        if (!place.searching) {
+            root.closeSearch()
+        } else if (!root.searching || field.text !== place.search) {
+            // The results again, without the keyboard openSearch() brings.
+            root.feed.searchFor(place.search)
+            root.searching = true
+            field.text = place.search
+        }
+        Qt.callLater(root.settleScroll)
+    }
+
+    // reopen()'s scroll to the list on show, once there is one.
+    function settleScroll(): void {
+        if (!root.restoring || listLoader.item === null)
+            return
+        root.restoring = false
+        const media = listLoader.item as HomeMediaView
+        if (media !== null) {
+            media.scrollTo(root.restoreY)
+            return
+        }
+        const folders = listLoader.item as HomeFolders
+        if (folders !== null) {
+            folders.scrollTo(root.restoreY)
+            return
+        }
+        const playlists = listLoader.item as HomePlaylists
+        if (playlists !== null)
+            playlists.scrollTo(root.restoreY)
+    }
+
+    // The list on show scrolled: Home's top line follows, and Back's
+    // history keeps where it is (not while reopen() takes it back).
+    function listScrolled(y: real): void {
+        topHide.follow(y)
+        if (!root.restoring)
+            root.scrollY = y
+    }
+
+    // Android's Back on the open rail: it folds. Whether it was open.
+    function closeRail(): bool {
+        if (!rail.expanded)
+            return false
+        rail.expanded = false
+        return true
+    }
+
+    onTabChanged: root.placeChanged()
+    onFolderKeyChanged: root.placeChanged()
+    onSearchingChanged: root.placeChanged()
+    onSearchTextChanged: {
+        if (root.searching)
+            root.placeChanged()
     }
 
     function show(tab: string) {
@@ -142,10 +231,12 @@ Rectangle {
         }
     }
 
-    // Back on the home screen: out of the search, else out of the folder,
-    // else back to For you (the user's request of 2026-11-23: "faz o voltar
-    // sempre retornar pra home foryou antes de fechar"); false on For you
-    // with nothing open, where the app goes.
+    // Home's own way back (its top line's arrow): out of the search, else
+    // out of the folder, else back to For you (the user's request of
+    // 2026-11-23: "faz o voltar sempre retornar pra home foryou antes de
+    // fechar"); false on For you with nothing open. Android's Back goes
+    // through Back's history instead (UiMain.back, BackStack), which also
+    // brings back the scroll.
     function back(): bool {
         if (rail.expanded) {
             rail.expanded = false
@@ -310,6 +401,13 @@ Rectangle {
 
             anchors.fill: parent
             active: root.visible
+            // A new list starts at its top, unless reopen() takes it back.
+            onLoaded: {
+                if (root.restoring)
+                    root.settleScroll()
+                else
+                    root.scrollY = root.listTopY
+            }
             sourceComponent: root.searching ? searchGrid
                            : root.tab === "foryou" ? forYou
                            : root.tab === "playlists" ? playlistList
@@ -716,7 +814,7 @@ Rectangle {
             fitHeight: root.fitHeight
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolled: (y) => topHide.follow(y)
+            onScrolled: (y) => root.listScrolled(y)
             landscape: root.landscape
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -735,7 +833,7 @@ Rectangle {
             topInset: root.listTop
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolled: (y) => topHide.follow(y)
+            onScrolled: (y) => root.listScrolled(y)
             onOpened: (folder) => {
                 root.folder = folder
                 root.inFolder = true
@@ -754,7 +852,7 @@ Rectangle {
             fitHeight: root.fitHeight
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolled: (y) => topHide.follow(y)
+            onScrolled: (y) => root.listScrolled(y)
             stream: root.feed.folderFiles
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -776,7 +874,7 @@ Rectangle {
             fitHeight: root.fitHeight
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolled: (y) => topHide.follow(y)
+            onScrolled: (y) => root.listScrolled(y)
             stream: root.feed.searchResults
             columns: root.gridColumns
             lineColumns: root.lineColumns
@@ -807,7 +905,7 @@ Rectangle {
             topInset: root.listTop
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
-            onScrolled: (y) => topHide.follow(y)
+            onScrolled: (y) => root.listScrolled(y)
             lists: root.mediaLists
             onListOpened: (tab) => root.listOpened(tab)
             onChosen: (row) => root.playlistChosen(row)

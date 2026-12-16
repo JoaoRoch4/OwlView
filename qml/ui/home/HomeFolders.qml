@@ -41,6 +41,18 @@ ListView {
 
         view: root
     }
+
+    // Back to where it was (Back, HomeScreen.reopen).
+    function scrollTo(y: real): void {
+        scrollGoal.go(y)
+    }
+
+    ScrollGoal {
+        id: scrollGoal
+
+        view: root
+        stream: root.stream
+    }
     readonly property HomeStream stream: root.feed.folderList
     readonly property bool bigRows: root.feed.masonry
     readonly property int rowHeight: root.bigRows ? 88
@@ -95,6 +107,7 @@ ListView {
 
         required property homeFolder folder
 
+        objectName: "folderRow"
         width: root.width
         implicitHeight: root.rowHeight
         leftPadding: 16

@@ -717,6 +717,7 @@ add_ui_test(homeback)
 # The search by tags on screen: the Home's suggestions and filters, and a
 # playlist's (2026-12-08).
 add_ui_test(homesearch)
+add_ui_test(homesteps)
 add_ui_test(playlistsearch)
 add_ui_test(appearance)
 add_ui_test(infowindow)

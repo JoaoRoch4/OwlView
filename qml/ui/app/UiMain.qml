@@ -21,7 +21,7 @@ import io.qt.filenameprovider
 BackScope {
     id: root
 
-    canGoBack: root.overlayOpen || !home.visible || home.canGoBack
+    canGoBack: root.overlayOpen || !home.visible || home.railExpanded || !backStack.atRoot
     onGoBack: root.back()
 
     // The window (Main.qml's): full screen, and for the C++ objects that
@@ -206,38 +206,40 @@ BackScope {
     }
 
     // The X (README §1): the video stops and leaves the playlist's current
-    // place (its position kept for Continue watching), and the home screen
-    // shows its folders.
+    // place (its position kept for Continue watching), and the app goes
+    // back to where the video came from, as Back would (the user's request
+    // of 2026-12-16: "com o X voltando também"; it used to show Folders).
     function closeVideo() {
         root.setFullScreen(false)
         session.close()
-        home.show("folders")
-        root.showHome()
+        root.restore(backStack.leavePlayer())
     }
 
     // Android's Back (BackScope, while canGoBack): the way back through what
-    // the user did (BackStack, the user's request of 2026-11-23): a drawer
-    // or the settings reopen on their tab, the player comes back, Home at
-    // last. Home itself first leaves its search, folder or open rail, then
-    // comes back to For you; only from For you with nothing open does it
-    // let the app go. Whether it took it.
+    // the user did (BackStack, the user's requests of 2026-11-23 and
+    // 2026-12-16): a drawer or the settings reopen on their tab, the player
+    // comes back, Home comes back on its tab, folder or search, scrolled
+    // where it was. The open rail folds first; For you with nothing before
+    // it lets the app go. Whether it took it.
     function back(): bool {
-        if (home.visible && !root.overlayOpen)
-            return home.back()
+        if (home.visible && !root.overlayOpen) {
+            if (home.closeRail())
+                return true
+            if (backStack.atRoot)
+                return false
+        }
         root.restore(backStack.back())
         return true
     }
 
     // Shows place again (BackStack's): the player under it (if something is
-    // still loaded there) or Home on its tab, and the panel over it.
+    // still loaded there) or Home as it was, and the panel over it.
     function restore(place: backPlace): void {
         root.closeOverlays()
         if (place.player && home.canResume) {
             root.hideHome()
         } else {
-            // Its own tab keeps the folder or search open there.
-            if (place.home !== "" && place.home !== home.tab)
-                home.show(place.home)
+            home.reopen(place)
             if (!home.visible)
                 root.showHome()
         }
@@ -270,7 +272,8 @@ BackScope {
     // Once per change (Qt.callLater): closing one drawer and opening the
     // next is one step.
     function notePlace(): void {
-        backStack.reach(!home.visible, home.tab, root.panelOpen, root.panelTab)
+        backStack.reach(!home.visible, home.tab, home.folderKey, home.searching,
+                        home.searchText, home.scrollY, root.panelOpen, root.panelTab)
     }
 
     BackStack {
@@ -1160,7 +1163,12 @@ BackScope {
             Qt.callLater(root.excludeEdges)
             Qt.callLater(root.notePlace)
         }
-        onTabChanged: Qt.callLater(root.notePlace)
+        onPlaceChanged: Qt.callLater(root.notePlace)
+        // Where its list is, kept in the place on show (BackStack).
+        onScrollYChanged: {
+            if (home.visible)
+                backStack.keepScroll(home.tab, home.folderKey, home.searching, home.scrollY)
+        }
         // It plays on through the rest of its folder.
         onMediaChosen: (source) => {
             root.hideHome()

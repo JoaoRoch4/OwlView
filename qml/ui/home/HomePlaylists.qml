@@ -51,6 +51,17 @@ ListView {
 
         view: root
     }
+
+    // Back to where it was (Back, HomeScreen.reopen).
+    function scrollTo(y: real): void {
+        scrollGoal.go(y)
+    }
+
+    ScrollGoal {
+        id: scrollGoal
+
+        view: root
+    }
     // The fixed lists; none without it.
     property MediaLists lists: null
 

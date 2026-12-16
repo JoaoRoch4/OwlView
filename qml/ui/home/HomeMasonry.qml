@@ -57,6 +57,18 @@ Flickable {
         view: root
     }
 
+    // Back to where it was (Back, HomeScreen.reopen).
+    function scrollTo(y: real): void {
+        scrollGoal.go(y)
+    }
+
+    ScrollGoal {
+        id: scrollGoal
+
+        view: root
+        stream: root.stream
+    }
+
     topMargin: root.topInset
 
     signal chosen(url source)

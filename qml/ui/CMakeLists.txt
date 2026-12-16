@@ -93,6 +93,7 @@ qt_add_qml_module(Ui
         "look/GlassSurface.qml"
         "widgets/DrawnText.qml"
         "look/GroundLight.qml"
+        "widgets/ScrollGoal.qml"
         "widgets/ScrollTop.qml"
         "home/HomeSortMenu.qml"
         "home/HomeTile.qml"

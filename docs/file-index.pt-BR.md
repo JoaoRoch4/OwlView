@@ -389,6 +389,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/thread-safety.md`
 - `docs/transcricao-2026-11-14.md`
 - `docs/transcricao-2026-11-17-18.md`
+- `docs/voltar.md`
 - `docs/wiki/Arquitetura-en.md`
 - `docs/wiki/Arquitetura.md`
 - `docs/wiki/Compilando-en.md`
@@ -677,6 +678,7 @@ Peças comuns: diálogos, botões, abas, campos, texto, menus.
 - `qml/ui/widgets/IconTabs.qml`
 - `qml/ui/widgets/OnScreenImage.qml`
 - `qml/ui/widgets/OutlinedField.qml`
+- `qml/ui/widgets/ScrollGoal.qml`
 - `qml/ui/widgets/ScrollTop.qml`
 - `qml/ui/widgets/SearchBox.qml`
 - `qml/ui/widgets/SlidingPanel.qml`
@@ -1128,6 +1130,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_homeplaylists.cpp`
 - `tests/tst_ui_homerail.cpp`
 - `tests/tst_ui_homesearch.cpp`
+- `tests/tst_ui_homesteps.cpp`
 - `tests/tst_ui_hometitles.cpp`
 - `tests/tst_ui_icons.cpp`
 - `tests/tst_ui_icontabs.cpp`

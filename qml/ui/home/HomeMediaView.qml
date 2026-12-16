@@ -42,7 +42,21 @@ Item {
     // Held: the item menu, for source (named name), at (x, y) of item.
     signal held(url source, string name, Item item, real x, real y)
 
+    // Back to where it was (Back, HomeScreen.reopen): the list inside.
+    function scrollTo(y: real): void {
+        const wall = list.item as HomeMasonry
+        if (wall !== null) {
+            wall.scrollTo(y)
+            return
+        }
+        const tiles = list.item as HomeGrid
+        if (tiles !== null)
+            tiles.scrollTo(y)
+    }
+
     Loader {
+        id: list
+
         anchors.fill: parent
         sourceComponent: root.feed.masonry ? masonry : grid
     }
@@ -51,6 +65,7 @@ Item {
         id: masonry
 
         HomeMasonry {
+            objectName: "mediaList"
             feed: root.feed
             stream: root.stream
             title: root.title
@@ -73,6 +88,7 @@ Item {
         id: grid
 
         HomeGrid {
+            objectName: "mediaList"
             feed: root.feed
             stream: root.stream
             // Square: as many of 110 dp or more as fit (12 dp between).
