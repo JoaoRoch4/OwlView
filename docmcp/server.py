@@ -33,7 +33,7 @@ from docmcp.repo import ROOT, DocError  # noqa: E402
 
 INSTRUCTIONS = """\
 OwlView's code, as its documentation says it: the C++ of src/ and the QML
-modules MediaPlayer, MediaControls and Config (their own `//` comments).
+modules Ui, MediaControls and Config (their own `//` comments).
 The C++ comes from the code index (codeindex/: Clang's AST in SQLite,
 brought up to date by itself when that is cheap) or, without one, from
 Doxygen's XML (made again by itself when a source changed: seconds on the

@@ -20,7 +20,7 @@ class TestUiSearchBox : public QObject {
   void theMagnifierIsTheSearchIcon() {
     UiHarness ui;
     QQuickItem* box =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("SearchBox"),
+        ui.load(QStringLiteral("Ui"), QStringLiteral("SearchBox"),
                 {{QStringLiteral("hint"), QStringLiteral("Search Device")}});
     QVERIFY(box);
     QTRY_VERIFY(ui.find(QStringLiteral("searchGlyph")));
@@ -42,7 +42,7 @@ class TestUiSearchBox : public QObject {
   void withoutTheGlyphThereIsNone() {
     UiHarness ui;
     QQuickItem* box =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("SearchBox"),
+        ui.load(QStringLiteral("Ui"), QStringLiteral("SearchBox"),
                 {{QStringLiteral("glyph"), false}});
     QVERIFY(box);
     QQuickItem* glyph = ui.find(QStringLiteral("searchGlyph"));

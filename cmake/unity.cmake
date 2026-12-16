@@ -74,7 +74,7 @@ set(MEDIAPLAYER_QML_PCH
     <QtQml/qqmllist.h>
     <QtQml/qqmlprivate.h>
 )
-foreach(module MediaPlayer MediaControls)
+foreach(module Ui MediaControls)
     target_precompile_headers(${module} PRIVATE ${MEDIAPLAYER_QML_PCH})
     if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
         # As the app's: ccache reuses objects built with it.

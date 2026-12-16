@@ -1,6 +1,6 @@
 # Diagrama de classes
 
-As classes C++ de `src/` (2026-12-14, `main`, versão 0.1.7-beta), em Mermaid: o GitHub, o VS Code e as páginas do Doxygen (`native maestro B -d`, a página "Diagrama de classes") desenham os blocos abaixo, e o `docs/diagram/class-diagram.html` os deixa interativos. Herança (`<|--`) tirada dos headers e dos `.cpp`; uso (`-->`) tirado de `src/CLAUDE.md` e do código. Um bloco por área, para caber na tela. Os tipos QML (`MediaPlayer/`, `MediaControls/`, `Config/`) ficam de fora, exceto onde um deles é o único que usa uma classe. O `src/reduce/` (o motor MIT do VideoReducer, `vreduce::`) também fica de fora.
+As classes C++ de `src/` (2026-12-14, `main`, versão 0.1.7-beta), em Mermaid: o GitHub, o VS Code e as páginas do Doxygen (`native maestro B -d`, a página "Diagrama de classes") desenham os blocos abaixo, e o `docs/diagram/class-diagram.html` os deixa interativos. Herança (`<|--`) tirada dos headers e dos `.cpp`; uso (`-->`) tirado de `src/CLAUDE.md` e do código. Um bloco por área, para caber na tela. Os tipos QML (`qml/ui/`, `qml/controls/`, `qml/config/`) ficam de fora, exceto onde um deles é o único que usa uma classe. O `src/reduce/` (o motor MIT do VideoReducer, `vreduce::`) também fica de fora.
 
 ## As raízes
 

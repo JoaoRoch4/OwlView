@@ -36,7 +36,7 @@ CALLS: list[tuple[str, dict[str, object], str]] = [
     ("doc_symbol", {"name": "DrawText"}, '"properties"'),
     ("doc_symbol", {"name": "DrawText::font"}, "Q_PROPERTY"),
     ("doc_file", {"path": "src/drawtext.h"}, "BodyText"),
-    ("doc_file", {"path": "MediaPlayer/BackScope.qml"}, "canGoBack"),
+    ("doc_file", {"path": "qml/ui/app/BackScope.qml"}, "canGoBack"),
     ("doc_hierarchy", {"name": "BodyText"}, "QObject"),
     ("doc_qml", {"module": "MediaControls"}, "BarButton"),
     ("doc_qml", {"component": "PlaybackSeekControl"}, "previewRequested"),

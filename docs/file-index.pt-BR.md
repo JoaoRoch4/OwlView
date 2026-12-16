@@ -85,12 +85,6 @@ Configurações do VS Code.
 - `.vscode/settings.json`
 - `.vscode/tasks.json`
 
-## Config/
-Módulo QML: singleton do tema (cores, tamanhos, nomes de ícones).
-
-- `Config/CMakeLists.txt`
-- `Config/Config.qml`
-
 ## LICENSES/
 Textos das licenças.
 
@@ -99,211 +93,6 @@ Textos das licenças.
 - `LICENSES/LGPL-2.1-only.txt`
 - `LICENSES/LGPL-2.1-or-later.txt`
 - `LICENSES/MIT.txt`
-
-## MediaControls/
-Módulo QML: barra de reprodução (posição, volume, velocidade, botões de transporte).
-
-- `MediaControls/AudioControl.qml`
-- `MediaControls/BarButton.qml`
-- `MediaControls/CMakeLists.txt`
-- `MediaControls/CenterTransport.qml`
-- `MediaControls/ControlImages.qml`
-- `MediaControls/CustomSlider.qml`
-- `MediaControls/PlaybackControl.qml`
-- `MediaControls/PlaybackRateControl.qml`
-- `MediaControls/PlaybackSeekControl.qml`
-- `MediaControls/icons/Add_file.svg`
-- `MediaControls/icons/Add_file_Dark.svg`
-- `MediaControls/icons/Add_folder.svg`
-- `MediaControls/icons/Add_folder_Dark.svg`
-- `MediaControls/icons/Error.svg`
-- `MediaControls/icons/FullScreen_Icon.svg`
-- `MediaControls/icons/FullScreen_Icon_Dark.svg`
-- `MediaControls/icons/Info_Icon.svg`
-- `MediaControls/icons/Info_Icon_Dark.svg`
-- `MediaControls/icons/Loop_Icon.svg`
-- `MediaControls/icons/Loop_Icon_Dark.svg`
-- `MediaControls/icons/Loop_Playlist.svg`
-- `MediaControls/icons/Menu_Icon.svg`
-- `MediaControls/icons/Menu_Icon_Dark.svg`
-- `MediaControls/icons/Mute_Icon.svg`
-- `MediaControls/icons/Mute_Icon_Dark.svg`
-- `MediaControls/icons/Next_Icon.svg`
-- `MediaControls/icons/Next_Icon_Dark.svg`
-- `MediaControls/icons/Play_Icon.svg`
-- `MediaControls/icons/Playlist_Active.svg`
-- `MediaControls/icons/Playlist_Icon.svg`
-- `MediaControls/icons/Playlist_Icon_Dark.svg`
-- `MediaControls/icons/Previous_Icon.svg`
-- `MediaControls/icons/Previous_Icon_Dark.svg`
-- `MediaControls/icons/Shuffle_Active.svg`
-- `MediaControls/icons/Shuffle_Icon.svg`
-- `MediaControls/icons/Shuffle_Icon_Dark.svg`
-- `MediaControls/icons/Single_Loop.svg`
-- `MediaControls/icons/Sort_Icon.svg`
-- `MediaControls/icons/Sort_Icon_Dark.svg`
-- `MediaControls/icons/Stop_Icon.svg`
-- `MediaControls/icons/Trash_Icon.svg`
-- `MediaControls/icons/Trash_Icon_Dark.svg`
-- `MediaControls/icons/Volume_Icon.svg`
-- `MediaControls/icons/Volume_Icon_Dark.svg`
-
-## MediaPlayer/
-Módulo QML: janela (o Main.qml como centro), gavetas, tela inicial, diálogos, painéis de configurações.
-
-- `MediaPlayer/AppDialog.qml`
-- `MediaPlayer/AppearanceSettings.qml`
-- `MediaPlayer/AspectMenu.qml`
-- `MediaPlayer/BackScope.qml`
-- `MediaPlayer/BarShadow.qml`
-- `MediaPlayer/CMakeLists.txt`
-- `MediaPlayer/CircleButton.qml`
-- `MediaPlayer/ComicView.qml`
-- `MediaPlayer/ConfirmDialog.qml`
-- `MediaPlayer/ControlsSurface.qml`
-- `MediaPlayer/DialogButton.qml`
-- `MediaPlayer/DownloadFolders.qml`
-- `MediaPlayer/DownloadsView.qml`
-- `MediaPlayer/DrawnText.qml`
-- `MediaPlayer/EasedShade.qml`
-- `MediaPlayer/EdgeDrag.qml`
-- `MediaPlayer/EdgePulls.qml`
-- `MediaPlayer/EqualizerBars.qml`
-- `MediaPlayer/ErrorPopup.qml`
-- `MediaPlayer/ExtBadge.qml`
-- `MediaPlayer/FeedNav.qml`
-- `MediaPlayer/FileBrowserPanel.qml`
-- `MediaPlayer/FolderRow.qml`
-- `MediaPlayer/FullScreenFillChoice.qml`
-- `MediaPlayer/GlassSurface.qml`
-- `MediaPlayer/GroundLight.qml`
-- `MediaPlayer/HeaderButton.qml`
-- `MediaPlayer/HomeBrowseRow.qml`
-- `MediaPlayer/HomeFolders.qml`
-- `MediaPlayer/HomeForYou.qml`
-- `MediaPlayer/HomeGrid.qml`
-- `MediaPlayer/HomeLine.qml`
-- `MediaPlayer/HomeListBar.qml`
-- `MediaPlayer/HomeMasonry.qml`
-- `MediaPlayer/HomeMasonryTile.qml`
-- `MediaPlayer/HomeMediaView.qml`
-- `MediaPlayer/HomePlaylists.qml`
-- `MediaPlayer/HomeRail.qml`
-- `MediaPlayer/HomeRow.qml`
-- `MediaPlayer/HomeScreen.qml`
-- `MediaPlayer/HomeSortMenu.qml`
-- `MediaPlayer/HomeTile.qml`
-- `MediaPlayer/HomeTileMenu.qml`
-- `MediaPlayer/HomeTools.qml`
-- `MediaPlayer/Icon.qml`
-- `MediaPlayer/IconTabs.qml`
-- `MediaPlayer/IdleHide.qml`
-- `MediaPlayer/Images.qml`
-- `MediaPlayer/InfoWindow.qml`
-- `MediaPlayer/ItemActions.qml`
-- `MediaPlayer/LanguageSettings.qml`
-- `MediaPlayer/LinkChoice.qml`
-- `MediaPlayer/LogSettings.qml`
-- `MediaPlayer/LogView.qml`
-- `MediaPlayer/LogWindow.qml`
-- `MediaPlayer/Main.qml`
-- `MediaPlayer/MediaDrawer.qml`
-- `MediaPlayer/MediaLine.qml`
-- `MediaPlayer/MediaTile.qml`
-- `MediaPlayer/NewBadge.qml`
-- `MediaPlayer/OnScreenImage.qml`
-- `MediaPlayer/OutlinedField.qml`
-- `MediaPlayer/PinchZoom.qml`
-- `MediaPlayer/PlayerControls.qml`
-- `MediaPlayer/PlayerMenuBar.qml`
-- `MediaPlayer/PlaylistInfo.qml`
-- `MediaPlayer/PlaylistTabs.qml`
-- `MediaPlayer/PlaylistsDialog.qml`
-- `MediaPlayer/RailShade.qml`
-- `MediaPlayer/RailSwipe.qml`
-- `MediaPlayer/ReducePrompt.qml`
-- `MediaPlayer/ReductionsView.qml`
-- `MediaPlayer/RenameDialog.qml`
-- `MediaPlayer/RestartButton.qml`
-- `MediaPlayer/ReturnButton.qml`
-- `MediaPlayer/SceneThumbnail.qml`
-- `MediaPlayer/ScriptBridgeSettings.qml`
-- `MediaPlayer/ScrollTop.qml`
-- `MediaPlayer/SearchBox.qml`
-- `MediaPlayer/SectionLabel.qml`
-- `MediaPlayer/SettingsChoice.qml`
-- `MediaPlayer/SettingsPanel.qml`
-- `MediaPlayer/SettingsToggle.qml`
-- `MediaPlayer/ShadowCast.qml`
-- `MediaPlayer/SlidingPanel.qml`
-- `MediaPlayer/SmoothMenu.qml`
-- `MediaPlayer/StatusNotice.qml`
-- `MediaPlayer/TabWindow.qml`
-- `MediaPlayer/TagSuggestionList.qml`
-- `MediaPlayer/TagWindow.qml`
-- `MediaPlayer/TagScanSettings.qml`
-- `MediaPlayer/TextTabs.qml`
-- `MediaPlayer/ThumbSettings.qml`
-- `MediaPlayer/TileView.qml`
-- `MediaPlayer/Toast.qml`
-- `MediaPlayer/TopCorner.qml`
-- `MediaPlayer/UiMain.qml`
-- `MediaPlayer/UrlPopup.qml`
-- `MediaPlayer/VectorPicture.qml`
-- `MediaPlayer/VideoGestures.qml`
-- `MediaPlayer/VideoStage.qml`
-- `MediaPlayer/ViewButton.qml`
-- `MediaPlayer/ViewMenu.qml`
-- `MediaPlayer/icons/Default_CoverArt.svg`
-- `MediaPlayer/icons/Movie_Icon.svg`
-- `MediaPlayer/icons/Movie_Icon_Dark.svg`
-- `MediaPlayer/icons/Music_Icon.svg`
-- `MediaPlayer/icons/Music_Icon_Dark.svg`
-- `MediaPlayer/icons/Shadow.png`
-- `MediaPlayer/icons/Shadow@2x.png`
-- `MediaPlayer/icons/archive.svg`
-- `MediaPlayer/icons/arrow-left.svg`
-- `MediaPlayer/icons/arrow-down-to-line.svg`
-- `MediaPlayer/icons/arrow-up.svg`
-- `MediaPlayer/icons/arrow-up-to-line.svg`
-- `MediaPlayer/icons/aspect-ratio.svg`
-- `MediaPlayer/icons/check.svg`
-- `MediaPlayer/icons/chevron-down.svg`
-- `MediaPlayer/icons/chevron-up.svg`
-- `MediaPlayer/icons/columns-2.svg`
-- `MediaPlayer/icons/copy.svg`
-- `MediaPlayer/icons/cut.svg`
-- `MediaPlayer/icons/download.svg`
-- `MediaPlayer/icons/drag-handle.svg`
-- `MediaPlayer/icons/eye-off.svg`
-- `MediaPlayer/icons/eye.svg`
-- `MediaPlayer/icons/folder_closed.svg`
-- `MediaPlayer/icons/folder_open.svg`
-- `MediaPlayer/icons/glass-grain.svg`
-- `MediaPlayer/icons/globe.svg`
-- `MediaPlayer/icons/grid-2x2.svg`
-- `MediaPlayer/icons/grid-3x3.svg`
-- `MediaPlayer/icons/history.svg`
-- `MediaPlayer/icons/house.svg`
-- `MediaPlayer/icons/link.svg`
-- `MediaPlayer/icons/list.svg`
-- `MediaPlayer/icons/masonry.svg`
-- `MediaPlayer/icons/more_vert.svg`
-- `MediaPlayer/icons/paste.svg`
-- `MediaPlayer/icons/pause.svg`
-- `MediaPlayer/icons/play.svg`
-- `MediaPlayer/icons/play_back.svg`
-- `MediaPlayer/icons/playlist.svg`
-- `MediaPlayer/icons/plus.svg`
-- `MediaPlayer/icons/rotate-ccw.svg`
-- `MediaPlayer/icons/search.svg`
-- `MediaPlayer/icons/settings.svg`
-- `MediaPlayer/icons/shrink.svg`
-- `MediaPlayer/icons/smartphone.svg`
-- `MediaPlayer/icons/square.svg`
-- `MediaPlayer/icons/star.svg`
-- `MediaPlayer/icons/tag.svg`
-- `MediaPlayer/icons/x.svg`
 
 ## android/
 Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, serviços em primeiro plano, seletores; pacote e app `com.rocha.owlview`) e o ícone do launcher (o `launcher/` renderiza os PNGs dele em `res*/`).
@@ -660,6 +449,250 @@ Ports de overlay do vcpkg (FFmpeg com mbedTLS; owl-stl, a stl vinda do próprio 
 - `ports/libjxl/vcpkg.json`
 - `ports/owl/portfile.cmake`
 - `ports/owl/vcpkg.json`
+
+## qml/config/
+Módulo QML `Config`: singleton do tema (cores, tamanhos, nomes de ícones).
+
+- `qml/config/CMakeLists.txt`
+- `qml/config/Config.qml`
+
+## qml/controls/
+Módulo QML `MediaControls`: barra de reprodução (posição, volume, velocidade, botões de transporte).
+
+- `qml/controls/AudioControl.qml`
+- `qml/controls/BarButton.qml`
+- `qml/controls/CMakeLists.txt`
+- `qml/controls/CenterTransport.qml`
+- `qml/controls/ControlImages.qml`
+- `qml/controls/CustomSlider.qml`
+- `qml/controls/PlaybackControl.qml`
+- `qml/controls/PlaybackRateControl.qml`
+- `qml/controls/PlaybackSeekControl.qml`
+- `qml/controls/icons/Add_file.svg`
+- `qml/controls/icons/Add_file_Dark.svg`
+- `qml/controls/icons/Add_folder.svg`
+- `qml/controls/icons/Add_folder_Dark.svg`
+- `qml/controls/icons/Error.svg`
+- `qml/controls/icons/FullScreen_Icon.svg`
+- `qml/controls/icons/FullScreen_Icon_Dark.svg`
+- `qml/controls/icons/Info_Icon.svg`
+- `qml/controls/icons/Info_Icon_Dark.svg`
+- `qml/controls/icons/Loop_Icon.svg`
+- `qml/controls/icons/Loop_Icon_Dark.svg`
+- `qml/controls/icons/Loop_Playlist.svg`
+- `qml/controls/icons/Menu_Icon.svg`
+- `qml/controls/icons/Menu_Icon_Dark.svg`
+- `qml/controls/icons/Mute_Icon.svg`
+- `qml/controls/icons/Mute_Icon_Dark.svg`
+- `qml/controls/icons/Next_Icon.svg`
+- `qml/controls/icons/Next_Icon_Dark.svg`
+- `qml/controls/icons/Play_Icon.svg`
+- `qml/controls/icons/Playlist_Active.svg`
+- `qml/controls/icons/Playlist_Icon.svg`
+- `qml/controls/icons/Playlist_Icon_Dark.svg`
+- `qml/controls/icons/Previous_Icon.svg`
+- `qml/controls/icons/Previous_Icon_Dark.svg`
+- `qml/controls/icons/Shuffle_Active.svg`
+- `qml/controls/icons/Shuffle_Icon.svg`
+- `qml/controls/icons/Shuffle_Icon_Dark.svg`
+- `qml/controls/icons/Single_Loop.svg`
+- `qml/controls/icons/Sort_Icon.svg`
+- `qml/controls/icons/Sort_Icon_Dark.svg`
+- `qml/controls/icons/Stop_Icon.svg`
+- `qml/controls/icons/Trash_Icon.svg`
+- `qml/controls/icons/Trash_Icon_Dark.svg`
+- `qml/controls/icons/Volume_Icon.svg`
+- `qml/controls/icons/Volume_Icon_Dark.svg`
+
+## qml/ui/
+Módulo QML `Ui` (antes `MediaPlayer`), com os arquivos em pastas por papel; o CMakeLists.txt do módulo e os ícones.
+
+- `qml/ui/CMakeLists.txt`
+- `qml/ui/icons/Default_CoverArt.svg`
+- `qml/ui/icons/Movie_Icon.svg`
+- `qml/ui/icons/Movie_Icon_Dark.svg`
+- `qml/ui/icons/Music_Icon.svg`
+- `qml/ui/icons/Music_Icon_Dark.svg`
+- `qml/ui/icons/Shadow.png`
+- `qml/ui/icons/Shadow@2x.png`
+- `qml/ui/icons/archive.svg`
+- `qml/ui/icons/arrow-down-to-line.svg`
+- `qml/ui/icons/arrow-left.svg`
+- `qml/ui/icons/arrow-up-to-line.svg`
+- `qml/ui/icons/arrow-up.svg`
+- `qml/ui/icons/aspect-ratio.svg`
+- `qml/ui/icons/check.svg`
+- `qml/ui/icons/chevron-down.svg`
+- `qml/ui/icons/chevron-up.svg`
+- `qml/ui/icons/columns-2.svg`
+- `qml/ui/icons/copy.svg`
+- `qml/ui/icons/cut.svg`
+- `qml/ui/icons/download.svg`
+- `qml/ui/icons/drag-handle.svg`
+- `qml/ui/icons/eye-off.svg`
+- `qml/ui/icons/eye.svg`
+- `qml/ui/icons/folder_closed.svg`
+- `qml/ui/icons/folder_open.svg`
+- `qml/ui/icons/glass-grain.svg`
+- `qml/ui/icons/globe.svg`
+- `qml/ui/icons/grid-2x2.svg`
+- `qml/ui/icons/grid-3x3.svg`
+- `qml/ui/icons/history.svg`
+- `qml/ui/icons/house.svg`
+- `qml/ui/icons/link.svg`
+- `qml/ui/icons/list.svg`
+- `qml/ui/icons/masonry.svg`
+- `qml/ui/icons/more_vert.svg`
+- `qml/ui/icons/paste.svg`
+- `qml/ui/icons/pause.svg`
+- `qml/ui/icons/play.svg`
+- `qml/ui/icons/play_back.svg`
+- `qml/ui/icons/playlist.svg`
+- `qml/ui/icons/plus.svg`
+- `qml/ui/icons/rotate-ccw.svg`
+- `qml/ui/icons/search.svg`
+- `qml/ui/icons/settings.svg`
+- `qml/ui/icons/shrink.svg`
+- `qml/ui/icons/smartphone.svg`
+- `qml/ui/icons/square.svg`
+- `qml/ui/icons/star.svg`
+- `qml/ui/icons/tag.svg`
+- `qml/ui/icons/x.svg`
+
+## qml/ui/app/
+A janela (Main.qml), o centro (UiMain.qml), o Voltar, avisos e popups.
+
+- `qml/ui/app/BackScope.qml`
+- `qml/ui/app/EdgeDrag.qml`
+- `qml/ui/app/EdgePulls.qml`
+- `qml/ui/app/ErrorPopup.qml`
+- `qml/ui/app/Images.qml`
+- `qml/ui/app/LinkChoice.qml`
+- `qml/ui/app/Main.qml`
+- `qml/ui/app/ReducePrompt.qml`
+- `qml/ui/app/RestartButton.qml`
+- `qml/ui/app/StatusNotice.qml`
+- `qml/ui/app/Toast.qml`
+- `qml/ui/app/TopCorner.qml`
+- `qml/ui/app/UiMain.qml`
+- `qml/ui/app/UrlPopup.qml`
+
+## qml/ui/drawers/
+As gavetas (playlist, arquivos, downloads) e as listas e quadros delas.
+
+- `qml/ui/drawers/DownloadFolders.qml`
+- `qml/ui/drawers/DownloadsView.qml`
+- `qml/ui/drawers/ExtBadge.qml`
+- `qml/ui/drawers/FileBrowserPanel.qml`
+- `qml/ui/drawers/FolderRow.qml`
+- `qml/ui/drawers/ItemActions.qml`
+- `qml/ui/drawers/MediaDrawer.qml`
+- `qml/ui/drawers/MediaLine.qml`
+- `qml/ui/drawers/MediaTile.qml`
+- `qml/ui/drawers/NewBadge.qml`
+- `qml/ui/drawers/PlaylistInfo.qml`
+- `qml/ui/drawers/PlaylistTabs.qml`
+- `qml/ui/drawers/PlaylistsDialog.qml`
+- `qml/ui/drawers/ReductionsView.qml`
+- `qml/ui/drawers/RenameDialog.qml`
+- `qml/ui/drawers/SceneThumbnail.qml`
+- `qml/ui/drawers/TileView.qml`
+- `qml/ui/drawers/ViewButton.qml`
+- `qml/ui/drawers/ViewMenu.qml`
+
+## qml/ui/home/
+A tela inicial: abas, mosaico, pastas, playlists, trilho.
+
+- `qml/ui/home/FeedNav.qml`
+- `qml/ui/home/HomeBrowseRow.qml`
+- `qml/ui/home/HomeFolders.qml`
+- `qml/ui/home/HomeForYou.qml`
+- `qml/ui/home/HomeGrid.qml`
+- `qml/ui/home/HomeLine.qml`
+- `qml/ui/home/HomeListBar.qml`
+- `qml/ui/home/HomeMasonry.qml`
+- `qml/ui/home/HomeMasonryTile.qml`
+- `qml/ui/home/HomeMediaView.qml`
+- `qml/ui/home/HomePlaylists.qml`
+- `qml/ui/home/HomeRail.qml`
+- `qml/ui/home/HomeRow.qml`
+- `qml/ui/home/HomeScreen.qml`
+- `qml/ui/home/HomeSortMenu.qml`
+- `qml/ui/home/HomeTile.qml`
+- `qml/ui/home/HomeTileMenu.qml`
+- `qml/ui/home/HomeTools.qml`
+- `qml/ui/home/RailShade.qml`
+- `qml/ui/home/RailSwipe.qml`
+
+## qml/ui/look/
+Como as coisas parecem: vidro, sombras, luz.
+
+- `qml/ui/look/BarShadow.qml`
+- `qml/ui/look/EasedShade.qml`
+- `qml/ui/look/EqualizerBars.qml`
+- `qml/ui/look/GlassSurface.qml`
+- `qml/ui/look/GroundLight.qml`
+- `qml/ui/look/ShadowCast.qml`
+
+## qml/ui/player/
+O palco do vídeo, os controles e os gestos sobre ele.
+
+- `qml/ui/player/AspectMenu.qml`
+- `qml/ui/player/ComicView.qml`
+- `qml/ui/player/ControlsSurface.qml`
+- `qml/ui/player/FullScreenFillChoice.qml`
+- `qml/ui/player/IdleHide.qml`
+- `qml/ui/player/PinchZoom.qml`
+- `qml/ui/player/PlayerControls.qml`
+- `qml/ui/player/PlayerMenuBar.qml`
+- `qml/ui/player/ReturnButton.qml`
+- `qml/ui/player/VectorPicture.qml`
+- `qml/ui/player/VideoGestures.qml`
+- `qml/ui/player/VideoStage.qml`
+
+## qml/ui/settings/
+O painel de configurações e as páginas dele.
+
+- `qml/ui/settings/AppearanceSettings.qml`
+- `qml/ui/settings/LanguageSettings.qml`
+- `qml/ui/settings/LogSettings.qml`
+- `qml/ui/settings/ScriptBridgeSettings.qml`
+- `qml/ui/settings/SectionLabel.qml`
+- `qml/ui/settings/SettingsChoice.qml`
+- `qml/ui/settings/SettingsPanel.qml`
+- `qml/ui/settings/SettingsToggle.qml`
+- `qml/ui/settings/TagScanSettings.qml`
+- `qml/ui/settings/ThumbSettings.qml`
+
+## qml/ui/widgets/
+Peças comuns: diálogos, botões, abas, campos, texto, menus.
+
+- `qml/ui/widgets/AppDialog.qml`
+- `qml/ui/widgets/CircleButton.qml`
+- `qml/ui/widgets/ConfirmDialog.qml`
+- `qml/ui/widgets/DialogButton.qml`
+- `qml/ui/widgets/DrawnText.qml`
+- `qml/ui/widgets/HeaderButton.qml`
+- `qml/ui/widgets/Icon.qml`
+- `qml/ui/widgets/IconTabs.qml`
+- `qml/ui/widgets/OnScreenImage.qml`
+- `qml/ui/widgets/OutlinedField.qml`
+- `qml/ui/widgets/ScrollTop.qml`
+- `qml/ui/widgets/SearchBox.qml`
+- `qml/ui/widgets/SlidingPanel.qml`
+- `qml/ui/widgets/SmoothMenu.qml`
+- `qml/ui/widgets/TextTabs.qml`
+
+## qml/ui/windows/
+As janelas de info, tags e log.
+
+- `qml/ui/windows/BridgeLogWindow.qml`
+- `qml/ui/windows/InfoWindow.qml`
+- `qml/ui/windows/LogView.qml`
+- `qml/ui/windows/LogWindow.qml`
+- `qml/ui/windows/TabWindow.qml`
+- `qml/ui/windows/TagSuggestionList.qml`
+- `qml/ui/windows/TagWindow.qml`
 
 ## src/
 Núcleo em C++, um par .h/.cpp por classe, em pastas por função (cada pasta é um diretório de include, cmake/sourcedirs.cmake; os nomes dos headers são únicos entre elas).

@@ -23,7 +23,7 @@ struct Scene {
   UiHarness ui;  // Last: its items go first.
 
   bool open() {
-    return ui.load(QStringLiteral("MediaPlayer"),
+    return ui.load(QStringLiteral("Ui"),
                    QStringLiteral("ThumbSettings"), {});
   }
 

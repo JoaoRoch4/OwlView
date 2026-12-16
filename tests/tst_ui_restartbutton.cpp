@@ -23,7 +23,7 @@ class TestUiRestartButton : public QObject {
   void offeredTappedAndGone() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QQuickItem* button = ui.load(QStringLiteral("MediaPlayer"),
+    QQuickItem* button = ui.load(QStringLiteral("Ui"),
                                  QStringLiteral("RestartButton"), {});
     QVERIFY(button);
     QVERIFY(!button->isVisible());

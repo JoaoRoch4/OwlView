@@ -26,7 +26,7 @@ namespace {
 // long enough to scroll, and Appearance.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "TabWindow {\n"
     "    id: window\n"

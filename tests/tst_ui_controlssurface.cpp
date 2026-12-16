@@ -23,7 +23,7 @@ namespace {
 // portrait) and lifted.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "Item {\n"
     "    id: scene\n"
     "    width: 360\n"

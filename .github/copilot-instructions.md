@@ -56,8 +56,8 @@ native cmake --build build --target format
 **QML is for UI and I/O only**: anything that decides something lives in C++,
 exposed as models, properties, invokables and signals.
 
-- QML modules: `MediaPlayer/` (window, drawers, home screen, dialogs),
-  `MediaControls/` (playback bar), `Config/` (theme). C++ QML types are in the
+- QML modules: `qml/ui/` (window, drawers, home screen, dialogs),
+  `qml/controls/` (playback bar), `qml/config/` (theme). C++ QML types are in the
   module `io.qt.filenameprovider`.
 - `Main.qml` is the hub: the only `MediaPlayer`, the video output, the bar, the
   drawers, the home screen, and the C++ objects wired together.

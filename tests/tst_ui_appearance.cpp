@@ -33,7 +33,7 @@ class TestUiAppearance : public QObject {
   void theSwitchesFlipThePreferences() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("AppearanceSettings"), {}));
     QQuickItem* glass = ui.find(QStringLiteral("glassToggle"));
     QQuickItem* blur = ui.find(QStringLiteral("blurToggle"));
@@ -54,7 +54,7 @@ class TestUiAppearance : public QObject {
   void theFullScreenSwitchIsTheWholeApps() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("AppearanceSettings"), {}));
     QQuickItem* full = ui.find(QStringLiteral("immersiveToggle"));
     QVERIFY(full);
@@ -71,7 +71,7 @@ class TestUiAppearance : public QObject {
   void noGlassNoBlur() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("AppearanceSettings"), {}));
     QQuickItem* glass = ui.find(QStringLiteral("glassToggle"));
     QQuickItem* blur = ui.find(QStringLiteral("blurToggle"));
@@ -95,7 +95,7 @@ class TestUiAppearance : public QObject {
   void theSliderSetsTheTransparency() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("AppearanceSettings"), {}));
     QQuickItem* slider = ui.find(QStringLiteral("glassSlider"));
     QVERIFY(slider);
@@ -113,7 +113,7 @@ class TestUiAppearance : public QObject {
   void theThemeIsATap() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("AppearanceSettings"), {}));
     QQuickItem* light = ui.find(QStringLiteral("themeLight"));
     QQuickItem* dark = ui.find(QStringLiteral("themeDark"));
@@ -156,7 +156,7 @@ class TestUiAppearance : public QObject {
   void noGlassNoSlider() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("AppearanceSettings"), {}));
     QQuickItem* slider = ui.find(QStringLiteral("glassSlider"));
     QVERIFY(slider);

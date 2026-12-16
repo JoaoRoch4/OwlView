@@ -732,9 +732,12 @@ if(ANDROID)
         NAME android.permission.DUMP)
 endif()
 
-add_subdirectory(Config)
-add_subdirectory(MediaControls)
-add_subdirectory(MediaPlayer)
+# The QML modules live under qml/ (2026-12-16, the user: "troca o nome da
+# pasta para QML"); each builds into a folder named after its URI, which
+# qmllint and qmlls take for the import path.
+add_subdirectory(qml/config Config)
+add_subdirectory(qml/controls MediaControls)
+add_subdirectory(qml/ui Ui)
 
 # The debug bridge (docs/superpowers/specs/2026-11-18-ponte-de-debug-design.md):
 # /debug/* on a listener of its own beside the script's server
@@ -772,7 +775,7 @@ option(MEDIAPLAYER_QML_AOT "Compile QML bindings to C++ (slow to build)" OFF)
 option(MEDIAPLAYER_QML_FULL_OPT
     "With MEDIAPLAYER_QML_AOT: build the QML C++ at the preset's -O3 and LTO, not -O1 (slowest)" OFF)
 if(NOT MEDIAPLAYER_QML_AOT)
-    set_target_properties(Config MediaControls MediaPlayer PROPERTIES
+    set_target_properties(Config MediaControls Ui PROPERTIES
         QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
 elseif(NOT MEDIAPLAYER_QML_FULL_OPT)
     # The C++ qmlcachegen makes is mostly calls into Qt's QML runtime: -O3 and
@@ -781,11 +784,11 @@ elseif(NOT MEDIAPLAYER_QML_FULL_OPT)
     # targets hold only that code; the app's own sources keep both. The last
     # -O on the line wins over the preset's -O3. Still to check with the QML
     # profiler that the bindings didn't slow down.
-    set_target_properties(Config MediaControls MediaPlayer PROPERTIES
+    set_target_properties(Config MediaControls Ui PROPERTIES
         INTERPROCEDURAL_OPTIMIZATION OFF)
     target_compile_options(Config PRIVATE -O1)
     target_compile_options(MediaControls PRIVATE -O1)
-    target_compile_options(MediaPlayer PRIVATE -O1)
+    target_compile_options(Ui PRIVATE -O1)
 endif()
 
 # The AVIF reader, as Qt's image format plugins are made; main.cpp imports it
@@ -935,7 +938,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     WebP::webp
     unofficial::sqlite3::sqlite3
     MediaControlsplugin
-    MediaPlayerplugin
+    Uiplugin
     Configplugin
 )
 

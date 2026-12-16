@@ -37,7 +37,7 @@ QUrl media(const char* name) {
 /** The window on source, opened. */
 QObject* openOn(UiHarness& ui, const QUrl& source) {
   QObject* window =
-      ui.loadPopup(QStringLiteral("MediaPlayer"), QStringLiteral("InfoWindow"),
+      ui.loadPopup(QStringLiteral("Ui"), QStringLiteral("InfoWindow"),
                    {{QStringLiteral("source"), source}});
   if (window != nullptr) QMetaObject::invokeMethod(window, "open");
   return window;

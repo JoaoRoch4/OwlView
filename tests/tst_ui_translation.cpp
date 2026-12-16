@@ -27,7 +27,7 @@ namespace {
 // opens the options, a pick closes them.
 const QByteArray kSection =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "LanguageSettings {\n"
     "    id: section\n"
     "    height: implicitHeight\n"

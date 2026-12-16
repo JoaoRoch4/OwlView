@@ -47,7 +47,7 @@ class TestUiPlaylistsDialog : public QObject {
     library.create();
     UiHarness ui;
     QObject* dialog = ui.loadPopup(
-        QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistsDialog"),
+        QStringLiteral("Ui"), QStringLiteral("PlaylistsDialog"),
         {{QStringLiteral("library"), QVariant::fromValue(&library)}});
     QVERIFY(dialog);
     QVERIFY(QMetaObject::invokeMethod(dialog, "showPlaylists"));
@@ -66,7 +66,7 @@ class TestUiPlaylistsDialog : public QObject {
     owl::library::playlist::PlaylistLibrary library;
     UiHarness ui;
     QObject* dialog = ui.loadPopup(
-        QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistsDialog"),
+        QStringLiteral("Ui"), QStringLiteral("PlaylistsDialog"),
         {{QStringLiteral("library"), QVariant::fromValue(&library)}});
     QVERIFY(dialog);
     QVERIFY(QMetaObject::invokeMethod(dialog, "showPlaylists"));
@@ -87,7 +87,7 @@ class TestUiPlaylistsDialog : public QObject {
     library.create();
     UiHarness ui;
     QObject* dialog = ui.loadPopup(
-        QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistsDialog"),
+        QStringLiteral("Ui"), QStringLiteral("PlaylistsDialog"),
         {{QStringLiteral("library"), QVariant::fromValue(&library)}});
     QVERIFY(dialog);
     QVERIFY(

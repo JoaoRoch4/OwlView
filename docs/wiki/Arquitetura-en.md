@@ -43,9 +43,9 @@ The full diagram, by area, is in `docs/class-diagram.md` (GitHub renders it), wh
 
 | Module | Contents |
 | --- | --- |
-| `MediaPlayer/` | The window (`Main.qml`), what goes in it (`UiMain.qml` and its parts: `VideoStage`, `PlayerControls`, `EdgePulls`…), the home screen (`Home*.qml`), the drawers, menus, dialogs, the Settings |
-| `MediaControls/` | The playback bar: transport, seek, volume, speed |
-| `Config/` | The theme: colors, sizes, icons (`Config.iconName()` picks `X.svg` or `X_Dark.svg`) |
+| `qml/ui/` (module `Ui`) | In folders by role (`app`, `home`, `player`, `drawers`, `settings`, `windows`, `widgets`, `look`): the window (`Main.qml`), what goes in it (`UiMain.qml` and its parts: `VideoStage`, `PlayerControls`, `EdgePulls`…), the home screen (`Home*.qml`), the drawers, menus, dialogs, the Settings |
+| `qml/controls/` (`MediaControls`) | The playback bar: transport, seek, volume, speed |
+| `qml/config/` (`Config`) | The theme: colors, sizes, icons (`Config.iconName()` picks `X.svg` or `X_Dark.svg`) |
 
 The C++ types live in the executable's module, `io.qt.filenameprovider` (the name inherited from the demo). A new QML file or icon goes into its module's `CMakeLists.txt`.
 

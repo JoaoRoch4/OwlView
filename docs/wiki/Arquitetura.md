@@ -43,9 +43,9 @@ O diagrama inteiro, por área, está em `docs/class-diagram.md` (o GitHub o dese
 
 | Módulo | Conteúdo |
 | --- | --- |
-| `MediaPlayer/` | A janela (`Main.qml`), o que vai nela (`UiMain.qml` e as partes dele: `VideoStage`, `PlayerControls`, `EdgePulls`…), a tela inicial (`Home*.qml`), as gavetas, menus, diálogos, as Configurações |
-| `MediaControls/` | A barra de reprodução: transporte, busca, volume, velocidade |
-| `Config/` | O tema: cores, tamanhos, ícones (`Config.iconName()` escolhe `X.svg` ou `X_Dark.svg`) |
+| `qml/ui/` (módulo `Ui`) | Em pastas por papel (`app`, `home`, `player`, `drawers`, `settings`, `windows`, `widgets`, `look`): a janela (`Main.qml`), o que vai nela (`UiMain.qml` e as partes dele: `VideoStage`, `PlayerControls`, `EdgePulls`…), a tela inicial (`Home*.qml`), as gavetas, menus, diálogos, as Configurações |
+| `qml/controls/` (`MediaControls`) | A barra de reprodução: transporte, busca, volume, velocidade |
+| `qml/config/` (`Config`) | O tema: cores, tamanhos, ícones (`Config.iconName()` escolhe `X.svg` ou `X_Dark.svg`) |
 
 Os tipos C++ ficam no módulo do executável, `io.qt.filenameprovider` (o nome herdado do demo). Arquivo QML ou ícone novo entra no `CMakeLists.txt` do módulo dele.
 

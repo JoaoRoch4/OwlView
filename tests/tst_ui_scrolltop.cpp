@@ -17,7 +17,7 @@ namespace {
 // button that asks for the top, as a tap on the tab already on show does.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "Item {\n"
     "    width: 360\n"
     "    height: 802\n"

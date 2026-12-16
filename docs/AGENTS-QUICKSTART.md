@@ -108,7 +108,7 @@ Build folders live in `build/`: `build/build-no-op` for the everyday preset
 | Playlists and other lists | `src/library/playlist/playlistlibrary.*`, `src/library/playlist/playlistmodel.*`, `src/library/medialists.*` |
 | Saved state | `src/core/statefile.*`, `src/core/statecodec.h` |
 | Thumbnails | `src/media/thumbs/thumbservice.*`, `src/media/thumbs/thumbqueue.*` |
-| Home screen | `src/library/home/homefeed.*`, `src/library/home/homestream.*`, `MediaPlayer/Home*.qml` |
+| Home screen | `src/library/home/homefeed.*`, `src/library/home/homestream.*`, `qml/ui/home/Home*.qml` |
 | Downloads / conversion | `src/jobs/downloadmanager.*`, `src/jobs/reducemanager.*`, `src/reduce/` |
 | Userscript server | `src/connection/bridge/bridgeserver.*`, `src/connection/bridge/scriptbridge.*`, `src/ts/bridge.mts`, `docs/image-board-helper.md` |
 | Debug bridge | `src/connection/bridge/debugbridge.*`, `src/ts/debug.mts` |
@@ -116,7 +116,7 @@ Build folders live in `build/`: `build/build-no-op` for the everyday preset
 | The stl (`owl::serial`, the log, file info…) | `ports/owl/` (`JoaoRoch4/owl-stl`, its own `CLAUDE.md`) |
 | Class tree (roots, `Draw`, `DrawText`, lists…) | `docs/class-diagram.md` (also the Doxygen front page, `native maestro B -d`) |
 | Look of windows and texts | `src/presentation/style/draw*.h`, `src/presentation/style/textvalues.h`, `docs/design.md` |
-| Theme | `Config/Config.qml` |
+| Theme | `qml/config/Config.qml` |
 | Build tool | the maestro, `~/projects/maestro-build` (`JoaoRoch4/maestro-build`) |
 | CI | `.github/workflows/` |
 | Design history | `docs/superpowers/specs/`, `docs/superpowers/plans/`, `docs/handoff/` |

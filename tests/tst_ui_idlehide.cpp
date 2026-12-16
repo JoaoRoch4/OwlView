@@ -20,7 +20,7 @@ namespace {
 // passive PointHandler, on top of everything) that holds the count.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "Item {\n"
     "    width: 360\n"
     "    height: 802\n"
