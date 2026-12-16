@@ -700,6 +700,26 @@ std::optional<DownloadManager::State> DownloadManager::state(int id) const {
                entry.reduce};
 }
 
+std::optional<DownloadManager::Status> DownloadManager::postStatus(
+    const QUrl& page) const {
+  if (page.isEmpty()) return std::nullopt;
+  // The newest first: the list is in that order.
+  const auto found = std::ranges::find(entries_, page, [](const Entry& entry) {
+    return entry.post.post;
+  });
+  if (found == entries_.end()) return std::nullopt;
+  return found->status;
+}
+
+bool DownloadManager::cancelById(int id) {
+  const int row = rowOf(id);
+  if (row < 0) return false;
+  const Status status = entries_.at(row).status;
+  if (status != Queued && status != Running && status != Paused) return false;
+  cancel(row);
+  return true;
+}
+
 void DownloadManager::enqueue(const Entry& entry) {
   {
     const QMutexLocker lock(&mutex_);

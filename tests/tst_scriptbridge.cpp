@@ -72,6 +72,18 @@ class FakeApp : public owl::connection::bridge::BridgeApp {
     return apiKey.isEmpty() ? 0 : 1;
   }
 
+  // /v1/known: what the app knows of a post, by its site and id.
+  QString knownPost(const QString& site, const QString& id) override {
+    return known.value(site + u' ' + id, QStringLiteral("none"));
+  }
+  // /v1/cancel: id 7 runs until cancelled, once.
+  bool cancelDownload(int id) override {
+    cancelled.append(id);
+    return id == 7 && cancelled.count(7) == 1;
+  }
+
+  QHash<QString, QString> known;
+  QList<int> cancelled;
   QList<QStringList> logins;
   QList<Order> orders;
   QString file = QStringLiteral("/storage/emulated/0/Download/a.mp4");
@@ -111,11 +123,16 @@ QByteArray get(const QByteArray& path, const QString& token) {
          token.toLatin1() + "\r\n\r\n";
 }
 
-QByteArray post(const QByteArray& body, const QString& token) {
-  return "POST /v1/download HTTP/1.1\r\nAuthorization: Bearer " +
+QByteArray postTo(const QByteArray& path, const QByteArray& body,
+                  const QString& token) {
+  return "POST " + path + " HTTP/1.1\r\nAuthorization: Bearer " +
          token.toLatin1() +
          "\r\nContent-Type: application/json\r\nContent-Length: " +
          QByteArray::number(body.size()) + "\r\n\r\n" + body;
+}
+
+QByteArray post(const QByteArray& body, const QString& token) {
+  return postTo("/v1/download", body, token);
 }
 
 int statusOf(const QByteArray& reply) {
@@ -283,6 +300,50 @@ class TestScriptBridge : public QObject {
         QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=12"));
     QCOMPARE(app.orders.at(1).title, QStringLiteral("rule34 12"));
     QCOMPARE(app.orders.at(1).postUrl, app.orders.at(1).url);
+  }
+
+  // What the app knows of a page's posts (POST /v1/known), each by its
+  // site and id, in the order asked.
+  void tellsWhatItKnows() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    app.known.insert(QStringLiteral("rule34.xxx 11"), QStringLiteral("saved"));
+    app.known.insert(QStringLiteral("rule34.xxx 12"), QStringLiteral("queued"));
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray reply = ask(
+        server.port(),
+        postTo("/v1/known",
+               "{\"posts\":[{\"site\":\"rule34.xxx\",\"id\":\"11\"},"
+               "{\"site\":\"rule34.xxx\",\"id\":\"12\"},"
+               "{\"site\":\"rule34.xxx\",\"id\":\"13\"}]}",
+               prefs.bridgeToken()));
+    QCOMPARE(statusOf(reply), 200);
+    QCOMPARE(json(reply).value("ok").toBool(), true);
+    const QJsonArray known = json(reply).value("known").toArray();
+    QCOMPARE(known.size(), 3);
+    QCOMPARE(known.at(0).toString(), QStringLiteral("saved"));
+    QCOMPARE(known.at(1).toString(), QStringLiteral("queued"));
+    QCOMPARE(known.at(2).toString(), QStringLiteral("none"));
+    QTRY_COMPARE(server.status(), QStringLiteral("Page checked"));
+  }
+
+  // The script stops downloads it asked for (POST /v1/cancel): how many
+  // stopped.
+  void cancelsDownloads() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray reply =
+        ask(server.port(), postTo("/v1/cancel", "{\"ids\":[7,8]}",
+                                  prefs.bridgeToken()));
+    QCOMPARE(statusOf(reply), 200);
+    QCOMPARE(json(reply).value("cancelled").toInt(), 1);
+    QCOMPARE(app.cancelled, (QList<int>{7, 8}));
+    QTRY_COMPARE(server.status(), QStringLiteral("Downloads cancelled"));
   }
 
   // TCP hands the request over in pieces of any size; the body is UTF-8

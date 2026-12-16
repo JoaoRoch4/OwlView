@@ -1095,6 +1095,77 @@ class TestDownloadManager : public QObject {
     QCOMPARE(hit.at(0).title, QFileInfo(file).fileName());
   }
 
+  // --- The server's /v1/known and /v1/cancel (ScriptBridge).
+
+  // A post's page tells its newest download; none for a page never asked.
+  void aPostPageTellsItsDownload() {
+    FakeYtDlp ytdlp;
+    useFakeGalleryDl("fail");
+    owl::jobs::DownloadManager downloads;
+    const QUrl page(
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=12"));
+    QVERIFY(!downloads.postStatus(page).has_value());
+    QVERIFY(downloads.queueScriptPost(
+                QUrl(QStringLiteral("https://x.test/a.mp4")), QUrl(),
+                QString(), false, page,
+                "{\"category\":\"rule34\",\"id\":\"12\",\"tags_general\":"
+                "\"blue_sky\"}") > 0);
+    const auto waiting = downloads.postStatus(page);
+    QVERIFY(waiting.has_value());
+    QVERIFY(*waiting == owl::jobs::DownloadManager::Queued ||
+            *waiting == owl::jobs::DownloadManager::Running);
+    QVERIFY(!downloads
+                 .postStatus(QUrl(QStringLiteral(
+                     "https://rule34.xxx/index.php?page=post&s=view&id=13")))
+                 .has_value());
+    downloads.cancel(0);
+    QCOMPARE(downloads.postStatus(page),
+             std::optional(owl::jobs::DownloadManager::Cancelled));
+    // Asked again: the newest one counts.
+    QVERIFY(downloads.queueScriptPost(
+                QUrl(QStringLiteral("https://x.test/a.mp4")), QUrl(),
+                QString(), false, page,
+                "{\"category\":\"rule34\",\"id\":\"12\"}") > 0);
+    QVERIFY(downloads.postStatus(page) !=
+            std::optional(owl::jobs::DownloadManager::Cancelled));
+    downloads.cancel(0);
+  }
+
+  // By its id: one waiting or running stops, once; an unknown id, nothing.
+  void cancelByIdStopsOne() {
+    FakeYtDlp ytdlp;
+    owl::jobs::DownloadManager downloads;
+    const int id = downloads.queueScriptPost(
+        QUrl(QStringLiteral("https://x.test/a.mp4")), QUrl(), QString(), false,
+        QUrl(), QByteArray());
+    QVERIFY(id > 0);
+    QVERIFY(!downloads.cancelById(id + 1000));
+    QVERIFY(!downloads.cancelById(0));
+    QVERIFY(downloads.cancelById(id));
+    QCOMPARE(statusAt(downloads, 0),
+             static_cast<int>(owl::jobs::DownloadManager::Cancelled));
+    QVERIFY(!downloads.cancelById(id));
+  }
+
+  // One done stays done.
+  void cancelByIdLeavesADoneOne() {
+    FakeYtDlp ytdlp;
+    ytdlp.release();
+    QTemporaryDir dir;
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
+    const int id = downloads.queueScriptPost(
+        QUrl(QStringLiteral("https://x.test/a.mp4")), QUrl(), QString(), false,
+        QUrl(), QByteArray());
+    QVERIFY(id > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    QVERIFY(!downloads.cancelById(id));
+    QCOMPARE(statusAt(downloads, 0),
+             static_cast<int>(owl::jobs::DownloadManager::Done));
+  }
+
   // Without its page, the server's download is a plain one: no post.
   void aScriptDownloadWithoutAPostIsPlain() {
     FakeYtDlp ytdlp;

@@ -575,6 +575,16 @@ std::optional<MediaDb::KeptPost> MediaDb::postOfFile(
   return postWhere("path", path);
 }
 
+QSet<QString> MediaDb::postOrigins() const {
+  QSet<QString> origins;
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return origins;
+  Statement rows(db_, "SELECT origin FROM media WHERE origin IS NOT NULL");
+  if (!rows) return origins;
+  while (sqlite3_step(rows.get()) == SQLITE_ROW) origins.insert(rows.text(0));
+  return origins;
+}
+
 void MediaDb::movePath(const QString& from, const QString& to) {
   if (from.isEmpty() || to.isEmpty() || from == to) return;
   // Read before the lock. A file's own name and kind change with it; what a

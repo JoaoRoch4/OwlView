@@ -896,6 +896,7 @@ The app's local server: the Image Board Helper's bridge and the debug bridge.
 
 - `bridgeserver` {cpp, h}
 - `debugbridge` {cpp, h}
+- `knownposts` {cpp, h}
 - `scriptbridge` {cpp, h}
 
 ### src/presentation/style/
@@ -1069,6 +1070,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_logmodel.cpp`
 - `tests/tst_m3ufile.cpp`
 - `tests/tst_masonrylayout.cpp`
+- `tests/tst_knownposts.cpp`
 - `tests/tst_mediadb.cpp`
 - `tests/tst_mediaentry.cpp`
 - `tests/tst_mediaindex.cpp`
