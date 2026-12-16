@@ -60,6 +60,11 @@ class FakeApp implements BridgeApp {
     this.logins.push({ site, apiKey, cookie })
     return (apiKey.includes('api_key=') ? 1 : 0) | (cookie.includes('user_id=') ? 2 : 0)
   }
+  // Each line of the script's log the app was given.
+  scriptLines: Array<{ time: number; level: string; text: string }> = []
+  scriptLog(time: number, level: string, text: string): void {
+    this.scriptLines.push({ time, level, text })
+  }
 }
 
 // A download as the app first lists it.
@@ -311,6 +316,50 @@ describe('the token', () => {
 })
 
 describe('the routes', () => {
+  // The script's log in the app (the user, 2026-12-16: "Crie uma janela de
+  // log do script"): each line kept, in order, at most 50 a request.
+  test('log keeps the script lines', () => {
+    const app = new FakeApp()
+    const lines = [
+      { time: 1000, level: 'info', text: 'feed: 42 cards' },
+      { time: 2000, level: 'warn', text: 'video: decoder busy' },
+    ]
+    const reply = route(request('POST', '/v1/log', JSON.stringify({ lines })), TOKEN, app)
+    assert.equal(reply.status, 200)
+    assert.equal(reply.event, 'log')
+    assert.deepEqual(json(reply), { ok: true, kept: 2 })
+    assert.deepEqual(app.scriptLines, lines)
+  })
+
+  test('log drops what is past 50 or malformed, refuses a bad body', () => {
+    const app = new FakeApp()
+    const many = Array.from({ length: 60 }, (_, i) => ({ time: i, level: 'debug', text: `line ${i}` }))
+    assert.deepEqual(json(route(request('POST', '/v1/log', JSON.stringify({ lines: many })), TOKEN, app)), { ok: true, kept: 50 })
+    assert.equal(app.scriptLines.length, 50)
+    assert.equal(app.scriptLines[49]?.text, 'line 49')
+    const mixed = [
+      { time: 1, level: 'loud', text: 'a' },
+      { time: 'x', level: 'info', text: 'b' },
+      { time: 2, level: 'error', text: 3 },
+      { time: 3, level: 'error', text: 'kept' },
+      'nope',
+    ]
+    assert.deepEqual(json(route(request('POST', '/v1/log', JSON.stringify({ lines: mixed })), TOKEN, app)), { ok: true, kept: 1 })
+    assert.equal(app.scriptLines[50]?.text, 'kept')
+    assert.equal(route(request('POST', '/v1/log', '{}'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/log', '[]'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/log', 'not json'), TOKEN, app).status, 400)
+    assert.equal(route(request('GET', '/v1/log'), TOKEN, app).status, 405)
+    assert.equal(route(request('POST', '/v1/log', '{"lines":[]}', 'Bearer nope'), TOKEN, app).status, 401)
+    assert.equal(app.scriptLines.length, 51)
+  })
+
+  test('log is 404 in an app without it', () => {
+    const app = new FakeApp() as BridgeApp
+    const without: BridgeApp = { version: app.version, queueDownload: app.queueDownload, downloadState: app.downloadState }
+    assert.equal(route(request('POST', '/v1/log', '{"lines":[]}'), TOKEN, without).status, 404)
+  })
+
   // The script's board login: the app keeps it and says what it kept.
   test('login keeps the board key and cookie', () => {
     const app = new FakeApp()
@@ -746,6 +795,15 @@ describe('respond', () => {
     feed(parser, raw)
     return respond(parser, token, app, surface)
   }
+
+  // The script sends its log every few seconds: a line each would fill the
+  // app's log with its own reads, as the debug routes would.
+  test('no log line for /v1/log', () => {
+    const a = answer(wire(`POST /v1/log HTTP/1.1\r\nAuthorization: ${AUTH}\r\n`, '{"lines":[]}'))
+    assert.equal(a.status, 200)
+    assert.equal(a.event, 'log')
+    assert.equal(a.log, '')
+  })
 
   test('each kind of reply has its event', () => {
     const app = new FakeApp()

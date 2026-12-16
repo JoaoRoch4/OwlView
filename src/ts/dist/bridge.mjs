@@ -23,8 +23,25 @@ export const MAX_TITLE = 200;
 const STATUS_PATH = '/v1/status';
 const DOWNLOAD_PATH = '/v1/download';
 const LOGIN_PATH = '/v1/login';
+const LOG_PATH = '/v1/log';
 const DOWNLOAD_PREFIX = '/v1/download/';
 const DEBUG_PREFIX = '/debug/';
+// The most lines one POST /v1/log keeps (the contract's AppLogRequest).
+const LOG_MAX_LINES = 50;
+const LOG_LEVELS = ['debug', 'info', 'warn', 'error'];
+const NO_POST = { url: '', json: '' };
+// AppPostTags' kinds, each with gallery-dl's field for it.
+const TAG_KINDS = [
+    ['artist', 'tags_artist'],
+    ['character', 'tags_character'],
+    ['copyright', 'tags_copyright'],
+    ['metadata', 'tags_metadata'],
+    ['general', 'tags_general'],
+];
+// A site's host, as the script sends it (rule34.xxx).
+const HOST = /^[A-Za-z0-9.-]+$/;
+// A post's id: no blanks nor control characters.
+const POST_ID = /^[^\s\u0000-\u001f\u007f-\u009f]+$/;
 // A method or a header name (RFC 9110 §5.6.2).
 const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
 const DIGITS = /^[0-9]+$/;
@@ -261,6 +278,11 @@ function routeTo(request, get, app) {
             return wrongMethod('POST');
         return saveLogin(request.body, app);
     }
+    if (path === LOG_PATH && app.scriptLog !== undefined) {
+        if (get)
+            return wrongMethod('POST');
+        return keepLog(request.body, app);
+    }
     if (path.indexOf(DOWNLOAD_PREFIX) === 0) {
         const id = downloadId(path.slice(DOWNLOAD_PREFIX.length));
         if (id <= 0)
@@ -363,19 +385,50 @@ function saveLogin(body, app) {
     const saved = { ok: true, apiKey: (kept & 1) !== 0, cookie: (kept & 2) !== 0 };
     return jsonReply(200, saved, 'login');
 }
-const NO_POST = { url: '', json: '' };
-// AppPostTags' kinds, each with gallery-dl's field for it.
-const TAG_KINDS = [
-    ['artist', 'tags_artist'],
-    ['character', 'tags_character'],
-    ['copyright', 'tags_copyright'],
-    ['metadata', 'tags_metadata'],
-    ['general', 'tags_general'],
-];
-// A site's host, as the script sends it (rule34.xxx).
-const HOST = /^[A-Za-z0-9.-]+$/;
-// A post's id: no blanks nor control characters.
-const POST_ID = /^[^\s\u0000-\u001f\u007f-\u009f]+$/;
+// The script's log lines (the contract's AppLogRequest), each written to the
+// app's log; past LOG_MAX_LINES, or malformed, a line is dropped.
+function keepLog(body, app) {
+    const text = fromUtf8(body);
+    if (text === null)
+        return failure(400, "the body isn't UTF-8");
+    let read;
+    try {
+        read = JSON.parse(text);
+    }
+    catch (error) {
+        return failure(400, `the body isn't JSON: ${String(error)}`);
+    }
+    if (typeof read !== 'object' || read === null || Array.isArray(read)) {
+        return failure(400, "the body isn't a log's JSON object");
+    }
+    const lines = field(read, 'lines');
+    if (!Array.isArray(lines))
+        return failure(400, "lines isn't a list");
+    const scriptLogOf = app.scriptLog;
+    if (scriptLogOf === undefined)
+        return failure(404, 'no such route');
+    let kept = 0;
+    for (const line of lines.slice(0, LOG_MAX_LINES)) {
+        if (typeof line !== 'object' || line === null || Array.isArray(line))
+            continue;
+        const entry = line;
+        const time = field(entry, 'time');
+        const level = field(entry, 'level');
+        const words = field(entry, 'text');
+        if (typeof time !== 'number' || !Number.isFinite(time))
+            continue;
+        if (typeof level !== 'string' || LOG_LEVELS.indexOf(level) < 0)
+            continue;
+        if (typeof words !== 'string')
+            continue;
+        scriptLogOf.call(app, time, level, words);
+        ++kept;
+    }
+    const done = { ok: true, kept };
+    return jsonReply(200, done, 'log');
+}
+// A post for the app: its page, and the JSON gallery-dl would write of it
+// (what the app reads with postInfoFromJson); '' and '' for none.
 // The body's post (the contract's AppPost), or why it was refused.
 function readPost(value) {
     var _a;
@@ -523,9 +576,10 @@ export function toHttp(reply) {
 export function respond(parser, token, app, surface) {
     if (parser.state === 'complete') {
         const reply = routeOn(parser.request, token, app, surface);
-        // None for the debug routes, read in a loop (GET /debug/log?since=N): a
-        // line each would fill the very log they read.
-        if (parser.request.path.indexOf(DEBUG_PREFIX) === 0) {
+        // None for the debug routes, read in a loop (GET /debug/log?since=N), nor
+        // for the script's log, sent every few seconds: a line each would fill
+        // the very log they read or write.
+        if (parser.request.path.indexOf(DEBUG_PREFIX) === 0 || parser.request.path === LOG_PATH) {
             return { http: toHttp(reply), status: reply.status, event: reply.event, log: '' };
         }
         const line = `${parser.request.method} ${parser.request.path.slice(0, 64)}`.replace(PRINTABLE, (c) => (c === ' ' ? c : '?'));

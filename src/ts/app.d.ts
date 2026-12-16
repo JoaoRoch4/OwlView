@@ -36,6 +36,12 @@ interface BridgeApp {
    */
   saveLogin?(site: string, apiKey: string, cookie: string): number
   /**
+   * Writes one line of the script's log to the app's log (owl.bridge.ibh.script):
+   * time in ms since 1970, level debug, info, warn or error. Absent:
+   * /v1/log is 404.
+   */
+  scriptLog?(time: number, level: string, text: string): void
+  /**
    * The debug app's DebugBridge (src/debugbridge.h); absent or null in the
    * release app, where /debug/* is 404.
    */

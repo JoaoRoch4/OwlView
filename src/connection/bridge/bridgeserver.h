@@ -71,6 +71,14 @@ class BridgeApp : public QObject {
                                     const QString& /*cookie*/) {
     return 0;
   }
+  /**
+   * Writes one line of the script's log (POST /v1/log) to the app's log,
+   * under owl.bridge.ibh.script: time in ms since 1970 (the script's
+   * clock, shown at the line's start: the lines come in batches), level
+   * debug, info, warn or error. Every app has it: the log is the app's own.
+   */
+  Q_INVOKABLE void scriptLog(double time, const QString& level,
+                             const QString& text) const;
 
   /**
    * Not the protocol's. Whether the calls above can be answered at all: the
