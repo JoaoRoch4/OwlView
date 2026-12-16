@@ -21,7 +21,7 @@ namespace {
 // 2026-11-20) over two bare drawers.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "Item {\n"
     "    id: scene\n"
     "    width: 360\n"

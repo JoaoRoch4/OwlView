@@ -120,3 +120,79 @@ interface AppLoginSaved {
   apiKey: boolean
   cookie: boolean
 }
+
+/** One line of the script's log, as Copy log writes it (core/log.ts's LogEntry). */
+interface AppLogLine {
+  /** When: ms since 1970 (LogEntry.t). */
+  time: number
+  level: 'debug' | 'info' | 'warn' | 'error'
+  /** In English; never a token, cookie or API key. */
+  text: string
+}
+
+/** POST /v1/log's body: the script's lines the app hasn't had yet, oldest first, at most 50. */
+interface AppLogRequest {
+  lines: AppLogLine[]
+}
+
+/** POST /v1/log's reply: 200, how many lines the app kept (the rest past 50, or malformed ones, dropped). */
+interface AppLogKept {
+  ok: true
+  kept: number
+}
+
+/** One post of a page download: the app finds what the script didn't send. */
+interface AppQueuedPost {
+  /** The post: its page, site and id (tags only when the script already had them). */
+  post: AppPost
+  /** The file's link, when the page had already found it; otherwise the app finds it (rule34's API with the key, else gallery-dl). */
+  url?: string
+  /** Sent as Referer while downloading. */
+  referer?: string
+}
+
+/** POST /v1/posts's body: a page's posts, queued at once, for the app to download on its own. At most 200. */
+interface AppPostsRequest {
+  posts: AppQueuedPost[]
+}
+
+/** POST /v1/posts's reply: 202, a download id per post in the same order (for GET /v1/download/<id>), 0 for a post the app refused (malformed). */
+interface AppPostsQueued {
+  ok: true
+  ids: number[]
+}
+
+/** A post by where it is: the site's host and its id there. */
+interface AppPostKey {
+  site: string
+  id: string
+}
+
+/** POST /v1/known's body: the posts on a page, at most 500. */
+interface AppKnownRequest {
+  posts: AppPostKey[]
+}
+
+/**
+ * What the app has of a post: 'saved' (its file is in the app's database),
+ * 'queued' (waiting or downloading), 'failed' (its last download failed,
+ * while the app runs) or 'none'.
+ */
+type AppPostKnown = 'saved' | 'queued' | 'failed' | 'none'
+
+/** POST /v1/known's reply: 200, one per post in the same order. */
+interface AppKnownPosts {
+  ok: true
+  known: AppPostKnown[]
+}
+
+/** POST /v1/cancel's body: download ids (from /v1/download or /v1/posts) to stop, waiting or running; at most 500. */
+interface AppCancelRequest {
+  ids: number[]
+}
+
+/** POST /v1/cancel's reply: 200, how many it stopped (one already done, failed or unknown doesn't count). */
+interface AppCancelled {
+  ok: true
+  cancelled: number
+}

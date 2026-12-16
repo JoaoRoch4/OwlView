@@ -14,7 +14,7 @@ watching and the caches in general: the `cloud-builds` skill.
 
 ## The workflow (`.github/workflows/tests.yml`)
 
-- Starts on a push touching `src/`, `tests/`, the QML (`MediaPlayer/`, `MediaControls/`, `Config/`: the screen tests load it) or itself, or `gh workflow run tests.yml --ref main`.
+- Starts on a push touching `src/`, `tests/`, the QML (`qml/ui/`, `qml/controls/`, `qml/config/`: the screen tests load it) or itself, or `gh workflow run tests.yml --ref main`.
 - Job **`tests`**: Qt 6.12.1 desktop + clang 23, vcpkg, `cmake --preset ci` and the build in `build/build-tests/`, `ctest --preset ci` (step **Run**), then **The gestures on X11, recorded**: `tst_ui_homerail` and two `tst_ui_drawer` functions run on an Xvfb while ffmpeg films them, uploaded with the screen tests' pictures as artifact `ui-shots`.
 - Job **`protocol`**: the TypeScript server (`src/ts`): types, `npm test`, `dist/` equal to what `tsc` makes, the contract equal to the userscript's.
 - `timeout-minutes: 30` for the job; the gestures step has its own 10.
@@ -69,5 +69,5 @@ few lines, natively: Termux's `Xvfb`, `qml6` (Mesa llvmpipe, OpenGL) and
 container's Xvfb is invisible to Termux's `import`). Read pixels with
 `magick <png> -format "%[pixel:p{x,y}]" info:`. `grabToImage` renders again
 off-screen: don't judge a layered effect by it. The glass's blur was found
-this way (2026-11-23): see `MediaPlayer/GlassSurface.qml`, its opaque base
+this way (2026-11-23): see `qml/ui/look/GlassSurface.qml`, its opaque base
 and its `reach`.

@@ -23,14 +23,43 @@ void BackStack::visit(const BackPlace& place) {
   emit changed();
 }
 
-void BackStack::reach(bool player, const QString& home, const QString& panel,
-                      const QString& tab) {
+void BackStack::reach(bool player, const QString& home, const QString& folder,
+                      bool searching, const QString& search, qreal scroll,
+                      const QString& panel, const QString& tab) {
   BackPlace place;
   place.player = player;
-  if (!player) place.home = home;
+  if (!player) {
+    place.home = home;
+    place.folder = folder;
+    place.searching = searching;
+    if (searching) place.search = search;
+    place.scroll = scroll;
+  }
   place.panel = panel;
   place.tab = tab;
   visit(place);
+}
+
+void BackStack::keepScroll(const QString& home, const QString& folder,
+                           bool searching, qreal scroll) {
+  // No changed(): the depth stays, and a list scrolls many times a second.
+  if (!places_.isEmpty() && places_.last().sameList(home, folder, searching))
+    places_.last().scroll = scroll;
+}
+
+BackPlace BackStack::startOver() {
+  BackPlace home;
+  home.home = BackPlace::kRootTab;
+  places_ = {home};
+  emit changed();
+  return home;
+}
+
+BackPlace BackStack::leavePlayer() {
+  while (!places_.isEmpty() && places_.last().player) places_.removeLast();
+  if (places_.isEmpty()) return startOver();
+  emit changed();
+  return places_.last();
 }
 
 BackPlace BackStack::back() {
@@ -48,14 +77,8 @@ BackPlace BackStack::back() {
     return places_.first();
   }
   // Nothing before (the app opened on a video, or the history ran out):
-  // Home, on the tab it had.
-  BackPlace home;
-  for (const BackPlace& place : places_) {
-    if (!place.player) home.home = place.home;
-  }
-  places_ = {home};
-  emit changed();
-  return home;
+  // For you, where the next Back lets the app go.
+  return startOver();
 }
 
 }  // namespace owl::presentation::ui

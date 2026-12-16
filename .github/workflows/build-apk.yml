@@ -29,9 +29,7 @@ on:
     branches: [main]
     paths:
       - 'src/**'
-      - 'MediaPlayer/**'
-      - 'MediaControls/**'
-      - 'Config/**'
+      - 'qml/**'
       - 'android/**'
       - 'CMakeLists.txt'
       - 'CMakePresets.json'

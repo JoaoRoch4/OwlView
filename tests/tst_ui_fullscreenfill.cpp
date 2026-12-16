@@ -29,7 +29,7 @@ class TestUiFullScreenFill : public QObject {
   void eachChoiceSetsThePreference() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("FullScreenFillChoice"), {}));
     QQuickItem* choice = ui.find(QStringLiteral("fullScreenFillChoice"));
     QVERIFY(choice);
@@ -61,7 +61,7 @@ class TestUiFullScreenFill : public QObject {
   void aLongValueStaysBesideTheLabel() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("FullScreenFillChoice"), {}));
     QQuickItem* header = ui.find(QStringLiteral("fullScreenFillChoice-header"));
     QQuickItem* texts = ui.find(QStringLiteral("fullScreenFillChoice-texts"));

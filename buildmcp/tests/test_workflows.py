@@ -32,7 +32,7 @@ X11 = """\
 name: X11
 on:
   push:
-    paths: ['MediaPlayer/**']
+    paths: ['qml/**']
 concurrency:
   group: x11-${{ github.ref }}
 jobs: {}
@@ -77,8 +77,8 @@ class WorkflowsTest(unittest.TestCase):
         self.assertEqual(self.apk.pushed_by("feature", files), [])
         # No branch filter: any branch.
         self.assertEqual(self.x11.pushed_by("feature",
-                                            ["MediaPlayer/Main.qml"]),
-                         ["MediaPlayer/Main.qml"])
+                                            ["qml/ui/app/Main.qml"]),
+                         ["qml/ui/app/Main.qml"])
         self.assertEqual(self.tidy.pushed_by("main", files), [])
 
     def test_groups(self) -> None:

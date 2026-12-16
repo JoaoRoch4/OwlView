@@ -8,7 +8,7 @@
 /**
  * @file
  * Whether a link another app opens asks first: watch it, or download it
- * (AutorTodo, 2026-11-28; the question is MediaPlayer/LinkChoice.qml). A
+ * (AutorTodo, 2026-11-28; the question is qml/ui/app/LinkChoice.qml). A
  * web link (http, https) asks; a file or a content:// grant plays at once,
  * and so does a link the Image Board Helper sent (PlayerActivity's
  * EXTRA_MODE present, from_script), whose button already said which.

@@ -460,6 +460,8 @@ void DownloadManager::pause(int row) {
     if (running) paused_.insert(entry.run);
   }
   if (running) stopProcess(entry.run);
+  owl::core::applog::info(owl::core::applog::kJobs, "downloads: #{} pause{}",
+                          entry.id, running ? " (running)" : "");
   entry.status = Paused;
   entry.detail = tr("Paused");
   emit dataChanged(index(row), index(row));
@@ -472,6 +474,8 @@ void DownloadManager::resume(int row) {
   if (row < 0 || row >= entries_.size()) return;
   Entry& entry = entries_[row];
   if (entry.status != Paused) return;
+  owl::core::applog::info(owl::core::applog::kJobs, "downloads: #{} resume",
+                          entry.id);
   entry.run = next_run_++;
   entry.status = Queued;
   entry.detail = tr("Waiting");
@@ -673,6 +677,13 @@ int DownloadManager::add(Entry entry) {
   entries_.prepend(entry);
   endInsertRows();
   enqueue(entry);
+  owl::core::applog::info(
+      owl::core::applog::kJobs, "downloads: #{} queued: {} ({}{}{})", entry.id,
+      entry.page.toString(), engineName(entry.engine),
+      entry.post.post.isEmpty() ? QString()
+                                : QStringLiteral(", post %1 %2")
+                                      .arg(entry.post.site, entry.post.id),
+      entry.reduce ? QStringLiteral(", then 1080p") : QString());
   save();
   emit countsChanged();
   emit linkAdded(entry.page);
@@ -725,6 +736,8 @@ void DownloadManager::cancel(int row) {
   } else {
     dropWork(entry.work);
   }
+  owl::core::applog::info(owl::core::applog::kJobs, "downloads: #{} cancel{}",
+                          entry.id, running ? " (running)" : "");
   entry.status = Cancelled;
   entry.progress = -1;
   entry.detail = tr("Cancelled");
@@ -752,6 +765,8 @@ void DownloadManager::retry(int row) {
   // A new run: the last may still be ending (a cancel kills yt-dlp), and
   // what it reports is no longer this entry's. A failed one goes on in its
   // work; a cancelled one's work went, and starts over in a new one.
+  owl::core::applog::info(owl::core::applog::kJobs, "downloads: #{} retry",
+                          entry.id);
   entry.run = next_run_++;
   if (entry.status == Cancelled) entry.work = newWork();
   entry.status = Queued;
@@ -816,6 +831,14 @@ void DownloadManager::run() {
       running_.insert(job.run);
       busy_works_.insert(job.work);
     }
+    owl::core::applog::info(owl::core::applog::kJobs,
+                            "downloads: #{} started ({}): {}", job.id,
+                            job.fill                   ? QStringLiteral("tags")
+                            : !job.post.post.isEmpty() ? QStringLiteral("post")
+                                                       : engineName(job.engine),
+                            job.page.toString());
+    QElapsedTimer took;
+    took.start();
     Outcome outcome;
     // A job that throws fails alone: the exception would leave this thread
     // (QThread::create rethrows it) and end the app, and the job, still in
@@ -840,6 +863,7 @@ void DownloadManager::run() {
       if (cancelled_.remove(job.run)) outcome.cancelled = true;
       if (paused_.remove(job.run)) outcome.paused = true;
     }
+    logOutcome(job, outcome, took.elapsed());
     // Cancelled: the part isn't wanted. Here, now that nothing writes in it.
     if (outcome.cancelled) QDir(workPathOf(job.work)).removeRecursively();
     wake_.wakeAll();  // A job of the same work may go now.
@@ -853,6 +877,32 @@ void DownloadManager::run() {
           }
         },
         Qt::QueuedConnection);
+  }
+}
+
+QString DownloadManager::engineName(Engine engine) {
+  return engine == Engine::kCurl ? QStringLiteral("curl")
+                                 : QStringLiteral("yt-dlp");
+}
+
+void DownloadManager::logOutcome(const Job& job, const Outcome& outcome,
+                                 qint64 ms) {
+  if (outcome.cancelled) {
+    owl::core::applog::info(owl::core::applog::kJobs,
+                            "downloads: #{} cancelled after {} ms", job.id, ms);
+  } else if (outcome.paused && outcome.file.isEmpty()) {
+    owl::core::applog::info(owl::core::applog::kJobs,
+                            "downloads: #{} paused after {} ms", job.id, ms);
+  } else if (!outcome.error.isEmpty()) {
+    owl::core::applog::warning(owl::core::applog::kJobs,
+                               "downloads: #{} failed in {} ms: {} ({})",
+                               job.id, ms, outcome.error.left(300),
+                               job.page.toString());
+  } else {
+    owl::core::applog::info(
+        owl::core::applog::kJobs, "downloads: #{} done in {} ms: {}, {} KB{}",
+        job.id, ms, outcome.file, QFileInfo(outcome.file).size() / 1024,
+        outcome.already ? QStringLiteral(" (already there)") : QString());
   }
 }
 

@@ -48,7 +48,7 @@ class QmlTest(unittest.TestCase):
 
     def test_the_real_modules(self) -> None:
         found = qml.modules()
-        self.assertTrue({"MediaPlayer", "MediaControls", "Config"}
+        self.assertTrue({"Ui", "MediaControls", "Config"}
                         <= set(found))
         seek = qml.find("MediaControls.PlaybackSeekControl")
         self.assertEqual(seek.base, "Item")

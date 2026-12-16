@@ -33,9 +33,7 @@ on:
     paths:
       - '.github/workflows/x11.yml'
       - '.github/x11/**'
-      - 'MediaPlayer/**'
-      - 'MediaControls/**'
-      - 'Config/**'
+      - 'qml/**'
       - 'src/**'
       # The owl-stl package's overlay port (ports/owl), which the app links.
       - 'ports/owl/**'

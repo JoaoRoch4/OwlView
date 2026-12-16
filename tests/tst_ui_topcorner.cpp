@@ -23,7 +23,7 @@ class TestUiTopCorner : public QObject {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QQuickItem* corner =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("TopCorner"), {});
+        ui.load(QStringLiteral("Ui"), QStringLiteral("TopCorner"), {});
     QVERIFY(corner);
     QQuickItem* close = ui.find(QStringLiteral("cornerClose"));
     QQuickItem* settings = ui.find(QStringLiteral("cornerSettings"));

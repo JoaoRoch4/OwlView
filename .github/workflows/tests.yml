@@ -15,9 +15,7 @@ on:
       - 'tests/**'
       # The owl-stl package's overlay port (ports/owl), which tests link.
       - 'ports/owl/**'
-      - 'MediaPlayer/**'
-      - 'MediaControls/**'
-      - 'Config/**'
+      - 'qml/**'
       - '.github/workflows/tests.yml'
       - '.github/vcpkg-commit'
 

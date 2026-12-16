@@ -6,7 +6,7 @@
 
 ## Onde rodam
 
-**Na nuvem**, não no celular (é lento e esquenta). O workflow `Tests` (`.github/workflows/tests.yml`) roda nos pushes que mexem em `src/`, `tests/`, no QML (`MediaPlayer/`, `MediaControls/`, `Config/`), no port `ports/owl/` ou no próprio workflow, e compila com o clang 23; à mão:
+**Na nuvem**, não no celular (é lento e esquenta). O workflow `Tests` (`.github/workflows/tests.yml`) roda nos pushes que mexem em `src/`, `tests/`, no QML (`qml/`), no port `ports/owl/` ou no próprio workflow, e compila com o clang 23; à mão:
 
 ```sh
 gh workflow run tests.yml --ref main

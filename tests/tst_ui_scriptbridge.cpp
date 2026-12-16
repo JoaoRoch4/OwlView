@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QAbstractItemModel>
 #include <QByteArray>
 #include <QClipboard>
 #include <QDir>
@@ -20,6 +21,7 @@
 #include <QTest>
 #include <QVariant>
 
+#include "applogcalls.h"
 #include "boardlogins.h"
 #include "bridgeserver.h"
 #include "httpstub.h"
@@ -72,6 +74,30 @@ int statusWith(int port, const QString& token) {
   return reply.mid(9, 3).toInt();
 }
 
+// POST /v1/log with token and body, through a real socket: the status code.
+int postLog(int port, const QString& token, const QByteArray& body) {
+  QTcpSocket client;
+  client.connectToHost(QHostAddress::LocalHost, static_cast<quint16>(port));
+  if (!QTest::qWaitFor(
+          [&] { return client.state() == QAbstractSocket::ConnectedState; },
+          5000)) {
+    return 0;
+  }
+  client.write("POST /v1/log HTTP/1.1\r\nAuthorization: Bearer " +
+               token.toLatin1() +
+               "\r\nContent-Type: application/json\r\nContent-Length: " +
+               QByteArray::number(body.size()) + "\r\n\r\n" + body);
+  QByteArray reply;
+  QTest::qWaitFor(
+      [&] {
+        reply += client.readAll();
+        return client.state() == QAbstractSocket::UnconnectedState;
+      },
+      5000);
+  reply += client.readAll();
+  return reply.mid(9, 3).toInt();
+}
+
 // The settings' Image Board Helper section on the real server.
 struct Scene {
   owl::core::Preferences prefs{
@@ -85,13 +111,27 @@ struct Scene {
   UiHarness ui;  // After the server: its items go first.
 
   bool open() {
-    return ui.load(QStringLiteral("MediaPlayer"),
+    return ui.load(QStringLiteral("Ui"),
                    QStringLiteral("ScriptBridgeSettings"),
                    {{QStringLiteral("server"), QVariant::fromValue(&server)}});
   }
 
   QQuickItem* find(const char* name) const {
     return ui.find(QString::fromLatin1(name));
+  }
+  /** The messages the server's log window lists, oldest first. */
+  QStringList shownLines() const {
+    QStringList lines;
+    const QQuickItem* list = find("logList");
+    if (list == nullptr) return lines;
+    const auto* model =
+        list->property("model").value<QAbstractItemModel*>();
+    if (model == nullptr) return lines;
+    const int role = model->roleNames().key(QByteArrayLiteral("message"));
+    for (int row = 0; row < model->rowCount(); ++row) {
+      lines.append(model->index(row, 0).data(role).toString());
+    }
+    return lines;
   }
   QString shownToken() const {
     QQuickItem* token = find("bridgeToken");
@@ -247,6 +287,36 @@ class TestUiScriptBridge : public QObject {
     // What the notification says shows under the buttons.
     QTRY_COMPARE(scene.find("bridgeStatus")->property("text").toString(),
                  QStringLiteral("Status checked"));
+  }
+  // The server's log (the user, 2026-12-16: "Crie uma janela de log do
+  // script"): a tap opens a window with the server's lines and the
+  // script's own, sent by POST /v1/log, and none of the rest of the app's.
+  void theLogWindowShowsTheServerAndTheScript() {
+    Scene scene;
+    scene.prefs.setScriptBridge(true);
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.server.listening());
+    owl::core::applog::info(owl::core::applog::kMedia,
+                            "thumbs: not the server's");
+    QQuickItem* open = scene.find("bridgeOpenLog");
+    QVERIFY(open);
+    QTRY_VERIFY(open->isVisible());
+    scene.ui.tap(open);
+    QTRY_VERIFY(scene.find("logList") && scene.find("logList")->isVisible());
+    const QByteArray body =
+        "{\"lines\":[{\"time\":1797416430000,\"level\":\"warn\","
+        "\"text\":\"video: decoder busy\"}]}";
+    QCOMPARE(postLog(scene.server.port(), scene.prefs.bridgeToken(), body),
+             200);
+    QTRY_VERIFY(scene.shownLines().filter(QStringLiteral("video: decoder busy"))
+                    .size() == 1);
+    QVERIFY(scene.shownLines().filter(QStringLiteral("not the server's"))
+                .isEmpty());
+    scene.ui.shot(QStringLiteral("log"));
+    scene.ui.tap(scene.find("bridgeLogClose"));
+    // Closed, the popup leaves the scene: find() no longer sees the list.
+    QTRY_VERIFY(scene.find("logList") == nullptr ||
+                !scene.find("logList")->isVisible());
   }
 };
 

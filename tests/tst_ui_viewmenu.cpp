@@ -19,7 +19,7 @@ namespace {
 // A drawer's view button over its layout (PlaylistInfo, FileBrowserPanel).
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "Item {\n"
     "    width: 360\n"

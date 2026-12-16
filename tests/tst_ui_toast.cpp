@@ -18,7 +18,7 @@ class TestUiToast : public QObject {
   void aFewWordsStayAWhile() {
     UiHarness ui;
     QQuickItem* toast =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("Toast"), {});
+        ui.load(QStringLiteral("Ui"), QStringLiteral("Toast"), {});
     QVERIFY(toast);
     QVERIFY(!toast->isVisible());
     QElapsedTimer clock;

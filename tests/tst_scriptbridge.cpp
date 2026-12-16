@@ -2,7 +2,9 @@
 
 #include <QByteArray>
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QHostAddress>
+#include <QJsonArray>
 #include <QJSEngine>
 #include <QJSValue>
 #include <QJsonDocument>
@@ -17,6 +19,7 @@
 #include <QTcpSocket>
 #include <QTest>
 
+#include "applog.h"
 #include "bridgeserver.h"
 #include "preferences.h"
 
@@ -202,6 +205,84 @@ class TestScriptBridge : public QObject {
                           QStringLiteral("&api_key=ab&user_id=1"),
                           QStringLiteral("r34_uid=1")}));
     QTRY_COMPARE(server.status(), QStringLiteral("Board login received"));
+  }
+
+  // The script's log (POST /v1/log; the user, 2026-12-16: "Crie uma
+  // janela de log do script"): each line in the app's log under
+  // owl.bridge.ibh.script, with its level and the script's own time.
+  void writesTheScriptsLog() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    // 2026-12-16 10:20:30 UTC.
+    const QByteArray body =
+        "{\"lines\":[{\"time\":1797416430000,\"level\":\"warn\","
+        "\"text\":\"video: decoder busy\"},{\"time\":1797416431000,"
+        "\"level\":\"info\",\"text\":\"feed: 42 cards\"}]}";
+    const QByteArray reply =
+        ask(server.port(),
+            "POST /v1/log HTTP/1.1\r\nAuthorization: Bearer " +
+                prefs.bridgeToken().toLatin1() +
+                "\r\nContent-Type: application/json\r\nContent-Length: " +
+                QByteArray::number(body.size()) + "\r\n\r\n" + body);
+    QCOMPARE(statusOf(reply), 200);
+    QCOMPARE(json(reply).value("kept").toInt(), 2);
+    owl::core::applog::AppLog::instance().flush();
+    QList<owl::external::qt::log::Record> script;
+    for (const auto& line :
+         owl::core::applog::AppLog::instance().ring().since(0)) {
+      if (line.record.category == QStringLiteral("owl.bridge.ibh.script")) {
+        script.append(line.record);
+      }
+    }
+    QCOMPARE(script.size(), 2);
+    QCOMPARE(script.at(0).level, owl::log::Level::kWarning);
+    QVERIFY2(
+        script.at(0).message.endsWith(QStringLiteral("video: decoder busy")),
+        qPrintable(script.at(0).message));
+    QCOMPARE(script.at(1).level, owl::log::Level::kInfo);
+    // The script's time, not the app's: lines come in batches.
+    const QString when = QDateTime::fromMSecsSinceEpoch(1797416431000)
+                             .toLocalTime()
+                             .toString(QStringLiteral("HH:mm:ss"));
+    QVERIFY2(script.at(1).message.startsWith(when),
+             qPrintable(script.at(1).message));
+    QTRY_COMPARE(server.status(), QStringLiteral("Script log received"));
+  }
+
+  // A page's posts in one request (the user, 2026-12-16: "Faz o app já
+  // baixar 4 posts de uma vez"): through the real socket and the built
+  // protocol, each post reaches the app as /v1/download's would, the one
+  // without the file's link by its page.
+  void queuesAPagesPosts() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray body =
+        "{\"posts\":[{\"post\":{\"url\":\"https://rule34.xxx/"
+        "index.php?page=post&s=view&id=11\",\"site\":\"rule34.xxx\","
+        "\"id\":\"11\"},\"url\":\"https://x.test/a.jpg\"},{\"post\":"
+        "{\"url\":\"https://rule34.xxx/index.php?page=post&s=view&id=12\","
+        "\"site\":\"rule34.xxx\",\"id\":\"12\"}}]}";
+    const QByteArray reply =
+        ask(server.port(),
+            "POST /v1/posts HTTP/1.1\r\nAuthorization: Bearer " +
+                prefs.bridgeToken().toLatin1() +
+                "\r\nContent-Type: application/json\r\nContent-Length: " +
+                QByteArray::number(body.size()) + "\r\n\r\n" + body);
+    QCOMPARE(statusOf(reply), 202);
+    QCOMPARE(json(reply).value("ids").toArray().size(), 2);
+    QCOMPARE(app.orders.size(), 2);
+    QCOMPARE(app.orders.at(0).url, QStringLiteral("https://x.test/a.jpg"));
+    QCOMPARE(
+        app.orders.at(1).url,
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=12"));
+    QCOMPARE(app.orders.at(1).title, QStringLiteral("rule34 12"));
+    QCOMPARE(app.orders.at(1).postUrl, app.orders.at(1).url);
   }
 
   // TCP hands the request over in pieces of any size; the body is UTF-8

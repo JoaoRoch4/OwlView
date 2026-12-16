@@ -23,6 +23,7 @@
 #include <memory>
 #include <utility>
 
+#include "applog.h"
 #include "boardlogins.h"
 #include "downloadmanager.h"
 #include "fakeytdlp.h"
@@ -583,6 +584,41 @@ class TestDownloadManager : public QObject {
     QCOMPARE(fileAt(downloads, 0), dir.filePath(QStringLiteral("P/a.jpg")));
     QCOMPARE(contents(dir.filePath(QStringLiteral("P/a.jpg"))), body());
     QVERIFY(ytdlp.starts().isEmpty());
+  }
+
+  // Each download leaves its story in the log (the user, 2026-12-16: "O app
+  // precisa de mais log"): queued with its link and engine, started, and
+  // done with the time it took and the file.
+  void aDownloadIsLogged() {
+    FakeYtDlp ytdlp;
+    HttpStub server;
+    server.serve(QStringLiteral("/logged.jpg"), body());
+    QTemporaryDir dir;
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    QVERIFY(QDir().mkpath(dir.filePath(QStringLiteral("P"))));
+    const QString link = server.url(QStringLiteral("/logged.jpg")).toString();
+    QVERIFY(downloads.download(link));
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    owl::core::applog::AppLog::instance().flush();
+    QStringList lines;
+    for (const auto& line :
+         owl::core::applog::AppLog::instance().ring().since(0)) {
+      if (line.record.message.contains(link) ||
+          line.record.message.contains(QStringLiteral("logged.jpg"))) {
+        lines << line.record.message;
+      }
+    }
+    const QString all = lines.join(u'\n');
+    QVERIFY2(all.contains(QStringLiteral("queued: ") + link), qPrintable(all));
+    QVERIFY2(all.contains(QStringLiteral("(curl)")), qPrintable(all));
+    QVERIFY2(all.contains(QStringLiteral("started")), qPrintable(all));
+    QVERIFY2(all.contains(QStringLiteral(" done in ")) &&
+                 all.contains(dir.filePath(QStringLiteral("P/logged.jpg"))),
+             qPrintable(all));
   }
 
   // A GIF moves: it goes with the videos.

@@ -537,10 +537,10 @@ target_link_libraries(app_under_test PUBLIC
 # the hardware would come in (ThumbService). QML compiled to bytecode only, as
 # the app's default build.
 set(QT_QML_GENERATE_QMLLS_INI OFF)
-add_subdirectory(../Config app/Config)
-add_subdirectory(../MediaControls app/MediaControls)
-add_subdirectory(../MediaPlayer app/MediaPlayer)
-set_target_properties(Config MediaControls MediaPlayer PROPERTIES
+add_subdirectory(../qml/config app/Config)
+add_subdirectory(../qml/controls app/MediaControls)
+add_subdirectory(../qml/ui app/Ui)
+set_target_properties(Config MediaControls Ui PROPERTIES
     QT_QMLCACHEGEN_ARGUMENTS --only-bytecode)
 
 qt_add_library(AppTypes STATIC)
@@ -690,7 +690,7 @@ function(add_ui_test name)
     target_link_libraries(tst_ui_${name} PRIVATE
         Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick Qt6::Test
         AppTypes AppTypesplugin Configplugin MediaControlsplugin
-        MediaPlayerplugin)
+        Uiplugin)
     add_test(NAME ui_${name} COMMAND tst_ui_${name})
     set_tests_properties(ui_${name} PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QML_IMPORT_TRACE=1")
@@ -717,6 +717,7 @@ add_ui_test(homeback)
 # The search by tags on screen: the Home's suggestions and filters, and a
 # playlist's (2026-12-08).
 add_ui_test(homesearch)
+add_ui_test(homesteps)
 add_ui_test(playlistsearch)
 add_ui_test(appearance)
 add_ui_test(infowindow)

@@ -26,6 +26,8 @@ inline constinit Category kMedia("owl.media");     /**< Thumbs, playback. */
 inline constinit Category kUi("owl.ui");           /**< Presentation. */
 inline constinit Category kStorage("owl.storage"); /**< Files, trash. */
 inline constinit Category kCommand("owl.command"); /**< Typed commands. */
+/** The Image Board Helper's own log, sent to the app (POST /v1/log). */
+inline constinit Category kIbhScript("owl.bridge.ibh.script");
 
 }  // namespace owl::core::applog
 

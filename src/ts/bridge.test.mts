@@ -60,6 +60,11 @@ class FakeApp implements BridgeApp {
     this.logins.push({ site, apiKey, cookie })
     return (apiKey.includes('api_key=') ? 1 : 0) | (cookie.includes('user_id=') ? 2 : 0)
   }
+  // Each line of the script's log the app was given.
+  scriptLines: Array<{ time: number; level: string; text: string }> = []
+  scriptLog(time: number, level: string, text: string): void {
+    this.scriptLines.push({ time, level, text })
+  }
 }
 
 // A download as the app first lists it.
@@ -311,6 +316,93 @@ describe('the token', () => {
 })
 
 describe('the routes', () => {
+  // The script's log in the app (the user, 2026-12-16: "Crie uma janela de
+  // log do script"): each line kept, in order, at most 50 a request.
+  // A page's posts at once (the user, 2026-12-16: "Faz o app já baixar 4
+  // posts de uma vez", "Seria melhor o app guardar todos os links e baixar
+  // por conta própria"): each one queued as /v1/download queues it, the
+  // queue then downloading as many at once as it does.
+  test('posts queues each post in order, its page standing in for a missing url', () => {
+    const app = new FakeApp()
+    let next = 20
+    app.queueDownload = (url, referer, title, reduce, postUrl, postJson) => {
+      app.orders.push({ url, referer, title, reduce })
+      app.posts.push({ url: postUrl, json: postJson })
+      return next++
+    }
+    const posts = [
+      { post: { url: 'https://rule34.xxx/index.php?page=post&s=view&id=11', site: 'rule34.xxx', id: '11' },
+        url: 'https://api-cdn.rule34.xxx/images/1/a.jpg', referer: 'https://rule34.xxx/' },
+      { post: { url: 'https://rule34.xxx/index.php?page=post&s=view&id=12', site: 'rule34.xxx', id: '12' } },
+    ]
+    const reply = route(request('POST', '/v1/posts', JSON.stringify({ posts })), TOKEN, app)
+    assert.equal(reply.status, 202)
+    assert.equal(reply.event, 'queued')
+    assert.deepEqual(json(reply), { ok: true, ids: [20, 21] })
+    assert.deepEqual(app.orders, [
+      { url: 'https://api-cdn.rule34.xxx/images/1/a.jpg', referer: 'https://rule34.xxx/', title: 'rule34 11', reduce: false },
+      { url: 'https://rule34.xxx/index.php?page=post&s=view&id=12', referer: '', title: 'rule34 12', reduce: false },
+    ])
+    assert.equal(app.posts[1]?.url, 'https://rule34.xxx/index.php?page=post&s=view&id=12')
+    assert.deepEqual(JSON.parse(app.posts[1]?.json ?? ''), { category: 'rule34', id: '12' })
+  })
+
+  test('posts answers 0 for a post it refused and keeps the order; refuses a bad body', () => {
+    const app = new FakeApp()
+    const good = { post: { url: 'https://rule34.xxx/p', site: 'rule34.xxx', id: '5' } }
+    const posts = [{ post: { url: 'ftp://x', site: 'rule34.xxx', id: '1' } }, good, { post: good.post, url: 'not a link' }, 'nope']
+    assert.deepEqual(json(route(request('POST', '/v1/posts', JSON.stringify({ posts })), TOKEN, app)), { ok: true, ids: [0, 7, 0, 0] })
+    assert.equal(app.orders.length, 1)
+    const many = Array.from({ length: 201 }, () => good)
+    assert.equal(route(request('POST', '/v1/posts', JSON.stringify({ posts: many })), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/posts', '{}'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/posts', 'not json'), TOKEN, app).status, 400)
+    assert.equal(route(request('GET', '/v1/posts', ''), TOKEN, app).status, 405)
+    assert.equal(app.orders.length, 1)
+  })
+
+  test('log keeps the script lines', () => {
+    const app = new FakeApp()
+    const lines = [
+      { time: 1000, level: 'info', text: 'feed: 42 cards' },
+      { time: 2000, level: 'warn', text: 'video: decoder busy' },
+    ]
+    const reply = route(request('POST', '/v1/log', JSON.stringify({ lines })), TOKEN, app)
+    assert.equal(reply.status, 200)
+    assert.equal(reply.event, 'log')
+    assert.deepEqual(json(reply), { ok: true, kept: 2 })
+    assert.deepEqual(app.scriptLines, lines)
+  })
+
+  test('log drops what is past 50 or malformed, refuses a bad body', () => {
+    const app = new FakeApp()
+    const many = Array.from({ length: 60 }, (_, i) => ({ time: i, level: 'debug', text: `line ${i}` }))
+    assert.deepEqual(json(route(request('POST', '/v1/log', JSON.stringify({ lines: many })), TOKEN, app)), { ok: true, kept: 50 })
+    assert.equal(app.scriptLines.length, 50)
+    assert.equal(app.scriptLines[49]?.text, 'line 49')
+    const mixed = [
+      { time: 1, level: 'loud', text: 'a' },
+      { time: 'x', level: 'info', text: 'b' },
+      { time: 2, level: 'error', text: 3 },
+      { time: 3, level: 'error', text: 'kept' },
+      'nope',
+    ]
+    assert.deepEqual(json(route(request('POST', '/v1/log', JSON.stringify({ lines: mixed })), TOKEN, app)), { ok: true, kept: 1 })
+    assert.equal(app.scriptLines[50]?.text, 'kept')
+    assert.equal(route(request('POST', '/v1/log', '{}'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/log', '[]'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/log', 'not json'), TOKEN, app).status, 400)
+    assert.equal(route(request('GET', '/v1/log'), TOKEN, app).status, 405)
+    assert.equal(route(request('POST', '/v1/log', '{"lines":[]}', 'Bearer nope'), TOKEN, app).status, 401)
+    assert.equal(app.scriptLines.length, 51)
+  })
+
+  test('log is 404 in an app without it', () => {
+    const app = new FakeApp() as BridgeApp
+    const without: BridgeApp = { version: app.version, queueDownload: app.queueDownload, downloadState: app.downloadState }
+    assert.equal(route(request('POST', '/v1/log', '{"lines":[]}'), TOKEN, without).status, 404)
+  })
+
   // The script's board login: the app keeps it and says what it kept.
   test('login keeps the board key and cookie', () => {
     const app = new FakeApp()
@@ -746,6 +838,15 @@ describe('respond', () => {
     feed(parser, raw)
     return respond(parser, token, app, surface)
   }
+
+  // The script sends its log every few seconds: a line each would fill the
+  // app's log with its own reads, as the debug routes would.
+  test('no log line for /v1/log', () => {
+    const a = answer(wire(`POST /v1/log HTTP/1.1\r\nAuthorization: ${AUTH}\r\n`, '{"lines":[]}'))
+    assert.equal(a.status, 200)
+    assert.equal(a.event, 'log')
+    assert.equal(a.log, '')
+  })
 
   test('each kind of reply has its event', () => {
     const app = new FakeApp()

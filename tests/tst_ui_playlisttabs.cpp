@@ -52,7 +52,7 @@ class TestUiPlaylistTabs : public QObject {
     owl::library::MediaLists lists;
     complete(lists, &library);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
     QTRY_VERIFY(ui.find(QStringLiteral("tab2")));
@@ -85,7 +85,7 @@ class TestUiPlaylistTabs : public QObject {
     complete(lists, &library);
     // Wide enough for tab4 past the three fixed chips (the phone scrolls).
     UiHarness ui(QSize(720, 802));
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
     QTRY_VERIFY(ui.find(QStringLiteral("tab4")));
@@ -105,7 +105,7 @@ class TestUiPlaylistTabs : public QObject {
     complete(lists, &library);
     UiHarness ui(QSize(720, 802));
     QQuickItem* tabs =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistTabs"),
+        ui.load(QStringLiteral("Ui"), QStringLiteral("PlaylistTabs"),
                 {{QStringLiteral("lists"), QVariant::fromValue(&lists)}});
     QVERIFY(tabs);
     QSignalSpy reselected(tabs, SIGNAL(reselected()));
@@ -131,7 +131,7 @@ class TestUiPlaylistTabs : public QObject {
     complete(lists, &library);
     // Wide enough for tab4 past the three fixed chips (the phone scrolls).
     UiHarness ui(QSize(720, 802));
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
     QTRY_VERIFY(ui.find(QStringLiteral("tab4")));
@@ -146,7 +146,7 @@ class TestUiPlaylistTabs : public QObject {
     owl::library::MediaLists lists;
     complete(lists, &library);
     UiHarness ui(QSize(720, 802));
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
     QTRY_VERIFY(ui.find(QStringLiteral("tab3")));
@@ -168,7 +168,7 @@ class TestUiPlaylistTabs : public QObject {
     owl::library::MediaLists lists;
     complete(lists, &library);
     UiHarness ui(QSize(720, 802));
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
     QTRY_VERIFY(ui.find(QStringLiteral("tab4")));
@@ -185,7 +185,7 @@ class TestUiPlaylistTabs : public QObject {
     complete(lists, &library);
     // Wide enough for + past the three fixed chips (the phone scrolls).
     UiHarness ui(QSize(720, 802));
-    QVERIFY(ui.load(QStringLiteral("MediaPlayer"),
+    QVERIFY(ui.load(QStringLiteral("Ui"),
                     QStringLiteral("PlaylistTabs"),
                     {{QStringLiteral("lists"), QVariant::fromValue(&lists)}}));
     QTRY_VERIFY(ui.find(QStringLiteral("tabNew")));

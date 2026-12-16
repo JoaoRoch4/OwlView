@@ -38,7 +38,7 @@ struct Scene {
     if (!downloads.download(QStringLiteral("https://x.test/v"))) return false;
     downloads.cancel(0);
     QQuickItem* view = ui.load(
-        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadsView"),
+        QStringLiteral("Ui"), QStringLiteral("DownloadsView"),
         {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
     if (!view) return false;
     // The window's height, as the file browser gives it: a layout's own
@@ -67,7 +67,7 @@ struct LiveScene {
       }
     }
     QQuickItem* view = ui.load(
-        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadsView"),
+        QStringLiteral("Ui"), QStringLiteral("DownloadsView"),
         {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
     if (!view) return false;
     view->setHeight(ui.view().height());
@@ -270,7 +270,7 @@ class TestUiDownloads : public QObject {
                             boardPost()) > 0);
     downloads.cancel(0);
     QQuickItem* view = ui.load(
-        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadsView"),
+        QStringLiteral("Ui"), QStringLiteral("DownloadsView"),
         {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
     QVERIFY(view);
     view->setHeight(ui.view().height());
@@ -307,7 +307,7 @@ class TestUiDownloads : public QObject {
         statusAt(downloads, 0),
         static_cast<int>(owl::jobs::DownloadManager::Done), 15000);
     QQuickItem* view = ui.load(
-        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadsView"),
+        QStringLiteral("Ui"), QStringLiteral("DownloadsView"),
         {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
     QVERIFY(view);
     view->setHeight(ui.view().height());

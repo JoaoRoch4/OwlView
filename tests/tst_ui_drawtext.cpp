@@ -27,7 +27,7 @@ namespace {
 // Texts as the app draws them (DrawnText): QML only passes the kind.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "Item {\n"
     "    width: 360\n"
@@ -237,7 +237,7 @@ class TestUiDrawText : public QObject {
     prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness ui;
     QQuickItem* section =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("SectionLabel"),
+        ui.load(QStringLiteral("Ui"), QStringLiteral("SectionLabel"),
                 {{QStringLiteral("text"), QStringLiteral("Videos")}});
     QVERIFY(section);
     QCOMPARE(fontOf(section).pixelSize(),
@@ -258,7 +258,7 @@ class TestUiDrawText : public QObject {
     prefs.setTheme(owl::core::Preferences::Dark);
     UiHarness settings;
     QQuickItem* toggle = settings.load(
-        QStringLiteral("MediaPlayer"), QStringLiteral("SettingsToggle"),
+        QStringLiteral("Ui"), QStringLiteral("SettingsToggle"),
         {{QStringLiteral("label"), QStringLiteral("Autoplay")},
          {QStringLiteral("subtitle"), QStringLiteral("The next one plays")}});
     QVERIFY(toggle);

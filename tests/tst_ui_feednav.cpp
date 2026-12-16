@@ -32,7 +32,7 @@ namespace {
 // test (HomeFeed.masonryColumns in the app).
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "HomeMasonry {\n"
     "    objectName: \"masonry\"\n"

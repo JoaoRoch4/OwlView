@@ -29,7 +29,7 @@ namespace {
 // tile names itself while the feed says so.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "Column {\n"
     "    id: column\n"
@@ -56,7 +56,7 @@ const QByteArray kScene =
 // the top line's room (HomeScreen.fitHeight).
 const QByteArray kMasonryScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "HomeMasonry {\n"
     "    width: 360\n"

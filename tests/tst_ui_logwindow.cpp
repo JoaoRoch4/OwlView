@@ -34,7 +34,7 @@ struct Scene {
   UiHarness ui;  // Last: its items go first.
 
   bool open() {
-    return ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("LogSettings"),
+    return ui.load(QStringLiteral("Ui"), QStringLiteral("LogSettings"),
                    {{QStringLiteral("commands"),
                      QVariant::fromValue(&commands)}}) != nullptr;
   }
