@@ -42,6 +42,19 @@ interface BridgeApp {
    */
   scriptLog?(time: number, level: string, text: string): void
   /**
+   * What the app has of the post id on site (a host and a post id, already
+   * checked): 'saved' (its file is in the app's database, or downloaded in
+   * this run), 'queued' (waiting, downloading or paused), 'failed' (its
+   * last download in this run failed) or 'none'. Absent: /v1/known is 404.
+   */
+  knownPost?(site: string, id: string): AppPostKnown
+  /**
+   * Stops the download id (from /v1/download or /v1/posts), waiting,
+   * running or paused: whether it stopped (one done, failed, cancelled or
+   * unknown didn't). Absent: /v1/cancel is 404.
+   */
+  cancelDownload?(id: number): boolean
+  /**
    * The debug app's DebugBridge (src/debugbridge.h); absent or null in the
    * release app, where /debug/* is 404.
    */

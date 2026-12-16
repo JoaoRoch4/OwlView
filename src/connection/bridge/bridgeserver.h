@@ -72,6 +72,21 @@ class BridgeApp : public QObject {
     return 0;
   }
   /**
+   * What the app knows of a board's post (POST /v1/known): site is its
+   * host, id its number. "saved" (a file of it is kept), "queued" (its
+   * download is under way), "failed" (its download failed) or "none" (an
+   * app without downloads knows none).
+   */
+  Q_INVOKABLE virtual QString knownPost(const QString& /*site*/,
+                                        const QString& /*id*/) {
+    return QStringLiteral("none");
+  }
+  /**
+   * Stops a download the script asked for (POST /v1/cancel), by the id
+   * /v1/download gave it: true if it was under way and now stopped.
+   */
+  Q_INVOKABLE virtual bool cancelDownload(int /*id*/) { return false; }
+  /**
    * Writes one line of the script's log (POST /v1/log) to the app's log,
    * under owl.bridge.ibh.script: time in ms since 1970 (the script's
    * clock, shown at the line's start: the lines come in batches), level
