@@ -36,6 +36,7 @@
         "zlib"
       ]
     },
+    "giflib",
     "libjpeg-turbo",
     "libpng",
     {

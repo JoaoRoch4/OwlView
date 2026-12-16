@@ -67,6 +67,7 @@
       "platform": "!android"
     },
     "fmt",
+    "giflib",
     "glad",
     {
       "name": "libavif",
