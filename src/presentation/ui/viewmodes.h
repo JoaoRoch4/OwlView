@@ -25,7 +25,7 @@ struct ViewOption {
  public:
   TileLayout::ViewMode mode = TileLayout::Masonry;
   QString name; /**< Translated. */
-  QString icon; /**< Relative to MediaPlayer/: `icons/<name>.svg`. */
+  QString icon; /**< Relative to qml/ui/: `icons/<name>.svg`. */
 
   friend bool operator==(const ViewOption&, const ViewOption&) = default;
 };

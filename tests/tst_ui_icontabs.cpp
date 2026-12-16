@@ -25,7 +25,7 @@ namespace {
 const QByteArray kScene =
     "import QtQuick\n"
     "import QtQuick.Layouts\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "RowLayout {\n"
     "    id: header\n"

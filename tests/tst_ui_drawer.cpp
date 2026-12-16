@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <algorithm>
+
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -67,7 +69,7 @@ struct Scene {
     lists.record(link(), QStringLiteral("rule34 7"));
     lists.showTab(QStringLiteral("history"));
     drawer =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistInfo"),
+        ui.load(QStringLiteral("Ui"), QStringLiteral("PlaylistInfo"),
                 {{QStringLiteral("list"), listValue(lists.shownList())},
                  {QStringLiteral("lists"), QVariant::fromValue(&lists)},
                  {QStringLiteral("preview"), QVariant::fromValue(&preview)},
@@ -255,8 +257,52 @@ class TestUiDrawer : public QObject {
     QCOMPARE(scene.drawer->x(), 0.0);
     QCOMPARE(scene.drawer->width(), qreal(scene.ui.view().width()));
     QCOMPARE(scene.drawer->property("radius").toReal(), 0.0);
-    // Its side margins (12 dp in portrait) and nothing else.
-    QCOMPARE(scene.tile(0)->width(), scene.drawer->width() - 24);
+    // The masonry's columns run from one edge of the screen to the other,
+    // over the drawer's side margins (the user, 2026-12-16: "faz as imagens
+    // irem de uma ponta a outra ... sem barra na lateral").
+    QTRY_VERIFY(scene.tile(1));
+    qreal left = scene.drawer->width();
+    qreal right = 0;
+    for (int row = 0; row < 2; ++row) {
+      const QRectF place = scene.tile(row)->mapRectToScene(
+          QRectF(0, 0, scene.tile(row)->width(), scene.tile(row)->height()));
+      left = std::min(left, place.left());
+      right = std::max(right, place.right());
+    }
+    QCOMPARE(left, 0.0);
+    QCOMPARE(right, scene.drawer->width());
+  }
+
+  // On its side too (the user, 2026-12-16: "faz o modo masonry funcionar
+  // na horizontal"): the drawer takes the screen, and the masonry's columns
+  // run from one edge to the other.
+  void theMasonryFillsALandscapeScreen() {
+    Scene scene;
+    scene.ui.view().resize(802, 360);
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.tile(0));
+    QTRY_COMPARE(scene.drawer->width(), qreal(scene.ui.view().width()));
+    // Two columns for the two entries: Auto's five would leave three empty.
+    QObject* layout = scene.ui.find(QStringLiteral("drawerTiles"))
+                          ->property("layout")
+                          .value<QObject*>();
+    QVERIFY(layout);
+    layout->setProperty("columns", 2);
+    QTRY_VERIFY(scene.tile(1));
+    const auto edges = [&scene] {
+      qreal left = scene.drawer->width();
+      qreal right = 0;
+      for (int row = 0; row < 2; ++row) {
+        const QRectF place = scene.tile(row)->mapRectToScene(QRectF(
+            0, 0, scene.tile(row)->width(), scene.tile(row)->height()));
+        left = std::min(left, place.left());
+        right = std::max(right, place.right());
+      }
+      return std::pair(left, right);
+    };
+    QTRY_COMPARE(edges().first, 0.0);
+    QTRY_COMPARE(edges().second, scene.drawer->width());
+    scene.ui.shot(QStringLiteral("drawer-landscape"));
   }
 
   // The list's place is kept only when an entry is opened from it (the
@@ -420,9 +466,13 @@ class TestUiDrawer : public QObject {
              QStringLiteral("rule34 7"));
     QCOMPARE(scene.tile(1)->property("label").toString(),
              QStringLiteral("a.mp4"));
+    // The reading order of a frame in the masonry: its line, then its
+    // place across it.
     const auto top = [&scene](int row) {
       QQuickItem* tile = scene.tile(row);
-      return tile ? tile->mapToScene(QPointF(0, 0)).y() : -1.0;
+      if (!tile) return -1.0;
+      const QPointF place = tile->mapToScene(QPointF(0, 0));
+      return place.y() * 10000 + place.x();
     };
     QTRY_VERIFY(top(0) < top(1));  // Newest first: the link.
     scene.ui.tap(scene.ui.find(QStringLiteral("headerSort")));
@@ -483,6 +533,72 @@ class TestUiDrawer : public QObject {
     scene.ui.drag(handle, QPointF(0, (2 * step) + 12));
     QTRY_COMPARE(scene.library.at(0)->source(2), file("a.mp4"));
     QCOMPARE(scene.library.at(0)->source(0), file("b.mp4"));
+  }
+
+  // The universal masonry (the user's request of 2026-12-16): in the
+  // playlist's Masonry a frame held and slid onto another's place moves the
+  // entry there, the masonry doing the move and the drawer only showing it.
+  // The frames lie in two columns: a and b side by side, c under a. Held on
+  // its name (on a video's picture a hold shows its scenes).
+  void holdingAFrameInTheMasonryMovesIt() {
+    Scene scene;
+    QVERIFY(scene.open());
+    scene.library.at(0)->append({file("c.mp4")});
+    QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
+    QTRY_VERIFY(scene.tile(2));
+    const QPointF onto = scene.tile(2)->mapToScene(QPointF(
+        scene.tile(2)->width() / 2, scene.tile(2)->height() / 2));
+    QQuickItem* name = scene.in(0, "tileLabel");
+    QVERIFY(name);
+    scene.ui.press(name);
+    scene.ui.keep(900);
+    const QPointF held = name->mapToScene(
+        QPointF(name->width() / 2, name->height() / 2));
+    scene.ui.slide(onto - held);
+    scene.ui.shot(QStringLiteral("dragging"));
+    scene.ui.lift();
+    QTRY_COMPARE(scene.library.at(0)->source(2), file("a.mp4"));
+    QCOMPARE(scene.library.at(0)->source(0), file("b.mp4"));
+    QCOMPARE(scene.library.at(0)->source(1), file("c.mp4"));
+    QObject* menu =
+        scene.drawer->findChild<QObject*>(QStringLiteral("itemMenu"));
+    QVERIFY(!menu || !menu->property("opened").toBool());
+  }
+
+  // Held still, a frame in the masonry opens its menu, as everywhere else,
+  // and moves nothing.
+  void aFrameHeldStillOpensItsMenu() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
+    scene.ui.press(scene.in(1, "tileLabel"));
+    scene.ui.keep(900);
+    scene.ui.lift();
+    QObject* menu = nullptr;
+    QTRY_VERIFY((menu = scene.drawer->findChild<QObject*>(
+                     QStringLiteral("itemMenu"))) &&
+                menu->property("opened").toBool());
+    QCOMPARE(scene.library.at(0)->source(0), file("a.mp4"));
+    QCOMPARE(scene.library.at(0)->source(1), file("b.mp4"));
+  }
+
+  // A drawer's masonry fits as many columns as its setting asks: one makes
+  // each frame as wide as the screen, kept for the drawer.
+  void oneColumnTakesTheWholeWidth() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
+    QTRY_VERIFY(scene.tile(1));
+    QTRY_VERIFY(scene.tile(0)->mapToScene(QPointF()).y() ==
+                scene.tile(1)->mapToScene(QPointF()).y());
+    QQuickItem* tiles = scene.ui.find(QStringLiteral("drawerTiles"));
+    QObject* layout = tiles->property("layout").value<QObject*>();
+    QVERIFY(layout);
+    layout->setProperty("columns", 1);
+    QTRY_COMPARE(scene.tile(0)->width(), scene.drawer->width());
+    QTRY_VERIFY(scene.tile(1)->mapToScene(QPointF()).y() >
+                scene.tile(0)->mapToScene(QPointF()).y());
+    scene.ui.shot(QStringLiteral("one-column"));
   }
 };
 

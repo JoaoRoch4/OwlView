@@ -13,7 +13,8 @@ namespace owl::presentation::ui {
 
 /**
  * A drawer's views (the playlist, the file browser): Masonry, Square, Double
- * row and List, over its TileLayout's mode; no column choice.
+ * row and List, over its TileLayout's mode, and the masonry's columns, Auto
+ * to 4, as the home screen's (2026-12-16).
  */
 class TileViewModes final : public ViewModes {
   Q_OBJECT
@@ -22,13 +23,13 @@ class TileViewModes final : public ViewModes {
   explicit TileViewModes(TileLayout* layout);
 
   TileLayout::ViewMode mode() const override;
-  QList<int> columnChoices() const override { return {}; }
-  int columns() const override { return 0; }
+  QList<int> columnChoices() const override;
+  int columns() const override;
 
  protected:
   QList<TileLayout::ViewMode> offeredModes() const override;
   void applyMode(TileLayout::ViewMode mode) override;
-  void applyColumns(int /*columns*/) override {}
+  void applyColumns(int columns) override;
 
  private:
   QPointer<TileLayout> layout_;

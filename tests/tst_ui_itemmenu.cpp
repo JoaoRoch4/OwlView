@@ -35,7 +35,7 @@ class TestUiItemMenu : public QObject {
     constexpr int kWindowHeight = 100;
     UiHarness ui(QSize(360, kWindowHeight));
     QQuickItem* actions_item = ui.load(
-        QStringLiteral("MediaPlayer"), QStringLiteral("ItemActions"),
+        QStringLiteral("Ui"), QStringLiteral("ItemActions"),
         {{QStringLiteral("fileActions"), QVariant::fromValue(&actions)}});
     QVERIFY(actions_item);
     QVERIFY(QTest::qWaitForWindowExposed(&ui.view()));

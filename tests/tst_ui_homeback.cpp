@@ -22,7 +22,7 @@ namespace {
 // The home screen whole, as UiMain holds it.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "HomeScreen {\n"
     "    objectName: \"home\"\n"

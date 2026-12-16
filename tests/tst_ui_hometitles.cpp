@@ -29,7 +29,7 @@ namespace {
 // tile names itself while the feed says so.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "Column {\n"
     "    id: column\n"
@@ -52,17 +52,15 @@ const QByteArray kScene =
     "}\n";
 
 // The home screen's masonry in the view the feed says, in a phone's
-// height: One column and Two columns lay out whole pictures that fit under
-// the top line's room (HomeScreen.fitHeight).
+// height: One column and Two columns lay out whole pictures, edge to edge.
 const QByteArray kMasonryScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "HomeMasonry {\n"
     "    width: 360\n"
     "    height: 802\n"
     "    fixedColumns: feed.masonryColumns\n"
-    "    fitHeight: height - 72\n"
     "}\n";
 
 // count media of the shape aspect, for a masonry.
@@ -239,38 +237,46 @@ class TestUiHomeTitles : public QObject {
     QCOMPARE(scene.feed.columns(), 2);  // Kept for the masonry.
   }
 
-  // One column: a tall video whole on the screen, narrowed to fit under
-  // the top line, on any width; Two columns: two across, Masonry's
-  // minimum width or not (the user's request, 2026-12-05: "uma coluna
-  // mostra uma e o duas colunas mostra duas", "em todos os aparelhos").
+  // One column: a tall video whole and the screen's whole width, upright
+  // or on its side; Two columns: two across, from one edge to the other
+  // (the user's requests, 2026-12-05: "uma coluna mostra uma e o duas
+  // colunas mostra duas", "em todos os aparelhos"; 2026-12-16: "faz as
+  // imagens irem de uma ponta a outra, tanto na vertical quanto na
+  // horizontal, sem barra na lateral").
   void oneAndTwoColumnsShowWholePictures() {
     MasonryScene scene;
     scene.stream.setItems(media(4, 9.0 / 16.0));
     scene.feed.setView(owl::presentation::ui::TileLayout::Masonry);
     scene.feed.setColumns(1);
     QVERIFY(scene.open());
-    const qreal fit = scene.root->height() - 72;
+    // A tile's left and right edges on the masonry.
+    const auto left = [&scene](QQuickItem* tile) {
+      return tile->mapToItem(scene.root, QPointF(0, 0)).x();
+    };
+    const auto right = [&scene](QQuickItem* tile) {
+      return tile->mapToItem(scene.root, QPointF(tile->width(), 0)).x();
+    };
     for (const qreal width : {360.0, 540.0, 800.0}) {
       scene.root->setWidth(width);
       QTRY_VERIFY(!scene.tiles().isEmpty());
-      QTRY_COMPARE(scene.tiles().constFirst()->height(),
-                   std::min(fit, (width - 32) * 16.0 / 9.0));
+      QTRY_COMPARE(scene.tiles().constFirst()->width(), width);
       const QList<QQuickItem*> tiles = scene.tiles();
       QQuickItem* first = tiles.constFirst();
-      QCOMPARE(first->width(), first->height() * 9.0 / 16.0);
-      // Alone in its row, in the middle of the column.
+      QCOMPARE(first->height(), width * 16.0 / 9.0);
+      QCOMPARE(left(first), 0.0);
+      QCOMPARE(right(first), width);
       QVERIFY(tiles.size() < 2 || tiles.at(1)->y() > first->y());
-      QCOMPARE(first->x() + first->width() / 2, (width - 32) / 2);
     }
     scene.ui.shot(QStringLiteral("one-column"));
     scene.feed.setColumns(2);
     for (const qreal width : {360.0, 540.0, 800.0}) {
       scene.root->setWidth(width);
       QTRY_VERIFY(scene.tiles().size() >= 2);
+      QTRY_COMPARE(right(scene.tiles().at(1)), width);
       const QList<QQuickItem*> tiles = scene.tiles();
       QCOMPARE(tiles.at(0)->y(), tiles.at(1)->y());  // Side by side.
+      QCOMPARE(left(tiles.at(0)), 0.0);
       QVERIFY(tiles.at(1)->x() > tiles.at(0)->x() + tiles.at(0)->width());
-      QVERIFY(tiles.at(0)->height() <= fit);
       QVERIFY(tiles.size() < 3 || tiles.at(2)->y() > tiles.at(0)->y());
     }
     scene.ui.shot(QStringLiteral("two-columns"));

@@ -45,7 +45,7 @@ class TestUiAspectMenu : public QObject {
                           QVariant::fromValue(&aspect));
         properties.insert(QStringLiteral("draw"), QVariant::fromValue(&look));
       }
-      menu = ui.load(QStringLiteral("MediaPlayer"),
+      menu = ui.load(QStringLiteral("Ui"),
                      QStringLiteral("ItemActions"), properties);
       return menu != nullptr && QTest::qWaitForWindowExposed(&ui.view());
     }

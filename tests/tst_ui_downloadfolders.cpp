@@ -21,7 +21,7 @@ struct Scene {
 
   bool open() {
     QQuickItem* view = ui.load(
-        QStringLiteral("MediaPlayer"), QStringLiteral("DownloadFolders"),
+        QStringLiteral("Ui"), QStringLiteral("DownloadFolders"),
         {{QStringLiteral("downloads"), QVariant::fromValue(&downloads)}});
     return view != nullptr;
   }

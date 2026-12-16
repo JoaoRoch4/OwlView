@@ -37,7 +37,7 @@ class HomeStream : public QAbstractListModel {
   Q_PROPERTY(int count READ count NOTIFY countChanged FINAL)
 
  public:
-  enum Role { kItemRole = Qt::UserRole + 1, kFolderRole };
+  enum Role { kItemRole = Qt::UserRole + 1, kFolderRole, kAspectRole };
 
   /** Entries shown at first, and added by each more(). */
   static constexpr int kPage = 24;

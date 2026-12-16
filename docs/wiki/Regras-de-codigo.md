@@ -24,7 +24,7 @@
 - O C++ entrega ao QML valores tipados: value types `Q_GADGET` + `QML_VALUE_TYPE` (membros `FINAL`, `operator==` defaulted) ou `QList`s deles, nunca `QVariantMap`/`QVariantList`.
 - Todo `Q_PROPERTY` é `FINAL`; parâmetros enum de invokables são nomeados com a classe.
 - No QML: nenhuma propriedade `var`, toda função com parâmetros e retorno anotados, nenhum parâmetro default, nenhum `for…of`, nenhuma arrow function local chamada depois, `pragma ComponentBehavior: Bound` onde for preciso.
-- A categoria compiler do `qmllint` fica limpa (`.qmllint.ini`: `MaxWarnings=0`). A única nota aceita é "Member X of Y can be shadowed", e a única linha com `// qmllint disable compiler` é o `mapToItem` da bolha de seek (`MediaControls/PlaybackSeekControl.qml`).
+- A categoria compiler do `qmllint` fica limpa (`.qmllint.ini`: `MaxWarnings=0`). A única nota aceita é "Member X of Y can be shadowed", e a única linha com `// qmllint disable compiler` é o `mapToItem` da bolha de seek (`qml/controls/PlaybackSeekControl.qml`).
 
 ## Interface
 

@@ -77,7 +77,7 @@ struct Scene {
   }
 
   bool open() {
-    return ui.load(QStringLiteral("MediaPlayer"),
+    return ui.load(QStringLiteral("Ui"),
                    QStringLiteral("TagScanSettings"), {}) != nullptr;
   }
 

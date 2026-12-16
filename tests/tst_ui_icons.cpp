@@ -32,7 +32,7 @@ bool isSymbol(char32_t c) {
          category == QChar::Symbol_Modifier || c >= 0x1F000;
 }
 
-// The SVGs that took the emoji's places (MediaPlayer/icons).
+// The SVGs that took the emoji's places (qml/ui/icons).
 const QStringList kIcons{
     QStringLiteral("check"),       QStringLiteral("plus"),
     QStringLiteral("rotate-ccw"),  QStringLiteral("pause"),
@@ -68,7 +68,7 @@ class TestUiIcons : public QObject {
                     QDir::Files, QDirIterator::Subdirectories);
     while (it.hasNext()) {
       const QString path = it.next();
-      if (!path.contains(QStringLiteral("/MediaPlayer/")) &&
+      if (!path.contains(QStringLiteral("/Ui/")) &&
           !path.contains(QStringLiteral("/MediaControls/")) &&
           !path.contains(QStringLiteral("/Config/"))) {
         continue;
@@ -103,7 +103,7 @@ class TestUiIcons : public QObject {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QQuickItem* line =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("MediaLine"),
+        ui.load(QStringLiteral("Ui"), QStringLiteral("MediaLine"),
                 {{QStringLiteral("label"), QStringLiteral("clip.mp4")},
                  {QStringLiteral("actionIcon"), QStringLiteral("x")}});
     QVERIFY(line);
@@ -132,7 +132,7 @@ class TestUiIcons : public QObject {
   void theBadgeShowsTheIcon() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QQuickItem* gestures = ui.load(QStringLiteral("MediaPlayer"),
+    QQuickItem* gestures = ui.load(QStringLiteral("Ui"),
                                    QStringLiteral("VideoGestures"), {});
     QVERIFY(gestures);
     QVERIFY(QMetaObject::invokeMethod(gestures, "showIcon",
