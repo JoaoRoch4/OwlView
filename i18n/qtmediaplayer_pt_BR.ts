@@ -557,7 +557,7 @@
 <context>
     <name>HomeFolders</name>
     <message>
-        <location filename="../qml/ui/home/HomeFolders.qml" line="+88"/>
+        <location filename="../qml/ui/home/HomeFolders.qml" line="+100"/>
         <source>1 folder</source>
         <translation>1 pasta</translation>
     </message>
@@ -567,7 +567,7 @@
         <translation>%1 pastas</translation>
     </message>
     <message>
-        <location line="+70"/>
+        <location line="+71"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -598,7 +598,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../qml/ui/home/HomePlaylists.qml" line="+289"/>
+        <location filename="../qml/ui/home/HomePlaylists.qml" line="+300"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -696,7 +696,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../qml/ui/home/HomeScreen.qml" line="+101"/>
+        <location filename="../qml/ui/home/HomeScreen.qml" line="+118"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -706,7 +706,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+261"/>
+        <location line="+342"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -776,8 +776,8 @@
         <translation>Tudo</translation>
     </message>
     <message numerus="yes">
-        <location line="-257"/>
-        <location line="+302"/>
+        <location line="-264"/>
+        <location line="+309"/>
         <location line="+9"/>
         <location line="+7"/>
         <location line="+7"/>
@@ -2361,7 +2361,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+357"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+360"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -2478,12 +2478,12 @@
 <context>
     <name>owl::connection::bridge::BridgeServer</name>
     <message>
-        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+437"/>
+        <location filename="../src/connection/bridge/bridgeserver.cpp" line="+440"/>
         <source>Debug bridge</source>
         <translation>Ponte de debug</translation>
     </message>
     <message>
-        <location line="-312"/>
+        <location line="-315"/>
         <source>Waiting for the script</source>
         <translation>Esperando o script</translation>
     </message>
@@ -2521,6 +2521,16 @@
         <location line="+2"/>
         <source>Script log received</source>
         <translation>Log do script recebido</translation>
+    </message>
+    <message>
+        <location line="+2"/>
+        <source>Page checked</source>
+        <translation>Página conferida</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Downloads cancelled</source>
+        <translation>Downloads cancelados</translation>
     </message>
     <message>
         <location line="+2"/>
@@ -2602,7 +2612,7 @@
     <message>
         <location line="+15"/>
         <location line="+194"/>
-        <location line="+99"/>
+        <location line="+119"/>
         <location line="+795"/>
         <location line="+56"/>
         <source>Waiting</source>
@@ -2690,12 +2700,12 @@
         <translation>%1 em andamento · %2 na fila</translation>
     </message>
     <message>
-        <location line="-973"/>
+        <location line="-993"/>
         <source>Filling in tags…</source>
         <translation>Preenchendo as tags…</translation>
     </message>
     <message>
-        <location line="+276"/>
+        <location line="+296"/>
         <location line="+69"/>
         <source>Tags in the app only</source>
         <translation>Tags só no app</translation>

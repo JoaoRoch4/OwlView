@@ -498,6 +498,13 @@ add_qt_test(mediadb ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/dat
     ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
     ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
+# What the server's /v1/known answers: the posts MediaDb keeps, copied off
+# the GUI thread, and each download's status.
+add_qt_test(knownposts ${APP_SRC}/connection/bridge/knownposts.h ${APP_SRC}/connection/bridge/knownposts.cpp
+    ${APP_SRC}/library/database/mediadb.h ${APP_SRC}/library/database/mediadb.cpp
+    ${APP_SRC}/library/post/posttags.h ${APP_SRC}/library/post/posttags.cpp
+    ${APP_SRC}/library/entryorder.h ${APP_SRC}/library/entryorder.cpp
+    ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(homefeed ${LIBRARY_SOURCES} ${APP_SRC}/library/seendata.h
     ${APP_SRC}/library/home/positionbook.h ${APP_SRC}/library/home/positionbook.cpp
     ${APP_SRC}/library/historylist.h ${APP_SRC}/library/historylist.cpp

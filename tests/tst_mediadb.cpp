@@ -303,6 +303,31 @@ class TestMediaDb : public QObject {
     }
   }
 
+  // Every post kept, by its page, at once: what the server's /v1/known
+  // asks about a whole page of the script's.
+  void postOriginsListsEveryPage() {
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    QVERIFY(db.postOrigins().isEmpty());
+    owl::library::database::MediaDb::KeptPost post =
+        keptPost(QStringLiteral("/m/a.jpg"), QStringLiteral("landscape"));
+    QVERIFY(db.putPost(post));
+    post.path = QStringLiteral("/m/b.jpg");
+    post.info.id = QStringLiteral("7");
+    post.info.post = QUrl(
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=7"));
+    QVERIFY(db.putPost(post));
+    db.putFiles({{QStringLiteral("/m/c.mp4"),
+                  facts(1, 1, QStringLiteral("/m"))}});
+    QCOMPARE(db.postOrigins(),
+             QSet<QString>(
+                 {QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&"
+                                 "id=19445441"),
+                  QStringLiteral(
+                      "https://rule34.xxx/index.php?page=post&s=view&id=7")}));
+  }
+
   // An image board's post: found again by its page and by its file, the
   // same tags, hashes and URLs.
   void postRoundTrip() {

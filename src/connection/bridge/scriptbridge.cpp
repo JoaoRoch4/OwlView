@@ -8,11 +8,14 @@
 #include <QSet>
 #include <QString>
 #include <QUrl>
+#include <memory>
 #include <optional>
 
 // saveLogin() keeps the boards' logins on every platform: the X11 build
 // broke on 2026-12-10 with this include inside the #ifdef below.
 #include "boardlogins.h"
+#include "knownposts.h"
+#include "posttags.h"
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
@@ -134,6 +137,22 @@ class ManagerApp : public BridgeApp {
     return kept;
   }
 
+  QString knownPost(const QString& site, const QString& id) override {
+    const QUrl page = owl::library::post::postUrlFor(site, id);
+    if (page.isEmpty()) return QStringLiteral("none");
+    const owl::jobs::DownloadManager* downloads = bridge_->downloads();
+    // Made on the first page asked: its worker thread and the read of the
+    // database wait until the script asks.
+    if (!known_) known_ = std::make_unique<KnownPosts>();
+    return known_->of(page, downloads ? downloads->postStatus(page)
+                                      : std::nullopt);
+  }
+
+  bool cancelDownload(int id) override {
+    owl::jobs::DownloadManager* downloads = bridge_->downloads();
+    return downloads && downloads->cancelById(id);
+  }
+
   QJSValue downloadState(int id) const override {
     const owl::jobs::DownloadManager* downloads = bridge_->downloads();
     const std::optional<owl::jobs::DownloadManager::State> download =
@@ -205,6 +224,8 @@ class ManagerApp : public BridgeApp {
    * The ids of the downloads the script queued, while they may be under way.
    */
   mutable QSet<int> asked_;
+  /** The pages of the files kept (POST /v1/known), from the first ask. */
+  std::unique_ptr<KnownPosts> known_;
 };
 
 }  // namespace

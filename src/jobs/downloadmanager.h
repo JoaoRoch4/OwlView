@@ -212,6 +212,16 @@ class DownloadManager : public QAbstractListModel {
   };
   std::optional<State> state(int id) const;
   /**
+   * The status of the newest download of the post whose page is page, for
+   * the server's /v1/known; none when the list has no download of it.
+   */
+  std::optional<Status> postStatus(const QUrl& page) const;
+  /**
+   * Cancels the download id when it is waiting, running or paused, as
+   * cancel() does, for the server's /v1/cancel; whether it stopped.
+   */
+  bool cancelById(int id);
+  /**
    * Pauses one waiting or in progress: its run stops, its work (the part
    * downloaded) stays for resume(), kept across runs of the app.
    */

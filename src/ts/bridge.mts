@@ -37,7 +37,7 @@ export interface BridgeRequest {
 }
 
 /** What the server did, for the notification's text. */
-export type BridgeEvent = 'status' | 'queued' | 'progress' | 'login' | 'log' | 'unauthorized' | 'badRequest' | 'notFound' | 'error'
+export type BridgeEvent = 'status' | 'queued' | 'progress' | 'login' | 'log' | 'known' | 'cancelled' | 'unauthorized' | 'badRequest' | 'notFound' | 'error'
 
 export interface Reply {
   status: number
@@ -83,6 +83,12 @@ const LOG_PATH = '/v1/log'
 // A page's posts at once (AppPostsRequest), at most POSTS_MAX of them.
 const POSTS_PATH = '/v1/posts'
 const POSTS_MAX = 200
+// What the app has of a page's posts (AppKnownRequest), at most KNOWN_MAX.
+const KNOWN_PATH = '/v1/known'
+const KNOWN_MAX = 500
+// Downloads to stop (AppCancelRequest), at most CANCEL_MAX ids.
+const CANCEL_PATH = '/v1/cancel'
+const CANCEL_MAX = 500
 const DOWNLOAD_PREFIX = '/v1/download/'
 const DEBUG_PREFIX = '/debug/'
 // The most lines one POST /v1/log keeps (the contract's AppLogRequest).
@@ -347,6 +353,14 @@ function routeTo(request: BridgeRequest, get: boolean, app: BridgeApp): Reply {
     if (get) return wrongMethod('POST')
     return queuePosts(request.body, app)
   }
+  if (path === KNOWN_PATH && app.knownPost !== undefined) {
+    if (get) return wrongMethod('POST')
+    return knownPosts(request.body, app)
+  }
+  if (path === CANCEL_PATH && app.cancelDownload !== undefined) {
+    if (get) return wrongMethod('POST')
+    return cancelDownloads(request.body, app)
+  }
   if (path === LOGIN_PATH && app.saveLogin !== undefined) {
     if (get) return wrongMethod('POST')
     return saveLogin(request.body, app)
@@ -459,6 +473,74 @@ function queuePost(value: unknown, app: BridgeApp): number {
   const shown = JSON.parse(post.json) as { category: string; id: string }
   const id = app.queueDownload(url, referer, `${shown.category} ${shown.id}`, false, post.url, post.json)
   return id > 0 ? id : 0
+}
+
+// The body of a POST as a JSON object, or the 400 that refuses it (what
+// names the object in the error: "a page's", "a cancel's").
+function jsonObject(body: string, what: string): { [field: string]: unknown } | Reply {
+  const text = fromUtf8(body)
+  if (text === null) return failure(400, "the body isn't UTF-8")
+  let read: unknown
+  try {
+    read = JSON.parse(text)
+  } catch (error) {
+    return failure(400, `the body isn't JSON: ${String(error)}`)
+  }
+  if (typeof read !== 'object' || read === null || Array.isArray(read)) {
+    return failure(400, `the body isn't ${what} JSON object`)
+  }
+  return read as { [field: string]: unknown }
+}
+
+function isReply(value: { [field: string]: unknown } | Reply): value is Reply {
+  return typeof (value as Reply).status === 'number' && Array.isArray((value as Reply).headers)
+}
+
+// What the app has of a page's posts (the contract's AppKnownRequest; the
+// script's ✓ on the thumbnails the app already has): one answer per post,
+// in the same order. A post that isn't one (no host, no id) is 'none',
+// never asked of the app, so one bad post doesn't cost the page.
+function knownPosts(body: string, app: BridgeApp): Reply {
+  const read = jsonObject(body, "a page's")
+  if (isReply(read)) return read
+  const posts = field(read, 'posts')
+  if (!Array.isArray(posts)) return failure(400, "posts isn't a list")
+  if (posts.length > KNOWN_MAX) return failure(400, `more than ${KNOWN_MAX} posts`)
+  const known = posts.map((entry: unknown) => knownPost(entry, app))
+  const reply: AppKnownPosts = { ok: true, known }
+  return jsonReply(200, reply, 'known')
+}
+
+// One post (AppPostKey) as the app has it.
+function knownPost(value: unknown, app: BridgeApp): AppPostKnown {
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || app.knownPost === undefined) return 'none'
+  const key = value as { [field: string]: unknown }
+  const site = field(key, 'site')
+  const id = field(key, 'id')
+  if (typeof site !== 'string' || !HOST.test(site)) return 'none'
+  if (typeof id !== 'string' || !POST_ID.test(id)) return 'none'
+  const known = app.knownPost(site, id)
+  return known === 'saved' || known === 'queued' || known === 'failed' ? known : 'none'
+}
+
+// Downloads stopped (the contract's AppCancelRequest): each id once, a
+// positive whole number; the reply counts the ones that stopped, so one
+// already over (or not a download's id) costs nothing.
+function cancelDownloads(body: string, app: BridgeApp): Reply {
+  const read = jsonObject(body, "a cancel's")
+  if (isReply(read)) return read
+  const ids = field(read, 'ids')
+  if (!Array.isArray(ids)) return failure(400, "ids isn't a list")
+  if (ids.length > CANCEL_MAX) return failure(400, `more than ${CANCEL_MAX} ids`)
+  const seen = new Set<number>()
+  let cancelled = 0
+  for (const id of ids) {
+    if (typeof id !== 'number' || !Number.isInteger(id) || id <= 0 || seen.has(id)) continue
+    seen.add(id)
+    if (app.cancelDownload !== undefined && app.cancelDownload(id)) cancelled++
+  }
+  const reply: AppCancelled = { ok: true, cancelled }
+  return jsonReply(200, reply, 'cancelled')
 }
 
 // The board login the script sends (the contract's AppLoginRequest), kept by
@@ -635,7 +717,7 @@ function wrongMethod(allow: string): Reply {
 
 // The JSON as ASCII: past it, each UTF-16 unit as its escape (a pair stays a
 // pair), so the C++ side's Latin-1 loses nothing and the length is the size.
-function jsonReply(status: number, value: AppError | AppStatus | AppDownloadQueued | AppDownloadState | AppLoginSaved | AppLogKept | AppPostsQueued | DebugReply, event: BridgeEvent): Reply {
+function jsonReply(status: number, value: AppError | AppStatus | AppDownloadQueued | AppDownloadState | AppLoginSaved | AppLogKept | AppPostsQueued | AppKnownPosts | AppCancelled | DebugReply, event: BridgeEvent): Reply {
   const body = JSON.stringify(value).replace(NON_ASCII, (c) => `\\u${`000${c.charCodeAt(0).toString(16)}`.slice(-4)}`)
   return { status, body, headers: [], event }
 }

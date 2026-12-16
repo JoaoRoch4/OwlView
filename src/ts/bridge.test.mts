@@ -65,6 +65,20 @@ class FakeApp implements BridgeApp {
   scriptLog(time: number, level: string, text: string): void {
     this.scriptLines.push({ time, level, text })
   }
+  // What the app has of each post, by "<site> <id>"; 'none' for the rest.
+  known = new Map<string, AppPostKnown>()
+  asked: string[] = []
+  knownPost(site: string, id: string): AppPostKnown {
+    this.asked.push(`${site} ${id}`)
+    return this.known.get(`${site} ${id}`) ?? 'none'
+  }
+  // The downloads under way, which a cancel stops; each id asked.
+  running = new Set<number>()
+  cancelAsked: number[] = []
+  cancelDownload(id: number): boolean {
+    this.cancelAsked.push(id)
+    return this.running.delete(id)
+  }
 }
 
 // A download as the app first lists it.
@@ -345,6 +359,72 @@ describe('the routes', () => {
     ])
     assert.equal(app.posts[1]?.url, 'https://rule34.xxx/index.php?page=post&s=view&id=12')
     assert.deepEqual(JSON.parse(app.posts[1]?.json ?? ''), { category: 'rule34', id: '12' })
+  })
+
+  // What the app has of a page's posts (the script, 2.9.0: the ✓ on the
+  // thumbnails already in the app): one answer per post, in order; a post
+  // that isn't one answers 'none' without asking the app.
+  test('known answers each post in order, none for a malformed one', () => {
+    const app = new FakeApp()
+    app.known.set('rule34.xxx 11', 'saved')
+    app.known.set('rule34.xxx 12', 'queued')
+    app.known.set('gelbooru.com 13', 'failed')
+    const posts = [
+      { site: 'rule34.xxx', id: '11' },
+      { site: 'rule34.xxx', id: '12' },
+      { site: 'gelbooru.com', id: '13' },
+      { site: 'rule34.xxx', id: '14' },
+      { site: 'not a host', id: '15' },
+      { site: 'rule34.xxx', id: 'has space' },
+      { site: 'rule34.xxx' },
+      'nope',
+    ]
+    const reply = route(request('POST', '/v1/known', JSON.stringify({ posts })), TOKEN, app)
+    assert.equal(reply.status, 200)
+    assert.equal(reply.event, 'known')
+    assert.deepEqual(json(reply), { ok: true, known: ['saved', 'queued', 'failed', 'none', 'none', 'none', 'none', 'none'] })
+    assert.deepEqual(app.asked, ['rule34.xxx 11', 'rule34.xxx 12', 'gelbooru.com 13', 'rule34.xxx 14'])
+  })
+
+  test('known refuses a bad body, more than 500 posts and GET; 404 for an app without it', () => {
+    const app = new FakeApp()
+    const many = Array.from({ length: 501 }, (_, i) => ({ site: 'rule34.xxx', id: String(i) }))
+    assert.equal(route(request('POST', '/v1/known', JSON.stringify({ posts: many })), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/known', JSON.stringify({ posts: many.slice(0, 500) })), TOKEN, app).status, 200)
+    assert.equal(route(request('POST', '/v1/known', '{}'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/known', '[]'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/known', 'not json'), TOKEN, app).status, 400)
+    assert.equal(route(request('GET', '/v1/known'), TOKEN, app).status, 405)
+    const bare = new FakeApp() as BridgeApp
+    Object.defineProperty(bare, 'knownPost', { value: undefined })
+    assert.equal(route(request('POST', '/v1/known', '{"posts":[]}'), TOKEN, bare).status, 404)
+  })
+
+  // Downloads stopped from the script (2.9.0's "cancel" of a page's posts):
+  // each id asked once, and the reply counts the ones that stopped.
+  test('cancel stops each download asked and counts the ones that stopped', () => {
+    const app = new FakeApp()
+    app.running = new Set([20, 21, 22])
+    const reply = route(request('POST', '/v1/cancel', JSON.stringify({ ids: [20, 22, 99, 20, 0, -1, 1.5, '21'] })), TOKEN, app)
+    assert.equal(reply.status, 200)
+    assert.equal(reply.event, 'cancelled')
+    assert.deepEqual(json(reply), { ok: true, cancelled: 2 })
+    assert.deepEqual(app.cancelAsked, [20, 22, 99])
+    assert.deepEqual([...app.running], [21])
+  })
+
+  test('cancel refuses a bad body, more than 500 ids and GET; 404 for an app without it', () => {
+    const app = new FakeApp()
+    const many = Array.from({ length: 501 }, (_, i) => i + 1)
+    assert.equal(route(request('POST', '/v1/cancel', JSON.stringify({ ids: many })), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/cancel', '{}'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/cancel', '{"ids":"1"}'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/cancel', 'not json'), TOKEN, app).status, 400)
+    assert.equal(route(request('GET', '/v1/cancel'), TOKEN, app).status, 405)
+    assert.deepEqual(app.cancelAsked, [])
+    const bare = new FakeApp() as BridgeApp
+    Object.defineProperty(bare, 'cancelDownload', { value: undefined })
+    assert.equal(route(request('POST', '/v1/cancel', '{"ids":[1]}'), TOKEN, bare).status, 404)
   })
 
   test('posts answers 0 for a post it refused and keeps the order; refuses a bad body', () => {
