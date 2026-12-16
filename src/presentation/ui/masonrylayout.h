@@ -15,9 +15,45 @@
 #include <QPointer>
 #include <QRectF>
 #include <QSizeF>
+#include <unordered_map>
 #include <vector>
 
 namespace owl::presentation::ui {
+
+class MasonryLayout;
+
+/**
+ * One tile of a MasonryLayout as a model of one row, for a drawer's
+ * delegates (MasonryView in TileView.qml): the list's roles of its item and
+ * what a TileView's row gives (tileWidth, tileHeight, sourceRow,
+ * showDuration), so the same delegates serve both views.
+ */
+class MasonryTile : public QAbstractListModel {
+  Q_OBJECT
+  QML_ELEMENT
+  QML_UNCREATABLE("A MasonryLayout makes its tiles.")
+
+ public:
+  enum Role {
+    kTileWidthRole = Qt::UserRole + 3000,
+    kTileHeightRole,
+    kSourceRowRole,
+    kShowDurationRole,
+  };
+
+  MasonryTile(MasonryLayout* layout, int source_row);
+
+  int rowCount(const QModelIndex& parent) const override;
+  QVariant data(const QModelIndex& index, int role) const override;
+  QHash<int, QByteArray> roleNames() const override;
+
+  /** Its place or its item changed: the delegate reads them again. */
+  void changed(const QList<int>& roles);
+
+ private:
+  MasonryLayout* layout_;
+  int source_row_;
+};
 
 /**
  * The Image Board Helper's masonry (its feed's "Masonry (whole images)",
@@ -103,7 +139,11 @@ class MasonryLayout : public QAbstractListModel {
     kTileHeightRole,
     kSourceRowRole,
     kHeaderRole,
+    kTileRole, /**< A MasonryTile: the drawers' delegates read it. */
   };
+
+  /** A frame narrower than this has no room for its duration chip. */
+  static constexpr qreal kDurationMinWidth = 150;
 
   /** An entry whose shape isn't known yet: a video's usual. */
   static constexpr double kDefaultAspect = 16.0 / 9.0;
@@ -188,6 +228,9 @@ class MasonryLayout : public QAbstractListModel {
   /** Let go without a move: every item back where it was. */
   Q_INVOKABLE void cancelDrag();
 
+  /** The place of the list's row source_row (MasonryTile's). */
+  QRectF rectOf(int source_row) const;
+
  signals:
   void modelChanged();
   void layoutChanged();
@@ -242,6 +285,10 @@ class MasonryLayout : public QAbstractListModel {
   std::vector<QRectF> rects_; /**< By the list's row. */
   std::vector<qreal> bottoms_; /**< Each column's, for the next entry. */
   std::vector<int> visible_;  /**< The list's rows held, in order. */
+  /** The tiles made for the rows held, by the list's row. */
+  mutable std::unordered_map<int, MasonryTile*> tiles_;
+  /** Each tile told it changed. */
+  void tilesChanged(const QList<int>& roles);
 };
 
 }  // namespace owl::presentation::ui

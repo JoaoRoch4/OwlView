@@ -698,6 +698,7 @@ endfunction()
 
 add_ui_test(playlisttabs)
 add_ui_test(drawer)
+add_ui_test(tileview)
 add_ui_test(centertransport)
 add_ui_test(playlistsdialog)
 add_ui_test(statusnotice)

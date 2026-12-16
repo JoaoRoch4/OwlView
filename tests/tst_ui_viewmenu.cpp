@@ -89,8 +89,9 @@ class TestUiViewMenu : public QObject {
     QTRY_VERIFY(!menu->property("opened").toBool());
   }
 
-  // A drawer has no column count: the combo never shows.
-  void noColumnsOnADrawer() {
+  // A drawer's masonry has its column count too (the universal masonry,
+  // 2026-12-16): the combo shows on a drawer as on the Home.
+  void columnsOnADrawer() {
     Scene scene;
     QVERIFY(scene.open());
     QQuickItem* button = scene.ui.find(QStringLiteral("viewButton"));
@@ -99,7 +100,7 @@ class TestUiViewMenu : public QObject {
     QTRY_VERIFY(menu->property("opened").toBool());
     QQuickItem* row = scene.ui.find(QStringLiteral("columnsRow"));
     QVERIFY(row);
-    QVERIFY(!row->isVisible());
+    QVERIFY(row->isVisible());
   }
 
   // A tap: the next view, Masonry, Square, Double row, List.

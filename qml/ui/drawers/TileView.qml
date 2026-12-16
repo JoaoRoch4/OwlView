@@ -12,6 +12,14 @@ import io.qt.filenameprovider
 // for each (tileDelegate, lineDelegate, headerDelegate), which gets the
 // source model's roles of its item plus tileWidth, tileHeight, sourceRow and
 // showDuration.
+//
+// In the Masonry view the list is the Home's masonry (MasonryLayout, the
+// user, 2026-12-16: "cria uma classe universal para o mosaico e aplica em
+// tudo"): one ListView delegate as tall as the columns, holding only the
+// tiles near the screen, each made by the same tileDelegate and
+// headerDelegate. On a list the user orders (a playlist), holding a tile
+// (hold()) and dragging moves it; the masonry does the moving and asks the
+// list.
 ListView {
     id: view
 
@@ -22,6 +30,15 @@ ListView {
     // The source row whose line is being dragged (reordering): its row is
     // drawn over the others.
     property int raisedSourceRow: -1
+    // The Masonry view: the masonry's one delegate instead of the rows.
+    readonly property bool masonry: layout.mode === TileLayout.Masonry
+    // A folder's band in the masonry: FolderRow's height.
+    property real headerHeight: layout.feed ? 64 : 40
+    // The tile held still (a hold let go without a drag): the drawer opens
+    // its menu (stillHeld).
+    property Item heldItem: null
+    property real heldX: 0
+    property real heldY: 0
     // Back where it was when its drawer opens again (the layout empties
     // while the drawer is closed: TileLayout.active), in this run. Off for a
     // list that places itself by item (topScrolled, showSourceRow: the
@@ -34,6 +51,60 @@ ListView {
     // drawer to keep where it stands (by item, not pixels: rows not drawn
     // yet only have estimated heights).
     signal topScrolled(int sourceRow)
+    // A hold on a tile of a list the user orders, let go without moving:
+    // what a hold elsewhere does (the item menu) for heldItem at (x, y).
+    signal stillHeld(real x, real y)
+
+    // A tile held (item at (x, y) of it): in the masonry of a list the user
+    // orders, a drag starts and true comes back; else false, and the drawer
+    // does what a hold does.
+    function hold(sourceRow: int, item: Item, x: real, y: real): bool {
+        if (!view.masonry || !masonryLayout.beginDrag(sourceRow))
+            return false
+        view.heldItem = item
+        view.heldX = x
+        view.heldY = y
+        return true
+    }
+
+    // The item of sourceRow in the middle of the list (the entry playing).
+    function centerSourceRow(sourceRow: int): void {
+        if (view.masonry) {
+            const y = masonryLayout.yOf(sourceRow)
+            if (y >= 0)
+                contentY = Math.max(originY - topMargin,
+                                    Math.min(y - (height - topMargin) / 2, contentHeight - height))
+            return
+        }
+        const row = layout.rowOf(sourceRow)
+        if (row >= 0)
+            positionViewAtIndex(row, ListView.Center)
+    }
+
+    // A tile dragged holds the list still, as a line dragged by its handle.
+    Connections {
+        target: masonryLayout
+
+        function onDragChanged() {
+            view.raisedSourceRow = masonryLayout.draggedRow
+        }
+    }
+
+    MasonryLayout {
+        id: masonryLayout
+
+        model: view.layout.model
+        // Only in its view, and only while the drawer shows.
+        active: view.masonry && view.layout.active
+        width: view.width
+        fixedColumns: view.layout.columns
+        gap: view.layout.gap
+        indent: view.layout.indent
+        headerHeight: view.headerHeight
+        fitHeight: view.height - view.topMargin
+        viewportY: view.contentY - view.originY
+        viewportHeight: view.height
+    }
 
     // Back to the top, smoothly (a tap on the tab already on show).
     function toTop(): void {
@@ -49,6 +120,8 @@ ListView {
     // The source row of the first item at the top, below a header floating
     // over the list (topMargin); -1 while empty.
     function topSourceRow(): int {
+        if (view.masonry)
+            return masonryLayout.sourceRowAt(Math.max(contentY + topMargin - originY, 0))
         const top = Math.max(contentY + topMargin, originY)
         let row = indexAt(width / 2, top + 1)
         // A point in the gap between two rows hits neither: the next one.
@@ -68,6 +141,13 @@ ListView {
 
     // The row holding sourceRow's item at the top; false if there is none.
     function showSourceRow(sourceRow: int): bool {
+        if (view.masonry) {
+            const y = masonryLayout.yOf(sourceRow)
+            if (y < 0)
+                return false
+            contentY = Math.max(originY + y - topMargin, originY - topMargin)
+            return true
+        }
         const row = layout.rowOf(sourceRow)
         if (row < 0)
             return false
@@ -120,7 +200,8 @@ ListView {
 
     clip: true
     spacing: layout.gap
-    model: layout
+    // The masonry is one delegate: the ListView only scrolls it.
+    model: view.masonry ? 1 : layout
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
@@ -128,31 +209,122 @@ ListView {
     // pictures load, and those load that far ahead (SceneThumbnail).
     cacheBuffer: height * Config.thumbScreensAhead
 
-    delegate: Item {
-        id: row
+    delegate: view.masonry ? masonryDelegate : rowDelegate
 
-        required property int kind
-        required property int rowHeight
-        required property int indent
-        required property int first
-        required property TileRow tiles
+    Component {
+        id: masonryDelegate
 
-        width: view.width
-        height: tilesRow.height
-        z: view.raisedSourceRow >= 0 && view.raisedSourceRow === row.first ? 2 : 0
+        Item {
+            id: columns
 
-        Row {
-            id: tilesRow
+            width: view.width
+            height: masonryLayout.contentHeight + 12
 
-            x: row.indent
-            width: view.width - row.indent
-            spacing: view.layout.gap
+            // The finger of a drag: followed while a tile is held (a
+            // passive grab, so the tile's own handlers and the list still
+            // get it), let go ends the drag.
+            property bool moved: false
+
+            PointHandler {
+                id: finger
+
+                onActiveChanged: {
+                    if (active || masonryLayout.draggedRow < 0)
+                        return
+                    if (columns.moved) {
+                        masonryLayout.endDrag()
+                    } else {
+                        masonryLayout.cancelDrag()
+                        view.stillHeld(view.heldX, view.heldY)
+                    }
+                    columns.moved = false
+                    view.heldItem = null
+                }
+                onPointChanged: {
+                    if (masonryLayout.draggedRow < 0)
+                        return
+                    const at = finger.point.position
+                    const from = finger.point.pressPosition
+                    if (!columns.moved && Math.abs(at.x - from.x) + Math.abs(at.y - from.y) < 12)
+                        return
+                    columns.moved = true
+                    masonryLayout.dragTo(at.x, at.y)
+                }
+            }
 
             Repeater {
-                model: row.tiles
-                delegate: row.kind === TileLayout.Tiles ? view.tileDelegate
-                        : row.kind === TileLayout.Line ? view.lineDelegate
-                                                       : view.headerDelegate
+                model: masonryLayout
+
+                delegate: Item {
+                    id: place
+
+                    required property real tileX
+                    required property real tileY
+                    required property real tileWidth
+                    required property real tileHeight
+                    required property int sourceRow
+                    required property bool header
+                    required property MasonryTile tile
+
+                    readonly property bool dragged: masonryLayout.draggedRow === place.sourceRow
+                                                    && columns.moved
+
+                    // A dragged tile under the finger, over the others.
+                    x: dragged ? finger.point.position.x - view.heldX : tileX
+                    y: dragged ? finger.point.position.y - view.heldY : tileY
+                    z: masonryLayout.draggedRow === place.sourceRow ? 2 : 0
+                    width: tileWidth
+                    height: tileHeight
+                    scale: dragged ? 1.05 : 1
+                    opacity: dragged ? 0.9 : 1
+
+                    Behavior on x {
+                        enabled: !place.dragged && masonryLayout.draggedRow >= 0
+                        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on y {
+                        enabled: !place.dragged && masonryLayout.draggedRow >= 0
+                        NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+                    }
+
+                    Repeater {
+                        model: place.tile
+                        delegate: place.header ? view.headerDelegate : view.tileDelegate
+                    }
+                }
+            }
+        }
+    }
+
+    Component {
+        id: rowDelegate
+
+        Item {
+            id: row
+
+            required property int kind
+            required property int rowHeight
+            required property int indent
+            required property int first
+            required property TileRow tiles
+
+            width: view.width
+            height: tilesRow.height
+            z: view.raisedSourceRow >= 0 && view.raisedSourceRow === row.first ? 2 : 0
+
+            Row {
+                id: tilesRow
+
+                x: row.indent
+                width: view.width - row.indent
+                spacing: view.layout.gap
+
+                Repeater {
+                    model: row.tiles
+                    delegate: row.kind === TileLayout.Tiles ? view.tileDelegate
+                            : row.kind === TileLayout.Line ? view.lineDelegate
+                                                           : view.headerDelegate
+                }
             }
         }
     }

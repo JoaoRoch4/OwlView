@@ -27,6 +27,10 @@ O mosaico de verdade (colunas, cada imagem inteira, a próxima na coluna mais cu
 - O arrastar começa ao segurar um quadro (o tempo de segurar dos gestos, 400 ms) e só nas listas que reordenam (a playlist sem busca).
 - O lugar de destino é o quadro sob o dedo; fora de qualquer quadro, o mais perto acima.
 - Os Downloads ganham o mosaico, sem reordenar.
+- (Na implementação) As colunas ficam em `views/<key>Columns`, não em `views/<key>/columns`: no QSettings uma chave não pode ser valor e grupo ao mesmo tempo, e `views/<key>` já guarda o modo.
+- (Na implementação) Num vídeo, segurar a imagem mostra as cenas, como antes; o arrastar (e o menu) começa segurando a faixa do nome, a mesma em que o menu já abria.
+- (Na implementação) Segurar e soltar sem mover abre o menu do item, como em toda lista; o mosaico só move depois de 12 px.
+- (Na implementação) Na largura do celular, o Auto põe duas colunas na gaveta (antes, um quadro por linha); a Uma coluna devolve o de antes.
 
 ## Testes
 

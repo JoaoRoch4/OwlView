@@ -11,7 +11,59 @@
 
 namespace owl::presentation::ui {
 
+MasonryTile::MasonryTile(MasonryLayout* layout, int source_row)
+    : QAbstractListModel(layout), layout_(layout), source_row_(source_row) {}
+
+int MasonryTile::rowCount(const QModelIndex& parent) const {
+  return parent.isValid() ? 0 : 1;
+}
+
+QVariant MasonryTile::data(const QModelIndex& index, int role) const {
+  if (!checkIndex(index, CheckIndexOption::IndexIsValid)) return {};
+  const QRectF rect = layout_->rectOf(source_row_);
+  switch (role) {
+    case kTileWidthRole:
+      return qRound(rect.width());
+    case kTileHeightRole:
+      return qRound(rect.height());
+    case kSourceRowRole:
+      return source_row_;
+    case kShowDurationRole:
+      return rect.width() >= MasonryLayout::kDurationMinWidth;
+    default: {
+      QAbstractItemModel* model = layout_->model();
+      return model ? model->data(model->index(source_row_, 0), role)
+                   : QVariant();
+    }
+  }
+}
+
+QHash<int, QByteArray> MasonryTile::roleNames() const {
+  QHash<int, QByteArray> names;
+  if (layout_->model()) names = layout_->model()->roleNames();
+  names.insert(kTileWidthRole, "tileWidth");
+  names.insert(kTileHeightRole, "tileHeight");
+  names.insert(kSourceRowRole, "sourceRow");
+  names.insert(kShowDurationRole, "showDuration");
+  return names;
+}
+
+void MasonryTile::changed(const QList<int>& roles) {
+  emit dataChanged(index(0), index(0), roles);
+}
+
 MasonryLayout::MasonryLayout(QObject* parent) : QAbstractListModel(parent) {}
+
+QRectF MasonryLayout::rectOf(int source_row) const {
+  if (source_row < 0 || std::cmp_greater_equal(source_row, rects_.size())) {
+    return {};
+  }
+  return rects_[static_cast<size_t>(source_row)];
+}
+
+void MasonryLayout::tilesChanged(const QList<int>& roles) {
+  for (const auto& [row, tile] : tiles_) tile->changed(roles);
+}
 
 int MasonryLayout::rowCount(const QModelIndex& parent) const {
   return parent.isValid() ? 0 : static_cast<int>(visible_.size());
@@ -34,6 +86,14 @@ QVariant MasonryLayout::data(const QModelIndex& index, int role) const {
       return row;
     case kHeaderRole:
       return folderAt(row);
+    case kTileRole: {
+      auto& tile = tiles_[row];
+      // Made when a delegate first asks; gone when the row leaves.
+      if (tile == nullptr) {
+        tile = new MasonryTile(const_cast<MasonryLayout*>(this), row);
+      }
+      return QVariant::fromValue(static_cast<QObject*>(tile));
+    }
     default:
       // The list's own roles, passed on.
       return model_ ? model_->data(model_->index(row, 0), role) : QVariant();
@@ -49,6 +109,7 @@ QHash<int, QByteArray> MasonryLayout::roleNames() const {
   names.insert(kTileHeightRole, "tileHeight");
   names.insert(kSourceRowRole, "sourceRow");
   names.insert(kHeaderRole, "header");
+  names.insert(kTileRole, "tile");
   return names;
 }
 
@@ -111,6 +172,8 @@ void MasonryLayout::setModel(QAbstractItemModel* model) {
   beginResetModel();
   visible_.clear();
   rects_.clear();
+  for (const auto& [row, tile] : tiles_) tile->deleteLater();
+  tiles_.clear();
   model_ = model;
   endResetModel();
   source_roles_.clear();
@@ -177,6 +240,8 @@ void MasonryLayout::setModel(QAbstractItemModel* model) {
                     if (visible_[at] >= first && visible_[at] <= last) {
                       const QModelIndex changed = index(static_cast<int>(at));
                       emit dataChanged(changed, changed, roles);
+                      const auto tile = tiles_.find(visible_[at]);
+                      if (tile != tiles_.end()) tile->second->changed(roles);
                     }
                   }
                 }),
@@ -432,6 +497,7 @@ void MasonryLayout::placesChanged() {
     }
   }
   if (last >= 0) emit dataChanged(index(0), index(last));
+  tilesChanged({});
 }
 
 void MasonryLayout::updateVisible() {
@@ -449,6 +515,15 @@ void MasonryLayout::updateVisible() {
   const auto kept = [&next](int row) {
     return std::ranges::binary_search(next, row);
   };
+  // The tiles of rows no longer held, gone (QML may hold one a moment).
+  for (auto tile = tiles_.begin(); tile != tiles_.end();) {
+    if (kept(tile->first)) {
+      ++tile;
+    } else {
+      tile->second->deleteLater();
+      tile = tiles_.erase(tile);
+    }
+  }
   // Out: runs of rows no longer near, from the end.
   for (int at = static_cast<int>(visible_.size()) - 1; at >= 0;) {
     if (kept(visible_[static_cast<size_t>(at)])) {

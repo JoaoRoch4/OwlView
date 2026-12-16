@@ -417,6 +417,40 @@ class TestMasonryLayout : public QObject {
     QCOMPARE(layout.rowCount({}), 4);
     QCOMPARE(rectOfSource(layout, 3).y(), 318.0);
   }
+  // A drawer's delegates get what a TileView's row gives them (the list's
+  // roles, tileWidth, tileHeight, sourceRow, showDuration), from a model
+  // of the one tile: the same delegates serve both views.
+  void eachTileIsAModelOfOne() {
+    ListModel list;
+    list.add(1.0);
+    list.add(1.0);
+    owl::presentation::ui::MasonryLayout layout;
+    layout.setWidth(100);
+    layout.setViewportHeight(1000);
+    layout.setModel(&list);
+    auto* tile = qobject_cast<owl::presentation::ui::MasonryTile*>(
+        layout.data(layout.index(1),
+                    owl::presentation::ui::MasonryLayout::kTileRole)
+            .value<QObject*>());
+    QVERIFY(tile != nullptr);
+    QCOMPARE(tile->rowCount({}), 1);
+    const QHash<int, QByteArray> names = tile->roleNames();
+    const auto role = [&names](const char* name) {
+      return names.key(QByteArray(name), -1);
+    };
+    const QModelIndex at = tile->index(0);
+    QCOMPARE(tile->data(at, role("tileWidth")).toInt(), 100);
+    QCOMPARE(tile->data(at, role("tileHeight")).toInt(), 100);
+    QCOMPARE(tile->data(at, role("sourceRow")).toInt(), 1);
+    QCOMPARE(tile->data(at, role("showDuration")).toBool(), false);
+    QCOMPARE(tile->data(at, role("name")).toString(), QStringLiteral("n1"));
+    // Wider: its place says so.
+    QSignalSpy changed(tile, &QAbstractItemModel::dataChanged);
+    layout.setWidth(200);
+    QVERIFY(changed.count() > 0);
+    QCOMPARE(tile->data(at, role("tileWidth")).toInt(), 200);
+    QCOMPARE(tile->data(at, role("showDuration")).toBool(), true);
+  }
 };
 
 QTEST_MAIN(TestMasonryLayout)
