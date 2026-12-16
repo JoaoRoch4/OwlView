@@ -154,6 +154,31 @@ class TestMasonryLayout : public QObject {
     QCOMPARE(layout.columns(), 5);
   }
 
+  // On its side, Auto shows one picture at a time, whole and as wide as
+  // the screen; a count set in the menu still holds (the user, 2026-12-16:
+  // "Põe na horizontal a imagem inteira, ampliando. Aí 2 colunas, se você
+  // setar 2 colunas").
+  void autoIsOneColumnOnItsSide() {
+    owl::library::home::HomeStream stream;
+    stream.setItems(media(4, [](int) { return 1.5; }));
+    owl::presentation::ui::MasonryLayout layout;
+    layout.setModel(&stream);
+    layout.setWidth(800);
+    layout.setViewportHeight(360);
+    QCOMPARE(layout.columns(), 1);
+    QCOMPARE(rectOf(layout, 0), QRectF(0, 0, 800, 800 / 1.5));
+    layout.setFixedColumns(2);
+    QCOMPARE(layout.columns(), 2);
+    layout.setFixedColumns(0);
+    QCOMPARE(layout.columns(), 1);
+    // Upright again: as many as fit.
+    layout.setViewportHeight(1600);
+    QCOMPARE(layout.columns(), 5);
+    // And on its side once more, without a new width.
+    layout.setViewportHeight(360);
+    QCOMPARE(layout.columns(), 1);
+  }
+
   // Every picture is whole and as wide as its column, on any screen: a
   // strip isn't cropped, and a tall one isn't narrowed to fit the screen
   // (the user's requests, 2026-12-15: "o quadrinho ainda aparece
