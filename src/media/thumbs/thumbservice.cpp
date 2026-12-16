@@ -620,9 +620,13 @@ void ThumbService::run(Lane lane) {
     const QImage top = !top_page.isEmpty() ? readPage(top_page)
                                            : make(job->source, job->key, false);
     if (took.elapsed() > 2000) {
+      // The file's name too, never its folders or query (2026-12-16, the
+      // user: "O app precisa de mais log"), and whether it made one.
       owl::core::applog::info(
-          owl::core::applog::kMedia, "thumbs: picture of {}://{} took {} ms",
-          job->source.scheme(), job->source.host(), took.elapsed());
+          owl::core::applog::kMedia,
+          "thumbs: picture of {}://{} {} took {} ms{}", job->source.scheme(),
+          job->source.host(), job->source.fileName(),
+          took.elapsed(), top.isNull() ? ", no picture" : "");
     }
     QList<ThumbResponse*> waiting;
     {

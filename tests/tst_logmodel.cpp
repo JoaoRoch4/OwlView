@@ -193,6 +193,25 @@ class TestLogModel : public QObject {
     QCOMPARE(messageAt(model, 1), QStringLiteral("c"));
   }
 
+  // The IBH server's window (the user, 2026-12-16: "Crie uma janela de log
+  // do script") filters by "owl.bridge" and shows the script's own lines,
+  // "owl.bridge.ibh.script", too: a category takes in the ones under it,
+  // as Qt's logging rules do. A name that only starts the same does not.
+  void theCategoryFilterTakesInTheOnesUnderIt() {
+    Source source;
+    source.add(Level::kInfo, QStringLiteral("owl.bridge"), QStringLiteral("a"));
+    source.add(Level::kInfo, QStringLiteral("owl.bridge.ibh.script"),
+               QStringLiteral("b"));
+    source.add(Level::kInfo, QStringLiteral("owl.bridgework"),
+               QStringLiteral("c"));
+    source.add(Level::kInfo, QStringLiteral("owl.media"), QStringLiteral("d"));
+    LogModel model(&source.feed);
+    model.setCategoryFilter(QStringLiteral("owl.bridge"));
+    QCOMPARE(model.rowCount(), 2);
+    QCOMPARE(messageAt(model, 0), QStringLiteral("a"));
+    QCOMPARE(messageAt(model, 1), QStringLiteral("b"));
+  }
+
   void followingIsKeptAndTold() {
     Source source;
     LogModel model(&source.feed);

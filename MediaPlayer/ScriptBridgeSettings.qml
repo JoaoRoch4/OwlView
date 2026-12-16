@@ -8,8 +8,9 @@ import io.qt.filenameprovider
 // The settings' Image Board Helper section (SettingsPanel, under its title):
 // the userscript's server switched on and off, and while on, the token to
 // paste into the script, what the last request did, and a new token (the old
-// one stops working); then the tags of the files already kept (TagScan). The server is ScriptBridge's; tests/tst_ui_scriptbridge
-// taps it by its objectNames.
+// one stops working); the server's log and the script's (BridgeLogWindow);
+// then the tags of the files already kept (TagScan). The server is
+// ScriptBridge's; tests/tst_ui_scriptbridge taps it by its objectNames.
 ColumnLayout {
     id: root
 
@@ -28,6 +29,21 @@ ColumnLayout {
                     : root.server.error
         on: Preferences.scriptBridge
         onFlipped: Preferences.scriptBridge = !Preferences.scriptBridge
+    }
+
+    // The server's log and the script's own (BridgeLogWindow; the user,
+    // 2026-12-16: "Crie uma janela de log do script"). Also while off: why
+    // it failed to listen is there.
+    DialogButton {
+        objectName: "bridgeOpenLog"
+        Layout.leftMargin: 4
+        Layout.bottomMargin: 4
+        text: qsTr("Userscript log")
+        onClicked: bridgeLog.open()
+    }
+
+    BridgeLogWindow {
+        id: bridgeLog
     }
 
     ColumnLayout {
