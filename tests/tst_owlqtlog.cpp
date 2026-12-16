@@ -349,6 +349,62 @@ class TestOwlQtLog : public QObject {
     QCOMPARE(keeper.threads.size(), 1);
     QCOMPARE(keeper.threads.at(0), std::this_thread::get_id());
   }
+  // A temporary thread (the user, 2026-12-16: "coloca na propria api para
+  // criar uma thread temporaria de log"): once it has delivered its lines
+  // and waited its linger with none, it ends by itself, and the next line
+  // starts another.
+  void theLogThreadEndsAfterItsLinger() {
+    ThreadKeeper keeper;
+    qlog::LogThread thread(keeper.sink(), std::chrono::milliseconds(20));
+    QCOMPARE(thread.linger(), std::chrono::milliseconds(20));
+    qlog::Logger log(owl::log::Build::kRelease, thread.sink());
+    log.info(kCat, "one");
+    thread.flush();
+    QTRY_VERIFY_WITH_TIMEOUT(!thread.running(), 2000);
+    log.info(kCat, "two");
+    QVERIFY(thread.running());
+    thread.flush();
+    QCOMPARE(keeper.threads.size(), 2);
+    QVERIFY(keeper.threads.at(1) != std::this_thread::get_id());
+  }
+
+  // kKeep: the thread stays until stop(), as before 0.15.0.
+  void aKeptLogThreadNeverEndsByItself() {
+    ThreadKeeper keeper;
+    qlog::LogThread thread(keeper.sink(), qlog::LogThread::kKeep);
+    qlog::Logger log(owl::log::Build::kRelease, thread.sink());
+    log.info(kCat, "one");
+    thread.flush();
+    QTest::qWait(100);
+    QVERIFY(thread.running());
+  }
+
+  // A line that comes as the thread gives up is never lost: it goes to the
+  // next thread.
+  void noLineIsLostAtTheLingersEdge() {
+    ThreadKeeper keeper;
+    qlog::LogThread thread(keeper.sink(), std::chrono::milliseconds(1));
+    qlog::Logger log(owl::log::Build::kRelease, thread.sink());
+    constexpr int kLines = 400;
+    for (int i = 0; i < kLines; ++i) {
+      log.info(kCat, "line {}", i);
+      if (i % 7 == 0) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    thread.flush();
+    QCOMPARE(keeper.threads.size(), kLines);
+  }
+
+  // flush() and stop() after the thread ended idle return at once.
+  void flushAndStopAfterAnIdleEnd() {
+    ThreadKeeper keeper;
+    qlog::LogThread thread(keeper.sink(), std::chrono::milliseconds(5));
+    qlog::Logger log(owl::log::Build::kRelease, thread.sink());
+    log.info(kCat, "one");
+    QTRY_VERIFY_WITH_TIMEOUT(!thread.running(), 2000);
+    thread.flush();
+    thread.stop();
+    QCOMPARE(keeper.threads.size(), 1);
+  }
 };
 
 QTEST_GUILESS_MAIN(TestOwlQtLog)

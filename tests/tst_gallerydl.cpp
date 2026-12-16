@@ -119,6 +119,30 @@ class TestGalleryDl : public QObject {
     QVERIFY2(run.error.contains(QStringLiteral("unsupported URL")),
              qPrintable(run.error));
     QVERIFY(run.files.isEmpty());
+    // Its own words go to the log too (the user, 2026-12-16: "O app precisa
+    // de mais log").
+    QVERIFY2(run.output.contains(QStringLiteral("unsupported URL")),
+             qPrintable(run.output));
+  }
+
+  // What reaches the log: gallery-dl's last lines, never a secret of the
+  // login (an API link it printed carries the key).
+  void theLogSeesNoSecret() {
+    QStringList lines;
+    for (int i = 0; i < 20; ++i) lines << QStringLiteral("line %1").arg(i);
+    lines << QStringLiteral(
+        "[urllib3] GET https://api.rule34.xxx/?page=dapi&api_key=0123abcd&"
+        "user_id=42&id=1");
+    lines << QStringLiteral("Cookie: user_id=42; pass_hash=secretsecret");
+    const QString shown =
+        owl::connection::gallery::gallerydl::forLog(lines.join(u'\n'));
+    QVERIFY2(!shown.contains(QStringLiteral("0123abcd")), qPrintable(shown));
+    QVERIFY2(!shown.contains(QStringLiteral("secretsecret")),
+             qPrintable(shown));
+    QVERIFY2(!shown.contains(QStringLiteral("=42")), qPrintable(shown));
+    QVERIFY(shown.contains(QStringLiteral("page=dapi")));
+    QVERIFY(shown.contains(QStringLiteral("line 19")));
+    QVERIFY(!shown.contains(QStringLiteral("line 12 ")));
   }
 
   void cancelStopsAtOnce() {
