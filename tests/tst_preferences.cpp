@@ -48,6 +48,9 @@ class TestPreferences : public QObject {
     // How much shows through every glass panel (2026-11-23): the menu's
     // alpha of 0.8, the glass the user approved.
     QCOMPARE(prefs.glassTransparency(), 0.2);
+    // The log is off until switched on (the user, 2026-12-16: "deixa o log
+    // do app e do script desligado por padrao"), in every build.
+    QCOMPARE(prefs.logLevel(), QStringLiteral("off"));
   }
 
   // The glass's transparency: from none to 0.8 (the panels stay readable),

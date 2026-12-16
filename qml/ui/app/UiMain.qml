@@ -136,7 +136,8 @@ BackScope {
     // 2026-11-15; it used to play or pause wherever it fell): it closes an
     // open overlay, or brings hidden controls back; with them up, a tap in
     // the middle third plays or pauses and one on a side hides them. On a
-    // picture it shows or hides the controls.
+    // picture it shows or hides the top corner (X, settings, info): the
+    // player's own controls stay hidden there (PlayerControls).
     function tapVideo(centre: bool) {
         if (root.overlayOpen) {
             closeOverlays()
@@ -577,8 +578,14 @@ BackScope {
             zoomed: videoOutput.zoom.zoomed
             onPanned: (dx, dy) => videoOutput.zoom.pan(dx, dy)
             onZoomResetRequested: videoOutput.zoom.reset()
-            // In full screen the controls lie over the bottom of the video.
-            controlsBand: videoOutput.fullScreen && controls.seeker.opacity
+            // A picture in full screen: a double tap zooms in where it fell
+            // (the user, 2026-12-16: "duplo clique em tela cheia amplia a
+            // imagem"). A long one scrolls in the comic view instead.
+            zoomOnDoubleTap: root.showingImage && videoOutput.fullScreen && !session.imageLong
+            onZoomInRequested: (x, y) => videoOutput.zoom.zoomAt(2.5, x, y)
+            // In full screen the controls lie over the bottom of the video
+            // (none over a picture: PlayerControls hides itself there).
+            controlsBand: videoOutput.fullScreen && controls.seeker.opacity && !root.showingImage
                           ? controls.bar.height + controls.seeker.height + controls.barLift : 0
 
             onSingleTapped: (centre) => root.tapVideo(centre)

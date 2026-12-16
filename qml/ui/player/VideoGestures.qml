@@ -8,7 +8,8 @@
 // the user's request of 2026-11-15). A slower drag sideways seeks
 // (the user's request, 2026-10-17): scrubSecondsPerWidth for the video's whole
 // width. Zoomed in by a pinch (PinchZoom, 2026-10-18), a drag moves the
-// picture instead (panned) and a double tap anywhere zooms back out. Main.qml
+// picture instead (panned) and a double tap anywhere zooms back out; a
+// picture in full screen zooms in on a double tap (zoomOnDoubleTap). Main.qml
 // acts on the signals.
 
 import QtQuick
@@ -26,6 +27,10 @@ Item {
     property real scrubSecondsPerWidth: 90
     // Zoomed in (PinchZoom): drags move the picture, not the video along.
     property bool zoomed: false
+    // A picture in full screen: a double tap anywhere zooms in where it fell
+    // (the user, 2026-12-16: "duplo clique em tela cheia amplia a imagem"),
+    // in place of seeking or leaving full screen.
+    property bool zoomOnDoubleTap: false
 
     // centre: the tap was in the middle third.
     signal singleTapped(bool centre)
@@ -43,6 +48,8 @@ Item {
     // Zoomed in: a drag moved the picture by (dx, dy); a double tap.
     signal panned(real dx, real dy)
     signal zoomResetRequested()
+    // Not zoomed, zoomOnDoubleTap: a double tap at (x, y).
+    signal zoomInRequested(real x, real y)
 
     function showBadge(text: string, sticky: bool) {
         badgeIcon.source = ""
@@ -219,6 +226,8 @@ Item {
                 tapTimer.stop()
                 if (root.zoomed) {
                     root.zoomResetRequested()
+                } else if (root.zoomOnDoubleTap) {
+                    root.zoomInRequested(mouse.x, mouse.y)
                 } else if (!press.side && !press.firstTapSide) {
                     root.centreDoubleTapped()
                 } else if (press.side && press.side === press.firstTapSide) {

@@ -33,6 +33,10 @@ struct Scene {
   owl::core::commands::AppCommands commands;
   UiHarness ui;  // Last: its items go first.
 
+  // The log is off by default (2026-12-16): these scenes look at its lines,
+  // so it starts on, at every level, as a user switches it on.
+  Scene() { prefs.setLogLevel(QStringLiteral("debug")); }
+
   bool open() {
     return ui.load(QStringLiteral("Ui"), QStringLiteral("LogSettings"),
                    {{QStringLiteral("commands"),

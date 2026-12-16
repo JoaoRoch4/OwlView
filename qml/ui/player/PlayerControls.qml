@@ -17,6 +17,12 @@ import io.qt.filenameprovider
 Item {
     id: root
 
+    // None of the player's controls over a picture (the user, 2026-12-16:
+    // "Tira os controles do player aparecendo nas imagens"): a tap there
+    // brings only the top corner (X, settings, info), which follows the
+    // seek bar's fade. Their fades still run, hidden, for that corner.
+    visible: !root.showingImage
+
     required property MediaPlayer player
     required property PlayerSession playerSession
     required property SeekPreview preview
