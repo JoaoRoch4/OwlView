@@ -21,7 +21,7 @@ namespace {
 
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "HomePlaylists {\n"
     "    width: 360\n"

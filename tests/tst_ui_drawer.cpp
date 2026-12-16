@@ -67,7 +67,7 @@ struct Scene {
     lists.record(link(), QStringLiteral("rule34 7"));
     lists.showTab(QStringLiteral("history"));
     drawer =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistInfo"),
+        ui.load(QStringLiteral("Ui"), QStringLiteral("PlaylistInfo"),
                 {{QStringLiteral("list"), listValue(lists.shownList())},
                  {QStringLiteral("lists"), QVariant::fromValue(&lists)},
                  {QStringLiteral("preview"), QVariant::fromValue(&preview)},

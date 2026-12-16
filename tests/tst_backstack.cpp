@@ -22,6 +22,24 @@ owl::presentation::ui::BackPlace player() {
   return place;
 }
 
+// Home's Folders tab with folder open, scrolled to scroll.
+owl::presentation::ui::BackPlace folder(const QString& url, qreal scroll = 0) {
+  owl::presentation::ui::BackPlace place = home(QStringLiteral("folders"));
+  place.folder = url;
+  place.scroll = scroll;
+  return place;
+}
+
+// Home searching for text on tab.
+owl::presentation::ui::BackPlace search(const QString& text,
+                                        const QString& tab = QStringLiteral(
+                                            "foryou")) {
+  owl::presentation::ui::BackPlace place = home(tab);
+  place.searching = true;
+  place.search = text;
+  return place;
+}
+
 // panel over under, on tab.
 owl::presentation::ui::BackPlace over(owl::presentation::ui::BackPlace under,
                                       const QString& panel,
@@ -53,16 +71,119 @@ class TestBackStack : public QObject {
     QCOMPARE(stack.depth(), 0);
   }
 
-  // Home with nothing over it starts over: the X that closes a video, or a
-  // drawer closed back to Home, leaves no way back into them.
-  void homeStartsOver() {
+  // For you with nothing over it starts over: Back there lets the app go.
+  void forYouStartsOver() {
     owl::presentation::ui::BackStack stack;
     stack.visit(home());
     stack.visit(player());
     stack.visit(over(player(), QStringLiteral("files")));
-    stack.visit(home(QStringLiteral("folders")));
+    stack.visit(home());
     QCOMPARE(stack.depth(), 0);
-    QCOMPARE(stack.back(), home(QStringLiteral("folders")));
+    QVERIFY(stack.atRoot());
+  }
+
+  // Another tab is a step like any other (the user, 2026-12-16: "de resto
+  // ele tem que voltar para onde ele estava").
+  void anotherTabIsAStep() {
+    owl::presentation::ui::BackStack stack;
+    stack.visit(home());
+    stack.visit(home(QStringLiteral("folders")));
+    QCOMPARE(stack.depth(), 1);
+    QVERIFY(!stack.atRoot());
+    QCOMPARE(stack.back(), home());
+    QVERIFY(stack.atRoot());
+  }
+
+  // A video from a folder scrolled down (the user, 2026-12-16: "voltar no
+  // mosaico naquela foto ainda, na posição daquela foto"): Back comes to
+  // that folder at that place, then to the folders, then For you.
+  void aFolderComesBackWhereItWasScrolled() {
+    owl::presentation::ui::BackStack stack;
+    stack.visit(home());
+    stack.visit(home(QStringLiteral("folders")));
+    stack.keepScroll(QStringLiteral("folders"), QString(), false, 120);
+    stack.visit(folder(QStringLiteral("file:///a")));
+    stack.keepScroll(QStringLiteral("folders"), QStringLiteral("file:///a"),
+                     false, 640);
+    stack.visit(player());
+    QCOMPARE(stack.back(), folder(QStringLiteral("file:///a"), 640));
+    owl::presentation::ui::BackPlace folders = home(QStringLiteral("folders"));
+    folders.scroll = 120;
+    QCOMPARE(stack.back(), folders);
+    QCOMPARE(stack.back(), home());
+  }
+
+  // The scroll goes to the place on show only: another folder's, or a
+  // list's under the player, changes nothing.
+  void theScrollIsKeptForThePlaceOnShowOnly() {
+    owl::presentation::ui::BackStack stack;
+    stack.visit(home());
+    stack.visit(folder(QStringLiteral("file:///a"), 300));
+    stack.keepScroll(QStringLiteral("folders"), QStringLiteral("file:///b"),
+                     false, 900);
+    stack.keepScroll(QStringLiteral("folders"), QStringLiteral("file:///a"),
+                     true, 900);
+    QCOMPARE(stack.places().last(), folder(QStringLiteral("file:///a"), 300));
+    stack.visit(player());
+    stack.keepScroll(QStringLiteral("folders"), QStringLiteral("file:///a"),
+                     false, 900);
+    QCOMPARE(stack.back(), folder(QStringLiteral("file:///a"), 300));
+  }
+
+  // Each folder is a step; the same folder again goes back to it there.
+  void foldersAreSteps() {
+    owl::presentation::ui::BackStack stack;
+    stack.visit(home());
+    stack.visit(folder(QStringLiteral("file:///a")));
+    stack.visit(folder(QStringLiteral("file:///b")));
+    QCOMPARE(stack.depth(), 2);
+    stack.visit(folder(QStringLiteral("file:///a"), 50));
+    QCOMPARE(stack.depth(), 1);
+    QCOMPARE(stack.places().last(), folder(QStringLiteral("file:///a"), 50));
+  }
+
+  // A search is a step; typing on only changes its text, and a video from
+  // its results comes back to it with that text.
+  void aSearchComesBackWithItsText() {
+    owl::presentation::ui::BackStack stack;
+    stack.visit(home());
+    stack.visit(search(QStringLiteral("c")));
+    stack.visit(search(QStringLiteral("cats")));
+    QCOMPARE(stack.depth(), 1);
+    stack.visit(player());
+    QCOMPARE(stack.back(), search(QStringLiteral("cats")));
+    QCOMPARE(stack.back(), home());
+  }
+
+  // reach() as QML reports it: Home's state under no player only.
+  void reachTakesHomesStateUnderNoPlayerOnly() {
+    owl::presentation::ui::BackStack stack;
+    stack.reach(false, QStringLiteral("folders"), QStringLiteral("file:///a"),
+                false, QString(), 80, QString(), QString());
+    QCOMPARE(stack.places().last(), folder(QStringLiteral("file:///a"), 80));
+    stack.reach(true, QStringLiteral("folders"), QStringLiteral("file:///a"),
+                true, QStringLiteral("x"), 80, QString(), QString());
+    QCOMPARE(stack.places().last(), player());
+  }
+
+  // The X (the user, 2026-12-16: "com o X voltando também"): where the
+  // video came from, a drawer over it left behind.
+  void leavingThePlayerGoesWhereTheVideoCameFrom() {
+    owl::presentation::ui::BackStack stack;
+    stack.visit(home());
+    stack.visit(folder(QStringLiteral("file:///a"), 300));
+    stack.visit(player());
+    stack.visit(over(player(), QStringLiteral("playlist")));
+    QCOMPARE(stack.leavePlayer(), folder(QStringLiteral("file:///a"), 300));
+    QCOMPARE(stack.depth(), 1);
+  }
+
+  // The X on a video the app was opened on: For you.
+  void leavingThePlayerWithNothingBeforeGoesToForYou() {
+    owl::presentation::ui::BackStack stack;
+    stack.visit(player());
+    QCOMPARE(stack.leavePlayer(), home());
+    QVERIFY(stack.atRoot());
   }
 
   // A drawer closed by hand over the player: back at the player, which is
@@ -122,8 +243,8 @@ class TestBackStack : public QObject {
     owl::presentation::ui::BackStack stack;
     stack.visit(player());
     QCOMPARE(stack.depth(), 0);
-    QCOMPARE(stack.back(), home(QString()));
-    QCOMPARE(stack.depth(), 0);
+    QCOMPARE(stack.back(), home());
+    QVERIFY(stack.atRoot());
   }
 
   // Opened on a video and a drawer opened over it before anything else was
@@ -132,14 +253,17 @@ class TestBackStack : public QObject {
     owl::presentation::ui::BackStack stack;
     stack.visit(over(player(), QStringLiteral("playlist")));
     QCOMPARE(stack.back(), player());
-    QCOMPARE(stack.back(), home(QString()));
+    QCOMPARE(stack.back(), home());
   }
 
-  // Back at the start of the history: Home on the tab it was left at.
-  void backWithNothingBeforeKeepsHomesTab() {
+  // Back at the start of the history, away from For you: For you, where
+  // the next Back lets the app go.
+  void backWithNothingBeforeGoesToForYou() {
     owl::presentation::ui::BackStack stack;
-    stack.visit(home(QStringLiteral("playlists")));
-    QCOMPARE(stack.back(), home(QStringLiteral("playlists")));
+    stack.visit(folder(QStringLiteral("file:///a")));
+    QVERIFY(!stack.atRoot());
+    QCOMPARE(stack.back(), home());
+    QVERIFY(stack.atRoot());
   }
 
   // A long way never grows past kMaxPlaces: the oldest steps go.

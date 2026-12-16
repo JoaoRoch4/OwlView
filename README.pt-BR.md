@@ -57,7 +57,7 @@ Depois de criar o Codespace, aguarde o `postCreateCommand` terminar para ter os 
 | --- | --- |
 | `src/` | O C++, por área: `core/` (arquivos de estado, log, preferências, endereços), `media/` (reprodução, miniaturas, formatos de imagem, informações do arquivo), `library/` (listas, playlists, tela inicial, banco, busca), `jobs/` (downloads, conversões, busca de tags), `connection/` (servidores, links, image boards), `storage/`, `presentation/`, `android/`, `reduce/` (o conversor para 1080p) |
 | `src/ts/` | O protocolo do servidor do Image Board Helper e da ponte de debug, em TypeScript |
-| `MediaPlayer/`, `MediaControls/`, `Config/` | Os módulos QML: janela e telas, barra de reprodução, tema |
+| `qml/ui/`, `qml/controls/`, `qml/config/` | Os módulos QML: janela e telas, barra de reprodução, tema |
 | `android/` | Manifesto, Gradle e o lado em Kotlin (activity, foreground services), ícones do launcher |
 | `ports/`, `triplets/` | Overlays do vcpkg: o FFmpeg próprio com mbedTLS, a libjxl e a owl |
 | `cmake/` | Ajudantes do build: blocos unity, banco do clangd, endereços, formatação, lint |

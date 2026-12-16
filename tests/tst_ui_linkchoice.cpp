@@ -26,7 +26,7 @@ class TestUiLinkChoice : public QObject {
 
   // The dialog, asked about link() with title, its buttons shown.
   static QObject* asked(UiHarness& ui, const QString& title) {
-    QObject* dialog = ui.loadPopup(QStringLiteral("MediaPlayer"),
+    QObject* dialog = ui.loadPopup(QStringLiteral("Ui"),
                                    QStringLiteral("LinkChoice"), {});
     if (dialog == nullptr) return nullptr;
     if (!QMetaObject::invokeMethod(dialog, "ask", Q_ARG(QUrl, link()),

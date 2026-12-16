@@ -61,7 +61,7 @@ struct Scene {
     library.at(0)->append({file("a.mp4"), file("b.mp4"), file("d.mp4")});
     lists.showTab(QStringLiteral("0"));
     drawer = ui.load(
-        QStringLiteral("MediaPlayer"), QStringLiteral("PlaylistInfo"),
+        QStringLiteral("Ui"), QStringLiteral("PlaylistInfo"),
         {{QStringLiteral("list"), QVariant::fromValue(lists.shownList())},
          {QStringLiteral("lists"), QVariant::fromValue(&lists)},
          {QStringLiteral("preview"), QVariant::fromValue(&preview)},

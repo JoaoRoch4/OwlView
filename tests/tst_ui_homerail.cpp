@@ -32,7 +32,7 @@ namespace {
 // them.
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "Item {\n"
     "    id: scene\n"

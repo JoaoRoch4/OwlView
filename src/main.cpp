@@ -161,7 +161,7 @@ int main(int argc, char* argv[]) {
   const QUrl source =
       options.source.isEmpty() ? owl::OpenWith::startUrl() : options.source;
   engine.setInitialProperties({{"source", source}, {"browse", options.browse}});
-  engine.loadFromModule("MediaPlayer", "Main");
+  engine.loadFromModule("Ui", "Main");
   // Android's performance hints for the window's frames.
   if (!engine.rootObjects().isEmpty()) {
     if (auto* window =

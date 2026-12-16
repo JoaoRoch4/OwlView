@@ -30,7 +30,7 @@ namespace {
 // cards, the first at the left.
 const QByteArray kRow =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "import io.qt.filenameprovider\n"
     "ListView {\n"
     "    id: row\n"
@@ -56,7 +56,7 @@ const QByteArray kRow =
 // loading.
 const QByteArray kList =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "ListView {\n"
     "    objectName: \"list\"\n"
     "    width: 360\n"
@@ -77,7 +77,7 @@ const QByteArray kList =
 // (cacheBuffer): more than the screens ahead the frames ask for.
 const QByteArray kFarList =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "ListView {\n"
     "    objectName: \"list\"\n"
     "    width: 360\n"

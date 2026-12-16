@@ -111,7 +111,7 @@ struct Scene {
   UiHarness ui;  // After the server: its items go first.
 
   bool open() {
-    return ui.load(QStringLiteral("MediaPlayer"),
+    return ui.load(QStringLiteral("Ui"),
                    QStringLiteral("ScriptBridgeSettings"),
                    {{QStringLiteral("server"), QVariant::fromValue(&server)}});
   }

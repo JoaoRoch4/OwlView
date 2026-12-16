@@ -26,7 +26,7 @@ namespace {
 // in both themes (a drawer tile's bar, over its picture).
 const QByteArray kScene =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "Column {\n"
     "    width: 360\n"
     "    spacing: 8\n"
@@ -57,7 +57,7 @@ const QByteArray kScene =
 // The icons: a drawer header's, a Home button's, and the player's corner.
 const QByteArray kIcons =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "Column {\n"
     "    width: 360\n"
     "    HeaderButton {\n"
@@ -140,7 +140,7 @@ class TestUiLightTheme : public QObject {
     owl::storage::FileActions actions;
     UiHarness ui;
     QQuickItem* menu = ui.load(
-        QStringLiteral("MediaPlayer"), QStringLiteral("ItemActions"),
+        QStringLiteral("Ui"), QStringLiteral("ItemActions"),
         {{QStringLiteral("fileActions"), QVariant::fromValue(&actions)}});
     QVERIFY(menu);
     prefs.setTheme(owl::core::Preferences::Light);

@@ -57,7 +57,7 @@ After creating the Codespace, wait for `postCreateCommand` to finish so the pack
 | --- | --- |
 | `src/` | The C++, by area: `core/` (state files, log, preferences, addresses), `media/` (playback, thumbnails, image formats, file info), `library/` (lists, playlists, home, database, search), `jobs/` (downloads, conversions, tag scan), `connection/` (servers, links, image boards), `storage/`, `presentation/`, `android/`, `reduce/` (the 1080p converter) |
 | `src/ts/` | The Image Board Helper server's and the debug bridge's protocol, in TypeScript |
-| `MediaPlayer/`, `MediaControls/`, `Config/` | The QML modules: window and screens, playback bar, theme |
+| `qml/ui/`, `qml/controls/`, `qml/config/` | The QML modules: window and screens, playback bar, theme |
 | `android/` | Manifest, Gradle and the Kotlin side (activity, foreground services), launcher icons |
 | `ports/`, `triplets/` | vcpkg overlays: the own FFmpeg with mbedTLS, libjxl, and owl |
 | `cmake/` | Build helpers: unity blocks, clangd database, addresses, formatting, lint |

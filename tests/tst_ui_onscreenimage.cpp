@@ -26,7 +26,7 @@ namespace {
 // ready below it (cacheBuffer), each picture never coming.
 const QByteArray kList =
     "import QtQuick\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "ListView {\n"
     "    objectName: \"list\"\n"
     "    width: 360\n"

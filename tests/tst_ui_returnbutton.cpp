@@ -31,7 +31,7 @@ class TestUiReturnButton : public QObject {
   void aTapGoesBackToTheSavedPosition() {
     UiHarness ui;
     QQuickItem* button =
-        ui.load(QStringLiteral("MediaPlayer"), QStringLiteral("ReturnButton"),
+        ui.load(QStringLiteral("Ui"), QStringLiteral("ReturnButton"),
                 {{QStringLiteral("objectName"), QStringLiteral("back")}});
     QVERIFY(button);
     QVERIFY(!button->isVisible());
@@ -53,7 +53,7 @@ class TestUiReturnButton : public QObject {
   // Untouched, it goes away by itself, after ReturnOfferAnim's 6 s.
   void itHidesAfterAWhile() {
     UiHarness ui;
-    QQuickItem* button = ui.load(QStringLiteral("MediaPlayer"),
+    QQuickItem* button = ui.load(QStringLiteral("Ui"),
                                  QStringLiteral("ReturnButton"), {});
     QVERIFY(button);
     QElapsedTimer clock;

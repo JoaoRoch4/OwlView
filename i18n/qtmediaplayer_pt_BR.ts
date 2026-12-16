@@ -130,7 +130,7 @@
 <context>
     <name>AppearanceSettings</name>
     <message>
-        <location filename="../MediaPlayer/AppearanceSettings.qml" line="+63"/>
+        <location filename="../qml/ui/settings/AppearanceSettings.qml" line="+63"/>
         <source>Theme</source>
         <translation>Tema</translation>
     </message>
@@ -198,7 +198,7 @@
 <context>
     <name>AspectMenu</name>
     <message>
-        <location filename="../MediaPlayer/AspectMenu.qml" line="+51"/>
+        <location filename="../qml/ui/player/AspectMenu.qml" line="+51"/>
         <source>Aspect ratio</source>
         <translation>Proporção</translation>
     </message>
@@ -206,7 +206,7 @@
 <context>
     <name>BridgeLogWindow</name>
     <message>
-        <location filename="../MediaPlayer/BridgeLogWindow.qml" line="+52"/>
+        <location filename="../qml/ui/windows/BridgeLogWindow.qml" line="+52"/>
         <source>Userscript log</source>
         <translation>Log do userscript</translation>
     </message>
@@ -237,7 +237,7 @@
 <context>
     <name>CenterTransport</name>
     <message>
-        <location filename="../MediaControls/CenterTransport.qml" line="+57"/>
+        <location filename="../qml/controls/CenterTransport.qml" line="+57"/>
         <source>Previous</source>
         <translation>Anterior</translation>
     </message>
@@ -260,7 +260,7 @@
 <context>
     <name>ConfirmDialog</name>
     <message>
-        <location filename="../MediaPlayer/ConfirmDialog.qml" line="+41"/>
+        <location filename="../qml/ui/widgets/ConfirmDialog.qml" line="+41"/>
         <source>Cancel</source>
         <translation>Cancelar</translation>
     </message>
@@ -268,7 +268,7 @@
 <context>
     <name>DownloadFolders</name>
     <message>
-        <location filename="../MediaPlayer/DownloadFolders.qml" line="+43"/>
+        <location filename="../qml/ui/drawers/DownloadFolders.qml" line="+43"/>
         <source>Videos and GIFs</source>
         <translation>Vídeos e GIFs</translation>
     </message>
@@ -286,7 +286,7 @@
 <context>
     <name>DownloadsView</name>
     <message>
-        <location filename="../MediaPlayer/DownloadsView.qml" line="+95"/>
+        <location filename="../qml/ui/drawers/DownloadsView.qml" line="+95"/>
         <source>Videos in %1, pictures in %2 · up to %3 at a time.</source>
         <translation>Vídeos em %1, fotos em %2 · até %3 de cada vez.</translation>
     </message>
@@ -399,7 +399,7 @@
 <context>
     <name>FeedNav</name>
     <message>
-        <location filename="../MediaPlayer/FeedNav.qml" line="+40"/>
+        <location filename="../qml/ui/home/FeedNav.qml" line="+40"/>
         <source>To the top</source>
         <translation>Para o topo</translation>
     </message>
@@ -422,7 +422,7 @@
 <context>
     <name>FileBrowserPanel</name>
     <message>
-        <location filename="../MediaPlayer/FileBrowserPanel.qml" line="+122"/>
+        <location filename="../qml/ui/drawers/FileBrowserPanel.qml" line="+122"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -515,7 +515,7 @@
 <context>
     <name>FullScreenFillChoice</name>
     <message>
-        <location filename="../MediaPlayer/FullScreenFillChoice.qml" line="+21"/>
+        <location filename="../qml/ui/player/FullScreenFillChoice.qml" line="+21"/>
         <source>Video in full screen</source>
         <translation>Vídeo em tela cheia</translation>
     </message>
@@ -543,7 +543,7 @@
 <context>
     <name>HomeBrowseRow</name>
     <message>
-        <location filename="../MediaPlayer/HomeBrowseRow.qml" line="+18"/>
+        <location filename="../qml/ui/home/HomeBrowseRow.qml" line="+18"/>
         <location line="+27"/>
         <source>Browse storage</source>
         <translation>Navegar no armazenamento</translation>
@@ -557,7 +557,7 @@
 <context>
     <name>HomeFolders</name>
     <message>
-        <location filename="../MediaPlayer/HomeFolders.qml" line="+88"/>
+        <location filename="../qml/ui/home/HomeFolders.qml" line="+88"/>
         <source>1 folder</source>
         <translation>1 pasta</translation>
     </message>
@@ -575,7 +575,7 @@
 <context>
     <name>HomeForYou</name>
     <message>
-        <location filename="../MediaPlayer/HomeForYou.qml" line="+29"/>
+        <location filename="../qml/ui/home/HomeForYou.qml" line="+29"/>
         <source>All media · %1</source>
         <translation>Todas as mídias · %1</translation>
     </message>
@@ -598,7 +598,7 @@
 <context>
     <name>HomePlaylists</name>
     <message>
-        <location filename="../MediaPlayer/HomePlaylists.qml" line="+289"/>
+        <location filename="../qml/ui/home/HomePlaylists.qml" line="+289"/>
         <source>More</source>
         <translation>Mais</translation>
     </message>
@@ -638,7 +638,7 @@
 <context>
     <name>HomeRail</name>
     <message>
-        <location filename="../MediaPlayer/HomeRail.qml" line="+220"/>
+        <location filename="../qml/ui/home/HomeRail.qml" line="+220"/>
         <source>Hide the names</source>
         <translation>Ocultar os nomes</translation>
     </message>
@@ -696,7 +696,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../MediaPlayer/HomeScreen.qml" line="+101"/>
+        <location filename="../qml/ui/home/HomeScreen.qml" line="+101"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -819,7 +819,7 @@
 <context>
     <name>HomeSortMenu</name>
     <message>
-        <location filename="../MediaPlayer/HomeSortMenu.qml" line="+16"/>
+        <location filename="../qml/ui/home/HomeSortMenu.qml" line="+16"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -867,7 +867,7 @@
 <context>
     <name>HomeTools</name>
     <message>
-        <location filename="../MediaPlayer/HomeTools.qml" line="+37"/>
+        <location filename="../qml/ui/home/HomeTools.qml" line="+37"/>
         <source>Sort</source>
         <translation>Ordenar</translation>
     </message>
@@ -1474,7 +1474,7 @@
 <context>
     <name>InfoWindow</name>
     <message>
-        <location filename="../MediaPlayer/InfoWindow.qml" line="+42"/>
+        <location filename="../qml/ui/windows/InfoWindow.qml" line="+42"/>
         <source>Copied: %1</source>
         <translation>Copiado: %1</translation>
     </message>
@@ -1517,7 +1517,7 @@
 <context>
     <name>ItemActions</name>
     <message>
-        <location filename="../MediaPlayer/ItemActions.qml" line="+146"/>
+        <location filename="../qml/ui/drawers/ItemActions.qml" line="+146"/>
         <source>Aspect ratio</source>
         <translation>Proporção</translation>
     </message>
@@ -1525,7 +1525,7 @@
 <context>
     <name>LanguageSettings</name>
     <message>
-        <location filename="../MediaPlayer/LanguageSettings.qml" line="+30"/>
+        <location filename="../qml/ui/settings/LanguageSettings.qml" line="+30"/>
         <source>Language</source>
         <translation>Idioma</translation>
     </message>
@@ -1538,7 +1538,7 @@
 <context>
     <name>LinkChoice</name>
     <message>
-        <location filename="../MediaPlayer/LinkChoice.qml" line="+39"/>
+        <location filename="../qml/ui/app/LinkChoice.qml" line="+39"/>
         <source>Watch it now, or download it?</source>
         <translation>Assistir agora ou baixar?</translation>
     </message>
@@ -1561,7 +1561,7 @@
 <context>
     <name>LogSettings</name>
     <message>
-        <location filename="../MediaPlayer/LogSettings.qml" line="+25"/>
+        <location filename="../qml/ui/settings/LogSettings.qml" line="+25"/>
         <source>Open the log</source>
         <translation>Abrir o log</translation>
     </message>
@@ -1569,7 +1569,7 @@
 <context>
     <name>LogView</name>
     <message>
-        <location filename="../MediaPlayer/LogView.qml" line="+118"/>
+        <location filename="../qml/ui/windows/LogView.qml" line="+118"/>
         <source>To the newest line</source>
         <translation>Para a linha mais nova</translation>
     </message>
@@ -1577,7 +1577,7 @@
 <context>
     <name>LogWindow</name>
     <message>
-        <location filename="../MediaPlayer/LogWindow.qml" line="+27"/>
+        <location filename="../qml/ui/windows/LogWindow.qml" line="+27"/>
         <source>Debug</source>
         <translation>Depuração</translation>
     </message>
@@ -1633,7 +1633,7 @@
 <context>
     <name>NewBadge</name>
     <message>
-        <location filename="../MediaPlayer/NewBadge.qml" line="+19"/>
+        <location filename="../qml/ui/drawers/NewBadge.qml" line="+19"/>
         <source>NEW</source>
         <translation>NOVO</translation>
     </message>
@@ -1641,7 +1641,7 @@
 <context>
     <name>PlayerMenuBar</name>
     <message>
-        <location filename="../MediaPlayer/PlayerMenuBar.qml" line="+32"/>
+        <location filename="../qml/ui/player/PlayerMenuBar.qml" line="+32"/>
         <source>&amp;File</source>
         <translation>&amp;Arquivo</translation>
     </message>
@@ -1659,7 +1659,7 @@
 <context>
     <name>PlaylistInfo</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistInfo.qml" line="+196"/>
+        <location filename="../qml/ui/drawers/PlaylistInfo.qml" line="+196"/>
         <source>Clear %1?</source>
         <translation>Limpar %1?</translation>
     </message>
@@ -1748,7 +1748,7 @@
 <context>
     <name>PlaylistTabs</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistTabs.qml" line="+123"/>
+        <location filename="../qml/ui/drawers/PlaylistTabs.qml" line="+123"/>
         <source>History</source>
         <translation>Histórico</translation>
     </message>
@@ -1786,7 +1786,7 @@
 <context>
     <name>PlaylistsDialog</name>
     <message>
-        <location filename="../MediaPlayer/PlaylistsDialog.qml" line="+50"/>
+        <location filename="../qml/ui/drawers/PlaylistsDialog.qml" line="+50"/>
         <source>Add to a playlist</source>
         <translation>Adicionar a uma playlist</translation>
     </message>
@@ -1804,7 +1804,7 @@
 <context>
     <name>ReducePrompt</name>
     <message>
-        <location filename="../MediaPlayer/ReducePrompt.qml" line="+102"/>
+        <location filename="../qml/ui/app/ReducePrompt.qml" line="+102"/>
         <source>Downloaded, but too heavy for the hardware decoder</source>
         <translation>Baixado, mas pesado demais para o decodificador de hardware</translation>
     </message>
@@ -1867,7 +1867,7 @@
 <context>
     <name>ReductionsView</name>
     <message>
-        <location filename="../MediaPlayer/ReductionsView.qml" line="+145"/>
+        <location filename="../qml/ui/drawers/ReductionsView.qml" line="+145"/>
         <source>Videos past 1080p60 reduced to 1080p show here. Hold a video and pick “Reduce to 1080p”, or answer when one opens.</source>
         <translation>Os vídeos acima de 1080p60 reduzidos para 1080p aparecem aqui. Segure um vídeo e escolha “Reduzir para 1080p”, ou responda quando um abrir.</translation>
     </message>
@@ -1875,7 +1875,7 @@
 <context>
     <name>RenameDialog</name>
     <message>
-        <location filename="../MediaPlayer/RenameDialog.qml" line="+39"/>
+        <location filename="../qml/ui/drawers/RenameDialog.qml" line="+39"/>
         <location line="+27"/>
         <source>Rename</source>
         <translation>Renomear</translation>
@@ -1889,7 +1889,7 @@
 <context>
     <name>ReturnButton</name>
     <message>
-        <location filename="../MediaPlayer/ReturnButton.qml" line="+28"/>
+        <location filename="../qml/ui/player/ReturnButton.qml" line="+28"/>
         <source>Back to %1</source>
         <translation>Voltar para %1</translation>
     </message>
@@ -1897,7 +1897,7 @@
 <context>
     <name>ScriptBridgeSettings</name>
     <message>
-        <location filename="../MediaPlayer/ScriptBridgeSettings.qml" line="+24"/>
+        <location filename="../qml/ui/settings/ScriptBridgeSettings.qml" line="+24"/>
         <source>Server for the userscript</source>
         <translation>Servidor para o userscript</translation>
     </message>
@@ -1970,7 +1970,7 @@
 <context>
     <name>SearchBox</name>
     <message>
-        <location filename="../MediaPlayer/SearchBox.qml" line="+83"/>
+        <location filename="../qml/ui/widgets/SearchBox.qml" line="+83"/>
         <source>Clear</source>
         <translation>Limpar</translation>
     </message>
@@ -1978,7 +1978,7 @@
 <context>
     <name>SettingsPanel</name>
     <message>
-        <location filename="../MediaPlayer/SettingsPanel.qml" line="+61"/>
+        <location filename="../qml/ui/settings/SettingsPanel.qml" line="+61"/>
         <source>Settings</source>
         <translation>Configurações</translation>
     </message>
@@ -2156,7 +2156,7 @@
 <context>
     <name>TabWindow</name>
     <message>
-        <location filename="../MediaPlayer/TabWindow.qml" line="+92"/>
+        <location filename="../qml/ui/windows/TabWindow.qml" line="+92"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -2164,7 +2164,7 @@
 <context>
     <name>TagScanSettings</name>
     <message>
-        <location filename="../MediaPlayer/TagScanSettings.qml" line="+42"/>
+        <location filename="../qml/ui/settings/TagScanSettings.qml" line="+42"/>
         <source>Tags</source>
         <translation>Tags</translation>
     </message>
@@ -2224,7 +2224,7 @@
 <context>
     <name>TagWindow</name>
     <message>
-        <location filename="../MediaPlayer/TagWindow.qml" line="+34"/>
+        <location filename="../qml/ui/windows/TagWindow.qml" line="+34"/>
         <source>All</source>
         <translation>Todas</translation>
     </message>
@@ -2320,7 +2320,7 @@
 <context>
     <name>ThumbSettings</name>
     <message>
-        <location filename="../MediaPlayer/ThumbSettings.qml" line="+20"/>
+        <location filename="../qml/ui/settings/ThumbSettings.qml" line="+20"/>
         <source>Compress thumbnails</source>
         <translation>Comprimir miniaturas</translation>
     </message>
@@ -2343,7 +2343,7 @@
 <context>
     <name>TopCorner</name>
     <message>
-        <location filename="../MediaPlayer/TopCorner.qml" line="+29"/>
+        <location filename="../qml/ui/app/TopCorner.qml" line="+29"/>
         <source>Close the video</source>
         <translation>Fechar o vídeo</translation>
     </message>
@@ -2361,7 +2361,7 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../MediaPlayer/UiMain.qml" line="+357"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+357"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
@@ -2404,7 +2404,7 @@
 <context>
     <name>UrlPopup</name>
     <message>
-        <location filename="../MediaPlayer/UrlPopup.qml" line="+37"/>
+        <location filename="../qml/ui/app/UrlPopup.qml" line="+37"/>
         <source>Open a link</source>
         <translation>Abrir um link</translation>
     </message>
@@ -2427,7 +2427,7 @@
 <context>
     <name>ViewMenu</name>
     <message>
-        <location filename="../MediaPlayer/ViewMenu.qml" line="+52"/>
+        <location filename="../qml/ui/drawers/ViewMenu.qml" line="+52"/>
         <source>Columns</source>
         <translation>Colunas</translation>
     </message>

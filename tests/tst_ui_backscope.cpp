@@ -22,7 +22,7 @@ namespace {
 const QByteArray kScene =
     "import QtQuick\n"
     "import QtQuick.Controls\n"
-    "import MediaPlayer\n"
+    "import Ui\n"
     "BackScope {\n"
     "    id: root\n"
     "    width: 360\n"

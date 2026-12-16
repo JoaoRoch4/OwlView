@@ -19,7 +19,7 @@ sobre o código pelo que a documentação dele diz. Pedido do usuário em
   antiga no fim. Roda pelo `native` (o Doxygen 1.18 do Termux, uns 7 s) e,
   sem ele, pelo Doxygen 1.16 do container (uns 95 s no proot). O leitor
   aceita o XML dos dois.
-- **O QML** (`MediaPlayer`, `MediaControls`, `Config`): o Doxygen não lê
+- **O QML** (`Ui`, `MediaControls`, `Config`): o Doxygen não lê
   QML. Os arquivos de cada módulo vêm do `QML_FILES` do `CMakeLists.txt`
   dele (o `qmldir` só existe no build), e um parser de linhas
   lê o tipo raiz, o comentário `//` acima dele e as declarações do objeto
