@@ -246,6 +246,8 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/info.cpp
     src/media/formats/mediakind.h
     src/media/formats/mediakind.cpp
+    src/media/images/animatedpicture.h
+    src/media/images/animatedpicture.cpp
     src/android/notify/medianotification.h
     src/android/notify/medianotification.cpp
     src/presentation/ui/memorycare.h
@@ -933,6 +935,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     TagLib::tag
     Exiv2::exiv2lib
     owl::fileinfo
+    owl::image
     owl::serial
     owl::qt-core
     CURL::libcurl

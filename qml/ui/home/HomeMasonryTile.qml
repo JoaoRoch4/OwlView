@@ -100,6 +100,18 @@ Item {
             mipmap: true
         }
 
+        // A GIF (or an animated WebP or AVIF) moves over its thumbnail while
+        // it is on screen, four at most at once (the user, 2026-12-16: "faz
+        // o gif rodar na thumbnail"); the thumbnail shows until a frame came.
+        AnimatedPicture {
+            id: moving
+
+            objectName: "animatedPicture"
+            anchors.fill: parent
+            crop: true
+            source: root.item.kind === ItemKind.Image ? root.item.source : ""
+        }
+
         NewBadge {
             visible: root.item.isNew && !root.bare
             anchors.left: parent.left

@@ -259,6 +259,13 @@
  */
 
 /**
+ * @namespace owl::media::images
+ * Pictures on screen decoded by owl::image, not by Qt. In
+ * src/media/images/: AnimatedPicture, a GIF, animated WebP or AVIF playing
+ * in a tile frame by frame, at most four at once.
+ */
+
+/**
  * @namespace owl::media::playback::framepacing
  * The numbers the app hands Android about its frames: the work a frame may
  * take, for the performance hint session (FrameHint), and the screen's rate

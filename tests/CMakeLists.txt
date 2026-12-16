@@ -674,6 +674,8 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/media/info/infopage.h
         ${APP_SRC}/media/info/infowriter.h ${APP_SRC}/media/info/infowriter.cpp
         ${APP_SRC}/media/info/inforeader.h ${APP_SRC}/media/info/inforeader.cpp
+        # A GIF moving in a tile (tst_ui_animatedpicture), by owl::image.
+        ${APP_SRC}/media/images/animatedpicture.h ${APP_SRC}/media/images/animatedpicture.cpp
     DEPENDENCIES QtQuick
 )
 qt_add_resources(AppTypes "bridge_protocol"
@@ -689,7 +691,7 @@ target_link_libraries(AppTypes PUBLIC
 # The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_* macros its
 # static_assert needs, only while AppTypes compiles: PRIVATE keeps them off
 # the screen tests' own sources, and the libraries still reach their link.
-target_link_libraries(AppTypes PRIVATE owl::fileinfo)
+target_link_libraries(AppTypes PRIVATE owl::fileinfo owl::image)
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.
@@ -723,6 +725,8 @@ add_ui_test(scriptbridge)
 add_ui_test(hometitles)
 add_ui_test(viewmenu)
 add_ui_test(feednav)
+# A GIF playing in a tile, at most four at once (2026-12-16).
+add_ui_test(animatedpicture)
 add_ui_test(homerail)
 add_ui_test(homeback)
 # The search by tags on screen: the Home's suggestions and filters, and a

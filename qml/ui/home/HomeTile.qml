@@ -99,6 +99,17 @@ Item {
                 previewEnabled: root.previewable && !root.pressOnMenu
             }
 
+            // A GIF moves over its thumbnail, at the thumbnail's place (as
+            // the masonry's tile, 2026-12-16).
+            AnimatedPicture {
+                id: moving
+
+                objectName: "animatedPicture"
+                anchors.fill: picture
+                crop: true
+                source: root.item.kind === ItemKind.Image ? root.item.source : ""
+            }
+
             NewBadge {
                 visible: root.item.isNew && !root.bare
                 anchors.left: parent.left
