@@ -5,12 +5,14 @@
 #include <signal.h>
 
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QHash>
 #include <QMutex>
 #include <QMutexLocker>
 #include <QProcess>
+#include <QRegularExpression>
 #include <QSet>
 #include <optional>
 #include <rfl/json.hpp>
@@ -24,6 +26,8 @@
 #include "addresses.h"
 #include "ytdlp.h"
 #endif
+
+#include "applogcalls.h"
 
 namespace owl::connection::gallery::gallerydl {
 // gallery-dl's -c file (reflect-cpp): the API key and the User-Agent. In a
@@ -216,6 +220,20 @@ Exit execute(const QStringList& args, const QString& processId) {
 
 }  // namespace
 
+QString forLog(const QString& output) {
+  constexpr qsizetype kLines = 8;
+  QStringList lines = output.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
+  if (lines.size() > kLines) lines = lines.mid(lines.size() - kLines);
+  QString shown = lines.join(QLatin1String(" | "));
+  // A login's secrets, whatever gallery-dl printed them in (a link's query,
+  // a cookie header): the value goes, the name stays.
+  static const QRegularExpression secret(QStringLiteral(
+      "\\b(api_key|user_id|pass_hash|cf_clearance|password|token)=[^&;\\s]+"),
+      QRegularExpression::CaseInsensitiveOption);
+  shown.replace(secret, QStringLiteral("\\1=…"));
+  return shown;
+}
+
 Run run(const QUrl& post, const QString& dir, bool metadataOnly,
         const QString& processId, const BoardLogin& login) {
   QDir().mkpath(dir);
@@ -223,12 +241,15 @@ Run run(const QUrl& post, const QString& dir, bool metadataOnly,
     const QMutexLocker lock(&mutex);
     cancelled.remove(processId);
   }
+  QElapsedTimer took;
+  took.start();
   const Exit exit =
       execute(argumentsFor(post, dir, metadataOnly, login), processId);
   // The secrets go as soon as gallery-dl is done with them.
   QFile::remove(QDir(dir).filePath(QLatin1String(kConfig)));
   QFile::remove(QDir(dir).filePath(QLatin1String(kCookies)));
   Run run;
+  run.output = forLog(exit.output);
   bool was_cancelled = false;
   {
     const QMutexLocker lock(&mutex);
@@ -240,9 +261,22 @@ Run run(const QUrl& post, const QString& dir, bool metadataOnly,
   }
   if (exit.code != 0) {
     run.error = errorOf(exit.output);
+    owl::core::applog::warning(owl::core::applog::kJobs,
+                               "gallery-dl: {} exited {} after {} ms: {}",
+                               post.toString(), exit.code, took.elapsed(),
+                               run.output);
     return run;
   }
   collect(dir, run);
+  if (run.files.isEmpty() && !metadataOnly) {
+    owl::core::applog::warning(owl::core::applog::kJobs,
+                               "gallery-dl: {} brought no file in {} ms: {}",
+                               post.toString(), took.elapsed(), run.output);
+  } else {
+    owl::core::applog::info(owl::core::applog::kJobs,
+                            "gallery-dl: {}: {} files in {} ms",
+                            post.toString(), run.files.size(), took.elapsed());
+  }
   return run;
 }
 

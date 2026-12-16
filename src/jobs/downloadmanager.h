@@ -276,6 +276,8 @@ class DownloadManager : public QAbstractListModel {
    */
   enum class Engine { kYtDlp, kCurl };
   static Engine engineOf(const QUrl& page);
+  /** The engine's name in the log: curl or yt-dlp. */
+  static QString engineName(Engine engine);
 
   struct Entry {
     int id = 0;
@@ -351,6 +353,8 @@ class DownloadManager : public QAbstractListModel {
   Outcome fetchCurl(const Job& job);
   /** The file of job's link: fetchCurl() for a picture, else fetch(). */
   Outcome fetchFile(const Job& job);
+  /** The log's line for how job ended, after ms. */
+  static void logOutcome(const Job& job, const Outcome& outcome, qint64 ms);
   /**
    * An image board's post: nothing when MediaDb has it; with the script's
    * tags, fetchFile() and then the import (postimport.h), the file

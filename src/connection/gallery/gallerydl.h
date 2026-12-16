@@ -34,7 +34,15 @@ struct Run {
   QStringList files; /**< What it downloaded into dir. */
   QString metadata;  /**< The .json beside the first file; empty if none. */
   QString error;     /**< Empty when it worked. */
+  /** gallery-dl's last words, for the log: forLog() of its output. */
+  QString output;
 };
+
+/**
+ * The last lines of gallery-dl's output, for the log, with every secret of
+ * a login hidden (an `api_key`, a `user_id`, a `pass_hash`, a cookie).
+ */
+QString forLog(const QString& output);
 
 /**
  * Downloads post into dir with its metadata (-o tags=false: the API, never
