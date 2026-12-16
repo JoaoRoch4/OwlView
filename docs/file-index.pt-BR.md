@@ -1163,6 +1163,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_ui_toast.cpp`
 - `tests/tst_ui_topcorner.cpp`
 - `tests/tst_ui_translation.cpp`
+- `tests/tst_ui_videogestures.cpp`
 - `tests/tst_ui_viewmenu.cpp`
 - `tests/tst_videoaspect.cpp`
 - `tests/tst_viewmodes.cpp`

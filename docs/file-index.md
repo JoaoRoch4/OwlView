@@ -1167,6 +1167,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_ui_toast.cpp`
 - `tests/tst_ui_topcorner.cpp`
 - `tests/tst_ui_translation.cpp`
+- `tests/tst_ui_videogestures.cpp`
 - `tests/tst_ui_viewmenu.cpp`
 - `tests/tst_videoaspect.cpp`
 - `tests/tst_viewmodes.cpp`

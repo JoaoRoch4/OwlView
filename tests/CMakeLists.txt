@@ -734,6 +734,8 @@ add_ui_test(viewmenu)
 add_ui_test(feednav)
 # A GIF playing in a tile, at most four at once (2026-12-16).
 add_ui_test(animatedpicture)
+# A double tap zooms a picture in full screen (2026-12-16).
+add_ui_test(videogestures)
 add_ui_test(homerail)
 add_ui_test(homeback)
 # The search by tags on screen: the Home's suggestions and filters, and a

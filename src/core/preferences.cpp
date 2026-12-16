@@ -2,8 +2,6 @@
 
 #include "preferences.h"
 
-#include <owl/log/level.h>
-
 #include <QCoreApplication>
 #include <QGuiApplication>
 #include <QJSEngine>
@@ -33,12 +31,12 @@ bool isLogLevel(const QString& level) {
          level == QStringLiteral("warning") || level == QStringLiteral("error");
 }
 
-/** The build's level: debug in a Debug build, else info (owl::log). */
-QString defaultLogLevel() {
-  const std::string_view name =
-      owl::log::name_of(owl::log::default_level(owl::log::kBuild));
-  return QString::fromUtf8(name.data(), static_cast<qsizetype>(name.size()));
-}
+/**
+ * The log's level until the user picks one: off, in every build (the user,
+ * 2026-12-16: "deixa o log do app e do script desligado por padrao"; until
+ * then debug in a Debug build, else info). The log window switches it on.
+ */
+QString defaultLogLevel() { return QStringLiteral("off"); }
 
 /** The panel's hold times (README §5). */
 constexpr std::array kHoldChoices{0.4, 0.6, 1.0};
