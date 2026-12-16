@@ -16,6 +16,8 @@
 #include <rfl/json.hpp>
 #include <string>
 
+#include "applogcalls.h"
+
 #ifdef Q_OS_ANDROID
 #include <QCoreApplication>
 #include <QJniEnvironment>
@@ -243,6 +245,15 @@ Run run(const QUrl& post, const QString& dir, bool metadataOnly,
     return run;
   }
   collect(dir, run);
+  // Exit 0 and nothing left: what gallery-dl said, for the log (the
+  // download's line only said "gallery-dl brought no file", 2026-12-15).
+  if (!metadataOnly && run.files.isEmpty()) {
+    owl::core::applog::info(
+        owl::core::applog::kJobs, "gallery-dl: no file for {}; it said: {}",
+        post.toString(),
+        exit.output.trimmed().isEmpty() ? QStringLiteral("nothing")
+                                        : errorOf(exit.output));
+  }
   return run;
 }
 
