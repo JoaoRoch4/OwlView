@@ -251,6 +251,35 @@
 /** YouTube Music, which the manifest's filter names on its own. */
 #define OWL_YOUTUBE_MUSIC_HOST "music." OWL_YOUTUBE_HOST
 /**
+ * The sites whose video pages the manifest offers to open (Android's "Open by
+ * default"), each played through yt-dlp like a YouTube link (2026-12-15, the
+ * user's request: "o app abre muito mais do que só o YouTube"). Only a
+ * manifest placeholder: X (Twitter's new name).
+ */
+#define OWL_X_HOST "x.com"
+/** Twitter's old host, still in shared links. */
+#define OWL_TWITTER_HOST "twitter.com"
+/** Instagram. */
+#define OWL_INSTAGRAM_HOST "instagram.com"
+/** TikTok. */
+#define OWL_TIKTOK_HOST "tiktok.com"
+/** Reddit. */
+#define OWL_REDDIT_HOST "reddit.com"
+/** Reddit's video host (`v.redd.it/<id>`). */
+#define OWL_REDDIT_VIDEO_HOST "v.redd.it"
+/** Vimeo. */
+#define OWL_VIMEO_HOST "vimeo.com"
+/** Dailymotion. */
+#define OWL_DAILYMOTION_HOST "dailymotion.com"
+/** Dailymotion's short links. */
+#define OWL_DAILYMOTION_SHORT_HOST "dai.ly"
+/** Twitch. */
+#define OWL_TWITCH_HOST "twitch.tv"
+/** Bilibili. */
+#define OWL_BILIBILI_HOST "bilibili.com"
+/** Bilibili's short links. */
+#define OWL_BILIBILI_SHORT_HOST "b23.tv"
+/**
  * The boards Image Board Helper names by site in a title such as
  * `rule34 <post>`: rule34's host.
  */
