@@ -27,7 +27,7 @@ Flickable {
     // the count chosen in the view menu); 0: as many as fit. One column
     // shows images at full resolution, and the feed's buttons (FeedNav).
     property int fixedColumns: 0
-    // With fixedColumns, the tallest a picture gets: the list's height
+    // The tallest a picture gets, in every mode: the list's height
     // less the top line's room, so each shows whole (MasonryLayout).
     property real fitHeight: 0
 

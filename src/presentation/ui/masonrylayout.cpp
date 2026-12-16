@@ -8,16 +8,6 @@
 
 namespace owl::presentation::ui {
 
-namespace {
-
-/**
- * In Masonry, a very tall picture (a comic strip) keeps a tile this many
- * columns tall at most, cropped: whole, one strip would fill screens. One
- * column and Two columns show it whole, no taller than fitHeight.
- */
-constexpr qreal kMaxTallness = 3;
-
-}  // namespace
 
 MasonryLayout::MasonryLayout(QObject* parent) : QAbstractListModel(parent) {}
 
@@ -59,14 +49,10 @@ int MasonryLayout::columnsFor(qreal width, qreal min_width, qreal gap) {
       1, static_cast<int>(std::floor((width + gap) / (min_width + gap))));
 }
 
-QSizeF MasonryLayout::tileSize(qreal column_width, double aspect, bool whole,
+QSizeF MasonryLayout::tileSize(qreal column_width, double aspect,
                                qreal fit_height) {
   if (aspect <= 0) aspect = kDefaultAspect;
   const qreal height = column_width / aspect;
-  if (!whole) {
-    // Masonry: a strip is cropped, whole it would fill screens.
-    return {column_width, std::min(height, column_width * kMaxTallness)};
-  }
   if (fit_height > 0 && height > fit_height) {
     // Taller than the list shows: as tall as it, narrower, at its shape.
     return {fit_height * aspect, fit_height};
@@ -116,8 +102,7 @@ void MasonryLayout::setStream(owl::library::home::HomeStream* stream) {
                   for (int row = first; row <= last; ++row) {
                     if (static_cast<size_t>(row) >= rects_.size()) break;
                     const QSizeF size =
-                        tileSize(column_width, itemAt(row).aspect,
-                                 fixed_columns_ > 0, fit_height_);
+                        tileSize(column_width, itemAt(row).aspect, fit_height_);
                     if (std::abs(size.height() - rects_[row].height()) > 0.5 ||
                         std::abs(size.width() - rects_[row].width()) > 0.5) {
                       relayout();
@@ -215,8 +200,7 @@ void MasonryLayout::place(int first) {
   const qreal column_width = columnWidth();
   rects_.resize(static_cast<size_t>(first));
   for (int row = first; row < count; ++row) {
-    const QSizeF size = tileSize(column_width, itemAt(row).aspect,
-                                 fixed_columns_ > 0, fit_height_);
+    const QSizeF size = tileSize(column_width, itemAt(row).aspect, fit_height_);
     // The shortest column, the leftmost of equals.
     const auto shortest = std::ranges::min_element(bottoms_);
     const auto column = static_cast<int>(shortest - bottoms_.begin());
