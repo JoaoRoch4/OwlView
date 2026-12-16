@@ -67,6 +67,8 @@
       "platform": "!android"
     },
     "fmt",
+    "giflib",
+    "lunasvg",
     "glad",
     {
       "name": "libavif",
@@ -81,6 +83,8 @@
         "ssh"
       ]
     },
+    "libjpeg-turbo",
+    "libpng",
     {
       "name": "libjxl",
       "default-features": false

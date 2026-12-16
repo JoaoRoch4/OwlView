@@ -751,6 +751,11 @@ A janela de info única, sobre o owl::fileinfo do owl-stl: o leitor (InfoReader,
 - `inforeader` {cpp, h}
 - `infowriter` {cpp, h}
 
+### src/media/images/
+Imagens na tela decodificadas pelo owl::image: a animada (AnimatedPicture), que toca num tile.
+
+- `animatedpicture` {cpp, h}
+
 ### src/media/formats/
 Os plugins de formato de imagem (AVIF, JPEG XL, RAW, HEIF) e o que um arquivo é (MediaKind).
 
@@ -1112,6 +1117,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_tilelayout.cpp`
 - `tests/tst_timetext.cpp`
 - `tests/tst_treepath.cpp`
+- `tests/tst_ui_animatedpicture.cpp`
 - `tests/tst_ui_appearance.cpp`
 - `tests/tst_ui_aspectmenu.cpp`
 - `tests/tst_ui_backscope.cpp`

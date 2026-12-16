@@ -22,6 +22,7 @@
 function(owl_add_owl)
     find_package(owl CONFIG REQUIRED)
     owl_add_owl_qt()
+    owl_add_owl_image()
     if(NOT TARGET owl::fileinfo)
         message(FATAL_ERROR "vcpkg's owl came without owl::fileinfo: "
             "ask for owl's feature fileinfo (vcpkg.json, tests/vcpkg.json)")
@@ -80,10 +81,41 @@ function(owl_add_owl_qt)
     FetchContent_MakeAvailable(owlqt)
     # Two copies of owl's headers are on the include path now (vcpkg's and
     # this one): they must be the same release, or the ODR breaks quietly.
-    get_target_property(owl_qt_version owl::qt-core OWL_VERSION)
-    if(NOT owl_qt_version VERSION_EQUAL owl_VERSION)
-        message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but owl-stl's "
-            "src/external/qt is ${owl_qt_version}: ports/owl's REF and "
-            "vcpkg.json must name the same commit and version")
+    # owl::qt-image (the image viewer, the user, 2026-12-15: "coloca ele na
+    # STL e só chama pelo código do app") comes from the same folder.
+    foreach(owl_qt_target IN ITEMS owl::qt-core owl::qt-image)
+        get_target_property(owl_qt_version ${owl_qt_target} OWL_VERSION)
+        if(NOT owl_qt_version VERSION_EQUAL owl_VERSION)
+            message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but "
+                "owl-stl's src/external/qt (${owl_qt_target}) is "
+                "${owl_qt_version}: ports/owl's REF and vcpkg.json must name "
+                "the same commit and version")
+        endif()
+    endforeach()
+endfunction()
+
+# owl_add_owl_image(): owl::image, the pictures decoded by each format's own
+# library compiled with SIMD, no Qt (the user, 2026-12-15: "o código que
+# depende de lib png, lib jpeg, libxml, você deixa na STL", "não usa os
+# decodificadores do Qt, usa os externos com SIMD de compilação"). Like
+# owl::qt-core it comes from owl-stl's source (its folder src/image) at the
+# port's REF, and the libraries come from this app's vcpkg manifests, so the
+# triplet's flags and SIMD reach them. To try an owl-stl change first:
+#   -DFETCHCONTENT_SOURCE_DIR_OWLIMAGE=$HOME/projects/owl-stl
+function(owl_add_owl_image)
+    file(STRINGS ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../ports/owl/portfile.cmake
+        owl_ref_line REGEX "^[ \t]*REF [0-9a-f]+")
+    string(REGEX MATCH "[0-9a-f]+$" owl_ref "${owl_ref_line}")
+    include(FetchContent)
+    FetchContent_Declare(owlimage
+        GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
+        GIT_TAG ${owl_ref}
+        SOURCE_SUBDIR src/image)
+    FetchContent_MakeAvailable(owlimage)
+    get_target_property(owl_image_version owl::image OWL_VERSION)
+    if(NOT owl_image_version VERSION_EQUAL owl_VERSION)
+        message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but "
+            "owl-stl's src/image is ${owl_image_version}: ports/owl's REF "
+            "and vcpkg.json must name the same commit and version")
     endif()
 endfunction()
