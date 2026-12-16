@@ -68,6 +68,7 @@
     },
     "fmt",
     "giflib",
+    "lunasvg",
     "glad",
     {
       "name": "libavif",

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A square that turns: an animated SVG, for the app's VectorPicture. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect x="16" y="16" width="32" height="32" fill="rgb(220,30,30)">
+    <animateTransform attributeName="transform" type="rotate"
+                      from="0 32 32" to="360 32 32" dur="1s"
+                      repeatCount="indefinite"/>
+  </rect>
+</svg>

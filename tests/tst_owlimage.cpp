@@ -684,6 +684,96 @@ class TestOwlImage : public QObject {
     QCOMPARE(rgbAt(*pixels, 10, 0), kRed);
     QCOMPARE(alphaAt(*pixels, 10, 63), 0);
   }
+
+  // An SVG drawn whole: each square's colour in its middle.
+  void svgWhole() {
+    const QByteArray file = fixture("quads.svg");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY2(decoder.has_value(),
+             decoder.has_value() ? "" : decoder.error().message.c_str());
+    QCOMPARE((*decoder)->format(), std::string_view("svg"));
+    QVERIFY((*decoder)->regions());
+    QCOMPARE((*decoder)->size(), (image::Size{100, 100}));
+    auto pixels = (*decoder)->read({0, 0, 100, 100}, {100, 100});
+    QVERIFY(pixels.has_value());
+    QVERIFY(near(rgbAt(*pixels, 25, 25), QColor(20, 20, 128), 1));
+    QVERIFY(near(rgbAt(*pixels, 75, 25), QColor(80, 20, 128), 1));
+    QVERIFY(near(rgbAt(*pixels, 25, 75), QColor(20, 100, 128), 1));
+    QCOMPARE(alphaAt(*pixels, 25, 25), 255);
+  }
+
+  // A region drawn at ten times its size is drawn there, not enlarged: the
+  // edge between two squares stays one pixel sharp.
+  void svgRegionSharp() {
+    const QByteArray file = fixture("quads.svg");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    auto pixels = (*decoder)->read({40, 40, 20, 20}, {200, 200});
+    QVERIFY(pixels.has_value());
+    QCOMPARE(pixels->size, (image::Size{200, 200}));
+    QVERIFY(near(rgbAt(*pixels, 99, 50), QColor(20, 20, 128), 1));
+    QVERIFY(near(rgbAt(*pixels, 100, 50), QColor(80, 20, 128), 1));
+    QVERIFY(near(rgbAt(*pixels, 50, 99), QColor(20, 20, 128), 1));
+    QVERIFY(near(rgbAt(*pixels, 50, 100), QColor(20, 100, 128), 1));
+  }
+
+  // The gradient square changes colour from its left to its right.
+  void svgGradient() {
+    const QByteArray file = fixture("quads.svg");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(decoder.has_value());
+    auto pixels = (*decoder)->read({50, 50, 50, 50}, {50, 50});
+    QVERIFY(pixels.has_value());
+    const QColor left = rgbAt(*pixels, 1, 25);
+    const QColor right = rgbAt(*pixels, 48, 25);
+    QVERIFY(near(left, QColor(80, 100, 128), 8));
+    QVERIFY(near(right, QColor(240, 240, 240), 8));
+    QVERIFY(rgbAt(*pixels, 25, 25).red() > left.red());
+    QVERIFY(rgbAt(*pixels, 25, 25).red() < right.red());
+  }
+
+  // An SVG with SMIL or CSS animation is told apart without drawing it.
+  void svgAnimated() {
+    QVERIFY(image::svgAnimated(bytesOf(fixture("spin.svg"))));
+    QVERIFY(!image::svgAnimated(bytesOf(fixture("quads.svg"))));
+    QVERIFY(!image::svgAnimated(bytesOf(fixture("blocks.png"))));
+    const QByteArray css(
+        "<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'>"
+        "<style>@keyframes x { to { opacity: 0 } }</style></svg>");
+    QVERIFY(image::svgAnimated(bytesOf(css)));
+  }
+
+  // An SVG is known by its root, after a BOM, the XML declaration, comments
+  // and a DOCTYPE; its size comes from the viewBox when it has no width.
+  void svgBySniff() {
+    const QByteArray file = fixture("spin.svg");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY2(decoder.has_value(),
+             decoder.has_value() ? "" : decoder.error().message.c_str());
+    QCOMPARE((*decoder)->format(), std::string_view("svg"));
+    QCOMPARE((*decoder)->size(), (image::Size{64, 64}));
+    const QByteArray doctype(
+        "\xEF\xBB\xBF<?xml version='1.0'?>\n<!-- a -->\n"
+        "<!DOCTYPE svg PUBLIC '-//W3C//DTD SVG 1.1//EN' 'x.dtd'>\n"
+        "<svg xmlns='http://www.w3.org/2000/svg' width='10' height='20'/>");
+    auto sniffed = image::open(bytesOf(doctype));
+    QVERIFY2(sniffed.has_value(),
+             sniffed.has_value() ? "" : sniffed.error().message.c_str());
+    QCOMPARE((*sniffed)->size(), (image::Size{10, 20}));
+    // Some other XML is no picture.
+    const QByteArray other("<?xml version='1.0'?><html/>");
+    auto html = image::open(bytesOf(other));
+    QVERIFY(!html.has_value());
+    QCOMPARE(html.error().kind, image::ErrorKind::kUnknownFormat);
+  }
+
+  // An SVG with no size at all can't be drawn at one.
+  void svgWithoutSize() {
+    const QByteArray file("<svg xmlns='http://www.w3.org/2000/svg'/>");
+    auto decoder = image::open(bytesOf(file));
+    QVERIFY(!decoder.has_value());
+    QCOMPARE(decoder.error().kind, image::ErrorKind::kCorrupt);
+  }
 };
 
 QTEST_GUILESS_MAIN(TestOwlImage)

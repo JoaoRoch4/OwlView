@@ -37,6 +37,7 @@
       ]
     },
     "giflib",
+    "lunasvg",
     "libjpeg-turbo",
     "libpng",
     {

@@ -21,3 +21,5 @@ python3 make.py
 | `still.gif`, `zero.gif` | one frame; two frames with a 0 ms delay |
 | `dispose-background.gif`, `dispose-previous.gif` | written byte by byte by `make.py`: a green square whose disposal clears it or puts back what was under it, then a blue square half transparent |
 | `interlaced.gif` | one interlaced 16 × 16 frame, top half red, bottom half blue |
+| `quads.svg` | written by hand: four 50-px squares in the blocks' colours, the bottom-right one a linear gradient |
+| `spin.svg` | written by hand: a square turned by an `<animateTransform>` (an animated SVG) |
