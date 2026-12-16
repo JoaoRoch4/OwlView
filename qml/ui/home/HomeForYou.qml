@@ -65,8 +65,11 @@ HomeMediaView {
 
                 // In the view the top line says (the user's request,
                 // 2026-10-25: "masonry 1 coluna no for you"), as All media.
+                // The masonry from one edge of the screen to the other (the
+                // user, 2026-12-16: "sem barra na lateral").
                 Loader {
-                    width: parent.width
+                    x: root.feed.masonry ? -16 : 0
+                    width: root.feed.masonry ? root.width : parent.width
                     sourceComponent: root.feed.view === TileLayout.List ? recommendedLines
                                    : root.feed.masonry ? recommendedMasonry
                                                        : recommendedTiles
@@ -102,11 +105,10 @@ HomeMediaView {
 
                 model: root.feed.recommendedStream
                 width: masonry.width
-                // One column 1, Two columns 2 (whole, at most fitHeight
-                // tall), Masonry as many of 140 as fit.
+                // One column 1, Two columns 2 (whole, edge to edge),
+                // Masonry as many of 140 as fit.
                 minColumnWidth: 140
                 fixedColumns: root.feed.masonryColumns
-                fitHeight: root.fitHeight
                 gap: 6
                 viewportY: 0
                 viewportHeight: 100000  // All of it.

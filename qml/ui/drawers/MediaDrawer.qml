@@ -33,6 +33,10 @@ SlidingPanel {
     // playlist's from the right (its slide; its shadow is the lamp's).
     property bool fromLeft: false
     readonly property bool landscape: parent ? parent.width > parent.height : false
+    // The body's margin at each side: the masonry runs out over it, from one
+    // edge of the screen to the other (the user, 2026-12-16: "faz as
+    // imagens irem de uma ponta a outra ... sem barra na lateral").
+    readonly property real sideMargin: look.sideMargin
     // Room on the header's right for the player's top corner buttons, when
     // they are over it.
     property real cornerRoom: 0

@@ -154,11 +154,13 @@ class TestMasonryLayout : public QObject {
     QCOMPARE(layout.columns(), 5);
   }
 
-  // With a count every picture is whole: a strip isn't cropped, and one
-  // taller than fitHeight is that tall, narrower, in its column's middle
-  // (the user's request, 2026-12-05: one column "não está aparecendo
-  // inteira"). Since 2026-12-15 Masonry keeps a strip whole too.
-  void wholePicturesFitTheScreen() {
+  // Every picture is whole and as wide as its column, on any screen: a
+  // strip isn't cropped, and a tall one isn't narrowed to fit the screen
+  // (the user's requests, 2026-12-15: "o quadrinho ainda aparece
+  // comprimido, ele nao aparece inteiro"; 2026-12-16: "faz as imagens irem
+  // de uma ponta a outra, tanto na vertical quanto na horizontal, sem
+  // barra na lateral").
+  void wholePicturesFillTheirColumn() {
     owl::library::home::HomeStream stream;
     // A strip (1:5), an upright video (9:16), a wide one (2:1).
     stream.setItems(media(3, [](int n) {
@@ -169,27 +171,22 @@ class TestMasonryLayout : public QObject {
     layout.setViewportHeight(100000);
     layout.setModel(&stream);
     QCOMPARE(layout.columns(), 2);  // Masonry: two of 140 in 300.
-    // Masonry keeps a comic whole too (2026-12-15, the user: "o quadrinho
-    // ainda aparece comprimido, ele nao aparece inteiro"): 147 wide, 735 tall.
-    QCOMPARE(rectOf(layout, 0).height(), 147.0 * 5);
-    layout.setFitHeight(400);
-    QCOMPARE(rectOf(layout, 0), QRectF(33.5, 0, 80, 400));
-    layout.setFitHeight(0);
+    QCOMPARE(rectOf(layout, 0), QRectF(0, 0, 147, 147.0 * 5));
     layout.setFixedColumns(1);
+    const qreal tall = 300 * 16.0 / 9.0;
     QCOMPARE(rectOf(layout, 0), QRectF(0, 0, 300, 1500));
-    layout.setFitHeight(400);
-    QCOMPARE(rectOf(layout, 0), QRectF(110, 0, 80, 400));
-    QCOMPARE(rectOf(layout, 1), QRectF(37.5, 406, 225, 400));
-    QCOMPARE(rectOf(layout, 2), QRectF(0, 812, 300, 150));
-    QCOMPARE(layout.contentHeight(), 962.0);
+    QCOMPARE(rectOf(layout, 1), QRectF(0, 1506, 300, tall));
+    QCOMPARE(rectOf(layout, 2), QRectF(0, 1512 + tall, 300, 150));
+    // On its side, the screen's whole width.
+    layout.setWidth(800);
+    QCOMPARE(rectOf(layout, 1), QRectF(0, 4006, 800, 800 * 16.0 / 9.0));
   }
 
   // A tile's size alone: an unknown shape is a video's usual.
   void tileSizes() {
     using owl::presentation::ui::MasonryLayout;
-    QCOMPARE(MasonryLayout::tileSize(160, 0, 0), QSizeF(160, 90));
-    QCOMPARE(MasonryLayout::tileSize(100, 0.1, 0), QSizeF(100, 1000));
-    QCOMPARE(MasonryLayout::tileSize(100, 0.1, 500), QSizeF(50, 500));
+    QCOMPARE(MasonryLayout::tileSize(160, 0), QSizeF(160, 90));
+    QCOMPARE(MasonryLayout::tileSize(100, 0.1), QSizeF(100, 1000));
   }
 
   // A page more is placed after the rest: what showed doesn't move.

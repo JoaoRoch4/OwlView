@@ -39,7 +39,6 @@ const QByteArray kScene =
     "    width: 360\n"
     "    height: 802\n"
     "    fixedColumns: 1\n"
-    "    fitHeight: height - 72\n"
     "}\n";
 
 struct Scene {
@@ -130,7 +129,7 @@ class TestUiFeedNav : public QObject {
   // › to the start of the next post, ‹ back; ⤓ the end, ⤒ the top.
   void nextAndPrevious() {
     Scene scene;
-    // Tall pictures: 328 wide, 656 tall each, 6 between.
+    // Tall pictures: 360 wide, 720 tall each, 6 between.
     scene.stream.setItems(media(4, QStringLiteral("/m/a.mp4"), 0.5,
                                 owl::media::formats::ItemKind::Video));
     QVERIFY(scene.open());
