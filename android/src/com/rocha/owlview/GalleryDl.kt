@@ -47,7 +47,11 @@ object GalleryDl {
     }
 
     // The asset copied once per install of the app (its lastUpdateTime), so
-    // an update brings a new gallery-dl.
+    // an update brings a new gallery-dl. Synchronized: two downloads at once
+    // both found no zip, and one's deleteRecursively() took the folder from
+    // under the other's .part (2026-12-15: ENOENT on <stamp>.zip.part, both
+    // in the same millisecond, and gallery-dl didn't run for either).
+    @Synchronized
     private fun zipOf(context: Context): File {
         val stamp = context.packageManager
             .getPackageInfo(context.packageName, 0).lastUpdateTime
