@@ -333,7 +333,7 @@ add_qt_test(filefetch ${APP_SRC}/connection/web/filefetch.h ${APP_SRC}/connectio
 target_link_libraries(tst_filefetch PRIVATE CURL::libcurl Qt6::Network)
 # The downloads' folders, from the tree URI Android's folder picker gives.
 add_qt_test(treepath ${APP_SRC}/storage/treepath.h ${APP_SRC}/storage/treepath.cpp)
-add_qt_test(masonrylayout ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
+add_qt_test(masonrylayout ${APP_SRC}/library/reorderable.h ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
     ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
 add_qt_test(mediakind ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)

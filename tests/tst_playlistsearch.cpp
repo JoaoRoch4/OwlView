@@ -150,6 +150,32 @@ class TestPlaylistSearch : public QObject {
                           QUrl(QStringLiteral("https://x.test/v"))}));
   }
 
+  // The masonry's drag reaches the list through Reorderable (2026-12-16):
+  // a playlist with every entry on show moves the entry; a search, a list
+  // the user doesn't order or a chosen order lets no drag start.
+  void aPlaylistIsReorderedThroughTheMasonry() {
+    QSettings().remove(QStringLiteral("listOrder"));
+    owl::library::playlist::PlaylistModel list;
+    list.append(
+        {mediaUrl("Alpha.mp4"), mediaUrl("beta.mp4"), mediaUrl("Gamma.mp4")});
+    owl::library::playlist::PlaylistSearch search;
+    search.setList(&list);
+    auto* reorderable = qobject_cast<owl::library::Reorderable*>(&search);
+    QVERIFY(reorderable != nullptr);
+    QVERIFY(reorderable->canReorder());
+    reorderable->move(0, 2);
+    QCOMPARE(nameAt(search, 0), QStringLiteral("beta.mp4"));
+    QCOMPARE(nameAt(search, 2), QStringLiteral("Alpha.mp4"));
+    search.setText(QStringLiteral("a"));
+    QVERIFY(!reorderable->canReorder());
+    reorderable->move(0, 1);  // Ignored: the rows aren't the list's.
+    search.setText(QString());
+    QCOMPARE(nameAt(search, 0), QStringLiteral("beta.mp4"));
+    search.setOrderKey(QStringLiteral("history"));
+    search.sortBy(owl::library::MediaList::ByName, true);
+    QVERIFY(!reorderable->canReorder());
+  }
+
   // A fixed list's order (the drawer's sort on History, Online, Device):
   // the rows in it, each still knowing its place in the list.
   void aChosenOrderSortsTheRows() {

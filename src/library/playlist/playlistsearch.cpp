@@ -222,6 +222,20 @@ bool PlaylistSearch::filterAcceptsRow(int source_row,
                         name, query_, query_.termCount());
 }
 
+bool PlaylistSearch::canReorder() const {
+  return list_ && list_->reorderable() && text_.isEmpty() &&
+         !sort_key_.has_value();
+}
+
+void PlaylistSearch::move(int from, int to) {
+  if (!canReorder()) return;
+  const int count = rowCount();
+  if (from < 0 || to < 0 || from >= count || to >= count) return;
+  // Every entry shows, so the rows are the list's; read them anyway.
+  list_->move(data(index(from, 0), kListRowRole).toInt(),
+              data(index(to, 0), kListRowRole).toInt());
+}
+
 }  // namespace owl::library::playlist
 
 #include "moc_playlistsearch.cpp"  // IWYU pragma: keep

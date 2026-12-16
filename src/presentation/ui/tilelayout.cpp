@@ -183,6 +183,18 @@ void TileLayout::setMode(ViewMode mode) {
   layout_timer_.start(0);
 }
 
+void TileLayout::setColumns(int columns) {
+  columns = std::max(0, columns);
+  if (columns == columns_) return;
+  columns_ = columns;
+  if (!settings_key_.isEmpty()) {
+    owl::core::SettingsWriter::write(
+        QStringLiteral("views/") + settings_key_ + QStringLiteral("Columns"),
+        columns_);
+  }
+  emit columnsChanged();
+}
+
 void TileLayout::setSettingsKey(const QString& key) {
   if (key == settings_key_) return;
   settings_key_ = key;
@@ -190,6 +202,14 @@ void TileLayout::setSettingsKey(const QString& key) {
     const int saved =
         settings_.value(settings_key_, static_cast<int>(mode_)).toInt();
     mode_ = modeOf(saved);
+    const int columns =
+        std::max(0, settings_.value(settings_key_ + QStringLiteral("Columns"),
+                                    columns_)
+                        .toInt());
+    if (columns != columns_) {
+      columns_ = columns;
+      emit columnsChanged();
+    }
     layout_timer_.start(0);
   }
   emit modeChanged();

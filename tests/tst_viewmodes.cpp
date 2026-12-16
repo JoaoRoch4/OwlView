@@ -32,7 +32,8 @@ class TestViewModes : public QObject {
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
   void init() { QSettings().clear(); }
 
-  // A drawer offers the four, named and drawn, and no columns.
+  // A drawer offers the four, named and drawn, and the masonry's columns
+  // (2026-12-16: the masonry is the same everywhere).
   void tileOffersFour() {
     TileLayout layout;
     ViewModes* views = layout.views();
@@ -50,7 +51,8 @@ class TestViewModes : public QObject {
     for (const owl::presentation::ui::ViewOption& option : options) {
       QVERIFY(!option.icon.isEmpty());
     }
-    QVERIFY(views->columnChoices().isEmpty());
+    QCOMPARE(views->columnChoices(), (QList<int>{0, 1, 2, 3, 4}));
+    QCOMPARE(views->columns(), 0);
     QCOMPARE(views->icon(), ViewModes::iconOf(TileLayout::Masonry));
   }
 
@@ -76,8 +78,27 @@ class TestViewModes : public QObject {
     QCOMPARE(layout.mode(), TileLayout::List);
     views->choose(TileLayout::Single);
     QCOMPARE(layout.mode(), TileLayout::List);
-    views->chooseColumns(2);  // A drawer has no columns.
+    views->chooseColumns(7);  // Not offered.
     QCOMPARE(views->columns(), 0);
+  }
+
+  // A drawer's column count, kept with its mode for the next run.
+  void drawerColumnsAreKept() {
+    {
+      TileLayout layout;
+      layout.setSettingsKey(QStringLiteral("playlist"));
+      QSignalSpy columns(layout.views(), &ViewModes::columnsChanged);
+      layout.views()->chooseColumns(3);
+      QCOMPARE(layout.columns(), 3);
+      QCOMPARE(layout.views()->columns(), 3);
+      QCOMPARE(columns.count(), 1);
+    }
+    TileLayout again;
+    again.setSettingsKey(QStringLiteral("playlist"));
+    QCOMPARE(again.columns(), 3);
+    TileLayout other;
+    other.setSettingsKey(QStringLiteral("browser"));
+    QCOMPARE(other.columns(), 0);
   }
 
   // The home screen's: the four, and the masonry's columns, Auto to 4.
