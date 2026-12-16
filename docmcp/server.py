@@ -1,5 +1,5 @@
 # /// script
-# requires-python = ">=3.12"
+# requires-python = ">=3.15"
 # dependencies = ["mcp>=2.3,<3"]
 # ///
 """The code documentation MCP server of OwlView (stdio): run with
