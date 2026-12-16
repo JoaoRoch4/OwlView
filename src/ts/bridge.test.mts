@@ -318,6 +318,49 @@ describe('the token', () => {
 describe('the routes', () => {
   // The script's log in the app (the user, 2026-12-16: "Crie uma janela de
   // log do script"): each line kept, in order, at most 50 a request.
+  // A page's posts at once (the user, 2026-12-16: "Faz o app já baixar 4
+  // posts de uma vez", "Seria melhor o app guardar todos os links e baixar
+  // por conta própria"): each one queued as /v1/download queues it, the
+  // queue then downloading as many at once as it does.
+  test('posts queues each post in order, its page standing in for a missing url', () => {
+    const app = new FakeApp()
+    let next = 20
+    app.queueDownload = (url, referer, title, reduce, postUrl, postJson) => {
+      app.orders.push({ url, referer, title, reduce })
+      app.posts.push({ url: postUrl, json: postJson })
+      return next++
+    }
+    const posts = [
+      { post: { url: 'https://rule34.xxx/index.php?page=post&s=view&id=11', site: 'rule34.xxx', id: '11' },
+        url: 'https://api-cdn.rule34.xxx/images/1/a.jpg', referer: 'https://rule34.xxx/' },
+      { post: { url: 'https://rule34.xxx/index.php?page=post&s=view&id=12', site: 'rule34.xxx', id: '12' } },
+    ]
+    const reply = route(request('POST', '/v1/posts', JSON.stringify({ posts })), TOKEN, app)
+    assert.equal(reply.status, 202)
+    assert.equal(reply.event, 'queued')
+    assert.deepEqual(json(reply), { ok: true, ids: [20, 21] })
+    assert.deepEqual(app.orders, [
+      { url: 'https://api-cdn.rule34.xxx/images/1/a.jpg', referer: 'https://rule34.xxx/', title: 'rule34 11', reduce: false },
+      { url: 'https://rule34.xxx/index.php?page=post&s=view&id=12', referer: '', title: 'rule34 12', reduce: false },
+    ])
+    assert.equal(app.posts[1]?.url, 'https://rule34.xxx/index.php?page=post&s=view&id=12')
+    assert.deepEqual(JSON.parse(app.posts[1]?.json ?? ''), { category: 'rule34', id: '12' })
+  })
+
+  test('posts answers 0 for a post it refused and keeps the order; refuses a bad body', () => {
+    const app = new FakeApp()
+    const good = { post: { url: 'https://rule34.xxx/p', site: 'rule34.xxx', id: '5' } }
+    const posts = [{ post: { url: 'ftp://x', site: 'rule34.xxx', id: '1' } }, good, { post: good.post, url: 'not a link' }, 'nope']
+    assert.deepEqual(json(route(request('POST', '/v1/posts', JSON.stringify({ posts })), TOKEN, app)), { ok: true, ids: [0, 7, 0, 0] })
+    assert.equal(app.orders.length, 1)
+    const many = Array.from({ length: 201 }, () => good)
+    assert.equal(route(request('POST', '/v1/posts', JSON.stringify({ posts: many })), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/posts', '{}'), TOKEN, app).status, 400)
+    assert.equal(route(request('POST', '/v1/posts', 'not json'), TOKEN, app).status, 400)
+    assert.equal(route(request('GET', '/v1/posts', ''), TOKEN, app).status, 405)
+    assert.equal(app.orders.length, 1)
+  })
+
   test('log keeps the script lines', () => {
     const app = new FakeApp()
     const lines = [

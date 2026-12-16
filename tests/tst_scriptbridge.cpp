@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QHostAddress>
+#include <QJsonArray>
 #include <QJSEngine>
 #include <QJSValue>
 #include <QJsonDocument>
@@ -249,6 +250,39 @@ class TestScriptBridge : public QObject {
     QVERIFY2(script.at(1).message.startsWith(when),
              qPrintable(script.at(1).message));
     QTRY_COMPARE(server.status(), QStringLiteral("Script log received"));
+  }
+
+  // A page's posts in one request (the user, 2026-12-16: "Faz o app já
+  // baixar 4 posts de uma vez"): through the real socket and the built
+  // protocol, each post reaches the app as /v1/download's would, the one
+  // without the file's link by its page.
+  void queuesAPagesPosts() {
+    owl::core::Preferences prefs(nullptr);
+    prefs.setScriptBridge(true);
+    FakeApp app;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.listening());
+    const QByteArray body =
+        "{\"posts\":[{\"post\":{\"url\":\"https://rule34.xxx/"
+        "index.php?page=post&s=view&id=11\",\"site\":\"rule34.xxx\","
+        "\"id\":\"11\"},\"url\":\"https://x.test/a.jpg\"},{\"post\":"
+        "{\"url\":\"https://rule34.xxx/index.php?page=post&s=view&id=12\","
+        "\"site\":\"rule34.xxx\",\"id\":\"12\"}}]}";
+    const QByteArray reply =
+        ask(server.port(),
+            "POST /v1/posts HTTP/1.1\r\nAuthorization: Bearer " +
+                prefs.bridgeToken().toLatin1() +
+                "\r\nContent-Type: application/json\r\nContent-Length: " +
+                QByteArray::number(body.size()) + "\r\n\r\n" + body);
+    QCOMPARE(statusOf(reply), 202);
+    QCOMPARE(json(reply).value("ids").toArray().size(), 2);
+    QCOMPARE(app.orders.size(), 2);
+    QCOMPARE(app.orders.at(0).url, QStringLiteral("https://x.test/a.jpg"));
+    QCOMPARE(
+        app.orders.at(1).url,
+        QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=12"));
+    QCOMPARE(app.orders.at(1).title, QStringLiteral("rule34 12"));
+    QCOMPARE(app.orders.at(1).postUrl, app.orders.at(1).url);
   }
 
   // TCP hands the request over in pieces of any size; the body is UTF-8

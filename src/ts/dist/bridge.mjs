@@ -24,6 +24,9 @@ const STATUS_PATH = '/v1/status';
 const DOWNLOAD_PATH = '/v1/download';
 const LOGIN_PATH = '/v1/login';
 const LOG_PATH = '/v1/log';
+// A page's posts at once (AppPostsRequest), at most POSTS_MAX of them.
+const POSTS_PATH = '/v1/posts';
+const POSTS_MAX = 200;
 const DOWNLOAD_PREFIX = '/v1/download/';
 const DEBUG_PREFIX = '/debug/';
 // The most lines one POST /v1/log keeps (the contract's AppLogRequest).
@@ -273,6 +276,11 @@ function routeTo(request, get, app) {
             return wrongMethod('POST');
         return queue(request.body, app);
     }
+    if (path === POSTS_PATH) {
+        if (get)
+            return wrongMethod('POST');
+        return queuePosts(request.body, app);
+    }
     if (path === LOGIN_PATH && app.saveLogin !== undefined) {
         if (get)
             return wrongMethod('POST');
@@ -351,6 +359,57 @@ function queue(body, app) {
         return failure(500, "the download wasn't queued");
     const queued = { ok: true, id };
     return jsonReply(202, queued, 'queued');
+}
+// A page's posts (the contract's AppPostsRequest; the user, 2026-12-16:
+// "Faz o app já baixar 4 posts de uma vez"): each queued as /v1/download
+// queues one, and the app's queue then downloads as many at once as it does
+// (DownloadManager::kMaxRunning). A post without the file's link goes by its
+// page, which gallery-dl reads. Its id in the same order, 0 for one refused,
+// so one bad post doesn't cost the page.
+function queuePosts(body, app) {
+    const text = fromUtf8(body);
+    if (text === null)
+        return failure(400, "the body isn't UTF-8");
+    let read;
+    try {
+        read = JSON.parse(text);
+    }
+    catch (error) {
+        return failure(400, `the body isn't JSON: ${String(error)}`);
+    }
+    if (typeof read !== 'object' || read === null || Array.isArray(read)) {
+        return failure(400, "the body isn't a page's JSON object");
+    }
+    const posts = field(read, 'posts');
+    if (!Array.isArray(posts))
+        return failure(400, "posts isn't a list");
+    if (posts.length > POSTS_MAX)
+        return failure(400, `more than ${POSTS_MAX} posts`);
+    const ids = posts.map((entry) => queuePost(entry, app));
+    const queued = { ok: true, ids };
+    return jsonReply(202, queued, 'queued');
+}
+// One of a page's posts (AppQueuedPost) queued: its download's id, 0 if it
+// was refused.
+function queuePost(value, app) {
+    if (typeof value !== 'object' || value === null || Array.isArray(value))
+        return 0;
+    const entry = value;
+    const post = readPost(field(entry, 'post'));
+    if (typeof post === 'string')
+        return 0;
+    const urlField = field(entry, 'url');
+    const url = urlField === undefined || urlField === null || urlField === '' ? post.url : webLink(urlField);
+    if (url === null)
+        return 0;
+    const refererField = field(entry, 'referer');
+    const referer = refererField === undefined || refererField === null || refererField === '' ? '' : webLink(refererField);
+    if (referer === null)
+        return 0;
+    // The name downloadPost gives it, which the app reads back (boardTitle).
+    const shown = JSON.parse(post.json);
+    const id = app.queueDownload(url, referer, `${shown.category} ${shown.id}`, false, post.url, post.json);
+    return id > 0 ? id : 0;
 }
 // The board login the script sends (the contract's AppLoginRequest), kept by
 // the app; its reply says which fields it kept.
