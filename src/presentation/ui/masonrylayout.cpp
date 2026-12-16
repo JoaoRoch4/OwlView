@@ -291,9 +291,19 @@ void MasonryLayout::setViewportY(qreal y) {
 
 void MasonryLayout::setViewportHeight(qreal height) {
   if (qFuzzyCompare(height, viewport_height_)) return;
+  const bool was_on_side = onItsSide();
   viewport_height_ = height;
   emit viewportChanged();
+  // Turned with Auto on: one column on its side, as many as fit upright.
+  if (fixed_columns_ == 0 && onItsSide() != was_on_side) {
+    relayout();
+    return;
+  }
   updateVisible();
+}
+
+bool MasonryLayout::onItsSide() const {
+  return viewport_height_ > 0 && width_ > viewport_height_;
 }
 
 void MasonryLayout::setActive(bool active) {
@@ -417,7 +427,11 @@ qreal MasonryLayout::columnWidth() const {
 }
 
 void MasonryLayout::relayout() {
+  // Auto on its side: one picture at a time, whole and as wide as the
+  // screen (the user, 2026-12-16: "Põe na horizontal a imagem inteira,
+  // ampliando"); a count set in the menu holds either way.
   columns_ = fixed_columns_ > 0 ? fixed_columns_
+             : onItsSide()      ? 1
                                 : columnsFor(width_, min_column_width_, gap_);
   const size_t count =
       active_ && model_ ? static_cast<size_t>(model_->rowCount()) : 0;

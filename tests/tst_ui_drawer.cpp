@@ -282,7 +282,7 @@ class TestUiDrawer : public QObject {
     QVERIFY(scene.open());
     QTRY_VERIFY(scene.tile(0));
     QTRY_COMPARE(scene.drawer->width(), qreal(scene.ui.view().width()));
-    // Two columns for the two entries: Auto's five would leave three empty.
+    // Two columns, set in the menu: on its side Auto shows one.
     QObject* layout = scene.ui.find(QStringLiteral("drawerTiles"))
                           ->property("layout")
                           .value<QObject*>();
