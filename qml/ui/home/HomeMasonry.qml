@@ -10,8 +10,10 @@ import io.qt.filenameprovider
 // The home screen's Masonry view (the user's request, 2026-10-25: "igual do
 // img board"): the Image Board Helper's feed of whole images in columns at
 // least 140 dp wide (two on the phone upright, more on its side) with 6 dp
-// between them, laid out by MasonryLayout (C++), which hands over only the
-// tiles near the screen. The same top as HomeGrid (lead, then the top line),
+// between them and none at the sides (the user, 2026-12-16: "faz as imagens
+// irem de uma ponta a outra, tanto na vertical quanto na horizontal, sem
+// barra na lateral"), laid out by MasonryLayout (C++), which hands over only
+// the tiles near the screen. The same top as HomeGrid (lead, then the top line),
 // and endless too: the next page once a screen or less is left below.
 Flickable {
     id: root
@@ -23,13 +25,11 @@ Flickable {
     property Component lead: null
     // The columns' least width: the IBH's feed fits as many as it can.
     property real minColumnWidth: 140
-    // Exactly this many columns, whole pictures (HomeFeed.masonryColumns,
-    // the count chosen in the view menu); 0: as many as fit. One column
-    // shows images at full resolution, and the feed's buttons (FeedNav).
+    // Exactly this many columns, whole pictures as wide as their column
+    // (HomeFeed.masonryColumns, the count chosen in the view menu); 0: as
+    // many as fit. One column shows images at full resolution, and the
+    // feed's buttons (FeedNav).
     property int fixedColumns: 0
-    // The tallest a picture gets, in every mode: the list's height
-    // less the top line's room, so each shows whole (MasonryLayout).
-    property real fitHeight: 0
 
     // The scenes a held video's picture shows (Main.qml's ScenePreview).
     property ScenePreview preview: null
@@ -112,10 +112,9 @@ Flickable {
         id: layout
 
         model: root.stream
-        width: root.width - 32
+        width: root.width
         minColumnWidth: root.minColumnWidth
         fixedColumns: root.fixedColumns
-        fitHeight: root.fitHeight
         gap: 6
         viewportY: root.contentY - top.height
         viewportHeight: root.height
@@ -156,7 +155,6 @@ Flickable {
     }
 
     Item {
-        x: 16
         y: top.height
         width: layout.width
         height: layout.contentHeight

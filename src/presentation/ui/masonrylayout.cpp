@@ -119,15 +119,9 @@ int MasonryLayout::columnsFor(qreal width, qreal min_width, qreal gap) {
       1, static_cast<int>(std::floor((width + gap) / (min_width + gap))));
 }
 
-QSizeF MasonryLayout::tileSize(qreal column_width, double aspect,
-                               qreal fit_height) {
+QSizeF MasonryLayout::tileSize(qreal column_width, double aspect) {
   if (aspect <= 0) aspect = kDefaultAspect;
-  const qreal height = column_width / aspect;
-  if (fit_height > 0 && height > fit_height) {
-    // Taller than the list shows: as tall as it, narrower, at its shape.
-    return {fit_height * aspect, fit_height};
-  }
-  return {column_width, height};
+  return {column_width, column_width / aspect};
 }
 
 qreal MasonryLayout::postStart(qreal y, int direction) const {
@@ -229,7 +223,7 @@ void MasonryLayout::setModel(QAbstractItemModel* model) {
                     const QRectF& rect = rects_[static_cast<size_t>(row)];
                     if (folderAt(row)) continue;
                     const QSizeF size =
-                        tileSize(column_width, aspectAt(row), fit_height_);
+                        tileSize(column_width, aspectAt(row));
                     if (std::abs(size.height() - rect.height()) > 0.5 ||
                         std::abs(size.width() - rect.width()) > 0.5) {
                       relayout();
@@ -273,13 +267,6 @@ void MasonryLayout::setFixedColumns(int count) {
   count = std::max(0, count);
   if (count == fixed_columns_) return;
   fixed_columns_ = count;
-  relayout();
-}
-
-void MasonryLayout::setFitHeight(qreal height) {
-  height = std::max<qreal>(0, height);
-  if (qFuzzyCompare(height + 1, fit_height_ + 1)) return;
-  fit_height_ = height;
   relayout();
 }
 
@@ -470,14 +457,12 @@ void MasonryLayout::place(int first) {
       std::ranges::fill(bottoms_, top + header_height_ + gap_);
       continue;
     }
-    const QSizeF size = tileSize(column_width, aspectAt(row), fit_height_);
+    const QSizeF size = tileSize(column_width, aspectAt(row));
     // The shortest column, the leftmost of equals.
     const auto shortest = std::ranges::min_element(bottoms_);
     const auto column = static_cast<int>(shortest - bottoms_.begin());
     const qreal y = *shortest;
-    // A narrowed picture (fitHeight) in the middle of its column.
-    const qreal x =
-        column * (column_width + gap_) + (column_width - size.width()) / 2;
+    const qreal x = column * (column_width + gap_);
     rects_[static_cast<size_t>(row)] = QRectF(QPointF(x, y), size);
     *shortest = y + size.height() + gap_;
   }

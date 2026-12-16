@@ -26,9 +26,6 @@ Item {
     property ScenePreview preview: null
     // Room kept free at the top: Home's top line floats over it (2026-11-20).
     property real topInset: 0
-    // The tallest a whole picture gets in One column and Two columns
-    // (HomeScreen.fitHeight: the screen's own height, on any phone).
-    property real fitHeight: 0
     // Each change: back to the top (HomeGrid, HomeMasonry).
     property int toTopCount: 0
 
@@ -73,7 +70,6 @@ Item {
             lead: root.lead
             // The column count chosen, or as many as fit (Auto).
             fixedColumns: root.feed.masonryColumns
-            fitHeight: root.fitHeight
             preview: root.preview
             topInset: root.topInset
             toTopCount: root.toTopCount

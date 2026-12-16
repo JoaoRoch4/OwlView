@@ -95,19 +95,10 @@ class MasonryLayout : public QAbstractListModel {
    * Exactly this many columns, on any screen (the view menu's count: 1 for
    * One column, 2 for Two columns); 0, as many of minColumnWidth as the
    * width holds (Auto). Every picture is whole in every mode (since
-   * 2026-12-15): no crop of a very tall one, and fitHeight keeps it on the
-   * screen.
+   * 2026-12-15): no crop of a very tall one, and as wide as its column on
+   * any screen (since 2026-12-16), however tall that makes it.
    */
   Q_PROPERTY(int fixedColumns READ fixedColumns WRITE setFixedColumns NOTIFY
-                 layoutChanged FINAL)
-  /**
-   * The tallest a tile gets, in every mode: the height the list shows
-   * (the view's, less what floats over its top), so each picture is seen
-   * whole (the user's request, 2026-12-05: in one column "ela não está
-   * aparecendo inteira"). A taller one is narrowed to its shape and
-   * centred in its column. 0: no limit.
-   */
-  Q_PROPERTY(qreal fitHeight READ fitHeight WRITE setFitHeight NOTIFY
                  layoutChanged FINAL)
   /** A folder's band's height. */
   Q_PROPERTY(qreal headerHeight READ headerHeight WRITE setHeaderHeight NOTIFY
@@ -164,8 +155,6 @@ class MasonryLayout : public QAbstractListModel {
   void setGap(qreal gap);
   int fixedColumns() const { return fixed_columns_; }
   void setFixedColumns(int count);
-  qreal fitHeight() const { return fit_height_; }
-  void setFitHeight(qreal height);
   qreal headerHeight() const { return header_height_; }
   void setHeaderHeight(qreal height);
   qreal indent() const { return indent_; }
@@ -189,10 +178,10 @@ class MasonryLayout : public QAbstractListModel {
   /**
    * A tile's size in a column column_width wide, for a picture of aspect
    * (width / height): the column's width at the picture's shape, never
-   * cropped (a comic too, in every mode since 2026-12-15), and no taller
-   * than fit_height when it is above 0 (narrower then).
+   * cropped (a comic too, in every mode since 2026-12-15) nor narrowed
+   * (the user, 2026-12-16: "faz as imagens irem de uma ponta a outra").
    */
-  static QSizeF tileSize(qreal column_width, double aspect, qreal fit_height);
+  static QSizeF tileSize(qreal column_width, double aspect);
 
   /**
    * The start of the post after (direction 1) or before (-1) the edge y,
@@ -272,7 +261,6 @@ class MasonryLayout : public QAbstractListModel {
   qreal min_column_width_ = 140;
   qreal gap_ = 6;
   int fixed_columns_ = 0;
-  qreal fit_height_ = 0;
   qreal header_height_ = 48;
   qreal indent_ = 0;
   qreal viewport_y_ = 0;

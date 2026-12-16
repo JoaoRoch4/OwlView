@@ -257,8 +257,9 @@ class TestUiDrawer : public QObject {
     QCOMPARE(scene.drawer->x(), 0.0);
     QCOMPARE(scene.drawer->width(), qreal(scene.ui.view().width()));
     QCOMPARE(scene.drawer->property("radius").toReal(), 0.0);
-    // Its side margins (12 dp in portrait) and nothing else: the masonry's
-    // columns run from one margin to the other.
+    // The masonry's columns run from one edge of the screen to the other,
+    // over the drawer's side margins (the user, 2026-12-16: "faz as imagens
+    // irem de uma ponta a outra ... sem barra na lateral").
     QTRY_VERIFY(scene.tile(1));
     qreal left = scene.drawer->width();
     qreal right = 0;
@@ -268,8 +269,40 @@ class TestUiDrawer : public QObject {
       left = std::min(left, place.left());
       right = std::max(right, place.right());
     }
-    QCOMPARE(left, 12.0);
-    QCOMPARE(right, scene.drawer->width() - 12);
+    QCOMPARE(left, 0.0);
+    QCOMPARE(right, scene.drawer->width());
+  }
+
+  // On its side too (the user, 2026-12-16: "faz o modo masonry funcionar
+  // na horizontal"): the drawer takes the screen, and the masonry's columns
+  // run from one edge to the other.
+  void theMasonryFillsALandscapeScreen() {
+    Scene scene;
+    scene.ui.view().resize(802, 360);
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.tile(0));
+    QTRY_COMPARE(scene.drawer->width(), qreal(scene.ui.view().width()));
+    // Two columns for the two entries: Auto's five would leave three empty.
+    QObject* layout = scene.ui.find(QStringLiteral("drawerTiles"))
+                          ->property("layout")
+                          .value<QObject*>();
+    QVERIFY(layout);
+    layout->setProperty("columns", 2);
+    QTRY_VERIFY(scene.tile(1));
+    const auto edges = [&scene] {
+      qreal left = scene.drawer->width();
+      qreal right = 0;
+      for (int row = 0; row < 2; ++row) {
+        const QRectF place = scene.tile(row)->mapRectToScene(QRectF(
+            0, 0, scene.tile(row)->width(), scene.tile(row)->height()));
+        left = std::min(left, place.left());
+        right = std::max(right, place.right());
+      }
+      return std::pair(left, right);
+    };
+    QTRY_COMPARE(edges().first, 0.0);
+    QTRY_COMPARE(edges().second, scene.drawer->width());
+    scene.ui.shot(QStringLiteral("drawer-landscape"));
   }
 
   // The list's place is kept only when an entry is opened from it (the
@@ -550,7 +583,7 @@ class TestUiDrawer : public QObject {
   }
 
   // A drawer's masonry fits as many columns as its setting asks: one makes
-  // each frame as wide as the list, kept for the drawer.
+  // each frame as wide as the screen, kept for the drawer.
   void oneColumnTakesTheWholeWidth() {
     Scene scene;
     QVERIFY(scene.open());
@@ -562,7 +595,7 @@ class TestUiDrawer : public QObject {
     QObject* layout = tiles->property("layout").value<QObject*>();
     QVERIFY(layout);
     layout->setProperty("columns", 1);
-    QTRY_COMPARE(scene.tile(0)->width(), scene.drawer->width() - 24);
+    QTRY_COMPARE(scene.tile(0)->width(), scene.drawer->width());
     QTRY_VERIFY(scene.tile(1)->mapToScene(QPointF()).y() >
                 scene.tile(0)->mapToScene(QPointF()).y());
     scene.ui.shot(QStringLiteral("one-column"));

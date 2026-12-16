@@ -29,6 +29,9 @@ ColumnLayout {
 
     required property DownloadManager downloads
     property bool landscape: false
+    // The drawer's margin at each side, which the masonry runs out over
+    // (MediaDrawer.sideMargin).
+    property real sideMargin: 0
     // The files tab's view (TileLayout.ViewMode).
     property int mode: TileLayout.Masonry
     // The page link playing (PlayerSession.currentLink) and its name; empty
@@ -390,6 +393,9 @@ ColumnLayout {
 
         Layout.fillWidth: true
         Layout.fillHeight: true
+        // The masonry from one edge of the screen to the other.
+        Layout.leftMargin: list.masonry ? -root.sideMargin : 0
+        Layout.rightMargin: list.masonry ? -root.sideMargin : 0
         layout: TileLayout {
             id: layout
 

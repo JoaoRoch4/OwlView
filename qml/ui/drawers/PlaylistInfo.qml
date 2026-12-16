@@ -225,6 +225,9 @@ MediaDrawer {
             id: tiles
 
             objectName: "drawerTiles"
+            // The masonry from one edge of the screen to the other.
+            Layout.leftMargin: tiles.masonry ? -root.sideMargin : 0
+            Layout.rightMargin: tiles.masonry ? -root.sideMargin : 0
             // A pull down at the top brings the header back.
             onVerticalOvershootChanged: {
                 if (verticalOvershoot < -24)

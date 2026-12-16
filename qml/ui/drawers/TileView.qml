@@ -101,7 +101,6 @@ ListView {
         gap: view.layout.gap
         indent: view.layout.indent
         headerHeight: view.headerHeight
-        fitHeight: view.height - view.topMargin
         viewportY: view.contentY - view.originY
         viewportHeight: view.height
     }

@@ -325,6 +325,9 @@ MediaDrawer {
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                // The masonry from one edge of the screen to the other.
+                Layout.leftMargin: list.masonry ? -root.sideMargin : 0
+                Layout.rightMargin: list.masonry ? -root.sideMargin : 0
                 visible: browser.hasAccess
                 topMargin: root.headerRoom
                 restoresScroll: false  // By item, for each folder: placeTop().
@@ -462,6 +465,7 @@ MediaDrawer {
             Layout.fillWidth: true
             Layout.fillHeight: true
             visible: root.tab === "downloads"
+            sideMargin: root.sideMargin
             downloads: root.downloads
             landscape: root.landscape
             mode: layout.mode

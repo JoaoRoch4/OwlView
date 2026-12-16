@@ -85,12 +85,6 @@ Rectangle {
     readonly property real fieldRoom: 48
     // The search's filter row (kind, least terms) and the gap under it.
     readonly property real filterRoom: 42
-    // The tallest a whole picture gets in One column and Two columns: what
-    // the list shows under the top line, from this screen's own height, so
-    // it fits on any phone (the user's request, 2026-12-05: "tem que
-    // encaixar em todos os aparelhos"). Fixed while the top line slides, so
-    // the masonry doesn't lay out again at each step.
-    readonly property real fitHeight: Math.max(0, content.height - root.topLineRoom - 16)
     // Each change brings the list on show back to its top: a tap on the
     // rail's tab already on show (the user's request, 2026-11-20).
     property int toTopCount: 0
@@ -811,7 +805,6 @@ Rectangle {
         HomeForYou {
             feed: root.feed
             topInset: root.listTop
-            fitHeight: root.fitHeight
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
             onScrolled: (y) => root.listScrolled(y)
@@ -849,7 +842,6 @@ Rectangle {
         HomeMediaView {
             feed: root.feed
             topInset: root.listTop
-            fitHeight: root.fitHeight
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
             onScrolled: (y) => root.listScrolled(y)
@@ -871,7 +863,6 @@ Rectangle {
             objectName: "searchGrid"
             feed: root.feed
             topInset: root.listTop
-            fitHeight: root.fitHeight
             toTopCount: root.toTopCount
             onPulledDown: topHide.reveal()
             onScrolled: (y) => root.listScrolled(y)
