@@ -94,7 +94,8 @@ class MasonryLayout : public QAbstractListModel {
   /**
    * Exactly this many columns, on any screen (the view menu's count: 1 for
    * One column, 2 for Two columns); 0, as many of minColumnWidth as the
-   * width holds (Auto). Every picture is whole in every mode (since
+   * width holds (Auto), or one when the screen is on its side (wider than
+   * the viewport is tall). Every picture is whole in every mode (since
    * 2026-12-15): no crop of a very tall one, and as wide as its column on
    * any screen (since 2026-12-16), however tall that makes it.
    */
@@ -228,6 +229,8 @@ class MasonryLayout : public QAbstractListModel {
   void dragChanged();
 
  private:
+  /** Wider than the viewport is tall: the screen on its side. */
+  bool onItsSide() const;
   /** A column's width, columns_ of them across width_ with gap_ between. */
   qreal columnWidth() const;
   /** Every entry placed again (another width, shapes learnt, a reset). */

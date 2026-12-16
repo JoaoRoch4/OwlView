@@ -190,6 +190,40 @@ class TestUiFeedNav : public QObject {
     QTRY_VERIFY(two->property("source").toUrl().isEmpty());
   }
 
+  // On its side, Auto shows each image whole, at the screen's width, from
+  // its file; Two columns, set in the menu, still shows two (the user,
+  // 2026-12-16: "Põe na horizontal a imagem inteira, ampliando. Aí 2
+  // colunas, se você setar 2 colunas").
+  void onItsSideAutoShowsTheWholeImage() {
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("wide.png"));
+    QImage picture(1200, 800, QImage::Format_RGB32);
+    picture.fill(QColor(0x90, 0x60, 0x30));
+    QVERIFY(picture.save(path));
+    Scene scene;
+    scene.ui.view().resize(802, 360);
+    scene.stream.setItems(
+        media(3, path, 1.5, owl::media::formats::ItemKind::Image));
+    QVERIFY(scene.open());
+    scene.root->setProperty("width", 802);
+    scene.root->setProperty("height", 360);
+    scene.root->setProperty("fixedColumns", 0);
+    QTRY_VERIFY(!scene.tiles().isEmpty());
+    QTRY_COMPARE(scene.tiles().constFirst()->width(), 802.0);
+    QCOMPARE(scene.tiles().constFirst()->height(), 802.0 / 1.5);
+    QQuickItem* full = Scene::originalOf(scene.tiles().constFirst());
+    QVERIFY(full);
+    QTRY_COMPARE(full->property("sourceSize").toSize(), QSize(1200, 800));
+    QTRY_VERIFY(full->isVisible());
+    scene.ui.shot(QStringLiteral("auto-on-its-side"));
+    scene.root->setProperty("fixedColumns", 2);
+    QTRY_VERIFY(scene.tiles().size() >= 2);
+    QTRY_COMPARE(scene.tiles().constFirst()->width(), (802.0 - 6) / 2);
+    QCOMPARE(scene.tiles().at(1)->y(), scene.tiles().constFirst()->y());
+    scene.ui.shot(QStringLiteral("two-on-its-side"));
+  }
+
   // A video keeps its thumbnail.
   void videoKeepsThumbnail() {
     Scene scene;
