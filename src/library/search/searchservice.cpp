@@ -30,15 +30,19 @@ void SearchService::search(const QString& text, const QString& kind,
       owl::library::database::MediaDb::instance();
   if (!db) return;
   pool_.start([this, db, text, kind, minTerms, generation] {
-    const SearchQuery query = SearchQuery::parse(text);
+    const SearchQuery query = SearchQuery::forMode(text, minTerms);
     QList<Scored> results =
-        ranked(db->candidates(query, kind, kLimit), query, minTerms, {});
+        query.isSearch()
+            ? ranked(db->candidates(query, kind, kLimit), query, minTerms, {})
+            : QList<Scored>();
+    QStringList excluded = db->pathsTagged(query.excluded);
     // Back to the GUI thread; dropped there if this object is gone (the
     // destructor waits for this function, not for the event posted).
     QMetaObject::invokeMethod(
         this,
-        [this, generation, results = std::move(results)] {
-          publish(generation, results);
+        [this, generation, results = std::move(results),
+         excluded = std::move(excluded)] {
+          publish(generation, results, excluded);
         },
         Qt::QueuedConnection);
   });
@@ -49,9 +53,10 @@ void SearchService::cancel() {
   pool_.clear();
 }
 
-void SearchService::publish(int generation, const QList<Scored>& results) {
+void SearchService::publish(int generation, const QList<Scored>& results,
+                            const QStringList& excluded) {
   if (generation != generation_) return;
-  emit found(results);
+  emit found(results, excluded);
 }
 
 }  // namespace owl::library::search

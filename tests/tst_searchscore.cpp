@@ -112,8 +112,10 @@ class TestSearchScore : public QObject {
         QStringList());
   }
 
-  // A `-` term excludes by a tag (its namespace too), never by the title.
-  void excludesByTagsOnly() {
+  // A `-` term excludes by a tag (its namespace too) and, with no
+  // namespace, by a piece of the title (the user, 2026-12-18: "-car não
+  // pode aparecer mesmo no modo apenas um termo").
+  void excludesByTagsAndTitle() {
     const MediaDb::Candidate tagged =
         medium(QStringLiteral("short.jpg"),
                {QStringLiteral("short_hair"), QStringLiteral("character:ann")});
@@ -121,8 +123,14 @@ class TestSearchScore : public QObject {
         tagged, SearchQuery::parse(QStringLiteral("x -short_hair"))));
     QVERIFY(owl::library::search::excludes(
         tagged, SearchQuery::parse(QStringLiteral("-character:an*"))));
-    QVERIFY(!owl::library::search::excludes(
+    QVERIFY(owl::library::search::excludes(
         tagged, SearchQuery::parse(QStringLiteral("-short"))));
+    QVERIFY(!owl::library::search::excludes(
+        tagged, SearchQuery::parse(QStringLiteral("-long"))));
+    // A namespace's term never meets a title.
+    QVERIFY(!owl::library::search::excludes(
+        medium(QStringLiteral("ann.jpg"), {}),
+        SearchQuery::parse(QStringLiteral("-character:ann"))));
     QVERIFY(!owl::library::search::excludes(
         tagged, SearchQuery::parse(QStringLiteral("-creator:ann"))));
   }

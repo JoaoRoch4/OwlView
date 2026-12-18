@@ -95,10 +95,10 @@ class TestFileBrowser : public QObject {
     QTRY_COMPARE(
         namesOf(browser),
         QStringList({QStringLiteral("a.mp4"), QStringLiteral("blonde_c.mp4")}));
+    // A `-` hides by the tag and by the name too (the user, 2026-12-18:
+    // "o - deve ocultar tudo").
     browser.setSearch(QStringLiteral("-blonde"));
-    QTRY_COMPARE(
-        namesOf(browser),
-        QStringList({QStringLiteral("b.mp4"), QStringLiteral("blonde_c.mp4")}));
+    QTRY_COMPARE(namesOf(browser), QStringList({QStringLiteral("b.mp4")}));
     browser.setSearch(QStringLiteral("b."));
     QCOMPARE(namesOf(browser), QStringList({QStringLiteral("b.mp4")}));
   }

@@ -119,8 +119,9 @@ bool SavedSearches::isFavorite(const SavedSearch& search) const {
 }
 
 SavedSearch SavedSearches::tidied(const SavedSearch& search) {
+  // 0 is the literal search (SearchQuery::kLiteral); below it, 1.
   return {search.text.simplified(), search.kind,
-          search.minTerms < 1 ? 1 : search.minTerms};
+          search.minTerms < SearchQuery::kLiteral ? 1 : search.minTerms};
 }
 
 bool SavedSearches::looksForAnything(const SavedSearch& search) {

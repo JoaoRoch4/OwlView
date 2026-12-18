@@ -38,8 +38,8 @@ struct SavedSearch {
  * The Home's recent searches (the last kRecent run, the newest first, none
  * twice) and its favourites (☆, the newest first), kept in `searches.json`
  * (StateFile: written off the GUI thread). A search is kept tidied (its
- * spaces collapsed, minTerms at least 1); one that looks for nothing (no
- * term, every kind, one term) is not kept.
+ * spaces collapsed, minTerms 1 at least, or 0 for a literal one); one that
+ * looks for nothing (no term, every kind, one term) is not kept.
  */
 class SavedSearches : public QObject {
   Q_OBJECT
@@ -94,7 +94,7 @@ class SavedSearches : public QObject {
   /** ☆: current a favourite, or no more one. */
   Q_INVOKABLE void toggleCurrent() { toggleFavorite(current_); }
 
-  /** search as it is kept: its spaces collapsed, minTerms at least 1. */
+  /** search as kept: its spaces collapsed, minTerms 0 (literal) or more. */
   static SavedSearch tidied(const SavedSearch& search);
   /** Whether search looks for anything (worth keeping). */
   static bool looksForAnything(const SavedSearch& search);

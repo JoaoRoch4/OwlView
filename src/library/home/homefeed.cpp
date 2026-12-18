@@ -20,6 +20,7 @@
 #include "medialist.h"
 #include "owl/external/qt/core/naturalorder.h"
 #include "searchquery.h"
+#include "searchscore.h"
 #include "searchservice.h"
 #include "settingswriter.h"
 #include "thumbservice.h"
@@ -351,6 +352,7 @@ void HomeFeed::searchFor(const QString& text) {
   search_text_ = text;
   searching_ = true;
   found_.clear();
+  excluded_paths_.clear();
   composeSearch();
   askDatabase();
 }
@@ -359,6 +361,7 @@ void HomeFeed::endSearch() {
   searching_ = false;
   search_text_.clear();
   found_.clear();
+  excluded_paths_.clear();
   search_service_->cancel();
   search_results_->setItems({});
   title_matches_ = 0;
@@ -372,24 +375,29 @@ void HomeFeed::setSearchKind(const QString& kind) {
   if (!searching_) return;
   // The database's last answer was for another kind.
   found_.clear();
+  excluded_paths_.clear();
   composeSearch();
   askDatabase();
 }
 
 void HomeFeed::setMinTerms(int count) {
-  count = std::max(count, 1);
+  count = std::max(count, owl::library::search::SearchQuery::kLiteral);
   if (count == min_terms_) return;
   min_terms_ = count;
   emit minTermsChanged();
   if (!searching_) return;
   found_.clear();
+  excluded_paths_.clear();
   composeSearch();
   askDatabase();
 }
 
 void HomeFeed::askDatabase() {
-  // Exclusions alone look for nothing: every medium stays (composeSearch).
-  if (!owl::library::search::SearchQuery::parse(search_text_).isSearch()) {
+  // Exclusions alone look for nothing, but the database still says which
+  // media they exclude by a tag (composeSearch leaves them out).
+  const owl::library::search::SearchQuery query =
+      owl::library::search::SearchQuery::forMode(search_text_, min_terms_);
+  if (!query.isSearch() && query.excluded.isEmpty()) {
     search_service_->cancel();
     return;
   }
@@ -397,15 +405,18 @@ void HomeFeed::askDatabase() {
 }
 
 void HomeFeed::databaseFound(
-    const QList<owl::library::search::Scored>& results) {
+    const QList<owl::library::search::Scored>& results,
+    const QStringList& excluded) {
   if (!searching_) return;
   found_ = results;
+  excluded_paths_ = QSet<QString>(excluded.cbegin(), excluded.cend());
   composeSearch();
 }
 
 void HomeFeed::composeSearch() {
-  const bool terms =
-      owl::library::search::SearchQuery::parse(search_text_).isSearch();
+  const owl::library::search::SearchQuery query =
+      owl::library::search::SearchQuery::forMode(search_text_, min_terms_);
+  const bool terms = query.isSearch();
   // found_ comes in groups of equals (the title's first, more points
   // first): each group in the sort menu's order (sorted()).
   QList<HomeItem> titled;
@@ -436,8 +447,18 @@ void HomeFeed::composeSearch() {
   }
   // The names (the playlists' too, which the database doesn't hold), as
   // before it: the first group's, after what the database found.
-  for (HomeItem& named : search(terms ? search_text_ : QString())) {
+  // The text without its `-` words; what they exclude stays out (the user,
+  // 2026-12-18: "o - deve ocultar tudo"), by the name here and by a tag
+  // through the database's paths.
+  for (HomeItem& named : search(
+           terms ? owl::library::search::SearchQuery::phraseOf(search_text_)
+                 : QString())) {
     if (seen.contains(PositionBook::keyOf(named.source))) continue;
+    if (owl::library::search::excludesTitle(named.name, query) ||
+        (named.source.isLocalFile() &&
+         excluded_paths_.contains(named.source.toLocalFile()))) {
+      continue;
+    }
     if (!kindFits(search_kind_,
                   owl::library::database::sources::nameOf(named.source))) {
       continue;

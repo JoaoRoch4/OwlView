@@ -711,7 +711,7 @@
         <translation>%1 arquivos de %2 adicionados a “%3”</translation>
     </message>
     <message>
-        <location line="+342"/>
+        <location line="+344"/>
         <source>Back</source>
         <translation>Voltar</translation>
     </message>
@@ -741,7 +741,14 @@
         <translation>Para você</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location line="-165"/>
+        <location line="+316"/>
+        <location line="+10"/>
+        <source>Literal</source>
+        <translation>Literal</translation>
+    </message>
+    <message>
+        <location line="-160"/>
         <source>Playlists</source>
         <translation>Playlists</translation>
     </message>
@@ -782,8 +789,8 @@
     </message>
     <message numerus="yes">
         <location line="-266"/>
-        <location line="+311"/>
-        <location line="+9"/>
+        <location line="+315"/>
+        <location line="+17"/>
         <location line="+7"/>
         <location line="+7"/>
         <location line="+7"/>
@@ -2926,7 +2933,7 @@
 <context>
     <name>owl::library::home::HomeFeed</name>
     <message>
-        <location filename="../src/library/home/homefeed.cpp" line="+312"/>
+        <location filename="../src/library/home/homefeed.cpp" line="+313"/>
         <source>Today</source>
         <translation>Hoje</translation>
     </message>
@@ -2962,7 +2969,7 @@
     </message>
     <message>
         <location line="+1"/>
-        <location line="+330"/>
+        <location line="+350"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
     </message>

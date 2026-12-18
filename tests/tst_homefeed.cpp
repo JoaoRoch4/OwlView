@@ -26,6 +26,7 @@
 #include "playlistlibrary.h"
 #include "playlistmodel.h"
 #include "positionbook.h"
+#include "searchquery.h"
 #include "thumbservice.h"
 #include "stubs/thumbservice_stub.h"
 
@@ -400,8 +401,10 @@ class TestHomeFeed : public QObject {
     QCOMPARE(shownNames(f.feed), QStringList({QStringLiteral("b.png")}));
   }
 
-  // Exclusions alone look for nothing: every medium stays.
-  void onlyExclusionsKeepsTheFeed() {
+  // Exclusions alone look for nothing: every medium stays but those they
+  // exclude, by a tag once the database answers (the user, 2026-12-18: "o
+  // - deve ocultar tudo").
+  void onlyExclusionsKeepTheRest() {
     QTemporaryDir data;
     owl::library::database::MediaDb db(data.path() +
                                        QStringLiteral("/media.db"));
@@ -414,8 +417,29 @@ class TestHomeFeed : public QObject {
     QCOMPARE(shownNames(f.feed),
              QStringList({QStringLiteral("a.png"), QStringLiteral("b.png")}));
     QCOMPARE(f.feed.titleMatches(), 0);
-    QTest::qWait(200);
-    QCOMPARE(f.feed.searchResults()->total(), 2);
+    QTRY_COMPARE(shownNames(f.feed), QStringList({QStringLiteral("b.png")}));
+    QCOMPARE(f.feed.searchResults()->total(), 1);
+    // And by the name, at once.
+    f.feed.searchFor(QStringLiteral("-a.png"));
+    QCOMPARE(shownNames(f.feed), QStringList({QStringLiteral("b.png")}));
+  }
+
+  // The literal search (SearchQuery::kLiteral): the bar's text as one
+  // piece of the name, its `-` words still excluding.
+  void literalLooksForTheWholeText() {
+    QTemporaryDir data;
+    owl::library::database::MediaDb db(data.path() +
+                                       QStringLiteral("/media.db"));
+    Fixture f;
+    writeFile(f.path("red car.png"), noon());
+    writeFile(f.path("car red.png"), noon().addDays(-1));
+    writeFile(f.path("red car old.png"), noon().addDays(-2));
+    QVERIFY(f.walk());
+    f.feed.setMinTerms(owl::library::search::SearchQuery::kLiteral);
+    QCOMPARE(f.feed.minTerms(), 0);
+    f.feed.searchFor(QStringLiteral("red car -old"));
+    QTRY_COMPARE(shownNames(f.feed),
+                 QStringList({QStringLiteral("red car.png")}));
   }
 
   // Equals (the same group, the same terms met) in the sort menu's order,

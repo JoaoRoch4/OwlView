@@ -57,6 +57,26 @@ SearchQuery SearchQuery::parse(const QString& text) {
   return query;
 }
 
+QString SearchQuery::phraseOf(const QString& text) {
+  QStringList words;
+  for (const QString& token : text.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+    if (!token.startsWith(QLatin1Char('-'))) words.append(token);
+  }
+  return words.join(QLatin1Char(' '));
+}
+
+SearchQuery SearchQuery::literal(const QString& text) {
+  SearchQuery query;
+  query.excluded = parse(text).excluded;
+  const QString phrase = phraseOf(text).toLower();
+  if (!phrase.isEmpty()) query.plain.append(Term{QString(), phrase, false});
+  return query;
+}
+
+SearchQuery SearchQuery::forMode(const QString& text, int minTerms) {
+  return minTerms == kLiteral ? literal(text) : parse(text);
+}
+
 bool SearchQuery::isSearch() const { return termCount() > 0; }
 
 int SearchQuery::termCount() const {

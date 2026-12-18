@@ -800,6 +800,13 @@ QList<MediaDb::Candidate> MediaDb::candidates(
                " AND NOT EXISTS (SELECT 1 FROM media_tags WHERE"
                " media_tags.media = media.id AND media_tags.tag IN (") +
            tagIdsOf(term, &values) + QLatin1String("))");
+    // A plain one is never a piece of the title either (the user,
+    // 2026-12-18: "-car não pode aparecer").
+    if (term.ns.isEmpty()) {
+      sql += QLatin1String(" AND media.title NOT LIKE ? ESCAPE '\\'");
+      values.append(QLatin1Char('%') + likeText(term.name) +
+                    QLatin1Char('%'));
+    }
   }
   sql += QLatin1String(
       " GROUP BY media.id ORDER BY MAX(hit.title) DESC, media.id DESC"
@@ -854,6 +861,38 @@ QList<MediaDb::Candidate> MediaDb::candidates(
     }
   }
   return found;
+}
+
+QStringList MediaDb::pathsTagged(
+    const QList<owl::library::search::Term>& terms) const {
+  if (terms.isEmpty()) return {};
+  QStringList values;
+  QStringList ins;
+  for (const owl::library::search::Term& term : terms) {
+    ins.append(tagIdsOf(term, &values));
+  }
+  const QByteArray sql =
+      (QLatin1String("SELECT DISTINCT media.path FROM media_tags JOIN media"
+                     " ON media.id = media_tags.media WHERE media_tags.tag"
+                     " IN (") +
+       ins.join(QLatin1String(" UNION ")) + QLatin1Char(')'))
+          .toUtf8();
+  QStringList paths;
+  const QMutexLocker lock(&mutex_);
+  if (!db_) return paths;
+  Statement select(db_, sql.constData());
+  if (!select) {
+    owl::core::applog::warning(owl::core::applog::kLibrary,
+                               "media.db: excluded paths: {}",
+                               sqlite3_errmsg(db_));
+    return paths;
+  }
+  int column = 1;
+  for (const QString& value : std::as_const(values)) {
+    select.bind(column++, value);
+  }
+  while (sqlite3_step(select.get()) == SQLITE_ROW) paths.append(select.text(0));
+  return paths;
 }
 
 QList<MediaDb::TagUse> MediaDb::suggestions(const QString& prefix,

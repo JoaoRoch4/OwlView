@@ -158,7 +158,8 @@ class HomeFeed : public QObject {
                  searchKindChanged FINAL)
   /**
    * The fewest of the search's terms a medium must meet (the Image Board
-   * Helper's minimum score, as a count of terms); 1 at least.
+   * Helper's minimum score, as a count of terms); 1 at least, or 0
+   * (SearchQuery::kLiteral) for the text exactly as typed, one term.
    */
   Q_PROPERTY(
       int minTerms READ minTerms WRITE setMinTerms NOTIFY minTermsChanged FINAL)
@@ -358,7 +359,8 @@ class HomeFeed : public QObject {
   void composeSearch();
   /** The search asked of the database again (SearchService). */
   void askDatabase();
-  void databaseFound(const QList<owl::library::search::Scored>& results);
+  void databaseFound(const QList<owl::library::search::Scored>& results,
+                     const QStringList& excluded);
 
   QPointer<owl::library::MediaLists> lists_;
   QPointer<PositionBook> positions_;
@@ -408,6 +410,8 @@ class HomeFeed : public QObject {
   owl::library::search::SearchService* search_service_;
   /** The database's answer to search_text_; empty until it comes. */
   QList<owl::library::search::Scored> found_;
+  /** The paths the search's `-` terms exclude by a tag (the database's). */
+  QSet<QString> excluded_paths_;
   int title_matches_ = 0;
   QString search_kind_;
   int min_terms_ = 1;

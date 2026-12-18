@@ -52,7 +52,14 @@ int pointsOf(const Candidate& candidate, const SearchQuery& query) {
          (std::ranges::any_of(query.anyOf, met) ? 1 : 0);
 }
 
+bool excludesTitle(const QString& title, const SearchQuery& query) {
+  return std::ranges::any_of(query.excluded, [&title](const Term& term) {
+    return term.ns.isEmpty() && title.contains(term.name, Qt::CaseInsensitive);
+  });
+}
+
 bool excludes(const Candidate& candidate, const SearchQuery& query) {
+  if (excludesTitle(candidate.title, query)) return true;
   return std::ranges::any_of(query.excluded, [&candidate](const Term& term) {
     return std::ranges::any_of(candidate.tags,
                                [&term](const owl::library::post::PostTag& tag) {
@@ -69,7 +76,7 @@ QList<Scored> ranked(
   scored.reserve(candidates.size());
   for (const Candidate& candidate : candidates) {
     const int points = pointsOf(candidate, query);
-    if (points < least) continue;
+    if (points < least || excludes(candidate, query)) continue;
     scored.append(Scored{candidate, points, byTitle(candidate, query)});
   }
   std::ranges::stable_sort(

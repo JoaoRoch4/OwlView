@@ -308,7 +308,9 @@ Rectangle {
         let line = search.text
         if (search.kind !== "")
             line += (line === "" ? "" : " · ") + kindMenu.labelOf(search.kind)
-        if (search.minTerms > 1)
+        if (search.minTerms === 0)
+            line += " · " + qsTr("Literal")
+        else if (search.minTerms > 1)
             line += " · " + qsTr("At least %n term(s)", "", search.minTerms)
         return line
     }
@@ -620,12 +622,24 @@ Rectangle {
                     id: termsChip
 
                     objectName: "searchMinTerms"
-                    text: qsTr("At least %n term(s)", "", root.feed.minTerms)
-                    set: root.feed.minTerms > 1
+                    // 0 is the literal search: the bar's text exactly as
+                    // typed, one term (the user, 2026-12-18).
+                    text: root.feed.minTerms === 0
+                          ? qsTr("Literal")
+                          : qsTr("At least %n term(s)", "", root.feed.minTerms)
+                    set: root.feed.minTerms !== 1
                     onClicked: termsMenu.popup(termsChip, 0, termsChip.height)
 
                     SmoothMenu {
                         id: termsMenu
+
+                        MenuItem {
+                            objectName: "searchMinTerms-literal"
+                            text: qsTr("Literal")
+                            checkable: true
+                            checked: root.feed.minTerms === 0
+                            onTriggered: root.feed.minTerms = 0
+                        }
 
                         MenuItem {
                             objectName: "searchMinTerms-1"
