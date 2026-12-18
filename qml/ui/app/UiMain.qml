@@ -185,6 +185,19 @@ BackScope {
         playlistInfo.open = true
     }
 
+    // A search's results as a new playlist named after the search (the
+    // user, 2026-12-18: "o resultado da pesquisa poder virar uma playlist"),
+    // then shown in the playlist drawer.
+    function saveResults(sources: list<url>, name: string): void {
+        if (sources.length === 0)
+            return
+        const row = playlists.create()
+        playlists.rename(row, name)
+        playlists.at(row).append(sources)
+        lists.showTab(String(row))
+        root.showPlaylist()
+    }
+
     function showBrowser() {
         closeOverlays()
         fileBrowser.open = true
@@ -773,12 +786,19 @@ BackScope {
         // Opened over the home screen by its rail: the player comes forward.
         onItemTapped: (index) => {
             root.hideHome()
-            // On in the order shown (a fixed list's picked one).
-            session.playInOrder(lists.shownList, index, playlistInfo.shownOrder())
+            // A search's result goes on through the results only; else on
+            // in the order shown (a fixed list's picked one).
+            if (playlistInfo.searching())
+                session.playResults(lists.shownList, index, playlistInfo.results())
+            else
+                session.playInOrder(lists.shownList, index, playlistInfo.shownOrder())
             root.closeOverlays()
         }
         // The history's and the online list's +: which playlist, asked.
         onAddToPlaylistTapped: (source) => playlistsDialog.addTo(source)
+        // The search's results as a new playlist, named after the search,
+        // then shown in the drawer.
+        onSaveResultsTapped: (sources, name) => root.saveResults(sources, name)
         onPlaylistsTapped: playlistsDialog.showPlaylists()
         onAddTapped: root.showBrowser()
         onAddFolderTapped: {
@@ -1047,12 +1067,18 @@ BackScope {
         target: lists.addTarget
         cornerRoom: root.cornerOverDrawers ? 136 : 0
         onOpenChanged: root.pauseForDrawer(open)
-        // It plays on through the rest of its folder.
+        // It plays on through the rest of its folder; a search's result,
+        // through the results only (the user, 2026-12-18).
         onFileChosen: (file) => {
             root.hideHome()
-            session.playOutside(file, "")
+            const results = fileBrowser.results()
+            if (results.length > 0)
+                session.playAmong(file, results)
+            else
+                session.playOutside(file, "")
             root.closeOverlays()
         }
+        onSaveResultsChosen: (sources, name) => root.saveResults(sources, name)
         onAddChosen: (path) => session.addPath(path)
         onAddToPlaylistChosen: (file) => playlistsDialog.addTo(file)
         onUrlRequested: {
@@ -1176,11 +1202,17 @@ BackScope {
             if (home.visible)
                 backStack.keepScroll(home.tab, home.folderKey, home.searching, home.scrollY)
         }
-        // It plays on through the rest of its folder.
+        // It plays on through the rest of its folder; a search's result,
+        // through the results only (the user, 2026-12-18).
         onMediaChosen: (source) => {
             root.hideHome()
-            session.playOutside(source, "")
+            const results = home.results()
+            if (results.length > 0)
+                session.playAmong(source, results)
+            else
+                session.playOutside(source, "")
         }
+        onSaveResultsChosen: (sources, name) => root.saveResults(sources, name)
         // Where it was left; an empty one opens the playlist drawer on it
         // (onEmptyQueueChosen).
         onPlaylistChosen: (row) => {

@@ -286,7 +286,7 @@
 <context>
     <name>DownloadsView</name>
     <message>
-        <location filename="../qml/ui/drawers/DownloadsView.qml" line="+95"/>
+        <location filename="../qml/ui/drawers/DownloadsView.qml" line="+98"/>
         <source>Videos in %1, pictures in %2 · up to %3 at a time.</source>
         <translation>Vídeos em %1, fotos em %2 · até %3 de cada vez.</translation>
     </message>
@@ -361,7 +361,7 @@
         <translation>Retomar tudo</translation>
     </message>
     <message>
-        <location line="+363"/>
+        <location line="+366"/>
         <source>Nothing downloaded yet</source>
         <translation>Nada baixado ainda</translation>
     </message>
@@ -386,7 +386,7 @@
         <translation>Áudio</translation>
     </message>
     <message>
-        <location line="-565"/>
+        <location line="-568"/>
         <source>Open post page</source>
         <translation>Abrir página do post</translation>
     </message>
@@ -422,7 +422,7 @@
 <context>
     <name>FileBrowserPanel</name>
     <message>
-        <location filename="../qml/ui/drawers/FileBrowserPanel.qml" line="+122"/>
+        <location filename="../qml/ui/drawers/FileBrowserPanel.qml" line="+132"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -437,7 +437,7 @@
         <translation>Toque no + de uma pasta para adicioná-la a “%1”</translation>
     </message>
     <message>
-        <location line="+414"/>
+        <location line="+418"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -482,6 +482,11 @@
         <translation>Embaralhar</translation>
     </message>
     <message>
+        <location line="+8"/>
+        <source>Save results as a playlist</source>
+        <translation>Salvar resultados como playlist</translation>
+    </message>
+    <message>
         <location line="+6"/>
         <source>Show hidden files</source>
         <translation>Mostrar arquivos ocultos</translation>
@@ -492,7 +497,7 @@
         <translation>Buscar nos arquivos</translation>
     </message>
     <message>
-        <location line="-411"/>
+        <location line="-423"/>
         <source>To show your videos, music and pictures, the app needs permission to read them.</source>
         <translation>Para mostrar seus vídeos, músicas e fotos, o app precisa de permissão para lê-los.</translation>
     </message>
@@ -502,7 +507,7 @@
         <translation>Permitir acesso</translation>
     </message>
     <message>
-        <location line="+139"/>
+        <location line="+142"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -696,7 +701,7 @@
 <context>
     <name>HomeScreen</name>
     <message>
-        <location filename="../qml/ui/home/HomeScreen.qml" line="+118"/>
+        <location filename="../qml/ui/home/HomeScreen.qml" line="+122"/>
         <source>1 file from %1 added to “%2”</source>
         <translation>1 arquivo de %1 adicionado a “%2”</translation>
     </message>
@@ -711,12 +716,12 @@
         <translation>Voltar</translation>
     </message>
     <message>
-        <location line="+72"/>
+        <location line="+74"/>
         <source>Search all media</source>
         <translation>Buscar em todas as mídias</translation>
     </message>
     <message>
-        <location line="-46"/>
+        <location line="-48"/>
         <source>Remove from favorites</source>
         <translation>Tirar dos favoritos</translation>
     </message>
@@ -746,7 +751,7 @@
         <translation>Pastas</translation>
     </message>
     <message>
-        <location line="+42"/>
+        <location line="+44"/>
         <source>Search</source>
         <translation>Buscar</translation>
     </message>
@@ -776,8 +781,8 @@
         <translation>Tudo</translation>
     </message>
     <message numerus="yes">
-        <location line="-264"/>
-        <location line="+309"/>
+        <location line="-266"/>
+        <location line="+311"/>
         <location line="+9"/>
         <location line="+7"/>
         <location line="+7"/>
@@ -795,8 +800,8 @@
         <translation>Buscas salvas</translation>
     </message>
     <message>
-        <location line="+190"/>
-        <location line="+28"/>
+        <location line="+188"/>
+        <location line="+27"/>
         <source>Nothing matches</source>
         <translation>Nada encontrado</translation>
     </message>
@@ -819,7 +824,7 @@
 <context>
     <name>HomeSortMenu</name>
     <message>
-        <location filename="../qml/ui/home/HomeSortMenu.qml" line="+16"/>
+        <location filename="../qml/ui/home/HomeSortMenu.qml" line="+21"/>
         <source>Name, A to Z</source>
         <translation>Nome, de A a Z</translation>
     </message>
@@ -863,16 +868,21 @@
         <source>Scramble</source>
         <translation>Embaralhar</translation>
     </message>
+    <message>
+        <location line="+10"/>
+        <source>Save results as a playlist</source>
+        <translation>Salvar resultados como playlist</translation>
+    </message>
 </context>
 <context>
     <name>HomeTools</name>
     <message>
-        <location filename="../qml/ui/home/HomeTools.qml" line="+37"/>
+        <location filename="../qml/ui/home/HomeTools.qml" line="+40"/>
         <source>Sort</source>
         <translation>Ordenar</translation>
     </message>
     <message>
-        <location line="+17"/>
+        <location line="+19"/>
         <source>View</source>
         <translation>Visualização</translation>
     </message>
@@ -1659,7 +1669,7 @@
 <context>
     <name>PlaylistInfo</name>
     <message>
-        <location filename="../qml/ui/drawers/PlaylistInfo.qml" line="+196"/>
+        <location filename="../qml/ui/drawers/PlaylistInfo.qml" line="+207"/>
         <source>Clear %1?</source>
         <translation>Limpar %1?</translation>
     </message>
@@ -1669,12 +1679,17 @@
         <translation>Limpar</translation>
     </message>
     <message>
-        <location line="+208"/>
+        <location line="+225"/>
         <source>%1 (%2)</source>
         <translation>%1 (%2)</translation>
     </message>
     <message>
         <location line="+48"/>
+        <source>Save results as a playlist</source>
+        <translation>Salvar resultados como playlist</translation>
+    </message>
+    <message>
+        <location line="+9"/>
         <location line="+28"/>
         <source>Newest first</source>
         <translation>Mais novos primeiro</translation>
@@ -1730,7 +1745,7 @@
         <translation>Embaralhar</translation>
     </message>
     <message>
-        <location line="+7"/>
+        <location line="+10"/>
         <source>Reverse the order</source>
         <translation>Inverter a ordem</translation>
     </message>
@@ -1740,7 +1755,7 @@
         <translation>Buscar em %1</translation>
     </message>
     <message>
-        <location line="-217"/>
+        <location line="-229"/>
         <source>Nothing to play yet</source>
         <translation>Nada para tocar ainda</translation>
     </message>
@@ -2361,12 +2376,12 @@
 <context>
     <name>UiMain</name>
     <message>
-        <location filename="../qml/ui/app/UiMain.qml" line="+360"/>
+        <location filename="../qml/ui/app/UiMain.qml" line="+374"/>
         <source>Click &lt;font color=&quot;%1&quot;&gt;here&lt;/font&gt; to open media file.</source>
         <translation>Clique &lt;font color=&quot;%1&quot;&gt;aqui&lt;/font&gt; para abrir um arquivo de mídia.</translation>
     </message>
     <message>
-        <location line="+439"/>
+        <location line="+452"/>
         <source>Already in %1</source>
         <translation>Já está em %1</translation>
     </message>

@@ -188,10 +188,13 @@ Flickable {
 
     // Over the list, not in it: the Flickable's own child, beside its
     // content (which the glass blurs).
+    // The eye (HomeFeed.bare) hides it too: only the pictures (the user,
+    // 2026-12-18: "faz aqueles controles desaparecerem também quando você
+    // clica no botão do olho").
     FeedNav {
         objectName: "feedNav"
         parent: root
-        visible: layout.columns === 1 && root.stream.total > 0
+        visible: layout.columns === 1 && root.stream.total > 0 && !root.feed.bare
         anchors.right: parent.right
         anchors.rightMargin: 8
         anchors.bottom: parent.bottom

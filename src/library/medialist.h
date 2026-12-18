@@ -43,8 +43,12 @@ class MediaList : public QAbstractListModel {
    * with a capital. ByDate and BySize: a local file's date modified and
    * size; ByType: videos, audio, pictures, then links; ByFolder: the
    * folder's path. What can't be known (a link's size) goes last.
+   * ByRandom (the user, 2026-12-18: "melhora o sort também, que nem aparece
+   * embaralhar aí"): a fixed list's "Scramble", a random order drawn once and
+   * kept (PlaylistSearch's seed), as a playlist's shuffleOrder() is. Last in
+   * the enum: the saved orders are its numbers.
    */
-  enum SortKey { ByName, ByDuration, ByDate, BySize, ByType, ByFolder };
+  enum SortKey { ByName, ByDuration, ByDate, BySize, ByType, ByFolder, ByRandom };
   Q_ENUM(SortKey)
   enum Role {
     kSourceRole = Qt::UserRole + 1,

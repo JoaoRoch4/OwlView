@@ -52,6 +52,9 @@ MediaDrawer {
     // 🗄: every playlist, to show one or make one (PlaylistsDialog).
     signal playlistsTapped()
     signal loopTapped()
+    // "Save results as a playlist": a new playlist named after the search,
+    // holding its results as shown (the user, 2026-12-18).
+    signal saveResultsTapped(list<url> sources, string name)
 
     // The sort menu's pick: a playlist reorders itself, a fixed list keeps
     // the order (PlaylistSearch).
@@ -66,6 +69,16 @@ MediaDrawer {
     // after a tapped entry follows it (Main.qml).
     function shownOrder(): list<url> {
         return search.orderedSources()
+    }
+
+    // Whether a search is on: a tapped result then plays the results only.
+    function searching(): bool {
+        return searchField.text !== ""
+    }
+
+    // The search's results as shown: what plays after a tapped result.
+    function results(): list<url> {
+        return search.shownSources()
     }
 
     // The current entry's row in this list; -1 when it isn't in it.
@@ -455,12 +468,21 @@ MediaDrawer {
                 HeaderButton {
                     objectName: "headerSort"
                     source: ControlImages.iconSource("Sort_Icon")
-                    enabled: root.list.count > 1
+                    enabled: root.list.count > 1 || searchField.text !== ""
                     onClicked: sortMenu.popup()
 
                     SmoothMenu {
                         id: sortMenu
 
+                        // The search's results as a playlist of their own,
+                        // named after the search.
+                        MenuItem {
+                            objectName: "sortSaveResults"
+                            text: qsTr("Save results as a playlist")
+                            visible: searchField.text !== ""
+                            height: visible ? implicitHeight : 0
+                            onTriggered: root.saveResultsTapped(search.shownSources(), searchField.text)
+                        }
                         // A fixed list's own order (when another was picked);
                         // "Newest first" by date for a playlist.
                         MenuItem {
@@ -523,18 +545,21 @@ MediaDrawer {
                             text: qsTr("By folder")
                             onTriggered: root.sortBy(MediaList.ByFolder, true)
                         }
-                        MenuSeparator {
-                            visible: root.playlist !== null
-                            height: visible ? implicitHeight : 0
-                        }
+                        MenuSeparator {}
                         // A random order, once (shuffle picks what plays
-                        // next): a playlist's only.
+                        // next): a playlist reorders itself; a fixed list
+                        // (Device, History, Online) keeps a drawn order
+                        // (MediaList.ByRandom), until "Newest first" (the
+                        // user, 2026-12-18: "nem aparece embaralhar aí").
                         MenuItem {
                             objectName: "sortScramble"
                             text: qsTr("Scramble")
-                            visible: root.playlist !== null
-                            height: visible ? implicitHeight : 0
-                            onTriggered: root.playlist.shuffleOrder()
+                            onTriggered: {
+                                if (root.playlist !== null)
+                                    root.playlist.shuffleOrder()
+                                else
+                                    search.sortBy(MediaList.ByRandom, true)
+                            }
                         }
                         MenuItem {
                             objectName: "sortReverse"

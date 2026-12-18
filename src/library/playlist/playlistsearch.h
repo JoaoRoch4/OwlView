@@ -84,6 +84,12 @@ class PlaylistSearch : public QSortFilterProxyModel,
    * plays next follows it.
    */
   Q_INVOKABLE QList<QUrl> orderedSources() const;
+  /**
+   * The search's results in the order shown (the user, 2026-12-18: a swipe
+   * after a tapped result goes to the next result, not on in the playlist;
+   * and the results can become a playlist).
+   */
+  Q_INVOKABLE QList<QUrl> shownSources() const;
 
   QVariant data(const QModelIndex& index, int role) const override;
   QHash<int, QByteArray> roleNames() const override;
@@ -141,6 +147,8 @@ class PlaylistSearch : public QSortFilterProxyModel,
   QString order_key_;
   std::optional<owl::library::MediaList::SortKey> sort_key_;
   bool ascending_ = true;
+  /** ByRandom's seed: drawn by each "Scramble", saved with the order. */
+  quint32 seed_ = 0;
 };
 
 }  // namespace owl::library::playlist

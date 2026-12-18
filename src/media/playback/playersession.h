@@ -210,6 +210,21 @@ class PlayerSession : public QObject {
   Q_INVOKABLE void playInOrder(owl::library::MediaList* list, int row,
                                const QList<QUrl>& order);
   /**
+   * Plays the entry at row of list, going on through results only (a
+   * search's, as shown), a playlist's too: a copy of the results, so next
+   * and previous (a swipe) step through them (the user, 2026-12-18: "o
+   * próximo item tem que ser o próximo resultado da pesquisa e não a
+   * playlist").
+   */
+  Q_INVOKABLE void playResults(owl::library::MediaList* list, int row,
+                               const QList<QUrl>& results);
+  /**
+   * Plays source, going on through sources only (the home screen's or the
+   * file browser's search results); source not among them plays as
+   * playOutside would.
+   */
+  Q_INVOKABLE void playAmong(const QUrl& source, const QList<QUrl>& sources);
+  /**
    * Plays source with nothing of a list around it (a file from the browser
    * or the home screen, a link opened or shared): a link goes on through the
    * online list (links), a local file through its folder's media in name

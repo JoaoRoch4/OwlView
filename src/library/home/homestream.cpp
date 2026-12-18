@@ -97,6 +97,13 @@ QList<QUrl> HomeStream::shownSources() const {
   return sources;
 }
 
+QList<QUrl> HomeStream::allSources() const {
+  QList<QUrl> sources;
+  sources.reserve(items_.size());
+  for (const HomeItem& item : items_) sources.append(keyOf(item));
+  return sources;
+}
+
 void HomeStream::more() {
   const int next = std::min(shown_ + kPage, total());
   if (next <= shown_) return;

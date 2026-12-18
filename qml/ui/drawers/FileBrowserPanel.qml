@@ -81,6 +81,8 @@ MediaDrawer {
 
     // A file to play now.
     signal fileChosen(url file)
+    // The search's results as a new playlist, named after the search.
+    signal saveResultsChosen(list<url> sources, string name)
     // A file or a folder to add to the playlist.
     signal addChosen(url path)
     // A file to put in a playlist picked (PlaylistsDialog): the Downloads
@@ -88,6 +90,14 @@ MediaDrawer {
     signal addToPlaylistChosen(url file)
     // The link button: a link to open instead.
     signal urlRequested()
+
+    // While the files tab searches, the files it found in order (a tapped
+    // one plays on through them, not through its folder); else none.
+    function results(): list<url> {
+        if (root.tab !== "files" || browser.search === "")
+            return []
+        return browser.shownFiles()
+    }
 
     // The home screen's "Browse storage": the files tab at the storage.
     function openStorage() {
@@ -586,6 +596,14 @@ MediaDrawer {
                         MenuItem {
                             text: qsTr("Scramble")
                             onTriggered: browser.sortBy(FileBrowser.Scrambled, true)
+                        }
+                        // While searching, what it found becomes a playlist
+                        // (the user, 2026-12-18).
+                        MenuItem {
+                            visible: browser.search !== ""
+                            height: visible ? implicitHeight : 0
+                            text: qsTr("Save results as a playlist")
+                            onTriggered: root.saveResultsChosen(browser.shownFiles(), browser.search)
                         }
                         MenuSeparator {}
                         // What "Hide" made disappear (names starting with a dot).

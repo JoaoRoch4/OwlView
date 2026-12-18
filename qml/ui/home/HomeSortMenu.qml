@@ -11,6 +11,11 @@ SmoothMenu {
     id: root
 
     required property HomeFeed feed
+    // The search on show: its results can become a playlist.
+    property bool searching: false
+
+    // "Save results as a playlist" tapped.
+    signal saveResults()
 
     MenuItem {
         text: qsTr("Name, A to Z")
@@ -66,5 +71,13 @@ SmoothMenu {
         checkable: true
         checked: root.feed.sortKey === HomeFeed.Scrambled
         onTriggered: root.feed.sortBy(HomeFeed.Scrambled, true)
+    }
+    // While searching, what it found becomes a playlist (the user,
+    // 2026-12-18).
+    MenuItem {
+        visible: root.searching
+        height: visible ? implicitHeight : 0
+        text: qsTr("Save results as a playlist")
+        onTriggered: root.saveResults()
     }
 }
