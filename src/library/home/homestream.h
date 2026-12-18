@@ -68,6 +68,12 @@ class HomeStream : public QAbstractListModel {
                    HomeItem (*change)(const HomeItem&));
   /** The sources of the entries shown (media), or the folders' urls. */
   QList<QUrl> shownSources() const;
+  /**
+   * The sources of every media in the list, shown or not yet (a page): a
+   * search's results to play through or keep as a playlist (the user,
+   * 2026-12-18).
+   */
+  Q_INVOKABLE QList<QUrl> allSources() const;
 
  signals:
   void countChanged();

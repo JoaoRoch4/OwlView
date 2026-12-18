@@ -619,6 +619,14 @@ int FileBrowser::keptTop() const {
   return -1;
 }
 
+QList<QUrl> FileBrowser::shownFiles() const {
+  QList<QUrl> files;
+  for (const Node& node : rows_) {
+    if (!node.folder) files.append(node.url);
+  }
+  return files;
+}
+
 void FileBrowser::requestAccess() {
 #ifdef Q_OS_ANDROID
   if (!mediaAccess()) {

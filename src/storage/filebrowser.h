@@ -213,6 +213,12 @@ class FileBrowser : public QAbstractListModel {
    * otherwise.
    */
   Q_INVOKABLE int keptTop() const;
+  /**
+   * The files of the flat list, in its order, folders left out: while there
+   * is a search, its results, to play through or keep as a playlist (the
+   * user, 2026-12-18).
+   */
+  Q_INVOKABLE QList<QUrl> shownFiles() const;
 
   /** A file or folder of a listing. */
   struct Node {

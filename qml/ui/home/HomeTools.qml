@@ -17,6 +17,8 @@ RowLayout {
     id: root
 
     required property HomeFeed feed
+    // The search on show (the sort menu's "Save results as a playlist").
+    property bool searching: false
     // A folder's files, the folders, For you or the search on show.
     property bool listTools: false
     // A folder open: it can go to the playlist whole.
@@ -25,6 +27,7 @@ RowLayout {
     readonly property bool menuOpen: sortMenu.opened || viewMenu.opened
 
     signal addFolder()
+    signal saveResults()
 
     spacing: 0
 
@@ -42,6 +45,8 @@ RowLayout {
 
             objectName: "sortMenu"
             feed: root.feed
+            searching: root.searching
+            onSaveResults: root.saveResults()
         }
     }
 

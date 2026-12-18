@@ -93,6 +93,8 @@ Rectangle {
     // UiMain reports it to Back's history.
     signal placeChanged()
     signal mediaChosen(url source)
+    // The search's results as a new playlist, named after the search.
+    signal saveResultsChosen(list<url> sources, string name)
     signal playlistChosen(int row)
     // A playlist's drawer asked for (its "open" on the rail).
     signal playlistOpened(int row)
@@ -108,6 +110,14 @@ Rectangle {
 
     // addFolder() is over (PlayerSession.folderAdded): said here, over the
     // home screen, as the file browser says it.
+    // While searching, every result in order, not only the page shown (a
+    // tapped one plays on through them, not through its folder); else none.
+    function results(): list<url> {
+        if (!root.searching)
+            return []
+        return root.feed.searchResults.allSources()
+    }
+
     function folderAdded(folderName: string, count: int, playlist: string) {
         toast.show(count === 1 ? qsTr("1 file from %1 added to “%2”").arg(folderName).arg(playlist)
                                : qsTr("%1 files from %2 added to “%3”").arg(count)
@@ -499,7 +509,9 @@ Rectangle {
                     feed: root.feed
                     listTools: root.searching || root.tab === "folders" || root.tab === "foryou"
                     inFolder: root.inFolder && !root.searching
+                    searching: root.searching
                     onAddFolder: root.folderToPlaylist(root.folder.url)
+                    onSaveResults: root.saveResultsChosen(root.results(), root.searchText)
                 }
 
                 CircleButton {

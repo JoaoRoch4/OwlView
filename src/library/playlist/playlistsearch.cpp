@@ -170,6 +170,17 @@ QList<QUrl> PlaylistSearch::orderedSources() const {
   return sources;
 }
 
+QList<QUrl> PlaylistSearch::shownSources() const {
+  QList<QUrl> sources;
+  if (!list_) return sources;
+  sources.reserve(rowCount());
+  // The proxy's own rows: filtered by the search, in the order picked.
+  for (int row = 0; row < rowCount(); ++row) {
+    sources.append(list_->source(mapToSource(index(row, 0)).row()));
+  }
+  return sources;
+}
+
 owl::library::OrderFacts PlaylistSearch::factsAt(int row) const {
   const QModelIndex at = list_->index(row, 0);
   const QUrl source = at.data(owl::library::MediaList::kSourceRole).toUrl();

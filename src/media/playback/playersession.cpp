@@ -365,6 +365,32 @@ void PlayerSession::playInOrder(owl::library::MediaList* list, int row,
   playEntry(queue->currentIndex(), true);
 }
 
+void PlayerSession::playResults(owl::library::MediaList* list, int row,
+                                const QList<QUrl>& results) {
+  if (!list || row < 0 || row >= list->count()) return;
+  const int current = static_cast<int>(results.indexOf(list->source(row)));
+  // Not among them (the search changed meanwhile): the list as before.
+  if (current < 0) {
+    playFrom(list, row);
+    return;
+  }
+  follow(new owl::library::playlist::SnapshotQueue(results, current, this));
+  playEntry(current, true);
+}
+
+void PlayerSession::playAmong(const QUrl& source,
+                              const QList<QUrl>& sources) {
+  const int current = static_cast<int>(sources.indexOf(source));
+  if (current < 0) {
+    playOutside(source, QString());
+    return;
+  }
+  // A frozen copy of the results: a swipe steps to the next result, not to
+  // the next file of the folder.
+  follow(new owl::library::playlist::SnapshotQueue(sources, current, this));
+  playEntry(current, true);
+}
+
 void PlayerSession::playOutside(const QUrl& source, const QString& title) {
   if (source.isEmpty()) return;
   if (!title.isEmpty()) titles_.insert(keyOf(source), title);
