@@ -294,6 +294,8 @@ class TestUiScriptBridge : public QObject {
   void theLogWindowShowsTheServerAndTheScript() {
     Scene scene;
     scene.prefs.setScriptBridge(true);
+    // Received only with Settings' switch on (off by default).
+    scene.prefs.setScriptLog(true);
     QVERIFY(scene.open());
     QTRY_VERIFY(scene.server.listening());
     owl::core::applog::info(owl::core::applog::kMedia,
