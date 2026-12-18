@@ -478,7 +478,9 @@ class TestUiDrawer : public QObject {
     scene.ui.tap(scene.ui.find(QStringLiteral("headerSort")));
     QTRY_VERIFY(scene.ui.find(QStringLiteral("sortNameUp")) &&
                 scene.ui.find(QStringLiteral("sortNameUp"))->isVisible());
-    QVERIFY(!scene.ui.find(QStringLiteral("sortScramble"))->isVisible());
+    // Scramble in a fixed list too (the user, 2026-12-18: "nem aparece
+    // embaralhar aí").
+    QVERIFY(scene.ui.find(QStringLiteral("sortScramble"))->isVisible());
     QVERIFY(!scene.ui.find(QStringLiteral("sortReverse"))->isVisible());
     QVERIFY(scene.ui.find(QStringLiteral("sortOwn"))->isVisible());
     scene.ui.shot(QStringLiteral("menu"));
