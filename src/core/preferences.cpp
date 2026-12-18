@@ -111,6 +111,11 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
                   : QString(kSystem);
   log_level_ = settings_.value("logLevel", defaultLogLevel()).toString();
   if (!isLogLevel(log_level_)) log_level_ = defaultLogLevel();
+  log_level_on_ =
+      settings_.value("logLevelOn", QStringLiteral("info")).toString();
+  if (!isLogLevel(log_level_on_) || log_level_on_ == QStringLiteral("off"))
+    log_level_on_ = QStringLiteral("info");
+  script_log_ = settings_.value("scriptLog", false).toBool();
   // Android's "App languages" (the system's App info) wins: it may have been
   // changed there while the app was closed, or while it was in the
   // background.
@@ -256,7 +261,18 @@ void Preferences::setLanguage(const QString& language) {
 
 void Preferences::setLogLevel(const QString& level) {
   if (!isLogLevel(level)) return;
+  // A level on is the one appLog's switch goes back to.
+  if (level != QStringLiteral("off"))
+    static_cast<void>(store(log_level_on_, level, "logLevelOn"));
   if (store(log_level_, level, "logLevel")) emit logLevelChanged();
+}
+
+void Preferences::setAppLog(bool on) {
+  setLogLevel(on ? log_level_on_ : QStringLiteral("off"));
+}
+
+void Preferences::setScriptLog(bool on) {
+  if (store(script_log_, on, "scriptLog")) emit scriptLogChanged();
 }
 
 void Preferences::adoptAppLocale() {

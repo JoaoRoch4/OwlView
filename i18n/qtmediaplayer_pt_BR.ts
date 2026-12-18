@@ -1571,7 +1571,27 @@
 <context>
     <name>LogSettings</name>
     <message>
-        <location filename="../qml/ui/settings/LogSettings.qml" line="+25"/>
+        <location filename="../qml/ui/settings/LogSettings.qml" line="+27"/>
+        <source>Write the app&apos;s log</source>
+        <translation>Gerar o log do app</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>Off, nothing is written and the log costs no processor.</source>
+        <translation>Desligado, nada é gravado e o log não gasta processador.</translation>
+    </message>
+    <message>
+        <location line="+9"/>
+        <source>Receive the userscript&apos;s log</source>
+        <translation>Receber o log do userscript</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The lines the Image Board Helper sends join the app&apos;s log.</source>
+        <translation>As linhas que o Image Board Helper manda entram no log do app.</translation>
+    </message>
+    <message>
+        <location line="+10"/>
         <source>Open the log</source>
         <translation>Abrir o log</translation>
     </message>

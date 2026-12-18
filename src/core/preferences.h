@@ -127,6 +127,21 @@ class Preferences : public QObject {
   Q_PROPERTY(QString logLevel READ logLevel WRITE setLogLevel NOTIFY
                  logLevelChanged FINAL)
   /**
+   * Whether the app writes its log at all: Settings → Log's switch (the
+   * user, 2026-12-18: "um toggle nas configurações que é para o app gerar
+   * log ou não e salva"). Off is logLevel "off"; on goes back to the last
+   * level picked other than off (info the first time).
+   */
+  Q_PROPERTY(
+      bool appLog READ appLog WRITE setAppLog NOTIFY logLevelChanged FINAL)
+  /**
+   * Whether the log the userscript sends (`POST /v1/log`) enters the app's;
+   * off by default (the same request: "se é para receber ou não o log do
+   * script"). Off, its lines are dropped as they arrive.
+   */
+  Q_PROPERTY(bool scriptLog READ scriptLog WRITE setScriptLog NOTIFY
+                 scriptLogChanged FINAL)
+  /**
    * Image Board Helper's server (ScriptBridge, OWL_BRIDGE_ADDRESS): off by
    * default; switched on, it makes the token if there is none yet.
    */
@@ -239,6 +254,10 @@ class Preferences : public QObject {
   void setLanguage(const QString& language);
   QString logLevel() const { return log_level_; }
   void setLogLevel(const QString& level);
+  bool appLog() const { return log_level_ != QStringLiteral("off"); }
+  void setAppLog(bool on);
+  bool scriptLog() const { return script_log_; }
+  void setScriptLog(bool on);
   bool scriptBridge() const { return script_bridge_; }
   void setScriptBridge(bool on);
   QString bridgeToken() const { return bridge_token_; }
@@ -281,6 +300,7 @@ class Preferences : public QObject {
   void compressThumbsChanged();
   void languageChanged();
   void logLevelChanged();
+  void scriptLogChanged();
   void scriptBridgeChanged();
   void bridgeTokenChanged();
 
@@ -332,6 +352,8 @@ class Preferences : public QObject {
   bool compress_thumbs_ = true;
   QString language_;
   QString log_level_;
+  QString log_level_on_; /**< The last level other than off (appLog). */
+  bool script_log_ = false;
   bool script_bridge_ = false;
   QString bridge_token_;
   /**
