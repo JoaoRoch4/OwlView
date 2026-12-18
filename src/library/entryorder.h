@@ -25,6 +25,11 @@ struct OrderFacts {
   qint64 modified = -1; /**< Ms since 1970. */
   QString folder;       /**< Empty for a link. */
   int type = 4;         /**< Video, audio, picture, link, other. */
+  /**
+   * ByRandom: the entry's draw, a hash of its source with the list's seed:
+   * the same seed gives the same order, as entries come and go.
+   */
+  quint32 draw = 0;
 };
 
 /**

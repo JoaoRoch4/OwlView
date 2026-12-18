@@ -59,7 +59,9 @@ class TestDeviceList : public QObject {
  private slots:
   void initTestCase() { QStandardPaths::setTestModeEnabled(true); }
 
-  void holdsTheVideosNewestFirst() {
+  // The videos and, since 2026-12-18, the pictures (the user: "faz as fotos
+  // também aparecerem na playlist dispositivo"); never the songs.
+  void holdsTheVideosAndPicturesNewestFirst() {
     Fixture f;
     writeFile(f.path("old.mp4"), day(1));
     writeFile(f.path("new.mkv"), day(3));
@@ -68,10 +70,12 @@ class TestDeviceList : public QObject {
     f.walk();
     owl::library::database::DeviceList list;
     list.setIndex(&f.index);
-    QCOMPARE(list.count(), 2);
-    QCOMPARE(list.source(0), f.url("new.mkv"));
-    QCOMPARE(list.source(1), f.url("old.mp4"));
-    QCOMPARE(list.name(0), QStringLiteral("new.mkv"));
+    QCOMPARE(list.count(), 3);
+    QCOMPARE(list.source(0), f.url("photo.jpg"));
+    QCOMPARE(list.source(1), f.url("new.mkv"));
+    QCOMPARE(list.source(2), f.url("old.mp4"));
+    QCOMPARE(list.name(0), QStringLiteral("photo.jpg"));
+    QCOMPARE(list.indexOf(f.url("song.mp3")), -1);
     QCOMPARE(list.title(), QStringLiteral("Device"));
     // What the drawer offers: none of sorting, clearing, adding, removing.
     QVERIFY(!list.reorderable());

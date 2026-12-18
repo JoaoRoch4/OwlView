@@ -87,6 +87,10 @@ bool comesBefore(const OrderFacts& a, const OrderFacts& b,
       order = qcore::naturalCompare(a.folder, b.folder);
       if (!ascending) order = -order;
       break;
+    case MediaList::ByRandom:
+      // Ascending or not, a draw is a draw: smaller first.
+      if (a.draw != b.draw) return a.draw < b.draw;
+      break;
     case MediaList::ByName:
       break;
   }

@@ -141,6 +141,8 @@ class PlaylistSearch : public QSortFilterProxyModel,
   QString order_key_;
   std::optional<owl::library::MediaList::SortKey> sort_key_;
   bool ascending_ = true;
+  /** ByRandom's seed: drawn by each "Scramble", saved with the order. */
+  quint32 seed_ = 0;
 };
 
 }  // namespace owl::library::playlist

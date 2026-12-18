@@ -523,18 +523,21 @@ MediaDrawer {
                             text: qsTr("By folder")
                             onTriggered: root.sortBy(MediaList.ByFolder, true)
                         }
-                        MenuSeparator {
-                            visible: root.playlist !== null
-                            height: visible ? implicitHeight : 0
-                        }
+                        MenuSeparator {}
                         // A random order, once (shuffle picks what plays
-                        // next): a playlist's only.
+                        // next): a playlist reorders itself; a fixed list
+                        // (Device, History, Online) keeps a drawn order
+                        // (MediaList.ByRandom), until "Newest first" (the
+                        // user, 2026-12-18: "nem aparece embaralhar aí").
                         MenuItem {
                             objectName: "sortScramble"
                             text: qsTr("Scramble")
-                            visible: root.playlist !== null
-                            height: visible ? implicitHeight : 0
-                            onTriggered: root.playlist.shuffleOrder()
+                            onTriggered: {
+                                if (root.playlist !== null)
+                                    root.playlist.shuffleOrder()
+                                else
+                                    search.sortBy(MediaList.ByRandom, true)
+                            }
                         }
                         MenuItem {
                             objectName: "sortReverse"

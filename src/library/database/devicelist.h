@@ -19,17 +19,17 @@ namespace owl::library::database {
 class MediaIndex;
 
 /**
- * The device's videos, a list of the drawer of its own (the user's request
- * of 2026-11-16, "📱 Device"): what MediaIndex finds in the storage's media
- * folders (Movies, Download, DCIM, Pictures, Music), videos only, newest
- * first, followed walk after walk. Nothing of it is saved: the files are the
+ * The device's videos and pictures, a list of the drawer of its own (the
+ * user's request of 2026-11-16, "📱 Device"; the pictures since 2026-12-18):
+ * what MediaIndex finds in the storage's media folders (Movies, Download,
+ * DCIM, Pictures, Music), no songs, newest first, followed walk after walk. Nothing of it is saved: the files are the
  * list. It can't be sorted, cleared, added to nor have entries removed: a +
  * sends one to a playlist, as the history's does.
  */
 class DeviceList : public owl::library::MediaList {
   Q_OBJECT
   QML_ELEMENT
-  QML_UNCREATABLE("The device's videos: MediaLists makes it.")
+  QML_UNCREATABLE("The device's videos and pictures: MediaLists makes it.")
 
  public:
   /** With the index main() made (MediaIndex::instance()), if any. */

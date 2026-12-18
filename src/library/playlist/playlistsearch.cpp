@@ -2,6 +2,7 @@
 
 #include "playlistsearch.h"
 
+#include <QRandomGenerator>
 #include <QSettings>
 #include <algorithm>
 #include <numeric>
@@ -97,6 +98,7 @@ void PlaylistSearch::setOrderKey(const QString& key) {
     if (saved >= 0) {
       sort_key_ = owl::core::enumOr(saved, owl::library::MediaList::ByName);
       ascending_ = settings.value("ascending", true).toBool();
+      seed_ = settings.value("seed", 0U).toUInt();
     }
   }
   applyOrder();
@@ -109,6 +111,10 @@ void PlaylistSearch::sortBy(owl::library::MediaList::SortKey key,
   files_.clear();  // Picked again: the files are read again.
   sort_key_ = key;
   ascending_ = ascending;
+  // Each "Scramble" a new draw; the other orders keep the last one unused.
+  if (key == owl::library::MediaList::ByRandom) {
+    seed_ = QRandomGenerator::global()->generate();
+  }
   saveOrder();
   applyOrder();
   emit orderChanged();
@@ -133,6 +139,7 @@ void PlaylistSearch::saveOrder() const {
   settings.beginGroup(order_key_);
   settings.setValue("key", static_cast<int>(*sort_key_));
   settings.setValue("ascending", ascending_);
+  settings.setValue("seed", seed_);
 }
 
 void PlaylistSearch::applyOrder() {
@@ -177,6 +184,11 @@ owl::library::OrderFacts PlaylistSearch::factsAt(int row) const {
       source, name,
       at.data(owl::library::MediaList::kDurationRole).toLongLong(), kind,
       owl::library::MediaList::ByName);
+  // ByRandom: the entry's place in the draw, from its source alone, so an
+  // entry added later falls somewhere in it without moving the others.
+  if (sort_key_ == owl::library::MediaList::ByRandom) {
+    facts.draw = static_cast<quint32>(qHash(source, seed_));
+  }
   if (sort_key_ && owl::library::needsFile(*sort_key_)) {
     auto file = files_.find(source);
     if (file == files_.end()) {

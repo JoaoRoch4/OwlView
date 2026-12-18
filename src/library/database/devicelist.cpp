@@ -128,11 +128,14 @@ void DeviceList::removeAt(const QUrl& url) {
 }
 
 void DeviceList::indexChanged() {
-  // The index lists newest first already.
+  // The index lists newest first already. Videos and, since 2026-12-18,
+  // pictures (the user: "faz as fotos também aparecerem na playlist
+  // dispositivo"); songs stay out, as before.
   QList<QUrl> found;
   if (index_) {
     for (const IndexedMedia& medium : index_->media()) {
-      if (medium.kind == owl::media::formats::MediaKind::kVideo) {
+      if (medium.kind == owl::media::formats::MediaKind::kVideo ||
+          medium.kind == owl::media::formats::MediaKind::kImage) {
         found.append(medium.source);
       }
     }
@@ -143,13 +146,13 @@ void DeviceList::indexChanged() {
   if (std::ranges::equal(found, entries_, {}, {}, &sources::Entry::source)) {
     return;
   }
-  QList<sources::Entry> videos;
-  videos.reserve(found.size());
+  QList<sources::Entry> media;
+  media.reserve(found.size());
   for (const QUrl& source : std::as_const(found)) {
-    videos.append(sources::entryFor(source));
+    media.append(sources::entryFor(source));
   }
   beginResetModel();
-  entries_ = std::move(videos);
+  entries_ = std::move(media);
   endResetModel();
   emit countChanged();
 }
