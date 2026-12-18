@@ -523,6 +523,10 @@ void BridgeServer::setError(const QString& error) {
 
 void BridgeApp::scriptLog(double time, const QString& level,
                           const QString& text) const {
+  // Not received while Settings' switch is off (Preferences::scriptLog).
+  if (const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+      prefs && !prefs->scriptLog())
+    return;
   namespace applog = owl::core::applog;
   const QString when =
       QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(time))

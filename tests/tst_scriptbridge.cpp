@@ -230,6 +230,8 @@ class TestScriptBridge : public QObject {
   void writesTheScriptsLog() {
     owl::core::Preferences prefs(nullptr);
     prefs.setScriptBridge(true);
+    // Received only with Settings' switch on (off by default).
+    prefs.setScriptLog(true);
     FakeApp app;
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
