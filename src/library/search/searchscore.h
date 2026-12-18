@@ -29,19 +29,23 @@ int pointsOf(const owl::library::database::MediaDb::Candidate& candidate,
              const SearchQuery& query);
 
 /**
- * Whether one of candidate's tags is one query excludes (a `-` term; a
- * title is never excluded). The database leaves these out of its
- * candidates; a list's search, which reads its tags in memory, asks here.
+ * Whether query excludes candidate: a `-` term names one of its tags, or,
+ * with no namespace, is a piece of its title (the user, 2026-12-18:
+ * "-car não pode aparecer mesmo no modo apenas um termo"). The database
+ * leaves these out of its candidates; a list's search, which reads its
+ * tags in memory, asks here.
  */
 bool excludes(const owl::library::database::MediaDb::Candidate& candidate,
               const SearchQuery& query);
+/** Whether a `-` term of query with no namespace is a piece of title. */
+bool excludesTitle(const QString& title, const SearchQuery& query);
 
 /**
  * candidates in the search's order: those a term met by the title first,
  * then those met by tags alone; within each, more points first, and
  * tiebreak (the Home's sort menu: whether the first goes before the
  * second) between equals. Those with fewer than minTerms points (at least
- * one) are left out.
+ * one) are left out, and those query excludes.
  */
 QList<Scored> ranked(
     const QList<owl::library::database::MediaDb::Candidate>& candidates,

@@ -27,12 +27,32 @@ struct Term {
  * term met by any of them, and `word*` is a tag's prefix.
  */
 struct SearchQuery {
+  /**
+   * The minTerms that means "literal" (the Home's terms menu; the user,
+   * 2026-12-18: "o modo literal, que é pesquisar exatamente como está na
+   * barra"): the bar's text is one term, as typed, the `-` words apart.
+   */
+  static constexpr int kLiteral = 0;
+
   QList<Term> plain;    /**< Each one point. */
   QList<Term> excluded; /**< The `-` ones: never on a title. */
   QList<Term> anyOf;    /**< The `~` ones, together one point. */
 
   /** Reads text; spaces repeated or around are nothing. */
   static SearchQuery parse(const QString& text);
+  /**
+   * text as one term, exactly as typed (lower case, spaces collapsed),
+   * with no operator read but `-`: its `-` words still exclude (the user,
+   * 2026-12-18: "o - deve ocultar tudo").
+   */
+  static SearchQuery literal(const QString& text);
+  /** literal() when minTerms is kLiteral, else parse(). */
+  static SearchQuery forMode(const QString& text, int minTerms);
+  /**
+   * The text the names are searched for: text without its `-` words
+   * (spaces collapsed, any case).
+   */
+  static QString phraseOf(const QString& text);
   /** Whether there is a term to look for: exclusions alone are none. */
   bool isSearch() const;
   /** How many points a medium that meets them all scores. */

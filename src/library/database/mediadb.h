@@ -152,6 +152,13 @@ class MediaDb {
   QList<Candidate> candidates(const owl::library::search::SearchQuery& query,
                               const QString& kind, int limit) const;
   /**
+   * The paths of the media with a tag one of terms names (a search's `-`
+   * terms): the Home leaves them out of what it finds by name, which the
+   * database didn't filter.
+   */
+  QStringList pathsTagged(
+      const QList<owl::library::search::Term>& terms) const;
+  /**
    * Every tag some medium has (uses > 0), the most used first, then by
    * name; stamp, when given, gets tagStamp() of the same read.
    */

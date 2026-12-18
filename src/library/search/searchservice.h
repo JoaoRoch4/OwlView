@@ -33,22 +33,29 @@ class SearchService : public QObject {
   SearchService& operator=(const SearchService&) = delete;
 
   /**
-   * Looks for text's terms (SearchQuery) among the media of kind ("" for
-   * any; "animated" takes GIFs and videos too), those meeting fewer than
+   * Looks for text's terms (SearchQuery::forMode: SearchQuery::kLiteral
+   * takes the text as one term) among the media of kind ("" for any;
+   * "animated" takes GIFs and videos too), those meeting fewer than
    * minTerms of them left out; found() answers, unless another search or
-   * cancel() came first. Nothing comes without a MediaDb.
+   * cancel() came first. A text of `-` words alone finds nothing but the
+   * paths they exclude. Nothing comes without a MediaDb.
    */
   void search(const QString& text, const QString& kind, int minTerms);
   /** The search asked last never answers. */
   void cancel();
 
  signals:
-  /** The newest search's media, in ranked()'s order with no tiebreak. */
-  void found(const QList<owl::library::search::Scored>& results);
+  /**
+   * The newest search's media, in ranked()'s order with no tiebreak, and
+   * the paths of the media its `-` terms exclude by a tag.
+   */
+  void found(const QList<owl::library::search::Scored>& results,
+             const QStringList& excluded);
 
  private:
   /** A search's answer, back on the GUI thread; an old one is dropped. */
-  void publish(int generation, const QList<Scored>& results);
+  void publish(int generation, const QList<Scored>& results,
+               const QStringList& excluded);
 
   QThreadPool pool_;
   int generation_ = 0; /**< The newest search's; only its answer counts. */
