@@ -1247,6 +1247,7 @@ Triplets do vcpkg (arm64-android36).
 - `run-termux.sh`
 - `settings.gradle.kts`
 - `setup-fedora.py`
+- `setup.py`
 - `skills-lock.json`
 - `transcricao-2026-10-25.md`
 - `vcpkg-configuration.json`
