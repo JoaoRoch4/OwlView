@@ -120,6 +120,32 @@ class TestOwlTexture : public QObject {
     QVERIFY2(bits < 6, qPrintable(QStringLiteral("%1 bits a pixel").arg(bits)));
   }
 
+  // The encoder's threads (owl 0.20.0; the user, 2026-12-20: "mais
+  // threads"): the basisu splits each level's blocks among them, and the
+  // file stays as sharp, and within a tenth of the size it has with one.
+  void threadsKeepTheQuality_data() {
+    QTest::addColumn<int>("threads");
+    QTest::newRow("four") << 4;
+    QTest::newRow("half the cores") << 0;
+  }
+
+  void threadsKeepTheQuality() {
+    QFETCH(int, threads);
+    const auto original = photo({256, 192});
+    const auto one = texture::KtxImg::encode(original, {.threads = 1});
+    QVERIFY2(one.has_value(), one ? "" : one.error().message.c_str());
+    const auto file = texture::KtxImg::encode(original, {.threads = threads});
+    QVERIFY2(file.has_value(), file ? "" : file.error().message.c_str());
+    const auto bytes = static_cast<double>(file->bytes().size());
+    const auto alone = static_cast<double>(one->bytes().size());
+    QVERIFY2(bytes <= alone * 1.1,
+             qPrintable(QStringLiteral("%1 bytes, %2 with one thread").arg(bytes).arg(alone)));
+    const auto back = file->transcode(texture::Gpu::kRgba8, 256);
+    QVERIFY2(back.has_value(), back ? "" : back.error().message.c_str());
+    const double decibels = psnr(original, back->levels().front());
+    QVERIFY2(decibels >= 40, qPrintable(QStringLiteral("PSNR %1 dB").arg(decibels)));
+  }
+
   void sizeComesFromTheHeader() {
     const auto file = encoded(photo({333, 77}));
     QCOMPARE(file.size(), (image::Size{333, 77}));

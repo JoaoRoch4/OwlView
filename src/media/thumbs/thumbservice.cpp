@@ -220,7 +220,9 @@ ThumbService::ThumbService(QObject* parent)
     threads_[i]->start();
   }
   // The pages' writer: UASTC is slow (seconds a page on the phone), so it
-  // never holds a decoding thread, and it yields to everything else.
+  // never holds a decoding thread, and it yields to everything else. The
+  // encoder's own threads (half the cores, owl 0.20.0; the user, 2026-12-20:
+  // "mais threads") are made from this one, and Linux gives them its nice.
   encoder_ = QThread::create([this] {
     owl::core::lowerThisThread();
     encodeLoop();
