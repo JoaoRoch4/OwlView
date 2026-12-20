@@ -5,7 +5,7 @@
             "name": "android",
             "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Android" },
             "displayName": "Android arm64 APK",
-            "description": "Official Qt 6.12.1 for Android in Termux's ~/Qt, Termux's Qt 6.12.1 as the host (the same version, as the cloud: qmlcachegen's output is tied to its Qt), the patched NDK r30, and vcpkg.json's libraries from Termux's ~/vcpkg (the project's triplet arm64-android36, built with that NDK for the app's minSdk 36). Native Termux only; build/build-no-op/ is the compile database clangd reads.",
+            "description": "Official Qt 6.12.1 for Android in Termux's ~/Qt, Termux's Qt 6.12.1 as the host (the same version, as the cloud: qmlcachegen's output is tied to its Qt), the patched NDK r30, and vcpkg.json's libraries from Termux's ~/vcpkg (the project's triplet arm64-android36, built with that NDK at API 36; the app's own code and minSdk are at 37, Android 17, the phone's, since 2026-12-20). Native Termux only; build/build-no-op/ is the compile database clangd reads.",
 
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/build-no-op",
@@ -25,7 +25,7 @@
                 "VCPKG_HOST_TRIPLET": "arm64-termux",
                 "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets;/data/data/com.termux/files/home/vcpkg-triplets",
                 "VCPKG_OVERLAY_PORTS": "${sourceDir}/ports",
-                "ANDROID_PLATFORM": "android-36",
+                "ANDROID_PLATFORM": "android-37",
                 "ANDROID_SDK_ROOT": "/data/data/com.termux/files/home/android-sdk",
                 "ANDROID_NDK_ROOT": "/data/data/com.termux/files/home/android-sdk/ndk/30.0.16248370",
                 "QT_HOST_PATH": "/data/data/com.termux/files/usr",

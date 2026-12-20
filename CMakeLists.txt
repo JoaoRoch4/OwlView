@@ -570,6 +570,8 @@ target_compile_options(MediaPlayerApp PRIVATE ${OWL_THREAD_SAFETY_FLAGS})
 # installed app is OWL_APP_ID (com.rocha.owlview since 0.0.1, 2026-11-28),
 # which android/build.gradle.kts takes from qtmediaplayer.properties as its
 # applicationId.
+# The APK's minSdk is the native code's level, the presets' ANDROID_PLATFORM.
+string(REGEX REPLACE "^android-" "" OWL_ANDROID_MIN_SDK "${ANDROID_PLATFORM}")
 set_target_properties(MediaPlayerApp PROPERTIES
     QT_ANDROID_PACKAGE_NAME "${OWL_JAVA_PACKAGE}"
     # The manifest's labels come from android/build.gradle.kts's appLabel
@@ -592,10 +594,13 @@ set_target_properties(MediaPlayerApp PROPERTIES
     # (androiddeployqt would otherwise take the newest one installed);
     # androidx.core 1.19 needs 37 or later. The target SDK is Qt's default, 37.
     QT_ANDROID_COMPILE_SDK_VERSION "android-37.2"
-    # Android 16 ("Baklava") and later only, like the native code
-    # (ANDROID_PLATFORM and the vcpkg triplet arm64-android36 in the presets):
-    # the user's choice on 2026-10-20, the app being for their phone.
-    QT_ANDROID_MIN_SDK_VERSION 36
+    # The native code's level (ANDROID_PLATFORM in the presets): Android 17
+    # (37) in the phone's build since 2026-12-20, when the phone got it (the
+    # user: "mantém o mínimo 37 e depois a gente ajusta"); still Android 16
+    # (36) in the cloud's and the PC's. The vcpkg libraries stay at 36
+    # everywhere (the triplet arm64-android36). Android 16 and later was the
+    # user's choice on 2026-10-20, the app being for their phone.
+    QT_ANDROID_MIN_SDK_VERSION "${OWL_ANDROID_MIN_SDK}"
 )
 # Gradle's debug build type makes both debuggable APKs (androiddeployqt runs
 # assembleDebug for Debug and, as QT_ANDROID_DEPLOYMENT_TYPE DEBUG says, for
