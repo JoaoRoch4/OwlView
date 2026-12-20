@@ -501,9 +501,10 @@ class TestUiSceneThumbnail : public QObject {
     const QHash<int, int> asks = asksPerFrame();
     QVERIFY(!asks.isEmpty());
     for (auto it = asks.cbegin(); it != asks.cend(); ++it) {
-      QVERIFY2(it.value() == 1, qPrintable(QStringLiteral("frame %1 asked %2 times")
-                                               .arg(it.key())
-                                               .arg(it.value())));
+      QVERIFY2(it.value() == 1,
+               qPrintable(QStringLiteral("frame %1 asked %2 times")
+                              .arg(it.key())
+                              .arg(it.value())));
     }
   }
 

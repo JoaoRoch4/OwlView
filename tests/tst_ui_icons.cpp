@@ -132,8 +132,8 @@ class TestUiIcons : public QObject {
   void theBadgeShowsTheIcon() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QQuickItem* gestures = ui.load(QStringLiteral("Ui"),
-                                   QStringLiteral("VideoGestures"), {});
+    QQuickItem* gestures =
+        ui.load(QStringLiteral("Ui"), QStringLiteral("VideoGestures"), {});
     QVERIFY(gestures);
     QVERIFY(QMetaObject::invokeMethod(gestures, "showIcon",
                                       Q_ARG(QString, QStringLiteral("pause"))));

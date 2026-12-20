@@ -119,8 +119,8 @@ Import importGalleryRun(const owl::connection::gallery::gallerydl::Run& run,
     // Each file's own .json, else the run's one.
     const QString beside = file + QStringLiteral(".json");
     QFile json(QFileInfo::exists(beside) ? beside : run.metadata);
-    std::optional<PostInfo> info =
-        json.open(QIODevice::ReadOnly) ? postInfoFromJson(json.readAll(), post)
+    std::optional<PostInfo> info = json.open(QIODevice::ReadOnly)
+                                       ? postInfoFromJson(json.readAll(), post)
                                        : std::nullopt;
     if (!info) {
       result.error = QStringLiteral("no metadata for %1").arg(file);

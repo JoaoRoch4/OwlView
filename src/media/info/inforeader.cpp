@@ -45,7 +45,8 @@ void addKeptTags(std::optional<owl::fileinfo::TagData>& tags,
   const owl::library::database::MediaDb* const db =
       owl::library::database::MediaDb::instance();
   if (db == nullptr) return;
-  const QList<owl::library::post::PostTag> kept = db->tagsOf({path}).value(path);
+  const QList<owl::library::post::PostTag> kept =
+      db->tagsOf({path}).value(path);
   if (kept.isEmpty()) return;
   if (!tags) tags.emplace();
   for (const owl::library::post::PostTag& one : kept) {
@@ -55,9 +56,10 @@ void addKeptTags(std::optional<owl::fileinfo::TagData>& tags,
     // tag named so (only Hydrus' namespaces are read as such), the same
     // chip as the database's (artist, a).
     const std::string text = tag.text();
-    if (std::ranges::none_of(tags->tags, [&text](const owl::fileinfo::Tag& had) {
-          return had.text() == text;
-        })) {
+    if (std::ranges::none_of(tags->tags,
+                             [&text](const owl::fileinfo::Tag& had) {
+                               return had.text() == text;
+                             })) {
       tags->tags.push_back(std::move(tag));
     }
   }

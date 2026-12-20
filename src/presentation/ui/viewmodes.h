@@ -56,8 +56,8 @@ class ViewModes : public QObject {
    * The masonry's column counts offered (0 is Auto: as many as the width
    * holds); none when the list has no such choice.
    */
-  Q_PROPERTY(QList<int> columnChoices READ columnChoices NOTIFY optionsChanged
-                 FINAL)
+  Q_PROPERTY(
+      QList<int> columnChoices READ columnChoices NOTIFY optionsChanged FINAL)
   /** The column count chosen, one of columnChoices; 0 without a choice. */
   Q_PROPERTY(int columns READ columns NOTIFY columnsChanged FINAL)
 

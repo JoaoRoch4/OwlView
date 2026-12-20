@@ -140,8 +140,12 @@ class TestUiFeedNav : public QObject {
       return scene.root->property("contentY").toReal();
     };
     // The header above the tiles: the tiles' y in the content.
-    const qreal header = scene.tiles().at(0)->mapToItem(
-        scene.root->property("contentItem").value<QQuickItem*>(), 0, 0).y();
+    const qreal header =
+        scene.tiles()
+            .at(0)
+            ->mapToItem(
+                scene.root->property("contentItem").value<QQuickItem*>(), 0, 0)
+            .y();
     // At the top the first post starts below the edge (the top line is
     // above it): › goes to it first.
     scene.ui.tap(scene.ui.find(QStringLiteral("navNext")));
@@ -159,9 +163,8 @@ class TestUiFeedNav : public QObject {
     scene.ui.tap(scene.ui.find(QStringLiteral("navTop")));
     QTRY_COMPARE(contentY(), 0.0);
     scene.ui.tap(scene.ui.find(QStringLiteral("navBottom")));
-    QTRY_COMPARE(contentY(),
-                 scene.root->property("contentHeight").toReal() -
-                     scene.root->height());
+    QTRY_COMPARE(contentY(), scene.root->property("contentHeight").toReal() -
+                                 scene.root->height());
   }
 
   // With one column an image is its file at full size; with two, only the

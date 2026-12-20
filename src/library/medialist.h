@@ -48,7 +48,15 @@ class MediaList : public QAbstractListModel {
    * kept (PlaylistSearch's seed), as a playlist's shuffleOrder() is. Last in
    * the enum: the saved orders are its numbers.
    */
-  enum SortKey { ByName, ByDuration, ByDate, BySize, ByType, ByFolder, ByRandom };
+  enum SortKey {
+    ByName,
+    ByDuration,
+    ByDate,
+    BySize,
+    ByType,
+    ByFolder,
+    ByRandom
+  };
   Q_ENUM(SortKey)
   enum Role {
     kSourceRole = Qt::UserRole + 1,

@@ -30,8 +30,7 @@ class TestUiStatusNotice : public QObject {
   // A long one wraps within the window less its margins.
   void aLongTextWrapsWithinTheWindow() {
     UiHarness ui(QSize(300, 600));
-    QVERIFY(ui.load(QStringLiteral("Ui"),
-                    QStringLiteral("StatusNotice"),
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("StatusNotice"),
                     {{QStringLiteral("text"),
                       QStringLiteral("Preparing yt-dlp (the first time "
                                      "takes a while)…")}}));

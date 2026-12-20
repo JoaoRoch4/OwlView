@@ -59,7 +59,8 @@ SearchQuery SearchQuery::parse(const QString& text) {
 
 QString SearchQuery::phraseOf(const QString& text) {
   QStringList words;
-  for (const QString& token : text.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
+  for (const QString& token :
+       text.split(QLatin1Char(' '), Qt::SkipEmptyParts)) {
     if (!token.startsWith(QLatin1Char('-'))) words.append(token);
   }
   return words.join(QLatin1Char(' '));

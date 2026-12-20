@@ -53,8 +53,8 @@ class TestUiReturnButton : public QObject {
   // Untouched, it goes away by itself, after ReturnOfferAnim's 6 s.
   void itHidesAfterAWhile() {
     UiHarness ui;
-    QQuickItem* button = ui.load(QStringLiteral("Ui"),
-                                 QStringLiteral("ReturnButton"), {});
+    QQuickItem* button =
+        ui.load(QStringLiteral("Ui"), QStringLiteral("ReturnButton"), {});
     QVERIFY(button);
     QElapsedTimer clock;
     clock.start();

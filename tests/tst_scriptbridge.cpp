@@ -4,9 +4,9 @@
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QHostAddress>
-#include <QJsonArray>
 #include <QJSEngine>
 #include <QJSValue>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QList>
@@ -314,13 +314,13 @@ class TestScriptBridge : public QObject {
     app.known.insert(QStringLiteral("rule34.xxx 12"), QStringLiteral("queued"));
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
-    const QByteArray reply = ask(
-        server.port(),
-        postTo("/v1/known",
-               "{\"posts\":[{\"site\":\"rule34.xxx\",\"id\":\"11\"},"
-               "{\"site\":\"rule34.xxx\",\"id\":\"12\"},"
-               "{\"site\":\"rule34.xxx\",\"id\":\"13\"}]}",
-               prefs.bridgeToken()));
+    const QByteArray reply =
+        ask(server.port(),
+            postTo("/v1/known",
+                   "{\"posts\":[{\"site\":\"rule34.xxx\",\"id\":\"11\"},"
+                   "{\"site\":\"rule34.xxx\",\"id\":\"12\"},"
+                   "{\"site\":\"rule34.xxx\",\"id\":\"13\"}]}",
+                   prefs.bridgeToken()));
     QCOMPARE(statusOf(reply), 200);
     QCOMPARE(json(reply).value("ok").toBool(), true);
     const QJsonArray known = json(reply).value("known").toArray();
@@ -340,8 +340,8 @@ class TestScriptBridge : public QObject {
     owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
     QTRY_VERIFY(server.listening());
     const QByteArray reply =
-        ask(server.port(), postTo("/v1/cancel", "{\"ids\":[7,8]}",
-                                  prefs.bridgeToken()));
+        ask(server.port(),
+            postTo("/v1/cancel", "{\"ids\":[7,8]}", prefs.bridgeToken()));
     QCOMPARE(statusOf(reply), 200);
     QCOMPARE(json(reply).value("cancelled").toInt(), 1);
     QCOMPARE(app.cancelled, (QList<int>{7, 8}));

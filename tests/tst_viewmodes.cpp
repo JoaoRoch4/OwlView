@@ -38,11 +38,9 @@ class TestViewModes : public QObject {
     TileLayout layout;
     ViewModes* views = layout.views();
     QVERIFY(views != nullptr);
-    QCOMPARE(modesOf(*views),
-             (QList<TileLayout::ViewMode>{TileLayout::Masonry,
-                                          TileLayout::Square,
-                                          TileLayout::Double,
-                                          TileLayout::List}));
+    QCOMPARE(modesOf(*views), (QList<TileLayout::ViewMode>{
+                                  TileLayout::Masonry, TileLayout::Square,
+                                  TileLayout::Double, TileLayout::List}));
     const QList<owl::presentation::ui::ViewOption> options = views->options();
     QCOMPARE(options[0].name, QStringLiteral("Masonry"));
     QCOMPARE(options[1].name, QStringLiteral("Square"));
@@ -106,11 +104,9 @@ class TestViewModes : public QObject {
     owl::library::home::HomeFeed feed;
     ViewModes* views = feed.views();
     QVERIFY(views != nullptr);
-    QCOMPARE(modesOf(*views),
-             (QList<TileLayout::ViewMode>{TileLayout::Masonry,
-                                          TileLayout::Square,
-                                          TileLayout::Double,
-                                          TileLayout::List}));
+    QCOMPARE(modesOf(*views), (QList<TileLayout::ViewMode>{
+                                  TileLayout::Masonry, TileLayout::Square,
+                                  TileLayout::Double, TileLayout::List}));
     QCOMPARE(views->columnChoices(), (QList<int>{0, 1, 2, 3, 4}));
     QSignalSpy columns(views, &ViewModes::columnsChanged);
     QSignalSpy mode(views, &ViewModes::modeChanged);

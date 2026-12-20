@@ -91,8 +91,8 @@ class TestHomeStream : public QObject {
     QCOMPARE(changed.count(), 1);  // Row 40 is past the first page.
     QCOMPARE(changed.first().at(0).toModelIndex().row(), 3);
     const auto chip = [&stream](int row) {
-      return stream.data(stream.index(row),
-                         owl::library::home::HomeStream::kItemRole)
+      return stream
+          .data(stream.index(row), owl::library::home::HomeStream::kItemRole)
           .value<owl::library::home::HomeItem>()
           .chip;
     };

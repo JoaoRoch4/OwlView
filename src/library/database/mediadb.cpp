@@ -804,8 +804,7 @@ QList<MediaDb::Candidate> MediaDb::candidates(
     // 2026-12-18: "-car não pode aparecer").
     if (term.ns.isEmpty()) {
       sql += QLatin1String(" AND media.title NOT LIKE ? ESCAPE '\\'");
-      values.append(QLatin1Char('%') + likeText(term.name) +
-                    QLatin1Char('%'));
+      values.append(QLatin1Char('%') + likeText(term.name) + QLatin1Char('%'));
     }
   }
   sql += QLatin1String(

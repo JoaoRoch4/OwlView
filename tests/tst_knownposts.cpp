@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 #include <QTemporaryDir>
-#include <QUrlQuery>
 #include <QTest>
+#include <QUrlQuery>
 #include <chrono>
 #include <optional>
 
@@ -44,10 +44,9 @@ class TestKnownPosts : public QObject {
     using owl::connection::bridge::KnownPosts;
     QCOMPARE(KnownPosts::answer(false, std::nullopt), QStringLiteral("none"));
     QCOMPARE(KnownPosts::answer(true, std::nullopt), QStringLiteral("saved"));
-    for (const Status status :
-         {owl::jobs::DownloadManager::Queued,
-          owl::jobs::DownloadManager::Running,
-          owl::jobs::DownloadManager::Paused}) {
+    for (const Status status : {owl::jobs::DownloadManager::Queued,
+                                owl::jobs::DownloadManager::Running,
+                                owl::jobs::DownloadManager::Paused}) {
       QCOMPARE(KnownPosts::answer(false, status), QStringLiteral("queued"));
       QCOMPARE(KnownPosts::answer(true, status), QStringLiteral("queued"));
     }

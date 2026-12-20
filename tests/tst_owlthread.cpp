@@ -6,6 +6,7 @@
 #include <owl/async/worker.h>
 #include <owl/thread/signal.h>
 #include <owl/thread/sptr.h>
+
 #include <QList>
 #include <QObject>
 #include <QTest>
@@ -101,7 +102,8 @@ class TestOwlThread : public QObject {
       std::vector<std::jthread> threads;
       for (int t = 0; t < 4; ++t) {
         threads.emplace_back([&slot] {
-          for (int i = 0; i < 500; ++i) slot.update([](int& value) { ++value; });
+          for (int i = 0; i < 500; ++i)
+            slot.update([](int& value) { ++value; });
         });
       }
     }
@@ -159,9 +161,8 @@ class TestOwlThread : public QObject {
     Worker worker;
     owl::thread::signal<void(int)> said;
     QVERIFY((said.connect<&Receiver::take>(*receiver, worker)));
-    worker.post([] {
-      std::this_thread::sleep_for(std::chrono::milliseconds(30));
-    });
+    worker.post(
+        [] { std::this_thread::sleep_for(std::chrono::milliseconds(30)); });
     said.say(1);
     QVERIFY((said.disconnect<&Receiver::take>(*receiver)));
     {

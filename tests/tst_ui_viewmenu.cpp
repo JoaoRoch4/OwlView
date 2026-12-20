@@ -43,8 +43,7 @@ struct Scene {
     return root != nullptr;
   }
   owl::presentation::ui::TileLayout* layout() const {
-    return root->property("layout")
-        .value<owl::presentation::ui::TileLayout*>();
+    return root->property("layout").value<owl::presentation::ui::TileLayout*>();
   }
 };
 

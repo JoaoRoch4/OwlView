@@ -53,11 +53,11 @@ QImage blocks(QSize size) {
 QByteArray withExif(const QByteArray& jpeg, image::Orientation orientation) {
   const auto value = static_cast<char>(orientation);
   // TIFF, little-endian: the header, then IFD0 with one SHORT entry, 0x0112.
-  const char tiff[] = {'I', 'I', 42, 0, 8, 0, 0, 0,       // header
-                       1, 0,                              // one entry
-                       0x12, 0x01, 3, 0, 1, 0, 0, 0,      // tag, SHORT, 1
-                       value, 0, 0, 0,                    // the value
-                       0, 0, 0, 0};                       // no next IFD
+  const char tiff[] = {'I',   'I',  42, 0, 8, 0, 0, 0,  // header
+                       1,     0,                        // one entry
+                       0x12,  0x01, 3,  0, 1, 0, 0, 0,  // tag, SHORT, 1
+                       value, 0,    0,  0,              // the value
+                       0,     0,    0,  0};             // no next IFD
   QByteArray app1("Exif", 4);
   app1.append(2, '\0');
   app1.append(tiff, sizeof tiff);
@@ -207,8 +207,7 @@ class TestOwlImage : public QObject {
   void orientationFromExif_data() { orientations(); }
   void orientationFromExif() {
     QFETCH(image::Orientation, orientation);
-    const QByteArray file =
-        jpeg(blocks({1600, 1200}), "exif.jpg", orientation);
+    const QByteArray file = jpeg(blocks({1600, 1200}), "exif.jpg", orientation);
     auto decoder = image::open(bytesOf(file));
     QVERIFY(decoder.has_value());
     QCOMPARE((*decoder)->orientation(), orientation);
@@ -246,9 +245,9 @@ class TestOwlImage : public QObject {
     auto pixels = (*decoder)->read({0, 0, 1024, 1024}, {512, 512});
     QVERIFY(pixels.has_value());
     QCOMPARE(pixels->size, (image::Size{512, 512}));
-    const QImage want = whole.copy(0, 0, 1024, 1024)
-                            .scaled(512, 512, Qt::IgnoreAspectRatio,
-                                    Qt::SmoothTransformation);
+    const QImage want =
+        whole.copy(0, 0, 1024, 1024)
+            .scaled(512, 512, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     const int most = worst(toQImage(*pixels), want);
     QVERIFY2(most <= 6, qPrintable(QString::number(most)));
   }
@@ -263,14 +262,14 @@ class TestOwlImage : public QObject {
     QVERIFY(decoder.has_value());
     // A rectangle of the picture as shown, over a block corner.
     const image::Rect want{400, 300, 300, 420};
-    const image::Rect from = image::stored(want, orientation, (*decoder)->size());
+    const image::Rect from =
+        image::stored(want, orientation, (*decoder)->size());
     auto pixels = (*decoder)->read(from, from.size());
     QVERIFY(pixels.has_value());
     const image::Pixels turned = image::turned(std::move(*pixels), orientation);
     QCOMPARE(turned.size, want.size());
-    const int most =
-        worst(toQImage(turned),
-              shown.copy(want.x, want.y, want.width, want.height));
+    const int most = worst(toQImage(turned),
+                           shown.copy(want.x, want.y, want.width, want.height));
     QVERIFY2(most <= 8, qPrintable(QString::number(most)));
   }
 
@@ -340,10 +339,10 @@ class TestOwlImage : public QObject {
     QVERIFY((*decoder)->regions());
     auto pixels = (*decoder)->read(region, region.size());
     QVERIFY(pixels.has_value());
-    QCOMPARE(worst(toQImage(*pixels),
-                   picture.copy(region.x, region.y, region.width,
-                                region.height)),
-             0);
+    QCOMPARE(
+        worst(toQImage(*pixels),
+              picture.copy(region.x, region.y, region.width, region.height)),
+        0);
   }
 
   void pngScaled() {
@@ -352,14 +351,14 @@ class TestOwlImage : public QObject {
     auto decoder = image::open(bytesOf(file));
     QVERIFY(decoder.has_value());
     // Read below then above the first read: the second starts over.
-    for (const image::Rect r : {image::Rect{512, 512, 1024, 512},
-                                image::Rect{0, 0, 1024, 1024}}) {
+    for (const image::Rect r :
+         {image::Rect{512, 512, 1024, 512}, image::Rect{0, 0, 1024, 1024}}) {
       auto pixels = (*decoder)->read(r, {r.width / 2, r.height / 2});
       QVERIFY(pixels.has_value());
-      const QImage want = picture.copy(r.x, r.y, r.width, r.height)
-                              .scaled(r.width / 2, r.height / 2,
-                                      Qt::IgnoreAspectRatio,
-                                      Qt::SmoothTransformation);
+      const QImage want =
+          picture.copy(r.x, r.y, r.width, r.height)
+              .scaled(r.width / 2, r.height / 2, Qt::IgnoreAspectRatio,
+                      Qt::SmoothTransformation);
       QVERIFY(worst(toQImage(*pixels), want) <= 1);
     }
   }
@@ -401,8 +400,8 @@ class TestOwlImage : public QObject {
     QCOMPARE((*decoder)->size(), (image::Size{kSide, kSide}));
     for (int top = 0; top < kSide; top += 512) {
       const int height = std::min(512, kSide - top);
-      auto band = (*decoder)->read({0, top, kSide, height},
-                                   {kSide / 8, height / 8});
+      auto band =
+          (*decoder)->read({0, top, kSide, height}, {kSide / 8, height / 8});
       QVERIFY(band.has_value());
       const int grey = (top / 512) * 15;
       QCOMPARE(std::to_integer<int>(band->row(0)[0]), grey);
@@ -439,10 +438,10 @@ class TestOwlImage : public QObject {
     const image::Rect r{160, 160, 320, 320};
     auto pixels = (*decoder)->read(r, {160, 160});
     QVERIFY(pixels.has_value());
-    const QImage want = fixtureBlocks()
-                            .copy(r.x, r.y, r.width, r.height)
-                            .scaled(160, 160, Qt::IgnoreAspectRatio,
-                                    Qt::SmoothTransformation);
+    const QImage want =
+        fixtureBlocks()
+            .copy(r.x, r.y, r.width, r.height)
+            .scaled(160, 160, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     const int most = worst(toQImage(*pixels), want);
     QVERIFY2(most <= 4, qPrintable(QString::number(most)));
   }

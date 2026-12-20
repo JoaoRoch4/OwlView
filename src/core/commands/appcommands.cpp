@@ -182,8 +182,8 @@ constexpr auto kCommands = std::to_array<Command>({
          return failed(QStringLiteral("log on or log off"));
        }
        // Off, the log's own thread ends too (AppLog::setEnabled).
-       owl::core::applog::AppLog::instance().setEnabled(
-           state == QStringLiteral("on"));
+       owl::core::applog::AppLog::instance().setEnabled(state ==
+                                                        QStringLiteral("on"));
        return Reply{.text = QStringLiteral("log ") + state};
      }},
     {QLatin1StringView("filter"),

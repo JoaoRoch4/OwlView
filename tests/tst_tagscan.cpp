@@ -43,8 +43,7 @@ void touch(const QString& path) {
 /** The app's singletons a run reads, in a temporary folder. */
 struct Scene {
   QTemporaryDir dir;
-  owl::library::database::MediaDb db{
-      dir.filePath(QStringLiteral("media.db"))};
+  owl::library::database::MediaDb db{dir.filePath(QStringLiteral("media.db"))};
   // No key: the API is never asked.
   owl::connection::gallery::BoardLogins logins;
   owl::jobs::TagScan scan{nullptr};
@@ -69,8 +68,8 @@ struct Scene {
 QStringList foundBy(const owl::library::database::MediaDb& db,
                     const QString& query) {
   QStringList paths;
-  for (const auto& medium : db.candidates(
-           owl::library::search::SearchQuery::parse(query), {}, 50)) {
+  for (const auto& medium :
+       db.candidates(owl::library::search::SearchQuery::parse(query), {}, 50)) {
     paths.append(QFileInfo(medium.path).fileName());
   }
   return paths;
@@ -145,9 +144,8 @@ class TestTagScan : public QObject {
   void stopDuringWalk() {
     Scene scene;
     for (int i = 0; i < 2000; ++i) {
-      QVERIFY(QDir().mkpath(scene.tree + QStringLiteral("/many/%1/%2")
-                                             .arg(i % 40)
-                                             .arg(i)));
+      QVERIFY(QDir().mkpath(scene.tree +
+                            QStringLiteral("/many/%1/%2").arg(i % 40).arg(i)));
     }
     QSignalSpy ended(&scene.scan, &owl::jobs::TagScan::scanEnded);
     scene.scan.scanFolder();

@@ -391,9 +391,9 @@ void DownloadManager::chooseFolder(DownloadManager::FolderKind kind) {
   emit folderChoiceAsked(kind);
   owl::storage::folderpicker::pick(
       this, kind, [](QObject* target, int purpose, const QString& tree) {
-        static_cast<void>(static_cast<DownloadManager*>(target)
-                              ->setFolderFromTree(
-                                  static_cast<FolderKind>(purpose), tree));
+        static_cast<void>(
+            static_cast<DownloadManager*>(target)->setFolderFromTree(
+                static_cast<FolderKind>(purpose), tree));
       });
 }
 
@@ -680,9 +680,9 @@ int DownloadManager::add(Entry entry) {
   owl::core::applog::info(
       owl::core::applog::kJobs, "downloads: #{} queued: {} ({}{}{})", entry.id,
       entry.page.toString(), engineName(entry.engine),
-      entry.post.post.isEmpty() ? QString()
-                                : QStringLiteral(", post %1 %2")
-                                      .arg(entry.post.site, entry.post.id),
+      entry.post.post.isEmpty()
+          ? QString()
+          : QStringLiteral(", post %1 %2").arg(entry.post.site, entry.post.id),
       entry.reduce ? QStringLiteral(", then 1080p") : QString());
   save();
   emit countsChanged();
@@ -704,9 +704,8 @@ std::optional<DownloadManager::Status> DownloadManager::postStatus(
     const QUrl& page) const {
   if (page.isEmpty()) return std::nullopt;
   // The newest first: the list is in that order.
-  const auto found = std::ranges::find(entries_, page, [](const Entry& entry) {
-    return entry.post.post;
-  });
+  const auto found = std::ranges::find(
+      entries_, page, [](const Entry& entry) { return entry.post.post; });
   if (found == entries_.end()) return std::nullopt;
   return found->status;
 }
@@ -914,10 +913,9 @@ void DownloadManager::logOutcome(const Job& job, const Outcome& outcome,
     owl::core::applog::info(owl::core::applog::kJobs,
                             "downloads: #{} paused after {} ms", job.id, ms);
   } else if (!outcome.error.isEmpty()) {
-    owl::core::applog::warning(owl::core::applog::kJobs,
-                               "downloads: #{} failed in {} ms: {} ({})",
-                               job.id, ms, outcome.error.left(300),
-                               job.page.toString());
+    owl::core::applog::warning(
+        owl::core::applog::kJobs, "downloads: #{} failed in {} ms: {} ({})",
+        job.id, ms, outcome.error.left(300), job.page.toString());
   } else {
     owl::core::applog::info(
         owl::core::applog::kJobs, "downloads: #{} done in {} ms: {}, {} KB{}",
@@ -1044,8 +1042,8 @@ DownloadManager::Outcome DownloadManager::fetchGallery(const Job& job) {
   // Twice at most: again, untagged, when a write may have damaged a file.
   for (const bool write : {true, false}) {
     QDir(dir).removeRecursively();  // An earlier run's.
-    const gallery::Run run = gallery::run(job.post.post, dir, false,
-                                          processId(job.run), login);
+    const gallery::Run run =
+        gallery::run(job.post.post, dir, false, processId(job.run), login);
     if (!run.error.isEmpty() || run.files.isEmpty()) {
       QDir(dir).removeRecursively();
       outcome.error =

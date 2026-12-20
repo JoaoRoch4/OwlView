@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include <algorithm>
-
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -14,6 +12,7 @@
 #include <QTest>
 #include <QUrl>
 #include <QVariant>
+#include <algorithm>
 
 #include "devicelist.h"
 #include "fileactions_stub.h"
@@ -293,8 +292,8 @@ class TestUiDrawer : public QObject {
       qreal left = scene.drawer->width();
       qreal right = 0;
       for (int row = 0; row < 2; ++row) {
-        const QRectF place = scene.tile(row)->mapRectToScene(QRectF(
-            0, 0, scene.tile(row)->width(), scene.tile(row)->height()));
+        const QRectF place = scene.tile(row)->mapRectToScene(
+            QRectF(0, 0, scene.tile(row)->width(), scene.tile(row)->height()));
         left = std::min(left, place.left());
         right = std::max(right, place.right());
       }
@@ -548,14 +547,14 @@ class TestUiDrawer : public QObject {
     scene.library.at(0)->append({file("c.mp4")});
     QVERIFY(scene.show(QStringLiteral("0"), QStringLiteral("a.mp4")));
     QTRY_VERIFY(scene.tile(2));
-    const QPointF onto = scene.tile(2)->mapToScene(QPointF(
-        scene.tile(2)->width() / 2, scene.tile(2)->height() / 2));
+    const QPointF onto = scene.tile(2)->mapToScene(
+        QPointF(scene.tile(2)->width() / 2, scene.tile(2)->height() / 2));
     QQuickItem* name = scene.in(0, "tileLabel");
     QVERIFY(name);
     scene.ui.press(name);
     scene.ui.keep(900);
-    const QPointF held = name->mapToScene(
-        QPointF(name->width() / 2, name->height() / 2));
+    const QPointF held =
+        name->mapToScene(QPointF(name->width() / 2, name->height() / 2));
     scene.ui.slide(onto - held);
     scene.ui.shot(QStringLiteral("dragging"));
     scene.ui.lift();

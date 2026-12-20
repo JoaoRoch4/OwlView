@@ -3,8 +3,8 @@
 #include <QByteArray>
 #include <QFile>
 #include <QFileInfo>
-#include <QList>
 #include <QLatin1Char>
+#include <QList>
 #include <QPointF>
 #include <QQuickItem>
 #include <QSettings>

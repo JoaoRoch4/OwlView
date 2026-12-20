@@ -57,8 +57,7 @@ QString KnownPosts::of(const QUrl& page, std::optional<Status> status) {
   {
     const owl::core::MutexLocker lock(&mutex_);
     kept = kept_.contains(page.toString(QUrl::FullyEncoded));
-    stale = !read_at_ ||
-            std::chrono::steady_clock::now() - *read_at_ >= fresh_;
+    stale = !read_at_ || std::chrono::steady_clock::now() - *read_at_ >= fresh_;
   }
   if (stale) read();
   return answer(kept, status);
@@ -76,8 +75,8 @@ void KnownPosts::read() {
     const owl::library::database::MediaDb* const db =
         owl::library::database::MediaDb::instance();
     QSet<QString> kept = db ? db->postOrigins() : QSet<QString>();
-    owl::core::applog::debug(owl::core::applog::kBridge,
-                             "known posts: {} kept", kept.size());
+    owl::core::applog::debug(owl::core::applog::kBridge, "known posts: {} kept",
+                             kept.size());
     const owl::core::MutexLocker lock(&mutex_);
     kept_ = std::move(kept);
     read_at_ = std::chrono::steady_clock::now();

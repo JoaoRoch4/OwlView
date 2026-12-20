@@ -3,9 +3,8 @@
 #include <QRectF>
 #include <QSignalSpy>
 #include <QSizeF>
-#include <QTest>
-
 #include <QStandardItemModel>
+#include <QTest>
 
 #include "homestream.h"
 #include "masonrylayout.h"
@@ -451,8 +450,9 @@ class TestMasonryLayout : public QObject {
     layout.setViewportHeight(1000);
     layout.setModel(&list);
     auto* tile = qobject_cast<owl::presentation::ui::MasonryTile*>(
-        layout.data(layout.index(1),
-                    owl::presentation::ui::MasonryLayout::kTileRole)
+        layout
+            .data(layout.index(1),
+                  owl::presentation::ui::MasonryLayout::kTileRole)
             .value<QObject*>());
     QVERIFY(tile != nullptr);
     QCOMPARE(tile->rowCount({}), 1);

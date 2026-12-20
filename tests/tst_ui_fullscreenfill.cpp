@@ -62,7 +62,8 @@ class TestUiFullScreenFill : public QObject {
   void aLongValueStaysBesideTheLabel() {
     // A value that wraps sized the row while the row arranged it (the
     // phone's log, 2026-12-20): never again.
-    QTest::failOnWarning(QRegularExpression(QStringLiteral("recursive rearrange")));
+    QTest::failOnWarning(
+        QRegularExpression(QStringLiteral("recursive rearrange")));
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("Ui"),

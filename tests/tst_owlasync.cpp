@@ -8,6 +8,7 @@
 #include <owl/async/task.h>
 #include <owl/async/worker.h>
 #include <owl/external/qt/async/async.h>
+
 #include <QList>
 #include <QObject>
 #include <QSignalSpy>
@@ -266,8 +267,7 @@ class TestOwlAsync : public QObject {
     {
       QObject context;
       owl::external::qt::async::run(
-          worker, &context, [] { return 1; },
-          [&done](int) { done = true; });
+          worker, &context, [] { return 1; }, [&done](int) { done = true; });
       worker.flush();  // The result is posted to the context, not yet run.
     }
     QTest::qWait(20);

@@ -202,10 +202,9 @@ void TileLayout::setSettingsKey(const QString& key) {
     const int saved =
         settings_.value(settings_key_, static_cast<int>(mode_)).toInt();
     mode_ = modeOf(saved);
-    const int columns =
-        std::max(0, settings_.value(settings_key_ + QStringLiteral("Columns"),
-                                    columns_)
-                        .toInt());
+    const int columns = std::max(
+        0, settings_.value(settings_key_ + QStringLiteral("Columns"), columns_)
+               .toInt());
     if (columns != columns_) {
       columns_ = columns;
       emit columnsChanged();
@@ -321,8 +320,8 @@ std::vector<TileLayout::Spec> TileLayout::specs() const {
         Spec spec;
         spec.first = first;
         spec.height = side;
-        spec.widths.assign(static_cast<std::size_t>(std::min(across, end - first)),
-                           side);
+        spec.widths.assign(
+            static_cast<std::size_t>(std::min(across, end - first)), side);
         specs.push_back(std::move(spec));
       }
     } else if (feed_ && mode_ == Masonry) {

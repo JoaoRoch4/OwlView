@@ -2,8 +2,6 @@
 
 #include "homefeed.h"
 
-#include "homeviewmodes.h"
-
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFileInfo>
@@ -15,6 +13,7 @@
 
 #include "applogcalls.h"
 #include "enumor.h"
+#include "homeviewmodes.h"
 #include "mediaentry.h"
 #include "mediakind.h"
 #include "medialist.h"
@@ -103,8 +102,7 @@ HomeFeed::HomeFeed(QObject* parent)
     columns_ = old == owl::presentation::ui::TileLayout::Single ? 1 : 2;
     owl::core::SettingsWriter::write(QStringLiteral("home/view"),
                                      static_cast<int>(view_));
-    owl::core::SettingsWriter::write(QStringLiteral("home/columns"),
-                                     columns_);
+    owl::core::SettingsWriter::write(QStringLiteral("home/columns"), columns_);
   }
   names_ = settings_.value("names", false).toBool();
   bare_ = settings_.value("bare", false).toBool();
@@ -404,9 +402,8 @@ void HomeFeed::askDatabase() {
   search_service_->search(search_text_, search_kind_, min_terms_);
 }
 
-void HomeFeed::databaseFound(
-    const QList<owl::library::search::Scored>& results,
-    const QStringList& excluded) {
+void HomeFeed::databaseFound(const QList<owl::library::search::Scored>& results,
+                             const QStringList& excluded) {
   if (!searching_) return;
   found_ = results;
   excluded_paths_ = QSet<QString>(excluded.cbegin(), excluded.cend());
@@ -450,9 +447,9 @@ void HomeFeed::composeSearch() {
   // The text without its `-` words; what they exclude stays out (the user,
   // 2026-12-18: "o - deve ocultar tudo"), by the name here and by a tag
   // through the database's paths.
-  for (HomeItem& named : search(
-           terms ? owl::library::search::SearchQuery::phraseOf(search_text_)
-                 : QString())) {
+  for (HomeItem& named :
+       search(terms ? owl::library::search::SearchQuery::phraseOf(search_text_)
+                    : QString())) {
     if (seen.contains(PositionBook::keyOf(named.source))) continue;
     if (owl::library::search::excludesTitle(named.name, query) ||
         (named.source.isLocalFile() &&

@@ -125,10 +125,10 @@ class TestTileDecoder : public QObject {
     QTest::addColumn<QSize>("shown");
     QTest::newRow("none") << int{QImageIOHandler::TransformationNone}
                           << QSize(1600, 1200);
-    QTest::newRow("mirror") << int{QImageIOHandler::TransformationMirror}
-                            << QSize(1600, 1200);
-    QTest::newRow("rotate90") << int{QImageIOHandler::TransformationRotate90}
-                              << QSize(1200, 1600);
+    QTest::newRow("mirror")
+        << int{QImageIOHandler::TransformationMirror} << QSize(1600, 1200);
+    QTest::newRow("rotate90")
+        << int{QImageIOHandler::TransformationRotate90} << QSize(1200, 1600);
     QTest::newRow("rotate180")
         << int{QImageIOHandler::TransformationRotate180} << QSize(1600, 1200);
     QTest::newRow("rotate270")
@@ -162,8 +162,8 @@ class TestTileDecoder : public QObject {
     QCOMPARE(tile.key.level, 0);
     QCOMPARE(tile.image.size(), QSize(512, 512));
     // Tile (0, 1) starts at shown (0, 512).
-    for (const QPoint p : {QPoint(256, 256), QPoint(100, 100),
-                           QPoint(450, 40), QPoint(40, 450)}) {
+    for (const QPoint p : {QPoint(256, 256), QPoint(100, 100), QPoint(450, 40),
+                           QPoint(40, 450)}) {
       QVERIFY2(near(tile.image.pixelColor(p),
                     whole.pixelColor(p + QPoint(0, 512)), 8),
                qPrintable(QStringLiteral("at %1,%2").arg(p.x()).arg(p.y())));

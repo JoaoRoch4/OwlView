@@ -44,9 +44,8 @@ class TestTagWalk : public QObject {
     const QTemporaryDir root;
     touch(root, QStringLiteral("a.mp4"));
     touch(root, QStringLiteral("1/2/3/4/5/b.jpg"));
-    QCOMPARE(walk(root),
-             QStringList({QStringLiteral("1/2/3/4/5/b.jpg"),
-                          QStringLiteral("a.mp4")}));
+    QCOMPARE(walk(root), QStringList({QStringLiteral("1/2/3/4/5/b.jpg"),
+                                      QStringLiteral("a.mp4")}));
   }
 
   // Hidden folders, and Android/ right under the root (apps' own data),
