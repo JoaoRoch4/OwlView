@@ -554,7 +554,7 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
     unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl
-    owl::serial owl::qt-core)
+    owl::serial owl::qt-core owl::texture)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
