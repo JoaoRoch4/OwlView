@@ -74,3 +74,7 @@ $/CMakeUserPresets.json
 node_modules/
 *.log
 *.tmp
+
+# The maestro's memory of this machine's last build (its letters and adb
+# port): local, as the build dirs.
+/.maestro.yaml

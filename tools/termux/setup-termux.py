@@ -77,6 +77,10 @@ PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
                         "jq", "tmux", "zsh", "zsh-completions", "termux-api")),
     ("the container", ("proot-distro",)),
     ("C++ builds", ("cmake", "ninja", "clang", "lld", "ccache")),
+    # yt-dlp's Makefile and android/gallerydl/Makefile make the APK's two
+    # zips (2026-12-20: "compilar o gallerydl e ytpdl com o make"); yt-dlp's
+    # downloads its yt-dlp-ejs wheel by pip.
+    ("the APK's yt-dlp and gallery-dl zips", ("make", "zip", "python-pip")),
     ("the APK: Java, Gradle and Android's tools",
      ("openjdk-25", "gradle", "aapt2", "apksigner", "d8", "kotlin", "android-tools")),
     # The host Qt: its moc, rcc, qmlcachegen… build the app for Android.
@@ -96,7 +100,7 @@ SDK = HOME / "android-sdk"
 CMDLINE_TOOLS_ZIP = "commandlinetools-linux-15859902_latest.zip"
 CMDLINE_TOOLS_SHA1 = "040d3996a65543d22ec4bf73e4c37aa37a8d4af4"
 # What CMakeLists.txt and the presets pin (the root CLAUDE.md, "Versões").
-SDK_PACKAGES = ("platforms;android-37.1", "build-tools;37.0.0", "ndk;30.0.16248370")
+SDK_PACKAGES = ("platforms;android-37.2", "build-tools;37.0.0", "ndk;30.0.16248370")
 NDK = SDK / "ndk" / "30.0.16248370"
 QT_REPOSITORY = "https://download.qt.io/online/qtsdkrepository/all_os/android"
 # The modules the app links (Core, Quick, QuickControls2, Svg, Multimedia,
