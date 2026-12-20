@@ -11,6 +11,12 @@ name: X11
 #
 #   gh workflow run x11.yml --ref <branch> -f tour=basic
 #
+# With -f perf=true (the user, 2026-12-20: "compila a versao de linux e faz
+# um perf") perf records the app through the tour (run.sh's PERF=1), and
+# x11-shots gets perf-self.txt, perf-children.txt and perf-threads.txt;
+# the container is then privileged, as perf_event_open and the runner's
+# perf_event_paranoid ask.
+#
 # Also on a push that changes the tour's own files, any branch: a manual run
 # needs the workflow on the default branch first. And on a push that changes
 # the app's QML or C++ (2026-11-20, the user's "atualize o build da nuvem
@@ -29,6 +35,10 @@ on:
         type: choice
         options: [x11, wayland]
         default: 'x11'
+      perf:
+        description: 'Profile the app through the tour with perf (perf-*.txt in x11-shots)'
+        type: boolean
+        default: false
   push:
     paths:
       - '.github/workflows/x11.yml'
@@ -53,6 +63,9 @@ jobs:
     # (tests.yml says why, and why the caches are named in the workspace).
     container:
       image: fedora:rawhide
+      # perf (the perf input): perf_event_open, and the host's
+      # kernel.perf_event_paranoid, which only a privileged container sets.
+      options: ${{ inputs.perf && '--privileged' || '' }}
     # The first run builds vcpkg.json's libraries for x64-linux (libjxl,
     # LibRaw, libavif with dav1d…); later ones take them from the cache.
     timeout-minutes: 120
@@ -190,9 +203,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/prune-caches.sh builddir-x11-fedora-clang23- "builddir-x11-fedora-clang23-${{ github.run_id }}"
 
-      - name: Tour (${{ inputs.tour || 'basic' }}, ${{ inputs.screen || 'x11' }})
+      - name: perf
+        if: ${{ inputs.perf }}
+        run: |
+          dnf install -y -q --setopt=install_weak_deps=False perf
+          # Ubuntu's runner kernel says 4 (no perf for anyone but root's
+          # capabilities); the symbols of the kernel's side too.
+          sysctl -w kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
+          perf --version
+
+      - name: Tour (${{ inputs.tour || 'basic' }}, ${{ inputs.screen || 'x11' }}${{ inputs.perf && ', perf' || '' }})
         env:
           SCREEN: ${{ inputs.screen || 'x11' }}
+          PERF: ${{ inputs.perf && '1' || '0' }}
         run: |
           # The test videos by vcpkg's FFmpeg (vcpkg.json's ffmpeg-cli, on in
           # linux-ci), whose H.264 encoder is OpenH264 built from source;

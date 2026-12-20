@@ -17,7 +17,11 @@
 #   [SCREEN=wayland] .github/x11/run.sh <app binary> <tour> <output folder>
 #
 # The output folder gets NN-<step>.png for each shot and app.log; the run
-# fails when the app is gone before the tour ends (a crash).
+# fails when the app is gone before the tour ends (a crash). With PERF=1
+# (x11.yml's perf input; the user, 2026-12-20: "compila a versao de linux e
+# faz um perf") perf records the app through the tour, and the folder gets
+# perf-self.txt (each function's own time), perf-children.txt (with what it
+# calls) and perf-threads.txt (each thread's share).
 set -euo pipefail
 
 app=$(realpath "$1")
@@ -45,6 +49,33 @@ printf '[prefs]\nlogLevel=info\n' >"$XDG_CONFIG_HOME/Rocha/MediaPlayer Scratch.c
 if [ -x "$here/tours/$tour.setup.sh" ]; then
   "$here/tours/$tour.setup.sh" "$HOME"
 fi
+
+# perf on the app, from its start to the tour's end (PERF=1): the CPU's
+# clock, as a VM's runner has no hardware counters, at 199 Hz, with call
+# chains from DWARF (the app is built without frame pointers). The data
+# stays out of the output folder: only the reports go in.
+perf_data=$XDG_RUNTIME_DIR/perf.data
+perf_pid=
+start_perf() {
+  [ "${PERF:-0}" = 1 ] || return 0
+  perf record -e cpu-clock -F 199 --call-graph dwarf,4096 -p "$app_pid" \
+    -o "$perf_data" >"$out/perf-record.log" 2>&1 &
+  perf_pid=$!
+}
+# Ends the recording (perf writes its data on SIGINT) and reports it.
+stop_perf() {
+  [ -n "$perf_pid" ] || return 0
+  kill -INT "$perf_pid" 2>/dev/null || true
+  wait "$perf_pid" || true
+  perf_pid=
+  local report=(perf report -i "$perf_data" --stdio -g none)
+  "${report[@]}" --no-children --sort dso,symbol --percent-limit 0.3 \
+    >"$out/perf-self.txt" 2>"$out/perf-report.log" || true
+  "${report[@]}" --children --sort symbol --percent-limit 1 \
+    >"$out/perf-children.txt" 2>>"$out/perf-report.log" || true
+  "${report[@]}" --no-children --sort comm --percent-limit 0.1 \
+    >"$out/perf-threads.txt" 2>>"$out/perf-report.log" || true
+}
 
 screen=${SCREEN:-x11}
 if [ "$screen" = wayland ]; then
@@ -74,6 +105,7 @@ CONF
   export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1
   "$app" --scratch >"$out/app.log" 2>&1 &
   app_pid=$!
+  start_perf
   trap 'exec 3>&-; kill "$app_pid" "$input" "$compositor" 2>/dev/null || true' EXIT
   # The app's window mapped: sway's tree holds a window of its pid.
   for _ in $(seq 600); do
@@ -94,6 +126,7 @@ else
   export QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=2 LIBGL_ALWAYS_SOFTWARE=1
   "$app" --scratch -qwindowgeometry 360x802+0+0 >"$out/app.log" 2>&1 &
   app_pid=$!
+  start_perf
   trap 'kill "$app_pid" "$xvfb" 2>/dev/null || true' EXIT
   timeout 60 xdotool search --sync --onlyvisible --pid "$app_pid" >/dev/null
 fi
@@ -190,6 +223,7 @@ type_text() {
 
 # shellcheck source=/dev/null
 source "$here/tours/$tour.sh"
+stop_perf
 
 if ! kill -0 "$app_pid" 2>/dev/null; then
   echo "The app was gone before the tour ended; its log:" >&2
