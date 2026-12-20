@@ -55,15 +55,19 @@ fi
 
 # perf on the app, from its start to the tour's end (PERF=1): the CPU's
 # clock, as a VM's runner has no hardware counters, at 199 Hz, with call
-# chains from DWARF (the app is built without frame pointers). The data
-# stays out of the output folder: only the reports go in.
+# chains from DWARF (the app is built without frame pointers). The whole
+# system (-a), from before the app starts, and the reports keep the app's
+# pid: attached with -p, perf missed the threads the app made while it
+# attached (the KTX2 encoder's, 13 s of work and no sample, 2026-12-20).
+# The data stays out of the output folder: only the reports go in.
 perf_data=$XDG_RUNTIME_DIR/perf.data
 perf_pid=
 start_perf() {
   [ "${PERF:-0}" = 1 ] || return 0
-  perf record -e cpu-clock -F 199 --call-graph dwarf,4096 -p "$app_pid" \
+  perf record -a -e cpu-clock -F 199 --call-graph dwarf,4096 \
     -o "$perf_data" >"$out/perf-record.log" 2>&1 &
   perf_pid=$!
+  sleep 2  # Its events open before the app starts.
 }
 # Ends the recording (perf writes its data on SIGINT) and reports it.
 stop_perf() {
@@ -71,7 +75,8 @@ stop_perf() {
   kill -INT "$perf_pid" 2>/dev/null || true
   wait "$perf_pid" || true
   perf_pid=
-  local report=(perf report -i "$perf_data" --stdio -g none)
+  local report=(perf report -i "$perf_data" --stdio -g none --pid "$app_pid"
+    --percentage relative)
   "${report[@]}" --no-children --sort dso --percent-limit 0.1 \
     >"$out/perf-dsos.txt" 2>"$out/perf-report.log" || true
   "${report[@]}" --no-children --sort dso,symbol --percent-limit 0.3 \
@@ -111,10 +116,10 @@ CONF
   input=$!
   exec 3>"$XDG_RUNTIME_DIR/input"
   export QT_QPA_PLATFORM=wayland LIBGL_ALWAYS_SOFTWARE=1
+  start_perf
   "$app" --scratch >"$out/app.log" 2>&1 &
   app_pid=$!
-  start_perf
-  trap 'exec 3>&-; kill "$app_pid" "$input" "$compositor" 2>/dev/null || true' EXIT
+  trap 'exec 3>&-; kill "$app_pid" "$input" "$compositor" $perf_pid 2>/dev/null || true' EXIT
   # The app's window mapped: sway's tree holds a window of its pid.
   for _ in $(seq 600); do
     swaymsg -s "$(ls "$XDG_RUNTIME_DIR"/sway-ipc.*.sock)" -t get_tree 2>/dev/null \
@@ -132,10 +137,10 @@ else
 
   # Mesa's software OpenGL: the runner has no GPU.
   export QT_QPA_PLATFORM=xcb QT_SCALE_FACTOR=2 LIBGL_ALWAYS_SOFTWARE=1
+  start_perf
   "$app" --scratch -qwindowgeometry 360x802+0+0 >"$out/app.log" 2>&1 &
   app_pid=$!
-  start_perf
-  trap 'kill "$app_pid" "$xvfb" 2>/dev/null || true' EXIT
+  trap 'kill "$app_pid" "$xvfb" $perf_pid 2>/dev/null || true' EXIT
   timeout 60 xdotool search --sync --onlyvisible --pid "$app_pid" >/dev/null
 fi
 sleep 3  # Its first frames.
