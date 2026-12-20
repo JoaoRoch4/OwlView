@@ -3,6 +3,7 @@
 #ifndef MEDIANOTIFICATION_H
 #define MEDIANOTIFICATION_H
 
+#include <QByteArray>
 #include <QObject>
 #include <QString>
 
@@ -28,9 +29,10 @@ class MediaNotification : public QObject {
 
   /**
    * What plays, and where: shows the notification, or updates it. art is a
-   * picture file (the video's thumbnail), or empty for none.
+   * picture's bytes (the video's thumbnail as PNG, made in memory), or
+   * empty for none.
    */
-  void show(const QString& title, const QString& artist, const QString& art,
+  void show(const QString& title, const QString& artist, const QByteArray& art,
             bool playing, qint64 position_ms, qint64 duration_ms, double speed);
   /** Nothing loaded: the notification and the service go. */
   void hide();

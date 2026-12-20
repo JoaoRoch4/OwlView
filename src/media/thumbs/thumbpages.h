@@ -3,10 +3,16 @@
 #ifndef THUMBPAGES_H
 #define THUMBPAGES_H
 
+#include <owl/texture/texture.h>
+
 #include <QByteArray>
 #include <QDateTime>
+#include <QImage>
 #include <QSize>
 #include <QString>
+#include <QtTypes>
+#include <cstdint>
+#include <expected>
 #include <optional>
 
 /**
@@ -51,6 +57,35 @@ std::optional<int> pageSide(int requested, int have, QSize source);
  * thread.
  */
 int removeOld(const QString& dir);
+
+/** Why load() gave no texture. */
+enum class Miss : std::uint8_t {
+  kNone,     /**< No page yet: make one. */
+  kTooSmall, /**< The page is smaller than asked and the picture has more:
+                  make it again at pageSide() (the old one stays meanwhile). */
+  kBroken,   /**< Unreadable (a write cut short, a full disk): removed. */
+};
+/**
+ * key's page in dir as the GPU levels for side pixels (the smallest level
+ * covering it, down to 1x1), in gpu's format; source is the picture's own
+ * size (an empty one caps nothing). Disk work: a reader thread.
+ */
+std::expected<owl::texture::KtxTex, Miss> load(const QString& dir,
+                                               const QString& key, int side,
+                                               QSize source,
+                                               owl::texture::Gpu gpu);
+/**
+ * image as key's page in dir (KTX2 UASTC with RDO and zstd, its whole
+ * pyramid), through a .part file; the bytes written, or why not. Slow (the
+ * UASTC encoder): a low-priority thread, never the GUI's.
+ */
+std::expected<qint64, QString> keep(const QString& dir, const QString& key,
+                                    const QImage& image);
+/**
+ * texture's first level as a picture (premultiplied RGBA); null for ASTC,
+ * which has no pixels for the CPU.
+ */
+QImage toImage(const owl::texture::KtxTex& texture);
 
 /** The page of key at level in dir. That is `<key>-<level>.webp` or `.bmp`. */
 QString path(const QString& dir, const QString& key, int level, bool webp);

@@ -104,21 +104,28 @@ MediaNotification::MediaNotification(QObject* parent) : QObject(parent) {
 MediaNotification::~MediaNotification() { hide(); }
 
 void MediaNotification::show(const QString& title, const QString& artist,
-                             const QString& art, bool playing,
+                             const QByteArray& art, bool playing,
                              qint64 position_ms, qint64 duration_ms,
                              double speed) {
   if (playing) askOnce();
   shown_ = true;
 #ifdef Q_OS_ANDROID
+  // The picture as a Java byte[]; a local reference, dropped after the call
+  QJniEnvironment env;
+  const auto size = static_cast<jsize>(art.size());
+  jbyteArray picture = env->NewByteArray(size);
+  // jbyte is a signed char: the same size as QByteArray's chars
+  env->SetByteArrayRegion(picture, 0, size,
+                          std::bit_cast<const jbyte*>(art.constData()));
   QJniObject::callStaticMethod<void>(
       kService, "show",
       "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;"
-      "Ljava/lang/String;ZJJF)V",
+      "[BZJJF)V",
       context().object(), QJniObject::fromString(title).object<jstring>(),
-      QJniObject::fromString(artist).object<jstring>(),
-      QJniObject::fromString(art).object<jstring>(),
+      QJniObject::fromString(artist).object<jstring>(), picture,
       static_cast<jboolean>(playing), static_cast<jlong>(position_ms),
       static_cast<jlong>(duration_ms), static_cast<jfloat>(speed));
+  env->DeleteLocalRef(picture);
 #else
   Q_UNUSED(title)
   Q_UNUSED(artist)

@@ -186,6 +186,10 @@ add_qt_test(framepacing ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media
 # The thumbnails' pages on disk, plain and compressed side by side
 # (2026-11-28).
 add_qt_test(thumbpages ${APP_SRC}/media/thumbs/thumbpages.h ${APP_SRC}/media/thumbs/thumbpages.cpp)
+# The thumbnails' texture factory: a KTX2 page's levels for the GPU (owl::gl).
+add_qt_test(compressedtexture ${APP_SRC}/media/thumbs/compressedtexture.h
+    ${APP_SRC}/media/thumbs/compressedtexture.cpp
+    ${APP_SRC}/media/thumbs/gpuformats.h ${APP_SRC}/media/thumbs/gpuformats.cpp)
 # The app's log on disk, a file per run (2026-11-28).
 add_qt_test(logfile ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp)
 # The app's log (src/core/applog): owl-stl's Qt log, the file, the ring.

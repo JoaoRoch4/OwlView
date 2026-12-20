@@ -2,8 +2,6 @@
 
 #include "thumbservice.h"
 
-#include <webp/encode.h>
-
 #include <QBuffer>
 #include <QByteArray>
 #include <QByteArrayView>
@@ -14,6 +12,7 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QIODevice>
 #include <QImageIOHandler>
 #include <QImageReader>
 #include <QMetaObject>
@@ -34,7 +33,9 @@
 
 #include "addresses.h"
 #include "applogcalls.h"
+#include "compressedtexture.h"
 #include "framegrabber.h"
+#include "gpuformats.h"
 #include "imagefetch.h"
 #include "linkresolver.h"
 #include "mediaentry.h"
@@ -49,9 +50,9 @@ namespace owl::media::thumbs {
 
 namespace {
 
-constexpr auto kLevels = ThumbService::kLevels;
-constexpr int kTop = ThumbService::kTop;
-constexpr float kWebpQuality = 72;
+/** The media notification's picture: Android shows a large icon at some 256 px.
+ */
+constexpr int kArtSide = 256;
 /** The page table keeps this many sources, the most recently wanted. */
 constexpr qsizetype kMaxFacts = 20000;
 /** "No picture" is tried again after a day, as the IBH's "nothing loads". */
@@ -63,9 +64,8 @@ constexpr qint64 kRetrySeconds = qint64{24} * 60 * 60;
  */
 constexpr qint64 kSoftFramesSince = 1795021200;
 /**
- * Past this the oldest pages go, down to the second. Sized for plain BMP
- * pages (about 0.8 MB a 16:9 video, the three levels): some 1,200 videos;
- * WebP's (about 30 KB) never reach it.
+ * Past this the oldest pages go, down to the second. Sized for the BMP pages
+ * of before (about 0.8 MB a 16:9 video); a KTX2 page of 640 is some 0.3 MB.
  */
 constexpr qint64 kPagesMaxBytes = static_cast<qint64>(1024) << 20;
 constexpr qint64 kPagesKeepBytes = static_cast<qint64>(768) << 20;
@@ -91,12 +91,15 @@ QString cacheRoot() {
 }
 
 /**
- * v4 since 2026-10-24 (a video's page is its frame at 30%, and the smaller
- * pages shrank); facts.json stays in v3, whose facts still hold, and the
- * sweep removes v3's pages.
+ * v5 since 2026-12-20 (one KTX2 page a source, the ASTC thumbnails plan);
+ * facts.json stays in v3, whose facts still hold, and the sweep removes the
+ * pages of v3 (WebP, before 2026-10-24) and v4 (BMP or WebP levels).
  */
-QString pagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v4"); }
-QString oldPagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v3"); }
+QString pagesDir() { return cacheRoot() + QStringLiteral("/thumbs/v5"); }
+QStringList oldPagesDirs() {
+  return {cacheRoot() + QStringLiteral("/thumbs/v3"),
+          cacheRoot() + QStringLiteral("/thumbs/v4")};
+}
 
 /** A source's key: the SHA-1 of its URL. */
 QString keyOf(const QUrl& source) {
@@ -106,29 +109,11 @@ QString keyOf(const QUrl& source) {
           .toHex());
 }
 
-/** A page's file: compressed WebP (webp) or plain BMP (thumbpages). */
-QString pagePath(const QString& key, int level, bool webp) {
-  return thumbpages::path(pagesDir(), key, level, webp);
-}
-
-/**
- * The page of key at level, in the format the option asks for (webp)
- * first, else in the other (kept side by side since 2026-11-28); empty
- * when there is none.
- */
-QString pageOn(const QString& key, int level, bool webp) {
-  return thumbpages::find(pagesDir(), key, level, webp);
-}
-
 bool isPageFile(const QString& name) {
-  return name.endsWith(QStringLiteral(".bmp")) ||
-         name.endsWith(QStringLiteral(".webp"));
+  return name.endsWith(QStringLiteral(".ktx2"));
 }
 
-/**
- * A request with no size gets the top page: 320, what it got until
- * 2026-10-25, stopped being a level on 2026-10-24.
- */
+/** A request's side: its longer one, levelFor's steps; kDefault unsized. */
 int levelOfRequest(const QSize& requested) {
   return ThumbService::levelFor(
       std::max(requested.width(), requested.height()));
@@ -144,49 +129,15 @@ QImage fitted(const QImage& image, int side) {
                       Qt::SmoothTransformation);
 }
 
-/**
- * Plain: the pixels as they are, behind BMP's header, which Android's
- * BitmapFactory reads too (the media notification's picture).
- */
-QByteArray encodeBmp(const QImage& image) {
+/** image as PNG bytes, in memory (the media notification's picture). */
+QByteArray pngOf(const QImage& image) {
   QByteArray bytes;
   QBuffer buffer(&bytes);
-  if (!buffer.open(QIODevice::WriteOnly) ||
-      !image.convertToFormat(QImage::Format_RGB888).save(&buffer, "BMP")) {
+  if (image.isNull() || !buffer.open(QIODevice::WriteOnly) ||
+      !image.save(&buffer, "PNG")) {
     return {};
   }
   return bytes;
-}
-
-QByteArray encodeWebp(const QImage& image) {
-  const QImage rgb = image.convertToFormat(QImage::Format_RGB888);
-  uint8_t* out = nullptr;
-  const size_t size =
-      WebPEncodeRGB(rgb.constBits(), rgb.width(), rgb.height(),
-                    static_cast<int>(rgb.bytesPerLine()), kWebpQuality, &out);
-  QByteArray bytes(QByteArrayView(out, static_cast<qsizetype>(size)));
-  WebPFree(out);
-  return bytes;
-}
-
-QImage readPage(const QString& path) {
-  if (path.isEmpty()) return QImage();
-  if (!path.endsWith(QStringLiteral(".webp"))) {
-    return QImage(path, "BMP");
-  }
-  QFile file(path);
-  if (!file.open(QIODevice::ReadOnly)) return QImage();
-  return owl::connection::web::imagefetch::decodeWebp(file.readAll());
-}
-
-/**
- * image as key's page at level, in the format asked for; the page in the
- * other format stays (AutorTodo, 2026-11-28: "as thumbs comprimidas e raw
- * devem ser preservadas, não uma substituir a outra").
- */
-void keepPage(const QString& key, int level, const QImage& image, bool webp) {
-  const QByteArray bytes = webp ? encodeWebp(image) : encodeBmp(image);
-  thumbpages::write(pagePath(key, level, webp), bytes);
 }
 
 /**
@@ -268,6 +219,14 @@ ThumbService::ThumbService(QObject* parent)
     threads_[i]->setObjectName(QLatin1String(kThreads[i].second));
     threads_[i]->start();
   }
+  // The pages' writer: UASTC is slow (seconds a page on the phone), so it
+  // never holds a decoding thread, and it yields to everything else.
+  encoder_ = QThread::create([this] {
+    owl::core::lowerThisThread();
+    encodeLoop();
+  });
+  encoder_->setObjectName(QStringLiteral("thumbs-ktx2"));
+  encoder_->start(QThread::LowestPriority);
   watch_timer_.setInterval(5000);
   connect(&watch_timer_, &QTimer::timeout, this, &ThumbService::watch);
   watch_timer_.start();
@@ -284,10 +243,13 @@ ThumbService::~ThumbService() {
     quit_ = true;
   }
   wake_.wakeAll();
+  encode_wake_.wakeAll();
   for (QThread* thread : threads_) {
     thread->wait();
     delete thread;
   }
+  encoder_->wait();
+  delete encoder_;
   readers_.clear();
   readers_.waitForDone();
 }
@@ -333,6 +295,10 @@ void ThumbService::redoAll() {
       facts.no_picture = false;
       facts.tried = 0;
     }
+    encodes_.clear();
+    most_.clear();
+    art_key_.clear();
+    art_.clear();
   }
   ++generation_;
   facts_file_.markDirty();
@@ -367,14 +333,22 @@ ThumbService::Facts ThumbService::facts(const QUrl& source) const {
   return facts_.value(key);
 }
 
-QString ThumbService::picturePath(const QUrl& source) const {
+QByteArray ThumbService::pictureBytes(const QUrl& source) const {
   if (source.isEmpty()) return {};
   const QString key = keyOf(source);
-  for (const int level : std::ranges::reverse_view(kLevels)) {
-    QString path = pageOn(key, level, compress_);
-    if (!path.isEmpty()) return path;
+  {
+    const QMutexLocker lock(&mutex_);
+    if (key == art_key_) return art_;
   }
-  return {};
+  // A 1x1 cap: whatever the page has is enough for the notification.
+  const auto page = thumbpages::load(pagesDir(), key, kArtSide, QSize(1, 1),
+                                     owl::texture::Gpu::kRgba8);
+  QByteArray png = page ? pngOf(thumbpages::toImage(*page)) : QByteArray();
+  const QMutexLocker lock(&mutex_);
+  if (png.isEmpty()) return {};  // Asked again once its page is written.
+  art_key_ = key;
+  art_ = std::move(png);
+  return art_;
 }
 
 void ThumbService::want(const QList<QUrl>& sources) {
@@ -429,10 +403,12 @@ void ThumbService::forget(const QUrl& source) {
     used_.remove(key);
     remote_.remove(key);
   }
-  for (const int level : kLevels) {
-    QFile::remove(pagePath(key, level, false));
-    QFile::remove(pagePath(key, level, true));
+  {
+    const QMutexLocker lock(&mutex_);
+    most_.remove(key);
+    if (art_key_ == key) art_key_.clear();
   }
+  QFile::remove(thumbpages::path(pagesDir(), key));
   facts_file_.markDirty();
   tell(source);
 }
@@ -459,7 +435,6 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
                                      const QSize& requested) {
   auto* response = new ThumbResponse(self, levelOfRequest(requested));
   const QString key = keyOf(source);
-  const QString page = pageOn(key, response->level(), self->compress());
   {
     const QMutexLocker lock(&mutex_);
     used_.insert(key, now());
@@ -469,42 +444,109 @@ ThumbResponse* ThumbService::respond(const std::shared_ptr<ThumbService>& self,
       return response;
     }
   }
-  if (!page.isEmpty()) {  // On the disk: read by a reader thread.
-    readers_.start([page, response] {
-      const QImage image = readPage(page);
-      response->finish(
-          image, image.isNull() ? QStringLiteral("unreadable") : QString());
-    });
-    return response;
+  // Its page is read (or found missing) by a reader thread: never this one.
+  readers_.start(
+      [this, source, key, response] { serve(source, key, response); });
+  return response;
+}
+
+QSize ThumbService::sourceSize(const QString& key) const {
+  if (const auto most = most_.constFind(key); most != most_.cend()) {
+    return QSize(*most, *most);
   }
-  // A smaller page missing beside the top one (made before the levels
-  // changed): scaled from it by a reader thread, the media left alone.
-  const QString top_page = pageOn(key, kTop, self->compress());
-  if (response->level() < kTop && !top_page.isEmpty()) {
-    readers_.start([key, top_page, response, webp = compress_.load()] {
-      const QImage image = fitted(readPage(top_page), response->level());
-      if (!image.isNull()) keepPage(key, response->level(), image, webp);
-      response->finish(
-          image, image.isNull() ? QStringLiteral("unreadable") : QString());
-    });
-    return response;
+  const Facts known = facts_.value(key);
+  return known.width > 0 ? QSize(known.width, known.height) : QSize();
+}
+
+void ThumbService::serve(const QUrl& source, const QString& key,
+                         ThumbResponse* response) {
+  QSize size;
+  {
+    const QMutexLocker lock(&mutex_);
+    // Made a moment ago, its page not written yet: the picture itself.
+    size = sourceSize(key);
+    const int most = size.isValid() ? std::max(size.width(), size.height())
+                                    : thumbpages::kMax;
+    const auto made = std::ranges::find(encodes_, key, &Encode::key);
+    if (made != encodes_.end() &&
+        std::max(made->picture.width(), made->picture.height()) >=
+            std::min(response->level(), most)) {
+      response->finish(fitted(made->picture, response->level()));
+      return;
+    }
   }
+  auto page = thumbpages::load(pagesDir(), key, response->level(), size,
+                               gpuformats::gpu());
+  if (page) {
+    if (page->format() == owl::texture::Gpu::kAstc4x4) {
+      response->finish(
+          std::make_shared<const owl::texture::KtxTex>(std::move(*page)));
+    } else {
+      response->finish(thumbpages::toImage(*page));
+    }
+    return;
+  }
+  // None yet, too small for this frame, or broken (removed): made anew.
+  enqueue(source, key, response);
+}
+
+void ThumbService::enqueue(const QUrl& source, const QString& key,
+                           ThumbResponse* response) {
   // Made on the decoding thread, in order_'s order; a second request for the
-  // same source joins the first, in its place.
+  // same source joins the first, in its place, and the larger side wins.
   const QMutexLocker lock(&mutex_);
   if (const auto it = jobs_.constFind(key); it != jobs_.cend()) {
     (*it)->waiting.append(response);
-    return response;
+    (*it)->side = std::max((*it)->side, response->level());
+    return;
   }
   auto job = std::make_shared<Job>();
   job->source = source;
   job->key = key;
   job->waiting.append(response);
+  job->side = response->level();
   jobs_.insert(key, std::move(job));
   order_.add(key);
   // Both: the one woken may be the lane that can't take it.
   wake_.wakeAll();
-  return response;
+}
+
+void ThumbService::queueEncode(const QUrl& source, const QString& key,
+                               const QImage& picture) {
+  std::erase_if(encodes_, [&key](const Encode& e) { return e.key == key; });
+  encodes_.push_back({source, key, picture});
+  if (encodes_.size() > kMaxEncodes) encodes_.pop_front();
+  encode_wake_.wakeOne();
+}
+
+void ThumbService::encodeLoop() {
+  for (;;) {
+    Encode next;
+    {
+      QMutexLocker lock(&mutex_);
+      while (!quit_ && encodes_.empty()) encode_wake_.wait(&mutex_);
+      if (quit_) return;
+      next = std::move(encodes_.front());
+      encodes_.pop_front();
+    }
+    QElapsedTimer took;
+    took.start();
+    const auto written = thumbpages::keep(pagesDir(), next.key, next.picture);
+    if (!written) {
+      owl::core::applog::warning(owl::core::applog::kMedia,
+                                 "thumbs: ktx2 not written: {}",
+                                 written.error());
+      continue;
+    }
+    owl::core::applog::info(
+        owl::core::applog::kMedia, "thumbs: ktx2 {}x{} {} B in {} ms",
+        next.picture.width(), next.picture.height(), *written, took.elapsed());
+    {
+      const QMutexLocker lock(&mutex_);
+      if (art_key_ == next.key) art_key_.clear();  // A better picture now.
+    }
+    tell(next.source);  // The notification may show it now.
+  }
 }
 
 void ThumbService::raise(const QUrl& image) {
@@ -521,6 +563,8 @@ void ThumbService::lower(const QUrl& image) {
   const QString key = keyOf(source);
   const QMutexLocker lock(&mutex_);
   order_.lower(key);
+  // Off the screen: its page isn't written now (made again when shown).
+  std::erase_if(encodes_, [&key](const Encode& e) { return e.key == key; });
 }
 
 void ThumbService::cancel(ThumbResponse* response) {
@@ -545,8 +589,8 @@ void ThumbService::cancel(ThumbResponse* response) {
 
 bool ThumbService::hasWork(Lane lane) const {
   const auto free = [this](const QString& key) {
-    return std::ranges::none_of(making_,
-                                [&](const QString& made) { return made == key; });
+    return std::ranges::none_of(
+        making_, [&](const QString& made) { return made == key; });
   };
   if (lane == Lane::kNoDecoder) {
     return std::ranges::any_of(jobs_, [&](const std::shared_ptr<Job>& job) {
@@ -563,9 +607,8 @@ bool ThumbService::hasWork(Lane lane) const {
 std::shared_ptr<ThumbService::Job> ThumbService::takeJob(Lane lane) {
   // Never one the other lane is making: both would write its pages.
   const QString key = order_.takeIf([&](const QString& candidate) {
-    if (std::ranges::any_of(making_, [&](const QString& made) {
-          return made == candidate;
-        })) {
+    if (std::ranges::any_of(
+            making_, [&](const QString& made) { return made == candidate; })) {
       return false;
     }
     if (lane == Lane::kAll) return true;
@@ -580,6 +623,7 @@ void ThumbService::run(Lane lane) {
   for (;;) {
     std::shared_ptr<Job> job;
     QUrl probe;
+    int side = 0;
     {
       QMutexLocker lock(&mutex_);
       while (!quit_ && !hasWork(lane)) wake_.wait(&mutex_);
@@ -587,6 +631,7 @@ void ThumbService::run(Lane lane) {
       job = takeJob(lane);
       if (job) {
         making_[at] = job->key;
+        side = job->side;
       } else {
         // Only kAll learns facts: a probe may open a video.
         probe = probes_.front();
@@ -599,7 +644,7 @@ void ThumbService::run(Lane lane) {
     if (!job) {
       QElapsedTimer took;
       took.start();
-      make(probe, keyOf(probe), true);
+      make(probe, keyOf(probe), true, 0);
       // A slow one holds every picture on screen back (2026-11-18: probes
       // of 40 s each): where it was, never the whole address.
       if (took.elapsed() > 2000) {
@@ -613,20 +658,17 @@ void ThumbService::run(Lane lane) {
       }
       continue;
     }
-    // Made by an earlier job meanwhile: read, not made again.
-    const QString top_page = pageOn(job->key, kTop, compress_);
     QElapsedTimer took;
     took.start();
-    const QImage top = !top_page.isEmpty() ? readPage(top_page)
-                                           : make(job->source, job->key, false);
+    const QImage top = make(job->source, job->key, false, side);
     if (took.elapsed() > 2000) {
       // The file's name too, never its folders or query (2026-12-16, the
       // user: "O app precisa de mais log"), and whether it made one.
-      owl::core::applog::info(
-          owl::core::applog::kMedia,
-          "thumbs: picture of {}://{} {} took {} ms{}", job->source.scheme(),
-          job->source.host(), job->source.fileName(),
-          took.elapsed(), top.isNull() ? ", no picture" : "");
+      owl::core::applog::info(owl::core::applog::kMedia,
+                              "thumbs: picture of {}://{} {} took {} ms{}",
+                              job->source.scheme(), job->source.host(),
+                              job->source.fileName(), took.elapsed(),
+                              top.isNull() ? ", no picture" : "");
     }
     QList<ThumbResponse*> waiting;
     {
@@ -690,7 +732,8 @@ void ThumbService::watch() {
                           state.isEmpty() ? QStringLiteral("all done") : state);
 }
 
-QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
+QImage ThumbService::make(const QUrl& source, const QString& key, bool probe,
+                          int side) {
   Facts facts;
   QString remote;
   {
@@ -703,7 +746,13 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     // A page's length comes from yt-dlp; its picture from the address it
     // gave.
     if (probe || remote.isEmpty()) return QImage();
-    top = fitted(owl::connection::web::imagefetch::fetch(QUrl(remote)), kTop);
+    const QImage fetched =
+        owl::connection::web::imagefetch::fetch(QUrl(remote));
+    if (!fetched.isNull()) {
+      facts.width = fetched.width();  // pageSide()'s cap
+      facts.height = fetched.height();
+    }
+    top = fitted(fetched, side);
   } else if (owl::media::formats::mediaKindOf(
                  owl::library::database::sources::nameOf(source)) ==
              owl::media::formats::MediaKind::kImage) {
@@ -716,12 +765,14 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     if (turned) size.transpose();
     if (size.isValid()) {
       facts.aspect = static_cast<double>(size.width()) / size.height();
+      facts.width = size.width();    // pageSide()'s cap (only videos' is
+      facts.height = size.height();  // read elsewhere: knownHeavy)
     }
     facts.duration_ms = 0;
     if (!probe) {
       // Decoded straight at the page's size (JPEG decodes at a fraction).
-      if (size.isValid() && std::max(size.width(), size.height()) > kTop) {
-        QSize scaled = size.scaled(kTop, kTop, Qt::KeepAspectRatio);
+      if (size.isValid() && std::max(size.width(), size.height()) > side) {
+        QSize scaled = size.scaled(side, side, Qt::KeepAspectRatio);
         if (turned) scaled.transpose();  // The reader scales, then turns.
         reader.setScaledSize(scaled);
       }
@@ -747,8 +798,8 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
         // 2026-11-18): FrameGrabber decodes it with FFmpeg (SoftFrames).
         const qint64 at =
             facts.duration_ms > 0 ? facts.duration_ms * 3 / 10 : 0;
-        top = grabber.frame(at, kTop);
-        if (top.isNull()) top = fitted(grabber.coverArt(), kTop);
+        top = grabber.frame(at, side);
+        if (top.isNull()) top = fitted(grabber.coverArt(), side);
       }
     }
   }
@@ -756,9 +807,14 @@ QImage ThumbService::make(const QUrl& source, const QString& key, bool probe) {
     if (facts.aspect <= 0) {
       facts.aspect = static_cast<double>(top.width()) / top.height();
     }
-    const bool webp = compress_;
-    for (const int level : kLevels) {
-      keepPage(key, level, fitted(top, level), webp);
+    {
+      const QMutexLocker lock(&mutex_);
+      // Less than asked: all it has (cover art, a small picture), so a
+      // larger frame doesn't make it again at every load.
+      if (const int got = std::max(top.width(), top.height()); got < side) {
+        most_.insert(key, got);
+      }
+      queueEncode(source, key, top);
     }
     facts.no_picture = false;
   } else if (!probe) {
@@ -852,6 +908,7 @@ void ThumbService::sweep() {
   static const QRegularExpression kOld(
       QStringLiteral("^[0-9a-f]{40}(-640)?\\.jpg$"));
   int old = 0;
+  for (const QString& dir : oldPagesDirs()) old += thumbpages::removeOld(dir);
   for (const QDirListing::DirEntry& entry :
        QDirListing(cacheRoot() + QStringLiteral("/thumbnails"),
                    QDirListing::IteratorFlag::FilesOnly)) {
@@ -863,13 +920,7 @@ void ThumbService::sweep() {
   // Past the budget, the pages least recently made go.
   qint64 total = 0;
   std::vector<std::pair<qint64, QString>> files;
-  for (const QDirListing::DirEntry& entry :
-       QDirListing(oldPagesDir(), QDirListing::IteratorFlag::FilesOnly)) {
-    if (entry.fileName().endsWith(QStringLiteral(".webp")) &&
-        QFile::remove(entry.filePath())) {
-      ++old;
-    }
-  }
+
   for (const QDirListing::DirEntry& entry :
        QDirListing(pagesDir(), QDirListing::IteratorFlag::FilesOnly)) {
     if (entry.fileName().endsWith(QStringLiteral(".part"))) {
@@ -900,7 +951,17 @@ void ThumbService::sweep() {
 }
 
 QQuickTextureFactory* ThumbResponse::textureFactory() const {
+  // A page in ASTC goes to the GPU as it is; a picture, as Qt uploads one.
+  if (texture_) return new CompressedTextureFactory(texture_);
   return QQuickTextureFactory::textureFactoryForImage(image_);
+}
+
+void ThumbResponse::finish(
+    std::shared_ptr<const owl::texture::KtxTex> texture) {
+  if (finished_.exchange(true)) return;
+  --open_;
+  texture_ = std::move(texture);
+  emit finished();  // Last: QML may delete this at once.
 }
 
 void ThumbResponse::finish(const QImage& image, const QString& error) {

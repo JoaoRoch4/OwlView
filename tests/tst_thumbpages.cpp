@@ -8,6 +8,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QImage>
 #include <QSize>
 #include <QTemporaryDir>
 #include <QTest>
@@ -199,6 +200,123 @@ class TestThumbPages : public QObject {
     QVERIFY(pages::write(v3 + QStringLiteral("/facts.json"), QByteArray("{}")));
     QCOMPARE(pages::removeOld(v3), 1);
     QVERIFY(QFileInfo::exists(v3 + QStringLiteral("/facts.json")));
+  }
+  // The KTX2 page store (ThumbService's disk side): written at the side
+  // made, read at the side asked, remade only when the picture has more.
+  static QImage gradient(int width, int height) {
+    QImage image(width, height, QImage::Format_RGBA8888_Premultiplied);
+    for (int y = 0; y < height; ++y) {
+      for (int x = 0; x < width; ++x) {
+        image.setPixel(x, y,
+                       qRgba(x * 255 / width, y * 255 / height, 128, 255));
+      }
+    }
+    return image;
+  }
+
+  void keepThenLoadAtTheSideAsked() {
+    namespace pages = owl::media::thumbs::thumbpages;
+    using owl::texture::Gpu;
+    QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const auto kept =
+        pages::keep(dir.path(), QStringLiteral("k"), gradient(320, 160));
+    QVERIFY2(kept.has_value(), qPrintable(kept ? QString() : kept.error()));
+    QVERIFY(*kept > 0);
+    QCOMPARE(pages::base(read(pages::path(dir.path(), QStringLiteral("k")))),
+             std::optional(320));
+    // 300 px on a 2000-px picture: the 320 page covers it
+    const auto loaded = pages::load(dir.path(), QStringLiteral("k"), 300,
+                                    QSize(2000, 1000), Gpu::kRgba8);
+    QVERIFY(loaded.has_value());
+    QCOMPARE(loaded->width(), 320U);
+    QCOMPARE(loaded->height(), 160U);
+    QCOMPARE(loaded->levels().back().width, 1U);
+    const QImage shown = pages::toImage(*loaded);
+    QCOMPARE(shown.size(), QSize(320, 160));
+    QVERIFY(qAbs(qRed(shown.pixel(300, 10)) - 300 * 255 / 320) < 24);
+  }
+
+  void loadAskingMoreIsTooSmall() {
+    namespace pages = owl::media::thumbs::thumbpages;
+    using owl::texture::Gpu;
+    QTemporaryDir dir;
+    QVERIFY(pages::keep(dir.path(), QStringLiteral("k"), gradient(320, 160))
+                .has_value());
+    const auto loaded = pages::load(dir.path(), QStringLiteral("k"), 700,
+                                    QSize(2000, 1000), Gpu::kRgba8);
+    QVERIFY(!loaded.has_value());
+    QCOMPARE(loaded.error(), pages::Miss::kTooSmall);
+    QVERIFY(QFileInfo::exists(
+        pages::path(dir.path(), QStringLiteral("k"))));  // kept until remade
+  }
+
+  void loadAskingLessReadsTheSameFile() {
+    namespace pages = owl::media::thumbs::thumbpages;
+    using owl::texture::Gpu;
+    QTemporaryDir dir;
+    QVERIFY(pages::keep(dir.path(), QStringLiteral("k"), gradient(704, 352))
+                .has_value());
+    const auto loaded = pages::load(dir.path(), QStringLiteral("k"), 128,
+                                    QSize(2000, 1000), Gpu::kRgba8);
+    QVERIFY(loaded.has_value());
+    QCOMPARE(loaded->width(),
+             176U);  // the smallest level covering 128: 704 / 4
+  }
+
+  void aSmallPictureStaysAtItsSize() {
+    namespace pages = owl::media::thumbs::thumbpages;
+    using owl::texture::Gpu;
+    QTemporaryDir dir;
+    QVERIFY(pages::keep(dir.path(), QStringLiteral("k"), gradient(200, 150))
+                .has_value());
+    const auto loaded = pages::load(dir.path(), QStringLiteral("k"), 640,
+                                    QSize(200, 150), Gpu::kRgba8);
+    QVERIFY(loaded.has_value());
+    QCOMPARE(loaded->width(), 200U);
+  }
+
+  void loadGivesAstcWhenAsked() {
+    namespace pages = owl::media::thumbs::thumbpages;
+    using owl::texture::Gpu;
+    QTemporaryDir dir;
+    QVERIFY(pages::keep(dir.path(), QStringLiteral("k"), gradient(128, 64))
+                .has_value());
+    const auto loaded = pages::load(dir.path(), QStringLiteral("k"), 128,
+                                    QSize(), Gpu::kAstc4x4);
+    QVERIFY(loaded.has_value());
+    QCOMPARE(loaded->format(), Gpu::kAstc4x4);
+    QVERIFY(
+        pages::toImage(*loaded).isNull());  // ASTC has no pixels for the CPU
+  }
+
+  void aMissingPageIsNone() {
+    namespace pages = owl::media::thumbs::thumbpages;
+    QTemporaryDir dir;
+    const auto loaded = pages::load(dir.path(), QStringLiteral("k"), 128,
+                                    QSize(), owl::texture::Gpu::kRgba8);
+    QVERIFY(!loaded.has_value());
+    QCOMPARE(loaded.error(), pages::Miss::kNone);
+  }
+
+  void aBrokenPageIsRemoved() {
+    namespace pages = owl::media::thumbs::thumbpages;
+    QTemporaryDir dir;
+    const QString page = pages::path(dir.path(), QStringLiteral("k"));
+    QVERIFY(pages::write(page, QByteArray("cut short: no KTX2 here")));
+    const auto loaded = pages::load(dir.path(), QStringLiteral("k"), 128,
+                                    QSize(), owl::texture::Gpu::kRgba8);
+    QVERIFY(!loaded.has_value());
+    QCOMPARE(loaded.error(), pages::Miss::kBroken);
+    QVERIFY(!QFileInfo::exists(page));
+  }
+
+  void keepRefusesNoPicture() {
+    namespace pages = owl::media::thumbs::thumbpages;
+    QTemporaryDir dir;
+    QVERIFY(
+        !pages::keep(dir.path(), QStringLiteral("k"), QImage()).has_value());
+    QVERIFY(!QFileInfo::exists(pages::path(dir.path(), QStringLiteral("k"))));
   }
 };
 

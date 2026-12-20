@@ -322,6 +322,10 @@ qt_add_executable(MediaPlayerApp
     src/media/thumbs/thumbservice.cpp
     src/media/thumbs/thumbpages.h
     src/media/thumbs/thumbpages.cpp
+    src/media/thumbs/compressedtexture.h
+    src/media/thumbs/compressedtexture.cpp
+    src/media/thumbs/gpuformats.h
+    src/media/thumbs/gpuformats.cpp
     src/core/threadpriority.h
     src/presentation/ui/timetext.h
     src/presentation/ui/timetext.cpp

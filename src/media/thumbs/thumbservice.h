@@ -4,6 +4,7 @@
 #define THUMBSERVICE_H
 
 #include <owl/async/worker.h>
+#include <owl/texture/texture.h>
 #include <qqmlregistration.h>
 
 #include <QHash>
@@ -28,6 +29,7 @@
 #include <memory>
 
 #include "statefile.h"
+#include "thumbpages.h"
 #include "thumbqueue.h"
 
 namespace owl::media::thumbs {
@@ -44,19 +46,21 @@ class ThumbResponse;
  *   (thumbs/v3/facts.json, StateFile), so lists lay their frames out at the
  *   right shape before any picture is made. Filled in the background, at low
  *   priority, from the metadata only (want()).
- * - Pages: each picture made once, at 640, 256 and 128 pixels a side, in
- *   the app's cache (`thumbs/v4/<sha1>-<side>.bmp`, or `.webp`), which
- *   Android's "Clear cache" empties: plain BMP, or compressed WebP
- *   (libwebp) with Preferences::compressThumbs (setCompress), kept side
- *   by side (thumbpages, 2026-11-28): making one never removes the other,
- *   and the option's format is read first, the other's while it lacks one. A
- *   new version of the layout is a new folder; the old ones go in a sweep.
+ * - Pages: one KTX2 file a source (`thumbs/v5/<sha1>.ktx2`, the ASTC
+ *   thumbnails plan, 2026-12-18), UASTC with RDO and zstd, its whole
+ *   pyramid, at the largest side asked so far (never above the picture's
+ *   own), in the app's cache, which Android's "Clear cache" empties. Read
+ *   at the side asked and sent to the GPU in ASTC 4x4
+ *   (CompressedTextureFactory, by the vkl's vkg) where it samples it, else
+ *   in RGBA. A missing or too small page is decoded at the side asked,
+ *   shown at once, and encoded on a low-priority thread. A new version of
+ *   the layout is a new folder; the old ones go in a sweep.
  * - Residency: QML asks for `image://thumb/<source>` at the size it shows
  *   (sourceSize, quantized to the levels): only what is on screen loads, at
  *   the level that fits. A page on the disk is read by two threads; a missing
  *   one is made on one of two decoding threads (the second only takes what
- *   needs no video decoder: pictures and pages), the frames on screen first, top
- *   to bottom (raise(); ThumbQueue), and a request whose frame scrolled away
+ *   needs no video decoder: pictures and pages), the frames on screen first,
+ * top to bottom (raise(); ThumbQueue), and a request whose frame scrolled away
  *   is dropped before it starts (QQuickImageResponse::cancel).
  * - Decoders: one at a time, as the phone has few (the IBH keeps one for the
  *   player); the scene and seek previews borrow it (borrowDecoder).
@@ -84,28 +88,22 @@ class ThumbService : public QObject {
   ThumbService(const ThumbService&) = delete;
   ThumbService& operator=(const ThumbService&) = delete;
 
+  /** A request with no size: Masonry's frames, about 600 px across. */
+  static constexpr int kDefault = 640;
   /**
-   * The one made by main(); null before.
-   * The pages' sides (the longer one), one per drawer view: 640 for
-   * Masonry's frames (about 600 px across), 256 for a Double row's (about
-   * 294 px), 128 for a List line's (64 dp). Until 2026-10-24 the smaller
-   * two were 320 and 160; the user found them too heavy to scroll (decoding
-   * and uploading 56% more pixels per frame).
-   */
-  static constexpr std::array kLevels{128, 256, 640};
-  static constexpr int kTop = kLevels.back();
-  /**
-   * The smallest level that covers pixels (a frame's longer side, in device
-   * pixels); the top one when unknown (0) or larger. So QML's pixmap cache
-   * keeps one picture per level, not one per frame width.
+   * The side a frame asks (its longer side in device pixels) rounded up to
+   * a multiple of 64, between 64 and 2048 (the ASTC thumbnails plan,
+   * 2026-12-18): the frame's native resolution, in few enough sizes that
+   * QML's pixmap cache stays small. kDefault when unknown (0).
    */
   static constexpr int levelFor(int pixels) {
-    if (pixels <= 0) return kTop;
-    const auto level = std::ranges::find_if(
-        kLevels, [pixels](int side) { return pixels <= side; });
-    return level != kLevels.end() ? *level : kTop;
+    if (pixels <= 0) return kDefault;
+    return std::clamp((pixels + thumbpages::kStep - 1) / thumbpages::kStep *
+                          thumbpages::kStep,
+                      thumbpages::kStep, thumbpages::kMax);
   }
 
+  /** The one made by main(); null before. */
   static ThumbService* instance();
   /**
    * What QML shows for source; nothing for a page whose picture yt-dlp
@@ -130,12 +128,13 @@ class ThumbService : public QObject {
   /** The page table: what is known of source (no disk, no decoding). */
   Facts facts(const QUrl& source) const;
   /**
-   * The largest picture made of source (a BMP or WebP file), or empty when
-   * none is
+   * source's picture as PNG bytes, made in memory from its page (the user,
+   * 2026-12-20: "Converte o ktx pra png na memoria"), or empty when none is
    * made yet: what the media notification shows (the user's request of
-   * 2026-11-18). Told through factsChanged once one is made.
+   * 2026-11-18). Only the last one asked is kept ("só na ram as que estão
+   * sendo exibidas"). Told through factsChanged once a page is made.
    */
-  QString picturePath(const QUrl& source) const;
+  QByteArray pictureBytes(const QUrl& source) const;
   /** Their shapes and lengths, learnt in the background (low priority). */
   void want(const QList<QUrl>& sources);
   /**
@@ -199,8 +198,17 @@ class ThumbService : public QObject {
     QUrl source;
     QString key;
     QList<ThumbResponse*> waiting; /**< Each gets the level it asked for. */
+    int side = 0;                  /**< The largest side asked: what is made. */
     bool started = false;
   };
+  /** A picture made, waiting for its page to be written (encodeLoop()). */
+  struct Encode {
+    QUrl source; /**< Told once its page is written (the notification). */
+    QString key;
+    QImage picture;
+  };
+  /** Pages waiting to be written at most; past it the oldest is dropped. */
+  static constexpr std::size_t kMaxEncodes = 32;
 
   /**
    * Which decoding thread: kAll makes anything, in order_'s order;
@@ -216,10 +224,21 @@ class ThumbService : public QObject {
   /** mutex_: whether lane has anything to do now. */
   bool hasWork(Lane lane) const;
   /**
-   * Makes source's pages (or only learns its facts, probe); returns the 640
-   * picture, null for none.
+   * Makes source's picture at side (or only learns its facts, probe), and
+   * queues its page; returns the picture, null for none.
    */
-  QImage make(const QUrl& source, const QString& key, bool probe);
+  QImage make(const QUrl& source, const QString& key, bool probe, int side);
+  /** mutex_: picture as key's page, after what waits (the oldest dropped). */
+  void queueEncode(const QUrl& source, const QString& key,
+                   const QImage& picture);
+  /** The low-priority thread writing the pages (UASTC is slow). */
+  void encodeLoop();
+  /** mutex_: the size pageSide() caps at for key; empty when unknown. */
+  QSize sourceSize(const QString& key) const;
+  /** A reader thread: key's page for response, or the picture made. */
+  void serve(const QUrl& source, const QString& key, ThumbResponse* response);
+  /** response joins source's job (made on a decoding thread). */
+  void enqueue(const QUrl& source, const QString& key, ThumbResponse* response);
   void noteFacts(const QUrl& source, const QString& key, const Facts& facts);
   void tell(const QUrl& source); /**< Any thread: into the next factsChanged. */
   bool hasRemoteImage(const QUrl& page) const;
@@ -254,6 +273,18 @@ class ThumbService : public QObject {
   std::atomic<bool> compress_{true}; /**< Read by the threads, unlocked. */
 
   std::array<QThread*, kLanes> threads_{}; /**< One per Lane. */
+  std::deque<Encode> encodes_; /**< mutex_: the pages to write, in order. */
+  QWaitCondition encode_wake_;
+  QThread* encoder_ = nullptr; /**< encodeLoop(). */
+  /**
+   * mutex_: the largest side a source gave when it gave less than asked
+   * (cover art, a small remote picture), so its page isn't remade at every
+   * load. This run only.
+   */
+  QHash<QString, int> most_;
+  /** mutex_: pictureBytes()'s one picture, and whose. */
+  mutable QString art_key_;
+  mutable QByteArray art_;
   QThreadPool readers_; /**< Pages already on the disk. */
   owl::core::StateFile facts_file_;
   QList<QUrl> changed_; /**< GUI thread: sources whose facts came. */
@@ -296,11 +327,14 @@ class ThumbResponse : public QQuickImageResponse {
   int level() const { return level_; }
   /** The first call wins; later ones do nothing. */
   void finish(const QImage& image, const QString& error = QString());
+  /** A page read for the GPU: its levels, ASTC or RGBA (a reader thread). */
+  void finish(std::shared_ptr<const owl::texture::KtxTex> texture);
 
  private:
   std::shared_ptr<ThumbService> service_; /**< Lives while a response does. */
   int level_;
   QImage image_;
+  std::shared_ptr<const owl::texture::KtxTex> texture_;
   QString error_;
   std::atomic<bool> finished_ = false;
   static inline std::atomic<int> open_ = 0;
@@ -322,12 +356,11 @@ class ThumbProvider : public QQuickAsyncImageProvider {
   std::shared_ptr<ThumbService> service_;
 };
 
-static_assert(std::ranges::is_sorted(ThumbService::kLevels));
-static_assert(ThumbService::levelFor(64) == 128);
-static_assert(ThumbService::levelFor(128) == 128);
-static_assert(ThumbService::levelFor(129) == 256);
+static_assert(ThumbService::levelFor(1) == 64);
+static_assert(ThumbService::levelFor(64) == 64);
+static_assert(ThumbService::levelFor(65) == 128);
 static_assert(ThumbService::levelFor(600) == 640);
-static_assert(ThumbService::levelFor(4000) == 640);
+static_assert(ThumbService::levelFor(4000) == 2048);
 static_assert(ThumbService::levelFor(0) == 640);
 
 /**

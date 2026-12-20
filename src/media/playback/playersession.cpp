@@ -6,6 +6,7 @@
 #include <QDateTime>
 #include <QFileInfo>
 #include <QGuiApplication>
+#include <QHashFunctions>
 #include <QImageIOHandler>
 #include <QImageReader>
 #include <QMediaMetaData>
@@ -378,8 +379,7 @@ void PlayerSession::playResults(owl::library::MediaList* list, int row,
   playEntry(current, true);
 }
 
-void PlayerSession::playAmong(const QUrl& source,
-                              const QList<QUrl>& sources) {
+void PlayerSession::playAmong(const QUrl& source, const QList<QUrl>& sources) {
   const int current = static_cast<int>(sources.indexOf(source));
   if (current < 0) {
     playOutside(source, QString());
@@ -1054,10 +1054,11 @@ void PlayerSession::updateNotification() {
   const bool playing = player_->playbackState() == QMediaPlayer::PlayingState;
   const owl::media::thumbs::ThumbService* thumbs =
       owl::media::thumbs::ThumbService::instance();
-  const QString art =
-      thumbs ? thumbs->picturePath(player_->source()) : QString();
+  const QByteArray art =
+      thumbs ? thumbs->pictureBytes(player_->source()) : QByteArray();
+  // The picture by its hash: the bytes only go to Java when it changed
   const QString shown = QStringLiteral("%1\n%2\n%3\n%4\n%5\n%6")
-                            .arg(title, artist, art)
+                            .arg(title, artist, QString::number(qHash(art)))
                             .arg(playing ? 1 : 0)
                             .arg(player_->duration())
                             .arg(player_->playbackRate());

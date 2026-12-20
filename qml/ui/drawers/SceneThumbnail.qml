@@ -129,6 +129,8 @@ Rectangle {
         sourceSize.height: root.level
         fillMode: root.fillMode
         asynchronous: true
+        // The page's levels (KTX2): read at the frame's size, never flickering
+        mipmap: true
         visible: status === Image.Ready
         // Made, or gone: nothing left to raise (a new request is a new one).
         onStatusChanged: {

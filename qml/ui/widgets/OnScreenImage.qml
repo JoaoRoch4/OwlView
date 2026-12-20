@@ -49,6 +49,9 @@ Image {
 
     source: root.onScreen || (root.kept && root.keep) ? root.picture : ""
     asynchronous: true
+    // The thumbnails' pages come with their levels (KTX2): reduced
+    // smoothly to the frame's size
+    mipmap: true
     onStatusChanged: {
         if (status === Image.Ready)
             root.kept = true
