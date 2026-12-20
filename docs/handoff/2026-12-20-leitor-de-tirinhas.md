@@ -79,11 +79,14 @@ A ordem combinada: **primeiro o leitor (3), depois o transcode (4), e por últim
 
 ## O passo 4: "o transcode com o glk"
 
-**Leitura não confirmada:** "glk" não existe em nenhum repositório. Entendi como o caminho KTX + GL das miniaturas: cada bloco vira KTX2 (`owl::texture::KtxImg::encode`), é transcodificado para ASTC (`transcode`) e sobe pela `owl::gl` como textura comprimida (`CompressedTextureFactory`, `src/media/thumbs/compressedtexture.h`, que o `ThumbResponse::textureFactory()` já usa). **Confirme com o usuário antes de começar.**
+**Esclarecido pelo usuário** (2026-12-20): "usar as threads da gpu com o opengl para o transcode". O "glk" é o OpenGL da GPU: **o transcode roda em compute shaders do OpenGL ES** (o celular é um OPPO A5 com Adreno, GLES 3.2), não na CPU.
 
-- O encode UASTC é lento: as páginas das miniaturas levam 3 a 85 s. Ele não cabe na primeira exibição.
-- **A proposta:** a primeira vez usa o bloco RGBA; em segundo plano, cada bloco vira KTX2 no disco (por arquivo + largura). Das próximas vezes, o bloco sai do transcode para ASTC, sem decodificar o PNG.
-- O `StripResponse` passaria a aceitar um `shared_ptr<const KtxTex>`, como o `ThumbResponse::finish`.
+- **O que significa:** cada bloco de 256 linhas (RGBA, do leitor) vira ASTC 4x4 na GPU, num compute shader, e fica como textura comprimida (`CompressedTextureFactory`, `src/media/thumbs/compressedtexture.h`, que o `ThumbResponse::textureFactory()` já usa). Isso troca o encode da CPU (`owl::texture::KtxImg::encode`, UASTC, 3 a 85 s por página nas miniaturas) por um passe na GPU.
+- **Por onde:** o GL do app é a `vkg` da vkl (Upper-Level-Vulkan `src/vkg/`: `gl.cpp`, `program.cpp`, `objects.cpp`, `ktx.cpp`), exposta como `owl::gl` pelo owl-stl (`OWL_VKL_COMMIT`). Um compute shader novo e o dispatch vão lá, com a skill `vkl-vulkan-hpp` carregada antes de codar (regra do `CLAUDE.md` daquele repositório). Mudar a vkl mexe em três repositórios: a vkl, o owl-stl (`OWL_VKL_COMMIT` e a versão) e o `ports/owl` do OwlView (`REF`/`SHA512`).
+- **Contexto GL:** o contexto do scene graph é da thread de render. Ou o passe roda nela (`QQuickWindow::beforeRendering`, ou o `createTexture` do texture factory, que já roda ali), ou num `QOpenGLContext` compartilhado numa thread própria. Decida medindo.
+- **Encoders ASTC em GLSL para estudar** (conferir a licença antes de usar): encoders ASTC em compute shader (por exemplo, o `astc_encoder` em GLSL do projeto niepp) e o betsy do Godot (compressão na GPU, ETC2/BC; conferir se tem ASTC).
+- **Sem ASTC** (`gpuformats::astcOnGpu()` falso, ou testes offscreen), o bloco continua RGBA, como hoje.
+- **A confirmar com o usuário:** se o mesmo encode na GPU deve substituir também o encode KTX2 das miniaturas (o `thumbs: ktx2 … in N ms` do log).
 
 ## Outras pendências desta sessão
 
