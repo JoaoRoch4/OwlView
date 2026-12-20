@@ -20,8 +20,11 @@
 # fails when the app is gone before the tour ends (a crash). With PERF=1
 # (x11.yml's perf input; the user, 2026-12-20: "compila a versao de linux e
 # faz um perf") perf records the app through the tour, and the folder gets
-# perf-self.txt (each function's own time), perf-children.txt (with what it
-# calls) and perf-threads.txt (each thread's share).
+# perf-dsos.txt (each library's share), perf-self.txt (each function's own
+# time), perf-children.txt (with what it calls), perf-app.txt (the app's
+# binary alone, in shares of its own time: Mesa's software GL and FFmpeg's
+# software decoding take most of the runner's, and the phone has neither)
+# and perf-threads.txt (each thread's share).
 set -euo pipefail
 
 app=$(realpath "$1")
@@ -69,8 +72,13 @@ stop_perf() {
   wait "$perf_pid" || true
   perf_pid=
   local report=(perf report -i "$perf_data" --stdio -g none)
+  "${report[@]}" --no-children --sort dso --percent-limit 0.1 \
+    >"$out/perf-dsos.txt" 2>"$out/perf-report.log" || true
   "${report[@]}" --no-children --sort dso,symbol --percent-limit 0.3 \
-    >"$out/perf-self.txt" 2>"$out/perf-report.log" || true
+    >"$out/perf-self.txt" 2>>"$out/perf-report.log" || true
+  "${report[@]}" --no-children --dsos "$(basename "$app")" \
+    --percentage relative --sort symbol --percent-limit 0.2 \
+    >"$out/perf-app.txt" 2>>"$out/perf-report.log" || true
   "${report[@]}" --children --sort symbol --percent-limit 1 \
     >"$out/perf-children.txt" 2>>"$out/perf-report.log" || true
   "${report[@]}" --no-children --sort comm --percent-limit 0.1 \

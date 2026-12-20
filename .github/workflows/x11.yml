@@ -13,8 +13,9 @@ name: X11
 #
 # With -f perf=true (the user, 2026-12-20: "compila a versao de linux e faz
 # um perf") perf records the app through the tour (run.sh's PERF=1), and
-# x11-shots gets perf-self.txt, perf-children.txt and perf-threads.txt;
-# the container is then privileged, as perf_event_open and the runner's
+# x11-shots gets perf-dsos.txt, perf-self.txt, perf-children.txt,
+# perf-app.txt and perf-threads.txt (run.sh says what each holds), the app
+# linked with its symbols; the container is then privileged, as perf_event_open and the runner's
 # perf_event_paranoid ask.
 #
 # Also on a push that changes the tour's own files, any branch: a manual run
@@ -148,8 +149,10 @@ jobs:
           key: vcpkg-x11-fedora-clang23-${{ github.run_id }}
           restore-keys: vcpkg-x11-fedora-clang23-
 
+      # With perf, the Release link keeps the app's symbols (CMakeLists.txt's
+      # MEDIAPLAYER_KEEP_SYMBOLS): stripped, perf only shows addresses.
       - name: Configure (preset linux-ci)
-        run: cmake --preset linux-ci
+        run: cmake --preset linux-ci ${{ inputs.perf && '-DMEDIAPLAYER_KEEP_SYMBOLS=ON' || '' }}
 
       # Right after the configure, which builds the libraries: kept even if
       # the app's build fails.

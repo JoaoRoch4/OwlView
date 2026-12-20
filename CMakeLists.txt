@@ -62,8 +62,13 @@ endif()
 # -g). .dynsym stays, and JNI, Qt's loader and androiddeployqt need nothing
 # else. Debug and RelWithDebInfo keep their symbols, and Gradle keeps them in
 # those APKs (android/build.gradle.kts). Before every target, which take link
-# options when made.
-add_link_options("$<$<CONFIG:Release>:LINKER:--strip-all>")
+# options when made. MEDIAPLAYER_KEEP_SYMBOLS keeps them in a Release link too,
+# for perf to name the functions (x11.yml's perf input; the user, 2026-12-20:
+# "compila a versao de linux e faz um perf").
+option(MEDIAPLAYER_KEEP_SYMBOLS "Keep the symbols in a Release link (for perf)" OFF)
+if(NOT MEDIAPLAYER_KEEP_SYMBOLS)
+    add_link_options("$<$<CONFIG:Release>:LINKER:--strip-all>")
+endif()
 
 # Network: Image Board Helper's server (ScriptBridge, a QTcpServer).
 # LinguistTools: lrelease, for the translations (i18n/); a cross build finds
