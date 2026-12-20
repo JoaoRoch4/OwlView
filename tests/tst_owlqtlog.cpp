@@ -17,6 +17,7 @@
 
 #include <QByteArray>
 #include <QList>
+#include <QLoggingCategory>
 #include <QString>
 #include <QTest>
 #include <QUrl>
@@ -95,6 +96,15 @@ class TestOwlQtLog : public QObject {
   Q_OBJECT
 
  private slots:
+  // qDebug's category on, whatever the system's rules: Fedora's Qt ships
+  // /usr/share/qt6/qtlogging.ini with *.debug=false (the cloud's tests run in
+  // a fedora:rawhide container since 2026-12-20), which dropped the qDebug
+  // of bridgeForwardsQtMessages before any handler saw it. Rules set here
+  // come after that file.
+  void initTestCase() {
+    QLoggingCategory::setFilterRules("default.debug=true");
+  }
+
   void init() {
     kCat.set_level(std::nullopt);
     kOther.set_level(std::nullopt);

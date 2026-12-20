@@ -148,6 +148,12 @@ if(Python3_Interpreter_FOUND AND Git_FOUND)
         COMMAND ${Python3_EXECUTABLE}
             ${CMAKE_CURRENT_SOURCE_DIR}/tst_gallerydl_zipapp.py
             ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/gallerydl_zipapp.py)
+    # The APK's yt-dlp from its repository, by yt-dlp's own Makefile
+    # (cmake/ytdlp_zipapp.py): a local repository with a small Makefile.
+    add_test(NAME ytdlp_zipapp
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_ytdlp_zipapp.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/ytdlp_zipapp.py)
 endif()
 # A link opened from another app: asked to watch or download (LinkChoice).
 add_qt_test(linkprompt ${APP_SRC}/connection/link/linkprompt.h ${APP_SRC}/connection/link/linkprompt.cpp)

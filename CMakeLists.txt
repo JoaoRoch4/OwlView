@@ -589,10 +589,11 @@ set_target_properties(MediaPlayerApp PROPERTIES
     # yt-dlp's library (android/build.gradle.kts) runs libpython.so as a process
     # from the native library dir: the libraries must be extracted there.
     QT_ANDROID_LEGACY_PACKAGING TRUE
-    # The newest platform, the same on the phone and in the cloud build
+    # The newest stable platform, Android 17's 37.2 since 2026-12-20 (the user:
+    # "Usa o sdk do android 17"), the same on the phone and in the cloud build
     # (androiddeployqt would otherwise take the newest one installed);
     # androidx.core 1.19 needs 37 or later. The target SDK is Qt's default, 37.
-    QT_ANDROID_COMPILE_SDK_VERSION "android-37.1"
+    QT_ANDROID_COMPILE_SDK_VERSION "android-37.2"
     # The native code's level (ANDROID_PLATFORM in the presets): Android 17
     # (37) in the phone's build since 2026-12-20, when the phone got it (the
     # user: "mantém o mínimo 37 e depois a gente ajusta"); still Android 16
@@ -964,12 +965,15 @@ find_package(Python3 COMPONENTS Interpreter QUIET)
 # ytpdl"): cmake/gallerydl_zipapp.py fetches the ref, and puts the
 # gallery_dl package (bytecode at -OO, stored) with its dependencies
 # (requests and what it needs, pinned in android/gallerydl/requirements.txt,
-# from PyPI) in one zip among the APK's assets (android-build/gallerydl-
-# assets, which build.gradle reads). The same commit and pins: only a fetch.
-# Offline the last zip stays; with none, the gallery-dl pinned there.
+# each from its own GitHub repository at the pin's tag since 2026-12-20: "O
+# gallerydl do gh") in one zip, made by make (android/gallerydl/Makefile),
+# among the APK's assets (android-build/
+# gallerydl-assets, which build.gradle reads). The same commit and pins: only
+# a fetch. Offline the last zip stays; with none, the gallery-dl pinned there
+# and its dependencies from PyPI (pip's only use).
 if(ANDROID)
     if(NOT Python3_Interpreter_FOUND)
-        message(FATAL_ERROR "gallery-dl's zip needs Python 3 and pip")
+        message(FATAL_ERROR "gallery-dl's and yt-dlp's zips need Python 3")
     endif()
     set(MEDIAPLAYER_GALLERYDL_REF "master" CACHE STRING
         "gallery-dl's ref on GitHub for the APK: a branch, a tag, a commit, or latest (the newest release)")
@@ -987,7 +991,9 @@ if(ANDROID)
     # yt-dlp from GitHub, built into the APK at every build (the user,
     # 2026-12-12: "que seja o github como fonte e seja compilado durante a
     # compilação do app, não pelo maven"): cmake/ytdlp_zipapp.py fetches the
-    # ref, builds the zipapp (yt-dlp-extra's files, bytecode at -OO, stored)
+    # ref, has yt-dlp's own Makefile make the zipapp (make yt-dlp-extra; since
+    # 2026-12-20, "compilar o gallerydl e ytpdl com o make"), writes it again
+    # (bytecode at -OO, stored)
     # into android-build/res/raw/ytdlp, which Gradle prefers to
     # youtubedl-android's own; the app never updates it at run time
     # (ytdlp.cpp). Every build, since the ref may have moved: with the same

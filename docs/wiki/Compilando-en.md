@@ -51,7 +51,7 @@ The Fedora PC uses the `pc-*` presets (Qt from the official installer in `/opt/Q
 
 | Item | Value |
 | --- | --- |
-| minSdk / target / compile | 36 / 37 / `android-37.1` |
+| minSdk / target / compile | 36 / 37 / `android-37.2` |
 | NDK | r30 (`30.0.16248370`) |
 | AGP / Gradle / Gradle's JDK | 9.4.1 / 9.8.1 / 25 (Java 17 target) |
 | vcpkg | triplet `arm64-android36` (static, `c++_shared`), host `arm64-termux`; the `owl` stl through the `ports/owl/` port |

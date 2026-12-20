@@ -12,18 +12,16 @@ run time (ytdlp.cpp).
 
 Each run: fetch the ref (a branch, a tag, a commit, or "latest", the newest
 release tag) shallowly into <work>/src; when its commit changed, build the
-zipapp as yt-dlp's Makefile does for yt-dlp-extra (the yt-dlp release):
-
-- the code: every *.py of each yt_dlp folder with an __init__.py (not the
-  "__" ones), the *.js beside them (the YouTube solver's vendor files), and
-  yt_dlp_ejs from the yt-dlp-ejs wheel the Makefile pins (PyPI, its sha256
-  checked); yt_dlp/__main__.py at the top as __main__.py;
-- lazy_extractors.py made first (yt-dlp starts without importing every
-  extractor);
-- speed over size (the user: "ajusta o makefile para O3"): bytecode at -OO
-  beside the sources (legacy name.pyc, unchecked hashes) and the zip stored,
-  not deflated. Only the Python that runs this script reads that bytecode;
-  the 3.12 inside youtubedl-android skips it and compiles the sources.
+zipapp with yt-dlp's own Makefile (the user, 2026-12-20: "Faz o maestro
+compilar o gallerydl e ytpdl com o make"; until then this script copied
+what the Makefile does): `make lazy-extractors yt-dlp-extra`, the yt-dlp
+release, with the yt_dlp_ejs the Makefile pins (it downloads that wheel by
+pip, its sha256 checked). It needs make, zip, unzip and pip. Then, for
+speed over size (the user: "ajusta o makefile para O3"), the Makefile's zip
+is written again: bytecode at -OO beside the sources (legacy name.pyc,
+unchecked hashes) and stored, not deflated. Only the Python that runs this
+script reads that bytecode; the 3.12 inside youtubedl-android skips it and
+compiles the sources.
 
 Offline, or when GitHub fails, the last build stays (or, with none, the
 library's own yt-dlp). Never fails the app's build.
@@ -33,15 +31,12 @@ from __future__ import annotations
 
 import argparse
 import compileall
-import hashlib
-import json
 import os
 import py_compile
 import re
 import shutil
 import subprocess
 import sys
-import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -59,9 +54,9 @@ def git(*args: str, cwd: Path | None = None) -> str:
                           capture_output=True, timeout=600).stdout.strip()
 
 
-def latest_release() -> str:
+def latest_release(repo: str) -> str:
     tags: list[str] = []
-    for line in git("ls-remote", "--tags", "--refs", REPO).splitlines():
+    for line in git("ls-remote", "--tags", "--refs", repo).splitlines():
         tag = line.rsplit("/", 1)[-1]
         if RELEASE_TAG.match(tag):
             tags.append(tag)
@@ -70,72 +65,39 @@ def latest_release() -> str:
     return max(tags, key=lambda t: [int(p) for p in t.split(".")])
 
 
-def fetch(ref: str, src: Path) -> str:
+def fetch(repo: str, ref: str, src: Path) -> str:
     """The ref checked out in src; its commit."""
     if not (src / ".git").is_dir():
         src.mkdir(parents=True, exist_ok=True)
         git("init", "-q", cwd=src)
-        git("remote", "add", "origin", REPO, cwd=src)
+    # The repository given now, whichever one the folder fetched before.
+    if "origin" in git("remote", cwd=src).split():
+        git("remote", "set-url", "origin", repo, cwd=src)
+    else:
+        git("remote", "add", "origin", repo, cwd=src)
     git("fetch", "-q", "--depth", "1", "origin", ref, cwd=src)
     git("checkout", "-q", "--detach", "--force", "FETCH_HEAD", cwd=src)
     git("clean", "-q", "-f", "-d", "-x", cwd=src)
     return git("rev-parse", "HEAD", cwd=src)
 
 
-def makefile_value(makefile: str, name: str) -> str:
-    match = re.search(rf"^{name}\s*=\s*(.+)$", makefile, re.M)
-    if not match:
-        raise RuntimeError(f"{name} not in yt-dlp's Makefile")
-    return match.group(1).strip()
+def make(src: Path) -> Path:
+    """yt-dlp's own Makefile: the yt-dlp release's zipapp in src."""
+    tool = shutil.which("make")
+    if tool is None:
+        raise RuntimeError("no make")
+    subprocess.run([tool, "lazy-extractors", "yt-dlp-extra",
+                    f"PYTHON={sys.executable}"],
+                   cwd=src, check=True, capture_output=True, text=True,
+                   timeout=900)
+    return src / "yt-dlp"
 
 
-def ejs_wheel(src: Path, cache: Path) -> Path:
-    """yt-dlp-ejs's wheel at the version and hash the Makefile pins."""
-    makefile = (src / "Makefile").read_text()
-    version = makefile_value(makefile, "EJS_VERSION")
-    name = makefile_value(makefile, "EJS_WHEEL_NAME")
-    digest = makefile_value(makefile, "EJS_WHEEL_HASH").removeprefix("sha256:")
-    wheel = cache / name
-    if wheel.is_file() and hashlib.sha256(wheel.read_bytes()).hexdigest() == digest:
-        return wheel
-    with urllib.request.urlopen(
-            f"https://pypi.org/pypi/yt-dlp-ejs/{version}/json", timeout=60) as r:
-        files: list[dict[str, str]] = json.load(r)["urls"]
-    url = next(f["url"] for f in files if f["filename"] == name)
-    with urllib.request.urlopen(url, timeout=120) as r:
-        data = r.read()
-    if hashlib.sha256(data).hexdigest() != digest:
-        raise RuntimeError(f"{name}: sha256 differs from the Makefile's")
-    cache.mkdir(parents=True, exist_ok=True)
-    wheel.write_bytes(data)
-    return wheel
-
-
-def stage(src: Path, wheel: Path, into: Path) -> None:
-    """The files of the zipapp, as the Makefile picks them."""
+def unpack(zipapp: Path, into: Path) -> None:
+    """The Makefile's zipapp, unpacked (zipfile skips its #! line)."""
     shutil.rmtree(into, ignore_errors=True)
-    package = src / "yt_dlp"
-    for init in sorted(package.rglob("__init__.py")):
-        folder = init.parent
-        if "/__" in "/" + folder.relative_to(src).as_posix():
-            continue
-        for pattern in ("*.py", "*.js"):
-            for file in folder.glob(pattern):
-                target = into / file.relative_to(src)
-                target.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(file, target)
-    # The *.js folders without an __init__.py (the solver's vendor files).
-    for file in package.rglob("*.js"):
-        target = into / file.relative_to(src)
-        if not target.exists():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(file, target)
-    (into / "yt_dlp" / "__main__.py").unlink(missing_ok=True)
-    shutil.copy2(package / "__main__.py", into / "__main__.py")
-    with zipfile.ZipFile(wheel) as whl:
-        for name in whl.namelist():
-            if name.startswith("yt_dlp_ejs/") and name.endswith((".py", ".js")):
-                whl.extract(name, into)
+    with zipfile.ZipFile(zipapp) as zf:
+        zf.extractall(into)
 
 
 def write_zipapp(stage_dir: Path, out: Path, optimize: int | None) -> int:
@@ -161,6 +123,8 @@ def write_zipapp(stage_dir: Path, out: Path, optimize: int | None) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser(description="yt-dlp from GitHub, built into the APK")
     parser.add_argument("--ref", default="master")
+    parser.add_argument("--repo", default=REPO,
+                        help="yt-dlp's repository (a local one: tests)")
     parser.add_argument("--work", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--optimize", default="2",
@@ -170,8 +134,8 @@ def main() -> int:
     out: Path = args.out
     built = work / "built-commit"
     try:
-        ref = latest_release() if args.ref == "latest" else args.ref
-        commit = fetch(ref, work / "src")
+        ref = latest_release(args.repo) if args.ref == "latest" else args.ref
+        commit = fetch(args.repo, ref, work / "src")
     except (subprocess.SubprocessError, OSError, RuntimeError) as error:
         detail = getattr(error, "stderr", "") or str(error)
         say(f"GitHub unreachable ({detail.strip()[:200]}): "
@@ -183,15 +147,13 @@ def main() -> int:
         return 0
     src = work / "src"
     try:
-        subprocess.run([sys.executable, "devscripts/make_lazy_extractors.py",
-                        "yt_dlp/extractor/lazy_extractors.py"],
-                       cwd=src, check=True, capture_output=True, timeout=600)
-        wheel = ejs_wheel(src, work / "ejs")
-        stage(src, wheel, work / "stage")
+        unpack(make(src), work / "stage")
         optimize = None if args.optimize == "none" else int(args.optimize)
         count = write_zipapp(work / "stage", out, optimize)
-    except (subprocess.SubprocessError, OSError, RuntimeError, StopIteration) as error:
-        say(f"building yt-dlp failed ({error}): "
+    except (subprocess.SubprocessError, OSError, RuntimeError,
+            zipfile.BadZipFile) as error:
+        detail = (getattr(error, "stderr", "") or str(error)).strip()[-300:]
+        say(f"building yt-dlp failed ({detail}): "
             + ("the last yt-dlp stays" if out.is_file()
                else "the APK keeps youtubedl-android's own"))
         return 0

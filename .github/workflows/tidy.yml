@@ -29,74 +29,96 @@ permissions:
 jobs:
   tidy:
     runs-on: ubuntu-24.04
+    # Fedora Rawhide, as build-apk.yml (the user, 2026-12-20: "Aí você usa um
+    # container do Fedora aí na nuvem"): Fedora's Qt 6.12.1 is the host Qt,
+    # the Android Qt comes from download.qt.io (.github/qt-download.py), no
+    # aqt. The runner's Android SDK comes in as a volume.
+    container:
+      image: fedora:rawhide
+      volumes:
+        - /usr/local/lib/android:/usr/local/lib/android
     timeout-minutes: 75
     env:
       QT_VERSION: '6.12.1'
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      QT_ROOT_DIR: /opt/Qt/6.12.1/android_arm64_v8a
+      QT_HOST_PATH: /usr
+      QT_HOST_PATH_CMAKE_DIR: /usr/lib64/cmake
       NDK_VERSION: '30.0.16248370'
       # The NDK's clang, as build-apk.yml's (.github/ndk-llvm.sh).
       LLVM_MAJOR: '23'
-      # Only read: build-apk.yml saves the archives.
-      VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,read'
       VCPKG_DISABLE_METRICS: '1'
+      VCPKG_FORCE_SYSTEM_BINARIES: '1'
 
     steps:
+      - name: git, tar and zstd
+        run: |
+          # A Rawhide mirror once held this silent for 7 minutes (2026-12-20,
+          # the other jobs took 5 s): a time limit, and another mirror.
+          for try in 1 2 3; do
+            timeout 180 dnf install -y -q --setopt=install_weak_deps=False git tar gzip zstd && break
+            echo "dnf: try $try failed or hung"; [ "$try" = 3 ] && exit 1
+            dnf clean metadata
+          done
+          git config --global --add safe.directory '*'
+
       - uses: actions/checkout@v7
 
-      # NASM: the ports' assembly (Go left with BoringSSL, 2026-11-25).
-      # clang 23 for the NDK, as build-apk.yml's.
-      - name: Ninja, NASM and clang ${{ env.LLVM_MAJOR }}
-        run: |
-          .github/llvm-apt.sh "$LLVM_MAJOR" --no-env
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends ninja-build nasm \
-            "clang-$LLVM_MAJOR" "lld-$LLVM_MAJOR" "llvm-$LLVM_MAJOR"
+      # build-apk.yml's packages: the same configure needs the same tools.
+      - name: Fedora packages and Qt (.github/dnf/build-apk.txt)
+        run: .github/dnf-install.sh .github/dnf/build-apk.txt "$QT_VERSION"
+
+      # Only read: build-apk.yml saves the archives.
+      - name: Paths in the workspace
+        run: echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/vcpkg-archives,read" >> "$GITHUB_ENV"
+
+      # sdkmanager is Java; the container has none.
+      - name: Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
 
       # The same environment as build-apk.yml's, for the same configure.
-      - name: Android platform 37.1 and NDK r30
+      - name: Android platform 37.2 and NDK r30
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdk" --licenses >/dev/null
-          "$sdk" "platforms;android-37.1" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
+          "$sdk" "platforms;android-37.2" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: clang ${{ env.LLVM_MAJOR }} in the NDK
-        run: .github/ndk-llvm.sh "$ANDROID_NDK_HOME" "/usr/lib/llvm-$LLVM_MAJOR"
+        run: .github/ndk-llvm.sh "$ANDROID_NDK_HOME" "/usr/lib64/llvm$LLVM_MAJOR"
 
-      - name: Qt for Android, with the desktop Qt as its host
-        uses: jurplel/install-qt-action@v4
+      # build-apk.yml's Android Qt cache: only restored here.
+      - name: The Android Qt's cache
+        uses: actions/cache/restore@v6
         with:
-          version: ${{ env.QT_VERSION }}
-          host: all_os
-          target: android
-          arch: android_arm64_v8a
-          modules: qtmultimedia qtimageformats qtshadertools
-          extra: --autodesktop
-          aqtversion: '>=3.3'
-          cache: true
+          path: /opt/Qt
+          key: qt-download-android-${{ env.QT_VERSION }}-${{ hashFiles('.github/qt-download.py') }}
 
-      - name: The desktop Qt as QT_HOST_PATH
+      - name: Qt ${{ env.QT_VERSION }} for Android (.github/qt-download.py)
         run: |
-          [ "$(basename "$QT_ROOT_DIR")" = android_arm64_v8a ] || { echo "QT_ROOT_DIR=$QT_ROOT_DIR"; exit 1; }
-          host="$(dirname "$QT_ROOT_DIR")/gcc_64"
-          test -x "$host/bin/androiddeployqt"
-          echo "QT_HOST_PATH=$host" >> "$GITHUB_ENV"
+          .github/qt-download.py "$QT_VERSION" /opt/Qt android
+          test -f "$QT_ROOT_DIR/lib/cmake/Qt6/qt.toolchain.cmake"
 
       # At the phone's commit, as build-apk.yml: the same ABI hashes, so its
       # archives serve here.
       - name: vcpkg
         run: |
-          git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
-          git -C "$RUNNER_TEMP/vcpkg" checkout -q "$(cat .github/vcpkg-commit)"
-          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
-          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
-          mkdir -p vcpkg-archives
+          git clone --filter=blob:none https://github.com/microsoft/vcpkg /opt/vcpkg
+          git -C /opt/vcpkg checkout -q "$(cat .github/vcpkg-commit)"
+          /opt/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          echo "VCPKG_ROOT=/opt/vcpkg" >> "$GITHUB_ENV"
+          mkdir -p vcpkg-archives /opt/vcpkg/downloads
+          cp .github/vcpkg-downloads/*.patch /opt/vcpkg/downloads/
 
       - name: vcpkg's binary cache
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-newest
-          restore-keys: vcpkg-arm64-android36-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
+          key: vcpkg-arm64-android36-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-newest
+          restore-keys: vcpkg-arm64-android36-fedora-ndk${{ env.NDK_VERSION }}-clang${{ env.LLVM_MAJOR }}-
 
       # The compile database of the APK's own preset, and every target's moc
       # files (CMake's global autogen target), not the build.

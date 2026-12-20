@@ -15,12 +15,14 @@ mkdir -p "$home"/{Movies,Download,DCIM,Pictures,Music}
 make() {
   ffmpeg -hide_banner -loglevel error -y "$@"
 }
+# VIDEO_CODEC: H.264, or MPEG-4 where FFmpeg has no H.264 encoder.
+. "$(dirname "$0")/videocodec.sh"
 make -f lavfi -i testsrc2=size=1280x720:rate=30 \
   -f lavfi -i sine=frequency=440:sample_rate=48000 -t 12 \
-  -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$home/Movies/landscape.mp4"
+  "${VIDEO_CODEC[@]}" -pix_fmt yuv420p -c:a aac -shortest "$home/Movies/landscape.mp4"
 make -f lavfi -i testsrc2=size=720x1280:rate=30 \
   -f lavfi -i sine=frequency=550:sample_rate=48000 -t 8 \
-  -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest "$home/DCIM/portrait.mp4"
+  "${VIDEO_CODEC[@]}" -pix_fmt yuv420p -c:a aac -shortest "$home/DCIM/portrait.mp4"
 make -f lavfi -i testsrc2=size=320x240:rate=10 -t 3 "$home/Download/clip.gif"
 make -f lavfi -i testsrc2=size=1024x768 -frames:v 1 "$home/Pictures/photo.png"
 make -f lavfi -i sine=frequency=330:sample_rate=48000 -t 6 \

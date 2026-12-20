@@ -19,10 +19,12 @@ mkdir -p "$home/Movies/Natureza" "$home/Movies/Fractais" \
 make() {
   ffmpeg -hide_banner -loglevel error -y "$@"
 }
-# video <file> <lavfi source> [seconds]: H.264 with a quiet tone.
+# VIDEO_CODEC: H.264, or MPEG-4 where FFmpeg has no H.264 encoder.
+. "$(dirname "$0")/../videocodec.sh"
+# video <file> <lavfi source> [seconds]: the video with a quiet tone.
 video() {
   make -f lavfi -i "$2" -f lavfi -i sine=frequency=220:sample_rate=48000 \
-    -t "${3:-8}" -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p \
+    -t "${3:-8}" "${VIDEO_CODEC[@]}" -pix_fmt yuv420p \
     -c:a aac -b:a 64k -shortest "$1"
 }
 video "$home/Movies/Fractais/Mandelbrot.mp4" \
