@@ -24,6 +24,7 @@
 #include "logfile.h"
 #include "mediadb.h"
 #include "mediaindex.h"
+#include "mediakind.h"
 #include "openwith.h"
 #include "owl.h"
 #include "preferences.h"
@@ -79,6 +80,8 @@ int main(int argc, char* argv[]) {
   // Android in the app's folder of the shared storage
   // (Android/data/<package>/files/logs), which adb and a computer reach.
   owl::logfile::install(owl::logfile::defaultFolder());
+  // Long strips past Qt's 256 MB once decoded, before the first picture.
+  owl::media::formats::allowLargePictures();
 
   // The thumbnails (image://thumb/…): made before the engine, so it outlives
   // QML's last request; the provider and each response share it.

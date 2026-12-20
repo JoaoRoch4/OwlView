@@ -37,6 +37,20 @@ bool isVectorImage(const QString& file_name);
 QStringList mediaNameFilters();
 
 /**
+ * How large a decoded picture Qt's image readers take, in MB. Qt's own limit
+ * is 256, and its PNG reader decodes the whole picture even for a strip of it
+ * (an Image's sourceClipRect) or a thumbnail (setScaledSize).
+ */
+inline constexpr int kPictureLimitMb = 1024;
+
+/**
+ * Lets Qt's image readers decode pictures up to kPictureLimitMb (the user,
+ * 2026-12-20: "uma tirinha nao caregou por causa desse limite": a strip of
+ * 3512 x 28063 pixels, 394 MB decoded). Once, before the first picture.
+ */
+void allowLargePictures();
+
+/**
  * What the lists' "kind" role holds, for QML: kind === ItemKind.Video, an
  * integer comparison the QML compiler checks (a mistyped name fails
  * qmllint), where until 2026-10-25 every frame compared the strings "video",
