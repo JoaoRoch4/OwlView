@@ -69,6 +69,18 @@ for ndk; do
         clang-[0-9]*)
           grep -qx "# llvm: $LLVM" "$f" 2>/dev/null || { rm -f "$f" && write_clang_wrapper "$f"; }
           continue ;;
+        clang|clang++)
+          # The NDK's own aliases of its clang-<major>, which they must keep
+          # reaching: that wrapper gives clang the NDK's resource dir. Followed
+          # as links below, they went straight to the LLVM's clang, which with
+          # the NDK's -no-canonical-prefixes looked for the Android runtimes in
+          # a lib/clang/<LLVM major> the NDK lacks, and no APK linked since the
+          # Termux of 2026-12-13 (the user, 2026-12-20: "corrige o script").
+          wrapper=$(cd "$bin" && ls -d clang-[0-9]* 2>/dev/null | head -n 1)
+          if [ -n "$wrapper" ]; then
+            [ "$(readlink "$f")" = "$wrapper" ] || { rm -f "$f" && ln -s "$wrapper" "$f"; }
+            continue
+          fi ;;
       esac
       target=$LLVM/bin/$name
       [ -x "$target" ] || target=$PREFIX/bin/$name
