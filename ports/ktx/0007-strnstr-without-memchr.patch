@@ -1,0 +1,43 @@
+diff --git a/lib/writer2.c b/lib/writer2.c
+index ca3619a..e3582a0 100644
+--- a/lib/writer2.c
++++ b/lib/writer2.c
+@@ -74,26 +74,20 @@
+ static char*
+ strnstr(const char *haystack, const char *needle, size_t len)
+ {
+-    size_t i;
+-    size_t needleLen;
+-    const char* needleEnd;
+-
+-    // strnlen is not part of the C standard and does not compile on some platforms, 
+-    // use case is covered by memchr.
+-    needleEnd = (char *)memchr(needle, 0, len);
+-    if (needleEnd == needle)
+-        return (char *)haystack;
++    // Having fallen foul of Android's (Linux's?) memchr implementation
++    // reading len bytes and triggering FORTIFY checks, when using it to
++    // determine the length of needle and the length is less than len bytes,
++    // implement without relying on external functions.
++    size_t i, j;
+ 
+-    needleLen = len;
+-    if (needleEnd != NULL)
+-        needleLen = needleEnd - needle;
++    if (needle[0] == '\0')
++        return (char *)haystack;
+ 
+-    for (i = 0; i <= len - needleLen; i++)
+-    {
+-        if (haystack[0] == needle[0]
+-            && strncmp(haystack, needle, needleLen) == 0)
+-            return (char *)haystack;
+-        haystack++;
++    for (i = 0; i < len && haystack[i]; i++) {
++        for (j = 0; needle[j] && haystack[i] && needle[j] == haystack[i] && i < len; j++, i++) { }
++        i = i - j;
++        if (needle[j] == '\0')
++            return ((char *)&haystack[i]);
+     }
+     return NULL;
+ }

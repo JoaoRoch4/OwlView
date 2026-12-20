@@ -426,7 +426,7 @@ Traduções (.ts do pt_BR).
 - `i18n/qtmediaplayer_pt_BR.ts`
 
 ## ports/
-Ports de overlay do vcpkg (FFmpeg com mbedTLS; owl-stl, a stl vinda do próprio repositório, veja o CLAUDE.md da stl); só arquivos de port podem ficar aqui.
+Ports de overlay do vcpkg (FFmpeg com mbedTLS; ktx com um strnstr que o FORTIFY do Android aceita; owl-stl, a stl vinda do próprio repositório, veja o CLAUDE.md da stl); só arquivos de port podem ficar aqui.
 
 - `ports/CLAUDE.md`
 - `ports/ffmpeg/0003-fix-windowsinclude.patch`
@@ -449,6 +449,15 @@ Ports de overlay do vcpkg (FFmpeg com mbedTLS; owl-stl, a stl vinda do próprio 
 - `ports/ffmpeg/usage`
 - `ports/ffmpeg/vcpkg-cmake-wrapper.cmake`
 - `ports/ffmpeg/vcpkg.json`
+- `ports/ktx/0001-Use-vcpkg-zstd.patch`
+- `ports/ktx/0003-mkversion.patch`
+- `ports/ktx/0004-quirks.patch`
+- `ports/ktx/0005-no-vendored-libs.patch`
+- `ports/ktx/0006-fix-ios-install.patch`
+- `ports/ktx/0007-strnstr-without-memchr.patch`
+- `ports/ktx/ktxread-libtool.diff`
+- `ports/ktx/portfile.cmake`
+- `ports/ktx/vcpkg.json`
 - `ports/libjxl/fix-dependencies.patch`
 - `ports/libjxl/fix-jxl-static.diff`
 - `ports/libjxl/fix-pkgconfig.diff`
