@@ -194,6 +194,14 @@ jobs:
         env:
           SCREEN: ${{ inputs.screen || 'x11' }}
         run: |
+          # The test videos by vcpkg's FFmpeg (vcpkg.json's ffmpeg-cli, on in
+          # linux-ci), whose H.264 encoder is OpenH264 built from source;
+          # Fedora's ffmpeg-free has none (the user, 2026-12-20: "ffmpeg do
+          # vcpkg").
+          tools=build/build-linux-ci/vcpkg_installed/x64-linux/tools/ffmpeg
+          test -x "$tools/ffmpeg"
+          export PATH="$PWD/$tools:$PATH"
+          ffmpeg -hide_banner -encoders 2>/dev/null | grep -E "libopenh264|libx264" || true
           app=$(find build/build-linux-ci -maxdepth 2 -type f -name MediaPlayerApp -perm -u+x | head -1)
           .github/x11/run.sh "$app" "${{ inputs.tour || 'basic' }}" "$GITHUB_WORKSPACE/x11-shots"
 

@@ -13,8 +13,9 @@ clang lld llvm
 qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
 qt6-qtmultimedia-devel qt6-qtsvg-devel qt6-qtshadertools-devel
 qt6-qtimageformats qt6-qttools-devel qt6-linguist qt6-qtwayland
-# The X server and the tour's tools (xdotool, ImageMagick's import), ffmpeg.
-xorg-x11-server-Xvfb xdpyinfo xdotool ImageMagick ffmpeg-free
+# The X server and the tour's tools (xdotool, ImageMagick's import); the
+# test videos' ffmpeg is vcpkg's (vcpkg.json's ffmpeg-cli, x11.yml).
+xorg-x11-server-Xvfb xdpyinfo xdotool ImageMagick
 # The Wayland screen (run.sh's SCREEN=wayland): sway, grim and xkbcli for
 # wlinput.py's keymap.
 sway grim libxkbcommon-utils
