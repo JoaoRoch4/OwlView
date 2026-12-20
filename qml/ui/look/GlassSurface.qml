@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
 import QtQuick
-import QtQuick.Effects
 import QtQuick.Shapes
 import io.qt.filenameprovider
 
@@ -110,7 +109,41 @@ Item {
         }
     }
 
-    MultiEffect {
+    // The blur's Gaussian, in texels of the quarter-size capture (4 dp
+    // each): sigma 14 dp, the one closest to MultiEffect's blur at blurMax
+    // reach (64), measured against it on tst_ui_glass's stripes (44 dB;
+    // 12 dp gave 36, 16 gave 41, 21 gave 37). The user, 2026-12-20:
+    // "Desfoque próprio, mesmo raio".
+    readonly property real blurSigma: 14 / 4
+
+    // Across: a pass at the capture's quarter size, kept in a texture.
+    ShaderEffect {
+        id: across
+
+        x: -root.reach
+        y: -root.reach
+        width: root.width + 2 * root.reach
+        height: root.height + 2 * root.reach
+        visible: root.blurred
+        property Item source: behind
+        property size texel: Qt.size(1 / behind.textureSize.width, 0)
+        property real sigma: root.blurSigma
+        fragmentShader: "shaders/glassblurh.frag.qsb"
+    }
+
+    ShaderEffectSource {
+        id: acrossTexture
+
+        visible: false
+        sourceItem: root.blurred ? across : null
+        hideSource: true
+        live: root.blurred
+        textureSize: behind.textureSize
+    }
+
+    // Down, on the screen: the rest of the blur, the saturation, and only
+    // the window's own shape (its corners) of the wider capture.
+    ShaderEffect {
         id: blur
 
         objectName: "glassBlur"
@@ -119,46 +152,16 @@ Item {
         width: root.width + 2 * root.reach
         height: root.height + 2 * root.reach
         visible: root.blurred
-        source: behind
-        // The margin is captured above; the effect's own would spill the
-        // blur past it.
-        autoPaddingEnabled: false
-        blurEnabled: true
-        blur: 1
-        blurMax: root.reach
-        saturation: root.draw.saturation
         opacity: root.shown
-        // Only the window's own shape (and corners) of the wider blur.
-        maskEnabled: true
-        maskSource: corners
-        maskThresholdMin: 0.5
-        maskSpreadAtMin: 0.2
-    }
-
-    // The blur's mask: the window's shape, inside the blur's margin. Always
-    // a layer: made again each time the blur came back (a drawer opening,
-    // the glass switched off and on in Settings), the blur kept the old
-    // layer's texture and drew nothing until the app restarted (2026-11-23,
-    // the user: "se você desabilitar os painéis de vidro e habilitar de novo
-    // eles perdem a transparência"; tst_ui_glass theBlurShowsWhatIsBehind).
-    // At a quarter of the size, as the blur: the mask's edge is soft anyway.
-    Item {
-        id: corners
-
-        anchors.fill: blur
-        visible: false
-        layer.enabled: true
-        layer.textureSize: Qt.size(Math.max(1, Math.ceil(corners.width / 4)),
-                                   Math.max(1, Math.ceil(corners.height / 4)))
-
-        Rectangle {
-            x: root.reach
-            y: root.reach
-            width: root.width
-            height: root.height
-            radius: root.radius
-            color: "white"
-        }
+        property Item source: acrossTexture
+        property size texel: Qt.size(0, 1 / acrossTexture.textureSize.height)
+        property real sigma: root.blurSigma
+        property real saturation: root.draw.saturation
+        property size itemSize: Qt.size(blur.width, blur.height)
+        property rect bounds: Qt.rect(root.reach, root.reach, root.width, root.height)
+        property real radius: root.radius
+        property real feather: 1
+        fragmentShader: "shaders/glassblurv.frag.qsb"
     }
 
     // The surface: the window's tone, as translucent as the slider says.
