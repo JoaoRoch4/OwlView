@@ -199,8 +199,6 @@ ListView {
 
     clip: true
     spacing: layout.gap
-    // The masonry is one delegate: the ListView only scrolls it.
-    model: view.masonry ? 1 : layout
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
@@ -209,7 +207,21 @@ ListView {
     // picture that came stays while its row is kept.
     cacheBuffer: height * Config.listScreensKept
 
-    delegate: view.masonry ? masonryDelegate : rowDelegate
+    // The masonry is one delegate: the ListView only scrolls it. The model
+    // and the delegate change together, through no model (showView()):
+    // bound apart, the rows' delegate came before the rows, and was made on
+    // the masonry's model, which has none of its roles (the phone's log,
+    // 2026-12-20: "Cannot create delegate", "Required property rowHeight
+    // was not initialized").
+    onMasonryChanged: view.showView()
+    onLayoutChanged: view.showView()
+    Component.onCompleted: view.showView()
+
+    function showView(): void {
+        view.model = null
+        view.delegate = view.masonry ? masonryDelegate : rowDelegate
+        view.model = view.masonry ? 1 : view.layout
+    }
 
     Component {
         id: masonryDelegate
