@@ -3,7 +3,7 @@
 # What actions/checkout, actions/cache, vcpkg and Gradle need in a bare
 # container; gh for .github/prune-caches.sh; 7zip for qt-download.py.
 git tar gzip zstd xz zip unzip curl which findutils diffutils procps-ng gh
-cmake ninja-build ccache make pkgconf-pkg-config python3 perl 7zip
+cmake ninja-build ccache make pkgconf-pkg-config python3 python3-pip perl 7zip
 # NASM for the ports' assembly; autotools for those ports.
 nasm autoconf automake autoconf-archive libtool
 # clang 23, the phone's, put in the NDK's place by .github/ndk-llvm.sh from

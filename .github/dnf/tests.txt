@@ -6,7 +6,7 @@
 git tar gzip zstd xz zip unzip curl which findutils diffutils procps-ng
 # gh: .github/prune-caches.sh lists and deletes the old caches.
 gh
-cmake ninja-build ccache make pkgconf-pkg-config python3 perl
+cmake ninja-build ccache make pkgconf-pkg-config python3 python3-pip perl
 # nasm: vcpkg's libvpx (FFmpeg's VP8/VP9) won't build on x64 without it;
 # autoconf and libtool for the autotools ports.
 nasm autoconf automake autoconf-archive libtool

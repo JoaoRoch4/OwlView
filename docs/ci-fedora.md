@@ -13,6 +13,7 @@ Antes era o Ubuntu do runner: o Qt pelo `jurplel/install-qt-action` (o aqt), o c
 - **SDK do Android:** o do runner, montado como volume em `/usr/local/lib/android`; o `sdkmanager` roda no Java 25 do `setup-java`.
 - **Android Studio:** `.github/android-studio.sh /opt` instala o Android Studio inteiro (versão e SHA-256 fixados no script) no Build APK e no setup das sessões na nuvem. O build não o usa; ele não vai para nenhum cache (1,5 GB empurraria os do vcpkg e do ccache para fora dos 10 GB). Sem emulador: os runners e a VM das sessões não têm `/dev/kvm`.
 - **Vídeos de teste:** o `ffmpeg-free` do Fedora não tem o encoder H.264 (patentes); os tours geram os vídeos com o encoder MPEG-4 do próprio FFmpeg quando o `libx264` falta (`.github/x11/videocodec.sh`).
+- **O que o Fedora faz diferente:** o Python é o do Rawhide (3.15), com o `pip` pelo `python3-pip` (o `tst_gallerydl_zipapp` o chama); o Qt do Fedora traz `/usr/share/qt6/qtlogging.ini` com `*.debug=false`, e por isso um teste que depende do `qDebug` liga a categoria dele (`QLoggingCategory::setFilterRules`, como o `tst_owlqtlog`).
 - **Wayland:** o Tests e o X11 instalam o `qt6-qtwayland` e o `sway` (o X11 também o `grim`), para rodar o app e os testes de tela num compositor Wayland além do Xvfb.
 
 ## Diferenças de um container
