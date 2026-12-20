@@ -9,6 +9,7 @@
 #include <QString>
 #include <QUrl>
 
+#include "longpicture.h"
 #include "mediakind.h"
 
 namespace owl::library::home {
@@ -33,6 +34,9 @@ struct HomeItem {
   Q_PROPERTY(owl::media::formats::ItemKind::Kind kind MEMBER kind FINAL)
   Q_PROPERTY(QString ext MEMBER ext FINAL)
   Q_PROPERTY(QString chip MEMBER chip FINAL)
+  /** A picture twice as tall as wide or more (a comic's strip): the masonry
+   * shows its file in strips at the tile's width, not its thumbnail. */
+  Q_PROPERTY(bool longPicture READ longPicture FINAL)
 
  public:
   QUrl source;
@@ -47,6 +51,12 @@ struct HomeItem {
       owl::media::formats::ItemKind::None;
   QString ext;
   QString chip;
+
+  /** Whether it is a long picture (owl::media::playback::isLongAspect). */
+  [[nodiscard]] bool longPicture() const {
+    return kind == owl::media::formats::ItemKind::Image &&
+           owl::media::playback::isLongAspect(aspect);
+  }
 
   friend bool operator==(const HomeItem&, const HomeItem&) = default;
 };

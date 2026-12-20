@@ -30,19 +30,30 @@ Image {
     property bool keep: true
     // How many screens from the window still count as on screen.
     property real screensAhead: Config.thumbScreensAhead
+    // Without keep: how far a picture that came may go before it is let go,
+    // further than screensAhead so a scroll back and forth past the edge
+    // doesn't decode it over and over (a comic's strips, 2026-12-20: "toma
+    // cuidado pro app também não ficar carregando thumbnail o tempo todo").
+    property real keptScreens: root.screensAhead
 
-    // Whether any of it is inside the window or Config.thumbScreensAhead
-    // screens from it, each way.
+    // Whether any of it is inside the window or screensAhead screens from
+    // it, each way.
+    function insideWindow(): bool {
+        return root.within(root.screensAhead)
+    }
+
+    // Whether any of it is inside the window or screens screens from it,
+    // each way.
     // Its parent's visibility, not its own: callers hide the picture until
     // it is ready.
-    function insideWindow(): bool {
+    function within(screens: real): bool {
         const content = root.Window.contentItem
         if (content === null || root.parent === null || !root.parent.visible
                 || root.width <= 0 || root.height <= 0)
             return false
         const corner = root.mapToItem(content, 0, 0)
-        const across = content.width * root.screensAhead
-        const down = content.height * root.screensAhead
+        const across = content.width * screens
+        const down = content.height * screens
         return corner.x < content.width + across && corner.x + root.width > -across
                && corner.y < content.height + down && corner.y + root.height > -down
     }
@@ -77,6 +88,12 @@ Image {
         repeat: true
         triggeredOnStart: true
         running: (!root.kept || !root.keep) && root.picture.toString() !== ""
-        onTriggered: root.onScreen = root.insideWindow()
+        onTriggered: {
+            const inside = root.within(root.kept ? root.keptScreens : root.screensAhead)
+            // Let go (keep off): asked anew only screensAhead away.
+            if (!inside && !root.keep)
+                root.kept = false
+            root.onScreen = inside
+        }
     }
 }

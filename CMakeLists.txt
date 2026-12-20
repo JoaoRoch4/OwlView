@@ -220,6 +220,7 @@ qt_add_executable(MediaPlayerApp
     src/presentation/ui/apptranslator.h
     src/presentation/ui/apptranslator.cpp
     src/media/playback/imageinfo.h
+    src/media/playback/longpicture.h
     src/media/playback/imageinfo.cpp
     src/presentation/ui/inforows.h
     src/library/historylist.h
