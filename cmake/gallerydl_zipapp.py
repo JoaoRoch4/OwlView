@@ -19,9 +19,11 @@ dependencies changed, build the zip:
   from PyPI by pip): the package's files as the wheel has them (checked
   file by file on 2026-12-20: the same bytes), with the _version.py that
   urllib3's build writes;
-- speed over size, as yt-dlp's: bytecode at -OO beside the sources (legacy
-  name.pyc, unchecked hashes; only a Python of the same version reads it)
-  and the zip stored, not deflated.
+- the zip made by make, with android/gallerydl/Makefile (the user,
+  2026-12-20: "Faz o maestro compilar o gallerydl e ytpdl com o make");
+- then, speed over size, as yt-dlp's: that zip written again with bytecode
+  at -OO beside the sources (legacy name.pyc, unchecked hashes; only a
+  Python of the same version reads it), stored, not deflated.
 
 Offline, or when GitHub fails, the last build stays; with none, the
 gallery-dl pinned in the requirements and its dependencies come from PyPI
@@ -50,6 +52,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 REPO = "https://github.com/mikf/gallery-dl"
+MAKEFILE = Path(__file__).resolve().parents[1] / "android" / "gallerydl" / "Makefile"
 RELEASE_TAG = re.compile(r"^v\d+\.\d+\.\d+$")
 FIXED_TIME = (2000, 1, 1, 1, 1, 0)
 PACKAGE = "gallery_dl"
@@ -189,15 +192,24 @@ def unpack_wheels(wanted: list[str], cache: Path, into: Path) -> None:
                 target.write_bytes(source.read(item))
 
 
-def stage_package(src: Path, into: Path) -> None:
-    """gallery_dl's sources, as the package installs them."""
-    package = src / PACKAGE
-    if not (package / "__init__.py").is_file():
+def make_zip(src: Path | None, deps: Path, out: Path) -> None:
+    """The zip, by make with android/gallerydl/Makefile."""
+    tool = shutil.which("make")
+    if tool is None:
+        raise RuntimeError("no make")
+    if src is not None and not (src / PACKAGE / "__init__.py").is_file():
         raise RuntimeError(f"no {PACKAGE} package in the repository")
-    for file in sorted(package.rglob("*.py")):
-        target = into / file.relative_to(src)
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(file, target)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([tool, "-f", str(MAKEFILE),
+                    f"SRC={src.resolve() if src else ''}",
+                    f"DEPS={deps.resolve()}", f"OUT={out.resolve()}"],
+                   check=True, capture_output=True, text=True, timeout=600)
+
+
+def unpack(zip_path: Path, into: Path) -> None:
+    shutil.rmtree(into, ignore_errors=True)
+    with zipfile.ZipFile(zip_path) as zf:
+        zf.extractall(into)
 
 
 def write_zip(stage: Path, out: Path, optimize: int | None) -> int:
@@ -227,18 +239,21 @@ def version_of(stage: Path) -> str:
 def build(args: argparse.Namespace, deps: list[str], src: Path | None,
           from_pypi: list[str]) -> int:
     """The zip from src's package (or the pinned wheel) and the dependencies."""
-    stage = args.work / "stage"
-    shutil.rmtree(stage, ignore_errors=True)
-    stage.mkdir(parents=True)
+    packages = args.work / "packages"
+    shutil.rmtree(packages, ignore_errors=True)
+    packages.mkdir(parents=True)
     if src is not None:
         # GitHub answered: the dependencies from their repositories too.
         for pin in deps:
-            stage_dependency(pin, args.work, stage, args.dep_repos)
-        stage_package(src, stage)
+            stage_dependency(pin, args.work, packages, args.dep_repos)
     else:
         cache = args.work / "wheels"
         download(deps + from_pypi, cache, args.find_links)
-        unpack_wheels(deps + from_pypi, cache, stage)
+        unpack_wheels(deps + from_pypi, cache, packages)
+    made = args.work / "make" / "gallerydl.zip"
+    make_zip(src, packages, made)
+    stage = args.work / "stage"
+    unpack(made, stage)
     optimize = None if args.optimize == "none" else int(args.optimize)
     count = write_zip(stage, args.out, optimize)
     say(f"gallery-dl {version_of(stage)}: {count} files, "
@@ -284,8 +299,10 @@ def main() -> int:
         return 0
     try:
         build(args, deps, args.work / "src", [])
-    except (subprocess.SubprocessError, OSError, RuntimeError) as error:
-        say(f"building gallery-dl failed ({error}): "
+    except (subprocess.SubprocessError, OSError, RuntimeError,
+            zipfile.BadZipFile) as error:
+        detail = (getattr(error, "stderr", "") or str(error)).strip()[-300:]
+        say(f"building gallery-dl failed ({detail}): "
             + ("the last one stays" if args.out.is_file() else "none in the APK"))
         return 0
     built.write_text(key + "\n")

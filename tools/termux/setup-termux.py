@@ -77,6 +77,10 @@ PACKAGES: tuple[tuple[str, tuple[str, ...]], ...] = (
                         "jq", "tmux", "zsh", "zsh-completions", "termux-api")),
     ("the container", ("proot-distro",)),
     ("C++ builds", ("cmake", "ninja", "clang", "lld", "ccache")),
+    # yt-dlp's Makefile and android/gallerydl/Makefile make the APK's two
+    # zips (2026-12-20: "compilar o gallerydl e ytpdl com o make"); yt-dlp's
+    # downloads its yt-dlp-ejs wheel by pip.
+    ("the APK's yt-dlp and gallery-dl zips", ("make", "zip", "python-pip")),
     ("the APK: Java, Gradle and Android's tools",
      ("openjdk-25", "gradle", "aapt2", "apksigner", "d8", "kotlin", "android-tools")),
     # The host Qt: its moc, rcc, qmlcachegen… build the app for Android.

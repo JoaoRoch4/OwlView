@@ -103,6 +103,7 @@ Projeto Gradle (Kotlin DSL, `build.gradle.kts`), fontes Kotlin (activity, servi√
 
 - `android/AndroidManifest.xml`
 - `android/build.gradle.kts`
+- `android/gallerydl/Makefile`
 - `android/gallerydl/requirements.txt`
 - `android/gradle.properties`
 - `android/gradle/wrapper/gradle-wrapper.properties`
@@ -1173,6 +1174,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_videoaspect.cpp`
 - `tests/tst_viewmodes.cpp`
 - `tests/tst_viewtops.cpp`
+- `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`
 - `tests/tst_ytdlpbundle.cpp`
 - `tests/vcpkg-configuration.json`
