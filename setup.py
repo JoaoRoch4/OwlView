@@ -14,10 +14,13 @@ setup.py por projeto", "Dai chama todos").
   python3 setup.py --list     each step, done or not; changes nothing
   python3 setup.py --dry-run  the commands it would run
   python3 setup.py --only npm:src/ts
+  python3 setup.py --only vcpkg-tools   the vcpkg ports' programs (opt-in)
 """
 from __future__ import annotations
 
 import argparse
+import os
+import platform
 import shlex
 import shutil
 import subprocess
@@ -50,6 +53,8 @@ class Step:
     verify: bool = True
     """Check pending() again after the commands: a tool that says it
     worked but left the step undone still fails."""
+    opt_in: bool = False
+    """Runs only when --only names it: a slow step a plain run skips."""
 
 
 def npm_pending(folder: Path) -> str | None:
@@ -78,6 +83,71 @@ def npm_ci(folder: Path) -> Step:
     return Step(name, about,
                 lambda: npm_pending(folder),
                 lambda: [Command(["npm", "ci", "--no-audit", "--no-fund"], folder)])
+
+
+TOOLS: tuple[str, ...] = (
+    "ktx[tools]",                                      # ktx create/extract/info/validate, toktx: the thumbnails' .ktx2
+    "curl[tool]",
+    "ffmpeg[ffmpeg,ffprobe]",                          # ports/ffmpeg, the app's own FFmpeg
+    "libgit2[tools]",
+    "libjpeg-turbo[tools]",                            # cjpeg, djpeg, jpegtran
+    "libpng[tools]",
+    "libwebp[cwebp,dwebp,gif2webp,img2webp]",
+    "sqlite3[tool]",
+)
+"""The programs of the app's vcpkg ports, for the machine itself (the user,
+2026-12-20: "Baixa todas as ferramentas no VC Package", the ktx's and every
+port's). A classic-mode install of their own, beside the app's libraries:
+asking the app's manifest for these features would change every port's ABI
+hash and rebuild them on the phone and in the cloud."""
+
+
+def vcpkg_root() -> Path | None:
+    """The vcpkg checkout: $VCPKG_ROOT, then ~/vcpkg (Termux), then
+    ~/.local/share/vcpkg (where the presets of the other projects look)."""
+    places = [Path(os.environ["VCPKG_ROOT"])] if "VCPKG_ROOT" in os.environ else []
+    places += [Path.home() / "vcpkg", Path.home() / ".local" / "share" / "vcpkg"]
+    return next((place for place in places if (place / "vcpkg").is_file()), None)
+
+
+def host_triplet() -> str:
+    """This machine's triplet: Termux's own, else <arch>-linux."""
+    if "com.termux" in os.environ.get("PREFIX", ""):
+        return "arm64-termux"
+    return {"x86_64": "x64-linux", "aarch64": "arm64-linux", "arm64": "arm64-linux"}.get(
+        platform.machine(), f"{platform.machine()}-linux")
+
+
+TOOLS_ROOT = ROOT / "build" / "vcpkg-tools"
+"""Where the programs land: build/vcpkg-tools/<triplet>/tools/<port>/."""
+
+
+def tools_pending() -> str | None:
+    """Why the tools still have to be installed, or None: the stamp holds
+    the list the last install got, so a longer list installs again."""
+    if vcpkg_root() is None:
+        return "no vcpkg ($VCPKG_ROOT, ~/vcpkg or ~/.local/share/vcpkg)"
+    stamp = TOOLS_ROOT / f"{host_triplet()}.stamp"
+    if not stamp.exists():
+        return f"build/vcpkg-tools has no {host_triplet()} tools yet"
+    if stamp.read_text(encoding="utf-8").split() != list(TOOLS):
+        return "the list of tools changed"
+    return None
+
+
+def tools_commands() -> list[Command]:
+    """`vcpkg install --classic` of TOOLS into build/vcpkg-tools, then the
+    stamp (only reached when the install worked)."""
+    root = vcpkg_root()
+    vcpkg = str(root / "vcpkg") if root is not None else "vcpkg"
+    stamp = TOOLS_ROOT / f"{host_triplet()}.stamp"
+    write_stamp = ("import pathlib, sys; p = pathlib.Path(sys.argv[1]); "
+                   "p.parent.mkdir(parents=True, exist_ok=True); p.write_text(' '.join(sys.argv[2:]) + '\\n')")
+    return [
+        Command([vcpkg, "install", "--classic", f"--triplet={host_triplet()}",
+                 f"--x-install-root={TOOLS_ROOT}", f"--overlay-ports={ROOT / 'ports'}", *TOOLS]),
+        Command([sys.executable, "-c", write_stamp, str(stamp), *TOOLS]),
+    ]
 
 
 def run_step(step: Step, dry_run: bool) -> bool:
@@ -118,7 +188,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error(f"no step {', '.join(sorted(unknown))}; --list shows them")
     failed: list[str] = []
     for step in STEPS:
-        if names and step.name not in names:
+        if (names and step.name not in names) or (step.opt_in and step.name not in names):
+            if step.opt_in and not names:
+                print(f"skip  {step.name}: {step.about} (opt-in: --only {step.name})")
             continue
         reason = step.pending()
         if reason is None:
@@ -135,6 +207,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 STEPS: tuple[Step, ...] = (
     npm_ci(ROOT / "src" / "ts"),
+    Step("vcpkg-tools", "the programs of the vcpkg ports (ktx, ffmpeg, cwebp...), in build/vcpkg-tools",
+         tools_pending, tools_commands, opt_in=True),
 )
 
 

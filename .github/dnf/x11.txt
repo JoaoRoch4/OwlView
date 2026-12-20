@@ -24,3 +24,6 @@ mesa-dri-drivers mesa-libEGL mesa-libGL libxkbcommon-x11 xcb-util-cursor
 xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil
 # Fonts for the tabs' emoji.
 google-noto-sans-fonts google-noto-color-emoji-fonts
+# GLES3/gl32.h and libGLESv2 for owl::gl (the vkl's vkg), which the
+# thumbnails' textures go through (the Android NDK has its own).
+libglvnd-devel

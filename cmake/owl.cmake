@@ -23,6 +23,7 @@ function(owl_add_owl)
     find_package(owl CONFIG REQUIRED)
     owl_add_owl_qt()
     owl_add_owl_image()
+    owl_add_owl_texture()
     if(NOT TARGET owl::fileinfo)
         message(FATAL_ERROR "vcpkg's owl came without owl::fileinfo: "
             "ask for owl's feature fileinfo (vcpkg.json, tests/vcpkg.json)")
@@ -118,4 +119,41 @@ function(owl_add_owl_image)
             "owl-stl's src/image is ${owl_image_version}: ports/owl's REF "
             "and vcpkg.json must name the same commit and version")
     endif()
+endfunction()
+
+# owl::gl (the vkl's vkg, OpenGL ES 3.2) and owl::texture (KTX2 thumbnails over
+# the libktx), from the same commit as the port's REF, like owl::image: the
+# libktx is the one in this app's manifest. owl::vk (Vulkan) and the shader
+# compilers stay off: the player draws with GLES on Android (the user,
+# 2026-12-18: "esse vai ser o primeiro uso prático do VKG").
+function(owl_add_owl_texture)
+    file(STRINGS ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../ports/owl/portfile.cmake
+        owl_ref_line REGEX "^[ \t]*REF [0-9a-f]+")
+    string(REGEX MATCH "[0-9a-f]+$" owl_ref "${owl_ref_line}")
+    include(FetchContent)
+    set(OWL_VK OFF CACHE BOOL "owl::vk (Vulkan): the app draws with GLES" FORCE)
+    set(OWL_GL ON CACHE BOOL "owl::gl: the vkl's vkg, for the thumbnails" FORCE)
+    set(OWL_VKC OFF CACHE BOOL "the vkl's shader compilers: not in the app" FORCE)
+    # EXCLUDE_FROM_ALL: only what the app links is built (the vkg), not the
+    # vkl's Vulkan library beside it
+    FetchContent_Declare(owlvkl
+        GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
+        GIT_TAG ${owl_ref}
+        SOURCE_SUBDIR src/external/vkl
+        EXCLUDE_FROM_ALL)
+    FetchContent_Declare(owltexture
+        GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
+        GIT_TAG ${owl_ref}
+        SOURCE_SUBDIR src/texture)
+    # owl::texture checks that owl::image and owl::gl are already there
+    FetchContent_MakeAvailable(owlvkl)
+    FetchContent_MakeAvailable(owltexture)
+    foreach(owl_target IN ITEMS owl::gl owl::texture)
+        get_target_property(owl_target_version ${owl_target} OWL_VERSION)
+        if(NOT owl_target_version VERSION_EQUAL owl_VERSION)
+            message(FATAL_ERROR "owl from vcpkg is ${owl_VERSION}, but "
+                "owl-stl's ${owl_target} is ${owl_target_version}: ports/owl's "
+                "REF and vcpkg.json must name the same commit and version")
+        endif()
+    endforeach()
 endfunction()

@@ -46,6 +46,10 @@
       "features": ["simd"]
     },
     {
+      "name": "ktx",
+      "default-features": false
+    },
+    {
       "name": "libavif",
       "default-features": false,
       "features": ["dav1d"]

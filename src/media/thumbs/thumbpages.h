@@ -3,9 +3,17 @@
 #ifndef THUMBPAGES_H
 #define THUMBPAGES_H
 
+#include <owl/texture/texture.h>
+
 #include <QByteArray>
 #include <QDateTime>
+#include <QImage>
+#include <QSize>
 #include <QString>
+#include <QtTypes>
+#include <cstdint>
+#include <expected>
+#include <optional>
 
 /**
  * @file
@@ -17,6 +25,67 @@
  * reads the format it asks for first, the other's while it lacks one.
  */
 namespace owl::media::thumbs::thumbpages {
+/**
+ * The KTX2 pages' sides step (the ASTC thumbnails plan, 2026-12-18): a
+ * request is rounded up to a multiple of it, so lists ask few sizes.
+ */
+inline constexpr int kStep = 64;
+/** The largest side a page is made at. */
+inline constexpr int kMax = 2048;
+
+/** The KTX2 page of key in dir: `<key>.ktx2`, one per source. */
+QString path(const QString& dir, const QString& key);
+/** The KTX2 page of key in dir when there is one, else empty. */
+QString find(const QString& dir, const QString& key);
+/**
+ * The longer side of a KTX2 page's base level, read from its header; none
+ * when bytes are no KTX2.
+ */
+std::optional<int> base(const QByteArray& bytes);
+/**
+ * The side a page has to be made at for a request of requested pixels,
+ * when the page there (have; 0 for none) is too small; none when it does.
+ * The side is requested rounded up to kStep, between kStep and kMax, and
+ * never above source's longer side (nothing is enlarged); an unknown
+ * source caps nothing. A smaller request than have keeps the page, so the
+ * base only grows (the largest side ever asked).
+ */
+std::optional<int> pageSide(int requested, int have, QSize source);
+/**
+ * Removes an old folder's pages (`.bmp`, `.webp`, `.part`), then the folder
+ * once empty; returns how many pages went. Disk work: never on the GUI
+ * thread.
+ */
+int removeOld(const QString& dir);
+
+/** Why load() gave no texture. */
+enum class Miss : std::uint8_t {
+  kNone,     /**< No page yet: make one. */
+  kTooSmall, /**< The page is smaller than asked and the picture has more:
+                  make it again at pageSide() (the old one stays meanwhile). */
+  kBroken,   /**< Unreadable (a write cut short, a full disk): removed. */
+};
+/**
+ * key's page in dir as the GPU levels for side pixels (the smallest level
+ * covering it, down to 1x1), in gpu's format; source is the picture's own
+ * size (an empty one caps nothing). Disk work: a reader thread.
+ */
+std::expected<owl::texture::KtxTex, Miss> load(const QString& dir,
+                                               const QString& key, int side,
+                                               QSize source,
+                                               owl::texture::Gpu gpu);
+/**
+ * image as key's page in dir (KTX2 UASTC with RDO and zstd, its whole
+ * pyramid), through a .part file; the bytes written, or why not. Slow (the
+ * UASTC encoder): a low-priority thread, never the GUI's.
+ */
+std::expected<qint64, QString> keep(const QString& dir, const QString& key,
+                                    const QImage& image);
+/**
+ * texture's first level as a picture (premultiplied RGBA); null for ASTC,
+ * which has no pixels for the CPU.
+ */
+QImage toImage(const owl::texture::KtxTex& texture);
 
 /** The page of key at level in dir. That is `<key>-<level>.webp` or `.bmp`. */
 QString path(const QString& dir, const QString& key, int level, bool webp);
@@ -33,8 +102,8 @@ QString find(const QString& dir, const QString& key, int level,
 bool write(const QString& path, const QByteArray& bytes);
 
 /**
- * Removes the pages (`.bmp`, `.webp`) and cut writes (`.part`) in dir last
- * changed before cutoff, and returns how many went. A page made after it,
+ * Removes the pages (`.ktx2`, `.bmp`, `.webp`) and cut writes (`.part`) in dir
+ * last changed before cutoff, and returns how many went. A page made after it,
  * and any other file, stays. Disk work: never on the GUI thread.
  */
 int removeBefore(const QString& dir, const QDateTime& cutoff);

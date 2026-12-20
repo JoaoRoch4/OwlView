@@ -10,6 +10,7 @@
 #include <memory>
 
 #include "addresses.h"
+#include "applog.h"
 #include "apptranslator.h"
 #include "appversion.h"
 #include "boardlogins.h"
@@ -18,6 +19,7 @@
 #include "filebrowser.h"
 #include "filetags.h"
 #include "framehint.h"
+#include "gpuformats.h"
 #include "immersive.h"
 #include "logfile.h"
 #include "mediadb.h"
@@ -29,8 +31,6 @@
 #include "tagcache.h"
 #include "tagscan.h"
 #include "thumbservice.h"
-
-#include "applog.h"
 
 /** AVIF pictures (src/media/formats/avifhandler.h), a static image format
  * plugin. */
@@ -167,6 +167,8 @@ int main(int argc, char* argv[]) {
     if (auto* window =
             qobject_cast<QQuickWindow*>(engine.rootObjects().constFirst())) {
       new owl::FrameHint(window);  // The window's child: it goes with it.
+      // What the GPU samples, for the thumbnails' pages (ASTC or RGBA).
+      owl::media::thumbs::gpuformats::watch(window);
       // Qt shows its window in the normal state first, which brings the
       // system bars and the room for the camera back (FullScreen.kt): once
       // it has drawn, the whole app on the whole screen again.

@@ -61,10 +61,11 @@ class PlaybackService : Service() {
         private var title = ""
         private var artist = ""
 
-        // The video's thumbnail (ThumbService's WebP), decoded once per
-        // file: the session's art (the lock screen, the system's media
-        // panel) and the notification's large icon. Null for none.
-        private var artPath = ""
+        // The video's thumbnail (ThumbService's page as PNG, made in memory),
+        // decoded once per picture: the session's art (the lock screen, the
+        // system's media panel) and the notification's large icon. Null for
+        // none.
+        private var artBytes = ByteArray(0)
         private var art: Bitmap? = null
         private var playing = false
 
@@ -117,7 +118,7 @@ class PlaybackService : Service() {
             context: Context,
             newTitle: String?,
             newArtist: String?,
-            newArt: String?,
+            newArt: ByteArray?,
             isPlaying: Boolean,
             positionMs: Long,
             durationMs: Long,
@@ -130,7 +131,7 @@ class PlaybackService : Service() {
             context: Context,
             newTitle: String?,
             newArtist: String?,
-            newArt: String?,
+            newArt: ByteArray?,
             isPlaying: Boolean,
             positionMs: Long,
             durationMs: Long,
@@ -138,11 +139,11 @@ class PlaybackService : Service() {
         ) {
             title = newTitle ?: ""
             artist = newArtist ?: ""
-            val path = newArt ?: ""
-            if (path != artPath) {
-                artPath = path
-                // A file that can't be read leaves no picture, as before.
-                art = if (path.isEmpty()) null else BitmapFactory.decodeFile(path)
+            val bytes = newArt ?: ByteArray(0)
+            if (!bytes.contentEquals(artBytes)) {
+                artBytes = bytes
+                // Bytes that don't decode leave no picture, as before.
+                art = if (bytes.isEmpty()) null else BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
             }
             playing = isPlaying
             val media = session(context)

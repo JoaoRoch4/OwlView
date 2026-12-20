@@ -186,6 +186,10 @@ add_qt_test(framepacing ${APP_SRC}/media/playback/framepacing.h ${APP_SRC}/media
 # The thumbnails' pages on disk, plain and compressed side by side
 # (2026-11-28).
 add_qt_test(thumbpages ${APP_SRC}/media/thumbs/thumbpages.h ${APP_SRC}/media/thumbs/thumbpages.cpp)
+# The thumbnails' texture factory: a KTX2 page's levels for the GPU (owl::gl).
+add_qt_test(compressedtexture ${APP_SRC}/media/thumbs/compressedtexture.h
+    ${APP_SRC}/media/thumbs/compressedtexture.cpp
+    ${APP_SRC}/media/thumbs/gpuformats.h ${APP_SRC}/media/thumbs/gpuformats.cpp)
 # The app's log on disk, a file per run (2026-11-28).
 add_qt_test(logfile ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp)
 # The app's log (src/core/applog): owl-stl's Qt log, the file, the ring.
@@ -349,6 +353,9 @@ target_link_libraries(tst_tiledecoder PRIVATE owl::qt-image)
 # owl::image: the decoders over each format's library, no Qt.
 add_qt_test(owlimage)
 target_link_libraries(tst_owlimage PRIVATE owl::image)
+# owl::texture: the thumbnails as KTX2 (UASTC, RDO, zstd) and their GPU levels.
+add_qt_test(owltexture)
+target_link_libraries(tst_owltexture PRIVATE owl::texture)
 add_qt_test(masonrylayout ${APP_SRC}/library/reorderable.h ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
     ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
@@ -551,7 +558,7 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
     unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl
-    owl::serial owl::qt-core)
+    owl::serial owl::qt-core owl::texture)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
