@@ -66,7 +66,13 @@ jobs:
     steps:
       - name: git, tar and zstd
         run: |
-          dnf install -y -q --setopt=install_weak_deps=False git tar gzip zstd
+          # A Rawhide mirror once held this silent for 7 minutes (2026-12-20,
+          # the other jobs took 5 s): a time limit, and another mirror.
+          for try in 1 2 3; do
+            timeout 180 dnf install -y -q --setopt=install_weak_deps=False git tar gzip zstd && break
+            echo "dnf: try $try failed or hung"; [ "$try" = 3 ] && exit 1
+            dnf clean metadata
+          done
           git config --global --add safe.directory '*'
 
       - uses: actions/checkout@v7

@@ -21,7 +21,14 @@ list=$1
 qt=${2:-}
 mapfile -t packages < <(sed 's/#.*//' "$list" | xargs -n1)
 
-dnf install -y -q --setopt=install_weak_deps=False "${packages[@]}"
+# A Rawhide mirror once held dnf silent for 7 minutes (2026-12-20): a time
+# limit, and another mirror on the next try.
+for try in 1 2 3; do
+  timeout 600 dnf install -y -q --setopt=install_weak_deps=False "${packages[@]}" && break
+  echo "dnf: try $try failed or hung"
+  [ "$try" = 3 ] && exit 1
+  dnf clean metadata
+done
 echo "dnf: ${#packages[@]} packages from $list"
 
 if [ -n "$qt" ]; then

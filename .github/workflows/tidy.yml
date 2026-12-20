@@ -55,7 +55,13 @@ jobs:
     steps:
       - name: git, tar and zstd
         run: |
-          dnf install -y -q --setopt=install_weak_deps=False git tar gzip zstd
+          # A Rawhide mirror once held this silent for 7 minutes (2026-12-20,
+          # the other jobs took 5 s): a time limit, and another mirror.
+          for try in 1 2 3; do
+            timeout 180 dnf install -y -q --setopt=install_weak_deps=False git tar gzip zstd && break
+            echo "dnf: try $try failed or hung"; [ "$try" = 3 ] && exit 1
+            dnf clean metadata
+          done
           git config --global --add safe.directory '*'
 
       - uses: actions/checkout@v7
@@ -76,11 +82,11 @@ jobs:
           java-version: '25'
 
       # The same environment as build-apk.yml's, for the same configure.
-      - name: Android platform 37.1 and NDK r30
+      - name: Android platform 37.2 and NDK r30
         run: |
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$sdk" --licenses >/dev/null
-          "$sdk" "platforms;android-37.1" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
+          "$sdk" "platforms;android-37.2" "build-tools;37.0.0" "ndk;$NDK_VERSION" >/dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
 
       - name: clang ${{ env.LLVM_MAJOR }} in the NDK

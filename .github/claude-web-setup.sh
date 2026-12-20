@@ -33,14 +33,14 @@ else
   echo "no OwlView checkout here: the Ubuntu packages were not installed" >&2
 fi
 export JAVA_HOME=/usr/lib/jvm/java-25-openjdk-amd64
-# Android SDK: platform 37.1, build-tools 37.0.0, NDK r30.
+# Android SDK: platform 37.2, build-tools 37.0.0, NDK r30.
 S=$R/android-sdk
 if [ ! -d "$S/ndk/$NDK" ] || [ ! -d "$S/build-tools/37.0.0" ]; then
   mkdir -p "$S/cmdline-tools" && cd "$S/cmdline-tools"
   curl -fsSLo clt.zip https://dl.google.com/android/repository/commandlinetools-linux-16111833_latest.zip
   rm -rf latest cmdline-tools && unzip -q clt.zip && mv cmdline-tools latest && rm clt.zip && cd - >/dev/null
   yes | "$S/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-  "$S/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" \
+  "$S/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;37.0.0" \
     "ndk;$NDK" platform-tools >/dev/null 2>&1
   test -d "$S/ndk/$NDK"
 fi

@@ -96,7 +96,7 @@ SDK = HOME / "android-sdk"
 CMDLINE_TOOLS_ZIP = "commandlinetools-linux-15859902_latest.zip"
 CMDLINE_TOOLS_SHA1 = "040d3996a65543d22ec4bf73e4c37aa37a8d4af4"
 # What CMakeLists.txt and the presets pin (the root CLAUDE.md, "Versões").
-SDK_PACKAGES = ("platforms;android-37.1", "build-tools;37.0.0", "ndk;30.0.16248370")
+SDK_PACKAGES = ("platforms;android-37.2", "build-tools;37.0.0", "ndk;30.0.16248370")
 NDK = SDK / "ndk" / "30.0.16248370"
 QT_REPOSITORY = "https://download.qt.io/online/qtsdkrepository/all_os/android"
 # The modules the app links (Core, Quick, QuickControls2, Svg, Multimedia,
