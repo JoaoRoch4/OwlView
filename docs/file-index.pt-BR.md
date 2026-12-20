@@ -69,6 +69,7 @@ Workflows (build-apk, tests, tidy, x11, claude), listas de pacotes do apt, scrip
 - `.github/x11/tours/readme.setup.sh`
 - `.github/x11/tours/readme.sh`
 - `.github/x11/tours/topline.sh`
+- `.github/x11/videocodec.sh`
 - `.github/x11/wlinput.py`
 
 ## .idea/

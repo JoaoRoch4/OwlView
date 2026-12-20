@@ -83,9 +83,9 @@ jobs:
       QT_ROOT_DIR: /opt/Qt/6.12.1/android_arm64_v8a
       QT_HOST_PATH: /usr
       QT_HOST_PATH_CMAKE_DIR: /usr/lib64/cmake
-      # Fedora's clang for vcpkg's x64-linux host tools.
-      CC: clang
-      CXX: clang++
+      # No CC/CXX: vcpkg's autotools ports (x264) took CC=clang as the
+      # Android compiler and ran Fedora's clang, which has no Android runtime
+      # (2026-12-20); CMake finds Fedora's clang for the host tools itself.
       NDK_VERSION: '30.0.16248370'
       # The NDK's compiler since 2026-11-29 (the user's request: the phone's
       # LLVM 22 in the cloud too; LLVM 23 since 2026-12-05, "23 na nuvem tbm"),

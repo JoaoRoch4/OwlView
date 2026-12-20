@@ -44,8 +44,6 @@ jobs:
       QT_ROOT_DIR: /opt/Qt/6.12.1/android_arm64_v8a
       QT_HOST_PATH: /usr
       QT_HOST_PATH_CMAKE_DIR: /usr/lib64/cmake
-      CC: clang
-      CXX: clang++
       NDK_VERSION: '30.0.16248370'
       # The NDK's clang, as build-apk.yml's (.github/ndk-llvm.sh).
       LLVM_MAJOR: '23'
