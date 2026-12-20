@@ -960,12 +960,14 @@ find_package(Python3 COMPONENTS Interpreter QUIET)
 # ytpdl"): cmake/gallerydl_zipapp.py fetches the ref, and puts the
 # gallery_dl package (bytecode at -OO, stored) with its dependencies
 # (requests and what it needs, pinned in android/gallerydl/requirements.txt,
-# from PyPI) in one zip among the APK's assets (android-build/gallerydl-
-# assets, which build.gradle reads). The same commit and pins: only a fetch.
-# Offline the last zip stays; with none, the gallery-dl pinned there.
+# each from its own GitHub repository at the pin's tag since 2026-12-20: "O
+# gallerydl do gh") in one zip among the APK's assets (android-build/
+# gallerydl-assets, which build.gradle reads). The same commit and pins: only
+# a fetch. Offline the last zip stays; with none, the gallery-dl pinned there
+# and its dependencies from PyPI (pip's only use).
 if(ANDROID)
     if(NOT Python3_Interpreter_FOUND)
-        message(FATAL_ERROR "gallery-dl's zip needs Python 3 and pip")
+        message(FATAL_ERROR "gallery-dl's zip needs Python 3")
     endif()
     set(MEDIAPLAYER_GALLERYDL_REF "master" CACHE STRING
         "gallery-dl's ref on GitHub for the APK: a branch, a tag, a commit, or latest (the newest release)")
