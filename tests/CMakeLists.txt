@@ -751,6 +751,9 @@ add_ui_test(animatedpicture)
 add_ui_test(videogestures)
 add_ui_test(homerail)
 add_ui_test(homeback)
+# The lamp's depth on the Home lies under the list, never over a tile's
+# picture (2026-12-20).
+add_ui_test(homeshade)
 # The search by tags on screen: the Home's suggestions and filters, and a
 # playlist's (2026-12-08).
 add_ui_test(homesearch)

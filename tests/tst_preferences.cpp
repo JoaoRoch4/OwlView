@@ -45,6 +45,9 @@ class TestPreferences : public QObject {
     // The Vulkanic Ashes glass and its blur, on (2026-11-20).
     QVERIFY(prefs.glass());
     QVERIFY(prefs.glassBlur());
+    // And the lamp's light on it (the user, 2026-12-20: "Cria um toggle
+    // para desligar esse efeito de iluminação também"), on.
+    QVERIFY(prefs.glassLight());
     // How much shows through every glass panel (2026-11-23): the menu's
     // alpha of 0.8, the glass the user approved.
     QCOMPARE(prefs.glassTransparency(), 0.2);
@@ -133,6 +136,7 @@ class TestPreferences : public QObject {
       prefs.setCompressThumbs(false);
       prefs.setGlass(false);
       prefs.setGlassBlur(false);
+      prefs.setGlassLight(false);
       prefs.setGlassTransparency(0.55);
       prefs.setFullScreenFill(owl::core::Preferences::WholeVideo);
       prefs.setImmersive(false);
@@ -152,6 +156,7 @@ class TestPreferences : public QObject {
     QVERIFY(!prefs.compressThumbs());
     QVERIFY(!prefs.glass());
     QVERIFY(!prefs.glassBlur());
+    QVERIFY(!prefs.glassLight());
     QCOMPARE(prefs.glassTransparency(), 0.55);
     // Kept as plain values, not serialized QVariants.
     QSettings settings;

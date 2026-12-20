@@ -180,6 +180,16 @@
         <translation>O que fica sob um painel aparece desfocado. Gasta mais bateria.</translation>
     </message>
     <message>
+        <location line="+12"/>
+        <source>Light on the glass</source>
+        <translation>Luz no vidro</translation>
+    </message>
+    <message>
+        <location line="+1"/>
+        <source>The lamp&apos;s light, the sheen and the lit edges on every panel.</source>
+        <translation>A luz da lâmpada, o brilho e as bordas iluminadas em todos os painéis.</translation>
+    </message>
+    <message>
         <location line="+20"/>
         <source>Glass transparency</source>
         <translation>Transparência do vidro</translation>

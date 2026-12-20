@@ -5,8 +5,8 @@ import Config
 import io.qt.filenameprovider
 
 // A thumbnail asked for only while it is inside the window or
-// Config.thumbScreensAhead screens from it, above or below (three since
-// 2026-12-15: "O preload de thumbs ainda ta pequeno") (the user, 2026-12-14: "carrega só as thumbs
+// Config.thumbScreensAhead screens from it, above or below (a third since
+// 2026-12-20: "carrega menos thumbnail ... só 1/4 de página ou 1/3") (the user, 2026-12-14: "carrega só as thumbs
 // visiveis", then "Aumenta a quantidade de thumbs carregadas carregar de uma
 // vez só atrapalha"), as SceneThumbnail's: the lines a list keeps ready
 // further (its cacheBuffer) ask for nothing, and one scrolled further

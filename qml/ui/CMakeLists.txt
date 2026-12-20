@@ -188,3 +188,14 @@ qt_add_qml_module(Ui
         TARGET Config
         TARGET MediaControls
 )
+
+# The glass's blur (look/GlassSurface.qml), two passes of its own in place of
+# MultiEffect's levels (the user, 2026-12-20: "Desfoque próprio, mesmo
+# raio"): look/shaders/<name>.frag.qsb in the module's resources.
+find_package(Qt6 REQUIRED COMPONENTS ShaderTools)
+qt_add_shaders(Ui "glass_shaders"
+    PREFIX "/qt/qml/Ui"
+    FILES
+        "look/shaders/glassblurh.frag"
+        "look/shaders/glassblurv.frag"
+)

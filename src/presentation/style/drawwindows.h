@@ -30,9 +30,13 @@ class DrawWindows : public owl::presentation::style::Draw {
   Q_OBJECT
   QML_ELEMENT
   QML_UNCREATABLE("DrawWindows is abstract: use DrawDialog, DrawMenu…")
-  /** Settings → Appearance: the glass at all, and its blur. */
+  /**
+   * Settings → Appearance: the glass at all, its blur, and the lamp's
+   * light on it (lit: the light, the sheen and the lit edges).
+   */
   Q_PROPERTY(bool glass READ glass NOTIFY styleChanged FINAL)
   Q_PROPERTY(bool blurs READ blurs NOTIFY styleChanged FINAL)
+  Q_PROPERTY(bool lit READ lit NOTIFY styleChanged FINAL)
   /**
    * The surface over the blur: the tone, as translucent as the slider says;
    * opaqueTone with the glass off.
@@ -90,6 +94,7 @@ class DrawWindows : public owl::presentation::style::Draw {
 
   bool glass() const;
   bool blurs() const;
+  bool lit() const;
   QColor tint() const;
   /** The glass off: the window's own opaque surface. */
   virtual QColor opaqueTone() const;

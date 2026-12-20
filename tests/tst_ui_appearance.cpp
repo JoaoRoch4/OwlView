@@ -49,6 +49,35 @@ class TestUiAppearance : public QObject {
     ui.shot(QStringLiteral("both-on"));
   }
 
+  // The lamp's light on the glass, a switch of its own (the user,
+  // 2026-12-20: "Cria um toggle para desligar esse efeito de iluminação
+  // também"): on by default, and out of reach with the glass off, keeping
+  // its own value for when the glass comes back.
+  void theLightSwitchFlipsTheLight() {
+    owl::core::Preferences prefs(nullptr);
+    UiHarness ui;
+    QVERIFY(ui.load(QStringLiteral("Ui"),
+                    QStringLiteral("AppearanceSettings"), {}));
+    QQuickItem* glass = ui.find(QStringLiteral("glassToggle"));
+    QQuickItem* light = ui.find(QStringLiteral("lightToggle"));
+    QVERIFY(glass);
+    QVERIFY(light);
+    QVERIFY(light->property("on").toBool());
+    ui.tap(light);
+    QTRY_VERIFY(!prefs.glassLight());
+    QTRY_VERIFY(!light->property("on").toBool());
+    QVERIFY(prefs.glass());
+    QVERIFY(prefs.glassBlur());
+    ui.tap(light);
+    QTRY_VERIFY(prefs.glassLight());
+    ui.tap(glass);
+    QTRY_VERIFY(!prefs.glass());
+    QTRY_VERIFY(!light->isEnabled());
+    QVERIFY(!light->property("on").toBool());
+    QVERIFY(prefs.glassLight());
+    ui.shot(QStringLiteral("light-glass-off"));
+  }
+
   // Full screen for the whole app (the user's request, 2026-11-25): on by
   // default, a switch here, not on the player.
   void theFullScreenSwitchIsTheWholeApps() {

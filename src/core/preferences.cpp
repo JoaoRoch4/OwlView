@@ -99,6 +99,7 @@ Preferences::Preferences(QObject* parent) : QObject(parent) {
   preview_sound_ = settings_.value("previewSound", false).toBool();
   glass_ = settings_.value("glass", true).toBool();
   glass_blur_ = settings_.value("glassBlur", true).toBool();
+  glass_light_ = settings_.value("glassLight", true).toBool();
   glass_transparency_ = glassTransparencyStep(
       settings_.value("glassTransparency", kDefaultGlassTransparency)
           .toDouble());
@@ -229,6 +230,10 @@ void Preferences::setGlass(bool glass) {
 
 void Preferences::setGlassBlur(bool blur) {
   if (store(glass_blur_, blur, "glassBlur")) emit glassBlurChanged();
+}
+
+void Preferences::setGlassLight(bool light) {
+  if (store(glass_light_, light, "glassLight")) emit glassLightChanged();
 }
 
 void Preferences::setGlassTransparency(double transparency) {

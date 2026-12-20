@@ -2,10 +2,13 @@
 
 #include <QByteArray>
 #include <QDir>
+#include <QHash>
+#include <QImage>
 #include <QList>
 #include <QPointF>
 #include <QQmlEngine>
 #include <QQuickAsyncImageProvider>
+#include <QQuickImageProvider>
 #include <QQuickImageResponse>
 #include <QQuickItem>
 #include <QSet>
@@ -94,10 +97,34 @@ const QByteArray kFarList =
     "    }\n"
     "}\n";
 
+// kList with pictures that come at once and the app's own keeping
+// (Config.listScreensKept): what a list holds made, and so its pictures.
+const QByteArray kKeptList =
+    "import QtQuick\n"
+    "import Ui\n"
+    "import Config\n"
+    "ListView {\n"
+    "    objectName: \"list\"\n"
+    "    width: 360\n"
+    "    height: 400\n"
+    "    cacheBuffer: height * Config.listScreensKept\n"
+    "    model: 80\n"
+    "    delegate: SceneThumbnail {\n"
+    "        required property int index\n"
+    "        objectName: \"thumb\" + index\n"
+    "        width: 360\n"
+    "        height: 100\n"
+    "        source: \"file:///m/v\" + index + \".mp4\"\n"
+    "        thumbnail: \"image://ready/\" + index\n"
+    "    }\n"
+    "}\n";
+
 constexpr int kFrame = 100;   // kList's frame height.
 constexpr int kScreen = 400;  // And the list's.
-// Screens each way that ask for their pictures (Config.thumbScreensAhead).
-constexpr int kAhead = 3;
+// Screens each way that ask for their pictures (Config.thumbScreensAhead):
+// a third since 2026-12-20 (the user: "carrega menos thumbnail ... só 1/4
+// de página ou 1/3").
+constexpr double kAhead = 1.0 / 3;
 
 // A picture that never comes (ThumbService's decoding thread, busy).
 class PendingResponse : public QQuickImageResponse {
@@ -144,6 +171,31 @@ class CountedProvider : public QQuickAsyncImageProvider {
     return new CountedResponse(id);
   }
 };
+
+// A picture that comes at once (a page already on disk), telling
+// providerCalls() each request.
+class ReadyProvider : public QQuickImageProvider {
+ public:
+  ReadyProvider() : QQuickImageProvider(QQuickImageProvider::Image) {}
+  QImage requestImage(const QString& id, QSize* size,
+                      const QSize& /*requested*/) override {
+    providerCalls().append(QStringLiteral("ask ") + id);
+    QImage image(8, 8, QImage::Format_RGBA8888);
+    image.fill(Qt::darkCyan);
+    if (size != nullptr) *size = image.size();
+    return image;
+  }
+};
+
+// How many times each frame asked providerCalls() for its picture.
+QHash<int, int> asksPerFrame() {
+  QHash<int, int> asks;
+  for (const QString& line : std::as_const(providerCalls())) {
+    if (line.startsWith(QStringLiteral("ask ")))
+      ++asks[line.section(u' ', 1).toInt()];
+  }
+  return asks;
+}
 
 // The frames providerCalls() names after call ("ask" or "drop").
 QSet<int> providerFrames(const QString& call) {
@@ -197,7 +249,7 @@ QSet<int> nearScreen(qreal content_y) {
   QSet<int> frames;
   for (int frame = 0; frame * kFrame < content_y + (kAhead + 1) * kScreen;
        ++frame) {
-    if ((frame + 1) * kFrame > content_y - kAhead * kScreen) {
+    if ((frame + 1) * kFrame > content_y - (kAhead * kScreen)) {
       frames.insert(frame);
     }
   }
@@ -356,8 +408,8 @@ class TestUiSceneThumbnail : public QObject {
   }
 
   // The frames on screen and kAhead screens ahead of it, above and below
-  // (three since 2026-12-15, the user: "O preload de thumbs ainda ta
-  // pequeno fazendo o app carregar thumbs o tempo todo"), ask
+  // (a third since 2026-12-20, the user: "carrega menos thumbnail ... só
+  // 1/4 de página ou 1/3"; three before), ask
   // for their picture: a scroll finds them ready instead of all coming at
   // once (the user, 2026-12-14: "carrega só as thumbs visiveis", then
   // "Aumenta a quantidade de thumbs carregadas carregar de uma vez só
@@ -403,6 +455,56 @@ class TestUiSceneThumbnail : public QObject {
     }
     // Frame 0 went more than kAhead screens above still waiting: given up.
     QTRY_VERIFY(providerFrames(QStringLiteral("drop")).contains(0));
+  }
+
+  // A picture that came stays while its frame is kept (a screen each way,
+  // Config.listScreensKept), past the third of a screen where frames ask:
+  // scrolled back and forth near that edge, no frame asks twice (the user,
+  // 2026-12-20: "toma cuidado pro app também não ficar carregando thumbnail
+  // o tempo todo").
+  void aPictureThatCameStaysWhileItsFrameIsKept() {
+    providerCalls().clear();
+    UiHarness ui(QSize(360, kScreen));
+    ui.view().engine()->addImageProvider(QStringLiteral("ready"),
+                                         new ReadyProvider);
+    QQuickItem* list = ui.loadInline(kKeptList, {});
+    QVERIFY(list);
+    // The app's lists keep a screen each way made.
+    QCOMPARE(list->property("cacheBuffer").toInt(), kScreen);
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb0")));
+    QTRY_VERIFY(ui.find(QStringLiteral("thumb0"))->property("ready").toBool());
+
+    // Pushed down about 230 px (frame 0 two thirds of a screen above, past
+    // where frames ask) and back up, five times, each push resting before
+    // it lifts so the list doesn't fling on.
+    for (int round = 0; round < 5; ++round) {
+      for (const qreal dy : {-230.0, 230.0}) {
+        const int top =
+            static_cast<int>(list->property("contentY").toReal()) / kFrame;
+        QQuickItem* const under =
+            ui.find(QStringLiteral("thumb") + QString::number(top + 2));
+        QVERIFY(under);
+        ui.press(under);
+        ui.slide(QPointF(0, dy));
+        ui.keep(300);
+        ui.lift();
+        QTRY_VERIFY(!list->property("moving").toBool());
+        if (dy < 0) {
+          QVERIFY2(list->property("contentY").toReal() > kScreen / 2,
+                   qPrintable(list->property("contentY").toString()));
+          QQuickItem* const first = ui.find(QStringLiteral("thumb0"));
+          QVERIFY(first);  // Kept: inside a screen.
+          QVERIFY(first->property("ready").toBool());
+        }
+      }
+    }
+    const QHash<int, int> asks = asksPerFrame();
+    QVERIFY(!asks.isEmpty());
+    for (auto it = asks.cbegin(); it != asks.cend(); ++it) {
+      QVERIFY2(it.value() == 1, qPrintable(QStringLiteral("frame %1 asked %2 times")
+                                               .arg(it.key())
+                                               .arg(it.value())));
+    }
   }
 
   // Held and lifted without sliding: the preview starts and ends.

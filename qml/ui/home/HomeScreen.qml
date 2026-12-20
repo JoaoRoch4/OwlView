@@ -400,11 +400,23 @@ Rectangle {
         anchors.leftMargin: root.SafeArea.margins.left * Preferences.screenRoom
         anchors.rightMargin: root.SafeArea.margins.right * Preferences.screenRoom
 
+        // The depth: deeper away from the lamp (Shade), on the ground under
+        // the list, never over its tiles: a thumbnail shows its picture as it
+        // is (the user, 2026-12-20: "o efeito de iluminação tá escurecendo as
+        // thumbnails ... a thumbnail não pode ter efeito de iluminação").
+        EasedShade {
+            objectName: "homeDepthShade"
+            anchors.fill: parent
+            from: 0
+            to: 0.45
+        }
+
         // Only while shown: hidden, its pictures go (the player needs the
         // memory more).
         Loader {
             id: listLoader
 
+            objectName: "homeList"
             anchors.fill: parent
             active: root.visible
             // A new list starts at its top, unless reopen() takes it back.
@@ -418,13 +430,6 @@ Rectangle {
                            : root.tab === "foryou" ? forYou
                            : root.tab === "playlists" ? playlistList
                            : root.inFolder ? folderGrid : folderList
-        }
-
-        // The depth: deeper away from the lamp (Shade).
-        EasedShade {
-            anchors.fill: parent
-            from: 0
-            to: 0.45
         }
 
         // The top line, glass over the list: a second after the last touch

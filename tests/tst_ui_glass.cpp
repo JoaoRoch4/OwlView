@@ -86,6 +86,14 @@ struct Scene {
   }
   QQuickItem* blur() const { return ui.find(QStringLiteral("glassBlur")); }
   QQuickItem* sheen() const { return ui.find(QStringLiteral("glassSheen")); }
+  QQuickItem* corner() const { return ui.find(QStringLiteral("glassLight")); }
+  QQuickItem* topEdge() const {
+    return ui.find(QStringLiteral("glassTopEdge"));
+  }
+  QQuickItem* sideEdge() const {
+    return ui.find(QStringLiteral("glassSideEdge"));
+  }
+  QQuickItem* grain() const { return ui.find(QStringLiteral("glassGrain")); }
 };
 
 int lightness(const QImage& image, int x, int y) {
@@ -243,6 +251,34 @@ class TestUiGlass : public QObject {
     scene.prefs.setGlassBlur(false);
     QTRY_VERIFY(!scene.blur()->isVisible());
     QVERIFY(scene.sheen()->isVisible());
+  }
+
+  // The light's switch off (the user, 2026-12-20: "Cria um toggle para
+  // desligar esse efeito de iluminação também"): the lamp's light, the
+  // sheen and the lit edges go; the blur and the frosting stay. On again,
+  // they come back.
+  void lightOffKeepsTheBlurAndTheFrost() {
+    Scene scene;
+    QVERIFY(scene.open());
+    QVERIFY(scene.corner());
+    QVERIFY(scene.topEdge());
+    QVERIFY(scene.sideEdge());
+    QVERIFY(scene.grain());
+    QTRY_VERIFY(scene.sheen()->isVisible());
+    QVERIFY(scene.topEdge()->isVisible());
+    QVERIFY(scene.sideEdge()->isVisible());
+    scene.prefs.setGlassLight(false);
+    QTRY_VERIFY(!scene.sheen()->isVisible());
+    QVERIFY(!scene.corner()->isVisible());
+    QVERIFY(!scene.topEdge()->isVisible());
+    QVERIFY(!scene.sideEdge()->isVisible());
+    QVERIFY(scene.blur()->isVisible());
+    QVERIFY(scene.grain()->isVisible());
+    scene.ui.shot(QStringLiteral("light-off"));
+    scene.prefs.setGlassLight(true);
+    QTRY_VERIFY(scene.sheen()->isVisible());
+    QVERIFY(scene.topEdge()->isVisible());
+    QVERIFY(scene.sideEdge()->isVisible());
   }
 
   // The glass off: no blur, no sheen, the opaque surface.

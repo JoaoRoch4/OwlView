@@ -87,12 +87,17 @@ QtObject {
     // give a little (DragAndOvershootBounds) instead of stopping dead.
     readonly property real flickDeceleration : 700
     readonly property real flickVelocity : 6000
-    // Screens above and below the window whose thumbnails load ahead
-    // (SceneThumbnail, OnScreenImage), and so the lists keep their
-    // delegates made that far (cacheBuffer): three since 2026-12-15 (the
-    // user: "O preload de thumbs ainda ta pequeno fazendo o app carregar
-    // thumbs o tempo todo"); one before.
-    readonly property int thumbScreensAhead : 3
+    // Screens above and below the window whose thumbnails ask for their
+    // pictures (SceneThumbnail, OnScreenImage): a third since 2026-12-20 (the
+    // user: "carrega menos thumbnail ... só 1/4 de página ou 1/3"); three
+    // from 2026-12-15, one before.
+    readonly property real thumbScreensAhead : 1 / 3
+    // Screens above and below the window the lists keep their delegates
+    // made (cacheBuffer), and so the pictures that came: past the third
+    // where they ask, so a scroll back and forth near that edge loads
+    // nothing again (the user, 2026-12-20: "toma cuidado pro app também
+    // não ficar carregando thumbnail o tempo todo").
+    readonly property int listScreensKept : 1
 
     // A home screen tile's height for its width (HomeTile): the 16:9
     // picture, 6, its name's line (nameSize, CSS's normal line height), 2,

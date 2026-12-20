@@ -204,9 +204,10 @@ ListView {
     boundsBehavior: Flickable.DragAndOvershootBounds
     flickDeceleration: Config.flickDeceleration
     maximumFlickVelocity: Config.flickVelocity
-    // Config.thumbScreensAhead screens ahead: rows are cheap until their
-    // pictures load, and those load that far ahead (SceneThumbnail).
-    cacheBuffer: height * Config.thumbScreensAhead
+    // Config.listScreensKept screens each way: rows are cheap until their
+    // pictures load (a third of a screen ahead, SceneThumbnail), and a
+    // picture that came stays while its row is kept.
+    cacheBuffer: height * Config.listScreensKept
 
     delegate: view.masonry ? masonryDelegate : rowDelegate
 

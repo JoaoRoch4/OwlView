@@ -49,8 +49,10 @@ const QByteArray kList =
 constexpr int kLines = 200;  // The model's.
 constexpr int kLine = 40;
 constexpr int kScreen = 400;
-// Screens each way that ask for their pictures (Config.thumbScreensAhead).
-constexpr int kAhead = 3;
+// Screens each way that ask for their pictures (Config.thumbScreensAhead):
+// a third since 2026-12-20 (the user: "carrega menos thumbnail ... só 1/4
+// de página ou 1/3").
+constexpr double kAhead = 1.0 / 3;
 
 QStringList& calls() {
   static QStringList list;
@@ -94,7 +96,8 @@ QSet<int> nearScreen(qreal content_y) {
   for (int line = 0;
        line < kLines && line * kLine < content_y + (kAhead + 1) * kScreen;
        ++line) {
-    if ((line + 1) * kLine > content_y - kAhead * kScreen) lines.insert(line);
+    if ((line + 1) * kLine > content_y - (kAhead * kScreen))
+      lines.insert(line);
   }
   return lines;
 }
