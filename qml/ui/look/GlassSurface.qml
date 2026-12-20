@@ -176,7 +176,7 @@ Item {
     Rectangle {
         objectName: "glassTopLight"
         anchors.fill: parent
-        visible: root.draw.lightReach > 0
+        visible: root.draw.lit && root.draw.lightReach > 0
         radius: root.radius
         opacity: root.shown
         gradient: Gradient {
@@ -191,7 +191,7 @@ Item {
     Shape {
         objectName: "glassLight"
         anchors.fill: parent
-        visible: root.draw.lightReach > 0
+        visible: root.draw.lit && root.draw.lightReach > 0
         opacity: root.shown
         preferredRendererType: Shape.CurveRenderer
 
@@ -218,7 +218,7 @@ Item {
     Shape {
         objectName: "glassSheen"
         anchors.fill: parent
-        visible: root.draw.glass
+        visible: root.draw.lit
         opacity: root.shown
         preferredRendererType: Shape.CurveRenderer
 
@@ -257,6 +257,7 @@ Item {
 
     // The frosting: 1 px lines on the diagonal every 4 px.
     Image {
+        objectName: "glassGrain"
         anchors.fill: parent
         visible: root.draw.glass
         opacity: root.shown
@@ -268,7 +269,8 @@ Item {
     // The lit edges, the top and the lamp's side (Glow: the right), where
     // the light comes from (clear of the corners).
     Rectangle {
-        visible: root.draw.glass
+        objectName: "glassTopEdge"
+        visible: root.draw.lit
         x: root.radius
         width: parent.width - 2 * root.radius
         height: 1
@@ -278,7 +280,7 @@ Item {
 
     Rectangle {
         objectName: "glassSideEdge"
-        visible: root.draw.glass
+        visible: root.draw.lit
         x: root.glow.rightEdge ? root.width - 1 : 0
         y: root.radius
         width: 1

@@ -48,6 +48,8 @@ DrawWindows::DrawWindows(QObject* parent) : Draw(parent) {
           &Draw::styleChanged);
   connect(prefs, &owl::core::Preferences::glassBlurChanged, this,
           &Draw::styleChanged);
+  connect(prefs, &owl::core::Preferences::glassLightChanged, this,
+          &Draw::styleChanged);
   connect(prefs, &owl::core::Preferences::glassTransparencyChanged, this,
           &Draw::styleChanged);
   // And the theme (Colors), the system's scheme included.
@@ -69,6 +71,11 @@ bool DrawWindows::glass() const {
 bool DrawWindows::blurs() const {
   const owl::core::Preferences* prefs = owl::core::Preferences::instance();
   return glass() && (prefs == nullptr || prefs->glassBlur());
+}
+
+bool DrawWindows::lit() const {
+  const owl::core::Preferences* prefs = owl::core::Preferences::instance();
+  return glass() && (prefs == nullptr || prefs->glassLight());
 }
 
 QColor DrawWindows::tint() const {

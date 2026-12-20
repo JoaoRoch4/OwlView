@@ -85,6 +85,14 @@ class Preferences : public QObject {
   Q_PROPERTY(bool glassBlur READ glassBlur WRITE setGlassBlur NOTIFY
                  glassBlurChanged FINAL)
   /**
+   * The lamp's light on the glass: its light, its sheen and its lit edges
+   (the user, 2026-12-20: "Cria um toggle para desligar esse efeito de
+   * iluminação também"), in
+   * Settings → Appearance; the blur and the frosting stay without it.
+   */
+  Q_PROPERTY(bool glassLight READ glassLight WRITE setGlassLight NOTIFY
+                 glassLightChanged FINAL)
+  /**
    * How much of what is behind shows through every glass panel, from 0
    * (none) to 0.8, in steps of 0.05: Settings → Appearance's slider (the
    * user's request of 2026-11-23). GlassSurface's tint is 1 less this.
@@ -233,6 +241,8 @@ class Preferences : public QObject {
   void setGlass(bool glass);
   bool glassBlur() const { return glass_blur_; }
   void setGlassBlur(bool blur);
+  bool glassLight() const { return glass_light_; }
+  void setGlassLight(bool light);
   double glassTransparency() const { return glass_transparency_; }
   /** Clamped to 0…0.8 and rounded to 0.05. */
   void setGlassTransparency(double transparency);
@@ -294,6 +304,7 @@ class Preferences : public QObject {
   void previewSoundChanged();
   void glassChanged();
   void glassBlurChanged();
+  void glassLightChanged();
   void glassTransparencyChanged();
   void themeChanged();
   void controlsStyleChanged();
@@ -346,6 +357,7 @@ class Preferences : public QObject {
   bool preview_sound_ = false;
   bool glass_ = true;
   bool glass_blur_ = true;
+  bool glass_light_ = true;
   double glass_transparency_ = 0.2;
   Theme theme_ = Dark;
   ControlsStyle controls_style_ = Bar;

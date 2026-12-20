@@ -118,6 +118,19 @@ ColumnLayout {
         onFlipped: Preferences.glassBlur = !Preferences.glassBlur
     }
 
+    // The lamp's light on the glass (the user, 2026-12-20: "Cria um toggle
+    // para desligar esse efeito de iluminação também").
+    SettingsToggle {
+        objectName: "lightToggle"
+        Layout.fillWidth: true
+        enabled: Preferences.glass
+        opacity: enabled ? 1 : 0.38
+        label: qsTr("Light on the glass")
+        subtitle: qsTr("The lamp's light, the sheen and the lit edges on every panel.")
+        on: Preferences.glass && Preferences.glassLight
+        onFlipped: Preferences.glassLight = !Preferences.glassLight
+    }
+
     // How much of what is behind shows through every glass panel.
     ColumnLayout {
         Layout.fillWidth: true
