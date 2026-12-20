@@ -318,14 +318,15 @@ class TestMediaDb : public QObject {
     post.info.post = QUrl(
         QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=7"));
     QVERIFY(db.putPost(post));
-    db.putFiles({{QStringLiteral("/m/c.mp4"),
-                  facts(1, 1, QStringLiteral("/m"))}});
-    QCOMPARE(db.postOrigins(),
-             QSet<QString>(
-                 {QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&"
-                                 "id=19445441"),
-                  QStringLiteral(
-                      "https://rule34.xxx/index.php?page=post&s=view&id=7")}));
+    db.putFiles(
+        {{QStringLiteral("/m/c.mp4"), facts(1, 1, QStringLiteral("/m"))}});
+    QCOMPARE(
+        db.postOrigins(),
+        QSet<QString>(
+            {QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&"
+                            "id=19445441"),
+             QStringLiteral(
+                 "https://rule34.xxx/index.php?page=post&s=view&id=7")}));
   }
 
   // An image board's post: found again by its page and by its file, the
@@ -585,16 +586,16 @@ class TestMediaDb : public QObject {
     owl::library::database::MediaDb db(path);
     const QString file = QStringLiteral("/m/c.mp4");
     db.putFiles({{file, facts(1, 40, QStringLiteral("/m"))}});
-    QVERIFY(db.putFileTags(file, 40, {{QStringLiteral("artist"),
-                                       QStringLiteral("x")}}));
+    QVERIFY(db.putFileTags(file, 40,
+                           {{QStringLiteral("artist"), QStringLiteral("x")}}));
     QCOMPARE(db.allTags().size(), 1);
     QVERIFY(db.reset());
     QVERIFY(db.isOpen());
     QVERIFY(db.allTags().isEmpty());
     QVERIFY(QFile::exists(path + QStringLiteral(".bak")));
     db.putFiles({{file, facts(1, 40, QStringLiteral("/m"))}});
-    QVERIFY(db.putFileTags(file, 40, {{QStringLiteral("character"),
-                                       QStringLiteral("y")}}));
+    QVERIFY(db.putFileTags(
+        file, 40, {{QStringLiteral("character"), QStringLiteral("y")}}));
     QCOMPARE(db.allTags().size(), 1);
     QCOMPARE(db.allTags().first().name, QStringLiteral("y"));
     // A second reset replaces the backup: one copy only.

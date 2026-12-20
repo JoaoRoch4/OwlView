@@ -17,13 +17,18 @@ struct ModeLook {
 
 /** Every view a list can offer, and how the menu shows it. */
 constexpr std::array kLooks{
-    ModeLook{TileLayout::Masonry, QT_TRANSLATE_NOOP("owl::presentation::ui::ViewModes", "Masonry"),
+    ModeLook{TileLayout::Masonry,
+             QT_TRANSLATE_NOOP("owl::presentation::ui::ViewModes", "Masonry"),
              "icons/masonry.svg"},
-    ModeLook{TileLayout::Square, QT_TRANSLATE_NOOP("owl::presentation::ui::ViewModes", "Square"),
+    ModeLook{TileLayout::Square,
+             QT_TRANSLATE_NOOP("owl::presentation::ui::ViewModes", "Square"),
              "icons/grid-3x3.svg"},
-    ModeLook{TileLayout::Double, QT_TRANSLATE_NOOP("owl::presentation::ui::ViewModes", "Double row"),
-             "icons/grid-2x2.svg"},
-    ModeLook{TileLayout::List, QT_TRANSLATE_NOOP("owl::presentation::ui::ViewModes", "List"),
+    ModeLook{
+        TileLayout::Double,
+        QT_TRANSLATE_NOOP("owl::presentation::ui::ViewModes", "Double row"),
+        "icons/grid-2x2.svg"},
+    ModeLook{TileLayout::List,
+             QT_TRANSLATE_NOOP("owl::presentation::ui::ViewModes", "List"),
              "icons/list.svg"},
 };
 

@@ -71,11 +71,11 @@ class TestUiVideoGestures : public QObject {
 
  private:
   static QQuickItem* load(UiHarness& ui, bool zoomOnDoubleTap, bool zoomed) {
-    QQuickItem* gestures =
-        ui.load(QStringLiteral("Ui"), QStringLiteral("VideoGestures"),
-                QVariantMap{{QStringLiteral("height"), kHeight},
-                            {QStringLiteral("zoomOnDoubleTap"), zoomOnDoubleTap},
-                            {QStringLiteral("zoomed"), zoomed}});
+    QQuickItem* gestures = ui.load(
+        QStringLiteral("Ui"), QStringLiteral("VideoGestures"),
+        QVariantMap{{QStringLiteral("height"), kHeight},
+                    {QStringLiteral("zoomOnDoubleTap"), zoomOnDoubleTap},
+                    {QStringLiteral("zoomed"), zoomed}});
     if (gestures) gestures->setObjectName(QStringLiteral("gestures"));
     return gestures;
   }

@@ -138,7 +138,8 @@ class TestUiInfoWindow : public QObject {
   void showsTheDatabasesTags() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    owl::library::database::MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     const QString path = dir.filePath(QStringLiteral("sample.jpg"));
     QVERIFY(
         QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));

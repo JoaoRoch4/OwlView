@@ -183,9 +183,8 @@ void MasonryLayout::setModel(QAbstractItemModel* model) {
       can_reorder_ =
           owl::HDelegate<bool()>::bind<&owl::library::Reorderable::canReorder>(
               *reorderable);
-      move_ =
-          owl::HDelegate<void(int, int)>::bind<&owl::library::Reorderable::move>(
-              *reorderable);
+      move_ = owl::HDelegate<void(
+          int, int)>::bind<&owl::library::Reorderable::move>(*reorderable);
     }
     const auto reshaped = [this] { sourceReshaped(); };
     connections_ = {
@@ -209,36 +208,35 @@ void MasonryLayout::setModel(QAbstractItemModel* model) {
         connect(model_, &QAbstractItemModel::rowsMoved, this, reshaped),
         connect(model_, &QAbstractItemModel::modelReset, this, reshaped),
         connect(model_, &QAbstractItemModel::layoutChanged, this, reshaped),
-        connect(model_, &QAbstractItemModel::dataChanged, this,
-                [this](const QModelIndex& top_left,
-                       const QModelIndex& bottom_right,
-                       const QList<int>& roles) {
-                  // A shape learnt moves every tile after it; anything else
-                  // only the tiles showing it.
-                  const int first = top_left.row();
-                  const int last = bottom_right.row();
-                  const qreal column_width = columnWidth();
-                  for (int row = first; row <= last; ++row) {
-                    if (std::cmp_greater_equal(row, rects_.size())) break;
-                    const QRectF& rect = rects_[static_cast<size_t>(row)];
-                    if (folderAt(row)) continue;
-                    const QSizeF size =
-                        tileSize(column_width, aspectAt(row));
-                    if (std::abs(size.height() - rect.height()) > 0.5 ||
-                        std::abs(size.width() - rect.width()) > 0.5) {
-                      relayout();
-                      break;
-                    }
-                  }
-                  for (size_t at = 0; at < visible_.size(); ++at) {
-                    if (visible_[at] >= first && visible_[at] <= last) {
-                      const QModelIndex changed = index(static_cast<int>(at));
-                      emit dataChanged(changed, changed, roles);
-                      const auto tile = tiles_.find(visible_[at]);
-                      if (tile != tiles_.end()) tile->second->changed(roles);
-                    }
-                  }
-                }),
+        connect(
+            model_, &QAbstractItemModel::dataChanged, this,
+            [this](const QModelIndex& top_left, const QModelIndex& bottom_right,
+                   const QList<int>& roles) {
+              // A shape learnt moves every tile after it; anything else
+              // only the tiles showing it.
+              const int first = top_left.row();
+              const int last = bottom_right.row();
+              const qreal column_width = columnWidth();
+              for (int row = first; row <= last; ++row) {
+                if (std::cmp_greater_equal(row, rects_.size())) break;
+                const QRectF& rect = rects_[static_cast<size_t>(row)];
+                if (folderAt(row)) continue;
+                const QSizeF size = tileSize(column_width, aspectAt(row));
+                if (std::abs(size.height() - rect.height()) > 0.5 ||
+                    std::abs(size.width() - rect.width()) > 0.5) {
+                  relayout();
+                  break;
+                }
+              }
+              for (size_t at = 0; at < visible_.size(); ++at) {
+                if (visible_[at] >= first && visible_[at] <= last) {
+                  const QModelIndex changed = index(static_cast<int>(at));
+                  emit dataChanged(changed, changed, roles);
+                  const auto tile = tiles_.find(visible_[at]);
+                  if (tile != tiles_.end()) tile->second->changed(roles);
+                }
+              }
+            }),
     };
   }
   emit modelChanged();
@@ -347,7 +345,8 @@ void MasonryLayout::dragTo(qreal x, qreal y) {
     }
     if (rect.top() > y) continue;
     const qreal across = std::abs(rect.center().x() - x);
-    if (rect.top() > best_top || (rect.top() == best_top && across < best_across)) {
+    if (rect.top() > best_top ||
+        (rect.top() == best_top && across < best_across)) {
       best_top = rect.top();
       best_across = across;
       target = static_cast<int>(row);
@@ -374,9 +373,8 @@ void MasonryLayout::finishDrag(bool move) {
   if (dragged_ < 0) return;
   const int from = dragged_;
   const auto place = std::ranges::find(order_, from);
-  const int to = place == order_.end()
-                     ? from
-                     : static_cast<int>(place - order_.begin());
+  const int to =
+      place == order_.end() ? from : static_cast<int>(place - order_.begin());
   dragged_ = -1;
   emit dragChanged();
   resetOrder();

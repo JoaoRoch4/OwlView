@@ -2,8 +2,8 @@
 
 #include <QAbstractItemModel>
 #include <QPointF>
-#include <QRegularExpression>
 #include <QQuickItem>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStandardItemModel>
 #include <QStandardPaths>
@@ -134,9 +134,9 @@ class TestUiTileView : public QObject {
     const QRectF b = scene.place(QStringLiteral("tile_b"));
     const QRectF band = scene.place(QStringLiteral("folder_pics"));
     const QRectF c = scene.place(QStringLiteral("tile_c"));
-    QCOMPARE(a.top(), b.top());  // Side by side.
+    QCOMPARE(a.top(), b.top());        // Side by side.
     QVERIFY(b.height() > a.height());  // Each at its own shape.
-    QCOMPARE(band.left(), 20.0);  // Depth 1.
+    QCOMPARE(band.left(), 20.0);       // Depth 1.
     QCOMPARE(band.right(), 360.0);
     QVERIFY(band.top() >= b.bottom());  // Under the tallest column.
     QVERIFY(c.top() >= band.bottom());
@@ -171,10 +171,10 @@ class TestUiTileView : public QObject {
     QTRY_VERIFY(scene.ui.find(QStringLiteral("tile_f0")));
     QVERIFY(!scene.ui.find(QStringLiteral("tile_f199")));
     QQuickItem* tiles = scene.ui.find(QStringLiteral("tiles"));
-    QTRY_VERIFY(tiles->property("contentHeight").toReal() > 2 * tiles->height());
-    tiles->setProperty("contentY",
-                       tiles->property("contentHeight").toReal() -
-                           tiles->height());
+    QTRY_VERIFY(tiles->property("contentHeight").toReal() >
+                2 * tiles->height());
+    tiles->setProperty("contentY", tiles->property("contentHeight").toReal() -
+                                       tiles->height());
     QTRY_VERIFY(scene.ui.find(QStringLiteral("tile_f199")));
     QTRY_VERIFY(!scene.ui.find(QStringLiteral("tile_f0")));
   }
@@ -183,7 +183,8 @@ class TestUiTileView : public QObject {
   // with their own models, never one on the other's (the phone's log,
   // 2026-12-20: "Required property rowHeight was not initialized").
   void changingTheViewWarnsNothing() {
-    QTest::failOnWarning(QRegularExpression(QStringLiteral("Required property")));
+    QTest::failOnWarning(
+        QRegularExpression(QStringLiteral("Required property")));
     Scene scene;
     scene.entries.add(QStringLiteral("a"), 1);
     scene.entries.add(QStringLiteral("b"), 1);

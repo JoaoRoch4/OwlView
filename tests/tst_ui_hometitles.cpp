@@ -227,7 +227,8 @@ class TestUiHomeTitles : public QObject {
     scene.ui.shot(QStringLiteral("columns-combo"));
     scene.ui.tap(two);
     QTRY_COMPARE(scene.feed.columns(), 2);
-    QTRY_COMPARE(combo->property("displayText").toString(), QStringLiteral("2"));
+    QTRY_COMPARE(combo->property("displayText").toString(),
+                 QStringLiteral("2"));
     QQuickItem* square = scene.ui.find(QStringLiteral("view_6"));
     QVERIFY(square);
     scene.ui.tap(square);

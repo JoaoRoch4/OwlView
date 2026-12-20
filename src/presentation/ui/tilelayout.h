@@ -35,12 +35,12 @@ class ViewModes;
  * width (feed, portrait), or justified rows of rowHeight, two frames at most
  * (landscape). Square (2026-12-15): rows of equal squares, as many as fit at
  * 110 or more, the pictures cropped. Double: justified rows of rowHeight ×
- * 0.62, two frames each. List: one line per item. The source's "aspect" role (width / height) gives
- * each frame its shape. A source with "isFolder" and "depth" roles (the file
- * browser) has its folders as header rows, indented by depth × indent (and
- * List's lines too); each run of files at one depth is laid out across the
- * whole width (since 2026-11-16, the user's request: in an open folder the
- * frames shrank by the indent).
+ * 0.62, two frames each. List: one line per item. The source's "aspect" role
+ * (width / height) gives each frame its shape. A source with "isFolder" and
+ * "depth" roles (the file browser) has its folders as header rows, indented by
+ * depth × indent (and List's lines too); each run of files at one depth is laid
+ * out across the whole width (since 2026-11-16, the user's request: in an open
+ * folder the frames shrank by the indent).
  *
  * After a change only the rows it touches are replaced: the layout is greedy
  * from the start, so the rows before never change, and when no item moved
@@ -216,9 +216,9 @@ class TileLayout : public QAbstractListModel {
   int columns_ = 0;
   bool active_ = true;
   QString settings_key_;
-  QSettings settings_;  /**< Read only: SettingsWriter writes. */
+  QSettings settings_;         /**< Read only: SettingsWriter writes. */
   ViewModes* views_ = nullptr; /**< A TileViewModes, its child. */
-  QTimer layout_timer_; /**< Many changes at once lay out once. */
+  QTimer layout_timer_;        /**< Many changes at once lay out once. */
   /** The first source row whose item moved since the last layout. */
   int dirty_from_ = 0;
 };

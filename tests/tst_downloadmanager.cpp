@@ -1106,8 +1106,8 @@ class TestDownloadManager : public QObject {
         QStringLiteral("https://rule34.xxx/index.php?page=post&s=view&id=12"));
     QVERIFY(!downloads.postStatus(page).has_value());
     QVERIFY(downloads.queueScriptPost(
-                QUrl(QStringLiteral("https://x.test/a.mp4")), QUrl(),
-                QString(), false, page,
+                QUrl(QStringLiteral("https://x.test/a.mp4")), QUrl(), QString(),
+                false, page,
                 "{\"category\":\"rule34\",\"id\":\"12\",\"tags_general\":"
                 "\"blue_sky\"}") > 0);
     const auto waiting = downloads.postStatus(page);
@@ -1123,9 +1123,8 @@ class TestDownloadManager : public QObject {
              std::optional(owl::jobs::DownloadManager::Cancelled));
     // Asked again: the newest one counts.
     QVERIFY(downloads.queueScriptPost(
-                QUrl(QStringLiteral("https://x.test/a.mp4")), QUrl(),
-                QString(), false, page,
-                "{\"category\":\"rule34\",\"id\":\"12\"}") > 0);
+                QUrl(QStringLiteral("https://x.test/a.mp4")), QUrl(), QString(),
+                false, page, "{\"category\":\"rule34\",\"id\":\"12\"}") > 0);
     QVERIFY(downloads.postStatus(page) !=
             std::optional(owl::jobs::DownloadManager::Cancelled));
     downloads.cancel(0);

@@ -33,8 +33,8 @@ class TestUiAppearance : public QObject {
   void theSwitchesFlipThePreferences() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("Ui"),
-                    QStringLiteral("AppearanceSettings"), {}));
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
     QQuickItem* glass = ui.find(QStringLiteral("glassToggle"));
     QQuickItem* blur = ui.find(QStringLiteral("blurToggle"));
     QVERIFY(glass);
@@ -56,8 +56,8 @@ class TestUiAppearance : public QObject {
   void theLightSwitchFlipsTheLight() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("Ui"),
-                    QStringLiteral("AppearanceSettings"), {}));
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
     QQuickItem* glass = ui.find(QStringLiteral("glassToggle"));
     QQuickItem* light = ui.find(QStringLiteral("lightToggle"));
     QVERIFY(glass);
@@ -83,8 +83,8 @@ class TestUiAppearance : public QObject {
   void theFullScreenSwitchIsTheWholeApps() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("Ui"),
-                    QStringLiteral("AppearanceSettings"), {}));
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
     QQuickItem* full = ui.find(QStringLiteral("immersiveToggle"));
     QVERIFY(full);
     QVERIFY(full->property("on").toBool());
@@ -100,8 +100,8 @@ class TestUiAppearance : public QObject {
   void noGlassNoBlur() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("Ui"),
-                    QStringLiteral("AppearanceSettings"), {}));
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
     QQuickItem* glass = ui.find(QStringLiteral("glassToggle"));
     QQuickItem* blur = ui.find(QStringLiteral("blurToggle"));
     QVERIFY(glass);
@@ -124,8 +124,8 @@ class TestUiAppearance : public QObject {
   void theSliderSetsTheTransparency() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("Ui"),
-                    QStringLiteral("AppearanceSettings"), {}));
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
     QQuickItem* slider = ui.find(QStringLiteral("glassSlider"));
     QVERIFY(slider);
     const double before = prefs.glassTransparency();
@@ -142,8 +142,8 @@ class TestUiAppearance : public QObject {
   void theThemeIsATap() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("Ui"),
-                    QStringLiteral("AppearanceSettings"), {}));
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
     QQuickItem* light = ui.find(QStringLiteral("themeLight"));
     QQuickItem* dark = ui.find(QStringLiteral("themeDark"));
     QQuickItem* system = ui.find(QStringLiteral("themeSystem"));
@@ -185,8 +185,8 @@ class TestUiAppearance : public QObject {
   void noGlassNoSlider() {
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
-    QVERIFY(ui.load(QStringLiteral("Ui"),
-                    QStringLiteral("AppearanceSettings"), {}));
+    QVERIFY(ui.load(QStringLiteral("Ui"), QStringLiteral("AppearanceSettings"),
+                    {}));
     QQuickItem* slider = ui.find(QStringLiteral("glassSlider"));
     QVERIFY(slider);
     prefs.setGlass(false);

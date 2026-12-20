@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
-#include <atomic>
-#include <chrono>
-
 #include <QDeadlineTimer>
 #include <QDir>
 #include <QFile>
@@ -16,6 +13,8 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
+#include <atomic>
+#include <chrono>
 
 #include "boardlogins.h"
 #include "mediadb.h"
@@ -62,8 +61,7 @@ void touch(const QString& path) {
 struct Scene {
   QTemporaryDir dir;
   owl::core::Preferences prefs{nullptr};  // The app's singleton.
-  owl::library::database::MediaDb db{
-      dir.filePath(QStringLiteral("media.db"))};
+  owl::library::database::MediaDb db{dir.filePath(QStringLiteral("media.db"))};
   owl::connection::gallery::BoardLogins logins;
   owl::jobs::TagScan scan{nullptr};
   QString tree = dir.filePath(QStringLiteral("tree"));
@@ -77,8 +75,8 @@ struct Scene {
   }
 
   bool open() {
-    return ui.load(QStringLiteral("Ui"),
-                   QStringLiteral("TagScanSettings"), {}) != nullptr;
+    return ui.load(QStringLiteral("Ui"), QStringLiteral("TagScanSettings"),
+                   {}) != nullptr;
   }
 
   QQuickItem* find(const char* name) const {

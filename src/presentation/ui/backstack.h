@@ -34,9 +34,9 @@ struct BackPlace {
   Q_PROPERTY(QString tab MEMBER tab FINAL)
 
  public:
-  bool player = false; /**< The player underneath, else Home. */
-  QString home;        /**< Home's tab, under no player. */
-  QString folder;      /**< The folder open in Folders (its URL), or none. */
+  bool player = false;    /**< The player underneath, else Home. */
+  QString home;           /**< Home's tab, under no player. */
+  QString folder;         /**< The folder open in Folders (its URL), or none. */
   bool searching = false; /**< Home's search open. */
   QString search;         /**< Its text. */
   qreal scroll = 0;       /**< Home's list, from its top. */
@@ -108,8 +108,7 @@ class BackStack : public QObject {
   }
 
   bool atRoot() const {
-    return places_.isEmpty() ||
-           (places_.size() == 1 && places_.first().root());
+    return places_.isEmpty() || (places_.size() == 1 && places_.first().root());
   }
 
   /** The app is now at place. */

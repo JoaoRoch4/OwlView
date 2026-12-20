@@ -23,8 +23,7 @@ struct Scene {
   UiHarness ui;  // Last: its items go first.
 
   bool open() {
-    return ui.load(QStringLiteral("Ui"),
-                   QStringLiteral("ThumbSettings"), {});
+    return ui.load(QStringLiteral("Ui"), QStringLiteral("ThumbSettings"), {});
   }
 
   QQuickItem* find(const char* name) const {

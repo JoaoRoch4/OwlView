@@ -3,12 +3,13 @@
 #ifndef KNOWNPOSTS_H
 #define KNOWNPOSTS_H
 
+#include <owl/async/worker.h>
+
 #include <QSet>
 #include <QString>
 #include <QUrl>
 #include <chrono>
 #include <optional>
-#include <owl/async/worker.h>
 
 #include "downloadmanager.h"
 #include "threadsafety.h"

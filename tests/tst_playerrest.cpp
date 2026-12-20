@@ -49,7 +49,7 @@ class TestPlayerRest : public QObject {
     Rest r;
     r.rest.setPlaying(true);
     r.rest.setForeground(false);
-    r.rest.setPlaying(false);  // The notification's pause.
+    r.rest.setPlaying(false);     // The notification's pause.
     r.rest.setForeground(false);  // Hidden, then Suspended: the same stay.
     QTest::qWait(150);
     QCOMPARE(r.rested.count(), 0);

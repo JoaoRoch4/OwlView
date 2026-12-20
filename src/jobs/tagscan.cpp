@@ -146,7 +146,8 @@ void keepFiles(owl::library::database::MediaDb* db, const QStringList& files) {
     facts.size = info.size();
     facts.modified = info.lastModified().toMSecsSinceEpoch();
     facts.folder = info.absolutePath();
-    kept.append({path, facts, info.fileName(), MediaDb::kindOf(info.fileName())});
+    kept.append(
+        {path, facts, info.fileName(), MediaDb::kindOf(info.fileName())});
     if (kept.size() >= kKeepBatch) flush();
   }
   if (!kept.isEmpty()) flush();
@@ -250,8 +251,7 @@ void TagScan::start() {
 
 void TagScan::scanFolder() {
   if (running_) return;
-  launch(folder_.isEmpty() ? owl::storage::FileBrowser::storagePath()
-                           : folder_,
+  launch(folder_.isEmpty() ? owl::storage::FileBrowser::storagePath() : folder_,
          {});
 }
 
@@ -270,14 +270,14 @@ void TagScan::launch(const QString& root, const QStringList& files) {
     owl::core::applog::info(owl::core::applog::kJobs, "tag scan: {} files",
                             total_);
   } else {
-    owl::core::applog::info(owl::core::applog::kJobs,
-                            "tag scan: walking {}{}", root,
+    owl::core::applog::info(owl::core::applog::kJobs, "tag scan: walking {}{}",
+                            root,
                             login ? "" : " (no key: tags inside files only)");
   }
   // The worker reports to this object, on its thread; the destructor waits
   // for it, so this is alive while it runs.
-  worker_.reset(QThread::create([this, root, files, login,
-                                 reader = reader_, stop = stop_] {
+  worker_.reset(QThread::create([this, root, files, login, reader = reader_,
+                                 stop = stop_] {
     owl::library::database::MediaDb* const db =
         owl::library::database::MediaDb::instance();
     QStringList todo = files;
@@ -285,9 +285,8 @@ void TagScan::launch(const QString& root, const QStringList& files) {
       todo = tagwalk::mediaUnder(root, *stop);
       if (db != nullptr && !stop->load()) keepFiles(db, todo);
       QMetaObject::invokeMethod(
-          this, [this, total = static_cast<int>(todo.size())] {
-            setTotal(total);
-          },
+          this,
+          [this, total = static_cast<int>(todo.size())] { setTotal(total); },
           Qt::QueuedConnection);
     }
     int checked = 0;
@@ -364,10 +363,9 @@ void TagScan::resetDatabase() {
     owl::library::database::MediaDb* const db =
         owl::library::database::MediaDb::instance();
     const bool kept = db != nullptr && db->reset();
-    owl::core::applog::info(
-        owl::core::applog::kJobs, "tag scan: redo all, {}",
-        kept ? "old database kept as media.db.bak"
-             : "the database was not made again");
+    owl::core::applog::info(owl::core::applog::kJobs, "tag scan: redo all, {}",
+                            kept ? "old database kept as media.db.bak"
+                                 : "the database was not made again");
   }));
   connect(worker_.get(), &QThread::finished, this, &TagScan::afterReset);
   worker_->start(QThread::LowPriority);

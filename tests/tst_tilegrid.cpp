@@ -50,8 +50,7 @@ class TestTileGrid : public QObject {
 
   void tileCountAndEdges() {
     const TileGrid grid(QSize(4000, 3000), QSize(720, 1604));
-    const QList<TileKey> all =
-        grid.tilesIn(0, QRectF(0, 0, 4000, 3000));
+    const QList<TileKey> all = grid.tilesIn(0, QRectF(0, 0, 4000, 3000));
     QCOMPARE(all.size(), 8 * 6);
     QCOMPARE(grid.tileRect({0, 7, 5}), QRect(3584, 2560, 416, 440));
     // A level-1 tile covers twice its pixels of the picture.

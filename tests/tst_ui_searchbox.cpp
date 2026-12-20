@@ -41,9 +41,8 @@ class TestUiSearchBox : public QObject {
   // The home screen's box has none, and its text starts at the edge.
   void withoutTheGlyphThereIsNone() {
     UiHarness ui;
-    QQuickItem* box =
-        ui.load(QStringLiteral("Ui"), QStringLiteral("SearchBox"),
-                {{QStringLiteral("glyph"), false}});
+    QQuickItem* box = ui.load(QStringLiteral("Ui"), QStringLiteral("SearchBox"),
+                              {{QStringLiteral("glyph"), false}});
     QVERIFY(box);
     QQuickItem* glyph = ui.find(QStringLiteral("searchGlyph"));
     QVERIFY(!glyph || !glyph->isVisible());

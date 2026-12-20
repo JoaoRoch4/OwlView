@@ -144,8 +144,8 @@ class ManagerApp : public BridgeApp {
     // Made on the first page asked: its worker thread and the read of the
     // database wait until the script asks.
     if (!known_) known_ = std::make_unique<KnownPosts>();
-    return known_->of(page, downloads ? downloads->postStatus(page)
-                                      : std::nullopt);
+    return known_->of(page,
+                      downloads ? downloads->postStatus(page) : std::nullopt);
   }
 
   bool cancelDownload(int id) override {

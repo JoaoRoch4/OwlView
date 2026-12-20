@@ -137,19 +137,21 @@ class TestInfoReader : public QObject {
   void mergesDatabaseTags() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    owl::library::database::MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     const QString path = dir.filePath(QStringLiteral("sample.jpg"));
-    QVERIFY(QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
+    QVERIFY(
+        QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
     QFile(path).setPermissions(QFile::ReadOwner | QFile::WriteOwner);
     owl::library::post::PostInfo info;
     info.site = QStringLiteral("rule34");
     info.id = QStringLiteral("1");
     info.tags = {{QStringLiteral("artist"), QStringLiteral("a")}};
     QVERIFY(owl::library::post::writeTags(path, info));
-    QVERIFY(db.putFileTags(
-        path, 1,
-        {{QStringLiteral("artist"), QStringLiteral("a")},
-         {QStringLiteral("character"), QStringLiteral("b")}}));
+    QVERIFY(
+        db.putFileTags(path, 1,
+                       {{QStringLiteral("artist"), QStringLiteral("a")},
+                        {QStringLiteral("character"), QStringLiteral("b")}}));
     InfoReader reader;
     QVERIFY(readsTo(reader, QUrl::fromLocalFile(path)));
     const InfoPageSection* tags =
@@ -166,9 +168,11 @@ class TestInfoReader : public QObject {
   void showsDatabaseTagsAlone() {
     QTemporaryDir dir;
     QVERIFY(dir.isValid());
-    owl::library::database::MediaDb db(dir.filePath(QStringLiteral("media.db")));
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
     const QString path = dir.filePath(QStringLiteral("sample.jpg"));
-    QVERIFY(QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
+    QVERIFY(
+        QFile::copy(QStringLiteral(TESTS_DATA_DIR "/tags/sample.jpg"), path));
     QVERIFY(db.putFileTags(
         path, 1, {{QStringLiteral("character"), QStringLiteral("b")}}));
     InfoReader reader;

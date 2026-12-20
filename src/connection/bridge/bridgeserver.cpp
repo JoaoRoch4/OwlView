@@ -528,10 +528,9 @@ void BridgeApp::scriptLog(double time, const QString& level,
       prefs && !prefs->scriptLog())
     return;
   namespace applog = owl::core::applog;
-  const QString when =
-      QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(time))
-          .toLocalTime()
-          .toString(QStringLiteral("HH:mm:ss"));
+  const QString when = QDateTime::fromMSecsSinceEpoch(static_cast<qint64>(time))
+                           .toLocalTime()
+                           .toString(QStringLiteral("HH:mm:ss"));
   // The protocol let through only these four.
   struct Write {
     QLatin1StringView level;

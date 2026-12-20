@@ -206,9 +206,8 @@ class TestThumbQueue : public QObject {
     }
     queue.raise(QStringLiteral("c"));
     queue.raise(QStringLiteral("d"));
-    QCOMPARE(queue.takeIf([](const QString& key) {
-      return key == QStringLiteral("d");
-    }),
+    QCOMPARE(queue.takeIf(
+                 [](const QString& key) { return key == QStringLiteral("d"); }),
              QStringLiteral("d"));
     QCOMPARE(queue.raisedCount(), 1);
     QCOMPARE(drain(queue), QStringList({"c", "a", "b"}));

@@ -91,8 +91,8 @@ class HomeFeed : public QObject {
    * combo de quantas colunas vai aparecer"): 0 is Auto, as many as the width
    * holds, or 1 to 4; kept.
    */
-  Q_PROPERTY(int columns READ columns WRITE setColumns NOTIFY columnsChanged
-                 FINAL)
+  Q_PROPERTY(
+      int columns READ columns WRITE setColumns NOTIFY columnsChanged FINAL)
   /**
    * The screen stands upright (portrait), as the home screen says: 2 to 4
    * columns only then (the user's request, 2026-12-05: "o modo de duas
@@ -108,8 +108,8 @@ class HomeFeed : public QObject {
    * 2026-12-05: "tem que encaixar em todos os aparelhos"): columns, but Auto
    * (0) for 2 to 4 on its side (MasonryLayout::fixedColumns).
    */
-  Q_PROPERTY(int masonryColumns READ masonryColumns NOTIFY
-                 masonryColumnsChanged FINAL)
+  Q_PROPERTY(
+      int masonryColumns READ masonryColumns NOTIFY masonryColumnsChanged FINAL)
   /** The views it offers, for the view menu (ViewMenu.qml). */
   Q_PROPERTY(owl::presentation::ui::ViewModes* views READ views CONSTANT FINAL)
   /**

@@ -227,8 +227,9 @@ QString forLog(const QString& output) {
   QString shown = lines.join(QLatin1String(" | "));
   // A login's secrets, whatever gallery-dl printed them in (a link's query,
   // a cookie header): the value goes, the name stays.
-  static const QRegularExpression secret(QStringLiteral(
-      "\\b(api_key|user_id|pass_hash|cf_clearance|password|token)=[^&;\\s]+"),
+  static const QRegularExpression secret(
+      QStringLiteral("\\b(api_key|user_id|pass_hash|cf_clearance|password|"
+                     "token)=[^&;\\s]+"),
       QRegularExpression::CaseInsensitiveOption);
   shown.replace(secret, QStringLiteral("\\1=…"));
   return shown;
@@ -261,10 +262,9 @@ Run run(const QUrl& post, const QString& dir, bool metadataOnly,
   }
   if (exit.code != 0) {
     run.error = errorOf(exit.output);
-    owl::core::applog::warning(owl::core::applog::kJobs,
-                               "gallery-dl: {} exited {} after {} ms: {}",
-                               post.toString(), exit.code, took.elapsed(),
-                               run.output);
+    owl::core::applog::warning(
+        owl::core::applog::kJobs, "gallery-dl: {} exited {} after {} ms: {}",
+        post.toString(), exit.code, took.elapsed(), run.output);
     return run;
   }
   collect(dir, run);

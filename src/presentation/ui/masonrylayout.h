@@ -256,7 +256,7 @@ class MasonryLayout : public QAbstractListModel {
 
   QPointer<QAbstractItemModel> model_;
   QList<QMetaObject::Connection> connections_;
-  QHash<QByteArray, int> source_roles_;  /**< The list's, by name. */
+  QHash<QByteArray, int> source_roles_; /**< The list's, by name. */
   /** The list's Reorderable, reached only through these. */
   owl::HDelegate<bool()> can_reorder_;
   owl::HDelegate<void(int, int)> move_;
@@ -271,11 +271,11 @@ class MasonryLayout : public QAbstractListModel {
   bool active_ = true;
   qreal content_height_ = 0;
   int columns_ = 1;
-  int dragged_ = -1;          /**< The list's row dragged, or -1. */
-  std::vector<int> order_;    /**< The list's rows by place. */
-  std::vector<QRectF> rects_; /**< By the list's row. */
+  int dragged_ = -1;           /**< The list's row dragged, or -1. */
+  std::vector<int> order_;     /**< The list's rows by place. */
+  std::vector<QRectF> rects_;  /**< By the list's row. */
   std::vector<qreal> bottoms_; /**< Each column's, for the next entry. */
-  std::vector<int> visible_;  /**< The list's rows held, in order. */
+  std::vector<int> visible_;   /**< The list's rows held, in order. */
   /** The tiles made for the rows held, by the list's row. */
   mutable std::unordered_map<int, MasonryTile*> tiles_;
   /** Each tile told it changed. */

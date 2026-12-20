@@ -38,7 +38,8 @@ QVariant HomeStream::data(const QModelIndex& index, int role) const {
 }
 
 QHash<int, QByteArray> HomeStream::roleNames() const {
-  return {{kItemRole, "item"}, {kFolderRole, "folder"}, {kAspectRole, "aspect"}};
+  return {
+      {kItemRole, "item"}, {kFolderRole, "folder"}, {kAspectRole, "aspect"}};
 }
 
 int HomeStream::total() const {

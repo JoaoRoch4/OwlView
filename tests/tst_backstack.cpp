@@ -31,9 +31,8 @@ owl::presentation::ui::BackPlace folder(const QString& url, qreal scroll = 0) {
 }
 
 // Home searching for text on tab.
-owl::presentation::ui::BackPlace search(const QString& text,
-                                        const QString& tab = QStringLiteral(
-                                            "foryou")) {
+owl::presentation::ui::BackPlace search(
+    const QString& text, const QString& tab = QStringLiteral("foryou")) {
   owl::presentation::ui::BackPlace place = home(tab);
   place.searching = true;
   place.search = text;

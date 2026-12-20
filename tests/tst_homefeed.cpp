@@ -27,8 +27,8 @@
 #include "playlistmodel.h"
 #include "positionbook.h"
 #include "searchquery.h"
-#include "thumbservice.h"
 #include "stubs/thumbservice_stub.h"
+#include "thumbservice.h"
 
 namespace {
 
@@ -572,8 +572,7 @@ class TestHomeFeed : public QObject {
   // or two columns, kept so: a column count chosen later stays.
   void oldViewsBecomeMasonryColumns() {
     using owl::presentation::ui::TileLayout;
-    for (const auto& [saved, columns] :
-         {std::pair{4, 1}, std::pair{5, 2}}) {
+    for (const auto& [saved, columns] : {std::pair{4, 1}, std::pair{5, 2}}) {
       QSettings().remove(QStringLiteral("home"));
       QSettings().setValue(QStringLiteral("home/view"), saved);
       owl::library::home::HomeFeed feed;

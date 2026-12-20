@@ -111,8 +111,7 @@ struct Scene {
   UiHarness ui;  // After the server: its items go first.
 
   bool open() {
-    return ui.load(QStringLiteral("Ui"),
-                   QStringLiteral("ScriptBridgeSettings"),
+    return ui.load(QStringLiteral("Ui"), QStringLiteral("ScriptBridgeSettings"),
                    {{QStringLiteral("server"), QVariant::fromValue(&server)}});
   }
 
@@ -124,8 +123,7 @@ struct Scene {
     QStringList lines;
     const QQuickItem* list = find("logList");
     if (list == nullptr) return lines;
-    const auto* model =
-        list->property("model").value<QAbstractItemModel*>();
+    const auto* model = list->property("model").value<QAbstractItemModel*>();
     if (model == nullptr) return lines;
     const int role = model->roleNames().key(QByteArrayLiteral("message"));
     for (int row = 0; row < model->rowCount(); ++row) {
@@ -310,9 +308,11 @@ class TestUiScriptBridge : public QObject {
         "\"text\":\"video: decoder busy\"}]}";
     QCOMPARE(postLog(scene.server.port(), scene.prefs.bridgeToken(), body),
              200);
-    QTRY_VERIFY(scene.shownLines().filter(QStringLiteral("video: decoder busy"))
+    QTRY_VERIFY(scene.shownLines()
+                    .filter(QStringLiteral("video: decoder busy"))
                     .size() == 1);
-    QVERIFY(scene.shownLines().filter(QStringLiteral("not the server's"))
+    QVERIFY(scene.shownLines()
+                .filter(QStringLiteral("not the server's"))
                 .isEmpty());
     scene.ui.shot(QStringLiteral("log"));
     scene.ui.tap(scene.find("bridgeLogClose"));

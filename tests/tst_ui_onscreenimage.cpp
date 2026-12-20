@@ -96,8 +96,7 @@ QSet<int> nearScreen(qreal content_y) {
   for (int line = 0;
        line < kLines && line * kLine < content_y + (kAhead + 1) * kScreen;
        ++line) {
-    if ((line + 1) * kLine > content_y - (kAhead * kScreen))
-      lines.insert(line);
+    if ((line + 1) * kLine > content_y - (kAhead * kScreen)) lines.insert(line);
   }
   return lines;
 }
