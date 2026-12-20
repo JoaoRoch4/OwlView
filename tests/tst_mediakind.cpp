@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QColor>
+#include <QImage>
+#include <QImageReader>
+#include <QSize>
 #include <QString>
+#include <QTemporaryDir>
 #include <QTest>
 
 #include "mediakind.h"
@@ -77,6 +82,35 @@ class TestMediaKind : public QObject {
       QCOMPARE(owl::media::formats::mediaKindOf(QStringLiteral("d.txt")),
                owl::media::formats::MediaKind::kNone);
     }
+  }
+
+  // A picture past Qt's 256 MB once decoded (the user, 2026-12-20: "uma
+  // tirinha nao caregou por causa desse limite"): Qt's PNG reader decodes
+  // the whole picture even for a small size, here 9000 x 9000, 324 MB.
+  // Refused at Qt's own limit, read at the app's.
+  void largePicturesDecode() {
+    const QTemporaryDir dir;
+    QVERIFY(dir.isValid());
+    const QString path = dir.filePath(QStringLiteral("large.png"));
+    const QColor color(30, 90, 120);
+    {
+      QImage made(9000, 9000, QImage::Format_RGB32);
+      made.fill(color);
+      QVERIFY(made.save(path));
+    }
+    QImageReader::setAllocationLimit(256);
+    QImageReader refused(path);
+    refused.setScaledSize(QSize(90, 90));
+    QVERIFY(refused.read().isNull());
+
+    owl::media::formats::allowLargePictures();
+    QCOMPARE(QImageReader::allocationLimit(),
+             owl::media::formats::kPictureLimitMb);
+    QImageReader reader(path);
+    reader.setScaledSize(QSize(90, 90));
+    const QImage read = reader.read();
+    QCOMPARE(read.size(), QSize(90, 90));
+    QCOMPARE(read.pixelColor(45, 45), color);
   }
 };
 

@@ -64,6 +64,15 @@ constexpr qint64 kRetrySeconds = qint64{24} * 60 * 60;
  */
 constexpr qint64 kSoftFramesSince = 1795021200;
 /**
+ * When Qt's image readers stopped refusing pictures past 256 MB once decoded
+ * (owl::media::formats::allowLargePictures, 0.1.75-beta; 2026-12-21 00:00
+ * -03:00): such a picture found with no picture before that is tried again
+ * at once, not a day later.
+ */
+constexpr qint64 kLargePicturesSince = 1797822000;
+/** Qt's limit before then, in bytes (its PNG reader asks 4 a pixel). */
+constexpr qint64 kQtPictureLimitBytes = qint64{256} << 20;
+/**
  * Past this the oldest pages go, down to the second. Sized for the BMP pages
  * of before (about 0.8 MB a 16:9 video); a KTX2 page of 640 is some 0.3 MB.
  */
@@ -177,6 +186,11 @@ ThumbService::ThumbService(QObject* parent)
         if (facts.no_picture && facts.tried < kSoftFramesSince &&
             facts.width > 0 &&
             !vreduce::fits(facts.width, facts.height, facts.fps)) {
+          facts.no_picture = false;
+          facts.tried = 0;
+        }
+        if (facts.no_picture && facts.tried < kLargePicturesSince &&
+            qint64{facts.width} * facts.height * 4 > kQtPictureLimitBytes) {
           facts.no_picture = false;
           facts.tried = 0;
         }

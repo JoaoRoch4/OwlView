@@ -139,6 +139,8 @@ bool isVectorImage(const QString& file_name) {
              .name() == QLatin1String("image/svg+xml");
 }
 
+void allowLargePictures() { QImageReader::setAllocationLimit(kPictureLimitMb); }
+
 QStringList mediaNameFilters() {
   static const QStringList filters = [] {
     QSet<QString> patterns;
