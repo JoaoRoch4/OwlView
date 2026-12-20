@@ -35,6 +35,12 @@ XDG_RUNTIME_DIR=$(mktemp -d)
 export XDG_CACHE_HOME=$HOME/.cache XDG_RUNTIME_DIR
 chmod 700 "$XDG_RUNTIME_DIR"
 "$here/media.sh" "$HOME"
+# The app's log on (info), into its own file under the data folder, which
+# goes into the artifact at the end: the thumbnails' "thumbs: upload ..." and
+# "thumbs: ktx2 ..." lines (the ASTC thumbnails plan, 2026-12-20). A tour's
+# setup that writes the settings replaces it (readme's, in Portuguese).
+mkdir -p "$XDG_CONFIG_HOME/Rocha"
+printf '[prefs]\nlogLevel=info\n' >"$XDG_CONFIG_HOME/Rocha/MediaPlayer Scratch.conf"
 # A tour's own media and settings, before the app starts (tours/<tour>.setup.sh).
 if [ -x "$here/tours/$tour.setup.sh" ]; then
   "$here/tours/$tour.setup.sh" "$HOME"
@@ -207,4 +213,6 @@ if [ -n "$mismatches" ]; then
   echo "The tour's checks failed:$mismatches" >&2
   exit 1
 fi
+# The app's own log files (the log level above), for the thumbnails' lines.
+find "$XDG_DATA_HOME" -path '*/logs/*' -type f -exec cp {} "$out/" \; 2>/dev/null || true
 echo "Tour $tour: $step pictures in $out"
