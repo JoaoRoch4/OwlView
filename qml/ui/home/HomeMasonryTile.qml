@@ -91,13 +91,21 @@ Item {
             objectName: "originalPicture"
             anchors.fill: parent
             visible: full.status === Image.Ready
-            picture: root.original && root.item.kind === ItemKind.Image ? root.item.source : ""
+            picture: root.original && root.item.kind === ItemKind.Image && !root.item.longPicture
+                     ? root.item.source : ""
             keep: false
             screensAhead: 1
             fillMode: Image.PreserveAspectFit
             autoTransform: true
             smooth: true
             mipmap: true
+        }
+
+        // A comic's strip: its file in strips at the tile's width, over the
+        // thumbnail (too narrow, at the long side's level, to be sharp).
+        LongPicture {
+            anchors.fill: parent
+            picture: root.item.longPicture ? root.item.source : ""
         }
 
         // A GIF (or an animated WebP or AVIF) moves over its thumbnail while

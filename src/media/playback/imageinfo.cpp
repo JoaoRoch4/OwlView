@@ -10,6 +10,7 @@
 #include <QLocale>
 #include <QSize>
 
+#include "longpicture.h"
 #include "mediaentry.h"
 
 namespace owl::media::playback {
@@ -71,7 +72,6 @@ QList<owl::presentation::ui::InfoSection> imageSections(
 }
 
 bool isLongImage(const QSize& shown) {
-  constexpr int kLongRatio = 2;  // Height over width.
   return !shown.isEmpty() && shown.height() >= kLongRatio * shown.width();
 }
 

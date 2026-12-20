@@ -31,6 +31,7 @@ qt_add_qml_module(Ui
         "player/VideoGestures.qml"
         "drawers/FileBrowserPanel.qml"
         "drawers/SceneThumbnail.qml"
+        "widgets/LongPicture.qml"
         "widgets/OnScreenImage.qml"
         "widgets/SearchBox.qml"
         "player/ReturnButton.qml"
