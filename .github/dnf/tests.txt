@@ -25,3 +25,6 @@ xcb-util-keysyms xcb-util-renderutil ffmpeg-free
 # Wayland too (the user, 2026-12-20: "Instala o Wayland também para testar"):
 # Qt's wayland platform and sway's headless screen, to run a test there.
 qt6-qtwayland sway
+# GLES3/gl32.h and libGLESv2 for owl::gl (the vkl's vkg), which the
+# thumbnails' textures go through (the Android NDK has its own).
+libglvnd-devel

@@ -349,6 +349,9 @@ target_link_libraries(tst_tiledecoder PRIVATE owl::qt-image)
 # owl::image: the decoders over each format's library, no Qt.
 add_qt_test(owlimage)
 target_link_libraries(tst_owlimage PRIVATE owl::image)
+# owl::texture: the thumbnails as KTX2 (UASTC, RDO, zstd) and their GPU levels.
+add_qt_test(owltexture)
+target_link_libraries(tst_owltexture PRIVATE owl::texture)
 add_qt_test(masonrylayout ${APP_SRC}/library/reorderable.h ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
     ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)

@@ -71,6 +71,10 @@
     "lunasvg",
     "glad",
     {
+      "name": "ktx",
+      "default-features": false
+    },
+    {
       "name": "libavif",
       "default-features": false,
       "features": [

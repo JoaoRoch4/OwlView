@@ -944,6 +944,8 @@ target_link_libraries(MediaPlayerApp PRIVATE
     Exiv2::exiv2lib
     owl::fileinfo
     owl::image
+    owl::texture
+    owl::gl
     owl::serial
     owl::qt-core
     CURL::libcurl
