@@ -426,7 +426,7 @@ Translations (pt_BR .ts).
 - `i18n/qtmediaplayer_pt_BR.ts`
 
 ## ports/
-vcpkg overlay ports (FFmpeg with mbedTLS; owl-stl, the stl from its own repository, see the stl's CLAUDE.md); only port files may live here.
+vcpkg overlay ports (FFmpeg with mbedTLS; ktx with a strnstr that Android's FORTIFY accepts; owl-stl, the stl from its own repository, see the stl's CLAUDE.md); only port files may live here.
 
 - `ports/CLAUDE.md`
 - `ports/ffmpeg/0003-fix-windowsinclude.patch`
@@ -449,6 +449,15 @@ vcpkg overlay ports (FFmpeg with mbedTLS; owl-stl, the stl from its own reposito
 - `ports/ffmpeg/usage`
 - `ports/ffmpeg/vcpkg-cmake-wrapper.cmake`
 - `ports/ffmpeg/vcpkg.json`
+- `ports/ktx/0001-Use-vcpkg-zstd.patch`
+- `ports/ktx/0003-mkversion.patch`
+- `ports/ktx/0004-quirks.patch`
+- `ports/ktx/0005-no-vendored-libs.patch`
+- `ports/ktx/0006-fix-ios-install.patch`
+- `ports/ktx/0007-strnstr-without-memchr.patch`
+- `ports/ktx/ktxread-libtool.diff`
+- `ports/ktx/portfile.cmake`
+- `ports/ktx/vcpkg.json`
 - `ports/libjxl/fix-dependencies.patch`
 - `ports/libjxl/fix-jxl-static.diff`
 - `ports/libjxl/fix-pkgconfig.diff`
