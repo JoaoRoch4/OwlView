@@ -1,0 +1,17 @@
+# build-apk.yml's Fedora Rawhide packages (.github/dnf-install.sh), in its
+# fedora:rawhide container (tests.txt says why).
+# What actions/checkout, actions/cache, vcpkg and Gradle need in a bare
+# container; gh for .github/prune-caches.sh; 7zip for qt-download.py.
+git tar gzip zstd xz zip unzip curl which findutils diffutils procps-ng gh
+cmake ninja-build ccache make pkgconf-pkg-config python3 perl 7zip
+# NASM for the ports' assembly; autotools for those ports.
+nasm autoconf automake autoconf-archive libtool
+# clang 23, the phone's, put in the NDK's place by .github/ndk-llvm.sh from
+# /usr/lib64/llvm23 (llvm brings llvm-ar, llvm-strip…).
+clang lld llvm
+# Fedora's Qt 6.12.1 as the host Qt (QT_HOST_PATH=/usr): androiddeployqt,
+# moc, rcc, qmlcachegen, qmllint, qsb and lrelease, none of which loads Qt
+# GUI.
+qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
+qt6-qtmultimedia-devel qt6-qtsvg-devel qt6-qtshadertools-devel
+qt6-qtimageformats qt6-qttools-devel qt6-linguist

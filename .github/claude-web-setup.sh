@@ -45,13 +45,29 @@ if [ ! -d "$S/ndk/$NDK" ] || [ ! -d "$S/build-tools/37.0.0" ]; then
   test -d "$S/ndk/$NDK"
 fi
 
-# Qt for Android with the desktop Qt as its host (androiddeployqt, qmlcachegen...).
-if [ ! -x "$R/Qt/$QT/gcc_64/bin/androiddeployqt" ]; then
-  python3 -m pip install -q --break-system-packages 'aqtinstall>=3.3' 2>/dev/null
-  aqt install-qt all_os android "$QT" android_arm64_v8a -O "$R/Qt" \
-    -m qtmultimedia qtimageformats qtshadertools --autodesktop 2>&1 | grep -E 'ERROR|WARN' || true
-  test -x "$R/Qt/$QT/gcc_64/bin/androiddeployqt"
-fi
+# Qt for Android with the desktop Qt as its host (androiddeployqt, qmlcachegen...),
+# straight from download.qt.io by the repository's .github/qt-download.py, no aqt
+# (the user, 2026-12-20: "faz o OwlView parar de usar o AQT"). Ubuntu has no Qt
+# 6.12.1 of its own, so the desktop Qt comes from there too (the workflows'
+# Fedora container takes dnf's).
+for d in OwlView "$(dirname "$0")/.."; do
+  if [ -x "$d/.github/qt-download.py" ]; then
+    python3 "$d/.github/qt-download.py" "$QT" "$R/Qt" android >/dev/null
+    python3 "$d/.github/qt-download.py" "$QT" "$R/Qt" desktop >/dev/null
+    break
+  fi
+done
+test -x "$R/Qt/$QT/gcc_64/bin/androiddeployqt"
+
+# Android Studio, the whole IDE (the user, 2026-12-20: "Instala o Android
+# Studio inteiro logo"), in $R/android-studio by the repository's script. No
+# emulator: these machines have no KVM.
+for d in OwlView "$(dirname "$0")/.."; do
+  if [ -x "$d/.github/android-studio.sh" ]; then
+    "$d/.github/android-studio.sh" "$R" >/dev/null
+    break
+  fi
+done
 
 # vcpkg at the phone's commit (.github/vcpkg-commit).
 if [ "$(git -C "$R/vcpkg" rev-parse HEAD 2>/dev/null)" != "$VCPKG" ]; then
@@ -95,11 +111,13 @@ cat >"$O/env.sh" <<EOF
 # OwlView's Android build (the cloud environment's setup script wrote this).
 export ANDROID_HOME=$S ANDROID_SDK_ROOT=$S ANDROID_NDK_HOME=$S/ndk/$NDK
 export QT_ROOT_DIR=$R/Qt/$QT/android_arm64_v8a QT_HOST_PATH=$R/Qt/$QT/gcc_64
+export QT_HOST_PATH_CMAKE_DIR=$R/Qt/$QT/gcc_64/lib/cmake
 export VCPKG_ROOT=$R/vcpkg VCPKG_DISABLE_METRICS=1 VCPKG_FORCE_SYSTEM_BINARIES=1
 export X_VCPKG_ASSET_SOURCES="x-script,$O/vcpkg-fetch.sh {url} {sha512} {dst}"
 export JAVA_HOME=$JAVA_HOME CCACHE_NOHASHDIR=1
 export CCACHE_SLOPPINESS=pch_defines,time_macros,include_file_mtime,include_file_ctime
-export PATH=$S/cmdline-tools/latest/bin:$S/platform-tools:\$PATH
+export STUDIO_HOME=$R/android-studio
+export PATH=$S/cmdline-tools/latest/bin:$S/platform-tools:$R/android-studio/bin:\$PATH
 EOF
 grep -qF "$O/env.sh" ~/.bashrc || echo "[ -f $O/env.sh ] && . $O/env.sh" >>~/.bashrc
 

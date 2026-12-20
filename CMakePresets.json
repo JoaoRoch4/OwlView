@@ -199,7 +199,7 @@
                 ]
             },
             "displayName": "Android arm64 APK, on GitHub Actions",
-            "description": "The android preset for the cloud build (.github/workflows/build-apk.yml): the same app and libraries, with every path from the environment the workflow sets (VCPKG_ROOT, QT_ROOT_DIR = the Android Qt, QT_HOST_PATH = the desktop Qt, ANDROID_HOME, ANDROID_NDK_HOME) instead of Termux's, and vcpkg's own x64-linux as the host triplet. The APK comes out unsigned; ./buildApk.py --cloud signs it on the phone with its own key. Also in a Claude Code cloud session (CLAUDE_CODE_REMOTE, since 2026-12-01): the setup script of the user's cloud environment installs the workflow's toolchain and writes those variables to /opt/owlview/env.sh.",
+            "description": "The android preset for the cloud build (.github/workflows/build-apk.yml): the same app and libraries, with every path from the environment the workflow sets (VCPKG_ROOT, QT_ROOT_DIR = the Android Qt, QT_HOST_PATH = the desktop Qt and QT_HOST_PATH_CMAKE_DIR its CMake packages (Fedora's /usr and /usr/lib64/cmake in the workflows' container, since 2026-12-20), ANDROID_HOME, ANDROID_NDK_HOME) instead of Termux's, and vcpkg's own x64-linux as the host triplet. The APK comes out unsigned; ./buildApk.py --cloud signs it on the phone with its own key. Also in a Claude Code cloud session (CLAUDE_CODE_REMOTE, since 2026-12-01): the setup script of the user's cloud environment installs the workflow's toolchain and writes those variables to /opt/owlview/env.sh.",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/build-ci",
             "environment": {
@@ -220,7 +220,7 @@
                 "ANDROID_NDK_ROOT": "$env{ANDROID_NDK_HOME}",
                 "QT_HOST_PATH": "$env{QT_HOST_PATH}",
                 "QT_ANDROID_ABIS": "arm64-v8a",
-                "QT_HOST_PATH_CMAKE_DIR": "$env{QT_HOST_PATH}/lib/cmake",
+                "QT_HOST_PATH_CMAKE_DIR": "$env{QT_HOST_PATH_CMAKE_DIR}",
                 "QT_ANDROID_SDK_BUILD_TOOLS_REVISION": "37.0.0",
                 "MEDIAPLAYER_AUTO_FORMAT": "OFF",
                 "CMAKE_C_FLAGS_RELEASE": "-O3 -DNDEBUG -gline-tables-only",

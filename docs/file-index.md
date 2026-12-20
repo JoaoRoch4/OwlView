@@ -36,18 +36,21 @@ GitHub Codespaces' dev container (its prebuild switched off on 2026-11-23).
 ## .github/
 Workflows (build-apk, tests, tidy, x11, claude), apt package lists, CI helper scripts.
 
+- `.github/android-studio.sh`
 - `.github/apt-install.sh`
-- `.github/apt/build-apk.txt`
 - `.github/apt/claude-web.txt`
 - `.github/apt/codeindex.txt`
-- `.github/apt/tests.txt`
-- `.github/apt/x11.txt`
 - `.github/claude-web-setup.sh`
 - `.github/copilot-instructions.md`
 - `.github/copilot/settings.json`
+- `.github/dnf-install.sh`
+- `.github/dnf/build-apk.txt`
+- `.github/dnf/tests.txt`
+- `.github/dnf/x11.txt`
 - `.github/llvm-apt.sh`
 - `.github/ndk-llvm.sh`
 - `.github/prune-caches.sh`
+- `.github/qt-download.py`
 - `.github/vcpkg-commit`
 - `.github/vcpkg-downloads/README.md`
 - `.github/vcpkg-downloads/fmt-backport-4813.patch`
@@ -281,6 +284,7 @@ Design specs, plans, handoffs, notes.
 - `docs/android-studio.md`
 - `docs/android-studio.pt-BR.md`
 - `docs/api/namespaces.dox`
+- `docs/ci-fedora.md`
 - `docs/class-diagram.en.md`
 - `docs/class-diagram.md`
 - `docs/design.en.md`

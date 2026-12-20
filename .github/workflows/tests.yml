@@ -30,46 +30,44 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
+    # Fedora Rawhide since 2026-12-20 (the user: "faz o OwlView parar de usar
+    # o AQT, porque tanto o package quanto o DNF ele já tem o QT 6.12.1", "Aí
+    # você usa um container do Fedora aí na nuvem"): its Qt 6.12.1 and clang
+    # 23 are the phone's versions, from dnf, in place of install-qt-action's
+    # Qt and apt.llvm.org's clang. Inside a container the contexts
+    # ${{ github.workspace }} and ${{ runner.temp }} keep the runner's own
+    # paths, so the caches live in the workspace, named relative to it.
+    container:
+      image: fedora:rawhide
     timeout-minutes: 30
     env:
       QT_VERSION: '6.12.1'
-      VCPKG_BINARY_SOURCES: 'clear;files,${{ github.workspace }}/vcpkg-archives,readwrite'
       VCPKG_DISABLE_METRICS: '1'
+      # Fedora's clang (Rawhide's is the 23, the phone's).
+      CC: clang
+      CXX: clang++
+      # Fedora's Qt: its CMake packages under /usr (the ci preset's
+      # CMAKE_PREFIX_PATH).
+      QT_HOST_PATH: /usr
     steps:
+      # What actions/checkout and actions/cache need, before the checkout;
+      # the workspace belongs to the runner's user, not the container's root.
+      - name: git, tar and zstd
+        run: |
+          dnf install -y -q --setopt=install_weak_deps=False git tar gzip zstd
+          git config --global --add safe.directory '*'
+
       - uses: actions/checkout@v7
 
-      # The Ubuntu packages, their .deb files kept between runs
-      # (.github/apt-install.sh): every run downloaded and installed them
-      # again. Keyed by the runner's image, which may bring newer ones.
-      - name: The runner's image
-        id: image
-        run: echo "id=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - name: Fedora packages and Qt (.github/dnf/tests.txt)
+        run: .github/dnf-install.sh .github/dnf/tests.txt "$QT_VERSION"
 
-      # clang 23, the phone's ~/llvm-23 (its NDK and presets move there from ~/llvm-22; .github/ndk-llvm.sh), instead of
-      # the runner's GCC: its repository first, then it comes with the list.
-      - name: LLVM's apt repository (clang 23)
-        run: .github/llvm-apt.sh 23
-
-      - name: Ubuntu packages' cache
-        id: apt-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: ${{ runner.temp }}/apt-debs
-          key: apt-tests-${{ steps.image.outputs.id }}-${{ hashFiles('.github/apt/tests.txt', '.github/apt-install.sh', '.github/llvm-apt.sh') }}
-
-      - name: Ubuntu packages (.github/apt/tests.txt)
-        run: .github/apt-install.sh .github/apt/tests.txt "$RUNNER_TEMP/apt-debs"
-
-      # Saved right away, not by actions/cache's post step: that one only
-      # runs when the whole job passes, and a red test left every run
-      # downloading the packages again (66 s, no apt-tests-* cache ever
-      # saved, 2026-11-28).
-      - name: Save the Ubuntu packages' cache
-        if: ${{ !cancelled() && steps.apt-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
-        with:
-          path: ${{ runner.temp }}/apt-debs
-          key: ${{ steps.apt-cache.outputs.cache-primary-key }}
+      - name: Paths in the workspace
+        run: |
+          {
+            echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/vcpkg-archives,readwrite"
+            echo "UI_SHOTS=$GITHUB_WORKSPACE/ui-shots"
+          } >> "$GITHUB_ENV"
 
       # The compiler's cache between runs (the user's request of 2026-11-16:
       # each run compiled every test again, 15 of its 17 minutes), as
@@ -80,7 +78,7 @@ jobs:
       - name: ccache's settings
         run: |
           {
-            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+            echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache"
             echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE"
             echo "CCACHE_NOHASHDIR=1"
             echo "CCACHE_COMPILERCHECK=content"
@@ -91,40 +89,9 @@ jobs:
       - name: ccache's cache
         uses: actions/cache/restore@v6
         with:
-          path: ${{ runner.temp }}/ccache
-          key: ccache-tests-x64-linux-clang23-${{ github.run_id }}
-          restore-keys: ccache-tests-x64-linux-clang23-
-
-      # aqtinstall's Python. install-qt-action's own setup took the newest
-      # (3.15), with no wheels yet for py7zr's compressors: they were built
-      # from source in every run.
-      - name: Python for aqtinstall
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-          cache: pip
-          cache-dependency-path: .github/workflows/tests.yml
-
-      # The desktop Qt, as the APK build's host Qt (QT_HOST_PATH is what the
-      # tests' ci preset reads).
-      - name: Qt ${{ env.QT_VERSION }} for the desktop
-        uses: jurplel/install-qt-action@v4
-        with:
-          version: ${{ env.QT_VERSION }}
-          host: linux
-          target: desktop
-          arch: linux_gcc_64
-          # The screen tests build the app's QML modules, and Main.qml
-          # imports QtMultimedia.
-          modules: 'qtmultimedia'
-          aqtversion: '>=3.3'
-          cache: true
-          # The packages come from apt-install.sh, the Python from above.
-          install-deps: false
-          setup-python: false
-
-      - name: QT_HOST_PATH
-        run: echo "QT_HOST_PATH=$QT_ROOT_DIR" >> "$GITHUB_ENV"
+          path: .ccache
+          key: ccache-tests-fedora-clang23-${{ github.run_id }}
+          restore-keys: ccache-tests-fedora-clang23-
 
       # The manifest's builtin-baseline must be in the clone's history, as in
       # build-apk.yml; at the phone's commit (.github/vcpkg-commit), as there:
@@ -133,14 +100,14 @@ jobs:
       # libraries again (311 s, 2026-11-28).
       - name: vcpkg
         run: |
-          git clone --filter=blob:none https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
-          git -C "$RUNNER_TEMP/vcpkg" checkout -q "$(cat .github/vcpkg-commit)"
-          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
-          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          git clone --filter=blob:none https://github.com/microsoft/vcpkg /opt/vcpkg
+          git -C /opt/vcpkg checkout -q "$(cat .github/vcpkg-commit)"
+          /opt/vcpkg/bootstrap-vcpkg.sh -disableMetrics
+          echo "VCPKG_ROOT=/opt/vcpkg" >> "$GITHUB_ENV"
           mkdir -p vcpkg-archives
           # Downloads GitHub refuses the runners (.github/vcpkg-downloads/README.md).
-          mkdir -p "$RUNNER_TEMP/vcpkg/downloads"
-          cp .github/vcpkg-downloads/*.patch "$RUNNER_TEMP/vcpkg/downloads/"
+          mkdir -p /opt/vcpkg/downloads
+          cp .github/vcpkg-downloads/*.patch /opt/vcpkg/downloads/
 
       # The newest archives any run saved (never this key itself: the save
       # after the configure names them by their libraries' ABI hashes, as
@@ -150,8 +117,8 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-archives
-          key: vcpkg-tests-x64-linux-clang23-newest
-          restore-keys: vcpkg-tests-x64-linux-clang23-
+          key: vcpkg-tests-fedora-clang23-newest
+          restore-keys: vcpkg-tests-fedora-clang23-
 
       - name: Configure
         working-directory: tests
@@ -170,7 +137,7 @@ jobs:
             grep -qxF "$(basename "$zip" .zip)" <<< "$abis" || rm -- "$zip"
           done
           du -sh vcpkg-archives
-          echo "key=vcpkg-tests-x64-linux-clang23-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "key=vcpkg-tests-fedora-clang23-$(sha256sum <<< "$abis" | cut -c1-16)" >> "$GITHUB_OUTPUT"
 
       - name: Save vcpkg's binary cache
         uses: actions/cache/save@v6
@@ -178,11 +145,11 @@ jobs:
           path: vcpkg-archives
           key: ${{ steps.abi.outputs.key }}
 
-      - name: Prune the old vcpkg-tests-x64-linux-clang23-*
+      - name: Prune the old vcpkg-tests-fedora-clang23-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh vcpkg-tests-x64-linux-clang23- "${{ steps.abi.outputs.key }}"
+        run: .github/prune-caches.sh vcpkg-tests-fedora-clang23- "${{ steps.abi.outputs.key }}"
 
       # A cap of its own, under the job's 30 min: a timed-out step fails
       # instead of cancelling the job, so ccache's save below still runs
@@ -204,16 +171,16 @@ jobs:
         if: ${{ !cancelled() }}
         uses: actions/cache/save@v6
         with:
-          path: ${{ runner.temp }}/ccache
-          key: ccache-tests-x64-linux-clang23-${{ github.run_id }}
+          path: .ccache
+          key: ccache-tests-fedora-clang23-${{ github.run_id }}
 
       # Only the newest of each kind on this branch (prune-caches.sh: the
       # old ones went past GitHub's 10 GB and evicted what builds need).
-      - name: Prune the old ccache-tests-x64-linux-clang23-*
+      - name: Prune the old ccache-tests-fedora-clang23-*
         if: ${{ !cancelled() }}
         env:
           GH_TOKEN: ${{ github.token }}
-        run: .github/prune-caches.sh ccache-tests-x64-linux-clang23- "ccache-tests-x64-linux-clang23-${{ github.run_id }}"
+        run: .github/prune-caches.sh ccache-tests-fedora-clang23- "ccache-tests-fedora-clang23-${{ github.run_id }}"
 
       # The screen tests save the window at each ui.shot() (UI_SHOTS): kept
       # as an artifact, to see the drawers as the tests left them.
@@ -224,7 +191,6 @@ jobs:
       - name: Run
         working-directory: tests
         env:
-          UI_SHOTS: ${{ runner.temp }}/ui-shots
           DISPLAY: ':98'
         run: |
           Xvfb :98 -screen 0 360x802x24 -nolisten tcp &
@@ -248,8 +214,8 @@ jobs:
           DISPLAY: ':99'
           QT_QPA_PLATFORM: xcb
           UI_STEP_MS: '250'
-          UI_SHOTS: ${{ runner.temp }}/ui-shots/x11
         run: |
+          export UI_SHOTS="$UI_SHOTS/x11"
           mkdir -p "$UI_SHOTS"
           Xvfb :99 -screen 0 360x802x24 -nolisten tcp &
           for _ in $(seq 50); do xdpyinfo -display :99 >/dev/null 2>&1 && break; sleep 0.1; done
@@ -284,7 +250,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ui-shots
-          path: ${{ runner.temp }}/ui-shots
+          path: ui-shots
           if-no-files-found: ignore
           retention-days: 7
 

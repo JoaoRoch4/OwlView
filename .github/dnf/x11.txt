@@ -1,0 +1,25 @@
+# x11.yml's Fedora Rawhide packages (.github/dnf-install.sh), in its
+# fedora:rawhide container (tests.txt says why).
+# What actions/checkout, actions/cache and vcpkg need in a bare container;
+# gh for .github/prune-caches.sh.
+git tar gzip zstd xz zip unzip curl which findutils diffutils procps-ng gh
+cmake ninja-build ccache make pkgconf-pkg-config python3 perl
+# NASM for dav1d's and libvpx's x86 code; autotools for those ports.
+nasm autoconf automake autoconf-archive libtool
+# The phone's compiler: Rawhide's clang is the 23.
+clang lld llvm
+# Qt 6.12.1 from Fedora (the linux-ci preset's CMAKE_PREFIX_PATH, /usr): the
+# app's modules, its Wayland platform (SCREEN=wayland) and lrelease.
+qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel
+qt6-qtmultimedia-devel qt6-qtsvg-devel qt6-qtshadertools-devel
+qt6-qtimageformats qt6-qttools-devel qt6-linguist qt6-qtwayland
+# The X server and the tour's tools (xdotool, ImageMagick's import), ffmpeg.
+xorg-x11-server-Xvfb xdpyinfo xdotool ImageMagick ffmpeg-free
+# The Wayland screen (run.sh's SCREEN=wayland): sway, grim and xkbcli for
+# wlinput.py's keymap.
+sway grim libxkbcommon-utils
+# What Qt's xcb platform and Mesa's software OpenGL load.
+mesa-dri-drivers mesa-libEGL mesa-libGL libxkbcommon-x11 xcb-util-cursor
+xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil
+# Fonts for the tabs' emoji.
+google-noto-sans-fonts google-noto-color-emoji-fonts
