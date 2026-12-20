@@ -2,6 +2,7 @@
 
 #include <QAbstractItemModel>
 #include <QPointF>
+#include <QRegularExpression>
 #include <QQuickItem>
 #include <QSettings>
 #include <QStandardItemModel>
@@ -176,6 +177,24 @@ class TestUiTileView : public QObject {
                            tiles->height());
     QTRY_VERIFY(scene.ui.find(QStringLiteral("tile_f199")));
     QTRY_VERIFY(!scene.ui.find(QStringLiteral("tile_f0")));
+  }
+
+  // Another view and back (the view menu): the rows and the masonry change
+  // with their own models, never one on the other's (the phone's log,
+  // 2026-12-20: "Required property rowHeight was not initialized").
+  void changingTheViewWarnsNothing() {
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("Required property")));
+    Scene scene;
+    scene.entries.add(QStringLiteral("a"), 1);
+    scene.entries.add(QStringLiteral("b"), 1);
+    QVERIFY(scene.open());
+    QTRY_VERIFY(scene.ui.find(QStringLiteral("tile_a")));
+    // TileLayout::ViewMode: Double (rows), Masonry, Square (rows), Masonry.
+    for (const int mode : {1, 0, 6, 0}) {
+      QVERIFY(scene.layout->setProperty("mode", mode));
+      QTRY_COMPARE(scene.layout->property("mode").toInt(), mode);
+      QTRY_VERIFY(scene.ui.find(QStringLiteral("tile_a")));
+    }
   }
 
   // A list the user doesn't order (the file browser's) has no drag: a hold

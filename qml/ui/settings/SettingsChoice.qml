@@ -31,8 +31,12 @@ ColumnLayout {
 
         objectName: root.objectName + "-header"
         Layout.fillWidth: true
-        // As tall as the taller of the texts and the value, which wraps.
-        implicitHeight: Math.max(48, texts.implicitHeight + 8, valueText.implicitHeight + 8)
+        // As tall as the row (the taller of the texts and the value, which
+        // wraps), by the row's own height: bound to the texts', a value that
+        // wraps sized the header in the row's own arranging, and Qt gave up
+        // after two rounds (the phone's log, 2026-12-20: "Detected recursive
+        // rearrange"). The same sizes (a copy measured on the Termux).
+        implicitHeight: Math.max(48, header.implicitContentHeight + 8)
         leftPadding: 4
         rightPadding: 4
         Accessible.name: root.label

@@ -2,6 +2,7 @@
 
 #include <QQuickItem>
 #include <QRectF>
+#include <QRegularExpression>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QString>
@@ -59,6 +60,9 @@ class TestUiFullScreenFill : public QObject {
   // to its side of the row: the label and its line keep most of the width,
   // and the value starts after them.
   void aLongValueStaysBesideTheLabel() {
+    // A value that wraps sized the row while the row arranged it (the
+    // phone's log, 2026-12-20): never again.
+    QTest::failOnWarning(QRegularExpression(QStringLiteral("recursive rearrange")));
     owl::core::Preferences prefs(nullptr);
     UiHarness ui;
     QVERIFY(ui.load(QStringLiteral("Ui"),
