@@ -6,6 +6,8 @@
 #include <owl/gl/gl.h>
 
 #include <QObject>
+#include <QOpenGLContext>
+#include <QOpenGLFunctions>
 #include <QQuickWindow>
 #include <QSGTexture>
 #include <atomic>
@@ -35,6 +37,32 @@ class GlTextureOwner final : public QObject {
 /** The first upload of each format, in the log (once per run). */
 std::atomic<bool> told_astc{false};
 std::atomic<bool> told_rgba{false};
+/** The first GL error someone else left, in the log (once per run). */
+std::atomic<bool> told_stale{false};
+
+/**
+ * Clears the GL errors left pending before an upload. The vkg reads
+ * glGetError once, after its own calls, and would blame them on the page:
+ * Qt runs glGenerateMipmap on each new texture handed over with mipmaps (the
+ * thumbnails' Image has mipmap: true), and GLES refuses it on ASTC with
+ * GL_INVALID_OPERATION (0x0502), leaving the levels as they were. At most 8
+ * reads: a lost context answers forever.
+ */
+void clearStaleErrors() {
+  QOpenGLContext* context = QOpenGLContext::currentContext();
+  if (context == nullptr) return;
+  QOpenGLFunctions* functions = context->functions();
+  for (int read = 0; read < 8; ++read) {
+    const GLenum error = functions->glGetError();
+    if (error == GL_NO_ERROR) return;
+    if (!told_stale.exchange(true)) {
+      owl::core::applog::info(owl::core::applog::kMedia,
+                              "thumbs: GL error 0x{:04x} was pending before an "
+                              "upload, cleared",
+                              error);
+    }
+  }
+}
 }  // namespace
 
 CompressedTextureFactory::CompressedTextureFactory(
@@ -60,6 +88,7 @@ QSGTexture* CompressedTextureFactory::createTexture(
     levels.push_back(
         {.width = level.width, .height = level.height, .bytes = level.bytes});
   }
+  clearStaleErrors();
   auto made = owl::gl::Texture::create(
       {.width = texture_->width(),
        .height = texture_->height(),
