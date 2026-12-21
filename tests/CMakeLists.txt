@@ -712,8 +712,12 @@ qt_add_qml_module(AppTypes
         # A GIF moving in a tile (tst_ui_animatedpicture), by owl::image.
         ${APP_SRC}/media/images/animatedpicture.h ${APP_SRC}/media/images/animatedpicture.cpp
         # A long picture's blocks of 256 rows (tst_ui_longpicture), by
-        # owl::image.
+        # owl::image; on a GPU that samples ASTC, made ASTC by GpuAstc (never
+        # offscreen: the blocks stay pixels here).
         ${APP_SRC}/media/images/stripreader.h ${APP_SRC}/media/images/stripreader.cpp
+        ${APP_SRC}/media/thumbs/gpuastc.h ${APP_SRC}/media/thumbs/gpuastc.cpp
+        ${APP_SRC}/media/thumbs/gpuformats.h ${APP_SRC}/media/thumbs/gpuformats.cpp
+        ${APP_SRC}/media/thumbs/compressedtexture.h ${APP_SRC}/media/thumbs/compressedtexture.cpp
     DEPENDENCIES QtQuick
 )
 qt_add_resources(AppTypes "bridge_protocol"
@@ -729,7 +733,8 @@ target_link_libraries(AppTypes PUBLIC
 # The reader's files (FFmpeg, TagLib, Exiv2) and the OWL_* macros its
 # static_assert needs, only while AppTypes compiles: PRIVATE keeps them off
 # the screen tests' own sources, and the libraries still reach their link.
-target_link_libraries(AppTypes PRIVATE owl::fileinfo owl::image)
+target_link_libraries(AppTypes PRIVATE owl::fileinfo owl::image owl::texture
+    owl::gl ${OWL_EGL_LIBRARY})
 
 # add_ui_test(<name> [sources...]): tst_ui_<name>.cpp with the harness
 # (ui/uiharness.h), the app's QML modules and its C++ types, run offscreen.

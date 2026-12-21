@@ -291,11 +291,23 @@ std::expected<std::vector<std::byte>, QString> GpuAstc::run(
 std::expected<owl::texture::KtxTex, QString> GpuAstc::encode(
     const QImage& image) {
   if (image.isNull()) return std::unexpected(QStringLiteral("no picture"));
-  // Packed rows: 4 bytes a pixel, so a QImage's lines have no padding.
   const QImage rgba =
       image.convertToFormat(QImage::Format_RGBA8888_Premultiplied);
-  const auto bytes = std::as_bytes(std::span{
+  const auto row = static_cast<std::size_t>(rgba.width()) * 4;
+  std::vector<std::byte> packed;
+  std::span<const std::byte> bytes = std::as_bytes(std::span{
       rgba.constBits(), static_cast<std::size_t>(rgba.sizeInBytes())});
+  // An image over someone's buffer may have padded lines: packed here.
+  if (static_cast<std::size_t>(rgba.bytesPerLine()) != row) {
+    packed.resize(row * static_cast<std::size_t>(rgba.height()));
+    for (int y = 0; y < rgba.height(); ++y) {
+      std::memcpy(std::span(packed)
+                      .subspan(static_cast<std::size_t>(y) * row, row)
+                      .data(),
+                  rgba.constScanLine(y), row);
+    }
+    bytes = packed;
+  }
   auto blocks = encode(bytes, rgba.width(), rgba.height());
   if (!blocks) return std::unexpected(blocks.error());
   std::vector<owl::texture::Level> levels;
@@ -319,7 +331,9 @@ std::expected<owl::texture::KtxTex, QString> GpuAstc::encodePyramid(
     std::vector<std::byte> packed(row *
                                   static_cast<std::size_t>(level.size.height));
     for (int y = 0; y < level.size.height; ++y) {
-      std::memcpy(packed.data() + static_cast<std::size_t>(y) * row,
+      std::memcpy(std::span(packed)
+                      .subspan(static_cast<std::size_t>(y) * row, row)
+                      .data(),
                   level.row(y), row);
     }
     auto blocks = run(*context, packed, level.size.width, level.size.height);
