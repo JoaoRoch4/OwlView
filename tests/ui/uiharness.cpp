@@ -12,6 +12,9 @@
 #include <QTest>
 #include <QUrl>
 
+#include "addresses.h"
+#include "stripreader.h"
+
 namespace {
 
 void allIn(QQuickItem* item, const QString& name, QList<QQuickItem*>& found) {
@@ -41,6 +44,11 @@ UiHarness::UiHarness(QSize window) {
   QObject::connect(
       &view_, &QQuickWindow::frameSwapped, &view_, [this] { ++frames_; },
       Qt::QueuedConnection);
+  // A long picture's blocks (ComicView, LongPicture), as main.cpp adds them.
+  view_.engine()->addImageProvider(
+      QStringLiteral(OWL_STRIP_PROVIDER),
+      new owl::media::images::StripProvider(
+          owl::media::images::StripReader::shared()));
   view_.setResizeMode(QQuickView::SizeRootObjectToView);
   view_.resize(window);
   view_.show();

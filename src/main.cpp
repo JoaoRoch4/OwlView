@@ -29,6 +29,7 @@
 #include "owl.h"
 #include "preferences.h"
 #include "settingswriter.h"
+#include "stripreader.h"
 #include "tagcache.h"
 #include "tagscan.h"
 #include "thumbservice.h"
@@ -154,6 +155,9 @@ int main(int argc, char* argv[]) {
   QQmlApplicationEngine engine;
   engine.addImageProvider(QStringLiteral(OWL_THUMB_PROVIDER),
                           new owl::ThumbProvider(thumbs));
+  // A long picture's blocks of 256 rows (ComicView, LongPicture).
+  engine.addImageProvider(QStringLiteral(OWL_STRIP_PROVIDER),
+                          new owl::StripProvider(owl::StripReader::shared()));
   QObject::connect(&engine, &QQmlApplicationEngine::quit, &app,
                    &QGuiApplication::quit);
   // The texts in the language of the settings (Preferences::language),

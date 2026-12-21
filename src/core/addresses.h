@@ -90,6 +90,11 @@
 #define OWL_THUMB_PROVIDER "thumb"
 /** A thumbnail's URL up to its source: `image://thumb/`. */
 #define OWL_THUMB_URL "image://" OWL_THUMB_PROVIDER "/"
+/** StripReader's image provider (a long picture's blocks), as main.cpp adds
+ * it to the engine. */
+#define OWL_STRIP_PROVIDER "strip"
+/** A block's URL up to its source: `image://strip/`. */
+#define OWL_STRIP_URL "image://" OWL_STRIP_PROVIDER "/"
 
 /** @} */
 

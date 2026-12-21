@@ -254,6 +254,8 @@ qt_add_executable(MediaPlayerApp
     src/media/formats/mediakind.cpp
     src/media/images/animatedpicture.h
     src/media/images/animatedpicture.cpp
+    src/media/images/stripreader.h
+    src/media/images/stripreader.cpp
     src/android/notify/medianotification.h
     src/android/notify/medianotification.cpp
     src/presentation/ui/memorycare.h
