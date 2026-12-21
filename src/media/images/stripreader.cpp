@@ -6,9 +6,9 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QIODevice>
 #include <QImageIOHandler>
 #include <QImageReader>
-#include <QIODevice>
 #include <QQuickTextureFactory>
 #include <QStringList>
 #include <algorithm>
@@ -118,11 +118,11 @@ QUrl StripReader::address(const QUrl& source, int width, int height,
     return {};
   }
   // Base64url: no '/', and QML's own decoding of the URL leaves it alone.
-  const QString name = QString::fromLatin1(
-      source.toString(QUrl::FullyEncoded)
-          .toUtf8()
-          .toBase64(QByteArray::Base64UrlEncoding |
-                    QByteArray::OmitTrailingEquals));
+  const QString name =
+      QString::fromLatin1(source.toString(QUrl::FullyEncoded)
+                              .toUtf8()
+                              .toBase64(QByteArray::Base64UrlEncoding |
+                                        QByteArray::OmitTrailingEquals));
   return QUrl(QStringLiteral(OWL_STRIP_URL) + name + QLatin1Char('/') +
               QString::number(width) + QLatin1Char('/') +
               QString::number(height) + QLatin1Char('/') +
@@ -133,8 +133,8 @@ std::optional<StripKey> StripReader::keyOf(const QString& id) {
   const QStringList parts = id.split(QLatin1Char('/'));
   if (parts.size() != 4) return std::nullopt;
   const auto decoded = QByteArray::fromBase64Encoding(
-      parts[0].toLatin1(), QByteArray::Base64UrlEncoding |
-                               QByteArray::AbortOnBase64DecodingErrors);
+      parts[0].toLatin1(),
+      QByteArray::Base64UrlEncoding | QByteArray::AbortOnBase64DecodingErrors);
   if (!decoded) return std::nullopt;
   StripKey key;
   key.file = fileOf(QUrl(QString::fromUtf8(*decoded), QUrl::StrictMode));
@@ -229,10 +229,9 @@ void StripReader::pump() {
         image = std::move(*made);
       } else {
         error = made.error();
-        owl::core::applog::warning(owl::core::applog::kMedia,
-                                   "strips: block {} of {} failed: {}",
-                                   key.index, QFileInfo(key.file).fileName(),
-                                   error);
+        owl::core::applog::warning(
+            owl::core::applog::kMedia, "strips: block {} of {} failed: {}",
+            key.index, QFileInfo(key.file).fileName(), error);
       }
     }
     for (StripResponse* response : responses) response->finish(image, error);
@@ -244,10 +243,11 @@ void StripReader::pump() {
  * else of the one asked first; its lowest block.
  */
 StripKey StripReader::next() const {
-  const bool goOn = std::ranges::any_of(waiting_, [this](const Waiting& w) {
-    return samePicture(w.key, last_);
-  });
-  const StripKey picture = goOn ? last_ : waiting_.front().key;
+  // A copy: the lambda is outside what the analysis knows is locked.
+  const StripKey last = last_;
+  const bool goOn = std::ranges::any_of(
+      waiting_, [&last](const Waiting& w) { return samePicture(w.key, last); });
+  const StripKey picture = goOn ? last : waiting_.front().key;
   StripKey lowest;
   lowest.index = -1;
   for (const Waiting& waiting : waiting_) {
@@ -287,9 +287,9 @@ void StripReader::keep(const StripKey& key, const QImage& image) {
 /** The worker: key's block from its file, kept. */
 std::expected<QImage, QString> StripReader::make(const StripKey& key) {
   OpenPicture* picture = open(key.file);
-  if (picture == nullptr) return whole(nullptr, key);
   std::expected<QImage, QString> image;
-  if (!picture->decoder) {
+  if (picture == nullptr || !picture->decoder) {
+    // Not owl::image's (a HEIC, a BMP…): Qt reads it.
     image = whole(picture, key);
   } else if (picture->decoder->regions() &&
              picture->decoder->orientation() ==
@@ -305,11 +305,11 @@ std::expected<QImage, QString> StripReader::make(const StripKey& key) {
     keep(key, *image);
     last_ = key;
     ++made_;
-    if (picture->decoder) {
+    if (picture != nullptr && picture->decoder) {
       peak_ = std::max(peak_, picture->decoder->peakBytes());
     }
   }
-  noteMade(*picture, key);
+  if (picture != nullptr) noteMade(*picture, key);
   return image;
 }
 
@@ -325,9 +325,9 @@ std::expected<QImage, QString> StripReader::byRows(OpenPicture& picture,
   const int top = storedRow(rows.first, stored.height, key.height);
   const bool last = rows.first + rows.count >= key.height;
   const int bottom = std::max(
-      top + 1, last ? stored.height
-                    : storedRow(rows.first + rows.count, stored.height,
-                                key.height));
+      top + 1,
+      last ? stored.height
+           : storedRow(rows.first + rows.count, stored.height, key.height));
   // Never larger than stored: the scaler picks the nearest pixel when it
   // grows, the GPU smooths a narrow picture shown wider.
   const owl::image::Size out{std::min(key.width, stored.width),
@@ -359,10 +359,9 @@ std::expected<QImage, QString> StripReader::whole(OpenPicture* picture,
     const bool sideways = owl::image::sideways(decoder.orientation());
     const int across = sideways ? key.height : key.width;
     const int down = sideways ? key.width : key.height;
-    auto pixels =
-        decoder.read({0, 0, stored.width, stored.height},
-                     {std::min(across, stored.width),
-                      std::min(down, stored.height)});
+    auto pixels = decoder.read(
+        {0, 0, stored.width, stored.height},
+        {std::min(across, stored.width), std::min(down, stored.height)});
     if (!pixels) {
       return std::unexpected(QString::fromStdString(pixels.error().message));
     }
@@ -373,12 +372,11 @@ std::expected<QImage, QString> StripReader::whole(OpenPicture* picture,
     reader.setAutoTransform(true);
     const QSize stored = reader.size();
     if (stored.isEmpty()) return std::unexpected(reader.errorString());
-    const bool sideways =
-        (reader.transformation() & QImageIOHandler::TransformationRotate90) !=
-        0;
+    const bool sideways = (reader.transformation() &
+                           QImageIOHandler::TransformationRotate90) != 0;
     // The scaled size is as stored: Qt turns the picture after.
-    const QSize want = sideways ? QSize(key.height, key.width)
-                                : QSize(key.width, key.height);
+    const QSize want =
+        sideways ? QSize(key.height, key.width) : QSize(key.width, key.height);
     reader.setScaledSize(want.boundedTo(stored));
     shown = reader.read();
     if (shown.isNull()) return std::unexpected(reader.errorString());
@@ -395,11 +393,11 @@ QImage StripReader::cut(const QImage& shown, const StripKey& key) {
     const BlockRows rows = rowsOf({key.file, key.width, key.height, index});
     const int top = storedRow(rows.first, shown.height(), key.height);
     const bool last = index + 1 == count;
-    const int bottom = last ? shown.height()
-                            : storedRow(rows.first + rows.count,
-                                        shown.height(), key.height);
-    blocks.push_back(shown.copy(0, top, shown.width(),
-                                std::max(1, bottom - top)));
+    const int bottom =
+        last ? shown.height()
+             : storedRow(rows.first + rows.count, shown.height(), key.height);
+    blocks.push_back(
+        shown.copy(0, top, shown.width(), std::max(1, bottom - top)));
   }
   const owl::core::MutexLocker lock(&mutex_);
   // The wanted one kept last: the newest, let go last.
@@ -435,9 +433,9 @@ OpenPicture* StripReader::open(const QString& file) {
              static_cast<std::size_t>(size)};
   } else {
     picture->bytes = picture->handle.readAll();
-    bytes = std::as_bytes(std::span(picture->bytes.constData(),
-                                    static_cast<std::size_t>(
-                                        picture->bytes.size())));
+    bytes = std::as_bytes(
+        std::span(picture->bytes.constData(),
+                  static_cast<std::size_t>(picture->bytes.size())));
   }
   auto decoder = owl::image::open(bytes);
   if (decoder) {
@@ -445,13 +443,12 @@ OpenPicture* StripReader::open(const QString& file) {
     const owl::image::Size size_as_stored = picture->decoder->size();
     owl::core::applog::info(
         owl::core::applog::kMedia, "strips: {} {}x{} {}, read by {}",
-        QFileInfo(file).fileName(), size_as_stored.width,
-        size_as_stored.height, picture->decoder->format(),
+        QFileInfo(file).fileName(), size_as_stored.width, size_as_stored.height,
+        picture->decoder->format(),
         picture->decoder->regions() ? "rows" : "the whole picture");
   } else {
     picture->failure = QString::fromStdString(decoder.error().message);
-    owl::core::applog::info(owl::core::applog::kMedia,
-                            "strips: {} by Qt ({})",
+    owl::core::applog::info(owl::core::applog::kMedia, "strips: {} by Qt ({})",
                             QFileInfo(file).fileName(), picture->failure);
   }
   open_.insert(open_.begin(), std::move(picture));
@@ -475,8 +472,7 @@ void StripReader::noteMade(OpenPicture& picture, const StripKey& key) {
         owl::core::applog::kMedia,
         "strips: down to the last block of {} in {} ms ({} made, {} "
         "restarts, peak {} KB)",
-        name, picture.since.elapsed(), made(), restarts(),
-        peakBytes() / 1024);
+        name, picture.since.elapsed(), made(), restarts(), peakBytes() / 1024);
   }
 }
 
@@ -492,8 +488,8 @@ void StripResponse::cancel() { reader_->cancel(this); }
 void StripResponse::finish(const QImage& image, const QString& error) {
   if (finished_.exchange(true)) return;
   image_ = image;
-  error_ = image.isNull() && error.isEmpty() ? QStringLiteral("no picture")
-                                             : error;
+  error_ =
+      image.isNull() && error.isEmpty() ? QStringLiteral("no picture") : error;
   emit finished();
 }
 
@@ -512,8 +508,7 @@ QQuickImageResponse* StripProvider::requestImageResponse(
   return response;
 }
 
-QUrl StripImages::block(const QUrl& source, int width, int height,
-                        int index) {
+QUrl StripImages::block(const QUrl& source, int width, int height, int index) {
   return StripReader::address(source, width, height, index);
 }
 

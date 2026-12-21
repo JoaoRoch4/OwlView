@@ -4,12 +4,14 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Config
+import io.qt.filenameprovider
 
 // A long picture (PlayerSession.imageLong: a webtoon's strip) at the screen's
-// width, scrolled down (the user's request, 2026-10-25). Drawn in strips of
-// 1024 pixels, each its own Image cut from the picture scaled to the width
-// (sourceClipRect): a whole strip, 720 × 27 000 pixels and more, is past what
-// a texture may be, and only the strips on screen are decoded. A tap is the
+// width, scrolled down (the user's request, 2026-10-25). Drawn in blocks of
+// 256 rows, each its own Image: a whole strip, 720 × 27 000 pixels and more,
+// is past what a texture may be. StripReader reads them from the file at the
+// view's width in one pass, top to bottom (2026-12-20: "faz um leitor em c++
+// que constroi em blocos de 256"), only those near the screen. A tap is the
 // player's (the controls), a swipe sideways the next or previous entry.
 ListView {
     id: root
@@ -23,7 +25,7 @@ ListView {
     readonly property int pixelHeight: imageSize.width > 0
                                        ? Math.round(pixelWidth * imageSize.height / imageSize.width)
                                        : 0
-    readonly property int strip: 1024
+    readonly property int strip: StripImages.rows
 
     signal tapped()
     signal swipedNext()
@@ -47,9 +49,7 @@ ListView {
 
         width: root.width
         height: rows / Screen.devicePixelRatio
-        source: root.source
-        sourceSize.width: root.pixelWidth
-        sourceClipRect: Qt.rect(0, firstRow, root.pixelWidth, rows)
+        source: StripImages.block(root.source, root.pixelWidth, root.pixelHeight, index)
         fillMode: Image.Stretch
         asynchronous: true
         smooth: true

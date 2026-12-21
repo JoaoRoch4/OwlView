@@ -37,6 +37,11 @@ class FrameHint;
 void applyImmersive(bool on);
 }  // namespace android::screen
 
+namespace media::images {
+class StripProvider;
+class StripReader;
+}  // namespace media::images
+
 namespace media::thumbs {
 class ThumbProvider;
 class ThumbService;
@@ -90,6 +95,8 @@ using android::screen::FrameHint;
 using library::database::MediaDb;
 using library::database::MediaIndex;
 using library::database::readFileTags;
+using media::images::StripProvider;
+using media::images::StripReader;
 using media::thumbs::ThumbProvider;
 using media::thumbs::ThumbService;
 using presentation::style::DrawText;

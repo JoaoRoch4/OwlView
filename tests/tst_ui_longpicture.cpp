@@ -13,6 +13,7 @@
 #include <QUrl>
 #include <QVariant>
 
+#include "addresses.h"
 #include "homeitems.h"
 #include "longpicture.h"
 #include "mediakind.h"
@@ -47,7 +48,7 @@ const QByteArray kScene =
     "}\n";
 
 constexpr int kTileWidth = 180;
-constexpr int kStrip = 1024;
+constexpr int kStrip = 256;
 
 // A picture of size on disk, striped so a strip of it is never blank.
 QUrl makePicture(const QTemporaryDir& dir, QSize size) {
@@ -75,10 +76,11 @@ owl::library::home::HomeItem pictureItem(const QUrl& source, QSize size) {
 
 // A comic in the masonry (the user, 2026-12-20: "Deixa nitido no mosaico",
 // "Igual no ibh"): a picture twice as tall as wide or more shows its file
-// at the tile's width in pixels, in strips of 1024 rows decoded only near
-// the screen, as the Image Board Helper's feed shows a comic's sample at
-// the column's width; its thumbnail page, sized by the long side, would be
-// a few dozen pixels wide.
+// at the tile's width in pixels, in blocks of 256 rows (StripReader,
+// 2026-12-20: "faz um leitor em c++ que constroi em blocos de 256") asked
+// only near the screen, as the Image Board Helper's feed shows a comic's
+// sample at the column's width; its thumbnail page, sized by the long side,
+// would be a few dozen pixels wide.
 class TestUiLongPicture : public QObject {
   Q_OBJECT
 
@@ -111,39 +113,42 @@ class TestUiLongPicture : public QObject {
                   QVariant::fromValue(pictureItem(source, size))}});
     QVERIFY(list);
     QTRY_VERIFY(ui.find(QStringLiteral("longPicture")));
-    // 180 px wide, 3600 rows: four strips of 1024 at most.
-    QTRY_VERIFY(ui.find(QStringLiteral("longStrip3")));
-    QVERIFY(!ui.find(QStringLiteral("longStrip4")));
+    // 180 px wide, 3600 rows: 15 blocks of 256 at most (the last 16 rows).
+    QTRY_VERIFY(ui.find(QStringLiteral("longStrip14")));
+    QVERIFY(!ui.find(QStringLiteral("longStrip15")));
     QQuickItem* first = ui.find(QStringLiteral("longStrip0"));
-    QQuickItem* last = ui.find(QStringLiteral("longStrip3"));
+    QQuickItem* last = ui.find(QStringLiteral("longStrip14"));
     QVERIFY(first);
     QVERIFY(last);
-    QCOMPARE(first->property("sourceSize").toSize().width(),
-             kTileWidth * static_cast<int>(ui.view().devicePixelRatio()));
-    // 1024 rows of the picture scaled to the tile's pixels each.
+    // 256 rows of the picture at the tile's pixels each, read by the
+    // strip reader (DPR 1).
     QCOMPARE(first->height(), kStrip / ui.view().devicePixelRatio());
     QTRY_COMPARE(first->property("status").toInt(), 1);  // Image.Ready
-    // The last strip, 3072 dp down: far past a third of a screen (DPR 1).
+    QVERIFY(first->property("source").toUrl().toString().startsWith(
+        QStringLiteral(OWL_STRIP_URL)));
+    QCOMPARE(first->implicitWidth(), qreal{kTileWidth});
+    QCOMPARE(first->implicitHeight(), qreal{kStrip});
+    // The last block, 3584 dp down: far past a third of a screen (DPR 1).
     QTest::qWait(300);
     QVERIFY(last->property("source").toUrl().isEmpty());
 
-    // Scrolled to its foot: the last strip comes, the first two (more than
-    // a screen above) are let go.
+    // Scrolled to its foot: the last block comes, the first (more than a
+    // screen above) is let go.
     list->setProperty("contentY", 3200);
     QTRY_COMPARE(last->property("status").toInt(), 1);
     QTRY_VERIFY(first->property("source").toUrl().isEmpty());
 
-    // The second strip ends 2048 dp down. From the foot (1152 dp above the
+    // The eighth block ends 2048 dp down. From the foot (1152 dp above the
     // screen, past the keep margin) it was let go; at 2300 (252 dp above:
     // past a third of a screen, within one) it is not asked again.
-    QQuickItem* second = ui.find(QStringLiteral("longStrip1"));
+    QQuickItem* second = ui.find(QStringLiteral("longStrip7"));
     QVERIFY(second);
     QTRY_VERIFY(second->property("source").toUrl().isEmpty());
     list->setProperty("contentY", 2300);
     QTest::qWait(300);
     QVERIFY(second->property("source").toUrl().isEmpty());
     // Seen again, it comes; then back and forth between seen and 252 dp
-    // away, it stays: no strip is decoded over and over.
+    // away, it stays: no block is asked over and over.
     for (int round = 0; round < 4; ++round) {
       list->setProperty("contentY", round % 2 == 0 ? 1900 : 2300);
       if (round == 0) QTRY_COMPARE(second->property("status").toInt(), 1);

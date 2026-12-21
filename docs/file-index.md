@@ -358,6 +358,7 @@ Design specs, plans, handoffs, notes.
 - `docs/handoff/2026-12-08-janela-de-info/Image.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/Main.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/canvas.json`
+- `docs/handoff/2026-12-20-leitor-de-tirinhas.md`
 - `docs/image-board-helper.en.md`
 - `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
@@ -767,9 +768,10 @@ The one info window on owl-stl's owl::fileinfo: the reader (InfoReader, off the 
 - `infowriter` {cpp, h}
 
 ### src/media/images/
-Pictures on screen decoded by owl::image: the animated one (AnimatedPicture), playing in a tile.
+Pictures on screen decoded by owl::image: the animated one (AnimatedPicture), playing in a tile, and a long picture's blocks of 256 rows (StripReader).
 
 - `animatedpicture` {cpp, h}
+- `stripreader` {cpp, h}
 
 ### src/media/formats/
 The image format plugins (AVIF, JPEG XL, RAW, HEIF) and what a file is (MediaKind).
@@ -1118,6 +1120,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
 - `tests/tst_statefile.cpp`
+- `tests/tst_stripreader.cpp`
 - `tests/tst_tabs.cpp`
 - `tests/tst_tagapi.cpp`
 - `tests/tst_tagbrowser.cpp`

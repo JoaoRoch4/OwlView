@@ -356,6 +356,11 @@ target_link_libraries(tst_owlimage PRIVATE owl::image)
 # owl::texture: the thumbnails as KTX2 (UASTC, RDO, zstd) and their GPU levels.
 add_qt_test(owltexture)
 target_link_libraries(tst_owltexture PRIVATE owl::texture)
+# A long picture read in blocks of 256 rows, top to bottom in one pass
+# (StripReader, 2026-12-20: "faz um leitor em c++ que constroi em blocos de
+# 256").
+add_qt_test(stripreader ${APP_SRC}/media/images/stripreader.h
+    ${APP_SRC}/media/images/stripreader.cpp)
 add_qt_test(masonrylayout ${APP_SRC}/library/reorderable.h ${APP_SRC}/presentation/ui/masonrylayout.h ${APP_SRC}/presentation/ui/masonrylayout.cpp
     ${APP_SRC}/library/home/homeitems.h ${APP_SRC}/library/home/homestream.h ${APP_SRC}/library/home/homestream.cpp
     ${APP_SRC}/media/formats/mediakind.h ${APP_SRC}/media/formats/mediakind.cpp)
@@ -558,7 +563,7 @@ target_include_directories(app_under_test PUBLIC ${OWL_SOURCE_DIRS}
 target_link_libraries(app_under_test PUBLIC
     Qt6::Core Qt6::Gui Qt6::Network Qt6::Qml Qt6::Quick reflectcpp::reflectcpp
     unofficial::sqlite3::sqlite3 TagLib::tag Exiv2::exiv2lib owl::owl
-    owl::serial owl::qt-core owl::texture)
+    owl::serial owl::qt-core owl::texture owl::image)
 
 # The screen tests (tst_ui_*, the user's rule of 2026-11-15: every addition is
 # also tested by tapping and dragging): the app's own QML modules, built here
@@ -696,6 +701,9 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/media/info/inforeader.h ${APP_SRC}/media/info/inforeader.cpp
         # A GIF moving in a tile (tst_ui_animatedpicture), by owl::image.
         ${APP_SRC}/media/images/animatedpicture.h ${APP_SRC}/media/images/animatedpicture.cpp
+        # A long picture's blocks of 256 rows (tst_ui_longpicture), by
+        # owl::image.
+        ${APP_SRC}/media/images/stripreader.h ${APP_SRC}/media/images/stripreader.cpp
     DEPENDENCIES QtQuick
 )
 qt_add_resources(AppTypes "bridge_protocol"

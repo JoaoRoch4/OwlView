@@ -1,6 +1,6 @@
 # Handoff 2026-12-20: o leitor de tirinhas em blocos de 256
 
-Branch `claude/strip-reader` (worktree `~/.cache/wt/OwlView-strips`, a partir da `main` 43eef65, 0.1.75-beta). Trabalho **em andamento**: o C++ está escrito mas nunca foi compilado, e o resto da lista abaixo falta.
+Branch `claude/strip-reader` (worktree `~/.cache/wt/OwlView-strips`, a partir da `main` 43eef65, 0.1.75-beta). **Atualização de 2026-12-21:** os itens 1 a 7 do passo 3 estão feitos (0.1.76-beta). A sintaxe foi conferida com o clang 23 e o Qt 6.12.1 do Termux; os testes e o APK vêm da nuvem, no PR do branch. Falta o 8 e o 9, depois o passo 4.
 
 ## Os pedidos do usuário (2026-12-20, nesta ordem)
 

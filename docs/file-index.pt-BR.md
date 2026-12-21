@@ -358,6 +358,7 @@ Especificações de design, planos, handoffs, notas.
 - `docs/handoff/2026-12-08-janela-de-info/Image.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/Main.dc.html`
 - `docs/handoff/2026-12-08-janela-de-info/canvas.json`
+- `docs/handoff/2026-12-20-leitor-de-tirinhas.md`
 - `docs/image-board-helper.en.md`
 - `docs/image-board-helper.md`
 - `docs/otimizacoes-2026-10-25.md`
@@ -767,9 +768,10 @@ A janela de info única, sobre o owl::fileinfo do owl-stl: o leitor (InfoReader,
 - `infowriter` {cpp, h}
 
 ### src/media/images/
-Imagens na tela decodificadas pelo owl::image: a animada (AnimatedPicture), que toca num tile.
+Imagens na tela decodificadas pelo owl::image: a animada (AnimatedPicture), que toca num tile, e os blocos de 256 linhas de uma imagem longa (StripReader).
 
 - `animatedpicture` {cpp, h}
+- `stripreader` {cpp, h}
 
 ### src/media/formats/
 Os plugins de formato de imagem (AVIF, JPEG XL, RAW, HEIF) e o que um arquivo é (MediaKind).
@@ -1115,6 +1117,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_snapshotqueue.cpp`
 - `tests/tst_sqlrow.cpp`
 - `tests/tst_statefile.cpp`
+- `tests/tst_stripreader.cpp`
 - `tests/tst_tabs.cpp`
 - `tests/tst_tagapi.cpp`
 - `tests/tst_tagbrowser.cpp`
