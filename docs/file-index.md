@@ -789,7 +789,11 @@ The image format plugins (AVIF, JPEG XL, RAW, HEIF) and what a file is (MediaKin
 ### src/media/thumbs/
 Thumbnails and previews: ThumbService and its queue and pages, frames of a video, the scene and seek previews.
 
+- `astc4x4.comp.gles`
+- `compressedtexture` {cpp, h}
 - `framegrabber` {cpp, h}
+- `gpuastc` {cpp, h}
+- `gpuformats` {cpp, h}
 - `previewrub` {cpp, h}
 - `scenepreview` {cpp, h}
 - `scrubplace` {h}
@@ -1072,6 +1076,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_gallerydl.cpp`
 - `tests/tst_gallerydl_zipapp.py`
 - `tests/tst_gifxmp.cpp`
+- `tests/tst_gpuastc.cpp`
 - `tests/tst_hdelegate.cpp`
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`

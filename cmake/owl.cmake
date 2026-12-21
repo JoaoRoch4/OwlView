@@ -145,6 +145,10 @@ function(owl_add_owl_texture)
         GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
         GIT_TAG ${owl_ref}
         SOURCE_SUBDIR src/texture)
+    # libEGL, for the ASTC encoder's own context (GpuAstc): owl::gl links
+    # no GL library, and the encoder makes its context apart from Qt's. In
+    # the cache, so the app and the tests see it.
+    find_library(OWL_EGL_LIBRARY EGL REQUIRED)
     # owl::texture checks that owl::image and owl::gl are already there
     FetchContent_MakeAvailable(owlvkl)
     FetchContent_MakeAvailable(owltexture)

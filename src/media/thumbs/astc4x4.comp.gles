@@ -1,0 +1,223 @@
+// vkg 1
+// vkg stage compute
+// vkg local_size 8 8 1
+// vkg binding pixels storage_buffer 0 Pixels
+// vkg binding blocks storage_buffer 1 Blocks
+// vkg push Push 23 16
+// vkg member width 0 4
+// vkg member height 4 4
+// vkg member columns 8 4
+// vkg member rows 12 4
+//
+// SPDX-License-Identifier: BSD-3-Clause
+//
+// RGBA8 pixels to ASTC 4x4 blocks, one block per invocation (the user,
+// 2026-12-20: "usar as threads da gpu com o opengl para o transcode").
+// Written from the Khronos ASTC specification. Every block is one of:
+// - a void-extent block, when its 16 texels are all the same (exact);
+// - RGB direct (CEM 8), 8-bit endpoints, a 4x4 grid of 3-bit weights,
+//   when every texel is opaque;
+// - RGBA direct (CEM 12), 8-bit endpoints, 2-bit weights, otherwise.
+// With those, the endpoints fill whole bytes: the decoder, which works out
+// the endpoints' range from the bits left, finds 0..255, so no trit or
+// quint encoding is needed.
+// The endpoints are the texels' principal axis, then refitted by least
+// squares to the weights chosen. Pixels and blocks go row by row from the
+// top: block (x, y) is blocks[y * columns + x].
+#version 310 es
+precision highp float;
+precision highp int;
+
+layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
+
+layout(std430, binding = 0) readonly buffer Pixels { uint pixels[]; };
+layout(std430, binding = 1) writeonly buffer Blocks { uvec4 blocks[]; };
+layout(std140, binding = 23) uniform Push {
+  uint width;
+  uint height;
+  uint columns;
+  uint rows;
+} push;
+
+// The weights' values once unquantized (0..64), 3 bits and 2 bits.
+const float kWeights8[8] = float[8](0.0, 9.0, 18.0, 27.0, 37.0, 46.0, 55.0, 64.0);
+const float kWeights4[4] = float[4](0.0, 21.0, 43.0, 64.0);
+
+// The block's texels, the first row at the top.
+vec4 texels[16];
+
+/** One pixel, clamped to the picture (the last blocks of a side). */
+vec4 texel(uint x, uint y) {
+  uint p = pixels[min(y, push.height - 1u) * push.width + min(x, push.width - 1u)];
+  return vec4(float(p & 255u), float((p >> 8) & 255u), float((p >> 16) & 255u),
+              float(p >> 24));
+}
+
+/** value's low count bits written at bit pos of the 128-bit block. */
+void put(inout uint bits[4], uint pos, uint count, uint value) {
+  value &= (1u << count) - 1u;
+  uint word = pos >> 5;
+  uint shift = pos & 31u;
+  bits[word] |= value << shift;
+  if (shift + count > 32u) bits[word + 1u] |= value >> (32u - shift);
+}
+
+/**
+ * The block of a single colour: a void extent with no extent, the colour
+ * as four UNORM16 values.
+ */
+uvec4 voidExtent(vec4 colour) {
+  uvec4 c = uvec4(colour) * 257u;
+  return uvec4(0xFFFFFDFCu, 0xFFFFFFFFu, c.r | (c.g << 16), c.b | (c.a << 16));
+}
+
+/** The weight's 0..64 value, for levels 8 or 4. */
+float weightOf(uint level, uint levels) {
+  return levels == 8u ? kWeights8[level] : kWeights4[level];
+}
+
+/**
+ * Encodes texels with endpoints of 8 bits and weights of levels (8 or 4)
+ * levels; opaque leaves alpha out (CEM 8) and keeps it otherwise (CEM 12).
+ */
+uvec4 encode(bool opaque, uint levels) {
+  vec4 mask = opaque ? vec4(1.0, 1.0, 1.0, 0.0) : vec4(1.0);
+  vec4 mean = vec4(0.0);
+  vec4 low = vec4(255.0);
+  vec4 high = vec4(0.0);
+  for (int i = 0; i < 16; ++i) {
+    mean += texels[i];
+    low = min(low, texels[i]);
+    high = max(high, texels[i]);
+  }
+  mean /= 16.0;
+  mat4 covariance = mat4(0.0);
+  for (int i = 0; i < 16; ++i) {
+    vec4 d = (texels[i] - mean) * mask;
+    covariance += outerProduct(d, d);
+  }
+  // The principal axis, by power iteration from the box's diagonal.
+  vec4 axis = (high - low) * mask;
+  if (dot(axis, axis) < 1e-6) axis = vec4(1.0, 1.0, 1.0, 0.0);
+  for (int k = 0; k < 8; ++k) {
+    vec4 next = covariance * axis;
+    float size = max(max(abs(next.x), abs(next.y)), max(abs(next.z), abs(next.w)));
+    if (size < 1e-6) break;
+    axis = next / size;
+  }
+  axis = normalize(axis);
+  float first = 1e9;
+  float last = -1e9;
+  for (int i = 0; i < 16; ++i) {
+    float t = dot((texels[i] - mean) * mask, axis);
+    first = min(first, t);
+    last = max(last, t);
+  }
+  vec4 end0 = mean + axis * first;
+  vec4 end1 = mean + axis * last;
+
+  float bestError = 1e30;
+  uvec4 best0 = uvec4(0u);
+  uvec4 best1 = uvec4(0u);
+  uint bestWeights[16];
+  uint chosen[16];
+  for (int pass = 0; pass < 3; ++pass) {
+    vec4 q0 = clamp(floor(end0 + 0.5), 0.0, 255.0);
+    vec4 q1 = clamp(floor(end1 + 0.5), 0.0, 255.0);
+    if (opaque) {
+      q0.a = 255.0;
+      q1.a = 255.0;
+    }
+    vec4 span = (q1 - q0) * mask;
+    float spanSize = dot(span, span);
+    float error = 0.0;
+    for (int i = 0; i < 16; ++i) {
+      float t = spanSize > 0.0 ? dot((texels[i] - q0) * mask, span) / spanSize : 0.0;
+      int guess = int(clamp(floor(t * float(levels - 1u) + 0.5), 0.0, float(levels - 1u)));
+      float least = 1e30;
+      uint level = 0u;
+      for (int g = max(guess - 1, 0); g <= min(guess + 1, int(levels) - 1); ++g) {
+        vec4 shown = q0 + (q1 - q0) * (weightOf(uint(g), levels) / 64.0);
+        vec4 d = (shown - texels[i]) * mask;
+        float e = dot(d, d);
+        if (e < least) {
+          least = e;
+          level = uint(g);
+        }
+      }
+      chosen[i] = level;
+      error += least;
+    }
+    if (error < bestError) {
+      bestError = error;
+      best0 = uvec4(q0);
+      best1 = uvec4(q1);
+      for (int i = 0; i < 16; ++i) bestWeights[i] = chosen[i];
+    }
+    if (error == 0.0) break;
+    // Least squares: the endpoints that best fit these weights.
+    float a = 0.0;
+    float b = 0.0;
+    float c = 0.0;
+    vec4 x0 = vec4(0.0);
+    vec4 x1 = vec4(0.0);
+    for (int i = 0; i < 16; ++i) {
+      float w = weightOf(chosen[i], levels) / 64.0;
+      a += (1.0 - w) * (1.0 - w);
+      b += w * (1.0 - w);
+      c += w * w;
+      x0 += (1.0 - w) * texels[i];
+      x1 += w * texels[i];
+    }
+    float det = a * c - b * b;
+    if (abs(det) < 1e-6) break;
+    end0 = (c * x0 - b * x1) / det;
+    end1 = (a * x1 - b * x0) / det;
+  }
+
+  // Endpoints whose second sum is smaller are read blue-contracted: swap
+  // them and mirror the weights (the weight tables are symmetric).
+  if (best1.r + best1.g + best1.b < best0.r + best0.g + best0.b) {
+    uvec4 swap = best0;
+    best0 = best1;
+    best1 = swap;
+    for (int i = 0; i < 16; ++i) bestWeights[i] = levels - 1u - bestWeights[i];
+  }
+
+  uint bits[4] = uint[4](0u, 0u, 0u, 0u);
+  uint weightBits = levels == 8u ? 3u : 2u;
+  // Block mode: a 4x4 weight grid, one plane; 0..7 (R = 111) or 0..3 (R = 100).
+  put(bits, 0u, 11u, levels == 8u ? 0x053u : 0x042u);
+  // Bits 11-12: one partition (0). Bits 13-16: the endpoint mode.
+  put(bits, 13u, 4u, opaque ? 8u : 12u);
+  // The endpoints from bit 17: r0 r1 g0 g1 b0 b1 (a0 a1).
+  uint count = opaque ? 3u : 4u;
+  for (uint k = 0u; k < count; ++k) {
+    put(bits, 17u + 16u * k, 8u, best0[k]);
+    put(bits, 25u + 16u * k, 8u, best1[k]);
+  }
+  // The weights from bit 127 down, each one's bits reversed.
+  for (uint i = 0u; i < 16u; ++i) {
+    uint reversed = bitfieldReverse(bestWeights[i]) >> (32u - weightBits);
+    put(bits, 128u - weightBits * (i + 1u), weightBits, reversed);
+  }
+  return uvec4(bits[0], bits[1], bits[2], bits[3]);
+}
+
+void main() {
+  uvec2 block = gl_GlobalInvocationID.xy;
+  if (block.x >= push.columns || block.y >= push.rows) return;
+  bool same = true;
+  bool opaque = true;
+  for (uint i = 0u; i < 16u; ++i) {
+    texels[i] = texel(block.x * 4u + (i & 3u), block.y * 4u + (i >> 2));
+    same = same && texels[i] == texels[0];
+    opaque = opaque && texels[i].a == 255.0;
+  }
+  uint index = block.y * push.columns + block.x;
+  if (same) {
+    blocks[index] = voidExtent(texels[0]);
+  } else {
+    blocks[index] = opaque ? encode(true, 8u) : encode(false, 4u);
+  }
+}

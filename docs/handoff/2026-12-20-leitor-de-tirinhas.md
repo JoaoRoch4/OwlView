@@ -87,6 +87,7 @@ A ordem combinada: **primeiro o leitor (3), depois o transcode (4), e por últim
 - **Encoders ASTC em GLSL para estudar** (conferir a licença antes de usar): encoders ASTC em compute shader (por exemplo, o `astc_encoder` em GLSL do projeto niepp) e o betsy do Godot (compressão na GPU, ETC2/BC; conferir se tem ASTC).
 - **Sem ASTC** (`gpuformats::astcOnGpu()` falso, ou testes offscreen), o bloco continua RGBA, como hoje.
 - **A confirmar com o usuário:** se o mesmo encode na GPU deve substituir também o encode KTX2 das miniaturas (o `thumbs: ktx2 … in N ms` do log).
+- **Feito na 0.1.77-beta** (2026-12-21, o usuário: "depois faz o transcode na gpu"; escolheu "Tirinhas e miniaturas"): o encoder é próprio, escrito a partir da especificação da Khronos (nenhum GLSL de terceiros): `src/media/thumbs/astc4x4.comp.gles` pelo `GpuAstc`, num contexto EGL só dele. Os blocos das tirinhas e as páginas das miniaturas saem em ASTC 4×4 numa GPU que amostra ASTC; as páginas vão com zstd 3 pelo `KtxImg::store` da owl 0.21.0. Medido no llvmpipe: de 39 a 56 dB (a tirinha real, 38,8 dB; um gradiente, 49,9 dB), sem texel de erro. Falta medir no celular o tempo das páginas e dos blocos, e o tamanho em disco das páginas (o ASTC com zstd ocupa mais que o UASTC com RDO).
 
 ## Outras pendências desta sessão
 

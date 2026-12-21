@@ -19,6 +19,8 @@
 #include <utility>
 #include <vector>
 
+#include "gpuastc.h"
+
 namespace owl::media::thumbs::thumbpages {
 
 namespace {
@@ -81,6 +83,22 @@ std::vector<std::byte> readBytes(const QString& path) {
   if (!out.empty()) std::memcpy(out.data(), bytes.constData(), out.size());
   return out;
 }
+
+/** file, made by an encoder, written as key's page; its bytes, or why not. */
+std::expected<qint64, QString> written(const QString& dir, const QString& key,
+                                       const owl::texture::KtxImgResult& file) {
+  if (!file) {
+    return std::unexpected(QString::fromStdString(file.error().message));
+  }
+  const std::span<const std::byte> bytes = file->bytes();
+  // QByteArray takes chars: the same size as std::byte
+  const QByteArray out(std::bit_cast<const char*>(bytes.data()),
+                       static_cast<qsizetype>(bytes.size()));
+  if (!write(path(dir, key), out)) {
+    return std::unexpected(QStringLiteral("can't write the page"));
+  }
+  return out.size();
+}
 }  // namespace
 
 std::expected<owl::texture::KtxTex, Miss> load(const QString& dir,
@@ -106,7 +124,7 @@ std::expected<owl::texture::KtxTex, Miss> load(const QString& dir,
 }
 
 std::expected<qint64, QString> keep(const QString& dir, const QString& key,
-                                    const QImage& image) {
+                                    const QImage& image, Encoder encoder) {
   if (image.isNull()) return std::unexpected(QStringLiteral("no picture"));
   // owl::image's pixels: premultiplied RGBA, rows from the top, packed
   const QImage rgba =
@@ -117,18 +135,12 @@ std::expected<qint64, QString> keep(const QString& dir, const QString& key,
   for (int y = 0; y < rgba.height(); ++y) {
     std::memcpy(pixels.row(y), rgba.constScanLine(y), row);
   }
-  const auto file = owl::texture::KtxImg::encode(pixels);
-  if (!file) {
-    return std::unexpected(QString::fromStdString(file.error().message));
+  if (encoder == Encoder::kGpu) {
+    auto levels = GpuAstc::shared().encodePyramid(std::move(pixels));
+    if (!levels) return std::unexpected(levels.error());
+    return written(dir, key, owl::texture::KtxImg::store(*levels));
   }
-  const std::span<const std::byte> bytes = file->bytes();
-  // QByteArray takes chars: the same size as std::byte
-  const QByteArray out(std::bit_cast<const char*>(bytes.data()),
-                       static_cast<qsizetype>(bytes.size()));
-  if (!write(path(dir, key), out)) {
-    return std::unexpected(QStringLiteral("can't write the page"));
-  }
-  return out.size();
+  return written(dir, key, owl::texture::KtxImg::encode(pixels));
 }
 
 QImage toImage(const owl::texture::KtxTex& texture) {

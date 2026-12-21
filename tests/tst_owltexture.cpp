@@ -7,10 +7,13 @@
 #include <QImage>
 #include <QtTest>
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <expected>
 #include <span>
 #include <utility>
 #include <vector>
@@ -106,6 +109,43 @@ std::vector<std::byte> png(const image::Pixels& picture) {
 }
 
 }  // namespace
+
+// One ASTC 4x4 void-extent block: the whole block the color (r, g, b, a), as
+// the GPU's encoder writes a flat block (its color in 16 bits a channel).
+std::vector<std::byte> flatBlock(std::uint8_t r, std::uint8_t g, std::uint8_t b,
+                                 std::uint8_t a) {
+  const std::array<std::uint32_t, 4> words{0xFFFFFDFCU, 0xFFFFFFFFU,
+                                           (r * 257U) | ((g * 257U) << 16),
+                                           (b * 257U) | ((a * 257U) << 16)};
+  std::vector<std::byte> block(16);
+  std::memcpy(block.data(), words.data(), block.size());
+  return block;
+}
+
+// A level of blocks x rows flat blocks, each the color of its place.
+texture::Level flatLevel(std::uint32_t width, std::uint32_t height) {
+  texture::Level level{.width = width, .height = height, .bytes = {}};
+  for (std::uint32_t row = 0; row < (height + 3) / 4; ++row) {
+    for (std::uint32_t column = 0; column < (width + 3) / 4; ++column) {
+      const auto block =
+          flatBlock(static_cast<std::uint8_t>(column * 100),
+                    static_cast<std::uint8_t>(row * 100), 50, 255);
+      level.bytes.insert(level.bytes.end(), block.begin(), block.end());
+    }
+  }
+  return level;
+}
+
+// texture stored, read back from its bytes, and transcoded to format.
+texture::KtxTexResult storedAs(const texture::KtxTex& texture,
+                               texture::Gpu format) {
+  auto file = texture::KtxImg::store(texture);
+  if (!file) return std::unexpected(file.error());
+  const std::span<const std::byte> bytes = file->bytes();
+  auto read = texture::KtxImg::read(std::vector(bytes.begin(), bytes.end()));
+  if (!read) return std::unexpected(read.error());
+  return read->transcode(format, 0);
+}
 
 class TestOwlTexture : public QObject {
   Q_OBJECT
@@ -307,6 +347,73 @@ class TestOwlTexture : public QObject {
     const auto none = texture::KtxImg::encode(image::Pixels{});
     QVERIFY(!none.has_value());
     QCOMPARE(none.error().kind, texture::ErrorKind::kEmpty);
+  }
+
+  // The GPU encoder's pages (2026-12-20: "usar as threads da gpu com o
+  // opengl para o transcode"): ASTC levels stored as they are, sent to an
+  // ASTC GPU as they are, and decoded by astcenc for any other.
+  void storedAstcComesBackAsItWent() {
+    std::vector<texture::Level> levels;
+    for (std::uint32_t side : {8U, 4U, 2U, 1U}) {
+      levels.push_back(flatLevel(side, side));
+    }
+    const texture::KtxTex made(texture::Gpu::kAstc4x4, levels);
+    const auto astc = storedAs(made, texture::Gpu::kAstc4x4);
+    QVERIFY2(astc.has_value(), astc ? "" : astc.error().message.c_str());
+    QCOMPARE(astc->format(), texture::Gpu::kAstc4x4);
+    QCOMPARE(astc->levels().size(), std::size_t{4});
+    QVERIFY(astc->levels().front().bytes == levels.front().bytes);
+
+    const auto rgba = storedAs(made, texture::Gpu::kRgba8);
+    QVERIFY2(rgba.has_value(), rgba ? "" : rgba.error().message.c_str());
+    QCOMPARE(rgba->format(), texture::Gpu::kRgba8);
+    const texture::Level& top = rgba->levels().front();
+    QCOMPARE(top.bytes.size(), std::size_t{8} * 8 * 4);
+    // Each 4x4 block its own color: (column * 100, row * 100, 50, 255).
+    const auto at = [&top](std::size_t x, std::size_t y, std::size_t c) {
+      return std::to_integer<int>(top.bytes[(y * 8 + x) * 4 + c]);
+    };
+    QCOMPARE(at(0, 0, 0), 0);
+    QCOMPARE(at(5, 1, 0), 100);
+    QCOMPARE(at(1, 6, 1), 100);
+    QCOMPARE(at(7, 7, 2), 50);
+    QCOMPARE(at(7, 7, 3), 255);
+  }
+
+  void storedRgbaStaysRgba() {
+    const image::Pixels picture = photo({16, 8});
+    std::vector<texture::Level> levels;
+    for (const image::Pixels& level : texture::pyramid(photo({16, 8}))) {
+      // pyramid's levels are packed: stride = width x 4
+      const std::span<const std::byte> all{
+          level.row(0), static_cast<std::size_t>(level.size.width) *
+                            static_cast<std::size_t>(level.size.height) * 4};
+      levels.push_back({.width = static_cast<std::uint32_t>(level.size.width),
+                        .height = static_cast<std::uint32_t>(level.size.height),
+                        .bytes = {all.begin(), all.end()}});
+    }
+    QCOMPARE(levels.size(), std::size_t{5});  // 16x8 down to 1x1
+    const texture::KtxTex made(texture::Gpu::kRgba8, levels);
+    // Asked for ASTC, an RGBA8 file still says it is RGBA8.
+    const auto back = storedAs(made, texture::Gpu::kAstc4x4);
+    QVERIFY2(back.has_value(), back ? "" : back.error().message.c_str());
+    QCOMPARE(back->format(), texture::Gpu::kRgba8);
+    QVERIFY(back->levels().front().bytes == levels.front().bytes);
+    QCOMPARE(back->levels().front().width, std::uint32_t(picture.size.width));
+  }
+
+  void storeRefusesLevelsThatAreNoPyramid() {
+    QCOMPARE(texture::KtxImg::store({texture::Gpu::kAstc4x4, {}}).error().kind,
+             texture::ErrorKind::kEmpty);
+    // A block short.
+    texture::Level cut = flatLevel(8, 8);
+    cut.bytes.resize(48);
+    QVERIFY(
+        !texture::KtxImg::store({texture::Gpu::kAstc4x4, {cut}}).has_value());
+    // The second level not half the first.
+    QVERIFY(!texture::KtxImg::store(
+                 {texture::Gpu::kAstc4x4, {flatLevel(8, 8), flatLevel(8, 8)}})
+                 .has_value());
   }
 };
 

@@ -21,6 +21,7 @@
 #include <vector>
 
 #include "owl/async/worker.h"
+#include "owl/texture/texture.h"
 #include "threadsafety.h"
 
 /**
@@ -50,6 +51,23 @@ struct StripKey {
 };
 
 class StripResponse;
+
+/**
+ * A block as kept and shown: its pixels, or, while the GPU samples ASTC,
+ * its one ASTC 4x4 level made on the GPU (GpuAstc, 2026-12-20: "usar as
+ * threads da gpu com o opengl para o transcode"), a quarter of the bytes in
+ * memory and on the GPU.
+ */
+struct StripBlock {
+  QImage image;
+  std::shared_ptr<const owl::texture::KtxTex> astc;
+
+  [[nodiscard]] bool isNull() const {
+    return image.isNull() && astc == nullptr;
+  }
+  /** What it holds in memory. */
+  [[nodiscard]] qint64 bytes() const;
+};
 struct OpenPicture;
 
 /**
@@ -99,21 +117,21 @@ class StripReader {
   /** A block made. */
   struct Kept {
     StripKey key;
-    QImage image;
+    StripBlock block;
   };
 
   void pump();
   StripKey next() const OWL_REQUIRES(mutex_);
-  QImage keptImage(const StripKey& key) OWL_REQUIRES(mutex_);
-  void keep(const StripKey& key, const QImage& image) OWL_REQUIRES(mutex_);
-  std::expected<QImage, QString> make(const StripKey& key);
+  StripBlock keptBlock(const StripKey& key) OWL_REQUIRES(mutex_);
+  void keep(const StripKey& key, const StripBlock& block) OWL_REQUIRES(mutex_);
+  std::expected<StripBlock, QString> make(const StripKey& key);
   std::expected<QImage, QString> byRows(OpenPicture& picture,
                                         const StripKey& key);
   std::expected<QImage, QString> whole(OpenPicture* picture,
                                        const StripKey& key);
   QImage cut(const QImage& whole, const StripKey& key);
   OpenPicture* open(const QString& file);
-  void noteMade(OpenPicture& picture, const StripKey& key);
+  void noteMade(OpenPicture& picture, const StripKey& key, bool astc);
 
   mutable owl::core::Mutex mutex_;
   std::vector<Waiting> waiting_ OWL_GUARDED_BY(mutex_);
@@ -140,11 +158,11 @@ class StripResponse : public QQuickImageResponse {
   void cancel() override;
 
   /** The first call wins; later ones do nothing. */
-  void finish(const QImage& image, const QString& error = QString());
+  void finish(const StripBlock& block, const QString& error = QString());
 
  private:
   std::shared_ptr<StripReader> reader_; /**< Lives while a response does. */
-  QImage image_;
+  StripBlock block_;
   QString error_;
   std::atomic<bool> finished_ = false;
 };
