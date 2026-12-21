@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: BSD-3-Clause
 
+#include <QBuffer>
+#include <QByteArray>
 #include <QColor>
+#include <QFile>
+#include <QIODevice>
 #include <QImage>
 #include <QImageIOHandler>
-#include <QImageWriter>
+#include <QImageReader>
 #include <QObject>
 #include <QQuickImageResponse>
 #include <QQuickTextureFactory>
@@ -30,6 +34,19 @@ namespace images = owl::media::images;
 struct Asked {
   std::unique_ptr<images::StripResponse> response;
   int finished = 0;
+
+  Asked() = default;
+  Asked(const Asked&) = delete;
+  Asked& operator=(const Asked&) = delete;
+  /** One still asked (a test failed first) is dropped and waited for: the
+   * reader's thread may still finish it. */
+  ~Asked() {
+    if (finished != 0 || !response) return;
+    response->cancel();
+    if (!QTest::qWaitFor([this] { return finished != 0; }, 10000)) {
+      qFatal("a block never finished");
+    }
+  }
 };
 
 /** The provider's id of block index of path shown width x height. */
@@ -77,6 +94,40 @@ int greenOf(int y, int height) { return y * 255 / (height - 1); }
 
 /** The red of column x of a gradient picture width columns wide. */
 int redOf(int x, int width) { return x * 255 / (width - 1); }
+
+/**
+ * jpeg with an EXIF orientation (an APP1 segment after its JFIF one): Qt's
+ * writer turns the pixels themselves instead of writing it.
+ */
+QByteArray withOrientation(const QByteArray& jpeg, int orientation) {
+  // TIFF, big-endian: one directory of one entry, the orientation (0x0112,
+  // a SHORT), then no next directory.
+  QByteArray tiff = QByteArray::fromHex(
+      "4d4d002a00000008"      // "MM", 42, the directory at 8
+      "0001"                  // one entry
+      "011200030000000100");  // orientation, SHORT, one value:
+  tiff.append(static_cast<char>(orientation));
+  tiff.append(
+      QByteArray::fromHex("0000"         // the value's padding
+                          "00000000"));  // no next directory
+  const QByteArray exif = QByteArray("Exif", 4) + QByteArray(2, '\0') + tiff;
+  const auto length = static_cast<int>(exif.size() + 2);
+  QByteArray segment;
+  segment.append(static_cast<char>(0xFF));
+  segment.append(static_cast<char>(0xE1));
+  segment.append(static_cast<char>(length >> 8));
+  segment.append(static_cast<char>(length & 0xFF));
+  segment.append(exif);
+  // After the start (2 bytes) and the JFIF segment when there is one.
+  qsizetype at = 2;
+  if (jpeg.size() > 6 && static_cast<uchar>(jpeg[2]) == 0xFF &&
+      static_cast<uchar>(jpeg[3]) == 0xE0) {
+    at = 4 + ((static_cast<uchar>(jpeg[4]) << 8) | static_cast<uchar>(jpeg[5]));
+  }
+  QByteArray out = jpeg;
+  out.insert(at, segment);
+  return out;
+}
 
 /** A PNG of size, red growing to the right and green down. */
 QString gradientPng(const QTemporaryDir& dir, QSize size) {
@@ -228,7 +279,7 @@ class TestStripReader : public QObject {
              qPrintable(QString::number(reader->peakBytes())));
     const QImage last = imageOf(*all.back());
     QCOMPARE(last.size(), QSize(500, 8000 - 31 * 256));
-    QCOMPARE(last.pixelColor(250, 100), QColor(30, 90, 120));
+    QCOMPARE(last.pixelColor(250, 32), QColor(30, 90, 120));
   }
 
   // A picture narrower than the view comes at its own width: the GPU
@@ -256,11 +307,19 @@ class TestStripReader : public QObject {
     for (int y = 0; y < 60; ++y) {
       for (int x = 0; x < 300; ++x) image.setPixel(x, y, qRgb(255, 0, 0));
     }
+    QByteArray jpeg;
+    QBuffer buffer(&jpeg);
+    QVERIFY(buffer.open(QIODevice::WriteOnly));
+    QVERIFY(image.save(&buffer, "JPEG", 95));
     const QString path = dir.filePath(QStringLiteral("turned.jpg"));
-    QImageWriter writer(path, "jpeg");
-    writer.setTransformation(QImageIOHandler::TransformationRotate90);
-    writer.setQuality(95);
-    QVERIFY2(writer.write(image), qPrintable(writer.errorString()));
+    QFile file(path);
+    QVERIFY(file.open(QIODevice::WriteOnly));
+    // 6: turned a quarter clockwise to be shown.
+    file.write(withOrientation(jpeg, 6));
+    file.close();
+    // Qt reads the orientation too.
+    QCOMPARE(QImageReader(path).transformation(),
+             QImageIOHandler::TransformationRotate90);
     const auto reader = std::make_shared<images::StripReader>();
     std::vector<std::unique_ptr<Asked>> all;
     all.push_back(ask(reader, path, 60, 600, 0));
