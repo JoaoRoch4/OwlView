@@ -92,6 +92,11 @@ done
 sleep 5
 shot 01-start
 
+# The app's log is off by default: on, at debug, before the play, so the
+# run's app-log.json says what the player did (a run ended on the Home with
+# nothing playing and a log of one line).
+command '{"name":"log","args":{"state":"on"}}'
+command '{"name":"level","args":{"level":"debug"}}'
 command "{\"name\":\"play\",\"args\":{\"url\":\"file://$dir/$first\"}}"
 sleep 6
 shot 02-first
