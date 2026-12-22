@@ -160,6 +160,14 @@ QByteArray pngOf(const QImage& image) {
   return bytes;
 }
 
+/** key's page as the media notification's picture, PNG; empty without one. */
+QByteArray artOf(const QString& key) {
+  // A 1x1 cap: whatever the page has is enough for the notification.
+  const auto page = thumbpages::load(pagesDir(), key, kArtSide, QSize(1, 1),
+                                     owl::texture::Gpu::kRgba8);
+  return page ? pngOf(thumbpages::toImage(*page)) : QByteArray();
+}
+
 /**
  * Whether making source's picture opens a video decoder: not a picture, nor
  * a page (its picture is a download). The second decoding thread takes
@@ -183,6 +191,8 @@ ThumbService::ThumbService(QObject* parent)
                   QStandardPaths::CacheLocation) {
   QDir().mkpath(pagesDir());
   readers_.setMaxThreadCount(2);
+  art_ = std::make_unique<NotificationArt>(&artOf);
+  connect(art_.get(), &NotificationArt::made, this, &ThumbService::pictureMade);
   if (facts_file_.exists()) {
     // Timed on the phone before reading it off the GUI thread (item 46 of
     // docs/otimizacoes-2026-10-25.md): it is read before the QML loads.
@@ -322,9 +332,8 @@ void ThumbService::redoAll() {
     }
     encodes_.clear();
     most_.clear();
-    art_key_.clear();
-    art_.clear();
   }
+  art_->clear();
   ++generation_;
   facts_file_.markDirty();
   disk_.post([cutoff] {
@@ -358,22 +367,9 @@ ThumbService::Facts ThumbService::facts(const QUrl& source) const {
   return facts_.value(key);
 }
 
-QByteArray ThumbService::pictureBytes(const QUrl& source) const {
+QByteArray ThumbService::pictureBytes(const QUrl& source) {
   if (source.isEmpty()) return {};
-  const QString key = keyOf(source);
-  {
-    const QMutexLocker lock(&mutex_);
-    if (key == art_key_) return art_;
-  }
-  // A 1x1 cap: whatever the page has is enough for the notification.
-  const auto page = thumbpages::load(pagesDir(), key, kArtSide, QSize(1, 1),
-                                     owl::texture::Gpu::kRgba8);
-  QByteArray png = page ? pngOf(thumbpages::toImage(*page)) : QByteArray();
-  const QMutexLocker lock(&mutex_);
-  if (png.isEmpty()) return {};  // Asked again once its page is written.
-  art_key_ = key;
-  art_ = std::move(png);
-  return art_;
+  return art_->bytes(source, keyOf(source));
 }
 
 void ThumbService::want(const QList<QUrl>& sources) {
@@ -431,8 +427,8 @@ void ThumbService::forget(const QUrl& source) {
   {
     const QMutexLocker lock(&mutex_);
     most_.remove(key);
-    if (art_key_ == key) art_key_.clear();
   }
+  art_->forget(key);
   QFile::remove(thumbpages::path(pagesDir(), key));
   facts_file_.markDirty();
   tell(source);
@@ -582,11 +578,8 @@ void ThumbService::encodeLoop() {
         owl::core::applog::kMedia, "thumbs: ktx2 {}x{} {} B in {} ms ({})",
         next.picture.width(), next.picture.height(), *written, took.elapsed(),
         gpu ? "ASTC on the GPU" : "UASTC on the CPU");
-    {
-      const QMutexLocker lock(&mutex_);
-      if (art_key_ == next.key) art_key_.clear();  // A better picture now.
-    }
-    tell(next.source);  // The notification may show it now.
+    art_->forget(next.key);  // A better picture now.
+    tell(next.source);       // The notification may show it now.
   }
 }
 

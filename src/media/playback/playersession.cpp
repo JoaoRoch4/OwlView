@@ -107,6 +107,10 @@ PlayerSession::PlayerSession(QObject* parent) : QObject(parent) {
   // playing shows once made.
   if (const owl::media::thumbs::ThumbService* thumbs =
           owl::media::thumbs::ThumbService::instance()) {
+    connect(thumbs, &owl::media::thumbs::ThumbService::pictureMade, this,
+            [this](const QUrl& source) {
+              if (player_ && source == player_->source()) updateNotification();
+            });
     connect(thumbs, &owl::media::thumbs::ThumbService::factsChanged, this,
             [this](const QList<QUrl>& sources) {
               if (player_ && sources.contains(player_->source())) {
@@ -1090,7 +1094,8 @@ void PlayerSession::updateNotification() {
   }
   if (artist.isEmpty() && queue_) artist = queue_->title();
   const bool playing = player_->playbackState() == QMediaPlayer::PlayingState;
-  const owl::media::thumbs::ThumbService* thumbs =
+  // Empty until it is made, off this thread: pictureMade brings us back.
+  owl::media::thumbs::ThumbService* thumbs =
       owl::media::thumbs::ThumbService::instance();
   const QByteArray art =
       thumbs ? thumbs->pictureBytes(player_->source()) : QByteArray();

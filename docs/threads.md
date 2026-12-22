@@ -15,7 +15,7 @@ Pedidos do usuário de 2026-12-22: "tem que investigar se o ciclo de vida de thr
 
 ## O watchdog
 
-`src/core/threadwatch.{h,cpp}`, um no `main()`. Ele escreve um aviso no log quando uma thread passa do limite sem heartbeat, e outro quando ela volta; a da tela tem 1 segundo. Dorme enquanto ninguém trabalha. Só avisa, nunca reinicia: uma thread de C++ travada não pode ser morta sem deixar travas presas. No fim do app, ele nomeia quem ainda estava trabalhando.
+`src/core/threadwatch.{h,cpp}`, um no `main()`. Ele escreve um aviso no log quando uma thread passa do limite sem heartbeat, e outro quando ela volta; a da tela tem 1 segundo. Dorme enquanto ninguém trabalha. O `main()` cria o aplicativo como `owl::external::qt::async::WatchedApp<QGuiApplication>`: sem ele, o que trava num toque ou num timer não é visto, porque o Qt avisa que vai dormir antes de tratá-los (0.1.87-beta). Só avisa, nunca reinicia: uma thread de C++ travada não pode ser morta sem deixar travas presas. No fim do app, ele nomeia quem ainda estava trabalhando.
 
 O comando `threads`, na caixa da janela de log ou na ponte de debug, lista todas: o nome, o tipo, o que faz, há quanto tempo, o último heartbeat e se já foi avisada para sair. No debugger, no `perf` e no `top`, os nomes terminam em `-owl` (`info-owl`, `thumbs-owl`), cortados em 15 letras pelo Linux.
 
