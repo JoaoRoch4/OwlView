@@ -2,9 +2,9 @@
 # what tests.yml and x11.yml install, plus what a session builds and looks with.
 # The build: ninja, ccache, NASM for vcpkg's libvpx and dav1d.
 ninja-build ccache nasm
-# The phone's compiler and its tools (clang-format-23, llvm-readelf), from
+# The phone's compiler and its tools (clang-format-23, clangd, llvm-readelf), from
 # apt.llvm.org (the setup script adds it).
-clang-23 lld-23 llvm-23 clang-format-23 clang-tidy-23
+clang-23 lld-23 llvm-23 clang-format-23 clang-tidy-23 clangd-23
 # The Android APK: JDK 25 for Gradle, and zip for the SDK's tools; 7zip
 # unpacks Qt's archives (.github/qt-download.py).
 openjdk-25-jdk-headless unzip zip 7zip
