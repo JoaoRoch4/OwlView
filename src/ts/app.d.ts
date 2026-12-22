@@ -81,6 +81,8 @@ interface DebugApp {
   find(objectName: string): string
   /** {done: true}, or {error}. args: the command's arguments as JSON text. */
   command(name: string, args: string): string
+  /** Why Android's shell can't be asked for a report now; '' when it can. */
+  systemMissing(): string
 }
 
 /** A debug answer's fields, as the app's JSON had them (ok is added). */

@@ -29,6 +29,7 @@ class FakeDebug implements DebugApp {
   gestureJson = '{"endsInMs":120}'
   places = new Map<string, string>([['go', '{"x":30,"y":40}']])
   commandJson = '{"done":true}'
+  missing = ''
 
   state(): string {
     return this.stateJson
@@ -50,6 +51,9 @@ class FakeDebug implements DebugApp {
   command(name: string, args: string): string {
     this.commands.push({ name, args })
     return this.commandJson
+  }
+  systemMissing(): string {
+    return this.missing
   }
 }
 
@@ -106,6 +110,40 @@ describe('debug routes', () => {
     assert.doesNotMatch(answer.http, /Content-Length/)
     assert.ok(answer.http.endsWith('\r\n\r\n'))
     assert.equal(stream('').stream, 0)
+  })
+
+  test('the system reports are listed, with what keeps them away', () => {
+    const debug = new FakeDebug()
+    debug.missing = 'Shizuku is not running'
+    const reply = route(request('GET', '/debug/system'), TOKEN, appWith(debug))
+    assert.equal(reply.status, 200)
+    assert.equal(json(reply).missing, 'Shizuku is not running')
+    assert.ok((json(reply).reports as string[]).includes('memory'))
+  })
+
+  test('a system report is a head with no length, and its name', () => {
+    const parser = newParser()
+    feed(parser, `GET /debug/system/memory HTTP/1.1\r\nAuthorization: ${AUTH}\r\n\r\n`)
+    const answer = respond(parser, TOKEN, appWith(new FakeDebug()), 'debug')
+    assert.equal(answer.status, 200)
+    assert.equal(answer.report, 'memory')
+    assert.match(answer.http, /Content-Type: text\/plain/)
+    assert.doesNotMatch(answer.http, /Content-Length/)
+  })
+
+  test('only the reports there are, only by GET, only with the shell', () => {
+    const debug = new FakeDebug()
+    const app = appWith(debug)
+    for (const name of ['rm', 'memory/x', '../memory', 'memory;id']) {
+      const reply = route(request('GET', `/debug/system/${name}`), TOKEN, app)
+      assert.equal(reply.status, 404)
+      assert.equal(reply.report, undefined)
+    }
+    assert.equal(route(request('POST', '/debug/system/memory'), TOKEN, app).status, 405)
+    debug.missing = 'Shizuku is not running'
+    const reply = route(request('GET', '/debug/system/memory'), TOKEN, app)
+    assert.equal(reply.status, 503)
+    assert.equal(json(reply).error, 'Shizuku is not running')
   })
 
   test('a stream refused is a reply as any', () => {

@@ -9,6 +9,7 @@
 #include <QJSValue>
 #include <QObject>
 #include <QString>
+#include <QThreadPool>
 #include <QTimer>
 #include <QtGlobal>
 #include <cstdint>
@@ -243,6 +244,8 @@ class BridgeServer : public QObject {
   void serve(QTcpSocket* socket, Surface surface);
   /** The app's log on socket from now on, its lines after since first. */
   void stream(QTcpSocket* socket, qint64 since);
+  /** The system report name on socket once the shell gave it, then its end. */
+  void report(QTcpSocket* socket, const QString& name);
   /** The protocol's export name called with args. */
   QJSValue call(const QString& name, const QJSValueList& args) const;
   /** A request answered: the notification follows, at most once a second. */
@@ -278,6 +281,7 @@ class BridgeServer : public QObject {
   /** The debug bridge's, while it listens. */
   QTcpServer* debug_server_ = nullptr;
   int debug_connections_ = 0; /**< Its sockets open. */
+  QThreadPool reports_;       /**< One system report at a time. */
   QString error_;
   QString status_;
   QString event_;         /**< The last request's (bridge.mts's BridgeEvent). */

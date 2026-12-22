@@ -52,9 +52,11 @@ class FakeDebug : public QObject {
     commanded = name;
     return QStringLiteral("{\"done\":true}");
   }
+  Q_INVOKABLE QString systemMissing() const { return missing; }
 
   mutable double asked_since = -1;
   QString commanded;
+  QString missing;
 };
 
 // The app as the debug app's ScriptBridge hands it: no managers (the /v1
@@ -276,6 +278,29 @@ class TestDebugBridge : public QObject {
     QCOMPARE(statusOf(ask(static_cast<quint16>(server.debugPort()),
                           get("/debug/state", kToken))),
              200);
+  }
+
+  // A report of Android's shell: its text once the pool's thread has it, or
+  // why there is none. Here there is no shell, and it says so.
+  void theSystemReports() {
+    owl::core::Preferences prefs(nullptr);
+    owl::connection::bridge::BridgeServer::setDebugOverride(0, kToken);
+    FakeDebug debug;
+    FakeApp app;
+    app.debug_part = &debug;
+    owl::connection::bridge::BridgeServer server(&app, nullptr, 0);
+    QTRY_VERIFY(server.debugPort() > 0);
+    const auto port = static_cast<quint16>(server.debugPort());
+    const QByteArray memory = ask(port, get("/debug/system/memory", kToken));
+    QCOMPARE(statusOf(memory), 200);
+    QVERIFY2(memory.endsWith("\r\n\r\n(no shell to ask for memory)\n"),
+             memory.constData());
+    QCOMPARE(statusOf(ask(port, get("/debug/system/rm", kToken))), 404);
+    debug.missing = QStringLiteral("Shizuku is not running");
+    const QByteArray none = ask(port, get("/debug/system/memory", kToken));
+    QCOMPARE(statusOf(none), 503);
+    QCOMPARE(json(none).value(QStringLiteral("error")).toString(),
+             debug.missing);
   }
 
   // The debug routes don't log each request: polling /debug/log would fill

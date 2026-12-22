@@ -445,7 +445,8 @@
             android:exported="false" />
 
         <!-- Shizuku's binder reaches the app through this provider; the
-             permission is asked at start (PlayerActivity), for later work. -->
+             permission is asked at start (PlayerActivity), for the debug
+             bridge's system reports (ShizukuReports.kt). -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

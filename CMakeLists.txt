@@ -326,6 +326,8 @@ qt_add_executable(MediaPlayerApp
     src/connection/bridge/scriptbridge.cpp
     src/connection/bridge/logstream.h
     src/connection/bridge/logstream.cpp
+    src/connection/bridge/systemreports.h
+    src/connection/bridge/systemreports.cpp
     src/connection/bridge/debugbridge.h
     src/connection/bridge/debugbridge.cpp
     src/media/thumbs/seekpreview.h

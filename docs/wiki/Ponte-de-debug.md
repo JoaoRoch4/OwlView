@@ -27,6 +27,8 @@ curl -s -H 'Authorization: Bearer <token>' http://127.0.0.1:8746/debug/state
 | `GET /debug/log?since=N` | O log a partir da linha N (das últimas 2000 que o `AppLog` guarda) |
 | `GET /debug/stream` | O log ao vivo, em texto, linha a linha, até a conexão fechar; `?since=N` pula as linhas já lidas |
 | `GET /debug/tree` | A árvore de itens visíveis |
+| `GET /debug/system` | Os relatórios do Android que há, e o que falta para lê-los (`missing`) |
+| `GET /debug/system/<nome>` | Um relatório, em texto, pelo shell do Shizuku: `logcat` (as linhas do sistema sobre o app), `crashes`, `exits` (por que o app saiu), `memory`, `frames`, `threads`, `process`, `heat` |
 | `POST /debug/tap` | Toque em `{x, y}` ou `{objectName}` |
 | `POST /debug/hold` | Segurar |
 | `POST /debug/drag` | Arrastar `{x1, y1, x2, y2, ms}` |

@@ -2,6 +2,8 @@
 
 #include "bridgeserver.h"
 
+#include <owl/external/qt/async/thread.h>
+
 #include <QByteArray>
 #include <QDateTime>
 #include <QGuiApplication>
@@ -21,6 +23,7 @@
 #include "logstream.h"
 #include "notifications.h"
 #include "preferences.h"
+#include "systemreports.h"
 
 #ifdef Q_OS_ANDROID
 #include <QJniObject>
@@ -35,6 +38,8 @@ namespace {
  * got (Image Board Helper gives up after 1.5 s).
  */
 constexpr int kConnectionMs = 5000;
+/** The same for a system report, which takes the shell its time. */
+constexpr int kReportMs = 40000;
 /** Connections open at once; more are closed as they come. */
 constexpr int kMaxConnections = 8;
 /**
@@ -130,6 +135,7 @@ bool BridgeServer::debugOverride() {
 BridgeServer::BridgeServer(BridgeApp* app, QObject* parent, quint16 port)
     : QObject(parent), app_(app), wanted_port_(port) {
   setStatus(tr("Waiting for the script"));
+  reports_.setMaxThreadCount(1);
   notify_timer_.setSingleShot(true);
   connect(&notify_timer_, &QTimer::timeout, this,
           &BridgeServer::pushNotification);
@@ -162,6 +168,10 @@ BridgeServer::~BridgeServer() {
   server_ = nullptr;
   delete debug_server_;
   debug_server_ = nullptr;
+  // One that runs posts back to this: it ends now, not with the shell's.
+  reports_.clear();
+  if (reports_.activeThreadCount() > 0) systemreports::stop();
+  reports_.waitForDone();
 }
 
 int BridgeServer::port() const {
@@ -380,6 +390,12 @@ void BridgeServer::serve(QTcpSocket* socket, Surface surface) {
             stream(socket, static_cast<qint64>(after.toNumber()));
             return;
           }
+          const QJSValue asked = answer.property(QStringLiteral("report"));
+          if (asked.isString()) {
+            deadline->start(kReportMs);
+            report(socket, asked.toString());
+            return;
+          }
         }
         socket->disconnectFromHost();
       });
@@ -399,6 +415,21 @@ void BridgeServer::stream(QTcpSocket* socket, qint64 since) {
         "on)\n");
   }
   new LogStream(socket, since, log.feed());  // The socket's child.
+}
+
+void BridgeServer::report(QTcpSocket* socket, const QString& name) {
+  owl::external::qt::async::start(
+      reports_, "system report",
+      [this, to = QPointer<QTcpSocket>(socket), name] {
+        QMetaObject::invokeMethod(
+            this,
+            [to, text = systemreports::read(name)] {
+              if (!to) return;  // Whoever asked went.
+              to->write(text);
+              to->disconnectFromHost();
+            },
+            Qt::QueuedConnection);
+      });
 }
 
 void BridgeServer::contact(const QString& event) {

@@ -160,8 +160,8 @@ object AppAccess {
     }
 
     // Shizuku's permission, asked once its service answers (it may not run,
-    // or not be installed: then nothing happens). Nothing uses it yet: asked
-    // now for later work (the user's request of 2026-11-16).
+    // or not be installed: then nothing happens). The debug bridge's system
+    // reports use it (ShizukuReports.kt).
     private fun askShizuku() {
         Shizuku.addBinderReceivedListenerSticky(object : Shizuku.OnBinderReceivedListener {
             override fun onBinderReceived() {

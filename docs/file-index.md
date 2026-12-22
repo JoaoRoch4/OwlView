@@ -158,6 +158,8 @@ Gradle project (Kotlin DSL, `build.gradle.kts`), Kotlin sources (activity, foreg
 - `android/src/com/rocha/owlview/PlayerActivity.kt`
 - `android/src/com/rocha/owlview/ReduceService.kt`
 - `android/src/com/rocha/owlview/RefreshRate.kt`
+- `android/src/com/rocha/owlview/ShellService.kt`
+- `android/src/com/rocha/owlview/ShizukuReports.kt`
 - `android/src/com/rocha/owlview/TreePicker.kt`
 - `android/src/com/rocha/owlview/YtDlpLines.kt`
 - `android/src/org/qtproject/qt/android/QtCameraRoom.kt`
@@ -941,6 +943,7 @@ The app's local server: the Image Board Helper's bridge and the debug bridge.
 - `debugbridge` {cpp, h}
 - `knownposts` {cpp, h}
 - `logstream` {cpp, h}
+- `systemreports` {cpp, h}
 - `scriptbridge` {cpp, h}
 
 ### src/presentation/style/

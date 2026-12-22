@@ -77,6 +77,7 @@ const REASONS = {
     405: 'Method Not Allowed',
     413: 'Content Too Large',
     500: 'Internal Server Error',
+    503: 'Service Unavailable',
 };
 export function newParser() {
     return {
@@ -329,6 +330,8 @@ function routeTo(request, get, app) {
             return failure(answer.status, answer.error);
         if (answer.stream !== undefined)
             return { status: 200, body: '', headers: [], event: 'status', stream: answer.stream };
+        if (answer.report !== undefined)
+            return { status: 200, body: '', headers: [], event: 'status', report: answer.report };
         return jsonReply(answer.status, Object.assign({}, answer.value, { ok: true }), 'status');
     }
     return failure(404, 'no such route');
@@ -711,13 +714,13 @@ function jsonReply(status, value, event) {
 /**
  * reply as HTTP/1.1: its status line, Content-Type: application/json,
  * Content-Length, Cache-Control: no-store, X-Content-Type-Options: nosniff,
- * Connection: close, its own headers, then the body. A stream's is text and
- * has no length: the transport writes what follows the head.
+ * Connection: close, its own headers, then the body. A stream's or a report's
+ * is text and has no length: the transport writes what follows the head.
  */
 export function toHttp(reply) {
     const reason = REASONS[reply.status] === undefined ? 'Error' : REASONS[reply.status];
-    // No length for a stream: it ends when the connection closes.
-    const kind = reply.stream === undefined ? `application/json\r\nContent-Length: ${reply.body.length}` : 'text/plain; charset=utf-8';
+    // No length for a stream or a report: it ends when the connection closes.
+    const kind = reply.stream === undefined && reply.report === undefined ? `application/json\r\nContent-Length: ${reply.body.length}` : 'text/plain; charset=utf-8';
     let http = `HTTP/1.1 ${reply.status} ${reason}\r\n` +
         `Content-Type: ${kind}\r\n` +
         'Cache-Control: no-store\r\n' +
@@ -743,6 +746,8 @@ export function respond(parser, token, app, surface) {
             const answer = { http: toHttp(reply), status: reply.status, event: reply.event, log: '' };
             if (reply.stream !== undefined)
                 answer.stream = reply.stream;
+            if (reply.report !== undefined)
+                answer.report = reply.report;
             return answer;
         }
         const line = `${parser.request.method} ${parser.request.path.slice(0, 64)}`.replace(PRINTABLE, (c) => (c === ' ' ? c : '?'));

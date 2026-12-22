@@ -440,6 +440,7 @@ add_qt_test(animations ${APP_SRC}/presentation/style/animations.h ${APP_SRC}/pre
 # The protocol's own cases are src/ts's (npm test).
 add_qt_test(scriptbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+    ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
     ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
@@ -452,6 +453,7 @@ qt_add_resources(tst_scriptbridge "bridge_protocol"
 # the real protocol in V4 (debug.mjs beside bridge.mjs), over a fake part.
 add_qt_test(debugbridge
     ${APP_SRC}/connection/bridge/bridgeserver.h ${APP_SRC}/connection/bridge/bridgeserver.cpp
+    ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
     ${APP_SRC}/android/app/appexit.h ${APP_SRC}/android/app/appexit.cpp
     ${APP_SRC}/core/preferences.h ${APP_SRC}/core/preferences.cpp
     ${APP_SRC}/android/notify/notifications.h ${APP_SRC}/android/notify/notifications.cpp)
@@ -736,6 +738,7 @@ qt_add_qml_module(AppTypes
         ${APP_SRC}/core/logfile.h ${APP_SRC}/core/logfile.cpp
         ${APP_SRC}/core/deviceinfo.h ${APP_SRC}/core/deviceinfo.cpp
         ${APP_SRC}/connection/bridge/logstream.h ${APP_SRC}/connection/bridge/logstream.cpp
+        ${APP_SRC}/connection/bridge/systemreports.h ${APP_SRC}/connection/bridge/systemreports.cpp
         ${APP_SRC}/core/logexport.h ${APP_SRC}/core/logexport.cpp
         ${APP_SRC}/core/modalthread.h ${APP_SRC}/core/modalthread.cpp
         ${APP_SRC}/core/threadwatch.h ${APP_SRC}/core/threadwatch.cpp

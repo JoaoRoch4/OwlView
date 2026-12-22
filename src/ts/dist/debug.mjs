@@ -12,7 +12,10 @@ export const MAX_GESTURE_MS = 5000;
 export const HOLD_MS = 800;
 /** The app's commands (AppCommands, src/core/commands); any other name is refused here. */
 export const COMMANDS = ['home', 'drawer', 'showTab', 'scrollTo', 'play', 'redoThumbs', 'setPreference', 'help', 'clear', 'level', 'log', 'threads', 'info', 'filter'];
+/** What Android's shell tells of the app (ShellService.kt has their commands); any other name is refused here. */
+export const REPORTS = ['logcat', 'crashes', 'exits', 'memory', 'frames', 'threads', 'process', 'heat'];
 const HIDDEN = "the window isn't on screen";
+const SYSTEM = 'system/';
 const SINCE = /^since=([0-9]{1,15})$/;
 const SINCE_HELP = 'since is a count: since=<seq>';
 /**
@@ -38,6 +41,11 @@ export function routeDebug(method, route, query, body, debug) {
             return answerVisible(200, debug.tree());
         return log(query, debug);
     }
+    if (route === 'system' || route.indexOf(SYSTEM) === 0) {
+        if (!get)
+            return refuse(0, '', 'GET');
+        return system(route.slice(SYSTEM.length), debug);
+    }
     if (route === 'tap' || route === 'hold' || route === 'drag') {
         if (get)
             return refuse(0, '', 'POST');
@@ -55,6 +63,17 @@ export function routeDebug(method, route, query, body, debug) {
         return command(fields, debug);
     }
     return refuse(404, 'no such route', '');
+}
+// The reports there are, or the one named.
+function system(name, debug) {
+    const missing = debug.systemMissing();
+    if (name === '')
+        return { status: 200, value: { reports: REPORTS, missing }, error: '', allow: '' };
+    if (REPORTS.indexOf(name) < 0)
+        return refuse(404, `a report is one of ${REPORTS.join(', ')}`, '');
+    if (missing !== '')
+        return refuse(503, missing, '');
+    return { status: 200, value: {}, error: '', allow: '', report: name };
 }
 function log(query, debug) {
     const after = sinceOf(query);
