@@ -62,15 +62,75 @@ bool isUnlistedAudio(const QString& file_name) {
   });
 }
 
-/** mediaKindOf()'s kinds by extension, asked from any thread. */
-struct KnownKinds {
-  owl::core::Mutex mutex; /**< Guards what follows. */
-  QHash<QString, MediaKind> by_extension OWL_GUARDED_BY(mutex);
+/** What a file name's type says of it. */
+struct NameFacts {
+  MediaKind kind = MediaKind::kNone;
+  bool animated = false; /**< isAnimatedImage(). */
+  bool vector = false;   /**< isVectorImage(). */
 };
 
-KnownKinds& knownKinds() {
-  static KnownKinds kept;
+/** Longer than this is no extension (a URL's query), and isn't kept. */
+constexpr qsizetype kLongestExtension = 12;
+
+/** The facts by extension, asked from any thread. */
+struct KnownNames {
+  owl::core::Mutex mutex; /**< Guards what follows. */
+  QHash<QString, NameFacts> by_extension OWL_GUARDED_BY(mutex);
+};
+
+KnownNames& knownNames() {
+  static KnownNames kept;
   return kept;
+}
+
+/** The facts by the MIME database, which matches its glob patterns anew. */
+NameFacts lookUp(const QString& file_name) {
+  static const QMimeDatabase mimes;
+  const QString type =
+      mimes.mimeTypeForFile(file_name, QMimeDatabase::MatchExtension).name();
+  NameFacts facts;
+  facts.kind = mediaKindOfType(type);
+  if (facts.kind == MediaKind::kNone && isUnlistedAudio(file_name)) {
+    facts.kind = MediaKind::kAudio;
+  }
+  // AVIF and JPEG XL may be sequences; PlayerSession sends a still one to
+  // Image (QImageReader::supportsAnimation).
+  facts.animated = type == QLatin1String("image/gif") ||
+                   type == QLatin1String("image/webp") ||
+                   type == QLatin1String("image/jxl") ||
+                   type.startsWith(QLatin1String("image/avif"));
+  facts.vector = type == QLatin1String("image/svg+xml");
+  return facts;
+}
+
+/**
+ * The facts, kept by extension (2026-10-25, docs/otimizacoes-2026-10-25.md,
+ * item 3): every listing, playlist entry and thumbnail asks, some under
+ * ThumbService's mutex, and each tile again whenever its size changes. The
+ * file's own extension: a dot in a folder's name is none. A name without one
+ * goes to the database.
+ */
+NameFacts factsOf(const QString& file_name) {
+  const QStringView name =
+      QStringView(file_name).mid(file_name.lastIndexOf(QLatin1Char('/')) + 1);
+  const qsizetype dot = name.lastIndexOf(QLatin1Char('.'));
+  const QStringView extension = dot < 0 ? QStringView() : name.mid(dot + 1);
+  if (extension.isEmpty() || extension.size() > kLongestExtension) {
+    return lookUp(file_name);
+  }
+  const QString key = extension.toString().toLower();
+  KnownNames& known = knownNames();
+  {
+    const owl::core::MutexLocker lock(&known.mutex);
+    if (const auto it = known.by_extension.constFind(key);
+        it != known.by_extension.cend()) {
+      return *it;
+    }
+  }
+  const NameFacts facts = lookUp(file_name);
+  const owl::core::MutexLocker lock(&known.mutex);
+  known.by_extension.insert(key, facts);
+  return facts;
 }
 
 }  // namespace
@@ -90,53 +150,15 @@ MediaKind mediaKindOfType(const QString& mime_type) {
 }
 
 MediaKind mediaKindOf(const QString& file_name) {
-  // Kept by extension (2026-10-25, docs/otimizacoes-2026-10-25.md, item 3):
-  // every listing, playlist entry and thumbnail asks, some under
-  // ThumbService's mutex, and the MIME database matches its glob patterns
-  // anew each time. The file's own extension: a dot in a folder's name is
-  // none. A name without one goes to the database as before.
-  const QStringView name =
-      QStringView(file_name).mid(file_name.lastIndexOf(QLatin1Char('/')) + 1);
-  const qsizetype dot = name.lastIndexOf(QLatin1Char('.'));
-  const QString key =
-      dot < 0 ? QString() : name.mid(dot + 1).toString().toLower();
-  KnownKinds& known = knownKinds();
-  if (!key.isEmpty()) {
-    const owl::core::MutexLocker lock(&known.mutex);
-    if (const auto it = known.by_extension.constFind(key);
-        it != known.by_extension.cend()) {
-      return *it;
-    }
-  }
-  static const QMimeDatabase mimes;
-  MediaKind kind = mediaKindOfType(
-      mimes.mimeTypeForFile(file_name, QMimeDatabase::MatchExtension).name());
-  if (kind == MediaKind::kNone && isUnlistedAudio(file_name)) {
-    kind = MediaKind::kAudio;
-  }
-  if (!key.isEmpty()) {
-    const owl::core::MutexLocker lock(&known.mutex);
-    known.by_extension.insert(key, kind);
-  }
-  return kind;
+  return factsOf(file_name).kind;
 }
 
 bool isAnimatedImage(const QString& file_name) {
-  static const QMimeDatabase mimes;
-  const QString type =
-      mimes.mimeTypeForFile(file_name, QMimeDatabase::MatchExtension).name();
-  // AVIF and JPEG XL may be sequences; PlayerSession sends a still one to
-  // Image (QImageReader::supportsAnimation).
-  return type == QLatin1String("image/gif") ||
-         type == QLatin1String("image/webp") ||
-         type == QLatin1String("image/jxl") ||
-         type.startsWith(QLatin1String("image/avif"));
+  return factsOf(file_name).animated;
 }
 
 bool isVectorImage(const QString& file_name) {
-  static const QMimeDatabase mimes;
-  return mimes.mimeTypeForFile(file_name, QMimeDatabase::MatchExtension)
-             .name() == QLatin1String("image/svg+xml");
+  return factsOf(file_name).vector;
 }
 
 void allowLargePictures() { QImageReader::setAllocationLimit(kPictureLimitMb); }

@@ -210,6 +210,27 @@ class TestGpuAstc : public QObject {
     QVERIFY(astc->levels().front().bytes == levels.front().bytes);
   }
 
+  // Sent to the GPU together and read back after the last one, each level is
+  // still its own picture's blocks (sizes no multiple of 4 included).
+  void aPyramidIsItsLevelsOneByOne() {
+    const auto pyramid = owl::texture::pyramid(pixelsOf(discs(150, 94)));
+    const auto texture =
+        GpuAstc::shared().encodePyramid(pixelsOf(discs(150, 94)));
+    QVERIFY2(texture.has_value(),
+             qPrintable(texture ? QString() : texture.error()));
+    QCOMPARE(texture->levels().size(), pyramid.size());
+    for (std::size_t i = 0; i < pyramid.size(); ++i) {
+      const owl::image::Pixels& level = pyramid[i];
+      const auto alone = GpuAstc::shared().encode(
+          std::span(level.data.get(),
+                    level.stride * static_cast<std::size_t>(level.size.height)),
+          level.size.width, level.size.height);
+      QVERIFY(alone.has_value());
+      QVERIFY2(texture->levels()[i].bytes == *alone,
+               qPrintable(QStringLiteral("level %1").arg(i)));
+    }
+  }
+
   // Bytes that are not width x height pixels are refused, not read past.
   void wrongBytesAreRefused() {
     const std::array<std::byte, 10> few{};
