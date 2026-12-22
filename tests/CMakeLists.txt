@@ -187,6 +187,9 @@ add_qt_test(threadsafety ${APP_SRC}/core/threadsafety.h)
 # The media notification's picture, made off the GUI thread.
 add_qt_test(notificationart
     ${APP_SRC}/media/thumbs/notificationart.h ${APP_SRC}/media/thumbs/notificationart.cpp)
+# The notifications' calls to Android, off the GUI thread.
+add_qt_test(latestcall
+    ${APP_SRC}/android/notify/latestcall.h ${APP_SRC}/android/notify/latestcall.cpp)
 add_qt_test(thumbqueue ${APP_SRC}/media/thumbs/thumbqueue.h)
 add_qt_test(scrubplace ${APP_SRC}/media/thumbs/scrubplace.h)
 add_qt_test(thumbprobe ${APP_SRC}/media/thumbs/thumbprobe.h)
@@ -249,6 +252,8 @@ add_qt_test(previewrub ${APP_SRC}/media/thumbs/previewrub.h ${APP_SRC}/media/thu
 # here, and the storage a temporary folder (stubs/filebrowser_stub.cpp).
 add_qt_test(downloadmanager
     ${APP_SRC}/jobs/downloadmanager.h ${APP_SRC}/jobs/downloadmanager.cpp
+    ${APP_SRC}/android/notify/latestcall.h ${APP_SRC}/android/notify/latestcall.cpp
+    ${APP_SRC}/android/notify/progressnotification.h ${APP_SRC}/android/notify/progressnotification.cpp
     ${APP_SRC}/connection/web/ytdlp.h ${APP_SRC}/connection/web/ytdlp.cpp
     ${APP_SRC}/connection/web/ytdlpattempts.h ${APP_SRC}/connection/web/ytdlpattempts.cpp
     ${APP_SRC}/connection/link/linkname.h ${APP_SRC}/connection/link/linkname.cpp
@@ -691,6 +696,8 @@ qt_add_qml_module(AppTypes
         # The Downloads tab's (tst_ui_downloads): the real list, yt-dlp the
         # host's own, the storage a temporary folder.
         ${APP_SRC}/jobs/downloadmanager.h ${APP_SRC}/jobs/downloadmanager.cpp
+        ${APP_SRC}/android/notify/latestcall.h ${APP_SRC}/android/notify/latestcall.cpp
+        ${APP_SRC}/android/notify/progressnotification.h ${APP_SRC}/android/notify/progressnotification.cpp
         # The tags of the files kept, by rule34's API (tst_ui_scriptbridge).
         ${APP_SRC}/jobs/tagscan.h ${APP_SRC}/jobs/tagscan.cpp
         ${APP_SRC}/jobs/tagwalk.h ${APP_SRC}/jobs/tagwalk.cpp

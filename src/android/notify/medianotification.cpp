@@ -2,6 +2,8 @@
 
 #include "medianotification.h"
 
+#include <QElapsedTimer>
+
 #include "notifications.h"
 
 #ifdef Q_OS_ANDROID
@@ -109,40 +111,54 @@ void MediaNotification::show(const QString& title, const QString& artist,
                              double speed) {
   if (playing) askOnce();
   shown_ = true;
+  QElapsedTimer asked;
+  asked.start();
+  calls_.post(
+      [title, artist, art, playing, position_ms, duration_ms, speed, asked] {
 #ifdef Q_OS_ANDROID
-  // The picture as a Java byte[]; a local reference, dropped after the call
-  QJniEnvironment env;
-  const auto size = static_cast<jsize>(art.size());
-  jbyteArray picture = env->NewByteArray(size);
-  // jbyte is a signed char: the same size as QByteArray's chars
-  env->SetByteArrayRegion(picture, 0, size,
-                          std::bit_cast<const jbyte*>(art.constData()));
-  QJniObject::callStaticMethod<void>(
-      kService, "show",
-      "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;"
-      "[BZJJF)V",
-      context().object(), QJniObject::fromString(title).object<jstring>(),
-      QJniObject::fromString(artist).object<jstring>(), picture,
-      static_cast<jboolean>(playing), static_cast<jlong>(position_ms),
-      static_cast<jlong>(duration_ms), static_cast<jfloat>(speed));
-  env->DeleteLocalRef(picture);
+        // Android counts the position on from this call, not from the asking.
+        const double late =
+            playing ? static_cast<double>(asked.elapsed()) * speed : 0.0;
+        const qint64 now_ms = position_ms + static_cast<qint64>(late);
+        // The picture as a Java byte[]; a local reference, dropped after the
+        // call
+        QJniEnvironment env;
+        const auto size = static_cast<jsize>(art.size());
+        jbyteArray picture = env->NewByteArray(size);
+        // jbyte is a signed char: the same size as QByteArray's chars
+        env->SetByteArrayRegion(picture, 0, size,
+                                std::bit_cast<const jbyte*>(art.constData()));
+        QJniObject::callStaticMethod<void>(
+            kService, "show",
+            "(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;"
+            "[BZJJF)V",
+            context().object(), QJniObject::fromString(title).object<jstring>(),
+            QJniObject::fromString(artist).object<jstring>(), picture,
+            static_cast<jboolean>(playing), static_cast<jlong>(now_ms),
+            static_cast<jlong>(duration_ms), static_cast<jfloat>(speed));
+        env->DeleteLocalRef(picture);
 #else
-  Q_UNUSED(title)
-  Q_UNUSED(artist)
-  Q_UNUSED(art)
-  Q_UNUSED(position_ms)
-  Q_UNUSED(duration_ms)
-  Q_UNUSED(speed)
+        Q_UNUSED(title)
+        Q_UNUSED(artist)
+        Q_UNUSED(art)
+        Q_UNUSED(playing)
+        Q_UNUSED(position_ms)
+        Q_UNUSED(duration_ms)
+        Q_UNUSED(speed)
+        Q_UNUSED(asked)
 #endif
+      });
 }
 
 void MediaNotification::hide() {
   if (!shown_) return;
   shown_ = false;
+  calls_.post([] {
 #ifdef Q_OS_ANDROID
-  QJniObject::callStaticMethod<void>(
-      kService, "hide", "(Landroid/content/Context;)V", context().object());
+    QJniObject::callStaticMethod<void>(
+        kService, "hide", "(Landroid/content/Context;)V", context().object());
 #endif
+  });
 }
 
 void MediaNotification::askOnce() {
