@@ -177,6 +177,36 @@ function(owl_import_ownlibs)
     endforeach()
 endfunction()
 
+# owl_stl_source(<var>): where FetchContent gets OWL_STL_COMMIT. The checkout
+# beside this project, when it has the commit (no network), as a tar by `git
+# archive`; else GitHub. Never a clone of that checkout: git refuses to clone
+# a local repository with a symlink among its objects, which is how proot
+# (link2symlink) leaves each one a git in the container writes ("symlink
+# exists, refusing to clone with --local"; the phone's build stopped there on
+# 2026-12-22). The archive also finds a commit no local branch has.
+function(owl_stl_source var)
+    cmake_path(SET beside NORMALIZE
+        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../owl-stl")
+    if(EXISTS ${beside}/.git)
+        find_package(Git REQUIRED)
+        set(tar ${CMAKE_BINARY_DIR}/owl-stl-${OWL_STL_COMMIT}.tar)
+        execute_process(
+            COMMAND ${GIT_EXECUTABLE} -C ${beside} archive --format=tar
+                -o ${tar} ${OWL_STL_COMMIT}
+            RESULT_VARIABLE failed OUTPUT_QUIET ERROR_VARIABLE why)
+        if(failed EQUAL 0)
+            message(STATUS "owl-stl ${OWL_STL_VERSION} from ${beside}")
+            set(${var} URL ${tar} DOWNLOAD_EXTRACT_TIMESTAMP ON PARENT_SCOPE)
+            return()
+        endif()
+        string(STRIP "${why}" why)
+        message(STATUS "owl-stl: not from ${beside} (${why})")
+    endif()
+    message(STATUS "owl-stl ${OWL_STL_VERSION} from GitHub")
+    set(${var} GIT_REPOSITORY https://github.com/JoaoRoch4/owl-stl.git
+        GIT_TAG ${OWL_STL_COMMIT} PARENT_SCOPE)
+endfunction()
+
 # owl_add_source(): owl-stl's targets from its source, at OWL_STL_COMMIT; runs
 # in cmake/ownlibs only. owl::vk (Vulkan) and the shader compilers stay off:
 # the player draws with GLES on Android (the user, 2026-12-18: "esse vai ser o
@@ -189,27 +219,10 @@ function(owl_add_source)
     foreach(part IN ITEMS FILEINFO_TOOLS TERM VK VKC)
         set(OWL_${part} OFF CACHE BOOL "owl-stl: not in the app" FORCE)
     endforeach()
-    # The checkout beside this project, when it has the commit: no network.
-    set(repository https://github.com/JoaoRoch4/owl-stl.git)
-    cmake_path(SET beside NORMALIZE
-        "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/../../owl-stl")
-    if(EXISTS ${beside}/.git)
-        find_package(Git REQUIRED)
-        execute_process(
-            COMMAND ${GIT_EXECUTABLE} -C ${beside} cat-file -e
-                ${OWL_STL_COMMIT}^{commit}
-            RESULT_VARIABLE absent OUTPUT_QUIET ERROR_QUIET)
-        if(absent EQUAL 0)
-            set(repository ${beside})
-        endif()
-    endif()
-    message(STATUS "owl-stl ${OWL_STL_VERSION} from ${repository}")
+    owl_stl_source(source)
     include(FetchContent)
     # EXCLUDE_FROM_ALL: only what the app links is built.
-    FetchContent_Declare(owlstl
-        GIT_REPOSITORY ${repository}
-        GIT_TAG ${OWL_STL_COMMIT}
-        EXCLUDE_FROM_ALL)
+    FetchContent_Declare(owlstl ${source} EXCLUDE_FROM_ALL)
     FetchContent_MakeAvailable(owlstl)
     get_target_property(version owl::qt-core OWL_VERSION)
     if(NOT version VERSION_EQUAL OWL_STL_VERSION)
