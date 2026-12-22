@@ -805,7 +805,11 @@ Os plugins de formato de imagem (AVIF, JPEG XL, RAW, HEIF) e o que um arquivo é
 ### src/media/thumbs/
 Miniaturas e prévias: o ThumbService com a fila e as páginas dele, os quadros de um vídeo, as prévias de cena e de posição.
 
+- `astc4x4.comp.gles`
+- `compressedtexture` {cpp, h}
 - `framegrabber` {cpp, h}
+- `gpuastc` {cpp, h}
+- `gpuformats` {cpp, h}
 - `previewrub` {cpp, h}
 - `scenepreview` {cpp, h}
 - `scrubplace` {h}
@@ -1086,6 +1090,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_gallerydl.cpp`
 - `tests/tst_gallerydl_zipapp.py`
 - `tests/tst_gifxmp.cpp`
+- `tests/tst_gpuastc.cpp`
 - `tests/tst_hdelegate.cpp`
 - `tests/tst_historylist.cpp`
 - `tests/tst_homefeed.cpp`

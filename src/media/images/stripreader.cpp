@@ -21,6 +21,9 @@
 
 #include "addresses.h"
 #include "applogcalls.h"
+#include "compressedtexture.h"
+#include "gpuastc.h"
+#include "gpuformats.h"
 #include "owl/image/decoder.h"
 #include "owl/image/image.h"
 #include "owl/image/orientation.h"
@@ -39,6 +42,29 @@ constexpr qint64 kKeptBytes = qint64{64} << 20;
 constexpr std::chrono::milliseconds kGather{15};
 /** Files kept open between blocks (the tile's and the player's). */
 constexpr std::size_t kOpenFiles = 2;
+
+/**
+ * image as a block to keep: ASTC 4x4 made on the GPU while the GPU samples
+ * it and the encoder is there, else the pixels as they are (the encoder
+ * says once why it isn't there). Any thread but the GUI's: the CPU waits
+ * for the GPU here.
+ */
+StripBlock stored(QImage image) {
+  if (!owl::media::thumbs::gpuformats::astcOnGpu() ||
+      !owl::media::thumbs::GpuAstc::shared().ready()) {
+    return {.image = std::move(image), .astc = nullptr};
+  }
+  auto astc = owl::media::thumbs::GpuAstc::shared().encode(image);
+  if (!astc) {
+    owl::core::applog::warning(owl::core::applog::kMedia,
+                               "strips: a block kept as pixels: {}",
+                               astc.error());
+    return {.image = std::move(image), .astc = nullptr};
+  }
+  return {
+      .image = QImage(),
+      .astc = std::make_shared<const owl::texture::KtxTex>(std::move(*astc))};
+}
 
 /** owl::image's pixels as a QImage that owns them (no copy). */
 QImage imageOfPixels(owl::image::Pixels pixels) {
@@ -97,6 +123,16 @@ struct OpenPicture {
   bool told_first = false;
 };
 
+qint64 StripBlock::bytes() const {
+  qint64 total = image.sizeInBytes();
+  if (astc) {
+    for (const owl::texture::Level& level : astc->levels()) {
+      total += static_cast<qint64>(level.bytes.size());
+    }
+  }
+  return total;
+}
+
 StripReader::StripReader() = default;
 
 StripReader::~StripReader() = default;
@@ -151,19 +187,19 @@ std::optional<StripKey> StripReader::keyOf(const QString& id) {
 }
 
 void StripReader::request(StripResponse* response, const StripKey& key) {
-  QImage image;
+  StripBlock block;
   bool start = false;
   {
     const owl::core::MutexLocker lock(&mutex_);
-    image = keptImage(key);
-    if (image.isNull()) {
+    block = keptBlock(key);
+    if (block.isNull()) {
       waiting_.push_back({key, response});
       start = !pumping_;
       pumping_ = true;
     }
   }
-  if (!image.isNull()) {
-    response->finish(image);
+  if (!block.isNull()) {
+    response->finish(block);
     return;
   }
   if (start) worker_.post([this] { pump(); });
@@ -178,7 +214,7 @@ void StripReader::cancel(StripResponse* response) {
               }) > 0;
   }
   // One being made finishes by itself.
-  if (dropped) response->finish(QImage(), QStringLiteral("cancelled"));
+  if (dropped) response->finish({}, QStringLiteral("cancelled"));
 }
 
 int StripReader::made() const {
@@ -206,7 +242,7 @@ void StripReader::pump() {
   for (;;) {
     StripKey key;
     std::vector<StripResponse*> responses;
-    QImage image;
+    StripBlock block;
     {
       const owl::core::MutexLocker lock(&mutex_);
       if (waiting_.empty()) {
@@ -220,13 +256,13 @@ void StripReader::pump() {
         return true;
       });
       // Asked again while it was being made.
-      image = keptImage(key);
+      block = keptBlock(key);
     }
     QString error;
-    if (image.isNull()) {
+    if (block.isNull()) {
       auto made = make(key);
       if (made) {
-        image = std::move(*made);
+        block = std::move(*made);
       } else {
         error = made.error();
         owl::core::applog::warning(
@@ -234,7 +270,7 @@ void StripReader::pump() {
             key.index, QFileInfo(key.file).fileName(), error);
       }
     }
-    for (StripResponse* response : responses) response->finish(image, error);
+    for (StripResponse* response : responses) response->finish(block, error);
   }
 }
 
@@ -259,33 +295,33 @@ StripKey StripReader::next() const {
   return lowest;
 }
 
-/** The kept image of key (now the newest), or a null one. */
-QImage StripReader::keptImage(const StripKey& key) {
+/** The kept block of key (now the newest), or a null one. */
+StripBlock StripReader::keptBlock(const StripKey& key) {
   const auto found = std::ranges::find_if(
       kept_, [&key](const Kept& kept) { return kept.key == key; });
   if (found == kept_.end()) return {};
   kept_.splice(kept_.begin(), kept_, found);
-  return kept_.front().image;
+  return kept_.front().block;
 }
 
-/** Keeps image as key's block, the oldest let go past kKeptBytes. */
-void StripReader::keep(const StripKey& key, const QImage& image) {
+/** Keeps block as key's, the oldest let go past kKeptBytes. */
+void StripReader::keep(const StripKey& key, const StripBlock& block) {
   const auto found = std::ranges::find_if(
       kept_, [&key](const Kept& kept) { return kept.key == key; });
   if (found != kept_.end()) {
-    kept_bytes_ -= found->image.sizeInBytes();
+    kept_bytes_ -= found->block.bytes();
     kept_.erase(found);
   }
-  kept_.push_front({key, image});
-  kept_bytes_ += image.sizeInBytes();
+  kept_.push_front({key, block});
+  kept_bytes_ += block.bytes();
   while (kept_bytes_ > kKeptBytes && kept_.size() > 1) {
-    kept_bytes_ -= kept_.back().image.sizeInBytes();
+    kept_bytes_ -= kept_.back().block.bytes();
     kept_.pop_back();
   }
 }
 
-/** The worker: key's block from its file, kept. */
-std::expected<QImage, QString> StripReader::make(const StripKey& key) {
+/** The worker: key's block from its file (ASTC when it can be), kept. */
+std::expected<StripBlock, QString> StripReader::make(const StripKey& key) {
   OpenPicture* picture = open(key.file);
   std::expected<QImage, QString> image;
   if (picture == nullptr || !picture->decoder) {
@@ -299,18 +335,19 @@ std::expected<QImage, QString> StripReader::make(const StripKey& key) {
     // Read as a whole (a GIF, an AVIF…) or turned: the whole picture once.
     image = whole(picture, key);
   }
-  if (!image) return image;
+  if (!image) return std::unexpected(image.error());
+  StripBlock block = stored(std::move(*image));
   {
     const owl::core::MutexLocker lock(&mutex_);
-    keep(key, *image);
+    keep(key, block);
     last_ = key;
     ++made_;
     if (picture != nullptr && picture->decoder) {
       peak_ = std::max(peak_, picture->decoder->peakBytes());
     }
   }
-  if (picture != nullptr) noteMade(*picture, key);
-  return image;
+  if (picture != nullptr) noteMade(*picture, key, block.astc != nullptr);
+  return block;
 }
 
 /**
@@ -399,12 +436,19 @@ QImage StripReader::cut(const QImage& shown, const StripKey& key) {
     blocks.push_back(
         shown.copy(0, top, shown.width(), std::max(1, bottom - top)));
   }
+  // The others made ready to keep before the lock: the GPU's encode is slow.
+  std::vector<StripBlock> others(blocks.size());
+  for (int index = 0; index < count; ++index) {
+    if (index == key.index) continue;
+    const auto at = static_cast<std::size_t>(index);
+    others[at] = stored(std::move(blocks[at]));
+  }
   const owl::core::MutexLocker lock(&mutex_);
-  // The wanted one kept last: the newest, let go last.
+  // The wanted one kept last (make() keeps it): the newest, let go last.
   for (int index = 0; index < count; ++index) {
     if (index == key.index) continue;
     keep({key.file, key.width, key.height, index},
-         blocks[static_cast<std::size_t>(index)]);
+         others[static_cast<std::size_t>(index)]);
   }
   return blocks[static_cast<std::size_t>(key.index)];
 }
@@ -457,15 +501,17 @@ OpenPicture* StripReader::open(const QString& file) {
 }
 
 /** The log: the first block of a file, and its last. */
-void StripReader::noteMade(OpenPicture& picture, const StripKey& key) {
+void StripReader::noteMade(OpenPicture& picture, const StripKey& key,
+                           bool astc) {
   const QString name = QFileInfo(key.file).fileName();
   if (!picture.told_first) {
     picture.told_first = true;
     owl::core::applog::info(
         owl::core::applog::kMedia,
-        "strips: first block of {} ({} blocks of {} rows at {}x{}) in {} ms",
+        "strips: first block of {} ({} blocks of {} rows at {}x{}, {}) in {} "
+        "ms",
         name, blockCount(key.height), kStripRows, key.width, key.height,
-        picture.since.elapsed());
+        astc ? "ASTC made on the GPU" : "pixels", picture.since.elapsed());
   }
   if (key.index + 1 == blockCount(key.height)) {
     owl::core::applog::info(
@@ -480,16 +526,19 @@ StripResponse::StripResponse(std::shared_ptr<StripReader> reader)
     : reader_(std::move(reader)) {}
 
 QQuickTextureFactory* StripResponse::textureFactory() const {
-  return QQuickTextureFactory::textureFactoryForImage(image_);
+  if (block_.astc) {
+    return new owl::media::thumbs::CompressedTextureFactory(block_.astc);
+  }
+  return QQuickTextureFactory::textureFactoryForImage(block_.image);
 }
 
 void StripResponse::cancel() { reader_->cancel(this); }
 
-void StripResponse::finish(const QImage& image, const QString& error) {
+void StripResponse::finish(const StripBlock& block, const QString& error) {
   if (finished_.exchange(true)) return;
-  image_ = image;
+  block_ = block;
   error_ =
-      image.isNull() && error.isEmpty() ? QStringLiteral("no picture") : error;
+      block.isNull() && error.isEmpty() ? QStringLiteral("no picture") : error;
   emit finished();
 }
 
@@ -501,7 +550,7 @@ QQuickImageResponse* StripProvider::requestImageResponse(
   auto* response = new StripResponse(reader_);
   const std::optional<StripKey> key = StripReader::keyOf(id);
   if (!key) {
-    response->finish(QImage(), QStringLiteral("not a block: ") + id);
+    response->finish({}, QStringLiteral("not a block: ") + id);
     return response;
   }
   reader_->request(response, *key);

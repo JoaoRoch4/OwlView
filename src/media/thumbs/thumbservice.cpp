@@ -35,6 +35,7 @@
 #include "applogcalls.h"
 #include "compressedtexture.h"
 #include "framegrabber.h"
+#include "gpuastc.h"
 #include "gpuformats.h"
 #include "imagefetch.h"
 #include "linkresolver.h"
@@ -547,7 +548,20 @@ void ThumbService::encodeLoop() {
     }
     QElapsedTimer took;
     took.start();
-    const auto written = thumbpages::keep(pagesDir(), next.key, next.picture);
+    // ASTC made on the GPU for a GPU that samples it; the CPU's UASTC when
+    // there is no encoder, or when it fails.
+    bool gpu = gpuformats::astcOnGpu() && GpuAstc::shared().ready();
+    auto written = thumbpages::keep(
+        pagesDir(), next.key, next.picture,
+        gpu ? thumbpages::Encoder::kGpu : thumbpages::Encoder::kCpu);
+    if (!written && gpu) {
+      owl::core::applog::warning(owl::core::applog::kMedia,
+                                 "thumbs: ktx2 on the GPU failed, the CPU "
+                                 "instead: {}",
+                                 written.error());
+      gpu = false;
+      written = thumbpages::keep(pagesDir(), next.key, next.picture);
+    }
     if (!written) {
       owl::core::applog::warning(owl::core::applog::kMedia,
                                  "thumbs: ktx2 not written: {}",
@@ -555,8 +569,9 @@ void ThumbService::encodeLoop() {
       continue;
     }
     owl::core::applog::info(
-        owl::core::applog::kMedia, "thumbs: ktx2 {}x{} {} B in {} ms",
-        next.picture.width(), next.picture.height(), *written, took.elapsed());
+        owl::core::applog::kMedia, "thumbs: ktx2 {}x{} {} B in {} ms ({})",
+        next.picture.width(), next.picture.height(), *written, took.elapsed(),
+        gpu ? "ASTC on the GPU" : "UASTC on the CPU");
     {
       const QMutexLocker lock(&mutex_);
       if (art_key_ == next.key) art_key_.clear();  // A better picture now.

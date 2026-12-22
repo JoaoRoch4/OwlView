@@ -3,6 +3,7 @@
 #ifndef GPUFORMATS_H
 #define GPUFORMATS_H
 
+#include <owl/gl/gl.h>
 #include <owl/texture/texture.h>
 
 class QQuickWindow;
@@ -29,6 +30,13 @@ void watch(QQuickWindow* window);
  * (once); whether they are there. The render thread, a context current.
  */
 bool gl();
+/**
+ * Loads them through get, once for the whole app, under a lock: the vkg
+ * keeps them in plain globals, and two threads load them, the render
+ * thread (Qt's loader) and the ASTC encoder's (EGL's). One driver's
+ * functions are the same for every context. A context current.
+ */
+bool loadGl(owl::gl::GetProc get);
 }  // namespace owl::media::thumbs::gpuformats
 
 #endif  // GPUFORMATS_H

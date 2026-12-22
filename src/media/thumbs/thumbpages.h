@@ -74,13 +74,24 @@ std::expected<owl::texture::KtxTex, Miss> load(const QString& dir,
                                                const QString& key, int side,
                                                QSize source,
                                                owl::texture::Gpu gpu);
+/** Who encodes a page. */
+enum class Encoder {
+  kCpu, /**< KTX2 UASTC with RDO and zstd: seconds to a minute a page. */
+  /**
+   * ASTC 4x4 by the GPU's compute shader (GpuAstc, 2026-12-20: "usar as
+   * threads da gpu com o opengl para o transcode"), zstd on the CPU:
+   * milliseconds, for a GPU that samples ASTC.
+   */
+  kGpu,
+};
 /**
- * image as key's page in dir (KTX2 UASTC with RDO and zstd, its whole
- * pyramid), through a .part file; the bytes written, or why not. Slow (the
- * UASTC encoder): a low-priority thread, never the GUI's.
+ * image as key's page in dir (KTX2, its whole pyramid, by encoder),
+ * through a .part file; the bytes written, or why not. Slow on the CPU: a
+ * low-priority thread, never the GUI's.
  */
 std::expected<qint64, QString> keep(const QString& dir, const QString& key,
-                                    const QImage& image);
+                                    const QImage& image,
+                                    Encoder encoder = Encoder::kCpu);
 /**
  * texture's first level as a picture (premultiplied RGBA); null for ASTC,
  * which has no pixels for the CPU.

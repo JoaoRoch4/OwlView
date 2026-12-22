@@ -75,6 +75,10 @@ macro(owl_find_packages)
     find_package(libraw CONFIG REQUIRED)
     find_package(lunasvg CONFIG REQUIRED)
     find_package(Ktx CONFIG REQUIRED)
+    # libEGL, for the ASTC encoder's own context (GpuAstc): owl::gl links
+    # no GL library, and the encoder makes its context apart from Qt's. Here,
+    # where the app and the tests look too, not only cmake/ownlibs.
+    find_library(OWL_EGL_LIBRARY EGL REQUIRED)
 endmacro()
 
 # owl_import_ownlibs(): owl-stl's and the vkl's libraries, compiled by a

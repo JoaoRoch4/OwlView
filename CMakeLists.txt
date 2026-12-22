@@ -338,6 +338,8 @@ qt_add_executable(MediaPlayerApp
     src/media/thumbs/compressedtexture.cpp
     src/media/thumbs/gpuformats.h
     src/media/thumbs/gpuformats.cpp
+    src/media/thumbs/gpuastc.h
+    src/media/thumbs/gpuastc.cpp
     src/core/threadpriority.h
     src/presentation/ui/timetext.h
     src/presentation/ui/timetext.cpp
@@ -697,6 +699,14 @@ qt_add_resources(MediaPlayerApp "bridge_protocol"
     FILES "src/ts/dist/bridge.mjs" "src/ts/dist/debug.mjs"
 )
 
+# The ASTC 4x4 encoder's compute shader (GpuAstc), read at run time and
+# translated by owl::gl (the vkl's vkg): GLSL ES 3.10 with vkg's header.
+qt_add_resources(MediaPlayerApp "shaders"
+    PREFIX "/shaders"
+    BASE "src/media/thumbs"
+    FILES "src/media/thumbs/astc4x4.comp.gles"
+)
+
 # The translations (AppTranslator): each i18n/qtmediaplayer_<lang>.ts made into
 # a .qm by lrelease at build time, built in as :/i18n/qtmediaplayer_<lang>.qm.
 # The .ts is updated by hand with lupdate (the command in CLAUDE.md).
@@ -962,6 +972,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     owl::image
     owl::texture
     owl::gl
+    ${OWL_EGL_LIBRARY}
     owl::serial
     owl::qt-core
     CURL::libcurl
