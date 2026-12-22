@@ -124,8 +124,17 @@ jobs:
         run: .github/dnf-install.sh .github/dnf/build-apk.txt "$QT_VERSION"
 
       # vcpkg's built libraries, kept between runs by actions/cache below.
+      #
+      # Gradle's too: setup-java caches ~/.gradle by $HOME, which the runner
+      # sets to /github/home in a container, while Java takes the user's home
+      # from /etc/passwd (/root). Until 2026-12-22 nothing was ever saved, so
+      # every build downloaded it all, and Maven Central answered 429.
       - name: Paths in the workspace
-        run: echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/vcpkg-archives,readwrite" >> "$GITHUB_ENV"
+        run: |
+          {
+            echo "VCPKG_BINARY_SOURCES=clear;files,$GITHUB_WORKSPACE/vcpkg-archives,readwrite"
+            echo "GRADLE_USER_HOME=$HOME/.gradle"
+          } >> "$GITHUB_ENV"
 
       # Room on the runner's disk (2026-11-23: a relDbg built from nothing,
       # vcpkg included, filled it during qmllint, "No space left on

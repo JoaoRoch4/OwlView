@@ -23,6 +23,7 @@ Antes era o Ubuntu do runner: o Qt pelo `jurplel/install-qt-action` (o aqt), o c
 - O vcpkg fica em `/opt/vcpkg`.
 - Sem `sudo`: o container já é root. O Build APK libera disco apagando, pelos volumes em `/host/*`, as pastas do runner que o build não usa.
 - As chaves dos caches levam `fedora` (`vcpkg-arm64-android36-fedora-ndk…`, `ccache-<preset>-fedora-ndk…`, `vcpkg-tests-fedora-clang23-…`, `vcpkg-x11-fedora-clang23-…`): o compilador e a libstdc++ mudaram, então a primeira execução de cada um recompila as bibliotecas do vcpkg, e os caches do Ubuntu ficam até o GitHub apagá-los (7 dias sem uso).
+- **O `~/.gradle`:** o runner põe o `HOME` em `/github/home`, mas o Java tira a pasta do usuário do `/etc/passwd` (`/root`). O `setup-java` procurava o cache do Gradle numa pasta e o Gradle gravava na outra, então nada era guardado e todo build baixava tudo, até o Maven Central responder 429 (2026-12-22). O Build APK define o `GRADLE_USER_HOME` como `$HOME/.gradle`.
 
 ## O que ficou no Ubuntu
 
