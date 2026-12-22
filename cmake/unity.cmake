@@ -118,16 +118,37 @@ endif()
 # One line per source for cmake/unity_blocks.py: target, kind, the source and
 # the file whose size weighs it. The C++ of src/ (not the generated sources:
 # moc's, the type registrations, the plugins' init, rcc's); the QML files'
-# qmlcachegen C++, <module>_<file>_qml.cpp, weighed by the .qml.
+# qmlcachegen C++, <module>_<folder>_<file>_qml.cpp, weighed by the .qml. A
+# target missing here stops the configure: the module Ui, renamed from
+# MediaPlayer on 2026-12-16, was skipped without a word until 2026-12-22, and
+# its files compiled one by one.
 set(listing "budget cpp ${MEDIAPLAYER_UNITY_CPP_BYTES} ${MEDIAPLAYER_UNITY_CPP_MEMBERS}\n")
 string(APPEND listing "budget qml ${MEDIAPLAYER_UNITY_QML_BYTES} ${MEDIAPLAYER_UNITY_QML_MEMBERS}\n")
 set(unity_targets "")
-foreach(target MediaPlayerApp vreduce_core MediaPlayer MediaControls)
+set(expected MediaPlayerApp Ui MediaControls)
+if(ANDROID)
+    list(APPEND expected vreduce_core)
+endif()
+foreach(target IN LISTS expected)
     if(NOT TARGET ${target})
-        continue()
+        message(FATAL_ERROR "cmake/unity.cmake: no target ${target}")
+    endif()
+    # The name qmlcachegen's C++ gets from each .qml: its path in the module,
+    # / turned into _ (_qt_internal_qml_get_cachegen_compiled_file).
+    get_target_property(qml_files ${target} QT_QML_MODULE_QML_FILES)
+    if(NOT qml_files)
+        set(qml_files "")
     endif()
     get_target_property(sources ${target} SOURCES)
     get_target_property(source_dir ${target} SOURCE_DIR)
+    foreach(qml IN LISTS qml_files)
+        cmake_path(ABSOLUTE_PATH qml BASE_DIRECTORY "${source_dir}" NORMALIZE)
+        cmake_path(RELATIVE_PATH qml BASE_DIRECTORY "${source_dir}"
+            OUTPUT_VARIABLE name)
+        string(REGEX REPLACE "\\.qml$" "_qml" name "${name}")
+        string(REGEX REPLACE "[$#?/ ]+" "_" name "${name}")
+        set(qml_of_${target}_${name} "${qml}")
+    endforeach()
     set(count 0)
     foreach(source IN LISTS sources)
         if(source MATCHES "^\\$<")
@@ -135,9 +156,12 @@ foreach(target MediaPlayerApp vreduce_core MediaPlayer MediaControls)
         endif()
         cmake_path(ABSOLUTE_PATH source BASE_DIRECTORY "${source_dir}"
             NORMALIZE OUTPUT_VARIABLE path)
-        if(path MATCHES "/\\.rcc/qmlcache/${target}_(.+)_qml\\.cpp$")
-            string(APPEND listing
-                "${target}\tqml\t${path}\t${source_dir}/${CMAKE_MATCH_1}.qml\n")
+        if(path MATCHES "/\\.rcc/qmlcache/(${target}_.+_qml)\\.cpp$")
+            set(qml "${qml_of_${CMAKE_MATCH_1}}")
+            if(NOT qml)
+                message(FATAL_ERROR "cmake/unity.cmake: no .qml for ${path}")
+            endif()
+            string(APPEND listing "${target}\tqml\t${path}\t${qml}\n")
             math(EXPR count "${count} + 1")
         elseif(path STREQUAL "${CMAKE_SOURCE_DIR}/src/main.cpp")
             # main.cpp compiles alone: the one file in the global namespace,

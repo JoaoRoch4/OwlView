@@ -1028,17 +1028,24 @@ if(ANDROID)
     # Before the APK's step, not before the app's sources: as dependencies of
     # MediaPlayerApp, its PCH and every block waited for both fetches (the
     # user, 2026-12-22: "PCH ele só é compilado lá na frente"). The APK's
-    # command waits for this target, which Qt makes when this file ends, in
-    # a deferred call queued before this one.
-    function(mediaplayer_zips_before_apk)
-        if(NOT TARGET MediaPlayerApp_prepare_apk_dir)
+    # command waits for this target, which Qt makes in a deferred call when
+    # this file ends. Qt puts that call back at the end of the queue while it
+    # waits for another of its own, so this one queues itself again too,
+    # until the target is there.
+    function(mediaplayer_zips_before_apk tries)
+        if(TARGET MediaPlayerApp_prepare_apk_dir)
+            add_dependencies(MediaPlayerApp_prepare_apk_dir
+                gallerydl_zip ytdlp_zipapp)
+        elseif(tries GREATER 0)
+            math(EXPR tries "${tries} - 1")
+            cmake_language(EVAL CODE
+                "cmake_language(DEFER CALL mediaplayer_zips_before_apk ${tries})")
+        else()
             message(FATAL_ERROR "Qt made no MediaPlayerApp_prepare_apk_dir: "
                 "yt-dlp's and gallery-dl's zips must come before the APK's step")
         endif()
-        add_dependencies(MediaPlayerApp_prepare_apk_dir
-            gallerydl_zip ytdlp_zipapp)
     endfunction()
-    cmake_language(DEFER CALL mediaplayer_zips_before_apk)
+    cmake_language(DEFER CALL mediaplayer_zips_before_apk 10)
 endif()
 find_package(Git QUIET)
 find_program(CLANG_FORMAT clang-format)
