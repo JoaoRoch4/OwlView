@@ -252,8 +252,8 @@ class ThumbService : public QObject {
    */
   void watch();
   /**
-   * facts_file_'s snapshot: a copy under the lock, the JSON made later on
-   * the writing thread.
+   * facts_file_'s snapshot: shared copies under the lock; what is kept is
+   * picked and turned into bytes later, on the writing thread.
    */
   owl::core::StateFile::Serializer snapshotFacts();
 

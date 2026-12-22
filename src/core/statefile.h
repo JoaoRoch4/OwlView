@@ -9,6 +9,7 @@
 #include <QString>
 #include <QThreadPool>
 #include <QTimer>
+#include <chrono>
 #include <functional>
 
 namespace owl::core {
@@ -67,7 +68,14 @@ class StateFile : public QObject {
   bool legacy() const;
   /** Called on the GUI thread when the time comes to write. */
   void setSnapshot(std::function<Serializer()> snapshot);
-  /** The state changed: written within a second. */
+  /**
+   * How long changes gather before a write (a second unless set): longer for
+   * a big file that changes all the time and can be made again (the
+   * thumbnails' facts). flush() doesn't wait for it. Set before the first
+   * markDirty().
+   */
+  void setWriteDelay(std::chrono::milliseconds delay);
+  /** The state changed: written within the write delay. */
   void markDirty();
   /**
    * Written now, without waiting: the app leaving the screen (Android may
