@@ -3,9 +3,7 @@
 package com.rocha.owlview
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -49,21 +47,12 @@ class ReduceService : Service() {
         }
 
         private fun build(context: Context, title: String?, text: String?, percent: Int): Notification {
-            val manager = context.getSystemService(NotificationManager::class.java)
-            if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
-                manager.createNotificationChannel(
-                    NotificationChannel(CHANNEL, "Conversions", NotificationManager.IMPORTANCE_LOW),
-                )
-            }
-            val tap = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-                PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-            }
-            return Notification.Builder(context, CHANNEL)
+            return Notification.Builder(context, Notices.channel(context, CHANNEL, "Conversions"))
                 .setSmallIcon(android.R.drawable.ic_popup_sync)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setProgress(100, maxOf(percent, 0), percent < 0)
-                .setContentIntent(tap)
+                .setContentIntent(Notices.tap(context))
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)
                 .build()

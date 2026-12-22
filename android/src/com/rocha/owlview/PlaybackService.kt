@@ -3,7 +3,6 @@
 package com.rocha.owlview
 
 import android.app.Notification
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
@@ -11,7 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -24,6 +23,9 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.util.concurrent.ConcurrentHashMap
 
 // Playback in the background with its controls (the user's request,
 // 2026-10-25: music was cut once the app left the screen, Android freezing
@@ -43,6 +45,11 @@ class PlaybackService : Service() {
     companion object {
         private const val CHANNEL = "playback"
         private const val NOTIFICATION = 3
+
+        // The art's longest side, in dp: what a MediaSession keeps of it
+        // (config_mediaMetadataBitmapMaxSize). It scales a larger one down
+        // again each time it gets it.
+        private const val ART_DP = 320
 
         // command(): what the controls ask of the player
         // (src/medianotification.cpp's kPlay…).
@@ -67,6 +74,15 @@ class PlaybackService : Service() {
         // none.
         private var artBytes = ByteArray(0)
         private var art: Bitmap? = null
+
+        // What the session was told last: a pause or a seek changes its
+        // state alone, and the metadata carries the whole picture.
+        private data class Told(val title: String, val artist: String, val durationMs: Long, val art: Bitmap?)
+
+        private var told: Told? = null
+
+        // The buttons' intents, by command.
+        private val buttons = ConcurrentHashMap<Int, PendingIntent>()
         private var playing = false
 
         // The service runs (in the foreground): an update is a notification.
@@ -142,17 +158,20 @@ class PlaybackService : Service() {
             val bytes = newArt ?: ByteArray(0)
             if (!bytes.contentEquals(artBytes)) {
                 artBytes = bytes
-                // Bytes that don't decode leave no picture, as before.
-                art = if (bytes.isEmpty()) null else BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                art = decode(context, bytes)
             }
             playing = isPlaying
             val media = session(context)
-            val metadata = MediaMetadata.Builder()
-                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
-            art?.let { metadata.putBitmap(MediaMetadata.METADATA_KEY_ART, it) }
-            media.setMetadata(metadata.build())
+            val now = Told(title, artist, durationMs, art)
+            if (now != told) {
+                val metadata = MediaMetadata.Builder()
+                    .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                    .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                    .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
+                art?.let { metadata.putBitmap(MediaMetadata.METADATA_KEY_ART, it) }
+                media.setMetadata(metadata.build())
+                told = now
+            }
             media.setPlaybackState(
                 PlaybackState.Builder()
                     .setActions(
@@ -195,6 +214,27 @@ class PlaybackService : Service() {
             }
         }
 
+        // The picture, no larger than ART_DP; none when it doesn't decode.
+        private fun decode(context: Context, bytes: ByteArray): Bitmap? {
+            if (bytes.isEmpty()) return null
+            val most = ART_DP * context.resources.displayMetrics.density
+            return try {
+                ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+                    // In memory, not on the GPU: it goes to other processes.
+                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    val scale = most / maxOf(info.size.width, info.size.height)
+                    if (scale < 1f) {
+                        decoder.setTargetSize(
+                            maxOf(1, (info.size.width * scale).toInt()),
+                            maxOf(1, (info.size.height * scale).toInt()),
+                        )
+                    }
+                }
+            } catch (_: IOException) {
+                null
+            }
+        }
+
         // Nothing loaded any more (the player's X): service, session and
         // notification go.
         @JvmStatic
@@ -207,6 +247,7 @@ class PlaybackService : Service() {
                     it.release()
                 }
                 session = null
+                told = null
                 context.stopService(Intent(context, PlaybackService::class.java))
                 context.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION)
             }
@@ -311,11 +352,7 @@ class PlaybackService : Service() {
                 },
                 Handler(Looper.getMainLooper()),
             )
-            context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-                created.setSessionActivity(
-                    PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE),
-                )
-            }
+            Notices.tap(context)?.let(created::setSessionActivity)
             session = created
             return created
         }
@@ -337,15 +374,6 @@ class PlaybackService : Service() {
                 .build()
 
         private fun build(context: Context): Notification {
-            val manager = context.getSystemService(NotificationManager::class.java)
-            if (manager != null && manager.getNotificationChannel(CHANNEL) == null) {
-                manager.createNotificationChannel(
-                    NotificationChannel(CHANNEL, "Playback", NotificationManager.IMPORTANCE_LOW),
-                )
-            }
-            val tap = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let {
-                PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE)
-            }
             val previous = action(context, android.R.drawable.ic_media_previous, "Previous", PREVIOUS)
             val toggle =
                 if (playing) {
@@ -354,12 +382,12 @@ class PlaybackService : Service() {
                     action(context, android.R.drawable.ic_media_play, "Play", PLAY)
                 }
             val next = action(context, android.R.drawable.ic_media_next, "Next", NEXT)
-            return Notification.Builder(context, CHANNEL)
+            return Notification.Builder(context, Notices.channel(context, CHANNEL, "Playback"))
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(title)
                 .setContentText(artist)
                 .setLargeIcon(art)
-                .setContentIntent(tap)
+                .setContentIntent(Notices.tap(context))
                 .setOngoing(playing)
                 .setOnlyAlertOnce(true)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -376,15 +404,15 @@ class PlaybackService : Service() {
 
         // A notification button: the same command as the session's, through
         // onStartCommand.
-        private fun pending(context: Context, what: Int): PendingIntent {
-            val intent = Intent(context, PlaybackService::class.java).putExtra("command", what)
-            return PendingIntent.getService(
-                context,
-                what,
-                intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-            )
-        }
+        private fun pending(context: Context, what: Int): PendingIntent =
+            buttons.getOrPut(what) {
+                PendingIntent.getService(
+                    context,
+                    what,
+                    Intent(context, PlaybackService::class.java).putExtra("command", what),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                )
+            }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {

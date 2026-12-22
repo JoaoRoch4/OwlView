@@ -11,6 +11,7 @@ import android.widget.Toast
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import kotlin.concurrent.thread
 import org.qtproject.qt.android.bindings.QtActivity
 
 // Qt's activity, plus "Open with" and the share sheet while the app runs:
@@ -126,7 +127,8 @@ class PlayerActivity : QtActivity() {
             }
         }
         super.onCreate(savedInstanceState)
-        publishShareTargets()
+        // Off the main thread: two calls to the system while the app opens.
+        thread(name = "share-targets") { publishShareTargets() }
         // The permissions (AppAccess.kt): the gallery's, then the rest.
         AppAccess.askAtStart(this)
     }
