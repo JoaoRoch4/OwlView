@@ -190,6 +190,7 @@ Auxiliares do CMake (blocos unity, banco de dados do clangd, ...).
 - `cmake/gallerydl_zipapp.py`
 - `cmake/nologmacros.cmake`
 - `cmake/owl.cmake`
+- `cmake/ownlibs/CMakeLists.txt`
 - `cmake/pch_ffmpeg.h`
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
@@ -1201,6 +1202,7 @@ Projeto CMake separado: um Qt Test por tst_<name>.cpp; os tst_ui_* testam a tela
 - `tests/tst_videocover.cpp`
 - `tests/tst_viewmodes.cpp`
 - `tests/tst_viewtops.cpp`
+- `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`
 - `tests/tst_ytdlpbundle.cpp`

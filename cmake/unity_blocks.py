@@ -15,8 +15,8 @@ past the budget compiles alone. A source goes into the first block that still
 has room and shares no name with it: a block is one translation unit, so two
 helpers of the same name in anonymous namespaces (or file-scope statics, or
 macros) clash there, or worse overload each other silently. Each block is
-named after its first member, so a file that grows reshuffles only its
-neighbours' blocks.
+named after its first member. Blocks once packed stay (--state): an edit, a
+file that grows or a slow build moves nothing.
 
 Writes <out .cmake> (the UNITY_GROUP of each source) and <report> (the blocks,
 their size and members, and the names that kept files apart).
@@ -242,50 +242,44 @@ def pack(sources: list[Source], budget: int, cap: int) -> list[Block]:
     return blocks
 
 
-# Merging fast blocks (the user's request of 2026-11-23: "faz os blocos unity
-# que compilam rápido se unirem e carregar todos os arquivos dos blocos
-# antigos"). After a build, each block's compile time is read from ninja's
-# log and kept with its members in a state file outside the build dir, so a
-# clean build (-c) starts from the blocks it had, merged ones included. At the
-# next configure, blocks that compile fast join whole, every member of both,
-# while their summed times stay within the slowest block of the build dir
-# (merging then never makes the build's longest compile longer). A ccache hit
-# takes a second or so and says nothing about the block: samples under
-# MIN_SAMPLE are ignored. A merged block stays within CEILING times the byte
-# and member budget, for memory: lmkd kills Termux when it runs out.
+# The blocks stay. Until 2026-12-22 the fast ones merged by their measured
+# times ("faz os blocos unity que compilam rápido se unirem", 2026-11-23),
+# looked at again after every build. On a phone a block's time swings with the
+# heat, so builds kept finding new blocks to merge, and the next one compiled
+# them with nothing edited: a merged block is new text, which ccache misses
+# too (the user, 2026-12-22: "ele sempre recompila os blocos Unity, mesmo que
+# você não tenha mexido em nada"). Now only the sources decide: their sizes
+# and names, and only for a source no block has yet. The times are still kept,
+# for the report. A ccache hit takes a second or so and says nothing about the
+# block: samples under MIN_SAMPLE are ignored.
 MIN_SAMPLE = 3.0
-CEILING = 4
+# The state's first line. An older state (without it) has blocks of one file
+# that the merging left behind: they join others once.
+HEADER = ("# cmake/unity_blocks.py, blocks that stay: this build dir's unity "
+          "blocks and the seconds each took to compile.")
 
 
-def merge(blocks: list[Block], seconds: float, budget: int,
-          cap: int) -> list[Block]:
-    """blocks with the fast ones merged: the fastest block joins the fastest
-    other one it can, while their times add up to at most seconds, their
-    bytes and members stay within CEILING budgets and no two members share a
-    name; again until no pair can. Blocks without a time stay as they are."""
+def join_singles(blocks: list[Block], singles: list[Block], budget: int,
+                 cap: int) -> list[Block]:
+    """blocks with each one-file block of singles put into the smallest other
+    block that has room for it and shares no name with it ("tem bloco que
+    está compilando um arquivo só", the user, 2026-12-22); one no block has
+    room for stays alone."""
     blocks = list(blocks)
-    while True:
-        timed = sorted((b for b in blocks if b.seconds is not None),
-                       key=lambda b: (b.seconds or 0.0, b.members[0].path))
-        pair: tuple[Block, Block] | None = None
-        for a in timed:
-            for b in timed:
-                if (b is not a
-                        and (a.seconds or 0.0) + (b.seconds or 0.0) <= seconds
-                        and a.size + b.size <= budget * CEILING
-                        and len(a.members) + len(b.members) <= cap * CEILING
-                        and not a.clashes(b)):
-                    pair = (a, b)
-                    break
-            if pair:
-                break
-        if pair is None:
-            return blocks
-        a, b = pair
-        joined = Block("", sorted(a.members + b.members, key=lambda m: m.path),
-                       (a.seconds or 0.0) + (b.seconds or 0.0))
+    for single in singles:
+        if len(single.members) != 1 or not any(b is single for b in blocks):
+            continue
+        fits = [b for b in blocks if b is not single and len(b.members) < cap
+                and b.size + single.size <= budget and not b.clashes(single)]
+        if not fits:
+            continue
+        host = min(fits, key=lambda b: (b.size, b.members[0].path))
+        joined = Block("", sorted(host.members + single.members,
+                                  key=lambda m: m.path))
         _name(joined)
-        blocks = [x for x in blocks if x is not a and x is not b] + [joined]
+        blocks = [b for b in blocks if b is not single and b is not host]
+        blocks.append(joined)
+    return blocks
 
 
 @dataclass
@@ -315,8 +309,7 @@ def read_state(path: Path | None) -> list[Kept]:
 
 
 def write_state(path: Path, plan: dict[tuple[str, str], list[Block]]) -> None:
-    lines = ["# cmake/unity_blocks.py: this build dir's unity blocks and the "
-             "seconds each took to compile."]
+    lines = [HEADER]
     for (target, kind), blocks in sorted(plan.items()):
         for block in sorted(blocks, key=lambda b: b.members[0].path):
             seconds = "-" if block.seconds is None else f"{block.seconds:.1f}"
@@ -326,18 +319,28 @@ def write_state(path: Path, plan: dict[tuple[str, str], list[Block]]) -> None:
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def settled(path: Path | None) -> bool:
+    """Whether the state at path was written since the blocks stay."""
+    if path is None or not path.is_file():
+        return False
+    with open(path, encoding="utf-8") as file:
+        return file.readline().rstrip("\n") == HEADER
+
+
 def plan_target(sources: list[Source], kept: list[Kept], budget: int,
-                cap: int) -> list[Block]:
-    """One target's blocks before merging: the kept blocks, with what is
-    gone taken out (a kept block whose members now share a name goes back
-    to packing), then the sources no kept block has, packed by size."""
+                cap: int, join_kept: bool) -> list[Block]:
+    """One target's blocks: the kept blocks, with what is gone taken out (a
+    kept block whose members now share a name goes back to packing), then
+    the sources no kept block has, packed by size; one that would compile
+    alone joins a block with room. With join_kept, the files of the kept
+    blocks of one are packed again too."""
     present = {source.path: source for source in sources}
     blocks: list[Block] = []
     used: set[str] = set()
     for old in sorted(kept, key=lambda k: k.members[0] if k.members else ""):
         members = [present[p] for p in old.members
                    if p in present and p not in used]
-        if not members:
+        if not members or (join_kept and len(members) == 1):
             continue
         block = Block("", sorted(members, key=lambda m: m.path))
         if any(a.names & b.names for i, a in enumerate(block.members)
@@ -348,29 +351,18 @@ def plan_target(sources: list[Source], kept: list[Kept], budget: int,
         _name(block)
         blocks.append(block)
         used.update(m.path for m in members)
-    blocks += pack([s for s in sources if s.path not in used], budget, cap)
-    return blocks
+    new = pack([s for s in sources if s.path not in used], budget, cap)
+    return join_singles(blocks + new, new, budget, cap)
 
 
-def unmerged(targets: dict[tuple[str, str], list[Source]],
-             budgets: dict[str, tuple[int, int]],
-             kept: list[Kept]) -> dict[tuple[str, str], list[Block]]:
+def make_plan(targets: dict[tuple[str, str], list[Source]],
+              budgets: dict[str, tuple[int, int]], kept: list[Kept],
+              join_kept: bool) -> dict[tuple[str, str], list[Block]]:
     """Every target's blocks as kept, with the new sources packed."""
     return {(target, kind): plan_target(
         sources, [k for k in kept if (k.target, k.kind) == (target, kind)],
-        *budgets[kind]) for (target, kind), sources in sorted(targets.items())}
-
-
-def make_plan(current: dict[tuple[str, str], list[Block]],
-              budgets: dict[str, tuple[int, int]],
-              seconds: float) -> dict[tuple[str, str], list[Block]]:
-    """current with the fast blocks merged, within seconds (0: the slowest
-    block's time, over every target)."""
-    if seconds <= 0:
-        seconds = max((b.seconds for blocks in current.values() for b in blocks
-                       if b.seconds is not None), default=0.0)
-    return {(target, kind): merge(blocks, seconds, *budgets[kind])
-            for (target, kind), blocks in current.items()}
+        *budgets[kind], join_kept)
+        for (target, kind), sources in sorted(targets.items())}
 
 
 UNITY_OBJECT = re.compile(
@@ -465,32 +457,40 @@ def render(plan: dict[tuple[str, str], list[Block]],
 
 USAGE = """usage:
   unity_blocks.py <list file> <out .cmake> <report> [--state FILE]
-                  [--build DIR] [--seconds N] [--replan STAMP]
+                  [--build DIR] [--times]
 
 Packs the unity blocks into <out .cmake> (at configure). --state keeps the
 blocks, with their times, between configures and clean builds; --build is the
 build dir, whose ninja log gives the times of the blocks that compiled since
-<out .cmake> was written; --seconds caps a merged block's time (0, the
-default: the slowest block's). With --replan (after a build), only the times
-go into the state file, and <stamp>, which CMake's configure depends on, is
-written when the blocks would now be packed otherwise: the next build
-configures again and merges them."""
+<out .cmake> was written. With --times (after a build), only the times go into
+the state file: no block changes."""
 
 
-def _apply(current: dict[tuple[str, str], list[Block]],
-           times: dict[tuple[str, str, str], float]) -> None:
-    for (target, kind), blocks in current.items():
-        for block in blocks:
-            if (key := (target, kind, block.name)) in times:
-                block.seconds = times[key]
+def keep_times(state: Path, out: Path, build: Path) -> None:
+    """The state's blocks with the times of those that compiled since out
+    was written; the blocks themselves as they are, read from the state, not
+    from the sources, which may have changed since."""
+    times = measured(build, out.stat().st_mtime)
+    plan: dict[tuple[str, str], list[Block]] = {}
+    for kept in read_state(state):
+        block = Block("", [Source(p, 0, set()) for p in kept.members],
+                      kept.seconds)
+        _name(block)
+        block.seconds = times.get((kept.target, kept.kind, block.name),
+                                  block.seconds)
+        plan.setdefault((kept.target, kept.kind), []).append(block)
+    write_state(state, plan)
 
 
 def run(args: list[str]) -> None:
     options: dict[str, str] = {}
     positional: list[str] = []
+    times = False
     while args:
         arg = args.pop(0)
-        if arg in ("--state", "--seconds", "--build", "--replan"):
+        if arg == "--times":
+            times = True
+        elif arg in ("--state", "--build"):
             if not args:
                 sys.exit(USAGE)
             options[arg] = args.pop(0)
@@ -500,25 +500,14 @@ def run(args: list[str]) -> None:
         sys.exit(USAGE)
     listing, out, report = (Path(arg) for arg in positional)
     state = Path(options["--state"]) if "--state" in options else None
-    seconds = float(options.get("--seconds", "0") or 0)
-    budgets, targets = read_listing(listing)
-    current = unmerged(targets, budgets, read_state(state))
-    # The blocks in use are the state's: the times of those that compiled
-    # since the last plan was written.
-    if "--build" in options and out.is_file():
-        _apply(current, measured(Path(options["--build"]),
-                                 out.stat().st_mtime))
-    if "--replan" in options:
-        if state is None or not out.is_file():
+    if times:
+        if state is None or not state.is_file() or not out.is_file():
             sys.exit(USAGE)
-        write_state(state, current)
-        cmake, _ = render(make_plan(current, budgets, seconds), targets,
-                          budgets)
-        if cmake != out.read_text(encoding="utf-8"):
-            Path(options["--replan"]).write_text(
-                "blocks to merge: configure again\n", encoding="utf-8")
+        keep_times(state, out, Path(options.get("--build", ".")))
         return
-    plan = make_plan(current, budgets, seconds)
+    budgets, targets = read_listing(listing)
+    plan = make_plan(targets, budgets, read_state(state),
+                     join_kept=not settled(state))
     cmake, notes = render(plan, targets, budgets)
     out.write_text(cmake, encoding="utf-8")
     report.write_text(notes, encoding="utf-8")
@@ -527,7 +516,7 @@ def run(args: list[str]) -> None:
 
 
 def main() -> None:
-    if "--replan" not in sys.argv:
+    if "--times" not in sys.argv:
         run(sys.argv[1:])
         return
     # After a build: a failure here must never fail the build.

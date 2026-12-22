@@ -1004,7 +1004,6 @@ if(ANDROID)
             --out "${CMAKE_BINARY_DIR}/android-build/gallerydl-assets/gallerydl.zip"
         COMMENT "gallery-dl from GitHub (${MEDIAPLAYER_GALLERYDL_REF}) for the APK"
         VERBATIM)
-    add_dependencies(MediaPlayerApp gallerydl_zip)
 
     # yt-dlp from GitHub, built into the APK at every build (the user,
     # 2026-12-12: "que seja o github como fonte e seja compilado durante a
@@ -1026,7 +1025,20 @@ if(ANDROID)
             --out "${CMAKE_BINARY_DIR}/android-build/res/raw/ytdlp"
         COMMENT "yt-dlp from GitHub (${MEDIAPLAYER_YTDLP_REF}) for the APK"
         VERBATIM)
-    add_dependencies(MediaPlayerApp ytdlp_zipapp)
+    # Before the APK's step, not before the app's sources: as dependencies of
+    # MediaPlayerApp, its PCH and every block waited for both fetches (the
+    # user, 2026-12-22: "PCH ele só é compilado lá na frente"). The APK's
+    # command waits for this target, which Qt makes when this file ends, in
+    # a deferred call queued before this one.
+    function(mediaplayer_zips_before_apk)
+        if(NOT TARGET MediaPlayerApp_prepare_apk_dir)
+            message(FATAL_ERROR "Qt made no MediaPlayerApp_prepare_apk_dir: "
+                "yt-dlp's and gallery-dl's zips must come before the APK's step")
+        endif()
+        add_dependencies(MediaPlayerApp_prepare_apk_dir
+            gallerydl_zip ytdlp_zipapp)
+    endfunction()
+    cmake_language(DEFER CALL mediaplayer_zips_before_apk)
 endif()
 find_package(Git QUIET)
 find_program(CLANG_FORMAT clang-format)

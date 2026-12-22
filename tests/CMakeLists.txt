@@ -143,6 +143,13 @@ add_qt_test(gallerydl ${APP_SRC}/connection/gallery/gallerydl.h ${APP_SRC}/conne
 # a local repository and a folder of wheels stand for GitHub and PyPI.
 find_package(Python3 COMPONENTS Interpreter)
 find_package(Git)
+if(Python3_Interpreter_FOUND)
+    # The app's unity blocks stay from one build to the next.
+    add_test(NAME unity_blocks
+        COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tst_unity_blocks.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/../cmake/unity_blocks.py)
+endif()
 if(Python3_Interpreter_FOUND AND Git_FOUND)
     add_test(NAME gallerydl_zipapp
         COMMAND ${Python3_EXECUTABLE}

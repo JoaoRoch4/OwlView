@@ -16,8 +16,8 @@
 # blocks and the names that kept files apart.
 #
 # The blocks are packed again at each configure only (not at each edit), so a
-# file that grows keeps its block until then; below, what keeps them between
-# configures and merges the fast ones. A member is not in CMake's
+# file that grows keeps its block; below, what keeps them between
+# configures. A member is not in CMake's
 # compile_commands.json, which lists the block's unity_*.cxx instead:
 # <build>/clangd/ (below) has every member under its block's command, for
 # clangd and for the checks (buildApk.py -C, the tidy and ast targets).
@@ -161,51 +161,28 @@ endforeach()
 # keeps unitybuild/) packs the same blocks, so ccache finds them. Packing by
 # path order alone moved every block after a new file (backstack.cpp, 11-23:
 # the -x build that followed missed ccache in nearly every block); now a new
-# file starts a block of its own, and a gone one leaves its block. Fast
-# blocks merge whole ("faz os blocos unity que compilam rápido se unirem"):
-# after each build of the app, the packer reads ninja's log for the blocks'
-# times and, when blocks would merge, writes unity/replan, on which the
-# configure depends, so the next build configures again and merges them, as
-# long as their summed times stay within MEDIAPLAYER_UNITY_SECONDS (0: the
-# slowest block's). The cloud keeps unitybuild/ in a cache of its own
-# (builddir-*), and merges at its next run's configure.
-set(MEDIAPLAYER_UNITY_SECONDS 0 CACHE STRING
-    "Most seconds of compile a merged unity block may sum (0: the slowest block's)")
+# file joins a block with room, or starts one, and a gone one leaves its
+# block. Nothing else moves a file: until 2026-12-22 each build's times merged
+# more blocks at the next configure, which compiled them with nothing edited
+# (cmake/unity_blocks.py says how). The times go into the state after each
+# build of the app, for the report (unity-blocks.txt).
 set(unity_dir ${CMAKE_BINARY_DIR}/unity)
-set(unity_state ${CMAKE_BINARY_DIR}/unitybuild/blocks.tsv)
-set(unity_replan ${unity_dir}/replan)
 file(WRITE ${unity_dir}/sources.txt "${listing}")
 set(unity_command ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/cmake/unity_blocks.py
     ${unity_dir}/sources.txt ${unity_dir}/blocks.cmake
     ${CMAKE_BINARY_DIR}/unity-blocks.txt
-    --state ${unity_state} --build ${CMAKE_BINARY_DIR}
-    --seconds ${MEDIAPLAYER_UNITY_SECONDS})
+    --state ${CMAKE_BINARY_DIR}/unitybuild/blocks.tsv
+    --build ${CMAKE_BINARY_DIR})
 execute_process(COMMAND ${unity_command} RESULT_VARIABLE packed)
 if(NOT packed EQUAL 0)
     message(FATAL_ERROR "cmake/unity_blocks.py failed (${packed})")
 endif()
-if(NOT EXISTS ${unity_replan})
-    file(WRITE ${unity_replan} "")
-endif()
-# Packed again when the packer or this file changes, or when a build's times
-# merge blocks (unity/replan); not at each edit.
+# Packed again when the packer changes; not at each edit.
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
-    ${CMAKE_SOURCE_DIR}/cmake/unity_blocks.py ${unity_replan})
-# The cloud (MEDIAPLAYER_UNITY_REPLAN OFF in the -ci presets) keeps the
-# times in the state for its next run, whose fresh runner configures anyway,
-# but never configures again in this one: the stamp it writes is one CMake
-# doesn't depend on. With it, the qmllint step after the build re-ran CMake,
-# vcpkg and the merged blocks (2026-11-23).
-option(MEDIAPLAYER_UNITY_REPLAN
-    "Configure again after a build whose times would merge unity blocks" ON)
-if(MEDIAPLAYER_UNITY_REPLAN)
-    set(unity_stamp ${unity_replan})
-else()
-    set(unity_stamp ${unity_dir}/replan-next-run)
-endif()
+    ${CMAKE_SOURCE_DIR}/cmake/unity_blocks.py)
 if(TARGET MediaPlayerApp)
     add_custom_command(TARGET MediaPlayerApp POST_BUILD
-        COMMAND ${unity_command} --replan ${unity_stamp}
+        COMMAND ${unity_command} --times
         VERBATIM)
 endif()
 foreach(target IN LISTS unity_targets)

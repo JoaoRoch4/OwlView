@@ -190,6 +190,7 @@ CMake helpers (unity blocks, clangd database, ...).
 - `cmake/gallerydl_zipapp.py`
 - `cmake/nologmacros.cmake`
 - `cmake/owl.cmake`
+- `cmake/ownlibs/CMakeLists.txt`
 - `cmake/pch_ffmpeg.h`
 - `cmake/pch_std.h`
 - `cmake/qmllint_check.py`
@@ -1205,6 +1206,7 @@ Separate CMake project: one Qt Test per tst_<name>.cpp; tst_ui_* test the screen
 - `tests/tst_videocover.cpp`
 - `tests/tst_viewmodes.cpp`
 - `tests/tst_viewtops.cpp`
+- `tests/tst_unity_blocks.py`
 - `tests/tst_ytdlp_zipapp.py`
 - `tests/tst_ytdlpattempts.cpp`
 - `tests/tst_ytdlpbundle.cpp`

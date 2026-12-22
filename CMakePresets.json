@@ -206,7 +206,6 @@
                 "VCPKG_FORCE_SYSTEM_BINARIES": "1"
             },
             "cacheVariables": {
-                "MEDIAPLAYER_UNITY_REPLAN": "OFF",
                 "CMAKE_CXX_SCAN_FOR_MODULES": "OFF",
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
@@ -373,7 +372,6 @@
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/build-linux-ci",
             "cacheVariables": {
-                "MEDIAPLAYER_UNITY_REPLAN": "OFF",
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_TARGET_TRIPLET": "x64-linux",
