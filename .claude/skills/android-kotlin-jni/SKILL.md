@@ -25,7 +25,7 @@ compiled class and on the phone (section Verify).
 | Manifest | `android/AndroidManifest.xml`, a copy of Qt's template; `androiddeployqt` fills the `%%INSERT_…%%` markers |
 | Permissions | `qt_add_android_permission` in the `if(ANDROID)` block of `CMakeLists.txt`, never `<uses-permission>` in the manifest |
 | Runtime and special-access flow | `AppAccess.kt` (`granted`, `request`, `askAtStart`, `answered`, `hasMediaAccess`, `askMediaAccess`) |
-| Gradle | `android/build.gradle.kts`; the version numbers: the root `CLAUDE.md`, "Versões" (bump them everywhere it lists) |
+| Gradle | `android/build.gradle.kts`; how it is built, versions, memory, logs: the `gradle` skill (`.claude/skills/gradle/`) |
 | Values the manifest and Kotlin need | a one-line `#define OWL_X "…"` in `addresses.h` becomes `${OWL_X}` in the manifest and `BuildConfig.OWL_X` in Kotlin (via `qtmediaplayer.properties`) |
 | `android/res/xml/shortcuts.xml` | takes no placeholder; the configure checks it against `addresses.h` |
 
