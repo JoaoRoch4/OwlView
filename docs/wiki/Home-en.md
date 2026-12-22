@@ -2,7 +2,7 @@
 
 [Português](Home.md) · **English**
 
-Media player for Android in Qt Quick (Qt 6.12) and Qt Multimedia (FFmpeg + MediaCodec). App **OwlView**, `com.rocha.owlview` (since 0.0.1; before that `com.example.qtmediaplayer`), Android 16+ (minSdk 36), arm64-v8a. The build tool is maestro (`JoaoRoch4/maestro-build`), and the `owl` stl (`JoaoRoch4/owl-stl`) comes in through vcpkg's `ports/owl/` port.
+Media player for Android in Qt Quick (Qt 6.12) and Qt Multimedia (FFmpeg + MediaCodec). App **OwlView**, `com.rocha.owlview` (since 0.0.1; before that `com.example.qtmediaplayer`), Android 16+ (minSdk 36), arm64-v8a. The build tool is maestro (`JoaoRoch4/maestro-build`), and the `owl` stl (`JoaoRoch4/owl-stl`) is compiled from source into `.a` files (`cmake/owl.cmake`).
 
 ## Pages
 

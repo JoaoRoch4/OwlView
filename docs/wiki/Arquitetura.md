@@ -73,7 +73,7 @@ O que o Voltar faz é o `BackStack` (C++): o `UiMain` informa cada lugar a que c
 
 ## Persistência
 
-Toda lista salva passa pelo `StateFile`: uma marca de alterado, um snapshot na thread da GUI e a gravação numa thread própria. Desde 2026-12-12 o arquivo é `<nome>.bin`, em MessagePack pelo `owl::serial` (da stl `owl`, `ports/owl/`), gravado inteiro ou nada; o `<nome>.json` antigo é lido uma vez, enquanto não existe o `.bin`, e fica onde estava. **Nunca se grava em disco nem se faz `fsync` na thread da GUI**: isso causou ANRs. Um arquivo ilegível é guardado como `<nome>.bad`. O `QSettings` guarda só as preferências pequenas.
+Toda lista salva passa pelo `StateFile`: uma marca de alterado, um snapshot na thread da GUI e a gravação numa thread própria. Desde 2026-12-12 o arquivo é `<nome>.bin`, em MessagePack pelo `owl::serial` (da stl `owl`, `cmake/owl.cmake`), gravado inteiro ou nada; o `<nome>.json` antigo é lido uma vez, enquanto não existe o `.bin`, e fica onde estava. **Nunca se grava em disco nem se faz `fsync` na thread da GUI**: isso causou ANRs. Um arquivo ilegível é guardado como `<nome>.bad`. O `QSettings` guarda só as preferências pequenas.
 
 ## Miniaturas
 

@@ -13,8 +13,9 @@ on:
     paths:
       - 'src/**'
       - 'tests/**'
-      # The owl-stl package's overlay port (ports/owl), which tests link.
-      - 'ports/owl/**'
+      # owl-stl's commit and how it is compiled.
+      - 'cmake/owl.cmake'
+      - 'cmake/ownlibs/**'
       - 'qml/**'
       - '.github/workflows/tests.yml'
       - '.github/vcpkg-commit'

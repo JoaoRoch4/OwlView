@@ -438,7 +438,7 @@ Traduções (.ts do pt_BR).
 - `i18n/qtmediaplayer_pt_BR.ts`
 
 ## ports/
-Ports de overlay do vcpkg (FFmpeg com mbedTLS; ktx com um strnstr que o FORTIFY do Android aceita; owl-stl, a stl vinda do próprio repositório, veja o CLAUDE.md da stl); só arquivos de port podem ficar aqui.
+Ports de overlay do vcpkg (FFmpeg com mbedTLS; ktx com um strnstr que o FORTIFY do Android aceita); só arquivos de port podem ficar aqui.
 
 - `ports/CLAUDE.md`
 - `ports/ffmpeg/0003-fix-windowsinclude.patch`
@@ -475,8 +475,6 @@ Ports de overlay do vcpkg (FFmpeg com mbedTLS; ktx com um strnstr que o FORTIFY 
 - `ports/libjxl/fix-pkgconfig.diff`
 - `ports/libjxl/portfile.cmake`
 - `ports/libjxl/vcpkg.json`
-- `ports/owl/portfile.cmake`
-- `ports/owl/vcpkg.json`
 
 ## qml/config/
 Módulo QML `Config`: singleton do tema (cores, tamanhos, nomes de ícones).

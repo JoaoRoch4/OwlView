@@ -6,7 +6,7 @@
 
 ## Where they run
 
-**In the cloud**, not on the phone (it's slow and heats up). The `Tests` workflow (`.github/workflows/tests.yml`) runs on pushes that touch `src/`, `tests/`, the QML (`qml/`), the `ports/owl/` port or the workflow itself, and builds with clang 23; by hand:
+**In the cloud**, not on the phone (it's slow and heats up). The `Tests` workflow (`.github/workflows/tests.yml`) runs on pushes that touch `src/`, `tests/`, the QML (`qml/`), `cmake/owl.cmake` or the workflow itself, and builds with clang 23; by hand:
 
 ```sh
 gh workflow run tests.yml --ref main

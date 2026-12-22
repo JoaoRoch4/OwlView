@@ -73,7 +73,7 @@ What Back does is decided by `BackStack` (C++): `UiMain` reports each place it r
 
 ## Persistence
 
-Every saved list goes through `StateFile`: a dirty flag, a snapshot on the GUI thread and the write on a thread of its own. Since 2026-12-12 the file is `<nome>.bin`, in MessagePack through `owl::serial` (from the `owl` stl, `ports/owl/`), written all or nothing; the old `<nome>.json` is read once, as long as the `.bin` doesn't exist, and stays where it was. **Never write to disk or `fsync` on the GUI thread**: that caused ANRs. An unreadable file is kept as `<nome>.bad`. `QSettings` holds only the small preferences.
+Every saved list goes through `StateFile`: a dirty flag, a snapshot on the GUI thread and the write on a thread of its own. Since 2026-12-12 the file is `<nome>.bin`, in MessagePack through `owl::serial` (from the `owl` stl, `cmake/owl.cmake`), written all or nothing; the old `<nome>.json` is read once, as long as the `.bin` doesn't exist, and stays where it was. **Never write to disk or `fsync` on the GUI thread**: that caused ANRs. An unreadable file is kept as `<nome>.bad`. `QSettings` holds only the small preferences.
 
 ## Thumbnails
 

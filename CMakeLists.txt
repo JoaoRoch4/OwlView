@@ -112,9 +112,9 @@ find_package(libraw CONFIG REQUIRED)
 find_package(taglib CONFIG REQUIRED)
 # ... and inside JPEG, PNG, WebP and TIFF as XMP (Exiv2, GPL-2.0-or-later).
 find_package(exiv2 CONFIG REQUIRED)
-# What a file holds, for the one info window: the owl-stl package from vcpkg
-# (ports/owl) and its owl::fileinfo, with FFmpeg, TagLib and Exiv2
-# all on (cmake/owl.cmake stops the configure if one is off). After the
+# What a file holds, for the one info window: owl-stl's owl::fileinfo, with
+# FFmpeg, TagLib and Exiv2 all on (cmake/owl.cmake compiles owl-stl into .a
+# files, and stops the configure if one is off). After the
 # two finds above: it reuses their TagLib::tag and Exiv2::exiv2lib.
 include(cmake/owl.cmake)
 owl_add_owl()
@@ -968,6 +968,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     reflectcpp::reflectcpp
     TagLib::tag
     Exiv2::exiv2lib
+    owl::owl
     owl::fileinfo
     owl::image
     owl::texture
@@ -975,6 +976,7 @@ target_link_libraries(MediaPlayerApp PRIVATE
     ${OWL_EGL_LIBRARY}
     owl::serial
     owl::qt-core
+    owl::qt-log
     CURL::libcurl
     WebP::webp
     unofficial::sqlite3::sqlite3
