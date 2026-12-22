@@ -2,12 +2,14 @@
 
 #include <signal.h>
 
+#include <QBuffer>
 #include <QByteArray>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
 #include <QFileInfoList>
+#include <QImage>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -148,6 +150,9 @@ class TestDownloadManager : public QObject {
         QStandardPaths::writableLocation(QStandardPaths::AppDataLocation));
     // The folders and quality chosen in an earlier test.
     QSettings().remove(QStringLiteral("downloads"));
+    // The fake gallery-dl's file and md5 of an earlier test.
+    qunsetenv("FAKE_FILE_URL");
+    qunsetenv("FAKE_MD5");
   }
 
   // The ↺ of a download cancelled (or failed): queued again, the same page.
@@ -288,7 +293,10 @@ class TestDownloadManager : public QObject {
   }
 
   // Up to 4 at once; the fifth waits its turn, the oldest first.
-  void fourRunAtOnce() {
+  // Two downloading at once (the user, 2026-12-22: "divide 2 threads para
+  // download, 2 threads para identificar o arquivo ... são 4 threads para
+  // download que trava o celular").
+  void twoDownloadAtOnce() {
     FakeYtDlp ytdlp;
     QTemporaryDir dir;
     owl::jobs::DownloadManager downloads;
@@ -297,14 +305,14 @@ class TestDownloadManager : public QObject {
       QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
     }
     QTRY_COMPARE_WITH_TIMEOUT(
-        countOf(downloads, owl::jobs::DownloadManager::Running), 4, kTimeoutMs);
-    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 1);
+        countOf(downloads, owl::jobs::DownloadManager::Running), 2, kTimeoutMs);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 3);
     // Newest first on screen: the last row is the first one asked for.
     QCOMPARE(statusAt(downloads, 4),
              static_cast<int>(owl::jobs::DownloadManager::Running));
     QCOMPARE(statusAt(downloads, 0),
              static_cast<int>(owl::jobs::DownloadManager::Queued));
-    QCOMPARE(downloads.property("maxRunning").toInt(), 4);
+    QCOMPARE(downloads.property("maxRunning").toInt(), 2);
     ytdlp.release();
     QTRY_COMPARE_WITH_TIMEOUT(
         countOf(downloads, owl::jobs::DownloadManager::Done), 5, kTimeoutMs);
@@ -317,10 +325,11 @@ class TestDownloadManager : public QObject {
     QTemporaryDir dir;
     auto downloads = std::make_unique<owl::jobs::DownloadManager>();
     downloads->setFolder(owl::jobs::DownloadManager::Videos, dir.path());
-    for (int i = 0; i < 4; ++i) {
+    constexpr int kRunning = owl::jobs::DownloadManager::kMaxRunning;
+    for (int i = 0; i < kRunning; ++i) {
       QVERIFY(downloads->download(QStringLiteral("https://x.test/v%1").arg(i)));
     }
-    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 4, kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), kRunning, kTimeoutMs);
     QList<qint64> pids;
     for (const QString& start : ytdlp.starts()) {
       pids.append(start.section(u' ', 0, 0).toLongLong());
@@ -466,7 +475,8 @@ class TestDownloadManager : public QObject {
       QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
     }
     QTRY_COMPARE_WITH_TIMEOUT(
-        countOf(downloads, owl::jobs::DownloadManager::Running), 4, kTimeoutMs);
+        countOf(downloads, owl::jobs::DownloadManager::Running),
+        owl::jobs::DownloadManager::kMaxRunning, kTimeoutMs);
     downloads.pauseAll();
     QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Paused), 5);
     QCOMPARE(downloads.active(), 0);
@@ -475,14 +485,18 @@ class TestDownloadManager : public QObject {
         statusAt(downloads, 0),
         static_cast<int>(owl::jobs::DownloadManager::Running), kTimeoutMs);
     // The paused runs gone first: a resumed one waits for its own to end.
-    for (const QString& start : ytdlp.starts().mid(0, 4)) {
+    for (const QString& start :
+         ytdlp.starts().mid(0, owl::jobs::DownloadManager::kMaxRunning)) {
       QTRY_VERIFY_WITH_TIMEOUT(!alive(start.section(u' ', 0, 0).toLongLong()),
                                kTimeoutMs);
     }
     downloads.resumeAll();
+    // Six in all: the new one and the oldest run.
     QTRY_COMPARE_WITH_TIMEOUT(
-        countOf(downloads, owl::jobs::DownloadManager::Running), 4, kTimeoutMs);
-    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 2);
+        countOf(downloads, owl::jobs::DownloadManager::Running),
+        owl::jobs::DownloadManager::kMaxRunning, kTimeoutMs);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued),
+             6 - owl::jobs::DownloadManager::kMaxRunning);
     // The oldest (the last rows) run; the newest paused ones wait.
     QCOMPARE(statusAt(downloads, 5),
              static_cast<int>(owl::jobs::DownloadManager::Running));
@@ -521,19 +535,26 @@ class TestDownloadManager : public QObject {
     {
       owl::jobs::DownloadManager downloads;
       downloads.setFolder(owl::jobs::DownloadManager::Videos, dir.path());
-      for (int i = 0; i < 4; ++i) {
+      // As many as run at once: each one cut.
+      constexpr int kRunning = owl::jobs::DownloadManager::kMaxRunning;
+      for (int i = 0; i < kRunning; ++i) {
         QVERIFY(
             downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
       }
-      QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 4, kTimeoutMs);
-      for (int row = 0; row < 4; ++row) works.append(downloads.workPath(row));
+      QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), kRunning, kTimeoutMs);
+      for (int row = 0; row < kRunning; ++row) {
+        works.append(downloads.workPath(row));
+      }
     }
     for (const QString& work : std::as_const(works))
       QVERIFY(QDir(work).exists());
     owl::jobs::DownloadManager downloads;
-    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 8, kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(),
+                              2 * owl::jobs::DownloadManager::kMaxRunning,
+                              kTimeoutMs);
     QStringList again;
-    for (const QString& start : ytdlp.starts().mid(4)) {
+    for (const QString& start :
+         ytdlp.starts().mid(owl::jobs::DownloadManager::kMaxRunning)) {
       again.append(start.section(u' ', 1, 1));
     }
     works.sort();
@@ -907,6 +928,144 @@ class TestDownloadManager : public QObject {
         static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
     QCOMPARE(ytdlp.starts().size(), 1);
     QCOMPARE(detailAt(downloads, 0), QStringLiteral("No tags"));
+  }
+
+  // The same post twice, once from a search (its link carries &tags=…):
+  // one download, kept under the post's own page (the user, 2026-12-22:
+  // "ainda está tendo vários downloads repetidos").
+  void theSamePostTwiceIsOneDownload() {
+    FakeYtDlp ytdlp;
+    useFakeGalleryDl("hang");
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    owl::library::post::PostInfo searched = boardPost(true);
+    searched.post.setQuery(searched.post.query() +
+                           QStringLiteral("&tags=landscape"));
+    const int first =
+        downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")), QUrl(),
+                        QStringLiteral("rule34 1"), false, searched);
+    QVERIFY(first > 0);
+    const int again =
+        downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")), QUrl(),
+                        QStringLiteral("rule34 1"), false, boardPost(true));
+    QCOMPARE(again, first);
+    QCOMPARE(downloads.rowCount({}), 1);
+    QCOMPARE(downloads.postAt(0), boardPost(true).post.toString());
+    QVERIFY(downloads.postStatus(boardPost(true).post).has_value());
+    downloads.cancel(0);
+    QTRY_COMPARE(statusAt(downloads, 0),
+                 static_cast<int>(owl::jobs::DownloadManager::Cancelled));
+    // Cancelled: asked again, it goes again.
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/v.mp4")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            boardPost(true)) != first);
+    QCOMPARE(downloads.rowCount({}), 2);
+    downloads.cancel(0);
+  }
+
+  // A post is identified first (gallery-dl, the metadata only: the file's
+  // link, its md5 and its tags), then its file downloaded by its link, on
+  // the download threads.
+  void aPostIsIdentifiedThenDownloaded() {
+    FakeYtDlp ytdlp;
+    HttpStub server;
+    QImage picture(32, 24, QImage::Format_RGB32);
+    picture.fill(Qt::darkGreen);
+    QByteArray jpeg;
+    QBuffer buffer(&jpeg);
+    QVERIFY(buffer.open(QIODevice::WriteOnly) && picture.save(&buffer, "JPG"));
+    server.serve(QStringLiteral("/f/a.jpg"), jpeg);
+    useFakeGalleryDl("ok");
+    qputenv("FAKE_FILE_URL",
+            server.url(QStringLiteral("/f/a.jpg")).toString().toUtf8());
+    QTemporaryDir dir;
+    const QString args = dir.filePath(QStringLiteral("args.json"));
+    qputenv("FAKE_ARGS", args.toUtf8());
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::jobs::DownloadManager downloads;
+    downloads.setFolder(owl::jobs::DownloadManager::Pictures,
+                        dir.filePath(QStringLiteral("P")));
+    QDir().mkpath(dir.filePath(QStringLiteral("P")));
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/a.jpg")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            boardPost(false)) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    qunsetenv("FAKE_ARGS");
+    QVERIFY(contents(args).contains("--no-download"));
+    // A JPEG: its tags written into it, downloaded once.
+    QVERIFY(!QImage(fileAt(downloads, 0)).isNull());
+    QCOMPARE(server.targets().size(), 1);
+    QVERIFY(ytdlp.starts().isEmpty());
+    const auto kept = db.postOfFile(fileAt(downloads, 0));
+    QVERIFY(kept.has_value());
+    QVERIFY(kept->info.tags.contains(
+        owl::library::post::PostTag{QString(), QStringLiteral("landscape")}));
+  }
+
+  // Identifying doesn't hold the downloads: two posts being read while two
+  // links download, the rest waiting.
+  void identifyingDoesNotHoldTheDownloads() {
+    FakeYtDlp ytdlp;
+    useFakeGalleryDl("hang");
+    owl::jobs::DownloadManager downloads;
+    for (int i = 0; i < 3; ++i) {
+      owl::library::post::PostInfo post = boardPost(false);
+      post.id = QString::number(100 + i);
+      post.post = owl::library::post::postUrlFor(post.site, post.id);
+      QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/p%1").arg(i)),
+                              QUrl(), QStringLiteral("rule34 %1").arg(post.id),
+                              false, post) > 0);
+    }
+    for (int i = 0; i < 3; ++i) {
+      QVERIFY(downloads.download(QStringLiteral("https://x.test/v%1").arg(i)));
+    }
+    QTRY_COMPARE_WITH_TIMEOUT(ytdlp.starts().size(), 2, kTimeoutMs);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Running), 4, kTimeoutMs);
+    QCOMPARE(countOf(downloads, owl::jobs::DownloadManager::Queued), 2);
+    for (int row = 0; row < downloads.rowCount({}); ++row)
+      downloads.cancel(row);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        countOf(downloads, owl::jobs::DownloadManager::Cancelled), 6,
+        kTimeoutMs);
+  }
+
+  // A file the app has under another post (the board's md5, from the
+  // identification): nothing downloaded.
+  void aFileTheAppHasIsNotDownloadedAgain() {
+    FakeYtDlp ytdlp;
+    HttpStub server;
+    server.serve(QStringLiteral("/f/a.jpg"), body());
+    useFakeGalleryDl("ok");
+    qputenv("FAKE_FILE_URL",
+            server.url(QStringLiteral("/f/a.jpg")).toString().toUtf8());
+    const QString md5 = QStringLiteral("e431232a1ac65c22ef3c7da9fa9cdb15");
+    qputenv("FAKE_MD5", md5.toUtf8());
+    QTemporaryDir dir;
+    owl::library::database::MediaDb db(
+        dir.filePath(QStringLiteral("media.db")));
+    owl::library::post::PostInfo other = boardPost(true);
+    other.id = QStringLiteral("77");
+    other.post = owl::library::post::postUrlFor(other.site, other.id);
+    other.md5 = md5;
+    const QString kept = dir.filePath(QStringLiteral("old.jpg"));
+    QVERIFY(db.putPost({kept, QStringLiteral("ab"), other}));
+    owl::jobs::DownloadManager downloads;
+    QVERIFY(downloads.queue(QUrl(QStringLiteral("https://x.test/a.jpg")),
+                            QUrl(), QStringLiteral("rule34 1"), false,
+                            boardPost(false)) > 0);
+    QTRY_COMPARE_WITH_TIMEOUT(
+        statusAt(downloads, 0),
+        static_cast<int>(owl::jobs::DownloadManager::Done), kTimeoutMs);
+    QCOMPARE(detailAt(downloads, 0), QStringLiteral("Already downloaded"));
+    QCOMPARE(fileAt(downloads, 0), kept);
+    QVERIFY(server.targets().isEmpty());
+    QVERIFY(ytdlp.starts().isEmpty());
   }
 
   // A post the app already has: nothing downloaded again.

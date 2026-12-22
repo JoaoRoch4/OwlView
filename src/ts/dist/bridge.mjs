@@ -29,6 +29,8 @@ const POSTS_PATH = '/v1/posts';
 const POSTS_MAX = 200;
 // What the app has of a page's posts (AppKnownRequest), at most KNOWN_MAX.
 const KNOWN_PATH = '/v1/known';
+// A file's md5 as the boards name it: 32 hex digits.
+const MD5 = /^[0-9a-fA-F]{32}$/;
 const KNOWN_MAX = 500;
 // Downloads to stop (AppCancelRequest), at most CANCEL_MAX ids.
 const CANCEL_PATH = '/v1/cancel';
@@ -476,7 +478,10 @@ function knownPost(value, app) {
         return 'none';
     if (typeof id !== 'string' || !POST_ID.test(id))
         return 'none';
-    const known = app.knownPost(site, id);
+    // The file's md5, when sent and one: 32 hex digits.
+    const sent = field(key, 'md5');
+    const md5 = typeof sent === 'string' && MD5.test(sent) ? sent.toLowerCase() : '';
+    const known = app.knownPost(site, id, md5);
     return known === 'saved' || known === 'queued' || known === 'failed' ? known : 'none';
 }
 // Downloads stopped (the contract's AppCancelRequest): each id once, a

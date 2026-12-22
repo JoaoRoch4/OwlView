@@ -6,6 +6,7 @@
 #include <QRegularExpression>
 #include <QSet>
 #include <QStringView>
+#include <QUrlQuery>
 #include <algorithm>
 #include <array>
 #include <cstdint>
@@ -179,6 +180,17 @@ QUrl postUrlFor(const QString& site, const QString& id) {
       site.contains(QLatin1Char('.')) ? site : kHosts.value(site);
   if (host.isEmpty() || id.isEmpty()) return {};
   return QUrl(QStringLiteral(OWL_BOARD_POST_URL).arg(host, id));
+}
+
+QUrl canonicalPost(const QUrl& page) {
+  const QUrlQuery query(page);
+  if (query.queryItemValue(QStringLiteral("page")) != u"post" ||
+      query.queryItemValue(QStringLiteral("s")) != u"view") {
+    return page;
+  }
+  const QUrl made =
+      postUrlFor(page.host(), query.queryItemValue(QStringLiteral("id")));
+  return made.isEmpty() ? page : made;
 }
 
 }  // namespace owl::library::post

@@ -64,6 +64,14 @@ std::optional<BoardTitle> boardTitle(const QString& title);
  */
 QUrl postUrlFor(const QString& site, const QString& id);
 
+/**
+ * A Gelbooru 0.2 post's page as postUrlFor() makes it, whatever else its
+ * link carries (the search it was opened from, `&tags=…`), so one post has
+ * one address (the user, 2026-12-22: "ainda está tendo vários downloads
+ * repetidos"); any other link as it is.
+ */
+QUrl canonicalPost(const QUrl& page);
+
 }  // namespace owl::library::post
 
 #endif  // POSTTAGS_H

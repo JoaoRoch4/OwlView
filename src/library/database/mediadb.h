@@ -181,12 +181,19 @@ class MediaDb {
   /** The post kept for the page post, or for the file at path. */
   std::optional<KeptPost> postByUrl(const QUrl& post) const;
   std::optional<KeptPost> postOfFile(const QString& path) const;
+  /** The post kept whose file has the board's md5 (any case). */
+  std::optional<KeptPost> postByMd5(const QString& md5) const;
   /**
    * The page of every post kept, as postByUrl() looks one up (fully
    * encoded), in one query: what the server's /v1/known checks a page of
    * posts against.
    */
   QSet<QString> postOrigins() const;
+  /**
+   * The board's md5 of every post's file kept (lowercase), in one query:
+   * what /v1/known checks a file the script names by it against.
+   */
+  QSet<QString> postMd5s() const;
   /**
    * A kept medium's file moved from to to (the 1080p copy, a rename, a cut
    * and paste), or a folder, with what it holds: its media and its files'
